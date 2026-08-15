@@ -211,7 +211,11 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun bootEmulatorAfterRomSync(diskFile: File?, hdFile: File? = null) {
+    fun bootEmulatorAfterRomSync(
+        diskFile: File?,
+        hdFile: File? = null,
+        afterInit: (() -> Unit)? = null
+    ) {
         val modelId = _state.value.appleModelId
         val missing = missingRoms(modelId, hardDisk = hdFile != null)
         if (missing.isNotEmpty()) {
@@ -219,11 +223,12 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             _state.value = _state.value.copy(
                 showRomSetup = true,
                 romSetupMessage = "Missing required ROMs: " +
-                    missing.joinToString { it.spec.canonicalName }
+                    missing.joinToString { it.spec.canonicalName },
+                emuRunning = false
             )
             return
         }
-        _state.value = _state.value.copy(errorMsg = "", emuRunning = false)
+        _state.value = _state.value.copy(errorMsg = "")
 
         val disk2File = diskSlots.cachedDisk(DiskSlotManager.DRIVE_2)
         EmulatorBridge.nativeSetAudioMuted(_state.value.audioMuted)
@@ -247,6 +252,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             if (mbResult < 0) settingsErrors += "Mockingboard $mbResult"
             EmulatorBridge.nativeSetAudioMuted(_state.value.audioMuted)
 
+            afterInit?.invoke()
+
             _state.value = _state.value.copy(
                 errorMsg = if (settingsErrors.isEmpty()) ""
                 else "Settings failed: ${settingsErrors.joinToString()}",
@@ -261,11 +268,13 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 _state.value = _state.value.copy(
                     showRomSetup = true,
                     romSetupMessage = nativeErr,
-                    errorMsg = ""
+                    errorMsg = "",
+                    emuRunning = false
                 )
             } else {
                 _state.value = _state.value.copy(
-                    errorMsg = "Emulator initialization failed: $nativeErr"
+                    errorMsg = "Emulator initialization failed: $nativeErr",
+                    emuRunning = false
                 )
             }
         }
@@ -281,6 +290,85 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun launchBookmark(bookmark: GameBookmark) {
+        if (_state.value.emuRunning) {
+            EmulatorBridge.nativeStop()
+        }
+
+        val uri = Uri.parse(bookmark.diskUri)
+        cacheDiskForBookmark(uri, bookmark.diskName, DiskSlotManager.DRIVE_1)
+        bookmark.disk2Uri?.let { d2 ->
+            cacheDiskForBookmark(Uri.parse(d2), null, DiskSlotManager.DRIVE_2)
+        }
+        bookmark.hdUri?.let { hd ->
+            cacheDiskForBookmark(Uri.parse(hd), null, DiskSlotManager.DRIVE_HD)
+        }
+
+        val d1Cache = diskSlots.cachedDisk(DiskSlotManager.DRIVE_1)
+        val hdCache = diskSlots.cachedDisk(DiskSlotManager.DRIVE_HD)
+        val statePath = bookmark.saveStatePath
+
+        syncRomFolder {
+            bootEmulatorAfterRomSync(d1Cache, hdCache) {
+                if (statePath != null && java.io.File(statePath).exists()) {
+                    val result = EmulatorBridge.nativeLoadState(statePath)
+                    if (result != 0) {
+                        _state.value = _state.value.copy(
+                            errorMsg = "Save state load failed ($result)"
+                        )
+                    }
+                }
+            }
+        }
+
+        bookmarkManager.updateLastPlayed(bookmark.id)
+    }
+
+    val bookmarkManager: GameBookmarkManager by lazy {
+        GameBookmarkManager(getApplication())
+    }
+
+    sealed class BookmarkResult(val message: String) {
+        class Created(message: String) : BookmarkResult(message)
+        class Updated(message: String) : BookmarkResult(message)
+        class Error(message: String) : BookmarkResult(message)
+    }
+
+    fun bookmarkCurrentGame(profileId: String?): BookmarkResult {
+        val diskName = _state.value.currentDiskPath
+            ?: return BookmarkResult.Error("No disk loaded")
+        val diskUri = diskSlots.lastLoadedUri(DiskSlotManager.DRIVE_1)
+            ?: return BookmarkResult.Error("No disk loaded")
+        val existing = bookmarkManager.findByDiskUri(diskUri.toString())
+        if (existing != null) {
+            val path = existing.saveStatePath ?: bookmarkManager.saveStatePathFor(existing.id)
+            EmulatorBridge.nativeSaveState(path)
+            bookmarkManager.save(existing.copy(
+                saveStatePath = path,
+                profileId = profileId,
+                lastPlayed = System.currentTimeMillis()
+            ))
+            return BookmarkResult.Updated("★ Save state updated!")
+        }
+        val id = java.util.UUID.randomUUID().toString()
+        val name = diskName.substringBeforeLast('.').replace('_', ' ')
+        val saveStatePath = bookmarkManager.saveStatePathFor(id)
+        val saveResult = EmulatorBridge.nativeSaveState(saveStatePath)
+        bookmarkManager.save(
+            GameBookmark(
+                id = id,
+                name = name,
+                diskUri = diskUri.toString(),
+                diskName = diskName,
+                disk2Uri = diskSlots.lastLoadedUri(DiskSlotManager.DRIVE_2)?.toString(),
+                hdUri = diskSlots.lastLoadedUri(DiskSlotManager.DRIVE_HD)?.toString(),
+                profileId = profileId,
+                saveStatePath = if (saveResult == 0) saveStatePath else null
+            )
+        )
+        return BookmarkResult.Created("★ Bookmarked!")
+    }
+
     // --- Disk operations ---
 
     fun loadDiskFromUri(uri: Uri, name: String?, targetDrive: Int) {
@@ -291,12 +379,24 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    private fun cacheDiskForBookmark(uri: Uri, name: String?, targetDrive: Int) {
+        val fileName = name ?: uri.lastPathSegment?.substringAfterLast('/') ?: "disk.dsk"
+        if (!diskSlots.isSupportedExtension(fileName)) return
+        diskSlots.recordUri(targetDrive, uri)
+        try {
+            diskSlots.copyUriToCache(uri, targetDrive, fileName)
+            diskSlots.recordDisk(targetDrive, fileName)
+            syncDiskPathState()
+        } catch (_: Exception) { }
+    }
+
     private fun loadDiskFromUriInternal(uri: Uri, name: String?, targetDrive: Int) {
         val fileName = name ?: uri.lastPathSegment?.substringAfterLast('/') ?: "disk.dsk"
         if (!diskSlots.isSupportedExtension(fileName)) {
             _state.value = _state.value.copy(errorMsg = "Unsupported: $fileName")
             return
         }
+        diskSlots.recordUri(targetDrive, uri)
         val isHardDisk = targetDrive == DiskSlotManager.DRIVE_HD
         if (isHardDisk) {
             val missing = missingRoms(_state.value.appleModelId, hardDisk = true)

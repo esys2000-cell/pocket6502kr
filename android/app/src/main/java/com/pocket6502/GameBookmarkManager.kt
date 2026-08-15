@@ -1,0 +1,122 @@
+package com.pocket6502
+
+import android.content.Context
+import android.content.SharedPreferences
+import org.json.JSONArray
+import org.json.JSONObject
+
+data class GameBookmark(
+    val id: String = java.util.UUID.randomUUID().toString(),
+    val name: String,
+    val diskUri: String,
+    val diskName: String,
+    val disk2Uri: String? = null,
+    val hdUri: String? = null,
+    val profileId: String? = null,
+    val saveStatePath: String? = null,
+    val lastPlayed: Long = System.currentTimeMillis()
+)
+
+class GameBookmarkManager(private val context: Context) {
+
+    private val prefs: SharedPreferences =
+        context.getSharedPreferences("game_bookmarks", Context.MODE_PRIVATE)
+
+    private val saveStatesDir: java.io.File
+        get() = java.io.File(context.filesDir, "savestates").also { it.mkdirs() }
+
+    fun saveStatePathFor(bookmarkId: String): String =
+        java.io.File(saveStatesDir, "$bookmarkId.yaml").absolutePath
+
+    fun getAll(): List<GameBookmark> {
+        val json = prefs.getString("bookmarks", null) ?: return emptyList()
+        return try {
+            val array = JSONArray(json)
+            (0 until array.length()).map { decode(array.getJSONObject(it)) }
+                .sortedByDescending { it.lastPlayed }
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun getLastPlayed(): GameBookmark? = getAll().firstOrNull()
+
+    fun findByDiskUri(diskUri: String): GameBookmark? =
+        getAll().firstOrNull { it.diskUri == diskUri }
+
+    fun save(bookmark: GameBookmark) {
+        val all = getAll().toMutableList()
+        val index = all.indexOfFirst { it.id == bookmark.id }
+        if (index >= 0) {
+            all[index] = bookmark
+        } else {
+            all.add(0, bookmark)
+        }
+        persist(all)
+    }
+
+    fun updateLastPlayed(id: String) {
+        val all = getAll().toMutableList()
+        val index = all.indexOfFirst { it.id == id }
+        if (index >= 0) {
+            all[index] = all[index].copy(lastPlayed = System.currentTimeMillis())
+            persist(all)
+        }
+    }
+
+    fun delete(id: String) {
+        val bookmark = getAll().firstOrNull { it.id == id }
+        bookmark?.saveStatePath?.let { path ->
+            java.io.File(path).delete()
+        }
+        persist(getAll().filter { it.id != id })
+    }
+
+    fun rename(id: String, newName: String) {
+        val all = getAll().toMutableList()
+        val index = all.indexOfFirst { it.id == id }
+        if (index >= 0) {
+            all[index] = all[index].copy(name = newName)
+            persist(all)
+        }
+    }
+
+    fun updateProfile(id: String, profileId: String?) {
+        val all = getAll().toMutableList()
+        val index = all.indexOfFirst { it.id == id }
+        if (index >= 0) {
+            all[index] = all[index].copy(profileId = profileId)
+            persist(all)
+        }
+    }
+
+    private fun persist(bookmarks: List<GameBookmark>) {
+        val array = JSONArray()
+        bookmarks.forEach { array.put(encode(it)) }
+        prefs.edit().putString("bookmarks", array.toString()).apply()
+    }
+
+    private fun encode(b: GameBookmark) = JSONObject().apply {
+        put("id", b.id)
+        put("name", b.name)
+        put("diskUri", b.diskUri)
+        put("diskName", b.diskName)
+        put("disk2Uri", b.disk2Uri ?: JSONObject.NULL)
+        put("hdUri", b.hdUri ?: JSONObject.NULL)
+        put("profileId", b.profileId ?: JSONObject.NULL)
+        put("saveStatePath", b.saveStatePath ?: JSONObject.NULL)
+        put("lastPlayed", b.lastPlayed)
+    }
+
+    private fun decode(json: JSONObject) = GameBookmark(
+        id = json.getString("id"),
+        name = json.getString("name"),
+        diskUri = json.getString("diskUri"),
+        diskName = json.getString("diskName"),
+        disk2Uri = json.optString("disk2Uri").takeIf { it != "null" && it.isNotEmpty() },
+        hdUri = json.optString("hdUri").takeIf { it != "null" && it.isNotEmpty() },
+        profileId = json.optString("profileId").takeIf { it != "null" && it.isNotEmpty() },
+        saveStatePath = json.optString("saveStatePath").takeIf { it != "null" && it.isNotEmpty() },
+        lastPlayed = json.optLong("lastPlayed", 0L)
+    )
+}

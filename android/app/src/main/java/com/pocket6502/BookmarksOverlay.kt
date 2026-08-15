@@ -1,0 +1,234 @@
+package com.pocket6502
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+@Composable
+fun BookmarksOverlay(
+    bookmarks: List<GameBookmark>,
+    onLaunch: (GameBookmark) -> Unit,
+    onDelete: (GameBookmark) -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var selectedId by remember { mutableStateOf<String?>(null) }
+    var pendingDelete by remember { mutableStateOf<GameBookmark?>(null) }
+    val selectedBookmark = bookmarks.firstOrNull { it.id == selectedId }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(Pocket6502Colors.Background)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "BOOKMARKS",
+                    color = Pocket6502Colors.PhosphorBright,
+                    fontFamily = Pocket6502FontFamily,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    "CLOSE",
+                    color = Pocket6502Colors.Phosphor,
+                    fontFamily = Pocket6502FontFamily,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .background(Color(0xFF0A2A0A), RoundedCornerShape(4.dp))
+                        .border(1.dp, Pocket6502Colors.Phosphor, RoundedCornerShape(4.dp))
+                        .phosphorClickable(onClick = onClose)
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                )
+            }
+
+            Spacer(Modifier.height(12.dp))
+
+            if (bookmarks.isEmpty()) {
+                Box(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        "No bookmarks yet.\nBookmark a game from the SYS menu while playing.",
+                        color = Pocket6502Colors.PhosphorDim,
+                        fontFamily = Pocket6502FontFamily,
+                        fontSize = 11.sp
+                    )
+                }
+            } else {
+                LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.weight(1f).fillMaxWidth()
+                ) {
+                    items(bookmarks, key = { it.id }) { bookmark ->
+                        val isSelected = selectedId == bookmark.id
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(
+                                    if (isSelected) Pocket6502Colors.ActiveFill else Color(0xFF0A1A0A)
+                                )
+                                .border(
+                                    1.dp,
+                                    if (isSelected) Pocket6502Colors.Phosphor else Color(0xFF2A4A2A),
+                                    RoundedCornerShape(6.dp)
+                                )
+                                .phosphorClickable {
+                                    selectedId = if (isSelected) null else bookmark.id
+                                }
+                                .padding(12.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    if (isSelected) "▶" else "·",
+                                    color = if (isSelected) Pocket6502Colors.PhosphorBright
+                                    else Pocket6502Colors.Phosphor,
+                                    fontSize = 12.sp
+                                )
+                                Spacer(Modifier.width(10.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        bookmark.name,
+                                        color = if (isSelected) Pocket6502Colors.PhosphorBright
+                                        else Pocket6502Colors.Phosphor,
+                                        fontFamily = Pocket6502FontFamily,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        formatBookmarkTime(bookmark.lastPlayed),
+                                        color = Pocket6502Colors.PhosphorDim,
+                                        fontFamily = Pocket6502FontFamily,
+                                        fontSize = 9.sp
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(8.dp))
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(38.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                BookmarkAction("PLAY", selectedBookmark != null, {
+                    selectedBookmark?.let { onLaunch(it) }
+                }, Modifier.weight(1f))
+                BookmarkAction("DELETE", selectedBookmark != null, {
+                    pendingDelete = selectedBookmark
+                }, Modifier.weight(1f))
+            }
+        }
+    }
+
+    pendingDelete?.let { bookmark ->
+        ConfirmDialog(
+            title = "DELETE BOOKMARK?",
+            message = bookmark.name,
+            confirmLabel = "DELETE",
+            onConfirm = {
+                pendingDelete = null
+                selectedId = null
+                onDelete(bookmark)
+            },
+            onDismiss = { pendingDelete = null }
+        )
+    }
+}
+
+@Composable
+private fun BookmarkAction(
+    label: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .fillMaxHeight()
+            .clip(RoundedCornerShape(5.dp))
+            .background(
+                if (enabled) Pocket6502Colors.PanelRaised else Color(0xFF0A0A0A)
+            )
+            .border(
+                1.dp,
+                if (enabled) Pocket6502Colors.Phosphor else Pocket6502Colors.Divider,
+                RoundedCornerShape(5.dp)
+            )
+            .then(
+                if (enabled) Modifier.phosphorClickable(onClick = onClick)
+                else Modifier
+            )
+            .padding(horizontal = 8.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            label,
+            color = if (enabled) Pocket6502Colors.Phosphor else Pocket6502Colors.PhosphorDim,
+            fontFamily = Pocket6502FontFamily,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold
+        )
+    }
+}
+
+private fun formatBookmarkTime(timestamp: Long): String {
+    val now = System.currentTimeMillis()
+    val diff = now - timestamp
+    return when {
+        diff < 60_000L -> "Just now"
+        diff < 3600_000L -> "${diff / 60_000L}m ago"
+        diff < 86400_000L -> "${diff / 3600_000L}h ago"
+        diff < 604800_000L -> "${diff / 86400_000L}d ago"
+        else -> java.text.SimpleDateFormat("MMM d", java.util.Locale.getDefault())
+            .format(java.util.Date(timestamp))
+    }
+}

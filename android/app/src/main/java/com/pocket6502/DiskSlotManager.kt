@@ -14,6 +14,10 @@ class DiskSlotManager(private val context: Context) {
     var currentHdPath: String? = null
         private set
 
+    private val loadedUris = mutableMapOf<Int, Uri>()
+
+    fun lastLoadedUri(drive: Int): Uri? = loadedUris[drive]
+
     fun recordDisk(drive: Int, displayName: String) {
         when (drive) {
             DRIVE_HD -> currentHdPath = displayName
@@ -22,12 +26,17 @@ class DiskSlotManager(private val context: Context) {
         }
     }
 
+    fun recordUri(drive: Int, uri: Uri) {
+        loadedUris[drive] = uri
+    }
+
     fun ejectDisk(drive: Int) {
         when (drive) {
             DRIVE_HD -> currentHdPath = null
             DRIVE_2 -> currentDisk2Path = null
             else -> currentDiskPath = null
         }
+        loadedUris.remove(drive)
     }
 
     fun cachedDisk(drive: Int): File? {

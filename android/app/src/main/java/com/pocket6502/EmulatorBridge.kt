@@ -49,6 +49,9 @@ object EmulatorBridge {
      */
     external fun nativeGetDiskActivity(): IntArray?
 
+    external fun nativeSaveState(path: String): Int
+    external fun nativeLoadState(path: String): Int
+
     fun neutralizeCustomInput() {
         nativeReleaseAllKeys()
         nativeSetPaddleAxes(0f, 0f)

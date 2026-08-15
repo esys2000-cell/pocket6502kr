@@ -56,6 +56,7 @@ import com.pocket6502.custominput.ProfileNameAction
 import com.pocket6502.custominput.ProfileNameDialog
 import com.pocket6502.roms.RomSetupOverlay
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
@@ -221,7 +222,20 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     // --- UI state ---
     var showDiskLibrary by remember { mutableStateOf(false) }
     var showAbout by remember { mutableStateOf(false) }
+    var showBookmarks by remember { mutableStateOf(false) }
+    var bookmarks by remember { mutableStateOf(emulatorViewModel.bookmarkManager.getAll()) }
+
     var inputMode by remember { mutableStateOf(InputMode.VIEWPORT_KEYBOARD) }
+
+    fun launchFromBookmark(bookmark: GameBookmark) {
+        bookmark.profileId?.let { profileId ->
+            customProfilesViewModel.activateProfileById(profileId)
+            inputMode = InputMode.CUSTOM
+        }
+        emulatorViewModel.launchBookmark(bookmark)
+        bookmarks = emulatorViewModel.bookmarkManager.getAll()
+    }
+
     var modeBeforeFullKeyboard by remember { mutableStateOf(InputMode.VIEWPORT_KEYBOARD) }
     var keyboardOpacityIndex by remember { mutableStateOf(prefs.fullKeyboardOpacityIndex) }
     var targetDrive by remember { mutableStateOf(1) }
@@ -602,6 +616,17 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                                 onShowRoms = {
                                     emulatorViewModel.showRomSetup()
                                 },
+                                onBookmark = {
+                                    val profileId = customState.activeProfileId
+                                    val result = emulatorViewModel.bookmarkCurrentGame(profileId)
+                                    if (result !is EmulatorViewModel.BookmarkResult.Error) {
+                                        bookmarks = emulatorViewModel.bookmarkManager.getAll()
+                                    }
+                                    android.widget.Toast.makeText(
+                                        context, result.message, android.widget.Toast.LENGTH_SHORT
+                                    ).show()
+                                },
+                                onPlay = { showBookmarks = true },
                                 onDiskLibrary = {
                                     cancelCustomInput()
                                     EmulatorBridge.nativeSetPaused(true)
@@ -628,6 +653,8 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                                 onViewportMax = { gameViewportScale = 1f },
                                 onSelectVideoMode = emulatorViewModel::selectVideoMode,
                                 onAbout = { showAbout = true },
+                                onMenuOpen = { EmulatorBridge.nativeSetPaused(true) },
+                                onMenuClose = { EmulatorBridge.nativeSetPaused(false) },
                                 gameViewportUnlocked = gameViewportUnlocked,
                                 toolbarHeight = toolbarHeight
                             )
@@ -886,5 +913,23 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     // About overlay
     SlideOverlay(visible = showAbout) {
         AboutOverlay(onClose = { showAbout = false })
+    }
+
+    SlideOverlay(visible = showBookmarks) {
+        BookmarksOverlay(
+            bookmarks = bookmarks,
+            onLaunch = { bookmark ->
+                showBookmarks = false
+                coroutineScope.launch {
+                    delay(300)
+                    launchFromBookmark(bookmark)
+                }
+            },
+            onDelete = { bookmark ->
+                emulatorViewModel.bookmarkManager.delete(bookmark.id)
+                bookmarks = emulatorViewModel.bookmarkManager.getAll()
+            },
+            onClose = { showBookmarks = false }
+        )
     }
 }

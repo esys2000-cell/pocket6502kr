@@ -297,6 +297,16 @@ class CustomProfilesViewModel(
         )
     }
 
+    fun activateProfileById(profileId: String) {
+        val current = _state.value
+        val profile = current.profiles.firstOrNull { it.id == profileId } ?: return
+        persistActive(current.family, profile.id)
+        _state.value = current.copy(
+            activeProfileId = profile.id,
+            destination = CustomProfileDestination.Gameplay
+        )
+    }
+
     fun editActiveProfile(returnTo: EditorReturnTarget = EditorReturnTarget.Gameplay) {
         val current = _state.value
         val profile = current.activeProfile ?: return

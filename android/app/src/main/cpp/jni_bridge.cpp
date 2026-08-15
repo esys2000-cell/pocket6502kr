@@ -28,6 +28,7 @@
 #include "Disk.h"
 #include "Harddisk.h"
 #include "Speaker.h"
+#include "SaveState.h"
 #include "Utilities.h"
 #include "Configuration/IPropertySheet.h"
 
@@ -1120,6 +1121,46 @@ Java_com_pocket6502_EmulatorBridge_nativeGetDiskActivity(JNIEnv *env, jobject) {
     if (!out) return nullptr;
     env->SetIntArrayRegion(out, 0, 4, values);
     return out;
+}
+
+JNIEXPORT jint JNICALL
+Java_com_pocket6502_EmulatorBridge_nativeSaveState(JNIEnv *env, jobject, jstring jPath) {
+    if (!gInitialized) return -1;
+
+    const char *path = env->GetStringUTFChars(jPath, nullptr);
+    if (!path) return -2;
+
+    try {
+        Snapshot_SetFilename(std::string(path));
+        Snapshot_SaveState();
+        env->ReleaseStringUTFChars(jPath, path);
+        return 0;
+    } catch (const std::exception &e) {
+        __android_log_print(ANDROID_LOG_ERROR, "Pocket6502",
+                            "SaveState failed: %s", e.what());
+        env->ReleaseStringUTFChars(jPath, path);
+        return -3;
+    }
+}
+
+JNIEXPORT jint JNICALL
+Java_com_pocket6502_EmulatorBridge_nativeLoadState(JNIEnv *env, jobject, jstring jPath) {
+    if (!gInitialized) return -1;
+
+    const char *path = env->GetStringUTFChars(jPath, nullptr);
+    if (!path) return -2;
+
+    try {
+        Snapshot_SetFilename(std::string(path));
+        Snapshot_LoadState();
+        env->ReleaseStringUTFChars(jPath, path);
+        return 0;
+    } catch (const std::exception &e) {
+        __android_log_print(ANDROID_LOG_ERROR, "Pocket6502",
+                            "LoadState failed: %s", e.what());
+        env->ReleaseStringUTFChars(jPath, path);
+        return -3;
+    }
 }
 
 } // extern "C"

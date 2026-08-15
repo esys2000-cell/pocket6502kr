@@ -30,6 +30,8 @@ fun EmulatorToolbar(
     onSelectMockingboardVolume: (Int) -> Unit,
     onSelectModel: (Int) -> Unit,
     onShowRoms: () -> Unit,
+    onBookmark: () -> Unit,
+    onPlay: () -> Unit,
     onDiskLibrary: () -> Unit,
     onInputSplit: () -> Unit,
     onInputFull: () -> Unit,
@@ -41,6 +43,8 @@ fun EmulatorToolbar(
     onViewportMax: () -> Unit,
     onSelectVideoMode: (Int) -> Unit,
     onAbout: () -> Unit,
+    onMenuOpen: () -> Unit,
+    onMenuClose: () -> Unit,
     gameViewportUnlocked: Boolean,
     toolbarHeight: Dp,
     modifier: Modifier = Modifier
@@ -52,6 +56,12 @@ fun EmulatorToolbar(
     var viewMenuPage by remember { mutableStateOf(ViewMenuPage.ROOT) }
     val toolbarScroll = rememberScrollState()
 
+    val anyMenuOpen = showSystemMenu || showInputMenu || showViewMenu
+    var wasMenuOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(anyMenuOpen) {
+        if (wasMenuOpen && !anyMenuOpen) onMenuClose()
+        wasMenuOpen = anyMenuOpen
+    }
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -79,6 +89,7 @@ fun EmulatorToolbar(
                     showInputMenu = false
                     showViewMenu = false
                     showSystemMenu = true
+                    onMenuOpen()
                 }
                 DropdownMenu(
                     expanded = showSystemMenu,
@@ -101,9 +112,21 @@ fun EmulatorToolbar(
                         onSelectSpeakerVolume = onSelectSpeakerVolume,
                         onSelectMockingboardVolume = onSelectMockingboardVolume,
                         onSelectModel = { showSystemMenu = false; onSelectModel(it) },
-                        onShowRoms = { showSystemMenu = false; onShowRoms() }
+                        onShowRoms = { showSystemMenu = false; onShowRoms() },
+                        onBookmark = { showSystemMenu = false; onBookmark() }
                     )
                 }
+            }
+
+            // PLAY button
+            ToolbarCommandButton(
+                label = "PLAY",
+                contentDescription = "Bookmarks"
+            ) {
+                showSystemMenu = false
+                showInputMenu = false
+                showViewMenu = false
+                onPlay()
             }
 
             // DISK button
@@ -127,6 +150,7 @@ fun EmulatorToolbar(
                     showSystemMenu = false
                     showViewMenu = false
                     showInputMenu = true
+                    onMenuOpen()
                 }
                 DropdownMenu(
                     expanded = showInputMenu,
@@ -163,6 +187,7 @@ fun EmulatorToolbar(
                     showSystemMenu = false
                     showInputMenu = false
                     showViewMenu = true
+                    onMenuOpen()
                 }
                 DropdownMenu(
                     expanded = showViewMenu,
@@ -216,7 +241,8 @@ private fun SystemMenuContent(
     onSelectSpeakerVolume: (Int) -> Unit,
     onSelectMockingboardVolume: (Int) -> Unit,
     onSelectModel: (Int) -> Unit,
-    onShowRoms: () -> Unit
+    onShowRoms: () -> Unit,
+    onBookmark: () -> Unit
 ) {
     when (page) {
         SystemMenuPage.ROOT -> {
@@ -241,6 +267,7 @@ private fun SystemMenuContent(
                     value = "USER SUPPLIED  >"
                 ) { onShowRoms() }
             }
+            CommandMenuItem(label = "★ BOOKMARK") { onBookmark() }
         }
         SystemMenuPage.SPEED -> {
             CommandMenuItem("<  SYSTEM") { onPageChange(SystemMenuPage.ROOT) }
