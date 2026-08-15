@@ -36,8 +36,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -663,11 +661,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                 }
             }
         }
-        AnimatedVisibility(
-            visible = inputMode == InputMode.CUSTOM && customEditing,
-            enter = slideInVertically(initialOffsetY = { -it }),
-            exit = slideOutVertically(targetOffsetY = { -it })
-        ) {
+        SlideOverlay(visible = inputMode == InputMode.CUSTOM && customEditing) {
             val editorFamily = customEditor?.family ?: keyboardFamily
             val editorLayout = customEditor?.let { editor ->
                 allViewportKeyboardLayouts.firstOrNull { it.keyboardFamily == editor.family }
@@ -691,48 +685,40 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
 
     // --- Overlays ---
     val profileManagerState = customState.destination as? CustomProfileDestination.Manager
-    val lastProfileManager = remember { mutableStateOf(profileManagerState) }
-    if (profileManagerState != null) lastProfileManager.value = profileManagerState
-    AnimatedVisibility(
-        visible = profileManagerState != null,
-        enter = slideInVertically(initialOffsetY = { -it }),
-        exit = slideOutVertically(targetOffsetY = { -it })
-    ) {
-        lastProfileManager.value?.let { manager ->
-            CustomProfileManager(
-                profiles = customProfiles,
-                activeProfileId = customState.activeProfileId,
-                emulatorFamily = keyboardFamily,
-                loading = customState.loading,
-                manager = manager,
-                onUse = { profile ->
-                    cancelCustomInput()
-                    inputMode = InputMode.CUSTOM
-                    customProfilesViewModel.useProfile(profile.id)
-                },
-                onNew = { customProfilesViewModel.beginNameAction(ProfileNameAction.NEW) },
-                onDuplicate = { profile ->
-                    customProfilesViewModel.beginNameAction(ProfileNameAction.DUPLICATE, sourceId = profile.id)
-                },
-                onRename = { profile ->
-                    customProfilesViewModel.beginNameAction(ProfileNameAction.RENAME, sourceId = profile.id)
-                },
-                onDelete = { profile -> customProfilesViewModel.requestDelete(profile.id) },
-                onShare = ::shareCustomProfile,
-                onImport = {
-                    importProfileLauncher.launch(
-                        arrayOf(CUSTOM_PROFILE_MIME_TYPE, "application/json", "text/plain", "application/octet-stream")
-                    )
-                },
-                onDismiss = customProfilesViewModel::dismissManager,
-                onFamilySelect = customProfilesViewModel::selectManagerFamily,
-                onSelect = customProfilesViewModel::selectManagerProfile,
-                onSearchOpen = customProfilesViewModel::openManagerSearch,
-                onSearchQueryChange = customProfilesViewModel::updateManagerSearchQuery,
-                onFilter = customProfilesViewModel::applyManagerFilter,
-                onClearFilter = customProfilesViewModel::clearManagerFilter
-            )
-        }
+    SlideOverlay(target = profileManagerState) { manager ->
+        CustomProfileManager(
+            profiles = customProfiles,
+            activeProfileId = customState.activeProfileId,
+            emulatorFamily = keyboardFamily,
+            loading = customState.loading,
+            manager = manager,
+            onUse = { profile ->
+                cancelCustomInput()
+                inputMode = InputMode.CUSTOM
+                customProfilesViewModel.useProfile(profile.id)
+            },
+            onNew = { customProfilesViewModel.beginNameAction(ProfileNameAction.NEW) },
+            onDuplicate = { profile ->
+                customProfilesViewModel.beginNameAction(ProfileNameAction.DUPLICATE, sourceId = profile.id)
+            },
+            onRename = { profile ->
+                customProfilesViewModel.beginNameAction(ProfileNameAction.RENAME, sourceId = profile.id)
+            },
+            onDelete = { profile -> customProfilesViewModel.requestDelete(profile.id) },
+            onShare = ::shareCustomProfile,
+            onImport = {
+                importProfileLauncher.launch(
+                    arrayOf(CUSTOM_PROFILE_MIME_TYPE, "application/json", "text/plain", "application/octet-stream")
+                )
+            },
+            onDismiss = customProfilesViewModel::dismissManager,
+            onFamilySelect = customProfilesViewModel::selectManagerFamily,
+            onSelect = customProfilesViewModel::selectManagerProfile,
+            onSearchOpen = customProfilesViewModel::openManagerSearch,
+            onSearchQueryChange = customProfilesViewModel::updateManagerSearchQuery,
+            onFilter = customProfilesViewModel::applyManagerFilter,
+            onClearFilter = customProfilesViewModel::clearManagerFilter
+        )
     }
 
     // Discard dialog
@@ -801,11 +787,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     }
 
     // Disk Library overlay
-    AnimatedVisibility(
-        visible = showDiskLibrary,
-        enter = slideInVertically(initialOffsetY = { -it }),
-        exit = slideOutVertically(targetOffsetY = { -it })
-    ) {
+    SlideOverlay(visible = showDiskLibrary) {
         val hdExtensions = DiskSlotManager.HD_EXTENSIONS
         val filteredFiles = remember(diskFolderFiles, targetDrive) {
             if (targetDrive == DiskSlotManager.DRIVE_HD) {
@@ -856,11 +838,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     }
 
     // ROM setup overlay
-    AnimatedVisibility(
-        visible = emuState.showRomSetup,
-        enter = slideInVertically(initialOffsetY = { -it }),
-        exit = slideOutVertically(targetOffsetY = { -it })
-    ) {
+    SlideOverlay(visible = emuState.showRomSetup) {
         RomSetupOverlay(
             statuses = emuState.romStatuses,
             bundledRomsAvailable = BuildConfig.BUNDLED_ROMS,
@@ -884,11 +862,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     }
 
     // Full keyboard overlay
-    AnimatedVisibility(
-        visible = inputMode == InputMode.FULL_KEYBOARD,
-        enter = slideInVertically(initialOffsetY = { -it }),
-        exit = slideOutVertically(targetOffsetY = { -it })
-    ) {
+    SlideOverlay(visible = inputMode == InputMode.FULL_KEYBOARD) {
         FullKeyboardOverlay(
             keyboardFamily = keyboardFamily,
             onKeyDown = keyInputHandler::pressKey,
@@ -910,11 +884,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     }
 
     // About overlay
-    AnimatedVisibility(
-        visible = showAbout,
-        enter = slideInVertically(initialOffsetY = { -it }),
-        exit = slideOutVertically(targetOffsetY = { -it })
-    ) {
+    SlideOverlay(visible = showAbout) {
         AboutOverlay(onClose = { showAbout = false })
     }
 }

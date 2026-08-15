@@ -1,8 +1,5 @@
 package com.pocket6502.custominput
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -76,6 +73,7 @@ import com.pocket6502.Pocket6502Colors
 import com.pocket6502.KeyActionRegistry
 import com.pocket6502.KeyDef
 import com.pocket6502.PhysicalKeyTokens
+import com.pocket6502.SlideOverlay
 import com.pocket6502.ViewportKeyboardLayout
 import com.pocket6502.phosphorClickable
 import kotlin.math.abs
@@ -295,8 +293,6 @@ fun CustomInputEditor(
             val selectedJoystick = profile.controls.firstOrNull {
                 it.id == selectedControlId && it.type == CustomControlType.JOYSTICK
             }
-            val lastJoystick = remember { mutableStateOf(selectedJoystick) }
-            if (selectedJoystick != null) lastJoystick.value = selectedJoystick
             Box(
                 modifier = Modifier
                     .width(centerWidth)
@@ -322,19 +318,13 @@ fun CustomInputEditor(
                     saving = saving,
                     modifier = Modifier.fillMaxSize()
                 )
-                androidx.compose.animation.AnimatedVisibility(
-                    visible = selectedJoystick != null,
-                    enter = slideInVertically(initialOffsetY = { -it }),
-                    exit = slideOutVertically(targetOffsetY = { -it })
-                ) {
-                    lastJoystick.value?.let { joystick ->
-                        JoystickSettingsPanel(
-                            control = joystick,
-                            onControlChange = { updateControl(it) },
-                            onDone = { selectedControlId = null },
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
+                SlideOverlay(target = selectedJoystick) { joystick ->
+                    JoystickSettingsPanel(
+                        control = joystick,
+                        onControlChange = { updateControl(it) },
+                        onDone = { selectedControlId = null },
+                        modifier = Modifier.fillMaxSize()
+                    )
                 }
             }
             CustomEditStrip(
