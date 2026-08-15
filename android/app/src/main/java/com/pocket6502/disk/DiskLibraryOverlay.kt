@@ -1,4 +1,4 @@
-package com.pocket6502
+package com.pocket6502.disk
 
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -31,6 +31,10 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.ui.theme.Pocket6502FontFamily
+import com.pocket6502.ui.theme.phosphorClickable
+import com.pocket6502.AsimovFeature
 
 @Composable
 fun DiskLibrary(
@@ -58,12 +62,12 @@ fun DiskLibrary(
     val localListState = rememberLazyListState()
 
     fun badgeColor(ext: String): Color = when (ext) {
-        "hdv" -> Color(0xFF33AAAA)
-        "woz" -> Color(0xFFAA55CC)
-        "2mg" -> Color(0xFF55AA55)
-        "nib" -> Color(0xFFAA7733)
-        "zip", "gz" -> Color(0xFF6688BB)
-        else -> Color(0xFFAA8833)
+        "hdv" -> Pocket6502Colors.DiskHdv
+        "woz" -> Pocket6502Colors.DiskWoz
+        "2mg" -> Pocket6502Colors.Disk2mg
+        "nib" -> Pocket6502Colors.DiskNib
+        "zip", "gz" -> Pocket6502Colors.DiskZip
+        else -> Pocket6502Colors.DiskOther
     }
 
     BoxWithConstraints(
@@ -133,7 +137,7 @@ fun DiskLibrary(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = if (hasDiskFolder) "✓ Folder set" else "No folder set",
-                        color = if (hasDiskFolder) Pocket6502Colors.PhosphorMuted else Color(0xFF774444),
+                        color = if (hasDiskFolder) Pocket6502Colors.PhosphorMuted else Pocket6502Colors.ErrorPanel,
                         fontSize = 11.sp,
                         fontFamily = Pocket6502FontFamily
                     )
@@ -177,13 +181,13 @@ fun DiskLibrary(
                     if (!downloadMode) {
                         Text(
                             text = "✕",
-                            color = Color(0xFFAA4444),
+                            color = Pocket6502Colors.ErrorDark,
                             fontSize = 18.sp,
                             fontFamily = Pocket6502FontFamily,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(4.dp))
-                                .background(Color(0xFF2A1A1A))
+                                .background(Pocket6502Colors.ErrorPanelBg)
                                 .phosphorClickable(onClick = onDismiss)
                                 .padding(horizontal = 10.dp, vertical = 4.dp)
                         )
@@ -267,7 +271,7 @@ fun DiskLibrary(
                                     fontFamily = Pocket6502FontFamily,
                                     fontWeight = FontWeight.Bold,
                                     modifier = Modifier
-                                        .background(Color(0xFF0A0A0A), RoundedCornerShape(3.dp))
+                                        .background(Pocket6502Colors.DarkSurface, RoundedCornerShape(3.dp))
                                         .padding(horizontal = 5.dp, vertical = 2.dp)
                                 )
                                 Spacer(modifier = Modifier.width(10.dp))
@@ -326,7 +330,7 @@ fun DriveStatusRow(label: String, diskName: String?, isActive: Boolean, onTap: (
             .height(44.dp)
             .clip(RoundedCornerShape(6.dp))
             .background(if (isActive) Pocket6502Colors.ActiveFill else Pocket6502Colors.PanelRaised)
-            .border(1.dp, if (isActive) Pocket6502Colors.Phosphor else Color(0xFF2A2A2A), RoundedCornerShape(6.dp))
+            .border(1.dp, if (isActive) Pocket6502Colors.Phosphor else Pocket6502Colors.BorderMuted, RoundedCornerShape(6.dp))
             .phosphorClickable(onClick = onTap)
             .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -352,11 +356,11 @@ fun DriveStatusRow(label: String, diskName: String?, isActive: Boolean, onTap: (
             Spacer(modifier = Modifier.width(6.dp))
             Text(
                 text = "⏏",
-                color = Color(0xFFAA4444),
+                color = Pocket6502Colors.ErrorDark,
                 fontSize = 18.sp,
                 modifier = Modifier
                     .clip(RoundedCornerShape(4.dp))
-                    .background(Color(0xFF2A1A1A))
+                    .background(Pocket6502Colors.ErrorPanelBg)
                     .phosphorClickable(onClick = onEject)
                     .padding(horizontal = 8.dp, vertical = 4.dp)
             )
@@ -532,7 +536,7 @@ fun FastScrollThumb(
                         .width(if (dragging) 24.dp else 20.dp)
                         .fillMaxHeight()
                         .background(
-                            if (dragging) Color(0xFF66FF88) else Color(0xFF33BB66),
+                            if (dragging) Pocket6502Colors.Success else Pocket6502Colors.SuccessDim,
                             RoundedCornerShape(10.dp)
                         )
                 )

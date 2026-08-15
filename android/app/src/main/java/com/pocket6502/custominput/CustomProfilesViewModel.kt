@@ -1,11 +1,12 @@
 package com.pocket6502.custominput
 
 import android.content.Context
+import com.pocket6502.core.Pocket6502Constants
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.pocket6502.AppleKeyboardFamily
-import com.pocket6502.displayName
+import com.pocket6502.input.AppleKeyboardFamily
+import com.pocket6502.core.displayName
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -102,7 +103,7 @@ private class AndroidCustomProfilesRepository(
     private val context: Context
 ) : CustomProfilesRepository {
     private val preferences =
-        context.getSharedPreferences("input_system", Context.MODE_PRIVATE)
+        context.getSharedPreferences(Pocket6502Constants.PREFS_INPUT_SYSTEM, Context.MODE_PRIVATE)
 
     override fun load(family: AppleKeyboardFamily) =
         CustomInputProfileStore.list(context, family)

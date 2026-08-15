@@ -1,4 +1,4 @@
-package com.pocket6502
+package com.pocket6502.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -25,11 +25,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pocket6502.disk.GameBookmark
+import com.pocket6502.ui.components.ConfirmDialog
+import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.ui.theme.Pocket6502FontFamily
+import com.pocket6502.ui.theme.phosphorClickable
 
 @Composable
 fun BookmarksOverlay(
@@ -72,7 +76,7 @@ fun BookmarksOverlay(
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier
-                        .background(Color(0xFF0A2A0A), RoundedCornerShape(4.dp))
+                        .background(Pocket6502Colors.DarkPanel, RoundedCornerShape(4.dp))
                         .border(1.dp, Pocket6502Colors.Phosphor, RoundedCornerShape(4.dp))
                         .phosphorClickable(onClick = onClose)
                         .padding(horizontal = 12.dp, vertical = 6.dp)
@@ -105,11 +109,11 @@ fun BookmarksOverlay(
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(6.dp))
                                 .background(
-                                    if (isSelected) Pocket6502Colors.ActiveFill else Color(0xFF0A1A0A)
+                                    if (isSelected) Pocket6502Colors.ActiveFill else Pocket6502Colors.DarkPanelDeep
                                 )
                                 .border(
                                     1.dp,
-                                    if (isSelected) Pocket6502Colors.Phosphor else Color(0xFF2A4A2A),
+                                    if (isSelected) Pocket6502Colors.Phosphor else Pocket6502Colors.Border,
                                     RoundedCornerShape(6.dp)
                                 )
                                 .phosphorClickable {
@@ -196,7 +200,7 @@ private fun BookmarkAction(
             .fillMaxHeight()
             .clip(RoundedCornerShape(5.dp))
             .background(
-                if (enabled) Pocket6502Colors.PanelRaised else Color(0xFF0A0A0A)
+                if (enabled) Pocket6502Colors.PanelRaised else Pocket6502Colors.DarkSurface
             )
             .border(
                 1.dp,

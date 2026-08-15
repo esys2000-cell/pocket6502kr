@@ -1,19 +1,21 @@
-package com.pocket6502
+package com.pocket6502.core
 
 import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
+import com.pocket6502.input.KeyboardCameraConfig
+import com.pocket6502.input.AppleKeyboardFamily
 
 class PreferencesManager(context: Context) {
 
     private val inputPrefs: SharedPreferences =
-        context.getSharedPreferences("input_system", Context.MODE_PRIVATE)
+        context.getSharedPreferences(Pocket6502Constants.PREFS_INPUT_SYSTEM, Context.MODE_PRIVATE)
 
     private val systemPrefs: SharedPreferences =
-        context.getSharedPreferences("emulator_settings", Context.MODE_PRIVATE)
+        context.getSharedPreferences(Pocket6502Constants.PREFS_EMULATOR_SETTINGS, Context.MODE_PRIVATE)
 
     private val diskPrefs: SharedPreferences =
-        context.getSharedPreferences("disk_library", Context.MODE_PRIVATE)
+        context.getSharedPreferences(Pocket6502Constants.PREFS_DISK_LIBRARY, Context.MODE_PRIVATE)
 
     // --- Input preferences ---
 
@@ -30,7 +32,7 @@ class PreferencesManager(context: Context) {
         set(value) = inputPrefs.edit().putInt("full_keyboard_opacity_index", value).apply()
 
     var gameViewportScale: Float
-        get() = inputPrefs.getFloat("game_viewport_scale", 1f).coerceIn(0.65f, 1f)
+        get() = inputPrefs.getFloat("game_viewport_scale", 1f).coerceIn(Pocket6502Constants.VIEWPORT_SCALE_RANGE)
         set(value) = inputPrefs.edit().putFloat("game_viewport_scale", value).apply()
 
     fun viewportKeyboardLayoutId(family: AppleKeyboardFamily): String? {

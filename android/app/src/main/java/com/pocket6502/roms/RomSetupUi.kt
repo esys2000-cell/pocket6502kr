@@ -23,13 +23,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.pocket6502.Pocket6502Colors
-import com.pocket6502.Pocket6502FontFamily
-import com.pocket6502.phosphorClickable
+import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.ui.theme.Pocket6502FontFamily
+import com.pocket6502.ui.theme.phosphorClickable
 
 @Composable
 fun RomSetupOverlay(
@@ -127,7 +126,7 @@ fun RomSetupOverlay(
                             color = if (ready) {
                                 Pocket6502Colors.Phosphor
                             } else {
-                                Color(0xFFCC5555)
+                                Pocket6502Colors.RomError
                             },
                             fontFamily = Pocket6502FontFamily,
                             fontWeight = FontWeight.Bold,
@@ -138,7 +137,7 @@ fun RomSetupOverlay(
                 Text(
                     folderLabel ?: "No ROM folder selected",
                     color = if (folderLabel == null) {
-                        Color(0xFFAA5555)
+                        Pocket6502Colors.RomErrorDark
                     } else {
                         Pocket6502Colors.PhosphorBright
                     },
@@ -150,7 +149,7 @@ fun RomSetupOverlay(
                 message?.let {
                     Text(
                         it,
-                        color = Color(0xFFDCB450),
+                        color = Pocket6502Colors.RomWarning,
                         fontFamily = Pocket6502FontFamily,
                         fontSize = 10.sp
                     )
@@ -197,7 +196,7 @@ fun RomSetupOverlay(
                             .background(Pocket6502Colors.Panel, RoundedCornerShape(5.dp))
                             .border(
                                 1.dp,
-                                if (!usable) Color(0xFF883333)
+                                if (!usable) Pocket6502Colors.RomErrorDeep
                                 else Pocket6502Colors.Divider,
                                 RoundedCornerShape(5.dp)
                             )
@@ -221,7 +220,7 @@ fun RomSetupOverlay(
                         }
                         Text(
                             source,
-                            color = if (usable) Pocket6502Colors.Phosphor else Color(0xFFCC5555),
+                            color = if (usable) Pocket6502Colors.Phosphor else Pocket6502Colors.RomError,
                             fontFamily = Pocket6502FontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 9.sp

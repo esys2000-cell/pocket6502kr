@@ -475,12 +475,12 @@ void emuThreadFunc() {
 extern "C" {
 
 JNIEXPORT jstring JNICALL
-Java_com_pocket6502_EmulatorBridge_nativeGetLastError(JNIEnv *env, jobject) {
+Java_com_pocket6502_core_EmulatorBridge_nativeGetLastError(JNIEnv *env, jobject) {
     return env->NewStringUTF(gLastError.c_str());
 }
 
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_EmulatorBridge_nativeInit(
+Java_com_pocket6502_core_EmulatorBridge_nativeInit(
     JNIEnv *env,
     jobject,
     jstring diskPath,
@@ -608,7 +608,7 @@ Java_com_pocket6502_EmulatorBridge_nativeInit(
 }
 
 JNIEXPORT void JNICALL
-Java_com_pocket6502_EmulatorBridge_nativeRun(JNIEnv *, jobject) {
+Java_com_pocket6502_core_EmulatorBridge_nativeRun(JNIEnv *, jobject) {
     if (!gInitialized || gRunning) return;
     gRunning = true;
     gEmuThread = std::thread(emuThreadFunc);
@@ -616,7 +616,7 @@ Java_com_pocket6502_EmulatorBridge_nativeRun(JNIEnv *, jobject) {
 }
 
 JNIEXPORT void JNICALL
-Java_com_pocket6502_EmulatorBridge_nativeStop(JNIEnv *, jobject) {
+Java_com_pocket6502_core_EmulatorBridge_nativeStop(JNIEnv *, jobject) {
     gPaddleInputEnabled = false;
     gInitialized = false;
     gRunning = false;
@@ -643,7 +643,7 @@ Java_com_pocket6502_EmulatorBridge_nativeStop(JNIEnv *, jobject) {
 }
 
 JNIEXPORT void JNICALL
-Java_com_pocket6502_EmulatorBridge_nativeKeyDown(
+Java_com_pocket6502_core_EmulatorBridge_nativeKeyDown(
     JNIEnv *, jobject, jlong pressToken, jint keyCode
 ) {
     if (!gInitialized) return;
@@ -653,7 +653,7 @@ Java_com_pocket6502_EmulatorBridge_nativeKeyDown(
 }
 
 JNIEXPORT void JNICALL
-Java_com_pocket6502_EmulatorBridge_nativeKeyUp(
+Java_com_pocket6502_core_EmulatorBridge_nativeKeyUp(
     JNIEnv *, jobject, jlong pressToken
 ) {
     if (!gInitialized) return;
@@ -663,13 +663,13 @@ Java_com_pocket6502_EmulatorBridge_nativeKeyUp(
 }
 
 JNIEXPORT void JNICALL
-Java_com_pocket6502_EmulatorBridge_nativeReleaseAllKeys(JNIEnv *, jobject) {
+Java_com_pocket6502_core_EmulatorBridge_nativeReleaseAllKeys(JNIEnv *, jobject) {
     std::lock_guard<std::mutex> lock(gEmuMutex);
     AndroidReleaseAllKeys();
 }
 
 JNIEXPORT void JNICALL
-Java_com_pocket6502_EmulatorBridge_nativeSetCapsLock(
+Java_com_pocket6502_core_EmulatorBridge_nativeSetCapsLock(
     JNIEnv *, jobject, jboolean enabled
 ) {
     std::lock_guard<std::mutex> lock(gEmuMutex);
@@ -677,7 +677,7 @@ Java_com_pocket6502_EmulatorBridge_nativeSetCapsLock(
 }
 
 JNIEXPORT void JNICALL
-Java_com_pocket6502_EmulatorBridge_nativeSetPaddleButton(
+Java_com_pocket6502_core_EmulatorBridge_nativeSetPaddleButton(
     JNIEnv *, jobject, jint button, jboolean pressed
 ) {
     if (!gInitialized || !gPaddleInputEnabled || button < 0 || button > 1) return;
@@ -693,7 +693,7 @@ Java_com_pocket6502_EmulatorBridge_nativeSetPaddleButton(
 }
 
 JNIEXPORT void JNICALL
-Java_com_pocket6502_EmulatorBridge_nativeSetPaddleButtons(
+Java_com_pocket6502_core_EmulatorBridge_nativeSetPaddleButtons(
     JNIEnv *, jobject, jint buttonMask
 ) {
     if (!gInitialized || !gPaddleInputEnabled) return;
@@ -703,7 +703,7 @@ Java_com_pocket6502_EmulatorBridge_nativeSetPaddleButtons(
 }
 
 JNIEXPORT void JNICALL
-Java_com_pocket6502_EmulatorBridge_nativeSetPaddleAxes(
+Java_com_pocket6502_core_EmulatorBridge_nativeSetPaddleAxes(
     JNIEnv *, jobject, jfloat x, jfloat y
 ) {
     if (
@@ -719,7 +719,7 @@ Java_com_pocket6502_EmulatorBridge_nativeSetPaddleAxes(
 }
 
 JNIEXPORT void JNICALL
-Java_com_pocket6502_EmulatorBridge_nativeSetPaused(JNIEnv *, jobject, jboolean paused) {
+Java_com_pocket6502_core_EmulatorBridge_nativeSetPaused(JNIEnv *, jobject, jboolean paused) {
     if (!gInitialized || !gFrame) return;
     std::lock_guard<std::mutex> lock(gEmuMutex);
     if (!gInitialized || !gFrame) return;
@@ -735,7 +735,7 @@ Java_com_pocket6502_EmulatorBridge_nativeSetPaused(JNIEnv *, jobject, jboolean p
 }
 
 JNIEXPORT void JNICALL
-Java_com_pocket6502_EmulatorBridge_nativeReset(JNIEnv *, jobject) {
+Java_com_pocket6502_core_EmulatorBridge_nativeReset(JNIEnv *, jobject) {
     if (!gInitialized || !gFrame) return;
     std::lock_guard<std::mutex> lock(gEmuMutex);
     if (!gInitialized || !gFrame) return;
@@ -747,13 +747,13 @@ Java_com_pocket6502_EmulatorBridge_nativeReset(JNIEnv *, jobject) {
 }
 
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_EmulatorBridge_nativeGetApple2Model(JNIEnv *, jobject) {
+Java_com_pocket6502_core_EmulatorBridge_nativeGetApple2Model(JNIEnv *, jobject) {
     std::lock_guard<std::mutex> lock(gEmuMutex);
     return appleModelToAndroidId(GetApple2Type());
 }
 
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_EmulatorBridge_nativeSetSpeedPercent(
+Java_com_pocket6502_core_EmulatorBridge_nativeSetSpeedPercent(
     JNIEnv *, jobject, jint percent
 ) {
     if (!gInitialized || !gFrame) return -1;
@@ -767,7 +767,7 @@ Java_com_pocket6502_EmulatorBridge_nativeSetSpeedPercent(
 }
 
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_EmulatorBridge_nativeGetSpeedPercent(JNIEnv *, jobject) {
+Java_com_pocket6502_core_EmulatorBridge_nativeGetSpeedPercent(JNIEnv *, jobject) {
     if (!gInitialized || !gFrame) return -1;
     std::lock_guard<std::mutex> lock(gEmuMutex);
     if (!gInitialized || !gFrame) return -1;
@@ -776,7 +776,7 @@ Java_com_pocket6502_EmulatorBridge_nativeGetSpeedPercent(JNIEnv *, jobject) {
 }
 
 JNIEXPORT void JNICALL
-Java_com_pocket6502_EmulatorBridge_nativeSetAudioMuted(
+Java_com_pocket6502_core_EmulatorBridge_nativeSetAudioMuted(
     JNIEnv *, jobject, jboolean muted
 ) {
     if (!gInitialized || !gFrame) {
@@ -796,12 +796,12 @@ Java_com_pocket6502_EmulatorBridge_nativeSetAudioMuted(
 }
 
 JNIEXPORT jboolean JNICALL
-Java_com_pocket6502_EmulatorBridge_nativeGetAudioMuted(JNIEnv *, jobject) {
+Java_com_pocket6502_core_EmulatorBridge_nativeGetAudioMuted(JNIEnv *, jobject) {
     return gAudioMuted.load() ? JNI_TRUE : JNI_FALSE;
 }
 
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_EmulatorBridge_nativeSetSpeakerVolume(
+Java_com_pocket6502_core_EmulatorBridge_nativeSetSpeakerVolume(
     JNIEnv *, jobject, jint percent
 ) {
     if (!gInitialized || !gFrame) return -1;
@@ -814,7 +814,7 @@ Java_com_pocket6502_EmulatorBridge_nativeSetSpeakerVolume(
 }
 
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_EmulatorBridge_nativeGetSpeakerVolume(JNIEnv *, jobject) {
+Java_com_pocket6502_core_EmulatorBridge_nativeGetSpeakerVolume(JNIEnv *, jobject) {
     if (!gInitialized || !gFrame) return -1;
     std::scoped_lock lock(gEmuMutex, gAudioMutex);
     if (!gInitialized || !gFrame) return -1;
@@ -824,7 +824,7 @@ Java_com_pocket6502_EmulatorBridge_nativeGetSpeakerVolume(JNIEnv *, jobject) {
 }
 
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_EmulatorBridge_nativeSetMockingboardVolume(
+Java_com_pocket6502_core_EmulatorBridge_nativeSetMockingboardVolume(
     JNIEnv *, jobject, jint percent
 ) {
     if (!gInitialized || !gFrame) return -1;
@@ -838,7 +838,7 @@ Java_com_pocket6502_EmulatorBridge_nativeSetMockingboardVolume(
 }
 
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_EmulatorBridge_nativeGetMockingboardVolume(
+Java_com_pocket6502_core_EmulatorBridge_nativeGetMockingboardVolume(
     JNIEnv *, jobject
 ) {
     if (!gInitialized || !gFrame) return -1;
@@ -850,7 +850,7 @@ Java_com_pocket6502_EmulatorBridge_nativeGetMockingboardVolume(
 }
 
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_EmulatorBridge_nativeSetVideoMode(
+Java_com_pocket6502_core_EmulatorBridge_nativeSetVideoMode(
     JNIEnv *, jobject, jint videoMode
 ) {
     if (!gInitialized || !gFrame) return -1;
@@ -866,13 +866,13 @@ Java_com_pocket6502_EmulatorBridge_nativeSetVideoMode(
 }
 
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_EmulatorBridge_nativeGetVideoMode(JNIEnv *, jobject) {
+Java_com_pocket6502_core_EmulatorBridge_nativeGetVideoMode(JNIEnv *, jobject) {
     std::lock_guard<std::mutex> lock(gEmuMutex);
     return videoModeToAndroidId(GetVideo().GetVideoType());
 }
 
 JNIEXPORT jintArray JNICALL
-Java_com_pocket6502_EmulatorBridge_nativeGetFrameBuffer(JNIEnv *env, jobject) {
+Java_com_pocket6502_core_EmulatorBridge_nativeGetFrameBuffer(JNIEnv *env, jobject) {
     if (!gFrame) return nullptr;
 
     std::vector<uint32_t> pixels;
@@ -891,17 +891,17 @@ Java_com_pocket6502_EmulatorBridge_nativeGetFrameBuffer(JNIEnv *env, jobject) {
 }
 
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_EmulatorBridge_nativeGetWidth(JNIEnv *, jobject) {
+Java_com_pocket6502_core_EmulatorBridge_nativeGetWidth(JNIEnv *, jobject) {
     return gFrame ? static_cast<jint>(gFrame->getWidth()) : 560;
 }
 
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_EmulatorBridge_nativeGetHeight(JNIEnv *, jobject) {
+Java_com_pocket6502_core_EmulatorBridge_nativeGetHeight(JNIEnv *, jobject) {
     return gFrame ? static_cast<jint>(gFrame->getHeight()) : 384;
 }
 
 JNIEXPORT jstring JNICALL
-Java_com_pocket6502_EmulatorBridge_nativeGetDebugInfo(JNIEnv *env, jobject) {
+Java_com_pocket6502_core_EmulatorBridge_nativeGetDebugInfo(JNIEnv *env, jobject) {
     char buf[512];
     if (gFrame) {
         Video &video = GetVideo();
@@ -937,7 +937,7 @@ Java_com_pocket6502_EmulatorBridge_nativeGetDebugInfo(JNIEnv *env, jobject) {
 }
 
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_EmulatorBridge_nativeInsertDisk(JNIEnv *env, jobject, jstring path, jint drive) {
+Java_com_pocket6502_core_EmulatorBridge_nativeInsertDisk(JNIEnv *env, jobject, jstring path, jint drive) {
     if (!gInitialized) return -1;
 
     const char *p = env->GetStringUTFChars(path, nullptr);
@@ -988,7 +988,7 @@ Java_com_pocket6502_EmulatorBridge_nativeInsertDisk(JNIEnv *env, jobject, jstrin
 }
 
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_EmulatorBridge_nativeEjectDisk(JNIEnv *, jobject, jint drive) {
+Java_com_pocket6502_core_EmulatorBridge_nativeEjectDisk(JNIEnv *, jobject, jint drive) {
     if (!gInitialized) return -1;
 
     bool wasRunning = gRunning.exchange(false);
@@ -1017,7 +1017,7 @@ Java_com_pocket6502_EmulatorBridge_nativeEjectDisk(JNIEnv *, jobject, jint drive
 }
 
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_EmulatorBridge_nativeInsertHardDisk(JNIEnv *env, jobject, jstring path, jint drive) {
+Java_com_pocket6502_core_EmulatorBridge_nativeInsertHardDisk(JNIEnv *env, jobject, jstring path, jint drive) {
     if (!gInitialized) return -1;
 
     const char *p = env->GetStringUTFChars(path, nullptr);
@@ -1055,7 +1055,7 @@ Java_com_pocket6502_EmulatorBridge_nativeInsertHardDisk(JNIEnv *env, jobject, js
 }
 
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_EmulatorBridge_nativeEjectHardDisk(JNIEnv *, jobject, jint drive) {
+Java_com_pocket6502_core_EmulatorBridge_nativeEjectHardDisk(JNIEnv *, jobject, jint drive) {
     if (!gInitialized) return -1;
 
     bool wasRunning = gRunning.exchange(false);
@@ -1084,7 +1084,7 @@ Java_com_pocket6502_EmulatorBridge_nativeEjectHardDisk(JNIEnv *, jobject, jint d
 }
 
 JNIEXPORT jintArray JNICALL
-Java_com_pocket6502_EmulatorBridge_nativeGetDiskActivity(JNIEnv *env, jobject) {
+Java_com_pocket6502_core_EmulatorBridge_nativeGetDiskActivity(JNIEnv *env, jobject) {
     if (!gInitialized) return nullptr;
 
     int drive1Status = DISK_STATUS_OFF;
@@ -1124,7 +1124,7 @@ Java_com_pocket6502_EmulatorBridge_nativeGetDiskActivity(JNIEnv *env, jobject) {
 }
 
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_EmulatorBridge_nativeSaveState(JNIEnv *env, jobject, jstring jPath) {
+Java_com_pocket6502_core_EmulatorBridge_nativeSaveState(JNIEnv *env, jobject, jstring jPath) {
     if (!gInitialized) return -1;
 
     const char *path = env->GetStringUTFChars(jPath, nullptr);
@@ -1144,7 +1144,7 @@ Java_com_pocket6502_EmulatorBridge_nativeSaveState(JNIEnv *env, jobject, jstring
 }
 
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_EmulatorBridge_nativeLoadState(JNIEnv *env, jobject, jstring jPath) {
+Java_com_pocket6502_core_EmulatorBridge_nativeLoadState(JNIEnv *env, jobject, jstring jPath) {
     if (!gInitialized) return -1;
 
     const char *path = env->GetStringUTFChars(jPath, nullptr);

@@ -27,13 +27,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import com.pocket6502.AppleKeyboardFamily
-import com.pocket6502.Pocket6502Colors
-import com.pocket6502.Pocket6502FontFamily
-import com.pocket6502.compatibilityDescription
-import com.pocket6502.displayName
-import com.pocket6502.profileLabel
-import com.pocket6502.phosphorClickable
+import com.pocket6502.input.AppleKeyboardFamily
+import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.ui.theme.Pocket6502FontFamily
+import com.pocket6502.core.compatibilityDescription
+import com.pocket6502.core.displayName
+import com.pocket6502.core.profileLabel
+import com.pocket6502.ui.theme.phosphorClickable
 
 @Composable
 fun CustomProfileManager(
@@ -145,7 +145,7 @@ fun CustomProfileManager(
                                 Pocket6502Colors.PhosphorDim,
                                 RoundedCornerShape(4.dp)
                             )
-                            .background(Color(0xFF040C06), RoundedCornerShape(4.dp))
+                            .background(Pocket6502Colors.EditorBg, RoundedCornerShape(4.dp))
                             .padding(horizontal = 10.dp, vertical = 8.dp)
                             .focusRequester(searchFocusRequester),
                         decorationBox = { inner ->
@@ -560,7 +560,7 @@ fun ProfileNameDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .border(1.dp, Pocket6502Colors.PhosphorDim, RoundedCornerShape(4.dp))
-                        .background(Color(0xFF040C06), RoundedCornerShape(4.dp))
+                        .background(Pocket6502Colors.EditorBg, RoundedCornerShape(4.dp))
                         .padding(horizontal = 10.dp, vertical = 9.dp)
                         .focusRequester(focusRequester)
                 )

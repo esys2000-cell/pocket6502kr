@@ -1,4 +1,4 @@
-package com.pocket6502
+package com.pocket6502.ui
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -15,6 +15,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.concurrent.thread
+import com.pocket6502.core.EmulatorBridge
+import com.pocket6502.core.Pocket6502Constants
 
 class EmulatorSurfaceState {
     internal val running = AtomicBoolean(false)
@@ -112,7 +114,7 @@ private fun startRenderLoop(holder: SurfaceHolder, state: EmulatorSurfaceState) 
             }
 
             try {
-                Thread.sleep(33)
+                Thread.sleep(Pocket6502Constants.FRAME_INTERVAL_MS)
             } catch (e: InterruptedException) {
                 break
             }

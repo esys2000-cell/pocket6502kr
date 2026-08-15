@@ -1,0 +1,101 @@
+package com.pocket6502.core
+
+interface EmulatorBridgeApi {
+    fun nativeInit(
+        diskPath: String?,
+        disk2Path: String? = null,
+        hdPath: String? = null,
+        appleModel: Int = Pocket6502Constants.DEFAULT_APPLE_MODEL,
+        romDirectoryPath: String? = null
+    ): Int
+    fun nativeKeyDown(pressToken: Long, appleKey: Int)
+    fun nativeKeyUp(pressToken: Long)
+    fun nativeReleaseAllKeys()
+    fun nativeSetCapsLock(enabled: Boolean)
+    fun nativeSetPaddleButton(button: Int, pressed: Boolean)
+    fun nativeSetPaddleButtons(buttonMask: Int)
+    fun nativeSetPaddleAxes(x: Float, y: Float)
+    fun nativeRun()
+    fun nativeStop()
+    fun nativeSetPaused(paused: Boolean)
+    fun nativeReset()
+    fun nativeGetApple2Model(): Int
+    fun nativeSetSpeedPercent(percent: Int): Int
+    fun nativeGetSpeedPercent(): Int
+    fun nativeSetAudioMuted(muted: Boolean)
+    fun nativeGetAudioMuted(): Boolean
+    fun nativeSetSpeakerVolume(percent: Int): Int
+    fun nativeGetSpeakerVolume(): Int
+    fun nativeSetMockingboardVolume(percent: Int): Int
+    fun nativeGetMockingboardVolume(): Int
+    fun nativeSetVideoMode(videoMode: Int): Int
+    fun nativeGetVideoMode(): Int
+    fun nativeGetFrameBuffer(): IntArray?
+    fun nativeGetWidth(): Int
+    fun nativeGetHeight(): Int
+    fun nativeInsertDisk(path: String, drive: Int = 1): Int
+    fun nativeEjectDisk(drive: Int = 1): Int
+    fun nativeInsertHardDisk(path: String, drive: Int = 1): Int
+    fun nativeEjectHardDisk(drive: Int = 1): Int
+    fun nativeGetLastError(): String
+    fun nativeGetDebugInfo(): String
+    fun nativeGetDiskActivity(): IntArray?
+    fun nativeSaveState(path: String): Int
+    fun nativeLoadState(path: String): Int
+    fun neutralizeCustomInput()
+}
+
+object EmulatorBridge : EmulatorBridgeApi {
+    init {
+        System.loadLibrary("pocket6502")
+    }
+
+    external override fun nativeInit(
+        diskPath: String?,
+        disk2Path: String?,
+        hdPath: String?,
+        appleModel: Int,
+        romDirectoryPath: String?
+    ): Int
+    external override fun nativeKeyDown(pressToken: Long, appleKey: Int)
+    external override fun nativeKeyUp(pressToken: Long)
+    external override fun nativeReleaseAllKeys()
+    external override fun nativeSetCapsLock(enabled: Boolean)
+    external override fun nativeSetPaddleButton(button: Int, pressed: Boolean)
+    external override fun nativeSetPaddleButtons(buttonMask: Int)
+    external override fun nativeSetPaddleAxes(x: Float, y: Float)
+    external override fun nativeRun()
+    external override fun nativeStop()
+    external override fun nativeSetPaused(paused: Boolean)
+    external override fun nativeReset()
+    external override fun nativeGetApple2Model(): Int
+    external override fun nativeSetSpeedPercent(percent: Int): Int
+    external override fun nativeGetSpeedPercent(): Int
+    external override fun nativeSetAudioMuted(muted: Boolean)
+    external override fun nativeGetAudioMuted(): Boolean
+    external override fun nativeSetSpeakerVolume(percent: Int): Int
+    external override fun nativeGetSpeakerVolume(): Int
+    external override fun nativeSetMockingboardVolume(percent: Int): Int
+    external override fun nativeGetMockingboardVolume(): Int
+    external override fun nativeSetVideoMode(videoMode: Int): Int
+    external override fun nativeGetVideoMode(): Int
+    external override fun nativeGetFrameBuffer(): IntArray?
+    external override fun nativeGetWidth(): Int
+    external override fun nativeGetHeight(): Int
+    external override fun nativeInsertDisk(path: String, drive: Int): Int
+    external override fun nativeEjectDisk(drive: Int): Int
+    external override fun nativeInsertHardDisk(path: String, drive: Int): Int
+    external override fun nativeEjectHardDisk(drive: Int): Int
+    external override fun nativeGetLastError(): String
+    external override fun nativeGetDebugInfo(): String
+    external override fun nativeGetDiskActivity(): IntArray?
+
+    external override fun nativeSaveState(path: String): Int
+    external override fun nativeLoadState(path: String): Int
+
+    override fun neutralizeCustomInput() {
+        nativeReleaseAllKeys()
+        nativeSetPaddleAxes(0f, 0f)
+        nativeSetPaddleButtons(0)
+    }
+}

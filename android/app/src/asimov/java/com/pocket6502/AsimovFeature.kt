@@ -35,32 +35,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.documentfile.provider.DocumentFile
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
-import kotlinx.coroutines.withContext
-import java.io.File
-import java.io.FileOutputStream
-import java.net.HttpURLConnection
-import java.net.URL
-import java.net.URLDecoder
+import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.ui.theme.Pocket6502FontFamily
+import com.pocket6502.ui.theme.phosphorClickable
+import com.pocket6502.disk.FastScrollThumb
+import com.pocket6502.disk.LibraryButton
 
 object AsimovFeature {
-    private const val BASE_URL = "https://mirrors.apple2.org.za/ftp.apple.asimov.net/images/"
-    private const val TEMPORARY_FILE_PREFIX = "asimov_download_"
-    private const val TEMPORARY_FILE_SUFFIX = ".part"
 
     suspend fun cleanupTemporaryFiles(context: Context) {
-        withContext(Dispatchers.IO) {
-            context.cacheDir.listFiles()
-                ?.filter {
-                    it.name.startsWith(TEMPORARY_FILE_PREFIX) &&
-                        it.name.endsWith(TEMPORARY_FILE_SUFFIX)
-                }
-                ?.forEach { it.delete() }
-        }
+        AsimovViewModel.cleanupTemporaryFiles(context)
     }
 
     @Composable
@@ -85,102 +69,13 @@ object AsimovFeature {
         modifier: Modifier = Modifier
     ) {
         val context = LocalContext.current
-        val downloadScope = rememberCoroutineScope()
-        val downloadProgress = remember { mutableStateMapOf<String, Float>() }
-        val downloadSemaphore = remember { Semaphore(3) }
-
-        fun startDownload(entry: AsimovEntry) {
-            val targetFolder = downloadFolder ?: return
-            val key = entry.url
-            val existingProgress = downloadProgress[key]
-            if (
-                existingProgress != null &&
-                (existingProgress == -2f || existingProgress in 0f..0.99f)
-            ) {
-                return
-            }
-
-            downloadProgress[key] = -2f
-            downloadScope.launch {
-                var outputDocument: DocumentFile? = null
-                val temporaryFile = File(
-                    context.cacheDir,
-                    "$TEMPORARY_FILE_PREFIX${key.hashCode()}_${System.nanoTime()}$TEMPORARY_FILE_SUFFIX"
-                )
-                try {
-                    downloadSemaphore.withPermit {
-                        downloadProgress[key] = 0f
-                        withContext(Dispatchers.IO) {
-                            val connection = URL(entry.url).openConnection() as HttpURLConnection
-                            connection.connectTimeout = 10000
-                            connection.readTimeout = 30000
-                            try {
-                                connection.connect()
-                                if (connection.responseCode !in 200..299) {
-                                    throw Exception("HTTP ${connection.responseCode}")
-                                }
-
-                                val totalBytes = connection.contentLengthLong
-                                connection.inputStream.use { input ->
-                                    FileOutputStream(temporaryFile).use { output ->
-                                        val buffer = ByteArray(32 * 1024)
-                                        var totalRead = 0L
-                                        var lastReportedProgress = 0f
-                                        while (true) {
-                                            val bytesRead = input.read(buffer)
-                                            if (bytesRead < 0) break
-                                            output.write(buffer, 0, bytesRead)
-                                            totalRead += bytesRead
-
-                                            if (totalBytes > 0) {
-                                                val progress = (totalRead.toFloat() / totalBytes)
-                                                    .coerceIn(0f, 0.99f)
-                                                if (progress - lastReportedProgress >= 0.01f) {
-                                                    lastReportedProgress = progress
-                                                    withContext(Dispatchers.Main) {
-                                                        downloadProgress[key] = progress
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            } finally {
-                                connection.disconnect()
-                            }
-
-                            outputDocument = targetFolder.createFile(
-                                "application/octet-stream",
-                                entry.name
-                            ) ?: throw Exception("Cannot create ${entry.name}")
-                            val outputStream = context.contentResolver
-                                .openOutputStream(outputDocument!!.uri)
-                                ?: throw Exception("Cannot open ${entry.name}")
-                            temporaryFile.inputStream().use { input ->
-                                outputStream.use { output -> input.copyTo(output) }
-                            }
-                        }
-                    }
-
-                    downloadProgress[key] = 1f
-                    onRefreshFolder()
-                } catch (e: CancellationException) {
-                    outputDocument?.delete()
-                    downloadProgress.remove(key)
-                    throw e
-                } catch (_: Exception) {
-                    outputDocument?.delete()
-                    downloadProgress[key] = -1f
-                } finally {
-                    temporaryFile.delete()
-                }
-            }
-        }
+        val viewModel = remember { AsimovViewModel(context) }
 
         if (visible) {
             AsimovBrowser(
-                downloadProgress = downloadProgress,
-                onDownload = ::startDownload,
+                viewModel = viewModel,
+                downloadFolder = downloadFolder,
+                onRefreshFolder = onRefreshFolder,
                 onClose = onClose,
                 modifier = modifier
             )
@@ -189,34 +84,31 @@ object AsimovFeature {
         }
     }
 
-    private data class AsimovEntry(
-        val name: String,
-        val isDirectory: Boolean,
-        val url: String
-    )
-
     @Composable
     private fun AsimovBrowser(
-        downloadProgress: Map<String, Float>,
-        onDownload: (AsimovEntry) -> Unit,
+        viewModel: AsimovViewModel,
+        downloadFolder: DocumentFile?,
+        onRefreshFolder: () -> Unit,
         onClose: () -> Unit,
         modifier: Modifier = Modifier
     ) {
-        val scope = rememberCoroutineScope()
         val listState = rememberLazyListState()
         val keyboardController = LocalSoftwareKeyboardController.current
         val searchFocusRequester = remember { FocusRequester() }
 
-        var currentUrl by remember { mutableStateOf(BASE_URL) }
+        var currentUrl by remember { mutableStateOf(AsimovViewModel.BASE_URL) }
         var urlStack by remember { mutableStateOf<List<String>>(emptyList()) }
-        var entries by remember { mutableStateOf<List<AsimovEntry>>(emptyList()) }
-        var loading by remember { mutableStateOf(true) }
-        var errorMsg by remember { mutableStateOf<String?>(null) }
         var searchOpen by remember { mutableStateOf(false) }
         var searchQuery by remember { mutableStateOf("") }
         var appliedFilter by remember { mutableStateOf("") }
-        val activeDownloadCount = downloadProgress.values.count { it in 0f..0.99f }
-        val queuedDownloadCount = downloadProgress.values.count { it == -2f }
+
+        val downloadStates = viewModel.downloadStates
+        val entries = viewModel.entries
+        val loading = viewModel.loading
+        val errorMsg = viewModel.errorMsg
+
+        val activeDownloadCount = downloadStates.values.count { it is DownloadState.InProgress }
+        val queuedDownloadCount = downloadStates.values.count { it is DownloadState.Queued }
 
         val displayedEntries = remember(entries, appliedFilter) {
             val needle = appliedFilter.trim()
@@ -236,61 +128,12 @@ object AsimovFeature {
             keyboardController?.hide()
         }
 
-        fun fetchListing(url: String) {
-            loading = true
-            errorMsg = null
-            scope.launch {
-                try {
-                    val result = withContext(Dispatchers.IO) {
-                        val connection = URL(url).openConnection() as HttpURLConnection
-                        connection.connectTimeout = 10000
-                        connection.readTimeout = 15000
-                        try {
-                            connection.inputStream.bufferedReader().readText()
-                        } finally {
-                            connection.disconnect()
-                        }
-                    }
-                    val diskExtensions = setOf(
-                        "dsk", "do", "po", "nib", "woz", "2mg", "hdv", "zip", "gz"
-                    )
-                    val linkRegex = Regex(
-                        """<a\s+href="([^"?]+)"[^>]*>""",
-                        RegexOption.IGNORE_CASE
-                    )
-                    entries = linkRegex.findAll(result).mapNotNull { match ->
-                        val href = match.groupValues[1]
-                        if (
-                            href == "../" ||
-                            href.startsWith("/") ||
-                            href.startsWith("http")
-                        ) {
-                            return@mapNotNull null
-                        }
-                        val isDirectory = href.endsWith("/")
-                        val name = URLDecoder.decode(href.trimEnd('/'), "UTF-8")
-                        if (!isDirectory) {
-                            val extension = name.substringAfterLast('.', "").lowercase()
-                            if (extension !in diskExtensions) return@mapNotNull null
-                        }
-                        AsimovEntry(name, isDirectory, url + href)
-                    }.toList().sortedWith(
-                        compareBy({ !it.isDirectory }, { it.name.lowercase() })
-                    )
-                    loading = false
-                } catch (e: Exception) {
-                    errorMsg = e.message ?: "Network error"
-                    loading = false
-                }
-            }
-        }
-
         LaunchedEffect(currentUrl) {
             clearSearch()
             if (listState.layoutInfo.totalItemsCount > 0) {
                 listState.scrollToItem(0)
             }
-            fetchListing(currentUrl)
+            viewModel.fetchListing(currentUrl)
         }
 
         LaunchedEffect(searchOpen) {
@@ -439,7 +282,7 @@ object AsimovFeature {
                 )
             }
 
-            val pathSuffix = currentUrl.removePrefix(BASE_URL).trimEnd('/')
+            val pathSuffix = currentUrl.removePrefix(AsimovViewModel.BASE_URL).trimEnd('/')
             val filterHint = when {
                 appliedFilter.isNotEmpty() ->
                     " · showing ${displayedEntries.size} of ${entries.size}"
@@ -548,12 +391,12 @@ object AsimovFeature {
                                 }
                             }
                             items(displayedEntries) { entry ->
-                                val progress = downloadProgress[entry.url]
-                                val isDone = progress != null && progress >= 1f
-                                val isQueued = progress == -2f
-                                val isFailed = progress == -1f
-                                val isDownloading =
-                                    progress != null && progress in 0f..0.99f
+                                val state = downloadStates[entry.url]
+                                val isDone = state is DownloadState.Complete
+                                val isQueued = state is DownloadState.Queued
+                                val isFailed = state is DownloadState.Failed
+                                val isDownloading = state is DownloadState.InProgress
+                                val progress = (state as? DownloadState.InProgress)?.progress
 
                                 if (entry.isDirectory) {
                                     Row(
@@ -640,9 +483,14 @@ object AsimovFeature {
                                                         }
                                                     )
                                                     .phosphorClickable(
-                                                        enabled = progress == null || isFailed
+                                                        enabled = state == null ||
+                                                            state is DownloadState.Failed
                                                     ) {
-                                                        onDownload(entry)
+                                                        downloadFolder?.let { folder ->
+                                                            viewModel.startDownload(
+                                                                entry, folder, onRefreshFolder
+                                                            )
+                                                        }
                                                     }
                                                     .padding(
                                                         horizontal = 8.dp,

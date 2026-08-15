@@ -1,4 +1,4 @@
-package com.pocket6502
+package com.pocket6502.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInVertically

@@ -1,4 +1,4 @@
-package com.pocket6502
+package com.pocket6502.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -29,6 +29,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
+import com.pocket6502.core.DiskActivityUi
+import com.pocket6502.core.Pocket6502Constants
+import com.pocket6502.input.KeyDef
+import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.ui.theme.Pocket6502FontFamily
 
 internal object DiskStatusCodes {
     const val OFF = 0
@@ -85,7 +90,7 @@ fun CommandMenuItem(
 
 @Composable
 fun CommandMenuSectionHeader(label: String) {
-    Column(modifier = Modifier.width(252.dp)) {
+    Column(modifier = Modifier.width(Pocket6502Constants.MENU_WIDTH)) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -116,7 +121,7 @@ fun CommandMenuSlider(
 ) {
     Column(
         modifier = Modifier
-            .width(252.dp)
+            .width(Pocket6502Constants.MENU_WIDTH)
             .padding(horizontal = 16.dp, vertical = 4.dp)
     ) {
         Row(
@@ -173,9 +178,9 @@ internal fun DiskActivityChip(activity: DiskActivityUi) {
     }
 
     val activeStatus = if (activity.activeDrive == 1) {
-        activity.drive2Status
-    } else {
         activity.drive1Status
+    } else {
+        activity.drive2Status
     }
     val mode = modeGlyph(activeStatus)
 
@@ -339,7 +344,7 @@ fun KeyStrip(
                 .fillMaxWidth()
                 .height(2.dp)
                 .align(Alignment.Center)
-                .background(Color(0x264CAF50))
+                .background(Pocket6502Colors.DiskActivity)
         )
     }
 }

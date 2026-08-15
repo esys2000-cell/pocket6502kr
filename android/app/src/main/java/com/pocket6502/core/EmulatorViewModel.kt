@@ -1,10 +1,16 @@
-package com.pocket6502
+package com.pocket6502.core
 
 import android.app.Application
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.pocket6502.disk.DiskSlotManager
+import com.pocket6502.disk.GameBookmark
+import com.pocket6502.disk.GameBookmarkManager
+import com.pocket6502.input.AppleKeyboardFamily
+import com.pocket6502.Pocket6502Application
+import com.pocket6502.BuildConfig
 import com.pocket6502.roms.RomRepository
 import com.pocket6502.roms.RomStatus
 import kotlinx.coroutines.Job
@@ -12,6 +18,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -35,8 +42,8 @@ data class EmulatorUiState(
     val audioMuted: Boolean = false,
     val speakerVolumePercent: Int = 50,
     val mockingboardVolumePercent: Int = 50,
-    val appleModelId: Int = 3,
-    val videoModeIndex: Int = 2,
+    val appleModelId: Int = Pocket6502Constants.DEFAULT_APPLE_MODEL,
+    val videoModeIndex: Int = Pocket6502Constants.DEFAULT_VIDEO_MODE,
     val currentDiskPath: String? = null,
     val currentDisk2Path: String? = null,
     val currentHdPath: String? = null,
@@ -75,6 +82,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     )
     val state: StateFlow<EmulatorUiState> = _state.asStateFlow()
 
+    @Volatile
+    private var booting = false
+
     private var diskActivityJob: Job? = null
 
     private val context get() = getApplication<Application>()
@@ -82,15 +92,15 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     init {
         val missing = missingRoms(_state.value.appleModelId, hardDisk = false)
         if (missing.isNotEmpty()) {
-            _state.value = _state.value.copy(
+            _state.update { it.copy(
                 romSetupMessage = "ROM setup is required before this model can boot.",
                 showRomSetup = true
-            )
+            ) }
         }
     }
 
     fun createSplashBitmap(splashResource: Int): Bitmap {
-        val bmp = Bitmap.createBitmap(560, 384, Bitmap.Config.ARGB_8888)
+        val bmp = Bitmap.createBitmap(Pocket6502Constants.VIEWPORT_WIDTH, Pocket6502Constants.VIEWPORT_HEIGHT, Bitmap.Config.ARGB_8888)
         val canvas = android.graphics.Canvas(bmp)
         canvas.drawColor(android.graphics.Color.BLACK)
         val source = android.graphics.BitmapFactory.decodeResource(
@@ -126,42 +136,42 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         }
 
     fun refreshRomStatuses() {
-        _state.value = _state.value.copy(
+        _state.update { it.copy(
             romStatuses = RomRepository.statuses(context)
-        )
+        ) }
     }
 
     fun dismissRomSetup() {
-        _state.value = _state.value.copy(showRomSetup = false)
+        _state.update { it.copy(showRomSetup = false) }
     }
 
     fun showRomSetup(message: String? = null) {
         refreshRomStatuses()
-        _state.value = _state.value.copy(
+        _state.update { it.copy(
             showRomSetup = true,
             romSetupMessage = message
-        )
+        ) }
     }
 
     fun importRomFolder(uri: Uri) {
-        _state.value = _state.value.copy(romSetupBusy = true, romSetupMessage = null)
+        _state.update { it.copy(romSetupBusy = true, romSetupMessage = null) }
         viewModelScope.launch {
             runCatching {
                 RomRepository.importFolder(context, uri)
             }.onSuccess { result ->
                 RomRepository.rememberFolder(context, uri)
-                _state.value = _state.value.copy(
+                _state.update { it.copy(
                     romFolderUri = uri,
                     romStatuses = result.statuses,
                     romSetupMessage = null,
                     romSetupBusy = false
-                )
+                ) }
             }.onFailure { failure ->
                 refreshRomStatuses()
-                _state.value = _state.value.copy(
+                _state.update { it.copy(
                     romSetupMessage = "ROM import failed: ${failure.message}",
                     romSetupBusy = false
-                )
+                ) }
             }
         }
     }
@@ -177,27 +187,27 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             onSynced()
             return
         }
-        _state.value = _state.value.copy(romSetupBusy = true)
+        _state.update { it.copy(romSetupBusy = true) }
         viewModelScope.launch {
             runCatching {
                 RomRepository.importFolder(context, selectedFolder)
             }.onSuccess { result ->
-                _state.value = _state.value.copy(
+                _state.update { it.copy(
                     romStatuses = result.statuses,
                     romSetupMessage = null,
                     romSetupBusy = false
-                )
+                ) }
                 onSynced()
             }.onFailure { failure ->
                 refreshRomStatuses()
-                _state.value = _state.value.copy(
+                _state.update { it.copy(
                     romSetupMessage = "Could not rescan the ROM folder: ${failure.message}",
                     romSetupBusy = false
-                )
+                ) }
                 if (BuildConfig.BUNDLED_ROMS) {
                     onSynced()
                 } else {
-                    _state.value = _state.value.copy(showRomSetup = true)
+                    _state.update { it.copy(showRomSetup = true) }
                 }
             }
         }
@@ -216,19 +226,33 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         hdFile: File? = null,
         afterInit: (() -> Unit)? = null
     ) {
+        if (booting) return
+        booting = true
+        try {
+            bootEmulatorInternal(diskFile, hdFile, afterInit)
+        } finally {
+            booting = false
+        }
+    }
+
+    private fun bootEmulatorInternal(
+        diskFile: File?,
+        hdFile: File?,
+        afterInit: (() -> Unit)?
+    ) {
         val modelId = _state.value.appleModelId
         val missing = missingRoms(modelId, hardDisk = hdFile != null)
         if (missing.isNotEmpty()) {
             refreshRomStatuses()
-            _state.value = _state.value.copy(
+            _state.update { it.copy(
                 showRomSetup = true,
                 romSetupMessage = "Missing required ROMs: " +
                     missing.joinToString { it.spec.canonicalName },
                 emuRunning = false
-            )
+            ) }
             return
         }
-        _state.value = _state.value.copy(errorMsg = "")
+        _state.update { it.copy(errorMsg = "") }
 
         val disk2File = diskSlots.cachedDisk(DiskSlotManager.DRIVE_2)
         EmulatorBridge.nativeSetAudioMuted(_state.value.audioMuted)
@@ -254,28 +278,28 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
             afterInit?.invoke()
 
-            _state.value = _state.value.copy(
+            _state.update { it.copy(
                 errorMsg = if (settingsErrors.isEmpty()) ""
                 else "Settings failed: ${settingsErrors.joinToString()}",
                 emuRunning = true
-            )
+            ) }
             EmulatorBridge.nativeRun()
             startDiskActivityLoop()
         } else {
             val nativeErr = EmulatorBridge.nativeGetLastError()
             if (nativeErr.startsWith("Missing required user-supplied ROM:")) {
                 refreshRomStatuses()
-                _state.value = _state.value.copy(
+                _state.update { it.copy(
                     showRomSetup = true,
                     romSetupMessage = nativeErr,
                     errorMsg = "",
                     emuRunning = false
-                )
+                ) }
             } else {
-                _state.value = _state.value.copy(
+                _state.update { it.copy(
                     errorMsg = "Emulator initialization failed: $nativeErr",
                     emuRunning = false
-                )
+                ) }
             }
         }
     }
@@ -292,7 +316,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     fun launchBookmark(bookmark: GameBookmark) {
         if (_state.value.emuRunning) {
+            stopLoops()
             EmulatorBridge.nativeStop()
+            _state.update { it.copy(emuRunning = false) }
         }
 
         val uri = Uri.parse(bookmark.diskUri)
@@ -313,15 +339,14 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 if (statePath != null && java.io.File(statePath).exists()) {
                     val result = EmulatorBridge.nativeLoadState(statePath)
                     if (result != 0) {
-                        _state.value = _state.value.copy(
+                        _state.update { it.copy(
                             errorMsg = "Save state load failed ($result)"
-                        )
+                        ) }
                     }
                 }
+                bookmarkManager.updateLastPlayed(bookmark.id)
             }
         }
-
-        bookmarkManager.updateLastPlayed(bookmark.id)
     }
 
     val bookmarkManager: GameBookmarkManager by lazy {
@@ -334,7 +359,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         class Error(message: String) : BookmarkResult(message)
     }
 
-    fun bookmarkCurrentGame(profileId: String?): BookmarkResult {
+    fun bookmarkCurrentGame(profileId: String?, inputMode: String?): BookmarkResult {
         val diskName = _state.value.currentDiskPath
             ?: return BookmarkResult.Error("No disk loaded")
         val diskUri = diskSlots.lastLoadedUri(DiskSlotManager.DRIVE_1)
@@ -346,6 +371,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             bookmarkManager.save(existing.copy(
                 saveStatePath = path,
                 profileId = profileId,
+                inputMode = inputMode,
                 lastPlayed = System.currentTimeMillis()
             ))
             return BookmarkResult.Updated("★ Save state updated!")
@@ -363,6 +389,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 disk2Uri = diskSlots.lastLoadedUri(DiskSlotManager.DRIVE_2)?.toString(),
                 hdUri = diskSlots.lastLoadedUri(DiskSlotManager.DRIVE_HD)?.toString(),
                 profileId = profileId,
+                inputMode = inputMode,
                 saveStatePath = if (saveResult == 0) saveStatePath else null
             )
         )
@@ -393,7 +420,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     private fun loadDiskFromUriInternal(uri: Uri, name: String?, targetDrive: Int) {
         val fileName = name ?: uri.lastPathSegment?.substringAfterLast('/') ?: "disk.dsk"
         if (!diskSlots.isSupportedExtension(fileName)) {
-            _state.value = _state.value.copy(errorMsg = "Unsupported: $fileName")
+            _state.update { it.copy(errorMsg = "Unsupported: $fileName") }
             return
         }
         diskSlots.recordUri(targetDrive, uri)
@@ -402,11 +429,11 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             val missing = missingRoms(_state.value.appleModelId, hardDisk = true)
             if (missing.isNotEmpty()) {
                 refreshRomStatuses()
-                _state.value = _state.value.copy(
+                _state.update { it.copy(
                     showRomSetup = true,
                     romSetupMessage = "Hard-disk support requires: " +
                         missing.joinToString { it.spec.canonicalName }
-                )
+                ) }
                 return
             }
         }
@@ -420,24 +447,24 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 if (result == 0) {
                     diskSlots.recordDisk(DiskSlotManager.DRIVE_HD, fileName)
                     syncDiskPathState()
-                    _state.value = _state.value.copy(errorMsg = "")
+                    _state.update { it.copy(errorMsg = "") }
                 } else {
-                    _state.value = _state.value.copy(errorMsg = "HD insert failed (code $result)")
+                    _state.update { it.copy(errorMsg = "HD insert failed (code $result)") }
                 }
             } else {
                 val result = EmulatorBridge.nativeInsertDisk(outFile.absolutePath, targetDrive)
                 if (result == 0) {
                     diskSlots.recordDisk(targetDrive, fileName)
                     syncDiskPathState()
-                    _state.value = _state.value.copy(errorMsg = "")
+                    _state.update { it.copy(errorMsg = "") }
                 } else {
-                    _state.value = _state.value.copy(
+                    _state.update { it.copy(
                         errorMsg = "Disk insert failed (code $result)"
-                    )
+                    ) }
                 }
             }
         } catch (e: Exception) {
-            _state.value = _state.value.copy(errorMsg = "File error: ${e.message}")
+            _state.update { it.copy(errorMsg = "File error: ${e.message}") }
         }
     }
 
@@ -454,11 +481,11 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     }
 
     private fun syncDiskPathState() {
-        _state.value = _state.value.copy(
+        _state.update { it.copy(
             currentDiskPath = diskSlots.currentDiskPath,
             currentDisk2Path = diskSlots.currentDisk2Path,
             currentHdPath = diskSlots.currentHdPath
-        )
+        ) }
     }
 
     // --- Settings ---
@@ -469,14 +496,14 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             val missing = missingRoms(modelId, hardDisk = diskSlots.currentHdPath != null)
             if (missing.isNotEmpty()) {
                 refreshRomStatuses()
-                _state.value = _state.value.copy(
+                _state.update { it.copy(
                     showRomSetup = true,
                     romSetupMessage = "The requested model requires: " +
                         missing.joinToString { it.spec.canonicalName }
-                )
+                ) }
                 return@syncRomFolder
             }
-            _state.value = _state.value.copy(appleModelId = modelId)
+            _state.update { it.copy(appleModelId = modelId) }
             prefs.appleModelId = modelId
             if (_state.value.emuRunning) {
                 EmulatorBridge.nativeStop()
@@ -490,14 +517,14 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     fun selectVideoMode(modeIndex: Int) {
         if (modeIndex == _state.value.videoModeIndex) return
-        _state.value = _state.value.copy(videoModeIndex = modeIndex)
+        _state.update { it.copy(videoModeIndex = modeIndex) }
         prefs.videoModeIndex = modeIndex
         if (_state.value.emuRunning) {
             val result = EmulatorBridge.nativeSetVideoMode(modeIndex)
             if (result < 0) {
-                _state.value = _state.value.copy(errorMsg = "Video mode failed (code $result)")
+                _state.update { it.copy(errorMsg = "Video mode failed (code $result)") }
             } else {
-                _state.value = _state.value.copy(errorMsg = "")
+                _state.update { it.copy(errorMsg = "") }
             }
         }
     }
@@ -505,21 +532,21 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     fun selectSpeed(percent: Int) {
         if (percent == _state.value.speedPercent) return
         if (!_state.value.emuRunning) {
-            _state.value = _state.value.copy(speedPercent = percent)
+            _state.update { it.copy(speedPercent = percent) }
             prefs.speedPercent = percent
             return
         }
         val result = EmulatorBridge.nativeSetSpeedPercent(percent)
         if (result < 0) {
-            _state.value = _state.value.copy(errorMsg = "Speed change failed (code $result)")
+            _state.update { it.copy(errorMsg = "Speed change failed (code $result)") }
         } else {
-            _state.value = _state.value.copy(speedPercent = percent, errorMsg = "")
+            _state.update { it.copy(speedPercent = percent, errorMsg = "") }
             prefs.speedPercent = percent
         }
     }
 
     fun setAudioMuted(muted: Boolean) {
-        _state.value = _state.value.copy(audioMuted = muted)
+        _state.update { it.copy(audioMuted = muted) }
         prefs.audioMuted = muted
         if (_state.value.emuRunning) EmulatorBridge.nativeSetAudioMuted(muted)
     }
@@ -527,15 +554,15 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     fun selectSpeakerVolume(percent: Int) {
         if (percent == _state.value.speakerVolumePercent) return
         if (!_state.value.emuRunning) {
-            _state.value = _state.value.copy(speakerVolumePercent = percent)
+            _state.update { it.copy(speakerVolumePercent = percent) }
             prefs.speakerVolumePercent = percent
             return
         }
         val result = EmulatorBridge.nativeSetSpeakerVolume(percent)
         if (result < 0) {
-            _state.value = _state.value.copy(errorMsg = "Speaker volume failed (code $result)")
+            _state.update { it.copy(errorMsg = "Speaker volume failed (code $result)") }
         } else {
-            _state.value = _state.value.copy(speakerVolumePercent = percent, errorMsg = "")
+            _state.update { it.copy(speakerVolumePercent = percent, errorMsg = "") }
             prefs.speakerVolumePercent = percent
         }
     }
@@ -543,17 +570,17 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     fun selectMockingboardVolume(percent: Int) {
         if (percent == _state.value.mockingboardVolumePercent) return
         if (!_state.value.emuRunning) {
-            _state.value = _state.value.copy(mockingboardVolumePercent = percent)
+            _state.update { it.copy(mockingboardVolumePercent = percent) }
             prefs.mockingboardVolumePercent = percent
             return
         }
         val result = EmulatorBridge.nativeSetMockingboardVolume(percent)
         if (result < 0) {
-            _state.value = _state.value.copy(
+            _state.update { it.copy(
                 errorMsg = "Mockingboard volume failed (code $result)"
-            )
+            ) }
         } else {
-            _state.value = _state.value.copy(mockingboardVolumePercent = percent, errorMsg = "")
+            _state.update { it.copy(mockingboardVolumePercent = percent, errorMsg = "") }
             prefs.mockingboardVolumePercent = percent
         }
     }
@@ -566,25 +593,25 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             while (true) {
                 val snap = EmulatorBridge.nativeGetDiskActivity()
                 if (snap != null && snap.size >= 4) {
-                    _state.value = _state.value.copy(
+                    _state.update { it.copy(
                         diskActivity = DiskActivityUi(
                             drive1Status = snap[0],
                             drive2Status = snap[1],
                             activeDrive = snap[2],
                             track = snap[3]
                         )
-                    )
+                    ) }
                 }
-                delay(250)
+                delay(Pocket6502Constants.DISK_ACTIVITY_POLL_MS)
             }
         }
     }
 
     private fun stopLoops() {
         diskActivityJob?.cancel()
-        _state.value = _state.value.copy(
+        _state.update { it.copy(
             diskActivity = DiskActivityUi(0, 0, 0, 0)
-        )
+        ) }
     }
 
     companion object {

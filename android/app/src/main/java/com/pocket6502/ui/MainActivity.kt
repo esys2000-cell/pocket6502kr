@@ -1,4 +1,4 @@
-package com.pocket6502
+package com.pocket6502.ui
 
 import android.content.ClipData
 import android.content.Intent
@@ -54,6 +54,30 @@ import com.pocket6502.custominput.EditorReturnTarget
 import com.pocket6502.custominput.ProfileErrorDialog
 import com.pocket6502.custominput.ProfileNameAction
 import com.pocket6502.custominput.ProfileNameDialog
+import com.pocket6502.core.EmulatorBridge
+import com.pocket6502.core.EmulatorViewModel
+import com.pocket6502.core.InputMode
+import com.pocket6502.core.Pocket6502Constants
+import com.pocket6502.Pocket6502Application
+import com.pocket6502.R
+import com.pocket6502.disk.DiskLibrary
+import com.pocket6502.disk.DiskSlotManager
+import com.pocket6502.disk.GameBookmark
+import com.pocket6502.input.FullKeyboardOverlay
+import com.pocket6502.input.KeyInputHandler
+import com.pocket6502.input.KeyboardViewportSide
+import com.pocket6502.input.ViewportControlButton
+import com.pocket6502.input.ViewportKeyboard
+import com.pocket6502.input.ViewportKeyboardLayoutLoader
+import com.pocket6502.input.ViewportLockControl
+import com.pocket6502.ui.components.EmulatorToolbar
+import com.pocket6502.ui.components.SlideOverlay
+import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.ui.theme.Pocket6502FontFamily
+import com.pocket6502.ui.theme.Pocket6502Theme
+import com.pocket6502.AsimovFeature
+import com.pocket6502.BuildConfig
+import com.pocket6502.core.displayName
 import com.pocket6502.roms.RomSetupOverlay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -70,6 +94,7 @@ class MainActivity : ComponentActivity() {
         CustomProfilesViewModel.factory(applicationContext)
     }
     var keepEmulatorPaused: Boolean = false
+    var emuInitialized: Boolean = false
     var activityResumed: Boolean = false
         private set
     var cancelCustomInputHandler: (() -> Unit)? = null
@@ -81,13 +106,15 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         activityResumed = true
-        if (!keepEmulatorPaused) EmulatorBridge.nativeSetPaused(false)
+        if (emuInitialized && !keepEmulatorPaused) EmulatorBridge.nativeSetPaused(false)
     }
 
     override fun onPause() {
         activityResumed = false
-        cancelCustomInputHandler?.invoke() ?: EmulatorBridge.neutralizeCustomInput()
-        EmulatorBridge.nativeSetPaused(true)
+        if (emuInitialized) {
+            cancelCustomInputHandler?.invoke() ?: EmulatorBridge.neutralizeCustomInput()
+            EmulatorBridge.nativeSetPaused(true)
+        }
         super.onPause()
     }
 
@@ -166,6 +193,9 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     }
     LaunchedEffect(emuState.emuRunning) {
         surfaceState.setRunning(emuState.emuRunning)
+        if (emuState.emuRunning) {
+            (context as? MainActivity)?.emuInitialized = true
+        }
     }
 
     // --- Keyboard layout state ---
@@ -207,15 +237,15 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     var gameViewportUnlocked by remember { mutableStateOf(false) }
 
     LaunchedEffect(viewportKeyboardLayoutId, leftKeyboardCamera) {
-        kotlinx.coroutines.delay(250)
+        kotlinx.coroutines.delay(Pocket6502Constants.DEBOUNCE_SAVE_MS)
         prefs.saveCamera(cameraPrefix("left"), leftKeyboardCamera)
     }
     LaunchedEffect(viewportKeyboardLayoutId, rightKeyboardCamera) {
-        kotlinx.coroutines.delay(250)
+        kotlinx.coroutines.delay(Pocket6502Constants.DEBOUNCE_SAVE_MS)
         prefs.saveCamera(cameraPrefix("right"), rightKeyboardCamera)
     }
     LaunchedEffect(gameViewportScale) {
-        kotlinx.coroutines.delay(250)
+        kotlinx.coroutines.delay(Pocket6502Constants.DEBOUNCE_SAVE_MS)
         prefs.gameViewportScale = gameViewportScale
     }
 
@@ -228,9 +258,14 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     var inputMode by remember { mutableStateOf(InputMode.VIEWPORT_KEYBOARD) }
 
     fun launchFromBookmark(bookmark: GameBookmark) {
-        bookmark.profileId?.let { profileId ->
-            customProfilesViewModel.activateProfileById(profileId)
+        val restoredMode = bookmark.inputMode?.let {
+            try { InputMode.valueOf(it) } catch (_: Exception) { null }
+        }
+        if (restoredMode == InputMode.CUSTOM && bookmark.profileId != null) {
+            customProfilesViewModel.activateProfileById(bookmark.profileId)
             inputMode = InputMode.CUSTOM
+        } else if (restoredMode != null) {
+            inputMode = restoredMode
         }
         emulatorViewModel.launchBookmark(bookmark)
         bookmarks = emulatorViewModel.bookmarkManager.getAll()
@@ -549,12 +584,12 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                                 .height(displayedGameHeight)
                                 .border(
                                     width = if (gameViewportUnlocked && !fullKeyboardMode) 2.dp else 0.dp,
-                                    color = Color(0xFFFFCC55)
+                                    color = Pocket6502Colors.Warning
                                 )
                                 .pointerInput(gameViewportUnlocked, fullKeyboardMode) {
                                     if (gameViewportUnlocked && !fullKeyboardMode) {
                                         detectTransformGestures { _, _, zoom, _ ->
-                                            gameViewportScale = (gameViewportScale * zoom).coerceIn(0.65f, 1f)
+                                            gameViewportScale = (gameViewportScale * zoom).coerceIn(Pocket6502Constants.VIEWPORT_SCALE_RANGE)
                                         }
                                     }
                                 }
@@ -566,13 +601,13 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                             if (emuState.errorMsg.isNotEmpty()) {
                                 Text(
                                     text = emuState.errorMsg,
-                                    color = Color(0xFFFF5252),
+                                    color = Pocket6502Colors.ErrorBright,
                                     fontSize = 10.sp,
                                     fontFamily = Pocket6502FontFamily,
                                     modifier = Modifier
                                         .align(Alignment.BottomStart)
                                         .fillMaxWidth()
-                                        .background(Color(0xCC000000))
+                                        .background(Pocket6502Colors.Overlay)
                                         .padding(4.dp)
                                 )
                             }
@@ -618,7 +653,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                                 },
                                 onBookmark = {
                                     val profileId = customState.activeProfileId
-                                    val result = emulatorViewModel.bookmarkCurrentGame(profileId)
+                                    val result = emulatorViewModel.bookmarkCurrentGame(profileId, inputMode.name)
                                     if (result !is EmulatorViewModel.BookmarkResult.Error) {
                                         bookmarks = emulatorViewModel.bookmarkManager.getAll()
                                     }

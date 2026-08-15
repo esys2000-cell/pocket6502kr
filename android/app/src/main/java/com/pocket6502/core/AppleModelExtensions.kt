@@ -1,4 +1,6 @@
-package com.pocket6502
+package com.pocket6502.core
+
+import com.pocket6502.input.AppleKeyboardFamily
 
 enum class InputMode {
     FULL_KEYBOARD,

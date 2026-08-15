@@ -1,8 +1,8 @@
 package com.pocket6502.custominput
 
 import android.content.Context
-import com.pocket6502.AppleKeyboardFamily
-import com.pocket6502.KeyActionRegistry
+import com.pocket6502.input.AppleKeyboardFamily
+import com.pocket6502.input.KeyActionRegistry
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File

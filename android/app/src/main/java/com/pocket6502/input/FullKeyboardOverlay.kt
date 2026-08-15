@@ -1,4 +1,4 @@
-package com.pocket6502
+package com.pocket6502.input
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -15,6 +15,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.ui.theme.Pocket6502FontFamily
+import com.pocket6502.ui.theme.phosphorClickable
 
 @Composable
 fun FullKeyboardOverlay(

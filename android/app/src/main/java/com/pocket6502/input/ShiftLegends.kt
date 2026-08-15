@@ -1,4 +1,4 @@
-package com.pocket6502
+package com.pocket6502.input
 
 /**
  * US Apple IIe keycap shift pairs for dual-legend rendering.

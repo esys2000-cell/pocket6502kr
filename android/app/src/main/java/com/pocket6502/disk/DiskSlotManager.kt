@@ -1,4 +1,4 @@
-package com.pocket6502
+package com.pocket6502.disk
 
 import android.content.Context
 import android.net.Uri

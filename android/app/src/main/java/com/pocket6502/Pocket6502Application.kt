@@ -1,6 +1,8 @@
 package com.pocket6502
 
 import android.app.Application
+import com.pocket6502.core.PreferencesManager
+import com.pocket6502.disk.DiskSlotManager
 
 class Pocket6502Application : Application() {
 

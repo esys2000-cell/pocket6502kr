@@ -1,6 +1,6 @@
 package com.pocket6502.custominput
 
-import com.pocket6502.AppleKeyboardFamily
+import com.pocket6502.input.AppleKeyboardFamily
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals

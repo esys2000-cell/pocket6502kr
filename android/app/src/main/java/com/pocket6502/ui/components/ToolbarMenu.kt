@@ -1,4 +1,4 @@
-package com.pocket6502
+package com.pocket6502.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -11,6 +11,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.pocket6502.core.EmulatorUiState
+import com.pocket6502.core.EmulatorViewModel
+import com.pocket6502.core.InputMode
+import com.pocket6502.core.PreferencesManager
+import com.pocket6502.BuildConfig
+import com.pocket6502.ui.theme.Pocket6502Colors
 
 enum class SystemMenuPage { ROOT, SPEED, AUDIO, MODEL }
 enum class ViewMenuPage { ROOT, VIDEO }

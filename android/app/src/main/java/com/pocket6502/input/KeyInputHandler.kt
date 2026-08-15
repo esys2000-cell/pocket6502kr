@@ -1,9 +1,10 @@
-package com.pocket6502
+package com.pocket6502.input
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.pocket6502.core.EmulatorBridge
 import java.util.concurrent.atomic.AtomicLong
 
 object PhysicalKeyTokens {
@@ -137,6 +138,9 @@ class KeyInputHandler(
     }
 
     fun cancelAll() {
+        heldModifierTokens.keys.forEach { token ->
+            EmulatorBridge.nativeKeyUp(token)
+        }
         heldModifierTokens.clear()
         paddleButtonOwners.clear()
         paddleButtonMask = 0

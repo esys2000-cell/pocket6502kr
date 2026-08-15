@@ -1,5 +1,9 @@
 package com.pocket6502
 
+import com.pocket6502.input.AppleKeyboardFamily
+import com.pocket6502.input.KeyActionRegistry
+import com.pocket6502.input.KeyDef
+import com.pocket6502.input.ViewportKeyboardLayoutLoader
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

@@ -1,4 +1,4 @@
-package com.pocket6502
+package com.pocket6502.input
 
 import android.content.Context
 import android.util.Log

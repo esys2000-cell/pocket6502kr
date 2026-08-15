@@ -1,6 +1,6 @@
 package com.pocket6502.custominput
 
-import com.pocket6502.AppleKeyboardFamily
+import com.pocket6502.input.AppleKeyboardFamily
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertThrows

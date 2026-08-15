@@ -1,4 +1,4 @@
-package com.pocket6502
+package com.pocket6502.disk
 
 import android.content.Context
 import android.content.SharedPreferences
@@ -13,6 +13,7 @@ data class GameBookmark(
     val disk2Uri: String? = null,
     val hdUri: String? = null,
     val profileId: String? = null,
+    val inputMode: String? = null,
     val saveStatePath: String? = null,
     val lastPlayed: Long = System.currentTimeMillis()
 )
@@ -104,6 +105,7 @@ class GameBookmarkManager(private val context: Context) {
         put("disk2Uri", b.disk2Uri ?: JSONObject.NULL)
         put("hdUri", b.hdUri ?: JSONObject.NULL)
         put("profileId", b.profileId ?: JSONObject.NULL)
+        put("inputMode", b.inputMode ?: JSONObject.NULL)
         put("saveStatePath", b.saveStatePath ?: JSONObject.NULL)
         put("lastPlayed", b.lastPlayed)
     }
@@ -116,6 +118,7 @@ class GameBookmarkManager(private val context: Context) {
         disk2Uri = json.optString("disk2Uri").takeIf { it != "null" && it.isNotEmpty() },
         hdUri = json.optString("hdUri").takeIf { it != "null" && it.isNotEmpty() },
         profileId = json.optString("profileId").takeIf { it != "null" && it.isNotEmpty() },
+        inputMode = json.optString("inputMode").takeIf { it != "null" && it.isNotEmpty() },
         saveStatePath = json.optString("saveStatePath").takeIf { it != "null" && it.isNotEmpty() },
         lastPlayed = json.optLong("lastPlayed", 0L)
     )

@@ -1,4 +1,4 @@
-package com.pocket6502
+package com.pocket6502.input
 
 /**
  * Canonical Pocket6502 keyboard-action vocabulary.

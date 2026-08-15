@@ -1,0 +1,658 @@
+package com.pocket6502.custominput
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.pocket6502.core.EmulatorBridge
+import com.pocket6502.input.KeyDef
+import com.pocket6502.input.PhysicalKeyTokens
+import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.ui.theme.Pocket6502FontFamily
+import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.pow
+import kotlin.math.roundToInt
+import kotlin.math.sin
+import kotlin.math.sqrt
+
+private val PhosphorGreen = Pocket6502Colors.Phosphor
+private val PhosphorDim = Pocket6502Colors.PhosphorDim
+private val PhosphorBlack = Pocket6502Colors.Panel
+private val PhosphorPressedFill = Pocket6502Colors.ActiveFill
+
+@Composable
+fun CustomInputStrip(
+    profile: CustomInputProfile,
+    side: CustomSide,
+    onKeyDown: (Long, KeyDef) -> Unit,
+    onKeyUp: (Long, KeyDef) -> Unit,
+    onPaddleButtonChange: (buttonMask: Int, source: String, pressed: Boolean) -> Unit,
+    cancellationKey: Int,
+    modifier: Modifier = Modifier
+) {
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxHeight()
+            .background(Pocket6502Colors.ButtonLabel)
+            .border(1.dp, Pocket6502Colors.ButtonLabelDim)
+    ) {
+        val density = LocalDensity.current
+        val widthPx = constraints.maxWidth.toFloat()
+        val heightPx = constraints.maxHeight.toFloat()
+        val unitPx = minOf(
+            widthPx / profile.widthUnits,
+            heightPx / profile.heightUnits
+        )
+        val contentWidthPx = profile.widthUnits * unitPx
+        val contentHeightPx = profile.heightUnits * unitPx
+        val originX = (widthPx - contentWidthPx) / 2f
+        val originY = (heightPx - contentHeightPx) / 2f
+        profile.controls.filter { it.side == side }.forEach { control ->
+            val left = originX + control.bounds.x * unitPx
+            val top = originY + control.bounds.y * unitPx
+            val controlWidth = control.bounds.width * unitPx
+            val controlHeight = control.bounds.height * unitPx
+            val controlModifier = Modifier
+                .offset { IntOffset(left.roundToInt(), top.roundToInt()) }
+                .size(
+                    with(density) { controlWidth.toDp() },
+                    with(density) { controlHeight.toDp() }
+                )
+            when (control.type) {
+                CustomControlType.KEY -> RuntimeKey(
+                    control = control,
+                    onKeyDown = onKeyDown,
+                    onKeyUp = onKeyUp,
+                    cancellationKey = cancellationKey,
+                    modifier = controlModifier
+                )
+                CustomControlType.DPAD -> RuntimeDpad(
+                    control = control,
+                    onKeyDown = onKeyDown,
+                    onKeyUp = onKeyUp,
+                    cancellationKey = cancellationKey,
+                    modifier = controlModifier
+                )
+                CustomControlType.JOYSTICK -> RuntimeJoystick(
+                    deadZone = control.deadZone,
+                    sensitivity = control.sensitivity,
+                    responseCurve = control.responseCurve,
+                    cancellationKey = cancellationKey,
+                    modifier = controlModifier
+                )
+                CustomControlType.PADDLE_BUTTON -> RuntimePaddleButton(
+                    source = control.id,
+                    buttonIndex = control.buttonIndex ?: 0,
+                    onPressedChange = onPaddleButtonChange,
+                    cancellationKey = cancellationKey,
+                    modifier = controlModifier
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun RuntimeKey(
+    control: CustomControl,
+    onKeyDown: (Long, KeyDef) -> Unit,
+    onKeyUp: (Long, KeyDef) -> Unit,
+    cancellationKey: Int,
+    modifier: Modifier
+) {
+    var pressed by remember { mutableStateOf(false) }
+    val action = control.action ?: return
+    val latestOnKeyDown by rememberUpdatedState(onKeyDown)
+    val latestOnKeyUp by rememberUpdatedState(onKeyUp)
+    Box(
+        modifier = modifier
+            .pointerInput(control.id, action, cancellationKey) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    val token = PhysicalKeyTokens.next()
+                    val keyDef = KeyDef(control.id, control.text, action = action)
+                    pressed = true
+                    latestOnKeyDown(token, keyDef)
+                    try {
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            if (event.changes.none { it.pressed }) break
+                            event.changes.forEach(PointerInputChange::consume)
+                        }
+                    } finally {
+                        pressed = false
+                        latestOnKeyUp(token, keyDef)
+                    }
+                }
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val inset = if (pressed) 5.dp.toPx() else 3.dp.toPx()
+            val topLeft = Offset(inset, inset)
+            val faceSize = Size(
+                (size.width - inset * 2f).coerceAtLeast(0f),
+                (size.height - inset * 2f).coerceAtLeast(0f)
+            )
+            val corner = CornerRadius(7.dp.toPx())
+            drawRoundRect(
+                color = if (pressed) PhosphorPressedFill else PhosphorBlack,
+                topLeft = topLeft,
+                size = faceSize,
+                cornerRadius = corner
+            )
+            if (pressed) {
+                drawRoundRect(
+                    color = PhosphorGreen.copy(alpha = 0.10f),
+                    topLeft = topLeft,
+                    size = faceSize,
+                    cornerRadius = corner,
+                    style = Stroke(10.dp.toPx())
+                )
+                drawRoundRect(
+                    color = PhosphorGreen.copy(alpha = 0.25f),
+                    topLeft = topLeft,
+                    size = faceSize,
+                    cornerRadius = corner,
+                    style = Stroke(5.dp.toPx())
+                )
+            }
+            drawRoundRect(
+                color = if (pressed) PhosphorGreen else PhosphorDim,
+                topLeft = topLeft,
+                size = faceSize,
+                cornerRadius = corner,
+                style = Stroke(if (pressed) 2.dp.toPx() else 1.dp.toPx())
+            )
+        }
+        Text(
+            text = control.text.ifBlank { action },
+            color = if (pressed) Pocket6502Colors.PhosphorBright else PhosphorGreen.copy(alpha = 0.82f),
+            textAlign = TextAlign.Center,
+            fontFamily = Pocket6502FontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 11.sp
+        )
+    }
+}
+
+@Composable
+private fun RuntimeDpad(
+    control: CustomControl,
+    onKeyDown: (Long, KeyDef) -> Unit,
+    onKeyUp: (Long, KeyDef) -> Unit,
+    cancellationKey: Int,
+    modifier: Modifier
+) {
+    var activeSector by remember { mutableStateOf<DpadSector?>(null) }
+    val latestOnKeyDown by rememberUpdatedState(onKeyDown)
+    val latestOnKeyUp by rememberUpdatedState(onKeyUp)
+    Box(
+        modifier = modifier
+            .pointerInput(control.id, control.dpadAssignments, cancellationKey) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    var currentSector = dpadSector(
+                        down.position,
+                        size.width,
+                        size.height,
+                        previous = null
+                    )
+                    var activePress: Pair<Long, KeyDef>? = null
+                    fun pressSector(sector: DpadSector) {
+                        control.dpadAssignments[sector]?.let { action ->
+                            val token = PhysicalKeyTokens.next()
+                            val keyDef = KeyDef(
+                                "${control.id}-${sector.name}",
+                                action,
+                                action = action
+                            )
+                            activePress = token to keyDef
+                            latestOnKeyDown(token, keyDef)
+                        }
+                    }
+                    fun releaseSector() {
+                        activePress?.let { (token, keyDef) ->
+                            latestOnKeyUp(token, keyDef)
+                        }
+                        activePress = null
+                    }
+                    activeSector = currentSector
+                    pressSector(currentSector)
+                    var releasedNormally = false
+                    try {
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == down.id }
+                            if (change == null) break
+                            if (!change.pressed) {
+                                releasedNormally = change.changedToUpIgnoreConsumed()
+                                break
+                            }
+                            change.consume()
+                            val next = dpadSector(
+                                change.position,
+                                size.width,
+                                size.height,
+                                previous = currentSector
+                            )
+                            if (next != currentSector) {
+                                releaseSector()
+                                currentSector = next
+                                activeSector = next
+                                pressSector(next)
+                            }
+                        }
+                    } finally {
+                        releaseSector()
+                        activeSector = null
+                    }
+                    if (releasedNormally) {
+                        control.dpadAssignments[DpadSector.CENTRE]?.let { action ->
+                            val token = PhysicalKeyTokens.next()
+                            val keyDef = KeyDef(
+                                "${control.id}-release",
+                                action,
+                                action = action
+                            )
+                            latestOnKeyDown(token, keyDef)
+                            latestOnKeyUp(token, keyDef)
+                        }
+                    }
+                }
+            }
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val radius = size.minDimension * 0.46f
+            val center = this.center
+            val centerRadius = radius * 0.30f
+            val isActive = activeSector != null
+            drawCircle(PhosphorBlack, radius, center)
+            activeSector?.takeIf { it != DpadSector.CENTRE }?.let { sector ->
+                drawArc(
+                    color = PhosphorPressedFill,
+                    startAngle = dpadAngle(sector) - 22.5f,
+                    sweepAngle = 45f,
+                    useCenter = true,
+                    topLeft = Offset(center.x - radius, center.y - radius),
+                    size = Size(radius * 2f, radius * 2f)
+                )
+            }
+            if (isActive) {
+                drawCircle(
+                    PhosphorGreen.copy(alpha = 0.10f),
+                    radius,
+                    center,
+                    style = Stroke(10.dp.toPx())
+                )
+                drawCircle(
+                    PhosphorGreen.copy(alpha = 0.25f),
+                    radius,
+                    center,
+                    style = Stroke(5.dp.toPx())
+                )
+            }
+            repeat(8) { index ->
+                val angle = Math.toRadians((index * 45.0) - 90.0)
+                drawLine(
+                    color = PhosphorDim,
+                    start = Offset(
+                        center.x + cos(angle).toFloat() * centerRadius,
+                        center.y + sin(angle).toFloat() * centerRadius
+                    ),
+                    end = Offset(
+                        center.x + cos(angle).toFloat() * radius,
+                        center.y + sin(angle).toFloat() * radius
+                    ),
+                    strokeWidth = 1.dp.toPx()
+                )
+            }
+            drawCircle(
+                color = if (activeSector == DpadSector.CENTRE) {
+                    PhosphorPressedFill
+                } else {
+                    PhosphorBlack
+                },
+                radius = centerRadius,
+                center = center
+            )
+            if (activeSector == DpadSector.CENTRE) {
+                drawCircle(
+                    PhosphorGreen.copy(alpha = 0.18f),
+                    centerRadius,
+                    center,
+                    style = Stroke(8.dp.toPx())
+                )
+            }
+            drawCircle(
+                color = if (activeSector == DpadSector.CENTRE) PhosphorGreen else PhosphorDim,
+                radius = centerRadius,
+                center = center,
+                style = Stroke(if (activeSector == DpadSector.CENTRE) 2.dp.toPx() else 1.dp.toPx())
+            )
+            drawCircle(
+                color = if (isActive) PhosphorGreen else PhosphorDim,
+                radius = radius,
+                center = center,
+                style = Stroke(if (isActive) 2.dp.toPx() else 1.dp.toPx())
+            )
+        }
+        Column(Modifier.fillMaxSize()) {
+            DpadSector.entries.chunked(3).forEach { row ->
+                Row(Modifier.weight(1f)) {
+                    row.forEach { sector ->
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = control.dpadAssignments[sector].orEmpty(),
+                                color = if (activeSector == sector) {
+                                    Pocket6502Colors.PhosphorBright
+                                } else {
+                                    PhosphorGreen.copy(alpha = 0.75f)
+                                },
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RuntimeJoystick(
+    deadZone: Float,
+    sensitivity: Float,
+    responseCurve: Float,
+    cancellationKey: Int,
+    modifier: Modifier
+) {
+    var knob by remember { mutableStateOf(Offset.Zero) }
+    var pressed by remember { mutableStateOf(false) }
+    Box(
+        modifier = modifier
+            .pointerInput(deadZone, sensitivity, responseCurve, cancellationKey) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    pressed = true
+                    fun update(position: Offset) {
+                        val center = Offset(size.width / 2f, size.height / 2f)
+                        val delta = position - center
+                        val radius = minOf(size.width, size.height) * 0.5f
+                        val distance = sqrt(delta.x * delta.x + delta.y * delta.y)
+                        val clamped = if (distance > radius && distance > 0f) {
+                            delta * (radius / distance)
+                        } else {
+                            delta
+                        }
+                        knob = clamped
+                        val rawX = clamped.x / radius
+                        val rawY = clamped.y / radius
+                        val magnitude = sqrt(rawX * rawX + rawY * rawY)
+                        val scale = if (magnitude <= deadZone) {
+                            0f
+                        } else {
+                            val linear = (magnitude - deadZone) / (1f - deadZone)
+                            val curved = linear.toDouble().pow(responseCurve.toDouble()).toFloat()
+                            (curved * sensitivity).coerceIn(0f, 1f) / magnitude
+                        }
+                        EmulatorBridge.nativeSetPaddleAxes(rawX * scale, rawY * scale)
+                    }
+                    update(down.position)
+                    try {
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            if (!change.pressed) break
+                            change.consume()
+                            update(change.position)
+                        }
+                    } finally {
+                        pressed = false
+                        knob = Offset.Zero
+                        EmulatorBridge.nativeSetPaddleAxes(0f, 0f)
+                    }
+                }
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val radius = size.minDimension * 0.46f
+            val knobRadius = radius * 0.25f
+            val center = this.center
+            val renderedKnob = Offset(knob.x * 0.70f, knob.y * 0.70f)
+            val knobCenter = center + renderedKnob
+            drawCircle(PhosphorBlack, radius, center)
+            drawCircle(
+                PhosphorDim.copy(alpha = 0.55f),
+                radius * deadZone.coerceIn(0.05f, 0.95f),
+                center,
+                style = Stroke(1.dp.toPx())
+            )
+            if (pressed) {
+                val angle = Math.toDegrees(
+                    atan2(renderedKnob.y.toDouble(), renderedKnob.x.toDouble())
+                ).toFloat()
+                drawArc(
+                    color = PhosphorGreen,
+                    startAngle = angle - 22f,
+                    sweepAngle = 44f,
+                    useCenter = false,
+                    topLeft = Offset(center.x - radius, center.y - radius),
+                    size = Size(radius * 2f, radius * 2f),
+                    style = Stroke(2.dp.toPx())
+                )
+                drawCircle(
+                    PhosphorGreen.copy(alpha = 0.10f),
+                    radius,
+                    center,
+                    style = Stroke(10.dp.toPx())
+                )
+            }
+            drawCircle(
+                if (pressed) PhosphorGreen else PhosphorDim,
+                radius,
+                center,
+                style = Stroke(if (pressed) 2.dp.toPx() else 1.dp.toPx())
+            )
+            if (pressed) {
+                drawCircle(
+                    PhosphorGreen.copy(alpha = 0.18f),
+                    knobRadius,
+                    knobCenter,
+                    style = Stroke(10.dp.toPx())
+                )
+            }
+            drawCircle(
+                if (pressed) PhosphorPressedFill else PhosphorBlack,
+                knobRadius,
+                knobCenter
+            )
+            drawCircle(
+                if (pressed) PhosphorGreen else PhosphorDim,
+                knobRadius,
+                knobCenter,
+                style = Stroke(if (pressed) 2.dp.toPx() else 1.dp.toPx())
+            )
+        }
+    }
+}
+
+@Composable
+private fun RuntimePaddleButton(
+    source: String,
+    buttonIndex: Int,
+    onPressedChange: (buttonMask: Int, source: String, pressed: Boolean) -> Unit,
+    cancellationKey: Int,
+    modifier: Modifier
+) {
+    var pressed by remember { mutableStateOf(false) }
+    val buttonMask = if (buttonIndex == 2) 0x3 else 1 shl buttonIndex
+    Box(
+        modifier = modifier
+            .pointerInput(buttonIndex, cancellationKey) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    pressed = true
+                    onPressedChange(buttonMask, source, true)
+                    try {
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            if (event.changes.none { it.pressed }) break
+                            event.changes.forEach(PointerInputChange::consume)
+                        }
+                    } finally {
+                        pressed = false
+                        onPressedChange(buttonMask, source, false)
+                    }
+                }
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val inset = if (pressed) 6.dp.toPx() else 3.dp.toPx()
+            val topLeft = Offset(inset, inset)
+            val faceSize = Size(
+                (size.width - inset * 2f).coerceAtLeast(0f),
+                (size.height - inset * 2f).coerceAtLeast(0f)
+            )
+            val corner = CornerRadius(faceSize.minDimension / 2f)
+            drawRoundRect(
+                if (pressed) PhosphorPressedFill else PhosphorBlack,
+                topLeft,
+                faceSize,
+                corner
+            )
+            if (pressed) {
+                drawRoundRect(
+                    PhosphorGreen.copy(alpha = 0.10f),
+                    topLeft,
+                    faceSize,
+                    corner,
+                    style = Stroke(12.dp.toPx())
+                )
+                drawRoundRect(
+                    PhosphorGreen.copy(alpha = 0.25f),
+                    topLeft,
+                    faceSize,
+                    corner,
+                    style = Stroke(6.dp.toPx())
+                )
+            }
+            drawRoundRect(
+                if (pressed) PhosphorGreen else PhosphorDim,
+                topLeft,
+                faceSize,
+                corner,
+                style = Stroke(if (pressed) 2.dp.toPx() else 1.dp.toPx())
+            )
+        }
+        Text(
+            text = if (buttonIndex == 2) "B0+B1" else "B$buttonIndex",
+            color = if (pressed) Pocket6502Colors.PhosphorBright else PhosphorGreen.copy(alpha = 0.82f),
+            fontWeight = FontWeight.Bold,
+            fontFamily = Pocket6502FontFamily,
+            fontSize = 10.sp,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+private fun dpadSector(
+    position: Offset,
+    width: Int,
+    height: Int,
+    previous: DpadSector?
+): DpadSector {
+    val center = Offset(width / 2f, height / 2f)
+    val delta = position - center
+    val radius = minOf(width, height).coerceAtLeast(1) / 2f
+    val distance = sqrt(delta.x * delta.x + delta.y * delta.y)
+    val centerThreshold = radius * if (previous == DpadSector.CENTRE) 0.34f else 0.27f
+    if (distance <= centerThreshold) return DpadSector.CENTRE
+
+    val angle = (
+        Math.toDegrees(atan2(delta.y.toDouble(), delta.x.toDouble())) + 360.0
+        ) % 360.0
+    if (previous != null && previous != DpadSector.CENTRE) {
+        val previousAngle = dpadAngle(previous).toDouble().let {
+            if (it < 0.0) it + 360.0 else it
+        }
+        val difference = abs(angle - previousAngle).let { minOf(it, 360.0 - it) }
+        if (difference <= 27.5) return previous
+    }
+    val sectors = arrayOf(
+        DpadSector.EAST,
+        DpadSector.SOUTH_EAST,
+        DpadSector.SOUTH,
+        DpadSector.SOUTH_WEST,
+        DpadSector.WEST,
+        DpadSector.NORTH_WEST,
+        DpadSector.NORTH,
+        DpadSector.NORTH_EAST
+    )
+    return sectors[((angle + 22.5) / 45.0).toInt() % sectors.size]
+}
+
+private fun dpadAngle(sector: DpadSector): Float = when (sector) {
+    DpadSector.NORTH -> -90f
+    DpadSector.NORTH_EAST -> -45f
+    DpadSector.EAST -> 0f
+    DpadSector.SOUTH_EAST -> 45f
+    DpadSector.SOUTH -> 90f
+    DpadSector.SOUTH_WEST -> 135f
+    DpadSector.WEST -> 180f
+    DpadSector.NORTH_WEST -> 225f
+    DpadSector.CENTRE -> 0f
+}
+
+internal fun sectorGlyph(sector: DpadSector) = when (sector) {
+    DpadSector.NORTH_WEST -> "↖"
+    DpadSector.NORTH -> "↑"
+    DpadSector.NORTH_EAST -> "↗"
+    DpadSector.WEST -> "←"
+    DpadSector.CENTRE -> "●"
+    DpadSector.EAST -> "→"
+    DpadSector.SOUTH_WEST -> "↙"
+    DpadSector.SOUTH -> "↓"
+    DpadSector.SOUTH_EAST -> "↘"
+}

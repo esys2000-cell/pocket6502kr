@@ -57,6 +57,10 @@ android {
     ndkVersion = "29.0.14206865"
 
     buildTypes {
+        debug {
+            applicationIdSuffix = ".dev"
+            versionNameSuffix = "-dev"
+        }
         release {
             isMinifyEnabled = false
             signingConfig = signingConfigs.getByName("release")
