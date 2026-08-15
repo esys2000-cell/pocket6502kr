@@ -1,0 +1,96 @@
+package com.pocket6502
+
+import android.content.Context
+import android.content.SharedPreferences
+import android.net.Uri
+
+class PreferencesManager(context: Context) {
+
+    private val inputPrefs: SharedPreferences =
+        context.getSharedPreferences("input_system", Context.MODE_PRIVATE)
+
+    private val systemPrefs: SharedPreferences =
+        context.getSharedPreferences("emulator_settings", Context.MODE_PRIVATE)
+
+    private val diskPrefs: SharedPreferences =
+        context.getSharedPreferences("disk_library", Context.MODE_PRIVATE)
+
+    // --- Input preferences ---
+
+    var appleModelId: Int
+        get() = inputPrefs.getInt("apple_model", 3)
+        set(value) = inputPrefs.edit().putInt("apple_model", value).apply()
+
+    var videoModeIndex: Int
+        get() = inputPrefs.getInt("video_mode", 2)
+        set(value) = inputPrefs.edit().putInt("video_mode", value).apply()
+
+    var fullKeyboardOpacityIndex: Int
+        get() = inputPrefs.getInt("full_keyboard_opacity_index", 2).coerceIn(0, 2)
+        set(value) = inputPrefs.edit().putInt("full_keyboard_opacity_index", value).apply()
+
+    var gameViewportScale: Float
+        get() = inputPrefs.getFloat("game_viewport_scale", 1f).coerceIn(0.65f, 1f)
+        set(value) = inputPrefs.edit().putFloat("game_viewport_scale", value).apply()
+
+    fun viewportKeyboardLayoutId(family: AppleKeyboardFamily): String? {
+        val key = "viewport_keyboard_layout_id_${family.name.lowercase()}"
+        return inputPrefs.getString(key, null)
+    }
+
+    fun setViewportKeyboardLayoutId(family: AppleKeyboardFamily, id: String) {
+        val key = "viewport_keyboard_layout_id_${family.name.lowercase()}"
+        inputPrefs.edit().putString(key, id).apply()
+    }
+
+    fun loadCamera(prefix: String, defaultHorizontalFraction: Float) = KeyboardCameraConfig(
+        scale = inputPrefs.getFloat("${prefix}_scale", 1f),
+        horizontalFraction = inputPrefs.getFloat(
+            "${prefix}_horizontal_fraction",
+            defaultHorizontalFraction
+        ),
+        verticalFraction = inputPrefs.getFloat("${prefix}_vertical_position", 0.5f),
+        locked = inputPrefs.getBoolean("${prefix}_locked", true)
+    )
+
+    fun saveCamera(prefix: String, camera: KeyboardCameraConfig) {
+        inputPrefs.edit()
+            .putFloat("${prefix}_scale", camera.scale)
+            .putFloat("${prefix}_horizontal_fraction", camera.horizontalFraction)
+            .putFloat("${prefix}_vertical_position", camera.verticalFraction)
+            .putBoolean("${prefix}_locked", camera.locked)
+            .apply()
+    }
+
+    // --- System/emulator preferences ---
+
+    var speedPercent: Int
+        get() = systemPrefs.getInt("speed_percent", 100).let { stored ->
+            if (stored in SPEED_PRESETS) stored else 100
+        }
+        set(value) = systemPrefs.edit().putInt("speed_percent", value).apply()
+
+    var audioMuted: Boolean
+        get() = systemPrefs.getBoolean("audio_muted", false)
+        set(value) = systemPrefs.edit().putBoolean("audio_muted", value).apply()
+
+    var speakerVolumePercent: Int
+        get() = systemPrefs.getInt("speaker_volume_percent", 50).coerceIn(0, 100)
+        set(value) = systemPrefs.edit().putInt("speaker_volume_percent", value).apply()
+
+    var mockingboardVolumePercent: Int
+        get() = systemPrefs.getInt("mockingboard_volume_percent", 50).coerceIn(0, 100)
+        set(value) = systemPrefs.edit().putInt("mockingboard_volume_percent", value).apply()
+
+    // --- Disk library preferences ---
+
+    var diskFolderUri: Uri?
+        get() = diskPrefs.getString("disk_folder_uri", null)?.let { Uri.parse(it) }
+        set(value) = diskPrefs.edit()
+            .putString("disk_folder_uri", value?.toString())
+            .apply()
+
+    companion object {
+        val SPEED_PRESETS = listOf(50, 100, 200, 300)
+    }
+}

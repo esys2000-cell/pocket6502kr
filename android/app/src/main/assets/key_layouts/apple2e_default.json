@@ -1,0 +1,153 @@
+{
+  "$schema": "keyboard-layout.schema.json",
+  "schemaVersion": 1,
+  "name": "Apple IIe Default",
+  "strips": {
+    "left": {
+      "rows": [
+        [
+          {"id": "escape", "text": "ESC", "action": "ESC"},
+          {"id": "tab", "text": "TAB", "action": "TAB"},
+          {"id": "control", "text": "CTL", "action": "CTRL"}
+        ],
+        [
+          {"id": "shift", "text": "SHF", "action": "LSHIFT"},
+          {"id": "caps", "text": "CAP", "action": "CAPS"},
+          {"id": "backtick", "text": "`", "action": "`"}
+        ],
+        [
+          {"id": "open-apple", "text": "OA", "label": "P0", "action": "OPEN_APPLE"}
+        ],
+        [
+          {"id": "space", "text": "SPACE", "action": "SPC"}
+        ],
+        [
+          {"id": "q", "text": "Q", "action": "Q"},
+          {"id": "w", "text": "W", "action": "W"},
+          {"id": "e", "text": "E", "action": "E"}
+        ],
+        [
+          {"id": "a", "text": "A", "action": "A"},
+          {"id": "s", "text": "S", "action": "S"},
+          {"id": "d", "text": "D", "action": "D"}
+        ],
+        [
+          {"id": "z", "text": "Z", "action": "Z"},
+          {"id": "x", "text": "X", "action": "X"},
+          {"id": "c", "text": "C", "action": "C"}
+        ],
+        [
+          {"id": "r", "text": "R", "action": "R"},
+          {"id": "t", "text": "T", "action": "T"},
+          {"id": "y", "text": "Y", "action": "Y"}
+        ],
+        [
+          {"id": "f", "text": "F", "action": "F"},
+          {"id": "g", "text": "G", "action": "G"},
+          {"id": "h", "text": "H", "action": "H"}
+        ],
+        [
+          {"id": "v", "text": "V", "action": "V"},
+          {"id": "b", "text": "B", "action": "B"},
+          {"id": "n", "text": "N", "action": "N"}
+        ],
+        [
+          {"id": "1", "text": "1", "action": "1"},
+          {"id": "2", "text": "2", "action": "2"},
+          {"id": "3", "text": "3", "action": "3"}
+        ],
+        [
+          {"id": "4", "text": "4", "action": "4"},
+          {"id": "5", "text": "5", "action": "5"},
+          {"id": "6", "text": "6", "action": "6"}
+        ],
+        [
+          {"id": "7", "text": "7", "action": "7"},
+          {"id": "8", "text": "8", "action": "8"},
+          {"id": "9", "text": "9", "action": "9"}
+        ],
+        [
+          {"id": "0", "text": "0", "action": "0"}
+        ]
+      ]
+    },
+    "right": {
+      "rows": [
+        [
+          {"id": "return", "text": "RET", "action": "RET"},
+          {"id": "delete", "text": "DEL", "action": "DEL"}
+        ],
+        [
+          {"id": "space", "text": "SPACE", "action": "SPC"}
+        ],
+        [
+          {"id": "solid-apple", "text": "SA", "label": "P1", "action": "SOLID_APPLE"},
+          {"id": "shift", "text": "SHF", "action": "RSHIFT"}
+        ],
+        [
+          {"id": "blank-l", "text": "", "action": "NONE"},
+          {"id": "up", "text": "↑", "action": "↑"},
+          {"id": "blank-r", "text": "", "action": "NONE"}
+        ],
+        [
+          {"id": "left", "text": "←", "action": "←"},
+          {"id": "down", "text": "↓", "action": "↓"},
+          {"id": "right", "text": "→", "action": "→"}
+        ],
+        [
+          {"id": "y", "text": "Y", "action": "Y"},
+          {"id": "u", "text": "U", "action": "U"},
+          {"id": "i", "text": "I", "action": "I"}
+        ],
+        [
+          {"id": "h", "text": "H", "action": "H"},
+          {"id": "j", "text": "J", "action": "J"},
+          {"id": "k", "text": "K", "action": "K"}
+        ],
+        [
+          {"id": "n", "text": "N", "action": "N"},
+          {"id": "m", "text": "M", "action": "M"},
+          {"id": "comma", "text": ",", "action": ","}
+        ],
+        [
+          {"id": "o", "text": "O", "action": "O"},
+          {"id": "p", "text": "P", "action": "P"},
+          {"id": "lbracket", "text": "[", "action": "["}
+        ],
+        [
+          {"id": "l", "text": "L", "action": "L"},
+          {"id": "semicolon", "text": ";", "action": ";"},
+          {"id": "rbracket", "text": "]", "action": "]"}
+        ],
+        [
+          {"id": "period", "text": ".", "action": "."},
+          {"id": "slash", "text": "/", "action": "/"},
+          {"id": "quote", "text": "'", "action": "'"}
+        ],
+        [
+          {"id": "backslash", "text": "\\", "action": "\\"},
+          {"id": "equals", "text": "=", "action": "="},
+          {"id": "minus", "text": "-", "action": "-"}
+        ],
+        [
+          {"id": "1", "text": "1", "action": "1"},
+          {"id": "2", "text": "2", "action": "2"},
+          {"id": "3", "text": "3", "action": "3"}
+        ],
+        [
+          {"id": "4", "text": "4", "action": "4"},
+          {"id": "5", "text": "5", "action": "5"},
+          {"id": "6", "text": "6", "action": "6"}
+        ],
+        [
+          {"id": "7", "text": "7", "action": "7"},
+          {"id": "8", "text": "8", "action": "8"},
+          {"id": "9", "text": "9", "action": "9"}
+        ],
+        [
+          {"id": "0", "text": "0", "action": "0"}
+        ]
+      ]
+    }
+  }
+}

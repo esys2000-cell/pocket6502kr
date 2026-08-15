@@ -1,0 +1,414 @@
+package com.pocket6502
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
+
+internal object DiskStatusCodes {
+    const val OFF = 0
+    const val READ = 1
+    const val WRITE = 2
+    const val PROT = 3
+    const val EMPTY = 4
+    const val SPIN = 5
+}
+
+@Composable
+fun CommandMenuItem(
+    label: String,
+    value: String = "",
+    enabled: Boolean = true,
+    indent: Boolean = false,
+    onClick: () -> Unit
+) {
+    DropdownMenuItem(
+        text = {
+            Row(
+                modifier = Modifier.width(220.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = label,
+                    color = if (enabled) Pocket6502Colors.PhosphorBright else Pocket6502Colors.PhosphorMuted,
+                    fontFamily = Pocket6502FontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = if (indent) 12.dp else 0.dp)
+                )
+                if (value.isNotBlank()) {
+                    Text(
+                        text = value,
+                        color = if (enabled) Pocket6502Colors.Phosphor else Pocket6502Colors.PhosphorMuted,
+                        fontFamily = Pocket6502FontFamily,
+                        fontSize = 11.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.widthIn(max = 150.dp)
+                    )
+                }
+            }
+        },
+        enabled = enabled,
+        onClick = onClick
+    )
+}
+
+@Composable
+fun CommandMenuSectionHeader(label: String) {
+    Column(modifier = Modifier.width(252.dp)) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(Pocket6502Colors.Divider)
+        )
+        Text(
+            text = label,
+            color = Pocket6502Colors.PhosphorMuted,
+            fontFamily = Pocket6502FontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 10.sp,
+            modifier = Modifier.padding(
+                start = 16.dp,
+                end = 16.dp,
+                top = 7.dp,
+                bottom = 2.dp
+            )
+        )
+    }
+}
+
+@Composable
+fun CommandMenuSlider(
+    label: String,
+    value: Int,
+    onValueChange: (Int) -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .width(252.dp)
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = label,
+                color = Pocket6502Colors.PhosphorBright,
+                fontFamily = Pocket6502FontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                text = "$value%",
+                color = Pocket6502Colors.Phosphor,
+                fontFamily = Pocket6502FontFamily,
+                fontSize = 11.sp
+            )
+        }
+        Slider(
+            value = value.toFloat(),
+            onValueChange = { onValueChange(it.roundToInt()) },
+            valueRange = 0f..100f,
+            steps = 99,
+            colors = SliderDefaults.colors(
+                thumbColor = Pocket6502Colors.PhosphorBright,
+                activeTrackColor = Pocket6502Colors.Phosphor,
+                inactiveTrackColor = Pocket6502Colors.Divider
+            ),
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+@Composable
+internal fun DiskActivityChip(activity: DiskActivityUi) {
+    fun ledColor(status: Int): Color = when (status) {
+        DiskStatusCodes.READ -> Pocket6502Colors.Phosphor
+        DiskStatusCodes.WRITE -> Pocket6502Colors.Error
+        DiskStatusCodes.PROT -> Pocket6502Colors.Amber
+        DiskStatusCodes.SPIN -> Pocket6502Colors.PhosphorMuted
+        else -> Pocket6502Colors.Divider
+    }
+
+    fun modeGlyph(status: Int): String = when (status) {
+        DiskStatusCodes.READ -> "R"
+        DiskStatusCodes.WRITE -> "W"
+        DiskStatusCodes.PROT -> "WP"
+        DiskStatusCodes.SPIN -> "S"
+        DiskStatusCodes.EMPTY -> "-"
+        else -> ""
+    }
+
+    val activeStatus = if (activity.activeDrive == 1) {
+        activity.drive2Status
+    } else {
+        activity.drive1Status
+    }
+    val mode = modeGlyph(activeStatus)
+
+    Row(
+        modifier = Modifier
+            .fillMaxHeight()
+            .border(0.5.dp, Pocket6502Colors.Divider, RoundedCornerShape(6.dp))
+            .padding(horizontal = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = "D1",
+                color = Pocket6502Colors.PhosphorMuted,
+                fontFamily = Pocket6502FontFamily,
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Box(
+                modifier = Modifier
+                    .size(7.dp)
+                    .background(ledColor(activity.drive1Status), CircleShape)
+            )
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = "D2",
+                color = Pocket6502Colors.PhosphorMuted,
+                fontFamily = Pocket6502FontFamily,
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Box(
+                modifier = Modifier
+                    .size(7.dp)
+                    .background(ledColor(activity.drive2Status), CircleShape)
+            )
+        }
+        Text(
+            text = buildString {
+                append('T')
+                append(activity.track.coerceIn(0, 99).toString().padStart(2, '0'))
+                if (mode.isNotEmpty()) {
+                    append(' ')
+                    append(mode)
+                }
+            },
+            color = if (mode.isNotEmpty()) {
+                Pocket6502Colors.Phosphor
+            } else {
+                Pocket6502Colors.PhosphorMuted
+            },
+            fontFamily = Pocket6502FontFamily,
+            fontSize = 9.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+fun ToolbarCommandButton(
+    label: String,
+    contentDescription: String,
+    active: Boolean = false,
+    onClick: () -> Unit
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val shape = RoundedCornerShape(6.dp)
+    val lit = active || pressed
+    Box(
+        modifier = Modifier
+            .fillMaxHeight()
+            .defaultMinSize(minWidth = 44.dp)
+            .shadow(if (lit) 6.dp else 0.dp, shape)
+            .clip(shape)
+            .background(
+                if (lit) Pocket6502Colors.ActiveFill
+                else Pocket6502Colors.Panel
+            )
+            .border(
+                width = if (lit) 1.dp else 0.5.dp,
+                color = if (lit) Pocket6502Colors.Phosphor else Pocket6502Colors.Divider,
+                shape = shape
+            )
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick
+            )
+            .semantics {
+                this.contentDescription = contentDescription
+                role = Role.Button
+            }
+            .padding(horizontal = 8.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            color = if (lit) Pocket6502Colors.PhosphorBright else Pocket6502Colors.Phosphor,
+            fontFamily = Pocket6502FontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 10.sp,
+            lineHeight = 12.sp,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Clip
+        )
+    }
+}
+
+@Composable
+fun KeyStrip(
+    rows: List<List<KeyDef>>,
+    onKeyPress: (KeyDef) -> Unit,
+    activeKeys: Set<String> = emptySet(),
+    modifier: Modifier = Modifier
+) {
+    val repetitions = 100
+    val totalItems = rows.size * repetitions
+    val middleStart = (repetitions / 2) * rows.size
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = middleStart)
+
+    Box(modifier = modifier.fillMaxHeight()) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Pocket6502Colors.PanelRaised)
+                .padding(2.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            items(totalItems) { index ->
+                val row = rows[index % rows.size]
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    row.forEach { keyDef ->
+                        KeyButton(
+                            keyDef = keyDef,
+                            active = keyDef.action in activeKeys,
+                            onClick = { onKeyPress(keyDef) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(2.dp)
+                .align(Alignment.Center)
+                .background(Color(0x264CAF50))
+        )
+    }
+}
+
+@Composable
+fun KeyButton(
+    keyDef: KeyDef,
+    active: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (keyDef.action == "NONE") {
+        Spacer(
+            modifier = modifier
+                .height(56.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(Pocket6502Colors.Background)
+                .border(1.dp, Pocket6502Colors.Divider, RoundedCornerShape(8.dp))
+        )
+        return
+    }
+
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val background = when {
+        isPressed || active -> Pocket6502Colors.ActiveFill
+        else -> Pocket6502Colors.Panel
+    }
+
+    Column(
+        modifier = modifier
+            .height(56.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(background)
+            .border(
+                if (isPressed || active) 2.dp else 1.dp,
+                if (isPressed || active) {
+                    Pocket6502Colors.Phosphor
+                } else {
+                    Pocket6502Colors.PhosphorDim
+                },
+                RoundedCornerShape(8.dp)
+            )
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick
+            ),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            text = keyDef.text,
+            color = if (isPressed || active) {
+                Pocket6502Colors.PhosphorBright
+            } else {
+                Pocket6502Colors.Phosphor
+            },
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = Pocket6502FontFamily
+        )
+        if (keyDef.label.isNotEmpty()) {
+            Text(
+                text = keyDef.label,
+                color = Pocket6502Colors.PhosphorMuted,
+                fontSize = 9.sp,
+                fontFamily = Pocket6502FontFamily
+            )
+        }
+    }
+}

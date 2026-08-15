@@ -1,0 +1,39 @@
+# Upstream emulator is maintained in its own repository.
+AppleWin-audetto/
+
+# Project-internal docs (not for public repo).
+AGENTS.md
+JNI_BRIDGE_GAPS.md
+
+# Local disk images and packaged applications.
+disks/
+*.apk
+
+# Android/Gradle generated and machine-local files.
+android/.gradle/
+android/local.properties
+android/**/build/
+android/**/.cxx/
+
+# IDE and operating-system files.
+.idea/
+.vscode/
+*.iml
+.DS_Store
+
+# Secrets and private key material.
+android/keystore.properties
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+id_rsa
+id_dsa
+*.jks
+*.keystore
+*.gpg
+*.asc

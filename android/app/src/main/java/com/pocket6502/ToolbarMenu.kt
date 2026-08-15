@@ -1,0 +1,363 @@
+package com.pocket6502
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+enum class SystemMenuPage { ROOT, SPEED, AUDIO, MODEL }
+enum class ViewMenuPage { ROOT, VIDEO }
+
+@Composable
+fun EmulatorToolbar(
+    emuState: EmulatorUiState,
+    inputMode: InputMode,
+    customProfileLoaded: Boolean,
+    customProfile: com.pocket6502.custominput.CustomInputProfile?,
+    customEditing: Boolean,
+    customSaving: Boolean,
+    onReset: () -> Unit,
+    onSelectSpeed: (Int) -> Unit,
+    onSetAudioMuted: (Boolean) -> Unit,
+    onSelectSpeakerVolume: (Int) -> Unit,
+    onSelectMockingboardVolume: (Int) -> Unit,
+    onSelectModel: (Int) -> Unit,
+    onShowRoms: () -> Unit,
+    onDiskLibrary: () -> Unit,
+    onInputSplit: () -> Unit,
+    onInputFull: () -> Unit,
+    onInputCustom: () -> Unit,
+    onEditCustom: () -> Unit,
+    onSaveCustom: () -> Unit,
+    onProfiles: () -> Unit,
+    onViewportToggle: () -> Unit,
+    onViewportMax: () -> Unit,
+    onSelectVideoMode: (Int) -> Unit,
+    onAbout: () -> Unit,
+    gameViewportUnlocked: Boolean,
+    toolbarHeight: Dp,
+    modifier: Modifier = Modifier
+) {
+    var showSystemMenu by remember { mutableStateOf(false) }
+    var systemMenuPage by remember { mutableStateOf(SystemMenuPage.ROOT) }
+    var showInputMenu by remember { mutableStateOf(false) }
+    var showViewMenu by remember { mutableStateOf(false) }
+    var viewMenuPage by remember { mutableStateOf(ViewMenuPage.ROOT) }
+    val toolbarScroll = rememberScrollState()
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(toolbarHeight)
+            .background(Pocket6502Colors.PanelRaised)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .horizontalScroll(toolbarScroll),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // SYS menu
+            Box {
+                ToolbarCommandButton(
+                    label = "SYS",
+                    contentDescription = "System",
+                    active = showSystemMenu
+                ) {
+                    systemMenuPage = SystemMenuPage.ROOT
+                    showInputMenu = false
+                    showViewMenu = false
+                    showSystemMenu = true
+                }
+                DropdownMenu(
+                    expanded = showSystemMenu,
+                    onDismissRequest = {
+                        showSystemMenu = false
+                        systemMenuPage = SystemMenuPage.ROOT
+                    },
+                    modifier = Modifier
+                        .background(Pocket6502Colors.Panel)
+                        .border(1.dp, Pocket6502Colors.Divider)
+                ) {
+                    SystemMenuContent(
+                        page = systemMenuPage,
+                        emuState = emuState,
+                        onPageChange = { systemMenuPage = it },
+                        onDismiss = { showSystemMenu = false; systemMenuPage = SystemMenuPage.ROOT },
+                        onReset = { showSystemMenu = false; onReset() },
+                        onSelectSpeed = onSelectSpeed,
+                        onSetAudioMuted = onSetAudioMuted,
+                        onSelectSpeakerVolume = onSelectSpeakerVolume,
+                        onSelectMockingboardVolume = onSelectMockingboardVolume,
+                        onSelectModel = { showSystemMenu = false; onSelectModel(it) },
+                        onShowRoms = { showSystemMenu = false; onShowRoms() }
+                    )
+                }
+            }
+
+            // DISK button
+            ToolbarCommandButton(
+                label = "DISK",
+                contentDescription = "Disk library"
+            ) {
+                showSystemMenu = false
+                showInputMenu = false
+                showViewMenu = false
+                onDiskLibrary()
+            }
+
+            // KEYS menu
+            Box {
+                ToolbarCommandButton(
+                    label = "KEYS",
+                    contentDescription = "Input",
+                    active = showInputMenu
+                ) {
+                    showSystemMenu = false
+                    showViewMenu = false
+                    showInputMenu = true
+                }
+                DropdownMenu(
+                    expanded = showInputMenu,
+                    onDismissRequest = { showInputMenu = false },
+                    modifier = Modifier
+                        .background(Pocket6502Colors.Panel)
+                        .border(1.dp, Pocket6502Colors.Divider)
+                ) {
+                    InputMenuContent(
+                        inputMode = inputMode,
+                        customProfileLoaded = customProfileLoaded,
+                        customProfile = customProfile,
+                        customEditing = customEditing,
+                        customSaving = customSaving,
+                        onDismiss = { showInputMenu = false },
+                        onSplit = { showInputMenu = false; onInputSplit() },
+                        onFull = { showInputMenu = false; onInputFull() },
+                        onCustom = { showInputMenu = false; onInputCustom() },
+                        onEditCustom = { showInputMenu = false; onEditCustom() },
+                        onSaveCustom = { showInputMenu = false; onSaveCustom() },
+                        onProfiles = { showInputMenu = false; onProfiles() }
+                    )
+                }
+            }
+
+            // VIEW menu
+            Box {
+                ToolbarCommandButton(
+                    label = "VIEW",
+                    contentDescription = "View",
+                    active = showViewMenu || gameViewportUnlocked
+                ) {
+                    viewMenuPage = ViewMenuPage.ROOT
+                    showSystemMenu = false
+                    showInputMenu = false
+                    showViewMenu = true
+                }
+                DropdownMenu(
+                    expanded = showViewMenu,
+                    onDismissRequest = {
+                        showViewMenu = false
+                        viewMenuPage = ViewMenuPage.ROOT
+                    },
+                    modifier = Modifier
+                        .background(Pocket6502Colors.Panel)
+                        .border(1.dp, Pocket6502Colors.Divider)
+                ) {
+                    ViewMenuContent(
+                        page = viewMenuPage,
+                        videoModeIndex = emuState.videoModeIndex,
+                        gameViewportUnlocked = gameViewportUnlocked,
+                        onPageChange = { viewMenuPage = it },
+                        onDismiss = { showViewMenu = false; viewMenuPage = ViewMenuPage.ROOT },
+                        onViewportToggle = { showViewMenu = false; onViewportToggle() },
+                        onViewportMax = { showViewMenu = false; onViewportMax() },
+                        onSelectVideoMode = { showViewMenu = false; viewMenuPage = ViewMenuPage.ROOT; onSelectVideoMode(it) }
+                    )
+                }
+            }
+
+            // ABOUT button
+            ToolbarCommandButton(
+                label = "ABOUT",
+                contentDescription = "About"
+            ) {
+                showSystemMenu = false
+                showInputMenu = false
+                showViewMenu = false
+                onAbout()
+            }
+        }
+
+        Spacer(modifier = Modifier.width(8.dp))
+        DiskActivityChip(activity = emuState.diskActivity)
+    }
+}
+
+@Composable
+private fun SystemMenuContent(
+    page: SystemMenuPage,
+    emuState: EmulatorUiState,
+    onPageChange: (SystemMenuPage) -> Unit,
+    onDismiss: () -> Unit,
+    onReset: () -> Unit,
+    onSelectSpeed: (Int) -> Unit,
+    onSetAudioMuted: (Boolean) -> Unit,
+    onSelectSpeakerVolume: (Int) -> Unit,
+    onSelectMockingboardVolume: (Int) -> Unit,
+    onSelectModel: (Int) -> Unit,
+    onShowRoms: () -> Unit
+) {
+    when (page) {
+        SystemMenuPage.ROOT -> {
+            CommandMenuItem("RESET") { onReset() }
+            CommandMenuItem(
+                label = "SPEED",
+                value = if (emuState.speedPercent == 50) "0.5X  >"
+                else "${emuState.speedPercent / 100}X  >"
+            ) { onPageChange(SystemMenuPage.SPEED) }
+            CommandMenuItem(
+                label = "AUDIO",
+                value = if (emuState.audioMuted) "MUTED  >"
+                else "S ${emuState.speakerVolumePercent}%  MB ${emuState.mockingboardVolumePercent}%  >"
+            ) { onPageChange(SystemMenuPage.AUDIO) }
+            CommandMenuItem(
+                label = "MODEL",
+                value = "${emuState.selectedAppleModel.label}  >"
+            ) { onPageChange(SystemMenuPage.MODEL) }
+            if (!BuildConfig.BUNDLED_ROMS) {
+                CommandMenuItem(
+                    label = "ROMS",
+                    value = "USER SUPPLIED  >"
+                ) { onShowRoms() }
+            }
+        }
+        SystemMenuPage.SPEED -> {
+            CommandMenuItem("<  SYSTEM") { onPageChange(SystemMenuPage.ROOT) }
+            PreferencesManager.SPEED_PRESETS.forEach { percent ->
+                val label = if (percent == 50) "0.5X" else "${percent / 100}X"
+                CommandMenuItem(
+                    label = label,
+                    value = if (percent == emuState.speedPercent) "ACTIVE" else ""
+                ) { onSelectSpeed(percent) }
+            }
+        }
+        SystemMenuPage.AUDIO -> {
+            CommandMenuItem("<  SYSTEM") { onPageChange(SystemMenuPage.ROOT) }
+            CommandMenuItem(
+                label = "MUTE",
+                value = if (emuState.audioMuted) "ON" else "OFF"
+            ) { onSetAudioMuted(!emuState.audioMuted) }
+            CommandMenuSlider(
+                label = "SPEAKER",
+                value = emuState.speakerVolumePercent,
+                onValueChange = onSelectSpeakerVolume
+            )
+            CommandMenuSlider(
+                label = "MOCKINGBOARD",
+                value = emuState.mockingboardVolumePercent,
+                onValueChange = onSelectMockingboardVolume
+            )
+        }
+        SystemMenuPage.MODEL -> {
+            CommandMenuItem("<  SYSTEM") { onPageChange(SystemMenuPage.ROOT) }
+            EmulatorViewModel.APPLE_MODEL_OPTIONS.forEach { model ->
+                CommandMenuItem(
+                    label = model.label,
+                    value = if (model.nativeId == emuState.appleModelId) "ACTIVE" else ""
+                ) { onSelectModel(model.nativeId) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun InputMenuContent(
+    inputMode: InputMode,
+    customProfileLoaded: Boolean,
+    customProfile: com.pocket6502.custominput.CustomInputProfile?,
+    customEditing: Boolean,
+    customSaving: Boolean,
+    onDismiss: () -> Unit,
+    onSplit: () -> Unit,
+    onFull: () -> Unit,
+    onCustom: () -> Unit,
+    onEditCustom: () -> Unit,
+    onSaveCustom: () -> Unit,
+    onProfiles: () -> Unit
+) {
+    CommandMenuItem(
+        label = "SPLIT",
+        value = if (inputMode == InputMode.VIEWPORT_KEYBOARD) "ACTIVE" else ""
+    ) { onSplit() }
+    CommandMenuItem(
+        label = "FULL",
+        value = if (inputMode == InputMode.FULL_KEYBOARD) "ACTIVE" else ""
+    ) { onFull() }
+    CommandMenuSectionHeader("CUSTOM CONTROLS")
+    CommandMenuItem(
+        label = "CUSTOM",
+        value = if (inputMode == InputMode.CUSTOM) "ACTIVE" else "",
+        enabled = customProfileLoaded,
+        indent = true
+    ) { onCustom() }
+    CommandMenuItem(
+        label = if (customEditing) "SAVE CUSTOM" else "EDIT CUSTOM",
+        value = if (customEditing) "EDITING" else "",
+        enabled = customProfileLoaded && customProfile != null,
+        indent = true
+    ) {
+        if (customEditing) onSaveCustom() else onEditCustom()
+    }
+    CommandMenuItem(
+        label = "PROFILES",
+        value = "${customProfile?.name ?: "NONE"}  >",
+        enabled = customProfileLoaded,
+        indent = true
+    ) { onProfiles() }
+}
+
+@Composable
+private fun ViewMenuContent(
+    page: ViewMenuPage,
+    videoModeIndex: Int,
+    gameViewportUnlocked: Boolean,
+    onPageChange: (ViewMenuPage) -> Unit,
+    onDismiss: () -> Unit,
+    onViewportToggle: () -> Unit,
+    onViewportMax: () -> Unit,
+    onSelectVideoMode: (Int) -> Unit
+) {
+    when (page) {
+        ViewMenuPage.ROOT -> {
+            CommandMenuItem(
+                label = "VIEWPORT",
+                value = if (gameViewportUnlocked) "EDIT" else "LOCKED"
+            ) { onViewportToggle() }
+            CommandMenuItem("MAX VIEWPORT") { onViewportMax() }
+            CommandMenuItem(
+                label = "VIDEO",
+                value = "${EmulatorViewModel.VIDEO_MODE_LABELS[videoModeIndex]}  >"
+            ) { onPageChange(ViewMenuPage.VIDEO) }
+        }
+        ViewMenuPage.VIDEO -> {
+            CommandMenuItem("<  VIEW") { onPageChange(ViewMenuPage.ROOT) }
+            EmulatorViewModel.VIDEO_MODE_LABELS.forEachIndexed { index, label ->
+                CommandMenuItem(
+                    label = label,
+                    value = if (index == videoModeIndex) "ACTIVE" else ""
+                ) { onSelectVideoMode(index) }
+            }
+        }
+    }
+}

@@ -1,0 +1,559 @@
+package com.pocket6502
+
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.documentfile.provider.DocumentFile
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
+
+@Composable
+fun DiskLibrary(
+    diskFolderFiles: List<DocumentFile>,
+    diskFolderSubdirs: List<DocumentFile>,
+    canGoBack: Boolean,
+    downloadFolder: DocumentFile?,
+    currentDiskPath: String?,
+    currentDisk2Path: String?,
+    currentHdPath: String?,
+    hasDiskFolder: Boolean,
+    targetDrive: Int,
+    onTargetDriveChange: (Int) -> Unit,
+    onSelectDocument: (DocumentFile) -> Unit,
+    onNavigateInto: (DocumentFile) -> Unit,
+    onNavigateBack: () -> Unit,
+    onEjectDrive: (Int) -> Unit,
+    onSetFolder: () -> Unit,
+    onRefreshFolder: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    var downloadMode by remember { mutableStateOf(false) }
+    var showAsimov by remember { mutableStateOf(false) }
+    val panelScrollState = rememberScrollState()
+    val localListState = rememberLazyListState()
+
+    fun badgeColor(ext: String): Color = when (ext) {
+        "hdv" -> Color(0xFF33AAAA)
+        "woz" -> Color(0xFFAA55CC)
+        "2mg" -> Color(0xFF55AA55)
+        "nib" -> Color(0xFFAA7733)
+        "zip", "gz" -> Color(0xFF6688BB)
+        else -> Color(0xFFAA8833)
+    }
+
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Pocket6502Colors.Background)
+    ) {
+        val containerWidth = constraints.maxWidth
+        val halfWidthPx = containerWidth / 2
+        val halfWidth = with(LocalDensity.current) { halfWidthPx.toDp() }
+
+        LaunchedEffect(downloadMode, halfWidthPx) {
+            if (downloadMode) {
+                withFrameNanos { }
+                panelScrollState.animateScrollTo(
+                    value = halfWidthPx,
+                    animationSpec = spring(dampingRatio = 0.9f, stiffness = 300f)
+                )
+            } else {
+                panelScrollState.animateScrollTo(
+                    value = 0,
+                    animationSpec = spring(dampingRatio = 0.9f, stiffness = 300f)
+                )
+                showAsimov = false
+            }
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .horizontalScroll(panelScrollState, enabled = false)
+        ) {
+            Column(
+                modifier = Modifier
+                    .width(halfWidth)
+                    .fillMaxHeight()
+                    .background(Pocket6502Colors.Panel)
+                    .padding(16.dp)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    Text(
+                        text = "DRIVES",
+                        color = Pocket6502Colors.PhosphorBright,
+                        fontSize = 10.sp,
+                        fontFamily = Pocket6502FontFamily,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "TAP DRIVE TO SELECT TARGET",
+                        color = Pocket6502Colors.PhosphorMuted,
+                        fontSize = 9.sp,
+                        fontFamily = Pocket6502FontFamily
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    DriveStatusRow("D1", currentDiskPath, targetDrive == 1, { onTargetDriveChange(1) }) { onEjectDrive(1) }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    DriveStatusRow("D2", currentDisk2Path, targetDrive == 2, { onTargetDriveChange(2) }) { onEjectDrive(2) }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    DriveStatusRow("HD", currentHdPath, targetDrive == 7, { onTargetDriveChange(7) }) { onEjectDrive(7) }
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = if (hasDiskFolder) "✓ Folder set" else "No folder set",
+                        color = if (hasDiskFolder) Pocket6502Colors.PhosphorMuted else Color(0xFF774444),
+                        fontSize = 11.sp,
+                        fontFamily = Pocket6502FontFamily
+                    )
+                    LibraryButton(
+                        if (hasDiskFolder) "Change Folder" else "Set Folder",
+                        onSetFolder
+                    )
+                    AsimovFeature.LaunchButton(
+                        hasDiskFolder = hasDiskFolder,
+                        onOpen = {
+                            showAsimov = true
+                            downloadMode = true
+                        },
+                        onRequireFolder = onSetFolder
+                    )
+                }
+            }
+
+            Column(
+                modifier = Modifier
+                    .width(halfWidth)
+                    .fillMaxHeight()
+                    .background(Pocket6502Colors.Background)
+                    .padding(start = 12.dp, end = 12.dp, top = 12.dp)
+            ) {
+                val totalCount = diskFolderFiles.size + diskFolderSubdirs.size
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(32.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (canGoBack) "← .. / LOCAL ($totalCount)" else "LOCAL ($totalCount)",
+                        color = Pocket6502Colors.PhosphorBright,
+                        fontSize = 10.sp,
+                        fontFamily = Pocket6502FontFamily,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.weight(1f))
+                    if (!downloadMode) {
+                        Text(
+                            text = "✕",
+                            color = Color(0xFFAA4444),
+                            fontSize = 18.sp,
+                            fontFamily = Pocket6502FontFamily,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(Color(0xFF2A1A1A))
+                                .phosphorClickable(onClick = onDismiss)
+                                .padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+
+                if (hasDiskFolder && (diskFolderFiles.isNotEmpty() || diskFolderSubdirs.isNotEmpty() || canGoBack)) {
+                    Box(modifier = Modifier.weight(1f)) {
+                        LazyColumn(
+                            state = localListState,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(end = 24.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                        if (canGoBack) {
+                            item {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(4.dp))
+                                        .background(Pocket6502Colors.PanelRaised)
+                                        .phosphorClickable { onNavigateBack() }
+                                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text("←", color = Pocket6502Colors.PhosphorDim, fontSize = 14.sp, fontFamily = Pocket6502FontFamily, fontWeight = FontWeight.Bold)
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Text("..", color = Pocket6502Colors.PhosphorDim, fontSize = 13.sp, fontFamily = Pocket6502FontFamily)
+                                }
+                            }
+                        }
+                        items(diskFolderSubdirs.size) { index ->
+                            val folder = diskFolderSubdirs[index]
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(Pocket6502Colors.Panel)
+                                    .phosphorClickable { onNavigateInto(folder) }
+                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("📁", fontSize = 12.sp)
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Text(
+                                    text = folder.name ?: "folder",
+                                    color = Pocket6502Colors.PhosphorMuted,
+                                    fontSize = 13.sp,
+                                    fontFamily = Pocket6502FontFamily,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                        items(diskFolderFiles.size) { index ->
+                            val doc = diskFolderFiles[index]
+                            val fullName = doc.name ?: "unknown"
+                            val ext = fullName.substringAfterLast('.', "").lowercase()
+                            val displayName = fullName.substringBeforeLast('.')
+                            val isCurrent = !downloadMode && (
+                                currentDiskPath == fullName ||
+                                    currentDisk2Path == fullName ||
+                                    currentHdPath == fullName
+                                )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(if (isCurrent) Pocket6502Colors.ActiveFill else Pocket6502Colors.Panel)
+                                    .phosphorClickable(enabled = !downloadMode) { onSelectDocument(doc) }
+                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = ext.uppercase(),
+                                    color = badgeColor(ext),
+                                    fontSize = 9.sp,
+                                    fontFamily = Pocket6502FontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier
+                                        .background(Color(0xFF0A0A0A), RoundedCornerShape(3.dp))
+                                        .padding(horizontal = 5.dp, vertical = 2.dp)
+                                )
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Text(
+                                    text = displayName,
+                                    color = if (isCurrent) Pocket6502Colors.Phosphor else Pocket6502Colors.PhosphorBright,
+                                    fontSize = 13.sp,
+                                    fontFamily = Pocket6502FontFamily,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                        }
+                        FastScrollThumb(
+                            state = localListState,
+                            modifier = Modifier
+                                .align(Alignment.CenterEnd)
+                                .fillMaxHeight()
+                        )
+                    }
+                } else if (hasDiskFolder) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text("No disk images found", color = Pocket6502Colors.PhosphorMuted, fontSize = 13.sp, fontFamily = Pocket6502FontFamily)
+                    }
+                } else {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("No disks yet", color = Pocket6502Colors.PhosphorMuted, fontSize = 14.sp, fontFamily = Pocket6502FontFamily)
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text("Set a folder to get started", color = Pocket6502Colors.PhosphorMuted, fontSize = 11.sp, fontFamily = Pocket6502FontFamily)
+                        }
+                    }
+                }
+            }
+
+            AsimovFeature.BrowserPanel(
+                visible = showAsimov,
+                downloadFolder = downloadFolder,
+                onRefreshFolder = onRefreshFolder,
+                onClose = { downloadMode = false },
+                modifier = Modifier
+                    .width(halfWidth)
+                    .fillMaxHeight()
+            )
+        }
+    }
+}
+
+@Composable
+fun DriveStatusRow(label: String, diskName: String?, isActive: Boolean, onTap: () -> Unit, onEject: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(44.dp)
+            .clip(RoundedCornerShape(6.dp))
+            .background(if (isActive) Pocket6502Colors.ActiveFill else Pocket6502Colors.PanelRaised)
+            .border(1.dp, if (isActive) Pocket6502Colors.Phosphor else Color(0xFF2A2A2A), RoundedCornerShape(6.dp))
+            .phosphorClickable(onClick = onTap)
+            .padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            color = if (isActive) Pocket6502Colors.Phosphor else Pocket6502Colors.PhosphorMuted,
+            fontSize = 14.sp,
+            fontFamily = Pocket6502FontFamily,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(modifier = Modifier.width(10.dp))
+        Text(
+            text = diskName ?: "empty",
+            color = if (diskName != null) Pocket6502Colors.PhosphorBright else Pocket6502Colors.PhosphorMuted,
+            fontSize = 12.sp,
+            fontFamily = Pocket6502FontFamily,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        if (diskName != null) {
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = "⏏",
+                color = Color(0xFFAA4444),
+                fontSize = 18.sp,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(Color(0xFF2A1A1A))
+                    .phosphorClickable(onClick = onEject)
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+            )
+        }
+    }
+}
+
+@Composable
+fun FastScrollThumb(
+    state: LazyListState,
+    modifier: Modifier = Modifier
+) {
+    val layoutInfo = state.layoutInfo
+    val totalItems = layoutInfo.totalItemsCount
+    val visibleItems = layoutInfo.visibleItemsInfo
+    if (totalItems == 0 || visibleItems.isEmpty()) return
+
+    val viewportHeight = (
+        layoutInfo.viewportEndOffset - layoutInfo.viewportStartOffset
+    ).toFloat().coerceAtLeast(1f)
+    val spacing = layoutInfo.mainAxisItemSpacing.toFloat()
+    val averageItemSize = visibleItems
+        .map { it.size }
+        .average()
+        .toFloat()
+        .coerceAtLeast(1f)
+    val itemStride = averageItemSize + spacing
+    val contentHeight = averageItemSize * totalItems +
+        spacing * (totalItems - 1).coerceAtLeast(0)
+    val scrollableRange = (contentHeight - viewportHeight).coerceAtLeast(0f)
+
+    var dragging by remember { mutableStateOf(false) }
+    var dragProgress by remember { mutableStateOf(0f) }
+    var dragScrollableRange by remember { mutableStateOf(1f) }
+    var dragItemStride by remember { mutableStateOf(1f) }
+    var dragTotalItems by remember { mutableStateOf(0) }
+
+    if (scrollableRange < 1f && !dragging) return
+
+    val currentScroll = state.firstVisibleItemIndex * itemStride +
+        state.firstVisibleItemScrollOffset
+    val listProgress = if (scrollableRange > 0f) {
+        (currentScroll / scrollableRange).coerceIn(0f, 1f)
+    } else {
+        0f
+    }
+
+    val latestListProgress by rememberUpdatedState(listProgress)
+    val latestScrollableRange by rememberUpdatedState(scrollableRange)
+    val latestItemStride by rememberUpdatedState(itemStride)
+    val latestTotalItems by rememberUpdatedState(totalItems)
+
+    BoxWithConstraints(
+        modifier = modifier.width(30.dp)
+    ) {
+        val density = LocalDensity.current
+        val trackHeightPx = with(density) { maxHeight.toPx() }
+        val thumbHeight = 48.dp.coerceAtMost(maxHeight * 0.45f)
+        val thumbHeightPx = with(density) { thumbHeight.toPx() }
+        val maxTravelPx = (trackHeightPx - thumbHeightPx).coerceAtLeast(0f)
+        val maxTravel = with(density) { maxTravelPx.toDp() }
+        val displayProgress = if (dragging) dragProgress else listProgress
+        val thumbOffset = maxTravel * displayProgress
+        val latestMaxTravelPx by rememberUpdatedState(maxTravelPx)
+        val latestThumbHeightPx by rememberUpdatedState(thumbHeightPx)
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .pointerInput(Unit) {
+                    val scrollScope = CoroutineScope(currentCoroutineContext())
+                    var scrollJob: Job? = null
+
+                    fun scrollToFraction(
+                        fraction: Float,
+                        range: Float,
+                        stride: Float,
+                        items: Int
+                    ) {
+                        val clamped = fraction.coerceIn(0f, 1f)
+                        scrollJob?.cancel()
+                        scrollJob = scrollScope.launch {
+                            when {
+                                clamped <= 0f -> state.scrollToItem(0, 0)
+                                clamped >= 1f -> state.scrollToItem(
+                                    (items - 1).coerceAtLeast(0),
+                                    Int.MAX_VALUE / 2
+                                )
+                                else -> {
+                                    val target = clamped * range
+                                    val step = stride.coerceAtLeast(1f)
+                                    val index = (target / step).toInt()
+                                        .coerceIn(0, (items - 1).coerceAtLeast(0))
+                                    val offset = (target - index * step)
+                                        .roundToInt()
+                                        .coerceAtLeast(0)
+                                    state.scrollToItem(index, offset)
+                                }
+                            }
+                        }
+                    }
+
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        val travelPx = latestMaxTravelPx
+                        val thumbPx = latestThumbHeightPx
+                        if (travelPx <= 0f) return@awaitEachGesture
+
+                        val thumbTop = travelPx * latestListProgress
+                        val grabOffsetY = if (
+                            down.position.y in (thumbTop - 8f)..(thumbTop + thumbPx + 8f)
+                        ) {
+                            (down.position.y - thumbTop).coerceIn(0f, thumbPx)
+                        } else {
+                            thumbPx / 2f
+                        }
+
+                        dragScrollableRange = latestScrollableRange.coerceAtLeast(1f)
+                        dragItemStride = latestItemStride.coerceAtLeast(1f)
+                        dragTotalItems = latestTotalItems
+                        dragging = true
+
+                        fun fractionForY(y: Float): Float =
+                            ((y - grabOffsetY) / travelPx).coerceIn(0f, 1f)
+
+                        dragProgress = fractionForY(down.position.y)
+                        scrollToFraction(
+                            dragProgress,
+                            dragScrollableRange,
+                            dragItemStride,
+                            dragTotalItems
+                        )
+
+                        try {
+                            down.consume()
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val change = event.changes
+                                    .firstOrNull { it.id == down.id }
+                                    ?: break
+                                if (!change.pressed) break
+                                change.consume()
+                                dragProgress = fractionForY(change.position.y)
+                                scrollToFraction(
+                                    dragProgress,
+                                    dragScrollableRange,
+                                    dragItemStride,
+                                    dragTotalItems
+                                )
+                            }
+                        } finally {
+                            scrollToFraction(
+                                dragProgress,
+                                dragScrollableRange,
+                                dragItemStride,
+                                dragTotalItems
+                            )
+                            dragging = false
+                        }
+                    }
+                }
+        ) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(y = thumbOffset)
+                    .width(30.dp)
+                    .height(thumbHeight)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .width(if (dragging) 24.dp else 20.dp)
+                        .fillMaxHeight()
+                        .background(
+                            if (dragging) Color(0xFF66FF88) else Color(0xFF33BB66),
+                            RoundedCornerShape(10.dp)
+                        )
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun LibraryButton(label: String, onClick: () -> Unit) {
+    Text(
+        text = label,
+        color = Pocket6502Colors.PhosphorBright,
+        fontSize = 11.sp,
+        fontFamily = Pocket6502FontFamily,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(4.dp))
+            .background(Pocket6502Colors.Panel)
+            .border(1.dp, Pocket6502Colors.PhosphorDim, RoundedCornerShape(4.dp))
+            .phosphorClickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+    )
+}

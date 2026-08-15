@@ -1,0 +1,227 @@
+package com.pocket6502.custominput
+
+import com.pocket6502.AppleKeyboardFamily
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertThrows
+import org.junit.Test
+
+class CustomInputModelsTest {
+    @Test
+    fun profileRoundTripsWithoutLosingAssignments() {
+        val profile = CustomInputProfile(
+            controls = listOf(
+                CustomControl(
+                    id = "left-dpad",
+                    type = CustomControlType.DPAD,
+                    side = CustomSide.LEFT,
+                    bounds = LogicalBounds(1f, 2f, 9f, 9f),
+                    dpadAssignments = DpadSector.entries.associateWith { sector ->
+                        if (sector == DpadSector.CENTRE) "SPC" else null
+                    }
+                ),
+                CustomControl(
+                    id = "right-stick",
+                    type = CustomControlType.JOYSTICK,
+                    side = CustomSide.RIGHT,
+                    bounds = LogicalBounds(1f, 2f, 9f, 9f)
+                ),
+                button("dual-fire", CustomSide.RIGHT, 2)
+            )
+        )
+
+        val parsed = CustomInputProfileStore.parse(
+            CustomInputProfileStore.encode(profile).toString()
+        )
+
+        assertEquals(profile, parsed)
+        assertTrue(CustomInputValidator.validate(parsed).isEmpty())
+    }
+
+    @Test
+    fun legacyStringEncodedControlArrayIsRecovered() {
+        val profile = CustomInputProfile(
+            controls = listOf(key("left-s", CustomSide.LEFT, "S"))
+        )
+        val encoded = CustomInputProfileStore.encode(profile)
+        encoded.put("controls", encoded.getJSONArray("controls").toString())
+
+        val parsed = CustomInputProfileStore.parse(encoded.toString())
+
+        assertEquals(profile, parsed)
+    }
+
+    @Test
+    fun sharedProfileRoundTripsWithKeyboardFamily() {
+        val profile = CustomInputProfile(
+            id = "shared-profile",
+            name = "Lode Runner",
+            controls = listOf(key("left-s", CustomSide.LEFT, "S"))
+        )
+
+        val (family, parsed) = CustomInputProfileStore.parseExport(
+            CustomInputProfileStore.encodeExport(
+                AppleKeyboardFamily.APPLE_IIE,
+                profile
+            ).toString()
+        )
+
+        assertEquals(AppleKeyboardFamily.APPLE_IIE, family)
+        assertEquals(profile, parsed)
+    }
+
+    @Test
+    fun sharedProfileRejectsUnknownFormat() {
+        val exported = CustomInputProfileStore.encodeExport(
+            AppleKeyboardFamily.APPLE_IIE,
+            CustomInputProfile()
+        )
+        exported.put("format", "some-other-app")
+
+        assertThrows(IllegalArgumentException::class.java) {
+            CustomInputProfileStore.parseExport(exported.toString())
+        }
+    }
+
+    @Test
+    fun sameKeyMayAppearOnceOnEachSide() {
+        val profile = CustomInputProfile(
+            controls = listOf(
+                key("left-a", CustomSide.LEFT, "A"),
+                key("right-a", CustomSide.RIGHT, "A")
+            )
+        )
+
+        assertTrue(CustomInputValidator.validate(profile).isEmpty())
+    }
+
+    @Test
+    fun reptIsAcceptedAsAKeyboardAction() {
+        val profile = CustomInputProfile(
+            controls = listOf(key("left-rept", CustomSide.LEFT, "REPT"))
+        )
+
+        assertTrue(CustomInputValidator.validate(profile).isEmpty())
+    }
+
+    @Test
+    fun validationRejectsActionsFromAnotherKeyboardFamily() {
+        val appleIIeOnly = CustomInputProfile(
+            controls = listOf(key("left-caps", CustomSide.LEFT, "CAPS"))
+        )
+        val appleIIOnly = CustomInputProfile(
+            controls = listOf(key("left-rept", CustomSide.LEFT, "REPT"))
+        )
+
+        assertTrue(
+            CustomInputValidator.validate(
+                appleIIeOnly,
+                AppleKeyboardFamily.APPLE_II
+            ).any { "Unsupported key action" in it }
+        )
+        assertTrue(
+            CustomInputValidator.validate(
+                appleIIOnly,
+                AppleKeyboardFamily.APPLE_IIE
+            ).any { "Unsupported key action" in it }
+        )
+    }
+
+    @Test
+    fun directKeyConflictsWithDpadAssignmentOnSameSide() {
+        val profile = CustomInputProfile(
+            controls = listOf(
+                key("left-a", CustomSide.LEFT, "A"),
+                CustomControl(
+                    id = "left-dpad",
+                    type = CustomControlType.DPAD,
+                    side = CustomSide.LEFT,
+                    bounds = LogicalBounds(1f, 8f, 9f, 9f),
+                    dpadAssignments = mapOf(DpadSector.NORTH to "A")
+                )
+            )
+        )
+
+        assertTrue(
+            CustomInputValidator.validate(profile)
+                .any { "more than once" in it }
+        )
+    }
+
+    @Test
+    fun dpadIsLimitedToOnePerSide() {
+        val profile = CustomInputProfile(
+            controls = listOf(
+                dpad("left-one", CustomSide.LEFT, 0f),
+                dpad("left-two", CustomSide.LEFT, 10f),
+                dpad("right-one", CustomSide.RIGHT, 0f)
+            )
+        )
+
+        assertTrue(
+            CustomInputValidator.validate(profile)
+                .any { "one D-pad" in it }
+        )
+    }
+
+    @Test
+    fun joystickAndButtonsAreGloballyUnique() {
+        val profile = CustomInputProfile(
+            controls = listOf(
+                joystick("stick-left", CustomSide.LEFT),
+                joystick("stick-right", CustomSide.RIGHT),
+                button("b0-left", CustomSide.LEFT, 0),
+                button("b0-right", CustomSide.RIGHT, 0)
+            )
+        )
+        val errors = CustomInputValidator.validate(profile)
+
+        assertTrue(errors.any { "one analog joystick" in it })
+        assertTrue(errors.any { "Button 0" in it })
+    }
+
+    @Test
+    fun combinedButtonMayCoexistWithIndividualButtons() {
+        val profile = CustomInputProfile(
+            controls = listOf(
+                button("b0", CustomSide.LEFT, 0),
+                button("b1", CustomSide.RIGHT, 1),
+                button("dual", CustomSide.RIGHT, 2)
+            )
+        )
+
+        assertTrue(CustomInputValidator.validate(profile).isEmpty())
+    }
+
+    private fun key(id: String, side: CustomSide, action: String) = CustomControl(
+        id = id,
+        type = CustomControlType.KEY,
+        side = side,
+        bounds = LogicalBounds(1f, 1f, 4f, 3f),
+        text = action,
+        action = action
+    )
+
+    private fun dpad(id: String, side: CustomSide, y: Float) = CustomControl(
+        id = id,
+        type = CustomControlType.DPAD,
+        side = side,
+        bounds = LogicalBounds(1f, y, 9f, 9f),
+        dpadAssignments = DpadSector.entries.associateWith { null }
+    )
+
+    private fun joystick(id: String, side: CustomSide) = CustomControl(
+        id = id,
+        type = CustomControlType.JOYSTICK,
+        side = side,
+        bounds = LogicalBounds(1f, 1f, 9f, 9f)
+    )
+
+    private fun button(id: String, side: CustomSide, index: Int) = CustomControl(
+        id = id,
+        type = CustomControlType.PADDLE_BUTTON,
+        side = side,
+        bounds = LogicalBounds(1f, 1f, 4f, 4f),
+        buttonIndex = index
+    )
+}

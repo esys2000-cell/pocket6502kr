@@ -1,0 +1,487 @@
+package com.pocket6502.custominput
+
+import android.content.Context
+import com.pocket6502.AppleKeyboardFamily
+import com.pocket6502.KeyActionRegistry
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.io.FileOutputStream
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.util.UUID
+
+const val CUSTOM_SCHEMA_VERSION = 1
+const val CUSTOM_PROFILE_EXPORT_VERSION = 1
+const val CUSTOM_PROFILE_EXPORT_FORMAT = "pocket6502-custom-profile"
+const val CUSTOM_CANVAS_WIDTH = 12f
+const val CUSTOM_CANVAS_HEIGHT = 32f
+const val CUSTOM_SNAP_UNITS = 0.25f
+
+enum class CustomSide { LEFT, RIGHT }
+
+enum class CustomControlType { KEY, DPAD, JOYSTICK, PADDLE_BUTTON }
+
+enum class DpadSector(val jsonName: String) {
+    NORTH_WEST("northWest"),
+    NORTH("north"),
+    NORTH_EAST("northEast"),
+    WEST("west"),
+    CENTRE("centre"),
+    EAST("east"),
+    SOUTH_WEST("southWest"),
+    SOUTH("south"),
+    SOUTH_EAST("southEast");
+
+    companion object {
+        fun fromCell(column: Int, row: Int): DpadSector =
+            entries[row.coerceIn(0, 2) * 3 + column.coerceIn(0, 2)]
+    }
+}
+
+data class LogicalBounds(
+    val x: Float,
+    val y: Float,
+    val width: Float,
+    val height: Float
+) {
+    fun snapped(step: Float = CUSTOM_SNAP_UNITS) = copy(
+        x = x.snap(step),
+        y = y.snap(step),
+        width = width.snap(step),
+        height = height.snap(step)
+    )
+}
+
+data class CustomControl(
+    val id: String = UUID.randomUUID().toString(),
+    val type: CustomControlType,
+    val side: CustomSide,
+    val bounds: LogicalBounds,
+    val text: String = "",
+    val action: String? = null,
+    val dpadAssignments: Map<DpadSector, String?> = emptyMap(),
+    val buttonIndex: Int? = null,
+    val deadZone: Float = 0.12f
+)
+
+data class CustomInputProfile(
+    val schemaVersion: Int = CUSTOM_SCHEMA_VERSION,
+    val id: String = "global-custom",
+    val name: String = "My Custom Controls",
+    val widthUnits: Float = CUSTOM_CANVAS_WIDTH,
+    val heightUnits: Float = CUSTOM_CANVAS_HEIGHT,
+    val snapUnits: Float = CUSTOM_SNAP_UNITS,
+    val controls: List<CustomControl> = emptyList()
+)
+
+data class CustomInputProfileCatalog(
+    val profiles: List<CustomInputProfile>,
+    val errors: List<String>
+)
+
+object CustomInputValidator {
+    fun validate(
+        profile: CustomInputProfile,
+        family: AppleKeyboardFamily? = null
+    ): List<String> = buildList {
+        if (profile.schemaVersion != CUSTOM_SCHEMA_VERSION) {
+            add("Unsupported custom profile schema ${profile.schemaVersion}")
+        }
+        if (profile.id.isBlank()) add("Profile ID cannot be blank")
+        if (profile.name.isBlank()) add("Profile name cannot be blank")
+        if (!profile.widthUnits.isFinite() || profile.widthUnits <= 0f) {
+            add("Canvas width must be positive")
+        }
+        if (!profile.heightUnits.isFinite() || profile.heightUnits <= 0f) {
+            add("Canvas height must be positive")
+        }
+        if (!profile.snapUnits.isFinite() || profile.snapUnits <= 0f) {
+            add("Snap size must be positive")
+        } else if (
+            profile.snapUnits > minOf(profile.widthUnits, profile.heightUnits) / 2f
+        ) {
+            add("Snap size is too large for the canvas")
+        }
+
+        val duplicateIds = profile.controls.groupingBy { it.id }
+            .eachCount()
+            .filterValues { it > 1 }
+            .keys
+        if (duplicateIds.isNotEmpty()) add("Control IDs must be unique")
+
+        profile.controls.forEach { control ->
+            validateControl(profile, control, family)?.let(::add)
+        }
+
+        CustomSide.entries.forEach { side ->
+            val controls = profile.controls.filter { it.side == side }
+            if (controls.count { it.type == CustomControlType.DPAD } > 1) {
+                add("Only one D-pad is allowed on ${side.name.lowercase()}")
+            }
+            val actions = controls.flatMap { control ->
+                when (control.type) {
+                    CustomControlType.KEY -> listOfNotNull(control.action)
+                    CustomControlType.DPAD -> control.dpadAssignments.values.filterNotNull()
+                    else -> emptyList()
+                }
+            }.filter { it != "NONE" }
+            if (actions.distinct().size != actions.size) {
+                add("A key assignment is used more than once on ${side.name.lowercase()}")
+            }
+        }
+
+        if (profile.controls.count { it.type == CustomControlType.JOYSTICK } > 1) {
+            add("Only one analog joystick is allowed")
+        }
+        listOf(0, 1, 2).forEach { button ->
+            if (profile.controls.count {
+                    it.type == CustomControlType.PADDLE_BUTTON && it.buttonIndex == button
+                } > 1
+            ) {
+                add("Button $button may only be placed once")
+            }
+        }
+    }.distinct()
+
+    private fun validateControl(
+        profile: CustomInputProfile,
+        control: CustomControl,
+        family: AppleKeyboardFamily?
+    ): String? {
+        if (control.id.isBlank()) return "Control ID cannot be blank"
+        val bounds = control.bounds
+        if (
+            !bounds.x.isFinite() || !bounds.y.isFinite() ||
+            !bounds.width.isFinite() || !bounds.height.isFinite()
+        ) return "Control geometry must be finite"
+        if (bounds.width <= 0f || bounds.height <= 0f) return "Control size must be positive"
+        if (
+            bounds.x < 0f || bounds.y < 0f ||
+            bounds.x + bounds.width > profile.widthUnits ||
+            bounds.y + bounds.height > profile.heightUnits
+        ) return "Control ${control.id} is outside its strip"
+        if (
+            control.type in setOf(
+                CustomControlType.DPAD,
+                CustomControlType.JOYSTICK,
+                CustomControlType.PADDLE_BUTTON
+            ) &&
+            kotlin.math.abs(bounds.width - bounds.height) > 0.01f
+        ) return "${control.type.name} must be square"
+        val values = listOf(bounds.x, bounds.y, bounds.width, bounds.height)
+        if (values.any { value ->
+                kotlin.math.abs(value.snap(profile.snapUnits) - value) > 0.001f
+            }
+        ) return "Control ${control.id} is not aligned to the profile grid"
+        val snapped = bounds.snapped(profile.snapUnits)
+        if (
+            snapped.x < 0f || snapped.y < 0f ||
+            snapped.x + snapped.width > profile.widthUnits ||
+            snapped.y + snapped.height > profile.heightUnits
+        ) return "Control ${control.id} exceeds its strip after snapping"
+        val sizeError = when (control.type) {
+            CustomControlType.KEY ->
+                bounds.width !in 2f..12f || bounds.height !in 2f..8f
+            CustomControlType.DPAD, CustomControlType.JOYSTICK ->
+                bounds.width !in 3f..12f || bounds.height !in 3f..12f
+            CustomControlType.PADDLE_BUTTON ->
+                bounds.width !in 2f..8f || bounds.height !in 2f..8f
+        }
+        if (sizeError) return "Control ${control.id} is outside its allowed size"
+
+        return when (control.type) {
+            CustomControlType.KEY -> {
+                if (!isValidAction(control.action, family)) "Unsupported key action" else null
+            }
+            CustomControlType.DPAD -> {
+                if (control.dpadAssignments.values.any {
+                        it != null && !isValidAction(it, family)
+                    }
+                ) {
+                    "D-pad contains an unsupported key action"
+                } else {
+                    null
+                }
+            }
+            CustomControlType.JOYSTICK -> {
+                if (!control.deadZone.isFinite() || control.deadZone !in 0f..0.5f) {
+                    "Joystick dead zone must be between 0 and 0.5"
+                } else {
+                    null
+                }
+            }
+            CustomControlType.PADDLE_BUTTON -> {
+                if (control.buttonIndex !in 0..2) {
+                    "Paddle button must be B0, B1, or B0+B1"
+                } else {
+                    null
+                }
+            }
+        }
+    }
+
+    private fun isValidAction(
+        action: String?,
+        family: AppleKeyboardFamily?
+    ): Boolean = if (family == null) {
+        KeyActionRegistry.isValid(action)
+    } else {
+        KeyActionRegistry.isSupported(action, family)
+    }
+}
+
+object CustomInputProfileStore {
+    private const val DIRECTORY = "input_profiles"
+    private val SAFE_PROFILE_ID = Regex("[A-Za-z0-9._-]+")
+
+    fun list(
+        context: Context,
+        keyboardFamily: AppleKeyboardFamily
+    ): Result<CustomInputProfileCatalog> = runCatching {
+        val directory = familyDirectory(context, keyboardFamily)
+        if (!directory.isDirectory) {
+            return@runCatching CustomInputProfileCatalog(emptyList(), emptyList())
+        }
+        val errors = mutableListOf<String>()
+        val profiles = directory.listFiles()
+            .orEmpty()
+            .filter { it.isFile && it.extension.equals("json", ignoreCase = true) }
+            .mapNotNull { file ->
+                runCatching {
+                    parse(file.readText()).also { profile ->
+                        val validationErrors = CustomInputValidator.validate(profile, keyboardFamily)
+                        require(validationErrors.isEmpty()) {
+                            validationErrors.joinToString("; ")
+                        }
+                    }
+                }.onFailure {
+                    errors += "${file.name}: ${it.message ?: "invalid profile"}"
+                }.getOrNull()
+            }
+            .sortedBy { it.name.lowercase() }
+        CustomInputProfileCatalog(
+            profiles = profiles,
+            errors = errors
+        )
+    }
+
+    fun load(
+        context: Context,
+        keyboardFamily: AppleKeyboardFamily,
+        profileId: String
+    ): Result<CustomInputProfile?> = runCatching {
+        requireSafeProfileId(profileId)
+        val file = profileFile(context, keyboardFamily, profileId)
+        if (!file.isFile) return@runCatching null
+        parse(file.readText()).also { profile ->
+            val errors = CustomInputValidator.validate(profile, keyboardFamily)
+            require(errors.isEmpty()) { errors.joinToString("; ") }
+        }
+    }
+
+    fun save(
+        context: Context,
+        keyboardFamily: AppleKeyboardFamily,
+        profile: CustomInputProfile
+    ): Result<Unit> = runCatching {
+        val errors = CustomInputValidator.validate(profile, keyboardFamily)
+        require(errors.isEmpty()) { errors.joinToString("; ") }
+        requireSafeProfileId(profile.id)
+
+        val target = profileFile(context, keyboardFamily, profile.id)
+        check(target.parentFile?.mkdirs() != false || target.parentFile?.isDirectory == true) {
+            "Could not create input profile directory"
+        }
+        val temporary = File.createTempFile("custom-profile-", ".tmp", target.parentFile)
+        try {
+            FileOutputStream(temporary).use { output ->
+                output.write(encode(profile).toString(2).toByteArray(Charsets.UTF_8))
+                output.fd.sync()
+            }
+            Files.move(
+                temporary.toPath(),
+                target.toPath(),
+                StandardCopyOption.ATOMIC_MOVE,
+                StandardCopyOption.REPLACE_EXISTING
+            )
+        } finally {
+            if (temporary.exists()) temporary.delete()
+        }
+    }
+
+    fun delete(
+        context: Context,
+        keyboardFamily: AppleKeyboardFamily,
+        profileId: String
+    ): Result<Unit> = runCatching {
+        requireSafeProfileId(profileId)
+        val target = profileFile(context, keyboardFamily, profileId)
+        if (target.exists()) {
+            check(target.delete()) { "Could not delete custom profile" }
+        }
+    }
+
+    internal fun parse(json: String): CustomInputProfile {
+        val root = JSONObject(json)
+        requireKeys(
+            root,
+            setOf("schemaVersion", "id", "name", "canvas", "controls"),
+            "profile"
+        )
+        val canvas = root.getJSONObject("canvas")
+        requireKeys(canvas, setOf("widthUnits", "heightUnits", "snapUnits"), "canvas")
+        val controlsJson = when (val controlsValue = root.get("controls")) {
+            is JSONArray -> controlsValue
+            is String -> JSONArray(controlsValue)
+            else -> error("Custom profile controls must be a JSON array")
+        }
+        val controls = List(controlsJson.length()) { index ->
+            parseControl(controlsJson.getJSONObject(index))
+        }
+        return CustomInputProfile(
+            schemaVersion = root.getInt("schemaVersion"),
+            id = root.getString("id"),
+            name = root.getString("name"),
+            widthUnits = canvas.getDouble("widthUnits").toFloat(),
+            heightUnits = canvas.getDouble("heightUnits").toFloat(),
+            snapUnits = canvas.getDouble("snapUnits").toFloat(),
+            controls = controls
+        )
+    }
+
+    internal fun encode(profile: CustomInputProfile): JSONObject = JSONObject().apply {
+        put("schemaVersion", profile.schemaVersion)
+        put("id", profile.id)
+        put("name", profile.name)
+        put("canvas", JSONObject().apply {
+            put("widthUnits", profile.widthUnits)
+            put("heightUnits", profile.heightUnits)
+            put("snapUnits", profile.snapUnits)
+        })
+        put("controls", JSONArray().apply {
+            profile.controls.forEach { control ->
+                put(encodeControl(control))
+            }
+        })
+    }
+
+    internal fun encodeExport(
+        keyboardFamily: AppleKeyboardFamily,
+        profile: CustomInputProfile
+    ): JSONObject = JSONObject().apply {
+        put("format", CUSTOM_PROFILE_EXPORT_FORMAT)
+        put("exportVersion", CUSTOM_PROFILE_EXPORT_VERSION)
+        put("keyboardFamily", keyboardFamily.name)
+        put("profile", encode(profile))
+    }
+
+    internal fun parseExport(json: String): Pair<AppleKeyboardFamily, CustomInputProfile> {
+        val root = JSONObject(json)
+        requireKeys(
+            root,
+            setOf("format", "exportVersion", "keyboardFamily", "profile"),
+            "profile export"
+        )
+        require(root.getString("format") == CUSTOM_PROFILE_EXPORT_FORMAT) {
+            "Not a Pocket6502 custom profile"
+        }
+        require(root.getInt("exportVersion") == CUSTOM_PROFILE_EXPORT_VERSION) {
+            "Unsupported profile export version"
+        }
+        val family = AppleKeyboardFamily.valueOf(root.getString("keyboardFamily"))
+        val profile = parse(root.getJSONObject("profile").toString())
+        val errors = CustomInputValidator.validate(profile, family)
+        require(errors.isEmpty()) { errors.joinToString("; ") }
+        return family to profile
+    }
+
+    private fun parseControl(json: JSONObject): CustomControl {
+        val type = CustomControlType.valueOf(json.getString("type").uppercase())
+        val permitted = mutableSetOf("id", "type", "side", "bounds")
+        when (type) {
+            CustomControlType.KEY -> permitted += setOf("text", "action")
+            CustomControlType.DPAD -> permitted += "assignments"
+            CustomControlType.JOYSTICK -> permitted += "deadZone"
+            CustomControlType.PADDLE_BUTTON -> permitted += "buttonIndex"
+        }
+        requireKeys(json, permitted, "control")
+        val bounds = json.getJSONObject("bounds")
+        requireKeys(bounds, setOf("x", "y", "width", "height"), "bounds")
+        val assignments = if (type == CustomControlType.DPAD) {
+            val source = json.getJSONObject("assignments")
+            requireKeys(source, DpadSector.entries.map { it.jsonName }.toSet(), "assignments")
+            DpadSector.entries.associateWith { sector ->
+                if (source.isNull(sector.jsonName)) null else source.getString(sector.jsonName)
+            }
+        } else {
+            emptyMap()
+        }
+        return CustomControl(
+            id = json.getString("id"),
+            type = type,
+            side = CustomSide.valueOf(json.getString("side").uppercase()),
+            bounds = LogicalBounds(
+                x = bounds.getDouble("x").toFloat(),
+                y = bounds.getDouble("y").toFloat(),
+                width = bounds.getDouble("width").toFloat(),
+                height = bounds.getDouble("height").toFloat()
+            ),
+            text = json.optString("text"),
+            action = json.optString("action").takeIf { json.has("action") },
+            dpadAssignments = assignments,
+            buttonIndex = json.optInt("buttonIndex").takeIf { json.has("buttonIndex") },
+            deadZone = json.optDouble("deadZone", 0.12).toFloat()
+        )
+    }
+
+    private fun encodeControl(control: CustomControl) = JSONObject().apply {
+        put("id", control.id)
+        put("type", control.type.name.lowercase())
+        put("side", control.side.name.lowercase())
+        put("bounds", JSONObject().apply {
+            put("x", control.bounds.x)
+            put("y", control.bounds.y)
+            put("width", control.bounds.width)
+            put("height", control.bounds.height)
+        })
+        when (control.type) {
+            CustomControlType.KEY -> {
+                put("text", control.text)
+                put("action", control.action)
+            }
+            CustomControlType.DPAD -> put("assignments", JSONObject().apply {
+                DpadSector.entries.forEach { sector ->
+                    put(sector.jsonName, control.dpadAssignments[sector] ?: JSONObject.NULL)
+                }
+            })
+            CustomControlType.JOYSTICK -> put("deadZone", control.deadZone)
+            CustomControlType.PADDLE_BUTTON -> put("buttonIndex", control.buttonIndex)
+        }
+    }
+
+    private fun profileFile(
+        context: Context,
+        keyboardFamily: AppleKeyboardFamily,
+        profileId: String
+    ) = File(familyDirectory(context, keyboardFamily), "$profileId.json")
+
+    private fun familyDirectory(
+        context: Context,
+        keyboardFamily: AppleKeyboardFamily
+    ) = File(File(context.filesDir, DIRECTORY), keyboardFamily.name.lowercase())
+
+    private fun requireSafeProfileId(profileId: String) {
+        require(SAFE_PROFILE_ID.matches(profileId)) { "Invalid profile ID" }
+    }
+
+    private fun requireKeys(json: JSONObject, allowed: Set<String>, label: String) {
+        val keys = json.keys().asSequence().toSet()
+        require(keys == allowed) {
+            "Invalid $label fields: expected $allowed, found $keys"
+        }
+    }
+}
+
+private fun Float.snap(step: Float): Float =
+    (kotlin.math.round(this / step) * step)

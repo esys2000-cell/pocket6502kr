@@ -1,0 +1,22 @@
+package com.pocket6502
+
+enum class InputMode {
+    FULL_KEYBOARD,
+    VIEWPORT_KEYBOARD,
+    CUSTOM
+}
+
+fun AppleKeyboardFamily.displayName(): String = when (this) {
+    AppleKeyboardFamily.APPLE_II -> "Apple II"
+    AppleKeyboardFamily.APPLE_IIE -> "Apple IIe"
+}
+
+fun AppleKeyboardFamily.profileLabel(): String = when (this) {
+    AppleKeyboardFamily.APPLE_II -> "APPLE II"
+    AppleKeyboardFamily.APPLE_IIE -> "APPLE IIe"
+}
+
+fun AppleKeyboardFamily.compatibilityDescription(): String = when (this) {
+    AppleKeyboardFamily.APPLE_II -> "Works with II and II Plus"
+    AppleKeyboardFamily.APPLE_IIE -> "Works with IIe Original and IIe Enhanced"
+}

@@ -1,0 +1,156 @@
+package com.pocket6502
+
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+@Composable
+fun AboutOverlay(onClose: () -> Unit) {
+    val context = LocalContext.current
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Pocket6502Colors.Background)
+            .clickable(
+                indication = null,
+                interactionSource = remember { MutableInteractionSource() }
+            ) { },
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth(0.7f)
+                .fillMaxHeight(0.85f)
+                .background(Pocket6502Colors.Panel, RoundedCornerShape(12.dp))
+                .border(1.dp, Pocket6502Colors.Divider, RoundedCornerShape(12.dp))
+                .padding(24.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "ABOUT",
+                    color = Pocket6502Colors.PhosphorBright,
+                    fontSize = 16.sp,
+                    fontFamily = Pocket6502FontFamily,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    "CLOSE",
+                    color = Pocket6502Colors.Phosphor,
+                    fontSize = 12.sp,
+                    fontFamily = Pocket6502FontFamily,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .background(Pocket6502Colors.PanelRaised, RoundedCornerShape(4.dp))
+                        .border(1.dp, Pocket6502Colors.Divider, RoundedCornerShape(4.dp))
+                        .phosphorClickable { onClose() }
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                )
+            }
+            Spacer(Modifier.height(16.dp))
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                Text(
+                    "POCKET6502 v${BuildConfig.VERSION_NAME}",
+                    color = Pocket6502Colors.PhosphorBright,
+                    fontSize = 14.sp,
+                    fontFamily = Pocket6502FontFamily,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "Apple II emulator for Android",
+                    color = Pocket6502Colors.PhosphorMuted,
+                    fontSize = 12.sp,
+                    fontFamily = Pocket6502FontFamily
+                )
+                Spacer(Modifier.height(24.dp))
+                Text(
+                    "OPEN SOURCE LICENSES",
+                    color = Pocket6502Colors.Phosphor,
+                    fontSize = 13.sp,
+                    fontFamily = Pocket6502FontFamily,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    "This application is licensed under the GNU General Public " +
+                        "License version 2 (GPLv2), as it incorporates modified AppleWin " +
+                        "emulation software. You may redistribute and/or modify it under " +
+                        "the terms of the GPL as published by the Free Software Foundation.",
+                    color = Pocket6502Colors.PhosphorMuted,
+                    fontSize = 11.sp,
+                    fontFamily = Pocket6502FontFamily
+                )
+                Spacer(Modifier.height(20.dp))
+                Text(
+                    "SOURCE CODE",
+                    color = Pocket6502Colors.Phosphor,
+                    fontSize = 13.sp,
+                    fontFamily = Pocket6502FontFamily,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "The complete source code for this application is available at:",
+                    color = Pocket6502Colors.PhosphorMuted,
+                    fontSize = 11.sp,
+                    fontFamily = Pocket6502FontFamily
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "gitlab.com/rainbowdev-studio/pocket6502",
+                    color = Pocket6502Colors.PhosphorBright,
+                    fontSize = 12.sp,
+                    fontFamily = Pocket6502FontFamily,
+                    modifier = Modifier.clickable {
+                        val intent = Intent(
+                            Intent.ACTION_VIEW,
+                            Uri.parse("https://gitlab.com/rainbowdev-studio/pocket6502")
+                        )
+                        context.startActivity(intent)
+                    }
+                )
+                Spacer(Modifier.height(24.dp))
+                Text(
+                    "TRADEMARK NOTICE",
+                    color = Pocket6502Colors.Phosphor,
+                    fontSize = 13.sp,
+                    fontFamily = Pocket6502FontFamily,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "Pocket6502 is an independent project and is not affiliated with, " +
+                        "endorsed by, or sponsored by Apple Inc. Apple and Apple II are " +
+                        "trademarks of Apple Inc.",
+                    color = Pocket6502Colors.PhosphorDim,
+                    fontSize = 11.sp,
+                    fontFamily = Pocket6502FontFamily
+                )
+            }
+        }
+    }
+}

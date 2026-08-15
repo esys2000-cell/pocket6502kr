@@ -1,0 +1,500 @@
+package com.pocket6502
+
+import android.app.Application
+import android.graphics.Bitmap
+import android.net.Uri
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.pocket6502.roms.RomRepository
+import com.pocket6502.roms.RomStatus
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import java.io.File
+
+data class AppleModelOption(
+    val nativeId: Int,
+    val label: String,
+    val keyboardFamily: AppleKeyboardFamily
+)
+
+data class DiskActivityUi(
+    val drive1Status: Int,
+    val drive2Status: Int,
+    val activeDrive: Int,
+    val track: Int
+)
+
+data class EmulatorUiState(
+    val emuRunning: Boolean = false,
+    val errorMsg: String = "",
+    val speedPercent: Int = 100,
+    val audioMuted: Boolean = false,
+    val speakerVolumePercent: Int = 50,
+    val mockingboardVolumePercent: Int = 50,
+    val appleModelId: Int = 3,
+    val videoModeIndex: Int = 2,
+    val currentDiskPath: String? = null,
+    val currentDisk2Path: String? = null,
+    val currentHdPath: String? = null,
+    val diskActivity: DiskActivityUi = DiskActivityUi(0, 0, 0, 0),
+    val romStatuses: List<RomStatus> = emptyList(),
+    val showRomSetup: Boolean = false,
+    val romSetupBusy: Boolean = false,
+    val romSetupMessage: String? = null,
+    val romFolderUri: Uri? = null
+) {
+    val selectedAppleModel: AppleModelOption
+        get() = EmulatorViewModel.APPLE_MODEL_OPTIONS.first { it.nativeId == appleModelId }
+    val keyboardFamily: AppleKeyboardFamily
+        get() = selectedAppleModel.keyboardFamily
+}
+
+class EmulatorViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val app = application as Pocket6502Application
+    private val prefs = app.preferencesManager
+    val diskSlots = app.diskSlotManager
+
+    private val _state = MutableStateFlow(
+        EmulatorUiState(
+            speedPercent = prefs.speedPercent,
+            audioMuted = prefs.audioMuted,
+            speakerVolumePercent = prefs.speakerVolumePercent,
+            mockingboardVolumePercent = prefs.mockingboardVolumePercent,
+            appleModelId = prefs.appleModelId.takeIf { id ->
+                APPLE_MODEL_OPTIONS.any { it.nativeId == id }
+            } ?: 3,
+            videoModeIndex = prefs.videoModeIndex.coerceIn(VIDEO_MODE_LABELS.indices),
+            romStatuses = RomRepository.statuses(application),
+            romFolderUri = RomRepository.selectedFolder(application)
+        )
+    )
+    val state: StateFlow<EmulatorUiState> = _state.asStateFlow()
+
+    private var diskActivityJob: Job? = null
+
+    private val context get() = getApplication<Application>()
+
+    init {
+        val missing = missingRoms(_state.value.appleModelId, hardDisk = false)
+        if (missing.isNotEmpty()) {
+            _state.value = _state.value.copy(
+                romSetupMessage = "ROM setup is required before this model can boot.",
+                showRomSetup = true
+            )
+        }
+    }
+
+    fun createSplashBitmap(splashResource: Int): Bitmap {
+        val bmp = Bitmap.createBitmap(560, 384, Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(bmp)
+        canvas.drawColor(android.graphics.Color.BLACK)
+        val source = android.graphics.BitmapFactory.decodeResource(
+            context.resources, splashResource
+        )
+        val scale = minOf(
+            bmp.width.toFloat() / source.width,
+            bmp.height.toFloat() / source.height
+        )
+        val renderedWidth = source.width * scale
+        val renderedHeight = source.height * scale
+        val destination = android.graphics.RectF(
+            (bmp.width - renderedWidth) / 2f,
+            (bmp.height - renderedHeight) / 2f,
+            (bmp.width + renderedWidth) / 2f,
+            (bmp.height + renderedHeight) / 2f
+        )
+        canvas.drawBitmap(
+            source, null, destination,
+            android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
+        )
+        source.recycle()
+        return bmp
+    }
+
+    // --- ROM management ---
+
+    fun missingRoms(modelId: Int, hardDisk: Boolean): List<RomStatus> =
+        if (BuildConfig.BUNDLED_ROMS) {
+            emptyList()
+        } else {
+            RomRepository.missingFor(context, modelId, hardDisk)
+        }
+
+    fun refreshRomStatuses() {
+        _state.value = _state.value.copy(
+            romStatuses = RomRepository.statuses(context)
+        )
+    }
+
+    fun dismissRomSetup() {
+        _state.value = _state.value.copy(showRomSetup = false)
+    }
+
+    fun showRomSetup(message: String? = null) {
+        refreshRomStatuses()
+        _state.value = _state.value.copy(
+            showRomSetup = true,
+            romSetupMessage = message
+        )
+    }
+
+    fun importRomFolder(uri: Uri) {
+        _state.value = _state.value.copy(romSetupBusy = true, romSetupMessage = null)
+        viewModelScope.launch {
+            runCatching {
+                RomRepository.importFolder(context, uri)
+            }.onSuccess { result ->
+                RomRepository.rememberFolder(context, uri)
+                _state.value = _state.value.copy(
+                    romFolderUri = uri,
+                    romStatuses = result.statuses,
+                    romSetupMessage = null,
+                    romSetupBusy = false
+                )
+            }.onFailure { failure ->
+                refreshRomStatuses()
+                _state.value = _state.value.copy(
+                    romSetupMessage = "ROM import failed: ${failure.message}",
+                    romSetupBusy = false
+                )
+            }
+        }
+    }
+
+    fun syncRomFolder(onSynced: () -> Unit) {
+        if (BuildConfig.BUNDLED_ROMS) {
+            onSynced()
+            return
+        }
+        val selectedFolder = _state.value.romFolderUri
+        if (selectedFolder == null) {
+            refreshRomStatuses()
+            onSynced()
+            return
+        }
+        _state.value = _state.value.copy(romSetupBusy = true)
+        viewModelScope.launch {
+            runCatching {
+                RomRepository.importFolder(context, selectedFolder)
+            }.onSuccess { result ->
+                _state.value = _state.value.copy(
+                    romStatuses = result.statuses,
+                    romSetupMessage = null,
+                    romSetupBusy = false
+                )
+                onSynced()
+            }.onFailure { failure ->
+                refreshRomStatuses()
+                _state.value = _state.value.copy(
+                    romSetupMessage = "Could not rescan the ROM folder: ${failure.message}",
+                    romSetupBusy = false
+                )
+                if (BuildConfig.BUNDLED_ROMS) {
+                    onSynced()
+                } else {
+                    _state.value = _state.value.copy(showRomSetup = true)
+                }
+            }
+        }
+    }
+
+    // --- Boot & lifecycle ---
+
+    fun bootEmulator(diskFile: File? = null, hdFile: File? = null) {
+        syncRomFolder {
+            bootEmulatorAfterRomSync(diskFile, hdFile)
+        }
+    }
+
+    fun bootEmulatorAfterRomSync(diskFile: File?, hdFile: File? = null) {
+        val modelId = _state.value.appleModelId
+        val missing = missingRoms(modelId, hardDisk = hdFile != null)
+        if (missing.isNotEmpty()) {
+            refreshRomStatuses()
+            _state.value = _state.value.copy(
+                showRomSetup = true,
+                romSetupMessage = "Missing required ROMs: " +
+                    missing.joinToString { it.spec.canonicalName }
+            )
+            return
+        }
+        _state.value = _state.value.copy(errorMsg = "", emuRunning = false)
+
+        val disk2File = diskSlots.cachedDisk(DiskSlotManager.DRIVE_2)
+        EmulatorBridge.nativeSetAudioMuted(_state.value.audioMuted)
+        val result = EmulatorBridge.nativeInit(
+            diskPath = diskFile?.absolutePath,
+            disk2Path = disk2File?.absolutePath,
+            hdPath = hdFile?.absolutePath,
+            appleModel = modelId,
+            romDirectoryPath = if (BuildConfig.BUNDLED_ROMS) null
+            else RomRepository.cacheDir(context).absolutePath
+        )
+        if (result == 0) {
+            val settingsErrors = mutableListOf<String>()
+            val videoResult = EmulatorBridge.nativeSetVideoMode(_state.value.videoModeIndex)
+            if (videoResult < 0) settingsErrors += "video $videoResult"
+            val speedResult = EmulatorBridge.nativeSetSpeedPercent(_state.value.speedPercent)
+            if (speedResult < 0) settingsErrors += "speed $speedResult"
+            val speakerResult = EmulatorBridge.nativeSetSpeakerVolume(_state.value.speakerVolumePercent)
+            if (speakerResult < 0) settingsErrors += "speaker $speakerResult"
+            val mbResult = EmulatorBridge.nativeSetMockingboardVolume(_state.value.mockingboardVolumePercent)
+            if (mbResult < 0) settingsErrors += "Mockingboard $mbResult"
+            EmulatorBridge.nativeSetAudioMuted(_state.value.audioMuted)
+
+            _state.value = _state.value.copy(
+                errorMsg = if (settingsErrors.isEmpty()) ""
+                else "Settings failed: ${settingsErrors.joinToString()}",
+                emuRunning = true
+            )
+            EmulatorBridge.nativeRun()
+            startDiskActivityLoop()
+        } else {
+            val nativeErr = EmulatorBridge.nativeGetLastError()
+            if (nativeErr.startsWith("Missing required user-supplied ROM:")) {
+                refreshRomStatuses()
+                _state.value = _state.value.copy(
+                    showRomSetup = true,
+                    romSetupMessage = nativeErr,
+                    errorMsg = ""
+                )
+            } else {
+                _state.value = _state.value.copy(
+                    errorMsg = "Emulator initialization failed: $nativeErr"
+                )
+            }
+        }
+    }
+
+    fun resetOrBoot() {
+        if (_state.value.emuRunning) {
+            EmulatorBridge.nativeReset()
+        } else {
+            val d1Cache = diskSlots.cachedDisk(DiskSlotManager.DRIVE_1)
+            val hdCache = diskSlots.cachedDisk(DiskSlotManager.DRIVE_HD)
+            bootEmulator(d1Cache, hdCache)
+        }
+    }
+
+    // --- Disk operations ---
+
+    fun loadDiskFromUri(uri: Uri, name: String?, targetDrive: Int) {
+        if (targetDrive == DiskSlotManager.DRIVE_HD) {
+            syncRomFolder { loadDiskFromUriInternal(uri, name, targetDrive) }
+        } else {
+            loadDiskFromUriInternal(uri, name, targetDrive)
+        }
+    }
+
+    private fun loadDiskFromUriInternal(uri: Uri, name: String?, targetDrive: Int) {
+        val fileName = name ?: uri.lastPathSegment?.substringAfterLast('/') ?: "disk.dsk"
+        if (!diskSlots.isSupportedExtension(fileName)) {
+            _state.value = _state.value.copy(errorMsg = "Unsupported: $fileName")
+            return
+        }
+        val isHardDisk = targetDrive == DiskSlotManager.DRIVE_HD
+        if (isHardDisk) {
+            val missing = missingRoms(_state.value.appleModelId, hardDisk = true)
+            if (missing.isNotEmpty()) {
+                refreshRomStatuses()
+                _state.value = _state.value.copy(
+                    showRomSetup = true,
+                    romSetupMessage = "Hard-disk support requires: " +
+                        missing.joinToString { it.spec.canonicalName }
+                )
+                return
+            }
+        }
+        try {
+            val outFile = diskSlots.copyUriToCache(uri, targetDrive, fileName)
+            if (!_state.value.emuRunning) {
+                diskSlots.recordDisk(targetDrive, fileName)
+                syncDiskPathState()
+            } else if (isHardDisk) {
+                val result = EmulatorBridge.nativeInsertHardDisk(outFile.absolutePath, 1)
+                if (result == 0) {
+                    diskSlots.recordDisk(DiskSlotManager.DRIVE_HD, fileName)
+                    syncDiskPathState()
+                    _state.value = _state.value.copy(errorMsg = "")
+                } else {
+                    _state.value = _state.value.copy(errorMsg = "HD insert failed (code $result)")
+                }
+            } else {
+                val result = EmulatorBridge.nativeInsertDisk(outFile.absolutePath, targetDrive)
+                if (result == 0) {
+                    diskSlots.recordDisk(targetDrive, fileName)
+                    syncDiskPathState()
+                    _state.value = _state.value.copy(errorMsg = "")
+                } else {
+                    _state.value = _state.value.copy(
+                        errorMsg = "Disk insert failed (code $result)"
+                    )
+                }
+            }
+        } catch (e: Exception) {
+            _state.value = _state.value.copy(errorMsg = "File error: ${e.message}")
+        }
+    }
+
+    fun ejectDrive(drive: Int) {
+        if (_state.value.emuRunning) {
+            if (drive == DiskSlotManager.DRIVE_HD) {
+                EmulatorBridge.nativeEjectHardDisk(1)
+            } else {
+                EmulatorBridge.nativeEjectDisk(drive)
+            }
+        }
+        diskSlots.ejectDisk(drive)
+        syncDiskPathState()
+    }
+
+    private fun syncDiskPathState() {
+        _state.value = _state.value.copy(
+            currentDiskPath = diskSlots.currentDiskPath,
+            currentDisk2Path = diskSlots.currentDisk2Path,
+            currentHdPath = diskSlots.currentHdPath
+        )
+    }
+
+    // --- Settings ---
+
+    fun selectAppleModel(modelId: Int) {
+        if (modelId == _state.value.appleModelId) return
+        syncRomFolder {
+            val missing = missingRoms(modelId, hardDisk = diskSlots.currentHdPath != null)
+            if (missing.isNotEmpty()) {
+                refreshRomStatuses()
+                _state.value = _state.value.copy(
+                    showRomSetup = true,
+                    romSetupMessage = "The requested model requires: " +
+                        missing.joinToString { it.spec.canonicalName }
+                )
+                return@syncRomFolder
+            }
+            _state.value = _state.value.copy(appleModelId = modelId)
+            prefs.appleModelId = modelId
+            if (_state.value.emuRunning) {
+                EmulatorBridge.nativeStop()
+                stopLoops()
+                val d1Cache = diskSlots.cachedDisk(DiskSlotManager.DRIVE_1)
+                val hdCache = diskSlots.cachedDisk(DiskSlotManager.DRIVE_HD)
+                bootEmulatorAfterRomSync(d1Cache, hdCache)
+            }
+        }
+    }
+
+    fun selectVideoMode(modeIndex: Int) {
+        if (modeIndex == _state.value.videoModeIndex) return
+        _state.value = _state.value.copy(videoModeIndex = modeIndex)
+        prefs.videoModeIndex = modeIndex
+        if (_state.value.emuRunning) {
+            val result = EmulatorBridge.nativeSetVideoMode(modeIndex)
+            if (result < 0) {
+                _state.value = _state.value.copy(errorMsg = "Video mode failed (code $result)")
+            } else {
+                _state.value = _state.value.copy(errorMsg = "")
+            }
+        }
+    }
+
+    fun selectSpeed(percent: Int) {
+        if (percent == _state.value.speedPercent) return
+        if (!_state.value.emuRunning) {
+            _state.value = _state.value.copy(speedPercent = percent)
+            prefs.speedPercent = percent
+            return
+        }
+        val result = EmulatorBridge.nativeSetSpeedPercent(percent)
+        if (result < 0) {
+            _state.value = _state.value.copy(errorMsg = "Speed change failed (code $result)")
+        } else {
+            _state.value = _state.value.copy(speedPercent = percent, errorMsg = "")
+            prefs.speedPercent = percent
+        }
+    }
+
+    fun setAudioMuted(muted: Boolean) {
+        _state.value = _state.value.copy(audioMuted = muted)
+        prefs.audioMuted = muted
+        if (_state.value.emuRunning) EmulatorBridge.nativeSetAudioMuted(muted)
+    }
+
+    fun selectSpeakerVolume(percent: Int) {
+        if (percent == _state.value.speakerVolumePercent) return
+        if (!_state.value.emuRunning) {
+            _state.value = _state.value.copy(speakerVolumePercent = percent)
+            prefs.speakerVolumePercent = percent
+            return
+        }
+        val result = EmulatorBridge.nativeSetSpeakerVolume(percent)
+        if (result < 0) {
+            _state.value = _state.value.copy(errorMsg = "Speaker volume failed (code $result)")
+        } else {
+            _state.value = _state.value.copy(speakerVolumePercent = percent, errorMsg = "")
+            prefs.speakerVolumePercent = percent
+        }
+    }
+
+    fun selectMockingboardVolume(percent: Int) {
+        if (percent == _state.value.mockingboardVolumePercent) return
+        if (!_state.value.emuRunning) {
+            _state.value = _state.value.copy(mockingboardVolumePercent = percent)
+            prefs.mockingboardVolumePercent = percent
+            return
+        }
+        val result = EmulatorBridge.nativeSetMockingboardVolume(percent)
+        if (result < 0) {
+            _state.value = _state.value.copy(
+                errorMsg = "Mockingboard volume failed (code $result)"
+            )
+        } else {
+            _state.value = _state.value.copy(mockingboardVolumePercent = percent, errorMsg = "")
+            prefs.mockingboardVolumePercent = percent
+        }
+    }
+
+    // --- Disk activity loop ---
+
+    private fun startDiskActivityLoop() {
+        diskActivityJob?.cancel()
+        diskActivityJob = viewModelScope.launch {
+            while (true) {
+                val snap = EmulatorBridge.nativeGetDiskActivity()
+                if (snap != null && snap.size >= 4) {
+                    _state.value = _state.value.copy(
+                        diskActivity = DiskActivityUi(
+                            drive1Status = snap[0],
+                            drive2Status = snap[1],
+                            activeDrive = snap[2],
+                            track = snap[3]
+                        )
+                    )
+                }
+                delay(250)
+            }
+        }
+    }
+
+    private fun stopLoops() {
+        diskActivityJob?.cancel()
+        _state.value = _state.value.copy(
+            diskActivity = DiskActivityUi(0, 0, 0, 0)
+        )
+    }
+
+    companion object {
+        val APPLE_MODEL_OPTIONS = listOf(
+            AppleModelOption(0, "II", AppleKeyboardFamily.APPLE_II),
+            AppleModelOption(1, "II Plus", AppleKeyboardFamily.APPLE_II),
+            AppleModelOption(2, "IIe Original", AppleKeyboardFamily.APPLE_IIE),
+            AppleModelOption(3, "IIe Enhanced", AppleKeyboardFamily.APPLE_IIE)
+        )
+
+        val VIDEO_MODE_LABELS = listOf("IDEAL", "MON", "TV", "B&W", "AMBER", "GREEN", "WHITE")
+    }
+}

@@ -1,0 +1,889 @@
+package com.pocket6502
+
+import android.content.ClipData
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import androidx.documentfile.provider.DocumentFile
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.viewModels
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.core.content.FileProvider
+import com.pocket6502.custominput.CustomInputEditor
+import com.pocket6502.custominput.CustomInputProfile
+import com.pocket6502.custominput.CustomInputProfileStore
+import com.pocket6502.custominput.CustomInputStrip
+import com.pocket6502.custominput.CustomSide
+import com.pocket6502.custominput.CustomProfileDestination
+import com.pocket6502.custominput.CustomProfileDialog
+import com.pocket6502.custominput.CustomProfileManager
+import com.pocket6502.custominput.CustomProfilesViewModel
+import com.pocket6502.custominput.ConfirmProfileDeleteDialog
+import com.pocket6502.custominput.EditorReturnTarget
+import com.pocket6502.custominput.ProfileErrorDialog
+import com.pocket6502.custominput.ProfileNameAction
+import com.pocket6502.custominput.ProfileNameDialog
+import com.pocket6502.roms.RomSetupOverlay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.InputStream
+
+private const val CUSTOM_PROFILE_MIME_TYPE = "application/vnd.pocket6502.profile+json"
+
+class MainActivity : ComponentActivity() {
+    private val customProfilesViewModel: CustomProfilesViewModel by viewModels {
+        CustomProfilesViewModel.factory(applicationContext)
+    }
+    var keepEmulatorPaused: Boolean = false
+    var activityResumed: Boolean = false
+        private set
+    var cancelCustomInputHandler: (() -> Unit)? = null
+    var incomingProfileUri by mutableStateOf<Uri?>(null)
+        private set
+
+    fun consumeIncomingProfileUri() { incomingProfileUri = null }
+
+    override fun onResume() {
+        super.onResume()
+        activityResumed = true
+        if (!keepEmulatorPaused) EmulatorBridge.nativeSetPaused(false)
+    }
+
+    override fun onPause() {
+        activityResumed = false
+        cancelCustomInputHandler?.invoke() ?: EmulatorBridge.neutralizeCustomInput()
+        EmulatorBridge.nativeSetPaused(true)
+        super.onPause()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus) {
+            cancelCustomInputHandler?.invoke() ?: EmulatorBridge.neutralizeCustomInput()
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        incomingProfileUri = intent.data.takeIf { intent.action == Intent.ACTION_VIEW }
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowInsetsControllerCompat(window, window.decorView).let { controller ->
+            controller.hide(WindowInsetsCompat.Type.systemBars())
+            controller.systemBarsBehavior =
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        }
+        setContent {
+            Pocket6502Theme {
+                EmulatorScreen(customProfilesViewModel)
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        incomingProfileUri = intent.data.takeIf { intent.action == Intent.ACTION_VIEW }
+    }
+}
+
+private fun InputStream.readLimitedText(maxBytes: Int): String {
+    val output = ByteArrayOutputStream()
+    val buffer = ByteArray(8 * 1024)
+    var total = 0
+    while (true) {
+        val read = read(buffer)
+        if (read < 0) break
+        total += read
+        require(total <= maxBytes) { "Profile file is larger than 1 MB" }
+        output.write(buffer, 0, read)
+    }
+    return output.toString(Charsets.UTF_8.name())
+}
+
+@Composable
+fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+    val app = context.applicationContext as Pocket6502Application
+    val prefs = app.preferencesManager
+
+    val emulatorViewModel: EmulatorViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
+    val emuState by emulatorViewModel.state.collectAsState()
+    val keyboardFamily = emuState.keyboardFamily
+
+    val keyInputHandler = remember {
+        KeyInputHandler(keyboardFamily = { emuState.keyboardFamily })
+    }
+    var customInputEpoch by remember { mutableStateOf(0) }
+
+    fun cancelCustomInput() {
+        customInputEpoch += 1
+        keyInputHandler.cancelAll()
+    }
+
+    LaunchedEffect(Unit) { AsimovFeature.cleanupTemporaryFiles(context) }
+
+    // Initialize SurfaceView state with splash bitmap
+    val surfaceState = rememberEmulatorSurfaceState()
+    LaunchedEffect(Unit) {
+        val splash = emulatorViewModel.createSplashBitmap(R.drawable.splash)
+        surfaceState.setSplash(splash)
+    }
+    LaunchedEffect(emuState.emuRunning) {
+        surfaceState.setRunning(emuState.emuRunning)
+    }
+
+    // --- Keyboard layout state ---
+    val allViewportKeyboardLayouts = remember(context) {
+        ViewportKeyboardLayoutLoader.catalog(context)
+    }
+    val viewportKeyboardLayouts = remember(allViewportKeyboardLayouts, keyboardFamily) {
+        allViewportKeyboardLayouts.filter { it.keyboardFamily == keyboardFamily }
+    }
+    val defaultViewportKeyboardLayout = viewportKeyboardLayouts.first()
+    var viewportKeyboardLayoutId by remember(keyboardFamily) {
+        mutableStateOf(
+            prefs.viewportKeyboardLayoutId(keyboardFamily)
+                ?.takeIf { id -> viewportKeyboardLayouts.any { it.id == id } }
+                ?: defaultViewportKeyboardLayout.id
+        )
+    }
+    val viewportKeyboardLayout = remember(viewportKeyboardLayouts, viewportKeyboardLayoutId) {
+        viewportKeyboardLayouts.firstOrNull { it.id == viewportKeyboardLayoutId }
+            ?: defaultViewportKeyboardLayout
+    }
+
+    LaunchedEffect(keyboardFamily, viewportKeyboardLayoutId) {
+        prefs.setViewportKeyboardLayoutId(keyboardFamily, viewportKeyboardLayoutId)
+    }
+
+    // --- Camera state ---
+    fun cameraPrefix(side: String) =
+        if (viewportKeyboardLayoutId == "apple2e") side
+        else "${viewportKeyboardLayoutId}_$side"
+
+    var leftKeyboardCamera by remember(viewportKeyboardLayoutId) {
+        mutableStateOf(prefs.loadCamera(cameraPrefix("left"), 0f))
+    }
+    var rightKeyboardCamera by remember(viewportKeyboardLayoutId) {
+        mutableStateOf(prefs.loadCamera(cameraPrefix("right"), 1f))
+    }
+    var gameViewportScale by remember { mutableStateOf(prefs.gameViewportScale) }
+    var gameViewportUnlocked by remember { mutableStateOf(false) }
+
+    LaunchedEffect(viewportKeyboardLayoutId, leftKeyboardCamera) {
+        kotlinx.coroutines.delay(250)
+        prefs.saveCamera(cameraPrefix("left"), leftKeyboardCamera)
+    }
+    LaunchedEffect(viewportKeyboardLayoutId, rightKeyboardCamera) {
+        kotlinx.coroutines.delay(250)
+        prefs.saveCamera(cameraPrefix("right"), rightKeyboardCamera)
+    }
+    LaunchedEffect(gameViewportScale) {
+        kotlinx.coroutines.delay(250)
+        prefs.gameViewportScale = gameViewportScale
+    }
+
+    // --- UI state ---
+    var showDiskLibrary by remember { mutableStateOf(false) }
+    var showAbout by remember { mutableStateOf(false) }
+    var inputMode by remember { mutableStateOf(InputMode.VIEWPORT_KEYBOARD) }
+    var modeBeforeFullKeyboard by remember { mutableStateOf(InputMode.VIEWPORT_KEYBOARD) }
+    var keyboardOpacityIndex by remember { mutableStateOf(prefs.fullKeyboardOpacityIndex) }
+    var targetDrive by remember { mutableStateOf(1) }
+
+    // --- Custom profile state ---
+    val customState by customProfilesViewModel.state.collectAsState()
+    val customProfiles = customState.profiles
+    val customProfile = customState.activeProfile
+    val customEditor = customState.editor
+    val editorKeyboardLayout = customEditor?.let { editor ->
+        allViewportKeyboardLayouts.firstOrNull { it.keyboardFamily == editor.family }
+    } ?: viewportKeyboardLayout
+    val customDraft = customEditor?.draft ?: customProfile ?: CustomInputProfile()
+    val customEditing = customEditor != null
+    val customError = (customState.dialog as? CustomProfileDialog.Error)?.message.orEmpty()
+    val customProfileLoaded = customState.initialized &&
+        !customState.loading && customState.family == keyboardFamily
+    val customSaving = customState.saving
+    val profileNameDialog = customState.dialog as? CustomProfileDialog.Name
+    val profilePendingDelete = (customState.dialog as? CustomProfileDialog.ConfirmDelete)
+        ?.profileId?.let { id -> customProfiles.firstOrNull { it.id == id } }
+    val showProfileManager = customState.destination is CustomProfileDestination.Manager
+
+    LaunchedEffect(keyboardFamily) {
+        if (inputMode == InputMode.CUSTOM) inputMode = InputMode.VIEWPORT_KEYBOARD
+        customProfilesViewModel.loadFamily(keyboardFamily)
+    }
+    LaunchedEffect(customState.destination, customState.activeProfileId, customProfileLoaded) {
+        when (customState.destination) {
+            is CustomProfileDestination.Editor -> inputMode = InputMode.CUSTOM
+            CustomProfileDestination.Gameplay -> {
+                if (customProfileLoaded && customProfile == null && inputMode == InputMode.CUSTOM) {
+                    inputMode = InputMode.VIEWPORT_KEYBOARD
+                }
+            }
+            is CustomProfileDestination.Manager -> Unit
+        }
+    }
+
+    fun activateCustomMode() {
+        if (!customProfileLoaded) return
+        val active = customProfile
+        if (active == null) {
+            customProfilesViewModel.beginNameAction(
+                action = ProfileNameAction.NEW,
+                returnTo = EditorReturnTarget.Gameplay
+            )
+        } else {
+            cancelCustomInput()
+            inputMode = InputMode.CUSTOM
+            customProfilesViewModel.useProfile(active.id)
+        }
+    }
+
+    fun editCustomProfile() {
+        if (!customProfileLoaded || customProfile == null) return
+        cancelCustomInput()
+        inputMode = InputMode.CUSTOM
+        customProfilesViewModel.editActiveProfile(EditorReturnTarget.Gameplay)
+    }
+
+    // --- Disk folder state ---
+    var diskFolderUri by remember { mutableStateOf(prefs.diskFolderUri) }
+    var diskFolderFiles by remember { mutableStateOf<List<DocumentFile>>(emptyList()) }
+    var diskFolderSubdirs by remember { mutableStateOf<List<DocumentFile>>(emptyList()) }
+    var browseStack by remember { mutableStateOf<List<DocumentFile>>(emptyList()) }
+    var currentBrowseFolder by remember { mutableStateOf<DocumentFile?>(null) }
+
+    fun refreshBrowseFolder(folder: DocumentFile?) {
+        currentBrowseFolder = folder
+        if (folder == null) {
+            diskFolderFiles = emptyList()
+            diskFolderSubdirs = emptyList()
+            return
+        }
+        val extensions = DiskSlotManager.SUPPORTED_EXTENSIONS
+        val allFiles = folder.listFiles()
+        diskFolderSubdirs = allFiles?.filter { it.isDirectory && it.name != null }
+            ?.sortedBy { it.name?.lowercase() } ?: emptyList()
+        diskFolderFiles = allFiles?.filter { file ->
+            file.isFile && file.name != null &&
+                file.name?.substringAfterLast('.', "")?.lowercase() in extensions
+        }?.sortedBy { it.name?.lowercase() } ?: emptyList()
+    }
+
+    fun refreshDiskFolder(uri: Uri?) {
+        if (uri == null) {
+            currentBrowseFolder = null; diskFolderFiles = emptyList(); diskFolderSubdirs = emptyList()
+            return
+        }
+        browseStack = emptyList()
+        refreshBrowseFolder(DocumentFile.fromTreeUri(context, uri))
+    }
+
+    LaunchedEffect(diskFolderUri) { refreshDiskFolder(diskFolderUri) }
+
+    val folderLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree()
+    ) { uri: Uri? ->
+        uri?.let { treeUri ->
+            context.contentResolver.takePersistableUriPermission(
+                treeUri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            )
+            diskFolderUri = treeUri
+            prefs.diskFolderUri = treeUri
+            refreshDiskFolder(treeUri)
+        }
+    }
+
+    val romFolderLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree()
+    ) { uri: Uri? ->
+        uri?.let { treeUri ->
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    treeUri, Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            }
+            emulatorViewModel.importRomFolder(treeUri)
+        }
+    }
+
+    // --- Profile import/share ---
+    fun importCustomProfile(uri: Uri) {
+        coroutineScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val json = context.contentResolver.openInputStream(uri)?.use { stream ->
+                        stream.readLimitedText(1_048_576)
+                    } ?: error("Could not open profile")
+                    CustomInputProfileStore.parseExport(json)
+                }
+            }
+            result.onSuccess { (family, imported) ->
+                val targetFamily = if (showProfileManager) customState.family else keyboardFamily
+                if (family != targetFamily) {
+                    customProfilesViewModel.showError(
+                        "This file contains an ${family.displayName()} profile. " +
+                            "Open the ${family.displayName()} tab in PROFILES, then import it again."
+                    )
+                } else {
+                    customProfilesViewModel.beginNameAction(
+                        action = ProfileNameAction.IMPORT, imported = imported
+                    )
+                }
+            }.onFailure {
+                customProfilesViewModel.showError("Could not import profile: ${it.message}")
+            }
+        }
+    }
+
+    val importProfileLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? -> uri?.let(::importCustomProfile) }
+
+    val activity = context as? MainActivity
+    val incomingProfileUri = activity?.incomingProfileUri
+    LaunchedEffect(incomingProfileUri, customProfileLoaded) {
+        if (incomingProfileUri != null && customProfileLoaded) {
+            activity.consumeIncomingProfileUri()
+            importCustomProfile(incomingProfileUri)
+        }
+    }
+
+    fun shareCustomProfile(sharing: CustomInputProfile) {
+        val profileFamily = customState.family
+        coroutineScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val directory = File(context.cacheDir, "shared_profiles").apply { mkdirs() }
+                    directory.listFiles()?.forEach { it.delete() }
+                    val safeName = sharing.name.lowercase()
+                        .replace(Regex("[^a-z0-9]+"), "-").trim('-').ifEmpty { "custom" }
+                    val file = File(directory, "pocket6502-$safeName.pocket6502profile")
+                    file.writeText(
+                        CustomInputProfileStore.encodeExport(profileFamily, sharing).toString(2)
+                    )
+                    FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+                }
+            }
+            result.onSuccess { uri ->
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = CUSTOM_PROFILE_MIME_TYPE
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    clipData = ClipData.newRawUri(sharing.name, uri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                context.startActivity(Intent.createChooser(send, "Share custom profile"))
+            }.onFailure {
+                customProfilesViewModel.showError("Could not share profile: ${it.message}")
+            }
+        }
+    }
+
+    // --- Back handlers ---
+    BackHandler(enabled = customEditing && customState.dialog is CustomProfileDialog.None) {
+        if (!customSaving) customProfilesViewModel.requestEditorExit()
+    }
+    BackHandler(enabled = showProfileManager && customState.dialog is CustomProfileDialog.None) {
+        customProfilesViewModel.dismissManager()
+    }
+
+    // --- Pause management ---
+    val shouldPauseForCustomUi =
+        customState.shouldPauseEmulator || showDiskLibrary || emuState.showRomSetup || showAbout
+    LaunchedEffect(shouldPauseForCustomUi) {
+        if (shouldPauseForCustomUi) {
+            EmulatorBridge.nativeSetPaused(true)
+        } else if ((context as? MainActivity)?.activityResumed == true) {
+            EmulatorBridge.nativeSetPaused(false)
+        }
+    }
+    SideEffect {
+        (context as? MainActivity)?.let { act ->
+            act.keepEmulatorPaused = shouldPauseForCustomUi
+            act.cancelCustomInputHandler = ::cancelCustomInput
+        }
+    }
+    DisposableEffect(context) {
+        onDispose {
+            (context as? MainActivity)?.let { act ->
+                act.keepEmulatorPaused = false
+                act.cancelCustomInputHandler = null
+            }
+            keyInputHandler.cancelAll()
+        }
+    }
+
+    // --- Layout calculation ---
+    BoxWithConstraints(
+        modifier = Modifier.fillMaxSize().background(Pocket6502Colors.Background)
+    ) {
+        val screenWidthDp = maxWidth
+        val screenHeightDp = maxHeight
+        val toolbarHeight = 36.dp
+        val availableHeight = screenHeightDp - toolbarHeight
+        val viewportAspect = 560f / 384f
+        val maxGameHeight = minOf(availableHeight, screenWidthDp / viewportAspect)
+        val gameViewportHeight = maxGameHeight * gameViewportScale
+        val gameViewportWidth = gameViewportHeight * viewportAspect
+        val fullKeyboardMode = inputMode == InputMode.FULL_KEYBOARD
+        val displayedGameHeight = if (fullKeyboardMode) {
+            minOf(screenHeightDp, screenWidthDp / viewportAspect)
+        } else gameViewportHeight
+        val displayedGameWidth = displayedGameHeight * viewportAspect
+        val displayedToolbarHeight = if (fullKeyboardMode) 0.dp else toolbarHeight
+        val stripWidth = if (fullKeyboardMode) 0.dp
+        else ((screenWidthDp - gameViewportWidth) / 2).coerceAtLeast(0.dp)
+        val centerWidth = if (fullKeyboardMode) screenWidthDp else gameViewportWidth
+        val activeKeyboardActions = keyInputHandler.activeKeyboardActions
+
+        if (inputMode == InputMode.CUSTOM && customEditing) {
+            CustomInputEditor(
+                profile = customDraft,
+                profileFamily = requireNotNull(customEditor).family,
+                keyboardLayout = editorKeyboardLayout,
+                errorMessage = customError,
+                saving = customSaving,
+                sideWidth = stripWidth,
+                centerWidth = centerWidth,
+                onProfileChange = customProfilesViewModel::updateDraft,
+                onSave = customProfilesViewModel::saveEditor,
+                onCancel = customProfilesViewModel::requestEditorExit,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            Row(modifier = Modifier.fillMaxSize()) {
+                // Left strip
+                if (inputMode == InputMode.CUSTOM && customProfile != null) {
+                    CustomInputStrip(
+                        profile = customProfile,
+                        side = CustomSide.LEFT,
+                        onKeyDown = keyInputHandler::pressKey,
+                        onKeyUp = keyInputHandler::releaseKey,
+                        onPaddleButtonChange = keyInputHandler::setPaddleButtonMaskSource,
+                        cancellationKey = customInputEpoch,
+                        modifier = Modifier.width(stripWidth).clipToBounds()
+                    )
+                } else {
+                    ViewportKeyboard(
+                        side = KeyboardViewportSide.LEFT,
+                        layout = viewportKeyboardLayout,
+                        camera = leftKeyboardCamera,
+                        activeActions = activeKeyboardActions,
+                        onCameraChange = { leftKeyboardCamera = it },
+                        onKeyDown = keyInputHandler::pressKey,
+                        onKeyUp = keyInputHandler::releaseKey,
+                        cancellationKey = customInputEpoch,
+                        modifier = Modifier.width(stripWidth).clipToBounds()
+                    )
+                }
+
+                // Center viewport + toolbar
+                Box(
+                    modifier = Modifier
+                        .width(centerWidth)
+                        .fillMaxHeight()
+                        .background(Color.Black)
+                        .padding(vertical = ((screenHeightDp - displayedGameHeight - displayedToolbarHeight) / 2))
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .width(displayedGameWidth)
+                            .height(displayedGameHeight + displayedToolbarHeight)
+                            .align(Alignment.Center),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        // Emulator viewport
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(displayedGameHeight)
+                                .border(
+                                    width = if (gameViewportUnlocked && !fullKeyboardMode) 2.dp else 0.dp,
+                                    color = Color(0xFFFFCC55)
+                                )
+                                .pointerInput(gameViewportUnlocked, fullKeyboardMode) {
+                                    if (gameViewportUnlocked && !fullKeyboardMode) {
+                                        detectTransformGestures { _, _, zoom, _ ->
+                                            gameViewportScale = (gameViewportScale * zoom).coerceIn(0.65f, 1f)
+                                        }
+                                    }
+                                }
+                        ) {
+                            EmulatorSurfaceView(
+                                surfaceState = surfaceState,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                            if (emuState.errorMsg.isNotEmpty()) {
+                                Text(
+                                    text = emuState.errorMsg,
+                                    color = Color(0xFFFF5252),
+                                    fontSize = 10.sp,
+                                    fontFamily = Pocket6502FontFamily,
+                                    modifier = Modifier
+                                        .align(Alignment.BottomStart)
+                                        .fillMaxWidth()
+                                        .background(Color(0xCC000000))
+                                        .padding(4.dp)
+                                )
+                            }
+                            if (gameViewportUnlocked && !fullKeyboardMode) {
+                                Row(
+                                    modifier = Modifier.align(Alignment.TopEnd).padding(4.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    ViewportControlButton("FIT") { gameViewportScale = 1f }
+                                    ViewportLockControl(locked = false) { gameViewportUnlocked = false }
+                                }
+                            }
+                        }
+
+                        // Toolbar
+                        AnimatedVisibility(
+                            visible = !fullKeyboardMode,
+                            enter = expandVertically(),
+                            exit = shrinkVertically()
+                        ) {
+                            EmulatorToolbar(
+                                emuState = emuState,
+                                inputMode = inputMode,
+                                customProfileLoaded = customProfileLoaded,
+                                customProfile = customProfile,
+                                customEditing = customEditing,
+                                customSaving = customSaving,
+                                onReset = {
+                                    cancelCustomInput()
+                                    emulatorViewModel.resetOrBoot()
+                                },
+                                onSelectSpeed = emulatorViewModel::selectSpeed,
+                                onSetAudioMuted = emulatorViewModel::setAudioMuted,
+                                onSelectSpeakerVolume = emulatorViewModel::selectSpeakerVolume,
+                                onSelectMockingboardVolume = emulatorViewModel::selectMockingboardVolume,
+                                onSelectModel = { modelId ->
+                                    cancelCustomInput()
+                                    emulatorViewModel.selectAppleModel(modelId)
+                                },
+                                onShowRoms = {
+                                    emulatorViewModel.showRomSetup()
+                                },
+                                onDiskLibrary = {
+                                    cancelCustomInput()
+                                    EmulatorBridge.nativeSetPaused(true)
+                                    refreshBrowseFolder(currentBrowseFolder)
+                                    showDiskLibrary = true
+                                },
+                                onInputSplit = {
+                                    cancelCustomInput()
+                                    inputMode = InputMode.VIEWPORT_KEYBOARD
+                                },
+                                onInputFull = {
+                                    cancelCustomInput()
+                                    modeBeforeFullKeyboard = inputMode
+                                    inputMode = InputMode.FULL_KEYBOARD
+                                },
+                                onInputCustom = { activateCustomMode() },
+                                onEditCustom = { editCustomProfile() },
+                                onSaveCustom = { customProfilesViewModel.saveEditor() },
+                                onProfiles = {
+                                    cancelCustomInput()
+                                    customProfilesViewModel.openManager()
+                                },
+                                onViewportToggle = { gameViewportUnlocked = !gameViewportUnlocked },
+                                onViewportMax = { gameViewportScale = 1f },
+                                onSelectVideoMode = emulatorViewModel::selectVideoMode,
+                                onAbout = { showAbout = true },
+                                gameViewportUnlocked = gameViewportUnlocked,
+                                toolbarHeight = toolbarHeight
+                            )
+                        }
+                    }
+                }
+
+                // Right strip
+                if (inputMode == InputMode.CUSTOM && customProfile != null) {
+                    CustomInputStrip(
+                        profile = customProfile,
+                        side = CustomSide.RIGHT,
+                        onKeyDown = keyInputHandler::pressKey,
+                        onKeyUp = keyInputHandler::releaseKey,
+                        onPaddleButtonChange = keyInputHandler::setPaddleButtonMaskSource,
+                        cancellationKey = customInputEpoch,
+                        modifier = Modifier.width(stripWidth).clipToBounds()
+                    )
+                } else {
+                    ViewportKeyboard(
+                        side = KeyboardViewportSide.RIGHT,
+                        layout = viewportKeyboardLayout,
+                        camera = rightKeyboardCamera,
+                        activeActions = activeKeyboardActions,
+                        onCameraChange = { rightKeyboardCamera = it },
+                        onKeyDown = keyInputHandler::pressKey,
+                        onKeyUp = keyInputHandler::releaseKey,
+                        cancellationKey = customInputEpoch,
+                        modifier = Modifier.width(stripWidth).clipToBounds()
+                    )
+                }
+            }
+        }
+    }
+
+    // --- Overlays ---
+    val profileManagerState = customState.destination as? CustomProfileDestination.Manager
+    AnimatedVisibility(
+        visible = profileManagerState != null,
+        enter = slideInVertically(initialOffsetY = { -it }),
+        exit = slideOutVertically(targetOffsetY = { -it })
+    ) {
+        profileManagerState?.let { manager ->
+            CustomProfileManager(
+                profiles = customProfiles,
+                activeProfileId = customState.activeProfileId,
+                emulatorFamily = keyboardFamily,
+                loading = customState.loading,
+                manager = manager,
+                onUse = { profile ->
+                    cancelCustomInput()
+                    inputMode = InputMode.CUSTOM
+                    customProfilesViewModel.useProfile(profile.id)
+                },
+                onNew = { customProfilesViewModel.beginNameAction(ProfileNameAction.NEW) },
+                onDuplicate = { profile ->
+                    customProfilesViewModel.beginNameAction(ProfileNameAction.DUPLICATE, sourceId = profile.id)
+                },
+                onRename = { profile ->
+                    customProfilesViewModel.beginNameAction(ProfileNameAction.RENAME, sourceId = profile.id)
+                },
+                onDelete = { profile -> customProfilesViewModel.requestDelete(profile.id) },
+                onShare = ::shareCustomProfile,
+                onImport = {
+                    importProfileLauncher.launch(
+                        arrayOf(CUSTOM_PROFILE_MIME_TYPE, "application/json", "text/plain", "application/octet-stream")
+                    )
+                },
+                onDismiss = customProfilesViewModel::dismissManager,
+                onFamilySelect = customProfilesViewModel::selectManagerFamily,
+                onSelect = customProfilesViewModel::selectManagerProfile,
+                onSearchOpen = customProfilesViewModel::openManagerSearch,
+                onSearchQueryChange = customProfilesViewModel::updateManagerSearchQuery,
+                onFilter = customProfilesViewModel::applyManagerFilter,
+                onClearFilter = customProfilesViewModel::clearManagerFilter
+            )
+        }
+    }
+
+    // Discard dialog
+    if (customState.dialog is CustomProfileDialog.ConfirmDiscard) {
+        Dialog(onDismissRequest = customProfilesViewModel::dismissDialog) {
+            Surface(color = Pocket6502Colors.Panel, shape = RoundedCornerShape(8.dp)) {
+                Column(modifier = Modifier.padding(18.dp)) {
+                    Text(
+                        text = "Discard unsaved custom controls?",
+                        color = Color.White, fontFamily = Pocket6502FontFamily, fontWeight = FontWeight.Bold
+                    )
+                    Spacer(Modifier.height(14.dp))
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        Button(onClick = customProfilesViewModel::dismissDialog) { Text("KEEP EDITING") }
+                        Spacer(Modifier.width(8.dp))
+                        Button(onClick = {
+                            cancelCustomInput()
+                            customProfilesViewModel.discardEditor()
+                        }) { Text("DISCARD") }
+                    }
+                }
+            }
+        }
+    }
+
+    // Profile name dialog
+    profileNameDialog?.let { dialog ->
+        ProfileNameDialog(
+            title = when (dialog.action) {
+                ProfileNameAction.NEW -> "NEW PROFILE"
+                ProfileNameAction.DUPLICATE -> "DUPLICATE PROFILE"
+                ProfileNameAction.RENAME -> "RENAME PROFILE"
+                ProfileNameAction.IMPORT -> "IMPORT PROFILE"
+            },
+            value = dialog.input,
+            error = dialog.error,
+            existingProfileName = customProfiles.firstOrNull { it.id == dialog.conflictId }?.name,
+            family = dialog.family,
+            familyEditable = dialog.familyEditable,
+            busy = customSaving || customState.loading,
+            confirmLabel = if (dialog.action == ProfileNameAction.RENAME) "RENAME" else "OPEN EDITOR",
+            onValueChange = customProfilesViewModel::updateNameInput,
+            onFamilyChange = customProfilesViewModel::updateNameFamily,
+            onConfirm = customProfilesViewModel::confirmName,
+            onUseExisting = { customProfilesViewModel.useNameConflict() },
+            onDismiss = customProfilesViewModel::dismissDialog
+        )
+    }
+
+    // Delete confirmation
+    profilePendingDelete?.let { deleting ->
+        ConfirmProfileDeleteDialog(
+            profileName = deleting.name,
+            busy = customSaving,
+            onConfirm = customProfilesViewModel::confirmDelete,
+            onDismiss = customProfilesViewModel::dismissDialog
+        )
+    }
+
+    // Error dialog
+    if (customState.dialog is CustomProfileDialog.Error) {
+        ProfileErrorDialog(
+            message = customError,
+            onDismiss = customProfilesViewModel::dismissDialog
+        )
+    }
+
+    // Disk Library overlay
+    AnimatedVisibility(
+        visible = showDiskLibrary,
+        enter = slideInVertically(initialOffsetY = { -it }),
+        exit = slideOutVertically(targetOffsetY = { -it })
+    ) {
+        val hdExtensions = DiskSlotManager.HD_EXTENSIONS
+        val filteredFiles = remember(diskFolderFiles, targetDrive) {
+            if (targetDrive == DiskSlotManager.DRIVE_HD) {
+                diskFolderFiles.filter { doc ->
+                    val ext = doc.name?.substringAfterLast('.', "")?.lowercase() ?: ""
+                    ext in hdExtensions
+                }
+            } else {
+                diskFolderFiles.filter { doc ->
+                    val ext = doc.name?.substringAfterLast('.', "")?.lowercase() ?: ""
+                    ext !in hdExtensions
+                }
+            }
+        }
+        DiskLibrary(
+            diskFolderFiles = filteredFiles,
+            diskFolderSubdirs = diskFolderSubdirs,
+            canGoBack = browseStack.isNotEmpty(),
+            downloadFolder = currentBrowseFolder,
+            currentDiskPath = emuState.currentDiskPath,
+            currentDisk2Path = emuState.currentDisk2Path,
+            currentHdPath = emuState.currentHdPath,
+            hasDiskFolder = diskFolderUri != null,
+            targetDrive = targetDrive,
+            onTargetDriveChange = { targetDrive = it },
+            onSelectDocument = { doc ->
+                emulatorViewModel.loadDiskFromUri(doc.uri, doc.name, targetDrive)
+            },
+            onNavigateInto = { folder ->
+                currentBrowseFolder?.let { browseStack = browseStack + it }
+                refreshBrowseFolder(folder)
+            },
+            onNavigateBack = {
+                if (browseStack.isNotEmpty()) {
+                    val parent = browseStack.last()
+                    browseStack = browseStack.dropLast(1)
+                    refreshBrowseFolder(parent)
+                }
+            },
+            onEjectDrive = { drive -> emulatorViewModel.ejectDrive(drive) },
+            onSetFolder = { folderLauncher.launch(null) },
+            onRefreshFolder = { refreshBrowseFolder(currentBrowseFolder) },
+            onDismiss = {
+                showDiskLibrary = false
+                EmulatorBridge.nativeSetPaused(false)
+            }
+        )
+    }
+
+    // ROM setup overlay
+    if (emuState.showRomSetup) {
+        RomSetupOverlay(
+            statuses = emuState.romStatuses,
+            bundledRomsAvailable = BuildConfig.BUNDLED_ROMS,
+            folderLabel = emuState.romFolderUri?.lastPathSegment?.let { segment ->
+                segment.substringAfter(':', segment)
+            }?.ifEmpty { null },
+            busy = emuState.romSetupBusy,
+            message = emuState.romSetupMessage,
+            canClose = true,
+            onSelectFolder = { romFolderLauncher.launch(null) },
+            onRescan = {
+                val selected = emuState.romFolderUri
+                if (selected == null) {
+                    emulatorViewModel.showRomSetup("Select a ROM folder first.")
+                } else {
+                    emulatorViewModel.importRomFolder(selected)
+                }
+            },
+            onClose = { emulatorViewModel.dismissRomSetup() }
+        )
+    }
+
+    // Full keyboard overlay
+    AnimatedVisibility(
+        visible = inputMode == InputMode.FULL_KEYBOARD,
+        enter = slideInVertically(initialOffsetY = { it }),
+        exit = slideOutVertically(targetOffsetY = { it })
+    ) {
+        FullKeyboardOverlay(
+            keyboardFamily = keyboardFamily,
+            onKeyDown = keyInputHandler::pressKey,
+            onKeyUp = keyInputHandler::releaseKey,
+            cancellationKey = customInputEpoch,
+            onDismiss = {
+                cancelCustomInput()
+                inputMode = modeBeforeFullKeyboard
+            },
+            ctrlActive = keyInputHandler.ctrlActive,
+            shiftActive = keyInputHandler.activeShiftKeys.isNotEmpty(),
+            capsActive = keyInputHandler.capsLockActive,
+            opacityIndex = keyboardOpacityIndex,
+            onOpacityChange = { nextIndex ->
+                keyboardOpacityIndex = nextIndex
+                prefs.fullKeyboardOpacityIndex = nextIndex
+            }
+        )
+    }
+
+    // About overlay
+    AnimatedVisibility(
+        visible = showAbout,
+        enter = slideInVertically(initialOffsetY = { -it }),
+        exit = slideOutVertically(targetOffsetY = { -it })
+    ) {
+        AboutOverlay(onClose = { showAbout = false })
+    }
+}

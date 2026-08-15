@@ -1,0 +1,275 @@
+package com.pocket6502.roms
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.pocket6502.Pocket6502Colors
+import com.pocket6502.Pocket6502FontFamily
+import com.pocket6502.phosphorClickable
+
+@Composable
+fun RomSetupOverlay(
+    statuses: List<RomStatus>,
+    bundledRomsAvailable: Boolean,
+    folderLabel: String?,
+    busy: Boolean,
+    message: String?,
+    canClose: Boolean,
+    onSelectFolder: () -> Unit,
+    onRescan: () -> Unit,
+    onClose: () -> Unit
+) {
+    val statusesByName = statuses.associateBy { it.spec.canonicalName }
+    val models = listOf(
+        0 to "II",
+        1 to "II PLUS",
+        2 to "IIe ORIGINAL",
+        3 to "IIe ENHANCED"
+    )
+    fun isUsable(name: String): Boolean =
+        bundledRomsAvailable ||
+            statusesByName[name]?.state == RomValidationState.VALID
+    fun modelIsReady(candidateId: Int): Boolean =
+        RomCatalog.requiredFor(candidateId, hardDisk = false)
+            .all { isUsable(it.canonicalName) }
+    val statusGroups = listOf(
+        "MACHINE ROMS" to statuses.filter {
+            it.spec.models.isNotEmpty() && "Video" !in it.spec.canonicalName
+        },
+        "CHARACTER ROMS" to statuses.filter {
+            "Video" in it.spec.canonicalName
+        },
+        "CONTROLLER FIRMWARE" to statuses.filter {
+            it.spec.models.isEmpty()
+        }
+    )
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Pocket6502Colors.Background)
+            .padding(18.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .width(230.dp)
+                    .fillMaxHeight()
+                    .background(Pocket6502Colors.Panel, RoundedCornerShape(8.dp))
+                    .border(1.dp, Pocket6502Colors.Divider, RoundedCornerShape(8.dp))
+                    .padding(16.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    "ROM SETUP",
+                    color = Pocket6502Colors.Phosphor,
+                    fontFamily = Pocket6502FontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp
+                )
+                Text(
+                    if (bundledRomsAvailable) {
+                        "Bundled ROMs are the default. Valid imported files override them."
+                    } else {
+                        "Select a folder containing ROM files you are entitled to use."
+                    },
+                    color = Pocket6502Colors.PhosphorMuted,
+                    fontFamily = Pocket6502FontFamily,
+                    fontSize = 11.sp
+                )
+                Text(
+                    "MODEL AVAILABILITY",
+                    color = Pocket6502Colors.PhosphorMuted,
+                    fontFamily = Pocket6502FontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 9.sp
+                )
+                models.forEach { (candidateId, label) ->
+                    val ready = modelIsReady(candidateId)
+                    Row(Modifier.fillMaxWidth()) {
+                        Text(
+                            label,
+                            color = Pocket6502Colors.PhosphorMuted,
+                            fontFamily = Pocket6502FontFamily,
+                            fontSize = 9.sp,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            if (ready) "READY" else "MISSING",
+                            color = if (ready) {
+                                Pocket6502Colors.Phosphor
+                            } else {
+                                Color(0xFFCC5555)
+                            },
+                            fontFamily = Pocket6502FontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 9.sp
+                        )
+                    }
+                }
+                Text(
+                    folderLabel ?: "No ROM folder selected",
+                    color = if (folderLabel == null) {
+                        Color(0xFFAA5555)
+                    } else {
+                        Pocket6502Colors.PhosphorBright
+                    },
+                    fontFamily = Pocket6502FontFamily,
+                    fontSize = 10.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                message?.let {
+                    Text(
+                        it,
+                        color = Color(0xFFDCB450),
+                        fontFamily = Pocket6502FontFamily,
+                        fontSize = 10.sp
+                    )
+                }
+                RomSetupButton(
+                    label = if (folderLabel == null) "SELECT FOLDER" else "CHANGE FOLDER",
+                    enabled = !busy,
+                    onClick = onSelectFolder
+                )
+                RomSetupButton("RESCAN", folderLabel != null && !busy, onRescan)
+                if (canClose) {
+                    RomSetupButton("CLOSE", !busy, onClose)
+                }
+            }
+
+            LazyColumn(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                statusGroups.forEach { (section, sectionStatuses) ->
+                    item(key = section) {
+                        Text(
+                            section,
+                            color = Pocket6502Colors.PhosphorMuted,
+                            fontFamily = Pocket6502FontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 9.sp,
+                            modifier = Modifier.padding(top = 6.dp, bottom = 2.dp)
+                        )
+                    }
+                    items(sectionStatuses, key = { it.spec.canonicalName }) { status ->
+                    val source = when {
+                        status.state == RomValidationState.VALID -> "PRESENT"
+                        bundledRomsAvailable -> "BUNDLED"
+                        else -> status.state.displayLabel()
+                    }
+                    val usable = bundledRomsAvailable ||
+                        status.state == RomValidationState.VALID
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Pocket6502Colors.Panel, RoundedCornerShape(5.dp))
+                            .border(
+                                1.dp,
+                                if (!usable) Color(0xFF883333)
+                                else Pocket6502Colors.Divider,
+                                RoundedCornerShape(5.dp)
+                            )
+                            .padding(horizontal = 12.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                status.spec.canonicalName,
+                                color = Pocket6502Colors.PhosphorBright,
+                                fontFamily = Pocket6502FontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp
+                            )
+                            Text(
+                                "${status.spec.size} bytes · ${status.spec.usageLabel()}",
+                                color = Pocket6502Colors.PhosphorMuted,
+                                fontFamily = Pocket6502FontFamily,
+                                fontSize = 9.sp
+                            )
+                        }
+                        Text(
+                            source,
+                            color = if (usable) Pocket6502Colors.Phosphor else Color(0xFFCC5555),
+                            fontFamily = Pocket6502FontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 9.sp
+                        )
+                    }
+                }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RomSetupButton(
+    label: String,
+    enabled: Boolean,
+    onClick: () -> Unit
+) {
+    Text(
+        label,
+        color = if (enabled) Pocket6502Colors.Phosphor else Pocket6502Colors.PhosphorMuted,
+        fontFamily = Pocket6502FontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 10.sp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Pocket6502Colors.PanelRaised, RoundedCornerShape(4.dp))
+            .border(1.dp, Pocket6502Colors.Divider, RoundedCornerShape(4.dp))
+            .phosphorClickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 8.dp)
+    )
+}
+
+private fun RomValidationState.displayLabel(): String = when (this) {
+    RomValidationState.MISSING -> "MISSING"
+    RomValidationState.INVALID_SIZE -> "WRONG SIZE"
+    RomValidationState.INVALID_HASH -> "WRONG HASH"
+    RomValidationState.VALID -> "PRESENT"
+}
+
+private fun RomSpec.usageLabel(): String = when {
+    requiredForFloppy -> "ALL MODELS · FLOPPY"
+    requiredForHardDisk -> "ALL MODELS · HARD DISK"
+    models == setOf(0) -> "APPLE II"
+    models == setOf(1) -> "APPLE II PLUS"
+    models == setOf(2) -> "IIe ORIGINAL"
+    models == setOf(3) -> "IIe ENHANCED"
+    models == setOf(0, 1) -> "APPLE II / II PLUS"
+    models == setOf(2, 3) -> "IIe ORIGINAL / IIe ENHANCED"
+    else -> "OPTIONAL"
+}

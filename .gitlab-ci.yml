@@ -1,0 +1,10 @@
+pages:
+  stage: deploy
+  script:
+    - mkdir -p public
+    - cp docs/privacy-policy.html public/index.html
+  artifacts:
+    paths:
+      - public
+  only:
+    - master

@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Apple II Input Prototype</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; touch-action: none; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #121212; font-family: monospace; }
+
+.container {
+  display: flex; width: 100%; height: 100%;
+}
+
+.strip {
+  width: 180px; min-width: 180px;
+  height: 100%; overflow: hidden; position: relative;
+  background: #1a1a1a; border: 1px solid #333;
+}
+
+.strip-inner {
+  position: absolute; top: 0; left: 0; width: 100%;
+  will-change: transform;
+}
+
+.key-row {
+  display: flex; gap: 4px; padding: 3px 4px;
+}
+
+.key {
+  flex: 1; height: 60px;
+  background: #333; border-radius: 8px;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  color: #eee; font-size: 16px; font-weight: bold;
+  user-select: none; -webkit-user-select: none;
+  transition: background 0.1s, transform 0.1s;
+}
+.key .sub { font-size: 10px; color: #888; margin-top: 2px; }
+.key.active { background: #555; transform: scale(0.95); }
+.key.dpad { background: #2a3a4a; }
+.key.action { background: #2a4a2a; }
+.key.home-zone { box-shadow: inset 0 0 0 2px #4CAF50; }
+
+.display {
+  flex: 1; display: flex; align-items: flex-start; justify-content: center;
+  background: #000; border: 2px solid #333;
+  flex-direction: column;
+}
+.display img {
+  width: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.emu-toolbar {
+  width: 100%; margin-top: auto;
+  display: flex; align-items: center; justify-content: space-around;
+  padding: 8px 4px; background: #1a1a1a;
+}
+.emu-btn {
+  background: #2a2a2a; border: 1px solid #444; border-radius: 6px;
+  color: #aaa; font-size: 11px; font-family: monospace;
+  padding: 6px 10px; text-align: center;
+}
+
+.scroll-indicator {
+  position: absolute; right: 2px; top: 10px; bottom: 10px;
+  width: 3px; background: #222; border-radius: 2px;
+  opacity: 0; transition: opacity 0.3s;
+}
+.strip.scrolling .scroll-indicator { opacity: 1; }
+.scroll-thumb {
+  position: absolute; width: 100%; background: #666;
+  border-radius: 2px; min-height: 20px;
+}
+
+.center-line {
+  position: absolute; left: 0; right: 0;
+  top: 50%; height: 2px; background: rgba(76,175,80,0.15);
+  pointer-events: none;
+}
+
+.info-bar {
+  position: fixed; bottom: 4px; left: 50%;
+  transform: translateX(-50%);
+  color: #555; font-size: 11px; pointer-events: none;
+}
+
+.key-press-log {
+  position: fixed; top: 8px; left: 50%;
+  transform: translateX(-50%);
+  color: #4CAF50; font-size: 14px;
+  background: rgba(0,0,0,0.8); padding: 4px 12px;
+  border-radius: 4px; pointer-events: none;
+  opacity: 0; transition: opacity 0.3s;
+}
+.key-press-log.visible { opacity: 1; }
+
+.fs-btn {
+  position: fixed; bottom: 8px; right: 8px;
+  background: #333; color: #aaa; border: none;
+  padding: 6px 10px; border-radius: 4px; font-size: 12px;
+  font-family: monospace; z-index: 99;
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="strip" id="left-strip">
+    <div class="strip-inner" id="left-inner"></div>
+    <div class="scroll-indicator"><div class="scroll-thumb" id="left-thumb"></div></div>
+    <div class="center-line"></div>
+  </div>
+  <div class="display">
+    <img src="data:image/png;base64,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" alt="Ultima V">
+  <div class="emu-toolbar">
+      <div class="emu-btn">⏻ PWR</div>
+      <div class="emu-btn">↺ RST</div>
+      <div class="emu-btn">💾 D1</div>
+      <div class="emu-btn">💾 D2</div>
+      <div class="emu-btn">⚡ SPD</div>
+      <div class="emu-btn">⚙ SET</div>
+    </div>
+  </div>
+  <div class="strip" id="right-strip">
+    <div class="strip-inner" id="right-inner"></div>
+    <div class="scroll-indicator"><div class="scroll-thumb" id="right-thumb"></div></div>
+    <div class="center-line"></div>
+  </div>
+</div>
+<div class="key-press-log" id="log">—</div>
+<div class="info-bar">Scroll strips • Tap keys • Infinite wheel</div>
+<button class="fs-btn" onclick="document.documentElement.requestFullscreen()">⛶ FULL</button>
+
+<script>
+const LEFT_KEYS = [
+  [{k:'ESC',s:''},{k:'TAB',s:''}],
+  [{k:'1',s:''},{k:'2',s:''}],
+  [{k:'3',s:''},{k:'4',s:''}],
+  [{k:'5',s:''},{k:'6',s:''}],
+  [{k:'7',s:''},{k:'8',s:''}],
+  [{k:'9',s:''},{k:'0',s:''}],
+  [{k:'←',s:'',c:'dpad'},{k:'→',s:'',c:'dpad'}],
+  [{k:'↑',s:'',c:'dpad'},{k:'↓',s:'',c:'dpad'}],
+  [{k:'SPC',s:'pass',c:'action'},{k:'RET',s:'ok',c:'action'}],
+  [{k:'DEL',s:''},{k:'\\',s:''}],
+];
+
+const RIGHT_KEYS = [
+  [{k:'A',s:'attack',c:'action'},{k:'B',s:'board'}],
+  [{k:'C',s:'cast',c:'action'},{k:'D',s:'descend'}],
+  [{k:'E',s:'enter'},{k:'F',s:'fire'}],
+  [{k:'G',s:'get'},{k:'H',s:'hole up'}],
+  [{k:'I',s:'ignite'},{k:'J',s:'jimmy'}],
+  [{k:'K',s:'klimb'},{k:'L',s:'look'}],
+  [{k:'M',s:'mix'},{k:'N',s:'order'}],
+  [{k:'O',s:'open'},{k:'P',s:'push'}],
+  [{k:'Q',s:'save'},{k:'R',s:'ready'}],
+  [{k:'S',s:'search'},{k:'T',s:'talk',c:'action'}],
+  [{k:'U',s:'use'},{k:'V',s:'view'}],
+  [{k:'X',s:'exit'},{k:'Y',s:'yell'}],
+  [{k:'Z',s:'stats'},{k:',',s:''}],
+  [{k:'.',s:''},{k:'/',s:''}],
+];
+
+const ROW_HEIGHT = 66;
+const COPIES = 3;
+const SLOP = 10;
+
+function buildStrip(container, keys, homeIndex) {
+  container.innerHTML = '';
+  for (let copy = 0; copy < COPIES; copy++) {
+    keys.forEach((row, ri) => {
+      const rowEl = document.createElement('div');
+      rowEl.className = 'key-row';
+      row.forEach(keyDef => {
+        const btn = document.createElement('div');
+        btn.className = 'key' + (keyDef.c ? ' ' + keyDef.c : '');
+        if (ri === homeIndex) btn.classList.add('home-zone');
+        btn.innerHTML = keyDef.k + (keyDef.s ? '<span class="sub">' + keyDef.s + '</span>' : '');
+        btn.dataset.key = keyDef.k;
+        rowEl.appendChild(btn);
+      });
+      container.appendChild(rowEl);
+    });
+  }
+}
+
+function initWheel(stripEl, innerEl, thumbEl, keys, homeIndex) {
+  const totalRows = keys.length;
+  const sectionHeight = totalRows * ROW_HEIGHT;
+  let offset = -(homeIndex * ROW_HEIGHT) + (stripEl.clientHeight / 2) - (ROW_HEIGHT / 2);
+
+  let velocity = 0;
+  let lastY = 0;
+  let lastTime = 0;
+  let isDragging = false;
+  let startY = 0;
+  let startOffset = 0;
+  let moved = false;
+  let animId = null;
+  let autoReturnTimer = null;
+  const homeOffset = offset;
+
+  function wrapOffset(o) {
+    while (o > 0) o -= sectionHeight;
+    while (o < -sectionHeight * 2) o += sectionHeight;
+    return o;
+  }
+
+  function applyOffset() {
+    offset = wrapOffset(offset);
+    innerEl.style.transform = 'translateY(' + offset + 'px)';
+    const progress = (-offset % sectionHeight) / sectionHeight;
+    thumbEl.style.top = (progress * (stripEl.clientHeight - 40)) + 'px';
+    thumbEl.style.height = '40px';
+  }
+
+  function snapToRow() {
+    const rowPos = Math.round(offset / ROW_HEIGHT) * ROW_HEIGHT;
+    const diff = rowPos - offset;
+    if (Math.abs(diff) < 1) { offset = rowPos; applyOffset(); return; }
+    offset += diff * 0.3;
+    applyOffset();
+    animId = requestAnimationFrame(snapToRow);
+  }
+
+  function decelerate() {
+    if (Math.abs(velocity) < 0.5) { snapToRow(); return; }
+    velocity *= 0.92;
+    offset += velocity;
+    applyOffset();
+    animId = requestAnimationFrame(decelerate);
+  }
+
+  function scheduleAutoReturn() {
+    clearTimeout(autoReturnTimer);
+    autoReturnTimer = setTimeout(() => {
+      velocity = 0;
+      cancelAnimationFrame(animId);
+      animateToHome();
+    }, 2000);
+  }
+
+  function animateToHome() {
+    const target = wrapOffset(homeOffset);
+    const current = wrapOffset(offset);
+    let diff = target - current;
+    if (Math.abs(diff) > sectionHeight) diff += (diff > 0 ? -1 : 1) * sectionHeight;
+    if (Math.abs(diff) < 1) { offset = target; applyOffset(); return; }
+    offset += diff * 0.08;
+    applyOffset();
+    animId = requestAnimationFrame(animateToHome);
+  }
+
+  function onStart(e) {
+    cancelAnimationFrame(animId);
+    clearTimeout(autoReturnTimer);
+    const touch = e.touches ? e.touches[0] : e;
+    startY = touch.clientY;
+    lastY = startY;
+    lastTime = Date.now();
+    startOffset = offset;
+    isDragging = true;
+    moved = false;
+    velocity = 0;
+    stripEl.classList.add('scrolling');
+  }
+
+  function onMove(e) {
+    if (!isDragging) return;
+    e.preventDefault();
+    const touch = e.touches ? e.touches[0] : e;
+    const dy = touch.clientY - startY;
+    if (Math.abs(dy) > SLOP) moved = true;
+    if (moved) {
+      const now = Date.now();
+      const dt = now - lastTime;
+      if (dt > 0) velocity = (touch.clientY - lastY) / dt * 16;
+      lastY = touch.clientY;
+      lastTime = now;
+      offset = startOffset + dy;
+      applyOffset();
+    }
+  }
+
+  function onEnd(e) {
+    if (!isDragging) return;
+    isDragging = false;
+    stripEl.classList.remove('scrolling');
+    if (!moved) {
+      const touch = e.changedTouches ? e.changedTouches[0] : e;
+      const el = document.elementFromPoint(touch.clientX, touch.clientY);
+      if (el && el.dataset.key) {
+        fireKey(el);
+      }
+    } else {
+      if (Math.abs(velocity) > 1) {
+        decelerate();
+      } else {
+        snapToRow();
+      }
+    }
+  }
+
+  stripEl.addEventListener('touchstart', onStart, {passive: true});
+  stripEl.addEventListener('touchmove', onMove, {passive: false});
+  stripEl.addEventListener('touchend', onEnd);
+  stripEl.addEventListener('mousedown', onStart);
+  window.addEventListener('mousemove', onMove);
+  window.addEventListener('mouseup', onEnd);
+
+  applyOffset();
+}
+
+const logEl = document.getElementById('log');
+let logTimer;
+function fireKey(el) {
+  el.classList.add('active');
+  setTimeout(() => el.classList.remove('active'), 150);
+  logEl.textContent = 'Key: ' + el.dataset.key;
+  logEl.classList.add('visible');
+  clearTimeout(logTimer);
+  logTimer = setTimeout(() => logEl.classList.remove('visible'), 1000);
+  if (navigator.vibrate) navigator.vibrate(10);
+}
+
+const leftInner = document.getElementById('left-inner');
+const rightInner = document.getElementById('right-inner');
+const leftThumb = document.getElementById('left-thumb');
+const rightThumb = document.getElementById('right-thumb');
+
+buildStrip(leftInner, LEFT_KEYS, 6);
+buildStrip(rightInner, RIGHT_KEYS, 0);
+
+const leftStrip = document.getElementById('left-strip');
+const rightStrip = document.getElementById('right-strip');
+
+initWheel(leftStrip, leftInner, leftThumb, LEFT_KEYS, 6);
+initWheel(rightStrip, rightInner, rightThumb, RIGHT_KEYS, 0);
+</script>
+</body>
+</html>
