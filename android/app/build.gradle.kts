@@ -91,7 +91,6 @@ android {
         }
         create("asimov") {
             dimension = "onlineLibrary"
-            applicationIdSuffix = ".online"
             versionNameSuffix = "-online"
             buildConfigField("boolean", "ASIMOV_ENABLED", "true")
         }
