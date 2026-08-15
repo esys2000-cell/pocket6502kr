@@ -62,7 +62,9 @@ data class CustomControl(
     val action: String? = null,
     val dpadAssignments: Map<DpadSector, String?> = emptyMap(),
     val buttonIndex: Int? = null,
-    val deadZone: Float = 0.12f
+    val deadZone: Float = 0.12f,
+    val sensitivity: Float = 1.0f,
+    val responseCurve: Float = 1.0f
 )
 
 data class CustomInputProfile(
@@ -207,6 +209,10 @@ object CustomInputValidator {
             CustomControlType.JOYSTICK -> {
                 if (!control.deadZone.isFinite() || control.deadZone !in 0f..0.5f) {
                     "Joystick dead zone must be between 0 and 0.5"
+                } else if (!control.sensitivity.isFinite() || control.sensitivity !in 0.5f..3.0f) {
+                    "Joystick sensitivity must be between 0.5 and 3.0"
+                } else if (!control.responseCurve.isFinite() || control.responseCurve !in 0.3f..3.0f) {
+                    "Joystick response curve must be between 0.3 and 3.0"
                 } else {
                     null
                 }
@@ -402,7 +408,7 @@ object CustomInputProfileStore {
         when (type) {
             CustomControlType.KEY -> permitted += setOf("text", "action")
             CustomControlType.DPAD -> permitted += "assignments"
-            CustomControlType.JOYSTICK -> permitted += "deadZone"
+            CustomControlType.JOYSTICK -> permitted += setOf("deadZone", "sensitivity", "responseCurve")
             CustomControlType.PADDLE_BUTTON -> permitted += "buttonIndex"
         }
         requireKeys(json, permitted, "control")
@@ -431,7 +437,9 @@ object CustomInputProfileStore {
             action = json.optString("action").takeIf { json.has("action") },
             dpadAssignments = assignments,
             buttonIndex = json.optInt("buttonIndex").takeIf { json.has("buttonIndex") },
-            deadZone = json.optDouble("deadZone", 0.12).toFloat()
+            deadZone = json.optDouble("deadZone", 0.12).toFloat(),
+            sensitivity = json.optDouble("sensitivity", 1.0).toFloat(),
+            responseCurve = json.optDouble("responseCurve", 1.0).toFloat()
         )
     }
 
@@ -455,7 +463,11 @@ object CustomInputProfileStore {
                     put(sector.jsonName, control.dpadAssignments[sector] ?: JSONObject.NULL)
                 }
             })
-            CustomControlType.JOYSTICK -> put("deadZone", control.deadZone)
+            CustomControlType.JOYSTICK -> {
+                put("deadZone", control.deadZone)
+                put("sensitivity", control.sensitivity)
+                put("responseCurve", control.responseCurve)
+            }
             CustomControlType.PADDLE_BUTTON -> put("buttonIndex", control.buttonIndex)
         }
     }

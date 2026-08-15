@@ -487,21 +487,8 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         val centerWidth = if (fullKeyboardMode) screenWidthDp else gameViewportWidth
         val activeKeyboardActions = keyInputHandler.activeKeyboardActions
 
-        if (inputMode == InputMode.CUSTOM && customEditing) {
-            CustomInputEditor(
-                profile = customDraft,
-                profileFamily = requireNotNull(customEditor).family,
-                keyboardLayout = editorKeyboardLayout,
-                errorMessage = customError,
-                saving = customSaving,
-                sideWidth = stripWidth,
-                centerWidth = centerWidth,
-                onProfileChange = customProfilesViewModel::updateDraft,
-                onSave = customProfilesViewModel::saveEditor,
-                onCancel = customProfilesViewModel::requestEditorExit,
-                modifier = Modifier.fillMaxSize()
-            )
-        } else {
+        Box(modifier = Modifier.fillMaxSize()) {
+        if (!(inputMode == InputMode.CUSTOM && customEditing)) {
             Row(modifier = Modifier.fillMaxSize()) {
                 // Left strip
                 if (inputMode == InputMode.CUSTOM && customProfile != null) {
@@ -676,16 +663,42 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                 }
             }
         }
+        AnimatedVisibility(
+            visible = inputMode == InputMode.CUSTOM && customEditing,
+            enter = slideInVertically(initialOffsetY = { -it }),
+            exit = slideOutVertically(targetOffsetY = { -it })
+        ) {
+            val editorFamily = customEditor?.family ?: keyboardFamily
+            val editorLayout = customEditor?.let { editor ->
+                allViewportKeyboardLayouts.firstOrNull { it.keyboardFamily == editor.family }
+            } ?: viewportKeyboardLayout
+            CustomInputEditor(
+                profile = customDraft,
+                profileFamily = editorFamily,
+                keyboardLayout = editorLayout,
+                errorMessage = customError,
+                saving = customSaving,
+                sideWidth = stripWidth,
+                centerWidth = centerWidth,
+                onProfileChange = customProfilesViewModel::updateDraft,
+                onSave = customProfilesViewModel::saveEditor,
+                onCancel = customProfilesViewModel::requestEditorExit,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+        }
     }
 
     // --- Overlays ---
     val profileManagerState = customState.destination as? CustomProfileDestination.Manager
+    val lastProfileManager = remember { mutableStateOf(profileManagerState) }
+    if (profileManagerState != null) lastProfileManager.value = profileManagerState
     AnimatedVisibility(
         visible = profileManagerState != null,
         enter = slideInVertically(initialOffsetY = { -it }),
         exit = slideOutVertically(targetOffsetY = { -it })
     ) {
-        profileManagerState?.let { manager ->
+        lastProfileManager.value?.let { manager ->
             CustomProfileManager(
                 profiles = customProfiles,
                 activeProfileId = customState.activeProfileId,
@@ -843,7 +856,11 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     }
 
     // ROM setup overlay
-    if (emuState.showRomSetup) {
+    AnimatedVisibility(
+        visible = emuState.showRomSetup,
+        enter = slideInVertically(initialOffsetY = { -it }),
+        exit = slideOutVertically(targetOffsetY = { -it })
+    ) {
         RomSetupOverlay(
             statuses = emuState.romStatuses,
             bundledRomsAvailable = BuildConfig.BUNDLED_ROMS,
@@ -869,8 +886,8 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     // Full keyboard overlay
     AnimatedVisibility(
         visible = inputMode == InputMode.FULL_KEYBOARD,
-        enter = slideInVertically(initialOffsetY = { it }),
-        exit = slideOutVertically(targetOffsetY = { it })
+        enter = slideInVertically(initialOffsetY = { -it }),
+        exit = slideOutVertically(targetOffsetY = { -it })
     ) {
         FullKeyboardOverlay(
             keyboardFamily = keyboardFamily,

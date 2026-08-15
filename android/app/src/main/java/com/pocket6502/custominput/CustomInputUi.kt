@@ -1,8 +1,12 @@
 package com.pocket6502.custominput
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculatePan
@@ -25,6 +29,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -75,6 +81,7 @@ import com.pocket6502.phosphorClickable
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -285,28 +292,51 @@ fun CustomInputEditor(
                     .width(sideWidth)
                     .fillMaxHeight()
             )
-            CustomPalette(
-                profile = profile,
-                profileFamily = profileFamily,
-                keyboardLayout = keyboardLayout,
-                status = status,
-                onDragStart = { template, position ->
-                    draggedTemplate = template
-                    dragPosition = position
-                },
-                onDrag = { position -> dragPosition = position },
-                onDrop = { position ->
-                    draggedTemplate?.let { place(it, position) }
-                    draggedTemplate = null
-                },
-                onDragCancel = { draggedTemplate = null },
-                onSave = onSave,
-                onCancel = onCancel,
-                saving = saving,
+            val selectedJoystick = profile.controls.firstOrNull {
+                it.id == selectedControlId && it.type == CustomControlType.JOYSTICK
+            }
+            val lastJoystick = remember { mutableStateOf(selectedJoystick) }
+            if (selectedJoystick != null) lastJoystick.value = selectedJoystick
+            Box(
                 modifier = Modifier
                     .width(centerWidth)
                     .fillMaxHeight()
-            )
+            ) {
+                CustomPalette(
+                    profile = profile,
+                    profileFamily = profileFamily,
+                    keyboardLayout = keyboardLayout,
+                    status = status,
+                    onDragStart = { template, position ->
+                        draggedTemplate = template
+                        dragPosition = position
+                    },
+                    onDrag = { position -> dragPosition = position },
+                    onDrop = { position ->
+                        draggedTemplate?.let { place(it, position) }
+                        draggedTemplate = null
+                    },
+                    onDragCancel = { draggedTemplate = null },
+                    onSave = onSave,
+                    onCancel = onCancel,
+                    saving = saving,
+                    modifier = Modifier.fillMaxSize()
+                )
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = selectedJoystick != null,
+                    enter = slideInVertically(initialOffsetY = { -it }),
+                    exit = slideOutVertically(targetOffsetY = { -it })
+                ) {
+                    lastJoystick.value?.let { joystick ->
+                        JoystickSettingsPanel(
+                            control = joystick,
+                            onControlChange = { updateControl(it) },
+                            onDone = { selectedControlId = null },
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                }
+            }
             CustomEditStrip(
                 side = CustomSide.RIGHT,
                 profile = profile,
@@ -932,23 +962,28 @@ private fun CustomEditStrip(
                         with(density) { controlHeight.toDp() }
                     )
                     .onGloballyPositioned { onControlPositioned(control.id, it.boundsInRoot()) }
-                    .clip(controlShape)
-                    .border(
-                        width = if (selectedControlId == control.id) 3.dp else 1.dp,
-                        color = if (selectedControlId == control.id) TerminalGreen else Amber,
-                        shape = controlShape
-                    )
             ) {
-                EditControlVisual(
-                    control = control,
-                    onClearDpadSector = { sector ->
-                        latestOnUpdateControl(
-                            control.copy(
-                                dpadAssignments = control.dpadAssignments + (sector to null)
-                            )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(controlShape)
+                        .border(
+                            width = if (selectedControlId == control.id) 3.dp else 1.dp,
+                            color = if (selectedControlId == control.id) TerminalGreen else Amber,
+                            shape = controlShape
                         )
-                    }
-                )
+                ) {
+                    EditControlVisual(
+                        control = control,
+                        onClearDpadSector = { sector ->
+                            latestOnUpdateControl(
+                                control.copy(
+                                    dpadAssignments = control.dpadAssignments + (sector to null)
+                                )
+                            )
+                        }
+                    )
+                }
             }
             }
         }
@@ -1092,6 +1127,8 @@ fun CustomInputStrip(
                 )
                 CustomControlType.JOYSTICK -> RuntimeJoystick(
                     deadZone = control.deadZone,
+                    sensitivity = control.sensitivity,
+                    responseCurve = control.responseCurve,
                     cancellationKey = cancellationKey,
                     modifier = controlModifier
                 )
@@ -1382,6 +1419,8 @@ private fun RuntimeDpad(
 @Composable
 private fun RuntimeJoystick(
     deadZone: Float,
+    sensitivity: Float,
+    responseCurve: Float,
     cancellationKey: Int,
     modifier: Modifier
 ) {
@@ -1389,7 +1428,7 @@ private fun RuntimeJoystick(
     var pressed by remember { mutableStateOf(false) }
     Box(
         modifier = modifier
-            .pointerInput(deadZone, cancellationKey) {
+            .pointerInput(deadZone, sensitivity, responseCurve, cancellationKey) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     pressed = true
@@ -1410,7 +1449,9 @@ private fun RuntimeJoystick(
                         val scale = if (magnitude <= deadZone) {
                             0f
                         } else {
-                            ((magnitude - deadZone) / (1f - deadZone)) / magnitude
+                            val linear = (magnitude - deadZone) / (1f - deadZone)
+                            val curved = linear.toDouble().pow(responseCurve.toDouble()).toFloat()
+                            (curved * sensitivity).coerceIn(0f, 1f) / magnitude
                         }
                         EmulatorBridge.nativeSetPaddleAxes(rawX * scale, rawY * scale)
                     }
@@ -1719,6 +1760,131 @@ private fun EditorButton(
             fontWeight = FontWeight.Bold,
             fontFamily = Pocket6502FontFamily
         )
+    }
+}
+
+@Composable
+private fun JoystickSettingsPanel(
+    control: CustomControl,
+    onControlChange: (CustomControl) -> Unit,
+    onDone: () -> Unit,
+    modifier: Modifier
+) {
+    val sliderColors = SliderDefaults.colors(
+        thumbColor = TerminalGreen,
+        activeTrackColor = TerminalGreen,
+        inactiveTrackColor = Color(0xFF1A3A1A)
+    )
+
+    Column(
+        modifier = modifier
+            .background(Color.Black)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "JOYSTICK SETTINGS",
+                color = TerminalGreen,
+                fontFamily = Pocket6502FontFamily,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                "DONE",
+                color = TerminalGreen,
+                fontFamily = Pocket6502FontFamily,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .background(Color(0xFF0A2A0A), RoundedCornerShape(4.dp))
+                    .border(1.dp, TerminalGreen, RoundedCornerShape(4.dp))
+                    .clickable { onDone() }
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
+            )
+        }
+
+        Spacer(Modifier.height(4.dp))
+
+        Text(
+            "DEAD ZONE",
+            color = Amber,
+            fontFamily = Pocket6502FontFamily,
+            fontSize = 10.sp
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Slider(
+                value = control.deadZone,
+                onValueChange = { onControlChange(control.copy(deadZone = it)) },
+                valueRange = 0f..0.5f,
+                colors = sliderColors,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                "${(control.deadZone * 100).toInt()}%",
+                color = Color.White,
+                fontFamily = Pocket6502FontFamily,
+                fontSize = 10.sp,
+                modifier = Modifier.width(36.dp)
+            )
+        }
+
+        Text(
+            "SENSITIVITY",
+            color = Amber,
+            fontFamily = Pocket6502FontFamily,
+            fontSize = 10.sp
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Slider(
+                value = control.sensitivity,
+                onValueChange = { onControlChange(control.copy(sensitivity = it)) },
+                valueRange = 0.5f..3.0f,
+                colors = sliderColors,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                "×${"%.1f".format(control.sensitivity)}",
+                color = Color.White,
+                fontFamily = Pocket6502FontFamily,
+                fontSize = 10.sp,
+                modifier = Modifier.width(36.dp)
+            )
+        }
+
+        Text(
+            "FEEL",
+            color = Amber,
+            fontFamily = Pocket6502FontFamily,
+            fontSize = 10.sp
+        )
+        val feelLabel = when {
+            control.responseCurve < 0.65f -> "SNAPPY"
+            control.responseCurve > 1.5f -> "PRECISE"
+            else -> "LINEAR"
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Slider(
+                value = control.responseCurve,
+                onValueChange = { onControlChange(control.copy(responseCurve = it)) },
+                valueRange = 0.3f..3.0f,
+                colors = sliderColors,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                feelLabel,
+                color = Color.White,
+                fontFamily = Pocket6502FontFamily,
+                fontSize = 9.sp,
+                modifier = Modifier.width(52.dp)
+            )
+        }
+
+        Spacer(Modifier.weight(1f))
     }
 }
 
