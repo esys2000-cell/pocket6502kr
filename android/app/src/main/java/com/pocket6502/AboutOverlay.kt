@@ -150,6 +150,25 @@ fun AboutOverlay(onClose: () -> Unit) {
                     fontSize = 11.sp,
                     fontFamily = Pocket6502FontFamily
                 )
+                Spacer(Modifier.height(24.dp))
+                Text(
+                    "DISCLAIMER",
+                    color = Pocket6502Colors.Phosphor,
+                    fontSize = 13.sp,
+                    fontFamily = Pocket6502FontFamily,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "Pocket6502 is an emulation engine only and does not include any " +
+                        "copyrighted software. Users are solely responsible for ensuring " +
+                        "that any software they load or download complies with applicable " +
+                        "copyright laws in their jurisdiction. The developers do not condone " +
+                        "or encourage piracy.",
+                    color = Pocket6502Colors.PhosphorDim,
+                    fontSize = 11.sp,
+                    fontFamily = Pocket6502FontFamily
+                )
             }
         }
     }
