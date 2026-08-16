@@ -71,11 +71,11 @@ object AsimovFeature {
         val context = LocalContext.current
         val viewModel = remember { AsimovViewModel(context) }
 
-        DisposableEffect(Unit) {
-            onDispose { viewModel.cancel() }
-        }
-
         if (visible) {
+            DisposableEffect(Unit) {
+                viewModel.ensureActive()
+                onDispose { viewModel.cancel() }
+            }
             AsimovBrowser(
                 viewModel = viewModel,
                 downloadFolder = downloadFolder,

@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -98,6 +99,7 @@ fun ViewportKeyboard(
     val baseGapPx = with(density) { 3.dp.toPx() }
     var pressedKeyIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var liveCamera by remember { mutableStateOf(camera) }
+    LaunchedEffect(camera) { liveCamera = camera }
     val latestOnKeyDown by rememberUpdatedState(onKeyDown)
     val latestOnKeyUp by rememberUpdatedState(onKeyUp)
 

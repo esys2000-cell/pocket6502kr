@@ -420,7 +420,7 @@ object CustomInputProfileStore {
         when (type) {
             CustomControlType.KEY -> permitted += setOf("text", "action")
             CustomControlType.DPAD -> permitted += "assignments"
-            CustomControlType.JOYSTICK -> permitted += setOf("deadZone", "sensitivity", "responseCurve")
+            CustomControlType.JOYSTICK -> Unit
             CustomControlType.PADDLE_BUTTON -> permitted += "buttonIndex"
         }
         requireKeys(json, permitted, "control")
@@ -445,8 +445,8 @@ object CustomInputProfileStore {
                 width = bounds.getDouble("width").toFloat(),
                 height = bounds.getDouble("height").toFloat()
             ),
-            text = json.optString("text"),
-            action = json.optString("action").takeIf { json.has("action") },
+            text = json.optString("text", ""),
+            action = if (json.has("action") && !json.isNull("action")) json.getString("action") else null,
             dpadAssignments = assignments,
             buttonIndex = json.optInt("buttonIndex").takeIf { json.has("buttonIndex") },
             deadZone = json.optDouble("deadZone", CustomControl.Defaults.DEAD_ZONE.toDouble()).toFloat(),

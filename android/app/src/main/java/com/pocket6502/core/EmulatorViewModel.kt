@@ -31,6 +31,7 @@ data class DiskActivityUi(
 
 data class EmulatorUiState(
     val emuRunning: Boolean = false,
+    val nativeReady: Boolean = false,
     val errorMsg: String = "",
     val speedPercent: Int = 100,
     val audioMuted: Boolean = false,
@@ -253,7 +254,6 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         _state.update { it.copy(errorMsg = "") }
 
         val disk2File = diskSlots.cachedDisk(DiskSlotManager.DRIVE_2)
-        EmulatorBridge.nativeSetAudioMuted(_state.value.audioMuted)
         val result = EmulatorBridge.nativeInit(
             diskPath = diskFile?.absolutePath,
             disk2Path = disk2File?.absolutePath,
@@ -279,6 +279,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             EmulatorBridge.nativeRun()
             nativeAlive = true
             _state.update { it.copy(
+                nativeReady = true,
                 errorMsg = if (settingsErrors.isEmpty()) ""
                 else "Settings failed: ${settingsErrors.joinToString()}",
                 emuRunning = true
@@ -316,15 +317,10 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     fun launchBookmark(bookmark: GameBookmark) {
         if (_state.value.emuRunning) {
             stopLoops()
+            _state.update { it.copy(nativeReady = false) }
             EmulatorBridge.nativeStop()
             nativeAlive = false
             _state.update { it.copy(emuRunning = false) }
-        }
-
-        bookmark.appleModelId?.let { modelId ->
-            val model = AppleModel.fromNativeIdOrDefault(modelId)
-            _state.update { it.copy(appleModel = model) }
-            prefs.appleModelId = modelId
         }
 
         val uri = Uri.parse(bookmark.diskUri)
@@ -404,6 +400,12 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             return BookmarkResult.Updated("★ Save state updated!")
         }
         val id = java.util.UUID.randomUUID().toString()
+        val allBookmarks = bookmarkManager.getAll()
+        if (allBookmarks.size >= Pocket6502Constants.MAX_BOOKMARKS) {
+            return BookmarkResult.Error(
+                "Bookmark limit reached (${Pocket6502Constants.MAX_BOOKMARKS} max). Delete old bookmarks to save new ones."
+            )
+        }
         val name = diskName.substringBeforeLast('.').replace('_', ' ')
         val saveStatePath = bookmarkManager.saveStatePathFor(id)
         val saveResult = EmulatorBridge.nativeSaveState(saveStatePath)
@@ -448,7 +450,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             diskSlots.copyUriToCache(uri, targetDrive, fileName)
             diskSlots.recordDisk(targetDrive, fileName)
             syncDiskPathState()
-        } catch (_: Exception) { }
+        } catch (e: Exception) {
+            _state.update { it.copy(errorMsg = "Disk cache failed: ${e.message ?: "unknown error"}") }
+        }
     }
 
     private fun loadDiskFromUriInternal(uri: Uri, name: String?, targetDrive: Int) {
@@ -546,7 +550,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             _state.update { it.copy(appleModel = AppleModel.fromNativeIdOrDefault(modelId)) }
             prefs.appleModelId = modelId
             if (_state.value.emuRunning) {
+                if (_state.value.appleModel.nativeId != modelId) return@syncRomFolder
                 stopLoops()
+                _state.update { it.copy(nativeReady = false) }
                 EmulatorBridge.nativeStop()
                 nativeAlive = false
                 _state.update { it.copy(emuRunning = false) }
@@ -633,6 +639,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         diskActivityJob?.cancel()
         diskActivityJob = viewModelScope.launch {
             while (true) {
+                if (!nativeAlive) break
                 val snap = EmulatorBridge.nativeGetDiskActivity()
                 if (snap != null && snap.size >= 4) {
                     _state.update { it.copy(
@@ -659,7 +666,11 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     override fun onCleared() {
         super.onCleared()
         stopLoops()
-        _state.update { it.copy(romSetupBusy = false) }
+        if (nativeAlive) {
+            EmulatorBridge.nativeStop()
+            nativeAlive = false
+        }
+        _state.update { it.copy(romSetupBusy = false, nativeReady = false, emuRunning = false) }
     }
 
     companion object {

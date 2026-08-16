@@ -58,7 +58,8 @@ class AsimovViewModel(private val context: Context) {
         }
     }
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private var scopeJob = SupervisorJob()
+    private var scope = CoroutineScope(scopeJob + Dispatchers.Main)
     private val downloadSemaphore = Semaphore(3)
     private var listingJob: Job? = null
 
@@ -108,6 +109,7 @@ class AsimovViewModel(private val context: Context) {
                 )
                 loading = false
             } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
                 errorMsg = e.message ?: "Network error"
                 loading = false
             }
@@ -208,6 +210,17 @@ class AsimovViewModel(private val context: Context) {
     }
 
     fun cancel() {
-        scope.coroutineContext[Job]?.cancel()
+        scopeJob.cancel()
+        downloadStates.keys.removeAll { key ->
+            val state = downloadStates[key]
+            state is DownloadState.Queued || state is DownloadState.InProgress
+        }
+    }
+
+    fun ensureActive() {
+        if (!scopeJob.isActive) {
+            scopeJob = SupervisorJob()
+            scope = CoroutineScope(scopeJob + Dispatchers.Main)
+        }
     }
 }

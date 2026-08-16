@@ -20,12 +20,14 @@ import com.pocket6502.core.Pocket6502Constants
 
 class EmulatorSurfaceState {
     internal val running = AtomicBoolean(false)
+    internal val nativeReady = AtomicBoolean(false)
     internal val loopActive = AtomicBoolean(false)
     internal val splashBitmap = AtomicReference<Bitmap?>(null)
     @Volatile internal var renderThread: Thread? = null
 
     fun setRunning(value: Boolean) { running.set(value) }
-    fun setSplash(bitmap: Bitmap?) { splashBitmap.set(bitmap) }
+    fun setNativeReady(value: Boolean) { nativeReady.set(value) }
+    fun setSplash(bitmap: Bitmap?) { splashBitmap.getAndSet(bitmap)?.recycle() }
 }
 
 @Composable
@@ -89,7 +91,7 @@ private fun startRenderLoop(holder: SurfaceHolder, state: EmulatorSurfaceState) 
             try {
                 canvas.drawColor(Color.BLACK)
 
-                if (state.running.get()) {
+                if (state.running.get() && state.nativeReady.get()) {
                     val pixels = try {
                         EmulatorBridge.nativeGetFrameBuffer()
                     } catch (_: Exception) { null }
@@ -121,6 +123,8 @@ private fun startRenderLoop(holder: SurfaceHolder, state: EmulatorSurfaceState) 
                 break
             }
         }
+
+        frameBitmap?.recycle()
     }
     state.renderThread = thread
     thread.start()

@@ -8,6 +8,7 @@ object Pocket6502Constants {
     const val FRAME_INTERVAL_MS = 33L
     const val DISK_ACTIVITY_POLL_MS = 250L
     const val DEBOUNCE_SAVE_MS = 250L
+    const val MAX_BOOKMARKS = 128
     const val PREFS_INPUT_SYSTEM = "input_system"
     const val PREFS_EMULATOR_SETTINGS = "emulator_settings"
     const val PREFS_DISK_LIBRARY = "disk_library"

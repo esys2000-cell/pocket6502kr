@@ -19,10 +19,11 @@ class DiskSlotManager(private val context: Context) {
     fun lastLoadedUri(drive: Int): Uri? = loadedUris[drive]
 
     fun recordDisk(drive: Int, displayName: String) {
+        val name = displayName.ifBlank { null }
         when (drive) {
-            DRIVE_HD -> currentHdPath = displayName
-            DRIVE_2 -> currentDisk2Path = displayName
-            else -> currentDiskPath = displayName
+            DRIVE_HD -> currentHdPath = name
+            DRIVE_2 -> currentDisk2Path = name
+            else -> currentDiskPath = name
         }
     }
 
@@ -86,7 +87,12 @@ class DiskSlotManager(private val context: Context) {
             context.contentResolver.openInputStream(uri)?.use { stream ->
                 FileOutputStream(tmpFile).use { fos -> stream.copyTo(fos) }
             } ?: error("Could not open $fileName")
-            tmpFile.renameTo(outFile)
+            if (!tmpFile.renameTo(outFile)) {
+                tmpFile.inputStream().use { src ->
+                    outFile.outputStream().use { dst -> src.copyTo(dst) }
+                }
+                tmpFile.delete()
+            }
         } catch (e: Exception) {
             tmpFile.delete()
             throw e

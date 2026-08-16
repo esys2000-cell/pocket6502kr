@@ -96,6 +96,7 @@ fun EmulatorToolbar(
                     systemMenuPage = SystemMenuPage.ROOT
                     showInputMenu = false
                     showViewMenu = false
+                    showStateMenu = false
                     showSystemMenu = true
                     onMenuOpen()
                 }
@@ -158,6 +159,7 @@ fun EmulatorToolbar(
                 showSystemMenu = false
                 showInputMenu = false
                 showViewMenu = false
+                showStateMenu = false
                 onDiskLibrary()
             }
 
@@ -170,6 +172,7 @@ fun EmulatorToolbar(
                 ) {
                     showSystemMenu = false
                     showViewMenu = false
+                    showStateMenu = false
                     showInputMenu = true
                     onMenuOpen()
                 }
@@ -207,6 +210,7 @@ fun EmulatorToolbar(
                     viewMenuPage = ViewMenuPage.ROOT
                     showSystemMenu = false
                     showInputMenu = false
+                    showStateMenu = false
                     showViewMenu = true
                     onMenuOpen()
                 }
@@ -241,6 +245,7 @@ fun EmulatorToolbar(
                 showSystemMenu = false
                 showInputMenu = false
                 showViewMenu = false
+                showStateMenu = false
                 onAbout()
             }
         }
@@ -269,8 +274,7 @@ private fun SystemMenuContent(
             CommandMenuItem("RESET") { onReset() }
             CommandMenuItem(
                 label = "SPEED",
-                value = if (emuState.speedPercent == 50) "0.5X  >"
-                else "${emuState.speedPercent / 100}X  >"
+                value = "${formatSpeed(emuState.speedPercent)}  >"
             ) { onPageChange(SystemMenuPage.SPEED) }
             CommandMenuItem(
                 label = "AUDIO",
@@ -291,9 +295,8 @@ private fun SystemMenuContent(
         SystemMenuPage.SPEED -> {
             CommandMenuItem("<  SYSTEM") { onPageChange(SystemMenuPage.ROOT) }
             PreferencesManager.SPEED_PRESETS.forEach { percent ->
-                val label = if (percent == 50) "0.5X" else "${percent / 100}X"
                 CommandMenuItem(
-                    label = label,
+                    label = formatSpeed(percent),
                     value = if (percent == emuState.speedPercent) "ACTIVE" else ""
                 ) { onSelectSpeed(percent) }
             }
@@ -406,4 +409,10 @@ private fun ViewMenuContent(
             }
         }
     }
+}
+
+private fun formatSpeed(percent: Int): String {
+    val value = percent / 100f
+    return if (value == value.toLong().toFloat()) "${value.toLong()}X"
+    else "${"%.1f".format(value)}X"
 }

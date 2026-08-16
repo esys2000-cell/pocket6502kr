@@ -120,7 +120,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (!hasFocus) {
+        if (!hasFocus && emulatorVm.nativeAlive) {
             cancelCustomInputHandler?.invoke() ?: EmulatorBridge.neutralizeCustomInput()
         }
     }
@@ -194,6 +194,9 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     LaunchedEffect(emuState.emuRunning) {
         surfaceState.setRunning(emuState.emuRunning)
     }
+    LaunchedEffect(emuState.nativeReady) {
+        surfaceState.setNativeReady(emuState.nativeReady)
+    }
 
     // --- Keyboard layout state ---
     val allViewportKeyboardLayouts = remember(context) {
@@ -202,7 +205,8 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     val viewportKeyboardLayouts = remember(allViewportKeyboardLayouts, keyboardFamily) {
         allViewportKeyboardLayouts.filter { it.keyboardFamily == keyboardFamily }
     }
-    val defaultViewportKeyboardLayout = viewportKeyboardLayouts.first()
+    val defaultViewportKeyboardLayout = viewportKeyboardLayouts.firstOrNull()
+        ?: allViewportKeyboardLayouts.first()
     var viewportKeyboardLayoutId by remember(keyboardFamily) {
         mutableStateOf(
             prefs.viewportKeyboardLayoutId(keyboardFamily)
@@ -233,11 +237,15 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     var gameViewportScale by remember { mutableStateOf(prefs.gameViewportScale) }
     var gameViewportUnlocked by remember { mutableStateOf(false) }
 
+    var leftCameraInitialized by remember(viewportKeyboardLayoutId) { mutableStateOf(false) }
     LaunchedEffect(viewportKeyboardLayoutId, leftKeyboardCamera) {
+        if (!leftCameraInitialized) { leftCameraInitialized = true; return@LaunchedEffect }
         kotlinx.coroutines.delay(Pocket6502Constants.DEBOUNCE_SAVE_MS)
         prefs.saveCamera(cameraPrefix("left"), leftKeyboardCamera)
     }
+    var rightCameraInitialized by remember(viewportKeyboardLayoutId) { mutableStateOf(false) }
     LaunchedEffect(viewportKeyboardLayoutId, rightKeyboardCamera) {
+        if (!rightCameraInitialized) { rightCameraInitialized = true; return@LaunchedEffect }
         kotlinx.coroutines.delay(Pocket6502Constants.DEBOUNCE_SAVE_MS)
         prefs.saveCamera(cameraPrefix("right"), rightKeyboardCamera)
     }
@@ -495,8 +503,9 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
 
     // --- Pause management ---
     val shouldPauseForCustomUi =
-        customState.shouldPauseEmulator || showDiskLibrary || emuState.showRomSetup || showAbout
+        customState.shouldPauseEmulator || showDiskLibrary || emuState.showRomSetup || showAbout || showBookmarks
     LaunchedEffect(shouldPauseForCustomUi) {
+        if (!emulatorViewModel.nativeAlive) return@LaunchedEffect
         if (shouldPauseForCustomUi) {
             EmulatorBridge.nativeSetPaused(true)
         } else if ((context as? MainActivity)?.activityResumed == true) {
@@ -525,9 +534,9 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     ) {
         val screenWidthDp = maxWidth
         val screenHeightDp = maxHeight
-        val toolbarHeight = 36.dp
+        val toolbarHeight = Pocket6502Constants.TOOLBAR_HEIGHT
         val availableHeight = screenHeightDp - toolbarHeight
-        val viewportAspect = 560f / 384f
+        val viewportAspect = Pocket6502Constants.VIEWPORT_WIDTH.toFloat() / Pocket6502Constants.VIEWPORT_HEIGHT.toFloat()
         val maxGameHeight = minOf(availableHeight, screenWidthDp / viewportAspect)
         val gameViewportHeight = maxGameHeight * gameViewportScale
         val gameViewportWidth = gameViewportHeight * viewportAspect
@@ -672,7 +681,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                                 onPlay = { showBookmarks = true },
                                 onDiskLibrary = {
                                     cancelCustomInput()
-                                    EmulatorBridge.nativeSetPaused(true)
+                                    if (emulatorViewModel.nativeAlive) EmulatorBridge.nativeSetPaused(true)
                                     refreshBrowseFolder(currentBrowseFolder)
                                     showDiskLibrary = true
                                 },
@@ -696,8 +705,8 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                                 onViewportMax = { gameViewportScale = 1f },
                                 onSelectVideoMode = emulatorViewModel::selectVideoMode,
                                 onAbout = { showAbout = true },
-                                onMenuOpen = { EmulatorBridge.nativeSetPaused(true) },
-                                onMenuClose = { EmulatorBridge.nativeSetPaused(false) },
+                                onMenuOpen = { if (emulatorViewModel.nativeAlive) EmulatorBridge.nativeSetPaused(true) },
+                                onMenuClose = { if (emulatorViewModel.nativeAlive && !shouldPauseForCustomUi) EmulatorBridge.nativeSetPaused(false) },
                                 gameViewportUnlocked = gameViewportUnlocked,
                                 toolbarHeight = toolbarHeight
                             )

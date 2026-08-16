@@ -75,11 +75,11 @@ class GameBookmarkManager(private val context: Context) {
     }
 
     fun delete(id: String) = synchronized(lock) {
-        val bookmark = getAll().firstOrNull { it.id == id }
-        bookmark?.saveStatePath?.let { path ->
+        val all = getAll()
+        all.firstOrNull { it.id == id }?.saveStatePath?.let { path ->
             java.io.File(path).delete()
         }
-        persist(getAll().filter { it.id != id })
+        persist(all.filter { it.id != id })
     }
 
     fun rename(id: String, newName: String) = synchronized(lock) {
@@ -131,10 +131,10 @@ class GameBookmarkManager(private val context: Context) {
         name = json.getString("name"),
         diskUri = json.getString("diskUri"),
         diskName = json.getString("diskName"),
-        disk2Uri = json.optString("disk2Uri").takeIf { it != "null" && it.isNotEmpty() },
-        hdUri = json.optString("hdUri").takeIf { it != "null" && it.isNotEmpty() },
-        profileId = json.optString("profileId").takeIf { it != "null" && it.isNotEmpty() },
-        inputMode = json.optString("inputMode").takeIf { it != "null" && it.isNotEmpty() },
+        disk2Uri = if (json.has("disk2Uri") && !json.isNull("disk2Uri")) json.getString("disk2Uri") else null,
+        hdUri = if (json.has("hdUri") && !json.isNull("hdUri")) json.getString("hdUri") else null,
+        profileId = if (json.has("profileId") && !json.isNull("profileId")) json.getString("profileId") else null,
+        inputMode = if (json.has("inputMode") && !json.isNull("inputMode")) json.getString("inputMode") else null,
         appleModelId = if (json.has("appleModelId") && !json.isNull("appleModelId")) json.getInt("appleModelId") else null,
         videoModeIndex = if (json.has("videoModeIndex") && !json.isNull("videoModeIndex")) json.getInt("videoModeIndex") else null,
         speedPercent = if (json.has("speedPercent") && !json.isNull("speedPercent")) json.getInt("speedPercent") else null,
@@ -142,7 +142,7 @@ class GameBookmarkManager(private val context: Context) {
         mockingboardVolume = if (json.has("mockingboardVolume") && !json.isNull("mockingboardVolume")) json.getInt("mockingboardVolume") else null,
         audioMuted = if (json.has("audioMuted") && !json.isNull("audioMuted")) json.getBoolean("audioMuted") else null,
         viewportScale = if (json.has("viewportScale") && !json.isNull("viewportScale")) json.getDouble("viewportScale").toFloat() else null,
-        saveStatePath = json.optString("saveStatePath").takeIf { it != "null" && it.isNotEmpty() },
+        saveStatePath = if (json.has("saveStatePath") && !json.isNull("saveStatePath")) json.getString("saveStatePath") else null,
         lastPlayed = json.optLong("lastPlayed", 0L)
     )
 }
