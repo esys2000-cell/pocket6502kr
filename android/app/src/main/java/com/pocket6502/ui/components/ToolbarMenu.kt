@@ -15,6 +15,7 @@ import com.pocket6502.core.EmulatorUiState
 import com.pocket6502.core.EmulatorViewModel
 import com.pocket6502.core.InputMode
 import com.pocket6502.core.PreferencesManager
+import com.pocket6502.core.VideoMode
 import com.pocket6502.BuildConfig
 import com.pocket6502.ui.theme.Pocket6502Colors
 
@@ -221,7 +222,7 @@ fun EmulatorToolbar(
                 ) {
                     ViewMenuContent(
                         page = viewMenuPage,
-                        videoModeIndex = emuState.videoModeIndex,
+                        videoMode = emuState.videoMode,
                         gameViewportUnlocked = gameViewportUnlocked,
                         onPageChange = { viewMenuPage = it },
                         onDismiss = { showViewMenu = false; viewMenuPage = ViewMenuPage.ROOT },
@@ -278,7 +279,7 @@ private fun SystemMenuContent(
             ) { onPageChange(SystemMenuPage.AUDIO) }
             CommandMenuItem(
                 label = "MODEL",
-                value = "${emuState.selectedAppleModel.label}  >"
+                value = "${emuState.appleModel.label}  >"
             ) { onPageChange(SystemMenuPage.MODEL) }
             if (!BuildConfig.BUNDLED_ROMS) {
                 CommandMenuItem(
@@ -319,7 +320,7 @@ private fun SystemMenuContent(
             EmulatorViewModel.APPLE_MODEL_OPTIONS.forEach { model ->
                 CommandMenuItem(
                     label = model.label,
-                    value = if (model.nativeId == emuState.appleModelId) "ACTIVE" else ""
+                    value = if (model == emuState.appleModel) "ACTIVE" else ""
                 ) { onSelectModel(model.nativeId) }
             }
         }
@@ -375,7 +376,7 @@ private fun InputMenuContent(
 @Composable
 private fun ViewMenuContent(
     page: ViewMenuPage,
-    videoModeIndex: Int,
+    videoMode: VideoMode,
     gameViewportUnlocked: Boolean,
     onPageChange: (ViewMenuPage) -> Unit,
     onDismiss: () -> Unit,
@@ -392,16 +393,16 @@ private fun ViewMenuContent(
             CommandMenuItem("MAX VIEWPORT") { onViewportMax() }
             CommandMenuItem(
                 label = "VIDEO",
-                value = "${EmulatorViewModel.VIDEO_MODE_LABELS[videoModeIndex]}  >"
+                value = "${videoMode.label}  >"
             ) { onPageChange(ViewMenuPage.VIDEO) }
         }
         ViewMenuPage.VIDEO -> {
             CommandMenuItem("<  VIEW") { onPageChange(ViewMenuPage.ROOT) }
-            EmulatorViewModel.VIDEO_MODE_LABELS.forEachIndexed { index, label ->
+            VideoMode.entries.forEach { mode ->
                 CommandMenuItem(
-                    label = label,
-                    value = if (index == videoModeIndex) "ACTIVE" else ""
-                ) { onSelectVideoMode(index) }
+                    label = mode.label,
+                    value = if (mode == videoMode) "ACTIVE" else ""
+                ) { onSelectVideoMode(mode.nativeIndex) }
             }
         }
     }

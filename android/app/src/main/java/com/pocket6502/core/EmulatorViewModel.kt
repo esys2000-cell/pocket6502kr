@@ -22,12 +22,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
 
-data class AppleModelOption(
-    val nativeId: Int,
-    val label: String,
-    val keyboardFamily: AppleKeyboardFamily
-)
-
 data class DiskActivityUi(
     val drive1Status: Int,
     val drive2Status: Int,
@@ -42,8 +36,8 @@ data class EmulatorUiState(
     val audioMuted: Boolean = false,
     val speakerVolumePercent: Int = 50,
     val mockingboardVolumePercent: Int = 50,
-    val appleModelId: Int = Pocket6502Constants.DEFAULT_APPLE_MODEL,
-    val videoModeIndex: Int = Pocket6502Constants.DEFAULT_VIDEO_MODE,
+    val appleModel: AppleModel = AppleModel.DEFAULT,
+    val videoMode: VideoMode = VideoMode.DEFAULT,
     val currentDiskPath: String? = null,
     val currentDisk2Path: String? = null,
     val currentHdPath: String? = null,
@@ -54,10 +48,8 @@ data class EmulatorUiState(
     val romSetupMessage: String? = null,
     val romFolderUri: Uri? = null
 ) {
-    val selectedAppleModel: AppleModelOption
-        get() = EmulatorViewModel.APPLE_MODEL_OPTIONS.first { it.nativeId == appleModelId }
     val keyboardFamily: AppleKeyboardFamily
-        get() = selectedAppleModel.keyboardFamily
+        get() = appleModel.keyboardFamily
 }
 
 class EmulatorViewModel(application: Application) : AndroidViewModel(application) {
@@ -72,10 +64,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             audioMuted = prefs.audioMuted,
             speakerVolumePercent = prefs.speakerVolumePercent,
             mockingboardVolumePercent = prefs.mockingboardVolumePercent,
-            appleModelId = prefs.appleModelId.takeIf { id ->
-                APPLE_MODEL_OPTIONS.any { it.nativeId == id }
-            } ?: 3,
-            videoModeIndex = prefs.videoModeIndex.coerceIn(VIDEO_MODE_LABELS.indices),
+            appleModel = AppleModel.fromNativeIdOrDefault(prefs.appleModelId),
+            videoMode = VideoMode.fromIndexOrDefault(prefs.videoModeIndex),
             romStatuses = RomRepository.statuses(application),
             romFolderUri = RomRepository.selectedFolder(application)
         )
@@ -95,7 +85,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     private val context get() = getApplication<Application>()
 
     init {
-        val missing = missingRoms(_state.value.appleModelId, hardDisk = false)
+        val missing = missingRoms(_state.value.appleModel.nativeId, hardDisk = false)
         if (missing.isNotEmpty()) {
             _state.update { it.copy(
                 romSetupMessage = "ROM setup is required before this model can boot.",
@@ -248,7 +238,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         hdFile: File?,
         afterInit: (() -> Unit)?
     ) {
-        val modelId = _state.value.appleModelId
+        val modelId = _state.value.appleModel.nativeId
         val missing = missingRoms(modelId, hardDisk = hdFile != null)
         if (missing.isNotEmpty()) {
             refreshRomStatuses()
@@ -274,7 +264,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         )
         if (result == 0) {
             val settingsErrors = mutableListOf<String>()
-            val videoResult = EmulatorBridge.nativeSetVideoMode(_state.value.videoModeIndex)
+            val videoResult = EmulatorBridge.nativeSetVideoMode(_state.value.videoMode.nativeIndex)
             if (videoResult < 0) settingsErrors += "video $videoResult"
             val speedResult = EmulatorBridge.nativeSetSpeedPercent(_state.value.speedPercent)
             if (speedResult < 0) settingsErrors += "speed $speedResult"
@@ -332,7 +322,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         }
 
         bookmark.appleModelId?.let { modelId ->
-            _state.update { it.copy(appleModelId = modelId) }
+            val model = AppleModel.fromNativeIdOrDefault(modelId)
+            _state.update { it.copy(appleModel = model) }
             prefs.appleModelId = modelId
         }
 
@@ -365,7 +356,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 bookmark.mockingboardVolume?.let { EmulatorBridge.nativeSetMockingboardVolume(it) }
                 bookmark.audioMuted?.let { EmulatorBridge.nativeSetAudioMuted(it) }
                 _state.update { it.copy(
-                    videoModeIndex = bookmark.videoModeIndex ?: it.videoModeIndex,
+                    videoMode = bookmark.videoModeIndex?.let { idx -> VideoMode.fromIndexOrDefault(idx) } ?: it.videoMode,
                     speedPercent = bookmark.speedPercent ?: it.speedPercent,
                     speakerVolumePercent = bookmark.speakerVolume ?: it.speakerVolumePercent,
                     mockingboardVolumePercent = bookmark.mockingboardVolume ?: it.mockingboardVolumePercent,
@@ -401,8 +392,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 saveStatePath = path,
                 profileId = profileId,
                 inputMode = inputMode,
-                appleModelId = s.appleModelId,
-                videoModeIndex = s.videoModeIndex,
+                appleModelId = s.appleModel.nativeId,
+                videoModeIndex = s.videoMode.nativeIndex,
                 speedPercent = s.speedPercent,
                 speakerVolume = s.speakerVolumePercent,
                 mockingboardVolume = s.mockingboardVolumePercent,
@@ -426,8 +417,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 hdUri = diskSlots.lastLoadedUri(DiskSlotManager.DRIVE_HD)?.toString(),
                 profileId = profileId,
                 inputMode = inputMode,
-                appleModelId = s.appleModelId,
-                videoModeIndex = s.videoModeIndex,
+                appleModelId = s.appleModel.nativeId,
+                videoModeIndex = s.videoMode.nativeIndex,
                 speedPercent = s.speedPercent,
                 speakerVolume = s.speakerVolumePercent,
                 mockingboardVolume = s.mockingboardVolumePercent,
@@ -469,7 +460,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         diskSlots.recordUri(targetDrive, uri)
         val isHardDisk = targetDrive == DiskSlotManager.DRIVE_HD
         if (isHardDisk) {
-            val missing = missingRoms(_state.value.appleModelId, hardDisk = true)
+            val missing = missingRoms(_state.value.appleModel.nativeId, hardDisk = true)
             if (missing.isNotEmpty()) {
                 refreshRomStatuses()
                 _state.update { it.copy(
@@ -534,12 +525,12 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     // --- Settings ---
 
     fun setAppleModelForRestore(modelId: Int) {
-        _state.update { it.copy(appleModelId = modelId) }
+        _state.update { it.copy(appleModel = AppleModel.fromNativeIdOrDefault(modelId)) }
         prefs.appleModelId = modelId
     }
 
     fun selectAppleModel(modelId: Int) {
-        if (modelId == _state.value.appleModelId) return
+        if (modelId == _state.value.appleModel.nativeId) return
         modelSwitchJob?.cancel()
         modelSwitchJob = syncRomFolder {
             val missing = missingRoms(modelId, hardDisk = diskSlots.currentHdPath != null)
@@ -552,7 +543,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 ) }
                 return@syncRomFolder
             }
-            _state.update { it.copy(appleModelId = modelId) }
+            _state.update { it.copy(appleModel = AppleModel.fromNativeIdOrDefault(modelId)) }
             prefs.appleModelId = modelId
             if (_state.value.emuRunning) {
                 stopLoops()
@@ -567,8 +558,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun selectVideoMode(modeIndex: Int) {
-        if (modeIndex == _state.value.videoModeIndex) return
-        _state.update { it.copy(videoModeIndex = modeIndex) }
+        if (modeIndex == _state.value.videoMode.nativeIndex) return
+        _state.update { it.copy(videoMode = VideoMode.fromIndexOrDefault(modeIndex)) }
         prefs.videoModeIndex = modeIndex
         if (_state.value.emuRunning) {
             val result = EmulatorBridge.nativeSetVideoMode(modeIndex)
@@ -672,13 +663,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     }
 
     companion object {
-        val APPLE_MODEL_OPTIONS = listOf(
-            AppleModelOption(0, "II", AppleKeyboardFamily.APPLE_II),
-            AppleModelOption(1, "II Plus", AppleKeyboardFamily.APPLE_II),
-            AppleModelOption(2, "IIe Original", AppleKeyboardFamily.APPLE_IIE),
-            AppleModelOption(3, "IIe Enhanced", AppleKeyboardFamily.APPLE_IIE)
-        )
+        val APPLE_MODEL_OPTIONS: List<AppleModel> = AppleModel.entries
 
-        val VIDEO_MODE_LABELS = listOf("IDEAL", "MON", "TV", "B&W", "AMBER", "GREEN", "WHITE")
+        val VIDEO_MODE_LABELS: List<String> = VideoMode.entries.map { it.label }
     }
 }

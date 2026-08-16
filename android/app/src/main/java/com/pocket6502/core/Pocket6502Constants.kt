@@ -5,8 +5,6 @@ import androidx.compose.ui.unit.dp
 object Pocket6502Constants {
     const val VIEWPORT_WIDTH = 560
     const val VIEWPORT_HEIGHT = 384
-    const val DEFAULT_APPLE_MODEL = 3
-    const val DEFAULT_VIDEO_MODE = 2
     const val FRAME_INTERVAL_MS = 33L
     const val DISK_ACTIVITY_POLL_MS = 250L
     const val DEBOUNCE_SAVE_MS = 250L

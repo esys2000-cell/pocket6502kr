@@ -1200,7 +1200,7 @@ private fun JoystickSettingsPanel(
             Slider(
                 value = control.deadZone,
                 onValueChange = { onControlChange(control.copy(deadZone = it)) },
-                valueRange = 0f..0.5f,
+                valueRange = CustomControl.Ranges.DEAD_ZONE,
                 colors = sliderColors,
                 modifier = Modifier.weight(1f)
             )
@@ -1223,7 +1223,7 @@ private fun JoystickSettingsPanel(
             Slider(
                 value = control.sensitivity,
                 onValueChange = { onControlChange(control.copy(sensitivity = it)) },
-                valueRange = 0.5f..3.0f,
+                valueRange = CustomControl.Ranges.SENSITIVITY,
                 colors = sliderColors,
                 modifier = Modifier.weight(1f)
             )
@@ -1251,7 +1251,7 @@ private fun JoystickSettingsPanel(
             Slider(
                 value = control.responseCurve,
                 onValueChange = { onControlChange(control.copy(responseCurve = it)) },
-                valueRange = 0.3f..3.0f,
+                valueRange = CustomControl.Ranges.RESPONSE_CURVE,
                 colors = sliderColors,
                 modifier = Modifier.weight(1f)
             )

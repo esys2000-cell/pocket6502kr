@@ -5,7 +5,7 @@ interface EmulatorBridgeApi {
         diskPath: String?,
         disk2Path: String? = null,
         hdPath: String? = null,
-        appleModel: Int = Pocket6502Constants.DEFAULT_APPLE_MODEL,
+        appleModel: Int = AppleModel.DEFAULT.nativeId,
         romDirectoryPath: String? = null
     ): Int
     fun nativeKeyDown(pressToken: Long, appleKey: Int)

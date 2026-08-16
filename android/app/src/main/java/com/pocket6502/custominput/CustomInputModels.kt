@@ -62,10 +62,22 @@ data class CustomControl(
     val action: String? = null,
     val dpadAssignments: Map<DpadSector, String?> = emptyMap(),
     val buttonIndex: Int? = null,
-    val deadZone: Float = 0.12f,
-    val sensitivity: Float = 1.0f,
-    val responseCurve: Float = 1.0f
-)
+    val deadZone: Float = Defaults.DEAD_ZONE,
+    val sensitivity: Float = Defaults.SENSITIVITY,
+    val responseCurve: Float = Defaults.RESPONSE_CURVE
+) {
+    object Defaults {
+        const val DEAD_ZONE = 0.12f
+        const val SENSITIVITY = 1.0f
+        const val RESPONSE_CURVE = 1.0f
+    }
+
+    object Ranges {
+        val DEAD_ZONE = 0f..0.5f
+        val SENSITIVITY = 0.5f..3.0f
+        val RESPONSE_CURVE = 0.3f..3.0f
+    }
+}
 
 data class CustomInputProfile(
     val schemaVersion: Int = CUSTOM_SCHEMA_VERSION,
@@ -207,12 +219,12 @@ object CustomInputValidator {
                 }
             }
             CustomControlType.JOYSTICK -> {
-                if (!control.deadZone.isFinite() || control.deadZone !in 0f..0.5f) {
-                    "Joystick dead zone must be between 0 and 0.5"
-                } else if (!control.sensitivity.isFinite() || control.sensitivity !in 0.5f..3.0f) {
-                    "Joystick sensitivity must be between 0.5 and 3.0"
-                } else if (!control.responseCurve.isFinite() || control.responseCurve !in 0.3f..3.0f) {
-                    "Joystick response curve must be between 0.3 and 3.0"
+                if (!control.deadZone.isFinite() || control.deadZone !in CustomControl.Ranges.DEAD_ZONE) {
+                    "Joystick dead zone must be between ${CustomControl.Ranges.DEAD_ZONE.start} and ${CustomControl.Ranges.DEAD_ZONE.endInclusive}"
+                } else if (!control.sensitivity.isFinite() || control.sensitivity !in CustomControl.Ranges.SENSITIVITY) {
+                    "Joystick sensitivity must be between ${CustomControl.Ranges.SENSITIVITY.start} and ${CustomControl.Ranges.SENSITIVITY.endInclusive}"
+                } else if (!control.responseCurve.isFinite() || control.responseCurve !in CustomControl.Ranges.RESPONSE_CURVE) {
+                    "Joystick response curve must be between ${CustomControl.Ranges.RESPONSE_CURVE.start} and ${CustomControl.Ranges.RESPONSE_CURVE.endInclusive}"
                 } else {
                     null
                 }
@@ -437,9 +449,9 @@ object CustomInputProfileStore {
             action = json.optString("action").takeIf { json.has("action") },
             dpadAssignments = assignments,
             buttonIndex = json.optInt("buttonIndex").takeIf { json.has("buttonIndex") },
-            deadZone = json.optDouble("deadZone", 0.12).toFloat(),
-            sensitivity = json.optDouble("sensitivity", 1.0).toFloat(),
-            responseCurve = json.optDouble("responseCurve", 1.0).toFloat()
+            deadZone = json.optDouble("deadZone", CustomControl.Defaults.DEAD_ZONE.toDouble()).toFloat(),
+            sensitivity = json.optDouble("sensitivity", CustomControl.Defaults.SENSITIVITY.toDouble()).toFloat(),
+            responseCurve = json.optDouble("responseCurve", CustomControl.Defaults.RESPONSE_CURVE.toDouble()).toFloat()
         )
     }
 
@@ -487,10 +499,11 @@ object CustomInputProfileStore {
         require(SAFE_PROFILE_ID.matches(profileId)) { "Invalid profile ID" }
     }
 
-    private fun requireKeys(json: JSONObject, allowed: Set<String>, label: String) {
+    private fun requireKeys(json: JSONObject, required: Set<String>, label: String) {
         val keys = json.keys().asSequence().toSet()
-        require(keys == allowed) {
-            "Invalid $label fields: expected $allowed, found $keys"
+        val missing = required - keys
+        require(missing.isEmpty()) {
+            "Missing $label fields: $missing"
         }
     }
 }

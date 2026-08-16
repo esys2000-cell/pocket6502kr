@@ -20,11 +20,11 @@ class PreferencesManager(context: Context) {
     // --- Input preferences ---
 
     var appleModelId: Int
-        get() = inputPrefs.getInt("apple_model", 3)
+        get() = inputPrefs.getInt("apple_model", AppleModel.DEFAULT.nativeId)
         set(value) = inputPrefs.edit().putInt("apple_model", value).apply()
 
     var videoModeIndex: Int
-        get() = inputPrefs.getInt("video_mode", 2)
+        get() = inputPrefs.getInt("video_mode", VideoMode.DEFAULT.nativeIndex)
         set(value) = inputPrefs.edit().putInt("video_mode", value).apply()
 
     var fullKeyboardOpacityIndex: Int
