@@ -331,6 +331,11 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             _state.update { it.copy(emuRunning = false) }
         }
 
+        bookmark.appleModelId?.let { modelId ->
+            _state.update { it.copy(appleModelId = modelId) }
+            prefs.appleModelId = modelId
+        }
+
         val uri = Uri.parse(bookmark.diskUri)
         cacheDiskForBookmark(uri, bookmark.diskName, DiskSlotManager.DRIVE_1)
         bookmark.disk2Uri?.let { d2 ->
@@ -354,6 +359,18 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                         ) }
                     }
                 }
+                bookmark.videoModeIndex?.let { EmulatorBridge.nativeSetVideoMode(it) }
+                bookmark.speedPercent?.let { EmulatorBridge.nativeSetSpeedPercent(it) }
+                bookmark.speakerVolume?.let { EmulatorBridge.nativeSetSpeakerVolume(it) }
+                bookmark.mockingboardVolume?.let { EmulatorBridge.nativeSetMockingboardVolume(it) }
+                bookmark.audioMuted?.let { EmulatorBridge.nativeSetAudioMuted(it) }
+                _state.update { it.copy(
+                    videoModeIndex = bookmark.videoModeIndex ?: it.videoModeIndex,
+                    speedPercent = bookmark.speedPercent ?: it.speedPercent,
+                    speakerVolumePercent = bookmark.speakerVolume ?: it.speakerVolumePercent,
+                    mockingboardVolumePercent = bookmark.mockingboardVolume ?: it.mockingboardVolumePercent,
+                    audioMuted = bookmark.audioMuted ?: it.audioMuted
+                ) }
                 bookmarkManager.updateLastPlayed(bookmark.id)
             }
         }
@@ -369,12 +386,13 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         class Error(message: String) : BookmarkResult(message)
     }
 
-    fun bookmarkCurrentGame(profileId: String?, inputMode: String?): BookmarkResult {
+    fun bookmarkCurrentGame(profileId: String?, inputMode: String?, viewportScale: Float?): BookmarkResult {
         if (!_state.value.emuRunning) return BookmarkResult.Error("Emulator not running")
         val diskName = _state.value.currentDiskPath
             ?: return BookmarkResult.Error("No disk loaded")
         val diskUri = diskSlots.lastLoadedUri(DiskSlotManager.DRIVE_1)
             ?: return BookmarkResult.Error("No disk loaded")
+        val s = _state.value
         val existing = bookmarkManager.findByDiskUri(diskUri.toString())
         if (existing != null) {
             val path = existing.saveStatePath ?: bookmarkManager.saveStatePathFor(existing.id)
@@ -383,6 +401,13 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 saveStatePath = path,
                 profileId = profileId,
                 inputMode = inputMode,
+                appleModelId = s.appleModelId,
+                videoModeIndex = s.videoModeIndex,
+                speedPercent = s.speedPercent,
+                speakerVolume = s.speakerVolumePercent,
+                mockingboardVolume = s.mockingboardVolumePercent,
+                audioMuted = s.audioMuted,
+                viewportScale = viewportScale,
                 lastPlayed = System.currentTimeMillis()
             ))
             return BookmarkResult.Updated("★ Save state updated!")
@@ -401,6 +426,13 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 hdUri = diskSlots.lastLoadedUri(DiskSlotManager.DRIVE_HD)?.toString(),
                 profileId = profileId,
                 inputMode = inputMode,
+                appleModelId = s.appleModelId,
+                videoModeIndex = s.videoModeIndex,
+                speedPercent = s.speedPercent,
+                speakerVolume = s.speakerVolumePercent,
+                mockingboardVolume = s.mockingboardVolumePercent,
+                audioMuted = s.audioMuted,
+                viewportScale = viewportScale,
                 saveStatePath = if (saveResult == 0) saveStatePath else null
             )
         )
@@ -501,6 +533,11 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     // --- Settings ---
 
+    fun setAppleModelForRestore(modelId: Int) {
+        _state.update { it.copy(appleModelId = modelId) }
+        prefs.appleModelId = modelId
+    }
+
     fun selectAppleModel(modelId: Int) {
         if (modelId == _state.value.appleModelId) return
         modelSwitchJob?.cancel()
@@ -518,9 +555,10 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             _state.update { it.copy(appleModelId = modelId) }
             prefs.appleModelId = modelId
             if (_state.value.emuRunning) {
+                stopLoops()
                 EmulatorBridge.nativeStop()
                 nativeAlive = false
-                stopLoops()
+                _state.update { it.copy(emuRunning = false) }
                 val d1Cache = diskSlots.cachedDisk(DiskSlotManager.DRIVE_1)
                 val hdCache = diskSlots.cachedDisk(DiskSlotManager.DRIVE_HD)
                 bootEmulatorAfterRomSync(d1Cache, hdCache)

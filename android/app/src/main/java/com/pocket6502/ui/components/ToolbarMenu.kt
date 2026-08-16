@@ -59,10 +59,11 @@ fun EmulatorToolbar(
     var systemMenuPage by remember { mutableStateOf(SystemMenuPage.ROOT) }
     var showInputMenu by remember { mutableStateOf(false) }
     var showViewMenu by remember { mutableStateOf(false) }
+    var showStateMenu by remember { mutableStateOf(false) }
     var viewMenuPage by remember { mutableStateOf(ViewMenuPage.ROOT) }
     val toolbarScroll = rememberScrollState()
 
-    val anyMenuOpen = showSystemMenu || showInputMenu || showViewMenu
+    val anyMenuOpen = showSystemMenu || showInputMenu || showViewMenu || showStateMenu
     var wasMenuOpen by remember { mutableStateOf(false) }
     LaunchedEffect(anyMenuOpen) {
         if (wasMenuOpen && !anyMenuOpen) onMenuClose()
@@ -118,21 +119,34 @@ fun EmulatorToolbar(
                         onSelectSpeakerVolume = onSelectSpeakerVolume,
                         onSelectMockingboardVolume = onSelectMockingboardVolume,
                         onSelectModel = { showSystemMenu = false; onSelectModel(it) },
-                        onShowRoms = { showSystemMenu = false; onShowRoms() },
-                        onBookmark = { showSystemMenu = false; onBookmark() }
+                        onShowRoms = { showSystemMenu = false; onShowRoms() }
                     )
                 }
             }
 
-            // PLAY button
-            ToolbarCommandButton(
-                label = "PLAY",
-                contentDescription = "Bookmarks"
-            ) {
-                showSystemMenu = false
-                showInputMenu = false
-                showViewMenu = false
-                onPlay()
+            // STATE menu
+            Box {
+                ToolbarCommandButton(
+                    label = "STATE",
+                    contentDescription = "Save and resume states",
+                    active = showStateMenu
+                ) {
+                    showSystemMenu = false
+                    showInputMenu = false
+                    showViewMenu = false
+                    showStateMenu = true
+                    onMenuOpen()
+                }
+                DropdownMenu(
+                    expanded = showStateMenu,
+                    onDismissRequest = { showStateMenu = false },
+                    modifier = Modifier
+                        .background(Pocket6502Colors.Panel)
+                        .border(1.dp, Pocket6502Colors.Divider)
+                ) {
+                    CommandMenuItem("★ SAVE") { showStateMenu = false; onBookmark() }
+                    CommandMenuItem("▶ RESUME") { showStateMenu = false; onPlay() }
+                }
             }
 
             // DISK button
@@ -247,8 +261,7 @@ private fun SystemMenuContent(
     onSelectSpeakerVolume: (Int) -> Unit,
     onSelectMockingboardVolume: (Int) -> Unit,
     onSelectModel: (Int) -> Unit,
-    onShowRoms: () -> Unit,
-    onBookmark: () -> Unit
+    onShowRoms: () -> Unit
 ) {
     when (page) {
         SystemMenuPage.ROOT -> {
@@ -273,7 +286,6 @@ private fun SystemMenuContent(
                     value = "USER SUPPLIED  >"
                 ) { onShowRoms() }
             }
-            CommandMenuItem(label = "★ BOOKMARK") { onBookmark() }
         }
         SystemMenuPage.SPEED -> {
             CommandMenuItem("<  SYSTEM") { onPageChange(SystemMenuPage.ROOT) }

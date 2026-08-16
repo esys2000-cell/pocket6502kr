@@ -253,8 +253,14 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     var bookmarks by remember { mutableStateOf(emulatorViewModel.bookmarkManager.getAll()) }
 
     var inputMode by remember { mutableStateOf(InputMode.VIEWPORT_KEYBOARD) }
+    var restoringBookmark by remember { mutableStateOf(false) }
 
     fun launchFromBookmark(bookmark: GameBookmark) {
+        restoringBookmark = true
+        // Restore model FIRST so keyboard family is correct before profile activation
+        bookmark.appleModelId?.let { modelId ->
+            emulatorViewModel.setAppleModelForRestore(modelId)
+        }
         val restoredMode = bookmark.inputMode?.let {
             try { InputMode.valueOf(it) } catch (_: Exception) { null }
         }
@@ -264,6 +270,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         } else if (restoredMode != null) {
             inputMode = restoredMode
         }
+        bookmark.viewportScale?.let { gameViewportScale = it }
         emulatorViewModel.launchBookmark(bookmark)
         bookmarks = emulatorViewModel.bookmarkManager.getAll()
     }
@@ -292,7 +299,11 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     val showProfileManager = customState.destination is CustomProfileDestination.Manager
 
     LaunchedEffect(keyboardFamily) {
-        if (inputMode == InputMode.CUSTOM) inputMode = InputMode.VIEWPORT_KEYBOARD
+        if (restoringBookmark) {
+            restoringBookmark = false
+        } else if (inputMode == InputMode.CUSTOM) {
+            inputMode = InputMode.VIEWPORT_KEYBOARD
+        }
         customProfilesViewModel.loadFamily(keyboardFamily)
     }
     LaunchedEffect(customState.destination, customState.activeProfileId, customProfileLoaded) {
@@ -650,7 +661,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                                 },
                                 onBookmark = {
                                     val profileId = customState.activeProfileId
-                                    val result = emulatorViewModel.bookmarkCurrentGame(profileId, inputMode.name)
+                                    val result = emulatorViewModel.bookmarkCurrentGame(profileId, inputMode.name, gameViewportScale)
                                     if (result !is EmulatorViewModel.BookmarkResult.Error) {
                                         bookmarks = emulatorViewModel.bookmarkManager.getAll()
                                     }

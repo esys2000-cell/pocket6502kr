@@ -14,6 +14,13 @@ data class GameBookmark(
     val hdUri: String? = null,
     val profileId: String? = null,
     val inputMode: String? = null,
+    val appleModelId: Int? = null,
+    val videoModeIndex: Int? = null,
+    val speedPercent: Int? = null,
+    val speakerVolume: Int? = null,
+    val mockingboardVolume: Int? = null,
+    val audioMuted: Boolean? = null,
+    val viewportScale: Float? = null,
     val saveStatePath: String? = null,
     val lastPlayed: Long = System.currentTimeMillis()
 )
@@ -108,6 +115,13 @@ class GameBookmarkManager(private val context: Context) {
         put("hdUri", b.hdUri ?: JSONObject.NULL)
         put("profileId", b.profileId ?: JSONObject.NULL)
         put("inputMode", b.inputMode ?: JSONObject.NULL)
+        put("appleModelId", b.appleModelId ?: JSONObject.NULL)
+        put("videoModeIndex", b.videoModeIndex ?: JSONObject.NULL)
+        put("speedPercent", b.speedPercent ?: JSONObject.NULL)
+        put("speakerVolume", b.speakerVolume ?: JSONObject.NULL)
+        put("mockingboardVolume", b.mockingboardVolume ?: JSONObject.NULL)
+        put("audioMuted", b.audioMuted ?: JSONObject.NULL)
+        put("viewportScale", b.viewportScale?.toDouble() ?: JSONObject.NULL)
         put("saveStatePath", b.saveStatePath ?: JSONObject.NULL)
         put("lastPlayed", b.lastPlayed)
     }
@@ -121,6 +135,13 @@ class GameBookmarkManager(private val context: Context) {
         hdUri = json.optString("hdUri").takeIf { it != "null" && it.isNotEmpty() },
         profileId = json.optString("profileId").takeIf { it != "null" && it.isNotEmpty() },
         inputMode = json.optString("inputMode").takeIf { it != "null" && it.isNotEmpty() },
+        appleModelId = if (json.has("appleModelId") && !json.isNull("appleModelId")) json.getInt("appleModelId") else null,
+        videoModeIndex = if (json.has("videoModeIndex") && !json.isNull("videoModeIndex")) json.getInt("videoModeIndex") else null,
+        speedPercent = if (json.has("speedPercent") && !json.isNull("speedPercent")) json.getInt("speedPercent") else null,
+        speakerVolume = if (json.has("speakerVolume") && !json.isNull("speakerVolume")) json.getInt("speakerVolume") else null,
+        mockingboardVolume = if (json.has("mockingboardVolume") && !json.isNull("mockingboardVolume")) json.getInt("mockingboardVolume") else null,
+        audioMuted = if (json.has("audioMuted") && !json.isNull("audioMuted")) json.getBoolean("audioMuted") else null,
+        viewportScale = if (json.has("viewportScale") && !json.isNull("viewportScale")) json.getDouble("viewportScale").toFloat() else null,
         saveStatePath = json.optString("saveStatePath").takeIf { it != "null" && it.isNotEmpty() },
         lastPlayed = json.optLong("lastPlayed", 0L)
     )
