@@ -93,8 +93,8 @@ class MainActivity : ComponentActivity() {
     private val customProfilesViewModel: CustomProfilesViewModel by viewModels {
         CustomProfilesViewModel.factory(applicationContext)
     }
+    private val emulatorVm: EmulatorViewModel by viewModels()
     var keepEmulatorPaused: Boolean = false
-    var emuInitialized: Boolean = false
     var activityResumed: Boolean = false
         private set
     var cancelCustomInputHandler: (() -> Unit)? = null
@@ -106,12 +106,12 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         activityResumed = true
-        if (emuInitialized && !keepEmulatorPaused) EmulatorBridge.nativeSetPaused(false)
+        if (emulatorVm.nativeAlive && !keepEmulatorPaused) EmulatorBridge.nativeSetPaused(false)
     }
 
     override fun onPause() {
         activityResumed = false
-        if (emuInitialized) {
+        if (emulatorVm.nativeAlive) {
             cancelCustomInputHandler?.invoke() ?: EmulatorBridge.neutralizeCustomInput()
             EmulatorBridge.nativeSetPaused(true)
         }
@@ -193,9 +193,6 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     }
     LaunchedEffect(emuState.emuRunning) {
         surfaceState.setRunning(emuState.emuRunning)
-        if (emuState.emuRunning) {
-            (context as? MainActivity)?.emuInitialized = true
-        }
     }
 
     // --- Keyboard layout state ---
@@ -894,7 +891,6 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
             onRefreshFolder = { refreshBrowseFolder(currentBrowseFolder) },
             onDismiss = {
                 showDiskLibrary = false
-                EmulatorBridge.nativeSetPaused(false)
             }
         )
     }

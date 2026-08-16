@@ -23,6 +23,8 @@ class GameBookmarkManager(private val context: Context) {
     private val prefs: SharedPreferences =
         context.getSharedPreferences("game_bookmarks", Context.MODE_PRIVATE)
 
+    private val lock = Any()
+
     private val saveStatesDir: java.io.File
         get() = java.io.File(context.filesDir, "savestates").also { it.mkdirs() }
 
@@ -45,7 +47,7 @@ class GameBookmarkManager(private val context: Context) {
     fun findByDiskUri(diskUri: String): GameBookmark? =
         getAll().firstOrNull { it.diskUri == diskUri }
 
-    fun save(bookmark: GameBookmark) {
+    fun save(bookmark: GameBookmark) = synchronized(lock) {
         val all = getAll().toMutableList()
         val index = all.indexOfFirst { it.id == bookmark.id }
         if (index >= 0) {
@@ -56,7 +58,7 @@ class GameBookmarkManager(private val context: Context) {
         persist(all)
     }
 
-    fun updateLastPlayed(id: String) {
+    fun updateLastPlayed(id: String) = synchronized(lock) {
         val all = getAll().toMutableList()
         val index = all.indexOfFirst { it.id == id }
         if (index >= 0) {
@@ -65,7 +67,7 @@ class GameBookmarkManager(private val context: Context) {
         }
     }
 
-    fun delete(id: String) {
+    fun delete(id: String) = synchronized(lock) {
         val bookmark = getAll().firstOrNull { it.id == id }
         bookmark?.saveStatePath?.let { path ->
             java.io.File(path).delete()
@@ -73,7 +75,7 @@ class GameBookmarkManager(private val context: Context) {
         persist(getAll().filter { it.id != id })
     }
 
-    fun rename(id: String, newName: String) {
+    fun rename(id: String, newName: String) = synchronized(lock) {
         val all = getAll().toMutableList()
         val index = all.indexOfFirst { it.id == id }
         if (index >= 0) {
@@ -82,7 +84,7 @@ class GameBookmarkManager(private val context: Context) {
         }
     }
 
-    fun updateProfile(id: String, profileId: String?) {
+    fun updateProfile(id: String, profileId: String?) = synchronized(lock) {
         val all = getAll().toMutableList()
         val index = all.indexOfFirst { it.id == id }
         if (index >= 0) {

@@ -85,7 +85,12 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     @Volatile
     private var booting = false
 
+    @Volatile
+    var nativeAlive = false
+        private set
+
     private var diskActivityJob: Job? = null
+    private var modelSwitchJob: Job? = null
 
     private val context get() = getApplication<Application>()
 
@@ -105,24 +110,27 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         canvas.drawColor(android.graphics.Color.BLACK)
         val source = android.graphics.BitmapFactory.decodeResource(
             context.resources, splashResource
-        )
-        val scale = minOf(
-            bmp.width.toFloat() / source.width,
-            bmp.height.toFloat() / source.height
-        )
-        val renderedWidth = source.width * scale
-        val renderedHeight = source.height * scale
-        val destination = android.graphics.RectF(
-            (bmp.width - renderedWidth) / 2f,
-            (bmp.height - renderedHeight) / 2f,
-            (bmp.width + renderedWidth) / 2f,
-            (bmp.height + renderedHeight) / 2f
-        )
-        canvas.drawBitmap(
-            source, null, destination,
-            android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
-        )
-        source.recycle()
+        ) ?: return bmp
+        try {
+            val scale = minOf(
+                bmp.width.toFloat() / source.width,
+                bmp.height.toFloat() / source.height
+            )
+            val renderedWidth = source.width * scale
+            val renderedHeight = source.height * scale
+            val destination = android.graphics.RectF(
+                (bmp.width - renderedWidth) / 2f,
+                (bmp.height - renderedHeight) / 2f,
+                (bmp.width + renderedWidth) / 2f,
+                (bmp.height + renderedHeight) / 2f
+            )
+            canvas.drawBitmap(
+                source, null, destination,
+                android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
+            )
+        } finally {
+            source.recycle()
+        }
         return bmp
     }
 
@@ -176,19 +184,19 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun syncRomFolder(onSynced: () -> Unit) {
+    fun syncRomFolder(onSynced: () -> Unit): Job? {
         if (BuildConfig.BUNDLED_ROMS) {
             onSynced()
-            return
+            return null
         }
         val selectedFolder = _state.value.romFolderUri
         if (selectedFolder == null) {
             refreshRomStatuses()
             onSynced()
-            return
+            return null
         }
         _state.update { it.copy(romSetupBusy = true) }
-        viewModelScope.launch {
+        return viewModelScope.launch {
             runCatching {
                 RomRepository.importFolder(context, selectedFolder)
             }.onSuccess { result ->
@@ -278,12 +286,13 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
             afterInit?.invoke()
 
+            EmulatorBridge.nativeRun()
+            nativeAlive = true
             _state.update { it.copy(
                 errorMsg = if (settingsErrors.isEmpty()) ""
                 else "Settings failed: ${settingsErrors.joinToString()}",
                 emuRunning = true
             ) }
-            EmulatorBridge.nativeRun()
             startDiskActivityLoop()
         } else {
             val nativeErr = EmulatorBridge.nativeGetLastError()
@@ -318,6 +327,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         if (_state.value.emuRunning) {
             stopLoops()
             EmulatorBridge.nativeStop()
+            nativeAlive = false
             _state.update { it.copy(emuRunning = false) }
         }
 
@@ -360,6 +370,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun bookmarkCurrentGame(profileId: String?, inputMode: String?): BookmarkResult {
+        if (!_state.value.emuRunning) return BookmarkResult.Error("Emulator not running")
         val diskName = _state.value.currentDiskPath
             ?: return BookmarkResult.Error("No disk loaded")
         val diskUri = diskSlots.lastLoadedUri(DiskSlotManager.DRIVE_1)
@@ -492,7 +503,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     fun selectAppleModel(modelId: Int) {
         if (modelId == _state.value.appleModelId) return
-        syncRomFolder {
+        modelSwitchJob?.cancel()
+        modelSwitchJob = syncRomFolder {
             val missing = missingRoms(modelId, hardDisk = diskSlots.currentHdPath != null)
             if (missing.isNotEmpty()) {
                 refreshRomStatuses()
@@ -507,6 +519,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             prefs.appleModelId = modelId
             if (_state.value.emuRunning) {
                 EmulatorBridge.nativeStop()
+                nativeAlive = false
                 stopLoops()
                 val d1Cache = diskSlots.cachedDisk(DiskSlotManager.DRIVE_1)
                 val hdCache = diskSlots.cachedDisk(DiskSlotManager.DRIVE_HD)
@@ -612,6 +625,12 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         _state.update { it.copy(
             diskActivity = DiskActivityUi(0, 0, 0, 0)
         ) }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        stopLoops()
+        _state.update { it.copy(romSetupBusy = false) }
     }
 
     companion object {

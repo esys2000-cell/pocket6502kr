@@ -10,6 +10,7 @@ import androidx.documentfile.provider.DocumentFile
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
@@ -59,6 +60,7 @@ class AsimovViewModel(private val context: Context) {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val downloadSemaphore = Semaphore(3)
+    private var listingJob: Job? = null
 
     val downloadStates: SnapshotStateMap<String, DownloadState> = mutableStateMapOf()
     var entries by mutableStateOf<List<AsimovEntry>>(emptyList())
@@ -66,9 +68,10 @@ class AsimovViewModel(private val context: Context) {
     var errorMsg by mutableStateOf<String?>(null)
 
     fun fetchListing(url: String) {
+        listingJob?.cancel()
         loading = true
         errorMsg = null
-        scope.launch {
+        listingJob = scope.launch {
             try {
                 val result = withContext(Dispatchers.IO) {
                     val connection = URL(url).openConnection() as HttpURLConnection
@@ -202,5 +205,9 @@ class AsimovViewModel(private val context: Context) {
 
     suspend fun cleanupTemporaryFiles() {
         cleanupTemporaryFiles(context)
+    }
+
+    fun cancel() {
+        scope.coroutineContext[Job]?.cancel()
     }
 }

@@ -74,7 +74,7 @@ fun EmulatorSurfaceView(
 }
 
 private fun startRenderLoop(holder: SurfaceHolder, state: EmulatorSurfaceState) {
-    val thread = thread(name = "EmulatorRender", isDaemon = true) {
+    val thread = thread(name = "EmulatorRender", isDaemon = true, start = false) {
         val paint = Paint(Paint.FILTER_BITMAP_FLAG)
         var frameBitmap: Bitmap? = null
 
@@ -90,7 +90,9 @@ private fun startRenderLoop(holder: SurfaceHolder, state: EmulatorSurfaceState) 
                 canvas.drawColor(Color.BLACK)
 
                 if (state.running.get()) {
-                    val pixels = EmulatorBridge.nativeGetFrameBuffer()
+                    val pixels = try {
+                        EmulatorBridge.nativeGetFrameBuffer()
+                    } catch (_: Exception) { null }
                     if (pixels != null && pixels.isNotEmpty()) {
                         val w = EmulatorBridge.nativeGetWidth()
                         val h = EmulatorBridge.nativeGetHeight()
@@ -121,6 +123,7 @@ private fun startRenderLoop(holder: SurfaceHolder, state: EmulatorSurfaceState) 
         }
     }
     state.renderThread = thread
+    thread.start()
 }
 
 private fun reuseOrCreate(existing: Bitmap?, w: Int, h: Int): Bitmap {

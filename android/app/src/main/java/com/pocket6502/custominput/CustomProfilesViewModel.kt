@@ -472,21 +472,22 @@ class CustomProfilesViewModel(
                 repository.save(editor.family, editor.draft)
             }
             result.onSuccess {
+                val fresh = _state.value
                 val profiles = (
-                    current.profiles.filterNot { it.id == editor.draft.id } +
+                    fresh.profiles.filterNot { it.id == editor.draft.id } +
                         editor.draft
                     ).sortedBy { it.name.lowercase() }
                 val activateForGameplay = editor.returnTo is EditorReturnTarget.Gameplay
                 if (activateForGameplay) {
                     persistActive(editor.family, editor.draft.id)
                 }
-                _state.value = current.copy(
+                _state.value = fresh.copy(
                     family = editor.family,
                     profiles = profiles,
                     activeProfileId = if (activateForGameplay) {
                         editor.draft.id
                     } else {
-                        current.activeProfileId
+                        fresh.activeProfileId
                     },
                     destination = destinationFor(
                         editor.returnTo,
@@ -548,22 +549,23 @@ class CustomProfilesViewModel(
                 repository.delete(current.family, deleting.id)
             }
             result.onSuccess {
-                val profiles = current.profiles.filterNot { it.id == deleting.id }
+                val fresh = _state.value
+                val profiles = fresh.profiles.filterNot { it.id == deleting.id }
                     .sortedBy { it.name.lowercase() }
-                val deletedActive = deleting.id == current.activeProfileId
+                val deletedActive = deleting.id == fresh.activeProfileId
                 val activeId = if (deletedActive) profiles.firstOrNull()?.id
-                else current.activeProfileId
-                if (deletedActive) repository.setActiveProfileId(current.family, activeId)
-                val destination = when (val manager = current.destination) {
+                else fresh.activeProfileId
+                if (deletedActive) repository.setActiveProfileId(fresh.family, activeId)
+                val destination = when (val manager = fresh.destination) {
                     is CustomProfileDestination.Manager -> manager.copy(
                         selectedId = manager.selectedId
                             ?.takeIf { id -> profiles.any { it.id == id } }
                             ?: activeId
                             ?: profiles.firstOrNull()?.id
                     )
-                    else -> current.destination
+                    else -> fresh.destination
                 }
-                _state.value = current.copy(
+                _state.value = fresh.copy(
                     profiles = profiles,
                     activeProfileId = activeId,
                     destination = destination,
@@ -571,7 +573,7 @@ class CustomProfilesViewModel(
                     saving = false
                 )
             }.onFailure {
-                _state.value = current.copy(
+                _state.value = _state.value.copy(
                     dialog = CustomProfileDialog.Error(
                         "Could not delete profile: ${it.message}"
                     ),
@@ -595,16 +597,18 @@ class CustomProfilesViewModel(
                 repository.save(family, renamed)
             }
             result.onSuccess {
-                _state.value = current.copy(
-                    profiles = current.profiles
+                val fresh = _state.value
+                _state.value = fresh.copy(
+                    profiles = fresh.profiles
                         .map { if (it.id == renamed.id) renamed else it }
                         .sortedBy { it.name.lowercase() },
                     dialog = CustomProfileDialog.None,
                     saving = false
                 )
             }.onFailure {
-                val dialog = current.dialog as? CustomProfileDialog.Name
-                _state.value = current.copy(
+                val fresh = _state.value
+                val dialog = fresh.dialog as? CustomProfileDialog.Name
+                _state.value = fresh.copy(
                     dialog = dialog?.copy(
                         error = "Could not rename profile: ${it.message}"
                     ) ?: CustomProfileDialog.Error(

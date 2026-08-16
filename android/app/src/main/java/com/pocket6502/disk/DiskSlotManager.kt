@@ -31,6 +31,7 @@ class DiskSlotManager(private val context: Context) {
     }
 
     fun ejectDisk(drive: Int) {
+        cachedDisk(drive)?.delete()
         when (drive) {
             DRIVE_HD -> currentHdPath = null
             DRIVE_2 -> currentDisk2Path = null
@@ -80,9 +81,16 @@ class DiskSlotManager(private val context: Context) {
 
     fun copyUriToCache(uri: Uri, drive: Int, fileName: String): File {
         val outFile = cacheFileForDrive(drive, fileName)
-        context.contentResolver.openInputStream(uri)?.use { stream ->
-            FileOutputStream(outFile).use { fos -> stream.copyTo(fos) }
-        } ?: error("Could not open $fileName")
+        val tmpFile = File(outFile.parent, outFile.name + ".tmp")
+        try {
+            context.contentResolver.openInputStream(uri)?.use { stream ->
+                FileOutputStream(tmpFile).use { fos -> stream.copyTo(fos) }
+            } ?: error("Could not open $fileName")
+            tmpFile.renameTo(outFile)
+        } catch (e: Exception) {
+            tmpFile.delete()
+            throw e
+        }
         return outFile
     }
 

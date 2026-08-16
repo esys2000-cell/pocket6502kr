@@ -428,7 +428,7 @@ private fun RuntimeJoystick(
                         val rawX = clamped.x / radius
                         val rawY = clamped.y / radius
                         val magnitude = sqrt(rawX * rawX + rawY * rawY)
-                        val scale = if (magnitude <= deadZone) {
+                        val scale = if (magnitude <= deadZone || deadZone >= 1f) {
                             0f
                         } else {
                             val linear = (magnitude - deadZone) / (1f - deadZone)
