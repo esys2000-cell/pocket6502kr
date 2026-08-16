@@ -4,6 +4,7 @@ AppleWin-audetto/
 # Project-internal docs (not for public repo).
 AGENTS.md
 JNI_BRIDGE_GAPS.md
+ARCHITECTURE_AUDIT.md
 
 # Local disk images and packaged applications.
 disks/
