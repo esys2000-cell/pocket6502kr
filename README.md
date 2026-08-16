@@ -15,22 +15,24 @@
 
 This is an Android wrapper put around the excellent AppleWin emulator (more specifically, audetto's Linux variant; thank you [@audetto](https://github.com/audetto)). There are no more Apple II emulators on the Play Store. Some existed in the past but I always struggled with the way they presented the keyboard input system. This got me frustrated and I decided to fix it.
 
-This emulator was built with one goal in mind - to address the lack of a good input system for the Apple II on Android touch screen devices. The Apple II was unique in that a lot of games require hybrid input (keyboard + joystick). Rendering a keyboard + joystick combination while maintaining the aspect-ratio of an Apple II screen was challenging but I think I've managed to come up with something you will find useful.
+This emulator was built with one goal in mind - to address the lack of a good input system for the Apple II on Android touch screen devices. The Apple II was unique in that a lot of games require hybrid input (keyboard + joystick). Rendering a keyboard + joystick combination while maintaining the aspect-ratio of an Apple II screen was challenging but I think I've managed to put something together that you will find useful.
 
 Thank you for trying out this emulator.
 
 ## Some highlights
 
 - **Full Apple II emulation** - Apple II, II+, IIe, and Enhanced IIe
+- **Save states** - save and resume your exact progress at any point, with full settings capture (model, speed, audio, video mode, viewport, input layout)
 - **High-performance rendering** - dedicated SurfaceView render thread at native speed
-- **Full keyboard overlay** - slide-up Apple IIe keyboard layout
-- **Custom input profiles** - configurable D-pad, buttons, and key bindings for games (with pinch and zoom support for customization)
+- **Full keyboard overlay** - slide-in Apple IIe keyboard layout
+- **Custom input profiles** - configurable D-pad, joystick, paddle buttons, and key bindings for games
+- **Joystick with tuning** - adjustable dead zone, sensitivity, and response curve
 - **Disk library** - local file browser with SAF persistent access
 - **Online library** - browse and download from the Asimov mirror (optional flavor)
 - **ROM management** - user-supplied ROMs via folder picker with hash validation
 - **Resizable viewport** - pinch and zoom game viewport to resize
 
-## Tools and stuff
+## Build
 
 Requires:
 - Android Studio or Gradle CLI
@@ -38,10 +40,27 @@ Requires:
 - CMake 3.22+
 - AppleWin-audetto source at `AppleWin-audetto/` (git submodule)
 
+```bash
+./gradlew assembleExternalAsimovDebug    # External ROMs + Asimov library
+./gradlew assembleExternalOfflineDebug   # External ROMs, no network
+./gradlew assembleBundledAsimovDebug     # Bundled ROMs + Asimov library
+./gradlew assembleBundledOfflineDebug    # Bundled ROMs, no network
+```
+
 ## Architecture
 
 ```
-Kotlin/Compose UI ←→ EmulatorBridge.kt (JNI declarations)
+com.pocket6502/
+├── core/        EmulatorBridge, ViewModel, Preferences, Constants
+├── disk/        DiskSlotManager, DiskLibrary, Bookmarks
+├── input/       KeyInputHandler, KeyboardLayout, ViewportKeyboard
+├── ui/          MainActivity, SurfaceView, Overlays
+│   ├── theme/   Colors, shapes, type scale, spacing tokens
+│   └── components/  Toolbar, SlideOverlay, ConfirmDialog
+├── custominput/ Profile editor, runtime controls, D-pad/joystick math
+└── roms/        ROM repository, catalog, setup UI
+
+Kotlin/Compose UI ←→ EmulatorBridgeApi (interface + JNI object)
         ↕
    jni_bridge.cpp (C++ JNI layer)
         ↕
