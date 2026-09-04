@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
+import java.io.FileOutputStream
 
 data class DiskActivityUi(
     val drive1Status: Int,
@@ -369,7 +370,6 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     sealed class BookmarkResult(val message: String) {
         class Created(message: String) : BookmarkResult(message)
-        class Updated(message: String) : BookmarkResult(message)
         class Error(message: String) : BookmarkResult(message)
     }
 
@@ -380,42 +380,23 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         val diskUri = diskSlots.lastLoadedUri(DiskSlotManager.DRIVE_1)
             ?: return BookmarkResult.Error("No disk loaded")
         val s = _state.value
-        val existing = bookmarkManager.findByDiskUri(diskUri.toString())
-        if (existing != null) {
-            val path = existing.saveStatePath ?: bookmarkManager.saveStatePathFor(existing.id)
-            EmulatorBridge.nativeSaveState(path)
-            bookmarkManager.save(existing.copy(
-                saveStatePath = path,
-                profileId = profileId,
-                inputMode = inputMode,
-                appleModelId = s.appleModel.nativeId,
-                videoModeIndex = s.videoMode.nativeIndex,
-                speedPercent = s.speedPercent,
-                speakerVolume = s.speakerVolumePercent,
-                mockingboardVolume = s.mockingboardVolumePercent,
-                audioMuted = s.audioMuted,
-                viewportScale = viewportScale,
-                lastPlayed = System.currentTimeMillis()
-            ))
-            return BookmarkResult.Updated("★ Save state updated!")
-        }
-        val id = java.util.UUID.randomUUID().toString()
         val allBookmarks = bookmarkManager.getAll()
         if (allBookmarks.size >= Pocket6502Constants.MAX_BOOKMARKS) {
             return BookmarkResult.Error(
-                "Bookmark limit reached (${Pocket6502Constants.MAX_BOOKMARKS} max). Delete old bookmarks to save new ones."
+                "Save state limit reached (${Pocket6502Constants.MAX_BOOKMARKS} max). Delete old states to save new ones."
             )
         }
-        val name = diskName.substringBeforeLast('.').replace('_', ' ')
+        val id = java.util.UUID.randomUUID().toString()
         val saveStatePath = bookmarkManager.saveStatePathFor(id)
         val saveResult = EmulatorBridge.nativeSaveState(saveStatePath)
+        saveThumbnail(bookmarkManager.thumbnailPathFor(id))
         bookmarkManager.save(
             GameBookmark(
                 id = id,
-                name = name,
                 diskUri = diskUri.toString(),
                 diskName = diskName,
                 disk2Uri = diskSlots.lastLoadedUri(DiskSlotManager.DRIVE_2)?.toString(),
+                disk2Name = diskSlots.currentDisk2Path,
                 hdUri = diskSlots.lastLoadedUri(DiskSlotManager.DRIVE_HD)?.toString(),
                 profileId = profileId,
                 inputMode = inputMode,
@@ -429,7 +410,22 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 saveStatePath = if (saveResult == 0) saveStatePath else null
             )
         )
-        return BookmarkResult.Created("★ Bookmarked!")
+        return BookmarkResult.Created("★ State saved!")
+    }
+
+    private fun saveThumbnail(path: String) {
+        try {
+            val pixels = EmulatorBridge.nativeGetFrameBuffer() ?: return
+            val w = EmulatorBridge.nativeGetWidth()
+            val h = EmulatorBridge.nativeGetHeight()
+            if (w <= 0 || h <= 0 || pixels.size != w * h) return
+            val full = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            full.setPixels(pixels, 0, w, 0, 0, w, h)
+            val thumb = Bitmap.createScaledBitmap(full, 280, 192, true)
+            full.recycle()
+            FileOutputStream(path).use { thumb.compress(Bitmap.CompressFormat.JPEG, 85, it) }
+            thumb.recycle()
+        } catch (_: Exception) { }
     }
 
     // --- Disk operations ---

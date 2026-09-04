@@ -1,5 +1,7 @@
 package com.pocket6502.ui
 
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -7,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,6 +28,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -63,7 +68,7 @@ fun BookmarksOverlay(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "BOOKMARKS",
+                    "SAVE STATES",
                     color = Pocket6502Colors.PhosphorBright,
                     fontFamily = Pocket6502FontFamily,
                     fontSize = 14.sp,
@@ -91,7 +96,7 @@ fun BookmarksOverlay(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        "No bookmarks yet.\nBookmark a game from the SYS menu while playing.",
+                        "No save states yet.\nSave from the STATE menu while playing.",
                         color = Pocket6502Colors.PhosphorDim,
                         fontFamily = Pocket6502FontFamily,
                         fontSize = 11.sp
@@ -119,35 +124,46 @@ fun BookmarksOverlay(
                                 .phosphorClickable {
                                     selectedId = if (isSelected) null else bookmark.id
                                 }
-                                .padding(12.dp)
+                                .padding(10.dp)
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(
-                                    if (isSelected) "▶" else "·",
-                                    color = if (isSelected) Pocket6502Colors.PhosphorBright
-                                    else Pocket6502Colors.Phosphor,
-                                    fontSize = 12.sp
+                                BookmarkThumbnail(
+                                    thumbnailPath = bookmark.thumbnailPath,
+                                    modifier = Modifier
+                                        .width(100.dp)
+                                        .aspectRatio(280f / 192f)
                                 )
                                 Spacer(Modifier.width(10.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        bookmark.name,
+                                        formatBookmarkTime(bookmark.lastPlayed),
                                         color = if (isSelected) Pocket6502Colors.PhosphorBright
                                         else Pocket6502Colors.Phosphor,
                                         fontFamily = Pocket6502FontFamily,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
+                                        maxLines = 1
+                                    )
+                                    Text(
+                                        "D1: ${bookmark.diskDisplayName}",
+                                        color = Pocket6502Colors.PhosphorDim,
+                                        fontFamily = Pocket6502FontFamily,
+                                        fontSize = 9.sp,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
-                                    Text(
-                                        formatBookmarkTime(bookmark.lastPlayed),
-                                        color = Pocket6502Colors.PhosphorDim,
-                                        fontFamily = Pocket6502FontFamily,
-                                        fontSize = 9.sp
-                                    )
+                                    bookmark.disk2DisplayName?.let { d2 ->
+                                        Text(
+                                            "D2: $d2",
+                                            color = Pocket6502Colors.PhosphorDim,
+                                            fontFamily = Pocket6502FontFamily,
+                                            fontSize = 9.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -163,7 +179,7 @@ fun BookmarksOverlay(
                     .height(38.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                BookmarkAction("PLAY", selectedBookmark != null, {
+                BookmarkAction("RESUME", selectedBookmark != null, {
                     selectedBookmark?.let { onLaunch(it) }
                 }, Modifier.weight(1f))
                 BookmarkAction("DELETE", selectedBookmark != null, {
@@ -174,10 +190,8 @@ fun BookmarksOverlay(
     }
 
     pendingDelete?.let { bookmark ->
-        ConfirmDialog(
-            title = "DELETE BOOKMARK?",
-            message = bookmark.name,
-            confirmLabel = "DELETE",
+        DeleteStateDialog(
+            bookmark = bookmark,
             onConfirm = {
                 pendingDelete = null
                 selectedId = null
@@ -186,6 +200,78 @@ fun BookmarksOverlay(
             onDismiss = { pendingDelete = null }
         )
     }
+}
+
+@Composable
+private fun BookmarkThumbnail(
+    thumbnailPath: String?,
+    modifier: Modifier = Modifier
+) {
+    val bitmap = remember(thumbnailPath) {
+        thumbnailPath?.let { path ->
+            try { BitmapFactory.decodeFile(path) } catch (_: Exception) { null }
+        }
+    }
+
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(4.dp))
+            .background(Pocket6502Colors.DarkSurface)
+            .border(1.dp, Pocket6502Colors.Border, RoundedCornerShape(4.dp)),
+        contentAlignment = Alignment.Center
+    ) {
+        if (bitmap != null) {
+            Image(
+                bitmap = bitmap.asImageBitmap(),
+                contentDescription = "Save state screenshot",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            Text(
+                "NO\nPREVIEW",
+                color = Pocket6502Colors.PhosphorDim,
+                fontFamily = Pocket6502FontFamily,
+                fontSize = 8.sp,
+                fontWeight = FontWeight.Bold,
+                lineHeight = 10.sp
+            )
+        }
+    }
+}
+
+@Composable
+private fun DeleteStateDialog(
+    bookmark: GameBookmark,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    ConfirmDialog(
+        title = "DELETE SAVE STATE?",
+        content = {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                BookmarkThumbnail(
+                    thumbnailPath = bookmark.thumbnailPath,
+                    modifier = Modifier
+                        .width(180.dp)
+                        .aspectRatio(280f / 192f)
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "${formatBookmarkTime(bookmark.lastPlayed)} · ${bookmark.diskDisplayName}",
+                    color = Pocket6502Colors.PhosphorDim,
+                    fontFamily = Pocket6502FontFamily,
+                    fontSize = 10.sp
+                )
+            }
+        },
+        confirmLabel = "DELETE",
+        onConfirm = onConfirm,
+        onDismiss = onDismiss
+    )
 }
 
 @Composable

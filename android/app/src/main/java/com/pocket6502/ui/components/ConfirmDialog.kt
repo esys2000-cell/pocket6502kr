@@ -32,6 +32,33 @@ fun ConfirmDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    ConfirmDialog(
+        title = title,
+        content = {
+            Text(
+                text = message,
+                color = Pocket6502Colors.PhosphorBright,
+                fontFamily = Pocket6502FontFamily
+            )
+        },
+        confirmLabel = confirmLabel,
+        cancelLabel = cancelLabel,
+        titleColor = titleColor,
+        onConfirm = onConfirm,
+        onDismiss = onDismiss
+    )
+}
+
+@Composable
+fun ConfirmDialog(
+    title: String,
+    content: @Composable () -> Unit,
+    confirmLabel: String = "CONFIRM",
+    cancelLabel: String = "CANCEL",
+    titleColor: Color = Pocket6502Colors.Error,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             color = Pocket6502Colors.Panel,
@@ -50,11 +77,7 @@ fun ConfirmDialog(
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.height(8.dp))
-                Text(
-                    text = message,
-                    color = Pocket6502Colors.PhosphorBright,
-                    fontFamily = Pocket6502FontFamily
-                )
+                content()
                 Spacer(Modifier.height(14.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),

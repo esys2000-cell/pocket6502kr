@@ -7,10 +7,11 @@ import org.json.JSONObject
 
 data class GameBookmark(
     val id: String = java.util.UUID.randomUUID().toString(),
-    val name: String,
+    val name: String = "",
     val diskUri: String,
     val diskName: String,
     val disk2Uri: String? = null,
+    val disk2Name: String? = null,
     val hdUri: String? = null,
     val profileId: String? = null,
     val inputMode: String? = null,
@@ -23,7 +24,16 @@ data class GameBookmark(
     val viewportScale: Float? = null,
     val saveStatePath: String? = null,
     val lastPlayed: Long = System.currentTimeMillis()
-)
+) {
+    val thumbnailPath: String?
+        get() = saveStatePath?.replaceAfterLast('.', "jpg")
+
+    val diskDisplayName: String
+        get() = diskName.substringBeforeLast('.').replace('_', ' ')
+
+    val disk2DisplayName: String?
+        get() = disk2Name?.substringBeforeLast('.')?.replace('_', ' ')
+}
 
 class GameBookmarkManager(private val context: Context) {
 
@@ -38,6 +48,9 @@ class GameBookmarkManager(private val context: Context) {
     fun saveStatePathFor(bookmarkId: String): String =
         java.io.File(saveStatesDir, "$bookmarkId.yaml").absolutePath
 
+    fun thumbnailPathFor(bookmarkId: String): String =
+        java.io.File(saveStatesDir, "$bookmarkId.jpg").absolutePath
+
     fun getAll(): List<GameBookmark> {
         val json = prefs.getString("bookmarks", null) ?: return emptyList()
         return try {
@@ -50,9 +63,6 @@ class GameBookmarkManager(private val context: Context) {
     }
 
     fun getLastPlayed(): GameBookmark? = getAll().firstOrNull()
-
-    fun findByDiskUri(diskUri: String): GameBookmark? =
-        getAll().firstOrNull { it.diskUri == diskUri }
 
     fun save(bookmark: GameBookmark) = synchronized(lock) {
         val all = getAll().toMutableList()
@@ -76,19 +86,11 @@ class GameBookmarkManager(private val context: Context) {
 
     fun delete(id: String) = synchronized(lock) {
         val all = getAll()
-        all.firstOrNull { it.id == id }?.saveStatePath?.let { path ->
-            java.io.File(path).delete()
+        all.firstOrNull { it.id == id }?.let { bookmark ->
+            bookmark.saveStatePath?.let { java.io.File(it).delete() }
+            bookmark.thumbnailPath?.let { java.io.File(it).delete() }
         }
         persist(all.filter { it.id != id })
-    }
-
-    fun rename(id: String, newName: String) = synchronized(lock) {
-        val all = getAll().toMutableList()
-        val index = all.indexOfFirst { it.id == id }
-        if (index >= 0) {
-            all[index] = all[index].copy(name = newName)
-            persist(all)
-        }
     }
 
     fun updateProfile(id: String, profileId: String?) = synchronized(lock) {
@@ -112,6 +114,7 @@ class GameBookmarkManager(private val context: Context) {
         put("diskUri", b.diskUri)
         put("diskName", b.diskName)
         put("disk2Uri", b.disk2Uri ?: JSONObject.NULL)
+        put("disk2Name", b.disk2Name ?: JSONObject.NULL)
         put("hdUri", b.hdUri ?: JSONObject.NULL)
         put("profileId", b.profileId ?: JSONObject.NULL)
         put("inputMode", b.inputMode ?: JSONObject.NULL)
@@ -128,10 +131,11 @@ class GameBookmarkManager(private val context: Context) {
 
     private fun decode(json: JSONObject) = GameBookmark(
         id = json.getString("id"),
-        name = json.getString("name"),
+        name = json.optString("name", ""),
         diskUri = json.getString("diskUri"),
         diskName = json.getString("diskName"),
         disk2Uri = if (json.has("disk2Uri") && !json.isNull("disk2Uri")) json.getString("disk2Uri") else null,
+        disk2Name = if (json.has("disk2Name") && !json.isNull("disk2Name")) json.getString("disk2Name") else null,
         hdUri = if (json.has("hdUri") && !json.isNull("hdUri")) json.getString("hdUri") else null,
         profileId = if (json.has("profileId") && !json.isNull("profileId")) json.getString("profileId") else null,
         inputMode = if (json.has("inputMode") && !json.isNull("inputMode")) json.getString("inputMode") else null,

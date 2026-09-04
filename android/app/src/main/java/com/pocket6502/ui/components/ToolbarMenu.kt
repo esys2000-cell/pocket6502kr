@@ -130,7 +130,7 @@ fun EmulatorToolbar(
             Box {
                 ToolbarCommandButton(
                     label = "STATE",
-                    contentDescription = "Save and resume states",
+                    contentDescription = "Save and load states",
                     active = showStateMenu
                 ) {
                     showSystemMenu = false
@@ -147,7 +147,7 @@ fun EmulatorToolbar(
                         .border(1.dp, Pocket6502Colors.Divider)
                 ) {
                     CommandMenuItem("★ SAVE") { showStateMenu = false; onBookmark() }
-                    CommandMenuItem("▶ RESUME") { showStateMenu = false; onPlay() }
+                    CommandMenuItem("▶ LOAD") { showStateMenu = false; onPlay() }
                 }
             }
 
