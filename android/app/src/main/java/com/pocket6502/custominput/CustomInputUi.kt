@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculatePan
@@ -26,6 +27,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
@@ -132,8 +136,27 @@ fun CustomInputEditor(
         var dragPosition by remember { mutableStateOf(Offset.Zero) }
         var status by remember(errorMessage) { mutableStateOf(errorMessage) }
         var selectedControlId by remember { mutableStateOf<String?>(null) }
+        var joystickSettingsId by remember { mutableStateOf<String?>(null) }
+        var layoutSide by remember { mutableStateOf(CustomSide.LEFT) }
         val currentProfile by rememberUpdatedState(profile)
         val latestOnProfileChange by rememberUpdatedState(onProfileChange)
+
+        fun applyArrange() {
+            when (val result = arrangeSide(currentProfile, layoutSide)) {
+                is ArrangeResult.Applied -> {
+                    val errors = CustomInputValidator.validate(result.profile, profileFamily)
+                    if (errors.isEmpty()) {
+                        status = ""
+                        latestOnProfileChange(result.profile)
+                    } else {
+                        status = errors.first()
+                    }
+                }
+                is ArrangeResult.Overflow -> {
+                    status = result.message
+                }
+            }
+        }
 
         fun updateControl(next: CustomControl) {
             val candidate = currentProfile.copy(
@@ -278,13 +301,14 @@ fun CustomInputEditor(
                 onRemoveControl = { removeControl(it) },
                 selectedControlId = selectedControlId,
                 onSelectControl = { selectedControlId = it },
+                onJoystickSettings = { joystickSettingsId = it },
                 centreWidthPx = centerWidthPx,
                 modifier = Modifier
                     .width(sideWidth)
                     .fillMaxHeight()
             )
-            val selectedJoystick = profile.controls.firstOrNull {
-                it.id == selectedControlId && it.type == CustomControlType.JOYSTICK
+            val settingsJoystick = profile.controls.firstOrNull {
+                it.id == joystickSettingsId && it.type == CustomControlType.JOYSTICK
             }
             Box(
                 modifier = Modifier
@@ -296,6 +320,9 @@ fun CustomInputEditor(
                     profileFamily = profileFamily,
                     keyboardLayout = keyboardLayout,
                     status = status,
+                    layoutSide = layoutSide,
+                    onLayoutSideChange = { layoutSide = it },
+                    onArrange = { applyArrange() },
                     onDragStart = { template, position ->
                         draggedTemplate = template
                         dragPosition = position
@@ -311,11 +338,11 @@ fun CustomInputEditor(
                     saving = saving,
                     modifier = Modifier.fillMaxSize()
                 )
-                SlideOverlay(target = selectedJoystick) { joystick ->
+                SlideOverlay(target = settingsJoystick) { joystick ->
                     JoystickSettingsPanel(
                         control = joystick,
                         onControlChange = { updateControl(it) },
-                        onDone = { selectedControlId = null },
+                        onDone = { joystickSettingsId = null },
                         modifier = Modifier.fillMaxSize()
                     )
                 }
@@ -328,6 +355,7 @@ fun CustomInputEditor(
                 onRemoveControl = { removeControl(it) },
                 selectedControlId = selectedControlId,
                 onSelectControl = { selectedControlId = it },
+                onJoystickSettings = { joystickSettingsId = it },
                 centreWidthPx = centerWidthPx,
                 modifier = Modifier
                     .width(sideWidth)
@@ -366,6 +394,9 @@ private fun CustomPalette(
     profileFamily: AppleKeyboardFamily,
     keyboardLayout: ViewportKeyboardLayout,
     status: String,
+    layoutSide: CustomSide,
+    onLayoutSideChange: (CustomSide) -> Unit,
+    onArrange: () -> Unit,
     onDragStart: (PaletteTemplate, Offset) -> Unit,
     onDrag: (Offset) -> Unit,
     onDrop: (Offset) -> Unit,
@@ -389,6 +420,7 @@ private fun CustomPalette(
             KeyActionRegistry.metadata(it.action)?.belongsInSpecialPalette == false
         }
     }
+    val sideHasControls = profile.controls.any { it.side == layoutSide }
     Column(
         modifier = modifier
             .background(Color.Black)
@@ -397,20 +429,10 @@ private fun CustomPalette(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(38.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            Text(
-                text = "${profile.name}  ·  ${profileFamily.editorLabel()}",
-                color = TerminalGreen,
-                fontWeight = FontWeight.Bold,
-                fontFamily = Pocket6502FontFamily,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
             EditorButton(label = "CANCEL", enabled = !saving, onClick = onCancel)
-            Spacer(Modifier.width(5.dp))
             EditorButton(
                 label = if (saving) "SAVING" else "SAVE",
                 enabled = !saving,
@@ -435,6 +457,12 @@ private fun CustomPalette(
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = 16.dp)
         ) {
+            LayoutToolsSection(
+                layoutSide = layoutSide,
+                sideHasControls = sideHasControls,
+                onLayoutSideChange = onLayoutSideChange,
+                onArrange = onArrange
+            )
             Text(
                 text = "DRAG CONTROLS LEFT OR RIGHT",
                 color = Color.White,
@@ -555,6 +583,157 @@ private fun AppleKeyboardFamily.editorLabel(): String = when (this) {
     AppleKeyboardFamily.APPLE_II -> "APPLE II"
     AppleKeyboardFamily.APPLE_IIE -> "APPLE IIe"
 }
+
+@Composable
+private fun LayoutToolsSection(
+    layoutSide: CustomSide,
+    sideHasControls: Boolean,
+    onLayoutSideChange: (CustomSide) -> Unit,
+    onArrange: () -> Unit
+) {
+    Text(
+        text = "LAYOUT",
+        color = TerminalGreen,
+        fontSize = 10.sp,
+        fontWeight = FontWeight.Bold,
+        fontFamily = Pocket6502FontFamily,
+        modifier = Modifier.padding(top = 6.dp, bottom = 5.dp)
+    )
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(32.dp)
+            .border(1.dp, TerminalGreen, RoundedCornerShape(4.dp))
+            .clip(RoundedCornerShape(4.dp))
+    ) {
+        LayoutSideSegment(
+            label = "◀ LEFT",
+            selected = layoutSide == CustomSide.LEFT,
+            onClick = { onLayoutSideChange(CustomSide.LEFT) },
+            modifier = Modifier.weight(1f).fillMaxHeight()
+        )
+        LayoutSideSegment(
+            label = "RIGHT ▶",
+            selected = layoutSide == CustomSide.RIGHT,
+            onClick = { onLayoutSideChange(CustomSide.RIGHT) },
+            modifier = Modifier.weight(1f).fillMaxHeight()
+        )
+    }
+    Spacer(modifier = Modifier.height(5.dp))
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        LayoutFillButton(
+            label = "ARRANGE",
+            enabled = sideHasControls,
+            active = false,
+            onClick = onArrange,
+            modifier = Modifier.weight(1f)
+        )
+        LayoutFillButton(
+            label = "MOVE",
+            enabled = false,
+            active = false,
+            onClick = {},
+            modifier = Modifier.weight(1f)
+        )
+    }
+    Spacer(modifier = Modifier.height(5.dp))
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        LayoutFillButton(
+            label = "Select All",
+            enabled = false,
+            active = false,
+            onClick = {},
+            modifier = Modifier.weight(1f)
+        )
+        LayoutFillButton(
+            label = "Clear",
+            enabled = false,
+            active = false,
+            onClick = {},
+            modifier = Modifier.weight(1f)
+        )
+    }
+    Text(
+        text = "Tap to toggle · Drag to move",
+        color = Color.Gray,
+        fontSize = 9.sp,
+        fontFamily = Pocket6502FontFamily,
+        textAlign = TextAlign.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 4.dp, bottom = 8.dp)
+    )
+}
+
+@Composable
+private fun LayoutSideSegment(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .background(if (selected) Pocket6502Colors.ActiveFill else Color.Transparent)
+            .phosphorClickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            color = if (selected) TerminalGreen else Color.Gray,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = Pocket6502FontFamily
+        )
+    }
+}
+
+@Composable
+private fun LayoutFillButton(
+    label: String,
+    enabled: Boolean,
+    active: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .height(32.dp)
+            .background(
+                when {
+                    active -> Pocket6502Colors.ActiveFill
+                    enabled -> Pocket6502Colors.EditorGrid
+                    else -> Pocket6502Colors.EditorGridDark
+                },
+                RoundedCornerShape(4.dp)
+            )
+            .border(
+                1.dp,
+                when {
+                    active || enabled -> TerminalGreen
+                    else -> Color.DarkGray
+                },
+                RoundedCornerShape(4.dp)
+            )
+            .phosphorClickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            color = if (enabled || active) TerminalGreen else Color.Gray,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = Pocket6502FontFamily
+        )
+    }
+}
+
 @Composable
 private fun PaletteTile(
     template: PaletteTemplate,
@@ -654,6 +833,7 @@ private fun CustomEditStrip(
     onRemoveControl: (String) -> Unit,
     selectedControlId: String?,
     onSelectControl: (String?) -> Unit,
+    onJoystickSettings: (String) -> Unit,
     centreWidthPx: Float,
     modifier: Modifier
 ) {
@@ -964,6 +1144,9 @@ private fun CustomEditStrip(
                                     dpadAssignments = control.dpadAssignments + (sector to null)
                                 )
                             )
+                        },
+                        onJoystickGear = {
+                            onJoystickSettings(control.id)
                         }
                     )
                 }
@@ -1000,7 +1183,8 @@ private fun CustomEditStrip(
 @Composable
 private fun EditControlVisual(
     control: CustomControl,
-    onClearDpadSector: (DpadSector) -> Unit
+    onClearDpadSector: (DpadSector) -> Unit,
+    onJoystickGear: () -> Unit = {}
 ) {
     when (control.type) {
         CustomControlType.KEY -> ControlFace(control.text.ifBlank { control.action.orEmpty() })
@@ -1013,6 +1197,19 @@ private fun EditControlVisual(
                 contentAlignment = Alignment.Center
             ) {
                 Box(Modifier.size(34.dp).background(Pocket6502Colors.ButtonActive, CircleShape))
+                Icon(
+                    imageVector = Icons.Default.Settings,
+                    contentDescription = "Joystick settings",
+                    tint = Color.White,
+                    modifier = Modifier
+                        .size(20.dp)
+                        .align(Alignment.Center)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = onJoystickGear
+                        )
+                )
             }
         }
         CustomControlType.PADDLE_BUTTON ->
