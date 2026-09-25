@@ -508,5 +508,5 @@ object CustomInputProfileStore {
     }
 }
 
-private fun Float.snap(step: Float): Float =
+internal fun Float.snap(step: Float): Float =
     (kotlin.math.round(this / step) * step)

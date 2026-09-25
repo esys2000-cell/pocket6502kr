@@ -1,5 +1,11 @@
 package com.pocket6502.custominput
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -34,7 +40,6 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
@@ -50,6 +55,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -138,8 +144,13 @@ fun CustomInputEditor(
         var selectedControlId by remember { mutableStateOf<String?>(null) }
         var joystickSettingsId by remember { mutableStateOf<String?>(null) }
         var layoutSide by remember { mutableStateOf(CustomSide.LEFT) }
+        var moveActive by remember { mutableStateOf(false) }
+        val moveGroup = remember { mutableStateMapOf<String, Boolean>() }
+        var moveAnchorBounds by remember { mutableStateOf<Map<String, LogicalBounds>>(emptyMap()) }
         val currentProfile by rememberUpdatedState(profile)
         val latestOnProfileChange by rememberUpdatedState(onProfileChange)
+
+        // ── Layout: Arrange ──
 
         fun applyArrange() {
             when (val result = arrangeSide(currentProfile, layoutSide)) {
@@ -157,6 +168,55 @@ fun CustomInputEditor(
                 }
             }
         }
+
+        // ── Layout: Move ──
+
+        fun enterMoveMode() {
+            moveActive = true
+            selectedControlId = null
+            moveGroup.clear()
+            currentProfile.controls
+                .filter { it.side == layoutSide }
+                .forEach { moveGroup[it.id] = true }
+        }
+
+        fun exitMoveMode() {
+            moveActive = false
+            moveGroup.clear()
+            moveAnchorBounds = emptyMap()
+        }
+
+        fun toggleMoveGroupControl(controlId: String) {
+            moveGroup[controlId] = !(moveGroup[controlId] ?: false)
+        }
+
+        fun selectAllMoveGroup() {
+            currentProfile.controls
+                .filter { it.side == layoutSide }
+                .forEach { moveGroup[it.id] = true }
+        }
+
+        fun clearMoveGroup() {
+            moveGroup.keys.toList().forEach { moveGroup[it] = false }
+        }
+
+        fun startMoveGroupDrag() {
+            moveAnchorBounds = currentProfile.controls
+                .filter { moveGroup[it.id] == true }
+                .associate { it.id to it.bounds }
+        }
+
+        fun applyMoveGroupOffset(totalDx: Float, totalDy: Float) {
+            val result = applyMoveOffset(currentProfile, moveAnchorBounds, totalDx, totalDy)
+            if (result != null) latestOnProfileChange(result)
+        }
+
+        fun onSideChange(newSide: CustomSide) {
+            if (moveActive) exitMoveMode()
+            layoutSide = newSide
+        }
+
+        // ── Control CRUD ──
 
         fun updateControl(next: CustomControl) {
             val candidate = currentProfile.copy(
@@ -302,6 +362,12 @@ fun CustomInputEditor(
                 selectedControlId = selectedControlId,
                 onSelectControl = { selectedControlId = it },
                 onJoystickSettings = { joystickSettingsId = it },
+                moveActive = moveActive && layoutSide == CustomSide.LEFT,
+                moveGroupIds = if (layoutSide == CustomSide.LEFT) moveGroup.filterValues { it }.keys else emptySet(),
+                onToggleMoveControl = { toggleMoveGroupControl(it) },
+                onExitMoveMode = { exitMoveMode() },
+                onStartMoveGroupDrag = { startMoveGroupDrag() },
+                onMoveGroupOffset = { dx, dy -> applyMoveGroupOffset(dx, dy) },
                 centreWidthPx = centerWidthPx,
                 modifier = Modifier
                     .width(sideWidth)
@@ -321,8 +387,13 @@ fun CustomInputEditor(
                     keyboardLayout = keyboardLayout,
                     status = status,
                     layoutSide = layoutSide,
-                    onLayoutSideChange = { layoutSide = it },
+                    moveActive = moveActive,
+                    moveGroupIds = moveGroup.filterValues { it }.keys,
+                    onLayoutSideChange = { onSideChange(it) },
                     onArrange = { applyArrange() },
+                    onMoveToggle = { if (moveActive) exitMoveMode() else enterMoveMode() },
+                    onSelectAll = { selectAllMoveGroup() },
+                    onClear = { clearMoveGroup() },
                     onDragStart = { template, position ->
                         draggedTemplate = template
                         dragPosition = position
@@ -356,6 +427,12 @@ fun CustomInputEditor(
                 selectedControlId = selectedControlId,
                 onSelectControl = { selectedControlId = it },
                 onJoystickSettings = { joystickSettingsId = it },
+                moveActive = moveActive && layoutSide == CustomSide.RIGHT,
+                moveGroupIds = if (layoutSide == CustomSide.RIGHT) moveGroup.filterValues { it }.keys else emptySet(),
+                onToggleMoveControl = { toggleMoveGroupControl(it) },
+                onExitMoveMode = { exitMoveMode() },
+                onStartMoveGroupDrag = { startMoveGroupDrag() },
+                onMoveGroupOffset = { dx, dy -> applyMoveGroupOffset(dx, dy) },
                 centreWidthPx = centerWidthPx,
                 modifier = Modifier
                     .width(sideWidth)
@@ -395,8 +472,13 @@ private fun CustomPalette(
     keyboardLayout: ViewportKeyboardLayout,
     status: String,
     layoutSide: CustomSide,
+    moveActive: Boolean,
+    moveGroupIds: Set<String>,
     onLayoutSideChange: (CustomSide) -> Unit,
     onArrange: () -> Unit,
+    onMoveToggle: () -> Unit,
+    onSelectAll: () -> Unit,
+    onClear: () -> Unit,
     onDragStart: (PaletteTemplate, Offset) -> Unit,
     onDrag: (Offset) -> Unit,
     onDrop: (Offset) -> Unit,
@@ -421,6 +503,9 @@ private fun CustomPalette(
         }
     }
     val sideHasControls = profile.controls.any { it.side == layoutSide }
+    val sideControlIds = remember(profile, layoutSide) {
+        profile.controls.filter { it.side == layoutSide }.map { it.id }.toSet()
+    }
     Column(
         modifier = modifier
             .background(Color.Black)
@@ -460,8 +545,14 @@ private fun CustomPalette(
             LayoutToolsSection(
                 layoutSide = layoutSide,
                 sideHasControls = sideHasControls,
+                moveActive = moveActive,
+                moveGroupIds = moveGroupIds,
+                sideControlIds = sideControlIds,
                 onLayoutSideChange = onLayoutSideChange,
-                onArrange = onArrange
+                onArrange = onArrange,
+                onMoveToggle = onMoveToggle,
+                onSelectAll = onSelectAll,
+                onClear = onClear
             )
             Text(
                 text = "DRAG CONTROLS LEFT OR RIGHT",
@@ -588,8 +679,14 @@ private fun AppleKeyboardFamily.editorLabel(): String = when (this) {
 private fun LayoutToolsSection(
     layoutSide: CustomSide,
     sideHasControls: Boolean,
+    moveActive: Boolean,
+    moveGroupIds: Set<String>,
+    sideControlIds: Set<String>,
     onLayoutSideChange: (CustomSide) -> Unit,
-    onArrange: () -> Unit
+    onArrange: () -> Unit,
+    onMoveToggle: () -> Unit,
+    onSelectAll: () -> Unit,
+    onClear: () -> Unit
 ) {
     Text(
         text = "LAYOUT",
@@ -626,42 +723,44 @@ private fun LayoutToolsSection(
     ) {
         LayoutFillButton(
             label = "ARRANGE",
-            enabled = sideHasControls,
+            enabled = sideHasControls && !moveActive,
             active = false,
             onClick = onArrange,
             modifier = Modifier.weight(1f)
         )
         LayoutFillButton(
             label = "MOVE",
-            enabled = false,
-            active = false,
-            onClick = {},
+            enabled = sideHasControls,
+            active = moveActive,
+            onClick = onMoveToggle,
             modifier = Modifier.weight(1f)
         )
     }
     Spacer(modifier = Modifier.height(5.dp))
+    val allSelected = moveActive && moveGroupIds == sideControlIds && sideControlIds.isNotEmpty()
+    val noneSelected = moveActive && moveGroupIds.isEmpty()
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         LayoutFillButton(
             label = "Select All",
-            enabled = false,
-            active = false,
-            onClick = {},
+            enabled = moveActive,
+            active = allSelected,
+            onClick = onSelectAll,
             modifier = Modifier.weight(1f)
         )
         LayoutFillButton(
-            label = "Clear",
-            enabled = false,
-            active = false,
-            onClick = {},
+            label = "Deselect All",
+            enabled = moveActive,
+            active = noneSelected,
+            onClick = onClear,
             modifier = Modifier.weight(1f)
         )
     }
     Text(
         text = "Tap to toggle · Drag to move",
-        color = Color.Gray,
+        color = if (moveActive) Color.White else Color.Gray,
         fontSize = 9.sp,
         fontFamily = Pocket6502FontFamily,
         textAlign = TextAlign.Center,
@@ -834,6 +933,12 @@ private fun CustomEditStrip(
     selectedControlId: String?,
     onSelectControl: (String?) -> Unit,
     onJoystickSettings: (String) -> Unit,
+    moveActive: Boolean,
+    moveGroupIds: Set<String>,
+    onToggleMoveControl: (String) -> Unit,
+    onExitMoveMode: () -> Unit,
+    onStartMoveGroupDrag: () -> Unit,
+    onMoveGroupOffset: (Float, Float) -> Unit,
     centreWidthPx: Float,
     modifier: Modifier
 ) {
@@ -845,13 +950,21 @@ private fun CustomEditStrip(
     val latestOnRemoveControl by rememberUpdatedState(onRemoveControl)
     val latestOnSelectControl by rememberUpdatedState(onSelectControl)
     val latestSelectedControlId by rememberUpdatedState(selectedControlId)
+    val latestMoveActive by rememberUpdatedState(moveActive)
+    val latestOnToggleMoveControl by rememberUpdatedState(onToggleMoveControl)
+    val latestOnExitMoveMode by rememberUpdatedState(onExitMoveMode)
+    val latestOnStartMoveGroupDrag by rememberUpdatedState(onStartMoveGroupDrag)
+    val latestOnMoveGroupOffset by rememberUpdatedState(onMoveGroupOffset)
     val touchSlop = LocalViewConfiguration.current.touchSlop
     BoxWithConstraints(
         modifier = modifier
             .zIndex(if (crossingControlId != null) 2f else 0f)
-            .background(StripBackground)
-            .border(1.dp, Pocket6502Colors.ButtonHover)
-            .pointerInput(side) {
+            .background(if (moveActive) StripBackground.copy(alpha = 0.85f) else StripBackground)
+            .border(
+                width = if (moveActive) 2.dp else 1.dp,
+                color = if (moveActive) TerminalGreen.copy(alpha = 0.6f) else Pocket6502Colors.ButtonHover
+            )
+            .pointerInput(side, moveActive) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     val unitPx = minOf(
@@ -862,6 +975,55 @@ private fun CustomEditStrip(
                     val contentHeightPx = latestProfile.heightUnits * unitPx
                     val originX = (size.width - contentWidthPx) / 2f
                     val originY = (size.height - contentHeightPx) / 2f
+
+                    if (latestMoveActive) {
+                        // ── MOVE MODE ──
+                        // Find which control was touched (for tap-to-toggle)
+                        val touchedControl = latestProfile.controls
+                            .asReversed()
+                            .firstOrNull { control ->
+                                if (control.side != side) return@firstOrNull false
+                                val left = originX + control.bounds.x * unitPx
+                                val top = originY + control.bounds.y * unitPx
+                                val right = left + control.bounds.width * unitPx
+                                val bottom = top + control.bounds.height * unitPx
+                                down.position.x in left..right &&
+                                    down.position.y in top..bottom
+                            }
+                        var totalPan = Offset.Zero
+                        var dragging = false
+                        var cumulativeDxUnits = 0f
+                        var cumulativeDyUnits = 0f
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val pressedPointers = event.changes.count { it.pressed }
+                            if (pressedPointers == 0) {
+                                if (!dragging && touchedControl != null) {
+                                    latestOnToggleMoveControl(touchedControl.id)
+                                } else if (!dragging && touchedControl == null) {
+                                    latestOnExitMoveMode()
+                                }
+                                break
+                            }
+                            // Ignore pinch in move mode
+                            if (pressedPointers >= 2) {
+                                event.changes.forEach(PointerInputChange::consume)
+                                continue
+                            }
+                            val pan = event.calculatePan()
+                            totalPan += pan
+                            if (!dragging && totalPan.getDistance() < touchSlop) continue
+                            if (!dragging) {
+                                dragging = true
+                                latestOnStartMoveGroupDrag()
+                            }
+                            event.changes.forEach(PointerInputChange::consume)
+                            cumulativeDxUnits += pan.x / unitPx
+                            cumulativeDyUnits += pan.y / unitPx
+                            latestOnMoveGroupOffset(cumulativeDxUnits, cumulativeDyUnits)
+                        }
+                    } else {
+                    // ── NORMAL MODE ──
                     val touchedControl = latestProfile.controls
                         .asReversed()
                         .firstOrNull { control ->
@@ -1085,6 +1247,7 @@ private fun CustomEditStrip(
                             crossingControlId = null
                         }
                     }
+                    } // end else (normal mode)
                 }
             }
     ) {
@@ -1099,8 +1262,29 @@ private fun CustomEditStrip(
         val contentHeightPx = profile.heightUnits * unitPx
         val originX = (widthPx - contentWidthPx) / 2f
         val originY = (heightPx - contentHeightPx) / 2f
+
+        // Continuous pulse while move mode is active
+        val infiniteTransition = rememberInfiniteTransition(label = "movePulse")
+        val pulseAlpha by infiniteTransition.animateFloat(
+            initialValue = 1f,
+            targetValue = 0.55f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(600),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "movePulseAlpha"
+        )
+
         profile.controls.filter { it.side == side }.forEach { control ->
             key(control.id) {
+            val excluded = moveActive && (control.id !in moveGroupIds)
+            val targetAlpha = if (excluded) 0.35f else 1f
+            val dimAlpha by animateFloatAsState(
+                targetValue = targetAlpha,
+                animationSpec = tween(durationMillis = 150),
+                label = "moveGroupAlpha"
+            )
+            val controlAlpha = if (moveActive) dimAlpha * pulseAlpha else 1f
             val overflowXUnits =
                 if (crossingControlId == control.id) crossingOffsetUnits else 0f
             val left = originX + (control.bounds.x + overflowXUnits) * unitPx
@@ -1124,6 +1308,7 @@ private fun CustomEditStrip(
                         with(density) { controlWidth.toDp() },
                         with(density) { controlHeight.toDp() }
                     )
+                    .alpha(controlAlpha)
                     .onGloballyPositioned { onControlPositioned(control.id, it.boundsInRoot()) }
             ) {
                 Box(
@@ -1162,6 +1347,23 @@ private fun CustomEditStrip(
                 .align(Alignment.BottomCenter)
                 .padding(3.dp)
         )
+        if (moveActive) {
+            Text(
+                text = "MOVE",
+                color = TerminalGreen,
+                fontWeight = FontWeight.Bold,
+                fontFamily = Pocket6502FontFamily,
+                fontSize = 10.sp,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(4.dp)
+                    .background(
+                        Color.Black.copy(alpha = 0.7f),
+                        RoundedCornerShape(3.dp)
+                    )
+                    .padding(horizontal = 6.dp, vertical = 2.dp)
+            )
+        }
         profile.controls.firstOrNull {
             it.id == selectedControlId && it.side == side
         }?.let { selected ->
