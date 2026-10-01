@@ -90,6 +90,26 @@ fun AboutOverlay(onClose: () -> Unit) {
                     fontSize = 12.sp,
                     fontFamily = Pocket6502FontFamily
                 )
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    "HELP & USER GUIDE",
+                    color = Pocket6502Colors.PhosphorBright,
+                    fontSize = 12.sp,
+                    fontFamily = Pocket6502FontFamily,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Pocket6502Colors.PanelRaised, RoundedCornerShape(4.dp))
+                        .border(1.dp, Pocket6502Colors.Phosphor, RoundedCornerShape(4.dp))
+                        .phosphorClickable {
+                            val intent = Intent(
+                                Intent.ACTION_VIEW,
+                                Uri.parse("https://rainbowdev-studio.gitlab.io/pocket6502/help.html")
+                            )
+                            context.startActivity(intent)
+                        }
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                )
                 Spacer(Modifier.height(24.dp))
                 Text(
                     "OPEN SOURCE LICENSES",

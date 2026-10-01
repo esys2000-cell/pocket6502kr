@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pocket6502 - Help</title>
+<style>
+  :root { --bg: #1a1a2e; --panel: #222244; --green: #33ff66; --amber: #ffaa00; --text: #e0e0e0; --dim: #999; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; padding: 20px; max-width: 800px; margin: 0 auto; }
+  h1 { color: var(--green); font-size: 1.6em; margin-bottom: 8px; }
+  h2 { color: var(--amber); font-size: 1.2em; margin-top: 32px; margin-bottom: 12px; border-bottom: 1px solid #333; padding-bottom: 6px; }
+  h3 { color: var(--green); font-size: 1em; margin-top: 20px; margin-bottom: 8px; }
+  p { margin-bottom: 12px; }
+  .subtitle { color: var(--dim); font-size: 0.9em; margin-bottom: 24px; }
+  .screenshot { background: var(--panel); border: 1px dashed #555; border-radius: 8px; padding: 40px 20px; text-align: center; color: var(--dim); font-style: italic; margin: 16px 0; }
+  .screenshot img { max-width: 100%; border-radius: 6px; }
+  .callout-list { list-style: none; margin: 8px 0 12px 0; padding: 0; }
+  .callout-list li { margin-bottom: 4px; padding-left: 28px; position: relative; }
+  .callout-list li::before { position: absolute; left: 0; top: 0; display: inline-block; width: 22px; height: 22px; border-radius: 50%; background: var(--panel); border: 2px solid var(--green); color: var(--green); font-size: 0.75em; font-weight: bold; text-align: center; line-height: 20px; }
+  .callout-list li:nth-child(1)::before { content: '1'; }
+  .callout-list li:nth-child(2)::before { content: '2'; }
+  .callout-list li:nth-child(3)::before { content: '3'; }
+  .callout-list li:nth-child(4)::before { content: '4'; }
+  .callout-list li:nth-child(5)::before { content: '5'; }
+  .callout-list li:nth-child(6)::before { content: '6'; }
+  .callout-list li:nth-child(7)::before { content: '7'; }
+  .callout-list li:nth-child(8)::before { content: '8'; }
+  .tip { background: #1a2a1a; border-left: 3px solid var(--green); padding: 10px 14px; margin: 12px 0; border-radius: 0 6px 6px 0; }
+  .tip::before { content: '💡 '; }
+  .warn { background: #2a2a1a; border-left: 3px solid var(--amber); padding: 10px 14px; margin: 12px 0; border-radius: 0 6px 6px 0; }
+  .warn::before { content: '⚠️ '; }
+  .gesture-table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+  .gesture-table th, .gesture-table td { text-align: left; padding: 8px 12px; border-bottom: 1px solid #333; }
+  .gesture-table th { color: var(--amber); font-size: 0.85em; text-transform: uppercase; }
+  .gesture-table td:first-child { color: var(--green); white-space: nowrap; }
+  .kbd { display: inline-block; background: var(--panel); border: 1px solid #555; border-radius: 4px; padding: 1px 6px; font-family: monospace; font-size: 0.9em; color: var(--green); }
+  .toc { background: var(--panel); border-radius: 8px; padding: 16px 20px; margin-bottom: 24px; }
+  .toc a { color: var(--green); text-decoration: none; }
+  .toc a:hover { text-decoration: underline; }
+  .toc ul { list-style: none; padding-left: 0; }
+  .toc li { margin: 4px 0; }
+  .toc li::before { content: '▸ '; color: var(--amber); }
+  a { color: var(--green); }
+  ol, ul { margin-left: 20px; margin-bottom: 12px; }
+  li { margin-bottom: 4px; }
+</style>
+</head>
+<body>
+
+<h1>Pocket6502 Help</h1>
+<p class="subtitle">Apple II emulator for Android</p>
+
+<div class="toc">
+  <strong>Contents</strong>
+  <ul>
+    <li><a href="#getting-started">Getting Started</a></li>
+    <li><a href="#toolbar">The Toolbar</a></li>
+    <li><a href="#loading-disks">Loading Disks</a></li>
+    <li><a href="#input-modes">Input Modes</a></li>
+    <li><a href="#custom-input-editor">Custom Input Editor</a></li>
+    <li><a href="#layout-tools">Layout Tools (Arrange &amp; Move)</a></li>
+    <li><a href="#save-states">Save States</a></li>
+    <li><a href="#system-settings">System Settings (SYS)</a></li>
+    <li><a href="#rom-setup">ROM Setup</a></li>
+    <li><a href="#view-settings">View Settings (VIEW)</a></li>
+    <li><a href="#tips">Tips &amp; Tricks</a></li>
+  </ul>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<h2 id="getting-started">Getting Started</h2>
+
+<p>Pocket6502 emulates an Apple IIe on your Android device. The emulator runs in
+landscape orientation with the Apple II display in the centre and on-screen
+controls on the left and right sides.</p>
+
+<div class="screenshot"><img src="screenshots/01-main-screen-annotated.jpg" alt="Main emulator screen with numbered callouts"></div>
+<ul class="callout-list">
+  <li><strong>Left control strip</strong> - on-screen controls for the left side</li>
+  <li><strong>Apple II viewport</strong> - the emulated display</li>
+  <li><strong>Right control strip</strong> - on-screen controls for the right side</li>
+  <li><strong>Toolbar</strong> - SYS · STATE · DISK · KEYS · VIEW · ABOUT</li>
+  <li><strong>Disk activity chip</strong> - shows drive access (D1 / D2 indicator)</li>
+</ul>
+
+<p>To play games or run software you need disk image files
+(<span class="kbd">.dsk</span> <span class="kbd">.do</span>
+<span class="kbd">.po</span> <span class="kbd">.nib</span>
+<span class="kbd">.woz</span>) or hard-disk images
+(<span class="kbd">.hdv</span> <span class="kbd">.2mg</span>).</p>
+
+<!-- ═══════════════════════════════════════════ -->
+<h2 id="toolbar">The Toolbar</h2>
+
+<p>The toolbar sits at the <strong>bottom</strong> of the screen, below the
+Apple II display. It is a horizontally scrollable row of buttons. A disk-activity
+chip on the far right shows when a drive is being accessed.</p>
+
+<div class="screenshot"><img src="screenshots/02-toolbar.jpg" alt="Toolbar at the bottom showing SYS · STATE · DISK · KEYS · VIEW · ABOUT and the disk-activity chip"></div>
+
+<table class="gesture-table">
+  <tr><th>Button</th><th>Action</th></tr>
+  <tr><td>SYS</td><td>Opens a dropdown - Reset, Speed, Audio, Apple Model, ROMs</td></tr>
+  <tr><td>STATE</td><td>Opens a dropdown - ★ SAVE and ▶ LOAD</td></tr>
+  <tr><td>DISK</td><td>Opens a full-screen disk browser (not a dropdown)</td></tr>
+  <tr><td>KEYS</td><td>Opens a dropdown - input mode selection and custom layout management</td></tr>
+  <tr><td>VIEW</td><td>Opens a dropdown - Viewport resize, Max Viewport, Video mode</td></tr>
+  <tr><td>ABOUT</td><td>Opens a full-screen overlay with version info and open-source licences</td></tr>
+</table>
+
+<div class="tip">The toolbar is hidden when Full Keyboard mode is active.
+Switch back to Split or Custom mode to see it again.</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<h2 id="loading-disks">Loading Disks</h2>
+
+<p>Tap <span class="kbd">DISK</span> on the toolbar. This opens a full-screen
+disk browser with two panels:</p>
+
+<div class="screenshot"><img src="screenshots/03-disk-browser-annotated.jpg" alt="Disk browser with numbered callouts"></div>
+<ul class="callout-list">
+  <li><strong>Drive slots</strong> - D1, D2, and HD. Tap a drive to select it as the target</li>
+  <li><strong>Eject button</strong> - removes the disk from that drive</li>
+  <li><strong>Folder setup</strong> - Set or Change the folder where your disk images live</li>
+  <li><strong>Asimov Library</strong> - browse and download disks from the online archive</li>
+  <li><strong>File browser</strong> - folders and disk image files from your selected folder</li>
+  <li><strong>Close</strong> - exit the disk browser</li>
+</ul>
+
+<h3>Left panel - Drives</h3>
+<ul>
+  <li>Three drive slots are shown: <strong>D1</strong> (Drive 1), <strong>D2</strong> (Drive 2), and <strong>HD</strong> (Hard Disk)</li>
+  <li>Tap a drive to make it the <strong>target</strong> - the next file you pick goes into that drive</li>
+  <li>Each drive row shows the currently loaded disk name and an <strong>eject</strong> button</li>
+  <li>Below the drives: <strong>Set Folder</strong> / <strong>Change Folder</strong> button to choose where your disk images live</li>
+  <li>An <strong>Asimov Library</strong> button opens the Asimov online archive to browse and download disk images directly</li>
+</ul>
+
+<h3>Right panel - File browser</h3>
+<ul>
+  <li>Shows folders and disk image files from your selected folder</li>
+  <li>Tap a folder to navigate into it; the <strong>← ..</strong> breadcrumb navigates back</li>
+  <li>Tap a disk image file to load it into the currently selected target drive</li>
+  <li>File type badges are colour-coded (e.g. WOZ, NIB, HDV, 2MG)</li>
+</ul>
+
+<div class="tip">Some games use two floppy drives. Insert the boot disk in D1
+and the data disk in D2. Hard-disk images (<span class="kbd">.hdv</span>,
+<span class="kbd">.2mg</span>) belong in the HD slot - when HD is the target
+drive, only hard-disk file types are shown.</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<h2 id="input-modes">Input Modes</h2>
+
+<p>Tap <span class="kbd">KEYS</span> on the toolbar to switch between three
+input modes:</p>
+
+<h3>Split (default)</h3>
+<p>The Apple II keyboard is split into two halves, displayed on the left and
+right strips beside the emulator viewport.</p>
+
+<p>By default the keyboard is <strong>locked</strong> - a small padlock icon
+(🔒) appears in each strip's corner. While locked, tapping keys sends
+keypresses normally. To reposition or resize the keyboard:</p>
+<ol>
+  <li>Tap the <strong>padlock icon</strong> to unlock it - the icon turns amber (🔓) and
+  extra controls (<strong>FIT</strong> and <strong>RESET</strong>) appear</li>
+  <li>While unlocked:
+    <table class="gesture-table">
+      <tr><th>Gesture</th><th>Action</th></tr>
+      <tr><td>Pinch</td><td>Zoom the keyboard in or out</td></tr>
+      <tr><td>Drag (one finger)</td><td>Pan / scroll the keyboard</td></tr>
+    </table>
+  </li>
+  <li>Tap <strong>FIT</strong> to snap the keyboard back to its default fit</li>
+  <li>Tap the padlock again to re-lock and resume typing</li>
+</ol>
+
+<div class="screenshot"><img src="screenshots/04-split-mode.jpg" alt="Split keyboard mode - left and right keyboard halves flanking the Apple II display"></div>
+
+<h3>Full</h3>
+<p>A full Apple II keyboard overlays the entire screen. The emulator display
+shows behind the keyboard. The toolbar is hidden.</p>
+<ul>
+  <li>Tap keys normally</li>
+  <li>An <strong>◑ opacity</strong> button in the top-left cycles through
+  50%, 70%, and 90% background opacity</li>
+  <li>Tap the <strong>✕</strong> button (top-right) to exit Full mode and return
+  to your previous input mode</li>
+</ul>
+
+<div class="screenshot"><img src="screenshots/05-full-keyboard.jpg" alt="Full keyboard overlay - translucent keyboard over the emulator display"></div>
+
+<h3>Custom</h3>
+<p>Displays your custom control layout (see <a href="#custom-input-editor">Custom
+Input Editor</a>). Controls you placed on the left strip appear on the left;
+controls on the right strip appear on the right.</p>
+
+<p>The KEYS dropdown also shows:</p>
+<ul>
+  <li><strong>CUSTOM</strong> - activate the currently loaded custom profile</li>
+  <li><strong>EDIT CUSTOM</strong> - open the custom input editor (changes to
+  <strong>SAVE CUSTOM</strong> while editing)</li>
+  <li><strong>PROFILES</strong> - open the profile manager to create, rename,
+  duplicate, delete, share, or import profiles</li>
+</ul>
+
+<!-- ═══════════════════════════════════════════ -->
+<h2 id="custom-input-editor">Custom Input Editor</h2>
+
+<p>Open the editor via <span class="kbd">KEYS</span> → <strong>EDIT CUSTOM</strong>
+on the toolbar. The editor shows three columns:</p>
+
+<div class="screenshot"><img src="screenshots/06-custom-editor-annotated.jpg" alt="Custom input editor with numbered callouts"></div>
+<ul class="callout-list">
+  <li><strong>CANCEL / SAVE</strong> - discard or save your changes</li>
+  <li><strong>Layout tools</strong> - side selector (◀ LEFT / RIGHT ▶), ARRANGE, and MOVE buttons</li>
+  <li><strong>Selection tools</strong> - Select All / Deselect All (active in Move mode) and hint text</li>
+  <li><strong>Left strip</strong> - preview of controls assigned to the left side</li>
+  <li><strong>Right strip</strong> - preview of controls assigned to the right side</li>
+</ul>
+
+<ul>
+  <li><strong>Left strip</strong> - preview of controls assigned to the left side</li>
+  <li><strong>Centre palette</strong> - scrollable panel with all available controls</li>
+  <li><strong>Right strip</strong> - preview of controls assigned to the right side</li>
+</ul>
+
+<h3>Centre palette layout (top to bottom)</h3>
+<ol>
+  <li><strong>CANCEL</strong> and <strong>SAVE</strong> buttons</li>
+  <li>Status / error bar (shown only when there's a validation issue)</li>
+  <li><strong>LAYOUT</strong> section - side selector, Arrange, Move, and selection buttons</li>
+  <li>Instruction text: "DRAG CONTROLS LEFT OR RIGHT"</li>
+  <li><strong>Primitives</strong> - D-Pad, Joystick, B0, B1, B0+B1 tiles</li>
+  <li><strong>KEYS</strong> - standard keys (A–Z, 0–9, etc.)</li>
+  <li><strong>SPECIAL KEYS</strong> - ESC, RETURN, SPACE, arrows, etc.</li>
+</ol>
+
+<h3>Adding controls</h3>
+<p>Drag a tile from the centre palette and drop it onto the left or right strip.
+The control appears at the drop position.</p>
+
+<h3>Editing a control on the strip</h3>
+<table class="gesture-table">
+  <tr><th>Gesture</th><th>Action</th></tr>
+  <tr><td>Tap</td><td>Select the control (highlighted)</td></tr>
+  <tr><td>Drag (one finger)</td><td>Reposition the control within its strip</td></tr>
+  <tr><td>Pinch</td><td>Resize the selected control</td></tr>
+  <tr><td>Drag towards centre</td><td>Drag past the strip edge towards the centre to <strong>delete</strong> the control</td></tr>
+  <tr><td>Drag across the centre</td><td>Move the control to the other strip</td></tr>
+</table>
+
+<div class="tip">Joystick controls have a gear icon (⚙) in the centre.
+Tap it to open Joystick Settings, where you can configure sensitivity and
+dead zone.</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<h2 id="layout-tools">Layout Tools (Arrange &amp; Move)</h2>
+
+<p>Inside the editor's centre palette, the <strong>LAYOUT</strong> section
+provides these tools:</p>
+
+<h3>Side selector</h3>
+<p>A segmented toggle: <strong>◀ LEFT</strong> and <strong>RIGHT ▶</strong>.
+Selects which strip the layout tools operate on.</p>
+
+<h3>Arrange</h3>
+<p>Tap <span class="kbd">ARRANGE</span> to automatically re-layout all controls
+on the selected side. Keys are resized to fit 3 per row. D-Pad and Joystick get
+their own dedicated rows.</p>
+
+<h3>Move (group move)</h3>
+<p>Tap <span class="kbd">MOVE</span> to enter move mode. All controls on the
+selected side are initially selected (highlighted). While in move mode:</p>
+
+<div class="screenshot"><img src="screenshots/07-move-mode.jpg" alt="Move mode active - selected controls pulse with green border, excluded controls dimmed"></div>
+
+<ul>
+  <li><strong>Tap a control</strong> on the strip to toggle it in or out of the move group</li>
+  <li>Selected controls pulse with a green border; excluded controls appear faded</li>
+  <li><strong>Drag</strong> on any selected control to move the entire group together</li>
+  <li>Controls are clamped to the strip boundary and snap to the grid</li>
+  <li><strong>Select All</strong> / <strong>Deselect All</strong> buttons appear below ARRANGE and MOVE</li>
+  <li>A hint reads: <em>"Tap to toggle · Drag to move"</em></li>
+  <li>Tap <span class="kbd">MOVE</span> again to exit move mode</li>
+  <li>Switching the side selector also exits move mode</li>
+</ul>
+
+<!-- ═══════════════════════════════════════════ -->
+<h2 id="save-states">Save States</h2>
+
+<p>Save and restore the full emulator state (CPU, memory, disk positions,
+display) at any time.</p>
+
+<h3>Saving</h3>
+<p>Tap <span class="kbd">STATE</span> → <strong>★ SAVE</strong> on the toolbar.
+A save state is created instantly and a confirmation toast appears. Each save
+captures:</p>
+<ul>
+  <li>A thumbnail screenshot of the current display</li>
+  <li>All inserted disks (D1, D2, and HD)</li>
+  <li>The Apple model, input mode, custom profile, and viewport scale</li>
+</ul>
+
+<h3>Loading</h3>
+<p>Tap <span class="kbd">STATE</span> → <strong>▶ LOAD</strong> to open the
+<strong>SAVE STATES</strong> overlay.</p>
+
+<div class="screenshot"><img src="screenshots/08-save-states.jpg" alt="Save States overlay - list of saves with thumbnails, timestamps, and disk names, with RESUME and DELETE buttons at the bottom"></div>
+
+<ul>
+  <li>Each entry shows a <strong>thumbnail</strong>, the <strong>date/time</strong>,
+  and which disks were in <strong>D1</strong> and <strong>D2</strong></li>
+  <li>Tap an entry to select it (highlighted in green)</li>
+  <li>Tap <strong>RESUME</strong> to restore that save state - all disks are
+  re-inserted and the emulator resumes exactly where it left off</li>
+  <li>Tap <strong>DELETE</strong> to remove a save state (with a confirmation dialog)</li>
+</ul>
+
+<div class="tip">Multiple save states can exist for the same game. This is
+useful for games that require disk swapping - each save remembers which disks
+were in which drives.</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<h2 id="system-settings">System Settings (SYS)</h2>
+
+<p>Tap <span class="kbd">SYS</span> on the toolbar to access:</p>
+
+<table class="gesture-table">
+  <tr><th>Option</th><th>Description</th></tr>
+  <tr><td>RESET</td><td>Resets the emulated Apple II (like pressing Ctrl+Reset)</td></tr>
+  <tr><td>SPEED&nbsp;▸</td><td>Sub-menu with speed presets (0.5×, 1×, 2×, 4×, etc.)</td></tr>
+  <tr><td>AUDIO&nbsp;▸</td><td>Sub-menu with Mute toggle, Speaker volume slider, and Mockingboard volume slider</td></tr>
+  <tr><td>MODEL&nbsp;▸</td><td>Sub-menu to switch between Apple II models</td></tr>
+  <tr><td>ROMS&nbsp;▸</td><td>Manage ROM files - see <a href="#rom-setup">ROM Setup</a></td></tr>
+</table>
+
+<!-- ═══════════════════════════════════════════ -->
+<h2 id="rom-setup">ROM Setup</h2>
+
+<p>Pocket6502 does not include Apple II ROMs. You must supply your own ROM files
+to run the emulator. The <strong>ROM SETUP</strong> screen appears automatically
+on first launch, and can be accessed later via
+<span class="kbd">SYS</span> → <strong>ROMS</strong>.</p>
+
+<div class="screenshot"><img src="screenshots/09-rom-setup-annotated.jpg" alt="ROM Setup screen with numbered callouts"></div>
+<ul class="callout-list">
+  <li><strong>Instructions</strong> - tells you to select a folder containing ROM files</li>
+  <li><strong>Model availability</strong> - shows which Apple II models are READY or MISSING</li>
+  <li><strong>Action buttons</strong> - CHANGE FOLDER, RESCAN, and CLOSE</li>
+  <li><strong>ROM file list</strong> - each ROM file with its name, size, usage, and status (PRESENT, MISSING, WRONG SIZE, or WRONG HASH)</li>
+</ul>
+
+<h3>How to set up ROMs</h3>
+<ol>
+  <li>Place your ROM files in a folder on your device (e.g. in Downloads)</li>
+  <li>On the ROM Setup screen, tap <strong>SELECT FOLDER</strong> and choose
+  that folder</li>
+  <li>The emulator scans the folder and matches files by name and checksum</li>
+  <li>Each ROM shows its status: <strong>PRESENT</strong>, <strong>MISSING</strong>,
+  <strong>WRONG SIZE</strong>, or <strong>WRONG HASH</strong></li>
+</ol>
+
+<h3>What you'll see</h3>
+<ul>
+  <li><strong>Left panel</strong> - model availability (which Apple II models
+  are ready to use), the currently selected folder, and action buttons
+  (SELECT FOLDER, CHANGE FOLDER, RESCAN, CLOSE)</li>
+  <li><strong>Right panel</strong> - list of all ROM files grouped into
+  <strong>Machine ROMs</strong>, <strong>Character ROMs</strong>, and
+  <strong>Controller Firmware</strong>, each showing its validation status</li>
+</ul>
+
+<p>At minimum you need the ROMs for one Apple II model to start the emulator.
+The left panel shows which models are <strong>READY</strong> and which have
+<strong>MISSING</strong> ROMs.</p>
+
+<div class="tip">If you add more ROM files later, open SYS → ROMS and tap
+<strong>RESCAN</strong> to pick them up.</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<h2 id="view-settings">View Settings (VIEW)</h2>
+
+<p>Tap <span class="kbd">VIEW</span> on the toolbar to access:</p>
+
+<table class="gesture-table">
+  <tr><th>Option</th><th>Description</th></tr>
+  <tr><td>VIEWPORT</td><td>Toggle viewport editing on/off. When <strong>unlocked</strong>, an amber border appears around the display and you can <strong>pinch to resize</strong> the viewport</td></tr>
+  <tr><td>MAX VIEWPORT</td><td>Reset viewport to maximum size (scale = 1.0)</td></tr>
+  <tr><td>VIDEO&nbsp;▸</td><td>Sub-menu to select video mode (colour, green, amber, etc.)</td></tr>
+</table>
+
+<div class="warn">The viewport pinch-to-resize gesture only works when the
+viewport is <strong>unlocked</strong> (VIEW → VIEWPORT shows "EDIT"). Tap
+VIEWPORT again to lock it when done.</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<h2 id="tips">Tips &amp; Tricks</h2>
+
+<ul>
+  <li><strong>Pinch-zoom the keyboard:</strong> In Split mode, tap the padlock
+  icon to unlock a keyboard strip, then pinch to zoom and drag to pan. Tap the
+  padlock again to lock and resume typing.</li>
+  <li><strong>Resize the viewport:</strong> Go to VIEW → VIEWPORT to unlock it,
+  then pinch on the Apple II display to make it bigger or smaller.</li>
+  <li><strong>Quick save:</strong> STATE → ★ SAVE instantly captures a snapshot.
+  No dialog or naming needed.</li>
+  <li><strong>Disk swapping:</strong> Open the disk browser, select D1 or D2,
+  and tap a different disk to swap it in - no need to eject first.</li>
+  <li><strong>Download disks:</strong> The disk browser has an <strong>Asimov Library</strong>
+  button that connects to the Asimov online archive, letting you browse and download
+  classic Apple II software directly to your device.</li>
+  <li><strong>Custom controls for games:</strong> Create a custom profile with
+  just the keys your game needs (e.g. I, J, K, M for movement + SPACE for fire).
+  Use Arrange to auto-layout, then Move to fine-tune positions.</li>
+  <li><strong>Share profiles:</strong> Open KEYS → PROFILES and use the share
+  option to export a custom layout as a file that others can import.</li>
+</ul>
+
+</body>
+</html>
