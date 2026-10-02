@@ -17,6 +17,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pocket6502.ui.theme.Pocket6502Colors
@@ -92,11 +94,12 @@ fun AboutOverlay(onClose: () -> Unit) {
                 )
                 Spacer(Modifier.height(16.dp))
                 Text(
-                    "HELP & USER GUIDE",
+                    "OPEN HELP & USER GUIDE  \u203A",
                     color = Pocket6502Colors.PhosphorBright,
                     fontSize = 12.sp,
                     fontFamily = Pocket6502FontFamily,
                     fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(Pocket6502Colors.PanelRaised, RoundedCornerShape(4.dp))
@@ -109,6 +112,15 @@ fun AboutOverlay(onClose: () -> Unit) {
                             context.startActivity(intent)
                         }
                         .padding(horizontal = 12.dp, vertical = 10.dp)
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "Opens in your browser",
+                    color = Pocket6502Colors.PhosphorDim,
+                    fontSize = 10.sp,
+                    fontFamily = Pocket6502FontFamily,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(24.dp))
                 Text(
@@ -145,11 +157,12 @@ fun AboutOverlay(onClose: () -> Unit) {
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "gitlab.com/rainbowdev-studio/pocket6502",
+                    "gitlab.com/rainbowdev-studio/pocket6502 \u2197",
                     color = Pocket6502Colors.PhosphorBright,
                     fontSize = 12.sp,
                     fontFamily = Pocket6502FontFamily,
-                    modifier = Modifier.clickable {
+                    textDecoration = TextDecoration.Underline,
+                    modifier = Modifier.phosphorClickable {
                         val intent = Intent(
                             Intent.ACTION_VIEW,
                             Uri.parse("https://gitlab.com/rainbowdev-studio/pocket6502")
