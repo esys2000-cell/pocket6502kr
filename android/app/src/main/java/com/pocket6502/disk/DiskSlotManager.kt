@@ -33,7 +33,9 @@ class DiskSlotManager(private val context: Context) {
         /** Unique per mount; names the rescue file so retries overwrite it. */
         val mountId: String,
         /** Hash of the user's file content as last read or written; null if unknown/missing. */
-        var syncedHash: String?
+        var syncedHash: String?,
+        /** Where the disk sits in the disk folder ("Games/x.dsk"); null if unknown. */
+        val folderPath: String? = null
     )
 
     sealed class WriteBackResult {
@@ -54,6 +56,9 @@ class DiskSlotManager(private val context: Context) {
 
     fun lastLoadedUri(drive: Int): Uri? = synchronized(lock) { slots[drive]?.sourceUri }
 
+    /** Where the drive's disk sits in the disk folder, or null if unknown. */
+    fun folderPath(drive: Int): String? = synchronized(lock) { slots[drive]?.folderPath }
+
     fun hasDisk(drive: Int): Boolean = synchronized(lock) { slots.containsKey(drive) }
 
     fun cachedDisk(drive: Int): File? = synchronized(lock) {
@@ -69,14 +74,14 @@ class DiskSlotManager(private val context: Context) {
      * Copies the user's file into the drive's working copy and makes it the
      * mounted disk. The caller must have written back the previous disk first.
      */
-    fun mountFromUri(uri: Uri, drive: Int, fileName: String): File {
+    fun mountFromUri(uri: Uri, drive: Int, fileName: String, folderPath: String?): File {
         val outFile = cacheFileForDrive(drive, fileName)
         val hash = context.contentResolver.openInputStream(uri)?.use { input ->
             writeFileAtomically(outFile) { output -> copyWithSha256(input, output) }
         } ?: throw IOException("Could not open $fileName")
         synchronized(lock) {
             clearSlotLocked(drive, keepFile = outFile)
-            slots[drive] = Slot(fileName, uri, outFile, newMountId(), hash)
+            slots[drive] = Slot(fileName, uri, outFile, newMountId(), hash, folderPath)
         }
         return outFile
     }
@@ -92,7 +97,8 @@ class DiskSlotManager(private val context: Context) {
         drive: Int,
         fileName: String,
         sourceUri: Uri?,
-        userFileHash: String?
+        userFileHash: String?,
+        folderPath: String?
     ): File {
         val outFile = cacheFileForDrive(drive, fileName)
         source.inputStream().use { input ->
@@ -105,7 +111,8 @@ class DiskSlotManager(private val context: Context) {
                 sourceUri = sourceUri,
                 cacheFile = outFile,
                 mountId = newMountId(),
-                syncedHash = userFileHash
+                syncedHash = userFileHash,
+                folderPath = folderPath
             )
         }
         return outFile

@@ -35,6 +35,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import com.pocket6502.ui.components.blockTouchesBehind
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
@@ -78,6 +79,7 @@ fun DiskLibrary(
         modifier = Modifier
             .fillMaxSize()
             .background(Pocket6502Colors.Background)
+            .blockTouchesBehind()
     ) {
         val containerWidth = constraints.maxWidth
         val halfWidthPx = containerWidth / 2

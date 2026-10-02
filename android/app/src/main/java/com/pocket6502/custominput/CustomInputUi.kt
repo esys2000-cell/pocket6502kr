@@ -77,6 +77,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pocket6502.input.AppleKeyboardFamily
+import com.pocket6502.ui.components.blockTouchesBehind
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.input.KeyActionRegistry
@@ -1558,6 +1559,7 @@ private fun JoystickSettingsPanel(
     Column(
         modifier = modifier
             .background(Color.Black)
+            .blockTouchesBehind()
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {

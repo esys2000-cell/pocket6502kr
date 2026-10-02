@@ -22,6 +22,15 @@ data class GameBookmark(
     val diskHash: String? = null,
     val disk2Hash: String? = null,
     val hdHash: String? = null,
+    /**
+     * Where each disk sits in the user's disk folder, e.g.
+     * "Games/Lode Runner.dsk" ("/"-separated, relative to the folder). Used to
+     * export the bookmark's disks back to the same place. Null for bookmarks
+     * made before this was recorded, or disks not loaded from the folder.
+     */
+    val diskPath: String? = null,
+    val disk2Path: String? = null,
+    val hdPath: String? = null,
     val profileId: String? = null,
     val inputMode: String? = null,
     val appleModelId: Int? = null,
@@ -222,6 +231,9 @@ class GameBookmarkManager(private val context: Context) {
         put("diskHash", b.diskHash ?: JSONObject.NULL)
         put("disk2Hash", b.disk2Hash ?: JSONObject.NULL)
         put("hdHash", b.hdHash ?: JSONObject.NULL)
+        put("diskPath", b.diskPath ?: JSONObject.NULL)
+        put("disk2Path", b.disk2Path ?: JSONObject.NULL)
+        put("hdPath", b.hdPath ?: JSONObject.NULL)
         put("profileId", b.profileId ?: JSONObject.NULL)
         put("inputMode", b.inputMode ?: JSONObject.NULL)
         put("appleModelId", b.appleModelId ?: JSONObject.NULL)
@@ -248,6 +260,9 @@ class GameBookmarkManager(private val context: Context) {
         diskHash = json.optStringOrNull("diskHash"),
         disk2Hash = json.optStringOrNull("disk2Hash"),
         hdHash = json.optStringOrNull("hdHash"),
+        diskPath = json.optStringOrNull("diskPath"),
+        disk2Path = json.optStringOrNull("disk2Path"),
+        hdPath = json.optStringOrNull("hdPath"),
         profileId = if (json.has("profileId") && !json.isNull("profileId")) json.getString("profileId") else null,
         inputMode = if (json.has("inputMode") && !json.isNull("inputMode")) json.getString("inputMode") else null,
         appleModelId = if (json.has("appleModelId") && !json.isNull("appleModelId")) json.getInt("appleModelId") else null,

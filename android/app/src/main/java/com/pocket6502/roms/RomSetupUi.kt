@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pocket6502.ui.components.blockTouchesBehind
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
@@ -71,6 +72,7 @@ fun RomSetupOverlay(
         modifier = Modifier
             .fillMaxSize()
             .background(Pocket6502Colors.Background)
+            .blockTouchesBehind()
             .padding(18.dp)
     ) {
         Row(

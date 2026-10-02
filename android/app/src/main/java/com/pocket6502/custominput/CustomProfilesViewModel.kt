@@ -19,6 +19,13 @@ import java.util.UUID
 
 const val CUSTOM_PROFILE_NAME_MAX_LENGTH = 48
 
+/**
+ * Stored as the active profile when the user deleted the one in use: "no
+ * profile chosen", as opposed to "never chosen" (no value), which picks the
+ * first profile. Never a real ID (IDs can't be empty).
+ */
+internal const val NO_ACTIVE_PROFILE = ""
+
 enum class ProfileNameAction { NEW, DUPLICATE, RENAME, IMPORT }
 sealed interface EditorReturnTarget {
     data object Gameplay : EditorReturnTarget
@@ -182,7 +189,10 @@ class CustomProfilesViewModel(
             if (_state.value.family != family) return@launch
             result.onSuccess { catalog ->
                 val activeId = repository.activeProfileId(family)
-                val active = catalog.profiles.firstOrNull { it.id == activeId }
+                // NO_ACTIVE_PROFILE: the user deleted the profile in use and
+                // hasn't chosen another, so don't pick one for them.
+                val active = if (activeId == NO_ACTIVE_PROFILE) null
+                else catalog.profiles.firstOrNull { it.id == activeId }
                     ?: catalog.profiles.firstOrNull()
                 if (active != null) persistActive(family, active.id)
                 _state.value = _state.value.copy(
@@ -564,9 +574,10 @@ class CustomProfilesViewModel(
                 val profiles = fresh.profiles.filterNot { it.id == deleting.id }
                     .sortedBy { it.name.lowercase() }
                 val deletedActive = deleting.id == fresh.activeProfileId
-                val activeId = if (deletedActive) profiles.firstOrNull()?.id
-                else fresh.activeProfileId
-                if (deletedActive) repository.setActiveProfileId(fresh.family, activeId)
+                // Deleting the profile in use leaves none in use: the user
+                // picks the next one, so the controls never change by surprise.
+                val activeId = if (deletedActive) null else fresh.activeProfileId
+                if (deletedActive) repository.setActiveProfileId(fresh.family, NO_ACTIVE_PROFILE)
                 val destination = when (val manager = fresh.destination) {
                     is CustomProfileDestination.Manager -> manager.copy(
                         selectedId = manager.selectedId

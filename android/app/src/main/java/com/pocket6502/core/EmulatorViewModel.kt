@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.pocket6502.disk.DiskSlotManager
 import com.pocket6502.disk.GameBookmark
 import com.pocket6502.disk.GameBookmarkManager
+import com.pocket6502.disk.SaveStateDiskExporter
 import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.Pocket6502Application
 import com.pocket6502.BuildConfig
@@ -451,22 +452,24 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         val drive: Int,
         val fileName: String,
         val uri: Uri?,
-        val hash: String?
+        val hash: String?,
+        val folderPath: String?
     )
 
     private fun bookmarkDisks(bookmark: GameBookmark): List<BookmarkDisk> = buildList {
         add(BookmarkDisk(
             DiskSlotManager.DRIVE_1, bookmark.diskName,
-            bookmark.diskUri.takeIf { it.isNotEmpty() }?.let(Uri::parse), bookmark.diskHash
+            bookmark.diskUri.takeIf { it.isNotEmpty() }?.let(Uri::parse), bookmark.diskHash,
+            bookmark.diskPath
         ))
         bookmark.disk2Uri?.let { uri ->
             val name = bookmark.disk2Name ?: Uri.parse(uri).lastPathSegment?.substringAfterLast('/') ?: "disk2.dsk"
-            add(BookmarkDisk(DiskSlotManager.DRIVE_2, name, Uri.parse(uri), bookmark.disk2Hash))
+            add(BookmarkDisk(DiskSlotManager.DRIVE_2, name, Uri.parse(uri), bookmark.disk2Hash, bookmark.disk2Path))
         }
         if (bookmark.hdUri != null || bookmark.hdHash != null) {
             val uri = bookmark.hdUri?.let(Uri::parse)
             val name = bookmark.hdName ?: uri?.lastPathSegment?.substringAfterLast('/') ?: "disk.hdv"
-            add(BookmarkDisk(DiskSlotManager.DRIVE_HD, name, uri, bookmark.hdHash))
+            add(BookmarkDisk(DiskSlotManager.DRIVE_HD, name, uri, bookmark.hdHash, bookmark.hdPath))
         }
     }
 
@@ -618,7 +621,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 try {
                     diskSlots.mountFromSnapshot(
                         bookmarkManager.diskSnapshotFile(snapshotHash),
-                        drive, disk.fileName, reachableUri, userHash
+                        drive, disk.fileName, reachableUri, userHash, disk.folderPath
                     )
                 } catch (e: Exception) {
                     return "Could not load the saved disk ${displayName(disk.fileName)}: ${e.message}"
@@ -638,7 +641,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             } else {
                 val uri = disk.uri ?: return "Disk file not found: ${displayName(disk.fileName)}"
                 try {
-                    diskSlots.mountFromUri(uri, drive, disk.fileName)
+                    diskSlots.mountFromUri(uri, drive, disk.fileName, disk.folderPath)
                 } catch (e: Exception) {
                     diskSlots.ejectDisk(drive)
                     return "Disk file not found: ${displayName(disk.fileName)}"
@@ -654,6 +657,21 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     val bookmarkManager: GameBookmarkManager by lazy {
         GameBookmarkManager(getApplication())
     }
+
+    private val diskExporter by lazy { SaveStateDiskExporter(getApplication(), bookmarkManager) }
+
+    /** EXPORT DISKS, step 1: what would be written and what would be replaced. */
+    suspend fun checkDiskExport(bookmark: GameBookmark): SaveStateDiskExporter.Check =
+        withContext(Dispatchers.IO) { diskExporter.check(prefs.diskFolderUri, bookmark) }
+
+    /**
+     * EXPORT DISKS, step 2: write the save state's disks into the disk folder.
+     * Held in machineOps so it never races a write-back to the same file.
+     */
+    suspend fun exportDisks(items: List<SaveStateDiskExporter.Item>): SaveStateDiskExporter.Result =
+        machineOps.withLock {
+            withContext(Dispatchers.IO) { diskExporter.export(prefs.diskFolderUri, items) }
+        }
 
     sealed class BookmarkResult(val message: String) {
         class Created(message: String) : BookmarkResult(message)
@@ -741,6 +759,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                     diskHash = hashes[DiskSlotManager.DRIVE_1],
                     disk2Hash = hashes[DiskSlotManager.DRIVE_2],
                     hdHash = hashes[DiskSlotManager.DRIVE_HD],
+                    diskPath = diskSlots.folderPath(DiskSlotManager.DRIVE_1),
+                    disk2Path = diskSlots.folderPath(DiskSlotManager.DRIVE_2),
+                    hdPath = diskSlots.folderPath(DiskSlotManager.DRIVE_HD),
                     profileId = profileId,
                     inputMode = inputMode,
                     appleModelId = s.appleModel.nativeId,
@@ -775,13 +796,14 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     // --- Disk operations ---
 
-    fun loadDiskFromUri(uri: Uri, name: String?, targetDrive: Int) {
+    /** [folderPath]: where the disk sits in the disk folder ("Games/x.dsk"), if known. */
+    fun loadDiskFromUri(uri: Uri, name: String?, targetDrive: Int, folderPath: String? = null) {
         launchMachineOp {
             if (targetDrive == DiskSlotManager.DRIVE_HD) {
                 // Hard disks need the HDD firmware ROM: pick up a newly added one.
                 syncRomsForBoot(_state.value.appleModel.nativeId, hardDisk = true)
             }
-            loadDiskFromUriLocked(uri, name, targetDrive)
+            loadDiskFromUriLocked(uri, name, targetDrive, folderPath)
         }
     }
 
@@ -793,7 +815,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    private suspend fun loadDiskFromUriLocked(uri: Uri, name: String?, targetDrive: Int) {
+    private suspend fun loadDiskFromUriLocked(uri: Uri, name: String?, targetDrive: Int, folderPath: String?) {
         val fileName = name ?: uri.lastPathSegment?.substringAfterLast('/') ?: "disk.dsk"
         if (!diskSlots.isSupportedExtension(fileName)) {
             _state.update { it.copy(errorMsg = "Unsupported: $fileName") }
@@ -821,7 +843,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             messages += writeBackMessages(listOf(withContext(Dispatchers.IO) { diskSlots.writeBack(targetDrive) }))
         }
         val outFile = try {
-            withContext(Dispatchers.IO) { diskSlots.mountFromUri(uri, targetDrive, fileName) }
+            withContext(Dispatchers.IO) { diskSlots.mountFromUri(uri, targetDrive, fileName, folderPath) }
         } catch (e: Exception) {
             if (running && diskSlots.hasDisk(targetDrive)) {
                 // The old disk is already out of the drive; keep slots in step.

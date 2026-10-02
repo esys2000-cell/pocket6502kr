@@ -274,21 +274,25 @@ private fun SystemMenuContent(
             CommandMenuItem("RESET") { onReset() }
             CommandMenuItem(
                 label = "SPEED",
-                value = "${formatSpeed(emuState.speedPercent)}  >"
+                value = formatSpeed(emuState.speedPercent),
+                opensPage = true
             ) { onPageChange(SystemMenuPage.SPEED) }
             CommandMenuItem(
                 label = "AUDIO",
-                value = if (emuState.audioMuted) "MUTED  >"
-                else "S ${emuState.speakerVolumePercent}%  MB ${emuState.mockingboardVolumePercent}%  >"
+                value = if (emuState.audioMuted) "MUTED"
+                else "S ${emuState.speakerVolumePercent}%  MB ${emuState.mockingboardVolumePercent}%",
+                opensPage = true
             ) { onPageChange(SystemMenuPage.AUDIO) }
             CommandMenuItem(
                 label = "MODEL",
-                value = "${emuState.appleModel.label}  >"
+                value = emuState.appleModel.label,
+                opensPage = true
             ) { onPageChange(SystemMenuPage.MODEL) }
             if (!BuildConfig.BUNDLED_ROMS) {
                 CommandMenuItem(
                     label = "ROMS",
-                    value = "USER SUPPLIED  >"
+                    value = "USER SUPPLIED",
+                    opensPage = true
                 ) { onShowRoms() }
             }
         }
@@ -370,7 +374,8 @@ private fun InputMenuContent(
     }
     CommandMenuItem(
         label = "PROFILES",
-        value = "${customProfile?.name ?: "NONE"}  >",
+        value = customProfile?.name ?: "NONE",
+        opensPage = true,
         enabled = customProfileLoaded,
         indent = true
     ) { onProfiles() }
@@ -396,7 +401,8 @@ private fun ViewMenuContent(
             CommandMenuItem("MAX VIEWPORT") { onViewportMax() }
             CommandMenuItem(
                 label = "VIDEO",
-                value = "${videoMode.label}  >"
+                value = videoMode.label,
+                opensPage = true
             ) { onPageChange(ViewMenuPage.VIDEO) }
         }
         ViewMenuPage.VIDEO -> {

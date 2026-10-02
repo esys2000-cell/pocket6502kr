@@ -74,6 +74,7 @@ import com.pocket6502.input.ViewportKeyboard
 import com.pocket6502.input.ViewportKeyboardLayoutLoader
 import com.pocket6502.input.ViewportLockControl
 import com.pocket6502.ui.components.ConfirmDialog
+import com.pocket6502.disk.SaveStateDiskExporter
 import com.pocket6502.ui.components.EmulatorToolbar
 import com.pocket6502.ui.components.SlideOverlay
 import com.pocket6502.ui.theme.Pocket6502Colors
@@ -318,6 +319,26 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         }
     }
 
+    // --- EXPORT DISKS (save states screen) ---
+    var exportingDisks by remember { mutableStateOf(false) }
+    var pendingReplace by remember {
+        mutableStateOf<Pair<GameBookmark, SaveStateDiskExporter.Check.Ready>?>(null)
+    }
+    var exportProblem by remember { mutableStateOf<String?>(null) }
+
+    suspend fun runDiskExport(items: List<SaveStateDiskExporter.Item>) {
+        when (val result = emulatorViewModel.exportDisks(items)) {
+            is SaveStateDiskExporter.Result.Saved -> android.widget.Toast.makeText(
+                context,
+                if (result.count == 1) "Saved 1 disk to your folder"
+                else "Saved ${result.count} disks to your folder",
+                android.widget.Toast.LENGTH_SHORT
+            ).show()
+            is SaveStateDiskExporter.Result.Problem -> exportProblem = result.message
+        }
+        // The disk library re-lists its folder when opened, so new files show there.
+    }
+
     var modeBeforeFullKeyboard by remember { mutableStateOf(InputMode.VIEWPORT_KEYBOARD) }
     var keyboardOpacityIndex by remember { mutableStateOf(prefs.fullKeyboardOpacityIndex) }
     var targetDrive by remember { mutableStateOf(1) }
@@ -389,6 +410,9 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     var diskFolderSubdirs by remember { mutableStateOf<List<DocumentFile>>(emptyList()) }
     var browseStack by remember { mutableStateOf<List<DocumentFile>>(emptyList()) }
     var currentBrowseFolder by remember { mutableStateOf<DocumentFile?>(null) }
+    // Names of the subfolders from the disk folder down to currentBrowseFolder,
+    // so a loaded disk remembers where it lives (for EXPORT DISKS).
+    var browsePath by remember { mutableStateOf<List<String>>(emptyList()) }
 
     // Listing a folder is a slow cross-process query, so it runs on IO. Only
     // the newest request's result is shown if the user navigates quickly.
@@ -430,6 +454,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
             return
         }
         browseStack = emptyList()
+        browsePath = emptyList()
         refreshBrowseFolder(DocumentFile.fromTreeUri(context, uri))
     }
 
@@ -901,6 +926,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     profilePendingDelete?.let { deleting ->
         ConfirmProfileDeleteDialog(
             profileName = deleting.name,
+            inUse = deleting.id == customState.activeProfileId,
             busy = customSaving,
             onConfirm = customProfilesViewModel::confirmDelete,
             onDismiss = customProfilesViewModel::dismissDialog
@@ -943,16 +969,21 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
             targetDrive = targetDrive,
             onTargetDriveChange = { targetDrive = it },
             onSelectDocument = { doc ->
-                emulatorViewModel.loadDiskFromUri(doc.uri, doc.name, targetDrive)
+                val folderPath = doc.name?.let { name ->
+                    (browsePath + name).takeIf { parts -> parts.none(String::isEmpty) }?.joinToString("/")
+                }
+                emulatorViewModel.loadDiskFromUri(doc.uri, doc.name, targetDrive, folderPath)
             },
             onNavigateInto = { folder ->
                 currentBrowseFolder?.let { browseStack = browseStack + it }
+                browsePath = browsePath + (folder.name ?: "")
                 refreshBrowseFolder(folder)
             },
             onNavigateBack = {
                 if (browseStack.isNotEmpty()) {
                     val parent = browseStack.last()
                     browseStack = browseStack.dropLast(1)
+                    browsePath = browsePath.dropLast(1)
                     refreshBrowseFolder(parent)
                 }
             },
@@ -1029,6 +1060,22 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                     requestBookmarkLaunch(bookmark)
                 }
             },
+            onExportDisks = { bookmark ->
+                if (exportingDisks) return@BookmarksOverlay
+                exportingDisks = true
+                coroutineScope.launch {
+                    try {
+                        when (val check = emulatorViewModel.checkDiskExport(bookmark)) {
+                            is SaveStateDiskExporter.Check.Problem -> exportProblem = check.message
+                            is SaveStateDiskExporter.Check.Ready ->
+                                if (check.existing.isEmpty()) runDiskExport(check.items)
+                                else pendingReplace = bookmark to check
+                        }
+                    } finally {
+                        exportingDisks = false
+                    }
+                }
+            },
             onDelete = { bookmark ->
                 emulatorViewModel.bookmarkManager.delete(bookmark.id)
                 bookmarks = emulatorViewModel.bookmarkManager.getAll()
@@ -1048,6 +1095,22 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
             },
             onDismiss = { pendingRollback = null }
         )
+    }
+
+    pendingReplace?.let { (bookmark, check) ->
+        ReplaceDiskFilesDialog(
+            savedAt = bookmark.createdAt ?: bookmark.lastPlayed,
+            existing = check.existing,
+            onConfirm = {
+                pendingReplace = null
+                coroutineScope.launch { runDiskExport(check.items) }
+            },
+            onDismiss = { pendingReplace = null }
+        )
+    }
+
+    exportProblem?.let { message ->
+        MessageDialog(message = message, onDismiss = { exportProblem = null })
     }
 
     // Errors and warnings: an OK dialog instead of a line over the game, so
@@ -1102,6 +1165,50 @@ private fun MessageDialog(message: String, onDismiss: () -> Unit) {
             }
         }
     }
+}
+
+@Composable
+private fun ReplaceDiskFilesDialog(
+    savedAt: Long,
+    existing: List<String>,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val savedTime = java.text.SimpleDateFormat("d MMM yyyy 'at' h:mm a", java.util.Locale.getDefault())
+        .format(java.util.Date(savedAt))
+    val single = existing.size == 1
+    val text = buildString {
+        append(if (single) "This disk file is already in your folder:" else "These disk files are already in your folder:")
+        existing.forEach { append("\n  ").append(it) }
+        append("\n\n")
+        append(
+            if (single) {
+                "It'll be replaced with the disk from this save state (saved $savedTime). " +
+                    "Any newer changes in that file will be lost."
+            } else {
+                "They'll be replaced with the disks from this save state (saved $savedTime). " +
+                    "Any newer changes in those files will be lost."
+            }
+        )
+    }
+    // Long names wrap; the message scrolls so the buttons stay on screen.
+    val maxMessageHeight = (LocalConfiguration.current.screenHeightDp * 0.45f).dp
+    ConfirmDialog(
+        title = if (single) "REPLACE DISK FILE?" else "REPLACE DISK FILES?",
+        content = {
+            Text(
+                text = text,
+                color = Pocket6502Colors.PhosphorBright,
+                fontFamily = Pocket6502FontFamily,
+                modifier = Modifier
+                    .heightIn(max = maxMessageHeight)
+                    .verticalScroll(rememberScrollState())
+            )
+        },
+        confirmLabel = "REPLACE",
+        onConfirm = onConfirm,
+        onDismiss = onDismiss
+    )
 }
 
 @Composable

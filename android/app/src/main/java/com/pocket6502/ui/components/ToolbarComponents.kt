@@ -1,6 +1,8 @@
 package com.pocket6502.ui.components
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -44,14 +46,22 @@ internal object DiskStatusCodes {
     const val SPIN = 5
 }
 
+/**
+ * One menu row: [label] on the left, [value] on the right. The label is never
+ * shortened; a value too long for the space left scrolls sideways (like long
+ * disk names elsewhere). [opensPage] adds a ">" that is always visible.
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun CommandMenuItem(
     label: String,
     value: String = "",
     enabled: Boolean = true,
     indent: Boolean = false,
+    opensPage: Boolean = false,
     onClick: () -> Unit
 ) {
+    val valueColor = if (enabled) Pocket6502Colors.Phosphor else Pocket6502Colors.PhosphorMuted
     DropdownMenuItem(
         text = {
             Row(
@@ -65,20 +75,33 @@ fun CommandMenuItem(
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
+                    modifier = Modifier.padding(start = if (indent) 12.dp else 0.dp)
+                )
+                Box(
                     modifier = Modifier
                         .weight(1f)
-                        .padding(start = if (indent) 12.dp else 0.dp)
-                )
-                if (value.isNotBlank()) {
+                        .padding(start = 8.dp),
+                    contentAlignment = Alignment.CenterEnd
+                ) {
+                    if (value.isNotBlank()) {
+                        Text(
+                            text = value,
+                            color = valueColor,
+                            fontFamily = Pocket6502FontFamily,
+                            fontSize = 11.sp,
+                            maxLines = 1,
+                            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE)
+                        )
+                    }
+                }
+                if (opensPage) {
                     Text(
-                        text = value,
-                        color = if (enabled) Pocket6502Colors.Phosphor else Pocket6502Colors.PhosphorMuted,
+                        text = ">",
+                        color = valueColor,
                         fontFamily = Pocket6502FontFamily,
                         fontSize = 11.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.widthIn(max = 150.dp)
+                        modifier = Modifier.padding(start = 8.dp)
                     )
                 }
             }

@@ -99,6 +99,31 @@ class CustomProfilesViewModelTest {
     }
 
     @Test
+    fun deletingActiveProfileLeavesNoneInUseEvenAfterRestart() {
+        val pacman = profile("pacman", "Pacman")
+        val lodeRunner = profile("lode", "Lode Runner")
+        val repository = FakeRepository(listOf(pacman, lodeRunner), pacman.id)
+        val viewModel = viewModel(repository)
+
+        viewModel.loadFamily(AppleKeyboardFamily.APPLE_IIE)
+        viewModel.openManager()
+        viewModel.requestDelete(pacman.id)
+        viewModel.confirmDelete()
+
+        assertEquals(null, viewModel.state.value.activeProfileId)
+        assertEquals(listOf(lodeRunner), viewModel.state.value.profiles)
+
+        // A restart must not quietly pick Lode Runner.
+        val restarted = viewModel(repository)
+        restarted.loadFamily(AppleKeyboardFamily.APPLE_IIE)
+        assertEquals(null, restarted.state.value.activeProfileId)
+
+        // Choosing one again works as usual.
+        restarted.useProfile(lodeRunner.id)
+        assertEquals(lodeRunner.id, restarted.state.value.activeProfileId)
+    }
+
+    @Test
     fun gameplayEditSavesBackToGameplayAndUnpauses() {
         val pacman = profile("pacman", "Pacman")
         val viewModel = viewModel(FakeRepository(listOf(pacman), pacman.id))

@@ -603,6 +603,7 @@ fun ProfileNameDialog(
 @Composable
 fun ConfirmProfileDeleteDialog(
     profileName: String,
+    inUse: Boolean,
     busy: Boolean,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
@@ -630,6 +631,15 @@ fun ConfirmProfileDeleteDialog(
                     color = Pocket6502Colors.PhosphorBright,
                     fontFamily = Pocket6502FontFamily
                 )
+                if (inUse) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = "This is your selected profile. Custom controls will be " +
+                            "turned off until you choose another profile.",
+                        color = Pocket6502Colors.PhosphorBright,
+                        fontFamily = Pocket6502FontFamily
+                    )
+                }
                 Spacer(Modifier.height(14.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),

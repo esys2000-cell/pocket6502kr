@@ -39,7 +39,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pocket6502.disk.GameBookmark
+import com.pocket6502.disk.SaveStateDiskExporter
 import com.pocket6502.ui.components.ConfirmDialog
+import com.pocket6502.ui.components.blockTouchesBehind
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
@@ -48,6 +50,7 @@ import com.pocket6502.ui.theme.phosphorClickable
 fun BookmarksOverlay(
     bookmarks: List<GameBookmark>,
     onLaunch: (GameBookmark) -> Unit,
+    onExportDisks: (GameBookmark) -> Unit,
     onDelete: (GameBookmark) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier
@@ -60,6 +63,7 @@ fun BookmarksOverlay(
         modifier = modifier
             .fillMaxSize()
             .background(Pocket6502Colors.Background)
+            .blockTouchesBehind()
     ) {
         Column(
             modifier = Modifier
@@ -186,6 +190,12 @@ fun BookmarksOverlay(
                 BookmarkAction("RESUME", selectedBookmark != null, {
                     selectedBookmark?.let { onLaunch(it) }
                 }, Modifier.weight(1f))
+                BookmarkAction(
+                    "EXPORT DISKS",
+                    selectedBookmark != null && SaveStateDiskExporter.canExport(selectedBookmark),
+                    { selectedBookmark?.let { onExportDisks(it) } },
+                    Modifier.weight(1f)
+                )
                 BookmarkAction("DELETE", selectedBookmark != null, {
                     pendingDelete = selectedBookmark
                 }, Modifier.weight(1f))
