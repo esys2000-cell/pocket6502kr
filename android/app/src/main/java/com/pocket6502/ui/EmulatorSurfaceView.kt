@@ -109,11 +109,10 @@ private class VsyncRenderer(
 
     private val choreographer = Choreographer.getInstance()
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+    // One Bitmap reused for every frame; native code copies pixels straight into it.
     private var frameBitmap: Bitmap? = null
-    // One pixel buffer reused for every frame (no per-frame allocation).
-    private var pixels = IntArray(
-        Pocket6502Constants.VIEWPORT_WIDTH * Pocket6502Constants.VIEWPORT_HEIGHT
-    )
+    // False until frameBitmap holds a picture for the current game session.
+    private var hasPicture = false
     private var lastDrewGame: Boolean? = null
     private var useHardwareCanvas = true
 
@@ -142,9 +141,9 @@ private class VsyncRenderer(
         if (gameMode) {
             newFrame = fetchFrame()
         } else {
-            // Drop the last game frame so the next session starts by
+            // Forget the last game frame so the next session starts by
             // force-fetching instead of flashing a stale picture.
-            frameBitmap = null
+            hasPicture = false
         }
         val modeChanged = lastDrewGame != gameMode
         val dirty = state.surfaceDirty.getAndSet(false)
@@ -153,7 +152,7 @@ private class VsyncRenderer(
         val canvas = lockCanvas() ?: return false
         try {
             canvas.drawColor(Color.BLACK)
-            val bmp = if (gameMode) frameBitmap else state.splashBitmap.get()
+            val bmp = if (gameMode) frameBitmap?.takeIf { hasPicture } else state.splashBitmap.get()
             if (bmp != null && !bmp.isRecycled) {
                 val dst = fitCenter(bmp.width, bmp.height, canvas.width, canvas.height)
                 canvas.drawBitmap(bmp, null, dst, paint)
@@ -170,24 +169,34 @@ private class VsyncRenderer(
         // With no picture yet (new surface, or after the splash), force-fetch
         // the current frame: the emulator doesn't re-present while paused, so
         // waiting for a new one would leave the screen black until unpause.
-        val force = frameBitmap == null
+        val force = !hasPicture
+        var bmp = frameBitmap ?: newFrameBitmap(
+            Pocket6502Constants.VIEWPORT_WIDTH, Pocket6502Constants.VIEWPORT_HEIGHT
+        )
         var packed = try {
-            EmulatorBridge.nativeCopyFrame(pixels, force)
+            EmulatorBridge.nativeCopyFrameToBitmap(bmp, force)
         } catch (_: Exception) { 0 }
         if (packed < 0) {
-            pixels = IntArray(-packed)
+            // Frame size differs from the bitmap: recreate at the reported size, retry once.
+            val dims = -packed
+            val w = dims ushr 16
+            val h = dims and 0xFFFF
+            if (w <= 0 || h <= 0) return false
+            bmp = newFrameBitmap(w, h)
             packed = try {
-                EmulatorBridge.nativeCopyFrame(pixels, true)
+                EmulatorBridge.nativeCopyFrameToBitmap(bmp, true)
             } catch (_: Exception) { 0 }
         }
         if (packed <= 0) return false
-        val w = packed ushr 16
-        val h = packed and 0xFFFF
-        if (w <= 0 || h <= 0) return false
-        val bmp = reuseOrCreate(frameBitmap, w, h)
-        bmp.setPixels(pixels, 0, w, 0, 0, w, h)
-        frameBitmap = bmp
+        hasPicture = true
         return true
+    }
+
+    private fun newFrameBitmap(w: Int, h: Int): Bitmap {
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        frameBitmap = bmp
+        hasPicture = false
+        return bmp
     }
 
     /**
@@ -212,13 +221,6 @@ private class VsyncRenderer(
     private companion object {
         const val TAG = "Pocket6502Render"
     }
-}
-
-private fun reuseOrCreate(existing: Bitmap?, w: Int, h: Int): Bitmap {
-    if (existing != null && existing.width == w && existing.height == h && !existing.isRecycled) {
-        return existing
-    }
-    return Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
 }
 
 private fun fitCenter(srcW: Int, srcH: Int, dstW: Int, dstH: Int): RectF {

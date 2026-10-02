@@ -1,5 +1,6 @@
 #include <jni.h>
 #include <android/log.h>
+#include <android/bitmap.h>
 #include <aaudio/AAudio.h>
 #include <string>
 #include <memory>
@@ -500,24 +501,46 @@ public:
         return buffer;
     }
 
-    // Copies the latest frame into a caller-owned Java array, so the render
-    // thread reuses one buffer instead of allocating ~860 KB per frame.
+    // Copies the latest frame straight into the render thread's Bitmap
+    // (one copy; previously mPixels -> Java int[] -> Bitmap was two).
     // Delivers only a new frame unless `force` (e.g. a freshly created surface
     // needs the current picture while emulation is paused). mFrameReady is
     // cleared only when a frame is actually delivered.
-    enum class CopyResult { NoFrame, TooSmall, Copied };
-    CopyResult copyFrameTo(JNIEnv *env, jintArray dst, bool force,
-                           size_t &outW, size_t &outH) {
+    enum class CopyResult { NoFrame, WrongSize, Copied };
+    CopyResult copyFrameToBitmap(JNIEnv *env, jobject bitmap, bool force,
+                                 size_t &outW, size_t &outH) {
         std::lock_guard<std::mutex> lock(mFrameMutex);
         if (mPixels.empty() || mWidth == 0 || mHeight == 0) return CopyResult::NoFrame;
         if (!mFrameReady && !force) return CopyResult::NoFrame;
         outW = mWidth;
         outH = mHeight;
-        const size_t count = mWidth * mHeight;
-        if (mPixels.size() < count) return CopyResult::NoFrame;
-        if (static_cast<size_t>(env->GetArrayLength(dst)) < count) return CopyResult::TooSmall;
-        env->SetIntArrayRegion(dst, 0, static_cast<jsize>(count),
-                               reinterpret_cast<const jint*>(mPixels.data()));
+        if (mPixels.size() < mWidth * mHeight) return CopyResult::NoFrame;
+
+        AndroidBitmapInfo info{};
+        if (AndroidBitmap_getInfo(env, bitmap, &info) != ANDROID_BITMAP_RESULT_SUCCESS) {
+            return CopyResult::NoFrame;
+        }
+        if (info.format != ANDROID_BITMAP_FORMAT_RGBA_8888 ||
+            info.width != mWidth || info.height != mHeight) {
+            return CopyResult::WrongSize;
+        }
+        void *dst = nullptr;
+        if (AndroidBitmap_lockPixels(env, bitmap, &dst) != ANDROID_BITMAP_RESULT_SUCCESS || !dst) {
+            return CopyResult::NoFrame;
+        }
+        // mPixels holds Java-style 0xAARRGGBB ints; a Bitmap's memory is
+        // R,G,B,A bytes (0xAABBGGRR as a little-endian uint32), so swap R and B.
+        for (size_t y = 0; y < mHeight; y++) {
+            const uint32_t *src = mPixels.data() + y * mWidth;
+            uint32_t *row = reinterpret_cast<uint32_t*>(
+                static_cast<uint8_t*>(dst) + y * info.stride);
+            for (size_t x = 0; x < mWidth; x++) {
+                const uint32_t p = src[x];
+                row[x] = (p & 0xFF00FF00u) | ((p >> 16) & 0xFFu) | ((p & 0xFFu) << 16);
+            }
+        }
+        // Unlock also marks the pixels changed, so the GPU re-uploads them.
+        AndroidBitmap_unlockPixels(env, bitmap);
         mFrameReady = false;
         return CopyResult::Copied;
     }
@@ -1070,20 +1093,21 @@ Java_com_pocket6502_core_EmulatorBridge_nativeGetVideoMode(JNIEnv *, jobject) {
 }
 
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_core_EmulatorBridge_nativeCopyFrame(
-    JNIEnv *env, jobject, jintArray dst, jboolean force
+Java_com_pocket6502_core_EmulatorBridge_nativeCopyFrameToBitmap(
+    JNIEnv *env, jobject, jobject bitmap, jboolean force
 ) {
     // Returns (width << 16) | height when a frame was copied, 0 when there is
-    // no frame to deliver, or -(width * height) when dst is too small.
-    if (!gFrame || !dst) return 0;
+    // no frame to deliver, or -((width << 16) | height) when the bitmap is the
+    // wrong size/format (caller recreates it at that size and retries).
+    if (!gFrame || !bitmap) return 0;
 
     size_t w = 0, h = 0;
-    switch (gFrame->copyFrameTo(env, dst, force == JNI_TRUE, w, h)) {
+    switch (gFrame->copyFrameToBitmap(env, bitmap, force == JNI_TRUE, w, h)) {
         case AndroidFrame::CopyResult::Copied:
             gFramesDelivered++;
             return static_cast<jint>((w << 16) | (h & 0xFFFF));
-        case AndroidFrame::CopyResult::TooSmall:
-            return -static_cast<jint>(w * h);
+        case AndroidFrame::CopyResult::WrongSize:
+            return -static_cast<jint>((w << 16) | (h & 0xFFFF));
         case AndroidFrame::CopyResult::NoFrame:
         default:
             return 0;

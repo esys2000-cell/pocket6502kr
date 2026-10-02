@@ -113,6 +113,7 @@ target_link_libraries(pocket6502
   z
   log
   android
+  jnigraphics
   aaudio
 )
 

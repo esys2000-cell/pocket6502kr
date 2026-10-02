@@ -1,5 +1,7 @@
 package com.pocket6502.core
 
+import android.graphics.Bitmap
+
 interface EmulatorBridgeApi {
     fun nativeInit(
         diskPath: String?,
@@ -31,12 +33,13 @@ interface EmulatorBridgeApi {
     fun nativeSetVideoMode(videoMode: Int): Int
     fun nativeGetVideoMode(): Int
     /**
-     * Copies the latest frame into [dst] (reused across frames).
+     * Copies the latest frame straight into [bitmap] (ARGB_8888, reused across frames).
      * Returns (width shl 16) or height when copied, 0 when there is no frame to
-     * deliver, or -(width * height) when [dst] is too small. [force] delivers the
-     * current frame even if it was already delivered.
+     * deliver, or -((width shl 16) or height) when [bitmap] is the wrong size; recreate
+     * it at that size and retry. [force] delivers the current frame even if it was
+     * already delivered.
      */
-    fun nativeCopyFrame(dst: IntArray, force: Boolean): Int
+    fun nativeCopyFrameToBitmap(bitmap: Bitmap, force: Boolean): Int
     /** Non-consuming capture: [width, height, pixels...] of the last presented frame. */
     fun nativeSnapshotFrame(): IntArray?
     fun nativeGetWidth(): Int
@@ -87,7 +90,7 @@ object EmulatorBridge : EmulatorBridgeApi {
     external override fun nativeGetMockingboardVolume(): Int
     external override fun nativeSetVideoMode(videoMode: Int): Int
     external override fun nativeGetVideoMode(): Int
-    external override fun nativeCopyFrame(dst: IntArray, force: Boolean): Int
+    external override fun nativeCopyFrameToBitmap(bitmap: Bitmap, force: Boolean): Int
     external override fun nativeSnapshotFrame(): IntArray?
     external override fun nativeGetWidth(): Int
     external override fun nativeGetHeight(): Int
