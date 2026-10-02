@@ -340,6 +340,17 @@ public:
         return true;
     }
 
+    // Non-consuming read for thumbnails: returns the last presented frame
+    // without clearing mFrameReady, so it never races the render thread.
+    bool peekFrame(std::vector<uint32_t> &outPixels, size_t &outW, size_t &outH) {
+        std::lock_guard<std::mutex> lock(mFrameMutex);
+        if (mPixels.empty() || mWidth == 0 || mHeight == 0) return false;
+        outPixels = mPixels;
+        outW = mWidth;
+        outH = mHeight;
+        return true;
+    }
+
     size_t getWidth() const { return mWidth > 0 ? mWidth : 560; }
     size_t getHeight() const { return mHeight > 0 ? mHeight : 384; }
 
@@ -886,6 +897,28 @@ Java_com_pocket6502_core_EmulatorBridge_nativeGetFrameBuffer(JNIEnv *env, jobjec
     jintArray result = env->NewIntArray(static_cast<jsize>(w * h));
     if (!result) return nullptr;
     env->SetIntArrayRegion(result, 0, static_cast<jsize>(w * h),
+                           reinterpret_cast<const jint*>(pixels.data()));
+    return result;
+}
+
+// Thumbnail capture: [width, height, pixels...] taken atomically from the
+// last presented frame. Does not consume the render thread's frame.
+JNIEXPORT jintArray JNICALL
+Java_com_pocket6502_core_EmulatorBridge_nativeSnapshotFrame(JNIEnv *env, jobject) {
+    if (!gFrame) return nullptr;
+
+    std::vector<uint32_t> pixels;
+    size_t w = 0, h = 0;
+    if (!gFrame->peekFrame(pixels, w, h) || pixels.size() != w * h) {
+        return nullptr;
+    }
+
+    const jsize total = static_cast<jsize>(2 + w * h);
+    jintArray result = env->NewIntArray(total);
+    if (!result) return nullptr;
+    const jint dims[2] = {static_cast<jint>(w), static_cast<jint>(h)};
+    env->SetIntArrayRegion(result, 0, 2, dims);
+    env->SetIntArrayRegion(result, 2, static_cast<jsize>(w * h),
                            reinterpret_cast<const jint*>(pixels.data()));
     return result;
 }

@@ -415,12 +415,13 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     private fun saveThumbnail(path: String) {
         try {
-            val pixels = EmulatorBridge.nativeGetFrameBuffer() ?: return
-            val w = EmulatorBridge.nativeGetWidth()
-            val h = EmulatorBridge.nativeGetHeight()
-            if (w <= 0 || h <= 0 || pixels.size != w * h) return
+            val snapshot = EmulatorBridge.nativeSnapshotFrame() ?: return
+            if (snapshot.size < 2) return
+            val w = snapshot[0]
+            val h = snapshot[1]
+            if (w <= 0 || h <= 0 || snapshot.size != 2 + w * h) return
             val full = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-            full.setPixels(pixels, 0, w, 0, 0, w, h)
+            full.setPixels(snapshot, 2, w, 0, 0, w, h)
             val thumb = Bitmap.createScaledBitmap(full, 280, 192, true)
             full.recycle()
             FileOutputStream(path).use { thumb.compress(Bitmap.CompressFormat.JPEG, 85, it) }

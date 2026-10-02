@@ -31,6 +31,8 @@ interface EmulatorBridgeApi {
     fun nativeSetVideoMode(videoMode: Int): Int
     fun nativeGetVideoMode(): Int
     fun nativeGetFrameBuffer(): IntArray?
+    /** Non-consuming capture: [width, height, pixels...] of the last presented frame. */
+    fun nativeSnapshotFrame(): IntArray?
     fun nativeGetWidth(): Int
     fun nativeGetHeight(): Int
     fun nativeInsertDisk(path: String, drive: Int = 1): Int
@@ -80,6 +82,7 @@ object EmulatorBridge : EmulatorBridgeApi {
     external override fun nativeSetVideoMode(videoMode: Int): Int
     external override fun nativeGetVideoMode(): Int
     external override fun nativeGetFrameBuffer(): IntArray?
+    external override fun nativeSnapshotFrame(): IntArray?
     external override fun nativeGetWidth(): Int
     external override fun nativeGetHeight(): Int
     external override fun nativeInsertDisk(path: String, drive: Int): Int
