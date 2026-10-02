@@ -1,7 +1,11 @@
+@file:OptIn(ExperimentalFoundationApi::class)
+
 package com.pocket6502.disk
 
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -281,8 +285,9 @@ fun DiskLibrary(
                                     fontSize = 13.sp,
                                     fontFamily = Pocket6502FontFamily,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .basicMarquee()
                                 )
                             }
                         }
@@ -349,8 +354,9 @@ fun DriveStatusRow(label: String, diskName: String?, isActive: Boolean, onTap: (
             fontSize = 12.sp,
             fontFamily = Pocket6502FontFamily,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier
+                .weight(1f)
+                .basicMarquee(iterations = Int.MAX_VALUE)
         )
         if (diskName != null) {
             Spacer(modifier = Modifier.width(6.dp))
