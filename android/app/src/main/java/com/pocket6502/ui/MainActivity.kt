@@ -15,6 +15,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.material3.Button
 import androidx.compose.material3.Surface
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -70,6 +73,7 @@ import com.pocket6502.input.ViewportControlButton
 import com.pocket6502.input.ViewportKeyboard
 import com.pocket6502.input.ViewportKeyboardLayoutLoader
 import com.pocket6502.input.ViewportLockControl
+import com.pocket6502.ui.components.ConfirmDialog
 import com.pocket6502.ui.components.EmulatorToolbar
 import com.pocket6502.ui.components.SlideOverlay
 import com.pocket6502.ui.theme.Pocket6502Colors
@@ -106,7 +110,9 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         activityResumed = true
-        if (emulatorVm.nativeAlive && !keepEmulatorPaused) EmulatorBridge.nativeSetPaused(false)
+        if (emulatorVm.nativeAlive && !keepEmulatorPaused && !emulatorVm.state.value.diskSaveBusy) {
+            EmulatorBridge.nativeSetPaused(false)
+        }
     }
 
     override fun onPause() {
@@ -115,6 +121,8 @@ class MainActivity : ComponentActivity() {
             cancelCustomInputHandler?.invoke() ?: EmulatorBridge.neutralizeCustomInput()
             EmulatorBridge.nativeSetPaused(true)
         }
+        // Going to the background: save what games wrote to their disks.
+        emulatorVm.saveDisksForBackground()
         super.onPause()
     }
 
@@ -263,7 +271,11 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     var inputMode by remember { mutableStateOf(InputMode.VIEWPORT_KEYBOARD) }
     var restoringBookmark by remember { mutableStateOf(false) }
 
-    fun launchFromBookmark(bookmark: GameBookmark) {
+    fun launchFromBookmark(
+        bookmark: GameBookmark,
+        allowRollback: Boolean,
+        confirmedMissing: List<String> = emptyList()
+    ) {
         restoringBookmark = true
         // Restore model FIRST so keyboard family is correct before profile activation
         bookmark.appleModelId?.let { modelId ->
@@ -279,8 +291,35 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
             inputMode = restoredMode
         }
         bookmark.viewportScale?.let { gameViewportScale = it }
-        emulatorViewModel.launchBookmark(bookmark)
+        emulatorViewModel.launchBookmark(bookmark, allowRollback, confirmedMissing)
         bookmarks = emulatorViewModel.bookmarkManager.getAll()
+    }
+
+    // A bookmark launch in progress: checking disks, or waiting for the
+    // disk confirmation. The emulator stays paused throughout.
+    var preparingBookmark by remember { mutableStateOf(false) }
+    var pendingRollback by remember {
+        mutableStateOf<Pair<GameBookmark, EmulatorViewModel.BookmarkLaunchCheck.NeedsConfirmation>?>(null)
+    }
+
+    fun requestBookmarkLaunch(bookmark: GameBookmark) {
+        preparingBookmark = true
+        coroutineScope.launch {
+            try {
+                when (val check = emulatorViewModel.prepareBookmarkLaunch(bookmark)) {
+                    EmulatorViewModel.BookmarkLaunchCheck.Ready ->
+                        launchFromBookmark(bookmark, allowRollback = false)
+                    is EmulatorViewModel.BookmarkLaunchCheck.NeedsConfirmation ->
+                        pendingRollback = bookmark to check
+                    is EmulatorViewModel.BookmarkLaunchCheck.Error ->
+                        android.widget.Toast.makeText(
+                            context, check.message, android.widget.Toast.LENGTH_LONG
+                        ).show()
+                }
+            } finally {
+                preparingBookmark = false
+            }
+        }
     }
 
     var modeBeforeFullKeyboard by remember { mutableStateOf(InputMode.VIEWPORT_KEYBOARD) }
@@ -506,7 +545,9 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     val resizingViewport = gameViewportUnlocked && inputMode != InputMode.FULL_KEYBOARD
     val shouldPauseForCustomUi =
         customState.shouldPauseEmulator || showDiskLibrary || emuState.showRomSetup ||
-            showAbout || showBookmarks || resizingViewport
+            showAbout || showBookmarks || resizingViewport ||
+            preparingBookmark || pendingRollback != null || emuState.diskSaveBusy ||
+            emuState.errorMsg.isNotEmpty()
     LaunchedEffect(shouldPauseForCustomUi) {
         if (!emulatorViewModel.nativeAlive) return@LaunchedEffect
         if (shouldPauseForCustomUi) {
@@ -618,19 +659,6 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                                 surfaceState = surfaceState,
                                 modifier = Modifier.fillMaxSize()
                             )
-                            if (emuState.errorMsg.isNotEmpty()) {
-                                Text(
-                                    text = emuState.errorMsg,
-                                    color = Pocket6502Colors.ErrorBright,
-                                    fontSize = 10.sp,
-                                    fontFamily = Pocket6502FontFamily,
-                                    modifier = Modifier
-                                        .align(Alignment.BottomStart)
-                                        .fillMaxWidth()
-                                        .background(Pocket6502Colors.Overlay)
-                                        .padding(4.dp)
-                                )
-                            }
                             if (gameViewportUnlocked && !fullKeyboardMode) {
                                 Row(
                                     modifier = Modifier.align(Alignment.TopEnd).padding(4.dp),
@@ -681,7 +709,10 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                                         context, result.message, android.widget.Toast.LENGTH_SHORT
                                     ).show()
                                 },
-                                onPlay = { showBookmarks = true },
+                                onPlay = {
+                                    bookmarks = emulatorViewModel.bookmarkManager.getAll()
+                                    showBookmarks = true
+                                },
                                 onDiskLibrary = {
                                     cancelCustomInput()
                                     if (emulatorViewModel.nativeAlive) EmulatorBridge.nativeSetPaused(true)
@@ -973,10 +1004,13 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         BookmarksOverlay(
             bookmarks = bookmarks,
             onLaunch = { bookmark ->
+                // Pause before the overlay closes so the check below sees
+                // disks the game can't change underneath it.
+                preparingBookmark = true
                 showBookmarks = false
                 coroutineScope.launch {
                     delay(300)
-                    launchFromBookmark(bookmark)
+                    requestBookmarkLaunch(bookmark)
                 }
             },
             onDelete = { bookmark ->
@@ -986,4 +1020,133 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
             onClose = { showBookmarks = false }
         )
     }
+
+    pendingRollback?.let { (bookmark, check) ->
+        BookmarkDiskDialog(
+            savedAt = bookmark.createdAt ?: bookmark.lastPlayed,
+            changed = check.changed,
+            missing = check.missing,
+            onConfirm = {
+                pendingRollback = null
+                launchFromBookmark(bookmark, allowRollback = true, confirmedMissing = check.missing)
+            },
+            onDismiss = { pendingRollback = null }
+        )
+    }
+
+    // Errors and warnings: an OK dialog instead of a line over the game, so
+    // long disk names wrap cleanly and the message goes away when read.
+    if (emuState.errorMsg.isNotEmpty() && pendingRollback == null) {
+        MessageDialog(
+            message = emuState.errorMsg,
+            onDismiss = emulatorViewModel::dismissError
+        )
+    }
+}
+
+@Composable
+private fun MessageDialog(message: String, onDismiss: () -> Unit) {
+    val maxMessageHeight = (LocalConfiguration.current.screenHeightDp * 0.45f).dp
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+        androidx.compose.material3.Surface(
+            color = Pocket6502Colors.Panel,
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+            modifier = Modifier.border(
+                1.dp,
+                Pocket6502Colors.Error,
+                androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
+            )
+        ) {
+            Column(modifier = Modifier.padding(18.dp)) {
+                Text(
+                    text = "PROBLEM",
+                    color = Pocket6502Colors.Error,
+                    fontFamily = Pocket6502FontFamily,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    // One message per paragraph when several things went wrong.
+                    text = message.replace("\n", "\n\n"),
+                    color = Pocket6502Colors.PhosphorBright,
+                    fontFamily = Pocket6502FontFamily,
+                    modifier = Modifier
+                        .heightIn(max = maxMessageHeight)
+                        .verticalScroll(rememberScrollState())
+                )
+                Spacer(Modifier.height(14.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    androidx.compose.material3.Button(onClick = onDismiss) {
+                        Text("OK", fontFamily = Pocket6502FontFamily)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BookmarkDiskDialog(
+    savedAt: Long,
+    changed: List<String>,
+    missing: List<String>,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val savedTime = java.text.SimpleDateFormat("d MMM yyyy 'at' h:mm a", java.util.Locale.getDefault())
+        .format(java.util.Date(savedAt))
+    fun names(list: List<String>) = list.joinToString(" and ") { "\"$it\"" }
+    val paragraphs = mutableListOf<String>()
+    if (changed.isNotEmpty()) {
+        val single = changed.size == 1
+        paragraphs += "This save state was made on $savedTime.\n" +
+            "${names(changed)} ${if (single) "has" else "have"} changed since then."
+        paragraphs += if (single) {
+            "Loading it will replace the disk with the copy from the saved-state. " +
+                "Any newer changes on the disk will be lost."
+        } else {
+            "Loading it will replace the disks with the copies from the saved-state. " +
+                "Any newer changes on the disks will be lost."
+        }
+    }
+    if (missing.isNotEmpty()) {
+        val single = missing.size == 1
+        paragraphs += "${names(missing)} ${if (single) "is" else "are"} no longer in your " +
+            "disk folder (moved, renamed or deleted)."
+        paragraphs += if (single) {
+            "This save state has its own private copy of the disk, so you can still play. " +
+                "Anything the game saves to the disk will only be saved to this private copy."
+        } else {
+            "This save state has its own private copies of the disks, so you can still play. " +
+                "Anything the game saves to the disks will only be saved to these private copies."
+        }
+    }
+    val title = when {
+        changed.isEmpty() && missing.size == 1 -> "DISK FILE NOT FOUND"
+        changed.isEmpty() -> "DISK FILES NOT FOUND"
+        missing.isEmpty() && changed.size == 1 -> "ROLL BACK DISK?"
+        missing.isEmpty() -> "ROLL BACK DISKS?"
+        else -> "CHECK DISKS"
+    }
+    // Long disk names wrap; the message scrolls so the buttons stay on screen.
+    val maxMessageHeight = (LocalConfiguration.current.screenHeightDp * 0.45f).dp
+    ConfirmDialog(
+        title = title,
+        content = {
+            Text(
+                text = paragraphs.joinToString("\n\n"),
+                color = Pocket6502Colors.PhosphorBright,
+                fontFamily = Pocket6502FontFamily,
+                modifier = Modifier
+                    .heightIn(max = maxMessageHeight)
+                    .verticalScroll(rememberScrollState())
+            )
+        },
+        confirmLabel = "PROCEED",
+        onConfirm = onConfirm,
+        onDismiss = onDismiss
+    )
 }

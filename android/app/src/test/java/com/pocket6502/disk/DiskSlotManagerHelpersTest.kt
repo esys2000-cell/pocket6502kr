@@ -1,0 +1,67 @@
+package com.pocket6502.disk
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.File
+
+class DiskSlotManagerHelpersTest {
+
+    @get:Rule
+    val temp = TemporaryFolder()
+
+    @Test
+    fun sha256MatchesKnownVector() {
+        assertEquals(
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+            DiskSlotManager.sha256(ByteArrayInputStream("abc".toByteArray()))
+        )
+    }
+
+    @Test
+    fun copyWithSha256CopiesBytesAndHashesThem() {
+        val data = ByteArray(143_360) { (it * 31).toByte() } // one 5.25" floppy
+        val out = ByteArrayOutputStream()
+        val hash = DiskSlotManager.copyWithSha256(ByteArrayInputStream(data), out)
+        assertTrue(data.contentEquals(out.toByteArray()))
+        assertEquals(DiskSlotManager.sha256(ByteArrayInputStream(data)), hash)
+    }
+
+    @Test
+    fun oneChangedByteChangesTheHash() {
+        val data = ByteArray(143_360)
+        val before = DiskSlotManager.sha256(ByteArrayInputStream(data))
+        data[70_000] = 1
+        assertNotEquals(before, DiskSlotManager.sha256(ByteArrayInputStream(data)))
+    }
+
+    @Test
+    fun writeFileAtomicallyReplacesTargetAndLeavesNoTemp() {
+        val target = File(temp.root, "_d1_cache.dsk").apply { writeText("old") }
+        DiskSlotManager.writeFileAtomically(target) { it.write("new".toByteArray()) }
+        assertEquals("new", target.readText())
+        assertFalse(File(temp.root, "_d1_cache.dsk.tmp").exists())
+    }
+
+    @Test
+    fun writeFileAtomicallyKeepsOldTargetWhenWriteFails() {
+        val target = File(temp.root, "_d1_cache.dsk").apply { writeText("old") }
+        try {
+            DiskSlotManager.writeFileAtomically(target) {
+                it.write("partial".toByteArray())
+                throw java.io.IOException("source vanished")
+            }
+            fail("expected failure")
+        } catch (_: java.io.IOException) {
+        }
+        assertEquals("old", target.readText())
+        assertFalse(File(temp.root, "_d1_cache.dsk.tmp").exists())
+    }
+}

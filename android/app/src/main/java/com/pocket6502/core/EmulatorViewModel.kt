@@ -13,6 +13,7 @@ import com.pocket6502.Pocket6502Application
 import com.pocket6502.BuildConfig
 import com.pocket6502.roms.RomRepository
 import com.pocket6502.roms.RomStatus
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,6 +21,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 
@@ -48,7 +52,9 @@ data class EmulatorUiState(
     val showRomSetup: Boolean = false,
     val romSetupBusy: Boolean = false,
     val romSetupMessage: String? = null,
-    val romFolderUri: Uri? = null
+    val romFolderUri: Uri? = null,
+    /** Disks are being saved to the user's files; the emulator must stay paused. */
+    val diskSaveBusy: Boolean = false
 ) {
     val keyboardFamily: AppleKeyboardFamily
         get() = appleModel.keyboardFamily
@@ -83,6 +89,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     private var diskActivityJob: Job? = null
     private var modelSwitchJob: Job? = null
+
+    /** Serialises disk mounting, ejecting and write-back so they never interleave. */
+    private val diskOps = Mutex()
 
     private val context get() = getApplication<Application>()
 
@@ -143,6 +152,10 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     fun dismissRomSetup() {
         _state.update { it.copy(showRomSetup = false) }
+    }
+
+    fun dismissError() {
+        _state.update { it.copy(errorMsg = "") }
     }
 
     fun showRomSetup(message: String? = null) {
@@ -315,7 +328,105 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun launchBookmark(bookmark: GameBookmark) {
+    // --- Bookmark launch ---
+
+    sealed class BookmarkLaunchCheck {
+        object Ready : BookmarkLaunchCheck()
+        /**
+         * Loading needs the user's OK: [changed] disks will be rolled back to the
+         * bookmark's copy; [missing] disks are no longer in the user's folder, so
+         * the game runs from the bookmark's copy and its saves can't reach the folder.
+         */
+        data class NeedsConfirmation(
+            val changed: List<String>,
+            val missing: List<String>
+        ) : BookmarkLaunchCheck()
+        data class Error(val message: String) : BookmarkLaunchCheck()
+    }
+
+    private data class BookmarkDisk(
+        val drive: Int,
+        val fileName: String,
+        val uri: Uri?,
+        val hash: String?
+    )
+
+    private fun bookmarkDisks(bookmark: GameBookmark): List<BookmarkDisk> = buildList {
+        add(BookmarkDisk(
+            DiskSlotManager.DRIVE_1, bookmark.diskName,
+            bookmark.diskUri.takeIf { it.isNotEmpty() }?.let(Uri::parse), bookmark.diskHash
+        ))
+        bookmark.disk2Uri?.let { uri ->
+            val name = bookmark.disk2Name ?: Uri.parse(uri).lastPathSegment?.substringAfterLast('/') ?: "disk2.dsk"
+            add(BookmarkDisk(DiskSlotManager.DRIVE_2, name, Uri.parse(uri), bookmark.disk2Hash))
+        }
+        if (bookmark.hdUri != null || bookmark.hdHash != null) {
+            val uri = bookmark.hdUri?.let(Uri::parse)
+            val name = bookmark.hdName ?: uri?.lastPathSegment?.substringAfterLast('/') ?: "disk.hdv"
+            add(BookmarkDisk(DiskSlotManager.DRIVE_HD, name, uri, bookmark.hdHash))
+        }
+    }
+
+    private fun hasSnapshot(disk: BookmarkDisk): Boolean =
+        disk.hash != null && bookmarkManager.diskSnapshotFile(disk.hash).exists()
+
+    /**
+     * Saves the current game's disks, then checks whether loading [bookmark]
+     * would roll back any of the user's disk files. The caller must keep the
+     * emulator paused until the bookmark is launched or the launch is cancelled.
+     */
+    suspend fun prepareBookmarkLaunch(bookmark: GameBookmark): BookmarkLaunchCheck =
+        diskOps.withLock {
+            // Write back first, so the comparison sees what the user's files
+            // really contain, including saves made in the current session.
+            if (nativeAlive) EmulatorBridge.nativeFlushDisks()
+            reportWriteBack(withContext(Dispatchers.IO) { diskSlots.writeBackAll() })
+            withContext(Dispatchers.IO) {
+                val changed = mutableListOf<String>()
+                val missing = mutableListOf<String>()
+                for (disk in bookmarkDisks(bookmark)) {
+                    if (hasSnapshot(disk)) {
+                        val userHash = disk.uri?.let(diskSlots::hashOfUri)
+                        when {
+                            userHash == null -> missing += displayName(disk.fileName)
+                            userHash != disk.hash -> changed += displayName(disk.fileName)
+                        }
+                    } else {
+                        // Older bookmark without a snapshot: the user's file is the only copy.
+                        val readable = disk.uri?.let(diskSlots::hashOfUri) != null
+                        if (!readable) {
+                            return@withContext BookmarkLaunchCheck.Error(
+                                "Disk file not found: ${displayName(disk.fileName)}"
+                            )
+                        }
+                    }
+                }
+                if (changed.isEmpty() && missing.isEmpty()) BookmarkLaunchCheck.Ready
+                else BookmarkLaunchCheck.NeedsConfirmation(changed, missing)
+            }
+        }
+
+    /**
+     * Loads [bookmark]: disks and machine state together. Only call this after
+     * [prepareBookmarkLaunch]; pass [allowRollback] = true once the user has
+     * confirmed rolling back disks that changed since the bookmark, and
+     * [confirmedMissing] with the missing disk names the user already saw.
+     */
+    fun launchBookmark(
+        bookmark: GameBookmark,
+        allowRollback: Boolean,
+        confirmedMissing: List<String> = emptyList()
+    ) {
+        viewModelScope.launch {
+            diskOps.withLock { launchBookmarkLocked(bookmark, allowRollback, confirmedMissing) }
+        }
+    }
+
+    private suspend fun launchBookmarkLocked(
+        bookmark: GameBookmark,
+        allowRollback: Boolean,
+        confirmedMissing: List<String>
+    ) {
         if (_state.value.emuRunning) {
             stopLoops()
             _state.update { it.copy(nativeReady = false) }
@@ -324,14 +435,19 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             _state.update { it.copy(emuRunning = false) }
         }
 
-        val uri = Uri.parse(bookmark.diskUri)
-        cacheDiskForBookmark(uri, bookmark.diskName, DiskSlotManager.DRIVE_1)
-        bookmark.disk2Uri?.let { d2 ->
-            cacheDiskForBookmark(Uri.parse(d2), null, DiskSlotManager.DRIVE_2)
+        val warnings = mutableListOf<String>()
+        // Stopping closed every image, so the working copies are complete.
+        warnings += writeBackMessages(withContext(Dispatchers.IO) { diskSlots.writeBackAll() })
+
+        val mountError = withContext(Dispatchers.IO) {
+            mountBookmarkDisks(bookmark, allowRollback, confirmedMissing, warnings)
         }
-        bookmark.hdUri?.let { hd ->
-            cacheDiskForBookmark(Uri.parse(hd), null, DiskSlotManager.DRIVE_HD)
+        if (mountError != null) {
+            syncDiskPathState()
+            _state.update { it.copy(errorMsg = (warnings + mountError).joinToString("\n")) }
+            return
         }
+        syncDiskPathState()
 
         val d1Cache = diskSlots.cachedDisk(DiskSlotManager.DRIVE_1)
         val hdCache = diskSlots.cachedDisk(DiskSlotManager.DRIVE_HD)
@@ -341,11 +457,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             bootEmulatorAfterRomSync(d1Cache, hdCache) {
                 if (statePath != null && java.io.File(statePath).exists()) {
                     val result = EmulatorBridge.nativeLoadState(statePath)
-                    if (result != 0) {
-                        _state.update { it.copy(
-                            errorMsg = "Save state load failed ($result)"
-                        ) }
-                    }
+                    if (result != 0) warnings += "Save state load failed ($result)"
                 }
                 bookmark.videoModeIndex?.let { EmulatorBridge.nativeSetVideoMode(it) }
                 bookmark.speedPercent?.let { EmulatorBridge.nativeSetSpeedPercent(it) }
@@ -361,8 +473,78 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 ) }
                 bookmarkManager.updateLastPlayed(bookmark.id)
             }
+            // Boot replaces errorMsg, so add the warnings afterwards.
+            if (warnings.isNotEmpty()) {
+                _state.update { state ->
+                    state.copy(errorMsg = (listOf(state.errorMsg) + warnings)
+                        .filter { it.isNotEmpty() }.joinToString("\n"))
+                }
+            }
         }
     }
+
+    /**
+     * Puts exactly the bookmark's disks in the drives; any other drive is
+     * emptied. Returns an error message if the bookmark can't be loaded.
+     */
+    private fun mountBookmarkDisks(
+        bookmark: GameBookmark,
+        allowRollback: Boolean,
+        confirmedMissing: List<String>,
+        warnings: MutableList<String>
+    ): String? {
+        val disks = bookmarkDisks(bookmark).associateBy { it.drive }
+        for (drive in listOf(DiskSlotManager.DRIVE_1, DiskSlotManager.DRIVE_2, DiskSlotManager.DRIVE_HD)) {
+            val disk = disks[drive]
+            if (disk == null) {
+                diskSlots.ejectDisk(drive)
+                continue
+            }
+            if (!diskSlots.isSupportedExtension(disk.fileName)) {
+                return "Unsupported: ${disk.fileName}"
+            }
+            if (hasSnapshot(disk)) {
+                val snapshotHash = disk.hash!!
+                val userHash = disk.uri?.let(diskSlots::hashOfUri)
+                if (userHash != null && userHash != snapshotHash && !allowRollback) {
+                    return "${displayName(disk.fileName)} changed since the check. Load the save state again."
+                }
+                val reachableUri = if (userHash != null) disk.uri else null
+                try {
+                    diskSlots.mountFromSnapshot(
+                        bookmarkManager.diskSnapshotFile(snapshotHash),
+                        drive, disk.fileName, reachableUri, userHash
+                    )
+                } catch (e: Exception) {
+                    return "Could not load the saved disk ${displayName(disk.fileName)}: ${e.message}"
+                }
+                if (reachableUri == null) {
+                    // Already explained in the confirmation dialog. Only warn if
+                    // the file went missing after the user confirmed (rare).
+                    if (displayName(disk.fileName) !in confirmedMissing) {
+                        warnings += "\"${displayName(disk.fileName)}\" is no longer in your disk folder. " +
+                            "This save state has its own private copy of the disk, so you can still play. " +
+                            "Anything the game saves to the disk will only be saved to this private copy."
+                    }
+                } else if (userHash != snapshotHash) {
+                    // Confirmed roll back: put the user's file back to the bookmark's disk now.
+                    warnings += writeBackMessages(listOf(diskSlots.writeBack(drive)))
+                }
+            } else {
+                val uri = disk.uri ?: return "Disk file not found: ${displayName(disk.fileName)}"
+                try {
+                    diskSlots.mountFromUri(uri, drive, disk.fileName)
+                } catch (e: Exception) {
+                    diskSlots.ejectDisk(drive)
+                    return "Disk file not found: ${displayName(disk.fileName)}"
+                }
+            }
+        }
+        return null
+    }
+
+    /** The disk's file name exactly as in the user's folder, so it's easy to find. */
+    private fun displayName(fileName: String) = fileName
 
     val bookmarkManager: GameBookmarkManager by lazy {
         GameBookmarkManager(getApplication())
@@ -377,8 +559,6 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         if (!_state.value.emuRunning) return BookmarkResult.Error("Emulator not running")
         val diskName = _state.value.currentDiskPath
             ?: return BookmarkResult.Error("No disk loaded")
-        val diskUri = diskSlots.lastLoadedUri(DiskSlotManager.DRIVE_1)
-            ?: return BookmarkResult.Error("No disk loaded")
         val s = _state.value
         val allBookmarks = bookmarkManager.getAll()
         if (allBookmarks.size >= Pocket6502Constants.MAX_BOOKMARKS) {
@@ -388,16 +568,45 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         }
         val id = java.util.UUID.randomUUID().toString()
         val saveStatePath = bookmarkManager.saveStatePathFor(id)
+        val thumbnailPath = bookmarkManager.thumbnailPathFor(id)
+        // The emulator is paused while the menu is open. Flush so the working
+        // disk files match the machine state captured below.
+        EmulatorBridge.nativeFlushDisks()
         val saveResult = EmulatorBridge.nativeSaveState(saveStatePath)
-        saveThumbnail(bookmarkManager.thumbnailPathFor(id))
+        saveThumbnail(thumbnailPath)
+
+        // Keep a copy of each disk as it is now, so loading this bookmark
+        // later puts the disks back too.
+        val hashes = mutableMapOf<Int, String>()
+        try {
+            for (drive in listOf(DiskSlotManager.DRIVE_1, DiskSlotManager.DRIVE_2, DiskSlotManager.DRIVE_HD)) {
+                val cache = diskSlots.cachedDisk(drive) ?: continue
+                hashes[drive] = bookmarkManager.storeDiskSnapshot(cache)
+            }
+        } catch (e: Exception) {
+            File(saveStatePath).delete()
+            File(thumbnailPath).delete()
+            bookmarkManager.pruneDiskSnapshots()
+            return BookmarkResult.Error("Could not save the disk: ${e.message}")
+        }
+        val diskUri = diskSlots.lastLoadedUri(DiskSlotManager.DRIVE_1)
+        if (diskUri == null && hashes[DiskSlotManager.DRIVE_1] == null) {
+            File(saveStatePath).delete()
+            File(thumbnailPath).delete()
+            return BookmarkResult.Error("No disk loaded")
+        }
         bookmarkManager.save(
             GameBookmark(
                 id = id,
-                diskUri = diskUri.toString(),
+                diskUri = diskUri?.toString() ?: "",
                 diskName = diskName,
                 disk2Uri = diskSlots.lastLoadedUri(DiskSlotManager.DRIVE_2)?.toString(),
                 disk2Name = diskSlots.currentDisk2Path,
                 hdUri = diskSlots.lastLoadedUri(DiskSlotManager.DRIVE_HD)?.toString(),
+                hdName = diskSlots.currentHdPath,
+                diskHash = hashes[DiskSlotManager.DRIVE_1],
+                disk2Hash = hashes[DiskSlotManager.DRIVE_2],
+                hdHash = hashes[DiskSlotManager.DRIVE_HD],
                 profileId = profileId,
                 inputMode = inputMode,
                 appleModelId = s.appleModel.nativeId,
@@ -407,7 +616,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 mockingboardVolume = s.mockingboardVolumePercent,
                 audioMuted = s.audioMuted,
                 viewportScale = viewportScale,
-                saveStatePath = if (saveResult == 0) saveStatePath else null
+                saveStatePath = if (saveResult == 0) saveStatePath else null,
+                createdAt = System.currentTimeMillis()
             )
         )
         return BookmarkResult.Created("★ State saved!")
@@ -433,32 +643,30 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     fun loadDiskFromUri(uri: Uri, name: String?, targetDrive: Int) {
         if (targetDrive == DiskSlotManager.DRIVE_HD) {
-            syncRomFolder { loadDiskFromUriInternal(uri, name, targetDrive) }
+            syncRomFolder { launchDiskOp { loadDiskFromUriLocked(uri, name, targetDrive) } }
         } else {
-            loadDiskFromUriInternal(uri, name, targetDrive)
+            launchDiskOp { loadDiskFromUriLocked(uri, name, targetDrive) }
         }
     }
 
-    private fun cacheDiskForBookmark(uri: Uri, name: String?, targetDrive: Int) {
-        val fileName = name ?: uri.lastPathSegment?.substringAfterLast('/') ?: "disk.dsk"
-        if (!diskSlots.isSupportedExtension(fileName)) return
-        diskSlots.recordUri(targetDrive, uri)
-        try {
-            diskSlots.copyUriToCache(uri, targetDrive, fileName)
-            diskSlots.recordDisk(targetDrive, fileName)
-            syncDiskPathState()
-        } catch (e: Exception) {
-            _state.update { it.copy(errorMsg = "Disk cache failed: ${e.message ?: "unknown error"}") }
+    private fun launchDiskOp(block: suspend () -> Unit) {
+        viewModelScope.launch { diskOps.withLock { block() } }
+    }
+
+    private fun nativeEject(drive: Int) {
+        if (drive == DiskSlotManager.DRIVE_HD) {
+            EmulatorBridge.nativeEjectHardDisk(1)
+        } else {
+            EmulatorBridge.nativeEjectDisk(drive)
         }
     }
 
-    private fun loadDiskFromUriInternal(uri: Uri, name: String?, targetDrive: Int) {
+    private suspend fun loadDiskFromUriLocked(uri: Uri, name: String?, targetDrive: Int) {
         val fileName = name ?: uri.lastPathSegment?.substringAfterLast('/') ?: "disk.dsk"
         if (!diskSlots.isSupportedExtension(fileName)) {
             _state.update { it.copy(errorMsg = "Unsupported: $fileName") }
             return
         }
-        diskSlots.recordUri(targetDrive, uri)
         val isHardDisk = targetDrive == DiskSlotManager.DRIVE_HD
         if (isHardDisk) {
             val missing = missingRoms(_state.value.appleModel.nativeId, hardDisk = true)
@@ -472,47 +680,85 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 return
             }
         }
-        try {
-            val outFile = diskSlots.copyUriToCache(uri, targetDrive, fileName)
-            if (!_state.value.emuRunning) {
-                diskSlots.recordDisk(targetDrive, fileName)
-                syncDiskPathState()
-            } else if (isHardDisk) {
-                val result = EmulatorBridge.nativeInsertHardDisk(outFile.absolutePath, 1)
-                if (result == 0) {
-                    diskSlots.recordDisk(DiskSlotManager.DRIVE_HD, fileName)
-                    syncDiskPathState()
-                    _state.update { it.copy(errorMsg = "") }
-                } else {
-                    _state.update { it.copy(errorMsg = "HD insert failed (code $result)") }
-                }
-            } else {
-                val result = EmulatorBridge.nativeInsertDisk(outFile.absolutePath, targetDrive)
-                if (result == 0) {
-                    diskSlots.recordDisk(targetDrive, fileName)
-                    syncDiskPathState()
-                    _state.update { it.copy(errorMsg = "") }
-                } else {
-                    _state.update { it.copy(
-                        errorMsg = "Disk insert failed (code $result)"
-                    ) }
-                }
-            }
-        } catch (e: Exception) {
-            _state.update { it.copy(errorMsg = "File error: ${e.message}") }
+        val running = _state.value.emuRunning
+        val messages = mutableListOf<String>()
+        // Swapping disks: take the old one out and save what the game wrote
+        // to it before its working copy is replaced.
+        if (diskSlots.hasDisk(targetDrive)) {
+            if (running) nativeEject(targetDrive)
+            messages += writeBackMessages(listOf(withContext(Dispatchers.IO) { diskSlots.writeBack(targetDrive) }))
         }
+        val outFile = try {
+            withContext(Dispatchers.IO) { diskSlots.mountFromUri(uri, targetDrive, fileName) }
+        } catch (e: Exception) {
+            if (running && diskSlots.hasDisk(targetDrive)) {
+                // The old disk is already out of the drive; keep slots in step.
+                diskSlots.ejectDisk(targetDrive)
+            }
+            syncDiskPathState()
+            _state.update { it.copy(errorMsg = (messages + "File error: ${e.message}").joinToString("\n")) }
+            return
+        }
+        if (running) {
+            val result = if (isHardDisk) {
+                EmulatorBridge.nativeInsertHardDisk(outFile.absolutePath, 1)
+            } else {
+                EmulatorBridge.nativeInsertDisk(outFile.absolutePath, targetDrive)
+            }
+            if (result != 0) {
+                diskSlots.ejectDisk(targetDrive)
+                messages += if (isHardDisk) "HD insert failed (code $result)"
+                else "Disk insert failed (code $result)"
+            }
+        }
+        syncDiskPathState()
+        _state.update { it.copy(errorMsg = messages.joinToString("\n")) }
     }
 
     fun ejectDrive(drive: Int) {
-        if (_state.value.emuRunning) {
-            if (drive == DiskSlotManager.DRIVE_HD) {
-                EmulatorBridge.nativeEjectHardDisk(1)
-            } else {
-                EmulatorBridge.nativeEjectDisk(drive)
+        launchDiskOp {
+            if (_state.value.emuRunning) nativeEject(drive)
+            // Ejecting closed the image, so the working copy is complete.
+            val result = withContext(Dispatchers.IO) { diskSlots.writeBack(drive) }
+            diskSlots.ejectDisk(drive)
+            syncDiskPathState()
+            reportWriteBack(listOf(result))
+        }
+    }
+
+    /**
+     * Saves changed disks to the user's files when the app goes to the
+     * background. The caller must already have paused the emulator.
+     */
+    fun saveDisksForBackground() {
+        _state.update { it.copy(diskSaveBusy = true) }
+        launchDiskOp {
+            try {
+                if (nativeAlive) EmulatorBridge.nativeFlushDisks()
+                reportWriteBack(withContext(Dispatchers.IO) { diskSlots.writeBackAll() })
+            } finally {
+                _state.update { it.copy(diskSaveBusy = false) }
             }
         }
-        diskSlots.ejectDisk(drive)
-        syncDiskPathState()
+    }
+
+    private fun writeBackMessages(results: List<DiskSlotManager.WriteBackResult>): List<String> =
+        results.mapNotNull { result ->
+            when (result) {
+                is DiskSlotManager.WriteBackResult.Rescued ->
+                    "Couldn't save changes to ${displayName(result.fileName)} (${result.reason}). " +
+                        "A copy was kept in app storage."
+                is DiskSlotManager.WriteBackResult.Failed ->
+                    "Couldn't save changes to ${displayName(result.fileName)}: ${result.reason}"
+                else -> null
+            }
+        }
+
+    private fun reportWriteBack(results: List<DiskSlotManager.WriteBackResult>) {
+        val messages = writeBackMessages(results)
+        if (messages.isNotEmpty()) {
+            _state.update { it.copy(errorMsg = messages.joinToString("\n")) }
+        }
     }
 
     private fun syncDiskPathState() {
@@ -667,6 +913,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             EmulatorBridge.nativeStop()
             nativeAlive = false
         }
+        // Stopping closed every image. Best effort: the UI is gone, so
+        // failures can't be shown, but rescue copies are still kept.
+        diskSlots.writeBackAll()
         _state.update { it.copy(romSetupBusy = false, nativeReady = false, emuRunning = false) }
     }
 

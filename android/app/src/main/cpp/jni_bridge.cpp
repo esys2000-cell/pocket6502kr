@@ -12,6 +12,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <cerrno>
+#include <cstdio>
 #include <stdexcept>
 
 #include "StdAfx.h"
@@ -1326,6 +1328,35 @@ Java_com_pocket6502_core_EmulatorBridge_nativeEjectHardDisk(JNIEnv *, jobject, j
     LOGI("Ejected hard disk drive %d", drive);
 
     if (wasRunning) { gRunning = true; gEmuThread = std::thread(emuThreadFunc); }
+    return 0;
+}
+
+// Make the working disk files on storage match what the emulated machine has
+// written so far. AppleWin keeps the current floppy track in memory and only
+// writes it back when the head moves to another track, the motor stops or the
+// disk is ejected; all image writes then go through buffered stdio. Without
+// this, copying a working file elsewhere can miss the most recent writes.
+JNIEXPORT jint JNICALL
+Java_com_pocket6502_core_EmulatorBridge_nativeFlushDisks(JNIEnv *, jobject) {
+    if (!gInitialized) return -1;
+    std::lock_guard<std::mutex> lock(gEmuMutex);
+    if (!gInitialized) return -1;
+
+    CardManager &cardManager = GetCardMgr();
+    if (cardManager.QuerySlot(SLOT6) == CT_Disk2) {
+        auto *disk2Card =
+            dynamic_cast<Disk2InterfaceCard *>(cardManager.GetObj(SLOT6));
+        if (disk2Card) {
+            disk2Card->FlushCurrentTrack(DRIVE_1);
+            disk2Card->FlushCurrentTrack(DRIVE_2);
+        }
+    }
+    // Hard-disk blocks are written immediately but still sit in stdio buffers.
+    // fflush(nullptr) flushes every open output stream, including both.
+    if (fflush(nullptr) != 0) {
+        LOGE("nativeFlushDisks: fflush failed (errno=%d)", errno);
+        return -2;
+    }
     return 0;
 }
 

@@ -51,6 +51,11 @@ interface EmulatorBridgeApi {
     fun nativeGetLastError(): String
     fun nativeGetDebugInfo(): String
     fun nativeGetDiskActivity(): IntArray?
+    /**
+     * Writes any pending floppy track and flushes buffered image writes so the
+     * working disk files on storage are current. Returns 0 on success.
+     */
+    fun nativeFlushDisks(): Int
     fun nativeSaveState(path: String): Int
     fun nativeLoadState(path: String): Int
     fun neutralizeCustomInput()
@@ -101,6 +106,7 @@ object EmulatorBridge : EmulatorBridgeApi {
     external override fun nativeGetLastError(): String
     external override fun nativeGetDebugInfo(): String
     external override fun nativeGetDiskActivity(): IntArray?
+    external override fun nativeFlushDisks(): Int
 
     external override fun nativeSaveState(path: String): Int
     external override fun nativeLoadState(path: String): Int

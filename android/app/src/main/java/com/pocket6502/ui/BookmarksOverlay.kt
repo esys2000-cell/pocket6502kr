@@ -322,7 +322,7 @@ private fun formatBookmarkTime(timestamp: Long): String {
         diff < 3600_000L -> "${diff / 60_000L}m ago"
         diff < 86400_000L -> "${diff / 3600_000L}h ago"
         diff < 604800_000L -> "${diff / 86400_000L}d ago"
-        else -> java.text.SimpleDateFormat("MMM d", java.util.Locale.getDefault())
+        else -> java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.getDefault())
             .format(java.util.Date(timestamp))
     }
 }

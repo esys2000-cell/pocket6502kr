@@ -3,101 +3,165 @@ package com.pocket6502.disk
 import android.content.Context
 import android.net.Uri
 import java.io.File
+import java.io.FileNotFoundException
 import java.io.FileOutputStream
+import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
+import java.security.MessageDigest
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
+/**
+ * Tracks the disk in each drive and its private working copy.
+ *
+ * The emulator reads and writes the working copy (`<prefix>_cache.<ext>` in app
+ * storage). Changes reach the user's own file only through [writeBack], which
+ * behaves like a real floppy: whatever the game wrote ends up on the disk.
+ *
+ * For each drive we remember the hash of what the user's file contains as far
+ * as we know (the *synced* hash). A write-back only happens when the working
+ * copy's hash differs from it, so unchanged disks are never rewritten.
+ */
 class DiskSlotManager(private val context: Context) {
 
-    var currentDiskPath: String? = null
-        private set
-    var currentDisk2Path: String? = null
-        private set
-    var currentHdPath: String? = null
-        private set
+    private class Slot(
+        val fileName: String,
+        val sourceUri: Uri?,
+        val cacheFile: File,
+        /** Unique per mount; names the rescue file so retries overwrite it. */
+        val mountId: String,
+        /** Hash of the user's file content as last read or written; null if unknown/missing. */
+        var syncedHash: String?
+    )
 
-    private val loadedUris = mutableMapOf<Int, Uri>()
-
-    fun lastLoadedUri(drive: Int): Uri? = loadedUris[drive]
-
-    fun recordDisk(drive: Int, displayName: String) {
-        val name = displayName.ifBlank { null }
-        when (drive) {
-            DRIVE_HD -> currentHdPath = name
-            DRIVE_2 -> currentDisk2Path = name
-            else -> currentDiskPath = name
-        }
+    sealed class WriteBackResult {
+        object Unchanged : WriteBackResult()
+        data class Written(val fileName: String) : WriteBackResult()
+        /** The changes could not reach the user's file; a copy was kept in app storage. */
+        data class Rescued(val fileName: String, val reason: String, val rescuedFile: File) : WriteBackResult()
+        /** The changes could not be saved anywhere. */
+        data class Failed(val fileName: String, val reason: String) : WriteBackResult()
     }
 
-    fun recordUri(drive: Int, uri: Uri) {
-        loadedUris[drive] = uri
-    }
+    private val lock = Any()
+    private val slots = mutableMapOf<Int, Slot>()
 
-    fun ejectDisk(drive: Int) {
-        cachedDisk(drive)?.delete()
-        when (drive) {
-            DRIVE_HD -> currentHdPath = null
-            DRIVE_2 -> currentDisk2Path = null
-            else -> currentDiskPath = null
-        }
-        loadedUris.remove(drive)
-    }
+    val currentDiskPath: String? get() = synchronized(lock) { slots[DRIVE_1]?.fileName }
+    val currentDisk2Path: String? get() = synchronized(lock) { slots[DRIVE_2]?.fileName }
+    val currentHdPath: String? get() = synchronized(lock) { slots[DRIVE_HD]?.fileName }
 
-    fun cachedDisk(drive: Int): File? {
-        val displayName: String?
-        val prefix: String
-        val defaultExtension: String
-        when (drive) {
-            DRIVE_HD -> {
-                displayName = currentHdPath
-                prefix = "_hd"
-                defaultExtension = "hdv"
-            }
-            DRIVE_2 -> {
-                displayName = currentDisk2Path
-                prefix = "_d2"
-                defaultExtension = "dsk"
-            }
-            else -> {
-                displayName = currentDiskPath
-                prefix = "_d1"
-                defaultExtension = "dsk"
-            }
-        }
-        val extension = displayName
-            ?.substringAfterLast('.', defaultExtension)
-            ?.lowercase()
-            ?: return null
-        return File(context.filesDir, "${prefix}_cache.$extension")
-            .takeIf(File::exists)
+    fun lastLoadedUri(drive: Int): Uri? = synchronized(lock) { slots[drive]?.sourceUri }
+
+    fun hasDisk(drive: Int): Boolean = synchronized(lock) { slots.containsKey(drive) }
+
+    fun cachedDisk(drive: Int): File? = synchronized(lock) {
+        slots[drive]?.cacheFile?.takeIf(File::exists)
     }
 
     fun cacheFileForDrive(drive: Int, fileName: String): File {
         val extension = fileName.substringAfterLast('.', "").lowercase()
-        val prefix = when (drive) {
-            DRIVE_HD -> "_hd"
-            DRIVE_2 -> "_d2"
-            else -> "_d1"
-        }
-        return File(context.filesDir, "${prefix}_cache.$extension")
+        return File(context.filesDir, "${prefixFor(drive)}_cache.$extension")
     }
 
-    fun copyUriToCache(uri: Uri, drive: Int, fileName: String): File {
+    /**
+     * Copies the user's file into the drive's working copy and makes it the
+     * mounted disk. The caller must have written back the previous disk first.
+     */
+    fun mountFromUri(uri: Uri, drive: Int, fileName: String): File {
         val outFile = cacheFileForDrive(drive, fileName)
-        val tmpFile = File(outFile.parent, outFile.name + ".tmp")
-        try {
-            context.contentResolver.openInputStream(uri)?.use { stream ->
-                FileOutputStream(tmpFile).use { fos -> stream.copyTo(fos) }
-            } ?: error("Could not open $fileName")
-            if (!tmpFile.renameTo(outFile)) {
-                tmpFile.inputStream().use { src ->
-                    outFile.outputStream().use { dst -> src.copyTo(dst) }
-                }
-                tmpFile.delete()
-            }
-        } catch (e: Exception) {
-            tmpFile.delete()
-            throw e
+        val hash = context.contentResolver.openInputStream(uri)?.use { input ->
+            writeFileAtomically(outFile) { output -> copyWithSha256(input, output) }
+        } ?: throw IOException("Could not open $fileName")
+        synchronized(lock) {
+            clearSlotLocked(drive, keepFile = outFile)
+            slots[drive] = Slot(fileName, uri, outFile, newMountId(), hash)
         }
         return outFile
+    }
+
+    /**
+     * Mounts [source] (a bookmark's disk snapshot) as the drive's working copy.
+     * [userFileHash] is what the user's file currently contains (null when the
+     * file is missing). If it differs from the snapshot, the next [writeBack]
+     * rolls the user's file back to the snapshot.
+     */
+    fun mountFromSnapshot(
+        source: File,
+        drive: Int,
+        fileName: String,
+        sourceUri: Uri?,
+        userFileHash: String?
+    ): File {
+        val outFile = cacheFileForDrive(drive, fileName)
+        source.inputStream().use { input ->
+            writeFileAtomically(outFile) { output -> copyWithSha256(input, output) }
+        }
+        synchronized(lock) {
+            clearSlotLocked(drive, keepFile = outFile)
+            slots[drive] = Slot(
+                fileName = fileName,
+                sourceUri = sourceUri,
+                cacheFile = outFile,
+                mountId = newMountId(),
+                syncedHash = userFileHash
+            )
+        }
+        return outFile
+    }
+
+    /** Forgets the drive's disk and deletes its working copy. Write back first. */
+    fun ejectDisk(drive: Int) = synchronized(lock) {
+        clearSlotLocked(drive, keepFile = null)
+    }
+
+    /**
+     * Copies the working copy to the user's file if the game changed it.
+     * Never call this while the emulator can write to the working copy: pause
+     * it and call [com.pocket6502.core.EmulatorBridge.nativeFlushDisks], or eject
+     * or stop first.
+     */
+    fun writeBack(drive: Int): WriteBackResult {
+        val slot = synchronized(lock) { slots[drive] } ?: return WriteBackResult.Unchanged
+        val cache = slot.cacheFile
+        if (!cache.exists()) return WriteBackResult.Unchanged
+
+        val hash = try {
+            sha256(cache)
+        } catch (e: IOException) {
+            return WriteBackResult.Failed(slot.fileName, e.message ?: "could not read working copy")
+        }
+        if (hash == synchronized(lock) { slot.syncedHash }) return WriteBackResult.Unchanged
+
+        return try {
+            val uri = slot.sourceUri ?: throw FileNotFoundException("original file not found")
+            openTruncatingOutput(uri).use { output ->
+                cache.inputStream().use { input -> input.copyTo(output) }
+            }
+            synchronized(lock) { slot.syncedHash = hash }
+            WriteBackResult.Written(slot.fileName)
+        } catch (e: Exception) {
+            val reason = e.message ?: e.javaClass.simpleName
+            try {
+                WriteBackResult.Rescued(slot.fileName, reason, rescue(slot))
+            } catch (rescueError: Exception) {
+                WriteBackResult.Failed(
+                    slot.fileName,
+                    "$reason; could not keep a copy: ${rescueError.message}"
+                )
+            }
+        }
+    }
+
+    fun writeBackAll(): List<WriteBackResult> =
+        listOf(DRIVE_1, DRIVE_2, DRIVE_HD).map(::writeBack)
+
+    /** SHA-256 of the user's file, or null if it can't be read (moved, deleted, no access). */
+    fun hashOfUri(uri: Uri): String? = try {
+        context.contentResolver.openInputStream(uri)?.use(::sha256)
+    } catch (_: Exception) {
+        null
     }
 
     fun isSupportedExtension(fileName: String): Boolean {
@@ -110,12 +174,109 @@ class DiskSlotManager(private val context: Context) {
         return ext in HD_EXTENSIONS
     }
 
+    // --- internals ---
+
+    private fun clearSlotLocked(drive: Int, keepFile: File?) {
+        val previous = slots.remove(drive) ?: return
+        if (previous.cacheFile != keepFile) previous.cacheFile.delete()
+    }
+
+    /** Keeps changed disk data that couldn't be written to the user's file. */
+    private fun rescue(slot: Slot): File {
+        val dir = File(context.filesDir, RESCUE_DIR).also { it.mkdirs() }
+        val safeName = slot.fileName.replace(Regex("[^A-Za-z0-9._ -]"), "_")
+        val target = File(dir, "${slot.mountId}_$safeName")
+        slot.cacheFile.inputStream().use { input ->
+            writeFileAtomically(target) { output -> copyWithSha256(input, output) }
+        }
+        return target
+    }
+
+    private fun openTruncatingOutput(uri: Uri): OutputStream {
+        val resolver = context.contentResolver
+        // "wt" truncates; a few providers reject it, so fall back to "w".
+        // Disk images keep their size when written, so a provider that
+        // ignores truncation still ends up with the correct bytes.
+        val stream = try {
+            resolver.openOutputStream(uri, "wt")
+        } catch (_: IllegalArgumentException) {
+            resolver.openOutputStream(uri, "w")
+        } catch (_: UnsupportedOperationException) {
+            resolver.openOutputStream(uri, "w")
+        }
+        return stream ?: throw IOException("could not open file for writing")
+    }
+
+    private fun newMountId(): String =
+        SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date()) +
+            "-" + java.util.UUID.randomUUID().toString().take(8)
+
+    private fun prefixFor(drive: Int) = when (drive) {
+        DRIVE_HD -> "_hd"
+        DRIVE_2 -> "_d2"
+        else -> "_d1"
+    }
+
     companion object {
         const val DRIVE_1 = 1
         const val DRIVE_2 = 2
         const val DRIVE_HD = 7
 
+        const val RESCUE_DIR = "unsaved_disks"
+
         val SUPPORTED_EXTENSIONS = setOf("dsk", "do", "po", "nib", "woz", "2mg", "hdv", "zip", "gz")
         val HD_EXTENSIONS = setOf("hdv")
+
+        fun sha256(file: File): String = file.inputStream().use(::sha256)
+
+        fun sha256(input: InputStream): String {
+            val digest = MessageDigest.getInstance("SHA-256")
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                digest.update(buffer, 0, read)
+            }
+            return digest.digest().toHex()
+        }
+
+        /** Copies [input] to [output] and returns the SHA-256 of the bytes copied. */
+        fun copyWithSha256(input: InputStream, output: OutputStream): String {
+            val digest = MessageDigest.getInstance("SHA-256")
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                digest.update(buffer, 0, read)
+                output.write(buffer, 0, read)
+            }
+            return digest.digest().toHex()
+        }
+
+        /** Writes to a temp file next to [target], syncs it, then renames over [target]. */
+        fun <T> writeFileAtomically(target: File, write: (OutputStream) -> T): T {
+            target.parentFile?.mkdirs()
+            val tmp = File(target.parentFile, target.name + ".tmp")
+            try {
+                val result = FileOutputStream(tmp).use { fos ->
+                    val value = write(fos)
+                    fos.fd.sync()
+                    value
+                }
+                if (!tmp.renameTo(target)) {
+                    tmp.inputStream().use { src ->
+                        target.outputStream().use { dst -> src.copyTo(dst) }
+                    }
+                    tmp.delete()
+                }
+                return result
+            } catch (e: Exception) {
+                tmp.delete()
+                throw e
+            }
+        }
+
+        private fun ByteArray.toHex(): String =
+            joinToString("") { "%02x".format(it.toInt() and 0xFF) }
     }
 }

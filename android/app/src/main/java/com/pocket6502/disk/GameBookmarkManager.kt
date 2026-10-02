@@ -13,6 +13,15 @@ data class GameBookmark(
     val disk2Uri: String? = null,
     val disk2Name: String? = null,
     val hdUri: String? = null,
+    val hdName: String? = null,
+    /**
+     * SHA-256 of each disk as it was when the bookmark was made. The bytes are
+     * kept in the bookmark manager's snapshot store under this hash. Null for
+     * bookmarks made before disk snapshots existed.
+     */
+    val diskHash: String? = null,
+    val disk2Hash: String? = null,
+    val hdHash: String? = null,
     val profileId: String? = null,
     val inputMode: String? = null,
     val appleModelId: Int? = null,
@@ -23,6 +32,8 @@ data class GameBookmark(
     val audioMuted: Boolean? = null,
     val viewportScale: Float? = null,
     val saveStatePath: String? = null,
+    /** When the save state (and its disk snapshots) was made. Null for older bookmarks. */
+    val createdAt: Long? = null,
     val lastPlayed: Long = System.currentTimeMillis()
 ) {
     val thumbnailPath: String?
@@ -51,14 +62,59 @@ class GameBookmarkManager(private val context: Context) {
     fun thumbnailPathFor(bookmarkId: String): String =
         java.io.File(saveStatesDir, "$bookmarkId.jpg").absolutePath
 
-    fun getAll(): List<GameBookmark> {
+    // --- Disk snapshots (content-addressed: one file per distinct disk content) ---
+
+    private val diskSnapshotsDir: java.io.File
+        get() = java.io.File(context.filesDir, "disksnaps").also { it.mkdirs() }
+
+    fun diskSnapshotFile(hash: String): java.io.File = java.io.File(diskSnapshotsDir, hash)
+
+    /** Copies [disk] into the snapshot store and returns its hash. */
+    fun storeDiskSnapshot(disk: java.io.File): String {
+        val staging = java.io.File(diskSnapshotsDir, "staging-${java.util.UUID.randomUUID()}")
+        try {
+            val hash = disk.inputStream().use { input ->
+                DiskSlotManager.writeFileAtomically(staging) { output ->
+                    DiskSlotManager.copyWithSha256(input, output)
+                }
+            }
+            val target = diskSnapshotFile(hash)
+            if (target.exists()) {
+                staging.delete()
+            } else if (!staging.renameTo(target)) {
+                staging.delete()
+                throw java.io.IOException("could not store disk snapshot")
+            }
+            return hash
+        } catch (e: Exception) {
+            staging.delete()
+            throw e
+        }
+    }
+
+    /** Deletes snapshots no bookmark refers to, including leftovers from failed saves. */
+    fun pruneDiskSnapshots() = synchronized(lock) {
+        // Never prune against an unreadable list: that would delete every snapshot.
+        val bookmarks = loadAll() ?: return@synchronized
+        val referenced = bookmarks
+            .flatMap { listOfNotNull(it.diskHash, it.disk2Hash, it.hdHash) }
+            .toSet()
+        diskSnapshotsDir.listFiles()?.forEach { file ->
+            if (file.name !in referenced) file.delete()
+        }
+    }
+
+    fun getAll(): List<GameBookmark> = loadAll() ?: emptyList()
+
+    /** Null when the stored list exists but can't be parsed. */
+    private fun loadAll(): List<GameBookmark>? {
         val json = prefs.getString("bookmarks", null) ?: return emptyList()
         return try {
             val array = JSONArray(json)
             (0 until array.length()).map { decode(array.getJSONObject(it)) }
                 .sortedByDescending { it.lastPlayed }
         } catch (_: Exception) {
-            emptyList()
+            null
         }
     }
 
@@ -91,6 +147,7 @@ class GameBookmarkManager(private val context: Context) {
             bookmark.thumbnailPath?.let { java.io.File(it).delete() }
         }
         persist(all.filter { it.id != id })
+        pruneDiskSnapshots()
     }
 
     fun updateProfile(id: String, profileId: String?) = synchronized(lock) {
@@ -116,6 +173,10 @@ class GameBookmarkManager(private val context: Context) {
         put("disk2Uri", b.disk2Uri ?: JSONObject.NULL)
         put("disk2Name", b.disk2Name ?: JSONObject.NULL)
         put("hdUri", b.hdUri ?: JSONObject.NULL)
+        put("hdName", b.hdName ?: JSONObject.NULL)
+        put("diskHash", b.diskHash ?: JSONObject.NULL)
+        put("disk2Hash", b.disk2Hash ?: JSONObject.NULL)
+        put("hdHash", b.hdHash ?: JSONObject.NULL)
         put("profileId", b.profileId ?: JSONObject.NULL)
         put("inputMode", b.inputMode ?: JSONObject.NULL)
         put("appleModelId", b.appleModelId ?: JSONObject.NULL)
@@ -126,6 +187,7 @@ class GameBookmarkManager(private val context: Context) {
         put("audioMuted", b.audioMuted ?: JSONObject.NULL)
         put("viewportScale", b.viewportScale?.toDouble() ?: JSONObject.NULL)
         put("saveStatePath", b.saveStatePath ?: JSONObject.NULL)
+        put("createdAt", b.createdAt ?: JSONObject.NULL)
         put("lastPlayed", b.lastPlayed)
     }
 
@@ -137,6 +199,10 @@ class GameBookmarkManager(private val context: Context) {
         disk2Uri = if (json.has("disk2Uri") && !json.isNull("disk2Uri")) json.getString("disk2Uri") else null,
         disk2Name = if (json.has("disk2Name") && !json.isNull("disk2Name")) json.getString("disk2Name") else null,
         hdUri = if (json.has("hdUri") && !json.isNull("hdUri")) json.getString("hdUri") else null,
+        hdName = json.optStringOrNull("hdName"),
+        diskHash = json.optStringOrNull("diskHash"),
+        disk2Hash = json.optStringOrNull("disk2Hash"),
+        hdHash = json.optStringOrNull("hdHash"),
         profileId = if (json.has("profileId") && !json.isNull("profileId")) json.getString("profileId") else null,
         inputMode = if (json.has("inputMode") && !json.isNull("inputMode")) json.getString("inputMode") else null,
         appleModelId = if (json.has("appleModelId") && !json.isNull("appleModelId")) json.getInt("appleModelId") else null,
@@ -147,6 +213,10 @@ class GameBookmarkManager(private val context: Context) {
         audioMuted = if (json.has("audioMuted") && !json.isNull("audioMuted")) json.getBoolean("audioMuted") else null,
         viewportScale = if (json.has("viewportScale") && !json.isNull("viewportScale")) json.getDouble("viewportScale").toFloat() else null,
         saveStatePath = if (json.has("saveStatePath") && !json.isNull("saveStatePath")) json.getString("saveStatePath") else null,
+        createdAt = if (json.has("createdAt") && !json.isNull("createdAt")) json.getLong("createdAt") else null,
         lastPlayed = json.optLong("lastPlayed", 0L)
     )
+
+    private fun JSONObject.optStringOrNull(key: String): String? =
+        if (has(key) && !isNull(key)) getString(key) else null
 }
