@@ -502,8 +502,11 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     }
 
     // --- Pause management ---
+    // Resize mode only applies outside full-keyboard mode (matches the viewport gesture guard).
+    val resizingViewport = gameViewportUnlocked && inputMode != InputMode.FULL_KEYBOARD
     val shouldPauseForCustomUi =
-        customState.shouldPauseEmulator || showDiskLibrary || emuState.showRomSetup || showAbout || showBookmarks
+        customState.shouldPauseEmulator || showDiskLibrary || emuState.showRomSetup ||
+            showAbout || showBookmarks || resizingViewport
     LaunchedEffect(shouldPauseForCustomUi) {
         if (!emulatorViewModel.nativeAlive) return@LaunchedEffect
         if (shouldPauseForCustomUi) {
