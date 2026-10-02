@@ -1,7 +1,11 @@
+@file:OptIn(ExperimentalFoundationApi::class)
+
 package com.pocket6502
 
 import android.content.Context
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -423,8 +427,9 @@ object AsimovFeature {
                                             fontSize = 13.sp,
                                             fontFamily = Pocket6502FontFamily,
                                             maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.weight(1f)
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .basicMarquee()
                                         )
                                     }
                                 } else {
@@ -511,8 +516,9 @@ object AsimovFeature {
                                                 fontSize = 12.sp,
                                                 fontFamily = Pocket6502FontFamily,
                                                 maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                                modifier = Modifier.weight(1f)
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .basicMarquee()
                                             )
                                             Spacer(modifier = Modifier.width(6.dp))
                                             Text(

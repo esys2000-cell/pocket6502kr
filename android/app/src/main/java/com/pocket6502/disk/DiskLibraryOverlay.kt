@@ -244,8 +244,9 @@ fun DiskLibrary(
                                     fontSize = 13.sp,
                                     fontFamily = Pocket6502FontFamily,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .basicMarquee()
                                 )
                             }
                         }
