@@ -500,14 +500,26 @@ public:
         return buffer;
     }
 
-    bool getFrame(std::vector<uint32_t> &outPixels, size_t &outW, size_t &outH) {
+    // Copies the latest frame into a caller-owned Java array, so the render
+    // thread reuses one buffer instead of allocating ~860 KB per frame.
+    // Delivers only a new frame unless `force` (e.g. a freshly created surface
+    // needs the current picture while emulation is paused). mFrameReady is
+    // cleared only when a frame is actually delivered.
+    enum class CopyResult { NoFrame, TooSmall, Copied };
+    CopyResult copyFrameTo(JNIEnv *env, jintArray dst, bool force,
+                           size_t &outW, size_t &outH) {
         std::lock_guard<std::mutex> lock(mFrameMutex);
-        if (!mFrameReady) return false;
-        outPixels = mPixels;
+        if (mPixels.empty() || mWidth == 0 || mHeight == 0) return CopyResult::NoFrame;
+        if (!mFrameReady && !force) return CopyResult::NoFrame;
         outW = mWidth;
         outH = mHeight;
+        const size_t count = mWidth * mHeight;
+        if (mPixels.size() < count) return CopyResult::NoFrame;
+        if (static_cast<size_t>(env->GetArrayLength(dst)) < count) return CopyResult::TooSmall;
+        env->SetIntArrayRegion(dst, 0, static_cast<jsize>(count),
+                               reinterpret_cast<const jint*>(mPixels.data()));
         mFrameReady = false;
-        return true;
+        return CopyResult::Copied;
     }
 
     // Non-consuming read for thumbnails: returns the last presented frame
@@ -633,7 +645,12 @@ void emuThreadFunc() {
             AndroidKeyboardUpdate(g_nCumulativeCycles);
             // Frontends are responsible for presenting after emulation.
             // This mirrors libretro's retro_run() and the SDL main loop.
-            gFrame->VideoPresentScreen();
+            // While paused the picture can't change on its own; state changes
+            // that alter it (video mode, load state) redraw via
+            // VideoRedrawScreen(), which presents directly.
+            if (g_nAppMode == MODE_RUNNING) {
+                gFrame->VideoPresentScreen();
+            }
         }
         loopCount++;
         if (loopCount % 600 == 0) {
@@ -1052,23 +1069,25 @@ Java_com_pocket6502_core_EmulatorBridge_nativeGetVideoMode(JNIEnv *, jobject) {
     return videoModeToAndroidId(GetVideo().GetVideoType());
 }
 
-JNIEXPORT jintArray JNICALL
-Java_com_pocket6502_core_EmulatorBridge_nativeGetFrameBuffer(JNIEnv *env, jobject) {
-    if (!gFrame) return nullptr;
+JNIEXPORT jint JNICALL
+Java_com_pocket6502_core_EmulatorBridge_nativeCopyFrame(
+    JNIEnv *env, jobject, jintArray dst, jboolean force
+) {
+    // Returns (width << 16) | height when a frame was copied, 0 when there is
+    // no frame to deliver, or -(width * height) when dst is too small.
+    if (!gFrame || !dst) return 0;
 
-    std::vector<uint32_t> pixels;
-    size_t w, h;
-    if (!gFrame->getFrame(pixels, w, h) || pixels.empty()) {
-        return nullptr;
+    size_t w = 0, h = 0;
+    switch (gFrame->copyFrameTo(env, dst, force == JNI_TRUE, w, h)) {
+        case AndroidFrame::CopyResult::Copied:
+            gFramesDelivered++;
+            return static_cast<jint>((w << 16) | (h & 0xFFFF));
+        case AndroidFrame::CopyResult::TooSmall:
+            return -static_cast<jint>(w * h);
+        case AndroidFrame::CopyResult::NoFrame:
+        default:
+            return 0;
     }
-
-    gFramesDelivered++;
-
-    jintArray result = env->NewIntArray(static_cast<jsize>(w * h));
-    if (!result) return nullptr;
-    env->SetIntArrayRegion(result, 0, static_cast<jsize>(w * h),
-                           reinterpret_cast<const jint*>(pixels.data()));
-    return result;
 }
 
 // Thumbnail capture: [width, height, pixels...] taken atomically from the

@@ -79,6 +79,10 @@ private fun startRenderLoop(holder: SurfaceHolder, state: EmulatorSurfaceState) 
     val thread = thread(name = "EmulatorRender", isDaemon = true, start = false) {
         val paint = Paint(Paint.FILTER_BITMAP_FLAG)
         var frameBitmap: Bitmap? = null
+        // One pixel buffer reused for every frame (no per-frame allocation).
+        var pixels = IntArray(
+            Pocket6502Constants.VIEWPORT_WIDTH * Pocket6502Constants.VIEWPORT_HEIGHT
+        )
 
         while (state.loopActive.get() && !Thread.currentThread().isInterrupted) {
             val canvas: Canvas? = try {
@@ -92,13 +96,24 @@ private fun startRenderLoop(holder: SurfaceHolder, state: EmulatorSurfaceState) 
                 canvas.drawColor(Color.BLACK)
 
                 if (state.running.get() && state.nativeReady.get()) {
-                    val pixels = try {
-                        EmulatorBridge.nativeGetFrameBuffer()
-                    } catch (_: Exception) { null }
-                    if (pixels != null && pixels.isNotEmpty()) {
-                        val w = EmulatorBridge.nativeGetWidth()
-                        val h = EmulatorBridge.nativeGetHeight()
-                        if (w > 0 && h > 0 && pixels.size == w * h) {
+                    // With no picture yet (new surface, or after the splash),
+                    // force-fetch the current frame: the emulator doesn't
+                    // re-present while paused, so waiting for a new one would
+                    // leave the screen black until unpause.
+                    val force = frameBitmap == null
+                    var packed = try {
+                        EmulatorBridge.nativeCopyFrame(pixels, force)
+                    } catch (_: Exception) { 0 }
+                    if (packed < 0) {
+                        pixels = IntArray(-packed)
+                        packed = try {
+                            EmulatorBridge.nativeCopyFrame(pixels, true)
+                        } catch (_: Exception) { 0 }
+                    }
+                    if (packed > 0) {
+                        val w = packed ushr 16
+                        val h = packed and 0xFFFF
+                        if (w > 0 && h > 0) {
                             frameBitmap = reuseOrCreate(frameBitmap, w, h)
                             frameBitmap!!.setPixels(pixels, 0, w, 0, 0, w, h)
                         }
@@ -108,6 +123,10 @@ private fun startRenderLoop(holder: SurfaceHolder, state: EmulatorSurfaceState) 
                         canvas.drawBitmap(bmp, null, dst, paint)
                     }
                 } else {
+                    // Drop the last game frame so the next session starts by
+                    // force-fetching instead of flashing a stale picture.
+                    frameBitmap?.recycle()
+                    frameBitmap = null
                     state.splashBitmap.get()?.let { bmp ->
                         val dst = fitCenter(bmp.width, bmp.height, canvas.width, canvas.height)
                         canvas.drawBitmap(bmp, null, dst, paint)

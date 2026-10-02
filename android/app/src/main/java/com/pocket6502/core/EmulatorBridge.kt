@@ -30,7 +30,13 @@ interface EmulatorBridgeApi {
     fun nativeGetMockingboardVolume(): Int
     fun nativeSetVideoMode(videoMode: Int): Int
     fun nativeGetVideoMode(): Int
-    fun nativeGetFrameBuffer(): IntArray?
+    /**
+     * Copies the latest frame into [dst] (reused across frames).
+     * Returns (width shl 16) or height when copied, 0 when there is no frame to
+     * deliver, or -(width * height) when [dst] is too small. [force] delivers the
+     * current frame even if it was already delivered.
+     */
+    fun nativeCopyFrame(dst: IntArray, force: Boolean): Int
     /** Non-consuming capture: [width, height, pixels...] of the last presented frame. */
     fun nativeSnapshotFrame(): IntArray?
     fun nativeGetWidth(): Int
@@ -81,7 +87,7 @@ object EmulatorBridge : EmulatorBridgeApi {
     external override fun nativeGetMockingboardVolume(): Int
     external override fun nativeSetVideoMode(videoMode: Int): Int
     external override fun nativeGetVideoMode(): Int
-    external override fun nativeGetFrameBuffer(): IntArray?
+    external override fun nativeCopyFrame(dst: IntArray, force: Boolean): Int
     external override fun nativeSnapshotFrame(): IntArray?
     external override fun nativeGetWidth(): Int
     external override fun nativeGetHeight(): Int
