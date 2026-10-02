@@ -15,6 +15,7 @@
 #include <cerrno>
 #include <cstdio>
 #include <stdexcept>
+#include <sys/stat.h>
 
 #include "StdAfx.h"
 #include "frontends/common2/commonframe.h"
@@ -49,7 +50,13 @@
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, __VA_ARGS__)
 #define LOGW(...) __android_log_print(ANDROID_LOG_WARN, LOG_TAG, __VA_ARGS__)
 
+static std::mutex gLastErrorMutex;
 static std::string gLastError;
+
+static void setLastError(const std::string &message) {
+    std::lock_guard<std::mutex> lock(gLastErrorMutex);
+    gLastError = message;
+}
 
 namespace {
 
@@ -483,9 +490,31 @@ public:
         LinuxFrame::Destroy();
     }
 
+    // AppleWin reports errors it catches internally (e.g. a failed save or
+    // load state) only through a message box. Keep the last one so the JNI
+    // layer can tell the app what went wrong.
     int FrameMessageBox(LPCSTR lpText, LPCSTR lpCaption, UINT) override {
         LOGI("MessageBox: %s - %s", lpCaption, lpText);
+        std::lock_guard<std::mutex> lock(mMessageMutex);
+        mLastMessage = lpText ? lpText : "";
+        mHasMessage = true;
         return IDOK;
+    }
+
+    void clearMessage() {
+        std::lock_guard<std::mutex> lock(mMessageMutex);
+        mLastMessage.clear();
+        mHasMessage = false;
+    }
+
+    // Returns true (and the text) if a message box was shown since clearMessage().
+    bool takeMessage(std::string &out) {
+        std::lock_guard<std::mutex> lock(mMessageMutex);
+        if (!mHasMessage) return false;
+        out = mLastMessage.empty() ? "unknown error" : mLastMessage;
+        mLastMessage.clear();
+        mHasMessage = false;
+        return true;
     }
 
     std::shared_ptr<SoundBuffer> CreateSoundBuffer(
@@ -572,9 +601,25 @@ private:
     size_t mWidth = 0;
     size_t mHeight = 0;
     std::atomic<bool> mFrameReady{false};
+    std::mutex mMessageMutex;
+    std::string mLastMessage;
+    bool mHasMessage = false;
 };
 
+// gFrame is replaced only by init/stop, under gLifecycleMutex and gEmuMutex.
+// The render thread reads it without those locks, so it must go through
+// currentFrame(): its own reference keeps the frame alive while it copies,
+// even if stop releases the global one at the same moment.
 std::shared_ptr<AndroidFrame> gFrame;
+bool gFrameBegun = false;
+
+std::shared_ptr<AndroidFrame> currentFrame() {
+    return std::atomic_load_explicit(&gFrame, std::memory_order_acquire);
+}
+
+void setCurrentFrame(std::shared_ptr<AndroidFrame> frame) {
+    std::atomic_store_explicit(&gFrame, std::move(frame), std::memory_order_release);
+}
 std::unique_ptr<LoggerContext> gLoggerContext;
 std::shared_ptr<common2::PTreeRegistry> gRegistry;
 std::unique_ptr<RegistryContext> gRegistryContext;
@@ -585,6 +630,10 @@ std::atomic<bool> gInitialized{false};
 std::atomic<bool> gPaddleInputEnabled{false};
 std::mutex gEmuMutex;
 std::mutex gPaddleInputMutex;
+// Serialises everything that creates, destroys or swaps parts of the machine
+// (init, run, stop, disk insert/eject, save/load state). Always taken before
+// gEmuMutex, never while holding it.
+std::mutex gLifecycleMutex;
 
 bool appleModelFromAndroidId(int id, eApple2Type &model) {
     switch (id) {
@@ -693,12 +742,64 @@ void emuThreadFunc() {
     LOGI("Emulator thread stopped after %d iterations", loopCount);
 }
 
+// Tears the machine down completely. Caller holds gLifecycleMutex.
+void stopEmulatorLocked() {
+    gPaddleInputEnabled = false;
+    gInitialized = false;
+    gRunning = false;
+    if (gEmuThread.joinable()) {
+        gEmuThread.join();
+    }
+    std::shared_ptr<AndroidFrame> frame;
+    {
+        // Calls that passed their gInitialized check finish before this lock
+        // is granted; later ones see gInitialized == false and do nothing.
+        std::lock_guard<std::mutex> lock(gEmuMutex);
+        AndroidReleaseAllKeys();
+        neutralizePaddleInput();
+        frame = gFrame;
+        if (frame) {
+            if (gFrameBegun) frame->End();
+            SetFrame(std::shared_ptr<FrameBase>());
+        }
+        gFrameBegun = false;
+        setCurrentFrame(nullptr);
+    }
+    frame.reset();
+    stopAudio();
+    Paddle::instance.reset();
+    std::atomic_store_explicit(
+        &gPaddle, std::shared_ptr<AndroidPaddle>(), std::memory_order_release);
+    gRegistryContext.reset();
+    gRegistry.reset();
+    gLoggerContext.reset();
+}
+
+bool machineExists() {
+    return gInitialized || gEmuThread.joinable() || gFrame || gRegistryContext;
+}
+
+std::string jstringToString(JNIEnv *env, jstring value) {
+    if (!value) return {};
+    const char *chars = env->GetStringUTFChars(value, nullptr);
+    if (!chars) return {};
+    std::string result(chars);
+    env->ReleaseStringUTFChars(value, chars);
+    return result;
+}
+
+bool fileHasContent(const std::string &path) {
+    struct stat info {};
+    return stat(path.c_str(), &info) == 0 && info.st_size > 0;
+}
+
 } // anonymous namespace
 
 extern "C" {
 
 JNIEXPORT jstring JNICALL
 Java_com_pocket6502_core_EmulatorBridge_nativeGetLastError(JNIEnv *env, jobject) {
+    std::lock_guard<std::mutex> lock(gLastErrorMutex);
     return env->NewStringUTF(gLastError.c_str());
 }
 
@@ -713,51 +814,26 @@ Java_com_pocket6502_core_EmulatorBridge_nativeInit(
     jstring romDirectoryPath
 ) {
     LOGI("=== nativeInit START ===");
-    gLastError.clear();
-    gInitialized = false;
-    gPaddleInputEnabled = false;
-    {
-        std::lock_guard<std::mutex> lock(gEmuMutex);
-        AndroidReleaseAllKeys();
-        neutralizePaddleInput();
+    std::lock_guard<std::mutex> lifecycle(gLifecycleMutex);
+    setLastError("");
+    // Only one machine at a time: a second init (e.g. a fast double tap on
+    // RESET or a model switch) first shuts the previous one down cleanly.
+    if (machineExists()) {
+        LOGW("nativeInit: stopping the previous emulator first");
+        stopEmulatorLocked();
     }
 
-    std::string disk;
-    if (diskPath) {
-        const char *p = env->GetStringUTFChars(diskPath, nullptr);
-        disk = p;
-        env->ReleaseStringUTFChars(diskPath, p);
-        LOGI("Disk path: %s", disk.c_str());
-    } else {
-        LOGI("No disk path (boot to ROM)");
-    }
+    const std::string disk = jstringToString(env, diskPath);
+    LOGI("Disk path: %s", disk.empty() ? "(none, boot to ROM)" : disk.c_str());
+    const std::string disk2 = jstringToString(env, disk2Path);
+    if (!disk2.empty()) LOGI("Disk 2 path: %s", disk2.c_str());
+    const std::string hd = jstringToString(env, hdPath);
+    if (!hd.empty()) LOGI("HD path: %s", hd.c_str());
+    const std::string romDirectory = jstringToString(env, romDirectoryPath);
+    if (!romDirectory.empty()) LOGI("User ROM directory: %s", romDirectory.c_str());
 
-    std::string disk2;
-    if (disk2Path) {
-        const char *p = env->GetStringUTFChars(disk2Path, nullptr);
-        disk2 = p;
-        env->ReleaseStringUTFChars(disk2Path, p);
-        LOGI("Disk 2 path: %s", disk2.c_str());
-    } else {
-        LOGI("No disk 2 path");
-    }
-
-    std::string hd;
-    if (hdPath) {
-        const char *p = env->GetStringUTFChars(hdPath, nullptr);
-        hd = p;
-        env->ReleaseStringUTFChars(hdPath, p);
-        LOGI("HD path: %s", hd.c_str());
-    }
-
-    std::string romDirectory;
-    if (romDirectoryPath) {
-        const char *p = env->GetStringUTFChars(romDirectoryPath, nullptr);
-        romDirectory = p;
-        env->ReleaseStringUTFChars(romDirectoryPath, p);
-        LOGI("User ROM directory: %s", romDirectory.c_str());
-    }
-
+    // Build the machine under gEmuMutex, so no JNI call can observe it half made.
+    std::unique_lock<std::mutex> emuLock(gEmuMutex);
     try {
         LOGI("Step 1: LoggerContext");
         gLoggerContext = std::make_unique<LoggerContext>(false);
@@ -785,7 +861,8 @@ Java_com_pocket6502_core_EmulatorBridge_nativeInit(
         options.hardDisk1 = hd;
 
         LOGI("Step 5: AndroidFrame");
-        gFrame = std::make_shared<AndroidFrame>(options, romDirectory);
+        auto frame = std::make_shared<AndroidFrame>(options, romDirectory);
+        setCurrentFrame(frame);
 
         LOGI("Step 6: Paddle");
         auto paddle = std::make_shared<AndroidPaddle>();
@@ -793,7 +870,7 @@ Java_com_pocket6502_core_EmulatorBridge_nativeInit(
         std::atomic_store_explicit(&gPaddle, paddle, std::memory_order_release);
 
         LOGI("Step 7: SetFrame + Paddle");
-        SetFrame(gFrame);
+        SetFrame(frame);
         Paddle::instance = paddle;
 
         // Pocket6502 does not expose printer or serial peripherals. Keep those
@@ -811,7 +888,8 @@ Java_com_pocket6502_core_EmulatorBridge_nativeInit(
         common2::applyOptions(options);
 
         LOGI("Step 8: Begin() - InitialiseEmulator(MODE_RUNNING) + Initialize");
-        gFrame->Begin();
+        frame->Begin();
+        gFrameBegun = true;
 
         LOGI("Step 9: Post-begin state: g_nAppMode=%d", g_nAppMode);
 
@@ -820,18 +898,23 @@ Java_com_pocket6502_core_EmulatorBridge_nativeInit(
         LOGI("=== nativeInit SUCCESS ===");
         return 0;
     } catch (const std::exception &e) {
-        gLastError = e.what();
+        setLastError(e.what());
         LOGE("=== nativeInit FAILED: %s ===", e.what());
+        emuLock.unlock();
+        stopEmulatorLocked();
         return -1;
     } catch (...) {
-        gLastError = "Unknown native exception";
+        setLastError("Unknown native exception");
         LOGE("=== nativeInit FAILED: unknown exception ===");
+        emuLock.unlock();
+        stopEmulatorLocked();
         return -2;
     }
 }
 
 JNIEXPORT void JNICALL
 Java_com_pocket6502_core_EmulatorBridge_nativeRun(JNIEnv *, jobject) {
+    std::lock_guard<std::mutex> lifecycle(gLifecycleMutex);
     if (!gInitialized || gRunning) return;
     gRunning = true;
     gEmuThread = std::thread(emuThreadFunc);
@@ -840,29 +923,8 @@ Java_com_pocket6502_core_EmulatorBridge_nativeRun(JNIEnv *, jobject) {
 
 JNIEXPORT void JNICALL
 Java_com_pocket6502_core_EmulatorBridge_nativeStop(JNIEnv *, jobject) {
-    gPaddleInputEnabled = false;
-    gInitialized = false;
-    gRunning = false;
-    if (gEmuThread.joinable()) {
-        gEmuThread.join();
-    }
-    {
-        std::lock_guard<std::mutex> lock(gEmuMutex);
-        AndroidReleaseAllKeys();
-        neutralizePaddleInput();
-    }
-    if (gFrame) {
-        gFrame->End();
-        SetFrame(std::shared_ptr<FrameBase>());
-        gFrame.reset();
-    }
-    stopAudio();
-    Paddle::instance.reset();
-    std::atomic_store_explicit(
-        &gPaddle, std::shared_ptr<AndroidPaddle>(), std::memory_order_release);
-    gRegistryContext.reset();
-    gRegistry.reset();
-    gLoggerContext.reset();
+    std::lock_guard<std::mutex> lifecycle(gLifecycleMutex);
+    stopEmulatorLocked();
 }
 
 JNIEXPORT void JNICALL
@@ -943,7 +1005,7 @@ Java_com_pocket6502_core_EmulatorBridge_nativeSetPaddleAxes(
 
 JNIEXPORT void JNICALL
 Java_com_pocket6502_core_EmulatorBridge_nativeSetPaused(JNIEnv *, jobject, jboolean paused) {
-    if (!gInitialized || !gFrame) return;
+    if (!gInitialized) return;
     std::lock_guard<std::mutex> lock(gEmuMutex);
     if (!gInitialized || !gFrame) return;
     if (paused) {
@@ -959,7 +1021,7 @@ Java_com_pocket6502_core_EmulatorBridge_nativeSetPaused(JNIEnv *, jobject, jbool
 
 JNIEXPORT void JNICALL
 Java_com_pocket6502_core_EmulatorBridge_nativeReset(JNIEnv *, jobject) {
-    if (!gInitialized || !gFrame) return;
+    if (!gInitialized) return;
     std::lock_guard<std::mutex> lock(gEmuMutex);
     if (!gInitialized || !gFrame) return;
     gPaddleInputEnabled = false;
@@ -979,7 +1041,7 @@ JNIEXPORT jint JNICALL
 Java_com_pocket6502_core_EmulatorBridge_nativeSetSpeedPercent(
     JNIEnv *, jobject, jint percent
 ) {
-    if (!gInitialized || !gFrame) return -1;
+    if (!gInitialized) return -1;
     if (percent < 50 || percent > 390) return -2;
     std::lock_guard<std::mutex> lock(gEmuMutex);
     if (!gInitialized || !gFrame) return -1;
@@ -991,7 +1053,7 @@ Java_com_pocket6502_core_EmulatorBridge_nativeSetSpeedPercent(
 
 JNIEXPORT jint JNICALL
 Java_com_pocket6502_core_EmulatorBridge_nativeGetSpeedPercent(JNIEnv *, jobject) {
-    if (!gInitialized || !gFrame) return -1;
+    if (!gInitialized) return -1;
     std::lock_guard<std::mutex> lock(gEmuMutex);
     if (!gInitialized || !gFrame) return -1;
     return static_cast<jint>(std::lround(
@@ -1002,7 +1064,7 @@ JNIEXPORT void JNICALL
 Java_com_pocket6502_core_EmulatorBridge_nativeSetAudioMuted(
     JNIEnv *, jobject, jboolean muted
 ) {
-    if (!gInitialized || !gFrame) {
+    if (!gInitialized) {
         gAudioMuted = muted;
         return;
     }
@@ -1027,7 +1089,7 @@ JNIEXPORT jint JNICALL
 Java_com_pocket6502_core_EmulatorBridge_nativeSetSpeakerVolume(
     JNIEnv *, jobject, jint percent
 ) {
-    if (!gInitialized || !gFrame) return -1;
+    if (!gInitialized) return -1;
     if (percent < 0 || percent > 100) return -2;
     std::scoped_lock lock(gEmuMutex, gAudioMutex);
     if (!gInitialized || !gFrame) return -1;
@@ -1038,7 +1100,7 @@ Java_com_pocket6502_core_EmulatorBridge_nativeSetSpeakerVolume(
 
 JNIEXPORT jint JNICALL
 Java_com_pocket6502_core_EmulatorBridge_nativeGetSpeakerVolume(JNIEnv *, jobject) {
-    if (!gInitialized || !gFrame) return -1;
+    if (!gInitialized) return -1;
     std::scoped_lock lock(gEmuMutex, gAudioMutex);
     if (!gInitialized || !gFrame) return -1;
     return userVolumeToPercent(
@@ -1050,7 +1112,7 @@ JNIEXPORT jint JNICALL
 Java_com_pocket6502_core_EmulatorBridge_nativeSetMockingboardVolume(
     JNIEnv *, jobject, jint percent
 ) {
-    if (!gInitialized || !gFrame) return -1;
+    if (!gInitialized) return -1;
     if (percent < 0 || percent > 100) return -2;
     std::scoped_lock lock(gEmuMutex, gAudioMutex);
     if (!gInitialized || !gFrame) return -1;
@@ -1064,7 +1126,7 @@ JNIEXPORT jint JNICALL
 Java_com_pocket6502_core_EmulatorBridge_nativeGetMockingboardVolume(
     JNIEnv *, jobject
 ) {
-    if (!gInitialized || !gFrame) return -1;
+    if (!gInitialized) return -1;
     std::scoped_lock lock(gEmuMutex, gAudioMutex);
     if (!gInitialized || !gFrame) return -1;
     return userVolumeToPercent(
@@ -1076,7 +1138,7 @@ JNIEXPORT jint JNICALL
 Java_com_pocket6502_core_EmulatorBridge_nativeSetVideoMode(
     JNIEnv *, jobject, jint videoMode
 ) {
-    if (!gInitialized || !gFrame) return -1;
+    if (!gInitialized) return -1;
     VideoType_e requestedMode;
     if (!videoModeFromAndroidId(videoMode, requestedMode)) return -2;
 
@@ -1101,10 +1163,13 @@ Java_com_pocket6502_core_EmulatorBridge_nativeCopyFrameToBitmap(
     // Returns (width << 16) | height when a frame was copied, 0 when there is
     // no frame to deliver, or -((width << 16) | height) when the bitmap is the
     // wrong size/format (caller recreates it at that size and retries).
-    if (!gFrame || !bitmap) return 0;
+    // Runs on the render thread: hold our own reference to the frame so a
+    // concurrent nativeStop can't free it mid-copy.
+    const auto frame = currentFrame();
+    if (!frame || !bitmap) return 0;
 
     size_t w = 0, h = 0;
-    switch (gFrame->copyFrameToBitmap(env, bitmap, force == JNI_TRUE, w, h)) {
+    switch (frame->copyFrameToBitmap(env, bitmap, force == JNI_TRUE, w, h)) {
         case AndroidFrame::CopyResult::Copied:
             gFramesDelivered++;
             return static_cast<jint>((w << 16) | (h & 0xFFFF));
@@ -1120,11 +1185,12 @@ Java_com_pocket6502_core_EmulatorBridge_nativeCopyFrameToBitmap(
 // last presented frame. Does not consume the render thread's frame.
 JNIEXPORT jintArray JNICALL
 Java_com_pocket6502_core_EmulatorBridge_nativeSnapshotFrame(JNIEnv *env, jobject) {
-    if (!gFrame) return nullptr;
+    const auto frame = currentFrame();
+    if (!frame) return nullptr;
 
     std::vector<uint32_t> pixels;
     size_t w = 0, h = 0;
-    if (!gFrame->peekFrame(pixels, w, h) || pixels.size() != w * h) {
+    if (!frame->peekFrame(pixels, w, h) || pixels.size() != w * h) {
         return nullptr;
     }
 
@@ -1140,18 +1206,21 @@ Java_com_pocket6502_core_EmulatorBridge_nativeSnapshotFrame(JNIEnv *env, jobject
 
 JNIEXPORT jint JNICALL
 Java_com_pocket6502_core_EmulatorBridge_nativeGetWidth(JNIEnv *, jobject) {
-    return gFrame ? static_cast<jint>(gFrame->getWidth()) : 560;
+    const auto frame = currentFrame();
+    return frame ? static_cast<jint>(frame->getWidth()) : 560;
 }
 
 JNIEXPORT jint JNICALL
 Java_com_pocket6502_core_EmulatorBridge_nativeGetHeight(JNIEnv *, jobject) {
-    return gFrame ? static_cast<jint>(gFrame->getHeight()) : 384;
+    const auto frame = currentFrame();
+    return frame ? static_cast<jint>(frame->getHeight()) : 384;
 }
 
 JNIEXPORT jstring JNICALL
 Java_com_pocket6502_core_EmulatorBridge_nativeGetDebugInfo(JNIEnv *env, jobject) {
     char buf[512];
-    if (gFrame) {
+    std::lock_guard<std::mutex> lock(gEmuMutex);
+    if (gInitialized && gFrame) {
         Video &video = GetVideo();
         uint8_t *fb = video.GetFrameBuffer();
 
@@ -1184,150 +1253,89 @@ Java_com_pocket6502_core_EmulatorBridge_nativeGetDebugInfo(JNIEnv *env, jobject)
     return env->NewStringUTF(buf);
 }
 
+// Disk insert/eject hold gEmuMutex, so the emulator thread simply waits
+// between two frames. (They used to stop and restart that thread, which
+// could race with nativeStop.) A disk swap never restarts the machine:
+// multi-disk games expect the running machine to see the new media.
 JNIEXPORT jint JNICALL
 Java_com_pocket6502_core_EmulatorBridge_nativeInsertDisk(JNIEnv *env, jobject, jstring path, jint drive) {
+    const std::string diskPath = jstringToString(env, path);
+    std::lock_guard<std::mutex> lifecycle(gLifecycleMutex);
+    std::lock_guard<std::mutex> lock(gEmuMutex);
     if (!gInitialized) return -1;
-
-    const char *p = env->GetStringUTFChars(path, nullptr);
-    std::string diskPath(p);
-    env->ReleaseStringUTFChars(path, p);
-
     LOGI("Hot-swapping disk (drive %d): %s", drive, diskPath.c_str());
-
-    // Stop emulator thread first to avoid race condition
-    bool wasRunning = gRunning.exchange(false);
-    if (gEmuThread.joinable()) {
-        gEmuThread.join();
-    }
 
     CardManager &cardManager = GetCardMgr();
     if (cardManager.QuerySlot(SLOT6) != CT_Disk2) {
         cardManager.Insert(SLOT6, CT_Disk2);
     }
-
-    Disk2InterfaceCard *disk2Card = dynamic_cast<Disk2InterfaceCard*>(cardManager.GetObj(SLOT6));
-    if (!disk2Card) {
-        if (wasRunning) {
-            gRunning = true;
-            gEmuThread = std::thread(emuThreadFunc);
-        }
-        return -2;
-    }
+    auto *disk2Card = dynamic_cast<Disk2InterfaceCard*>(cardManager.GetObj(SLOT6));
+    if (!disk2Card) return -2;
 
     const int driveNum = (drive == 2) ? DRIVE_2 : DRIVE_1;
-    const ImageError_e err = disk2Card->InsertDisk(driveNum, diskPath, IMAGE_USE_FILES_WRITE_PROTECT_STATUS, IMAGE_DONT_CREATE);
+    const ImageError_e err = disk2Card->InsertDisk(
+        driveNum, diskPath, IMAGE_USE_FILES_WRITE_PROTECT_STATUS, IMAGE_DONT_CREATE);
     if (err != eIMAGE_ERROR_NONE) {
         LOGE("InsertDisk error: %d", err);
-        // Restart thread anyway
-        if (wasRunning) {
-            gRunning = true;
-            gEmuThread = std::thread(emuThreadFunc);
-        }
         return -3;
-    }
-
-    // A disk swap should not restart the emulator: multi-disk games expect
-    // the running machine to observe the newly inserted media.
-    if (wasRunning) {
-        gRunning = true;
-        gEmuThread = std::thread(emuThreadFunc);
     }
     return 0;
 }
 
 JNIEXPORT jint JNICALL
 Java_com_pocket6502_core_EmulatorBridge_nativeEjectDisk(JNIEnv *, jobject, jint drive) {
+    std::lock_guard<std::mutex> lifecycle(gLifecycleMutex);
+    std::lock_guard<std::mutex> lock(gEmuMutex);
     if (!gInitialized) return -1;
 
-    bool wasRunning = gRunning.exchange(false);
-    if (gEmuThread.joinable()) {
-        gEmuThread.join();
-    }
-
     CardManager &cardManager = GetCardMgr();
-    if (cardManager.QuerySlot(SLOT6) != CT_Disk2) {
-        if (wasRunning) { gRunning = true; gEmuThread = std::thread(emuThreadFunc); }
-        return -2;
-    }
-
-    Disk2InterfaceCard *disk2Card = dynamic_cast<Disk2InterfaceCard*>(cardManager.GetObj(SLOT6));
-    if (!disk2Card) {
-        if (wasRunning) { gRunning = true; gEmuThread = std::thread(emuThreadFunc); }
-        return -2;
-    }
+    if (cardManager.QuerySlot(SLOT6) != CT_Disk2) return -2;
+    auto *disk2Card = dynamic_cast<Disk2InterfaceCard*>(cardManager.GetObj(SLOT6));
+    if (!disk2Card) return -2;
 
     const int driveNum = (drive == 2) ? DRIVE_2 : DRIVE_1;
     disk2Card->EjectDisk(driveNum);
     LOGI("Ejected floppy drive %d", drive);
-
-    if (wasRunning) { gRunning = true; gEmuThread = std::thread(emuThreadFunc); }
     return 0;
 }
 
 JNIEXPORT jint JNICALL
 Java_com_pocket6502_core_EmulatorBridge_nativeInsertHardDisk(JNIEnv *env, jobject, jstring path, jint drive) {
+    const std::string diskPath = jstringToString(env, path);
+    std::lock_guard<std::mutex> lifecycle(gLifecycleMutex);
+    std::lock_guard<std::mutex> lock(gEmuMutex);
     if (!gInitialized) return -1;
-
-    const char *p = env->GetStringUTFChars(path, nullptr);
-    std::string diskPath(p);
-    env->ReleaseStringUTFChars(path, p);
-
     LOGI("Inserting hard disk (drive %d): %s", drive, diskPath.c_str());
-
-    bool wasRunning = gRunning.exchange(false);
-    if (gEmuThread.joinable()) {
-        gEmuThread.join();
-    }
 
     CardManager &cardManager = GetCardMgr();
     if (cardManager.QuerySlot(SLOT7) != CT_GenericHDD) {
         cardManager.Insert(SLOT7, CT_GenericHDD);
     }
-
-    HarddiskInterfaceCard *hdCard = dynamic_cast<HarddiskInterfaceCard*>(cardManager.GetObj(SLOT7));
-    if (!hdCard) {
-        if (wasRunning) { gRunning = true; gEmuThread = std::thread(emuThreadFunc); }
-        return -2;
-    }
+    auto *hdCard = dynamic_cast<HarddiskInterfaceCard*>(cardManager.GetObj(SLOT7));
+    if (!hdCard) return -2;
 
     const int driveNum = (drive == 2) ? HARDDISK_2 : HARDDISK_1;
-    bool ok = hdCard->Insert(driveNum, diskPath);
-    if (!ok) {
+    if (!hdCard->Insert(driveNum, diskPath)) {
         LOGE("InsertHardDisk failed for drive %d", drive);
-        if (wasRunning) { gRunning = true; gEmuThread = std::thread(emuThreadFunc); }
         return -3;
     }
-
-    if (wasRunning) { gRunning = true; gEmuThread = std::thread(emuThreadFunc); }
     return 0;
 }
 
 JNIEXPORT jint JNICALL
 Java_com_pocket6502_core_EmulatorBridge_nativeEjectHardDisk(JNIEnv *, jobject, jint drive) {
+    std::lock_guard<std::mutex> lifecycle(gLifecycleMutex);
+    std::lock_guard<std::mutex> lock(gEmuMutex);
     if (!gInitialized) return -1;
 
-    bool wasRunning = gRunning.exchange(false);
-    if (gEmuThread.joinable()) {
-        gEmuThread.join();
-    }
-
     CardManager &cardManager = GetCardMgr();
-    if (cardManager.QuerySlot(SLOT7) != CT_GenericHDD) {
-        if (wasRunning) { gRunning = true; gEmuThread = std::thread(emuThreadFunc); }
-        return -2;
-    }
-
-    HarddiskInterfaceCard *hdCard = dynamic_cast<HarddiskInterfaceCard*>(cardManager.GetObj(SLOT7));
-    if (!hdCard) {
-        if (wasRunning) { gRunning = true; gEmuThread = std::thread(emuThreadFunc); }
-        return -2;
-    }
+    if (cardManager.QuerySlot(SLOT7) != CT_GenericHDD) return -2;
+    auto *hdCard = dynamic_cast<HarddiskInterfaceCard*>(cardManager.GetObj(SLOT7));
+    if (!hdCard) return -2;
 
     const int driveNum = (drive == 2) ? HARDDISK_2 : HARDDISK_1;
     hdCard->Unplug(driveNum);
     LOGI("Ejected hard disk drive %d", drive);
-
-    if (wasRunning) { gRunning = true; gEmuThread = std::thread(emuThreadFunc); }
     return 0;
 }
 
@@ -1362,6 +1370,8 @@ Java_com_pocket6502_core_EmulatorBridge_nativeFlushDisks(JNIEnv *, jobject) {
 
 JNIEXPORT jintArray JNICALL
 Java_com_pocket6502_core_EmulatorBridge_nativeGetDiskActivity(JNIEnv *env, jobject) {
+    if (!gInitialized) return nullptr;
+    std::unique_lock<std::mutex> lock(gEmuMutex);
     if (!gInitialized) return nullptr;
 
     int drive1Status = DISK_STATUS_OFF;
@@ -1400,44 +1410,83 @@ Java_com_pocket6502_core_EmulatorBridge_nativeGetDiskActivity(JNIEnv *env, jobje
     return out;
 }
 
+// AppleWin's save/load catch their own errors and only report them through
+// FrameMessageBox(), so a failure used to look like success. Both now run
+// with the machine locked, and any reported problem becomes an error code
+// with the message in nativeGetLastError().
+//
+// Returns 0 on success, -1 not running, -2 bad path, -3 AppleWin error,
+// -4 the file could not be written.
 JNIEXPORT jint JNICALL
 Java_com_pocket6502_core_EmulatorBridge_nativeSaveState(JNIEnv *env, jobject, jstring jPath) {
-    if (!gInitialized) return -1;
+    const std::string path = jstringToString(env, jPath);
+    if (path.empty()) return -2;
+    std::lock_guard<std::mutex> lifecycle(gLifecycleMutex);
+    std::lock_guard<std::mutex> lock(gEmuMutex);
+    if (!gInitialized || !gFrame) return -1;
+    setLastError("");
 
-    const char *path = env->GetStringUTFChars(jPath, nullptr);
-    if (!path) return -2;
-
+    // Write to a temporary file first: a failed save never leaves a
+    // half-written state behind under the real name.
+    const std::string temporary = path + ".partial";
+    std::remove(temporary.c_str());
+    gFrame->clearMessage();
+    std::string message;
     try {
-        Snapshot_SetFilename(std::string(path));
+        Snapshot_SetFilename(temporary);
         Snapshot_SaveState();
-        env->ReleaseStringUTFChars(jPath, path);
-        return 0;
     } catch (const std::exception &e) {
-        __android_log_print(ANDROID_LOG_ERROR, "Pocket6502",
-                            "SaveState failed: %s", e.what());
-        env->ReleaseStringUTFChars(jPath, path);
+        message = e.what();
+    }
+    std::string reported;
+    if (gFrame->takeMessage(reported) && message.empty()) message = reported;
+    if (!message.empty()) {
+        LOGE("SaveState failed: %s", message.c_str());
+        std::remove(temporary.c_str());
+        setLastError(message);
         return -3;
     }
+    if (!fileHasContent(temporary) || std::rename(temporary.c_str(), path.c_str()) != 0) {
+        LOGE("SaveState: could not write %s (errno=%d)", path.c_str(), errno);
+        std::remove(temporary.c_str());
+        setLastError("The save state file could not be written");
+        return -4;
+    }
+    return 0;
 }
 
+// Returns 0 on success, -1 not running, -2 bad path or file missing,
+// -3 AppleWin rejected the state. After -3 AppleWin may have power-cycled
+// the machine to undo a partly loaded state.
 JNIEXPORT jint JNICALL
 Java_com_pocket6502_core_EmulatorBridge_nativeLoadState(JNIEnv *env, jobject, jstring jPath) {
-    if (!gInitialized) return -1;
+    const std::string path = jstringToString(env, jPath);
+    if (path.empty()) return -2;
+    std::lock_guard<std::mutex> lifecycle(gLifecycleMutex);
+    std::lock_guard<std::mutex> lock(gEmuMutex);
+    if (!gInitialized || !gFrame) return -1;
+    setLastError("");
+    if (!fileHasContent(path)) {
+        setLastError("The save state file is missing or empty");
+        return -2;
+    }
 
-    const char *path = env->GetStringUTFChars(jPath, nullptr);
-    if (!path) return -2;
-
+    gFrame->clearMessage();
+    std::string message;
     try {
-        Snapshot_SetFilename(std::string(path));
+        Snapshot_SetFilename(path);
         Snapshot_LoadState();
-        env->ReleaseStringUTFChars(jPath, path);
-        return 0;
     } catch (const std::exception &e) {
-        __android_log_print(ANDROID_LOG_ERROR, "Pocket6502",
-                            "LoadState failed: %s", e.what());
-        env->ReleaseStringUTFChars(jPath, path);
+        message = e.what();
+    }
+    std::string reported;
+    if (gFrame->takeMessage(reported) && message.empty()) message = reported;
+    if (!message.empty()) {
+        LOGE("LoadState failed: %s", message.c_str());
+        setLastError(message);
         return -3;
     }
+    return 0;
 }
 
 } // extern "C"

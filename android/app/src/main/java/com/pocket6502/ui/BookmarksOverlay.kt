@@ -142,7 +142,7 @@ fun BookmarksOverlay(
                                 Spacer(Modifier.width(10.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        formatBookmarkTime(bookmark.lastPlayed),
+                                        bookmarkTimeLabel(bookmark),
                                         color = if (isSelected) Pocket6502Colors.PhosphorBright
                                         else Pocket6502Colors.Phosphor,
                                         fontFamily = Pocket6502FontFamily,
@@ -265,7 +265,7 @@ private fun DeleteStateDialog(
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "${formatBookmarkTime(bookmark.lastPlayed)} · ${bookmark.diskDisplayName}",
+                    "${bookmarkTimeLabel(bookmark)} · ${bookmark.diskDisplayName}",
                     color = Pocket6502Colors.PhosphorDim,
                     fontFamily = Pocket6502FontFamily,
                     fontSize = 10.sp
@@ -312,6 +312,19 @@ private fun BookmarkAction(
             fontWeight = FontWeight.Bold
         )
     }
+}
+
+/**
+ * The date shown for a save state: when it was saved, which never changes
+ * (the list is ordered by when each state was last played). States made
+ * before save times were recorded show their last-played time instead,
+ * labelled as such, so the label is never wrong.
+ */
+private fun bookmarkTimeLabel(bookmark: GameBookmark): String {
+    val saved = bookmark.createdAt
+    val (prefix, time) = if (saved != null) "Saved" to saved else "Played" to bookmark.lastPlayed
+    val text = formatBookmarkTime(time)
+    return "$prefix ${if (text == "Just now") "just now" else text}"
 }
 
 private fun formatBookmarkTime(timestamp: Long): String {

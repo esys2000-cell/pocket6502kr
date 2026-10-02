@@ -56,7 +56,15 @@ interface EmulatorBridgeApi {
      * working disk files on storage are current. Returns 0 on success.
      */
     fun nativeFlushDisks(): Int
+    /**
+     * Saves the machine state to [path]. Returns 0 on success; on failure the
+     * reason is in [nativeGetLastError] and no file is left at [path].
+     */
     fun nativeSaveState(path: String): Int
+    /**
+     * Loads a machine state. Returns 0 on success; on failure the reason is in
+     * [nativeGetLastError] (the machine may have been power-cycled).
+     */
     fun nativeLoadState(path: String): Int
     fun neutralizeCustomInput()
 }

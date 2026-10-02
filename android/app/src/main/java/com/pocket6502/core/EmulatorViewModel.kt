@@ -15,6 +15,7 @@ import com.pocket6502.roms.RomRepository
 import com.pocket6502.roms.RomStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -26,6 +27,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
+import java.util.concurrent.Executors
 
 data class DiskActivityUi(
     val drive1Status: Int,
@@ -52,9 +54,7 @@ data class EmulatorUiState(
     val showRomSetup: Boolean = false,
     val romSetupBusy: Boolean = false,
     val romSetupMessage: String? = null,
-    val romFolderUri: Uri? = null,
-    /** Disks are being saved to the user's files; the emulator must stay paused. */
-    val diskSaveBusy: Boolean = false
+    val romFolderUri: Uri? = null
 ) {
     val keyboardFamily: AppleKeyboardFamily
         get() = appleModel.keyboardFamily
@@ -80,18 +80,81 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     )
     val state: StateFlow<EmulatorUiState> = _state.asStateFlow()
 
-    @Volatile
-    private var booting = false
-
+    /** True while a native machine exists and accepts calls. */
     @Volatile
     var nativeAlive = false
         private set
 
     private var diskActivityJob: Job? = null
-    private var modelSwitchJob: Job? = null
 
-    /** Serialises disk mounting, ejecting and write-back so they never interleave. */
-    private val diskOps = Mutex()
+    /**
+     * Serialises everything that starts, stops or changes the machine: boot,
+     * model switch, bookmark load/save and disk mount/eject/write-back. One
+     * operation at a time, in the order requested, so they never interleave.
+     */
+    private val machineOps = Mutex()
+
+    /**
+     * Native start/stop/save/load run here, off the main thread, one at a time.
+     * Even if an operation is cancelled mid-way, onCleared() queues its stop
+     * behind it on this same thread.
+     */
+    private val controlExecutor = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "EmulatorControl")
+    }
+    private val controlDispatcher = controlExecutor.asCoroutineDispatcher()
+
+    /** A boot is queued or running: further RESET taps while not running are ignored. */
+    @Volatile
+    private var bootQueued = false
+
+    /** The most recent model the user picked; older queued switches are skipped. */
+    @Volatile
+    private var requestedModelId: Int? = null
+
+    // --- Pause ownership ---
+    // Everything that wants the emulator paused says so here, with a reason.
+    // It runs only when no reason is left, and a newly started machine picks
+    // up the current state before its first frame.
+
+    enum class PauseReason {
+        /** The app is in the background. */
+        BACKGROUND,
+        /** A dialog, overlay, editor or menu is showing. */
+        UI,
+        /** The toolbar menu is open. */
+        MENU
+    }
+
+    private val pauseReasons = mutableSetOf<PauseReason>()
+    /** Operations (disk saving, save states) that need the machine still. */
+    private var pauseHolds = 0
+
+    private fun pauseWanted(): Boolean =
+        synchronized(pauseReasons) { pauseReasons.isNotEmpty() || pauseHolds > 0 }
+
+    fun setPaused(reason: PauseReason, paused: Boolean) {
+        synchronized(pauseReasons) {
+            if (paused) pauseReasons += reason else pauseReasons -= reason
+        }
+        applyPause()
+    }
+
+    private fun applyPause() {
+        if (nativeAlive) EmulatorBridge.nativeSetPaused(pauseWanted())
+    }
+
+    /** Keeps the emulator paused while [block] runs. */
+    private suspend fun <T> holdingPause(block: suspend () -> T): T {
+        synchronized(pauseReasons) { pauseHolds++ }
+        applyPause()
+        try {
+            return block()
+        } finally {
+            synchronized(pauseReasons) { pauseHolds-- }
+            applyPause()
+        }
+    }
 
     private val context get() = getApplication<Application>()
 
@@ -168,7 +231,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     fun importRomFolder(uri: Uri) {
         _state.update { it.copy(romSetupBusy = true, romSetupMessage = null) }
-        viewModelScope.launch {
+        // In machineOps so it never rewrites ROM files while a boot reads them.
+        launchMachineOp {
             runCatching {
                 RomRepository.importFolder(context, uri)
             }.onSuccess { result ->
@@ -189,70 +253,82 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun syncRomFolder(onSynced: () -> Unit): Job? {
-        if (BuildConfig.BUNDLED_ROMS) {
-            onSynced()
-            return null
-        }
+    /**
+     * Re-imports the ROMs from the user's ROM folder before a boot. Returns
+     * whether booting [modelId] can go ahead. If the folder can't be read,
+     * the ROMs imported earlier are kept and used when they are enough.
+     */
+    private suspend fun syncRomsForBoot(modelId: Int, hardDisk: Boolean): Boolean {
+        if (BuildConfig.BUNDLED_ROMS) return true
         val selectedFolder = _state.value.romFolderUri
         if (selectedFolder == null) {
             refreshRomStatuses()
-            onSynced()
-            return null
+            return true
         }
         _state.update { it.copy(romSetupBusy = true) }
-        return viewModelScope.launch {
-            runCatching {
-                RomRepository.importFolder(context, selectedFolder)
-            }.onSuccess { result ->
-                _state.update { it.copy(
-                    romStatuses = result.statuses,
-                    romSetupMessage = null,
-                    romSetupBusy = false
-                ) }
-                onSynced()
-            }.onFailure { failure ->
-                refreshRomStatuses()
-                _state.update { it.copy(
-                    romSetupMessage = "Could not rescan the ROM folder: ${failure.message}",
-                    romSetupBusy = false
-                ) }
-                if (BuildConfig.BUNDLED_ROMS) {
-                    onSynced()
-                } else {
-                    _state.update { it.copy(showRomSetup = true) }
-                }
-            }
+        val result = runCatching { RomRepository.importFolder(context, selectedFolder) }
+        result.onSuccess { imported ->
+            _state.update { it.copy(
+                romStatuses = imported.statuses,
+                romSetupMessage = null,
+                romSetupBusy = false
+            ) }
+            return true
+        }
+        refreshRomStatuses()
+        _state.update { it.copy(romSetupBusy = false) }
+        val reason = result.exceptionOrNull()?.message ?: "unknown error"
+        if (missingRoms(modelId, hardDisk).isEmpty()) {
+            appendError(
+                "Could not read your ROM folder ($reason). " +
+                    "Using the ROMs imported earlier."
+            )
+            return true
+        }
+        _state.update { it.copy(
+            romSetupMessage = "Could not rescan the ROM folder: $reason",
+            showRomSetup = true
+        ) }
+        return false
+    }
+
+    private fun appendError(message: String) {
+        _state.update { state ->
+            state.copy(errorMsg = listOf(state.errorMsg, message)
+                .filter { it.isNotEmpty() }.joinToString("\n"))
         }
     }
 
     // --- Boot & lifecycle ---
+    // All of these run inside machineOps, so only one start/stop is ever in
+    // flight. The native calls themselves run on controlDispatcher.
 
-    fun bootEmulator(diskFile: File? = null, hdFile: File? = null) {
-        syncRomFolder {
-            bootEmulatorAfterRomSync(diskFile, hdFile)
-        }
+    private fun launchMachineOp(block: suspend () -> Unit): Job =
+        viewModelScope.launch { machineOps.withLock { block() } }
+
+    /** Stops the running machine, if any. Caller holds machineOps. */
+    private suspend fun stopMachineLocked() {
+        stopLoops()
+        val wasAlive = nativeAlive
+        // Stop UI-side native calls first; the native side then waits for any
+        // call already inside the machine before tearing it down.
+        nativeAlive = false
+        _state.update { it.copy(nativeReady = false, emuRunning = false) }
+        if (wasAlive) withContext(controlDispatcher) { EmulatorBridge.nativeStop() }
     }
 
-    fun bootEmulatorAfterRomSync(
-        diskFile: File?,
-        hdFile: File? = null,
-        afterInit: (() -> Unit)? = null
-    ) {
-        if (booting) return
-        booting = true
-        try {
-            bootEmulatorInternal(diskFile, hdFile, afterInit)
-        } finally {
-            booting = false
-        }
-    }
-
-    private fun bootEmulatorInternal(
+    /**
+     * Starts a machine with the given disks, replacing any running one.
+     * [afterInit] runs on the control thread after settings are applied and
+     * before the first frame (e.g. to load a save state); it returns warnings.
+     * Caller holds machineOps.
+     */
+    private suspend fun startMachineLocked(
         diskFile: File?,
         hdFile: File?,
-        afterInit: (() -> Unit)?
-    ) {
+        afterInit: (() -> List<String>)? = null
+    ): List<String> {
+        if (nativeAlive) stopMachineLocked()
         val modelId = _state.value.appleModel.nativeId
         val missing = missingRoms(modelId, hardDisk = hdFile != null)
         if (missing.isNotEmpty()) {
@@ -263,43 +339,24 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                     missing.joinToString { it.spec.canonicalName },
                 emuRunning = false
             ) }
-            return
+            return emptyList()
         }
         _state.update { it.copy(errorMsg = "") }
 
         val disk2File = diskSlots.cachedDisk(DiskSlotManager.DRIVE_2)
-        val result = EmulatorBridge.nativeInit(
-            diskPath = diskFile?.absolutePath,
-            disk2Path = disk2File?.absolutePath,
-            hdPath = hdFile?.absolutePath,
-            appleModel = modelId,
-            romDirectoryPath = if (BuildConfig.BUNDLED_ROMS) null
-            else RomRepository.cacheDir(context).absolutePath
-        )
-        if (result == 0) {
-            val settingsErrors = mutableListOf<String>()
-            val videoResult = EmulatorBridge.nativeSetVideoMode(_state.value.videoMode.nativeIndex)
-            if (videoResult < 0) settingsErrors += "video $videoResult"
-            val speedResult = EmulatorBridge.nativeSetSpeedPercent(_state.value.speedPercent)
-            if (speedResult < 0) settingsErrors += "speed $speedResult"
-            val speakerResult = EmulatorBridge.nativeSetSpeakerVolume(_state.value.speakerVolumePercent)
-            if (speakerResult < 0) settingsErrors += "speaker $speakerResult"
-            val mbResult = EmulatorBridge.nativeSetMockingboardVolume(_state.value.mockingboardVolumePercent)
-            if (mbResult < 0) settingsErrors += "Mockingboard $mbResult"
-            EmulatorBridge.nativeSetAudioMuted(_state.value.audioMuted)
-
-            afterInit?.invoke()
-
-            EmulatorBridge.nativeRun()
-            nativeAlive = true
-            _state.update { it.copy(
-                nativeReady = true,
-                errorMsg = if (settingsErrors.isEmpty()) ""
-                else "Settings failed: ${settingsErrors.joinToString()}",
-                emuRunning = true
-            ) }
-            startDiskActivityLoop()
-        } else {
+        val settings = _state.value
+        val romDirectory = if (BuildConfig.BUNDLED_ROMS) null
+        else RomRepository.cacheDir(context).absolutePath
+        val result = withContext(controlDispatcher) {
+            EmulatorBridge.nativeInit(
+                diskPath = diskFile?.absolutePath,
+                disk2Path = disk2File?.absolutePath,
+                hdPath = hdFile?.absolutePath,
+                appleModel = modelId,
+                romDirectoryPath = romDirectory
+            )
+        }
+        if (result != 0) {
             val nativeErr = EmulatorBridge.nativeGetLastError()
             if (nativeErr.startsWith("Missing required user-supplied ROM:")) {
                 refreshRomStatuses()
@@ -315,16 +372,62 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                     emuRunning = false
                 ) }
             }
+            return emptyList()
         }
+
+        val warnings = withContext(controlDispatcher) {
+            val messages = mutableListOf<String>()
+            val settingsErrors = mutableListOf<String>()
+            val videoResult = EmulatorBridge.nativeSetVideoMode(settings.videoMode.nativeIndex)
+            if (videoResult < 0) settingsErrors += "video $videoResult"
+            val speedResult = EmulatorBridge.nativeSetSpeedPercent(settings.speedPercent)
+            if (speedResult < 0) settingsErrors += "speed $speedResult"
+            val speakerResult = EmulatorBridge.nativeSetSpeakerVolume(settings.speakerVolumePercent)
+            if (speakerResult < 0) settingsErrors += "speaker $speakerResult"
+            val mbResult = EmulatorBridge.nativeSetMockingboardVolume(settings.mockingboardVolumePercent)
+            if (mbResult < 0) settingsErrors += "Mockingboard $mbResult"
+            EmulatorBridge.nativeSetAudioMuted(settings.audioMuted)
+            if (settingsErrors.isNotEmpty()) {
+                messages += "Settings failed: ${settingsErrors.joinToString()}"
+            }
+
+            afterInit?.invoke()?.let(messages::addAll)
+
+            // Start in the pause state the UI wants right now (a menu or
+            // dialog may have opened while booting), then run.
+            EmulatorBridge.nativeSetPaused(pauseWanted())
+            EmulatorBridge.nativeRun()
+            messages
+        }
+        nativeAlive = true
+        // Pick up any pause change made while the thread was starting.
+        applyPause()
+        _state.update { it.copy(nativeReady = true, emuRunning = true) }
+        startDiskActivityLoop()
+        return warnings
     }
 
     fun resetOrBoot() {
         if (_state.value.emuRunning) {
-            EmulatorBridge.nativeReset()
-        } else {
-            val d1Cache = diskSlots.cachedDisk(DiskSlotManager.DRIVE_1)
-            val hdCache = diskSlots.cachedDisk(DiskSlotManager.DRIVE_HD)
-            bootEmulator(d1Cache, hdCache)
+            viewModelScope.launch(controlDispatcher) { EmulatorBridge.nativeReset() }
+            return
+        }
+        // A fast double tap must not boot twice.
+        if (bootQueued) return
+        bootQueued = true
+        launchMachineOp {
+            try {
+                // Something else (a bookmark load) may have booted meanwhile.
+                if (_state.value.emuRunning) return@launchMachineOp
+                val d1Cache = diskSlots.cachedDisk(DiskSlotManager.DRIVE_1)
+                val hdCache = diskSlots.cachedDisk(DiskSlotManager.DRIVE_HD)
+                val modelId = _state.value.appleModel.nativeId
+                if (!syncRomsForBoot(modelId, hardDisk = hdCache != null)) return@launchMachineOp
+                val warnings = startMachineLocked(d1Cache, hdCache)
+                if (warnings.isNotEmpty()) appendError(warnings.joinToString("\n"))
+            } finally {
+                bootQueued = false
+            }
         }
     }
 
@@ -376,10 +479,10 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
      * emulator paused until the bookmark is launched or the launch is cancelled.
      */
     suspend fun prepareBookmarkLaunch(bookmark: GameBookmark): BookmarkLaunchCheck =
-        diskOps.withLock {
+        machineOps.withLock {
             // Write back first, so the comparison sees what the user's files
             // really contain, including saves made in the current session.
-            if (nativeAlive) EmulatorBridge.nativeFlushDisks()
+            if (nativeAlive) withContext(controlDispatcher) { EmulatorBridge.nativeFlushDisks() }
             reportWriteBack(withContext(Dispatchers.IO) { diskSlots.writeBackAll() })
             withContext(Dispatchers.IO) {
                 val changed = mutableListOf<String>()
@@ -417,9 +520,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         allowRollback: Boolean,
         confirmedMissing: List<String> = emptyList()
     ) {
-        viewModelScope.launch {
-            diskOps.withLock { launchBookmarkLocked(bookmark, allowRollback, confirmedMissing) }
-        }
+        launchMachineOp { launchBookmarkLocked(bookmark, allowRollback, confirmedMissing) }
     }
 
     private suspend fun launchBookmarkLocked(
@@ -427,13 +528,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         allowRollback: Boolean,
         confirmedMissing: List<String>
     ) {
-        if (_state.value.emuRunning) {
-            stopLoops()
-            _state.update { it.copy(nativeReady = false) }
-            EmulatorBridge.nativeStop()
-            nativeAlive = false
-            _state.update { it.copy(emuRunning = false) }
-        }
+        stopMachineLocked()
 
         val warnings = mutableListOf<String>()
         // Stopping closed every image, so the working copies are complete.
@@ -442,45 +537,55 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         val mountError = withContext(Dispatchers.IO) {
             mountBookmarkDisks(bookmark, allowRollback, confirmedMissing, warnings)
         }
+        syncDiskPathState()
         if (mountError != null) {
-            syncDiskPathState()
             _state.update { it.copy(errorMsg = (warnings + mountError).joinToString("\n")) }
             return
         }
-        syncDiskPathState()
 
+        bookmark.appleModelId?.let { modelId ->
+            _state.update { it.copy(appleModel = AppleModel.fromNativeIdOrDefault(modelId)) }
+            prefs.appleModelId = modelId
+        }
         val d1Cache = diskSlots.cachedDisk(DiskSlotManager.DRIVE_1)
         val hdCache = diskSlots.cachedDisk(DiskSlotManager.DRIVE_HD)
         val statePath = bookmark.saveStatePath
+        if (!syncRomsForBoot(_state.value.appleModel.nativeId, hardDisk = hdCache != null)) return
 
-        syncRomFolder {
-            bootEmulatorAfterRomSync(d1Cache, hdCache) {
-                if (statePath != null && java.io.File(statePath).exists()) {
-                    val result = EmulatorBridge.nativeLoadState(statePath)
-                    if (result != 0) warnings += "Save state load failed ($result)"
-                }
-                bookmark.videoModeIndex?.let { EmulatorBridge.nativeSetVideoMode(it) }
-                bookmark.speedPercent?.let { EmulatorBridge.nativeSetSpeedPercent(it) }
-                bookmark.speakerVolume?.let { EmulatorBridge.nativeSetSpeakerVolume(it) }
-                bookmark.mockingboardVolume?.let { EmulatorBridge.nativeSetMockingboardVolume(it) }
-                bookmark.audioMuted?.let { EmulatorBridge.nativeSetAudioMuted(it) }
-                _state.update { it.copy(
-                    videoMode = bookmark.videoModeIndex?.let { idx -> VideoMode.fromIndexOrDefault(idx) } ?: it.videoMode,
-                    speedPercent = bookmark.speedPercent ?: it.speedPercent,
-                    speakerVolumePercent = bookmark.speakerVolume ?: it.speakerVolumePercent,
-                    mockingboardVolumePercent = bookmark.mockingboardVolume ?: it.mockingboardVolumePercent,
-                    audioMuted = bookmark.audioMuted ?: it.audioMuted
-                ) }
-                bookmarkManager.updateLastPlayed(bookmark.id)
-            }
-            // Boot replaces errorMsg, so add the warnings afterwards.
-            if (warnings.isNotEmpty()) {
-                _state.update { state ->
-                    state.copy(errorMsg = (listOf(state.errorMsg) + warnings)
-                        .filter { it.isNotEmpty() }.joinToString("\n"))
+        warnings += startMachineLocked(d1Cache, hdCache) {
+            val messages = mutableListOf<String>()
+            if (statePath != null) {
+                val result = EmulatorBridge.nativeLoadState(statePath)
+                if (result != 0) {
+                    messages += "The save state could not be loaded, so the game started " +
+                        "from the beginning. (${loadStateErrorText(result)})"
                 }
             }
+            bookmark.videoModeIndex?.let { EmulatorBridge.nativeSetVideoMode(it) }
+            bookmark.speedPercent?.let { EmulatorBridge.nativeSetSpeedPercent(it) }
+            bookmark.speakerVolume?.let { EmulatorBridge.nativeSetSpeakerVolume(it) }
+            bookmark.mockingboardVolume?.let { EmulatorBridge.nativeSetMockingboardVolume(it) }
+            bookmark.audioMuted?.let { EmulatorBridge.nativeSetAudioMuted(it) }
+            messages
         }
+        if (nativeAlive) {
+            _state.update { it.copy(
+                videoMode = bookmark.videoModeIndex?.let { idx -> VideoMode.fromIndexOrDefault(idx) } ?: it.videoMode,
+                speedPercent = bookmark.speedPercent ?: it.speedPercent,
+                speakerVolumePercent = bookmark.speakerVolume ?: it.speakerVolumePercent,
+                mockingboardVolumePercent = bookmark.mockingboardVolume ?: it.mockingboardVolumePercent,
+                audioMuted = bookmark.audioMuted ?: it.audioMuted
+            ) }
+            withContext(Dispatchers.IO) { bookmarkManager.updateLastPlayed(bookmark.id) }
+        }
+        // Boot replaces errorMsg, so add the warnings afterwards.
+        if (warnings.isNotEmpty()) appendError(warnings.joinToString("\n"))
+    }
+
+    private fun loadStateErrorText(code: Int): String = when (code) {
+        -2 -> "the save state file is missing"
+        -3 -> EmulatorBridge.nativeGetLastError().ifEmpty { "the file is damaged" }
+        else -> "error $code"
     }
 
     /**
@@ -555,12 +660,31 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         class Error(message: String) : BookmarkResult(message)
     }
 
-    fun bookmarkCurrentGame(profileId: String?, inputMode: String?, viewportScale: Float?): BookmarkResult {
-        if (!_state.value.emuRunning) return BookmarkResult.Error("Emulator not running")
+    /**
+     * Saves the running game as a bookmark: machine state, thumbnail and a
+     * copy of each disk. Runs off the main thread with the emulator held
+     * paused, and reports any failure instead of saving a broken bookmark.
+     */
+    suspend fun bookmarkCurrentGame(
+        profileId: String?,
+        inputMode: String?,
+        viewportScale: Float?
+    ): BookmarkResult = holdingPause {
+        // Hold the pause first, so the state saved is the moment of the tap
+        // even if another operation is still finishing.
+        machineOps.withLock { bookmarkCurrentGameLocked(profileId, inputMode, viewportScale) }
+    }
+
+    private suspend fun bookmarkCurrentGameLocked(
+        profileId: String?,
+        inputMode: String?,
+        viewportScale: Float?
+    ): BookmarkResult {
+        if (!nativeAlive) return BookmarkResult.Error("Emulator not running")
         val diskName = _state.value.currentDiskPath
             ?: return BookmarkResult.Error("No disk loaded")
         val s = _state.value
-        val allBookmarks = bookmarkManager.getAll()
+        val allBookmarks = withContext(Dispatchers.IO) { bookmarkManager.getAll() }
         if (allBookmarks.size >= Pocket6502Constants.MAX_BOOKMARKS) {
             return BookmarkResult.Error(
                 "Save state limit reached (${Pocket6502Constants.MAX_BOOKMARKS} max). Delete old states to save new ones."
@@ -569,64 +693,74 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         val id = java.util.UUID.randomUUID().toString()
         val saveStatePath = bookmarkManager.saveStatePathFor(id)
         val thumbnailPath = bookmarkManager.thumbnailPathFor(id)
-        // The emulator is paused while the menu is open. Flush so the working
-        // disk files match the machine state captured below.
-        EmulatorBridge.nativeFlushDisks()
-        val saveResult = EmulatorBridge.nativeSaveState(saveStatePath)
-        saveThumbnail(thumbnailPath)
 
-        // Keep a copy of each disk as it is now, so loading this bookmark
-        // later puts the disks back too.
-        val hashes = mutableMapOf<Int, String>()
-        try {
-            for (drive in listOf(DiskSlotManager.DRIVE_1, DiskSlotManager.DRIVE_2, DiskSlotManager.DRIVE_HD)) {
-                val cache = diskSlots.cachedDisk(drive) ?: continue
-                hashes[drive] = bookmarkManager.storeDiskSnapshot(cache)
+        // Flush so the working disk files match the machine state captured
+        // with them, then save the state and grab the picture.
+        val (saveResult, frame) = withContext(controlDispatcher) {
+            EmulatorBridge.nativeFlushDisks()
+            val result = EmulatorBridge.nativeSaveState(saveStatePath)
+            result to EmulatorBridge.nativeSnapshotFrame()
+        }
+        if (saveResult != 0) {
+            val reason = EmulatorBridge.nativeGetLastError().ifEmpty { "error $saveResult" }
+            File(saveStatePath).delete()
+            return BookmarkResult.Error("Couldn't save the state: $reason")
+        }
+
+        return withContext(Dispatchers.IO) {
+            saveThumbnail(frame, thumbnailPath)
+            // Keep a copy of each disk as it is now, so loading this bookmark
+            // later puts the disks back too.
+            val hashes = mutableMapOf<Int, String>()
+            try {
+                for (drive in listOf(DiskSlotManager.DRIVE_1, DiskSlotManager.DRIVE_2, DiskSlotManager.DRIVE_HD)) {
+                    val cache = diskSlots.cachedDisk(drive) ?: continue
+                    hashes[drive] = bookmarkManager.storeDiskSnapshot(cache)
+                }
+            } catch (e: Exception) {
+                File(saveStatePath).delete()
+                File(thumbnailPath).delete()
+                bookmarkManager.pruneDiskSnapshots()
+                return@withContext BookmarkResult.Error("Could not save the disk: ${e.message}")
             }
-        } catch (e: Exception) {
-            File(saveStatePath).delete()
-            File(thumbnailPath).delete()
-            bookmarkManager.pruneDiskSnapshots()
-            return BookmarkResult.Error("Could not save the disk: ${e.message}")
-        }
-        val diskUri = diskSlots.lastLoadedUri(DiskSlotManager.DRIVE_1)
-        if (diskUri == null && hashes[DiskSlotManager.DRIVE_1] == null) {
-            File(saveStatePath).delete()
-            File(thumbnailPath).delete()
-            return BookmarkResult.Error("No disk loaded")
-        }
-        bookmarkManager.save(
-            GameBookmark(
-                id = id,
-                diskUri = diskUri?.toString() ?: "",
-                diskName = diskName,
-                disk2Uri = diskSlots.lastLoadedUri(DiskSlotManager.DRIVE_2)?.toString(),
-                disk2Name = diskSlots.currentDisk2Path,
-                hdUri = diskSlots.lastLoadedUri(DiskSlotManager.DRIVE_HD)?.toString(),
-                hdName = diskSlots.currentHdPath,
-                diskHash = hashes[DiskSlotManager.DRIVE_1],
-                disk2Hash = hashes[DiskSlotManager.DRIVE_2],
-                hdHash = hashes[DiskSlotManager.DRIVE_HD],
-                profileId = profileId,
-                inputMode = inputMode,
-                appleModelId = s.appleModel.nativeId,
-                videoModeIndex = s.videoMode.nativeIndex,
-                speedPercent = s.speedPercent,
-                speakerVolume = s.speakerVolumePercent,
-                mockingboardVolume = s.mockingboardVolumePercent,
-                audioMuted = s.audioMuted,
-                viewportScale = viewportScale,
-                saveStatePath = if (saveResult == 0) saveStatePath else null,
-                createdAt = System.currentTimeMillis()
+            val diskUri = diskSlots.lastLoadedUri(DiskSlotManager.DRIVE_1)
+            if (diskUri == null && hashes[DiskSlotManager.DRIVE_1] == null) {
+                File(saveStatePath).delete()
+                File(thumbnailPath).delete()
+                return@withContext BookmarkResult.Error("No disk loaded")
+            }
+            bookmarkManager.save(
+                GameBookmark(
+                    id = id,
+                    diskUri = diskUri?.toString() ?: "",
+                    diskName = diskName,
+                    disk2Uri = diskSlots.lastLoadedUri(DiskSlotManager.DRIVE_2)?.toString(),
+                    disk2Name = diskSlots.currentDisk2Path,
+                    hdUri = diskSlots.lastLoadedUri(DiskSlotManager.DRIVE_HD)?.toString(),
+                    hdName = diskSlots.currentHdPath,
+                    diskHash = hashes[DiskSlotManager.DRIVE_1],
+                    disk2Hash = hashes[DiskSlotManager.DRIVE_2],
+                    hdHash = hashes[DiskSlotManager.DRIVE_HD],
+                    profileId = profileId,
+                    inputMode = inputMode,
+                    appleModelId = s.appleModel.nativeId,
+                    videoModeIndex = s.videoMode.nativeIndex,
+                    speedPercent = s.speedPercent,
+                    speakerVolume = s.speakerVolumePercent,
+                    mockingboardVolume = s.mockingboardVolumePercent,
+                    audioMuted = s.audioMuted,
+                    viewportScale = viewportScale,
+                    saveStatePath = saveStatePath,
+                    createdAt = System.currentTimeMillis()
+                )
             )
-        )
-        return BookmarkResult.Created("★ State saved!")
+            BookmarkResult.Created("★ State saved!")
+        }
     }
 
-    private fun saveThumbnail(path: String) {
+    private fun saveThumbnail(snapshot: IntArray?, path: String) {
         try {
-            val snapshot = EmulatorBridge.nativeSnapshotFrame() ?: return
-            if (snapshot.size < 2) return
+            if (snapshot == null || snapshot.size < 2) return
             val w = snapshot[0]
             val h = snapshot[1]
             if (w <= 0 || h <= 0 || snapshot.size != 2 + w * h) return
@@ -642,18 +776,16 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     // --- Disk operations ---
 
     fun loadDiskFromUri(uri: Uri, name: String?, targetDrive: Int) {
-        if (targetDrive == DiskSlotManager.DRIVE_HD) {
-            syncRomFolder { launchDiskOp { loadDiskFromUriLocked(uri, name, targetDrive) } }
-        } else {
-            launchDiskOp { loadDiskFromUriLocked(uri, name, targetDrive) }
+        launchMachineOp {
+            if (targetDrive == DiskSlotManager.DRIVE_HD) {
+                // Hard disks need the HDD firmware ROM: pick up a newly added one.
+                syncRomsForBoot(_state.value.appleModel.nativeId, hardDisk = true)
+            }
+            loadDiskFromUriLocked(uri, name, targetDrive)
         }
     }
 
-    private fun launchDiskOp(block: suspend () -> Unit) {
-        viewModelScope.launch { diskOps.withLock { block() } }
-    }
-
-    private fun nativeEject(drive: Int) {
+    private suspend fun nativeEject(drive: Int) = withContext(controlDispatcher) {
         if (drive == DiskSlotManager.DRIVE_HD) {
             EmulatorBridge.nativeEjectHardDisk(1)
         } else {
@@ -680,7 +812,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 return
             }
         }
-        val running = _state.value.emuRunning
+        val running = nativeAlive
         val messages = mutableListOf<String>()
         // Swapping disks: take the old one out and save what the game wrote
         // to it before its working copy is replaced.
@@ -700,10 +832,12 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             return
         }
         if (running) {
-            val result = if (isHardDisk) {
-                EmulatorBridge.nativeInsertHardDisk(outFile.absolutePath, 1)
-            } else {
-                EmulatorBridge.nativeInsertDisk(outFile.absolutePath, targetDrive)
+            val result = withContext(controlDispatcher) {
+                if (isHardDisk) {
+                    EmulatorBridge.nativeInsertHardDisk(outFile.absolutePath, 1)
+                } else {
+                    EmulatorBridge.nativeInsertDisk(outFile.absolutePath, targetDrive)
+                }
             }
             if (result != 0) {
                 diskSlots.ejectDisk(targetDrive)
@@ -716,8 +850,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun ejectDrive(drive: Int) {
-        launchDiskOp {
-            if (_state.value.emuRunning) nativeEject(drive)
+        launchMachineOp {
+            if (nativeAlive) nativeEject(drive)
             // Ejecting closed the image, so the working copy is complete.
             val result = withContext(Dispatchers.IO) { diskSlots.writeBack(drive) }
             diskSlots.ejectDisk(drive)
@@ -728,16 +862,20 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     /**
      * Saves changed disks to the user's files when the app goes to the
-     * background. The caller must already have paused the emulator.
+     * background. The emulator stays paused until they are saved, even if
+     * the app comes straight back.
      */
     fun saveDisksForBackground() {
-        _state.update { it.copy(diskSaveBusy = true) }
-        launchDiskOp {
+        // Take the hold now, not when the operation gets its turn.
+        synchronized(pauseReasons) { pauseHolds++ }
+        applyPause()
+        launchMachineOp {
             try {
-                if (nativeAlive) EmulatorBridge.nativeFlushDisks()
+                if (nativeAlive) withContext(controlDispatcher) { EmulatorBridge.nativeFlushDisks() }
                 reportWriteBack(withContext(Dispatchers.IO) { diskSlots.writeBackAll() })
             } finally {
-                _state.update { it.copy(diskSaveBusy = false) }
+                synchronized(pauseReasons) { pauseHolds-- }
+                applyPause()
             }
         }
     }
@@ -777,10 +915,15 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun selectAppleModel(modelId: Int) {
-        if (modelId == _state.value.appleModel.nativeId) return
-        modelSwitchJob?.cancel()
-        modelSwitchJob = syncRomFolder {
-            val missing = missingRoms(modelId, hardDisk = diskSlots.currentHdPath != null)
+        // Taps queue up in order; only the latest pick is applied, so a quick
+        // A -> B -> A ends on A with at most one reboot per applied switch.
+        requestedModelId = modelId
+        launchMachineOp {
+            if (requestedModelId != modelId) return@launchMachineOp
+            if (modelId == _state.value.appleModel.nativeId) return@launchMachineOp
+            val hardDisk = diskSlots.currentHdPath != null
+            if (!syncRomsForBoot(modelId, hardDisk)) return@launchMachineOp
+            val missing = missingRoms(modelId, hardDisk)
             if (missing.isNotEmpty()) {
                 refreshRomStatuses()
                 _state.update { it.copy(
@@ -788,20 +931,15 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                     romSetupMessage = "The requested model requires: " +
                         missing.joinToString { it.spec.canonicalName }
                 ) }
-                return@syncRomFolder
+                return@launchMachineOp
             }
             _state.update { it.copy(appleModel = AppleModel.fromNativeIdOrDefault(modelId)) }
             prefs.appleModelId = modelId
-            if (_state.value.emuRunning) {
-                if (_state.value.appleModel.nativeId != modelId) return@syncRomFolder
-                stopLoops()
-                _state.update { it.copy(nativeReady = false) }
-                EmulatorBridge.nativeStop()
-                nativeAlive = false
-                _state.update { it.copy(emuRunning = false) }
+            if (nativeAlive) {
                 val d1Cache = diskSlots.cachedDisk(DiskSlotManager.DRIVE_1)
                 val hdCache = diskSlots.cachedDisk(DiskSlotManager.DRIVE_HD)
-                bootEmulatorAfterRomSync(d1Cache, hdCache)
+                val warnings = startMachineLocked(d1Cache, hdCache)
+                if (warnings.isNotEmpty()) appendError(warnings.joinToString("\n"))
             }
         }
     }
@@ -880,7 +1018,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     private fun startDiskActivityLoop() {
         diskActivityJob?.cancel()
-        diskActivityJob = viewModelScope.launch {
+        // Polled off the main thread: the native call briefly waits for the
+        // emulator lock, which a save/load state can hold for a moment.
+        diskActivityJob = viewModelScope.launch(Dispatchers.Default) {
             while (true) {
                 if (!nativeAlive) break
                 val snap = EmulatorBridge.nativeGetDiskActivity()
@@ -909,14 +1049,18 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     override fun onCleared() {
         super.onCleared()
         stopLoops()
-        if (nativeAlive) {
-            EmulatorBridge.nativeStop()
-            nativeAlive = false
-        }
-        // Stopping closed every image. Best effort: the UI is gone, so
-        // failures can't be shown, but rescue copies are still kept.
-        diskSlots.writeBackAll()
+        nativeAlive = false
         _state.update { it.copy(romSetupBusy = false, nativeReady = false, emuRunning = false) }
+        // Queued on the control thread, so it runs after any native start
+        // that was already in flight when the scope was cancelled. Always
+        // stop: a cancelled boot may have created a machine without marking
+        // it alive. Stopping closes every image, then the disks are saved
+        // (best effort: the UI is gone, but rescue copies are still kept).
+        controlExecutor.execute {
+            EmulatorBridge.nativeStop()
+            diskSlots.writeBackAll()
+        }
+        controlExecutor.shutdown()
     }
 
     companion object {

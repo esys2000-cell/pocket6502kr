@@ -98,9 +98,6 @@ class MainActivity : ComponentActivity() {
         CustomProfilesViewModel.factory(applicationContext)
     }
     private val emulatorVm: EmulatorViewModel by viewModels()
-    var keepEmulatorPaused: Boolean = false
-    var activityResumed: Boolean = false
-        private set
     var cancelCustomInputHandler: (() -> Unit)? = null
     var incomingProfileUri by mutableStateOf<Uri?>(null)
         private set
@@ -109,18 +106,14 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        activityResumed = true
-        if (emulatorVm.nativeAlive && !keepEmulatorPaused && !emulatorVm.state.value.diskSaveBusy) {
-            EmulatorBridge.nativeSetPaused(false)
-        }
+        emulatorVm.setPaused(EmulatorViewModel.PauseReason.BACKGROUND, false)
     }
 
     override fun onPause() {
-        activityResumed = false
         if (emulatorVm.nativeAlive) {
             cancelCustomInputHandler?.invoke() ?: EmulatorBridge.neutralizeCustomInput()
-            EmulatorBridge.nativeSetPaused(true)
         }
+        emulatorVm.setPaused(EmulatorViewModel.PauseReason.BACKGROUND, true)
         // Going to the background: save what games wrote to their disks.
         emulatorVm.saveDisksForBackground()
         super.onPause()
@@ -276,16 +269,19 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         allowRollback: Boolean,
         confirmedMissing: List<String> = emptyList()
     ) {
-        restoringBookmark = true
         // Restore model FIRST so keyboard family is correct before profile activation
-        bookmark.appleModelId?.let { modelId ->
-            emulatorViewModel.setAppleModelForRestore(modelId)
-        }
+        val restoredModel = bookmark.appleModelId?.let { com.pocket6502.core.AppleModel.fromNativeIdOrDefault(it) }
+        val restoredFamily = restoredModel?.keyboardFamily ?: keyboardFamily
+        // Only when the family really changes: the family effect then keeps
+        // the restored CUSTOM mode once instead of resetting it. Left set
+        // without a change, it would wrongly skip the next real reset.
+        restoringBookmark = restoredFamily != keyboardFamily
+        restoredModel?.let { emulatorViewModel.setAppleModelForRestore(it.nativeId) }
         val restoredMode = bookmark.inputMode?.let {
             try { InputMode.valueOf(it) } catch (_: Exception) { null }
         }
         if (restoredMode == InputMode.CUSTOM && bookmark.profileId != null) {
-            customProfilesViewModel.activateProfileById(bookmark.profileId)
+            customProfilesViewModel.activateProfileById(restoredFamily, bookmark.profileId)
             inputMode = InputMode.CUSTOM
         } else if (restoredMode != null) {
             inputMode = restoredMode
@@ -394,21 +390,38 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     var browseStack by remember { mutableStateOf<List<DocumentFile>>(emptyList()) }
     var currentBrowseFolder by remember { mutableStateOf<DocumentFile?>(null) }
 
+    // Listing a folder is a slow cross-process query, so it runs on IO. Only
+    // the newest request's result is shown if the user navigates quickly.
+    var browseGeneration by remember { mutableStateOf(0) }
+
     fun refreshBrowseFolder(folder: DocumentFile?) {
         currentBrowseFolder = folder
+        val generation = ++browseGeneration
         if (folder == null) {
             diskFolderFiles = emptyList()
             diskFolderSubdirs = emptyList()
             return
         }
-        val extensions = DiskSlotManager.SUPPORTED_EXTENSIONS
-        val allFiles = folder.listFiles()
-        diskFolderSubdirs = allFiles?.filter { it.isDirectory && it.name != null }
-            ?.sortedBy { it.name?.lowercase() } ?: emptyList()
-        diskFolderFiles = allFiles?.filter { file ->
-            file.isFile && file.name != null &&
-                file.name?.substringAfterLast('.', "")?.lowercase() in extensions
-        }?.sortedBy { it.name?.lowercase() } ?: emptyList()
+        coroutineScope.launch {
+            val extensions = DiskSlotManager.SUPPORTED_EXTENSIONS
+            val (subdirs, files) = withContext(Dispatchers.IO) {
+                val entries = runCatching { folder.listFiles() }.getOrNull().orEmpty()
+                    .mapNotNull { file ->
+                        val name = file.name ?: return@mapNotNull null
+                        Triple(file, name, file.isDirectory)
+                    }
+                val dirs = entries.filter { it.third }
+                    .sortedBy { it.second.lowercase() }.map { it.first }
+                val disks = entries.filter { (file, name, isDir) ->
+                    !isDir && file.isFile &&
+                        name.substringAfterLast('.', "").lowercase() in extensions
+                }.sortedBy { it.second.lowercase() }.map { it.first }
+                dirs to disks
+            }
+            if (generation != browseGeneration) return@launch
+            diskFolderSubdirs = subdirs
+            diskFolderFiles = files
+        }
     }
 
     fun refreshDiskFolder(uri: Uri?) {
@@ -546,28 +559,24 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     val shouldPauseForCustomUi =
         customState.shouldPauseEmulator || showDiskLibrary || emuState.showRomSetup ||
             showAbout || showBookmarks || resizingViewport ||
-            preparingBookmark || pendingRollback != null || emuState.diskSaveBusy ||
+            preparingBookmark || pendingRollback != null ||
             emuState.errorMsg.isNotEmpty()
     LaunchedEffect(shouldPauseForCustomUi) {
-        if (!emulatorViewModel.nativeAlive) return@LaunchedEffect
-        if (shouldPauseForCustomUi) {
-            EmulatorBridge.nativeSetPaused(true)
-        } else if ((context as? MainActivity)?.activityResumed == true) {
-            EmulatorBridge.nativeSetPaused(false)
-        }
+        emulatorViewModel.setPaused(EmulatorViewModel.PauseReason.UI, shouldPauseForCustomUi)
     }
     SideEffect {
         (context as? MainActivity)?.let { act ->
-            act.keepEmulatorPaused = shouldPauseForCustomUi
             act.cancelCustomInputHandler = ::cancelCustomInput
         }
     }
     DisposableEffect(context) {
         onDispose {
             (context as? MainActivity)?.let { act ->
-                act.keepEmulatorPaused = false
                 act.cancelCustomInputHandler = null
             }
+            // This screen's dialogs and menu are gone with it.
+            emulatorViewModel.setPaused(EmulatorViewModel.PauseReason.UI, false)
+            emulatorViewModel.setPaused(EmulatorViewModel.PauseReason.MENU, false)
             keyInputHandler.cancelAll()
         }
     }
@@ -701,13 +710,21 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                                 },
                                 onBookmark = {
                                     val profileId = customState.activeProfileId
-                                    val result = emulatorViewModel.bookmarkCurrentGame(profileId, inputMode.name, gameViewportScale)
-                                    if (result !is EmulatorViewModel.BookmarkResult.Error) {
-                                        bookmarks = emulatorViewModel.bookmarkManager.getAll()
+                                    val modeName = inputMode.name
+                                    val scale = gameViewportScale
+                                    coroutineScope.launch {
+                                        val result = emulatorViewModel.bookmarkCurrentGame(profileId, modeName, scale)
+                                        if (result !is EmulatorViewModel.BookmarkResult.Error) {
+                                            bookmarks = withContext(Dispatchers.IO) {
+                                                emulatorViewModel.bookmarkManager.getAll()
+                                            }
+                                        }
+                                        android.widget.Toast.makeText(
+                                            context, result.message,
+                                            if (result is EmulatorViewModel.BookmarkResult.Error) android.widget.Toast.LENGTH_LONG
+                                            else android.widget.Toast.LENGTH_SHORT
+                                        ).show()
                                     }
-                                    android.widget.Toast.makeText(
-                                        context, result.message, android.widget.Toast.LENGTH_SHORT
-                                    ).show()
                                 },
                                 onPlay = {
                                     bookmarks = emulatorViewModel.bookmarkManager.getAll()
@@ -715,7 +732,6 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                                 },
                                 onDiskLibrary = {
                                     cancelCustomInput()
-                                    if (emulatorViewModel.nativeAlive) EmulatorBridge.nativeSetPaused(true)
                                     refreshBrowseFolder(currentBrowseFolder)
                                     showDiskLibrary = true
                                 },
@@ -739,8 +755,8 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                                 onViewportMax = { gameViewportScale = 1f },
                                 onSelectVideoMode = emulatorViewModel::selectVideoMode,
                                 onAbout = { showAbout = true },
-                                onMenuOpen = { if (emulatorViewModel.nativeAlive) EmulatorBridge.nativeSetPaused(true) },
-                                onMenuClose = { if (emulatorViewModel.nativeAlive && !shouldPauseForCustomUi) EmulatorBridge.nativeSetPaused(false) },
+                                onMenuOpen = { emulatorViewModel.setPaused(EmulatorViewModel.PauseReason.MENU, true) },
+                                onMenuClose = { emulatorViewModel.setPaused(EmulatorViewModel.PauseReason.MENU, false) },
                                 gameViewportUnlocked = gameViewportUnlocked,
                                 toolbarHeight = toolbarHeight
                             )

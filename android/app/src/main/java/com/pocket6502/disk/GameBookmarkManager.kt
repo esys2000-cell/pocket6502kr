@@ -95,74 +95,119 @@ class GameBookmarkManager(private val context: Context) {
     /** Deletes snapshots no bookmark refers to, including leftovers from failed saves. */
     fun pruneDiskSnapshots() = synchronized(lock) {
         // Never prune against an unreadable list: that would delete every snapshot.
-        val bookmarks = loadAll() ?: return@synchronized
-        val referenced = bookmarks
+        val stored = loadStored() ?: return@synchronized
+        val referenced = stored.bookmarks
             .flatMap { listOfNotNull(it.diskHash, it.disk2Hash, it.hdHash) }
-            .toSet()
+            .toMutableSet()
+        // Entries we couldn't read, and lists set aside as unreadable, may
+        // still be recovered: keep every snapshot they mention.
+        stored.unreadable.forEach { referenced += hashesIn(it.toString()) }
+        prefs.all.forEach { (key, value) ->
+            if (key.startsWith(UNREADABLE_BACKUP_PREFIX) && value is String) {
+                referenced += hashesIn(value)
+            }
+        }
         diskSnapshotsDir.listFiles()?.forEach { file ->
             if (file.name !in referenced) file.delete()
         }
     }
 
-    fun getAll(): List<GameBookmark> = loadAll() ?: emptyList()
+    private fun hashesIn(text: String): Set<String> =
+        SHA256_HEX.findAll(text).map { it.value }.toSet()
 
-    /** Null when the stored list exists but can't be parsed. */
-    private fun loadAll(): List<GameBookmark>? {
-        val json = prefs.getString("bookmarks", null) ?: return emptyList()
-        return try {
-            val array = JSONArray(json)
-            (0 until array.length()).map { decode(array.getJSONObject(it)) }
-                .sortedByDescending { it.lastPlayed }
+    fun getAll(): List<GameBookmark> = loadStored()?.bookmarks ?: emptyList()
+
+    /**
+     * The stored list: the bookmarks we can read, plus the raw entries we
+     * can't (written by a newer version, or damaged). Those are written back
+     * untouched, so one bad entry never costs the user the others.
+     */
+    private class Stored(val bookmarks: List<GameBookmark>, val unreadable: List<Any>)
+
+    /** Null when the stored text isn't a list at all. */
+    private fun loadStored(): Stored? {
+        val json = prefs.getString(KEY_BOOKMARKS, null) ?: return Stored(emptyList(), emptyList())
+        val array = try {
+            JSONArray(json)
         } catch (_: Exception) {
-            null
+            return null
         }
+        val bookmarks = mutableListOf<GameBookmark>()
+        val unreadable = mutableListOf<Any>()
+        for (i in 0 until array.length()) {
+            val raw = array.opt(i) ?: continue
+            val decoded = (raw as? JSONObject)?.let { runCatching { decode(it) }.getOrNull() }
+            if (decoded != null) bookmarks += decoded else unreadable += raw
+        }
+        return Stored(bookmarks.sortedByDescending { it.lastPlayed }, unreadable)
+    }
+
+    /**
+     * The stored list, ready to be changed and written back. If the stored
+     * text can't be read at all, it is first set aside under its own key, so
+     * writing the new list can't destroy it.
+     */
+    private fun loadForWrite(): Stored {
+        loadStored()?.let { return it }
+        prefs.getString(KEY_BOOKMARKS, null)?.let { broken ->
+            prefs.edit()
+                .putString(UNREADABLE_BACKUP_PREFIX + System.currentTimeMillis(), broken)
+                .remove(KEY_BOOKMARKS)
+                .apply()
+        }
+        return Stored(emptyList(), emptyList())
     }
 
     fun getLastPlayed(): GameBookmark? = getAll().firstOrNull()
 
     fun save(bookmark: GameBookmark) = synchronized(lock) {
-        val all = getAll().toMutableList()
+        val stored = loadForWrite()
+        val all = stored.bookmarks.toMutableList()
         val index = all.indexOfFirst { it.id == bookmark.id }
         if (index >= 0) {
             all[index] = bookmark
         } else {
             all.add(0, bookmark)
         }
-        persist(all)
+        persist(all, stored.unreadable)
     }
 
     fun updateLastPlayed(id: String) = synchronized(lock) {
-        val all = getAll().toMutableList()
+        val stored = loadForWrite()
+        val all = stored.bookmarks.toMutableList()
         val index = all.indexOfFirst { it.id == id }
         if (index >= 0) {
             all[index] = all[index].copy(lastPlayed = System.currentTimeMillis())
-            persist(all)
+            persist(all, stored.unreadable)
         }
     }
 
     fun delete(id: String) = synchronized(lock) {
-        val all = getAll()
+        val stored = loadForWrite()
+        val all = stored.bookmarks
         all.firstOrNull { it.id == id }?.let { bookmark ->
             bookmark.saveStatePath?.let { java.io.File(it).delete() }
             bookmark.thumbnailPath?.let { java.io.File(it).delete() }
         }
-        persist(all.filter { it.id != id })
+        persist(all.filter { it.id != id }, stored.unreadable)
         pruneDiskSnapshots()
     }
 
     fun updateProfile(id: String, profileId: String?) = synchronized(lock) {
-        val all = getAll().toMutableList()
+        val stored = loadForWrite()
+        val all = stored.bookmarks.toMutableList()
         val index = all.indexOfFirst { it.id == id }
         if (index >= 0) {
             all[index] = all[index].copy(profileId = profileId)
-            persist(all)
+            persist(all, stored.unreadable)
         }
     }
 
-    private fun persist(bookmarks: List<GameBookmark>) {
+    private fun persist(bookmarks: List<GameBookmark>, unreadable: List<Any>) {
         val array = JSONArray()
         bookmarks.forEach { array.put(encode(it)) }
-        prefs.edit().putString("bookmarks", array.toString()).apply()
+        unreadable.forEach { array.put(it) }
+        prefs.edit().putString(KEY_BOOKMARKS, array.toString()).apply()
     }
 
     private fun encode(b: GameBookmark) = JSONObject().apply {
@@ -219,4 +264,11 @@ class GameBookmarkManager(private val context: Context) {
 
     private fun JSONObject.optStringOrNull(key: String): String? =
         if (has(key) && !isNull(key)) getString(key) else null
+
+    private companion object {
+        const val KEY_BOOKMARKS = "bookmarks"
+        /** Lists that couldn't be read are kept under this prefix + a timestamp. */
+        const val UNREADABLE_BACKUP_PREFIX = "bookmarks_unreadable_"
+        val SHA256_HEX = Regex("[0-9a-f]{64}")
+    }
 }

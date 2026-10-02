@@ -280,7 +280,10 @@ private fun RuntimeDpad(
                         releaseSector()
                         activeSector = null
                     }
-                    if (releasedNormally) {
+                    // Lifting off a direction sends the centre action once
+                    // (the "back to neutral" key). Lifting off the centre
+                    // doesn't: it was already pressed and released there.
+                    if (releasedNormally && currentSector != DpadSector.CENTRE) {
                         control.dpadAssignments[DpadSector.CENTRE]?.let { action ->
                             val token = PhysicalKeyTokens.next()
                             val keyDef = KeyDef(

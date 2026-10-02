@@ -149,6 +149,11 @@ fun ViewportKeyboard(
             )
         }
         val currentCamera by rememberUpdatedState(liveCamera)
+        // The touch handler below lives across recompositions (it only
+        // restarts on lock/size changes), so it must read the keys' current
+        // positions, not the ones from when it started. Otherwise a layout or
+        // camera change leaves taps hitting where keys used to be.
+        val currentPlacedKeys by rememberUpdatedState(placedKeys)
 
         fun transformCamera(
             source: KeyboardCameraConfig,
@@ -229,7 +234,8 @@ fun ViewportKeyboard(
                     liveCamera.locked,
                     viewportWidth,
                     viewportHeight,
-                    cancellationKey
+                    cancellationKey,
+                    layout
                 ) {
                     if (liveCamera.locked) {
                         val activeTouches =
@@ -240,7 +246,7 @@ fun ViewportKeyboard(
                                     val event = awaitPointerEvent()
                                     event.changes.forEach { change ->
                                         if (change.pressed && change.id !in activeTouches) {
-                                            placedKeys
+                                            currentPlacedKeys
                                                 .firstOrNull {
                                                     it.rect.contains(change.position)
                                                 }

@@ -49,19 +49,35 @@ object RomRepository {
     ): List<RomStatus> =
         RomCatalog.missingFor(cacheDir(context), modelId, hardDisk)
 
+    /**
+     * Makes the ROM cache match the user's ROM folder. Never wipes ROMs it
+     * can't replace: if the folder can't be read (e.g. the permission was
+     * revoked or the storage is unmounted) or no longer contains a single ROM
+     * file, this fails and the ROMs imported earlier are kept. A file that
+     * can't be read keeps its earlier copy too. Only a readable folder that
+     * no longer has a given ROM removes it.
+     */
     suspend fun importFolder(context: Context, uri: Uri): RomImportResult =
         withContext(Dispatchers.IO) {
             val root = DocumentFile.fromTreeUri(context, uri)
                 ?: error("Could not open ROM folder")
+            val listing = try {
+                if (!root.exists() || !root.canRead()) null else root.listFiles()
+            } catch (e: Exception) {
+                null
+            } ?: error("The ROM folder can't be read. Choose it again in ROMS.")
             val destination = cacheDir(context)
             val imported = mutableListOf<String>()
             val issues = mutableListOf<RomImportIssue>()
-            val documentsByName = root.listFiles()
-                .filter(DocumentFile::isFile)
+            val documentsByName = listing
+                .filter { runCatching { it.isFile }.getOrDefault(false) }
                 .mapNotNull { document ->
                     RomCatalog.find(document.name)?.let { spec -> spec to document }
                 }
                 .associateBy({ it.first.canonicalName }, { it.second })
+            if (documentsByName.isEmpty() && RomCatalog.specs.any { File(destination, it.canonicalName).exists() }) {
+                error("No ROM files found in the ROM folder. Keeping the ROMs imported earlier.")
+            }
 
             RomCatalog.specs.forEach { spec ->
                     val target = File(destination, spec.canonicalName)
@@ -73,16 +89,23 @@ object RomRepository {
                     val temporary = File(destination, ".${spec.canonicalName}.import")
                     temporary.delete()
 
-                    val stream = context.contentResolver.openInputStream(document.uri)
-                    if (stream == null) {
-                        target.delete()
-                        issues += RomImportIssue(spec.canonicalName, RomValidationState.MISSING)
-                        return@forEach
+                    val copied = try {
+                        val stream = context.contentResolver.openInputStream(document.uri)
+                        stream?.use { input ->
+                            temporary.outputStream().buffered().use { output ->
+                                input.copyTo(output)
+                            }
+                        } != null
+                    } catch (e: Exception) {
+                        false
                     }
-                    stream.use { input ->
-                        temporary.outputStream().buffered().use { output ->
-                            input.copyTo(output)
+                    if (!copied) {
+                        // Couldn't read it: keep the copy imported earlier, if any.
+                        temporary.delete()
+                        if (!target.exists()) {
+                            issues += RomImportIssue(spec.canonicalName, RomValidationState.MISSING)
                         }
+                        return@forEach
                     }
 
                     val state = RomCatalog.validate(temporary, spec)

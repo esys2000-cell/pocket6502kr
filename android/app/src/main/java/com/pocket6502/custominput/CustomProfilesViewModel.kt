@@ -298,8 +298,19 @@ class CustomProfilesViewModel(
         )
     }
 
-    fun activateProfileById(profileId: String) {
+    /**
+     * Makes [profileId] the active profile of [family] (used when loading a
+     * bookmark). If that family's catalog isn't loaded yet, because the
+     * bookmark also switches the machine to another keyboard family, the
+     * choice is stored and applied when the catalog finishes loading.
+     */
+    fun activateProfileById(family: AppleKeyboardFamily, profileId: String) {
         val current = _state.value
+        if (current.family != family || !current.initialized || current.loading) {
+            // loadCatalog() reads the stored choice once the profiles are in.
+            persistActive(family, profileId)
+            return
+        }
         val profile = current.profiles.firstOrNull { it.id == profileId } ?: return
         persistActive(current.family, profile.id)
         _state.value = current.copy(

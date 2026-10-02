@@ -221,6 +221,29 @@ class CustomProfilesViewModelTest {
         scopeOverride = CoroutineScope(Dispatchers.Unconfined)
     )
 
+    @Test
+    fun bookmarkProfileForAnotherFamilyIsActiveOnceThatFamilyLoads() {
+        val iieDefault = profile("iie", "IIe controls")
+        val iiDefault = profile("ii-default", "II default")
+        val iiSaved = profile("ii-saved", "II from bookmark")
+        val viewModel = viewModel(
+            FakeRepository(
+                listOf(iieDefault), iieDefault.id,
+                appleIIProfiles = listOf(iiDefault, iiSaved),
+                appleIIActiveId = iiDefault.id
+            )
+        )
+        viewModel.loadFamily(AppleKeyboardFamily.APPLE_IIE)
+
+        // Loading a bookmark made on a II: the profile is asked for before
+        // the II catalog has loaded.
+        viewModel.activateProfileById(AppleKeyboardFamily.APPLE_II, iiSaved.id)
+        viewModel.loadFamily(AppleKeyboardFamily.APPLE_II)
+
+        assertEquals(AppleKeyboardFamily.APPLE_II, viewModel.state.value.family)
+        assertEquals(iiSaved.id, viewModel.state.value.activeProfileId)
+    }
+
     private fun profile(id: String, name: String) =
         CustomInputProfile(id = id, name = name)
 
