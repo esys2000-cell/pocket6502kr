@@ -70,6 +70,13 @@ fun EmulatorToolbar(
         if (wasMenuOpen && !anyMenuOpen) onMenuClose()
         wasMenuOpen = anyMenuOpen
     }
+    // If the toolbar is removed while a menu is open (e.g. EDIT CUSTOM opens
+    // the editor in place of the game area), its menus go with it, so their
+    // pause has to go too. Otherwise the game stays frozen afterwards.
+    val latestOnMenuClose by rememberUpdatedState(onMenuClose)
+    DisposableEffect(Unit) {
+        onDispose { latestOnMenuClose() }
+    }
     Row(
         modifier = modifier
             .fillMaxWidth()
