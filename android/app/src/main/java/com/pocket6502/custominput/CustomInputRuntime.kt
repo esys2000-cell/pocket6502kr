@@ -25,10 +25,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -298,21 +301,44 @@ private fun RuntimeDpad(
                 }
             }
     ) {
+        DpadFace(control = control, activeSector = activeSector, editing = false)
+    }
+}
+
+/**
+ * The D-pad as drawn in the game and in the editor (same shape, same slices).
+ * [editing]: empty slices show a gray direction hint and assigned slices get
+ * a filled background, so you can see what's assigned.
+ */
+@Composable
+internal fun DpadFace(
+    control: CustomControl,
+    activeSector: DpadSector?,
+    editing: Boolean,
+    modifier: Modifier = Modifier,
+    /** Editor only: a segment lit up brightly (the duplicate-key blink). */
+    flashSector: DpadSector? = null
+) {
+    Box(modifier.fillMaxSize()) {
+        val assigned = DpadSector.entries.filter { control.dpadAssignments[it] != null }.toSet()
         Canvas(Modifier.fillMaxSize()) {
             val radius = size.minDimension * 0.46f
             val center = this.center
             val centerRadius = radius * 0.30f
             val isActive = activeSector != null
             drawCircle(PhosphorBlack, radius, center)
-            activeSector?.takeIf { it != DpadSector.CENTRE }?.let { sector ->
-                drawArc(
-                    color = PhosphorPressedFill,
-                    startAngle = dpadAngle(sector) - 22.5f,
-                    sweepAngle = 45f,
-                    useCenter = true,
-                    topLeft = Offset(center.x - radius, center.y - radius),
-                    size = Size(radius * 2f, radius * 2f)
-                )
+            fun fillSlice(sector: DpadSector, color: Color = PhosphorPressedFill) = drawArc(
+                color = color,
+                startAngle = dpadAngle(sector) - 22.5f,
+                sweepAngle = 45f,
+                useCenter = true,
+                topLeft = Offset(center.x - radius, center.y - radius),
+                size = Size(radius * 2f, radius * 2f)
+            )
+            if (editing) assigned.filter { it != DpadSector.CENTRE }.forEach { fillSlice(it) }
+            activeSector?.takeIf { it != DpadSector.CENTRE }?.let { fillSlice(it) }
+            flashSector?.takeIf { it != DpadSector.CENTRE }?.let {
+                fillSlice(it, PhosphorGreen.copy(alpha = 0.55f))
             }
             if (isActive) {
                 drawCircle(
@@ -328,8 +354,10 @@ private fun RuntimeDpad(
                     style = Stroke(5.dp.toPx())
                 )
             }
+            // Dividers sit between directions (22.5° either side of each),
+            // so every segment you see is exactly one slice.
             repeat(8) { index ->
-                val angle = Math.toRadians((index * 45.0) - 90.0)
+                val angle = Math.toRadians((index * 45.0) - 90.0 + 22.5)
                 drawLine(
                     color = PhosphorDim,
                     start = Offset(
@@ -344,7 +372,10 @@ private fun RuntimeDpad(
                 )
             }
             drawCircle(
-                color = if (activeSector == DpadSector.CENTRE) {
+                color = if (
+                    activeSector == DpadSector.CENTRE ||
+                    (editing && DpadSector.CENTRE in assigned)
+                ) {
                     PhosphorPressedFill
                 } else {
                     PhosphorBlack
@@ -352,6 +383,9 @@ private fun RuntimeDpad(
                 radius = centerRadius,
                 center = center
             )
+            if (flashSector == DpadSector.CENTRE) {
+                drawCircle(PhosphorGreen.copy(alpha = 0.55f), centerRadius, center)
+            }
             if (activeSector == DpadSector.CENTRE) {
                 drawCircle(
                     PhosphorGreen.copy(alpha = 0.18f),
@@ -373,29 +407,41 @@ private fun RuntimeDpad(
                 style = Stroke(if (isActive) 2.dp.toPx() else 1.dp.toPx())
             )
         }
-        Column(Modifier.fillMaxSize()) {
-            DpadSector.entries.chunked(3).forEach { row ->
-                Row(Modifier.weight(1f)) {
-                    row.forEach { sector ->
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = control.dpadAssignments[sector].orEmpty(),
-                                color = if (activeSector == sector) {
-                                    Pocket6502Colors.PhosphorBright
-                                } else {
-                                    PhosphorGreen.copy(alpha = 0.75f)
-                                },
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold
+        // Each label sits in the middle of its slice, well inside the circle.
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val width = constraints.maxWidth.toFloat()
+            val height = constraints.maxHeight.toFloat()
+            val radius = minOf(width, height) * 0.46f
+            DpadSector.entries.forEach { sector ->
+                val (dx, dy) = if (sector == DpadSector.CENTRE) {
+                    0f to 0f
+                } else {
+                    val angle = Math.toRadians(dpadAngle(sector).toDouble())
+                    val distance = radius * 0.65f
+                    (cos(angle) * distance).toFloat() to (sin(angle) * distance).toFloat()
+                }
+                val action = control.dpadAssignments[sector]
+                Text(
+                    text = action ?: if (editing) sectorGlyph(sector) else "",
+                    color = when {
+                        action == null -> Color.Gray
+                        activeSector == sector || editing -> Pocket6502Colors.PhosphorBright
+                        else -> PhosphorGreen.copy(alpha = 0.75f)
+                    },
+                    fontSize = 10.sp,
+                    fontWeight = if (action != null) FontWeight.Bold else FontWeight.Normal,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.layout { measurable, outer ->
+                        val placeable = measurable.measure(Constraints())
+                        layout(outer.maxWidth, outer.maxHeight) {
+                            placeable.place(
+                                (width / 2f + dx - placeable.width / 2f).roundToInt(),
+                                (height / 2f + dy - placeable.height / 2f).roundToInt()
                             )
                         }
                     }
-                }
+                )
             }
         }
     }
@@ -600,7 +646,12 @@ private fun RuntimePaddleButton(
     }
 }
 
-private fun dpadSector(
+/**
+ * Which part of a D-pad [size] wide/high a point falls in: the same slices the
+ * game uses. [previous] keeps the current direction while sliding (pass null
+ * for a single tap or drop).
+ */
+internal fun dpadSector(
     position: Offset,
     width: Int,
     height: Int,

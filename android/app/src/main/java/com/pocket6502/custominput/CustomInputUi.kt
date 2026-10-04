@@ -12,6 +12,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
+import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
@@ -142,6 +146,23 @@ fun CustomInputEditor(
         var draggedTemplate by remember { mutableStateOf<PaletteTemplate?>(null) }
         var dragPosition by remember { mutableStateOf(Offset.Zero) }
         var status by remember(errorMessage) { mutableStateOf(errorMessage) }
+        // Duplicate-key feedback: the message clears itself after a few
+        // seconds; the control that already has the key blinks briefly.
+        var duplicateMessage by remember { mutableStateOf("") }
+        var duplicateFlash by remember { mutableStateOf<Pair<String, DpadSector?>?>(null) }
+        var duplicateToken by remember { mutableStateOf(0) }
+        var flashOn by remember { mutableStateOf(false) }
+        LaunchedEffect(duplicateToken) {
+            if (duplicateToken == 0) return@LaunchedEffect
+            repeat(6) {
+                flashOn = !flashOn
+                delay(170)
+            }
+            flashOn = false
+            duplicateFlash = null
+            delay(4000 - 6 * 170L)
+            if (status == duplicateMessage) status = ""
+        }
         var selectedControlId by remember { mutableStateOf<String?>(null) }
         var joystickSettingsId by remember { mutableStateOf<String?>(null) }
         var layoutSide by remember { mutableStateOf(CustomSide.LEFT) }
@@ -242,17 +263,48 @@ fun CustomInputEditor(
             )
         }
 
+        // A key dropped where it's already used on that strip: say so, and
+        // blink the control (or D-pad segment) that already has it.
+        fun existingUse(side: CustomSide, action: String): Pair<String, DpadSector?>? {
+            currentProfile.controls.filter { it.side == side }.forEach { control ->
+                when (control.type) {
+                    CustomControlType.KEY ->
+                        if (control.action == action) return control.id to null
+                    CustomControlType.DPAD ->
+                        control.dpadAssignments.entries.firstOrNull { it.value == action }
+                            ?.let { return control.id to it.key }
+                    else -> Unit
+                }
+            }
+            return null
+        }
+
+        fun rejectDuplicate(template: PaletteTemplate.Key, side: CustomSide): Boolean {
+            val existing = existingUse(side, template.keyDef.action) ?: return false
+            val message = "${template.title} is already on this strip"
+            status = message
+            duplicateMessage = message
+            duplicateFlash = existing
+            duplicateToken++
+            return true
+        }
+
         fun assignToDpad(template: PaletteTemplate.Key, position: Offset): Boolean {
             val target = currentProfile.controls.firstOrNull { control ->
                 control.type == CustomControlType.DPAD &&
                     controlRects[control.id]?.contains(position) == true
             } ?: return false
             val rect = controlRects.getValue(target.id)
-            val column = (((position.x - rect.left) / rect.width) * 3f)
-                .toInt().coerceIn(0, 2)
-            val row = (((position.y - rect.top) / rect.height) * 3f)
-                .toInt().coerceIn(0, 2)
-            val sector = DpadSector.fromCell(column, row)
+            // Same slices as in the game, so the key lands where it will play.
+            val sector = dpadSector(
+                position - rect.topLeft,
+                rect.width.roundToInt(),
+                rect.height.roundToInt(),
+                previous = null
+            )
+            // Already on this very segment: nothing to do.
+            if (target.dpadAssignments[sector] == template.keyDef.action) return true
+            if (rejectDuplicate(template, target.side)) return true
             val candidate = target.copy(
                 dpadAssignments = target.dpadAssignments + (sector to template.keyDef.action)
             )
@@ -282,6 +334,7 @@ fun CustomInputEditor(
                 status = "Drop controls onto a left or right strip"
                 return
             }
+            if (template is PaletteTemplate.Key && rejectDuplicate(template, side)) return
             val localX = if (side == CustomSide.LEFT) {
                 position.x
             } else {
@@ -363,6 +416,7 @@ fun CustomInputEditor(
                 selectedControlId = selectedControlId,
                 onSelectControl = { selectedControlId = it },
                 onJoystickSettings = { joystickSettingsId = it },
+                flash = if (flashOn) duplicateFlash else null,
                 moveActive = moveActive && layoutSide == CustomSide.LEFT,
                 moveGroupIds = if (layoutSide == CustomSide.LEFT) moveGroup.filterValues { it }.keys else emptySet(),
                 onToggleMoveControl = { toggleMoveGroupControl(it) },
@@ -387,6 +441,11 @@ fun CustomInputEditor(
                     profileFamily = profileFamily,
                     keyboardLayout = keyboardLayout,
                     status = status,
+                    hint = if (
+                        profile.controls.any {
+                            it.id == selectedControlId && it.type == CustomControlType.DPAD
+                        }
+                    ) "Tap a D-pad key to remove it" else "",
                     layoutSide = layoutSide,
                     moveActive = moveActive,
                     moveGroupIds = moveGroup.filterValues { it }.keys,
@@ -428,6 +487,7 @@ fun CustomInputEditor(
                 selectedControlId = selectedControlId,
                 onSelectControl = { selectedControlId = it },
                 onJoystickSettings = { joystickSettingsId = it },
+                flash = if (flashOn) duplicateFlash else null,
                 moveActive = moveActive && layoutSide == CustomSide.RIGHT,
                 moveGroupIds = if (layoutSide == CustomSide.RIGHT) moveGroup.filterValues { it }.keys else emptySet(),
                 onToggleMoveControl = { toggleMoveGroupControl(it) },
@@ -466,12 +526,15 @@ fun CustomInputEditor(
         }
     }
 }
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun CustomPalette(
     profile: CustomInputProfile,
     profileFamily: AppleKeyboardFamily,
     keyboardLayout: ViewportKeyboardLayout,
     status: String,
+    /** Gray help line under CANCEL/SAVE; an error ([status]) shows instead. */
+    hint: String,
     layoutSide: CustomSide,
     moveActive: Boolean,
     moveGroupIds: Set<String>,
@@ -534,6 +597,18 @@ private fun CustomPalette(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(Pocket6502Colors.InvalidBg)
+                    .padding(4.dp)
+            )
+        } else if (hint.isNotBlank()) {
+            Text(
+                text = hint,
+                color = Color.Gray,
+                fontSize = 10.sp,
+                fontFamily = Pocket6502FontFamily,
+                maxLines = 1,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .basicMarquee(iterations = Int.MAX_VALUE)
                     .padding(4.dp)
             )
         }
@@ -934,6 +1009,8 @@ private fun CustomEditStrip(
     selectedControlId: String?,
     onSelectControl: (String?) -> Unit,
     onJoystickSettings: (String) -> Unit,
+    /** Control (and D-pad segment) to light up right now, for the duplicate-key blink. */
+    flash: Pair<String, DpadSector?>?,
     moveActive: Boolean,
     moveGroupIds: Set<String>,
     onToggleMoveControl: (String) -> Unit,
@@ -1299,6 +1376,7 @@ private fun CustomEditStrip(
             val controlHeight = control.bounds.height * unitPx
             val controlShape = when (control.type) {
                 CustomControlType.JOYSTICK,
+                CustomControlType.DPAD,
                 CustomControlType.PADDLE_BUTTON -> CircleShape
                 else -> RoundedCornerShape(6.dp)
             }
@@ -1324,6 +1402,8 @@ private fun CustomEditStrip(
                 ) {
                     EditControlVisual(
                         control = control,
+                        flashing = flash?.first == control.id,
+                        flashSector = flash?.takeIf { it.first == control.id }?.second,
                         onClearDpadSector = { sector ->
                             latestOnUpdateControl(
                                 control.copy(
@@ -1386,11 +1466,18 @@ private fun CustomEditStrip(
 @Composable
 private fun EditControlVisual(
     control: CustomControl,
+    flashing: Boolean = false,
+    flashSector: DpadSector? = null,
     onClearDpadSector: (DpadSector) -> Unit,
     onJoystickGear: () -> Unit = {}
 ) {
     when (control.type) {
-        CustomControlType.KEY -> ControlFace(control.text.ifBlank { control.action.orEmpty() })
+        CustomControlType.KEY -> Box(Modifier.fillMaxSize()) {
+            ControlFace(control.text.ifBlank { control.action.orEmpty() })
+            if (flashing) {
+                Box(Modifier.fillMaxSize().background(TerminalGreen.copy(alpha = 0.45f)))
+            }
+        }
         CustomControlType.JOYSTICK -> {
             Box(
                 modifier = Modifier
@@ -1421,36 +1508,19 @@ private fun EditControlVisual(
                 circle = true
             )
         CustomControlType.DPAD -> {
-            Column(Modifier.fillMaxSize()) {
-                DpadSector.entries.chunked(3).forEach { row ->
-                    Row(Modifier.weight(1f)) {
-                        row.forEach { sector ->
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight()
-                                    .border(0.5.dp, Pocket6502Colors.ButtonDisabled)
-                                    .phosphorClickable {
-                                        if (control.dpadAssignments[sector] != null) {
-                                            onClearDpadSector(sector)
-                                        }
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = control.dpadAssignments[sector] ?: sectorGlyph(sector),
-                                    color = if (
-                                        control.dpadAssignments[sector] == null
-                                    ) Color.Gray else TerminalGreen,
-                                    fontSize = 8.sp,
-                                    fontFamily = Pocket6502FontFamily,
-                                    textAlign = TextAlign.Center
-                                )
-                            }
-                        }
+            // Tapping an assigned slice clears it. Same slices as in the game.
+            DpadFace(
+                control = control,
+                activeSector = null,
+                editing = true,
+                flashSector = if (flashing) flashSector else null,
+                modifier = Modifier.pointerInput(control.dpadAssignments) {
+                    detectTapGestures { position ->
+                        val sector = dpadSector(position, size.width, size.height, previous = null)
+                        if (control.dpadAssignments[sector] != null) onClearDpadSector(sector)
                     }
                 }
-            }
+            )
         }
     }
 }
