@@ -74,6 +74,11 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.zIndex
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.appendInlineContent
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -482,8 +487,8 @@ fun CustomInputEditor(
                     hint = when (
                         profile.controls.firstOrNull { it.id == selectedControlId }?.type
                     ) {
-                        CustomControlType.DPAD -> "Tap a D-pad key to remove it"
-                        CustomControlType.KEY -> "Tap ✎ to rename the key"
+                        CustomControlType.KEY -> "TAP $PENCIL_TOKEN TO RENAME THE KEY"
+                        CustomControlType.DPAD -> "TAP A D-PAD KEY TO REMOVE IT"
                         else -> ""
                     },
                     layoutSide = layoutSide,
@@ -653,39 +658,52 @@ private fun CustomPalette(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 4.dp),
+                .padding(top = 6.dp, bottom = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            EditorButton(label = "CANCEL", enabled = !saving, onClick = onCancel)
-            EditorButton(
+            PaletteButton(
+                label = "CANCEL",
+                enabled = !saving,
+                onClick = onCancel,
+                modifier = Modifier.weight(1f)
+            )
+            PaletteButton(
                 label = if (saving) "SAVING" else "SAVE",
                 enabled = !saving,
-                onClick = onSave
+                primary = true,
+                onClick = onSave,
+                modifier = Modifier.weight(1f)
             )
         }
-        if (status.isNotBlank()) {
-            Text(
-                text = status,
-                color = Pocket6502Colors.InvalidText,
-                fontSize = 10.sp,
-                fontFamily = Pocket6502FontFamily,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Pocket6502Colors.InvalidBg)
-                    .padding(4.dp)
-            )
-        } else if (hint.isNotBlank()) {
-            Text(
-                text = hint,
-                color = Color.Gray,
-                fontSize = 10.sp,
-                fontFamily = Pocket6502FontFamily,
-                maxLines = 1,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .basicMarquee(iterations = Int.MAX_VALUE)
-                    .padding(4.dp)
-            )
+        // One line for messages: red for errors, muted green for hints.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(22.dp),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            if (status.isNotBlank()) {
+                Text(
+                    text = status,
+                    color = Pocket6502Colors.InvalidText,
+                    fontSize = 9.sp,
+                    fontFamily = Pocket6502FontFamily,
+                    maxLines = 1,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Pocket6502Colors.InvalidBg, RoundedCornerShape(3.dp))
+                        .basicMarquee(iterations = Int.MAX_VALUE)
+                        .padding(horizontal = 4.dp, vertical = 3.dp)
+                )
+            } else if (hint.isNotBlank()) {
+                PaletteHintText(
+                    hint = hint,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .basicMarquee(iterations = Int.MAX_VALUE)
+                        .padding(horizontal = 4.dp)
+                )
+            }
         }
         Column(
             modifier = Modifier
@@ -693,6 +711,89 @@ private fun CustomPalette(
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = 16.dp)
         ) {
+            PaletteSectionTitle("ADD")
+            PaletteHelpText(
+                text = "DRAG ONTO THE LEFT OR RIGHT STRIP",
+                modifier = Modifier.padding(bottom = 2.dp)
+            )
+            PaletteGroupLabel("CONTROLS")
+            val primitives = listOf(
+                PaletteTemplate.Dpad,
+                PaletteTemplate.Joystick,
+                PaletteTemplate.B0,
+                PaletteTemplate.B1,
+                PaletteTemplate.B01
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                primitives.forEach { template ->
+                    val available = when (template) {
+                        PaletteTemplate.Dpad -> true
+                        PaletteTemplate.Joystick ->
+                            profile.controls.none { it.type == CustomControlType.JOYSTICK }
+                        PaletteTemplate.B0 ->
+                            profile.controls.none {
+                                it.type == CustomControlType.PADDLE_BUTTON && it.buttonIndex == 0
+                            }
+                        PaletteTemplate.B1 ->
+                            profile.controls.none {
+                                it.type == CustomControlType.PADDLE_BUTTON && it.buttonIndex == 1
+                            }
+                        PaletteTemplate.B01 ->
+                            profile.controls.none {
+                                it.type == CustomControlType.PADDLE_BUTTON && it.buttonIndex == 2
+                            }
+                        is PaletteTemplate.Key -> true
+                    }
+                    PaletteTile(
+                        template = template,
+                        enabled = available,
+                        usage = primitiveUsage(profile, template),
+                        onDragStart = onDragStart,
+                        onDrag = onDrag,
+                        onDrop = onDrop,
+                        onDragCancel = onDragCancel,
+                        // The joystick label is longest, so give it more room.
+                        modifier = Modifier.weight(
+                            if (template == PaletteTemplate.Joystick) 1.6f else 1f
+                        )
+                    )
+                }
+            }
+            PaletteGroupLabel("KEYS")
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                PaletteKeyMode.entries.forEach { mode ->
+                    PaletteButton(
+                        label = mode.label,
+                        selected = keyMode == mode,
+                        onClick = { keyMode = mode },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+            Spacer(Modifier.height(5.dp))
+            PaletteKeyGrid(
+                keys = modeKeys,
+                profile = profile,
+                onDragStart = onDragStart,
+                onDrag = onDrag,
+                onDrop = onDrop,
+                onDragCancel = onDragCancel
+            )
+            PaletteGroupLabel("SPECIAL KEYS")
+            PaletteKeyGrid(
+                keys = specialKeys,
+                profile = profile,
+                onDragStart = onDragStart,
+                onDrag = onDrag,
+                onDrop = onDrop,
+                onDragCancel = onDragCancel
+            )
             LayoutToolsSection(
                 layoutSide = layoutSide,
                 sideHasControls = sideHasControls,
@@ -705,141 +806,194 @@ private fun CustomPalette(
                 onSelectAll = onSelectAll,
                 onClear = onClear
             )
-            Text(
-                text = "DRAG CONTROLS LEFT OR RIGHT",
-                color = Color.White,
-                fontSize = 10.sp,
-                fontFamily = Pocket6502FontFamily,
-                modifier = Modifier.padding(vertical = 6.dp)
-            )
-            val primitives = listOf(
-                PaletteTemplate.Dpad,
-                PaletteTemplate.Joystick,
-                PaletteTemplate.B0,
-                PaletteTemplate.B1,
-                PaletteTemplate.B01
-            )
-            primitives.chunked(3).forEach { row ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    row.forEach { template ->
-                        val available = when (template) {
-                            PaletteTemplate.Dpad -> true
-                            PaletteTemplate.Joystick ->
-                                profile.controls.none { it.type == CustomControlType.JOYSTICK }
-                            PaletteTemplate.B0 ->
-                                profile.controls.none {
-                                    it.type == CustomControlType.PADDLE_BUTTON && it.buttonIndex == 0
-                                }
-                            PaletteTemplate.B1 ->
-                                profile.controls.none {
-                                    it.type == CustomControlType.PADDLE_BUTTON && it.buttonIndex == 1
-                                }
-                            PaletteTemplate.B01 ->
-                                profile.controls.none {
-                                    it.type == CustomControlType.PADDLE_BUTTON && it.buttonIndex == 2
-                                }
-                            is PaletteTemplate.Key -> true
-                        }
-                        PaletteTile(
-                            template = template,
-                            enabled = available,
-                            usage = primitiveUsage(profile, template),
-                            onDragStart = onDragStart,
-                            onDrag = onDrag,
-                            onDrop = onDrop,
-                            onDragCancel = onDragCancel,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-                Spacer(Modifier.height(5.dp))
-            }
-            Text(
-                text = "KEYS",
-                color = TerminalGreen,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
-                fontFamily = Pocket6502FontFamily,
-                modifier = Modifier.padding(vertical = 5.dp)
-            )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(30.dp),
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
-            ) {
-                PaletteKeyMode.entries.forEach { mode ->
-                    LayoutSideSegment(
-                        label = mode.label,
-                        selected = keyMode == mode,
-                        onClick = { keyMode = mode },
-                        modifier = Modifier.weight(1f).fillMaxHeight()
-                    )
-                }
-            }
-            Spacer(Modifier.height(5.dp))
-            modeKeys.chunked(8).forEach { row ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    row.forEach { key ->
-                        val template = PaletteTemplate.Key(key)
-                        PaletteTile(
-                            template = template,
-                            enabled = true,
-                            usage = keyUsage(profile, key.action),
-                            onDragStart = onDragStart,
-                            onDrag = onDrag,
-                            onDrop = onDrop,
-                            onDragCancel = onDragCancel,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                    repeat(8 - row.size) { Spacer(Modifier.weight(1f)) }
-                }
-                Spacer(Modifier.height(4.dp))
-            }
-            Text(
-                text = "SPECIAL KEYS",
-                color = TerminalGreen,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
-                fontFamily = Pocket6502FontFamily,
-                modifier = Modifier.padding(vertical = 5.dp)
-            )
-            specialKeys.chunked(8).forEach { row ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    row.forEach { key ->
-                        val template = PaletteTemplate.Key(key)
-                        PaletteTile(
-                            template = template,
-                            enabled = true,
-                            usage = keyUsage(profile, key.action),
-                            onDragStart = onDragStart,
-                            onDrag = onDrag,
-                            onDrop = onDrop,
-                            onDragCancel = onDragCancel,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                    repeat(8 - row.size) { Spacer(Modifier.weight(1f)) }
-                }
-                Spacer(Modifier.height(4.dp))
-            }
         }
+    }
+}
+
+@Composable
+private fun PaletteKeyGrid(
+    keys: List<KeyDef>,
+    profile: CustomInputProfile,
+    onDragStart: (PaletteTemplate, Offset) -> Unit,
+    onDrag: (Offset) -> Unit,
+    onDrop: (Offset) -> Unit,
+    onDragCancel: () -> Unit
+) {
+    keys.chunked(8).forEach { row ->
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            row.forEach { key ->
+                PaletteTile(
+                    template = PaletteTemplate.Key(key),
+                    enabled = true,
+                    usage = keyUsage(profile, key.action),
+                    onDragStart = onDragStart,
+                    onDrag = onDrag,
+                    onDrop = onDrop,
+                    onDragCancel = onDragCancel,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            repeat(8 - row.size) { Spacer(Modifier.weight(1f)) }
+        }
+        Spacer(Modifier.height(4.dp))
     }
 }
 
 private fun AppleKeyboardFamily.editorLabel(): String = when (this) {
     AppleKeyboardFamily.APPLE_II -> "APPLE II"
     AppleKeyboardFamily.APPLE_IIE -> "APPLE IIe"
+}
+
+/**
+ * The one button style in the palette.
+ * - Tap button: green outline, green text.
+ * - Chosen option ([selected]): filled green, bright text.
+ * - [primary] (SAVE): solid green with dark text, so it stands out.
+ * - Disabled: grey outline, grey text.
+ */
+@Composable
+private fun PaletteButton(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    selected: Boolean = false,
+    primary: Boolean = false
+) {
+    val shape = RoundedCornerShape(4.dp)
+    val fill = when {
+        !enabled -> Color.Transparent
+        primary -> TerminalGreen
+        selected -> Pocket6502Colors.ActiveFill
+        else -> Color.Transparent
+    }
+    val outline = if (enabled) TerminalGreen else Pocket6502Colors.BorderMuted
+    val textColor = when {
+        !enabled -> Color.Gray
+        primary -> Color.Black
+        selected -> Pocket6502Colors.PhosphorBright
+        else -> TerminalGreen
+    }
+    Box(
+        modifier = modifier
+            .height(32.dp)
+            .background(fill, shape)
+            .border(1.dp, outline, shape)
+            .clip(shape)
+            .phosphorClickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            color = textColor,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = Pocket6502FontFamily,
+            maxLines = 1
+        )
+    }
+}
+
+/** A palette section title (ADD, LAYOUT) with a divider line after it. */
+@Composable
+private fun PaletteSectionTitle(text: String, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(top = 10.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = text,
+            color = TerminalGreen,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = Pocket6502FontFamily
+        )
+        Spacer(Modifier.width(6.dp))
+        Box(
+            Modifier
+                .weight(1f)
+                .height(1.dp)
+                .background(Pocket6502Colors.PhosphorDim)
+        )
+    }
+}
+
+/** A group label inside a section (CONTROLS, KEYS, SPECIAL KEYS). */
+@Composable
+private fun PaletteGroupLabel(text: String) {
+    Text(
+        text = text,
+        color = Pocket6502Colors.PhosphorMuted,
+        fontSize = 9.sp,
+        fontWeight = FontWeight.Bold,
+        fontFamily = Pocket6502FontFamily,
+        modifier = Modifier.padding(top = 6.dp, bottom = 4.dp)
+    )
+}
+
+/** Small help text: one style everywhere in the palette. */
+@Composable
+private fun PaletteHelpText(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        color = Pocket6502Colors.PhosphorMuted,
+        fontSize = 9.sp,
+        fontFamily = Pocket6502FontFamily,
+        modifier = modifier
+    )
+}
+
+/** The rename badge, drawn the same on a selected key and in the palette hint. */
+@Composable
+private fun PencilBadge(modifier: Modifier = Modifier, size: Dp = 14.dp) {
+    Box(
+        modifier = modifier
+            .size(size)
+            .background(TerminalGreen, CircleShape),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = Icons.Default.Edit,
+            contentDescription = "Rename key",
+            tint = Color.Black,
+            modifier = Modifier.size(size * 0.7f)
+        )
+    }
+}
+
+/** Placeholder in hint text that is drawn as [PencilBadge]. */
+private const val PENCIL_TOKEN = "✎"
+
+@Composable
+private fun PaletteHintText(hint: String, modifier: Modifier = Modifier) {
+    val parts = hint.split(PENCIL_TOKEN)
+    val text = buildAnnotatedString {
+        parts.forEachIndexed { index, part ->
+            append(part)
+            if (index < parts.lastIndex) appendInlineContent("pencil", PENCIL_TOKEN)
+        }
+    }
+    val inline = mapOf(
+        "pencil" to InlineTextContent(
+            Placeholder(14.sp, 14.sp, PlaceholderVerticalAlign.Center)
+        ) {
+            PencilBadge(size = 13.dp)
+        }
+    )
+    Text(
+        text = text,
+        inlineContent = inline,
+        color = Pocket6502Colors.PhosphorMuted,
+        fontSize = 9.sp,
+        fontFamily = Pocket6502FontFamily,
+        maxLines = 1,
+        modifier = modifier
+    )
 }
 
 @Composable
@@ -855,31 +1009,26 @@ private fun LayoutToolsSection(
     onSelectAll: () -> Unit,
     onClear: () -> Unit
 ) {
-    Text(
-        text = "LAYOUT",
-        color = TerminalGreen,
-        fontSize = 10.sp,
-        fontWeight = FontWeight.Bold,
-        fontFamily = Pocket6502FontFamily,
-        modifier = Modifier.padding(top = 6.dp, bottom = 5.dp)
+    PaletteSectionTitle("LAYOUT")
+    PaletteHelpText(
+        text = "TIDY ONE STRIP AT A TIME",
+        modifier = Modifier.padding(bottom = 5.dp)
     )
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(32.dp),
+        modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        LayoutSideSegment(
-            label = "◀ LEFT",
+        PaletteButton(
+            label = "← LEFT",
             selected = layoutSide == CustomSide.LEFT,
             onClick = { onLayoutSideChange(CustomSide.LEFT) },
-            modifier = Modifier.weight(1f).fillMaxHeight()
+            modifier = Modifier.weight(1f)
         )
-        LayoutSideSegment(
-            label = "RIGHT ▶",
+        PaletteButton(
+            label = "RIGHT →",
             selected = layoutSide == CustomSide.RIGHT,
             onClick = { onLayoutSideChange(CustomSide.RIGHT) },
-            modifier = Modifier.weight(1f).fillMaxHeight()
+            modifier = Modifier.weight(1f)
         )
     }
     Spacer(modifier = Modifier.height(5.dp))
@@ -887,123 +1036,45 @@ private fun LayoutToolsSection(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        LayoutFillButton(
+        PaletteButton(
             label = "ARRANGE",
             enabled = sideHasControls && !moveActive,
-            active = false,
             onClick = onArrange,
             modifier = Modifier.weight(1f)
         )
-        LayoutFillButton(
-            label = "MOVE",
+        PaletteButton(
+            label = if (moveActive) "DONE" else "MOVE",
             enabled = sideHasControls,
-            active = moveActive,
+            selected = moveActive,
             onClick = onMoveToggle,
             modifier = Modifier.weight(1f)
         )
     }
-    Spacer(modifier = Modifier.height(5.dp))
-    val allSelected = moveActive && moveGroupIds == sideControlIds && sideControlIds.isNotEmpty()
-    val noneSelected = moveActive && moveGroupIds.isEmpty()
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(5.dp)
-    ) {
-        LayoutFillButton(
-            label = "Select All",
-            enabled = moveActive,
-            active = allSelected,
-            onClick = onSelectAll,
-            modifier = Modifier.weight(1f)
-        )
-        LayoutFillButton(
-            label = "Deselect All",
-            enabled = moveActive,
-            active = noneSelected,
-            onClick = onClear,
-            modifier = Modifier.weight(1f)
-        )
-    }
-    Text(
-        text = "Tap to toggle · Drag to move",
-        color = if (moveActive) Color.White else Color.Gray,
-        fontSize = 9.sp,
-        fontFamily = Pocket6502FontFamily,
-        textAlign = TextAlign.Center,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 4.dp, bottom = 8.dp)
-    )
-}
-
-@Composable
-private fun LayoutSideSegment(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Box(
-        modifier = modifier
-            .background(
-                if (selected) Pocket6502Colors.ActiveFill else Color.Transparent,
-                RoundedCornerShape(4.dp)
+    // Only needed while moving, so only shown then.
+    if (moveActive) {
+        Spacer(modifier = Modifier.height(5.dp))
+        val allSelected = moveGroupIds == sideControlIds && sideControlIds.isNotEmpty()
+        val noneSelected = moveGroupIds.isEmpty()
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            PaletteButton(
+                label = "SELECT ALL",
+                selected = allSelected,
+                onClick = onSelectAll,
+                modifier = Modifier.weight(1f)
             )
-            .border(
-                1.dp,
-                if (selected) TerminalGreen else Pocket6502Colors.ButtonIdle,
-                RoundedCornerShape(4.dp)
+            PaletteButton(
+                label = "SELECT NONE",
+                selected = noneSelected,
+                onClick = onClear,
+                modifier = Modifier.weight(1f)
             )
-            .clip(RoundedCornerShape(4.dp))
-            .phosphorClickable(onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = label,
-            color = if (selected) TerminalGreen else Color.Gray,
-            fontSize = 10.sp,
-            fontWeight = FontWeight.Bold,
-            fontFamily = Pocket6502FontFamily
-        )
-    }
-}
-
-@Composable
-private fun LayoutFillButton(
-    label: String,
-    enabled: Boolean,
-    active: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Box(
-        modifier = modifier
-            .height(32.dp)
-            .background(
-                when {
-                    active -> Pocket6502Colors.ActiveFill
-                    enabled -> Pocket6502Colors.EditorGrid
-                    else -> Pocket6502Colors.EditorGridDark
-                },
-                RoundedCornerShape(4.dp)
-            )
-            .border(
-                1.dp,
-                when {
-                    active || enabled -> TerminalGreen
-                    else -> Color.DarkGray
-                },
-                RoundedCornerShape(4.dp)
-            )
-            .phosphorClickable(enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = label,
-            color = if (enabled || active) TerminalGreen else Color.Gray,
-            fontSize = 10.sp,
-            fontWeight = FontWeight.Bold,
-            fontFamily = Pocket6502FontFamily
+        }
+        PaletteHelpText(
+            text = "TAP CONTROLS TO PICK, DRAG TO MOVE",
+            modifier = Modifier.padding(top = 4.dp)
         )
     }
 }
@@ -1027,13 +1098,17 @@ private fun PaletteTile(
     val latestOnDragCancel by rememberUpdatedState(onDragCancel)
     Box(
         modifier = modifier
-            .height(42.dp)
+            .height(40.dp)
             .onGloballyPositioned { rootOrigin = it.positionInRoot() }
             .background(
-                if (enabled) KeyBackground else Pocket6502Colors.EditorSurface,
+                if (enabled) Pocket6502Colors.PanelRaised else Color.Transparent,
                 RoundedCornerShape(5.dp)
             )
-            .border(1.dp, if (enabled) Pocket6502Colors.ButtonIdle else Color.DarkGray, RoundedCornerShape(5.dp))
+            .border(
+                1.dp,
+                if (enabled) Pocket6502Colors.PhosphorDim else Pocket6502Colors.BorderMuted,
+                RoundedCornerShape(5.dp)
+            )
             .pointerInput(template, enabled, touchSlop) {
                 if (!enabled) return@pointerInput
                 awaitEachGesture {
@@ -1078,11 +1153,12 @@ private fun PaletteTile(
     ) {
         Text(
             text = template.title,
-            color = if (enabled) Color.White else Color.DarkGray,
+            color = if (enabled) Pocket6502Colors.PhosphorBright else Color.Gray,
             textAlign = TextAlign.Center,
             fontSize = 10.sp,
             fontFamily = Pocket6502FontFamily,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.Bold,
+            maxLines = 1
         )
         if (usage.isNotBlank()) {
             Text(
@@ -1607,21 +1683,11 @@ private fun EditControlVisual(
                 )
             }
             if (selected) {
-                Box(
+                PencilBadge(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(2.dp)
-                        .size(14.dp)
-                        .background(TerminalGreen, CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Edit,
-                        contentDescription = "Rename key",
-                        tint = Color.Black,
-                        modifier = Modifier.size(10.dp)
-                    )
-                }
+                )
             }
             if (flashing) {
                 Box(Modifier.fillMaxSize().background(TerminalGreen.copy(alpha = 0.45f)))
@@ -1727,37 +1793,6 @@ private fun ControlFace(label: String, circle: Boolean = false) {
             fontWeight = FontWeight.Bold,
             fontFamily = Pocket6502FontFamily,
             fontSize = 10.sp
-        )
-    }
-}
-
-@Composable
-private fun EditorButton(
-    label: String,
-    enabled: Boolean = true,
-    onClick: () -> Unit
-) {
-    Box(
-        modifier = Modifier
-            .background(
-                if (enabled) Pocket6502Colors.EditorGrid else Pocket6502Colors.EditorGridDark,
-                RoundedCornerShape(4.dp)
-            )
-            .border(
-                1.dp,
-                if (enabled) TerminalGreen else Color.DarkGray,
-                RoundedCornerShape(4.dp)
-            )
-            .phosphorClickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 5.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = label,
-            color = if (enabled) TerminalGreen else Color.Gray,
-            fontSize = 10.sp,
-            fontWeight = FontWeight.Bold,
-            fontFamily = Pocket6502FontFamily
         )
     }
 }
