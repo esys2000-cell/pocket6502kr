@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,12 +34,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -61,10 +65,12 @@ fun KeyLabelDialog(
     onDismiss: () -> Unit
 ) {
     val initialLines = remember(initialText) { KeyLabelRules.lines(initialText) }
-    var line1 by remember { mutableStateOf(initialLines.getOrElse(0) { "" }) }
-    var line2 by remember { mutableStateOf(initialLines.getOrElse(1) { "" }) }
+    var line1 by remember { mutableStateOf(lineValue(initialLines.getOrElse(0) { "" })) }
+    var line2 by remember { mutableStateOf(lineValue(initialLines.getOrElse(1) { "" })) }
+    // The line the ⇧ button types into: the one last focused.
+    var editingLine2 by remember { mutableStateOf(false) }
     var fit by remember { mutableStateOf(KeyLabelFit.NORMAL) }
-    val label = KeyLabelRules.fromLines(line1, line2)
+    val label = KeyLabelRules.fromLines(line1.text, line2.text)
     val shownLabel = label.ifBlank { defaultLabel }
 
     val focusRequester = remember { FocusRequester() }
@@ -114,6 +120,7 @@ fun KeyLabelDialog(
                             onValueChange = { line1 = it },
                             imeAction = ImeAction.Next,
                             onIme = { focusManager.moveFocus(FocusDirection.Down) },
+                            onFocused = { editingLine2 = false },
                             modifier = Modifier.focusRequester(focusRequester)
                         )
                         Spacer(Modifier.height(6.dp))
@@ -122,7 +129,8 @@ fun KeyLabelDialog(
                             value = line2,
                             onValueChange = { line2 = it },
                             imeAction = ImeAction.Done,
-                            onIme = { confirm() }
+                            onIme = { confirm() },
+                            onFocused = { editingLine2 = true }
                         )
                     }
                     Spacer(Modifier.width(14.dp))
@@ -172,10 +180,20 @@ fun KeyLabelDialog(
                 ) {
                     Button(onClick = {
                         val defaults = KeyLabelRules.lines(defaultLabel)
-                        line1 = defaults.getOrElse(0) { "" }
-                        line2 = defaults.getOrElse(1) { "" }
+                        line1 = lineValue(defaults.getOrElse(0) { "" })
+                        line2 = lineValue(defaults.getOrElse(1) { "" })
                     }) {
                         Text("RESET", fontFamily = Pocket6502FontFamily)
+                    }
+                    // Phone keyboards have no ⇧, so offer it here for "⇧1" style labels.
+                    Button(
+                        onClick = {
+                            if (editingLine2) line2 = insertAtCursor(line2, SHIFT_ARROW)
+                            else line1 = insertAtCursor(line1, SHIFT_ARROW)
+                        },
+                        contentPadding = PaddingValues(horizontal = 14.dp)
+                    ) {
+                        Text(SHIFT_ARROW, fontFamily = Pocket6502FontFamily, fontSize = 16.sp)
                     }
                     Spacer(Modifier.weight(1f))
                     Button(onClick = onDismiss) {
@@ -193,10 +211,11 @@ fun KeyLabelDialog(
 @Composable
 private fun LabelLineField(
     caption: String,
-    value: String,
-    onValueChange: (String) -> Unit,
+    value: TextFieldValue,
+    onValueChange: (TextFieldValue) -> Unit,
     imeAction: ImeAction,
     onIme: () -> Unit,
+    onFocused: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -221,6 +240,7 @@ private fun LabelLineField(
             keyboardActions = KeyboardActions(onNext = { onIme() }, onDone = { onIme() }),
             modifier = modifier
                 .weight(1f)
+                .onFocusChanged { if (it.isFocused) onFocused() }
                 .border(1.dp, Pocket6502Colors.PhosphorDim, RoundedCornerShape(4.dp))
                 .background(Pocket6502Colors.EditorBg, RoundedCornerShape(4.dp))
                 .padding(horizontal = 10.dp, vertical = 8.dp)
@@ -228,10 +248,26 @@ private fun LabelLineField(
     }
 }
 
+private const val SHIFT_ARROW = "⇧"
+
+/** A line's text with the cursor at the end. */
+private fun lineValue(text: String) = TextFieldValue(text, TextRange(text.length))
+
+/** Puts [insert] at the cursor (replacing any selection), within the line limit. */
+private fun insertAtCursor(value: TextFieldValue, insert: String): TextFieldValue {
+    val start = value.selection.min
+    val end = value.selection.max
+    val text = value.text.substring(0, start) + insert + value.text.substring(end)
+    return limitTypedLine(TextFieldValue(text, TextRange(start + insert.length)))
+}
+
 /** Drops control characters and caps the line while typing; trimming happens on save. */
-private fun limitTypedLine(typed: String): String {
-    val printable = typed.filterNot { it.isISOControl() }
+private fun limitTypedLine(typed: TextFieldValue): TextFieldValue {
+    val printable = typed.text.filterNot { it.isISOControl() }
     val max = KeyLabelRules.MAX_CHARS_PER_LINE
-    if (printable.codePointCount(0, printable.length) <= max) return printable
-    return printable.substring(0, printable.offsetByCodePoints(0, max))
+    val capped = if (printable.codePointCount(0, printable.length) <= max) printable
+    else printable.substring(0, printable.offsetByCodePoints(0, max))
+    if (capped == typed.text) return typed
+    val cursor = typed.selection.max.coerceAtMost(capped.length)
+    return TextFieldValue(capped, TextRange(cursor))
 }

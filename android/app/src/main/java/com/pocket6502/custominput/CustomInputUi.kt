@@ -145,7 +145,12 @@ private fun paletteKeysFor(mode: PaletteKeyMode, regularKeys: List<KeyDef>): Lis
     PaletteKeyMode.SHIFT -> {
         val letters = regularKeys.filter { it.action.length == 1 && it.action[0] in 'A'..'Z' }
         val symbols = KeyActionRegistry.SHIFTED_CHARACTERS.map { c ->
-            KeyDef(id = "shift-${c.code}", text = c.toString(), action = c.toString())
+            val action = c.toString()
+            KeyDef(
+                id = "shift-${c.code}",
+                text = KeyActionRegistry.shiftedLabel(action) ?: action,
+                action = action
+            )
         }
         symbols + letters
     }
@@ -552,10 +557,11 @@ fun CustomInputEditor(
                 it.id == editId && it.type == CustomControlType.KEY
             } ?: return@let
             val action = control.action.orEmpty()
-            val paletteLabel = keyboardLayout.keys
-                .map { it.keyDef }
-                .firstOrNull { it.action == action }
-                ?.let { KeyActionRegistry.paletteLabel(it.action, it.text) }
+            val paletteLabel = KeyActionRegistry.shiftedLabel(action)
+                ?: keyboardLayout.keys
+                    .map { it.keyDef }
+                    .firstOrNull { it.action == action }
+                    ?.let { KeyActionRegistry.paletteLabel(it.action, it.text) }
                 ?: KeyActionRegistry.displayLabel(action)
             val rect = controlRects[editId]
             val previewSize = with(density) {

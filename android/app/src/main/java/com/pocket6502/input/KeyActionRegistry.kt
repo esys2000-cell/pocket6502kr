@@ -158,6 +158,19 @@ object KeyActionRegistry {
     /** Characters offered by the palette's ⇧ SHIFT mode, the same on every model. */
     const val SHIFTED_CHARACTERS = "!@#$%^&*()_+:\"<>?{}|~"
 
+    /** The unshifted key for each of [SHIFTED_CHARACTERS], as on the Apple IIe keyboard. */
+    private const val SHIFTED_FROM = "1234567890-=;',./[]\\`"
+
+    /**
+     * Default label for a shifted character's key, e.g. "!" → "⇧1", or null
+     * if [action] isn't one of [SHIFTED_CHARACTERS].
+     */
+    fun shiftedLabel(action: String): String? {
+        if (action.length != 1) return null
+        val index = SHIFTED_CHARACTERS.indexOf(action[0])
+        return if (index < 0) null else "⇧" + SHIFTED_FROM[index]
+    }
+
     /** The raw control character for Ctrl+[letter], e.g. 'S' → "\u0013". */
     fun ctrlAction(letter: Char): String = (letter.uppercaseChar().code and 0x1F).toChar().toString()
 

@@ -3,6 +3,7 @@ package com.pocket6502.custominput
 import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.input.KeyActionRegistry
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -227,6 +228,23 @@ class CustomInputModelsTest {
         )
         assertEquals("LOOKAROU\nHERE", parsed.controls.single().text)
         assertTrue(CustomInputValidator.validate(parsed).isEmpty())
+    }
+
+    @Test
+    fun shiftedKeysGetShiftArrowLabels() {
+        assertEquals("⇧1", KeyActionRegistry.shiftedLabel("!"))
+        assertEquals("⇧0", KeyActionRegistry.shiftedLabel(")"))
+        assertEquals("⇧8", KeyActionRegistry.shiftedLabel("*"))
+        assertEquals("⇧/", KeyActionRegistry.shiftedLabel("?"))
+        assertEquals("⇧=", KeyActionRegistry.shiftedLabel("+"))
+        assertEquals("⇧'", KeyActionRegistry.shiftedLabel("\""))
+        assertEquals("⇧`", KeyActionRegistry.shiftedLabel("~"))
+        assertNull(KeyActionRegistry.shiftedLabel("1"))
+        assertNull(KeyActionRegistry.shiftedLabel("A"))
+        assertNull(KeyActionRegistry.shiftedLabel("ESC"))
+        KeyActionRegistry.SHIFTED_CHARACTERS.forEach { c ->
+            assertTrue(KeyActionRegistry.shiftedLabel(c.toString())!!.startsWith("⇧"))
+        }
     }
 
     @Test
