@@ -38,6 +38,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
@@ -165,6 +166,7 @@ fun CustomInputEditor(
         }
         var selectedControlId by remember { mutableStateOf<String?>(null) }
         var joystickSettingsId by remember { mutableStateOf<String?>(null) }
+        var labelEditId by remember { mutableStateOf<String?>(null) }
         var layoutSide by remember { mutableStateOf(CustomSide.LEFT) }
         var moveActive by remember { mutableStateOf(false) }
         val moveGroup = remember { mutableStateMapOf<String, Boolean>() }
@@ -423,6 +425,7 @@ fun CustomInputEditor(
                 onExitMoveMode = { exitMoveMode() },
                 onStartMoveGroupDrag = { startMoveGroupDrag() },
                 onMoveGroupOffset = { dx, dy -> applyMoveGroupOffset(dx, dy) },
+                onEditLabel = { labelEditId = it },
                 centreWidthPx = centerWidthPx,
                 modifier = Modifier
                     .width(sideWidth)
@@ -441,11 +444,13 @@ fun CustomInputEditor(
                     profileFamily = profileFamily,
                     keyboardLayout = keyboardLayout,
                     status = status,
-                    hint = if (
-                        profile.controls.any {
-                            it.id == selectedControlId && it.type == CustomControlType.DPAD
-                        }
-                    ) "Tap a D-pad key to remove it" else "",
+                    hint = when (
+                        profile.controls.firstOrNull { it.id == selectedControlId }?.type
+                    ) {
+                        CustomControlType.DPAD -> "Tap a D-pad key to remove it"
+                        CustomControlType.KEY -> "Tap ✎ to rename the key"
+                        else -> ""
+                    },
                     layoutSide = layoutSide,
                     moveActive = moveActive,
                     moveGroupIds = moveGroup.filterValues { it }.keys,
@@ -494,10 +499,43 @@ fun CustomInputEditor(
                 onExitMoveMode = { exitMoveMode() },
                 onStartMoveGroupDrag = { startMoveGroupDrag() },
                 onMoveGroupOffset = { dx, dy -> applyMoveGroupOffset(dx, dy) },
+                onEditLabel = { labelEditId = it },
                 centreWidthPx = centerWidthPx,
                 modifier = Modifier
                     .width(sideWidth)
                     .fillMaxHeight()
+            )
+        }
+
+        labelEditId?.let { editId ->
+            val control = profile.controls.firstOrNull {
+                it.id == editId && it.type == CustomControlType.KEY
+            } ?: return@let
+            val action = control.action.orEmpty()
+            val paletteLabel = keyboardLayout.keys
+                .map { it.keyDef }
+                .firstOrNull { it.action == action }
+                ?.let { KeyActionRegistry.paletteLabel(it.action, it.text) }
+                ?: action
+            val rect = controlRects[editId]
+            val previewSize = with(density) {
+                if (rect != null) {
+                    rect.width.toDp() to rect.height.toDp()
+                } else {
+                    48.dp to 40.dp
+                }
+            }
+            KeyLabelDialog(
+                action = action,
+                initialText = control.text.ifBlank { paletteLabel },
+                defaultLabel = paletteLabel,
+                previewWidth = previewSize.first,
+                previewHeight = previewSize.second,
+                onConfirm = { newText ->
+                    updateControl(control.copy(text = newText.ifBlank { paletteLabel }))
+                    labelEditId = null
+                },
+                onDismiss = { labelEditId = null }
             )
         }
 
@@ -1017,6 +1055,7 @@ private fun CustomEditStrip(
     onExitMoveMode: () -> Unit,
     onStartMoveGroupDrag: () -> Unit,
     onMoveGroupOffset: (Float, Float) -> Unit,
+    onEditLabel: (String) -> Unit,
     centreWidthPx: Float,
     modifier: Modifier
 ) {
@@ -1033,6 +1072,8 @@ private fun CustomEditStrip(
     val latestOnExitMoveMode by rememberUpdatedState(onExitMoveMode)
     val latestOnStartMoveGroupDrag by rememberUpdatedState(onStartMoveGroupDrag)
     val latestOnMoveGroupOffset by rememberUpdatedState(onMoveGroupOffset)
+    val latestOnEditLabel by rememberUpdatedState(onEditLabel)
+    val pencilZonePx = with(LocalDensity.current) { 28.dp.toPx() }
     val touchSlop = LocalViewConfiguration.current.touchSlop
     BoxWithConstraints(
         modifier = modifier
@@ -1142,13 +1183,30 @@ private fun CustomEditStrip(
                                     !dragging &&
                                     touchedControl != null
                                 ) {
-                                    latestOnSelectControl(
-                                        if (latestSelectedControlId == touchedControl.id) {
-                                            null
-                                        } else {
-                                            touchedControl.id
-                                        }
+                                    val keyLeft = originX + touchedControl.bounds.x * unitPx
+                                    val keyTop = originY + touchedControl.bounds.y * unitPx
+                                    val keyWidth = touchedControl.bounds.width * unitPx
+                                    val keyHeight = touchedControl.bounds.height * unitPx
+                                    val zone = minOf(
+                                        pencilZonePx,
+                                        minOf(keyWidth, keyHeight) * 0.6f
                                     )
+                                    val onPencil =
+                                        touchedControl.type == CustomControlType.KEY &&
+                                            latestSelectedControlId == touchedControl.id &&
+                                            down.position.x >= keyLeft + keyWidth - zone &&
+                                            down.position.y <= keyTop + zone
+                                    if (onPencil) {
+                                        latestOnEditLabel(touchedControl.id)
+                                    } else {
+                                        latestOnSelectControl(
+                                            if (latestSelectedControlId == touchedControl.id) {
+                                                null
+                                            } else {
+                                                touchedControl.id
+                                            }
+                                        )
+                                    }
                                 }
                                 break
                             }
@@ -1402,6 +1460,7 @@ private fun CustomEditStrip(
                 ) {
                     EditControlVisual(
                         control = control,
+                        selected = selectedControlId == control.id && !moveActive,
                         flashing = flash?.first == control.id,
                         flashSector = flash?.takeIf { it.first == control.id }?.second,
                         onClearDpadSector = { sector ->
@@ -1466,6 +1525,7 @@ private fun CustomEditStrip(
 @Composable
 private fun EditControlVisual(
     control: CustomControl,
+    selected: Boolean = false,
     flashing: Boolean = false,
     flashSector: DpadSector? = null,
     onClearDpadSector: (DpadSector) -> Unit,
@@ -1473,7 +1533,33 @@ private fun EditControlVisual(
 ) {
     when (control.type) {
         CustomControlType.KEY -> Box(Modifier.fillMaxSize()) {
-            ControlFace(control.text.ifBlank { control.action.orEmpty() })
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(KeyBackground, RoundedCornerShape(5.dp))
+            ) {
+                KeyLabel(
+                    text = control.text.ifBlank { control.action.orEmpty() },
+                    color = TerminalGreen
+                )
+            }
+            if (selected) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(2.dp)
+                        .size(14.dp)
+                        .background(TerminalGreen, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Edit,
+                        contentDescription = "Rename key",
+                        tint = Color.Black,
+                        modifier = Modifier.size(10.dp)
+                    )
+                }
+            }
             if (flashing) {
                 Box(Modifier.fillMaxSize().background(TerminalGreen.copy(alpha = 0.45f)))
             }

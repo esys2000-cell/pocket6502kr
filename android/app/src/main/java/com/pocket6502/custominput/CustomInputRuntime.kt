@@ -201,13 +201,9 @@ private fun RuntimeKey(
                 style = Stroke(if (pressed) 2.dp.toPx() else 1.dp.toPx())
             )
         }
-        Text(
+        KeyLabel(
             text = control.text.ifBlank { action },
-            color = if (pressed) Pocket6502Colors.PhosphorBright else PhosphorGreen.copy(alpha = 0.82f),
-            textAlign = TextAlign.Center,
-            fontFamily = Pocket6502FontFamily,
-            fontWeight = FontWeight.Bold,
-            fontSize = 11.sp
+            color = if (pressed) Pocket6502Colors.PhosphorBright else PhosphorGreen.copy(alpha = 0.82f)
         )
     }
 }

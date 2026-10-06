@@ -193,6 +193,41 @@ class CustomInputModelsTest {
         assertTrue(CustomInputValidator.validate(profile).isEmpty())
     }
 
+    @Test
+    fun keyLabelKeepsTwoTrimmedLines() {
+        assertEquals("A\nATK", KeyLabelRules.normalize("  A \n ATK  "))
+        assertEquals("LOOK", KeyLabelRules.fromLines("LOOK", "   "))
+        assertEquals("ATK", KeyLabelRules.fromLines("", "ATK"))
+        assertEquals("", KeyLabelRules.fromLines(" ", ""))
+    }
+
+    @Test
+    fun keyLabelIsCappedNotRejected() {
+        assertEquals("ABCDEFGH", KeyLabelRules.normalize("ABCDEFGHIJKL"))
+        assertEquals("ONE\nTWO", KeyLabelRules.normalize("ONE\nTWO\nTHREE"))
+        assertEquals("AB", KeyLabelRules.normalize("A\tB"))
+        assertEquals(listOf("A", "ATK"), KeyLabelRules.lines("A\r\nATK"))
+    }
+
+    @Test
+    fun keyLabelCountsSymbolsAsOneCharacter() {
+        assertEquals("⇧1★↑⇧1★↑", KeyLabelRules.normalize("⇧1★↑⇧1★↑⇧"))
+    }
+
+    @Test
+    fun importShortensOverlongLabels() {
+        val profile = CustomInputProfile(
+            controls = listOf(
+                key("look", CustomSide.LEFT, "L").copy(text = "LOOKAROUND\nHERE\nEXTRA")
+            )
+        )
+        val parsed = CustomInputProfileStore.parse(
+            CustomInputProfileStore.encode(profile).toString()
+        )
+        assertEquals("LOOKAROU\nHERE", parsed.controls.single().text)
+        assertTrue(CustomInputValidator.validate(parsed).isEmpty())
+    }
+
     private fun key(id: String, side: CustomSide, action: String) = CustomControl(
         id = id,
         type = CustomControlType.KEY,

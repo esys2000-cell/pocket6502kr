@@ -79,6 +79,45 @@ data class CustomControl(
     }
 }
 
+/**
+ * Rules for the label printed on a custom KEY control. The label is stored in
+ * [CustomControl.text]; two lines are stored as "LINE1\nLINE2". A blank label
+ * means "show the action".
+ */
+object KeyLabelRules {
+    const val MAX_LINES = 2
+    const val MAX_CHARS_PER_LINE = 8
+
+    /** Splits a stored label into its (at most [MAX_LINES]) lines. */
+    fun lines(text: String): List<String> = normalize(text).split('\n').filter { it.isNotEmpty() }
+
+    /**
+     * Trims each line, drops control characters and blank lines, and caps the
+     * label at [MAX_LINES] lines of [MAX_CHARS_PER_LINE] characters. Overlong
+     * labels are shortened rather than rejected.
+     */
+    fun normalize(text: String): String = text
+        .split('\n', '\r')
+        .map { line -> cleanLine(line) }
+        .filter { it.isNotEmpty() }
+        .take(MAX_LINES)
+        .joinToString("\n")
+
+    /** Normalises a single line as typed into the dialog (no trimming of inner spaces). */
+    fun cleanLine(line: String): String {
+        val printable = line.filterNot { it.isISOControl() }.trim()
+        return printable.takeCodePoints(MAX_CHARS_PER_LINE).trim()
+    }
+
+    /** Joins the two dialog lines into the stored form. */
+    fun fromLines(line1: String, line2: String): String = normalize("$line1\n$line2")
+
+    private fun String.takeCodePoints(max: Int): String {
+        if (codePointCount(0, length) <= max) return this
+        return substring(0, offsetByCodePoints(0, max))
+    }
+}
+
 data class CustomInputProfile(
     val schemaVersion: Int = CUSTOM_SCHEMA_VERSION,
     val id: String = "global-custom",
@@ -445,7 +484,7 @@ object CustomInputProfileStore {
                 width = bounds.getDouble("width").toFloat(),
                 height = bounds.getDouble("height").toFloat()
             ),
-            text = json.optString("text", ""),
+            text = KeyLabelRules.normalize(json.optString("text", "")),
             action = if (json.has("action") && !json.isNull("action")) json.getString("action") else null,
             dpadAssignments = assignments,
             buttonIndex = json.optInt("buttonIndex").takeIf { json.has("buttonIndex") },
