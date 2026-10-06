@@ -1,7 +1,10 @@
 # Custom Input Editor — Key Labels, Shifted Keys and CTRL Keys Design
 
-Status: **Step 1 (key labels) built and tested on a phone. Step 2 (the
-SHIFT / CTRL selector) not built yet.**
+Status: **Built and tested on a phone: Step 1 (key labels) and Step 2 (the
+NORMAL / ⇧ SHIFT / CTRL selector).** Step 2 decisions made while building: SHIFT
+shows the letters plus a fixed list of all 21 shifted characters (so `~` is
+there even though the split keyboard has no `` ` `` key); CTRL shows only
+`^A`–`^Z`.
 
 ## Overview
 

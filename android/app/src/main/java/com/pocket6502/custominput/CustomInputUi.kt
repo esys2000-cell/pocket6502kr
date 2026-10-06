@@ -119,6 +119,35 @@ private sealed interface PaletteTemplate {
     data object B1 : PaletteTemplate { override val title = "B1" }
     data object B01 : PaletteTemplate { override val title = "B0+B1" }
 }
+
+/** The KEYS palette selector. Only one mode at a time; resets to NORMAL each time the editor opens. */
+private enum class PaletteKeyMode(val label: String) {
+    NORMAL("NORMAL"),
+    SHIFT("⇧ SHIFT"),
+    CTRL("CTRL")
+}
+
+/**
+ * The KEYS tiles for a palette mode.
+ * - NORMAL: the split keyboard's character keys.
+ * - SHIFT: the letters (SHIFT+letter is just a capital) plus every shifted
+ *   symbol. The symbols are a fixed list, so they're the same on every model,
+ *   even where the split keyboard has no key to shift (e.g. ` for ~).
+ * - CTRL: ^A–^Z, each sending its raw control code in one tap.
+ */
+private fun paletteKeysFor(mode: PaletteKeyMode, regularKeys: List<KeyDef>): List<KeyDef> = when (mode) {
+    PaletteKeyMode.NORMAL -> regularKeys
+    PaletteKeyMode.SHIFT -> {
+        val letters = regularKeys.filter { it.action.length == 1 && it.action[0] in 'A'..'Z' }
+        val symbols = KeyActionRegistry.SHIFTED_CHARACTERS.map { c ->
+            KeyDef(id = "shift-${c.code}", text = c.toString(), action = c.toString())
+        }
+        symbols + letters
+    }
+    PaletteKeyMode.CTRL -> ('A'..'Z').map { letter ->
+        KeyDef(id = "ctrl-$letter", text = "^$letter", action = KeyActionRegistry.ctrlAction(letter))
+    }
+}
 @Composable
 fun CustomInputEditor(
     profile: CustomInputProfile,
@@ -240,6 +269,12 @@ fun CustomInputEditor(
             layoutSide = newSide
         }
 
+        // Tapping a different control starts a new action, so an old error no longer applies.
+        fun selectControl(id: String?) {
+            if (id != selectedControlId) status = ""
+            selectedControlId = id
+        }
+
         // ── Control CRUD ──
 
         fun updateControl(next: CustomControl) {
@@ -333,7 +368,7 @@ fun CustomInputEditor(
                 else -> null
             }
             if (side == null) {
-                status = "Drop controls onto a left or right strip"
+                // Let go over the palette: the user changed their mind. Cancel quietly.
                 return
             }
             if (template is PaletteTemplate.Key && rejectDuplicate(template, side)) return
@@ -416,7 +451,7 @@ fun CustomInputEditor(
                 onUpdateControl = { updateControl(it) },
                 onRemoveControl = { removeControl(it) },
                 selectedControlId = selectedControlId,
-                onSelectControl = { selectedControlId = it },
+                onSelectControl = { selectControl(it) },
                 onJoystickSettings = { joystickSettingsId = it },
                 flash = if (flashOn) duplicateFlash else null,
                 moveActive = moveActive && layoutSide == CustomSide.LEFT,
@@ -490,7 +525,7 @@ fun CustomInputEditor(
                 onUpdateControl = { updateControl(it) },
                 onRemoveControl = { removeControl(it) },
                 selectedControlId = selectedControlId,
-                onSelectControl = { selectedControlId = it },
+                onSelectControl = { selectControl(it) },
                 onJoystickSettings = { joystickSettingsId = it },
                 flash = if (flashOn) duplicateFlash else null,
                 moveActive = moveActive && layoutSide == CustomSide.RIGHT,
@@ -516,7 +551,7 @@ fun CustomInputEditor(
                 .map { it.keyDef }
                 .firstOrNull { it.action == action }
                 ?.let { KeyActionRegistry.paletteLabel(it.action, it.text) }
-                ?: action
+                ?: KeyActionRegistry.displayLabel(action)
             val rect = controlRects[editId]
             val previewSize = with(density) {
                 if (rect != null) {
@@ -526,7 +561,7 @@ fun CustomInputEditor(
                 }
             }
             KeyLabelDialog(
-                action = action,
+                action = KeyActionRegistry.displayLabel(action),
                 initialText = control.text.ifBlank { paletteLabel },
                 defaultLabel = paletteLabel,
                 previewWidth = previewSize.first,
@@ -604,6 +639,8 @@ private fun CustomPalette(
             KeyActionRegistry.metadata(it.action)?.belongsInSpecialPalette == false
         }
     }
+    var keyMode by remember { mutableStateOf(PaletteKeyMode.NORMAL) }
+    val modeKeys = remember(regularKeys, keyMode) { paletteKeysFor(keyMode, regularKeys) }
     val sideHasControls = profile.controls.any { it.side == layoutSide }
     val sideControlIds = remember(profile, layoutSide) {
         profile.controls.filter { it.side == layoutSide }.map { it.id }.toSet()
@@ -728,7 +765,23 @@ private fun CustomPalette(
                 fontFamily = Pocket6502FontFamily,
                 modifier = Modifier.padding(vertical = 5.dp)
             )
-            regularKeys.chunked(8).forEach { row ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(30.dp),
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                PaletteKeyMode.entries.forEach { mode ->
+                    LayoutSideSegment(
+                        label = mode.label,
+                        selected = keyMode == mode,
+                        onClick = { keyMode = mode },
+                        modifier = Modifier.weight(1f).fillMaxHeight()
+                    )
+                }
+            }
+            Spacer(Modifier.height(5.dp))
+            modeKeys.chunked(8).forEach { row ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -813,9 +866,8 @@ private fun LayoutToolsSection(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(32.dp)
-            .border(1.dp, TerminalGreen, RoundedCornerShape(4.dp))
-            .clip(RoundedCornerShape(4.dp))
+            .height(32.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         LayoutSideSegment(
             label = "◀ LEFT",
@@ -893,7 +945,16 @@ private fun LayoutSideSegment(
 ) {
     Box(
         modifier = modifier
-            .background(if (selected) Pocket6502Colors.ActiveFill else Color.Transparent)
+            .background(
+                if (selected) Pocket6502Colors.ActiveFill else Color.Transparent,
+                RoundedCornerShape(4.dp)
+            )
+            .border(
+                1.dp,
+                if (selected) TerminalGreen else Pocket6502Colors.ButtonIdle,
+                RoundedCornerShape(4.dp)
+            )
+            .clip(RoundedCornerShape(4.dp))
             .phosphorClickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -1539,7 +1600,9 @@ private fun EditControlVisual(
                     .background(KeyBackground, RoundedCornerShape(5.dp))
             ) {
                 KeyLabel(
-                    text = control.text.ifBlank { control.action.orEmpty() },
+                    text = control.text.ifBlank {
+                        KeyActionRegistry.displayLabel(control.action.orEmpty())
+                    },
                     color = TerminalGreen
                 )
             }

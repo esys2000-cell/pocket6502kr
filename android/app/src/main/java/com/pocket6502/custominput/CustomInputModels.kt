@@ -474,6 +474,15 @@ object CustomInputProfileStore {
         } else {
             emptyMap()
         }
+        val action = if (json.has("action") && !json.isNull("action")) json.getString("action") else null
+        val text = KeyLabelRules.normalize(json.optString("text", "")).ifBlank {
+            // A control code has nothing printable to show, so give it "^S" style text.
+            if (type == CustomControlType.KEY && KeyActionRegistry.isControlCharacter(action)) {
+                KeyActionRegistry.displayLabel(action!!)
+            } else {
+                ""
+            }
+        }
         return CustomControl(
             id = json.getString("id"),
             type = type,
@@ -484,8 +493,8 @@ object CustomInputProfileStore {
                 width = bounds.getDouble("width").toFloat(),
                 height = bounds.getDouble("height").toFloat()
             ),
-            text = KeyLabelRules.normalize(json.optString("text", "")),
-            action = if (json.has("action") && !json.isNull("action")) json.getString("action") else null,
+            text = text,
+            action = action,
             dpadAssignments = assignments,
             buttonIndex = json.optInt("buttonIndex").takeIf { json.has("buttonIndex") },
             deadZone = json.optDouble("deadZone", CustomControl.Defaults.DEAD_ZONE.toDouble()).toFloat(),

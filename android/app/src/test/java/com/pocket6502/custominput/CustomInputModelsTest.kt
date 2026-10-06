@@ -1,6 +1,7 @@
 package com.pocket6502.custominput
 
 import com.pocket6502.input.AppleKeyboardFamily
+import com.pocket6502.input.KeyActionRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertThrows
@@ -226,6 +227,46 @@ class CustomInputModelsTest {
         )
         assertEquals("LOOKAROU\nHERE", parsed.controls.single().text)
         assertTrue(CustomInputValidator.validate(parsed).isEmpty())
+    }
+
+    @Test
+    fun ctrlKeyStoresRawCodeAndShowsCaretLabel() {
+        assertEquals("\u0013", KeyActionRegistry.ctrlAction('S'))
+        assertEquals("\u0001", KeyActionRegistry.ctrlAction('a'))
+        assertEquals("^S", KeyActionRegistry.displayLabel("\u0013"))
+        assertEquals("^Z", KeyActionRegistry.displayLabel("\u001a"))
+        assertEquals("!", KeyActionRegistry.displayLabel("!"))
+        assertEquals("ESC", KeyActionRegistry.displayLabel("ESC"))
+        AppleKeyboardFamily.entries.forEach { family ->
+            assertTrue(KeyActionRegistry.isSupported("\u0013", family))
+            KeyActionRegistry.SHIFTED_CHARACTERS.forEach { c ->
+                assertTrue("$c on $family", KeyActionRegistry.isSupported(c.toString(), family))
+            }
+        }
+    }
+
+    @Test
+    fun shiftedCharacterListMatchesDesign() {
+        assertEquals(21, KeyActionRegistry.SHIFTED_CHARACTERS.length)
+        assertEquals(21, KeyActionRegistry.SHIFTED_CHARACTERS.toSet().size)
+    }
+
+    @Test
+    fun ctrlKeyRoundTripsAndBlankLabelGetsCaret() {
+        val profile = CustomInputProfile(
+            controls = listOf(
+                key("save", CustomSide.LEFT, "\u0013").copy(text = ""),
+                key("bang", CustomSide.RIGHT, "!")
+            )
+        )
+        val parsed = CustomInputProfileStore.parse(
+            CustomInputProfileStore.encode(profile).toString()
+        )
+        assertEquals("\u0013", parsed.controls[0].action)
+        assertEquals("^S", parsed.controls[0].text)
+        assertEquals("!", parsed.controls[1].action)
+        assertTrue(CustomInputValidator.validate(parsed, AppleKeyboardFamily.APPLE_II).isEmpty())
+        assertTrue(CustomInputValidator.validate(parsed, AppleKeyboardFamily.APPLE_IIE).isEmpty())
     }
 
     private fun key(id: String, side: CustomSide, action: String) = CustomControl(

@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pocket6502.core.EmulatorBridge
+import com.pocket6502.input.KeyActionRegistry
 import com.pocket6502.input.KeyDef
 import com.pocket6502.input.PhysicalKeyTokens
 import com.pocket6502.ui.theme.Pocket6502Colors
@@ -202,7 +203,7 @@ private fun RuntimeKey(
             )
         }
         KeyLabel(
-            text = control.text.ifBlank { action },
+            text = control.text.ifBlank { KeyActionRegistry.displayLabel(action) },
             color = if (pressed) Pocket6502Colors.PhosphorBright else PhosphorGreen.copy(alpha = 0.82f)
         )
     }
@@ -418,7 +419,8 @@ internal fun DpadFace(
                 }
                 val action = control.dpadAssignments[sector]
                 Text(
-                    text = action ?: if (editing) sectorGlyph(sector) else "",
+                    text = action?.let(KeyActionRegistry::displayLabel)
+                        ?: if (editing) sectorGlyph(sector) else "",
                     color = when {
                         action == null -> Color.Gray
                         activeSector == sector || editing -> Pocket6502Colors.PhosphorBright

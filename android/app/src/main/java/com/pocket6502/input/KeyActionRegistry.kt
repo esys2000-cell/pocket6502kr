@@ -154,4 +154,21 @@ object KeyActionRegistry {
         "RSHIFT" -> "RSHIFT"
         else -> text
     }
+
+    /** Characters offered by the palette's ⇧ SHIFT mode, the same on every model. */
+    const val SHIFTED_CHARACTERS = "!@#$%^&*()_+:\"<>?{}|~"
+
+    /** The raw control character for Ctrl+[letter], e.g. 'S' → "\u0013". */
+    fun ctrlAction(letter: Char): String = (letter.uppercaseChar().code and 0x1F).toChar().toString()
+
+    /** True for single-character actions that are control codes (Ctrl-@ … Ctrl-_). */
+    fun isControlCharacter(action: String?): Boolean =
+        action != null && action.length == 1 && action[0].code < 0x20
+
+    /**
+     * How an action is shown when there's no label: control codes as "^S",
+     * everything else as-is.
+     */
+    fun displayLabel(action: String): String =
+        if (isControlCharacter(action)) "^" + (action[0].code + 0x40).toChar() else action
 }
