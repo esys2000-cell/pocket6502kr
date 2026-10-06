@@ -58,7 +58,10 @@
     <li><a href="#toolbar">The Toolbar</a></li>
     <li><a href="#loading-disks">Loading Disks</a></li>
     <li><a href="#input-modes">Input Modes</a></li>
+    <li><a href="#keyboard">How the Keyboard Behaves</a></li>
+    <li><a href="#profiles">Custom Profiles</a></li>
     <li><a href="#custom-input-editor">Custom Input Editor</a></li>
+    <li><a href="#example-nox">Example: Nox Archaist</a></li>
     <li><a href="#layout-tools">Layout Tools (Arrange &amp; Move)</a></li>
     <li><a href="#save-states">Save States</a></li>
     <li><a href="#system-settings">System Settings (SYS)</a></li>
@@ -71,352 +74,609 @@
 <!-- ═══════════════════════════════════════════ -->
 <h2 id="getting-started">Getting Started</h2>
 
-<p>Pocket6502 emulates an Apple IIe on your Android device. The emulator runs in
-landscape orientation with the Apple II display in the centre and on-screen
-controls on the left and right sides.</p>
+<p>Pocket6502 emulates the Apple II family on your Android device: the
+<strong>Apple II</strong>, <strong>II Plus</strong>, <strong>IIe Original</strong>
+and <strong>IIe Enhanced</strong> (the default). Choose the model in
+<span class="kbd">SYS</span> → <strong>MODEL</strong>. The emulator runs in
+landscape, with the Apple II display in the centre and on-screen controls on the
+left and right.</p>
 
 <div class="screenshot"><img src="screenshots/01-main-screen-annotated.jpg" alt="Main emulator screen with numbered callouts"></div>
 <ul class="callout-list">
-  <li><strong>Left control strip</strong> - on-screen controls for the left side</li>
-  <li><strong>Apple II viewport</strong> - the emulated display</li>
-  <li><strong>Right control strip</strong> - on-screen controls for the right side</li>
-  <li><strong>Toolbar</strong> - SYS · STATE · DISK · KEYS · VIEW · ABOUT</li>
-  <li><strong>Disk activity chip</strong> - shows drive access (D1 / D2 indicator)</li>
+  <li><strong>Left control strip</strong> - the keyboard or your custom controls</li>
+  <li><strong>Apple II display</strong> - the emulated screen</li>
+  <li><strong>Right control strip</strong> - the keyboard or your custom controls</li>
+  <li><strong>Toolbar</strong> - SYS, STATE, DISK, KEYS, VIEW, ABOUT</li>
+  <li><strong>Disk activity</strong> - shows when a drive is reading or writing</li>
 </ul>
 
-<p>To play games or run software you need disk image files
-(<span class="kbd">.dsk</span> <span class="kbd">.do</span>
-<span class="kbd">.po</span> <span class="kbd">.nib</span>
-<span class="kbd">.woz</span>) or hard-disk images
-(<span class="kbd">.hdv</span> <span class="kbd">.2mg</span>).</p>
+<p>Before you can play you need two things:</p>
+<ol>
+  <li><strong>ROM files</strong> for the model you want. Pocket6502 doesn't include
+  them; see <a href="#rom-setup">ROM Setup</a>.</li>
+  <li><strong>Disk images</strong> of the software you want to run:
+    <ul>
+      <li>Floppy disks: <span class="kbd">.dsk</span> <span class="kbd">.do</span>
+      <span class="kbd">.po</span> <span class="kbd">.nib</span>
+      <span class="kbd">.woz</span> <span class="kbd">.2mg</span></li>
+      <li>Hard disks: <span class="kbd">.hdv</span></li>
+      <li>Compressed disks: <span class="kbd">.zip</span> <span class="kbd">.gz</span></li>
+    </ul>
+  </li>
+</ol>
+
+<div class="tip">Pocket6502 works with the on-screen controls only. Physical
+keyboards and game controllers aren't supported.</div>
 
 <!-- ═══════════════════════════════════════════ -->
 <h2 id="toolbar">The Toolbar</h2>
 
-<p>The toolbar sits at the <strong>bottom</strong> of the screen, below the
-Apple II display. It is a horizontally scrollable row of buttons. A disk-activity
-chip on the far right shows when a drive is being accessed.</p>
+<p>The toolbar sits under the Apple II display. Swipe it sideways if not all
+buttons fit.</p>
 
-<div class="screenshot"><img src="screenshots/02-toolbar.jpg" alt="Toolbar at the bottom showing SYS · STATE · DISK · KEYS · VIEW · ABOUT and the disk-activity chip"></div>
+<div class="screenshot"><img src="screenshots/02-toolbar.jpg" alt="Toolbar showing SYS, STATE, DISK, KEYS, VIEW, ABOUT and the disk activity lights"></div>
 
 <table class="gesture-table">
-  <tr><th>Button</th><th>Action</th></tr>
-  <tr><td>SYS</td><td>Opens a dropdown - Reset, Speed, Audio, Apple Model, ROMs</td></tr>
-  <tr><td>STATE</td><td>Opens a dropdown - ★ SAVE and ▶ LOAD</td></tr>
-  <tr><td>DISK</td><td>Opens a full-screen disk browser (not a dropdown)</td></tr>
-  <tr><td>KEYS</td><td>Opens a dropdown - input mode selection and custom layout management</td></tr>
-  <tr><td>VIEW</td><td>Opens a dropdown - Viewport resize, Max Viewport, Video mode</td></tr>
-  <tr><td>ABOUT</td><td>Opens a full-screen overlay with version info and open-source licences</td></tr>
+  <tr><th>Button</th><th>What it does</th></tr>
+  <tr><td>SYS</td><td>Reset, speed, audio, Apple model and ROMs - see <a href="#system-settings">System Settings</a></td></tr>
+  <tr><td>STATE</td><td>★ SAVE and ▶ LOAD - see <a href="#save-states">Save States</a></td></tr>
+  <tr><td>DISK</td><td>Opens the disk browser - see <a href="#loading-disks">Loading Disks</a></td></tr>
+  <tr><td>KEYS</td><td>Input mode and custom controls - see <a href="#input-modes">Input Modes</a></td></tr>
+  <tr><td>VIEW</td><td>Display size and video mode - see <a href="#view-settings">View Settings</a></td></tr>
+  <tr><td>ABOUT</td><td>Version, a link to this help page, source code, licences and notices</td></tr>
 </table>
 
-<div class="tip">The toolbar is hidden when Full Keyboard mode is active.
-Switch back to Split or Custom mode to see it again.</div>
+<p>Menus show the current setting next to each item, and mark the chosen option
+<strong>ACTIVE</strong>. Items with <strong>&gt;</strong> open a page; tap
+<strong>&lt;</strong> at the top to go back.</p>
+
+<div class="tip">The game pauses while a menu or full-screen page is open, and
+carries on when you close it.</div>
+
+<h3>Disk activity lights</h3>
+<p>At the right end of the toolbar, <strong>D1</strong> and <strong>D2</strong>
+each have a light, followed by the current track and what the drive is doing:</p>
+<table class="gesture-table">
+  <tr><th>Shows</th><th>Meaning</th></tr>
+  <tr><td>Green light, R</td><td>Reading</td></tr>
+  <tr><td>Red light, W</td><td>Writing (the game is saving to the disk)</td></tr>
+  <tr><td>Amber light, WP</td><td>The disk is write-protected</td></tr>
+  <tr><td>Dim light, S</td><td>The drive motor is spinning</td></tr>
+  <tr><td>-</td><td>No disk</td></tr>
+</table>
+
+<p>The toolbar is hidden in <a href="#input-modes">Full keyboard</a> mode.</p>
 
 <!-- ═══════════════════════════════════════════ -->
 <h2 id="loading-disks">Loading Disks</h2>
 
-<p>Tap <span class="kbd">DISK</span> on the toolbar. This opens a full-screen
-disk browser with two panels:</p>
+<p>Tap <span class="kbd">DISK</span> on the toolbar to open the disk browser.</p>
 
 <div class="screenshot"><img src="screenshots/03-disk-browser-annotated.jpg" alt="Disk browser with numbered callouts"></div>
 <ul class="callout-list">
-  <li><strong>Drive slots</strong> - D1, D2, and HD. Tap a drive to select it as the target</li>
-  <li><strong>Eject button</strong> - removes the disk from that drive</li>
-  <li><strong>Folder setup</strong> - Set or Change the folder where your disk images live</li>
-  <li><strong>Asimov Library</strong> - browse and download disks from the online archive</li>
-  <li><strong>File browser</strong> - folders and disk image files from your selected folder</li>
-  <li><strong>Close</strong> - exit the disk browser</li>
+  <li><strong>Drives</strong> - D1, D2 and HD. Tap a drive to choose where the next disk goes</li>
+  <li><strong>Eject (⏏)</strong> - removes the disk from that drive</li>
+  <li><strong>Set Folder / Change Folder</strong> - choose the folder where your disk images live</li>
+  <li><strong>Asimov Library</strong> - browse and download disks from the online Asimov archive</li>
+  <li><strong>Your disks</strong> - folders and disk images in your folder</li>
+  <li><strong>✕</strong> - close the disk browser</li>
 </ul>
 
-<h3>Left panel - Drives</h3>
+<h3>Inserting a disk</h3>
+<ol>
+  <li>Tap <strong>Set Folder</strong> (the first time) and choose the folder that
+  holds your disk images</li>
+  <li>Tap the drive you want: <strong>D1</strong>, <strong>D2</strong> or
+  <strong>HD</strong>. It's highlighted</li>
+  <li>Tap a disk in the list on the right. It goes into the highlighted drive</li>
+</ol>
+
 <ul>
-  <li>Three drive slots are shown: <strong>D1</strong> (Drive 1), <strong>D2</strong> (Drive 2), and <strong>HD</strong> (Hard Disk)</li>
-  <li>Tap a drive to make it the <strong>target</strong> - the next file you pick goes into that drive</li>
-  <li>Each drive row shows the currently loaded disk name and an <strong>eject</strong> button</li>
-  <li>Below the drives: <strong>Set Folder</strong> / <strong>Change Folder</strong> button to choose where your disk images live</li>
-  <li>An <strong>Asimov Library</strong> button opens the Asimov online archive to browse and download disk images directly</li>
+  <li>Tap a folder to open it; tap <strong>← ..</strong> at the top to go back</li>
+  <li>The header shows how many items the folder has, e.g. <strong>LOCAL (29)</strong></li>
+  <li>The disk that's in the highlighted drive is highlighted in the list</li>
+  <li>Each disk has a coloured badge showing its type (DSK, WOZ, NIB, 2MG, HDV, ZIP…)</li>
+  <li>Long names scroll so you can read them</li>
+  <li>Drag the scroll bar on the right to move quickly through a long list</li>
 </ul>
 
-<h3>Right panel - File browser</h3>
+<div class="tip">When <strong>HD</strong> is the target, only hard-disk images
+(<span class="kbd">.hdv</span>) are listed. When D1 or D2 is the target, they're
+hidden.</div>
+
+<div class="tip">Some games use two floppies. Put the boot disk in D1 and the
+other disk in D2. To swap a disk, just tap a different one - you don't need to
+eject first.</div>
+
+<h3>Games that save to disk</h3>
+<p>When you insert a disk, Pocket6502 copies it into the app's own storage and
+the game runs from that <strong>working copy</strong>. Your disk image file isn't
+touched while you play.</p>
+<p>When a game saves (high scores, saved games, characters), the change goes into
+the working copy first. Pocket6502 then copies it back to your file
+automatically when you:</p>
 <ul>
-  <li>Shows folders and disk image files from your selected folder</li>
-  <li>Tap a folder to navigate into it; the <strong>← ..</strong> breadcrumb navigates back</li>
-  <li>Tap a disk image file to load it into the currently selected target drive</li>
-  <li>File type badges are colour-coded (e.g. WOZ, NIB, HDV, 2MG)</li>
+  <li>swap or eject the disk</li>
+  <li>leave the app (switch away or go to the home screen)</li>
+  <li>load a save state</li>
+  <li>close the app</li>
 </ul>
+<p>Only disks that have changed are written back. If your file can't be written
+(for example, it was moved or deleted), a <strong>PROBLEM</strong> message tells
+you which disk, and the changes are kept in the app's storage instead.</p>
+<div class="warn">Don't copy a disk image off your phone while the game is
+running. Your file only gets the game's latest saves after one of the moments
+above, so leave the app first.</div>
 
-<div class="tip">Some games use two floppy drives. Insert the boot disk in D1
-and the data disk in D2. Hard-disk images (<span class="kbd">.hdv</span>,
-<span class="kbd">.2mg</span>) belong in the HD slot - when HD is the target
-drive, only hard-disk file types are shown.</div>
+<h3>Asimov Library</h3>
+<p>Tap <strong>Asimov Library</strong> to browse the online Asimov Apple II
+archive. Search with <strong>FIND</strong>, then tap ⬇ to download a disk. Disks
+are saved into the folder you're currently viewing. Tap <strong>✕</strong> to go
+back to your own disks.</p>
+
+<div class="warn">Set a disk folder first. Without one, the button reads
+<strong>Asimov Library · Set Folder</strong> and asks you to choose a folder.</div>
 
 <!-- ═══════════════════════════════════════════ -->
 <h2 id="input-modes">Input Modes</h2>
 
-<p>Tap <span class="kbd">KEYS</span> on the toolbar to switch between three
-input modes:</p>
+<p>Tap <span class="kbd">KEYS</span> on the toolbar to choose how you type and
+play:</p>
+
+<table class="gesture-table">
+  <tr><th>Menu item</th><th>What it does</th></tr>
+  <tr><td>SPLIT</td><td>The keyboard on the left and right strips (the default)</td></tr>
+  <tr><td>FULL</td><td>A large keyboard over the whole screen</td></tr>
+  <tr><td>CUSTOM</td><td>Your own controls on the strips. If you have no profile yet, this creates one</td></tr>
+  <tr><td>EDIT CUSTOM</td><td>Opens the <a href="#custom-input-editor">Custom Input Editor</a> for the profile in use</td></tr>
+  <tr><td>PROFILES</td><td>Opens the <a href="#profiles">profile manager</a>. Shows the name of the profile in use</td></tr>
+</table>
 
 <h3>Split (default)</h3>
-<p>The Apple II keyboard is split into two halves, displayed on the left and
-right strips beside the emulator viewport.</p>
+<p>Each strip shows the whole Apple II keyboard. The left strip starts at the
+left end of the keyboard and the right strip at the right end, so together they
+look like one keyboard split in two. Scroll either strip to reach any key.</p>
 
-<p>By default the keyboard is <strong>locked</strong> - a small padlock icon
-(🔒) appears in each strip's corner. While locked, tapping keys sends
-keypresses normally. To reposition or resize the keyboard:</p>
+<div class="screenshot"><img src="screenshots/04-split-mode.jpg" alt="Split keyboard mode - keyboard on the left and right strips beside the Apple II display"></div>
+
+<p>Each strip has a padlock in its top corner. It's <strong>locked</strong>
+(green) by default, so tapping types keys. To scroll or zoom a strip:</p>
 <ol>
-  <li>Tap the <strong>padlock icon</strong> to unlock it - the icon turns amber (🔓) and
-  extra controls (<strong>FIT</strong> and <strong>RESET</strong>) appear</li>
-  <li>While unlocked:
+  <li>Tap its <strong>padlock</strong>. It turns amber and opens, and
+  <strong>FIT</strong> and <strong>RST</strong> appear. Keys don't type while unlocked</li>
+  <li>Move the keyboard:
     <table class="gesture-table">
       <tr><th>Gesture</th><th>Action</th></tr>
-      <tr><td>Pinch</td><td>Zoom the keyboard in or out</td></tr>
-      <tr><td>Drag (one finger)</td><td>Pan / scroll the keyboard</td></tr>
+      <tr><td>Pinch</td><td>Zoom in or out</td></tr>
+      <tr><td>Drag</td><td>Scroll the keyboard. A quick swipe keeps it moving</td></tr>
     </table>
   </li>
-  <li>Tap <strong>FIT</strong> to snap the keyboard back to its default fit</li>
-  <li>Tap the padlock again to re-lock and resume typing</li>
+  <li><strong>FIT</strong> sets the zoom back to normal; <strong>RST</strong> also
+  scrolls back to where that strip started</li>
+  <li>Tap the padlock again to lock it and type</li>
 </ol>
-
-<div class="screenshot"><img src="screenshots/04-split-mode.jpg" alt="Split keyboard mode - left and right keyboard halves flanking the Apple II display"></div>
+<p>Each strip is unlocked, zoomed and scrolled on its own, and Pocket6502
+remembers how you left them.</p>
 
 <h3>Full</h3>
-<p>A full Apple II keyboard overlays the entire screen. The emulator display
-shows behind the keyboard. The toolbar is hidden.</p>
+<p>A large keyboard covers the whole screen, with the Apple II display behind it.
+The toolbar is hidden.</p>
 <ul>
-  <li>Tap keys normally</li>
-  <li>An <strong>◑ opacity</strong> button in the top-left cycles through
-  50%, 70%, and 90% background opacity</li>
-  <li>Tap the <strong>✕</strong> button (top-right) to exit Full mode and return
-  to your previous input mode</li>
+  <li><strong>◑ 90%</strong> (top right) changes how see-through the keys are:
+  50%, 70% or 90%. Your choice is remembered</li>
+  <li><strong>✕</strong> (top right) goes back to the mode you were using before</li>
+  <li>Some keys have short names: <strong>CTL</strong> (CTRL),
+  <strong>SHF</strong> (SHIFT), <strong>CAP</strong> (CAPS) and
+  <strong>␣</strong> (SPACE)</li>
 </ul>
 
-<div class="screenshot"><img src="screenshots/05-full-keyboard.jpg" alt="Full keyboard overlay - translucent keyboard over the emulator display"></div>
+<div class="screenshot"><img src="screenshots/05-full-keyboard.jpg" alt="Full keyboard overlay - see-through keyboard over the emulator display"></div>
 
 <h3>Custom</h3>
-<p>Displays your custom control layout (see <a href="#custom-input-editor">Custom
-Input Editor</a>). Controls you placed on the left strip appear on the left;
-controls on the right strip appear on the right.</p>
+<p>Shows the controls from your custom profile: keys, a D-pad, a joystick and
+paddle buttons, placed wherever you like on the two strips. Build them in the
+<a href="#custom-input-editor">Custom Input Editor</a>.</p>
+<table class="gesture-table">
+  <tr><th>Control</th><th>How it works</th></tr>
+  <tr><td>Key</td><td>Pressed while your finger is on it</td></tr>
+  <tr><td>D-pad</td><td>Eight directions and a centre. Slide your finger to change direction. If the centre has a key, lifting your finger off a direction taps it once</td></tr>
+  <tr><td>Joystick</td><td>Works like the Apple II joystick and springs back to the centre when you let go. The ring shows the dead zone</td></tr>
+  <tr><td>B0, B1, B0+B1</td><td>The joystick's fire buttons. B0+B1 presses both</td></tr>
+</table>
 
-<p>The KEYS dropdown also shows:</p>
-<ul>
-  <li><strong>CUSTOM</strong> - activate the currently loaded custom profile</li>
-  <li><strong>EDIT CUSTOM</strong> - open the custom input editor (changes to
-  <strong>SAVE CUSTOM</strong> while editing)</li>
-  <li><strong>PROFILES</strong> - open the profile manager to create, rename,
-  duplicate, delete, share, or import profiles</li>
+<!-- ═══════════════════════════════════════════ -->
+<h2 id="keyboard">How the Keyboard Behaves</h2>
+
+<p>The keyboard matches the model you're running. The <strong>II</strong> and
+<strong>II Plus</strong> use the Apple II keyboard; the <strong>IIe Original</strong>
+and <strong>IIe Enhanced</strong> use the IIe keyboard.</p>
+
+<table class="gesture-table">
+  <tr><th>Key</th><th>What to know</th></tr>
+  <tr><td>CAPS</td><td>IIe only. It starts <strong>on</strong>, so letters are capitals. Turn it off for lowercase. The key lights up while it's on</td></tr>
+  <tr><td>SHIFT, CTRL</td><td>Hold them down while you tap another key, e.g. SHIFT+1 for <span class="kbd">!</span></td></tr>
+  <tr><td>Holding a key</td><td>On the IIe a key repeats if you hold it. On the II and II Plus, hold <strong>REPT</strong> as well to repeat</td></tr>
+  <tr><td>OA, SA</td><td>IIe only. The Open Apple and Solid Apple keys, which are also the joystick's two buttons</td></tr>
+  <tr><td>Only on the IIe</td><td>TAB, DEL, CAPS, OA, SA, ↑ and ↓</td></tr>
+  <tr><td>Only on the II</td><td>REPT</td></tr>
+</table>
+
+<!-- ═══════════════════════════════════════════ -->
+<h2 id="profiles">Custom Profiles</h2>
+
+<p>A profile is one set of custom controls, such as one per game. Open the
+profile manager with <span class="kbd">KEYS</span> → <strong>PROFILES</strong>.</p>
+
+<p>Profiles are kept separately for the two keyboards. Use the
+<strong>APPLE II</strong> and <strong>APPLE IIe</strong> tabs to switch. A
+profile can only be used with a matching model; the line under the tabs tells
+you whether the current model is compatible.</p>
+
+<div class="screenshot"><img src="screenshots/11-profiles-annotated.jpg" alt="Profile manager with numbered callouts: keyboard tabs, compatibility line, profile list, SHARE and IMPORT, FIND"></div>
+<ul class="callout-list">
+  <li><strong>APPLE II / APPLE IIe</strong> - the profiles for each keyboard</li>
+  <li><strong>Compatibility line</strong> - whether these profiles work with the current model</li>
+  <li><strong>Your profiles</strong> - tap one to select it. <strong>ACTIVE</strong> is the one in use, shown first; <strong>SELECTED</strong> is the one the buttons act on</li>
+  <li><strong>SHARE / IMPORT</strong> - send a profile to a friend, or add one from a file</li>
+  <li><strong>FIND</strong> - search your profiles by name</li>
 </ul>
+
+<table class="gesture-table">
+  <tr><th>Button</th><th>What it does</th></tr>
+  <tr><td>USE</td><td>Play with the selected profile</td></tr>
+  <tr><td>NEW</td><td>Create a profile and open the editor</td></tr>
+  <tr><td>DUPLICATE</td><td>Copy the selected profile under a new name</td></tr>
+  <tr><td>RENAME</td><td>Change the selected profile's name</td></tr>
+  <tr><td>DELETE</td><td>Delete the selected profile (asks first)</td></tr>
+  <tr><td>SHARE</td><td>Send the profile as a <span class="kbd">.pocket6502profile</span> file, e.g. by WhatsApp or email</td></tr>
+  <tr><td>IMPORT</td><td>Add a profile from a file</td></tr>
+  <tr><td>FIND</td><td>Search your profiles by name</td></tr>
+</table>
+
+<div class="tip">Someone sent you a profile? Open the
+<span class="kbd">.pocket6502profile</span> file from WhatsApp or your Files app
+and choose Pocket6502. It's imported straight away.</div>
+
+<div class="warn">Import a profile on the tab for its keyboard. An Apple IIe
+profile can't be imported on the APPLE II tab, and the other way round.</div>
 
 <!-- ═══════════════════════════════════════════ -->
 <h2 id="custom-input-editor">Custom Input Editor</h2>
 
-<p>Open the editor via <span class="kbd">KEYS</span> → <strong>EDIT CUSTOM</strong>
-on the toolbar. The editor shows three columns:</p>
+<p>Build your own controls for a game. Open the editor with
+<span class="kbd">KEYS</span> → <strong>EDIT CUSTOM</strong>. The two strips
+show your layout; the column in the middle holds everything you can add.</p>
 
 <div class="screenshot"><img src="screenshots/06-custom-editor-annotated.jpg" alt="Custom input editor with numbered callouts"></div>
 <ul class="callout-list">
-  <li><strong>CANCEL / SAVE</strong> - discard or save your changes</li>
-  <li><strong>Layout tools</strong> - side selector (◀ LEFT / RIGHT ▶), ARRANGE, and MOVE buttons</li>
-  <li><strong>Selection tools</strong> - Select All / Deselect All (active in Move mode) and hint text</li>
-  <li><strong>Left strip</strong> - preview of controls assigned to the left side</li>
-  <li><strong>Right strip</strong> - preview of controls assigned to the right side</li>
+  <li><strong>CANCEL / SAVE</strong> - throw away or keep your changes</li>
+  <li><strong>Message line</strong> - tips about what you've selected, or what went wrong</li>
+  <li><strong>ADD</strong> - controls and keys to drag onto a strip</li>
+  <li><strong>Left strip</strong> - your controls on the left</li>
+  <li><strong>Right strip</strong> - your controls on the right</li>
 </ul>
 
-<ul>
-  <li><strong>Left strip</strong> - preview of controls assigned to the left side</li>
-  <li><strong>Centre palette</strong> - scrollable panel with all available controls</li>
-  <li><strong>Right strip</strong> - preview of controls assigned to the right side</li>
-</ul>
-
-<h3>Centre palette layout (top to bottom)</h3>
+<h3>The middle column, top to bottom</h3>
 <ol>
-  <li><strong>CANCEL</strong> and <strong>SAVE</strong> buttons</li>
-  <li>Status / error bar (shown only when there's a validation issue)</li>
-  <li><strong>LAYOUT</strong> section - side selector, Arrange, Move, and selection buttons</li>
-  <li>Instruction text: "DRAG CONTROLS LEFT OR RIGHT"</li>
-  <li><strong>Primitives</strong> - D-Pad, Joystick, B0, B1, B0+B1 tiles</li>
-  <li><strong>KEYS</strong> - standard keys (A–Z, 0–9, etc.)</li>
-  <li><strong>SPECIAL KEYS</strong> - ESC, RETURN, SPACE, arrows, etc.</li>
+  <li><strong>CANCEL</strong> and <strong>SAVE</strong></li>
+  <li>The message line: a tip (green), or a problem (red)</li>
+  <li><strong>ADD</strong>
+    <ul>
+      <li><strong>CONTROLS</strong> - D-PAD, JOYSTICK, B0, B1, B0+B1</li>
+      <li><strong>KEYS</strong> - letters, numbers and symbols, with the
+      <strong>NORMAL / ⇧ SHIFT / CTRL</strong> buttons</li>
+      <li><strong>SPECIAL KEYS</strong> - ESC, RET, SPC, arrows, CTRL, SHIFT and so on</li>
+    </ul>
+  </li>
+  <li><strong>LAYOUT</strong> - tools to tidy a strip (see
+  <a href="#layout-tools">Layout Tools</a>). Scroll down to reach them</li>
 </ol>
 
-<h3>Adding controls</h3>
-<p>Drag a tile from the centre palette and drop it onto the left or right strip.
-The control appears at the drop position.</p>
+<h3>Adding controls and keys</h3>
+<p>Drag a tile sideways out of the middle column and drop it on the left or right
+strip. Changed your mind? Drag it back to the middle and let go.</p>
+<ul>
+  <li>A small arrow on a tile (← → ↔) shows that it's already on the left strip,
+  the right strip, or both</li>
+  <li>There's only one joystick, and one each of B0, B1 and B0+B1. Their tiles are
+  greyed out once used</li>
+  <li>A key can be on each strip only once. If you drop a key that's already
+  there, the existing one flashes and the message line tells you</li>
+</ul>
 
-<h3>Editing a control on the strip</h3>
+<h3>⇧ SHIFT and CTRL keys</h3>
+<p>The buttons above the keys switch what the key tiles add:</p>
+<table class="gesture-table">
+  <tr><th>Button</th><th>Keys offered</th></tr>
+  <tr><td>NORMAL</td><td>The keyboard's own keys: A-Z, 0-9 and symbols</td></tr>
+  <tr><td>⇧ SHIFT</td><td>The shifted symbols <span class="kbd">! @ # $ % ^ &amp; * ( ) _ + : " &lt; &gt; ? { } | ~</span>, plus the letters</td></tr>
+  <tr><td>CTRL</td><td><span class="kbd">^A</span> to <span class="kbd">^Z</span></td></tr>
+</table>
+<p>A shifted or CTRL key does the whole combination in <strong>one tap</strong>,
+so you don't need to hold SHIFT or CTRL. For example, a <span class="kbd">^S</span>
+key sends Ctrl-S.</p>
+<p>Shifted keys are named after the key you'd shift, so <span class="kbd">!</span>
+shows as <span class="kbd">⇧1</span> and <span class="kbd">?</span> as
+<span class="kbd">⇧/</span>. These follow the Apple IIe keyboard; on the
+Apple II and II Plus a few symbols sit on other keys, so rename them if you
+like.</p>
+
+<h3>Keys on a D-pad</h3>
+<p>Drop a key onto a D-pad to give it to one of the nine segments: the eight
+directions and the centre. The segment under your finger is the one you get. To
+clear a segment, tap it.</p>
+
+<h3>Renaming a key</h3>
+<p>Give a key a clearer name, e.g. <strong>LOOK</strong> instead of
+<strong>L</strong>. It still sends the same key.</p>
+<ol>
+  <li>Tap the key on the strip to select it. A green pencil appears in its corner</li>
+  <li>Tap the pencil</li>
+  <li>Type up to two lines of up to 8 characters each. The preview shows the key
+  at its real size. Tap <strong>⇧</strong> to add the shift arrow, which phone
+  keyboards don't have</li>
+  <li>Tap <strong>OK</strong>. <strong>RESET</strong> puts the original name back</li>
+</ol>
+<div class="tip">Short names look best. If a name is too long for its key, it's
+shown in smaller letters, and cut off with … if it still doesn't fit. Make the
+key wider to fit more.</div>
+
+<h3>Changing controls on a strip</h3>
 <table class="gesture-table">
   <tr><th>Gesture</th><th>Action</th></tr>
-  <tr><td>Tap</td><td>Select the control (highlighted)</td></tr>
-  <tr><td>Drag (one finger)</td><td>Reposition the control within its strip</td></tr>
-  <tr><td>Pinch</td><td>Resize the selected control</td></tr>
-  <tr><td>Drag towards centre</td><td>Drag past the strip edge towards the centre to <strong>delete</strong> the control</td></tr>
-  <tr><td>Drag across the centre</td><td>Move the control to the other strip</td></tr>
+  <tr><td>Tap</td><td>Select the control (green outline). Tap again to deselect</td></tr>
+  <tr><td>Drag</td><td>Move it around the strip</td></tr>
+  <tr><td>Pinch</td><td>Make the selected control bigger or smaller</td></tr>
+  <tr><td>Drag across the middle</td><td>Move it to the other strip</td></tr>
+  <tr><td>Drag off into the middle</td><td>Delete it</td></tr>
 </table>
 
-<div class="tip">Joystick controls have a gear icon (⚙) in the centre.
-Tap it to open Joystick Settings, where you can configure sensitivity and
-dead zone.</div>
+<h3>Joystick settings</h3>
+<p>Tap the gear (⚙) in the middle of a joystick to open
+<strong>JOYSTICK SETTINGS</strong>:</p>
+<table class="gesture-table">
+  <tr><th>Setting</th><th>What it changes</th></tr>
+  <tr><td>DEAD ZONE</td><td>How far you must move before the stick reacts</td></tr>
+  <tr><td>SENSITIVITY</td><td>How far the stick moves for a given finger movement</td></tr>
+  <tr><td>FEEL</td><td>SNAPPY reacts strongly to small movements; PRECISE gives finer control near the centre; LINEAR is in between</td></tr>
+</table>
+<p>Tap <strong>DONE</strong> to go back.</p>
+
+<!-- ═══════════════════════════════════════════ -->
+<h2 id="example-nox">Example: Nox Archaist</h2>
+
+<p><em>Nox Archaist</em> is a modern Apple II role-playing game that uses
+almost the whole keyboard. A custom profile can put all its commands on the
+two strips, named so you don't need the manual.</p>
+
+<div class="screenshot"><img src="screenshots/10-nox-archaist.jpg" alt="Nox Archaist with a custom profile: named command keys like LOOK, TALK and SRCH on the right strip, number keys and a D-pad on the left"></div>
+
+<h3>What's on each strip</h3>
+<table class="gesture-table">
+  <tr><th>Where</th><th>Keys</th></tr>
+  <tr><td>Left, top</td><td><span class="kbd">ESC</span> <span class="kbd">ATK</span> <span class="kbd">CAST</span> <span class="kbd">RET</span>: attack and cast are one tap away</td></tr>
+  <tr><td>Left, middle</td><td><span class="kbd">0</span>-<span class="kbd">9</span>, <span class="kbd">Y</span> <span class="kbd">N</span> for menus and yes/no questions, then <span class="kbd">TAB</span> <span class="kbd">FIRE</span> <span class="kbd">+</span> <span class="kbd">-</span></td></tr>
+  <tr><td>Left, bottom</td><td>A D-pad: the arrows walk, and the centre is <span class="kbd">SPC</span> to pass a turn</td></tr>
+  <tr><td>Right, top</td><td><span class="kbd">⇧1</span>-<span class="kbd">⇧6</span> choose a party member, <span class="kbd">⇧0</span> and <span class="kbd">⇧8</span> for the game's other Shift commands</td></tr>
+  <tr><td>Right, middle</td><td>The commands, by name: <span class="kbd">BRD</span> <span class="kbd">DIG</span> <span class="kbd">GET</span> <span class="kbd">HIDE</span> <span class="kbd">JUMP</span> <span class="kbd">LOOK</span> <span class="kbd">OPEN</span> <span class="kbd">SRCH</span> <span class="kbd">TALK</span> <span class="kbd">WAIT</span> <span class="kbd">EXIT</span> <span class="kbd">SAVE</span> <span class="kbd">USE</span> …</td></tr>
+  <tr><td>Right, bottom</td><td><span class="kbd">QLOG</span> (quest log), <span class="kbd">HELP</span>, and spare <span class="kbd">ESC</span> <span class="kbd">SPC</span> <span class="kbd">RET</span></td></tr>
+</table>
+
+<h3>How it's made</h3>
+<p>Everything here uses features from the sections above:</p>
+<ul>
+  <li><strong>Renamed keys:</strong> <span class="kbd">LOOK</span> is the
+  <span class="kbd">L</span> key renamed, so it still sends L. Same for
+  <span class="kbd">ATK</span> (A), <span class="kbd">SRCH</span> (S),
+  <span class="kbd">QLOG</span> (/) and the rest. See <a href="#custom-input-editor">Renaming a key</a></li>
+  <li><strong>⇧ SHIFT keys:</strong> <span class="kbd">⇧1</span> is the
+  <span class="kbd">!</span> key from ⇧ SHIFT, which comes named ⇧1. One tap
+  sends Shift-1, with no need to hold SHIFT</li>
+  <li><strong>Keys on a D-pad:</strong> arrow keys on the four directions and
+  SPC in the centre</li>
+  <li><strong>Both strips:</strong> movement and fighting on the left, the
+  rest on the right, so both thumbs share the work</li>
+</ul>
+<div class="tip">Play Nox Archaist on the <strong>IIe Enhanced</strong> model (the
+default), and make the profile on the APPLE IIe tab. The game needs the
+memory of a 128K Apple IIe.</div>
+<div class="tip">Made a good layout? SHARE sends it as a
+<span class="kbd">.pocket6502profile</span> file, so a friend gets the same keys
+with one tap. See <a href="#profiles">Custom Profiles</a>.</div>
 
 <!-- ═══════════════════════════════════════════ -->
 <h2 id="layout-tools">Layout Tools (Arrange &amp; Move)</h2>
 
-<p>Inside the editor's centre palette, the <strong>LAYOUT</strong> section
-provides these tools:</p>
+<p>Scroll to the bottom of the middle column for <strong>LAYOUT</strong>. These
+tools work on one strip at a time.</p>
 
-<h3>Side selector</h3>
-<p>A segmented toggle: <strong>◀ LEFT</strong> and <strong>RIGHT ▶</strong>.
-Selects which strip the layout tools operate on.</p>
+<h3>Choosing the strip</h3>
+<p>Tap <strong>← LEFT</strong> or <strong>RIGHT →</strong>. The highlighted one
+is the strip the tools change.</p>
 
-<h3>Arrange</h3>
-<p>Tap <span class="kbd">ARRANGE</span> to automatically re-layout all controls
-on the selected side. Keys are resized to fit 3 per row. D-Pad and Joystick get
-their own dedicated rows.</p>
+<h3>ARRANGE</h3>
+<p>Tidies the chosen strip automatically: keys and fire buttons are made the same
+size and lined up in rows, and the D-pad and joystick each get a row of their own.
+If everything won't fit, you'll see "Not enough space to auto-arrange".</p>
 
-<h3>Move (group move)</h3>
-<p>Tap <span class="kbd">MOVE</span> to enter move mode. All controls on the
-selected side are initially selected (highlighted). While in move mode:</p>
+<h3>MOVE</h3>
+<p>Moves several controls together.</p>
 
-<div class="screenshot"><img src="screenshots/07-move-mode.jpg" alt="Move mode active - selected controls pulse with green border, excluded controls dimmed"></div>
+<div class="screenshot"><img src="screenshots/07-move-mode.jpg" alt="Move mode - picked controls pulse, the others are faded"></div>
 
-<ul>
-  <li><strong>Tap a control</strong> on the strip to toggle it in or out of the move group</li>
-  <li>Selected controls pulse with a green border; excluded controls appear faded</li>
-  <li><strong>Drag</strong> on any selected control to move the entire group together</li>
-  <li>Controls are clamped to the strip boundary and snap to the grid</li>
-  <li><strong>Select All</strong> / <strong>Deselect All</strong> buttons appear below ARRANGE and MOVE</li>
-  <li>A hint reads: <em>"Tap to toggle · Drag to move"</em></li>
-  <li>Tap <span class="kbd">MOVE</span> again to exit move mode</li>
-  <li>Switching the side selector also exits move mode</li>
-</ul>
+<ol>
+  <li>Tap <strong>MOVE</strong>. Every control on the strip is picked, and they pulse</li>
+  <li>Tap controls to leave them out (they fade) or put them back. Or use
+  <strong>SELECT ALL</strong> and <strong>SELECT NONE</strong></li>
+  <li>Drag any picked control. All the picked controls move together</li>
+  <li>Tap <strong>DONE</strong> when you've finished</li>
+</ol>
+<p>Choosing the other strip also ends MOVE.</p>
 
 <!-- ═══════════════════════════════════════════ -->
 <h2 id="save-states">Save States</h2>
 
-<p>Save and restore the full emulator state (CPU, memory, disk positions,
-display) at any time.</p>
+<p>A save state freezes the whole machine at any moment, so you can come back to
+exactly that point later - even in games that have no save feature of their own.</p>
 
 <h3>Saving</h3>
-<p>Tap <span class="kbd">STATE</span> → <strong>★ SAVE</strong> on the toolbar.
-A save state is created instantly and a confirmation toast appears. Each save
-captures:</p>
+<p>Tap <span class="kbd">STATE</span> → <strong>★ SAVE</strong>. A message
+confirms "★ State saved!". Each save state keeps:</p>
 <ul>
-  <li>A thumbnail screenshot of the current display</li>
-  <li>All inserted disks (D1, D2, and HD)</li>
-  <li>The Apple model, input mode, custom profile, and viewport scale</li>
+  <li>A picture of the screen</li>
+  <li>A copy of every disk in D1, D2 and HD, exactly as it was</li>
+  <li>The Apple model, input mode and custom profile</li>
+  <li>The display size, video mode, speed and sound settings</li>
 </ul>
+
+<div class="warn">You need a disk in <strong>D1</strong> to save. If D1 is empty
+you'll see "No disk loaded". You can keep up to <strong>128</strong> save states;
+delete old ones to make room.</div>
+
+<div class="tip">Save as often as you like. Each save is a new entry, and saves
+of the same game share their disk copies, so they don't take extra space for
+disks that haven't changed.</div>
 
 <h3>Loading</h3>
-<p>Tap <span class="kbd">STATE</span> → <strong>▶ LOAD</strong> to open the
-<strong>SAVE STATES</strong> overlay.</p>
+<p>Tap <span class="kbd">STATE</span> → <strong>▶ LOAD</strong> to see your
+<strong>SAVE STATES</strong>. The one you played most recently is at the top.</p>
 
-<div class="screenshot"><img src="screenshots/08-save-states.jpg" alt="Save States overlay - list of saves with thumbnails, timestamps, and disk names, with RESUME and DELETE buttons at the bottom"></div>
+<div class="screenshot"><img src="screenshots/08-save-states.jpg" alt="Save States list with a picture, save time and disk names for each, and RESUME, EXPORT DISKS and DELETE buttons"></div>
 
 <ul>
-  <li>Each entry shows a <strong>thumbnail</strong>, the <strong>date/time</strong>,
-  and which disks were in <strong>D1</strong> and <strong>D2</strong></li>
-  <li>Tap an entry to select it (highlighted in green)</li>
-  <li>Tap <strong>RESUME</strong> to restore that save state - all disks are
-  re-inserted and the emulator resumes exactly where it left off</li>
-  <li>Tap <strong>DELETE</strong> to remove a save state (with a confirmation dialog)</li>
+  <li>Each save shows its picture, when it was made ("Saved 5m ago", "Saved 2d
+  ago", or a date after a week) and the disks in D1 and D2</li>
+  <li>Tap a save to select it (green). Tap again to deselect</li>
 </ul>
 
-<div class="tip">Multiple save states can exist for the same game. This is
-useful for games that require disk swapping - each save remembers which disks
-were in which drives.</div>
+<table class="gesture-table">
+  <tr><th>Button</th><th>What it does</th></tr>
+  <tr><td>RESUME</td><td>Carry on from the selected save, with its disks put back in the drives</td></tr>
+  <tr><td>EXPORT DISKS</td><td>Copy the save's disks back into your disk folder (see below)</td></tr>
+  <tr><td>DELETE</td><td>Delete the selected save (asks first)</td></tr>
+</table>
+
+<h3>When your disk has changed since the save</h3>
+<p>If a game saved to a disk after you made the save state, resuming would undo
+that. Pocket6502 asks first:</p>
+<ul>
+  <li><strong>ROLL BACK DISK?</strong> - the disk has changed since the save.
+  <strong>PROCEED</strong> replaces it with the copy from the save state, and the
+  newer changes are lost</li>
+  <li><strong>DISK FILE NOT FOUND</strong> - the disk was moved, renamed or deleted
+  from your folder. You can still play from the save state's own copy, but
+  anything the game saves goes only into that copy</li>
+</ul>
+
+<h3>EXPORT DISKS</h3>
+<p>Writes the disks stored in a save state back into your disk folder, with their
+original names and folders. Use it to get back a disk from a save, or to recover
+a disk you deleted. If a file is already there, Pocket6502 asks before replacing
+it.</p>
+<p>The button is greyed out for older saves made before this feature existed.</p>
 
 <!-- ═══════════════════════════════════════════ -->
 <h2 id="system-settings">System Settings (SYS)</h2>
 
-<p>Tap <span class="kbd">SYS</span> on the toolbar to access:</p>
+<p>Tap <span class="kbd">SYS</span> on the toolbar:</p>
 
 <table class="gesture-table">
-  <tr><th>Option</th><th>Description</th></tr>
-  <tr><td>RESET</td><td>Resets the emulated Apple II (like pressing Ctrl+Reset)</td></tr>
-  <tr><td>SPEED&nbsp;▸</td><td>Sub-menu with speed presets (0.5×, 1×, 2×, 4×, etc.)</td></tr>
-  <tr><td>AUDIO&nbsp;▸</td><td>Sub-menu with Mute toggle, Speaker volume slider, and Mockingboard volume slider</td></tr>
-  <tr><td>MODEL&nbsp;▸</td><td>Sub-menu to switch between Apple II models</td></tr>
-  <tr><td>ROMS&nbsp;▸</td><td>Manage ROM files - see <a href="#rom-setup">ROM Setup</a></td></tr>
+  <tr><th>Item</th><th>What it does</th></tr>
+  <tr><td>RESET</td><td>Restarts the Apple II, like turning it off and on. If the machine isn't running yet, it starts it</td></tr>
+  <tr><td>SPEED&nbsp;&gt;</td><td>0.5X, 1X (normal), 2X or 3X</td></tr>
+  <tr><td>AUDIO&nbsp;&gt;</td><td>MUTE, plus separate SPEAKER and MOCKINGBOARD volumes</td></tr>
+  <tr><td>MODEL&nbsp;&gt;</td><td>II, II Plus, IIe Original or IIe Enhanced</td></tr>
+  <tr><td>ROMS&nbsp;&gt;</td><td>Opens <a href="#rom-setup">ROM Setup</a></td></tr>
 </table>
 
 <!-- ═══════════════════════════════════════════ -->
 <h2 id="rom-setup">ROM Setup</h2>
 
-<p>Pocket6502 does not include Apple II ROMs. You must supply your own ROM files
-to run the emulator. The <strong>ROM SETUP</strong> screen appears automatically
-on first launch, and can be accessed later via
+<p>Pocket6502 doesn't include Apple II ROMs; you supply your own. The
+<strong>ROM SETUP</strong> screen opens by itself whenever the model you've chosen
+is missing ROMs, and you can open it any time with
 <span class="kbd">SYS</span> → <strong>ROMS</strong>.</p>
 
 <div class="screenshot"><img src="screenshots/09-rom-setup-annotated.jpg" alt="ROM Setup screen with numbered callouts"></div>
 <ul class="callout-list">
-  <li><strong>Instructions</strong> - tells you to select a folder containing ROM files</li>
-  <li><strong>Model availability</strong> - shows which Apple II models are READY or MISSING</li>
-  <li><strong>Action buttons</strong> - CHANGE FOLDER, RESCAN, and CLOSE</li>
-  <li><strong>ROM file list</strong> - each ROM file with its name, size, usage, and status (PRESENT, MISSING, WRONG SIZE, or WRONG HASH)</li>
+  <li><strong>Instructions</strong> - what the screen needs from you</li>
+  <li><strong>Model availability</strong> - which models are READY and which are MISSING ROMs</li>
+  <li><strong>Buttons</strong> - SELECT FOLDER (or CHANGE FOLDER), RESCAN and CLOSE</li>
+  <li><strong>ROM list</strong> - every ROM file, its size, what it's for, and its status</li>
 </ul>
 
-<h3>How to set up ROMs</h3>
+<h3>Setting up ROMs</h3>
 <ol>
-  <li>Place your ROM files in a folder on your device (e.g. in Downloads)</li>
-  <li>On the ROM Setup screen, tap <strong>SELECT FOLDER</strong> and choose
-  that folder</li>
-  <li>The emulator scans the folder and matches files by name and checksum</li>
-  <li>Each ROM shows its status: <strong>PRESENT</strong>, <strong>MISSING</strong>,
-  <strong>WRONG SIZE</strong>, or <strong>WRONG HASH</strong></li>
+  <li>Put your ROM files in a folder on your device, e.g. in Downloads</li>
+  <li>Tap <strong>SELECT FOLDER</strong> and choose that folder</li>
+  <li>Pocket6502 checks each file's name and contents. Each ROM shows
+  <strong>PRESENT</strong>, <strong>MISSING</strong>, <strong>WRONG SIZE</strong> or
+  <strong>WRONG HASH</strong> (the file isn't the expected ROM)</li>
 </ol>
 
-<h3>What you'll see</h3>
-<ul>
-  <li><strong>Left panel</strong> - model availability (which Apple II models
-  are ready to use), the currently selected folder, and action buttons
-  (SELECT FOLDER, CHANGE FOLDER, RESCAN, CLOSE)</li>
-  <li><strong>Right panel</strong> - list of all ROM files grouped into
-  <strong>Machine ROMs</strong>, <strong>Character ROMs</strong>, and
-  <strong>Controller Firmware</strong>, each showing its validation status</li>
-</ul>
+<p>The list is grouped into <strong>MACHINE ROMS</strong>,
+<strong>CHARACTER ROMS</strong> and <strong>CONTROLLER FIRMWARE</strong> (needed
+for disk drives and hard disks). You need the ROMs for at least one model to
+start.</p>
 
-<p>At minimum you need the ROMs for one Apple II model to start the emulator.
-The left panel shows which models are <strong>READY</strong> and which have
-<strong>MISSING</strong> ROMs.</p>
+<div class="tip">Added more ROM files? Pocket6502 checks your ROM folder again
+each time it starts a model, so they're picked up automatically. Tap
+<strong>RESCAN</strong> to check straight away.</div>
 
-<div class="tip">If you add more ROM files later, open SYS → ROMS and tap
-<strong>RESCAN</strong> to pick them up.</div>
+<div class="warn">If the ROM folder can't be read (for example after it was moved),
+Pocket6502 keeps using the ROMs it already has and tells you. Choose the folder
+again with <strong>CHANGE FOLDER</strong>.</div>
 
 <!-- ═══════════════════════════════════════════ -->
 <h2 id="view-settings">View Settings (VIEW)</h2>
 
-<p>Tap <span class="kbd">VIEW</span> on the toolbar to access:</p>
+<p>Tap <span class="kbd">VIEW</span> on the toolbar:</p>
 
 <table class="gesture-table">
-  <tr><th>Option</th><th>Description</th></tr>
-  <tr><td>VIEWPORT</td><td>Toggle viewport editing on/off. When <strong>unlocked</strong>, an amber border appears around the display and you can <strong>pinch to resize</strong> the viewport</td></tr>
-  <tr><td>MAX VIEWPORT</td><td>Reset viewport to maximum size (scale = 1.0)</td></tr>
-  <tr><td>VIDEO&nbsp;▸</td><td>Sub-menu to select video mode (colour, green, amber, etc.)</td></tr>
+  <tr><th>Item</th><th>What it does</th></tr>
+  <tr><td>VIEWPORT</td><td>Shows <strong>LOCKED</strong> or <strong>EDIT</strong>. Tap to unlock the display so you can resize it</td></tr>
+  <tr><td>MAX VIEWPORT</td><td>Makes the display as big as possible</td></tr>
+  <tr><td>VIDEO&nbsp;&gt;</td><td>IDEAL, MON, TV (the default), B&amp;W, AMBER, GREEN or WHITE</td></tr>
 </table>
 
-<div class="warn">The viewport pinch-to-resize gesture only works when the
-viewport is <strong>unlocked</strong> (VIEW → VIEWPORT shows "EDIT"). Tap
-VIEWPORT again to lock it when done.</div>
+<h3>Resizing the display</h3>
+<ol>
+  <li>Tap <span class="kbd">VIEW</span> → <strong>VIEWPORT</strong>. An amber border
+  appears around the display and the game pauses</li>
+  <li>Pinch the display to make it bigger or smaller</li>
+  <li><strong>FIT</strong> (top right of the display) makes it full size again</li>
+  <li>Tap the open padlock next to FIT, or <strong>VIEWPORT</strong> again, to lock
+  it. The game carries on</li>
+</ol>
 
 <!-- ═══════════════════════════════════════════ -->
 <h2 id="tips">Tips &amp; Tricks</h2>
 
 <ul>
-  <li><strong>Pinch-zoom the keyboard:</strong> In Split mode, tap the padlock
-  icon to unlock a keyboard strip, then pinch to zoom and drag to pan. Tap the
-  padlock again to lock and resume typing.</li>
-  <li><strong>Resize the viewport:</strong> Go to VIEW → VIEWPORT to unlock it,
-  then pinch on the Apple II display to make it bigger or smaller.</li>
-  <li><strong>Quick save:</strong> STATE → ★ SAVE instantly captures a snapshot.
-  No dialog or naming needed.</li>
-  <li><strong>Disk swapping:</strong> Open the disk browser, select D1 or D2,
-  and tap a different disk to swap it in - no need to eject first.</li>
-  <li><strong>Download disks:</strong> The disk browser has an <strong>Asimov Library</strong>
-  button that connects to the Asimov online archive, letting you browse and download
-  classic Apple II software directly to your device.</li>
-  <li><strong>Custom controls for games:</strong> Create a custom profile with
-  just the keys your game needs (e.g. I, J, K, M for movement + SPACE for fire).
-  Use Arrange to auto-layout, then Move to fine-tune positions.</li>
-  <li><strong>Share profiles:</strong> Open KEYS → PROFILES and use the share
-  option to export a custom layout as a file that others can import.</li>
+  <li><strong>Make controls for a game:</strong> Create a profile with only the
+  keys your game needs, e.g. I, J, K and M to move plus SPC to fire. Put the
+  movement keys on a D-pad, use ARRANGE to line everything up, then MOVE to
+  fine-tune.</li>
+  <li><strong>Name your keys:</strong> Rename keys to what they do in the game,
+  e.g. <strong>LOOK</strong>, <strong>CAST</strong> or <strong>SAVE</strong>, so you
+  don't need the manual.</li>
+  <li><strong>One-tap combinations:</strong> Games that use Ctrl-S or SHIFT+1? Add
+  <span class="kbd">^S</span> or <span class="kbd">!</span> from the CTRL and ⇧ SHIFT
+  keys instead of holding two keys.</li>
+  <li><strong>Lowercase on the IIe:</strong> CAPS starts on. Turn it off if a game
+  or program expects lowercase.</li>
+  <li><strong>Share profiles:</strong> SHARE a profile from KEYS → PROFILES and
+  send it to a friend. They open the file and it's imported.</li>
+  <li><strong>Save before risky moves:</strong> STATE → ★ SAVE takes a moment and
+  needs no name. Make several saves as you go.</li>
+  <li><strong>Get a disk back from a save:</strong> EXPORT DISKS in the save states
+  list puts the save's disks back into your disk folder.</li>
+  <li><strong>Swap disks:</strong> In the disk browser, tap D1 or D2, then tap a
+  different disk. No need to eject first.</li>
+  <li><strong>Find more software:</strong> Use the <strong>Asimov Library</strong>
+  in the disk browser to download Apple II disks.</li>
+  <li><strong>Bigger keys:</strong> In Split mode, unlock a strip and pinch to zoom
+  in. Or use FULL for a large keyboard.</li>
 </ul>
 
 </body>
