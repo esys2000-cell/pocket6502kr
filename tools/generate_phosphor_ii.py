@@ -114,6 +114,8 @@ PATTERNS = {
     "→": ("00000", "00100", "00010", "11111", "00010", "00100", "00000"),
     "↑": ("00000", "00100", "01110", "10101", "00100", "00100", "00000"),
     "↓": ("00000", "00100", "00100", "10101", "01110", "00100", "00000"),
+    # Outlined up arrow for SHIFT, distinct from the solid ↑ cursor key.
+    "⇧": ("00100", "01010", "10001", "11011", "01010", "01010", "01110"),
     # Link/action hints: › is a compact >, ↗ marks "opens externally".
     "›": ("00000", "01000", "00100", "00010", "00100", "01000", "00000"),
     "↗": ("00000", "01111", "00011", "00101", "01001", "10000", "00000"),
@@ -125,6 +127,7 @@ UNICODE_EXTRAS = {
     0x2191: "↑",
     0x2192: "→",
     0x2193: "↓",
+    0x21E7: "⇧",
     0x203A: "›",
     0x2197: "↗",
 }
@@ -252,7 +255,7 @@ def build_preview():
     draw.text((70, 245), "ABCDEFGHIJKLMNOPQRSTUVWXYZ", font=large, fill=bright)
     draw.text((70, 325), "abcdefghijklmnopqrstuvwxyz", font=large, fill=bright)
     draw.text((70, 405), "0123456789  !@#$%^&*()-_=+", font=large, fill=green)
-    draw.text((70, 500), "`~[]{}|\\;:'\",.<>/?  ← → ↑ ↓", font=medium, fill=green)
+    draw.text((70, 500), "`~[]{}|\\;:'\",.<>/?  ← → ↑ ↓ ⇧", font=medium, fill=green)
 
     labels = ["ESC", "A", "SPACE", "RETURN", "SHIFT", "REPT"]
     x = 70
