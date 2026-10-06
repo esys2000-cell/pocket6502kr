@@ -76,7 +76,7 @@ object RomRepository {
                 }
                 .associateBy({ it.first.canonicalName }, { it.second })
             if (documentsByName.isEmpty() && RomCatalog.specs.any { File(destination, it.canonicalName).exists() }) {
-                error("No ROM files found in the ROM folder. Keeping the ROMs imported earlier.")
+                throw RomFolderEmptyException()
             }
 
             RomCatalog.specs.forEach { spec ->
@@ -139,3 +139,7 @@ object RomRepository {
             .apply()
     }
 }
+
+/** The ROM folder opened but has no ROM files; the earlier copies are kept. */
+class RomFolderEmptyException :
+    IllegalStateException("No ROM files found in the ROM folder. Keeping the ROMs imported earlier.")

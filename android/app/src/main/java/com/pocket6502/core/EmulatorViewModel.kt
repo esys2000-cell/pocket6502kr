@@ -12,6 +12,7 @@ import com.pocket6502.disk.SaveStateDiskExporter
 import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.Pocket6502Application
 import com.pocket6502.BuildConfig
+import com.pocket6502.roms.RomFolderEmptyException
 import com.pocket6502.roms.RomRepository
 import com.pocket6502.roms.RomStatus
 import kotlinx.coroutines.Dispatchers
@@ -259,12 +260,12 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
      * whether booting [modelId] can go ahead. If the folder can't be read,
      * the ROMs imported earlier are kept and used when they are enough.
      */
-    private suspend fun syncRomsForBoot(modelId: Int, hardDisk: Boolean): Boolean {
-        if (BuildConfig.BUNDLED_ROMS) return true
+    private suspend fun syncRomsForBoot(modelId: Int, hardDisk: Boolean): RomSync {
+        if (BuildConfig.BUNDLED_ROMS) return RomSync.Ready
         val selectedFolder = _state.value.romFolderUri
         if (selectedFolder == null) {
             refreshRomStatuses()
-            return true
+            return RomSync.Ready
         }
         _state.update { it.copy(romSetupBusy = true) }
         val result = runCatching { RomRepository.importFolder(context, selectedFolder) }
@@ -274,23 +275,37 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 romSetupMessage = null,
                 romSetupBusy = false
             ) }
-            return true
+            return RomSync.Ready
         }
         refreshRomStatuses()
         _state.update { it.copy(romSetupBusy = false) }
         val reason = result.exceptionOrNull()?.message ?: "unknown error"
         if (missingRoms(modelId, hardDisk).isEmpty()) {
-            appendError(
-                "Could not read your ROM folder ($reason). " +
-                    "Using the ROMs imported earlier."
-            )
-            return true
+            val warning = if (result.exceptionOrNull() is RomFolderEmptyException) {
+                "Your ROM folder has no ROM files in it. The game is using the ROMs " +
+                    "copied earlier. To fix this, choose the folder again in SYS → ROMS."
+            } else {
+                "Your ROM folder can't be opened. The game is using the ROMs " +
+                    "copied earlier. To fix this, choose the folder again in SYS → ROMS."
+            }
+            return RomSync.Ready.copy(warning = warning)
         }
         _state.update { it.copy(
             romSetupMessage = "Could not rescan the ROM folder: $reason",
             showRomSetup = true
         ) }
-        return false
+        return RomSync.Blocked
+    }
+
+    /**
+     * Result of [syncRomsForBoot]. [warning] must be shown after the caller's
+     * own messages: anything shown sooner is replaced when the caller reports.
+     */
+    private data class RomSync(val canBoot: Boolean, val warning: String? = null) {
+        companion object {
+            val Ready = RomSync(canBoot = true)
+            val Blocked = RomSync(canBoot = false)
+        }
     }
 
     private fun appendError(message: String) {
@@ -423,8 +438,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 val d1Cache = diskSlots.cachedDisk(DiskSlotManager.DRIVE_1)
                 val hdCache = diskSlots.cachedDisk(DiskSlotManager.DRIVE_HD)
                 val modelId = _state.value.appleModel.nativeId
-                if (!syncRomsForBoot(modelId, hardDisk = hdCache != null)) return@launchMachineOp
-                val warnings = startMachineLocked(d1Cache, hdCache)
+                val romSync = syncRomsForBoot(modelId, hardDisk = hdCache != null)
+                if (!romSync.canBoot) return@launchMachineOp
+                val warnings = listOfNotNull(romSync.warning) + startMachineLocked(d1Cache, hdCache)
                 if (warnings.isNotEmpty()) appendError(warnings.joinToString("\n"))
             } finally {
                 bootQueued = false
@@ -553,7 +569,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         val d1Cache = diskSlots.cachedDisk(DiskSlotManager.DRIVE_1)
         val hdCache = diskSlots.cachedDisk(DiskSlotManager.DRIVE_HD)
         val statePath = bookmark.saveStatePath
-        if (!syncRomsForBoot(_state.value.appleModel.nativeId, hardDisk = hdCache != null)) return
+        val romSync = syncRomsForBoot(_state.value.appleModel.nativeId, hardDisk = hdCache != null)
+        if (!romSync.canBoot) return
+        romSync.warning?.let { warnings += it }
 
         warnings += startMachineLocked(d1Cache, hdCache) {
             val messages = mutableListOf<String>()
@@ -799,11 +817,13 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     /** [folderPath]: where the disk sits in the disk folder ("Games/x.dsk"), if known. */
     fun loadDiskFromUri(uri: Uri, name: String?, targetDrive: Int, folderPath: String? = null) {
         launchMachineOp {
-            if (targetDrive == DiskSlotManager.DRIVE_HD) {
-                // Hard disks need the HDD firmware ROM: pick up a newly added one.
-                syncRomsForBoot(_state.value.appleModel.nativeId, hardDisk = true)
-            }
+            // Hard disks need the HDD firmware ROM: pick up a newly added one.
+            val romWarning = if (targetDrive == DiskSlotManager.DRIVE_HD) {
+                syncRomsForBoot(_state.value.appleModel.nativeId, hardDisk = true).warning
+            } else null
             loadDiskFromUriLocked(uri, name, targetDrive, folderPath)
+            // Loading replaces errorMsg, so add the warning afterwards.
+            romWarning?.let(::appendError)
         }
     }
 
@@ -944,7 +964,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             if (requestedModelId != modelId) return@launchMachineOp
             if (modelId == _state.value.appleModel.nativeId) return@launchMachineOp
             val hardDisk = diskSlots.currentHdPath != null
-            if (!syncRomsForBoot(modelId, hardDisk)) return@launchMachineOp
+            val romSync = syncRomsForBoot(modelId, hardDisk)
+            if (!romSync.canBoot) return@launchMachineOp
             val missing = missingRoms(modelId, hardDisk)
             if (missing.isNotEmpty()) {
                 refreshRomStatuses()
@@ -960,8 +981,10 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             if (nativeAlive) {
                 val d1Cache = diskSlots.cachedDisk(DiskSlotManager.DRIVE_1)
                 val hdCache = diskSlots.cachedDisk(DiskSlotManager.DRIVE_HD)
-                val warnings = startMachineLocked(d1Cache, hdCache)
+                val warnings = listOfNotNull(romSync.warning) + startMachineLocked(d1Cache, hdCache)
                 if (warnings.isNotEmpty()) appendError(warnings.joinToString("\n"))
+            } else {
+                romSync.warning?.let(::appendError)
             }
         }
     }
