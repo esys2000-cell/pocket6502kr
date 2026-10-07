@@ -279,7 +279,7 @@ paddle buttons, placed wherever you like on the two strips. Build them in the
 <table class="gesture-table">
   <tr><th>Control</th><th>How it works</th></tr>
   <tr><td>Key</td><td>Pressed while your finger is on it</td></tr>
-  <tr><td>D-pad</td><td>Eight directions and a centre. Slide your finger to change direction. If the centre has a key, lifting your finger off a direction taps it once</td></tr>
+  <tr><td>D-pad</td><td>Eight directions and a centre. Slide your finger to change direction. If the centre has a key, lifting your finger off a direction taps it once, e.g. the key a game uses to stop your character walking (see <a href="#custom-input-editor">Keys on a D-pad</a>)</td></tr>
   <tr><td>Joystick</td><td>Works like the Apple II joystick and springs back to the centre when you let go. The ring shows the dead zone</td></tr>
   <tr><td>B0, B1, B0+B1</td><td>The joystick's fire buttons. B0+B1 presses both</td></tr>
 </table>
@@ -402,9 +402,21 @@ Apple II and II Plus a few symbols sit on other keys, so rename them if you
 like.</p>
 
 <h3>Keys on a D-pad</h3>
-<p>Drop a key onto a D-pad to give it to one of the nine segments: the eight
-directions and the centre. The segment under your finger is the one you get. To
-clear a segment, tap it.</p>
+<p>Drag a key onto a D-pad and let go over the segment you want: one of the
+eight directions or the centre. To clear a segment, tap it.</p>
+<div class="tip">If the centre has a key, the game gets that key once each time
+you lift your finger off a direction. Lifting off the centre itself doesn't send
+it again.<br>
+Why: in some games, pressing a direction key starts your character walking, and
+it keeps walking on its own until you press another key. To stand still, you
+press the key the game uses for "stop" (the game's instructions say which key
+that is). This is because the Apple II keyboard only tells a game when a key is
+pressed, never when it's let go, so the game can't tell you've lifted your
+finger. Put that stop key in the centre of the D-pad, and your character stops
+as soon as you lift your finger, just as you'd expect.<br>
+If your game doesn't need this, leave the centre empty. With
+<span class="kbd">SPC</span> in the centre, for example, every time you stop
+walking the game also gets a space.</div>
 
 <h3>Renaming a key</h3>
 <p>Give a key a clearer name, e.g. <strong>LOOK</strong> instead of
@@ -529,9 +541,13 @@ confirms "★ State saved!". Each save state keeps:</p>
   <li>The display size, video mode, speed and sound settings</li>
 </ul>
 
-<div class="warn">You need a disk in <strong>D1</strong> to save. If D1 is empty
-you'll see "No disk loaded". You can keep up to <strong>128</strong> save states;
-delete old ones to make room.</div>
+<div class="warn">You need a disk in <strong>D1</strong> or a hard disk in
+<strong>HD</strong> to save. With no disk at all you'll see "No disk loaded".
+You can keep up to <strong>128</strong> save states; delete old ones to make
+room.</div>
+<div class="tip">Hard-disk games like <em>Nox Archaist</em> save the whole hard
+disk with each save state, so these saves use more storage (up to 32 MB each).
+Delete saves you no longer need.</div>
 
 <div class="tip">Save as often as you like. Each save is a new entry, and saves
 of the same game share their disk copies, so they don't take extra space for
@@ -557,8 +573,11 @@ disks that haven't changed.</div>
 </table>
 
 <h3>When your disk has changed since the save</h3>
-<p>If a game saved to a disk after you made the save state, resuming would undo
-that. Pocket6502 asks first:</p>
+<p>A save state keeps its own copy of each disk, as it was when you saved, and
+resuming puts that copy back. So if a game saved to the disk after you made the
+save state (for example, you saved in the game later), resuming takes your disk
+back to the older copy and the later game saves are lost. Pocket6502 asks
+first:</p>
 <ul>
   <li><strong>ROLL BACK DISK?</strong> - the disk has changed since the save.
   <strong>PROCEED</strong> replaces it with the copy from the save state, and the
@@ -567,6 +586,9 @@ that. Pocket6502 asks first:</p>
   from your folder. You can still play from the save state's own copy, but
   anything the game saves goes only into that copy</li>
 </ul>
+<div class="tip">Want to keep the newer disk too? Make a new save state before
+you resume the old one. The new save keeps its own copy of the newer disk, so you
+can go back to it later.</div>
 
 <h3>EXPORT DISKS</h3>
 <p>Writes the disks stored in a save state back into your disk folder, with their
