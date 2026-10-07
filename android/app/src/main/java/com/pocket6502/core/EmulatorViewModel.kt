@@ -473,11 +473,13 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     )
 
     private fun bookmarkDisks(bookmark: GameBookmark): List<BookmarkDisk> = buildList {
-        add(BookmarkDisk(
-            DiskSlotManager.DRIVE_1, bookmark.diskName,
-            bookmark.diskUri.takeIf { it.isNotEmpty() }?.let(Uri::parse), bookmark.diskHash,
-            bookmark.diskPath
-        ))
+        if (bookmark.hasDisk1) {
+            add(BookmarkDisk(
+                DiskSlotManager.DRIVE_1, bookmark.diskName,
+                bookmark.diskUri.takeIf { it.isNotEmpty() }?.let(Uri::parse), bookmark.diskHash,
+                bookmark.diskPath
+            ))
+        }
         bookmark.disk2Uri?.let { uri ->
             val name = bookmark.disk2Name ?: Uri.parse(uri).lastPathSegment?.substringAfterLast('/') ?: "disk2.dsk"
             add(BookmarkDisk(DiskSlotManager.DRIVE_2, name, Uri.parse(uri), bookmark.disk2Hash, bookmark.disk2Path))
@@ -717,8 +719,11 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         viewportScale: Float?
     ): BookmarkResult {
         if (!nativeAlive) return BookmarkResult.Error("Emulator not running")
-        val diskName = _state.value.currentDiskPath
-            ?: return BookmarkResult.Error("No disk loaded")
+        // D1 can be empty: hard-disk games boot from HD with no floppy.
+        val diskName = _state.value.currentDiskPath.orEmpty()
+        if (diskName.isEmpty() && _state.value.currentHdPath == null && _state.value.currentDisk2Path == null) {
+            return BookmarkResult.Error("No disk loaded")
+        }
         val s = _state.value
         val allBookmarks = withContext(Dispatchers.IO) { bookmarkManager.getAll() }
         if (allBookmarks.size >= Pocket6502Constants.MAX_BOOKMARKS) {
@@ -760,7 +765,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 return@withContext BookmarkResult.Error("Could not save the disk: ${e.message}")
             }
             val diskUri = diskSlots.lastLoadedUri(DiskSlotManager.DRIVE_1)
-            if (diskUri == null && hashes[DiskSlotManager.DRIVE_1] == null) {
+            if (hashes.isEmpty()) {
                 File(saveStatePath).delete()
                 File(thumbnailPath).delete()
                 return@withContext BookmarkResult.Error("No disk loaded")

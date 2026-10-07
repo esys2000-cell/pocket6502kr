@@ -154,17 +154,29 @@ fun BookmarksOverlay(
                                         fontWeight = FontWeight.Bold,
                                         maxLines = 1
                                     )
-                                    Text(
-                                        "D1: ${bookmark.diskDisplayName}",
-                                        color = Pocket6502Colors.PhosphorDim,
-                                        fontFamily = Pocket6502FontFamily,
-                                        fontSize = 9.sp,
-                                        maxLines = 1,
-                                        modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE)
-                                    )
+                                    if (bookmark.hasDisk1) {
+                                        Text(
+                                            "D1: ${bookmark.diskDisplayName}",
+                                            color = Pocket6502Colors.PhosphorDim,
+                                            fontFamily = Pocket6502FontFamily,
+                                            fontSize = 9.sp,
+                                            maxLines = 1,
+                                            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE)
+                                        )
+                                    }
                                     bookmark.disk2DisplayName?.let { d2 ->
                                         Text(
                                             "D2: $d2",
+                                            color = Pocket6502Colors.PhosphorDim,
+                                            fontFamily = Pocket6502FontFamily,
+                                            fontSize = 9.sp,
+                                            maxLines = 1,
+                                            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE)
+                                        )
+                                    }
+                                    bookmark.hdDisplayName?.let { hd ->
+                                        Text(
+                                            "HD: $hd",
                                             color = Pocket6502Colors.PhosphorDim,
                                             fontFamily = Pocket6502FontFamily,
                                             fontSize = 9.sp,
@@ -275,7 +287,7 @@ private fun DeleteStateDialog(
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "${bookmarkTimeLabel(bookmark)} · ${bookmark.diskDisplayName}",
+                    "${bookmarkTimeLabel(bookmark)} · ${bookmark.gameDisplayName}",
                     color = Pocket6502Colors.PhosphorDim,
                     fontFamily = Pocket6502FontFamily,
                     fontSize = 10.sp

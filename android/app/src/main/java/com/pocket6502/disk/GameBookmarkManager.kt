@@ -48,11 +48,22 @@ data class GameBookmark(
     val thumbnailPath: String?
         get() = saveStatePath?.replaceAfterLast('.', "jpg")
 
+    /** False for saves of hard-disk-only games, which have nothing in D1. */
+    val hasDisk1: Boolean
+        get() = diskName.isNotEmpty() || diskUri.isNotEmpty() || diskHash != null
+
     val diskDisplayName: String
         get() = diskName.substringBeforeLast('.').replace('_', ' ')
 
     val disk2DisplayName: String?
         get() = disk2Name?.substringBeforeLast('.')?.replace('_', ' ')
+
+    val hdDisplayName: String?
+        get() = hdName?.substringBeforeLast('.')?.replace('_', ' ')
+
+    /** The game's name for lists: the D1 disk, or the hard disk when D1 is empty. */
+    val gameDisplayName: String
+        get() = if (hasDisk1) diskDisplayName else hdDisplayName ?: "Hard disk"
 }
 
 class GameBookmarkManager(private val context: Context) {

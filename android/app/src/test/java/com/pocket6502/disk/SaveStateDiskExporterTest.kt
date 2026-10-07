@@ -45,4 +45,27 @@ class SaveStateDiskExporterTest {
         assertEquals(emptyList<String>(), items[1].folders)
         assertEquals("B.dsk", items[1].fileName)
     }
+
+    @Test
+    fun hardDiskOnlyStateExportsJustTheHardDisk() {
+        val bookmark = GameBookmark(
+            diskUri = "", diskName = "",
+            hdUri = "content://h", hdName = "Nox_Archaist.hdv", hdHash = hash1, hdPath = "Games/Nox_Archaist.hdv"
+        )
+        assertFalse(bookmark.hasDisk1)
+        assertEquals("Nox Archaist", bookmark.gameDisplayName)
+        val items = SaveStateDiskExporter.itemsFor(bookmark)!!
+        assertEquals(1, items.size)
+        assertEquals("Nox_Archaist.hdv", items[0].fileName)
+    }
+
+    @Test
+    fun floppyStateStillNamedAfterD1() {
+        val bookmark = GameBookmark(
+            diskUri = "content://x", diskName = "Lode_Runner.dsk", diskHash = hash1,
+            hdName = "Other.hdv", hdHash = hash2
+        )
+        assertTrue(bookmark.hasDisk1)
+        assertEquals("Lode Runner", bookmark.gameDisplayName)
+    }
 }

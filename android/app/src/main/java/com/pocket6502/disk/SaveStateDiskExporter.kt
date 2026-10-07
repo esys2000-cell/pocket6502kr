@@ -174,7 +174,7 @@ class SaveStateDiskExporter(
          */
         fun itemsFor(bookmark: GameBookmark): List<Item>? {
             val disks = buildList {
-                add(bookmark.diskPath to bookmark.diskHash)
+                if (bookmark.hasDisk1) add(bookmark.diskPath to bookmark.diskHash)
                 if (bookmark.disk2Uri != null || bookmark.disk2Hash != null) {
                     add(bookmark.disk2Path to bookmark.disk2Hash)
                 }
