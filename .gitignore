@@ -1,11 +1,10 @@
 # Upstream emulator is maintained in its own repository.
 AppleWin-audetto/
 
-# Project-internal docs (not for public repo).
-JNI_BRIDGE_GAPS.md
-ARCHITECTURE_AUDIT.md
-LAYOUT_TOOLS_DESIGN.md
-WHATS_NEW_PENDING.md
+# Project-internal docs (not for public repo): every .md in the root
+# except the README.
+/*.md
+!/README.md
 
 # Local disk images and packaged applications.
 disks/

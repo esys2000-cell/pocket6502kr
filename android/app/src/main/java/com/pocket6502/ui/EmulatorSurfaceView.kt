@@ -1,5 +1,6 @@
 package com.pocket6502.ui
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -8,6 +9,7 @@ import android.graphics.RectF
 import android.os.Handler
 import android.os.HandlerThread
 import android.util.Log
+import com.pocket6502.core.ShaderCatalog
 import android.view.Choreographer
 import android.view.SurfaceHolder
 import android.view.SurfaceView
@@ -17,9 +19,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 import com.pocket6502.core.EmulatorBridge
 import com.pocket6502.core.Pocket6502Constants
+
+/** The shader the renderer draws with, and its settings' uniform values. */
+internal class ActiveShader(val id: String, val values: FloatArray) {
+    companion object {
+        val OFF = ActiveShader(ShaderCatalog.OFF.id, FloatArray(0))
+    }
+}
 
 class EmulatorSurfaceState {
     internal val running = AtomicBoolean(false)
@@ -27,11 +37,27 @@ class EmulatorSurfaceState {
     internal val loopActive = AtomicBoolean(false)
     /** Forces the next vsync to redraw even without a new frame (surface resized, splash changed). */
     internal val surfaceDirty = AtomicBoolean(true)
+    /**
+     * Surface size from the last surfaceChanged(), width and height packed
+     * into one value so they're always read together. 0 until reported.
+     */
+    internal val reportedSize = AtomicLong(0L)
     internal val splashBitmap = AtomicReference<Bitmap?>(null)
     @Volatile internal var renderThread: HandlerThread? = null
+    /** Frees the current renderer's OpenGL resources; runs on the render thread. */
+    @Volatile internal var releaseRenderer: (() -> Unit)? = null
 
     fun setRunning(value: Boolean) { running.set(value) }
     fun setNativeReady(value: Boolean) { nativeReady.set(value) }
+    /** Shader for the game picture; the splash is always drawn flat. */
+    internal val shader = AtomicReference(ActiveShader.OFF)
+    /** [values]: the uniform values for [id]'s settings, in catalogue order. */
+    fun setShader(id: String, values: FloatArray) {
+        val previous = shader.get()
+        if (previous.id == id && previous.values.contentEquals(values)) return
+        shader.set(ActiveShader(id, values.copyOf()))
+        surfaceDirty.set(true)
+    }
     fun setSplash(bitmap: Bitmap?) {
         splashBitmap.getAndSet(bitmap)?.recycle()
         surfaceDirty.set(true)
@@ -59,10 +85,11 @@ fun EmulatorSurfaceView(
                     override fun surfaceCreated(holder: SurfaceHolder) {
                         surfaceState.loopActive.set(true)
                         surfaceState.surfaceDirty.set(true)
-                        startRenderLoop(holder, surfaceState)
+                        startRenderLoop(context.applicationContext, holder, surfaceState)
                     }
 
                     override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
+                        surfaceState.reportedSize.set(packSize(width, height))
                         surfaceState.surfaceDirty.set(true)
                     }
 
@@ -76,23 +103,25 @@ fun EmulatorSurfaceView(
     )
 }
 
-private fun startRenderLoop(holder: SurfaceHolder, state: EmulatorSurfaceState) {
+private fun startRenderLoop(context: Context, holder: SurfaceHolder, state: EmulatorSurfaceState) {
     stopRenderLoop(state)
     state.loopActive.set(true)
     val thread = HandlerThread("EmulatorRender").apply { start() }
     state.renderThread = thread
     // Choreographer is per-thread: it must be obtained on the render looper.
-    Handler(thread.looper).post { VsyncRenderer(holder, state).start() }
+    Handler(thread.looper).post { VsyncRenderer(context, holder, state).start() }
 }
 
 /**
  * Stops rendering and waits for the render thread to exit, so nothing touches
- * the surface after surfaceDestroyed() returns.
+ * the surface after surfaceDestroyed() returns. The renderer frees its OpenGL
+ * resources on its own thread as the looper quits.
  */
 private fun stopRenderLoop(state: EmulatorSurfaceState) {
     state.loopActive.set(false)
     val thread = state.renderThread ?: return
     state.renderThread = null
+    Handler(thread.looper).post { state.releaseRenderer?.invoke() }
     thread.quitSafely()
     try { thread.join() } catch (_: InterruptedException) {}
 }
@@ -103,6 +132,7 @@ private fun stopRenderLoop(state: EmulatorSurfaceState) {
  * On 90/120 Hz panels the extra vsyncs find no new frame and are skipped.
  */
 private class VsyncRenderer(
+    private val appContext: Context,
     private val holder: SurfaceHolder,
     private val state: EmulatorSurfaceState
 ) : Choreographer.FrameCallback {
@@ -115,9 +145,45 @@ private class VsyncRenderer(
     private var hasPicture = false
     private var lastDrewGame: Boolean? = null
     private var useHardwareCanvas = true
+    // OpenGL draws the picture; null means not tried yet (glTried false) or
+    // unavailable, in which case the Canvas path draws instead.
+    private var gl: GlFrameRenderer? = null
+    private var glTried = false
+    // The bitmap the GL texture last received, so unchanged frames aren't re-uploaded.
+    private var uploadedBitmap: Bitmap? = null
 
     fun start() {
+        state.releaseRenderer = ::releaseGl
         if (state.loopActive.get()) choreographer.postFrameCallback(this)
+    }
+
+    private fun releaseGl() {
+        gl?.release()
+        gl = null
+        uploadedBitmap = null
+        state.releaseRenderer = null
+    }
+
+    // Size reported by surfaceChanged() that the GL buffer hasn't caught up
+    // with yet, and how many vsync redraws are left to wait for it.
+    private var pendingSize = 0L
+    private var resizeRedrawsLeft = 0
+
+    private fun followResize(drawnWidth: Int, drawnHeight: Int) {
+        val reported = state.reportedSize.get()
+        if (reported == 0L) return
+        if (reported != pendingSize) {
+            pendingSize = reported
+            resizeRedrawsLeft = MAX_RESIZE_REDRAWS
+        }
+        if (reported == packSize(drawnWidth, drawnHeight)) {
+            resizeRedrawsLeft = 0
+        } else if (resizeRedrawsLeft > 0) {
+            Log.d(TAG, "resize: drew ${drawnWidth}x$drawnHeight, surface is " +
+                "${reported ushr 32}x${reported and 0xffffffffL}; redrawing ($resizeRedrawsLeft left)")
+            resizeRedrawsLeft--
+            state.surfaceDirty.set(true)
+        }
     }
 
     override fun doFrame(frameTimeNanos: Long) {
@@ -149,10 +215,43 @@ private class VsyncRenderer(
         val dirty = state.surfaceDirty.getAndSet(false)
         if (!newFrame && !modeChanged && !dirty) return true
 
+        val bmp = if (gameMode) frameBitmap?.takeIf { hasPicture } else state.splashBitmap.get()
+        // OpenGL is tried before anything has drawn on the surface: a surface
+        // that a Canvas has used may refuse an OpenGL connection.
+        if (!glTried) {
+            glTried = true
+            gl = GlFrameRenderer.create(appContext, holder.surface)
+        }
+        gl?.let { renderer ->
+            val (surfaceWidth, surfaceHeight) = renderer.surfaceSize()
+            val picture = bmp?.takeIf { !it.isRecycled }
+            val dst = picture?.let { fitCenter(it.width, it.height, surfaceWidth, surfaceHeight) }
+            val upload = newFrame || picture !== uploadedBitmap
+            val active = if (gameMode) state.shader.get() else ActiveShader.OFF
+            val shown = renderer.draw(
+                picture, upload,
+                shaderId = active.id,
+                values = active.values,
+                surfaceWidth = surfaceWidth,
+                surfaceHeight = surfaceHeight,
+                left = dst?.left?.toInt() ?: 0,
+                top = dst?.top?.toInt() ?: 0,
+                width = dst?.width()?.toInt() ?: 0,
+                height = dst?.height()?.toInt() ?: 0
+            )
+            uploadedBitmap = picture
+            lastDrewGame = gameMode
+            // After a resize, Android swaps in a buffer of the new size only
+            // once a frame has been shown, so this draw may have gone into the
+            // old, smaller buffer and appear cut off. Redraw on the next vsync
+            // until the buffer matches, within a limit in case it never does.
+            if (shown) followResize(surfaceWidth, surfaceHeight)
+            return shown
+        }
+
         val canvas = lockCanvas() ?: return false
         try {
             canvas.drawColor(Color.BLACK)
-            val bmp = if (gameMode) frameBitmap?.takeIf { hasPicture } else state.splashBitmap.get()
             if (bmp != null && !bmp.isRecycled) {
                 val dst = fitCenter(bmp.width, bmp.height, canvas.width, canvas.height)
                 canvas.drawBitmap(bmp, null, dst, paint)
@@ -220,8 +319,12 @@ private class VsyncRenderer(
 
     private companion object {
         const val TAG = "Pocket6502Render"
+        /** About half a second at 60 Hz. */
+        const val MAX_RESIZE_REDRAWS = 30
     }
 }
+
+internal fun packSize(width: Int, height: Int): Long = (width.toLong() shl 32) or (height.toLong() and 0xffffffffL)
 
 private fun fitCenter(srcW: Int, srcH: Int, dstW: Int, dstH: Int): RectF {
     val scale = minOf(dstW.toFloat() / srcW, dstH.toFloat() / srcH)

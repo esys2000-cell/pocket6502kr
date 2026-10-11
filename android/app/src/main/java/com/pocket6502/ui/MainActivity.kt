@@ -61,6 +61,7 @@ import com.pocket6502.core.EmulatorBridge
 import com.pocket6502.core.EmulatorViewModel
 import com.pocket6502.core.InputMode
 import com.pocket6502.core.Pocket6502Constants
+import com.pocket6502.core.ShaderCatalog
 import com.pocket6502.Pocket6502Application
 import com.pocket6502.R
 import com.pocket6502.disk.DiskLibrary
@@ -198,6 +199,10 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     }
     LaunchedEffect(emuState.nativeReady) {
         surfaceState.setNativeReady(emuState.nativeReady)
+    }
+    LaunchedEffect(emuState.videoShader, emuState.shaderSettingPercents) {
+        val spec = emuState.videoShader
+        surfaceState.setShader(spec.id, ShaderCatalog.uniformValues(spec, emuState.shaderSettingPercents))
     }
 
     // --- Keyboard layout state ---
@@ -779,6 +784,9 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                                 onViewportToggle = { gameViewportUnlocked = !gameViewportUnlocked },
                                 onViewportMax = { gameViewportScale = 1f },
                                 onSelectVideoMode = emulatorViewModel::selectVideoMode,
+                                onSelectVideoShader = emulatorViewModel::selectVideoShader,
+                                onShaderSettingChange = emulatorViewModel::setShaderSettingPercent,
+                                onResetShaderSettings = emulatorViewModel::resetShaderSettings,
                                 onAbout = { showAbout = true },
                                 onMenuOpen = { emulatorViewModel.setPaused(EmulatorViewModel.PauseReason.MENU, true) },
                                 onMenuClose = { emulatorViewModel.setPaused(EmulatorViewModel.PauseReason.MENU, false) },

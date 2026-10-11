@@ -16,11 +16,13 @@ import com.pocket6502.core.EmulatorViewModel
 import com.pocket6502.core.InputMode
 import com.pocket6502.core.PreferencesManager
 import com.pocket6502.core.VideoMode
+import com.pocket6502.core.ShaderCatalog
+import com.pocket6502.core.ShaderSpec
 import com.pocket6502.BuildConfig
 import com.pocket6502.ui.theme.Pocket6502Colors
 
 enum class SystemMenuPage { ROOT, SPEED, AUDIO, MODEL }
-enum class ViewMenuPage { ROOT, VIDEO }
+enum class ViewMenuPage { ROOT, VIDEO, SHADER, SHADER_SETTINGS }
 
 @Composable
 fun EmulatorToolbar(
@@ -49,6 +51,9 @@ fun EmulatorToolbar(
     onViewportToggle: () -> Unit,
     onViewportMax: () -> Unit,
     onSelectVideoMode: (Int) -> Unit,
+    onSelectVideoShader: (String) -> Unit,
+    onShaderSettingChange: (key: String, percent: Int) -> Unit,
+    onResetShaderSettings: (shaderId: String) -> Unit,
     onAbout: () -> Unit,
     onMenuOpen: () -> Unit,
     onMenuClose: () -> Unit,
@@ -234,12 +239,17 @@ fun EmulatorToolbar(
                     ViewMenuContent(
                         page = viewMenuPage,
                         videoMode = emuState.videoMode,
+                        videoShader = emuState.videoShader,
+                        shaderSettingPercents = emuState.shaderSettingPercents,
                         gameViewportUnlocked = gameViewportUnlocked,
                         onPageChange = { viewMenuPage = it },
                         onDismiss = { showViewMenu = false; viewMenuPage = ViewMenuPage.ROOT },
                         onViewportToggle = { showViewMenu = false; onViewportToggle() },
                         onViewportMax = { showViewMenu = false; onViewportMax() },
-                        onSelectVideoMode = { showViewMenu = false; viewMenuPage = ViewMenuPage.ROOT; onSelectVideoMode(it) }
+                        onSelectVideoMode = { showViewMenu = false; viewMenuPage = ViewMenuPage.ROOT; onSelectVideoMode(it) },
+                        onSelectVideoShader = onSelectVideoShader,
+                        onShaderSettingChange = onShaderSettingChange,
+                        onResetShaderSettings = onResetShaderSettings
                     )
                 }
             }
@@ -392,12 +402,17 @@ private fun InputMenuContent(
 private fun ViewMenuContent(
     page: ViewMenuPage,
     videoMode: VideoMode,
+    videoShader: ShaderSpec,
+    shaderSettingPercents: Map<String, Int>,
     gameViewportUnlocked: Boolean,
     onPageChange: (ViewMenuPage) -> Unit,
     onDismiss: () -> Unit,
     onViewportToggle: () -> Unit,
     onViewportMax: () -> Unit,
-    onSelectVideoMode: (Int) -> Unit
+    onSelectVideoMode: (Int) -> Unit,
+    onSelectVideoShader: (String) -> Unit,
+    onShaderSettingChange: (key: String, percent: Int) -> Unit,
+    onResetShaderSettings: (shaderId: String) -> Unit
 ) {
     when (page) {
         ViewMenuPage.ROOT -> {
@@ -411,6 +426,11 @@ private fun ViewMenuContent(
                 value = videoMode.label,
                 opensPage = true
             ) { onPageChange(ViewMenuPage.VIDEO) }
+            CommandMenuItem(
+                label = "SHADER",
+                value = videoShader.shortLabel,
+                opensPage = true
+            ) { onPageChange(ViewMenuPage.SHADER) }
         }
         ViewMenuPage.VIDEO -> {
             CommandMenuItem("<  VIEW") { onPageChange(ViewMenuPage.ROOT) }
@@ -419,6 +439,36 @@ private fun ViewMenuContent(
                     label = mode.label,
                     value = if (mode == videoMode) "ACTIVE" else ""
                 ) { onSelectVideoMode(mode.nativeIndex) }
+            }
+        }
+        ViewMenuPage.SHADER -> {
+            CommandMenuItem("<  VIEW") { onPageChange(ViewMenuPage.ROOT) }
+            // A shader with settings turns on and opens its settings page;
+            // one without just turns on, and the menu stays open.
+            ShaderCatalog.all.forEach { spec ->
+                CommandMenuItem(
+                    label = spec.label,
+                    value = if (spec == videoShader) "ACTIVE" else "",
+                    opensPage = spec.settings.isNotEmpty()
+                ) {
+                    onSelectVideoShader(spec.id)
+                    if (spec.settings.isNotEmpty()) onPageChange(ViewMenuPage.SHADER_SETTINGS)
+                }
+            }
+        }
+        ViewMenuPage.SHADER_SETTINGS -> {
+            // Always the active shader: it was turned on when its page opened.
+            CommandMenuItem("<  SHADER") { onPageChange(ViewMenuPage.SHADER) }
+            videoShader.settings.forEach { setting ->
+                val key = ShaderCatalog.settingKey(videoShader, setting)
+                CommandMenuSlider(
+                    label = setting.label,
+                    value = shaderSettingPercents[key] ?: setting.defaultPercent,
+                    onValueChange = { onShaderSettingChange(key, it) }
+                )
+            }
+            if (videoShader.settings.isNotEmpty()) {
+                CommandMenuItem("RESET TO DEFAULTS") { onResetShaderSettings(videoShader.id) }
             }
         }
     }

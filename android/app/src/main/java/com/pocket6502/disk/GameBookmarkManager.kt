@@ -35,6 +35,8 @@ data class GameBookmark(
     val inputMode: String? = null,
     val appleModelId: Int? = null,
     val videoModeIndex: Int? = null,
+    /** Shader catalogue id. Null for saves made before shaders existed. */
+    val videoShaderId: String? = null,
     val speedPercent: Int? = null,
     val speakerVolume: Int? = null,
     val mockingboardVolume: Int? = null,
@@ -249,6 +251,7 @@ class GameBookmarkManager(private val context: Context) {
         put("inputMode", b.inputMode ?: JSONObject.NULL)
         put("appleModelId", b.appleModelId ?: JSONObject.NULL)
         put("videoModeIndex", b.videoModeIndex ?: JSONObject.NULL)
+        put("videoShaderId", b.videoShaderId ?: JSONObject.NULL)
         put("speedPercent", b.speedPercent ?: JSONObject.NULL)
         put("speakerVolume", b.speakerVolume ?: JSONObject.NULL)
         put("mockingboardVolume", b.mockingboardVolume ?: JSONObject.NULL)
@@ -278,6 +281,7 @@ class GameBookmarkManager(private val context: Context) {
         inputMode = if (json.has("inputMode") && !json.isNull("inputMode")) json.getString("inputMode") else null,
         appleModelId = if (json.has("appleModelId") && !json.isNull("appleModelId")) json.getInt("appleModelId") else null,
         videoModeIndex = if (json.has("videoModeIndex") && !json.isNull("videoModeIndex")) json.getInt("videoModeIndex") else null,
+        videoShaderId = json.optStringOrNull("videoShaderId"),
         speedPercent = if (json.has("speedPercent") && !json.isNull("speedPercent")) json.getInt("speedPercent") else null,
         speakerVolume = if (json.has("speakerVolume") && !json.isNull("speakerVolume")) json.getInt("speakerVolume") else null,
         mockingboardVolume = if (json.has("mockingboardVolume") && !json.isNull("mockingboardVolume")) json.getInt("mockingboardVolume") else null,

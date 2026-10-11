@@ -48,6 +48,9 @@ data class EmulatorUiState(
     val mockingboardVolumePercent: Int = 50,
     val appleModel: AppleModel = AppleModel.DEFAULT,
     val videoMode: VideoMode = VideoMode.DEFAULT,
+    val videoShader: ShaderSpec = ShaderCatalog.OFF,
+    /** Slider percent per shader setting, keyed by [ShaderCatalog.settingKey]. */
+    val shaderSettingPercents: Map<String, Int> = emptyMap(),
     val currentDiskPath: String? = null,
     val currentDisk2Path: String? = null,
     val currentHdPath: String? = null,
@@ -76,6 +79,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             mockingboardVolumePercent = prefs.mockingboardVolumePercent,
             appleModel = AppleModel.fromNativeIdOrDefault(prefs.appleModelId),
             videoMode = VideoMode.fromIndexOrDefault(prefs.videoModeIndex),
+            videoShader = ShaderCatalog.byIdOrOff(prefs.videoShaderId),
+            shaderSettingPercents = prefs.shaderSettingPercents(),
             romStatuses = RomRepository.statuses(application),
             romFolderUri = RomRepository.selectedFolder(application)
         )
@@ -594,6 +599,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         if (nativeAlive) {
             _state.update { it.copy(
                 videoMode = bookmark.videoModeIndex?.let { idx -> VideoMode.fromIndexOrDefault(idx) } ?: it.videoMode,
+                // Older saves, and ids from a newer version, keep the current shader.
+                videoShader = ShaderCatalog.byId(bookmark.videoShaderId) ?: it.videoShader,
                 speedPercent = bookmark.speedPercent ?: it.speedPercent,
                 speakerVolumePercent = bookmark.speakerVolume ?: it.speakerVolumePercent,
                 mockingboardVolumePercent = bookmark.mockingboardVolume ?: it.mockingboardVolumePercent,
@@ -789,6 +796,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                     inputMode = inputMode,
                     appleModelId = s.appleModel.nativeId,
                     videoModeIndex = s.videoMode.nativeIndex,
+                    videoShaderId = s.videoShader.id,
                     speedPercent = s.speedPercent,
                     speakerVolume = s.speakerVolumePercent,
                     mockingboardVolume = s.mockingboardVolumePercent,
@@ -1005,6 +1013,29 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             } else {
                 _state.update { it.copy(errorMsg = "") }
             }
+        }
+    }
+
+    fun selectVideoShader(id: String) {
+        val spec = ShaderCatalog.byIdOrOff(id)
+        if (spec == _state.value.videoShader) return
+        _state.update { it.copy(videoShader = spec) }
+        prefs.videoShaderId = spec.id
+    }
+
+    /** Saved while dragging, so it survives the app closing mid-adjustment. */
+    fun setShaderSettingPercent(key: String, percent: Int) {
+        val value = percent.coerceIn(0, 100)
+        if (_state.value.shaderSettingPercents[key] == value) return
+        _state.update { it.copy(shaderSettingPercents = it.shaderSettingPercents + (key to value)) }
+        prefs.setShaderSettingPercent(key, value)
+    }
+
+    /** Puts every setting of [shaderId] back to its default. */
+    fun resetShaderSettings(shaderId: String) {
+        val spec = ShaderCatalog.byId(shaderId) ?: return
+        for (setting in spec.settings) {
+            setShaderSettingPercent(ShaderCatalog.settingKey(spec, setting), setting.defaultPercent)
         }
     }
 

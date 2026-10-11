@@ -27,6 +27,23 @@ class PreferencesManager(context: Context) {
         get() = inputPrefs.getInt("video_mode", VideoMode.DEFAULT.nativeIndex)
         set(value) = inputPrefs.edit().putInt("video_mode", value).apply()
 
+    /** Shader catalogue id; unknown ids (e.g. from a newer version) read as OFF. */
+    var videoShaderId: String
+        get() = ShaderCatalog.byIdOrOff(inputPrefs.getString("video_shader", null)).id
+        set(value) = inputPrefs.edit().putString("video_shader", value).apply()
+
+    /** Every shader setting's slider value in percent, keyed by [ShaderCatalog.settingKey]. */
+    fun shaderSettingPercents(): Map<String, Int> = buildMap {
+        for (spec in ShaderCatalog.all) for (setting in spec.settings) {
+            val key = ShaderCatalog.settingKey(spec, setting)
+            put(key, inputPrefs.getInt("shader.$key", setting.defaultPercent).coerceIn(0, 100))
+        }
+    }
+
+    fun setShaderSettingPercent(key: String, percent: Int) {
+        inputPrefs.edit().putInt("shader.$key", percent.coerceIn(0, 100)).apply()
+    }
+
     var fullKeyboardOpacityIndex: Int
         get() = inputPrefs.getInt("full_keyboard_opacity_index", 2).coerceIn(0, 2)
         set(value) = inputPrefs.edit().putInt("full_keyboard_opacity_index", value).apply()
