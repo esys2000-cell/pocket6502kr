@@ -59,7 +59,7 @@
     <li><a href="#loading-disks">Loading Disks</a></li>
     <li><a href="#input-modes">Input Modes</a></li>
     <li><a href="#keyboard">How the Keyboard Behaves</a></li>
-    <li><a href="#profiles">Custom Profiles</a></li>
+    <li><a href="#profiles">Custom Profiles</a> (and <a href="#builtin-profiles">built-in game profiles</a>)</li>
     <li><a href="#custom-input-editor">Custom Input Editor</a></li>
     <li><a href="#example-nox">Example: Nox Archaist</a></li>
     <li><a href="#layout-tools">Layout Tools (Arrange &amp; Move)</a></li>
@@ -228,8 +228,8 @@ play:</p>
   <tr><th>Menu item</th><th>What it does</th></tr>
   <tr><td>SPLIT</td><td>The keyboard on the left and right strips (the default)</td></tr>
   <tr><td>FULL</td><td>A large keyboard over the whole screen</td></tr>
-  <tr><td>CUSTOM</td><td>Your own controls on the strips. If you have no profile yet, this creates one</td></tr>
-  <tr><td>EDIT CUSTOM</td><td>Opens the <a href="#custom-input-editor">Custom Input Editor</a> for the profile in use</td></tr>
+  <tr><td>CUSTOM</td><td>Your own controls on the strips. If you have no profile yet, this creates one; to use a ready-made one, see <a href="#builtin-profiles">Built-in game profiles</a></td></tr>
+  <tr><td>EDIT CUSTOM</td><td>Opens the <a href="#custom-input-editor">Custom Input Editor</a> for the profile in use. For a built-in profile, it offers to make your own copy to edit</td></tr>
   <tr><td>PROFILES</td><td>Opens the <a href="#profiles">profile manager</a>. Shows the name of the profile in use</td></tr>
 </table>
 
@@ -309,15 +309,20 @@ and <strong>IIe Enhanced</strong> use the IIe keyboard.</p>
 profile manager with <span class="kbd">KEYS</span> → <strong>PROFILES</strong>.</p>
 
 <p>Profiles are kept separately for the two keyboards. Use the
-<strong>APPLE II</strong> and <strong>APPLE IIe</strong> tabs to switch. A
-profile can only be used with a matching model; the line under the tabs tells
-you whether the current model is compatible.</p>
+<strong>APPLE II</strong> and <strong>APPLE IIe</strong> tabs to switch. You
+can only use profiles from the tab that matches the model you're running. On
+the other tab, the line under the tabs tells you to switch model in
+<span class="kbd">SYS</span> → <strong>MODEL</strong> to use them.</p>
 
-<div class="screenshot"><img src="screenshots/11-profiles-annotated.jpg" alt="Profile manager with numbered callouts: keyboard tabs, compatibility line, profile list, SHARE and IMPORT, FIND"></div>
+<div class="screenshot"><img src="screenshots/11-profiles-annotated.jpg" alt="Profile manager with numbered callouts: keyboard tabs, compatibility line, the list with MY PROFILES and BUILT-IN sections, SHARE and IMPORT, FIND"></div>
 <ul class="callout-list">
   <li><strong>APPLE II / APPLE IIe</strong> - the profiles for each keyboard</li>
   <li><strong>Compatibility line</strong> - whether these profiles work with the current model</li>
-  <li><strong>Your profiles</strong> - tap one to select it. <strong>ACTIVE</strong> is the one in use, shown first; <strong>SELECTED</strong> is the one the buttons act on</li>
+  <li><strong>The list</strong> - <strong>MY PROFILES</strong> first, then the
+  <a href="#builtin-profiles">built-in game profiles</a>. Each heading stays at the
+  top while you scroll its list. Tap a profile to select it.
+  <strong>ACTIVE</strong> is the one in use, shown first; <strong>SELECTED</strong>
+  is the one the buttons act on</li>
   <li><strong>SHARE / IMPORT</strong> - send a profile to a friend, or add one from a file</li>
   <li><strong>FIND</strong> - search your profiles by name</li>
 </ul>
@@ -327,8 +332,8 @@ you whether the current model is compatible.</p>
   <tr><td>USE</td><td>Play with the selected profile</td></tr>
   <tr><td>NEW</td><td>Create a profile and open the editor</td></tr>
   <tr><td>DUPLICATE</td><td>Copy the selected profile under a new name</td></tr>
-  <tr><td>RENAME</td><td>Change the selected profile's name</td></tr>
-  <tr><td>DELETE</td><td>Delete the selected profile (asks first)</td></tr>
+  <tr><td>RENAME</td><td>Change the selected profile's name (not for built-in profiles)</td></tr>
+  <tr><td>DELETE</td><td>Delete the selected profile, after asking (not for built-in profiles)</td></tr>
   <tr><td>SHARE</td><td>Send the profile as a <span class="kbd">.pocket6502profile</span> file, e.g. by WhatsApp or email</td></tr>
   <tr><td>IMPORT</td><td>Add a profile from a file</td></tr>
   <tr><td>FIND</td><td>Search your profiles by name</td></tr>
@@ -340,6 +345,34 @@ and choose Pocket6502. It's imported straight away.</div>
 
 <div class="warn">Import a profile on the tab for its keyboard. An Apple IIe
 profile can't be imported on the APPLE II tab, and the other way round.</div>
+
+<h3 id="builtin-profiles">Built-in game profiles</h3>
+<p>Pocket6502 comes with ready-made controls for some games. They're listed
+under <strong>BUILT-IN</strong> in the profile manager, with a
+<strong>BUILT-IN</strong> tag on each one:</p>
+<ul>
+  <li>BurgerTime</li>
+  <li>Karateka</li>
+  <li>Lode Runner</li>
+  <li>Ultima IV</li>
+  <li>Ultima V</li>
+  <li>Wavy Navy</li>
+</ul>
+<p>Each one is on both the APPLE II and the APPLE IIe tabs. Select it and tap
+<strong>USE</strong>.</p>
+<p>Built-in profiles can't be changed, renamed or deleted, so they're always as
+they came with the app, and app updates can improve them. To change one:</p>
+<ol>
+  <li>Select it and tap <strong>DUPLICATE</strong>, or tap
+  <strong>EDIT CUSTOM</strong> while it's in use and choose
+  <strong>MAKE A COPY</strong></li>
+  <li>Name your copy. It goes under <strong>MY PROFILES</strong> and opens in the
+  <a href="#custom-input-editor">editor</a></li>
+</ol>
+<div class="tip">Your copy is yours: app updates never change it. The built-in
+one stays in the list too, so you can go back to it any time.</div>
+<p>A profile of your own can't have the same name as a built-in one, so the app
+suggests names like <strong>Lode Runner Copy</strong>.</p>
 
 <!-- ═══════════════════════════════════════════ -->
 <h2 id="custom-input-editor">Custom Input Editor</h2>
@@ -381,8 +414,9 @@ strip. Changed your mind? Drag it back to the middle and let go.</p>
   the right strip, or both</li>
   <li>There's only one joystick, and one each of B0, B1 and B0+B1. Their tiles are
   greyed out once used</li>
-  <li>A key can be on each strip only once. If you drop a key that's already
-  there, the existing one flashes and the message line tells you</li>
+  <li>A key can be on a strip more than once, e.g. <span class="kbd">SPC</span>
+  as both FIRE and PAUSE. If you drop a key that's already there, the other one
+  flashes and the message line tells you how many there are now</li>
 </ul>
 
 <h3>⇧ SHIFT and CTRL keys</h3>
@@ -428,7 +462,8 @@ walking the game also gets a space.</div>
   <li>Type up to two lines of up to 8 characters each. The preview shows the key
   at its real size. Tap <strong>⇧</strong> to add the shift arrow, which phone
   keyboards don't have</li>
-  <li>Tap <strong>OK</strong>. <strong>RESET</strong> puts the original name back</li>
+  <li>Tap <strong>OK</strong>. <strong>RESET</strong> puts the original name back,
+  and <strong>CANCEL</strong> keeps the name as it was</li>
 </ol>
 <div class="tip">Short names look best. If a name is too long for its key, it's
 shown in smaller letters, and cut off with … if it still doesn't fit. Make the
