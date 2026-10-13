@@ -1,0 +1,95 @@
+{
+  "format": "pocket6502-custom-profile",
+  "exportVersion": 1,
+  "keyboardFamily": "APPLE_IIE",
+  "profile": {
+    "schemaVersion": 1,
+    "id": "game-wavy-navy",
+    "name": "Wavy Navy",
+    "canvas": {
+      "widthUnits": 12,
+      "heightUnits": 32,
+      "snapUnits": 0.25
+    },
+    "controls": [
+      {
+        "id": "wn-left",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 0.25,
+          "y": 18,
+          "width": 5.5,
+          "height": 8
+        },
+        "text": "←\nLEFT",
+        "action": "←"
+      },
+      {
+        "id": "wn-right",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 6.25,
+          "y": 18,
+          "width": 5.5,
+          "height": 8
+        },
+        "text": "→\nRIGHT",
+        "action": "→"
+      },
+      {
+        "id": "wn-stop",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 0.25,
+          "y": 26.5,
+          "width": 11.5,
+          "height": 4
+        },
+        "text": "STOP",
+        "action": "M"
+      },
+      {
+        "id": "wn-sys-l-0",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 0.25,
+          "y": 1.0,
+          "width": 5.5,
+          "height": 3.5
+        },
+        "text": "KEYBRD",
+        "action": "K"
+      },
+      {
+        "id": "wn-sys-l-1",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 5.75,
+          "y": 1.0,
+          "width": 5.5,
+          "height": 3.5
+        },
+        "text": "START",
+        "action": "S"
+      },
+      {
+        "id": "wn-fire",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 1,
+          "y": 19,
+          "width": 10,
+          "height": 6
+        },
+        "text": "FIRE",
+        "action": "SPC"
+      }
+    ]
+  }
+}

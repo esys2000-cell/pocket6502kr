@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "id": "sample-v1-dpad",
+  "name": "Sample v1 dpad",
+  "canvas": {
+    "widthUnits": 12,
+    "heightUnits": 32,
+    "snapUnits": 0.25
+  },
+  "controls": [
+    {
+      "id": "left-dpad",
+      "type": "dpad",
+      "side": "left",
+      "bounds": { "x": 1.5, "y": 10, "width": 9, "height": 9 },
+      "assignments": {
+        "northWest": "Q",
+        "north": "W",
+        "northEast": "E",
+        "west": "A",
+        "centre": "S",
+        "east": "D",
+        "southWest": "Z",
+        "south": "X",
+        "southEast": "C"
+      }
+    },
+    {
+      "id": "right-stick",
+      "type": "joystick",
+      "side": "right",
+      "bounds": { "x": 1.5, "y": 10, "width": 9, "height": 9 },
+      "deadZone": 0.2,
+      "sensitivity": 1.5,
+      "responseCurve": 0.8
+    },
+    {
+      "id": "right-b0",
+      "type": "paddle_button",
+      "side": "right",
+      "bounds": { "x": 1, "y": 22, "width": 4, "height": 4 },
+      "buttonIndex": 0
+    },
+    {
+      "id": "right-b01",
+      "type": "paddle_button",
+      "side": "right",
+      "bounds": { "x": 6, "y": 22, "width": 4, "height": 4 },
+      "buttonIndex": 2
+    }
+  ]
+}

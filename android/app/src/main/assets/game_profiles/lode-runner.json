@@ -1,0 +1,143 @@
+{
+  "format": "pocket6502-custom-profile",
+  "exportVersion": 1,
+  "keyboardFamily": "APPLE_IIE",
+  "profile": {
+    "schemaVersion": 1,
+    "id": "game-lode-runner",
+    "name": "Lode Runner",
+    "canvas": {
+      "widthUnits": 12,
+      "heightUnits": 32,
+      "snapUnits": 0.25
+    },
+    "controls": [
+      {
+        "id": "lr-move",
+        "type": "dpad",
+        "side": "left",
+        "bounds": {
+          "x": 0.0,
+          "y": 20.0,
+          "width": 12.0,
+          "height": 12.0
+        },
+        "assignments": {
+          "northWest": null,
+          "north": "I",
+          "northEast": null,
+          "west": "J",
+          "centre": null,
+          "east": "L",
+          "southWest": null,
+          "south": "K",
+          "southEast": null
+        }
+      },
+      {
+        "id": "lr-sys-l-0",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 0.0,
+          "y": 1.0,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "FREEZE",
+        "action": "ESC"
+      },
+      {
+        "id": "lr-sys-l-1",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 4.0,
+          "y": 1.0,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "SCORES",
+        "action": "RET"
+      },
+      {
+        "id": "lr-sys-l-2",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 8.0,
+          "y": 1.0,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "KEYBRD",
+        "action": "\u000b"
+      },
+      {
+        "id": "lr-dig-left",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 0.5,
+          "y": 19,
+          "width": 5.5,
+          "height": 6
+        },
+        "text": "DIG\nLEFT",
+        "action": "U"
+      },
+      {
+        "id": "lr-dig-right",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 6,
+          "y": 19,
+          "width": 5.5,
+          "height": 6
+        },
+        "text": "DIG\nRIGHT",
+        "action": "O"
+      },
+      {
+        "id": "lr-sys-r-0",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 0.0,
+          "y": 1.0,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "ABORT",
+        "action": "\u0001"
+      },
+      {
+        "id": "lr-sys-r-1",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 4.0,
+          "y": 1.0,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "SOUND",
+        "action": "\u0013"
+      },
+      {
+        "id": "lr-sys-r-2",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 8.0,
+          "y": 1.0,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "END\nGAME",
+        "action": "\u0012"
+      }
+    ]
+  }
+}

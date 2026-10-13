@@ -1,5 +1,8 @@
+@file:OptIn(ExperimentalFoundationApi::class)
+
 package com.pocket6502.custominput
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -38,6 +41,8 @@ import com.pocket6502.ui.theme.phosphorClickable
 @Composable
 fun CustomProfileManager(
     profiles: List<CustomInputProfile>,
+    /** IDs of the profiles that ship with the app (read-only). */
+    builtInIds: Set<String>,
     activeProfileId: String?,
     emulatorFamily: AppleKeyboardFamily,
     loading: Boolean,
@@ -83,8 +88,12 @@ fun CustomProfileManager(
             .filter { it.name.contains(appliedFilter, ignoreCase = true) }
             .sortedBy { it.name.lowercase() }
         val active = filtered.firstOrNull { it.id == activeProfileId }
-        if (active == null) filtered else listOf(active) + filtered.filterNot { it.id == active.id }
+        val ordered = if (active == null) filtered else listOf(active) + filtered.filterNot { it.id == active.id }
+        // The player's own profiles first, then the ones that ship with the app.
+        ordered.filterNot { it.id in builtInIds } + ordered.filter { it.id in builtInIds }
     }
+    val ownCount = profiles.count { it.id !in builtInIds }
+    val builtInCount = profiles.size - ownCount
     LaunchedEffect(displayedProfiles) {
         if (displayedProfiles.none { it.id == selectedProfileId }) {
             onSelect(displayedProfiles.firstOrNull()?.id)
@@ -185,7 +194,7 @@ fun CustomProfileManager(
                 } else {
                     Text(
                         text = if (appliedFilter.isEmpty()) {
-                            "${profiles.size} SAVED"
+                            "$ownCount MINE · $builtInCount BUILT-IN"
                         } else {
                             "${displayedProfiles.size} / ${profiles.size}"
                         },
@@ -229,13 +238,9 @@ fun CustomProfileManager(
                 text = if (manager.family == emulatorFamily) {
                     "COMPATIBLE WITH CURRENT MODEL"
                 } else {
-                    "USE UNAVAILABLE · REQUIRES ${manager.family.profileLabel()} MODEL"
+                    "${manager.family.profileLabel()} PROFILES · SWITCH MODEL IN SYS > MODEL TO USE THEM"
                 },
-                color = if (manager.family == emulatorFamily) {
-                    Pocket6502Colors.PhosphorMuted
-                } else {
-                    Pocket6502Colors.Amber
-                },
+                color = Pocket6502Colors.PhosphorMuted,
                 fontFamily = Pocket6502FontFamily,
                 fontSize = 9.sp
             )
@@ -268,67 +273,28 @@ fun CustomProfileManager(
                         modifier = Modifier.align(Alignment.Center)
                     )
                 } else {
+                    val ownRows = displayedProfiles.filterNot { it.id in builtInIds }
+                    val builtInRows = displayedProfiles.filter { it.id in builtInIds }
                     LazyColumn(modifier = Modifier.fillMaxSize()) {
-                        items(
-                            count = displayedProfiles.size,
-                            key = { displayedProfiles[it].id }
-                        ) { index ->
-                            val profile = displayedProfiles[index]
-                            val active = profile.id == activeProfileId
-                            val selected = profile.id == selectedProfileId
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(44.dp)
-                                    .background(
-                                        when {
-                                            selected -> Pocket6502Colors.ActiveFill
-                                            active -> Pocket6502Colors.Phosphor.copy(alpha = 0.08f)
-                                            else -> Color.Transparent
-                                        }
-                                    )
-                                    .phosphorClickable { onSelect(profile.id) }
-                                    .padding(horizontal = 14.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = profile.name,
-                                    color = if (active || selected) {
-                                        Pocket6502Colors.PhosphorBright
-                                    } else {
-                                        Pocket6502Colors.Phosphor
-                                    },
-                                    fontFamily = Pocket6502FontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 12.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f)
+                        // Each section's header stays pinned at the top while its
+                        // rows scroll under it, so the player always knows which
+                        // list they're in.
+                        listOf(
+                            "MY PROFILES" to ownRows,
+                            "BUILT-IN · USE OR DUPLICATE TO CHANGE" to builtInRows
+                        ).forEach { (title, rows) ->
+                            if (rows.isEmpty()) return@forEach
+                            stickyHeader(key = "header-$title") { ProfileSectionHeader(title) }
+                            items(count = rows.size, key = { rows[it].id }) { index ->
+                                val profile = rows[index]
+                                ProfileRow(
+                                    profile = profile,
+                                    builtIn = profile.id in builtInIds,
+                                    active = profile.id == activeProfileId,
+                                    selected = profile.id == selectedProfileId,
+                                    onSelect = { onSelect(profile.id) }
                                 )
-                                if (active) {
-                                    Text(
-                                        text = "ACTIVE",
-                                        color = Pocket6502Colors.Phosphor,
-                                        fontFamily = Pocket6502FontFamily,
-                                        fontSize = 10.sp
-                                    )
-                                }
-                                if (selected) {
-                                    Spacer(Modifier.width(10.dp))
-                                    Text(
-                                        text = "SELECTED",
-                                        color = Pocket6502Colors.Amber,
-                                        fontFamily = Pocket6502FontFamily,
-                                        fontSize = 10.sp
-                                    )
-                                }
                             }
-                            Box(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .height(1.dp)
-                                    .background(Pocket6502Colors.Divider)
-                            )
                         }
                     }
                 }
@@ -356,13 +322,13 @@ fun CustomProfileManager(
                 )
                 ProfileManagerAction(
                     "RENAME",
-                    selectedProfile != null,
+                    selectedProfile != null && selectedProfile.id !in builtInIds,
                     { selectedProfile?.let(onRename) },
                     Modifier.weight(1f)
                 )
                 ProfileManagerAction(
                     "DELETE",
-                    selectedProfile != null,
+                    selectedProfile != null && selectedProfile.id !in builtInIds,
                     { selectedProfile?.let(onDelete) },
                     Modifier.weight(1f)
                 )
@@ -651,6 +617,142 @@ fun ConfirmProfileDeleteDialog(
                     Spacer(Modifier.width(8.dp))
                     Button(onClick = onConfirm, enabled = !busy) {
                         Text("DELETE", fontFamily = Pocket6502FontFamily)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProfileRow(
+    profile: CustomInputProfile,
+    builtIn: Boolean,
+    active: Boolean,
+    selected: Boolean,
+    onSelect: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(44.dp)
+            .background(
+                when {
+                    selected -> Pocket6502Colors.ActiveFill
+                    active -> Pocket6502Colors.Phosphor.copy(alpha = 0.08f)
+                    else -> Color.Transparent
+                }
+            )
+            .phosphorClickable(onClick = onSelect)
+            .padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = profile.name,
+            color = if (active || selected) {
+                Pocket6502Colors.PhosphorBright
+            } else {
+                Pocket6502Colors.Phosphor
+            },
+            fontFamily = Pocket6502FontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 12.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        if (builtIn) {
+            Spacer(Modifier.width(10.dp))
+            Text(
+                text = "BUILT-IN",
+                color = Pocket6502Colors.Phosphor,
+                fontFamily = Pocket6502FontFamily,
+                fontSize = 10.sp
+            )
+        }
+        if (active) {
+            Spacer(Modifier.width(10.dp))
+            Text(
+                text = "ACTIVE",
+                color = Pocket6502Colors.Phosphor,
+                fontFamily = Pocket6502FontFamily,
+                fontSize = 10.sp
+            )
+        }
+        if (selected) {
+            Spacer(Modifier.width(10.dp))
+            Text(
+                text = "SELECTED",
+                color = Pocket6502Colors.Amber,
+                fontFamily = Pocket6502FontFamily,
+                fontSize = 10.sp
+            )
+        }
+    }
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(1.dp)
+            .background(Pocket6502Colors.Divider)
+    )
+}
+
+@Composable
+private fun ProfileSectionHeader(label: String) {
+    Text(
+        text = label,
+        color = Pocket6502Colors.PhosphorMuted,
+        fontFamily = Pocket6502FontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 9.sp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Pocket6502Colors.PanelRaised)
+            .padding(horizontal = 14.dp, vertical = 6.dp)
+    )
+}
+
+/** Shown when the pencil is tapped while a built-in profile is in use. */
+@Composable
+fun CopyBuiltInDialog(
+    profileName: String,
+    onCopy: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            color = Pocket6502Colors.Panel,
+            shape = RoundedCornerShape(8.dp),
+            modifier = Modifier
+                .width(400.dp)
+                .border(1.dp, Pocket6502Colors.Divider, RoundedCornerShape(8.dp))
+        ) {
+            Column(modifier = Modifier.padding(18.dp)) {
+                Text(
+                    text = "BUILT-IN PROFILE",
+                    color = Pocket6502Colors.PhosphorBright,
+                    fontFamily = Pocket6502FontFamily,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = "\"$profileName\" comes with Pocket6502 and can't be changed. " +
+                        "Make your own copy to edit? The built-in one stays as it is " +
+                        "and keeps getting updates.",
+                    color = Pocket6502Colors.PhosphorBright,
+                    fontFamily = Pocket6502FontFamily,
+                    fontSize = 11.sp
+                )
+                Spacer(Modifier.height(14.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
+                ) {
+                    Button(onClick = onDismiss) {
+                        Text("CANCEL", fontFamily = Pocket6502FontFamily)
+                    }
+                    Button(onClick = onCopy) {
+                        Text("MAKE A COPY", fontFamily = Pocket6502FontFamily)
                     }
                 }
             }

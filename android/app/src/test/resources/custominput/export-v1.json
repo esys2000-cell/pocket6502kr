@@ -1,0 +1,25 @@
+{
+  "format": "pocket6502-custom-profile",
+  "exportVersion": 1,
+  "keyboardFamily": "APPLE_IIE",
+  "profile": {
+    "schemaVersion": 1,
+    "id": "sample-v1-export",
+    "name": "Sample v1 export",
+    "canvas": {
+      "widthUnits": 12,
+      "heightUnits": 32,
+      "snapUnits": 0.25
+    },
+    "controls": [
+      {
+        "id": "left-l",
+        "type": "key",
+        "side": "left",
+        "bounds": { "x": 1, "y": 1, "width": 4, "height": 3.5 },
+        "text": "FIRE",
+        "action": "L"
+      }
+    ]
+  }
+}

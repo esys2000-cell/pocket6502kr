@@ -52,11 +52,9 @@ import com.pocket6502.custominput.CustomProfileDestination
 import com.pocket6502.custominput.CustomProfileDialog
 import com.pocket6502.custominput.CustomProfileManager
 import com.pocket6502.custominput.CustomProfilesViewModel
-import com.pocket6502.custominput.ConfirmProfileDeleteDialog
+import com.pocket6502.custominput.CustomProfileDialogs
 import com.pocket6502.custominput.EditorReturnTarget
-import com.pocket6502.custominput.ProfileErrorDialog
 import com.pocket6502.custominput.ProfileNameAction
-import com.pocket6502.custominput.ProfileNameDialog
 import com.pocket6502.core.EmulatorBridge
 import com.pocket6502.core.EmulatorViewModel
 import com.pocket6502.core.InputMode
@@ -362,9 +360,6 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     val customProfileLoaded = customState.initialized &&
         !customState.loading && customState.family == keyboardFamily
     val customSaving = customState.saving
-    val profileNameDialog = customState.dialog as? CustomProfileDialog.Name
-    val profilePendingDelete = (customState.dialog as? CustomProfileDialog.ConfirmDelete)
-        ?.profileId?.let { id -> customProfiles.firstOrNull { it.id == id } }
     val showProfileManager = customState.destination is CustomProfileDestination.Manager
 
     LaunchedEffect(keyboardFamily) {
@@ -850,6 +845,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     SlideOverlay(target = profileManagerState) { manager ->
         CustomProfileManager(
             profiles = customProfiles,
+            builtInIds = customState.builtInIds,
             activeProfileId = customState.activeProfileId,
             emulatorFamily = keyboardFamily,
             loading = customState.loading,
@@ -883,71 +879,12 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         )
     }
 
-    // Discard dialog
-    if (customState.dialog is CustomProfileDialog.ConfirmDiscard) {
-        Dialog(onDismissRequest = customProfilesViewModel::dismissDialog) {
-            Surface(color = Pocket6502Colors.Panel, shape = RoundedCornerShape(8.dp)) {
-                Column(modifier = Modifier.padding(18.dp)) {
-                    Text(
-                        text = "Discard unsaved custom controls?",
-                        color = Color.White, fontFamily = Pocket6502FontFamily, fontWeight = FontWeight.Bold
-                    )
-                    Spacer(Modifier.height(14.dp))
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        Button(onClick = customProfilesViewModel::dismissDialog) { Text("KEEP EDITING") }
-                        Spacer(Modifier.width(8.dp))
-                        Button(onClick = {
-                            cancelCustomInput()
-                            customProfilesViewModel.discardEditor()
-                        }) { Text("DISCARD") }
-                    }
-                }
-            }
-        }
-    }
-
-    // Profile name dialog
-    profileNameDialog?.let { dialog ->
-        ProfileNameDialog(
-            title = when (dialog.action) {
-                ProfileNameAction.NEW -> "NEW PROFILE"
-                ProfileNameAction.DUPLICATE -> "DUPLICATE PROFILE"
-                ProfileNameAction.RENAME -> "RENAME PROFILE"
-                ProfileNameAction.IMPORT -> "IMPORT PROFILE"
-            },
-            value = dialog.input,
-            error = dialog.error,
-            existingProfileName = customProfiles.firstOrNull { it.id == dialog.conflictId }?.name,
-            family = dialog.family,
-            familyEditable = dialog.familyEditable,
-            busy = customSaving || customState.loading,
-            confirmLabel = if (dialog.action == ProfileNameAction.RENAME) "RENAME" else "OPEN EDITOR",
-            onValueChange = customProfilesViewModel::updateNameInput,
-            onFamilyChange = customProfilesViewModel::updateNameFamily,
-            onConfirm = customProfilesViewModel::confirmName,
-            onUseExisting = { customProfilesViewModel.useNameConflict() },
-            onDismiss = customProfilesViewModel::dismissDialog
-        )
-    }
-
-    // Delete confirmation
-    profilePendingDelete?.let { deleting ->
-        ConfirmProfileDeleteDialog(
-            profileName = deleting.name,
-            inUse = deleting.id == customState.activeProfileId,
-            busy = customSaving,
-            onConfirm = customProfilesViewModel::confirmDelete,
-            onDismiss = customProfilesViewModel::dismissDialog
-        )
-    }
-
-    // Error dialog
-    if (customState.dialog is CustomProfileDialog.Error) {
-        ProfileErrorDialog(
-            message = customError,
-            onDismiss = customProfilesViewModel::dismissDialog
-        )
-    }
+    // Custom-profile dialogs (naming, deleting, discarding edits, errors)
+    CustomProfileDialogs(
+        state = customState,
+        viewModel = customProfilesViewModel,
+        onDiscard = { cancelCustomInput() }
+    )
 
     // Disk Library overlay
     SlideOverlay(visible = showDiskLibrary) {

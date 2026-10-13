@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "sample-v1-keys",
+  "name": "Sample v1 keys",
+  "canvas": {
+    "widthUnits": 12,
+    "heightUnits": 32,
+    "snapUnits": 0.25
+  },
+  "controls": [
+    {
+      "id": "left-space",
+      "type": "key",
+      "side": "left",
+      "bounds": { "x": 1, "y": 1, "width": 4, "height": 3.5 },
+      "text": "FIRE",
+      "action": "SPC"
+    },
+    {
+      "id": "left-return",
+      "type": "key",
+      "side": "left",
+      "bounds": { "x": 6, "y": 1, "width": 4, "height": 3.5 },
+      "text": "",
+      "action": "RET"
+    },
+    {
+      "id": "right-ctrl-s",
+      "type": "key",
+      "side": "right",
+      "bounds": { "x": 1, "y": 5, "width": 4, "height": 3.5 },
+      "text": "SOUND\nOFF",
+      "action": "\u0013"
+    }
+  ]
+}

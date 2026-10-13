@@ -174,6 +174,8 @@ fun KeyLabelDialog(
                     )
                 }
                 Spacer(Modifier.height(12.dp))
+                // Two rows so every button fits even on narrow screens: label
+                // tools on top, CANCEL / OK below on the right.
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -195,7 +197,12 @@ fun KeyLabelDialog(
                     ) {
                         Text(SHIFT_ARROW, fontFamily = Pocket6502FontFamily, fontSize = 16.sp)
                     }
-                    Spacer(Modifier.weight(1f))
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
+                ) {
                     Button(onClick = onDismiss) {
                         Text("CANCEL", fontFamily = Pocket6502FontFamily)
                     }

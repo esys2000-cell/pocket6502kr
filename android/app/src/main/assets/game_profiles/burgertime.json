@@ -1,0 +1,104 @@
+{
+  "format": "pocket6502-custom-profile",
+  "exportVersion": 1,
+  "keyboardFamily": "APPLE_IIE",
+  "profile": {
+    "schemaVersion": 1,
+    "id": "game-burgertime",
+    "name": "BurgerTime",
+    "canvas": {
+      "widthUnits": 12,
+      "heightUnits": 32,
+      "snapUnits": 0.25
+    },
+    "controls": [
+      {
+        "id": "bt-move",
+        "type": "dpad",
+        "side": "left",
+        "bounds": {
+          "x": 0.0,
+          "y": 20.0,
+          "width": 12.0,
+          "height": 12.0
+        },
+        "assignments": {
+          "northWest": null,
+          "north": "I",
+          "northEast": null,
+          "west": "J",
+          "centre": "SPC",
+          "east": "L",
+          "southWest": null,
+          "south": "K",
+          "southEast": null
+        }
+      },
+      {
+        "id": "bt-sys-l-0",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 0.0,
+          "y": 1.0,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "PAUSE",
+        "action": "ESC"
+      },
+      {
+        "id": "bt-sys-l-1",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 4.0,
+          "y": 1.0,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "SOUND",
+        "action": "Q"
+      },
+      {
+        "id": "bt-sys-l-2",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 8.0,
+          "y": 1.0,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "HELP",
+        "action": "H"
+      },
+      {
+        "id": "bt-pepper",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 1,
+          "y": 19,
+          "width": 10,
+          "height": 6
+        },
+        "text": "PEPPER",
+        "action": "S"
+      },
+      {
+        "id": "bt-reset",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 4,
+          "y": 1,
+          "width": 4,
+          "height": 3.5
+        },
+        "text": "RESET",
+        "action": "\u0012"
+      }
+    ]
+  }
+}

@@ -130,7 +130,7 @@ class CustomInputModelsTest {
     }
 
     @Test
-    fun directKeyConflictsWithDpadAssignmentOnSameSide() {
+    fun sameKeyMayAppearOnDirectKeyAndDpadOnSameSide() {
         val profile = CustomInputProfile(
             controls = listOf(
                 key("left-a", CustomSide.LEFT, "A"),
@@ -144,9 +144,95 @@ class CustomInputModelsTest {
             )
         )
 
-        assertTrue(
-            CustomInputValidator.validate(profile)
-                .any { "more than once" in it }
+        assertTrue(CustomInputValidator.validate(profile).isEmpty())
+    }
+
+    @Test
+    fun sameKeyMayAppearTwiceOnOneStripWithDifferentLabels() {
+        val profile = CustomInputProfile(
+            controls = listOf(
+                key("left-fire", CustomSide.LEFT, "SPC").copy(text = "FIRE"),
+                key("left-pause", CustomSide.LEFT, "SPC")
+                    .copy(text = "PAUSE", bounds = LogicalBounds(1f, 10f, 4f, 3f))
+            )
+        )
+
+        assertTrue(CustomInputValidator.validate(profile).isEmpty())
+        val parsed = CustomInputProfileStore.parse(
+            CustomInputProfileStore.encode(profile).toString()
+        )
+        assertEquals(profile, parsed)
+    }
+
+    @Test
+    fun sameKeyMayAppearOnSeveralSegmentsOfOneDpad() {
+        val profile = CustomInputProfile(
+            controls = listOf(
+                CustomControl(
+                    id = "left-dpad",
+                    type = CustomControlType.DPAD,
+                    side = CustomSide.LEFT,
+                    bounds = LogicalBounds(1f, 8f, 9f, 9f),
+                    dpadAssignments = DpadSector.entries.associateWith { sector ->
+                        if (sector == DpadSector.NORTH_WEST || sector == DpadSector.NORTH_EAST) "W"
+                        else null
+                    }
+                )
+            )
+        )
+
+        assertTrue(CustomInputValidator.validate(profile).isEmpty())
+    }
+
+    @Test
+    fun newerProfileVersionAsksTheUserToUpdate() {
+        val encoded = CustomInputProfileStore.encode(CustomInputProfile())
+        encoded.put("schemaVersion", CUSTOM_SCHEMA_VERSION + 1)
+        // A newer version may also drop or rename fields; the version is
+        // checked first so the message is still about updating.
+        encoded.remove("canvas")
+
+        val error = assertThrows(IllegalArgumentException::class.java) {
+            CustomInputProfileStore.parse(encoded.toString())
+        }
+        assertEquals(CustomProfileVersions.NEWER_VERSION_MESSAGE, error.message)
+    }
+
+    @Test
+    fun newerExportVersionAsksTheUserToUpdate() {
+        val exported = CustomInputProfileStore.encodeExport(
+            AppleKeyboardFamily.APPLE_IIE,
+            CustomInputProfile()
+        )
+        exported.put("exportVersion", CUSTOM_PROFILE_EXPORT_VERSION + 1)
+        exported.remove("keyboardFamily")
+
+        val error = assertThrows(IllegalArgumentException::class.java) {
+            CustomInputProfileStore.parseExport(exported.toString())
+        }
+        assertEquals(CustomProfileVersions.NEWER_VERSION_MESSAGE, error.message)
+    }
+
+    @Test
+    fun profileVersionBelowOneIsRejected() {
+        val encoded = CustomInputProfileStore.encode(CustomInputProfile())
+        encoded.put("schemaVersion", 0)
+
+        assertThrows(IllegalArgumentException::class.java) {
+            CustomInputProfileStore.parse(encoded.toString())
+        }
+    }
+
+    @Test
+    fun exportIsWrittenAtTheLowestVersionThatDescribesTheProfile() {
+        val profile = CustomInputProfile(
+            controls = listOf(key("left-s", CustomSide.LEFT, "S"))
+        )
+        val exported = CustomInputProfileStore.encodeExport(AppleKeyboardFamily.APPLE_IIE, profile)
+
+        assertEquals(
+            CustomProfileVersions.minimumSchemaVersion(profile),
+            exported.getJSONObject("profile").getInt("schemaVersion")
         )
     }
 

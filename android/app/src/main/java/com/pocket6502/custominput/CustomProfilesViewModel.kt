@@ -69,6 +69,8 @@ sealed interface CustomProfileDialog {
 
     data class ConfirmDelete(val profileId: String) : CustomProfileDialog
     data class ConfirmDiscard(val returnTo: EditorReturnTarget) : CustomProfileDialog
+    /** The pencil was tapped on a built-in profile: offer to make a copy to edit. */
+    data class CopyBuiltIn(val profileId: String) : CustomProfileDialog
     data class Error(val message: String) : CustomProfileDialog
 }
 
@@ -76,6 +78,8 @@ data class CustomProfilesUiState(
     val emulatorFamily: AppleKeyboardFamily = AppleKeyboardFamily.APPLE_IIE,
     val family: AppleKeyboardFamily = AppleKeyboardFamily.APPLE_IIE,
     val profiles: List<CustomInputProfile> = emptyList(),
+    /** IDs of the profiles that ship with the app; they can't be changed. */
+    val builtInIds: Set<String> = emptySet(),
     val activeProfileId: String? = null,
     val destination: CustomProfileDestination = CustomProfileDestination.Gameplay,
     val dialog: CustomProfileDialog = CustomProfileDialog.None,
@@ -89,6 +93,8 @@ data class CustomProfilesUiState(
         } else {
             null
         }
+
+    fun isBuiltIn(profileId: String?): Boolean = profileId != null && profileId in builtInIds
 
     val editor: CustomProfileDestination.Editor?
         get() = destination as? CustomProfileDestination.Editor
@@ -112,14 +118,25 @@ private class AndroidCustomProfilesRepository(
     private val preferences =
         context.getSharedPreferences(Pocket6502Constants.PREFS_INPUT_SYSTEM, Context.MODE_PRIVATE)
 
-    override fun load(family: AppleKeyboardFamily) =
-        CustomInputProfileStore.list(context, family)
+    private val catalog = ProfileCatalog(
+        storage = object : ProfileStorage {
+            override fun list(family: AppleKeyboardFamily) =
+                CustomInputProfileStore.list(context, family)
+            override fun save(family: AppleKeyboardFamily, profile: CustomInputProfile) =
+                CustomInputProfileStore.save(context, family, profile)
+            override fun delete(family: AppleKeyboardFamily, profileId: String) =
+                CustomInputProfileStore.delete(context, family, profileId)
+        },
+        builtIns = { family -> BuiltInProfiles.list(context, family) }
+    )
+
+    override fun load(family: AppleKeyboardFamily) = catalog.load(family)
 
     override fun save(family: AppleKeyboardFamily, profile: CustomInputProfile) =
-        CustomInputProfileStore.save(context, family, profile)
+        catalog.save(family, profile)
 
     override fun delete(family: AppleKeyboardFamily, profileId: String) =
-        CustomInputProfileStore.delete(context, family, profileId)
+        catalog.delete(family, profileId)
 
     override fun activeProfileId(family: AppleKeyboardFamily): String? =
         preferences.getString(activePreferenceKey(family), null)
@@ -178,6 +195,7 @@ class CustomProfilesViewModel(
         _state.value = state.copy(
             family = family,
             profiles = emptyList(),
+            builtInIds = emptySet(),
             activeProfileId = null,
             initialized = false,
             loading = true
@@ -190,14 +208,18 @@ class CustomProfilesViewModel(
             result.onSuccess { catalog ->
                 val activeId = repository.activeProfileId(family)
                 // NO_ACTIVE_PROFILE: the user deleted the profile in use and
-                // hasn't chosen another, so don't pick one for them.
+                // hasn't chosen another, so don't pick one for them. Never
+                // chosen: fall back to the first profile the player made, not
+                // a built-in game profile, so tapping CUSTOM still offers to
+                // create one rather than switching on some game's layout.
                 val active = if (activeId == NO_ACTIVE_PROFILE) null
                 else catalog.profiles.firstOrNull { it.id == activeId }
-                    ?: catalog.profiles.firstOrNull()
+                    ?: catalog.profiles.firstOrNull { it.id !in catalog.builtInIds }
                 if (active != null) persistActive(family, active.id)
                 _state.value = _state.value.copy(
                     family = family,
                     profiles = catalog.profiles,
+                    builtInIds = catalog.builtInIds,
                     activeProfileId = active?.id,
                     initialized = true,
                     loading = false,
@@ -213,6 +235,7 @@ class CustomProfilesViewModel(
                 _state.value = _state.value.copy(
                     family = family,
                     profiles = emptyList(),
+                    builtInIds = emptySet(),
                     activeProfileId = null,
                     initialized = true,
                     loading = false,
@@ -332,6 +355,10 @@ class CustomProfilesViewModel(
     fun editActiveProfile(returnTo: EditorReturnTarget = EditorReturnTarget.Gameplay) {
         val current = _state.value
         val profile = current.activeProfile ?: return
+        if (current.isBuiltIn(profile.id)) {
+            _state.value = current.copy(dialog = CustomProfileDialog.CopyBuiltIn(profile.id))
+            return
+        }
         _state.value = current.copy(
             destination = CustomProfileDestination.Editor(
                 family = current.emulatorFamily,
@@ -352,6 +379,10 @@ class CustomProfilesViewModel(
         val current = _state.value
         val source = current.profiles.firstOrNull { it.id == sourceId }
             ?: current.activeProfile
+        if (
+            (action == ProfileNameAction.RENAME) &&
+            current.isBuiltIn(source?.id)
+        ) return
         val template = when (action) {
             ProfileNameAction.NEW -> CustomInputProfile(id = UUID.randomUUID().toString())
             ProfileNameAction.DUPLICATE ->
@@ -554,6 +585,7 @@ class CustomProfilesViewModel(
     }
 
     fun requestDelete(profileId: String) {
+        if (_state.value.isBuiltIn(profileId)) return
         if (_state.value.profiles.none { it.id == profileId }) return
         _state.value = _state.value.copy(
             dialog = CustomProfileDialog.ConfirmDelete(profileId)
@@ -607,6 +639,16 @@ class CustomProfilesViewModel(
 
     fun showError(message: String) {
         _state.value = _state.value.copy(dialog = CustomProfileDialog.Error(message))
+    }
+
+    /** "Make your own copy" chosen for a built-in: name the copy, then edit it. */
+    fun copyBuiltInToEdit() {
+        val dialog = _state.value.dialog as? CustomProfileDialog.CopyBuiltIn ?: return
+        beginNameAction(
+            ProfileNameAction.DUPLICATE,
+            sourceId = dialog.profileId,
+            returnTo = EditorReturnTarget.Gameplay
+        )
     }
 
     private fun saveRename(renamed: CustomInputProfile) {

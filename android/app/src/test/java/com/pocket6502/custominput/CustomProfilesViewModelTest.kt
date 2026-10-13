@@ -269,6 +269,43 @@ class CustomProfilesViewModelTest {
         assertEquals(iiSaved.id, viewModel.state.value.activeProfileId)
     }
 
+    @Test
+    fun pencilOnABuiltInOffersACopyAndTheCopyBecomesActiveWhenSaved() {
+        val ultima = profile("game-ultima-v", "Ultima V")
+        val repository = FakeRepository(listOf(ultima), ultima.id)
+        val viewModel = viewModel(repository)
+
+        viewModel.loadFamily(AppleKeyboardFamily.APPLE_IIE)
+        viewModel.editActiveProfile()
+        assertTrue(viewModel.state.value.dialog is CustomProfileDialog.CopyBuiltIn)
+        assertTrue(viewModel.state.value.editor == null)
+
+        viewModel.copyBuiltInToEdit()
+        val naming = viewModel.state.value.dialog as CustomProfileDialog.Name
+        assertEquals(ProfileNameAction.DUPLICATE, naming.action)
+        assertEquals("Ultima V Copy", naming.input)
+        viewModel.confirmName()
+        viewModel.saveEditor()
+
+        val state = viewModel.state.value
+        val copy = state.profiles.first { it.name == "Ultima V Copy" }
+        assertTrue(!state.isBuiltIn(copy.id))
+        assertEquals(copy.id, state.activeProfileId)
+        assertTrue(state.profiles.any { it.id == ultima.id })
+    }
+
+    @Test
+    fun builtInCannotBeRenamedOrDeleted() {
+        val ultima = profile("game-ultima-v", "Ultima V")
+        val viewModel = viewModel(FakeRepository(listOf(ultima), ultima.id))
+
+        viewModel.loadFamily(AppleKeyboardFamily.APPLE_IIE)
+        viewModel.beginNameAction(ProfileNameAction.RENAME, ultima.id)
+        assertTrue(viewModel.state.value.dialog is CustomProfileDialog.None)
+        viewModel.requestDelete(ultima.id)
+        assertTrue(viewModel.state.value.dialog is CustomProfileDialog.None)
+    }
+
     private fun profile(id: String, name: String) =
         CustomInputProfile(id = id, name = name)
 
@@ -290,7 +327,9 @@ class CustomProfilesViewModelTest {
         override fun load(family: AppleKeyboardFamily) = Result.success(
             CustomInputProfileCatalog(
                 profiles = profilesByFamily[family].orEmpty().toList(),
-                errors = emptyList()
+                errors = emptyList(),
+                builtInIds = profilesByFamily[family].orEmpty()
+                    .map { it.id }.filter(BuiltInProfiles::isBuiltIn).toSet()
             )
         )
 

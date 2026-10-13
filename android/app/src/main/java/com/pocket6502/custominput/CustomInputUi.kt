@@ -126,7 +126,7 @@ private sealed interface PaletteTemplate {
 }
 
 /** The KEYS palette selector. Only one mode at a time; resets to NORMAL each time the editor opens. */
-private enum class PaletteKeyMode(val label: String) {
+internal enum class PaletteKeyMode(val label: String) {
     NORMAL("NORMAL"),
     SHIFT("⇧ SHIFT"),
     CTRL("CTRL")
@@ -134,14 +134,25 @@ private enum class PaletteKeyMode(val label: String) {
 
 /**
  * The KEYS tiles for a palette mode.
- * - NORMAL: the split keyboard's character keys.
+ * - NORMAL: the split keyboard's character keys. On the IIe, ` is added as
+ *   the last tile: the IIe keyboard has a `/~ key but neither split keyboard
+ *   does, so it would otherwise be the one printable character no page
+ *   offers. The II and II+ keyboards had no ` key.
  * - SHIFT: the letters (SHIFT+letter is just a capital) plus every shifted
  *   symbol. The symbols are a fixed list, so they're the same on every model,
  *   even where the split keyboard has no key to shift (e.g. ` for ~).
  * - CTRL: ^A–^Z, each sending its raw control code in one tap.
  */
-private fun paletteKeysFor(mode: PaletteKeyMode, regularKeys: List<KeyDef>): List<KeyDef> = when (mode) {
-    PaletteKeyMode.NORMAL -> regularKeys
+internal fun paletteKeysFor(
+    mode: PaletteKeyMode,
+    regularKeys: List<KeyDef>,
+    family: AppleKeyboardFamily
+): List<KeyDef> = when (mode) {
+    PaletteKeyMode.NORMAL -> {
+        val needsBacktick = family == AppleKeyboardFamily.APPLE_IIE && regularKeys.none { it.action == "`" }
+        if (needsBacktick) regularKeys + KeyDef(id = "char-${'`'.code}", text = "`", action = "`")
+        else regularKeys
+    }
     PaletteKeyMode.SHIFT -> {
         val letters = regularKeys.filter { it.action.length == 1 && it.action[0] in 'A'..'Z' }
         val symbols = KeyActionRegistry.SHIFTED_CHARACTERS.map { c ->
@@ -186,8 +197,9 @@ fun CustomInputEditor(
         var draggedTemplate by remember { mutableStateOf<PaletteTemplate?>(null) }
         var dragPosition by remember { mutableStateOf(Offset.Zero) }
         var status by remember(errorMessage) { mutableStateOf(errorMessage) }
-        // Duplicate-key feedback: the message clears itself after a few
-        // seconds; the control that already has the key blinks briefly.
+        // Duplicate-key note: a key dropped where the strip already has it is
+        // allowed; a grey note says where the other copy is, and that copy
+        // blinks briefly. The note clears itself after a few seconds.
         var duplicateMessage by remember { mutableStateOf("") }
         var duplicateFlash by remember { mutableStateOf<Pair<String, DpadSector?>?>(null) }
         var duplicateToken by remember { mutableStateOf(0) }
@@ -201,7 +213,7 @@ fun CustomInputEditor(
             flashOn = false
             duplicateFlash = null
             delay(4000 - 6 * 170L)
-            if (status == duplicateMessage) status = ""
+            duplicateMessage = ""
         }
         var selectedControlId by remember { mutableStateOf<String?>(null) }
         var joystickSettingsId by remember { mutableStateOf<String?>(null) }
@@ -310,30 +322,29 @@ fun CustomInputEditor(
             )
         }
 
-        // A key dropped where it's already used on that strip: say so, and
-        // blink the control (or D-pad segment) that already has it.
-        fun existingUse(side: CustomSide, action: String): Pair<String, DpadSector?>? {
-            currentProfile.controls.filter { it.side == side }.forEach { control ->
+        // A key dropped where it's already used on that strip is fine (one key
+        // can have several labels, e.g. SPC as FIRE and PAUSE). Say where the
+        // other copies are and blink the first one, in case it was a mistake.
+        fun existingUses(side: CustomSide, action: String): List<Pair<String, DpadSector?>> =
+            currentProfile.controls.filter { it.side == side }.flatMap { control ->
                 when (control.type) {
                     CustomControlType.KEY ->
-                        if (control.action == action) return control.id to null
+                        if (control.action == action) listOf(control.id to null) else emptyList()
                     CustomControlType.DPAD ->
-                        control.dpadAssignments.entries.firstOrNull { it.value == action }
-                            ?.let { return control.id to it.key }
-                    else -> Unit
+                        control.dpadAssignments.entries
+                            .filter { it.value == action }
+                            .map { control.id to it.key }
+                    else -> emptyList()
                 }
             }
-            return null
-        }
 
-        fun rejectDuplicate(template: PaletteTemplate.Key, side: CustomSide): Boolean {
-            val existing = existingUse(side, template.keyDef.action) ?: return false
-            val message = "${template.title} is already on this strip"
-            status = message
-            duplicateMessage = message
-            duplicateFlash = existing
+        fun noteDuplicate(template: PaletteTemplate.Key, side: CustomSide) {
+            val existing = existingUses(side, template.keyDef.action)
+            if (existing.isEmpty()) return
+            duplicateMessage =
+                "${template.title} IS ALSO ON THIS STRIP (${existing.size + 1} PLACES)"
+            duplicateFlash = existing.first()
             duplicateToken++
-            return true
         }
 
         fun assignToDpad(template: PaletteTemplate.Key, position: Offset): Boolean {
@@ -351,7 +362,6 @@ fun CustomInputEditor(
             )
             // Already on this very segment: nothing to do.
             if (target.dpadAssignments[sector] == template.keyDef.action) return true
-            if (rejectDuplicate(template, target.side)) return true
             val candidate = target.copy(
                 dpadAssignments = target.dpadAssignments + (sector to template.keyDef.action)
             )
@@ -363,6 +373,7 @@ fun CustomInputEditor(
             val errors = CustomInputValidator.validate(proposedProfile, profileFamily)
             if (errors.isEmpty()) {
                 status = ""
+                noteDuplicate(template, target.side)
                 latestOnProfileChange(proposedProfile)
             } else {
                 status = errors.first()
@@ -381,7 +392,6 @@ fun CustomInputEditor(
                 // Let go over the palette: the user changed their mind. Cancel quietly.
                 return
             }
-            if (template is PaletteTemplate.Key && rejectDuplicate(template, side)) return
             val localX = if (side == CustomSide.LEFT) {
                 position.x
             } else {
@@ -446,6 +456,7 @@ fun CustomInputEditor(
             val errors = CustomInputValidator.validate(candidate, profileFamily)
             if (errors.isEmpty()) {
                 status = ""
+                if (template is PaletteTemplate.Key) noteDuplicate(template, side)
                 latestOnProfileChange(candidate)
                 selectedControlId = control.id
             } else {
@@ -489,12 +500,14 @@ fun CustomInputEditor(
                     profileFamily = profileFamily,
                     keyboardLayout = keyboardLayout,
                     status = status,
-                    hint = when (
-                        profile.controls.firstOrNull { it.id == selectedControlId }?.type
-                    ) {
-                        CustomControlType.KEY -> "TAP $PENCIL_TOKEN TO RENAME THE KEY"
-                        CustomControlType.DPAD -> "TAP A D-PAD KEY TO REMOVE IT"
-                        else -> ""
+                    hint = duplicateMessage.ifBlank {
+                        when (
+                            profile.controls.firstOrNull { it.id == selectedControlId }?.type
+                        ) {
+                            CustomControlType.KEY -> "TAP $PENCIL_TOKEN TO RENAME THE KEY"
+                            CustomControlType.DPAD -> "TAP A D-PAD KEY TO REMOVE IT"
+                            else -> ""
+                        }
                     },
                     layoutSide = layoutSide,
                     moveActive = moveActive,
@@ -651,7 +664,7 @@ private fun CustomPalette(
         }
     }
     var keyMode by remember { mutableStateOf(PaletteKeyMode.NORMAL) }
-    val modeKeys = remember(regularKeys, keyMode) { paletteKeysFor(keyMode, regularKeys) }
+    val modeKeys = remember(regularKeys, keyMode, profileFamily) { paletteKeysFor(keyMode, regularKeys, profileFamily) }
     val sideHasControls = profile.controls.any { it.side == layoutSide }
     val sideControlIds = remember(profile, layoutSide) {
         profile.controls.filter { it.side == layoutSide }.map { it.id }.toSet()
@@ -994,7 +1007,9 @@ private fun PaletteHintText(hint: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         inlineContent = inline,
-        color = Pocket6502Colors.PhosphorMuted,
+        // Bright, not muted: this line carries notes the player must not miss
+        // (e.g. "L IS ALSO ON THIS STRIP"). Errors on the same line are red.
+        color = Pocket6502Colors.Phosphor,
         fontSize = 9.sp,
         fontFamily = Pocket6502FontFamily,
         maxLines = 1,

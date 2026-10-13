@@ -11,6 +11,21 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.UUID
 
+/*
+ * Profile format versions. Rules for changing them:
+ *
+ * - Bump only for a change an older app would misread. Older apps already
+ *   ignore fields they don't know, so a purely optional new field needs no bump.
+ * - Reading: accept every version from 1 up to the current one. Older files
+ *   are converted step by step in [CustomProfileVersions.upgrade]; anything
+ *   newer gets [CustomProfileVersions.NEWER_VERSION_MESSAGE].
+ * - Exports are written at the lowest version that can describe the profile
+ *   ([CustomProfileVersions.minimumSchemaVersion]), so older apps can still
+ *   import profiles that don't use newer features. Files kept on the phone are
+ *   only read by this app, so they are saved at the current version.
+ * - Keep a sample file for every version in the test resources
+ *   (custominput/profile-v*.json) so old profiles keep loading.
+ */
 const val CUSTOM_SCHEMA_VERSION = 1
 const val CUSTOM_PROFILE_EXPORT_VERSION = 1
 const val CUSTOM_PROFILE_EXPORT_FORMAT = "pocket6502-custom-profile"
@@ -130,7 +145,9 @@ data class CustomInputProfile(
 
 data class CustomInputProfileCatalog(
     val profiles: List<CustomInputProfile>,
-    val errors: List<String>
+    val errors: List<String>,
+    /** IDs of the profiles that ship with the app (read-only). */
+    val builtInIds: Set<String> = emptySet()
 )
 
 object CustomInputValidator {
@@ -138,7 +155,9 @@ object CustomInputValidator {
         profile: CustomInputProfile,
         family: AppleKeyboardFamily? = null
     ): List<String> = buildList {
-        if (profile.schemaVersion != CUSTOM_SCHEMA_VERSION) {
+        if (profile.schemaVersion > CUSTOM_SCHEMA_VERSION) {
+            add(CustomProfileVersions.NEWER_VERSION_MESSAGE)
+        } else if (profile.schemaVersion < 1) {
             add("Unsupported custom profile schema ${profile.schemaVersion}")
         }
         if (profile.id.isBlank()) add("Profile ID cannot be blank")
@@ -172,16 +191,9 @@ object CustomInputValidator {
             if (controls.count { it.type == CustomControlType.DPAD } > 1) {
                 add("Only one D-pad is allowed on ${side.name.lowercase()}")
             }
-            val actions = controls.flatMap { control ->
-                when (control.type) {
-                    CustomControlType.KEY -> listOfNotNull(control.action)
-                    CustomControlType.DPAD -> control.dpadAssignments.values.filterNotNull()
-                    else -> emptyList()
-                }
-            }.filter { it != "NONE" }
-            if (actions.distinct().size != actions.size) {
-                add("A key assignment is used more than once on ${side.name.lowercase()}")
-            }
+            // The same key may appear more than once on a strip (e.g. SPC as
+            // both FIRE and PAUSE). Each press is tracked on its own, so
+            // letting go of one copy doesn't release the other.
         }
 
         if (profile.controls.count { it.type == CustomControlType.JOYSTICK } > 1) {
@@ -288,6 +300,39 @@ object CustomInputValidator {
     }
 }
 
+object CustomProfileVersions {
+    const val NEWER_VERSION_MESSAGE =
+        "This profile was made with a newer version of Pocket6502 — please update"
+
+    /**
+     * Converts a stored profile's JSON from [fromVersion] to
+     * [CUSTOM_SCHEMA_VERSION], one version at a time (1→2, 2→3, …).
+     * Version 1 is the only format so far, so there is nothing to convert yet.
+     */
+    fun upgrade(root: JSONObject, fromVersion: Int): JSONObject {
+        requireReadable(fromVersion, CUSTOM_SCHEMA_VERSION, "custom profile schema")
+        var json = root
+        for (version in fromVersion until CUSTOM_SCHEMA_VERSION) {
+            json = when (version) {
+                // 1 -> convertV1toV2(json)
+                else -> error("No conversion from custom profile schema $version")
+            }
+        }
+        json.put("schemaVersion", CUSTOM_SCHEMA_VERSION)
+        return json
+    }
+
+    /** Lowest version that describes [profile]; exports are written at this version. */
+    @Suppress("UNUSED_PARAMETER")
+    fun minimumSchemaVersion(profile: CustomInputProfile): Int = 1
+
+    /** Accepts 1..[newest]; anything newer gets the "please update" message. */
+    fun requireReadable(version: Int, newest: Int, label: String) {
+        require(version <= newest) { NEWER_VERSION_MESSAGE }
+        require(version >= 1) { "Unsupported $label $version" }
+    }
+}
+
 object CustomInputProfileStore {
     private const val DIRECTORY = "input_profiles"
     private val SAFE_PROFILE_ID = Regex("[A-Za-z0-9._-]+")
@@ -306,12 +351,7 @@ object CustomInputProfileStore {
             .filter { it.isFile && it.extension.equals("json", ignoreCase = true) }
             .mapNotNull { file ->
                 runCatching {
-                    parse(file.readText()).also { profile ->
-                        val validationErrors = CustomInputValidator.validate(profile, keyboardFamily)
-                        require(validationErrors.isEmpty()) {
-                            validationErrors.joinToString("; ")
-                        }
-                    }
+                    readStored(file, keyboardFamily)
                 }.onFailure {
                     errors += "${file.name}: ${it.message ?: "invalid profile"}"
                 }.getOrNull()
@@ -331,10 +371,22 @@ object CustomInputProfileStore {
         requireSafeProfileId(profileId)
         val file = profileFile(context, keyboardFamily, profileId)
         if (!file.isFile) return@runCatching null
-        parse(file.readText()).also { profile ->
-            val errors = CustomInputValidator.validate(profile, keyboardFamily)
-            require(errors.isEmpty()) { errors.joinToString("; ") }
+        readStored(file, keyboardFamily)
+    }
+
+    /**
+     * Reads and checks a profile file. A file stored at an older version is
+     * saved straight back at the current one (only this app reads it). If that
+     * rewrite fails, the profile still loads and the rewrite is tried next time.
+     */
+    private fun readStored(file: File, keyboardFamily: AppleKeyboardFamily): CustomInputProfile {
+        val (profile, storedVersion) = parseStored(file.readText())
+        val errors = CustomInputValidator.validate(profile, keyboardFamily)
+        require(errors.isEmpty()) { errors.joinToString("; ") }
+        if (storedVersion < CUSTOM_SCHEMA_VERSION) {
+            runCatching { writeAtomically(file, profile) }
         }
+        return profile
     }
 
     fun save(
@@ -350,6 +402,10 @@ object CustomInputProfileStore {
         check(target.parentFile?.mkdirs() != false || target.parentFile?.isDirectory == true) {
             "Could not create input profile directory"
         }
+        writeAtomically(target, profile)
+    }
+
+    private fun writeAtomically(target: File, profile: CustomInputProfile) {
         val temporary = File.createTempFile("custom-profile-", ".tmp", target.parentFile)
         try {
             FileOutputStream(temporary).use { output ->
@@ -379,8 +435,16 @@ object CustomInputProfileStore {
         }
     }
 
-    internal fun parse(json: String): CustomInputProfile {
-        val root = JSONObject(json)
+    internal fun parse(json: String): CustomInputProfile = parseStored(json).first
+
+    /** Parses a profile; the second value is the version it was stored at. */
+    internal fun parseStored(json: String): Pair<CustomInputProfile, Int> {
+        val source = JSONObject(json)
+        // Check the version before anything else, so a newer profile gets the
+        // "please update" message rather than an error about its contents.
+        requireKeys(source, setOf("schemaVersion"), "profile")
+        val storedVersion = source.getInt("schemaVersion")
+        val root = CustomProfileVersions.upgrade(source, storedVersion)
         requireKeys(
             root,
             setOf("schemaVersion", "id", "name", "canvas", "controls"),
@@ -396,7 +460,7 @@ object CustomInputProfileStore {
         val controls = List(controlsJson.length()) { index ->
             parseControl(controlsJson.getJSONObject(index))
         }
-        return CustomInputProfile(
+        val profile = CustomInputProfile(
             schemaVersion = root.getInt("schemaVersion"),
             id = root.getString("id"),
             name = root.getString("name"),
@@ -405,10 +469,14 @@ object CustomInputProfileStore {
             snapUnits = canvas.getDouble("snapUnits").toFloat(),
             controls = controls
         )
+        return profile to storedVersion
     }
 
-    internal fun encode(profile: CustomInputProfile): JSONObject = JSONObject().apply {
-        put("schemaVersion", profile.schemaVersion)
+    internal fun encode(
+        profile: CustomInputProfile,
+        schemaVersion: Int = CUSTOM_SCHEMA_VERSION
+    ): JSONObject = JSONObject().apply {
+        put("schemaVersion", schemaVersion)
         put("id", profile.id)
         put("name", profile.name)
         put("canvas", JSONObject().apply {
@@ -430,22 +498,25 @@ object CustomInputProfileStore {
         put("format", CUSTOM_PROFILE_EXPORT_FORMAT)
         put("exportVersion", CUSTOM_PROFILE_EXPORT_VERSION)
         put("keyboardFamily", keyboardFamily.name)
-        put("profile", encode(profile))
+        put("profile", encode(profile, CustomProfileVersions.minimumSchemaVersion(profile)))
     }
 
     internal fun parseExport(json: String): Pair<AppleKeyboardFamily, CustomInputProfile> {
         val root = JSONObject(json)
+        requireKeys(root, setOf("format", "exportVersion"), "profile export")
+        require(root.getString("format") == CUSTOM_PROFILE_EXPORT_FORMAT) {
+            "Not a Pocket6502 custom profile"
+        }
+        CustomProfileVersions.requireReadable(
+            root.getInt("exportVersion"),
+            CUSTOM_PROFILE_EXPORT_VERSION,
+            "profile export version"
+        )
         requireKeys(
             root,
             setOf("format", "exportVersion", "keyboardFamily", "profile"),
             "profile export"
         )
-        require(root.getString("format") == CUSTOM_PROFILE_EXPORT_FORMAT) {
-            "Not a Pocket6502 custom profile"
-        }
-        require(root.getInt("exportVersion") == CUSTOM_PROFILE_EXPORT_VERSION) {
-            "Unsupported profile export version"
-        }
         val family = AppleKeyboardFamily.valueOf(root.getString("keyboardFamily"))
         val profile = parse(root.getJSONObject("profile").toString())
         val errors = CustomInputValidator.validate(profile, family)

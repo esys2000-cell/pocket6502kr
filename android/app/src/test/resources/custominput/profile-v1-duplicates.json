@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "id": "sample-v1-duplicates",
+  "name": "Sample v1 duplicates",
+  "canvas": {
+    "widthUnits": 12,
+    "heightUnits": 32,
+    "snapUnits": 0.25
+  },
+  "controls": [
+    {
+      "id": "right-dpad",
+      "type": "dpad",
+      "side": "right",
+      "bounds": { "x": 1.5, "y": 10, "width": 9, "height": 9 },
+      "assignments": {
+        "northWest": "I",
+        "north": "O",
+        "northEast": "P",
+        "west": "K",
+        "centre": "L",
+        "east": ";",
+        "southWest": ",",
+        "south": ".",
+        "southEast": "/"
+      }
+    },
+    {
+      "id": "right-fire",
+      "type": "key",
+      "side": "right",
+      "bounds": { "x": 1, "y": 22, "width": 4, "height": 3.5 },
+      "text": "FIRE",
+      "action": "L"
+    },
+    {
+      "id": "right-shoot",
+      "type": "key",
+      "side": "right",
+      "bounds": { "x": 6, "y": 22, "width": 4, "height": 3.5 },
+      "text": "SHOOT",
+      "action": "L"
+    }
+  ]
+}

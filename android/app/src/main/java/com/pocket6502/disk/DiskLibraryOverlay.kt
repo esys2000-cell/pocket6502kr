@@ -25,7 +25,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -65,6 +68,17 @@ fun DiskLibrary(
     var showAsimov by remember { mutableStateOf(false) }
     val panelScrollState = rememberScrollState()
     val localListState = rememberLazyListState()
+    // Every type badge is as wide as a three-letter one, so names line up
+    // whether the file is .DSK or .DO / .PO / .GZ.
+    val badgeStyle = TextStyle(
+        fontSize = 9.sp,
+        fontFamily = Pocket6502FontFamily,
+        fontWeight = FontWeight.Bold
+    )
+    val badgeTextMeasurer = rememberTextMeasurer()
+    val badgeTextWidth = with(LocalDensity.current) {
+        badgeTextMeasurer.measure("WWW", badgeStyle).size.width.toDp()
+    }
 
     fun badgeColor(ext: String): Color = when (ext) {
         "hdv" -> Pocket6502Colors.DiskHdv
@@ -274,12 +288,13 @@ fun DiskLibrary(
                                 Text(
                                     text = ext.uppercase(),
                                     color = badgeColor(ext),
-                                    fontSize = 9.sp,
-                                    fontFamily = Pocket6502FontFamily,
-                                    fontWeight = FontWeight.Bold,
+                                    style = badgeStyle,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 1,
                                     modifier = Modifier
                                         .background(Pocket6502Colors.DarkSurface, RoundedCornerShape(3.dp))
                                         .padding(horizontal = 5.dp, vertical = 2.dp)
+                                        .width(badgeTextWidth)
                                 )
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Text(

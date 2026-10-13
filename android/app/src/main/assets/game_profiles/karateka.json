@@ -1,0 +1,199 @@
+{
+  "format": "pocket6502-custom-profile",
+  "exportVersion": 1,
+  "keyboardFamily": "APPLE_IIE",
+  "profile": {
+    "schemaVersion": 1,
+    "id": "game-karateka",
+    "name": "Karateka",
+    "canvas": {
+      "widthUnits": 12,
+      "heightUnits": 32,
+      "snapUnits": 0.25
+    },
+    "controls": [
+      {
+        "id": "ka-retreat",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 0.25,
+          "y": 19,
+          "width": 5.5,
+          "height": 8
+        },
+        "text": "←\nRETREAT",
+        "action": "←"
+      },
+      {
+        "id": "ka-advance",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 6.25,
+          "y": 19,
+          "width": 5.5,
+          "height": 8
+        },
+        "text": "→\nADVANCE",
+        "action": "→"
+      },
+      {
+        "id": "ka-stance",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 0.5,
+          "y": 13.5,
+          "width": 7,
+          "height": 4
+        },
+        "text": "STANCE",
+        "action": "SPC"
+      },
+      {
+        "id": "ka-bow",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 7.5,
+          "y": 13.5,
+          "width": 4,
+          "height": 4
+        },
+        "text": "BOW",
+        "action": "B"
+      },
+      {
+        "id": "ka-sys-l-0",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 0.0,
+          "y": 1.0,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "KEYBRD",
+        "action": "K"
+      },
+      {
+        "id": "ka-sys-l-1",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 4.0,
+          "y": 1.0,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "FREEZE",
+        "action": "ESC"
+      },
+      {
+        "id": "ka-sys-l-2",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 8.0,
+          "y": 1.0,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "SOUND",
+        "action": "\u0013"
+      },
+      {
+        "id": "ka-fight-0",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 0.25,
+          "y": 13.0,
+          "width": 5.5,
+          "height": 4.75
+        },
+        "text": "PUNCH\nHIGH",
+        "action": "Q"
+      },
+      {
+        "id": "ka-fight-1",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 6.25,
+          "y": 13.0,
+          "width": 5.5,
+          "height": 4.75
+        },
+        "text": "KICK\nHIGH",
+        "action": "W"
+      },
+      {
+        "id": "ka-fight-2",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 0.25,
+          "y": 17.75,
+          "width": 5.5,
+          "height": 4.75
+        },
+        "text": "PUNCH\nMID",
+        "action": "A"
+      },
+      {
+        "id": "ka-fight-3",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 6.25,
+          "y": 17.75,
+          "width": 5.5,
+          "height": 4.75
+        },
+        "text": "KICK\nMID",
+        "action": "S"
+      },
+      {
+        "id": "ka-fight-4",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 0.25,
+          "y": 22.5,
+          "width": 5.5,
+          "height": 4.75
+        },
+        "text": "PUNCH\nLOW",
+        "action": "Z"
+      },
+      {
+        "id": "ka-fight-5",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 6.25,
+          "y": 22.5,
+          "width": 5.5,
+          "height": 4.75
+        },
+        "text": "KICK\nLOW",
+        "action": "X"
+      },
+      {
+        "id": "ka-demo",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 4,
+          "y": 1,
+          "width": 4,
+          "height": 3.5
+        },
+        "text": "DEMO",
+        "action": "\u0012"
+      }
+    ]
+  }
+}
