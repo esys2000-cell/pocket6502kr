@@ -373,6 +373,52 @@ class CustomInputModelsTest {
         assertTrue(CustomInputValidator.validate(parsed, AppleKeyboardFamily.APPLE_IIE).isEmpty())
     }
 
+    @Test
+    fun dpadAtTheDefaultsStillExportsAsVersionOne() {
+        val profile = CustomInputProfile(
+            controls = listOf(dpad("left-pad", CustomSide.LEFT, 20f))
+        )
+        val exported = CustomInputProfileStore.encodeExport(AppleKeyboardFamily.APPLE_IIE, profile)
+        val pad = exported.getJSONObject("profile").getJSONArray("controls").getJSONObject(0)
+
+        // An older app (0.4.1) can import it, and nothing new is written.
+        assertEquals(1, exported.getJSONObject("profile").getInt("schemaVersion"))
+        assertEquals(false, pad.has("centreOnLift"))
+        assertEquals(false, pad.has("centreOnSlide"))
+    }
+
+    @Test
+    fun dpadWithAChangedCentreExportsAsVersionTwo() {
+        listOf(false to true, true to false, false to false).forEach { (lift, slide) ->
+            val pad = dpad("left-pad", CustomSide.LEFT, 20f)
+                .copy(centreOnLift = lift, centreOnSlide = slide)
+            val exported = CustomInputProfileStore.encodeExport(
+                AppleKeyboardFamily.APPLE_IIE,
+                CustomInputProfile(controls = listOf(pad))
+            )
+
+            // An older app would ignore the settings, so it must refuse the file.
+            assertEquals("lift=$lift slide=$slide", 2, exported.getJSONObject("profile").getInt("schemaVersion"))
+            val (_, imported) = CustomInputProfileStore.parseExport(exported.toString())
+            assertEquals(lift, imported.controls.single().centreOnLift)
+            assertEquals(slide, imported.controls.single().centreOnSlide)
+        }
+    }
+
+    @Test
+    fun centreSettingsOnlyCountForDpads() {
+        // Unknown fields are ignored, so a key carrying these loads unchanged.
+        val json = CustomInputProfileStore.encode(
+            CustomInputProfile(controls = listOf(key("left-s", CustomSide.LEFT, "S")))
+        )
+        json.getJSONArray("controls").getJSONObject(0).put("centreOnLift", false)
+
+        val loaded = CustomInputProfileStore.parse(json.toString()).controls.single()
+
+        assertTrue(loaded.centreOnLift)
+        assertEquals(false, loaded.hasCustomCentre)
+    }
+
     private fun key(id: String, side: CustomSide, action: String) = CustomControl(
         id = id,
         type = CustomControlType.KEY,

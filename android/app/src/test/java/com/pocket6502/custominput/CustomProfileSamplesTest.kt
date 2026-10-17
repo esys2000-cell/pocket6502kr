@@ -72,8 +72,36 @@ class CustomProfileSamplesTest {
     }
 
     @Test
+    fun v1DpadDefaultsToPressingTheCentreOnLiftAndSlide() {
+        val dpad = loadProfile("profile-v1-dpad.json").controls.first { it.id == "left-dpad" }
+
+        assertTrue(dpad.centreOnLift)
+        assertTrue(dpad.centreOnSlide)
+        assertEquals(false, dpad.hasCustomCentre)
+    }
+
+    @Test
+    fun v2DpadCentreSettingsLoadPerPad() {
+        val byId = loadProfile("profile-v2-dpad-centre.json").controls.associateBy { it.id }
+
+        val move = byId.getValue("left-move")
+        assertTrue(move.centreOnLift)
+        assertTrue(move.centreOnSlide)
+
+        val aim = byId.getValue("right-aim")
+        assertEquals(false, aim.centreOnLift)
+        assertEquals(false, aim.centreOnSlide)
+        assertEquals("L", aim.dpadAssignments[DpadSector.CENTRE])
+    }
+
+    @Test
     fun samplesSurviveASaveAndReload() {
-        listOf("profile-v1-keys.json", "profile-v1-dpad.json", "profile-v1-duplicates.json")
+        listOf(
+            "profile-v1-keys.json",
+            "profile-v1-dpad.json",
+            "profile-v1-duplicates.json",
+            "profile-v2-dpad-centre.json"
+        )
             .forEach { name ->
                 val profile = loadProfile(name)
                 val reloaded = CustomInputProfileStore.parse(

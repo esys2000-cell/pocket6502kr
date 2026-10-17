@@ -25,8 +25,14 @@ import java.util.UUID
  *   only read by this app, so they are saved at the current version.
  * - Keep a sample file for every version in the test resources
  *   (custominput/profile-v*.json) so old profiles keep loading.
+ *
+ * Version history:
+ * - 1: first format.
+ * - 2: D-pads may carry "centreOnLift" / "centreOnSlide" (both default true).
+ *   An older app would ignore them and press the centre key anyway, so a
+ *   profile that turns either off is written as version 2.
  */
-const val CUSTOM_SCHEMA_VERSION = 1
+const val CUSTOM_SCHEMA_VERSION = 2
 const val CUSTOM_PROFILE_EXPORT_VERSION = 1
 const val CUSTOM_PROFILE_EXPORT_FORMAT = "pocket6502-custom-profile"
 const val CUSTOM_CANVAS_WIDTH = 12f
@@ -79,8 +85,16 @@ data class CustomControl(
     val buttonIndex: Int? = null,
     val deadZone: Float = Defaults.DEAD_ZONE,
     val sensitivity: Float = Defaults.SENSITIVITY,
-    val responseCurve: Float = Defaults.RESPONSE_CURVE
+    val responseCurve: Float = Defaults.RESPONSE_CURVE,
+    /** D-pad only: lifting off a direction taps the centre key once. */
+    val centreOnLift: Boolean = true,
+    /** D-pad only: sliding into the middle presses the centre key. */
+    val centreOnSlide: Boolean = true
 ) {
+    /** D-pad only: true if either centre setting is changed from the default. */
+    val hasCustomCentre: Boolean
+        get() = type == CustomControlType.DPAD && !(centreOnLift && centreOnSlide)
+
     object Defaults {
         const val DEAD_ZONE = 0.12f
         const val SENSITIVITY = 1.0f
@@ -307,14 +321,15 @@ object CustomProfileVersions {
     /**
      * Converts a stored profile's JSON from [fromVersion] to
      * [CUSTOM_SCHEMA_VERSION], one version at a time (1→2, 2→3, …).
-     * Version 1 is the only format so far, so there is nothing to convert yet.
      */
     fun upgrade(root: JSONObject, fromVersion: Int): JSONObject {
         requireReadable(fromVersion, CUSTOM_SCHEMA_VERSION, "custom profile schema")
         var json = root
         for (version in fromVersion until CUSTOM_SCHEMA_VERSION) {
             json = when (version) {
-                // 1 -> convertV1toV2(json)
+                // 1 -> 2 only added optional D-pad fields; a version 1 file
+                // already means "both on", so nothing to convert.
+                1 -> json
                 else -> error("No conversion from custom profile schema $version")
             }
         }
@@ -323,8 +338,8 @@ object CustomProfileVersions {
     }
 
     /** Lowest version that describes [profile]; exports are written at this version. */
-    @Suppress("UNUSED_PARAMETER")
-    fun minimumSchemaVersion(profile: CustomInputProfile): Int = 1
+    fun minimumSchemaVersion(profile: CustomInputProfile): Int =
+        if (profile.controls.any { it.hasCustomCentre }) 2 else 1
 
     /** Accepts 1..[newest]; anything newer gets the "please update" message. */
     fun requireReadable(version: Int, newest: Int, label: String) {
@@ -570,7 +585,9 @@ object CustomInputProfileStore {
             buttonIndex = json.optInt("buttonIndex").takeIf { json.has("buttonIndex") },
             deadZone = json.optDouble("deadZone", CustomControl.Defaults.DEAD_ZONE.toDouble()).toFloat(),
             sensitivity = json.optDouble("sensitivity", CustomControl.Defaults.SENSITIVITY.toDouble()).toFloat(),
-            responseCurve = json.optDouble("responseCurve", CustomControl.Defaults.RESPONSE_CURVE.toDouble()).toFloat()
+            responseCurve = json.optDouble("responseCurve", CustomControl.Defaults.RESPONSE_CURVE.toDouble()).toFloat(),
+            centreOnLift = type != CustomControlType.DPAD || json.optBoolean("centreOnLift", true),
+            centreOnSlide = type != CustomControlType.DPAD || json.optBoolean("centreOnSlide", true)
         )
     }
 
@@ -589,11 +606,19 @@ object CustomInputProfileStore {
                 put("text", control.text)
                 put("action", control.action)
             }
-            CustomControlType.DPAD -> put("assignments", JSONObject().apply {
-                DpadSector.entries.forEach { sector ->
-                    put(sector.jsonName, control.dpadAssignments[sector] ?: JSONObject.NULL)
+            CustomControlType.DPAD -> {
+                put("assignments", JSONObject().apply {
+                    DpadSector.entries.forEach { sector ->
+                        put(sector.jsonName, control.dpadAssignments[sector] ?: JSONObject.NULL)
+                    }
+                })
+                // Written only when changed (version 2), so a D-pad left at
+                // the defaults still exports as version 1 for older apps.
+                if (control.hasCustomCentre) {
+                    put("centreOnLift", control.centreOnLift)
+                    put("centreOnSlide", control.centreOnSlide)
                 }
-            })
+            }
             CustomControlType.JOYSTICK -> {
                 put("deadZone", control.deadZone)
                 put("sensitivity", control.sensitivity)

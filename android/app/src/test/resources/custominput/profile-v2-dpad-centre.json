@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 2,
+  "id": "sample-v2-dpad-centre",
+  "name": "Sample v2 dpad centre",
+  "canvas": {
+    "widthUnits": 12,
+    "heightUnits": 32,
+    "snapUnits": 0.25
+  },
+  "controls": [
+    {
+      "id": "left-move",
+      "type": "dpad",
+      "side": "left",
+      "bounds": { "x": 0, "y": 20, "width": 12, "height": 12 },
+      "assignments": {
+        "northWest": "Q",
+        "north": "W",
+        "northEast": "E",
+        "west": "A",
+        "centre": "S",
+        "east": "D",
+        "southWest": "Z",
+        "south": "X",
+        "southEast": "C"
+      }
+    },
+    {
+      "id": "right-aim",
+      "type": "dpad",
+      "side": "right",
+      "bounds": { "x": 0, "y": 20, "width": 12, "height": 12 },
+      "assignments": {
+        "northWest": "I",
+        "north": "O",
+        "northEast": "P",
+        "west": "K",
+        "centre": "L",
+        "east": ";",
+        "southWest": ",",
+        "south": ".",
+        "southEast": "/"
+      },
+      "centreOnLift": false,
+      "centreOnSlide": false
+    }
+  ]
+}

@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -216,7 +217,7 @@ fun CustomInputEditor(
             duplicateMessage = ""
         }
         var selectedControlId by remember { mutableStateOf<String?>(null) }
-        var joystickSettingsId by remember { mutableStateOf<String?>(null) }
+        var settingsControlId by remember { mutableStateOf<String?>(null) }
         var labelEditId by remember { mutableStateOf<String?>(null) }
         var layoutSide by remember { mutableStateOf(CustomSide.LEFT) }
         var moveActive by remember { mutableStateOf(false) }
@@ -473,7 +474,7 @@ fun CustomInputEditor(
                 onRemoveControl = { removeControl(it) },
                 selectedControlId = selectedControlId,
                 onSelectControl = { selectControl(it) },
-                onJoystickSettings = { joystickSettingsId = it },
+                onControlSettings = { settingsControlId = it },
                 flash = if (flashOn) duplicateFlash else null,
                 moveActive = moveActive && layoutSide == CustomSide.LEFT,
                 moveGroupIds = if (layoutSide == CustomSide.LEFT) moveGroup.filterValues { it }.keys else emptySet(),
@@ -483,12 +484,16 @@ fun CustomInputEditor(
                 onMoveGroupOffset = { dx, dy -> applyMoveGroupOffset(dx, dy) },
                 onEditLabel = { labelEditId = it },
                 centreWidthPx = centerWidthPx,
+                locked = settingsControlId != null,
                 modifier = Modifier
                     .width(sideWidth)
                     .fillMaxHeight()
             )
             val settingsJoystick = profile.controls.firstOrNull {
-                it.id == joystickSettingsId && it.type == CustomControlType.JOYSTICK
+                it.id == settingsControlId && it.type == CustomControlType.JOYSTICK
+            }
+            val settingsDpad = profile.controls.firstOrNull {
+                it.id == settingsControlId && it.type == CustomControlType.DPAD
             }
             Box(
                 modifier = Modifier
@@ -505,7 +510,7 @@ fun CustomInputEditor(
                             profile.controls.firstOrNull { it.id == selectedControlId }?.type
                         ) {
                             CustomControlType.KEY -> "TAP $PENCIL_TOKEN TO RENAME THE KEY"
-                            CustomControlType.DPAD -> "TAP A D-PAD KEY TO REMOVE IT"
+                            CustomControlType.DPAD -> "TAP A D-PAD KEY TO REMOVE IT · ⚙ CENTRE SETTINGS"
                             else -> ""
                         }
                     },
@@ -536,7 +541,15 @@ fun CustomInputEditor(
                     JoystickSettingsPanel(
                         control = joystick,
                         onControlChange = { updateControl(it) },
-                        onDone = { joystickSettingsId = null },
+                        onDone = { settingsControlId = null },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                SlideOverlay(target = settingsDpad) { dpad ->
+                    DpadSettingsPanel(
+                        control = dpad,
+                        onControlChange = { updateControl(it) },
+                        onDone = { settingsControlId = null },
                         modifier = Modifier.fillMaxSize()
                     )
                 }
@@ -549,7 +562,7 @@ fun CustomInputEditor(
                 onRemoveControl = { removeControl(it) },
                 selectedControlId = selectedControlId,
                 onSelectControl = { selectControl(it) },
-                onJoystickSettings = { joystickSettingsId = it },
+                onControlSettings = { settingsControlId = it },
                 flash = if (flashOn) duplicateFlash else null,
                 moveActive = moveActive && layoutSide == CustomSide.RIGHT,
                 moveGroupIds = if (layoutSide == CustomSide.RIGHT) moveGroup.filterValues { it }.keys else emptySet(),
@@ -559,6 +572,7 @@ fun CustomInputEditor(
                 onMoveGroupOffset = { dx, dy -> applyMoveGroupOffset(dx, dy) },
                 onEditLabel = { labelEditId = it },
                 centreWidthPx = centerWidthPx,
+                locked = settingsControlId != null,
                 modifier = Modifier
                     .width(sideWidth)
                     .fillMaxHeight()
@@ -1204,7 +1218,7 @@ private fun CustomEditStrip(
     onRemoveControl: (String) -> Unit,
     selectedControlId: String?,
     onSelectControl: (String?) -> Unit,
-    onJoystickSettings: (String) -> Unit,
+    onControlSettings: (String) -> Unit,
     /** Control (and D-pad segment) to light up right now, for the duplicate-key blink. */
     flash: Pair<String, DpadSector?>?,
     moveActive: Boolean,
@@ -1215,6 +1229,8 @@ private fun CustomEditStrip(
     onMoveGroupOffset: (Float, Float) -> Unit,
     onEditLabel: (String) -> Unit,
     centreWidthPx: Float,
+    /** A settings panel is open: the strip is dimmed and ignores touches. */
+    locked: Boolean = false,
     modifier: Modifier
 ) {
     var crossingControlId by remember { mutableStateOf<String?>(null) }
@@ -1231,6 +1247,7 @@ private fun CustomEditStrip(
     val latestOnStartMoveGroupDrag by rememberUpdatedState(onStartMoveGroupDrag)
     val latestOnMoveGroupOffset by rememberUpdatedState(onMoveGroupOffset)
     val latestOnEditLabel by rememberUpdatedState(onEditLabel)
+    val latestLocked by rememberUpdatedState(locked)
     val pencilZonePx = with(LocalDensity.current) { 28.dp.toPx() }
     val touchSlop = LocalViewConfiguration.current.touchSlop
     BoxWithConstraints(
@@ -1244,6 +1261,8 @@ private fun CustomEditStrip(
             .pointerInput(side, moveActive) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
+                    // Settings panel open: ignore this touch entirely.
+                    if (latestLocked) return@awaitEachGesture
                     val unitPx = minOf(
                         size.width / latestProfile.widthUnits,
                         size.height / latestProfile.heightUnits
@@ -1628,9 +1647,29 @@ private fun CustomEditStrip(
                                 )
                             )
                         },
-                        onJoystickGear = {
-                            onJoystickSettings(control.id)
+                        onSettingsGear = {
+                            onControlSettings(control.id)
                         }
+                    )
+                }
+                // D-pad ⚙: in the square's corner, outside the circular clip
+                // above (inside it, the corner would be cut off).
+                if (control.type == CustomControlType.DPAD) {
+                    Icon(
+                        imageVector = Icons.Default.Settings,
+                        contentDescription = "D-pad settings",
+                        tint = if (control.hasCustomCentre) TerminalGreen else Color.White,
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .size(22.dp)
+                            .background(Pocket6502Colors.ButtonActive, CircleShape)
+                            .border(1.dp, TerminalGreen, CircleShape)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = { onControlSettings(control.id) }
+                            )
+                            .padding(3.dp)
                     )
                 }
             }
@@ -1677,6 +1716,25 @@ private fun CustomEditStrip(
                     .zIndex(3f)
             )
         }
+        // A settings panel is open: dim the strip and take every touch, so
+        // nothing can be dragged or changed until DONE closes the panel.
+        if (locked) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .zIndex(10f)
+                    .background(Color.Black.copy(alpha = 0.6f))
+                    .pointerInput(Unit) {
+                        awaitEachGesture {
+                            awaitFirstDown(requireUnconsumed = false).consume()
+                            do {
+                                val event = awaitPointerEvent()
+                                event.changes.forEach { it.consume() }
+                            } while (event.changes.any { it.pressed })
+                        }
+                    }
+            )
+        }
     }
 }
 
@@ -1687,7 +1745,7 @@ private fun EditControlVisual(
     flashing: Boolean = false,
     flashSector: DpadSector? = null,
     onClearDpadSector: (DpadSector) -> Unit,
-    onJoystickGear: () -> Unit = {}
+    onSettingsGear: () -> Unit = {}
 ) {
     when (control.type) {
         CustomControlType.KEY -> Box(Modifier.fillMaxSize()) {
@@ -1733,7 +1791,7 @@ private fun EditControlVisual(
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
-                            onClick = onJoystickGear
+                            onClick = onSettingsGear
                         )
                 )
             }
@@ -1745,6 +1803,7 @@ private fun EditControlVisual(
             )
         CustomControlType.DPAD -> {
             // Tapping an assigned slice clears it. Same slices as in the game.
+            // The ⚙ is drawn by the caller, outside this circular clip.
             DpadFace(
                 control = control,
                 activeSector = null,
@@ -1941,6 +2000,170 @@ private fun JoystickSettingsPanel(
         }
 
         Spacer(Modifier.weight(1f))
+    }
+}
+
+/**
+ * The D-pad's two centre-key settings. They only matter when a key is in
+ * the middle; otherwise they're shown dimmed and can't be changed.
+ */
+@Composable
+private fun DpadSettingsPanel(
+    control: CustomControl,
+    onControlChange: (CustomControl) -> Unit,
+    onDone: () -> Unit,
+    modifier: Modifier
+) {
+    val centreKey = control.dpadAssignments[DpadSector.CENTRE]
+    Column(
+        modifier = modifier
+            .background(Color.Black)
+            .blockTouchesBehind()
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "D-PAD SETTINGS",
+                color = TerminalGreen,
+                fontFamily = Pocket6502FontFamily,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                "DONE",
+                color = TerminalGreen,
+                fontFamily = Pocket6502FontFamily,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .background(Pocket6502Colors.DarkPanel, RoundedCornerShape(4.dp))
+                    .border(1.dp, TerminalGreen, RoundedCornerShape(4.dp))
+                    .clickable { onDone() }
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
+            )
+        }
+
+        // Tapping a locked switch blinks this, so it's clear why nothing happened.
+        var blinkWarning by remember { mutableStateOf(0) }
+        val warningAlpha = remember { Animatable(1f) }
+        LaunchedEffect(blinkWarning) {
+            if (blinkWarning > 0) {
+                repeat(3) {
+                    warningAlpha.animateTo(0.2f, tween(120))
+                    warningAlpha.animateTo(1f, tween(120))
+                }
+            }
+        }
+        if (centreKey == null) {
+            Text(
+                "NO KEY IN THE MIDDLE.\nDRAG A KEY ONTO THE D-PAD'S CENTRE FIRST, THEN COME BACK HERE.",
+                color = Amber,
+                fontFamily = Pocket6502FontFamily,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .alpha(warningAlpha.value)
+                    .border(2.dp, Amber, RoundedCornerShape(4.dp))
+                    .padding(8.dp)
+            )
+        } else {
+            Text(
+                "CENTRE KEY: ${KeyActionRegistry.displayLabel(centreKey)}",
+                color = Amber,
+                fontFamily = Pocket6502FontFamily,
+                fontSize = 10.sp
+            )
+        }
+        DpadSettingSwitch(
+            title = "PRESS ON LIFT",
+            detail = if (control.centreOnLift) {
+                "Letting go presses the centre key once. Great for games with a stop key."
+            } else {
+                "Letting go does not press the centre key."
+            },
+            checked = control.centreOnLift,
+            enabled = centreKey != null,
+            onToggle = { onControlChange(control.copy(centreOnLift = it)) },
+            onLockedTap = { blinkWarning++ }
+        )
+        DpadSettingSwitch(
+            title = "PRESS WHEN SLIDING IN",
+            detail = if (control.centreOnSlide) {
+                "Sliding into the middle presses the centre key."
+            } else {
+                "Sliding into the middle does not press the centre key."
+            },
+            checked = control.centreOnSlide,
+            enabled = centreKey != null,
+            onToggle = { onControlChange(control.copy(centreOnSlide = it)) },
+            onLockedTap = { blinkWarning++ }
+        )
+        Text(
+            "Tapping the middle always presses the centre key. If both of the " +
+                "above settings are OFF, the centre key is only pressed when you tap it.",
+            color = Color.White.copy(alpha = 0.6f),
+            fontFamily = Pocket6502FontFamily,
+            fontSize = 9.sp
+        )
+    }
+}
+
+@Composable
+private fun DpadSettingSwitch(
+    title: String,
+    detail: String,
+    checked: Boolean,
+    enabled: Boolean,
+    onToggle: (Boolean) -> Unit,
+    onLockedTap: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { if (enabled) onToggle(!checked) else onLockedTap() },
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f).alpha(if (enabled) 1f else 0.4f)) {
+            Text(
+                title,
+                color = Color.White,
+                fontFamily = Pocket6502FontFamily,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                detail,
+                color = Color.White.copy(alpha = 0.6f),
+                fontFamily = Pocket6502FontFamily,
+                fontSize = 9.sp
+            )
+        }
+        Text(
+            when {
+                !enabled -> "LOCKED"
+                checked -> "ON"
+                else -> "OFF"
+            },
+            color = if (enabled && checked) Color.Black else if (enabled) TerminalGreen else Color.Gray,
+            fontFamily = Pocket6502FontFamily,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier
+                .padding(start = 8.dp)
+                .background(
+                    if (enabled && checked) TerminalGreen else Pocket6502Colors.DarkPanel,
+                    RoundedCornerShape(4.dp)
+                )
+                .border(1.dp, if (enabled) TerminalGreen else Color.Gray, RoundedCornerShape(4.dp))
+                .padding(horizontal = 10.dp, vertical = 4.dp)
+        )
     }
 }
 

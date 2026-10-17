@@ -26,6 +26,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
@@ -222,36 +223,61 @@ private fun RuntimeDpad(
     val latestOnKeyUp by rememberUpdatedState(onKeyUp)
     Box(
         modifier = modifier
-            .pointerInput(control.id, control.dpadAssignments, cancellationKey) {
+            .pointerInput(
+                control.id,
+                control.dpadAssignments,
+                control.centreOnLift,
+                control.centreOnSlide,
+                cancellationKey
+            ) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
-                    var currentSector = dpadSector(
-                        down.position,
-                        size.width,
-                        size.height,
-                        previous = null
+                    // The rules live in DpadGesture (unit tested); this only
+                    // turns its events into key presses.
+                    val gesture = DpadGesture(
+                        control.dpadAssignments,
+                        centreOnLift = control.centreOnLift,
+                        centreOnSlide = control.centreOnSlide
                     )
                     var activePress: Pair<Long, KeyDef>? = null
-                    fun pressSector(sector: DpadSector) {
-                        control.dpadAssignments[sector]?.let { action ->
-                            val token = PhysicalKeyTokens.next()
-                            val keyDef = KeyDef(
-                                "${control.id}-${sector.name}",
-                                action,
-                                action = action
-                            )
-                            activePress = token to keyDef
-                            latestOnKeyDown(token, keyDef)
+                    fun apply(events: List<DpadGesture.Event>) {
+                        events.forEach { event ->
+                            when (event) {
+                                is DpadGesture.Event.Press -> {
+                                    val token = PhysicalKeyTokens.next()
+                                    val keyDef = KeyDef(
+                                        "${control.id}-${event.sector.name}",
+                                        event.action,
+                                        action = event.action
+                                    )
+                                    activePress = token to keyDef
+                                    latestOnKeyDown(token, keyDef)
+                                }
+                                DpadGesture.Event.Release -> {
+                                    activePress?.let { (token, keyDef) ->
+                                        latestOnKeyUp(token, keyDef)
+                                    }
+                                    activePress = null
+                                }
+                                is DpadGesture.Event.Tap -> {
+                                    val token = PhysicalKeyTokens.next()
+                                    val keyDef = KeyDef(
+                                        "${control.id}-release",
+                                        event.action,
+                                        action = event.action
+                                    )
+                                    latestOnKeyDown(token, keyDef)
+                                    latestOnKeyUp(token, keyDef)
+                                }
+                            }
                         }
+                        activeSector = gesture.lit
                     }
-                    fun releaseSector() {
-                        activePress?.let { (token, keyDef) ->
-                            latestOnKeyUp(token, keyDef)
-                        }
-                        activePress = null
-                    }
-                    activeSector = currentSector
-                    pressSector(currentSector)
+                    apply(
+                        gesture.down(
+                            dpadSector(down.position, size.width, size.height, previous = null)
+                        )
+                    )
                     var releasedNormally = false
                     try {
                         while (true) {
@@ -263,37 +289,22 @@ private fun RuntimeDpad(
                                 break
                             }
                             change.consume()
-                            val next = dpadSector(
-                                change.position,
-                                size.width,
-                                size.height,
-                                previous = currentSector
+                            apply(
+                                gesture.move(
+                                    dpadSector(
+                                        change.position,
+                                        size.width,
+                                        size.height,
+                                        previous = gesture.position
+                                    )
+                                )
                             )
-                            if (next != currentSector) {
-                                releaseSector()
-                                currentSector = next
-                                activeSector = next
-                                pressSector(next)
-                            }
                         }
                     } finally {
-                        releaseSector()
+                        // Runs on lift and on cancel (e.g. the pad left the
+                        // screen), so a key is never left held down.
+                        apply(if (releasedNormally) gesture.up() else gesture.cancel())
                         activeSector = null
-                    }
-                    // Lifting off a direction sends the centre action once
-                    // (the "back to neutral" key). Lifting off the centre
-                    // doesn't: it was already pressed and released there.
-                    if (releasedNormally && currentSector != DpadSector.CENTRE) {
-                        control.dpadAssignments[DpadSector.CENTRE]?.let { action ->
-                            val token = PhysicalKeyTokens.next()
-                            val keyDef = KeyDef(
-                                "${control.id}-release",
-                                action,
-                                action = action
-                            )
-                            latestOnKeyDown(token, keyDef)
-                            latestOnKeyUp(token, keyDef)
-                        }
                     }
                 }
             }
@@ -397,6 +408,21 @@ internal fun DpadFace(
                 center = center,
                 style = Stroke(if (activeSector == DpadSector.CENTRE) 2.dp.toPx() else 1.dp.toPx())
             )
+            // A dashed ring marks a pad whose centre settings were changed,
+            // so it isn't mistaken for a normal one.
+            if (control.hasCustomCentre) {
+                drawCircle(
+                    color = PhosphorGreen.copy(alpha = 0.8f),
+                    radius = centerRadius + 4.dp.toPx(),
+                    center = center,
+                    style = Stroke(
+                        width = 1.5.dp.toPx(),
+                        pathEffect = PathEffect.dashPathEffect(
+                            floatArrayOf(4.dp.toPx(), 3.dp.toPx())
+                        )
+                    )
+                )
+            }
             drawCircle(
                 color = if (isActive) PhosphorGreen else PhosphorDim,
                 radius = radius,
