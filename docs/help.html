@@ -33,6 +33,9 @@
   .gesture-table { width: 100%; border-collapse: collapse; margin: 12px 0; }
   .gesture-table th, .gesture-table td { text-align: left; padding: 8px 12px; border-bottom: 1px solid #333; }
   .gesture-table th { color: var(--amber); font-size: 0.85em; text-transform: uppercase; }
+  .rom-table td { font-size: 0.9em; vertical-align: top; }
+  .rom-table td:first-child, .rom-table td.hash { font-family: monospace; }
+  .rom-table td.hash { word-break: break-all; font-size: 0.8em; color: var(--green); }
   .gesture-table td:first-child { color: var(--green); white-space: nowrap; }
   .kbd { display: inline-block; background: var(--panel); border: 1px solid #555; border-radius: 4px; padding: 1px 6px; font-family: monospace; font-size: 0.9em; color: var(--green); }
   .toc { background: var(--panel); border-radius: 8px; padding: 16px 20px; margin-bottom: 24px; }
@@ -280,7 +283,7 @@ paddle buttons, placed wherever you like on the two strips. Build them in the
 <table class="gesture-table">
   <tr><th>Control</th><th>How it works</th></tr>
   <tr><td>Key</td><td>Pressed while your finger is on it</td></tr>
-  <tr><td>D-pad</td><td>Eight directions and a centre. Slide your finger to change direction. If the centre has a key, lifting your finger off a direction taps it once, e.g. the key a game uses to stop your character walking (see <a href="#custom-input-editor">Keys on a D-pad</a>)</td></tr>
+  <tr><td>D-pad</td><td>Eight directions and a centre. Slide your finger to change direction. If the centre has a key, lifting your finger off a direction taps it once, e.g. the key a game uses to stop your character walking (see <a href="#custom-input-editor">Keys on a D-pad</a>). You can change this per D-pad (see <a href="#dpad-settings">D-pad settings</a>)</td></tr>
   <tr><td>Joystick</td><td>Works like the Apple II joystick and springs back to the centre when you let go. The ring shows the dead zone</td></tr>
   <tr><td>B0, B1, B0+B1</td><td>The joystick's fire buttons. B0+B1 presses both</td></tr>
 </table>
@@ -351,15 +354,23 @@ profile can't be imported on the APPLE II tab, and the other way round.</div>
 under <strong>BUILT-IN</strong> in the profile manager, with a
 <strong>BUILT-IN</strong> tag on each one:</p>
 <ul>
+  <li>Beyond Castle Wolfenstein</li>
   <li>BurgerTime</li>
+  <li>Choplifter</li>
+  <li>Drol</li>
   <li>Karateka</li>
   <li>Lode Runner</li>
+  <li>Montezuma's Revenge</li>
+  <li>Prince of Persia (Apple IIe only)</li>
+  <li>The Bard's Tale (Apple IIe only)</li>
   <li>Ultima IV</li>
   <li>Ultima V</li>
   <li>Wavy Navy</li>
+  <li>Zaxxon</li>
 </ul>
-<p>Each one is on both the APPLE II and the APPLE IIe tabs. Select it and tap
-<strong>USE</strong>.</p>
+<p>Most are on both the APPLE II and the APPLE IIe tabs. Prince of Persia and
+The Bard's Tale need an Apple IIe, so they're only on the APPLE IIe tab. Select
+one and tap <strong>USE</strong>.</p>
 <p>Built-in profiles can't be changed, renamed or deleted, so they're always as
 they came with the app, and app updates can improve them. To change one:</p>
 <ol>
@@ -449,9 +460,34 @@ that is). This is because the Apple II keyboard only tells a game when a key is
 pressed, never when it's let go, so the game can't tell you've lifted your
 finger. Put that stop key in the centre of the D-pad, and your character stops
 as soon as you lift your finger, just as you'd expect.<br>
-If your game doesn't need this, leave the centre empty. With
+If your game doesn't need this, leave the centre empty, or turn off
+<strong>PRESS ON LIFT</strong> (below). With
 <span class="kbd">SPC</span> in the centre, for example, every time you stop
 walking the game also gets a space.</div>
+
+<h3 id="dpad-settings">D-pad settings</h3>
+<p>Tap the <strong>⚙</strong> in the D-pad's top-right corner to choose when its
+centre key is pressed. Each D-pad has its own settings, so one strip can have a
+walking pad and the other an aiming pad.</p>
+<div class="screenshot"><img src="screenshots/14-dpad-settings.jpg" alt="D-PAD SETTINGS panel: centre key 4, PRESS ON LIFT on, PRESS WHEN SLIDING IN off. The D-pad on the left strip has a dashed ring around its centre and a green gear; both strips are dimmed while the panel is open"></div>
+<p>While the panel is open, both strips are dimmed and locked so nothing moves
+by accident. Tap <strong>DONE</strong> to go back to editing.</p>
+<table>
+  <tr><th>Setting</th><th>On (the default)</th><th>Off</th></tr>
+  <tr><td>PRESS ON LIFT</td><td>Letting go presses the centre key once. Great for games with a stop key: your character stops as soon as you lift your finger off a direction</td><td>Letting go does not press the centre key. Lifting your finger just lets go of the direction</td></tr>
+  <tr><td>PRESS WHEN SLIDING IN</td><td>Sliding into the middle presses the centre key. It's let go when you slide out to a direction</td><td>Sliding into the middle does not press the centre key. While your finger stays in the middle, no key is pressed; slide out to a direction to press that direction's key</td></tr>
+</table>
+<p>Tapping the middle always presses the centre key. If both of the above
+settings are OFF, the centre key is only pressed when you tap it: handy for a
+fire key in the middle of an aiming pad, so you never fire by accident while
+aiming.</p>
+<p>A D-pad with either setting off has a dashed ring around its centre. If the
+middle has no key, both settings show <strong>LOCKED</strong>: drag a key onto
+the centre first.</p>
+<div class="tip">A profile with either setting off needs Pocket6502 0.4.2 or
+later. Older versions ask you to update instead of importing it, so the pad
+never fires by surprise. Profiles that keep both settings on still import in
+older versions.</div>
 
 <h3>Renaming a key</h3>
 <p>Give a key a clearer name, e.g. <strong>LOOK</strong> instead of
@@ -650,7 +686,8 @@ it.</p>
 <!-- ═══════════════════════════════════════════ -->
 <h2 id="rom-setup">ROM Setup</h2>
 
-<p>Pocket6502 doesn't include Apple II ROMs; you supply your own. The
+<p>Pocket6502 doesn't include Apple II ROMs; you supply your own. Only use ROMs
+from hardware you own. The
 <strong>ROM SETUP</strong> screen opens by itself whenever the model you've chosen
 is missing ROMs, and you can open it any time with
 <span class="kbd">SYS</span> → <strong>ROMS</strong>.</p>
@@ -667,15 +704,44 @@ is missing ROMs, and you can open it any time with
 <ol>
   <li>Put your ROM files in a folder on your device, e.g. in Downloads</li>
   <li>Tap <strong>SELECT FOLDER</strong> and choose that folder</li>
-  <li>Pocket6502 checks each file's name and contents. Each ROM shows
-  <strong>PRESENT</strong>, <strong>MISSING</strong>, <strong>WRONG SIZE</strong> or
-  <strong>WRONG HASH</strong> (the file isn't the expected ROM)</li>
+  <li>Pocket6502 looks for the file names listed below (upper or lower case
+  doesn't matter). Each file must be exactly the right size and match the known
+  ROM exactly; dates and other file details don't matter. Each ROM shows
+  <strong>PRESENT</strong>, <strong>MISSING</strong>, <strong>WRONG SIZE</strong>
+  (the file is the wrong length) or <strong>WRONG HASH</strong> (the right length,
+  but different contents: a different ROM or version)</li>
 </ol>
 
 <p>The list is grouped into <strong>MACHINE ROMS</strong>,
 <strong>CHARACTER ROMS</strong> and <strong>CONTROLLER FIRMWARE</strong> (needed
 for disk drives and hard disks). You need the ROMs for at least one model to
 start.</p>
+
+<p>These are the files Pocket6502 accepts. Sizes are in bytes. To check a
+file yourself, run <span class="kbd">sha256sum</span> (Linux),
+<span class="kbd">shasum -a 256</span> (macOS) or
+<span class="kbd">certutil -hashfile &lt;file&gt; SHA256</span> (Windows) on it and
+compare the result with the SHA-256 column.</p>
+
+<table class="gesture-table rom-table">
+  <tr><th>File</th><th>Size</th><th>Needed for</th><th>SHA-256</th></tr>
+  <tr><td>Apple2.rom</td><td>12,288</td><td>Apple II</td><td class="hash">f34e573b9de203203ac4a8c6cab7ab0f974facf13c40bf6e362fbb92197199f9</td></tr>
+  <tr><td>Apple2_Plus.rom</td><td>12,288</td><td>Apple II Plus</td><td class="hash">fc3e9d41e9428534a883df5aa10eb55b73ea53d2fcbb3ee4f39bed1b07a82905</td></tr>
+  <tr><td>Apple2e.rom</td><td>16,384</td><td>Apple IIe Original</td><td class="hash">1fb812584c6633fa16b77b20915986ed1178d1e6fc07a647f7ee8d4e6ab9d40b</td></tr>
+  <tr><td>Apple2e_Enhanced.rom</td><td>16,384</td><td>Apple IIe Enhanced</td><td class="hash">aab38a03ca8deabbb2f868733148c2efd6f655a59cd9c5d058ef3e0b7aa86a1a</td></tr>
+  <tr><td>Apple2_Video.rom</td><td>2,048</td><td>Apple II, II Plus (characters)</td><td class="hash">08f5d22230481019844492dde0a29a018cb193712a9e4a43770a3870608f28de</td></tr>
+  <tr><td>Apple2e_Enhanced_Video.rom</td><td>4,096</td><td>Apple IIe Original, Enhanced (characters)</td><td class="hash">52c3b87900ac939f6525402cab1ccfd8f8259290fc6df54da48fb4c98ae3ed0f</td></tr>
+  <tr><td>DISK2.rom</td><td>256</td><td>Disk drives (all models)</td><td class="hash">de1e3e035878bab43d0af8fe38f5839c527e9548647036598ee6fe7ec74d2a7d</td></tr>
+  <tr><td>DISK2-13sector.rom</td><td>256</td><td>Disk drives (all models)</td><td class="hash">2d2599521fc5763d4e8c308c2ee7c5c4d5c93785b8fb9a4f7d0381dfd5eb60b6</td></tr>
+  <tr><td>HDC-SmartPort.bin</td><td>256</td><td>Hard disks</td><td class="hash">f7d8f6da8f2a7a09c51b7f3d55e624a6b0272055d8b74b0eab552b174579b9c7</td></tr>
+</table>
+
+<div class="tip">Pocket6502 is based on <strong>audetto's AppleWin</strong> port, so
+it needs the same ROM files as that emulator, with the same file names and
+contents (the files in the table above). ROMs that work in AppleWin work here.
+AppleWin also has ROMs for other machines, which Pocket6502 doesn't use.<br>
+A ROM with the right contents but a different name, e.g.
+<span class="kbd">Apple IIe.rom</span>, isn't found. Rename it.</div>
 
 <div class="tip">Added more ROM files? Pocket6502 checks your ROM folder again
 each time it starts a model, so they're picked up automatically. Tap
