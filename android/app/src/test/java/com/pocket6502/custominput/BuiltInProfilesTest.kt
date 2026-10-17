@@ -59,7 +59,19 @@ class BuiltInProfilesTest {
         "game-ultima-v",
         "game-ultima-v-ii",
         "game-wavy-navy",
-        "game-wavy-navy-ii"
+        "game-wavy-navy-ii",
+        "game-bards-tale",
+        "game-beyond-castle-wolfenstein",
+        "game-beyond-castle-wolfenstein-ii",
+        "game-choplifter",
+        "game-choplifter-ii",
+        "game-drol",
+        "game-drol-ii",
+        "game-montezumas-revenge",
+        "game-montezumas-revenge-ii",
+        "game-prince-of-persia",
+        "game-zaxxon",
+        "game-zaxxon-ii"
     )
 
     @Test

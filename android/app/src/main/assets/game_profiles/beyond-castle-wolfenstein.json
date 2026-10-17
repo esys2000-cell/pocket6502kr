@@ -1,0 +1,362 @@
+{
+  "format": "pocket6502-custom-profile",
+  "exportVersion": 1,
+  "keyboardFamily": "APPLE_IIE",
+  "profile": {
+    "schemaVersion": 2,
+    "id": "game-beyond-castle-wolfenstein",
+    "name": "Beyond Castle Wolfenstein",
+    "canvas": {
+      "widthUnits": 12,
+      "heightUnits": 32,
+      "snapUnits": 0.25
+    },
+    "controls": [
+      {
+        "id": "bw-move",
+        "type": "dpad",
+        "side": "left",
+        "bounds": {
+          "x": 0.0,
+          "y": 20.0,
+          "width": 12.0,
+          "height": 12.0
+        },
+        "assignments": {
+          "northWest": "Q",
+          "north": "W",
+          "northEast": "E",
+          "west": "A",
+          "centre": "S",
+          "east": "D",
+          "southWest": "Z",
+          "south": "X",
+          "southEast": "C"
+        }
+      },
+      {
+        "id": "bw-aim",
+        "type": "dpad",
+        "side": "right",
+        "bounds": {
+          "x": 0.0,
+          "y": 20.0,
+          "width": 12.0,
+          "height": 12.0
+        },
+        "assignments": {
+          "northWest": "I",
+          "north": "O",
+          "northEast": "P",
+          "west": "K",
+          "centre": "L",
+          "east": ";",
+          "southWest": ",",
+          "south": ".",
+          "southEast": "/"
+        },
+        "centreOnLift": false,
+        "centreOnSlide": false
+      },
+      {
+        "id": "bw-digit-1",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 0.0,
+          "y": 1.0,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "1",
+        "action": "1"
+      },
+      {
+        "id": "bw-digit-2",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 4.0,
+          "y": 1.0,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "2",
+        "action": "2"
+      },
+      {
+        "id": "bw-digit-3",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 8.0,
+          "y": 1.0,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "3",
+        "action": "3"
+      },
+      {
+        "id": "bw-digit-4",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 0.0,
+          "y": 4.5,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "4",
+        "action": "4"
+      },
+      {
+        "id": "bw-digit-5",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 4.0,
+          "y": 4.5,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "5",
+        "action": "5"
+      },
+      {
+        "id": "bw-digit-6",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 8.0,
+          "y": 4.5,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "6",
+        "action": "6"
+      },
+      {
+        "id": "bw-digit-7",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 0.0,
+          "y": 8.0,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "7",
+        "action": "7"
+      },
+      {
+        "id": "bw-digit-8",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 4.0,
+          "y": 8.0,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "8",
+        "action": "8"
+      },
+      {
+        "id": "bw-digit-9",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 8.0,
+          "y": 8.0,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "9",
+        "action": "9"
+      },
+      {
+        "id": "bw-digit-0",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 4.0,
+          "y": 11.5,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "0",
+        "action": "0"
+      },
+      {
+        "id": "bw-keyboard",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 0.0,
+          "y": 11.5,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "KEYBRD",
+        "action": "K"
+      },
+      {
+        "id": "bw-cmd-0",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 0.0,
+          "y": 0.25,
+          "width": 4.0,
+          "height": 4.75
+        },
+        "text": "SAVE\n& QUIT",
+        "action": "ESC"
+      },
+      {
+        "id": "bw-cmd-1",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 4.0,
+          "y": 0.25,
+          "width": 4.0,
+          "height": 4.75
+        },
+        "text": "SUPPLY",
+        "action": "RET"
+      },
+      {
+        "id": "bw-cmd-2",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 8.0,
+          "y": 0.25,
+          "width": 4.0,
+          "height": 4.75
+        },
+        "text": "^T\nTOOLKIT",
+        "action": "\u0014"
+      },
+      {
+        "id": "bw-cmd-3",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 0.0,
+          "y": 5.0,
+          "width": 4.0,
+          "height": 4.75
+        },
+        "text": "^K\nKEYS",
+        "action": "\u000b"
+      },
+      {
+        "id": "bw-cmd-4",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 4.0,
+          "y": 5.0,
+          "width": 4.0,
+          "height": 4.75
+        },
+        "text": "F\n1ST AID",
+        "action": "F"
+      },
+      {
+        "id": "bw-cmd-5",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 8.0,
+          "y": 5.0,
+          "width": 4.0,
+          "height": 4.75
+        },
+        "text": "M\nBRIBE",
+        "action": "M"
+      },
+      {
+        "id": "bw-cmd-6",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 0.0,
+          "y": 9.75,
+          "width": 4.0,
+          "height": 4.75
+        },
+        "text": "B\nBOMB",
+        "action": "B"
+      },
+      {
+        "id": "bw-cmd-7",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 4.0,
+          "y": 9.75,
+          "width": 4.0,
+          "height": 4.75
+        },
+        "text": "R\nRESET",
+        "action": "R"
+      },
+      {
+        "id": "bw-cmd-8",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 8.0,
+          "y": 9.75,
+          "width": 4.0,
+          "height": 4.75
+        },
+        "text": "U\nUSE",
+        "action": "U"
+      },
+      {
+        "id": "bw-cmd-9",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 0.0,
+          "y": 14.5,
+          "width": 4.0,
+          "height": 4.75
+        },
+        "text": "H\nHOLSTER",
+        "action": "H"
+      },
+      {
+        "id": "bw-cmd-10",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 4.0,
+          "y": 14.5,
+          "width": 4.0,
+          "height": 4.75
+        },
+        "text": ":\nWEAPON",
+        "action": ":"
+      },
+      {
+        "id": "bw-cmd-11",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 8.0,
+          "y": 14.5,
+          "width": 4.0,
+          "height": 4.75
+        },
+        "text": "SEARCH\nOPEN",
+        "action": "SPC"
+      }
+    ]
+  }
+}

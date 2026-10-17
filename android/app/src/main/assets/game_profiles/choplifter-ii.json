@@ -1,0 +1,78 @@
+{
+  "format": "pocket6502-custom-profile",
+  "exportVersion": 1,
+  "keyboardFamily": "APPLE_II",
+  "profile": {
+    "schemaVersion": 1,
+    "id": "game-choplifter-ii",
+    "name": "Choplifter",
+    "canvas": {
+      "widthUnits": 12,
+      "heightUnits": 32,
+      "snapUnits": 0.25
+    },
+    "controls": [
+      {
+        "id": "cl-stick",
+        "type": "joystick",
+        "side": "left",
+        "bounds": {
+          "x": 0.0,
+          "y": 20.0,
+          "width": 12.0,
+          "height": 12.0
+        }
+      },
+      {
+        "id": "cl-b0",
+        "type": "paddle_button",
+        "side": "right",
+        "bounds": {
+          "x": 0.25,
+          "y": 21.0,
+          "width": 5.5,
+          "height": 5.5
+        },
+        "buttonIndex": 0
+      },
+      {
+        "id": "cl-b1",
+        "type": "paddle_button",
+        "side": "right",
+        "bounds": {
+          "x": 6.25,
+          "y": 21.0,
+          "width": 5.5,
+          "height": 5.5
+        },
+        "buttonIndex": 1
+      },
+      {
+        "id": "cl-sys-l0",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 0.0,
+          "y": 1.0,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "PAUSE",
+        "action": "ESC"
+      },
+      {
+        "id": "cl-sys-l1",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 4.0,
+          "y": 1.0,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "SOUND",
+        "action": "\u0013"
+      }
+    ]
+  }
+}

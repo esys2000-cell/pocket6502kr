@@ -1,0 +1,338 @@
+{
+  "format": "pocket6502-custom-profile",
+  "exportVersion": 1,
+  "keyboardFamily": "APPLE_IIE",
+  "profile": {
+    "schemaVersion": 1,
+    "id": "game-bards-tale",
+    "name": "The Bard's Tale",
+    "canvas": {
+      "widthUnits": 12,
+      "heightUnits": 32,
+      "snapUnits": 0.25
+    },
+    "controls": [
+      {
+        "id": "bt-move",
+        "type": "dpad",
+        "side": "left",
+        "bounds": {
+          "x": 0.0,
+          "y": 20.0,
+          "width": 12.0,
+          "height": 12.0
+        },
+        "assignments": {
+          "northWest": null,
+          "north": "↑",
+          "northEast": null,
+          "west": "←",
+          "centre": null,
+          "east": "→",
+          "southWest": null,
+          "south": "↓",
+          "southEast": null
+        }
+      },
+      {
+        "id": "bt-char-1",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 0.0,
+          "y": 1.0,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "1",
+        "action": "1"
+      },
+      {
+        "id": "bt-char-2",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 4.0,
+          "y": 1.0,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "2",
+        "action": "2"
+      },
+      {
+        "id": "bt-char-3",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 8.0,
+          "y": 1.0,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "3",
+        "action": "3"
+      },
+      {
+        "id": "bt-char-4",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 0.0,
+          "y": 4.5,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "4",
+        "action": "4"
+      },
+      {
+        "id": "bt-char-5",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 4.0,
+          "y": 4.5,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "5",
+        "action": "5"
+      },
+      {
+        "id": "bt-char-6",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 8.0,
+          "y": 4.5,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "6",
+        "action": "6"
+      },
+      {
+        "id": "bt-where",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 0.0,
+          "y": 8.0,
+          "width": 6.0,
+          "height": 3.5
+        },
+        "text": "?\nWHERE",
+        "action": "?"
+      },
+      {
+        "id": "bt-pause",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 6.0,
+          "y": 8.0,
+          "width": 6.0,
+          "height": 3.5
+        },
+        "text": "PAUSE",
+        "action": "ESC"
+      },
+      {
+        "id": "bt-return",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 0.0,
+          "y": 11.5,
+          "width": 6.0,
+          "height": 3.5
+        },
+        "text": "RETURN",
+        "action": "RET"
+      },
+      {
+        "id": "bt-space",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 6.0,
+          "y": 11.5,
+          "width": 6.0,
+          "height": 3.5
+        },
+        "text": "SPACE",
+        "action": "SPC"
+      },
+      {
+        "id": "bt-kick",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 0.0,
+          "y": 15.5,
+          "width": 12.0,
+          "height": 3.5
+        },
+        "text": "K KICK\nDOOR",
+        "action": "K"
+      },
+      {
+        "id": "bt-cmd-f",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 0.0,
+          "y": 14.0,
+          "width": 4.0,
+          "height": 4.5
+        },
+        "text": "F\nFIGHT",
+        "action": "F"
+      },
+      {
+        "id": "bt-cmd-r",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 4.0,
+          "y": 14.0,
+          "width": 4.0,
+          "height": 4.5
+        },
+        "text": "R\nRUN",
+        "action": "R"
+      },
+      {
+        "id": "bt-cmd-a",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 8.0,
+          "y": 14.0,
+          "width": 4.0,
+          "height": 4.5
+        },
+        "text": "A\nATTACK",
+        "action": "A"
+      },
+      {
+        "id": "bt-cmd-d",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 0.0,
+          "y": 18.5,
+          "width": 4.0,
+          "height": 4.5
+        },
+        "text": "D\nDEF/DN",
+        "action": "D"
+      },
+      {
+        "id": "bt-cmd-p",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 4.0,
+          "y": 18.5,
+          "width": 4.0,
+          "height": 4.5
+        },
+        "text": "P\nPARTY",
+        "action": "P"
+      },
+      {
+        "id": "bt-cmd-u",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 8.0,
+          "y": 18.5,
+          "width": 4.0,
+          "height": 4.5
+        },
+        "text": "U\nUSE",
+        "action": "U"
+      },
+      {
+        "id": "bt-cmd-b",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 0.0,
+          "y": 23.0,
+          "width": 4.0,
+          "height": 4.5
+        },
+        "text": "B\nBARD",
+        "action": "B"
+      },
+      {
+        "id": "bt-cmd-c",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 4.0,
+          "y": 23.0,
+          "width": 4.0,
+          "height": 4.5
+        },
+        "text": "C\nCAST",
+        "action": "C"
+      },
+      {
+        "id": "bt-cmd-h",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 8.0,
+          "y": 23.0,
+          "width": 4.0,
+          "height": 4.5
+        },
+        "text": "H\nHIDE",
+        "action": "H"
+      },
+      {
+        "id": "bt-cmd-e",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 0.0,
+          "y": 27.5,
+          "width": 4.0,
+          "height": 4.5
+        },
+        "text": "E\nGO UP",
+        "action": "E"
+      },
+      {
+        "id": "bt-cmd-y",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 4.0,
+          "y": 27.5,
+          "width": 4.0,
+          "height": 4.5
+        },
+        "text": "Y\nYES",
+        "action": "Y"
+      },
+      {
+        "id": "bt-cmd-n",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 8.0,
+          "y": 27.5,
+          "width": 4.0,
+          "height": 4.5
+        },
+        "text": "N\nNO/ORD",
+        "action": "N"
+      }
+    ]
+  }
+}

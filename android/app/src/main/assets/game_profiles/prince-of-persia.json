@@ -1,0 +1,130 @@
+{
+  "format": "pocket6502-custom-profile",
+  "exportVersion": 1,
+  "keyboardFamily": "APPLE_IIE",
+  "profile": {
+    "schemaVersion": 1,
+    "id": "game-prince-of-persia",
+    "name": "Prince of Persia",
+    "canvas": {
+      "widthUnits": 12,
+      "heightUnits": 32,
+      "snapUnits": 0.25
+    },
+    "controls": [
+      {
+        "id": "pp-move",
+        "type": "dpad",
+        "side": "left",
+        "bounds": {
+          "x": 0.0,
+          "y": 20.0,
+          "width": 12.0,
+          "height": 12.0
+        },
+        "assignments": {
+          "northWest": "U",
+          "north": "I",
+          "northEast": "O",
+          "west": "J",
+          "centre": null,
+          "east": "L",
+          "southWest": null,
+          "south": "K",
+          "southEast": null
+        }
+      },
+      {
+        "id": "pp-action",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 0.25,
+          "y": 21.0,
+          "width": 11.5,
+          "height": 8.0
+        },
+        "text": "ACTION",
+        "action": "OPEN_APPLE"
+      },
+      {
+        "id": "pp-jump-left",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 0.25,
+          "y": 14.5,
+          "width": 5.5,
+          "height": 5.5
+        },
+        "text": "JUMP\nLEFT",
+        "action": "U"
+      },
+      {
+        "id": "pp-jump-right",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 6.25,
+          "y": 14.5,
+          "width": 5.5,
+          "height": 5.5
+        },
+        "text": "JUMP\nRIGHT",
+        "action": "O"
+      },
+      {
+        "id": "pp-resume",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 8.0,
+          "y": 1.0,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "RESUME\nSAVE",
+        "action": "\f"
+      },
+      {
+        "id": "pp-sys-l0",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 0.0,
+          "y": 1.0,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "KEYBRD",
+        "action": "\u000b"
+      },
+      {
+        "id": "pp-sys-l1",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 4.0,
+          "y": 1.0,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "PAUSE",
+        "action": "ESC"
+      },
+      {
+        "id": "pp-sys-l2",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 8.0,
+          "y": 1.0,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "SOUND",
+        "action": "\u0013"
+      }
+    ]
+  }
+}

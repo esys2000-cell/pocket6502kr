@@ -1,0 +1,52 @@
+{
+  "format": "pocket6502-custom-profile",
+  "exportVersion": 1,
+  "keyboardFamily": "APPLE_IIE",
+  "profile": {
+    "schemaVersion": 1,
+    "id": "game-montezumas-revenge",
+    "name": "Montezuma's Revenge",
+    "canvas": {
+      "widthUnits": 12,
+      "heightUnits": 32,
+      "snapUnits": 0.25
+    },
+    "controls": [
+      {
+        "id": "mr-move",
+        "type": "dpad",
+        "side": "left",
+        "bounds": {
+          "x": 0.0,
+          "y": 20.0,
+          "width": 12.0,
+          "height": 12.0
+        },
+        "assignments": {
+          "northWest": null,
+          "north": "I",
+          "northEast": null,
+          "west": "J",
+          "centre": null,
+          "east": "L",
+          "southWest": null,
+          "south": "M",
+          "southEast": null
+        }
+      },
+      {
+        "id": "mr-jump",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 0.25,
+          "y": 21.0,
+          "width": 11.5,
+          "height": 8.0
+        },
+        "text": "JUMP",
+        "action": "K"
+      }
+    ]
+  }
+}
