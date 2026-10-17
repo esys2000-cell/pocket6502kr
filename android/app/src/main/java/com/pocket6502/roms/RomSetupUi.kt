@@ -1,5 +1,7 @@
 package com.pocket6502.roms
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.rememberScrollState
@@ -23,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -43,6 +46,7 @@ fun RomSetupOverlay(
     onRescan: () -> Unit,
     onClose: () -> Unit
 ) {
+    val context = LocalContext.current
     val statusesByName = statuses.associateBy { it.spec.canonicalName }
     val models = listOf(
         0 to "II",
@@ -89,13 +93,37 @@ fun RomSetupOverlay(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text(
-                    "ROM SETUP",
-                    color = Pocket6502Colors.Phosphor,
-                    fontFamily = Pocket6502FontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "ROM SETUP",
+                        color = Pocket6502Colors.Phosphor,
+                        fontFamily = Pocket6502FontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        "HELP \u203A",
+                        color = Pocket6502Colors.PhosphorBright,
+                        fontFamily = Pocket6502FontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 10.sp,
+                        modifier = Modifier
+                            .background(Pocket6502Colors.PanelRaised, RoundedCornerShape(4.dp))
+                            .border(1.dp, Pocket6502Colors.Phosphor, RoundedCornerShape(4.dp))
+                            .phosphorClickable {
+                                runCatching {
+                                    context.startActivity(
+                                        Intent(Intent.ACTION_VIEW, Uri.parse(ROM_SETUP_HELP_URL))
+                                    )
+                                }
+                            }
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
                 Text(
                     if (bundledRomsAvailable) {
                         "Bundled ROMs are the default. Valid imported files override them."
@@ -255,6 +283,9 @@ private fun RomSetupButton(
             .padding(horizontal = 10.dp, vertical = 8.dp)
     )
 }
+
+private const val ROM_SETUP_HELP_URL =
+    "https://rainbowdev-studio.gitlab.io/pocket6502/help.html#rom-setup"
 
 private fun RomValidationState.displayLabel(): String = when (this) {
     RomValidationState.MISSING -> "MISSING"

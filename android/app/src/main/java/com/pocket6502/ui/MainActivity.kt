@@ -577,6 +577,11 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     BackHandler(enabled = showProfileManager && customState.dialog is CustomProfileDialog.None) {
         customProfilesViewModel.dismissManager()
     }
+    // Registered last so it wins while ROM SETUP covers the screen.
+    // Ignored while an import runs, matching the disabled CLOSE button.
+    BackHandler(enabled = emuState.showRomSetup) {
+        if (!emuState.romSetupBusy) emulatorViewModel.dismissRomSetup()
+    }
 
     // --- Pause management ---
     // Resize mode only applies outside full-keyboard mode (matches the viewport gesture guard).
