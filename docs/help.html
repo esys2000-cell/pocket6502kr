@@ -63,6 +63,8 @@
     <li><a href="#loading-disks">Loading Disks</a></li>
     <li><a href="#input-modes">Input Modes</a></li>
     <li><a href="#keyboard">How the Keyboard Behaves</a></li>
+    <li><a href="#physical-keyboard">Physical Keyboard &amp; Mouse</a></li>
+    <li><a href="#haptics">Haptics</a></li>
     <li><a href="#profiles">Custom Profiles</a> (and <a href="#builtin-profiles">built-in game profiles</a>)</li>
     <li><a href="#custom-input-editor">Custom Input Editor</a></li>
     <li><a href="#example-nox">Example: Nox Archaist</a></li>
@@ -110,8 +112,9 @@ left and right.</p>
   </li>
 </ol>
 
-<div class="tip">Pocket6502 works with the on-screen controls only. Physical
-keyboards and game controllers aren't supported.</div>
+<div class="tip">You can also plug in a USB or Bluetooth keyboard and mouse; see
+<a href="#physical-keyboard">Physical Keyboard &amp; Mouse</a>. Game controllers
+aren't supported yet.</div>
 
 <!-- ═══════════════════════════════════════════ -->
 <h2 id="toolbar">The Toolbar</h2>
@@ -126,7 +129,7 @@ buttons fit.</p>
   <tr><td>SYS</td><td>Reset, speed, audio, Apple model and ROMs - see <a href="#system-settings">System Settings</a></td></tr>
   <tr><td>STATE</td><td>★ SAVE and ▶ LOAD - see <a href="#save-states">Save States</a></td></tr>
   <tr><td>DISK</td><td>Opens the disk browser - see <a href="#loading-disks">Loading Disks</a></td></tr>
-  <tr><td>KEYS</td><td>Input mode and custom controls - see <a href="#input-modes">Input Modes</a></td></tr>
+  <tr><td>KEYS</td><td>Input mode, haptics and custom controls - see <a href="#input-modes">Input Modes</a></td></tr>
   <tr><td>VIEW</td><td>Display size, video mode and screen effects - see <a href="#view-settings">View Settings</a></td></tr>
   <tr><td>ABOUT</td><td>Version, a link to this help page, source code, licences and notices</td></tr>
 </table>
@@ -232,6 +235,7 @@ play:</p>
   <tr><th>Menu item</th><th>What it does</th></tr>
   <tr><td>SPLIT</td><td>The keyboard on the left and right strips (the default)</td></tr>
   <tr><td>FULL</td><td>A large keyboard over the whole screen</td></tr>
+  <tr><td>HAPTICS</td><td>Makes the phone buzz when you press on-screen controls. Off until you turn it on; see <a href="#haptics">Haptics</a></td></tr>
   <tr><td>CUSTOM</td><td>Your own controls on the strips. If you have no profile yet, this creates one; to use a ready-made one, see <a href="#builtin-profiles">Built-in game profiles</a></td></tr>
   <tr><td>EDIT CUSTOM</td><td>Opens the <a href="#custom-input-editor">Custom Input Editor</a> for the profile in use. For a built-in profile, it offers to make your own copy to edit</td></tr>
   <tr><td>PROFILES</td><td>Opens the <a href="#profiles">profile manager</a>. Shows the name of the profile in use</td></tr>
@@ -305,6 +309,71 @@ and <strong>IIe Enhanced</strong> use the IIe keyboard.</p>
   <tr><td>Only on the IIe</td><td>TAB, DEL, CAPS, OA, SA, ↑ and ↓</td></tr>
   <tr><td>Only on the II</td><td>REPT</td></tr>
 </table>
+
+<!-- ═══════════════════════════════════════════ -->
+<h2 id="physical-keyboard">Physical Keyboard &amp; Mouse</h2>
+
+<p>Connect a USB or Bluetooth keyboard and type straight into the Apple II.
+There's nothing to turn on, and the on-screen controls keep working alongside
+it.</p>
+
+<table class="gesture-table">
+  <tr><th>Your keyboard</th><th>On the Apple II</th></tr>
+  <tr><td>Letters</td><td>Capitals on the II and II Plus. On the IIe they follow the on-screen <strong>CAPS</strong> key: capitals while it's on (the default), what you type while it's off</td></tr>
+  <tr><td>Numbers and symbols</td><td>The character your keyboard types, so <span class="kbd">@</span> and <span class="kbd">"</span> come out right on any layout</td></tr>
+  <tr><td>Ctrl + a key</td><td>The control key, e.g. Ctrl+C sends <span class="kbd">^C</span></td></tr>
+  <tr><td>Enter, Esc, Tab, Space</td><td>RETURN, ESC, TAB (IIe) and SPACE</td></tr>
+  <tr><td>Arrow keys</td><td>The Apple arrow keys. The II and II Plus only have ← and →</td></tr>
+  <tr><td>Backspace</td><td>← (as in AppleWin)</td></tr>
+  <tr><td>Delete</td><td>DEL (IIe only)</td></tr>
+  <tr><td>Left Alt, Right Alt</td><td>Open Apple and Solid Apple (IIe only), which are also the joystick's two buttons</td></tr>
+</table>
+
+<h3>Menus, dialogs and the mouse</h3>
+<p>The keyboard types into the game only while the game is showing. While a
+menu, dialog or editor is open, keys go to the app instead. For example, you
+can type a key's new name in the editor without the game seeing it.</p>
+<p>Use the toolbar and every other screen with touch or a mouse: a click works
+like a tap, and the scroll wheel scrolls lists such as the disk browser. The
+mouse pointer hides itself after a few seconds.</p>
+<p>Keys your phone uses itself, such as Back, volume, media and brightness
+keys, and shortcuts with the Windows or search key, keep working as usual.</p>
+
+<div class="tip">Holding a key repeats it the way the Apple II does: on its own on
+the IIe, and while you hold the on-screen <strong>REPT</strong> key on the II and
+II Plus.</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<h2 id="haptics">Haptics</h2>
+
+<p>Haptics makes your phone buzz briefly when you press an on-screen control, so
+you can feel each press without looking. Turn it on in
+<span class="kbd">KEYS</span> → <strong>HAPTICS</strong>. It's off until you turn
+it on.</p>
+
+<div class="screenshot"><img src="screenshots/15-haptics.jpg" alt="The HAPTICS page of the KEYS menu: HAPTICS ON, a STRENGTH slider at 23%, a LENGTH slider at 21 ms, and the note BUZZES ON TOUCH CONTROLS ONLY"></div>
+
+<table class="gesture-table">
+  <tr><th>Setting</th><th>What it does</th></tr>
+  <tr><td>HAPTICS</td><td>Turns the buzz on or off. Turning it on buzzes once so you know it works</td></tr>
+  <tr><td>STRENGTH</td><td>How strong each buzz is. Some phones can only buzz at one strength; there it's greyed out with <strong>THIS PHONE CAN ONLY CHANGE LENGTH</strong>, and LENGTH changes how strong it feels</td></tr>
+  <tr><td>LENGTH</td><td>How long each buzz lasts, from 5 to 50 ms. Short buzzes feel crisp; long ones blur together when you press quickly</td></tr>
+</table>
+<p>Each time you let go of a slider, the phone buzzes once with the new setting.
+Your settings are kept for every game and profile.</p>
+
+<h3>What buzzes</h3>
+<table class="gesture-table">
+  <tr><th>Control</th><th>When</th></tr>
+  <tr><td>Keys</td><td>When you press one, on the strips, the full keyboard and custom controls</td></tr>
+  <tr><td>D-pad</td><td>Each time your finger moves into a new direction, and when the centre key is pressed</td></tr>
+  <tr><td>B0, B1, B0+B1</td><td>When you press one</td></tr>
+  <tr><td>Joystick</td><td>Once as the stick leaves the dead zone (the ring in the middle), the moment it starts moving your character</td></tr>
+</table>
+<p>A physical keyboard never buzzes. If nothing buzzes, check your phone's
+vibration settings: when vibration is turned off for the whole phone,
+Pocket6502 can't buzz either. On a device without vibration, HAPTICS shows
+<strong>N/A</strong>.</p>
 
 <!-- ═══════════════════════════════════════════ -->
 <h2 id="profiles">Custom Profiles</h2>
@@ -703,9 +772,9 @@ is missing ROMs, and you can open it any time with
 
 <div class="screenshot"><img src="screenshots/09-rom-setup-annotated.jpg" alt="ROM Setup screen with numbered callouts"></div>
 <ul class="callout-list">
-  <li><strong>Instructions</strong> - what the screen needs from you</li>
+  <li><strong>Instructions</strong> - what the screen needs from you. <strong>HELP ›</strong>, next to the title, opens this section of the help</li>
   <li><strong>Model availability</strong> - which models are READY and which are MISSING ROMs</li>
-  <li><strong>Buttons</strong> - SELECT FOLDER (or CHANGE FOLDER), RESCAN and CLOSE</li>
+  <li><strong>Buttons</strong> - SELECT FOLDER (or CHANGE FOLDER), RESCAN and CLOSE. Back also closes the screen</li>
   <li><strong>ROM list</strong> - every ROM file, its size, what it's for, and its status</li>
 </ul>
 
@@ -934,6 +1003,11 @@ work.</p>
   GREEN or AMBER in VIDEO for a classic monochrome screen.</li>
   <li><strong>Crisp text:</strong> VIEW → SHADER → SHARP keeps letters sharp at any
   display size.</li>
+  <li><strong>Long typing sessions:</strong> For BASIC programs or text adventures,
+  plug in a Bluetooth keyboard and type as on a real Apple II. Use a mouse for the
+  menus.</li>
+  <li><strong>Feel the D-pad:</strong> Turn on KEYS → HAPTICS with a short LENGTH
+  (10-20 ms) to feel each new direction without looking at the controls.</li>
 </ul>
 
 </body>
