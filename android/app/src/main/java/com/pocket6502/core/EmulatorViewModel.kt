@@ -163,6 +163,15 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         if (nativeAlive) EmulatorBridge.nativeSetPaused(pauseWanted())
     }
 
+    /**
+     * True when a physical keyboard should type into the game: it's running
+     * and no menu, dialog or editor is open. Otherwise keys go to the app
+     * (e.g. typing a key label or profile name).
+     */
+    fun acceptsGameKeys(): Boolean = nativeAlive && synchronized(pauseReasons) {
+        PauseReason.UI !in pauseReasons && PauseReason.MENU !in pauseReasons
+    }
+
     /** Keeps the emulator paused while [block] runs. */
     private suspend fun <T> holdingPause(block: suspend () -> T): T {
         synchronized(pauseReasons) { pauseHolds++ }

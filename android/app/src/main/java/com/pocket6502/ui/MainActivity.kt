@@ -4,6 +4,8 @@ import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.view.InputDevice
+import android.view.KeyEvent
 import androidx.documentfile.provider.DocumentFile
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -119,6 +121,39 @@ class MainActivity : ComponentActivity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (!hasFocus && emulatorVm.nativeAlive) emulatorVm.keyInput.cancelAll()
+    }
+
+    /**
+     * A physical keyboard types into the game while no menu or dialog is
+     * open; the app's own screens are used with touch or a mouse. Only
+     * typing keyboards count; a game controller's D-pad also sends key
+     * events and must not turn into arrow keys.
+     */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val keys = emulatorVm.keyInput
+        when (event.action) {
+            KeyEvent.ACTION_UP ->
+                // Let go of anything this key pressed, even if a menu opened since.
+                if (keys.physicalKeyUp(event.keyCode)) return true
+            KeyEvent.ACTION_DOWN -> if (
+                event.device?.keyboardType == InputDevice.KEYBOARD_TYPE_ALPHABETIC &&
+                !event.isMetaPressed &&
+                emulatorVm.acceptsGameKeys()
+            ) {
+                val typed = event.getUnicodeChar(
+                    event.metaState and
+                        (KeyEvent.META_CTRL_MASK or KeyEvent.META_ALT_MASK).inv()
+                )
+                if (keys.physicalKeyDown(
+                        keyCode = event.keyCode,
+                        typedChar = typed,
+                        ctrl = event.isCtrlPressed,
+                        isRepeat = event.repeatCount > 0
+                    )
+                ) return true
+            }
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

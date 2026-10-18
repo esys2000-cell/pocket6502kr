@@ -54,6 +54,15 @@ class KeyInputHandler(
      */
     private val paddleAxesOwners = LinkedHashMap<String, Pair<Float, Float>>()
 
+    /** Physical keyboard keys held down: Android key code → what it pressed. */
+    private val physicalKeysDown = mutableMapOf<Int, PhysicalPress>()
+
+    private sealed interface PhysicalPress {
+        data class Key(val token: Long) : PhysicalPress
+        data class Button(val button: Int) : PhysicalPress
+        data object Swallowed : PhysicalPress
+    }
+
     val ctrlActive: Boolean
         get() = heldModifierTokens.values.any { it == "CTRL" }
 
@@ -170,11 +179,52 @@ class KeyInputHandler(
         bridge.nativeSetPaddleAxes(x, y)
     }
 
+    /**
+     * A physical keyboard key went down. Returns true if the emulator took
+     * it, false if Android should handle it (Back, volume, …). Repeats
+     * while held are taken but ignored; the emulator repeats keys itself.
+     */
+    fun physicalKeyDown(keyCode: Int, typedChar: Int, ctrl: Boolean, isRepeat: Boolean): Boolean {
+        if (keyCode in physicalKeysDown) return true
+        if (isRepeat) return false
+        val result = PhysicalKeyMap.map(
+            keyCode, typedChar, ctrl, keyboardFamily(), capsLockActive
+        )
+        physicalKeysDown[keyCode] = when (result) {
+            PhysicalKeyResult.PassThrough -> return false
+            PhysicalKeyResult.Swallow -> PhysicalPress.Swallowed
+            is PhysicalKeyResult.Button -> {
+                setPaddleButtonMaskSource(1 shl result.button, "keyboard:$keyCode", true)
+                PhysicalPress.Button(result.button)
+            }
+            is PhysicalKeyResult.Key -> {
+                val token = PhysicalKeyTokens.next()
+                bridge.nativeKeyDown(token, result.appleCode)
+                PhysicalPress.Key(token)
+            }
+        }
+        return true
+    }
+
+    /** A physical key came up. Returns true if its press went to the emulator. */
+    fun physicalKeyUp(keyCode: Int): Boolean {
+        when (val press = physicalKeysDown.remove(keyCode) ?: return false) {
+            is PhysicalPress.Key -> bridge.nativeKeyUp(press.token)
+            is PhysicalPress.Button ->
+                setPaddleButtonMaskSource(1 shl press.button, "keyboard:$keyCode", false)
+            PhysicalPress.Swallowed -> Unit
+        }
+        return true
+    }
+
     fun cancelAll() {
         heldModifierTokens.keys.forEach { token ->
             bridge.nativeKeyUp(token)
         }
         heldModifierTokens.clear()
+        // Keys still physically down stay "taken" so their key-up doesn't
+        // leak to Android, but they no longer press anything.
+        physicalKeysDown.replaceAll { _, _ -> PhysicalPress.Swallowed }
         paddleButtonOwners.clear()
         paddleButtonMask = 0
         paddleAxesOwners.clear()

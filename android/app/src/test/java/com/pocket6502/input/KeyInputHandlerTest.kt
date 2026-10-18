@@ -167,6 +167,51 @@ class KeyInputHandlerTest {
         assertEquals(emptyList<Call>(), bridge.calls)
     }
 
+    // --- Physical keyboard -------------------------------------------------
+
+    @Test
+    fun physicalKeyPressesAndReleasesItsOwnKey() {
+        assertTrue(input.physicalKeyDown(android.view.KeyEvent.KEYCODE_A, 'a'.code, false, false))
+        val down = bridge.calls.single() as Call.KeyDown
+        assertEquals('A'.code, down.appleKey)
+
+        assertTrue(input.physicalKeyUp(android.view.KeyEvent.KEYCODE_A))
+        assertEquals(Call.KeyUp(down.token), bridge.calls.last())
+    }
+
+    @Test
+    fun physicalKeyRepeatsAreTakenButIgnored() {
+        input.physicalKeyDown(android.view.KeyEvent.KEYCODE_A, 'a'.code, false, false)
+        assertTrue(input.physicalKeyDown(android.view.KeyEvent.KEYCODE_A, 'a'.code, false, true))
+        assertEquals(1, bridge.calls.size)
+    }
+
+    @Test
+    fun systemKeysAreLeftForAndroid() {
+        assertFalse(input.physicalKeyDown(android.view.KeyEvent.KEYCODE_VOLUME_UP, 0, false, false))
+        assertFalse(input.physicalKeyUp(android.view.KeyEvent.KEYCODE_VOLUME_UP))
+        assertEquals(emptyList<Call>(), bridge.calls)
+    }
+
+    @Test
+    fun altHoldsTheAppleKeyAlongsideTouch() {
+        input.physicalKeyDown(android.view.KeyEvent.KEYCODE_ALT_LEFT, 0, false, false)
+        press(1, "OPEN_APPLE")
+        input.physicalKeyUp(android.view.KeyEvent.KEYCODE_ALT_LEFT)
+        assertEquals(listOf(Call.PaddleButtons(1)), bridge.calls)
+    }
+
+    @Test
+    fun keyHeldThroughCancelDoesntPressAgainOrLeak() {
+        input.physicalKeyDown(android.view.KeyEvent.KEYCODE_A, 'a'.code, false, false)
+        input.cancelAll()
+        bridge.calls.clear()
+
+        // Still taken (not passed to Android), but presses nothing.
+        assertTrue(input.physicalKeyUp(android.view.KeyEvent.KEYCODE_A))
+        assertEquals(emptyList<Call>(), bridge.calls)
+    }
+
     // --- Cancel ------------------------------------------------------------
 
     @Test
