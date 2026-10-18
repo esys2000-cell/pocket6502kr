@@ -55,7 +55,6 @@ import com.pocket6502.custominput.CustomProfilesViewModel
 import com.pocket6502.custominput.CustomProfileDialogs
 import com.pocket6502.custominput.EditorReturnTarget
 import com.pocket6502.custominput.ProfileNameAction
-import com.pocket6502.core.EmulatorBridge
 import com.pocket6502.core.EmulatorViewModel
 import com.pocket6502.core.InputMode
 import com.pocket6502.core.Pocket6502Constants
@@ -66,7 +65,6 @@ import com.pocket6502.disk.DiskLibrary
 import com.pocket6502.disk.DiskSlotManager
 import com.pocket6502.disk.GameBookmark
 import com.pocket6502.input.FullKeyboardOverlay
-import com.pocket6502.input.KeyInputHandler
 import com.pocket6502.input.KeyboardViewportSide
 import com.pocket6502.input.ViewportControlButton
 import com.pocket6502.input.ViewportKeyboard
@@ -98,7 +96,6 @@ class MainActivity : ComponentActivity() {
         CustomProfilesViewModel.factory(applicationContext)
     }
     private val emulatorVm: EmulatorViewModel by viewModels()
-    var cancelCustomInputHandler: (() -> Unit)? = null
     var incomingProfileUri by mutableStateOf<Uri?>(null)
         private set
 
@@ -110,9 +107,9 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onPause() {
-        if (emulatorVm.nativeAlive) {
-            cancelCustomInputHandler?.invoke() ?: EmulatorBridge.neutralizeCustomInput()
-        }
+        // Let go of every held key, button and joystick so nothing stays
+        // pressed while the app is away.
+        if (emulatorVm.nativeAlive) emulatorVm.keyInput.cancelAll()
         emulatorVm.setPaused(EmulatorViewModel.PauseReason.BACKGROUND, true)
         // Going to the background: save what games wrote to their disks.
         emulatorVm.saveDisksForBackground()
@@ -121,9 +118,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (!hasFocus && emulatorVm.nativeAlive) {
-            cancelCustomInputHandler?.invoke() ?: EmulatorBridge.neutralizeCustomInput()
-        }
+        if (!hasFocus && emulatorVm.nativeAlive) emulatorVm.keyInput.cancelAll()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -174,13 +169,11 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     val emuState by emulatorViewModel.state.collectAsState()
     val keyboardFamily = emuState.keyboardFamily
 
-    val keyInputHandler = remember {
-        KeyInputHandler(keyboardFamily = { emuState.keyboardFamily })
-    }
-    var customInputEpoch by remember { mutableStateOf(0) }
+    val keyInputHandler = emulatorViewModel.keyInput
+    // Goes up on every cancel; touch controls use it to drop a gesture in progress.
+    val customInputEpoch = keyInputHandler.cancellationEpoch
 
     fun cancelCustomInput() {
-        customInputEpoch += 1
         keyInputHandler.cancelAll()
     }
 
@@ -594,16 +587,8 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     LaunchedEffect(shouldPauseForCustomUi) {
         emulatorViewModel.setPaused(EmulatorViewModel.PauseReason.UI, shouldPauseForCustomUi)
     }
-    SideEffect {
-        (context as? MainActivity)?.let { act ->
-            act.cancelCustomInputHandler = ::cancelCustomInput
-        }
-    }
     DisposableEffect(context) {
         onDispose {
-            (context as? MainActivity)?.let { act ->
-                act.cancelCustomInputHandler = null
-            }
             // This screen's dialogs and menu are gone with it.
             emulatorViewModel.setPaused(EmulatorViewModel.PauseReason.UI, false)
             emulatorViewModel.setPaused(EmulatorViewModel.PauseReason.MENU, false)
@@ -645,6 +630,8 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                         onKeyDown = keyInputHandler::pressKey,
                         onKeyUp = keyInputHandler::releaseKey,
                         onPaddleButtonChange = keyInputHandler::setPaddleButtonMaskSource,
+                        onPaddleAxesChange = keyInputHandler::setPaddleAxesSource,
+                        onPaddleAxesRelease = keyInputHandler::releasePaddleAxesSource,
                         cancellationKey = customInputEpoch,
                         modifier = Modifier.width(stripWidth).clipToBounds()
                     )
@@ -805,6 +792,8 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                         onKeyDown = keyInputHandler::pressKey,
                         onKeyUp = keyInputHandler::releaseKey,
                         onPaddleButtonChange = keyInputHandler::setPaddleButtonMaskSource,
+                        onPaddleAxesChange = keyInputHandler::setPaddleAxesSource,
+                        onPaddleAxesRelease = keyInputHandler::releasePaddleAxesSource,
                         cancellationKey = customInputEpoch,
                         modifier = Modifier.width(stripWidth).clipToBounds()
                     )

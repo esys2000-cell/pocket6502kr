@@ -1,0 +1,207 @@
+package com.pocket6502.input
+
+import com.pocket6502.input.FakeInputBridge.Call
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * How key presses, fire buttons and the joystick reach the emulator. These
+ * describe the behaviour before physical keyboards and controllers were
+ * added, so those features can't change it by accident.
+ */
+class KeyInputHandlerTest {
+    private val bridge = FakeInputBridge()
+    private var family = AppleKeyboardFamily.APPLE_IIE
+    private val input = KeyInputHandler(bridge) { family }
+
+    private fun key(action: String) = KeyDef(id = "k-$action", text = action, action = action)
+
+    private fun press(token: Long, action: String) = input.pressKey(token, key(action))
+    private fun release(token: Long, action: String) = input.releaseKey(token, key(action))
+
+    // --- Keys --------------------------------------------------------------
+
+    @Test
+    fun letterIsSentUpperCaseWhileCapsLockIsOn() {
+        press(1, "A")
+        assertEquals(listOf(Call.KeyDown(1, 'A'.code)), bridge.calls)
+    }
+
+    @Test
+    fun capsLockOffSendsLowerCaseOnTheIIe() {
+        press(1, "CAPS")
+        press(2, "A")
+        assertFalse(input.capsLockActive)
+        assertEquals(listOf(Call.CapsLock(false), Call.KeyDown(2, 'a'.code)), bridge.calls)
+    }
+
+    @Test
+    fun appleIIHasNoCapsLockAndStaysUpperCase() {
+        family = AppleKeyboardFamily.APPLE_II
+        press(1, "CAPS")
+        press(2, "A")
+        assertTrue(input.capsLockActive)
+        assertEquals(listOf(Call.KeyDown(2, 'A'.code)), bridge.calls)
+    }
+
+    @Test
+    fun namedKeysSendTheirAppleCodes() {
+        listOf(
+            "←" to AppleKeyCodes.LEFT_ARROW,
+            "→" to AppleKeyCodes.RIGHT_ARROW,
+            "↑" to AppleKeyCodes.UP_ARROW,
+            "↓" to AppleKeyCodes.DOWN_ARROW,
+            "SPC" to AppleKeyCodes.SPACE,
+            "RET" to AppleKeyCodes.RETURN,
+            "ESC" to AppleKeyCodes.ESCAPE,
+            "TAB" to AppleKeyCodes.TAB,
+            "DEL" to AppleKeyCodes.DELETE
+        ).forEachIndexed { index, (action, code) ->
+            bridge.calls.clear()
+            press(index.toLong() + 1, action)
+            assertEquals(action, listOf(Call.KeyDown(index.toLong() + 1, code)), bridge.calls)
+        }
+    }
+
+    @Test
+    fun keyMissingOnThisModelIsIgnored() {
+        // The Apple II has no up arrow.
+        family = AppleKeyboardFamily.APPLE_II
+        press(1, "↑")
+        assertEquals(emptyList<Call>(), bridge.calls)
+    }
+
+    @Test
+    fun releasingAKeyLetsGoOfThatPress() {
+        press(7, "A")
+        release(7, "A")
+        assertEquals(Call.KeyUp(7), bridge.calls.last())
+    }
+
+    @Test
+    fun noneDoesNothing() {
+        press(1, "NONE")
+        release(1, "NONE")
+        assertEquals(emptyList<Call>(), bridge.calls)
+    }
+
+    // --- Shift and Ctrl ----------------------------------------------------
+
+    @Test
+    fun heldShiftSendsTheShiftedCharacter() {
+        press(1, "LSHIFT")
+        press(2, "1")
+        assertEquals(
+            listOf(Call.KeyDown(1, 0x101), Call.KeyDown(2, '!'.code)),
+            bridge.calls
+        )
+        assertEquals(setOf("LSHIFT"), input.activeShiftKeys)
+    }
+
+    @Test
+    fun heldCtrlSendsTheControlCode() {
+        press(1, "CTRL")
+        press(2, "S")
+        assertEquals(Call.KeyDown(2, 0x13), bridge.calls.last())
+        assertTrue(input.ctrlActive)
+    }
+
+    @Test
+    fun releasingShiftStopsShifting() {
+        press(1, "RSHIFT")
+        release(1, "RSHIFT")
+        press(2, "1")
+        assertEquals(Call.KeyDown(2, '1'.code), bridge.calls.last())
+        assertTrue(input.activeShiftKeys.isEmpty())
+    }
+
+    // --- Fire buttons ------------------------------------------------------
+
+    @Test
+    fun fireButtonStaysDownUntilEveryHolderLetsGo() {
+        // Two things hold button 0, e.g. a strip key and a B0 button.
+        press(1, "OPEN_APPLE")
+        input.setPaddleButtonMaskSource(1, "b0-button", true)
+        release(1, "OPEN_APPLE")
+        assertEquals(listOf(Call.PaddleButtons(1)), bridge.calls)
+
+        input.setPaddleButtonMaskSource(1, "b0-button", false)
+        assertEquals(listOf(Call.PaddleButtons(1), Call.PaddleButtons(0)), bridge.calls)
+    }
+
+    @Test
+    fun bothFireButtonsCanBeHeldAtOnce() {
+        input.setPaddleButtonMaskSource(0b11, "b0+b1", true)
+        assertEquals(listOf(Call.PaddleButtons(0b11)), bridge.calls)
+    }
+
+    // --- Joystick ----------------------------------------------------------
+
+    @Test
+    fun joystickFollowsItsHolderAndCentresWhenLetGo() {
+        input.setPaddleAxesSource("touch:stick", 0.5f, -0.25f)
+        input.releasePaddleAxesSource("touch:stick")
+        assertEquals(
+            listOf(Call.PaddleAxes(0.5f, -0.25f), Call.PaddleAxes(0f, 0f)),
+            bridge.calls
+        )
+    }
+
+    @Test
+    fun newestJoystickHolderWinsAndTheOtherTakesOverWhenItLetsGo() {
+        // A touch stick and (later) a controller stick, held together.
+        input.setPaddleAxesSource("touch:stick", 0.5f, 0f)
+        input.setPaddleAxesSource("controller", 0f, 1f)
+        input.releasePaddleAxesSource("controller")
+        assertEquals(Call.PaddleAxes(0.5f, 0f), bridge.calls.last())
+
+        input.releasePaddleAxesSource("touch:stick")
+        assertEquals(Call.PaddleAxes(0f, 0f), bridge.calls.last())
+    }
+
+    @Test
+    fun lettingGoOfAStickThatWasntHeldDoesNothing() {
+        input.releasePaddleAxesSource("touch:stick")
+        assertEquals(emptyList<Call>(), bridge.calls)
+    }
+
+    // --- Cancel ------------------------------------------------------------
+
+    @Test
+    fun cancelLetsGoOfEverything() {
+        press(1, "LSHIFT")
+        input.setPaddleButtonMaskSource(1, "b0", true)
+        input.setPaddleAxesSource("touch:stick", 1f, 0f)
+        val epoch = input.cancellationEpoch
+        bridge.calls.clear()
+
+        input.cancelAll()
+
+        assertEquals(
+            listOf(
+                Call.KeyUp(1),
+                Call.ReleaseAll,
+                Call.PaddleAxes(0f, 0f),
+                Call.PaddleButtons(0)
+            ),
+            bridge.calls
+        )
+        assertTrue(input.activeShiftKeys.isEmpty())
+        assertEquals(epoch + 1, input.cancellationEpoch)
+    }
+
+    @Test
+    fun afterCancelOldHoldersAreForgotten() {
+        input.setPaddleButtonMaskSource(1, "b0", true)
+        input.setPaddleAxesSource("touch:stick", 1f, 0f)
+        input.cancelAll()
+        bridge.calls.clear()
+
+        // The button was cleared, so pressing it again sends it again.
+        input.setPaddleButtonMaskSource(1, "b1", true)
+        input.releasePaddleAxesSource("touch:stick")
+        assertEquals(listOf(Call.PaddleButtons(1)), bridge.calls)
+    }
+}

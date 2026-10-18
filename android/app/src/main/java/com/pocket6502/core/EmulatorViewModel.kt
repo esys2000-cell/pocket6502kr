@@ -10,6 +10,7 @@ import com.pocket6502.disk.GameBookmark
 import com.pocket6502.disk.GameBookmarkManager
 import com.pocket6502.disk.SaveStateDiskExporter
 import com.pocket6502.input.AppleKeyboardFamily
+import com.pocket6502.input.KeyInputHandler
 import com.pocket6502.Pocket6502Application
 import com.pocket6502.BuildConfig
 import com.pocket6502.roms.RomFolderEmptyException
@@ -86,6 +87,17 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         )
     )
     val state: StateFlow<EmulatorUiState> = _state.asStateFlow()
+
+    /**
+     * Every key press, fire button and joystick move goes through here (touch
+     * controls today; physical keyboards and controllers later). Kept in the
+     * ViewModel so the Activity can reach it too, e.g. to let go of all keys
+     * when the app goes to the background.
+     */
+    val keyInput = KeyInputHandler(
+        bridge = EmulatorBridge,
+        keyboardFamily = { _state.value.keyboardFamily }
+    )
 
     /** True while a native machine exists and accepts calls. */
     @Volatile

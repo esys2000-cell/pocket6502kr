@@ -4,7 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.pocket6502.core.EmulatorBridge
+import com.pocket6502.core.EmulatorBridgeApi
 import java.util.concurrent.atomic.AtomicLong
 
 object PhysicalKeyTokens {
@@ -29,14 +29,30 @@ object AppleKeyCodes {
 }
 
 class KeyInputHandler(
+    private val bridge: EmulatorBridgeApi,
     private val keyboardFamily: () -> AppleKeyboardFamily
 ) {
     val heldModifierTokens = mutableStateMapOf<Long, String>()
     var capsLockActive: Boolean by mutableStateOf(true)
         private set
 
+    /**
+     * Goes up by one on every [cancelAll]. Touch controls use it as a
+     * pointerInput key, so a gesture in progress is dropped when input is
+     * cancelled (e.g. the app goes to the background).
+     */
+    var cancellationEpoch: Int by mutableStateOf(0)
+        private set
+
     private val paddleButtonOwners = mutableMapOf<Int, MutableSet<String>>()
     private var paddleButtonMask = 0
+
+    /**
+     * Who is holding the joystick, newest last. The newest holder's position
+     * is sent; when it lets go, the next one takes over, so a touch joystick
+     * and (later) a controller stick don't fight.
+     */
+    private val paddleAxesOwners = LinkedHashMap<String, Pair<Float, Float>>()
 
     val ctrlActive: Boolean
         get() = heldModifierTokens.values.any { it == "CTRL" }
@@ -60,12 +76,12 @@ class KeyInputHandler(
             KeyActionBehavior.NONE -> return
             KeyActionBehavior.MOMENTARY_MODIFIER -> {
                 heldModifierTokens[pressToken] = keyDef.action
-                EmulatorBridge.nativeKeyDown(pressToken, requireNotNull(metadata.nativeCode))
+                bridge.nativeKeyDown(pressToken, requireNotNull(metadata.nativeCode))
                 return
             }
             KeyActionBehavior.TOGGLE_MODIFIER -> {
                 capsLockActive = !capsLockActive
-                EmulatorBridge.nativeSetCapsLock(capsLockActive)
+                bridge.nativeSetCapsLock(capsLockActive)
                 return
             }
             KeyActionBehavior.PADDLE_BUTTON -> {
@@ -74,7 +90,7 @@ class KeyInputHandler(
                 return
             }
             KeyActionBehavior.REPEAT -> {
-                EmulatorBridge.nativeKeyDown(pressToken, requireNotNull(metadata.nativeCode))
+                bridge.nativeKeyDown(pressToken, requireNotNull(metadata.nativeCode))
                 return
             }
             KeyActionBehavior.CHARACTER, KeyActionBehavior.KEY -> Unit
@@ -97,7 +113,7 @@ class KeyInputHandler(
                 keyCode = keyCode and 0x1F
             }
         }
-        EmulatorBridge.nativeKeyDown(pressToken, keyCode)
+        bridge.nativeKeyDown(pressToken, keyCode)
     }
 
     fun releaseKey(pressToken: Long, keyDef: KeyDef) {
@@ -105,7 +121,7 @@ class KeyInputHandler(
         when (metadata.behavior) {
             KeyActionBehavior.MOMENTARY_MODIFIER -> {
                 heldModifierTokens.remove(pressToken)
-                EmulatorBridge.nativeKeyUp(pressToken)
+                bridge.nativeKeyUp(pressToken)
                 return
             }
             KeyActionBehavior.TOGGLE_MODIFIER, KeyActionBehavior.NONE -> return
@@ -118,7 +134,7 @@ class KeyInputHandler(
             KeyActionBehavior.KEY,
             KeyActionBehavior.REPEAT -> Unit
         }
-        EmulatorBridge.nativeKeyUp(pressToken)
+        bridge.nativeKeyUp(pressToken)
     }
 
     fun setPaddleButtonMaskSource(affectedMask: Int, source: String, pressed: Boolean) {
@@ -133,18 +149,37 @@ class KeyInputHandler(
         }
         if (nextMask != paddleButtonMask) {
             paddleButtonMask = nextMask
-            EmulatorBridge.nativeSetPaddleButtons(nextMask)
+            bridge.nativeSetPaddleButtons(nextMask)
         }
+    }
+
+    /**
+     * [source] (e.g. a touch joystick's control ID) moves the joystick to
+     * [x], [y] in -1..1. The newest holder wins.
+     */
+    fun setPaddleAxesSource(source: String, x: Float, y: Float) {
+        paddleAxesOwners.remove(source)
+        paddleAxesOwners[source] = x to y
+        bridge.nativeSetPaddleAxes(x, y)
+    }
+
+    /** [source] lets go: the previous holder takes over, or the stick centres. */
+    fun releasePaddleAxesSource(source: String) {
+        if (paddleAxesOwners.remove(source) == null) return
+        val (x, y) = paddleAxesOwners.values.lastOrNull() ?: (0f to 0f)
+        bridge.nativeSetPaddleAxes(x, y)
     }
 
     fun cancelAll() {
         heldModifierTokens.keys.forEach { token ->
-            EmulatorBridge.nativeKeyUp(token)
+            bridge.nativeKeyUp(token)
         }
         heldModifierTokens.clear()
         paddleButtonOwners.clear()
         paddleButtonMask = 0
-        EmulatorBridge.neutralizeCustomInput()
+        paddleAxesOwners.clear()
+        bridge.neutralizeCustomInput()
+        cancellationEpoch += 1
     }
 
     companion object {

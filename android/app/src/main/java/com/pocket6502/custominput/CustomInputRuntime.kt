@@ -39,8 +39,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.pocket6502.core.EmulatorBridge
 import com.pocket6502.input.KeyActionRegistry
+import com.pocket6502.input.JoystickResponse
 import com.pocket6502.input.KeyDef
 import com.pocket6502.input.PhysicalKeyTokens
 import com.pocket6502.ui.theme.Pocket6502Colors
@@ -48,7 +48,6 @@ import com.pocket6502.ui.theme.Pocket6502FontFamily
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
-import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -65,6 +64,8 @@ fun CustomInputStrip(
     onKeyDown: (Long, KeyDef) -> Unit,
     onKeyUp: (Long, KeyDef) -> Unit,
     onPaddleButtonChange: (buttonMask: Int, source: String, pressed: Boolean) -> Unit,
+    onPaddleAxesChange: (source: String, x: Float, y: Float) -> Unit,
+    onPaddleAxesRelease: (source: String) -> Unit,
     cancellationKey: Int,
     modifier: Modifier = Modifier
 ) {
@@ -112,9 +113,12 @@ fun CustomInputStrip(
                     modifier = controlModifier
                 )
                 CustomControlType.JOYSTICK -> RuntimeJoystick(
+                    source = "touch:${control.id}",
                     deadZone = control.deadZone,
                     sensitivity = control.sensitivity,
                     responseCurve = control.responseCurve,
+                    onAxesChange = onPaddleAxesChange,
+                    onAxesRelease = onPaddleAxesRelease,
                     cancellationKey = cancellationKey,
                     modifier = controlModifier
                 )
@@ -473,17 +477,22 @@ internal fun DpadFace(
 
 @Composable
 private fun RuntimeJoystick(
+    source: String,
     deadZone: Float,
     sensitivity: Float,
     responseCurve: Float,
+    onAxesChange: (source: String, x: Float, y: Float) -> Unit,
+    onAxesRelease: (source: String) -> Unit,
     cancellationKey: Int,
     modifier: Modifier
 ) {
     var knob by remember { mutableStateOf(Offset.Zero) }
     var pressed by remember { mutableStateOf(false) }
+    val latestOnAxesChange by rememberUpdatedState(onAxesChange)
+    val latestOnAxesRelease by rememberUpdatedState(onAxesRelease)
     Box(
         modifier = modifier
-            .pointerInput(deadZone, sensitivity, responseCurve, cancellationKey) {
+            .pointerInput(source, deadZone, sensitivity, responseCurve, cancellationKey) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     pressed = true
@@ -498,17 +507,14 @@ private fun RuntimeJoystick(
                             delta
                         }
                         knob = clamped
-                        val rawX = clamped.x / radius
-                        val rawY = clamped.y / radius
-                        val magnitude = sqrt(rawX * rawX + rawY * rawY)
-                        val scale = if (magnitude <= deadZone || deadZone >= 1f) {
-                            0f
-                        } else {
-                            val linear = (magnitude - deadZone) / (1f - deadZone)
-                            val curved = linear.toDouble().pow(responseCurve.toDouble()).toFloat()
-                            (curved * sensitivity).coerceIn(0f, 1f) / magnitude
-                        }
-                        EmulatorBridge.nativeSetPaddleAxes(rawX * scale, rawY * scale)
+                        val (x, y) = JoystickResponse.apply(
+                            clamped.x / radius,
+                            clamped.y / radius,
+                            deadZone = deadZone,
+                            sensitivity = sensitivity,
+                            responseCurve = responseCurve
+                        )
+                        latestOnAxesChange(source, x, y)
                     }
                     update(down.position)
                     try {
@@ -522,7 +528,7 @@ private fun RuntimeJoystick(
                     } finally {
                         pressed = false
                         knob = Offset.Zero
-                        EmulatorBridge.nativeSetPaddleAxes(0f, 0f)
+                        latestOnAxesRelease(source)
                     }
                 }
             },
