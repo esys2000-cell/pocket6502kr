@@ -11,6 +11,7 @@ import com.pocket6502.disk.GameBookmarkManager
 import com.pocket6502.disk.SaveStateDiskExporter
 import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.input.KeyInputHandler
+import com.pocket6502.input.TouchHaptics
 import com.pocket6502.Pocket6502Application
 import com.pocket6502.BuildConfig
 import com.pocket6502.roms.RomFolderEmptyException
@@ -39,6 +40,17 @@ data class DiskActivityUi(
     val track: Int
 )
 
+/** Touch-control vibration settings, shown in KEYS → HAPTICS. */
+data class HapticsUi(
+    val enabled: Boolean = false,
+    val strengthPercent: Int = TouchHaptics.DEFAULT_STRENGTH_PERCENT,
+    val lengthMs: Int = TouchHaptics.DEFAULT_LENGTH_MS,
+    /** False on devices with no vibration motor: the menu says so. */
+    val available: Boolean = true,
+    /** False when the phone can only buzz at one strength: STRENGTH is greyed out. */
+    val strengthAdjustable: Boolean = true
+)
+
 data class EmulatorUiState(
     val emuRunning: Boolean = false,
     val nativeReady: Boolean = false,
@@ -60,7 +72,8 @@ data class EmulatorUiState(
     val showRomSetup: Boolean = false,
     val romSetupBusy: Boolean = false,
     val romSetupMessage: String? = null,
-    val romFolderUri: Uri? = null
+    val romFolderUri: Uri? = null,
+    val haptics: HapticsUi = HapticsUi()
 ) {
     val keyboardFamily: AppleKeyboardFamily
         get() = appleModel.keyboardFamily
@@ -71,6 +84,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     private val app = application as Pocket6502Application
     private val prefs = app.preferencesManager
     val diskSlots = app.diskSlotManager
+    private val touchHaptics = TouchHaptics(application)
 
     private val _state = MutableStateFlow(
         EmulatorUiState(
@@ -83,7 +97,14 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             videoShader = ShaderCatalog.byIdOrOff(prefs.videoShaderId),
             shaderSettingPercents = prefs.shaderSettingPercents(),
             romStatuses = RomRepository.statuses(application),
-            romFolderUri = RomRepository.selectedFolder(application)
+            romFolderUri = RomRepository.selectedFolder(application),
+            haptics = HapticsUi(
+                enabled = prefs.hapticsEnabled,
+                strengthPercent = prefs.hapticStrengthPercent,
+                lengthMs = prefs.hapticLengthMs,
+                available = touchHaptics.available,
+                strengthAdjustable = touchHaptics.strengthAdjustable
+            )
         )
     )
     val state: StateFlow<EmulatorUiState> = _state.asStateFlow()
@@ -96,8 +117,38 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
      */
     val keyInput = KeyInputHandler(
         bridge = EmulatorBridge,
-        keyboardFamily = { _state.value.keyboardFamily }
+        keyboardFamily = { _state.value.keyboardFamily },
+        touchHaptic = {
+            val h = _state.value.haptics
+            if (h.enabled) touchHaptics.buzz(h.strengthPercent, h.lengthMs)
+        }
     )
+
+    // --- Haptics ---
+
+    fun setHapticsEnabled(enabled: Boolean) {
+        _state.update { it.copy(haptics = it.haptics.copy(enabled = enabled)) }
+        prefs.hapticsEnabled = enabled
+        if (enabled) testHaptic()
+    }
+
+    fun setHapticStrength(percent: Int) {
+        val value = percent.coerceIn(0, 100)
+        _state.update { it.copy(haptics = it.haptics.copy(strengthPercent = value)) }
+        prefs.hapticStrengthPercent = value
+    }
+
+    fun setHapticLength(ms: Int) {
+        val value = ms.coerceIn(TouchHaptics.MIN_LENGTH_MS, TouchHaptics.MAX_LENGTH_MS)
+        _state.update { it.copy(haptics = it.haptics.copy(lengthMs = value)) }
+        prefs.hapticLengthMs = value
+    }
+
+    /** One buzz with the current settings, e.g. when a slider is let go. */
+    fun testHaptic() {
+        val h = _state.value.haptics
+        touchHaptics.buzz(h.strengthPercent, h.lengthMs)
+    }
 
     /** True while a native machine exists and accepts calls. */
     @Volatile

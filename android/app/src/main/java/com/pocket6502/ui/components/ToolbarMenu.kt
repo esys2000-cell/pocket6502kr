@@ -12,6 +12,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.pocket6502.core.EmulatorUiState
+import com.pocket6502.core.HapticsUi
+import com.pocket6502.input.TouchHaptics
 import com.pocket6502.core.EmulatorViewModel
 import com.pocket6502.core.InputMode
 import com.pocket6502.core.PreferencesManager
@@ -23,6 +25,7 @@ import com.pocket6502.ui.theme.Pocket6502Colors
 
 enum class SystemMenuPage { ROOT, SPEED, AUDIO, MODEL }
 enum class ViewMenuPage { ROOT, VIDEO, SHADER, SHADER_SETTINGS }
+enum class InputMenuPage { ROOT, HAPTICS }
 
 @Composable
 fun EmulatorToolbar(
@@ -59,11 +62,16 @@ fun EmulatorToolbar(
     onMenuClose: () -> Unit,
     gameViewportUnlocked: Boolean,
     toolbarHeight: Dp,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onSetHapticsEnabled: (Boolean) -> Unit = {},
+    onSetHapticStrength: (Int) -> Unit = {},
+    onSetHapticLength: (Int) -> Unit = {},
+    onTestHaptic: () -> Unit = {}
 ) {
     var showSystemMenu by remember { mutableStateOf(false) }
     var systemMenuPage by remember { mutableStateOf(SystemMenuPage.ROOT) }
     var showInputMenu by remember { mutableStateOf(false) }
+    var inputMenuPage by remember { mutableStateOf(InputMenuPage.ROOT) }
     var showViewMenu by remember { mutableStateOf(false) }
     var showStateMenu by remember { mutableStateOf(false) }
     var viewMenuPage by remember { mutableStateOf(ViewMenuPage.ROOT) }
@@ -185,17 +193,28 @@ fun EmulatorToolbar(
                     showSystemMenu = false
                     showViewMenu = false
                     showStateMenu = false
+                    inputMenuPage = InputMenuPage.ROOT
                     showInputMenu = true
                     onMenuOpen()
                 }
                 DropdownMenu(
                     expanded = showInputMenu,
-                    onDismissRequest = { showInputMenu = false },
+                    onDismissRequest = {
+                        showInputMenu = false
+                        inputMenuPage = InputMenuPage.ROOT
+                    },
                     modifier = Modifier
                         .background(Pocket6502Colors.Panel)
                         .border(1.dp, Pocket6502Colors.Divider)
                 ) {
                     InputMenuContent(
+                        page = inputMenuPage,
+                        onPageChange = { inputMenuPage = it },
+                        haptics = emuState.haptics,
+                        onSetHapticsEnabled = onSetHapticsEnabled,
+                        onSetHapticStrength = onSetHapticStrength,
+                        onSetHapticLength = onSetHapticLength,
+                        onTestHaptic = onTestHaptic,
                         inputMode = inputMode,
                         customProfileLoaded = customProfileLoaded,
                         customProfile = customProfile,
@@ -353,6 +372,13 @@ private fun SystemMenuContent(
 
 @Composable
 private fun InputMenuContent(
+    page: InputMenuPage,
+    onPageChange: (InputMenuPage) -> Unit,
+    haptics: HapticsUi,
+    onSetHapticsEnabled: (Boolean) -> Unit,
+    onSetHapticStrength: (Int) -> Unit,
+    onSetHapticLength: (Int) -> Unit,
+    onTestHaptic: () -> Unit,
     inputMode: InputMode,
     customProfileLoaded: Boolean,
     customProfile: com.pocket6502.custominput.CustomInputProfile?,
@@ -366,6 +392,17 @@ private fun InputMenuContent(
     onSaveCustom: () -> Unit,
     onProfiles: () -> Unit
 ) {
+    if (page == InputMenuPage.HAPTICS) {
+        HapticsMenuPage(
+            haptics = haptics,
+            onBack = { onPageChange(InputMenuPage.ROOT) },
+            onSetEnabled = onSetHapticsEnabled,
+            onSetStrength = onSetHapticStrength,
+            onSetLength = onSetHapticLength,
+            onTest = onTestHaptic
+        )
+        return
+    }
     CommandMenuItem(
         label = "SPLIT",
         value = if (inputMode == InputMode.VIEWPORT_KEYBOARD) "ACTIVE" else ""
@@ -374,6 +411,15 @@ private fun InputMenuContent(
         label = "FULL",
         value = if (inputMode == InputMode.FULL_KEYBOARD) "ACTIVE" else ""
     ) { onFull() }
+    CommandMenuItem(
+        label = "HAPTICS",
+        value = when {
+            !haptics.available -> "N/A"
+            haptics.enabled -> "ON"
+            else -> "OFF"
+        },
+        opensPage = true
+    ) { onPageChange(InputMenuPage.HAPTICS) }
     CommandMenuSectionHeader("CUSTOM CONTROLS")
     CommandMenuItem(
         label = "CUSTOM",
@@ -396,6 +442,46 @@ private fun InputMenuContent(
         enabled = customProfileLoaded,
         indent = true
     ) { onProfiles() }
+}
+
+@Composable
+private fun HapticsMenuPage(
+    haptics: HapticsUi,
+    onBack: () -> Unit,
+    onSetEnabled: (Boolean) -> Unit,
+    onSetStrength: (Int) -> Unit,
+    onSetLength: (Int) -> Unit,
+    onTest: () -> Unit
+) {
+    CommandMenuItem("<  KEYS") { onBack() }
+    if (!haptics.available) {
+        CommandMenuNote("THIS DEVICE CAN'T VIBRATE.")
+        return
+    }
+    CommandMenuItem(
+        label = "HAPTICS",
+        value = if (haptics.enabled) "ON" else "OFF"
+    ) { onSetEnabled(!haptics.enabled) }
+    CommandMenuSlider(
+        label = "STRENGTH",
+        value = haptics.strengthPercent,
+        onValueChange = onSetStrength,
+        enabled = haptics.enabled && haptics.strengthAdjustable,
+        onValueChangeFinished = onTest
+    )
+    if (!haptics.strengthAdjustable) {
+        CommandMenuNote("THIS PHONE CAN ONLY CHANGE LENGTH.")
+    }
+    CommandMenuSlider(
+        label = "LENGTH",
+        value = haptics.lengthMs,
+        onValueChange = onSetLength,
+        range = TouchHaptics.MIN_LENGTH_MS..TouchHaptics.MAX_LENGTH_MS,
+        unit = "ms",
+        enabled = haptics.enabled,
+        onValueChangeFinished = onTest
+    )
+    CommandMenuNote("BUZZES ON TOUCH CONTROLS ONLY.")
 }
 
 @Composable

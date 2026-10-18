@@ -813,7 +813,11 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                                 onMenuOpen = { emulatorViewModel.setPaused(EmulatorViewModel.PauseReason.MENU, true) },
                                 onMenuClose = { emulatorViewModel.setPaused(EmulatorViewModel.PauseReason.MENU, false) },
                                 gameViewportUnlocked = gameViewportUnlocked,
-                                toolbarHeight = toolbarHeight
+                                toolbarHeight = toolbarHeight,
+                                onSetHapticsEnabled = emulatorViewModel::setHapticsEnabled,
+                                onSetHapticStrength = emulatorViewModel::setHapticStrength,
+                                onSetHapticLength = emulatorViewModel::setHapticLength,
+                                onTestHaptic = emulatorViewModel::testHaptic
                             )
                         }
                     }

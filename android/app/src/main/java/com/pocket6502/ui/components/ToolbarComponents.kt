@@ -140,7 +140,12 @@ fun CommandMenuSectionHeader(label: String) {
 fun CommandMenuSlider(
     label: String,
     value: Int,
-    onValueChange: (Int) -> Unit
+    onValueChange: (Int) -> Unit,
+    range: IntRange = 0..100,
+    unit: String = "%",
+    enabled: Boolean = true,
+    /** Called once when the finger lets go of the slider. */
+    onValueChangeFinished: (() -> Unit)? = null
 ) {
     Column(
         modifier = Modifier
@@ -153,15 +158,15 @@ fun CommandMenuSlider(
         ) {
             Text(
                 text = label,
-                color = Pocket6502Colors.PhosphorBright,
+                color = if (enabled) Pocket6502Colors.PhosphorBright else Pocket6502Colors.PhosphorMuted,
                 fontFamily = Pocket6502FontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 13.sp,
                 modifier = Modifier.weight(1f)
             )
             Text(
-                text = "$value%",
-                color = Pocket6502Colors.Phosphor,
+                text = if (unit == "%") "$value%" else "$value $unit",
+                color = if (enabled) Pocket6502Colors.Phosphor else Pocket6502Colors.PhosphorMuted,
                 fontFamily = Pocket6502FontFamily,
                 fontSize = 11.sp
             )
@@ -169,16 +174,35 @@ fun CommandMenuSlider(
         Slider(
             value = value.toFloat(),
             onValueChange = { onValueChange(it.roundToInt()) },
-            valueRange = 0f..100f,
-            steps = 99,
+            onValueChangeFinished = onValueChangeFinished,
+            valueRange = range.first.toFloat()..range.last.toFloat(),
+            steps = (range.last - range.first - 1).coerceAtLeast(0),
+            enabled = enabled,
             colors = SliderDefaults.colors(
                 thumbColor = Pocket6502Colors.PhosphorBright,
                 activeTrackColor = Pocket6502Colors.Phosphor,
-                inactiveTrackColor = Pocket6502Colors.Divider
+                inactiveTrackColor = Pocket6502Colors.Divider,
+                disabledThumbColor = Pocket6502Colors.PhosphorMuted,
+                disabledActiveTrackColor = Pocket6502Colors.PhosphorMuted,
+                disabledInactiveTrackColor = Pocket6502Colors.Divider
             ),
             modifier = Modifier.fillMaxWidth()
         )
     }
+}
+
+/** A small dim note under a menu setting. */
+@Composable
+fun CommandMenuNote(text: String) {
+    Text(
+        text = text,
+        color = Pocket6502Colors.PhosphorMuted,
+        fontFamily = Pocket6502FontFamily,
+        fontSize = 10.sp,
+        modifier = Modifier
+            .width(Pocket6502Constants.MENU_WIDTH)
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+    )
 }
 
 @Composable

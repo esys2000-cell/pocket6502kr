@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import android.net.Uri
 import com.pocket6502.input.KeyboardCameraConfig
 import com.pocket6502.input.AppleKeyboardFamily
+import com.pocket6502.input.TouchHaptics
 
 class PreferencesManager(context: Context) {
 
@@ -100,6 +101,23 @@ class PreferencesManager(context: Context) {
     var mockingboardVolumePercent: Int
         get() = systemPrefs.getInt("mockingboard_volume_percent", 50).coerceIn(0, 100)
         set(value) = systemPrefs.edit().putInt("mockingboard_volume_percent", value).apply()
+
+    // --- Haptics (touch controls) ---
+
+    /** Off until the user turns it on, so updating doesn't suddenly start buzzing. */
+    var hapticsEnabled: Boolean
+        get() = inputPrefs.getBoolean("haptics_enabled", false)
+        set(value) = inputPrefs.edit().putBoolean("haptics_enabled", value).apply()
+
+    var hapticStrengthPercent: Int
+        get() = inputPrefs.getInt("haptic_strength_percent", TouchHaptics.DEFAULT_STRENGTH_PERCENT)
+            .coerceIn(0, 100)
+        set(value) = inputPrefs.edit().putInt("haptic_strength_percent", value).apply()
+
+    var hapticLengthMs: Int
+        get() = inputPrefs.getInt("haptic_length_ms", TouchHaptics.DEFAULT_LENGTH_MS)
+            .coerceIn(TouchHaptics.MIN_LENGTH_MS, TouchHaptics.MAX_LENGTH_MS)
+        set(value) = inputPrefs.edit().putInt("haptic_length_ms", value).apply()
 
     // --- Disk library preferences ---
 

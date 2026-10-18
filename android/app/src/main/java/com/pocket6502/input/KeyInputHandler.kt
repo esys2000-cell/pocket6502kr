@@ -30,7 +30,13 @@ object AppleKeyCodes {
 
 class KeyInputHandler(
     private val bridge: EmulatorBridgeApi,
-    private val keyboardFamily: () -> AppleKeyboardFamily
+    private val keyboardFamily: () -> AppleKeyboardFamily,
+    /**
+     * Called once for each touch press that should buzz: an on-screen key, a
+     * new D-pad direction, a fire button, or the touch joystick leaving its
+     * dead zone. Never for a physical keyboard.
+     */
+    private val touchHaptic: () -> Unit = {}
 ) {
     val heldModifierTokens = mutableStateMapOf<Long, String>()
     var capsLockActive: Boolean by mutableStateOf(true)
@@ -81,6 +87,7 @@ class KeyInputHandler(
         val family = keyboardFamily()
         val metadata = KeyActionRegistry.metadata(keyDef.action) ?: return
         if (family !in metadata.supportedFamilies) return
+        if (metadata.behavior != KeyActionBehavior.NONE) touchHaptic()
         when (metadata.behavior) {
             KeyActionBehavior.NONE -> return
             KeyActionBehavior.MOMENTARY_MODIFIER -> {
@@ -95,7 +102,7 @@ class KeyInputHandler(
             }
             KeyActionBehavior.PADDLE_BUTTON -> {
                 val button = requireNotNull(metadata.paddleButton)
-                setPaddleButtonMaskSource(1 shl button, "key:$pressToken", true)
+                updatePaddleButtons(1 shl button, "key:$pressToken", true)
                 return
             }
             KeyActionBehavior.REPEAT -> {
@@ -136,7 +143,7 @@ class KeyInputHandler(
             KeyActionBehavior.TOGGLE_MODIFIER, KeyActionBehavior.NONE -> return
             KeyActionBehavior.PADDLE_BUTTON -> {
                 val button = requireNotNull(metadata.paddleButton)
-                setPaddleButtonMaskSource(1 shl button, "key:$pressToken", false)
+                updatePaddleButtons(1 shl button, "key:$pressToken", false)
                 return
             }
             KeyActionBehavior.CHARACTER,
@@ -146,7 +153,13 @@ class KeyInputHandler(
         bridge.nativeKeyUp(pressToken)
     }
 
+    /** A touch fire button (B0, B1, B0+B1) is pressed or let go. */
     fun setPaddleButtonMaskSource(affectedMask: Int, source: String, pressed: Boolean) {
+        if (pressed) touchHaptic()
+        updatePaddleButtons(affectedMask, source, pressed)
+    }
+
+    private fun updatePaddleButtons(affectedMask: Int, source: String, pressed: Boolean) {
         for (button in 0..1) {
             if (affectedMask and (1 shl button) == 0) continue
             val owners = paddleButtonOwners.getOrPut(button) { mutableSetOf() }
@@ -164,10 +177,13 @@ class KeyInputHandler(
 
     /**
      * [source] (e.g. a touch joystick's control ID) moves the joystick to
-     * [x], [y] in -1..1. The newest holder wins.
+     * [x], [y] in -1..1. The newest holder wins. Buzzes once when the stick
+     * leaves the centre (its dead zone already reads as exactly 0, 0).
      */
     fun setPaddleAxesSource(source: String, x: Float, y: Float) {
-        paddleAxesOwners.remove(source)
+        val previous = paddleAxesOwners.remove(source)
+        val wasCentred = previous == null || (previous.first == 0f && previous.second == 0f)
+        if (wasCentred && (x != 0f || y != 0f)) touchHaptic()
         paddleAxesOwners[source] = x to y
         bridge.nativeSetPaddleAxes(x, y)
     }
@@ -194,7 +210,7 @@ class KeyInputHandler(
             PhysicalKeyResult.PassThrough -> return false
             PhysicalKeyResult.Swallow -> PhysicalPress.Swallowed
             is PhysicalKeyResult.Button -> {
-                setPaddleButtonMaskSource(1 shl result.button, "keyboard:$keyCode", true)
+                updatePaddleButtons(1 shl result.button, "keyboard:$keyCode", true)
                 PhysicalPress.Button(result.button)
             }
             is PhysicalKeyResult.Key -> {
@@ -211,7 +227,7 @@ class KeyInputHandler(
         when (val press = physicalKeysDown.remove(keyCode) ?: return false) {
             is PhysicalPress.Key -> bridge.nativeKeyUp(press.token)
             is PhysicalPress.Button ->
-                setPaddleButtonMaskSource(1 shl press.button, "keyboard:$keyCode", false)
+                updatePaddleButtons(1 shl press.button, "keyboard:$keyCode", false)
             PhysicalPress.Swallowed -> Unit
         }
         return true

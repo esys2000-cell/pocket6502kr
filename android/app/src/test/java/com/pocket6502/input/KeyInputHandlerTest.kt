@@ -14,7 +14,8 @@ import org.junit.Test
 class KeyInputHandlerTest {
     private val bridge = FakeInputBridge()
     private var family = AppleKeyboardFamily.APPLE_IIE
-    private val input = KeyInputHandler(bridge) { family }
+    private var buzzes = 0
+    private val input = KeyInputHandler(bridge, { family }, touchHaptic = { buzzes++ })
 
     private fun key(action: String) = KeyDef(id = "k-$action", text = action, action = action)
 
@@ -210,6 +211,46 @@ class KeyInputHandlerTest {
         // Still taken (not passed to Android), but presses nothing.
         assertTrue(input.physicalKeyUp(android.view.KeyEvent.KEYCODE_A))
         assertEquals(emptyList<Call>(), bridge.calls)
+    }
+
+    // --- Haptics -----------------------------------------------------------
+
+    @Test
+    fun touchKeysAndButtonsBuzzOnPressOnly() {
+        press(1, "A")
+        release(1, "A")
+        press(2, "LSHIFT")
+        press(3, "OPEN_APPLE")
+        input.setPaddleButtonMaskSource(2, "b1", true)
+        input.setPaddleButtonMaskSource(2, "b1", false)
+        assertEquals(4, buzzes)
+    }
+
+    @Test
+    fun keysThatDoNothingDontBuzz() {
+        press(1, "NONE")
+        family = AppleKeyboardFamily.APPLE_II
+        press(2, "↑")
+        assertEquals(0, buzzes)
+    }
+
+    @Test
+    fun joystickBuzzesOnceWhenItLeavesTheCentre() {
+        input.setPaddleAxesSource("touch:stick", 0f, 0f) // still in the dead zone
+        input.setPaddleAxesSource("touch:stick", 0.3f, 0f)
+        input.setPaddleAxesSource("touch:stick", 0.9f, 0.2f)
+        assertEquals(1, buzzes)
+
+        input.setPaddleAxesSource("touch:stick", 0f, 0f) // back to the centre
+        input.setPaddleAxesSource("touch:stick", -0.5f, 0f)
+        assertEquals(2, buzzes)
+    }
+
+    @Test
+    fun physicalKeyboardNeverBuzzes() {
+        input.physicalKeyDown(android.view.KeyEvent.KEYCODE_A, 'a'.code, false, false)
+        input.physicalKeyDown(android.view.KeyEvent.KEYCODE_ALT_LEFT, 0, false, false)
+        assertEquals(0, buzzes)
     }
 
     // --- Cancel ------------------------------------------------------------
