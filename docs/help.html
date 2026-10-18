@@ -686,6 +686,14 @@ it.</p>
 <!-- ═══════════════════════════════════════════ -->
 <h2 id="rom-setup">ROM Setup</h2>
 
+<div class="tip">Pocket6502 is based on
+<a href="https://github.com/audetto/AppleWin">audetto's AppleWin port</a> (not
+the Windows AppleWin), so it needs the same ROM files as that port, with the
+same file names and contents. They're listed in the table below. audetto's port
+also has ROMs for other machines and cards, which Pocket6502 doesn't use.<br>
+A ROM with the right contents but a different name, e.g.
+<span class="kbd">Apple IIe.rom</span>, isn't recognized. Rename it.</div>
+
 <p>Pocket6502 doesn't include Apple II ROMs; you supply your own. Only use ROMs
 from hardware you own. The
 <strong>ROM SETUP</strong> screen opens by itself whenever the model you've chosen
@@ -735,13 +743,6 @@ compare the result with the SHA-256 column.</p>
   <tr><td>DISK2-13sector.rom</td><td>256</td><td>Disk drives (all models)</td><td class="hash">2d2599521fc5763d4e8c308c2ee7c5c4d5c93785b8fb9a4f7d0381dfd5eb60b6</td></tr>
   <tr><td>HDC-SmartPort.bin</td><td>256</td><td>Hard disks</td><td class="hash">f7d8f6da8f2a7a09c51b7f3d55e624a6b0272055d8b74b0eab552b174579b9c7</td></tr>
 </table>
-
-<div class="tip">Pocket6502 is based on <strong>audetto's AppleWin</strong> port, so
-it needs the same ROM files as that emulator, with the same file names and
-contents (the files in the table above). ROMs that work in AppleWin work here.
-AppleWin also has ROMs for other machines, which Pocket6502 doesn't use.<br>
-A ROM with the right contents but a different name, e.g.
-<span class="kbd">Apple IIe.rom</span>, isn't found. Rename it.</div>
 
 <div class="tip">Added more ROM files? Pocket6502 checks your ROM folder again
 each time it starts a model, so they're picked up automatically. Tap
