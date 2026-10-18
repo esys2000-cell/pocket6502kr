@@ -15,6 +15,7 @@
   .subtitle { color: var(--dim); font-size: 0.9em; margin-bottom: 24px; }
   .screenshot { background: var(--panel); border: 1px dashed #555; border-radius: 8px; padding: 40px 20px; text-align: center; color: var(--dim); font-style: italic; margin: 16px 0; }
   .screenshot img { max-width: 100%; border-radius: 6px; }
+  .caption { color: var(--dim); font-size: 0.85em; font-style: italic; text-align: center; margin: -8px 0 16px 0; }
   .callout-list { list-style: none; margin: 8px 0 12px 0; padding: 0; }
   .callout-list li { margin-bottom: 4px; padding-left: 28px; position: relative; }
   .callout-list li::before { position: absolute; left: 0; top: 0; display: inline-block; width: 22px; height: 22px; border-radius: 50%; background: var(--panel); border: 2px solid var(--green); color: var(--green); font-size: 0.75em; font-weight: bold; text-align: center; line-height: 20px; }
@@ -786,7 +787,7 @@ dark lines you'd see between the rows of a real monitor. Your phone's graphics c
 draws it, so it doesn't slow the emulator down.</p>
 
 <div class="screenshot"><img src="screenshots/12-shader-curved-ultima.jpg" alt="Ultima V's title screen with the CURVED CRT shader: the picture bulges outward like the glass of an old TV, with rounded corners and black around the curved edges"></div>
-<p>Above: Ultima V with <strong>CURVED CRT</strong>. The centre stays the same size;
+<p class="caption">Above: Ultima V with <strong>CURVED CRT</strong>. The centre stays the same size;
 the edges curve away, leaving black around the rounded corners.</p>
 
 <h3>Shaders and video modes</h3>
@@ -859,7 +860,7 @@ that shader's sliders back where they started.</p>
 lines.</div>
 
 <div class="screenshot"><img src="screenshots/13-shader-curved-boulder-dash.jpg" alt="Boulder Dash with the CURVED CRT shader at the default CURVE of 40%: the whole playfield, including the score line at the top, bends with the curved screen"></div>
-<p>Above: Boulder Dash with <strong>CURVED CRT</strong> at the starting CURVE of 40%.
+<p class="caption">Above: Boulder Dash with <strong>CURVED CRT</strong> at the starting CURVE of 40%.
 The whole playfield bends with the screen, including the score line at the top,
 but everything stays readable.</p>
 
