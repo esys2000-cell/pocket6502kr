@@ -70,6 +70,7 @@ class BuiltInProfilesTest {
         "game-montezumas-revenge",
         "game-montezumas-revenge-ii",
         "game-prince-of-persia",
+        "game-nox-archaist",
         "game-zaxxon",
         "game-zaxxon-ii"
     )

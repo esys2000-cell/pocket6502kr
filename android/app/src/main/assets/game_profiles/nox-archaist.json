@@ -1,0 +1,704 @@
+{
+  "format": "pocket6502-custom-profile",
+  "exportVersion": 1,
+  "keyboardFamily": "APPLE_IIE",
+  "profile": {
+    "schemaVersion": 2,
+    "id": "game-nox-archaist",
+    "name": "Nox Archaist",
+    "canvas": {
+      "widthUnits": 12,
+      "heightUnits": 32,
+      "snapUnits": 0.25
+    },
+    "controls": [
+      {
+        "id": "l0",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 3,
+          "height": 4
+        },
+        "text": "ESC",
+        "action": "ESC"
+      },
+      {
+        "id": "l1",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 3,
+          "y": 0,
+          "width": 3,
+          "height": 4
+        },
+        "text": "ATK",
+        "action": "A"
+      },
+      {
+        "id": "l2",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 6,
+          "y": 0,
+          "width": 3,
+          "height": 4
+        },
+        "text": "CAST",
+        "action": "C"
+      },
+      {
+        "id": "l3",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 9,
+          "y": 0,
+          "width": 3,
+          "height": 4
+        },
+        "text": "RET",
+        "action": "RET"
+      },
+      {
+        "id": "l4",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 0,
+          "y": 4,
+          "width": 3,
+          "height": 4
+        },
+        "text": "1",
+        "action": "1"
+      },
+      {
+        "id": "l5",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 3,
+          "y": 4,
+          "width": 3,
+          "height": 4
+        },
+        "text": "2",
+        "action": "2"
+      },
+      {
+        "id": "l6",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 6,
+          "y": 4,
+          "width": 3,
+          "height": 4
+        },
+        "text": "3",
+        "action": "3"
+      },
+      {
+        "id": "l7",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 9,
+          "y": 4,
+          "width": 3,
+          "height": 4
+        },
+        "text": "4",
+        "action": "4"
+      },
+      {
+        "id": "l8",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 0,
+          "y": 8,
+          "width": 3,
+          "height": 4
+        },
+        "text": "5",
+        "action": "5"
+      },
+      {
+        "id": "l9",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 3,
+          "y": 8,
+          "width": 3,
+          "height": 4
+        },
+        "text": "6",
+        "action": "6"
+      },
+      {
+        "id": "l10",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 6,
+          "y": 8,
+          "width": 3,
+          "height": 4
+        },
+        "text": "7",
+        "action": "7"
+      },
+      {
+        "id": "l11",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 9,
+          "y": 8,
+          "width": 3,
+          "height": 4
+        },
+        "text": "8",
+        "action": "8"
+      },
+      {
+        "id": "l12",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 0,
+          "y": 12,
+          "width": 3,
+          "height": 4
+        },
+        "text": "9",
+        "action": "9"
+      },
+      {
+        "id": "l13",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 3,
+          "y": 12,
+          "width": 3,
+          "height": 4
+        },
+        "text": "0",
+        "action": "0"
+      },
+      {
+        "id": "l14",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 6,
+          "y": 12,
+          "width": 3,
+          "height": 4
+        },
+        "text": "Y",
+        "action": "Y"
+      },
+      {
+        "id": "l15",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 9,
+          "y": 12,
+          "width": 3,
+          "height": 4
+        },
+        "text": "N",
+        "action": "N"
+      },
+      {
+        "id": "l16",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 0,
+          "y": 16,
+          "width": 3,
+          "height": 4
+        },
+        "text": "TAB",
+        "action": "TAB"
+      },
+      {
+        "id": "l17",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 3,
+          "y": 16,
+          "width": 3,
+          "height": 4
+        },
+        "text": "FIRE",
+        "action": "F"
+      },
+      {
+        "id": "l18",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 6,
+          "y": 16,
+          "width": 3,
+          "height": 4
+        },
+        "text": "+",
+        "action": "+"
+      },
+      {
+        "id": "l19",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 9,
+          "y": 16,
+          "width": 3,
+          "height": 4
+        },
+        "text": "-",
+        "action": "-"
+      },
+      {
+        "id": "l-dpad",
+        "type": "dpad",
+        "side": "left",
+        "bounds": {
+          "x": 0,
+          "y": 20,
+          "width": 12,
+          "height": 12
+        },
+        "assignments": {
+          "northWest": null,
+          "north": "↑",
+          "northEast": null,
+          "west": "←",
+          "centre": "SPC",
+          "east": "→",
+          "southWest": null,
+          "south": "↓",
+          "southEast": null
+        },
+        "centreOnLift": false,
+        "centreOnSlide": false
+      },
+      {
+        "id": "r0",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 3,
+          "height": 4
+        },
+        "text": "⇧1",
+        "action": "!"
+      },
+      {
+        "id": "r1",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 3,
+          "y": 0,
+          "width": 3,
+          "height": 4
+        },
+        "text": "⇧2",
+        "action": "@"
+      },
+      {
+        "id": "r2",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 6,
+          "y": 0,
+          "width": 3,
+          "height": 4
+        },
+        "text": "⇧3",
+        "action": "#"
+      },
+      {
+        "id": "r3",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 9,
+          "y": 0,
+          "width": 3,
+          "height": 4
+        },
+        "text": "⇧4",
+        "action": "$"
+      },
+      {
+        "id": "r4",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 0,
+          "y": 4,
+          "width": 3,
+          "height": 4
+        },
+        "text": "⇧5",
+        "action": "%"
+      },
+      {
+        "id": "r5",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 3,
+          "y": 4,
+          "width": 3,
+          "height": 4
+        },
+        "text": "⇧6",
+        "action": "^"
+      },
+      {
+        "id": "r6",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 6,
+          "y": 4,
+          "width": 3,
+          "height": 4
+        },
+        "text": "⇧0",
+        "action": ")"
+      },
+      {
+        "id": "r7",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 9,
+          "y": 4,
+          "width": 3,
+          "height": 4
+        },
+        "text": "⇧8",
+        "action": "*"
+      },
+      {
+        "id": "r8",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 0,
+          "y": 8,
+          "width": 3,
+          "height": 4
+        },
+        "text": "BRD",
+        "action": "B"
+      },
+      {
+        "id": "r9",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 3,
+          "y": 8,
+          "width": 3,
+          "height": 4
+        },
+        "text": "DIG",
+        "action": "D"
+      },
+      {
+        "id": "r10",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 6,
+          "y": 8,
+          "width": 3,
+          "height": 4
+        },
+        "text": "GET",
+        "action": "G"
+      },
+      {
+        "id": "r11",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 9,
+          "y": 8,
+          "width": 3,
+          "height": 4
+        },
+        "text": "HIDE",
+        "action": "H"
+      },
+      {
+        "id": "r12",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 0,
+          "y": 12,
+          "width": 3,
+          "height": 4
+        },
+        "text": "I",
+        "action": "I"
+      },
+      {
+        "id": "r13",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 3,
+          "y": 12,
+          "width": 3,
+          "height": 4
+        },
+        "text": "JUMP",
+        "action": "J"
+      },
+      {
+        "id": "r14",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 6,
+          "y": 12,
+          "width": 3,
+          "height": 4
+        },
+        "text": "LOOK",
+        "action": "L"
+      },
+      {
+        "id": "r15",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 9,
+          "y": 12,
+          "width": 3,
+          "height": 4
+        },
+        "text": "OPEN",
+        "action": "O"
+      },
+      {
+        "id": "r16",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 0,
+          "y": 16,
+          "width": 3,
+          "height": 4
+        },
+        "text": "SRCH",
+        "action": "S"
+      },
+      {
+        "id": "r17",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 3,
+          "y": 16,
+          "width": 3,
+          "height": 4
+        },
+        "text": "TALK",
+        "action": "T"
+      },
+      {
+        "id": "r18",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 6,
+          "y": 16,
+          "width": 3,
+          "height": 4
+        },
+        "text": "WAIT",
+        "action": "W"
+      },
+      {
+        "id": "r19",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 9,
+          "y": 16,
+          "width": 3,
+          "height": 4
+        },
+        "text": "EXIT",
+        "action": "X"
+      },
+      {
+        "id": "r20",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 0,
+          "y": 20,
+          "width": 3,
+          "height": 4
+        },
+        "text": "SAVE",
+        "action": "Q"
+      },
+      {
+        "id": "r21",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 3,
+          "y": 20,
+          "width": 3,
+          "height": 4
+        },
+        "text": "USE",
+        "action": "U"
+      },
+      {
+        "id": "r22",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 6,
+          "y": 20,
+          "width": 3,
+          "height": 4
+        },
+        "text": "PVP",
+        "action": "P"
+      },
+      {
+        "id": "r23",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 9,
+          "y": 20,
+          "width": 3,
+          "height": 4
+        },
+        "text": "VOL",
+        "action": "V"
+      },
+      {
+        "id": "r24",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 0,
+          "y": 24,
+          "width": 3,
+          "height": 4
+        },
+        "text": "=",
+        "action": "="
+      },
+      {
+        "id": "r25",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 3,
+          "y": 24,
+          "width": 3,
+          "height": 4
+        },
+        "text": "QLOG",
+        "action": "/"
+      },
+      {
+        "id": "r26",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 6,
+          "y": 24,
+          "width": 3,
+          "height": 4
+        },
+        "text": "HELP",
+        "action": "?"
+      },
+      {
+        "id": "r27",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 9,
+          "y": 24,
+          "width": 3,
+          "height": 4
+        },
+        "text": "TAB",
+        "action": "TAB"
+      },
+      {
+        "id": "r28",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 0,
+          "y": 28,
+          "width": 3,
+          "height": 4
+        },
+        "text": "ESC",
+        "action": "ESC"
+      },
+      {
+        "id": "r29",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 3,
+          "y": 28,
+          "width": 3,
+          "height": 4
+        },
+        "text": "SPC",
+        "action": "SPC"
+      },
+      {
+        "id": "r30",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 6,
+          "y": 28,
+          "width": 3,
+          "height": 4
+        },
+        "text": "RET",
+        "action": "RET"
+      }
+    ]
+  }
+}
