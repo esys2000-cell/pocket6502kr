@@ -79,7 +79,9 @@ data class EmulatorUiState(
     val romFolderUri: Uri? = null,
     val haptics: HapticsUi = HapticsUi(),
     /** Set while clipboard text is being typed into the machine. */
-    val paste: PasteUi? = null
+    val paste: PasteUi? = null,
+    /** The last session, offered as RESUME? after the app was closed. */
+    val resumeOffer: GameBookmark? = null
 ) {
     val keyboardFamily: AppleKeyboardFamily
         get() = appleModel.keyboardFamily
@@ -254,6 +256,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 showRomSetup = true
             ) }
         }
+        // A new ViewModel means the app was closed: offer the last session.
+        offerSessionIfAny()
     }
 
     fun createSplashBitmap(splashResource: Int): Bitmap {
@@ -808,18 +812,50 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     ): BookmarkResult {
         if (!nativeAlive) return BookmarkResult.Error("Emulator not running")
         // D1 can be empty: hard-disk games boot from HD with no floppy.
-        val diskName = _state.value.currentDiskPath.orEmpty()
-        if (diskName.isEmpty() && _state.value.currentHdPath == null && _state.value.currentDisk2Path == null) {
-            return BookmarkResult.Error("No disk loaded")
-        }
-        val s = _state.value
+        if (!anyDiskMounted()) return BookmarkResult.Error("No disk loaded")
         val allBookmarks = withContext(Dispatchers.IO) { bookmarkManager.getAll() }
         if (allBookmarks.size >= Pocket6502Constants.MAX_BOOKMARKS) {
             return BookmarkResult.Error(
                 "Save state limit reached (${Pocket6502Constants.MAX_BOOKMARKS} max). Delete old states to save new ones."
             )
         }
-        val id = java.util.UUID.randomUUID().toString()
+        val captured = captureGameLocked(
+            java.util.UUID.randomUUID().toString(), profileId, inputMode, viewportScale, hidden = false
+        )
+        return when (captured) {
+            is Capture.Failed -> BookmarkResult.Error(captured.message)
+            is Capture.Saved -> {
+                withContext(Dispatchers.IO) { bookmarkManager.save(captured.bookmark) }
+                BookmarkResult.Created("★ State saved!")
+            }
+        }
+    }
+
+    private fun anyDiskMounted(): Boolean {
+        val s = _state.value
+        return !s.currentDiskPath.isNullOrEmpty() || s.currentHdPath != null || s.currentDisk2Path != null
+    }
+
+    private sealed class Capture {
+        class Saved(val bookmark: GameBookmark) : Capture()
+        class Failed(val message: String) : Capture()
+    }
+
+    /**
+     * Writes the running game's machine state, picture and disk copies under
+     * [id] and returns the bookmark describing them, without adding it to the
+     * list. On failure nothing is left behind. Caller holds machineOps and
+     * keeps the machine paused.
+     */
+    private suspend fun captureGameLocked(
+        id: String,
+        profileId: String?,
+        inputMode: String?,
+        viewportScale: Float?,
+        hidden: Boolean
+    ): Capture {
+        val diskName = _state.value.currentDiskPath.orEmpty()
+        val s = _state.value
         val saveStatePath = bookmarkManager.saveStatePathFor(id)
         val thumbnailPath = bookmarkManager.thumbnailPathFor(id)
 
@@ -833,7 +869,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         if (saveResult != 0) {
             val reason = EmulatorBridge.nativeGetLastError().ifEmpty { "error $saveResult" }
             File(saveStatePath).delete()
-            return BookmarkResult.Error("Couldn't save the state: $reason")
+            return Capture.Failed("Couldn't save the state: $reason")
         }
 
         return withContext(Dispatchers.IO) {
@@ -850,15 +886,15 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 File(saveStatePath).delete()
                 File(thumbnailPath).delete()
                 bookmarkManager.pruneDiskSnapshots()
-                return@withContext BookmarkResult.Error("Could not save the disk: ${e.message}")
+                return@withContext Capture.Failed("Could not save the disk: ${e.message}")
             }
             val diskUri = diskSlots.lastLoadedUri(DiskSlotManager.DRIVE_1)
             if (hashes.isEmpty()) {
                 File(saveStatePath).delete()
                 File(thumbnailPath).delete()
-                return@withContext BookmarkResult.Error("No disk loaded")
+                return@withContext Capture.Failed("No disk loaded")
             }
-            bookmarkManager.save(
+            Capture.Saved(
                 GameBookmark(
                     id = id,
                     diskUri = diskUri?.toString() ?: "",
@@ -884,10 +920,77 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                     audioMuted = s.audioMuted,
                     viewportScale = viewportScale,
                     saveStatePath = saveStatePath,
-                    createdAt = System.currentTimeMillis()
+                    createdAt = System.currentTimeMillis(),
+                    hidden = hidden
                 )
             )
-            BookmarkResult.Created("★ State saved!")
+        }
+    }
+
+    // --- Resume where you left off ---
+
+    /**
+     * The controls in use, kept up to date by the screen, so a session saved
+     * when the app leaves the screen restores them too.
+     */
+    @Volatile
+    private var sessionControls = Triple<String?, String?, Float?>(null, null, null)
+
+    fun setSessionControls(profileId: String?, inputMode: String?, viewportScale: Float?) {
+        sessionControls = Triple(profileId, inputMode, viewportScale)
+    }
+
+    /**
+     * Saves the running game as the last session, for the RESUME? offer
+     * after the app was closed; with no disk in any drive, deletes it instead.
+     * Called when the app leaves the screen. Queued behind the disk saving
+     * that leaving already started, with the machine held paused.
+     */
+    fun saveSessionForBackground() {
+        val (profileId, inputMode, viewportScale) = sessionControls
+        // Take the hold now, not when the operation gets its turn.
+        synchronized(pauseReasons) { pauseHolds++ }
+        applyPause()
+        launchMachineOp {
+            try {
+                if (!nativeAlive) return@launchMachineOp
+                if (!anyDiskMounted()) {
+                    withContext(Dispatchers.IO) { bookmarkManager.deleteSession() }
+                    return@launchMachineOp
+                }
+                val captured = captureGameLocked(
+                    bookmarkManager.newSessionId(), profileId, inputMode, viewportScale, hidden = true
+                )
+                if (captured is Capture.Saved) {
+                    withContext(Dispatchers.IO) { bookmarkManager.replaceSession(captured.bookmark) }
+                }
+                // A failed session save is silent: the user isn't looking, and
+                // the previous session (if any) is still intact.
+            } finally {
+                synchronized(pauseReasons) { pauseHolds-- }
+                applyPause()
+            }
+        }
+    }
+
+    /** START FRESH: forget the last session. */
+    fun discardSession() {
+        _state.update { it.copy(resumeOffer = null) }
+        viewModelScope.launch(Dispatchers.IO) { bookmarkManager.deleteSession() }
+    }
+
+    /** RESUME was tapped: the offer is done with; the caller loads it. */
+    fun consumeResumeOffer() {
+        _state.update { it.copy(resumeOffer = null) }
+    }
+
+    private fun offerSessionIfAny() {
+        viewModelScope.launch {
+            val session = withContext(Dispatchers.IO) { bookmarkManager.getSession() }
+            // Only on a cold start: never over a game that's already running.
+            if (session != null && !nativeAlive && !_state.value.emuRunning) {
+                _state.update { it.copy(resumeOffer = session) }
+            }
         }
     }
 

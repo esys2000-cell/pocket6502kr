@@ -3,11 +3,13 @@ package com.pocket6502.ui
 import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.view.InputDevice
 import android.view.KeyEvent
 import androidx.documentfile.provider.DocumentFile
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -105,6 +107,18 @@ class MainActivity : ComponentActivity() {
 
     fun consumeIncomingProfileUri() { incomingProfileUri = null }
 
+    // Set just before the app opens a system picker (disk folder, ROM folder,
+    // profile import). That picker hides the app, which is not the user
+    // leaving, so the next stop skips the session save.
+    private var pickerOpening = false
+
+    fun markPickerOpening() { pickerOpening = true }
+
+    override fun onStart() {
+        super.onStart()
+        pickerOpening = false
+    }
+
     override fun onResume() {
         super.onResume()
         emulatorVm.setPaused(EmulatorViewModel.PauseReason.BACKGROUND, false)
@@ -118,6 +132,14 @@ class MainActivity : ComponentActivity() {
         // Going to the background: save what games wrote to their disks.
         emulatorVm.saveDisksForBackground()
         super.onPause()
+    }
+
+    override fun onStop() {
+        // Left the screen: keep the game as the last session, in case Android
+        // closes the app before the user comes back. Not when our own picker
+        // covered the screen.
+        if (!pickerOpening) emulatorVm.saveSessionForBackground()
+        super.onStop()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -160,6 +182,17 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Android 12+ sends the app to the background on Back at the game
+        // screen; older versions close it, which would lose the last session
+        // being saved. Do the same as 12+ there. Registered first, so the
+        // screen's own Back handlers (editors, ROM setup) still come first.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() {
+                    moveTaskToBack(true)
+                }
+            })
+        }
         incomingProfileUri = intent.data.takeIf { intent.action == Intent.ACTION_VIEW }
         WindowCompat.setDecorFitsSystemWindows(window, false)
         WindowInsetsControllerCompat(window, window.decorView).let { controller ->
@@ -380,6 +413,10 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
 
     // --- Custom profile state ---
     val customState by customProfilesViewModel.state.collectAsState()
+    // Keep the session save's copy of the controls current.
+    SideEffect {
+        emulatorViewModel.setSessionControls(customState.activeProfileId, inputMode.name, gameViewportScale)
+    }
     val customProfiles = customState.profiles
     val customProfile = customState.activeProfile
     val customEditor = customState.editor
@@ -971,6 +1008,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
             onDelete = { profile -> customProfilesViewModel.requestDelete(profile.id) },
             onShare = ::shareCustomProfile,
             onImport = {
+                activity?.markPickerOpening()
                 importProfileLauncher.launch(
                     arrayOf(CUSTOM_PROFILE_MIME_TYPE, "application/json", "text/plain", "application/octet-stream")
                 )
@@ -1039,7 +1077,10 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                 }
             },
             onEjectDrive = { drive -> emulatorViewModel.ejectDrive(drive) },
-            onSetFolder = { folderLauncher.launch(null) },
+            onSetFolder = {
+                activity?.markPickerOpening()
+                folderLauncher.launch(null)
+            },
             onRefreshFolder = { refreshBrowseFolder(currentBrowseFolder) },
             onDismiss = {
                 showDiskLibrary = false
@@ -1058,7 +1099,10 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
             busy = emuState.romSetupBusy,
             message = emuState.romSetupMessage,
             canClose = true,
-            onSelectFolder = { romFolderLauncher.launch(null) },
+            onSelectFolder = {
+                activity?.markPickerOpening()
+                romFolderLauncher.launch(null)
+            },
             onRescan = {
                 val selected = emuState.romFolderUri
                 if (selected == null) {
@@ -1132,6 +1176,18 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                 bookmarks = emulatorViewModel.bookmarkManager.getAll()
             },
             onClose = { showBookmarks = false }
+        )
+    }
+
+    // RESUME? after the app was closed. Not over ROM setup: that comes first.
+    emuState.resumeOffer?.takeIf { !emuState.showRomSetup }?.let { session ->
+        ResumeDialog(
+            session = session,
+            onResume = {
+                emulatorViewModel.consumeResumeOffer()
+                requestBookmarkLaunch(session)
+            },
+            onStartFresh = emulatorViewModel::discardSession
         )
     }
 

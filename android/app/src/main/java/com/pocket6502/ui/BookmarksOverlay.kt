@@ -229,7 +229,7 @@ fun BookmarksOverlay(
 }
 
 @Composable
-private fun BookmarkThumbnail(
+internal fun BookmarkThumbnail(
     thumbnailPath: String?,
     modifier: Modifier = Modifier
 ) {

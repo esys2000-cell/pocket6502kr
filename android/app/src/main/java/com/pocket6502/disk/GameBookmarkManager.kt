@@ -45,7 +45,12 @@ data class GameBookmark(
     val saveStatePath: String? = null,
     /** When the save state (and its disk snapshots) was made. Null for older bookmarks. */
     val createdAt: Long? = null,
-    val lastPlayed: Long = System.currentTimeMillis()
+    val lastPlayed: Long = System.currentTimeMillis(),
+    /**
+     * The last session, saved by itself when the app left the screen: kept
+     * out of the ▶ LOAD list and the save-state limit. At most one exists.
+     */
+    val hidden: Boolean = false
 ) {
     val thumbnailPath: String?
         get() = saveStatePath?.replaceAfterLast('.', "jpg")
@@ -137,7 +142,73 @@ class GameBookmarkManager(private val context: Context) {
     private fun hashesIn(text: String): Set<String> =
         SHA256_HEX.findAll(text).map { it.value }.toSet()
 
-    fun getAll(): List<GameBookmark> = loadStored()?.bookmarks ?: emptyList()
+    /** The save states for the ▶ LOAD list: everything but the last session. */
+    fun getAll(): List<GameBookmark> = loadStored()?.bookmarks?.filterNot { it.hidden } ?: emptyList()
+
+    /**
+     * The last session (see [GameBookmark.hidden]), if there is one whose
+     * machine state is still on disk. A broken one is deleted.
+     */
+    fun getSession(): GameBookmark? = synchronized(lock) {
+        val session = loadStored()?.bookmarks?.firstOrNull { it.hidden } ?: return@synchronized null
+        val stateFile = session.saveStatePath?.let { java.io.File(it) }
+        if (stateFile != null && stateFile.isFile) return@synchronized session
+        deleteSessionLocked()
+        null
+    }
+
+    /** A new, unused save-state id for a last session. */
+    fun newSessionId(): String = SESSION_ID_PREFIX + java.util.UUID.randomUUID()
+
+    /**
+     * Makes [session] the last session, replacing the previous one. Its files
+     * must already be written. The list is written before the old session's
+     * files are deleted, and synchronously, so if the app is killed at any
+     * point the stored session is the old one or the new one, never a mix.
+     */
+    fun replaceSession(session: GameBookmark) = synchronized(lock) {
+        require(session.hidden && session.id.startsWith(SESSION_ID_PREFIX))
+        val stored = loadForWrite()
+        val (bookmarks, replaced) = withSession(stored.bookmarks, session)
+        if (!persistNow(bookmarks, stored.unreadable)) {
+            deleteFiles(session)
+            return@synchronized
+        }
+        replaced.forEach(::deleteFiles)
+        deleteOrphanSessionFiles(keep = session.id)
+        pruneDiskSnapshots()
+    }
+
+    /** Deletes the last session, if any (START FRESH, or nothing left to resume). */
+    fun deleteSession() = synchronized(lock) { deleteSessionLocked() }
+
+    private fun deleteSessionLocked() {
+        val stored = loadForWrite()
+        val sessions = stored.bookmarks.filter { it.hidden }
+        if (sessions.isEmpty()) return
+        if (!persistNow(stored.bookmarks.filterNot { it.hidden }, stored.unreadable)) return
+        sessions.forEach(::deleteFiles)
+        deleteOrphanSessionFiles(keep = null)
+        pruneDiskSnapshots()
+    }
+
+    private fun deleteFiles(bookmark: GameBookmark) {
+        bookmark.saveStatePath?.let { java.io.File(it).delete() }
+        bookmark.thumbnailPath?.let { java.io.File(it).delete() }
+    }
+
+    /**
+     * Session files no list entry points to: left by a save that was killed
+     * before its list entry was written. Only session files, which nothing
+     * else writes, so a normal save in progress is never touched.
+     */
+    private fun deleteOrphanSessionFiles(keep: String?) {
+        saveStatesDir.listFiles()?.forEach { file ->
+            if (file.name.startsWith(SESSION_ID_PREFIX) && file.nameWithoutExtension != keep) {
+                file.delete()
+            }
+        }
+    }
 
     /**
      * The stored list: the bookmarks we can read, plus the raw entries we
@@ -226,10 +297,18 @@ class GameBookmarkManager(private val context: Context) {
     }
 
     private fun persist(bookmarks: List<GameBookmark>, unreadable: List<Any>) {
+        prefs.edit().putString(KEY_BOOKMARKS, encodeList(bookmarks, unreadable)).apply()
+    }
+
+    /** Like [persist], but on disk before it returns. False if the write failed. */
+    private fun persistNow(bookmarks: List<GameBookmark>, unreadable: List<Any>): Boolean =
+        prefs.edit().putString(KEY_BOOKMARKS, encodeList(bookmarks, unreadable)).commit()
+
+    private fun encodeList(bookmarks: List<GameBookmark>, unreadable: List<Any>): String {
         val array = JSONArray()
         bookmarks.forEach { array.put(encode(it)) }
         unreadable.forEach { array.put(it) }
-        prefs.edit().putString(KEY_BOOKMARKS, array.toString()).apply()
+        return array.toString()
     }
 
     private fun encode(b: GameBookmark) = JSONObject().apply {
@@ -260,6 +339,7 @@ class GameBookmarkManager(private val context: Context) {
         put("saveStatePath", b.saveStatePath ?: JSONObject.NULL)
         put("createdAt", b.createdAt ?: JSONObject.NULL)
         put("lastPlayed", b.lastPlayed)
+        if (b.hidden) put("hidden", true)
     }
 
     private fun decode(json: JSONObject) = GameBookmark(
@@ -289,16 +369,32 @@ class GameBookmarkManager(private val context: Context) {
         viewportScale = if (json.has("viewportScale") && !json.isNull("viewportScale")) json.getDouble("viewportScale").toFloat() else null,
         saveStatePath = if (json.has("saveStatePath") && !json.isNull("saveStatePath")) json.getString("saveStatePath") else null,
         createdAt = if (json.has("createdAt") && !json.isNull("createdAt")) json.getLong("createdAt") else null,
-        lastPlayed = json.optLong("lastPlayed", 0L)
+        lastPlayed = json.optLong("lastPlayed", 0L),
+        hidden = json.optBoolean("hidden", false)
     )
 
     private fun JSONObject.optStringOrNull(key: String): String? =
         if (has(key) && !isNull(key)) getString(key) else null
 
-    private companion object {
-        const val KEY_BOOKMARKS = "bookmarks"
+    companion object {
+        /** Ids (and file names) of last sessions start with this. */
+        const val SESSION_ID_PREFIX = "session-"
+
+        /**
+         * [bookmarks] with [session] as the only hidden one, first in the
+         * list; returns the new list and the sessions it replaced.
+         */
+        fun withSession(
+            bookmarks: List<GameBookmark>,
+            session: GameBookmark
+        ): Pair<List<GameBookmark>, List<GameBookmark>> {
+            val (old, kept) = bookmarks.partition { it.hidden || it.id == session.id }
+            return (listOf(session) + kept) to old.filter { it.id != session.id }
+        }
+
+        private const val KEY_BOOKMARKS = "bookmarks"
         /** Lists that couldn't be read are kept under this prefix + a timestamp. */
-        const val UNREADABLE_BACKUP_PREFIX = "bookmarks_unreadable_"
-        val SHA256_HEX = Regex("[0-9a-f]{64}")
+        private const val UNREADABLE_BACKUP_PREFIX = "bookmarks_unreadable_"
+        private val SHA256_HEX = Regex("[0-9a-f]{64}")
     }
 }
