@@ -290,6 +290,11 @@ fun EmulatorToolbar(
         }
 
         Spacer(modifier = Modifier.width(8.dp))
+        // The paste bar already explains the temporary top speed.
+        if (emuState.speedPercent != 100 && emuState.paste == null) {
+            SpeedBadge(label = formatSpeed(emuState.speedPercent))
+            Spacer(modifier = Modifier.width(6.dp))
+        }
         DiskActivityChip(activity = emuState.diskActivity)
     }
 }
@@ -570,7 +575,7 @@ private fun ViewMenuContent(
     }
 }
 
-private fun formatSpeed(percent: Int): String {
+internal fun formatSpeed(percent: Int): String {
     val value = percent / 100f
     return if (value == value.toLong().toFloat()) "${value.toLong()}X"
     else "${"%.1f".format(value)}X"

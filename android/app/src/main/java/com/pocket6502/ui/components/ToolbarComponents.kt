@@ -295,6 +295,32 @@ internal fun DiskActivityChip(activity: DiskActivityUi) {
     }
 }
 
+/**
+ * Shows the speed, e.g. "2X", when it isn't normal, so a speed left on from
+ * an earlier session or restored by a save state doesn't go unnoticed.
+ * Display only.
+ */
+@Composable
+internal fun SpeedBadge(label: String) {
+    Box(
+        modifier = Modifier
+            .fillMaxHeight()
+            .background(Pocket6502Colors.Amber, RoundedCornerShape(6.dp))
+            .padding(horizontal = 6.dp)
+            .semantics { contentDescription = "Speed $label" },
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            color = Pocket6502Colors.Background,
+            fontFamily = Pocket6502FontFamily,
+            fontSize = 9.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1
+        )
+    }
+}
+
 @Composable
 fun ToolbarCommandButton(
     label: String,
