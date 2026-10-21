@@ -20,6 +20,8 @@ import com.pocket6502.core.PreferencesManager
 import com.pocket6502.core.VideoMode
 import com.pocket6502.core.ShaderCatalog
 import com.pocket6502.core.ShaderSpec
+import com.pocket6502.disk.QuickSwapDisk
+import com.pocket6502.disk.QuickSwapMenu
 import com.pocket6502.BuildConfig
 import com.pocket6502.ui.theme.Pocket6502Colors
 
@@ -67,7 +69,12 @@ fun EmulatorToolbar(
     onSetHapticStrength: (Int) -> Unit = {},
     onSetHapticLength: (Int) -> Unit = {},
     onTestHaptic: () -> Unit = {},
-    onPaste: () -> Unit = {}
+    onPaste: () -> Unit = {},
+    quickSwap: QuickSwapMenu? = null,
+    onDriveTap: ((drive: Int) -> Unit)? = null,
+    onQuickSwapPick: (QuickSwapDisk) -> Unit = {},
+    onQuickSwapBrowse: (drive: Int) -> Unit = {},
+    onQuickSwapDismiss: () -> Unit = {}
 ) {
     var showSystemMenu by remember { mutableStateOf(false) }
     var systemMenuPage by remember { mutableStateOf(SystemMenuPage.ROOT) }
@@ -78,7 +85,8 @@ fun EmulatorToolbar(
     var viewMenuPage by remember { mutableStateOf(ViewMenuPage.ROOT) }
     val toolbarScroll = rememberScrollState()
 
-    val anyMenuOpen = showSystemMenu || showInputMenu || showViewMenu || showStateMenu
+    val anyMenuOpen = showSystemMenu || showInputMenu || showViewMenu || showStateMenu ||
+        quickSwap != null
     var wasMenuOpen by remember { mutableStateOf(false) }
     LaunchedEffect(anyMenuOpen) {
         if (wasMenuOpen && !anyMenuOpen) onMenuClose()
@@ -295,7 +303,41 @@ fun EmulatorToolbar(
             SpeedBadge(label = formatSpeed(emuState.speedPercent))
             Spacer(modifier = Modifier.width(6.dp))
         }
-        DiskActivityChip(activity = emuState.diskActivity)
+        Box {
+            DiskActivityChip(
+                activity = emuState.diskActivity,
+                onDriveTap = onDriveTap?.let { tap ->
+                    { drive: Int ->
+                        showSystemMenu = false
+                        showInputMenu = false
+                        showViewMenu = false
+                        showStateMenu = false
+                        tap(drive)
+                    }
+                }
+            )
+            DropdownMenu(
+                expanded = quickSwap != null,
+                onDismissRequest = onQuickSwapDismiss,
+                modifier = Modifier
+                    .background(Pocket6502Colors.Panel)
+                    .border(1.dp, Pocket6502Colors.Divider)
+            ) {
+                quickSwap?.let { menu ->
+                    CommandMenuSectionHeader("DRIVE ${menu.drive}")
+                    menu.disks.forEachIndexed { index, disk ->
+                        val inDrive = index == 0
+                        QuickSwapDiskItem(name = disk.name, inDrive = inDrive) {
+                            if (inDrive) onQuickSwapDismiss() else onQuickSwapPick(disk)
+                        }
+                    }
+                    CommandMenuSectionHeader("")
+                    CommandMenuItem(label = "OPEN DISK BROWSER", opensPage = true) {
+                        onQuickSwapBrowse(menu.drive)
+                    }
+                }
+            }
+        }
     }
 }
 

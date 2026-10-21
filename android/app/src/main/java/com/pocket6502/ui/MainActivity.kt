@@ -66,6 +66,8 @@ import com.pocket6502.R
 import com.pocket6502.disk.DiskLibrary
 import com.pocket6502.disk.DiskSlotManager
 import com.pocket6502.disk.GameBookmark
+import com.pocket6502.disk.QuickSwap
+import com.pocket6502.disk.QuickSwapMenu
 import com.pocket6502.input.FullKeyboardOverlay
 import com.pocket6502.input.KeyboardViewportSide
 import com.pocket6502.input.ViewportControlButton
@@ -490,6 +492,38 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
 
     LaunchedEffect(diskFolderUri) { refreshDiskFolder(diskFolderUri) }
 
+    // --- Quick disk swap (tapping D1 / D2 on the toolbar) ---
+    var quickSwap by remember { mutableStateOf<QuickSwapMenu?>(null) }
+
+    fun openDiskBrowserFor(drive: Int) {
+        cancelCustomInput()
+        targetDrive = drive
+        refreshBrowseFolder(currentBrowseFolder)
+        showDiskLibrary = true
+    }
+
+    fun onDriveTap(drive: Int) {
+        val folderPath = emulatorViewModel.diskSlots.folderPath(drive)
+        val root = diskFolderUri
+        val hasDisk = emulatorViewModel.diskSlots.hasDisk(drive)
+        if (!hasDisk || folderPath == null || root == null) {
+            openDiskBrowserFor(drive)
+            return
+        }
+        coroutineScope.launch {
+            val menu = withContext(Dispatchers.IO) {
+                runCatching { QuickSwap.menuFor(context, root, folderPath, drive) }.getOrNull()
+            }
+            if (menu == null) {
+                // The disk or its folder is gone: browse for one instead.
+                openDiskBrowserFor(drive)
+            } else {
+                emulatorViewModel.setPaused(EmulatorViewModel.PauseReason.MENU, true)
+                quickSwap = menu
+            }
+        }
+    }
+
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -844,7 +878,19 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                                     } else {
                                         pasteText = text
                                     }
-                                }
+                                },
+                                quickSwap = quickSwap,
+                                onDriveTap = { drive -> onDriveTap(drive) },
+                                onQuickSwapPick = { disk ->
+                                    val drive = quickSwap?.drive ?: return@EmulatorToolbar
+                                    quickSwap = null
+                                    emulatorViewModel.loadDiskFromUri(disk.uri, disk.name, drive, disk.folderPath)
+                                },
+                                onQuickSwapBrowse = { drive ->
+                                    quickSwap = null
+                                    openDiskBrowserFor(drive)
+                                },
+                                onQuickSwapDismiss = { quickSwap = null }
                             )
                         }
                     }

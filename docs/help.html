@@ -146,7 +146,7 @@ carries on when you close it.</div>
 
 <h3>Disk activity lights</h3>
 <p>At the right end of the toolbar, <strong>D1</strong> and <strong>D2</strong>
-each have a light, followed by the current track and what the drive is doing:</p>
+each have a light and a <strong>▾</strong>, followed by the current track and what the drive is doing:</p>
 <table class="gesture-table">
   <tr><th>Shows</th><th>Meaning</th></tr>
   <tr><td>Green light, R</td><td>Reading</td></tr>
@@ -155,6 +155,32 @@ each have a light, followed by the current track and what the drive is doing:</p
   <tr><td>Dim light, S</td><td>The drive motor is spinning</td></tr>
   <tr><td>-</td><td>No disk</td></tr>
 </table>
+
+<h3 id="quick-swap">Swapping disks quickly</h3>
+<p>Tap <strong>D1 ▾</strong> or <strong>D2 ▾</strong> to change the disk in
+that drive without opening the disk browser. It's handy when a game asks for
+another disk.</p>
+<ul>
+  <li>The menu lists the <strong>other disks of the same game</strong>, going by
+  the names of the disks in the same folder. It understands numbered disks and
+  sides (<em>Ultima V - Disk 1</em>, <em>ultima_v_disk2</em>, <em>Side B</em>,
+  <em>2 of 4</em>), disks named for what they hold (<em>ultima_v_castle</em>,
+  <em>bards_tale_iii_boot</em>) and tags such as <em>(4am crack)</em> or
+  <em>[!]</em>. The disk in the drive is at the top, marked
+  <strong>IN DRIVE</strong></li>
+  <li>If no other disk's name matches, it lists every disk in that folder, with
+  the names most like the one in the drive first</li>
+  <li>It's a guess from names, so a few games are mixed up: <em>zork_1</em>,
+  <em>zork_2</em> and <em>zork_3</em> look like three disks of one game. Keeping
+  each game in its own folder always works</li>
+  <li>Tap a disk to put it in the drive. Anything the game saved to the old disk
+  is kept, as with any swap</li>
+  <li>Long names scroll so you can read them</li>
+  <li><strong>OPEN DISK BROWSER</strong> at the bottom opens the full disk
+  browser for that drive</li>
+</ul>
+<p>If the drive is empty, or its disk isn't in your disk folder any more,
+tapping it opens the disk browser with that drive already chosen.</p>
 
 <h3>Speed badge</h3>
 <p>When the Apple II isn't running at normal speed, an amber badge next to the
@@ -205,7 +231,8 @@ hidden.</div>
 
 <div class="tip">Some games use two floppies. Put the boot disk in D1 and the
 other disk in D2. To swap a disk, just tap a different one - you don't need to
-eject first.</div>
+eject first. During a game, tapping <strong>D1 ▾</strong> or <strong>D2 ▾</strong>
+on the toolbar is quicker; see <a href="#quick-swap">Swapping disks quickly</a>.</div>
 
 <h3>Games that save to disk</h3>
 <p>When you insert a disk, Pocket6502 copies it into the app's own storage and

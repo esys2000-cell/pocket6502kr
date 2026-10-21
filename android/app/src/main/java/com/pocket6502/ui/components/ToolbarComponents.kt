@@ -111,6 +111,46 @@ fun CommandMenuItem(
     )
 }
 
+/**
+ * A disk in the quick swap menu. The whole name is shown: a long one scrolls
+ * sideways, since disks of one game often differ only at the end.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun QuickSwapDiskItem(name: String, inDrive: Boolean, onClick: () -> Unit) {
+    DropdownMenuItem(
+        text = {
+            Row(
+                modifier = Modifier.width(Pocket6502Constants.MENU_WIDTH),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = name,
+                    color = if (inDrive) Pocket6502Colors.Phosphor else Pocket6502Colors.PhosphorBright,
+                    fontFamily = Pocket6502FontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
+                    maxLines = 1,
+                    modifier = Modifier
+                        .weight(1f)
+                        .basicMarquee(iterations = Int.MAX_VALUE)
+                )
+                if (inDrive) {
+                    Text(
+                        text = "IN DRIVE",
+                        color = Pocket6502Colors.PhosphorMuted,
+                        fontFamily = Pocket6502FontFamily,
+                        fontSize = 11.sp,
+                        maxLines = 1,
+                        modifier = Modifier.padding(start = 8.dp)
+                    )
+                }
+            }
+        },
+        onClick = onClick
+    )
+}
+
 @Composable
 fun CommandMenuSectionHeader(label: String) {
     Column(modifier = Modifier.width(Pocket6502Constants.MENU_WIDTH)) {
@@ -206,7 +246,10 @@ fun CommandMenuNote(text: String) {
 }
 
 @Composable
-internal fun DiskActivityChip(activity: DiskActivityUi) {
+internal fun DiskActivityChip(
+    activity: DiskActivityUi,
+    onDriveTap: ((drive: Int) -> Unit)? = null
+) {
     fun ledColor(status: Int): Color = when (status) {
         DiskStatusCodes.READ -> Pocket6502Colors.Phosphor
         DiskStatusCodes.WRITE -> Pocket6502Colors.Error
@@ -235,44 +278,20 @@ internal fun DiskActivityChip(activity: DiskActivityUi) {
         modifier = Modifier
             .fillMaxHeight()
             .border(0.5.dp, Pocket6502Colors.Divider, RoundedCornerShape(6.dp))
-            .padding(horizontal = 5.dp),
+            .padding(horizontal = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+        horizontalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            Text(
-                text = "D1",
-                color = Pocket6502Colors.PhosphorMuted,
-                fontFamily = Pocket6502FontFamily,
-                fontSize = 9.sp,
-                fontWeight = FontWeight.Bold
-            )
-            Box(
-                modifier = Modifier
-                    .size(7.dp)
-                    .background(ledColor(activity.drive1Status), CircleShape)
-            )
-        }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            Text(
-                text = "D2",
-                color = Pocket6502Colors.PhosphorMuted,
-                fontFamily = Pocket6502FontFamily,
-                fontSize = 9.sp,
-                fontWeight = FontWeight.Bold
-            )
-            Box(
-                modifier = Modifier
-                    .size(7.dp)
-                    .background(ledColor(activity.drive2Status), CircleShape)
-            )
-        }
+        DriveLight(
+            label = "D1",
+            color = ledColor(activity.drive1Status),
+            onTap = onDriveTap?.let { tap -> { tap(1) } }
+        )
+        DriveLight(
+            label = "D2",
+            color = ledColor(activity.drive2Status),
+            onTap = onDriveTap?.let { tap -> { tap(2) } }
+        )
         Text(
             text = buildString {
                 append('T')
@@ -290,8 +309,51 @@ internal fun DiskActivityChip(activity: DiskActivityUi) {
             fontFamily = Pocket6502FontFamily,
             fontSize = 9.sp,
             fontWeight = FontWeight.Bold,
-            maxLines = 1
+            maxLines = 1,
+            modifier = Modifier.padding(start = 2.dp, end = 2.dp)
         )
+    }
+}
+
+/** "D1 ● ▾": tapping it opens the quick swap menu for that drive. */
+@Composable
+private fun DriveLight(label: String, color: Color, onTap: (() -> Unit)?) {
+    Row(
+        modifier = Modifier
+            .fillMaxHeight()
+            .then(
+                if (onTap != null) {
+                    Modifier
+                        .clickable(onClick = onTap)
+                        .semantics {
+                            role = Role.Button
+                            contentDescription = "Drive $label: swap disk"
+                        }
+                } else Modifier
+            )
+            .padding(horizontal = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Text(
+            text = label,
+            color = Pocket6502Colors.PhosphorMuted,
+            fontFamily = Pocket6502FontFamily,
+            fontSize = 9.sp,
+            fontWeight = FontWeight.Bold
+        )
+        Box(
+            modifier = Modifier
+                .size(7.dp)
+                .background(color, CircleShape)
+        )
+        if (onTap != null) {
+            Text(
+                text = "▾",
+                color = Pocket6502Colors.Phosphor,
+                fontSize = 9.sp
+            )
+        }
     }
 }
 
