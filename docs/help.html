@@ -60,7 +60,7 @@
   <ul>
     <li><a href="#getting-started">Getting Started</a></li>
     <li><a href="#toolbar">The Toolbar</a></li>
-    <li><a href="#loading-disks">Loading Disks</a></li>
+    <li><a href="#loading-disks">Loading Disks</a> (and <a href="#quick-swap">swapping disks quickly</a>)</li>
     <li><a href="#input-modes">Input Modes</a></li>
     <li><a href="#keyboard">How the Keyboard Behaves</a></li>
     <li><a href="#physical-keyboard">Physical Keyboard &amp; Mouse</a></li>
@@ -124,8 +124,8 @@ aren't supported yet.</div>
 <p>The toolbar sits under the Apple II display. Swipe it sideways if not all
 buttons fit.</p>
 
-<div class="screenshot"><img src="screenshots/02-toolbar.jpg" alt="Toolbar showing SYS, STATE, DISK, KEYS, VIEW, ABOUT and the disk activity lights"></div>
-<p class="caption">Above: The toolbar, with the disk activity lights for D1, D2 and the track (T) on the right.</p>
+<div class="screenshot"><img src="screenshots/02-toolbar.jpg" alt="Toolbar showing SYS, STATE, DISK, KEYS, VIEW, ABOUT, an amber 2X speed badge, and the disk activity lights D1 ▾, D2 ▾ and T00"></div>
+<p class="caption">Above: The toolbar, with the amber speed badge (2X) and the disk activity lights for D1, D2 and the track (T) on the right.</p>
 
 <table class="gesture-table">
   <tr><th>Button</th><th>What it does</th></tr>
@@ -160,6 +160,8 @@ each have a light and a <strong>▾</strong>, followed by the current track and 
 <p>Tap <strong>D1 ▾</strong> or <strong>D2 ▾</strong> to change the disk in
 that drive without opening the disk browser. It's handy when a game asks for
 another disk.</p>
+<div class="screenshot"><img src="screenshots/18-quick-swap.jpg" alt="The DRIVE 1 menu over Wasteland's title screen: wastboot.dsk marked IN DRIVE at the top, then wastmst1.dsk to wastmst4.dsk, then Wavy Navy (4am crack).dsk and ultima_iv_boot.dsk"></div>
+<p class="caption">Above: The D1 menu playing <strong>Wasteland</strong>. Its disks are named <em>wastboot</em> and <em>wastmst1</em> to <em>wastmst4</em>, which don't follow a pattern it knows, so it lists the whole folder with the closest names first.</p>
 <ul>
   <li>The menu lists the <strong>other disks of the same game</strong>, going by
   the names of the disks in the same folder. It understands numbered disks and
@@ -863,6 +865,8 @@ game running, it quietly keeps the game as your <strong>last session</strong>.
 If Android closes the app while you're away, or you swipe it away, the next
 time you open Pocket6502 it asks <strong>RESUME?</strong>, with a picture of
 the screen when you left, the game, the Apple model and the time.</p>
+<div class="screenshot"><img src="screenshots/19-resume.jpg" alt="The RESUME? dialog over the start screen: a picture of Wasteland's title screen, WASTBOOT, APPLE IIE, 21 OCT 2026, 2:57 PM, and START FRESH and RESUME buttons"></div>
+<p class="caption">Above: <strong>RESUME?</strong> after the app was closed during <strong>Wasteland</strong>. A long game name scrolls.</p>
 <ul>
   <li><strong>RESUME</strong> carries on exactly where you were: disks, machine
   and settings</li>
@@ -870,9 +874,11 @@ the screen when you left, the game, the Apple model and the time.</p>
   screen</li>
   <li>If the app was still running in the background, it just carries on, with
   no question</li>
-  <li>The last session isn't in the save states list and doesn't count toward
-  the 128. Each time you leave, it replaces the previous one</li>
+  <li>The last session is a special save state slot and isn't in the 128 save states list. 
+    Each time you leave, it overwrites this special save state slot</li>
   <li>Eject every disk before leaving and there's nothing to resume</li>
+  <li>The Back button on the main screen leaves the emulator the same way as the home
+  button, so the current game is saved</li>
 </ul>
 <div class="tip">The last session works like a save state, so if your disk
 changed since (for example, you edited it on a computer), you'll see the same
@@ -1134,8 +1140,12 @@ work.</p>
   needs no name. Make several saves as you go.</li>
   <li><strong>Get a disk back from a save:</strong> EXPORT DISKS in the save states
   list puts the save's disks back into your disk folder.</li>
-  <li><strong>Swap disks:</strong> In the disk browser, tap D1 or D2, then tap a
-  different disk. No need to eject first.</li>
+  <li><strong>Stop any time:</strong> Just leave the app. Next time you open it,
+  <strong>RESUME</strong> takes you back to where you were, even if Android
+  closed it in the meantime.</li>
+  <li><strong>Swap disks:</strong> When a game asks for another disk, tap
+  <strong>D1 ▾</strong> on the toolbar and pick it from the list. No need to
+  eject first, or to open the disk browser.</li>
   <li><strong>Find more software:</strong> Use the <strong>Asimov Library</strong>
   in the disk browser to download Apple II disks.</li>
   <li><strong>Bigger keys:</strong> In Split mode, unlock a strip and pinch to zoom
