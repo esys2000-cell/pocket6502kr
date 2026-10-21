@@ -18,6 +18,12 @@ uint64_t AndroidKeyboardState::repeatIntervalCycles()
     return kCyclesPerSecond / 10;
 }
 
+uint64_t AndroidKeyboardState::pasteReturnGapCycles()
+{
+    // ~20 ms of Apple time: room for BASIC or an editor to store the line.
+    return kCyclesPerSecond / 50;
+}
+
 bool AndroidKeyboardState::isCharacterKey(int logicalKey)
 {
     return logicalKey >= 0 && logicalKey <= 0x7f;
@@ -109,6 +115,9 @@ void AndroidKeyboardState::keyDown(
 {
     if (!pressToken || heldKeys_.find(pressToken) != heldKeys_.end())
         return;
+    // Typing while a paste runs would mix into the pasted text.
+    if (pasteActive())
+        return;
 
     heldKeys_.emplace(
         pressToken,
@@ -185,6 +194,20 @@ void AndroidKeyboardState::update(
     uint64_t cumulativeCycles,
     bool iieKeyboard)
 {
+    if (pasteHold_)
+    {
+        if (!pasteHoldUntil_)
+        {
+            pasteHoldUntil_ = cumulativeCycles + pasteReturnGapCycles();
+        }
+        else if (cumulativeCycles >= pasteHoldUntil_)
+        {
+            pasteHold_ = false;
+            pasteHoldUntil_ = 0;
+            feedPaste();
+        }
+    }
+
     if (!repeatingToken_ || !nextRepeatCycle_ ||
         cumulativeCycles < nextRepeatCycle_)
     {
@@ -242,14 +265,70 @@ uint8_t AndroidKeyboardState::clearStrobe()
     if (keys_.empty())
         return 0;
 
+    // A program clearing the strobe without having read the key is flushing
+    // stray keypresses. A pasted character was never "stray", so keep it.
+    if (pasteLatched_ && !keyWasRead_)
+        return keys_.front() | 0x80;
+
     keycode_ = keys_.front();
     keys_.pop();
     keyWasRead_ = false;
+
+    if (pasteLatched_)
+    {
+        pasteLatched_ = false;
+        if (keycode_ == 0x0d)
+        {
+            // Timed from the next update(), which runs once per video frame.
+            pasteHold_ = true;
+            pasteHoldUntil_ = 0;
+            return keycode_ | 0x80;
+        }
+    }
+    // Also starts a paste that was waiting behind a typed key.
+    feedPaste();
     return keycode_ | 0x80;
+}
+
+void AndroidKeyboardState::feedPaste()
+{
+    if (paste_.empty() || pasteHold_ || !keys_.empty())
+        return;
+    addCharacter(paste_.front());
+    paste_.pop_front();
+    pasteLatched_ = true;
+}
+
+void AndroidKeyboardState::startPaste(const uint8_t *text, size_t length)
+{
+    cancelPaste();
+    releaseAll();
+    paste_.assign(text, text + length);
+    feedPaste();
+}
+
+void AndroidKeyboardState::cancelPaste()
+{
+    paste_.clear();
+    pasteHold_ = false;
+    pasteHoldUntil_ = 0;
+    // A latched pasted character stays: the program may already have seen it.
+    pasteLatched_ = false;
+}
+
+bool AndroidKeyboardState::pasteActive() const
+{
+    return !paste_.empty() || pasteLatched_ || pasteHold_;
+}
+
+size_t AndroidKeyboardState::pasteRemaining() const
+{
+    return paste_.size() + (pasteLatched_ ? 1 : 0);
 }
 
 void AndroidKeyboardState::reset()
 {
+    cancelPaste();
     keycode_ = 0;
     lastCharacter_ = 0;
     lastCharacterValid_ = false;

@@ -11,3 +11,9 @@ void AndroidReleaseAllKeys();
 void AndroidKeyboardUpdate(uint64_t cumulativeCycles);
 void AndroidSetCapsLock(bool enabled);
 
+/** Starts typing [text] (Apple key codes, RETURN = 0x0D), replacing any paste. */
+void AndroidPasteStart(const uint8_t *text, size_t length);
+void AndroidPasteCancel();
+/** Characters still to be typed, or -1 when no paste is running. */
+int AndroidPasteRemaining();
+

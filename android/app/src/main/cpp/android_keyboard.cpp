@@ -48,6 +48,23 @@ void AndroidSetCapsLock(bool enabled)
     gCapsLock = enabled;
 }
 
+void AndroidPasteStart(const uint8_t *text, size_t length)
+{
+    gKeyboard.startPaste(text, length);
+}
+
+void AndroidPasteCancel()
+{
+    gKeyboard.cancelPaste();
+}
+
+int AndroidPasteRemaining()
+{
+    if (!gKeyboard.pasteActive())
+        return -1;
+    return static_cast<int>(gKeyboard.pasteRemaining());
+}
+
 void addKeyToBuffer(BYTE key)
 {
     gKeyboard.addCharacter(key);

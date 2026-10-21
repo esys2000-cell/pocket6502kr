@@ -290,6 +290,8 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     // --- UI state ---
     var showDiskLibrary by remember { mutableStateOf(false) }
     var showAbout by remember { mutableStateOf(false) }
+    /** Clipboard text waiting in the PASTE preview dialog. */
+    var pasteText by remember { mutableStateOf<String?>(null) }
     var showBookmarks by remember { mutableStateOf(false) }
     var bookmarks by remember { mutableStateOf(emulatorViewModel.bookmarkManager.getAll()) }
 
@@ -618,7 +620,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         customState.shouldPauseEmulator || showDiskLibrary || emuState.showRomSetup ||
             showAbout || showBookmarks || resizingViewport ||
             preparingBookmark || pendingRollback != null ||
-            emuState.errorMsg.isNotEmpty()
+            emuState.errorMsg.isNotEmpty() || pasteText != null
     LaunchedEffect(shouldPauseForCustomUi) {
         emulatorViewModel.setPaused(EmulatorViewModel.PauseReason.UI, shouldPauseForCustomUi)
     }
@@ -720,6 +722,13 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                                 surfaceState = surfaceState,
                                 modifier = Modifier.fillMaxSize()
                             )
+                            emuState.paste?.let { paste ->
+                                PasteProgressBar(
+                                    paste = paste,
+                                    onCancel = emulatorViewModel::cancelPaste,
+                                    modifier = Modifier.align(Alignment.BottomCenter)
+                                )
+                            }
                             if (gameViewportUnlocked && !fullKeyboardMode) {
                                 Row(
                                     modifier = Modifier.align(Alignment.TopEnd).padding(4.dp),
@@ -817,7 +826,25 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                                 onSetHapticsEnabled = emulatorViewModel::setHapticsEnabled,
                                 onSetHapticStrength = emulatorViewModel::setHapticStrength,
                                 onSetHapticLength = emulatorViewModel::setHapticLength,
-                                onTestHaptic = emulatorViewModel::testHaptic
+                                onTestHaptic = emulatorViewModel::testHaptic,
+                                onPaste = {
+                                    val clipboard = context.getSystemService(
+                                        android.content.ClipboardManager::class.java
+                                    )
+                                    val text = clipboard?.primaryClip
+                                        ?.takeIf { it.itemCount > 0 }
+                                        ?.getItemAt(0)
+                                        ?.coerceToText(context)
+                                        ?.toString()
+                                    if (text.isNullOrEmpty()) {
+                                        android.widget.Toast.makeText(
+                                            context, "The clipboard has no text to paste.",
+                                            android.widget.Toast.LENGTH_SHORT
+                                        ).show()
+                                    } else {
+                                        pasteText = text
+                                    }
+                                }
                             )
                         }
                     }
@@ -1089,6 +1116,24 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
 
     exportProblem?.let { message ->
         MessageDialog(message = message, onDismiss = { exportProblem = null })
+    }
+
+    pasteText?.let { text ->
+        PasteDialog(
+            clipboardText = text,
+            uppercaseByDefault =
+                emuState.keyboardFamily == com.pocket6502.input.AppleKeyboardFamily.APPLE_II,
+            onPaste = { prepared ->
+                pasteText = null
+                if (!emulatorViewModel.startPaste(prepared)) {
+                    android.widget.Toast.makeText(
+                        context, "Start the machine first, then paste.",
+                        android.widget.Toast.LENGTH_SHORT
+                    ).show()
+                }
+            },
+            onDismiss = { pasteText = null }
+        )
     }
 
     // Errors and warnings: an OK dialog instead of a line over the game, so

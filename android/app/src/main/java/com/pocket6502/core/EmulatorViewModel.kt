@@ -11,6 +11,7 @@ import com.pocket6502.disk.GameBookmarkManager
 import com.pocket6502.disk.SaveStateDiskExporter
 import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.input.KeyInputHandler
+import com.pocket6502.input.PreparedPaste
 import com.pocket6502.input.TouchHaptics
 import com.pocket6502.Pocket6502Application
 import com.pocket6502.BuildConfig
@@ -51,6 +52,9 @@ data class HapticsUi(
     val strengthAdjustable: Boolean = true
 )
 
+/** Progress of a clipboard paste: [typed] of [total] characters taken so far. */
+data class PasteUi(val typed: Int, val total: Int)
+
 data class EmulatorUiState(
     val emuRunning: Boolean = false,
     val nativeReady: Boolean = false,
@@ -73,7 +77,9 @@ data class EmulatorUiState(
     val romSetupBusy: Boolean = false,
     val romSetupMessage: String? = null,
     val romFolderUri: Uri? = null,
-    val haptics: HapticsUi = HapticsUi()
+    val haptics: HapticsUi = HapticsUi(),
+    /** Set while clipboard text is being typed into the machine. */
+    val paste: PasteUi? = null
 ) {
     val keyboardFamily: AppleKeyboardFamily
         get() = appleModel.keyboardFamily
@@ -204,6 +210,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         synchronized(pauseReasons) { pauseReasons.isNotEmpty() || pauseHolds > 0 }
 
     fun setPaused(reason: PauseReason, paused: Boolean) {
+        // A menu or dialog over the game ends a paste (going to the
+        // background doesn't: it carries on when the app comes back).
+        if (paused && reason != PauseReason.BACKGROUND) cancelPaste()
         synchronized(pauseReasons) {
             if (paused) pauseReasons += reason else pauseReasons -= reason
         }
@@ -1127,6 +1136,58 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    // --- Clipboard paste ---
+
+    private var pasteJob: Job? = null
+
+    /**
+     * Starts typing [paste] into the machine at [PASTE_SPEED_PERCENT],
+     * restoring the user's speed when it ends. Returns false if the machine
+     * isn't running.
+     */
+    fun startPaste(paste: PreparedPaste): Boolean {
+        if (!nativeAlive || paste.charCount == 0) return false
+        cancelPaste()
+        if (EmulatorBridge.nativePasteText(paste.keys) < 0) return false
+        val total = paste.charCount
+        _state.update { it.copy(paste = PasteUi(0, total)) }
+        EmulatorBridge.nativeSetSpeedPercent(PASTE_SPEED_PERCENT)
+        pasteJob = viewModelScope.launch(Dispatchers.Default) {
+            try {
+                while (true) {
+                    delay(100)
+                    if (!nativeAlive) break
+                    val remaining = EmulatorBridge.nativeGetPasteRemaining()
+                    if (remaining < 0) break
+                    _state.update { it.copy(paste = PasteUi(total - remaining, total)) }
+                }
+            } finally {
+                finishPaste()
+            }
+        }
+        return true
+    }
+
+    /** Stops a paste; characters already typed stay on the Apple's screen. */
+    fun cancelPaste() {
+        val job = pasteJob ?: return
+        pasteJob = null
+        if (nativeAlive) EmulatorBridge.nativeCancelPaste()
+        job.cancel()
+        finishPaste()
+    }
+
+    private fun finishPaste() {
+        var wasPasting = false
+        _state.update {
+            wasPasting = it.paste != null
+            it.copy(paste = null)
+        }
+        if (wasPasting && nativeAlive) {
+            EmulatorBridge.nativeSetSpeedPercent(_state.value.speedPercent)
+        }
+    }
+
     fun setAudioMuted(muted: Boolean) {
         _state.update { it.copy(audioMuted = muted) }
         prefs.audioMuted = muted
@@ -1220,5 +1281,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         val APPLE_MODEL_OPTIONS: List<AppleModel> = AppleModel.entries
 
         val VIDEO_MODE_LABELS: List<String> = VideoMode.entries.map { it.label }
+
+        /** The fastest the core runs (see nativeSetSpeedPercent): used while pasting. */
+        const val PASTE_SPEED_PERCENT = 390
     }
 }

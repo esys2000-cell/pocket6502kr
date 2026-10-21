@@ -57,7 +57,8 @@ fun ConfirmDialog(
     cancelLabel: String = "CANCEL",
     titleColor: Color = Pocket6502Colors.Error,
     onConfirm: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    confirmEnabled: Boolean = true
 ) {
     Dialog(onDismissRequest = onDismiss) {
         Surface(
@@ -87,7 +88,7 @@ fun ConfirmDialog(
                         Text(cancelLabel, fontFamily = Pocket6502FontFamily)
                     }
                     Spacer(Modifier.width(8.dp))
-                    Button(onClick = onConfirm) {
+                    Button(onClick = onConfirm, enabled = confirmEnabled) {
                         Text(confirmLabel, fontFamily = Pocket6502FontFamily)
                     }
                 }

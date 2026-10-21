@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <deque>
 #include <queue>
 #include <unordered_map>
 
@@ -40,8 +41,20 @@ public:
     bool keyWaiting() const;
     void loadSnapshot(uint8_t key, bool keyWaiting);
 
+    // Clipboard paste. Characters are typed one at a time: the next one is
+    // latched only after the program has read and cleared the previous one,
+    // so nothing is overwritten however slowly the program reads. After a
+    // RETURN there is a short pause (see pasteReturnGapCycles) so the line
+    // can be processed first. Typed keys are ignored while a paste runs.
+    void startPaste(const uint8_t *text, size_t length);
+    void cancelPaste();
+    bool pasteActive() const;
+    /** Characters not yet taken by the program, including one latched now. */
+    size_t pasteRemaining() const;
+
     static uint64_t initialRepeatCycles();
     static uint64_t repeatIntervalCycles();
+    static uint64_t pasteReturnGapCycles();
 
 private:
     struct HeldKey {
@@ -60,6 +73,14 @@ private:
     void refreshRepeatCandidate(
         bool iieKeyboard,
         uint64_t cumulativeCycles);
+    void feedPaste();
+
+    std::deque<uint8_t> paste_;
+    /** The key in the latch is a pasted character. */
+    bool pasteLatched_ = false;
+    /** A pasted RETURN was taken; waiting for the gap before the next one. */
+    bool pasteHold_ = false;
+    uint64_t pasteHoldUntil_ = 0;
 
     std::queue<uint8_t> keys_;
     uint8_t keycode_ = 0;

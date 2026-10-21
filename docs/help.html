@@ -65,6 +65,7 @@
     <li><a href="#keyboard">How the Keyboard Behaves</a></li>
     <li><a href="#physical-keyboard">Physical Keyboard &amp; Mouse</a></li>
     <li><a href="#haptics">Haptics</a></li>
+    <li><a href="#paste">Pasting Text</a></li>
     <li><a href="#profiles">Custom Profiles</a> (and <a href="#builtin-profiles">built-in game profiles</a>)</li>
     <li><a href="#custom-input-editor">Custom Input Editor</a></li>
     <li><a href="#example-nox">Example: Nox Archaist</a></li>
@@ -131,7 +132,7 @@ buttons fit.</p>
   <tr><td>SYS</td><td>Reset, speed, audio, Apple model and ROMs - see <a href="#system-settings">System Settings</a></td></tr>
   <tr><td>STATE</td><td>★ SAVE and ▶ LOAD - see <a href="#save-states">Save States</a></td></tr>
   <tr><td>DISK</td><td>Opens the disk browser - see <a href="#loading-disks">Loading Disks</a></td></tr>
-  <tr><td>KEYS</td><td>Input mode, haptics and custom controls - see <a href="#input-modes">Input Modes</a></td></tr>
+  <tr><td>KEYS</td><td>Input mode, haptics, paste and custom controls - see <a href="#input-modes">Input Modes</a></td></tr>
   <tr><td>VIEW</td><td>Display size, video mode and screen effects - see <a href="#view-settings">View Settings</a></td></tr>
   <tr><td>ABOUT</td><td>Version, a link to this help page, source code, licences and notices</td></tr>
 </table>
@@ -239,6 +240,7 @@ play:</p>
   <tr><td>SPLIT</td><td>The keyboard on the left and right strips (the default)</td></tr>
   <tr><td>FULL</td><td>A large keyboard over the whole screen</td></tr>
   <tr><td>HAPTICS</td><td>Makes the phone vibrate when you press on-screen controls. Off until you turn it on; see <a href="#haptics">Haptics</a></td></tr>
+  <tr><td>PASTE</td><td>Types the text on your phone's clipboard into the Apple II, e.g. a BASIC program; see <a href="#paste">Pasting Text</a></td></tr>
   <tr><td>CUSTOM</td><td>Your own controls on the strips. If you have no profile yet, this creates one; to use a ready-made one, see <a href="#builtin-profiles">Built-in game profiles</a></td></tr>
   <tr><td>EDIT CUSTOM</td><td>Opens the <a href="#custom-input-editor">Custom Input Editor</a> for the profile in use. For a built-in profile, it offers to make your own copy to edit</td></tr>
   <tr><td>PROFILES</td><td>Opens the <a href="#profiles">profile manager</a>. Shows the name of the profile in use</td></tr>
@@ -380,6 +382,73 @@ Haptic settings are global.</p>
 vibration settings: when vibration is turned off for the whole phone,
 Pocket6502 can't make it vibrate either. On a device without vibration, HAPTICS shows
 <strong>N/A</strong>.</p>
+
+<!-- ═══════════════════════════════════════════ -->
+<h2 id="paste">Pasting Text</h2>
+
+<p>Paste types the text on your phone's clipboard into the Apple II, as if you
+typed it yourself. It's handy when you write BASIC or assembly on a computer, or
+with a coding assistant, and want to run it on the Apple II without typing it
+all again.</p>
+
+<ol>
+  <li>Copy the text on your phone, or send it from your computer (with clipboard
+  sync, a messaging app or email) and copy it there</li>
+  <li>Get the Apple II ready for it. For a BASIC program, type <span class="kbd">NEW</span>
+  at the <span class="kbd">]</span> prompt; for an editor or assembler, open it
+  where you want the text to go</li>
+  <li>Tap <span class="kbd">KEYS</span> → <strong>PASTE</strong>. A preview shows
+  what will be typed</li>
+  <li>Tap <strong>PASTE</strong>. The Apple II types it in, line by line</li>
+</ol>
+<p>Paste types into whatever is on the screen, just like your own typing. It
+doesn't know which program is running, so in a game the text becomes key
+presses.</p>
+
+<h3>The preview</h3>
+<p>Before anything is typed, the preview shows the first few lines and tells you
+about the text:</p>
+
+<div class="screenshot"><img src="screenshots/16-paste-preview.jpg" alt="The PASTE preview dialog: the first 8 lines of a BASIC program, '... 2 MORE LINES', '203 CHARACTERS · 10 LINES', '12 CHANGED TO PLAIN TEXT (QUOTES, DASHES, TABS)', an unticked UPPERCASE switch, and CANCEL and PASTE buttons"></div>
+<p class="caption">Above: The preview for a short BASIC program copied with curly quotes and a long dash, which were changed to plain text.</p>
+<table class="gesture-table">
+  <tr><th>You see</th><th>What it means</th></tr>
+  <tr><td>CHARACTERS · LINES</td><td>How much will be typed. Each line ends with RETURN</td></tr>
+  <tr><td>CHANGED TO PLAIN TEXT</td><td>Curly quotes, long dashes, tabs and similar characters were changed to the plain ones the Apple II has, e.g. “ ” to <span class="kbd">"</span>. Copied code often contains these</td></tr>
+  <tr><td>LEFT OUT</td><td>Characters with no Apple II equivalent, such as accented letters and emoji. They aren't typed</td></tr>
+  <tr><td>OVER 239 CHARACTERS</td><td>Shown in amber. The Apple II accepts at most 239 characters per line, so BASIC cuts these lines short. You can still paste, but split long lines first if you can</td></tr>
+  <tr><td>UPPERCASE</td><td>Tap to switch. When ticked, letters are typed as capitals</td></tr>
+</table>
+<p><strong>UPPERCASE</strong> starts ticked on the II and II Plus, which have no
+lowercase letters. On the IIe it starts unticked, so text is typed as written.
+Tick it if your program is in lowercase and BASIC answers
+<span class="kbd">?SYNTAX ERROR</span>. UPPERCASE changes every letter, including
+text inside quotes.</p>
+<p>If nothing in the clipboard can be typed, or it's over 64 KB, the
+<strong>PASTE</strong> button is greyed out.</p>
+
+<h3>While it's pasting</h3>
+<ul>
+  <li>The Apple II runs at its fastest speed (390%), and a bar at the bottom of the
+  display shows <strong>PASTING 87 / 214 · TAP TO CANCEL</strong>. When the
+  paste ends, your own speed setting comes back</li>
+  <li>Each character is typed only when the program is ready for it, and there's
+  a short pause after each line, so nothing gets lost</li>
+  <li>Your own typing is ignored until the paste ends, so it can't mix into the
+  text</li>
+</ul>
+
+<div class="screenshot"><img src="screenshots/17-paste-progress.jpg" alt="A BASIC program being typed in line by line, with the bar PASTING 1475 / 1669 · TAP TO CANCEL along the bottom of the display"></div>
+<p class="caption">Above: A 65-line BASIC program being pasted. The bar at the bottom shows how far it has got; tap it to cancel.</p>
+<p><strong>To stop a paste</strong>, tap the bar. Opening a menu or dialog,
+RESET and loading a save state stop it too. What's already typed stays on the
+screen; a half-typed line waits for you to finish it or delete it. Switching to
+another app only pauses the paste; it carries on when you come back.</p>
+
+<div class="tip">Typing in a short machine-language program? Enter the Monitor
+with <span class="kbd">CALL -151</span>, then paste lines like
+<span class="kbd">300: A9 C1 20 ED FD 60</span> and run it with
+<span class="kbd">300G</span>.</div>
 
 <!-- ═══════════════════════════════════════════ -->
 <h2 id="profiles">Custom Profiles</h2>

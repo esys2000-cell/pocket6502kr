@@ -66,7 +66,8 @@ fun EmulatorToolbar(
     onSetHapticsEnabled: (Boolean) -> Unit = {},
     onSetHapticStrength: (Int) -> Unit = {},
     onSetHapticLength: (Int) -> Unit = {},
-    onTestHaptic: () -> Unit = {}
+    onTestHaptic: () -> Unit = {},
+    onPaste: () -> Unit = {}
 ) {
     var showSystemMenu by remember { mutableStateOf(false) }
     var systemMenuPage by remember { mutableStateOf(SystemMenuPage.ROOT) }
@@ -226,7 +227,9 @@ fun EmulatorToolbar(
                         onCustom = { showInputMenu = false; onInputCustom() },
                         onEditCustom = { showInputMenu = false; onEditCustom() },
                         onSaveCustom = { showInputMenu = false; onSaveCustom() },
-                        onProfiles = { showInputMenu = false; onProfiles() }
+                        onProfiles = { showInputMenu = false; onProfiles() },
+                        canPaste = emuState.emuRunning,
+                        onPaste = { showInputMenu = false; onPaste() }
                     )
                 }
             }
@@ -390,7 +393,9 @@ private fun InputMenuContent(
     onCustom: () -> Unit,
     onEditCustom: () -> Unit,
     onSaveCustom: () -> Unit,
-    onProfiles: () -> Unit
+    onProfiles: () -> Unit,
+    canPaste: Boolean,
+    onPaste: () -> Unit
 ) {
     if (page == InputMenuPage.HAPTICS) {
         HapticsMenuPage(
@@ -420,6 +425,11 @@ private fun InputMenuContent(
         },
         opensPage = true
     ) { onPageChange(InputMenuPage.HAPTICS) }
+    CommandMenuItem(
+        label = "PASTE",
+        value = "CLIPBOARD",
+        enabled = canPaste
+    ) { onPaste() }
     CommandMenuSectionHeader("CUSTOM CONTROLS")
     CommandMenuItem(
         label = "CUSTOM",

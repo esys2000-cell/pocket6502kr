@@ -178,6 +178,93 @@ void testMomentaryModifierState()
     keyboard.releaseAll();
     expect(!keyboard.ctrlHeld(), "release-all should clear modifiers");
 }
+
+void startPaste(AndroidKeyboardState &keyboard, const std::string &text)
+{
+    keyboard.startPaste(
+        reinterpret_cast<const uint8_t *>(text.data()), text.size());
+}
+
+/** Reads the key like KEYIN does: poll $C000, then clear $C010. */
+uint8_t typeNext(AndroidKeyboardState &keyboard)
+{
+    const uint8_t key = keyboard.readData();
+    keyboard.clearStrobe();
+    return key;
+}
+
+void testPasteTypesOneCharacterAtATime()
+{
+    AndroidKeyboardState keyboard;
+    startPaste(keyboard, "AB");
+    expect(keyboard.pasteActive(), "paste should be active");
+    expect(keyboard.pasteRemaining() == 2, "nothing taken yet");
+    expect(keyboard.readData() == 0xc1, "first pasted character is latched");
+    expect(keyboard.readData() == 0xc1, "polling again sees the same key");
+    keyboard.clearStrobe();
+    expect(keyboard.pasteRemaining() == 1, "A was taken");
+    expect(typeNext(keyboard) == 0xc2, "B follows once A is cleared");
+    expect(!keyboard.pasteActive(), "paste ends after the last key");
+    expect(keyboard.readData() == 0x42, "no strobe after the paste");
+}
+
+void testPasteSurvivesFlushWithoutRead()
+{
+    AndroidKeyboardState keyboard;
+    startPaste(keyboard, "XY");
+    keyboard.clearStrobe();
+    keyboard.clearStrobe();
+    expect(keyboard.pasteRemaining() == 2, "unread pasted key is kept");
+    expect(typeNext(keyboard) == 0xd8, "X still arrives");
+    expect(typeNext(keyboard) == 0xd9, "then Y");
+}
+
+void testPastePausesAfterReturn()
+{
+    AndroidKeyboardState keyboard;
+    startPaste(keyboard, "A\rB");
+    expect(typeNext(keyboard) == 0xc1, "A");
+    expect(typeNext(keyboard) == 0x8d, "RETURN");
+    expect(keyboard.readData() == 0x0d, "nothing latched right after RETURN");
+    keyboard.update(1000, true);
+    expect(keyboard.readData() == 0x0d, "still waiting during the gap");
+    keyboard.update(
+        1000 + AndroidKeyboardState::pasteReturnGapCycles() - 1, true);
+    expect(keyboard.readData() == 0x0d, "gap not over yet");
+    keyboard.update(
+        1000 + AndroidKeyboardState::pasteReturnGapCycles(), true);
+    expect(typeNext(keyboard) == 0xc2, "B arrives after the gap");
+    expect(!keyboard.pasteActive(), "paste finished");
+}
+
+void testPasteIgnoresTypingAndCancels()
+{
+    AndroidKeyboardState keyboard;
+    startPaste(keyboard, "AB");
+    keyboard.keyDown(1, 'Z', true, 0);
+    expect(typeNext(keyboard) == 0xc1, "typed Z is ignored during paste");
+    keyboard.cancelPaste();
+    expect(!keyboard.pasteActive(), "cancel stops the paste");
+    expect(keyboard.readData() == 0xc2, "B was already latched and stays");
+    keyboard.clearStrobe();
+    expect(keyboard.readData() == 0x42, "nothing after B");
+    keyboard.keyDown(2, 'Z', true, 0);
+    expect(keyboard.readData() == 0xda, "typing works again after cancel");
+}
+
+void testPasteWaitsBehindTypedKeyAndResetClears()
+{
+    AndroidKeyboardState keyboard;
+    keyboard.keyDown(1, 'Q', true, 0);
+    keyboard.keyUp(1, true, 0);
+    startPaste(keyboard, "A");
+    expect(typeNext(keyboard) == 0xd1, "pending typed key comes first");
+    expect(typeNext(keyboard) == 0xc1, "then the paste starts");
+
+    startPaste(keyboard, "LONG");
+    keyboard.reset();
+    expect(!keyboard.pasteActive(), "reset cancels the paste");
+}
 } // namespace
 
 int main()
@@ -192,6 +279,11 @@ int main()
     testReleaseAllAndReset();
     testNulAndSnapshotState();
     testMomentaryModifierState();
+    testPasteTypesOneCharacterAtATime();
+    testPasteSurvivesFlushWithoutRead();
+    testPastePausesAfterReturn();
+    testPasteIgnoresTypingAndCancels();
+    testPasteWaitsBehindTypedKeyAndResetClears();
     std::cout << "Android keyboard state tests passed\n";
     return 0;
 }

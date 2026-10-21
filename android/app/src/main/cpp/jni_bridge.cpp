@@ -961,6 +961,39 @@ Java_com_pocket6502_core_EmulatorBridge_nativeSetCapsLock(
     AndroidSetCapsLock(enabled);
 }
 
+JNIEXPORT jint JNICALL
+Java_com_pocket6502_core_EmulatorBridge_nativePasteText(
+    JNIEnv *env, jobject, jbyteArray text
+) {
+    if (!gInitialized || !text) return -1;
+    const jsize length = env->GetArrayLength(text);
+    std::vector<uint8_t> bytes(static_cast<size_t>(length));
+    if (length > 0) {
+        env->GetByteArrayRegion(
+            text, 0, length, reinterpret_cast<jbyte *>(bytes.data()));
+    }
+    std::lock_guard<std::mutex> lock(gEmuMutex);
+    if (!gInitialized) return -1;
+    AndroidPasteStart(bytes.data(), bytes.size());
+    return static_cast<jint>(length);
+}
+
+JNIEXPORT void JNICALL
+Java_com_pocket6502_core_EmulatorBridge_nativeCancelPaste(JNIEnv *, jobject) {
+    if (!gInitialized) return;
+    std::lock_guard<std::mutex> lock(gEmuMutex);
+    if (!gInitialized) return;
+    AndroidPasteCancel();
+}
+
+JNIEXPORT jint JNICALL
+Java_com_pocket6502_core_EmulatorBridge_nativeGetPasteRemaining(JNIEnv *, jobject) {
+    if (!gInitialized) return -1;
+    std::lock_guard<std::mutex> lock(gEmuMutex);
+    if (!gInitialized) return -1;
+    return AndroidPasteRemaining();
+}
+
 JNIEXPORT void JNICALL
 Java_com_pocket6502_core_EmulatorBridge_nativeSetPaddleButton(
     JNIEnv *, jobject, jint button, jboolean pressed
