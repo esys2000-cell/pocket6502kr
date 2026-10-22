@@ -3,6 +3,7 @@ package com.pocket6502.disk.library
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -48,6 +49,7 @@ fun GameLibraryPane(
     currentDisk2Path: String?,
     currentHdPath: String?,
     machineRunning: Boolean,
+    runningGame: com.pocket6502.disk.RunningGame?,
     targetDrive: Int,
     actions: LibraryActions,
     modifier: Modifier = Modifier
@@ -55,7 +57,7 @@ fun GameLibraryPane(
     var openGameId by remember(library.folder) { mutableStateOf<String?>(null) }
     // Mid-game, open on the running game's page once per browser opening
     // (GameLibrary.takeRunningGamePage), not on every folder or LIST → GRID.
-    LaunchedEffect(library.folder, library.shownFolder, library.status, library.games, currentDiskPath, currentHdPath) {
+    LaunchedEffect(library.folder, library.shownFolder, library.status, library.games, runningGame) {
         if (library.runningGamePageFor == null) return@LaunchedEffect
         if (!machineRunning || library.folder != library.runningGamePageFor) {
             library.takeRunningGamePage(null)
@@ -69,7 +71,8 @@ fun GameLibraryPane(
             GameLibrary.Status.BUILDING -> return@LaunchedEffect
         }
         if (!library.takeRunningGamePage(library.folder)) return@LaunchedEffect
-        val running = currentDiskPath ?: currentHdPath ?: return@LaunchedEffect
+        // The running game is the one last booted, not whatever is in D1.
+        val running = runningGame?.bootDisk ?: currentDiskPath ?: currentHdPath ?: return@LaunchedEffect
         val game = library.games.firstOrNull { g -> g.presentDisks.size > 1 && g.presentDisks.any { it.fileName == running } }
         if (game != null) openGameId = game.id
     }
@@ -83,6 +86,7 @@ fun GameLibraryPane(
             currentDisk2Path = currentDisk2Path,
             currentHdPath = currentHdPath,
             machineRunning = machineRunning,
+            runningGame = runningGame,
             actions = actions,
             onBack = { openGameId = null },
             modifier = modifier
@@ -108,13 +112,19 @@ fun GameLibraryPane(
         Row(modifier = Modifier.fillMaxWidth().height(32.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = (library.folder?.name ?: "LOCAL").uppercase() +
-                    if (library.status == GameLibrary.Status.READY) " · ${library.games.size} GAMES" else "",
+                    // "TITLES", not "GAMES": cards can be utilities, demos or data disks.
+                    if (library.status == GameLibrary.Status.READY) {
+                        " · ${library.games.size} " + if (library.games.size == 1) "TITLE" else "TITLES"
+                    } else "",
                 color = Pocket6502Colors.PhosphorBright,
                 fontSize = 10.sp,
                 fontFamily = Pocket6502FontFamily,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
-                modifier = Modifier.weight(1f, fill = false)
+                overflow = TextOverflow.Ellipsis,
+                // A cap, not a weight: a weight with fill = false leaves its
+                // unused share empty, which pushed ✕ away from the right edge.
+                modifier = Modifier.widthIn(max = 220.dp)
             )
             Spacer(Modifier.width(8.dp))
             if (library.status == GameLibrary.Status.READY) {
@@ -196,7 +206,7 @@ fun GameLibraryPane(
                 }
                 if (library.status == GameLibrary.Status.READY && shown.isEmpty() && query.isNotBlank()) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
-                        Text("No game matches \"$query\"", color = Pocket6502Colors.PhosphorMuted,
+                        Text("No title matches \"$query\"", color = Pocket6502Colors.PhosphorMuted,
                             fontFamily = Pocket6502FontFamily, fontSize = 12.sp, modifier = Modifier.padding(12.dp))
                     }
                 }

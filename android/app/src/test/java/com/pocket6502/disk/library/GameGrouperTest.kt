@@ -144,6 +144,10 @@ class GameGrouperTest {
         assertEquals(listOf("1988", "Origin"), DiskNames.tags("Ultima V (1988)(Origin)(Disk 2 of 4 Side A)[!].dsk"))
         assertEquals("Disk 2", DiskNames.diskLabel("Ultima V - Disk 2.dsk"))
         assertEquals("Side B", DiskNames.diskLabel("prince of persia side b.dsk"))
+        // A version number is not a disk number.
+        assertEquals(null, DiskNames.diskLabel("Rocky's Boots 4.0 (4am crack).dsk"))
+        assertEquals(null, DiskNames.diskLabel("Rocky's Boots 4.0 (4am crack).zip"))
+        assertEquals("Disk 2", DiskNames.diskLabel("ultima5 2.dsk"))
         assertEquals("Might and Magic" to "Secret of the Inner Sanctum",
             DiskNames.splitSubtitle("Might and Magic: Secret of the Inner Sanctum"))
     }

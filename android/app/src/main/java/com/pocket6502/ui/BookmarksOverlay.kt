@@ -154,9 +154,30 @@ fun BookmarksOverlay(
                                         fontWeight = FontWeight.Bold,
                                         maxLines = 1
                                     )
+                                    // The game that was running; the drives below
+                                    // can hold another game's disk swapped in.
+                                    if (bookmark.bootDisk != null) {
+                                        Text(
+                                            bookmark.gameDisplayName,
+                                            color = Pocket6502Colors.PhosphorMuted,
+                                            fontFamily = Pocket6502FontFamily,
+                                            fontSize = 10.sp,
+                                            maxLines = 1,
+                                            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE)
+                                        )
+                                        if (bookmark.noDisksInDrives) {
+                                            Text(
+                                                "No disks in the drives",
+                                                color = Pocket6502Colors.PhosphorDim,
+                                                fontFamily = Pocket6502FontFamily,
+                                                fontSize = 9.sp,
+                                                maxLines = 1
+                                            )
+                                        }
+                                    }
                                     if (bookmark.hasDisk1) {
                                         Text(
-                                            "D1: ${bookmark.diskDisplayName}",
+                                            "D1: ${bookmark.diskName}",
                                             color = Pocket6502Colors.PhosphorDim,
                                             fontFamily = Pocket6502FontFamily,
                                             fontSize = 9.sp,
@@ -164,7 +185,7 @@ fun BookmarksOverlay(
                                             modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE)
                                         )
                                     }
-                                    bookmark.disk2DisplayName?.let { d2 ->
+                                    bookmark.disk2Name?.let { d2 ->
                                         Text(
                                             "D2: $d2",
                                             color = Pocket6502Colors.PhosphorDim,
@@ -174,7 +195,7 @@ fun BookmarksOverlay(
                                             modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE)
                                         )
                                     }
-                                    bookmark.hdDisplayName?.let { hd ->
+                                    bookmark.hdName?.let { hd ->
                                         Text(
                                             "HD: $hd",
                                             color = Pocket6502Colors.PhosphorDim,

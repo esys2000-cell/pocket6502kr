@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.pocket6502.disk.DiskSlotManager
 import com.pocket6502.disk.GameBookmark
 import com.pocket6502.disk.GameBookmarkManager
+import com.pocket6502.disk.RunningGame
 import com.pocket6502.disk.SaveStateDiskExporter
 import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.input.KeyInputHandler
@@ -81,7 +82,12 @@ data class EmulatorUiState(
     /** Set while clipboard text is being typed into the machine. */
     val paste: PasteUi? = null,
     /** The last session, offered as RESUME? after the app was closed. */
-    val resumeOffer: GameBookmark? = null
+    val resumeOffer: GameBookmark? = null,
+    /**
+     * The game last started by BOOT, RESET or a load; null when nothing
+     * runs. Disk swaps don't change it. See [RunningGame].
+     */
+    val runningGame: RunningGame? = null
 ) {
     val keyboardFamily: AppleKeyboardFamily
         get() = appleModel.keyboardFamily
@@ -428,8 +434,28 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         // Stop UI-side native calls first; the native side then waits for any
         // call already inside the machine before tearing it down.
         nativeAlive = false
-        _state.update { it.copy(nativeReady = false, emuRunning = false) }
+        _state.update { it.copy(nativeReady = false, emuRunning = false, runningGame = null) }
         if (wasAlive) withContext(controlDispatcher) { EmulatorBridge.nativeStop() }
+    }
+
+    /**
+     * What a cold boot or RESET starts: the hard disk if there is one (slot 7
+     * boots first), else D1. Keeps the current game's title when that disk is
+     * one of its own; null when no drive has a disk to boot.
+     */
+    private fun gameFromDrives(): RunningGame? {
+        val drive = if (diskSlots.hasDisk(DiskSlotManager.DRIVE_HD)) DiskSlotManager.DRIVE_HD
+        else DiskSlotManager.DRIVE_1
+        val name = (if (drive == DiskSlotManager.DRIVE_HD) diskSlots.currentHdPath else diskSlots.currentDiskPath)
+            ?: return null
+        _state.value.runningGame?.takeIf { it.owns(name) }?.let { return it }
+        return RunningGame(title = null, bootDisk = name, bootPath = diskSlots.folderPath(drive))
+    }
+
+    /** The game a save was made from; older saves fall back to their disks. */
+    private fun gameFromBookmark(b: GameBookmark): RunningGame? {
+        val boot = b.bootDisk ?: return gameFromDrives()
+        return RunningGame(b.gameTitle, boot, b.bootPath, b.gameDisks.orEmpty().toSet())
     }
 
     /**
@@ -441,6 +467,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     private suspend fun startMachineLocked(
         diskFile: File?,
         hdFile: File?,
+        /** What this start runs (work it out before: stopping clears it). */
+        game: RunningGame?,
         afterInit: (() -> List<String>)? = null
     ): List<String> {
         if (nativeAlive) stopMachineLocked()
@@ -518,7 +546,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         hdBootMapped = hdFile != null
         // Pick up any pause change made while the thread was starting.
         applyPause()
-        _state.update { it.copy(nativeReady = true, emuRunning = true) }
+        _state.update { it.copy(nativeReady = true, emuRunning = true, runningGame = game) }
         startDiskActivityLoop()
         return warnings
     }
@@ -528,6 +556,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         // hdBootMapped), so a reset would boot D1: restart the machine instead.
         val needsRestart = diskSlots.hasDisk(DiskSlotManager.DRIVE_HD) && !hdBootMapped
         if (_state.value.emuRunning && !needsRestart) {
+            // RESET starts what's in the drives: that becomes the running game.
+            _state.update { it.copy(runningGame = gameFromDrives()) }
             viewModelScope.launch(controlDispatcher) { EmulatorBridge.nativeReset() }
             return
         }
@@ -544,7 +574,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 val modelId = _state.value.appleModel.nativeId
                 val romSync = syncRomsForBoot(modelId, hardDisk = hdCache != null)
                 if (!romSync.canBoot) return@launchMachineOp
-                val warnings = listOfNotNull(romSync.warning) + startMachineLocked(d1Cache, hdCache)
+                val game = gameFromDrives()
+                val warnings = listOfNotNull(romSync.warning) + startMachineLocked(d1Cache, hdCache, game)
                 if (warnings.isNotEmpty()) appendError(warnings.joinToString("\n"))
             } finally {
                 bootQueued = false
@@ -679,7 +710,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         if (!romSync.canBoot) return
         romSync.warning?.let { warnings += it }
 
-        warnings += startMachineLocked(d1Cache, hdCache) {
+        warnings += startMachineLocked(d1Cache, hdCache, gameFromBookmark(bookmark)) {
             val messages = mutableListOf<String>()
             if (statePath != null) {
                 val result = EmulatorBridge.nativeLoadState(statePath)
@@ -845,9 +876,15 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    /**
+     * True when there's something to name a save after: a disk in a drive,
+     * or a known running game (which may have been ejected after loading:
+     * some games run from memory with no disk in any drive).
+     */
     private fun anyDiskMounted(): Boolean {
         val s = _state.value
-        return !s.currentDiskPath.isNullOrEmpty() || s.currentHdPath != null || s.currentDisk2Path != null
+        return !s.currentDiskPath.isNullOrEmpty() || s.currentHdPath != null || s.currentDisk2Path != null ||
+            s.runningGame != null
     }
 
     private sealed class Capture {
@@ -903,7 +940,10 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 return@withContext Capture.Failed("Could not save the disk: ${e.message}")
             }
             val diskUri = diskSlots.lastLoadedUri(DiskSlotManager.DRIVE_1)
-            if (hashes.isEmpty()) {
+            val game = s.runningGame
+            // No disk anywhere is fine when the running game is known: some
+            // games run from memory after their disk is taken out.
+            if (hashes.isEmpty() && game == null) {
                 File(saveStatePath).delete()
                 File(thumbnailPath).delete()
                 return@withContext Capture.Failed("No disk loaded")
@@ -935,7 +975,11 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                     viewportScale = viewportScale,
                     saveStatePath = saveStatePath,
                     createdAt = System.currentTimeMillis(),
-                    hidden = hidden
+                    hidden = hidden,
+                    gameTitle = game?.title,
+                    bootDisk = game?.bootDisk,
+                    bootPath = game?.bootPath,
+                    gameDisks = game?.disks?.toList()?.sorted()
                 )
             )
         }
@@ -1061,8 +1105,18 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
      * other games from the other drives (those not in [keepDrives]), then
      * restarts the machine, or starts it if it isn't running. A hard disk
      * left in slot 7 would boot instead of D1, so it's taken out too.
+     * [title] and [gameDisks] (the card's title and disk file names) become
+     * the running game, so saves are named after it whatever is swapped in.
      */
-    fun bootDisk(uri: Uri, name: String, folderPath: String?, hardDisk: Boolean, keepDrives: Set<Int>) {
+    fun bootDisk(
+        uri: Uri,
+        name: String,
+        folderPath: String?,
+        hardDisk: Boolean,
+        keepDrives: Set<Int>,
+        title: String?,
+        gameDisks: Set<String>
+    ) {
         launchMachineOp {
             val drive = if (hardDisk) DiskSlotManager.DRIVE_HD else DiskSlotManager.DRIVE_1
             val romWarning = if (hardDisk) {
@@ -1085,14 +1139,16 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             // boot the floppy in slot 6 instead. Taking a hard disk out also
             // restarts, so the machine comes up without the HDD card.
             val restart = hardDisk || DiskSlotManager.DRIVE_HD in others
+            val game = RunningGame(title, name, folderPath, gameDisks)
             if (nativeAlive && !restart) {
                 withContext(controlDispatcher) { EmulatorBridge.nativeReset() }
+                _state.update { it.copy(runningGame = game) }
             } else {
                 val d1Cache = diskSlots.cachedDisk(DiskSlotManager.DRIVE_1)
                 val hdCache = diskSlots.cachedDisk(DiskSlotManager.DRIVE_HD)
                 val romSync = syncRomsForBoot(_state.value.appleModel.nativeId, hardDisk = hdCache != null)
                 if (!romSync.canBoot) return@launchMachineOp
-                val warnings = listOfNotNull(romSync.warning) + startMachineLocked(d1Cache, hdCache)
+                val warnings = listOfNotNull(romSync.warning) + startMachineLocked(d1Cache, hdCache, game)
                 if (warnings.isNotEmpty()) appendError(warnings.joinToString("\n"))
             }
             romWarning?.let(::appendError)
@@ -1253,7 +1309,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             if (nativeAlive) {
                 val d1Cache = diskSlots.cachedDisk(DiskSlotManager.DRIVE_1)
                 val hdCache = diskSlots.cachedDisk(DiskSlotManager.DRIVE_HD)
-                val warnings = listOfNotNull(romSync.warning) + startMachineLocked(d1Cache, hdCache)
+                val warnings = listOfNotNull(romSync.warning) + startMachineLocked(d1Cache, hdCache, gameFromDrives())
                 if (warnings.isNotEmpty()) appendError(warnings.joinToString("\n"))
             } else {
                 romSync.warning?.let(::appendError)

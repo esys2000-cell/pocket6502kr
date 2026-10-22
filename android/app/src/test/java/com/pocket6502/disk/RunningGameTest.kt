@@ -1,0 +1,85 @@
+package com.pocket6502.disk
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Saves are named after the game that was running, not the disk in D1. */
+class RunningGameTest {
+    private val witchKing = "Fortress of the Witch King.dsk"
+    private val rockyDsk = "Rocky's Boots 4.0 (4am crack).dsk"
+    private val rockyZip = "Rocky's Boots 4.0 (4am crack).zip"
+
+    private fun save(
+        d1: String = "",
+        d2: String? = null,
+        hd: String? = null,
+        title: String? = null,
+        boot: String? = null,
+        disks: List<String>? = null
+    ) = GameBookmark(
+        id = "s", diskUri = "", diskName = d1, disk2Name = d2, hdName = hd,
+        gameTitle = title, bootDisk = boot, gameDisks = disks
+    )
+
+    @Test
+    fun swappingAnotherGamesDisksInKeepsTheRunningGamesName() {
+        // Witch King booted, then Rocky's Boots put in D1 and D2 without BOOT.
+        val s = save(d1 = rockyDsk, d2 = rockyZip, title = "Fortress of the Witch King",
+            boot = witchKing, disks = listOf(witchKing))
+        assertEquals("Fortress of the Witch King", s.gameDisplayName)
+        assertEquals(listOf("D1" to rockyDsk, "D2" to rockyZip), s.otherGameDrives)
+    }
+
+    @Test
+    fun theGamesOwnDisksInTheDrivesAreNotCalledOut() {
+        // Ultima V asked for its Britannia disk in D1 and Underworld in D2.
+        val disks = listOf("Ultima V Program.dsk", "Ultima V Britannia.dsk", "Ultima V Underworld.dsk")
+        val s = save(d1 = disks[1], d2 = disks[2], title = "Ultima V", boot = disks[0], disks = disks)
+        assertEquals("Ultima V", s.gameDisplayName)
+        assertTrue(s.otherGameDrives.isEmpty())
+    }
+
+    @Test
+    fun aGameRunningWithEveryDiskTakenOutIsStillNamed() {
+        val s = save(title = "Choplifter", boot = "Choplifter.dsk", disks = listOf("Choplifter.dsk"))
+        assertEquals("Choplifter", s.gameDisplayName)
+        assertTrue(s.noDisksInDrives)
+        assertTrue(s.otherGameDrives.isEmpty())
+    }
+
+    @Test
+    fun withoutACardTheNameComesFromTheBootDisk() {
+        val s = save(d1 = "Lode_Runner.dsk", boot = "Lode_Runner.dsk")
+        assertEquals("Lode Runner", s.gameDisplayName)
+    }
+
+    @Test
+    fun hardDiskGamesWork() {
+        val s = save(hd = "Total Replay.hdv", title = "Total Replay", boot = "Total Replay.hdv",
+            disks = listOf("Total Replay.hdv"))
+        assertEquals("Total Replay", s.gameDisplayName)
+        assertFalse(s.noDisksInDrives)
+        assertTrue(s.otherGameDrives.isEmpty())
+    }
+
+    @Test
+    fun olderSavesFallBackToTheirDisksAndCallNothingOut() {
+        assertEquals("Lode Runner", save(d1 = "Lode_Runner.dsk").gameDisplayName)
+        // Only D2 had a disk: it used to say "Hard disk".
+        assertEquals("Karateka", save(d2 = "Karateka.dsk").gameDisplayName)
+        assertEquals("Total Replay", save(hd = "Total Replay.hdv").gameDisplayName)
+        assertTrue(save(d1 = rockyDsk).otherGameDrives.isEmpty())
+    }
+
+    @Test
+    fun runningGameOwnsItsBootDiskAndCardDisks() {
+        val g = RunningGame("Ultima V", "u5 program.dsk", null, setOf("u5 britannia.dsk"))
+        assertTrue(g.owns("u5 program.dsk"))
+        assertTrue(g.owns("u5 britannia.dsk"))
+        assertFalse(g.owns(rockyDsk))
+        assertEquals("Ultima V", g.displayName)
+        assertEquals("Lode Runner", RunningGame(null, "Lode_Runner.dsk", null).displayName)
+    }
+}

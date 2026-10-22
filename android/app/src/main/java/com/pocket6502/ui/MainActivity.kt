@@ -877,10 +877,12 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                                 },
                                 onSetPicture = {
                                     // SET AS PICTURE (DISK_BROWSER_DESIGN.md section 7): the
-                                    // screen now becomes the picture of the running game's card.
+                                    // screen now becomes the picture of the running game's card:
+                                    // the game last booted, not whatever disk was swapped into D1.
                                     val tree = diskFolderUri
                                     val slots = emulatorViewModel.diskSlots
-                                    val path = slots.folderPath(DiskSlotManager.DRIVE_1)
+                                    val path = emuState.runningGame?.bootPath
+                                        ?: slots.folderPath(DiskSlotManager.DRIVE_1)
                                         ?: slots.folderPath(DiskSlotManager.DRIVE_HD)
                                     coroutineScope.launch {
                                         val message = if (tree == null || path == null) {
@@ -1135,6 +1137,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                     currentDisk2Path = emuState.currentDisk2Path,
                     currentHdPath = emuState.currentHdPath,
                     machineRunning = emuState.emuRunning,
+                    runningGame = emuState.runningGame,
                     targetDrive = targetDrive,
                     actions = LibraryActions(
                         onOpenSubfolder = { sub -> openSubfolder(sub.name, sub.documentId) },
@@ -1159,14 +1162,18 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                                     if (emuState.currentDisk2Path in names) add(DiskSlotManager.DRIVE_2)
                                     if (emuState.currentHdPath in names) add(DiskSlotManager.DRIVE_HD)
                                 }
-                                emulatorViewModel.bootDisk(uri, name, path.joinToString("/"), game.isHardDisk, keep)
+                                emulatorViewModel.bootDisk(
+                                    uri, name, path.joinToString("/"), game.isHardDisk, keep,
+                                    title = game.fullTitle, gameDisks = game.disks.map { it.fileName }.toSet()
+                                )
                                 showDiskLibrary = false
                             }
                         },
                         onShowSaves = { game ->
                             val names = game.presentDisks.map { it.fileName }.toSet()
                             bookmarks = emulatorViewModel.bookmarkManager.getAll().filter { b ->
-                                b.diskName in names || b.disk2Name in names || b.hdName in names
+                                b.diskName in names || b.disk2Name in names || b.hdName in names ||
+                                    b.bootDisk in names
                             }
                             showBookmarks = true
                         },

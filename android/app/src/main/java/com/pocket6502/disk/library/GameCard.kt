@@ -87,7 +87,8 @@ fun GameCard(
         // Always there and the same height, so every card lines up.
         val count = when {
             game.isIIgs -> "IIgs"
-            game.contains.size > 1 -> "${game.contains.size} GAMES"
+            // "TITLES", not "GAMES": a compilation can be of utilities too.
+            game.contains.size > 1 -> "${game.contains.size} TITLES"
             game.isHardDisk -> "HD"
             game.presentDisks.size > 1 -> "${game.presentDisks.size} DISKS"
             else -> null

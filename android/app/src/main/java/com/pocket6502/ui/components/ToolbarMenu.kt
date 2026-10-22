@@ -180,8 +180,8 @@ fun EmulatorToolbar(
                     CommandMenuItem("▶ LOAD") { showGameMenu = false; onPlay() }
                     CommandMenuItem(
                         "▣ SET AS PICTURE",
-                        enabled = emuState.emuRunning &&
-                            (emuState.currentDiskPath != null || emuState.currentHdPath != null)
+                        enabled = emuState.emuRunning && (emuState.runningGame != null ||
+                            emuState.currentDiskPath != null || emuState.currentHdPath != null)
                     ) { showGameMenu = false; onSetPicture() }
                 }
             }

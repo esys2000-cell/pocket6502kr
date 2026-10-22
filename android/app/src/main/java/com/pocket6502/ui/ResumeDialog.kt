@@ -100,6 +100,7 @@ fun ResumeDialog(
                                 maxLines = 1
                             )
                         }
+                        DriveNotes(session)
                     }
                 }
                 Spacer(Modifier.height(16.dp))
@@ -117,5 +118,36 @@ fun ResumeDialog(
                 }
             }
         }
+    }
+}
+
+/**
+ * What's in the drives: every filled drive with its full file name. A disk of
+ * another game (swapped in mid-game) is amber; the game's own are dim. With
+ * no disk at all (the game runs from memory), says so. Long names scroll,
+ * like the game name above.
+ */
+@Composable
+fun DriveNotes(bookmark: GameBookmark) {
+    if (bookmark.bootDisk != null && bookmark.noDisksInDrives) {
+        Text("No disks in the drives", color = Pocket6502Colors.PhosphorDim,
+            fontFamily = Pocket6502FontFamily, fontSize = 11.sp, maxLines = 1)
+        return
+    }
+    val others = bookmark.otherGameDrives.toSet()
+    val drives = listOfNotNull(
+        bookmark.diskName.takeIf { it.isNotEmpty() }?.let { "D1" to it },
+        bookmark.disk2Name?.let { "D2" to it },
+        bookmark.hdName?.let { "HD" to it }
+    )
+    for (drive in drives) {
+        Text(
+            "${drive.first}: ${drive.second}",
+            color = if (drive in others) Pocket6502Colors.Amber else Pocket6502Colors.PhosphorDim,
+            fontFamily = Pocket6502FontFamily,
+            fontSize = 11.sp,
+            maxLines = 1,
+            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE)
+        )
     }
 }

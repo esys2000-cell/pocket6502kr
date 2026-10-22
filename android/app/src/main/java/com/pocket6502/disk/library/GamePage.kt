@@ -31,6 +31,7 @@ private fun reachable(disk: LibraryDisk, library: GameLibrary): Reachable? {
     return Reachable(other.uri, other.path.last(), other.path, other.folderName)
 }
 
+@OptIn(ExperimentalLayoutApi::class) // FlowRow for the action buttons
 @Composable
 fun GamePage(
     game: LibraryGame,
@@ -39,6 +40,7 @@ fun GamePage(
     currentDisk2Path: String?,
     currentHdPath: String?,
     machineRunning: Boolean,
+    runningGame: com.pocket6502.disk.RunningGame?,
     actions: LibraryActions,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
@@ -52,7 +54,15 @@ fun GamePage(
     val bootRow = game.disks.firstOrNull { it.fileName == game.bootDisk && it.present }
         ?: game.disks.firstOrNull { !it.present && it.boot && reachable(it, library) != null }
     val bootTarget = bootRow?.let { reachable(it, library) }
-    val playing = currentDiskPath != null && game.presentDisks.any { it.fileName == currentDiskPath }
+    // "playing now" only for the game that was booted. A disk of this game
+    // swapped into a drive mid-way through another game says which drive.
+    val diskNames = game.presentDisks.map { it.fileName }.toSet()
+    val playing = machineRunning && runningGame != null && runningGame.bootDisk in diskNames
+    val inDrives = if (playing) emptyList() else listOfNotNull(
+        "D1".takeIf { currentDiskPath in diskNames },
+        "D2".takeIf { currentDisk2Path in diskNames },
+        "HD".takeIf { currentHdPath in diskNames }
+    )
 
     fun boot(disk: LibraryDisk, target: Reachable) {
         // No "a game is running" question: picking a game means you want it.
@@ -62,7 +72,7 @@ fun GamePage(
     Column(modifier = modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp)) {
         Row(modifier = Modifier.fillMaxWidth().height(32.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "< ALL GAMES",
+                "< ALL TITLES",
                 color = Pocket6502Colors.PhosphorMuted,
                 fontFamily = Pocket6502FontFamily,
                 fontSize = 12.sp,
@@ -139,7 +149,12 @@ fun GamePage(
                     val count = if (game.missingDisks.isEmpty()) {
                         if (game.disks.size == 1) "1 disk" else "${game.disks.size} disks"
                     } else "${game.presentDisks.size} of ${game.disks.size} disks"
-                    Text(count + if (playing) " · playing now" else "", color = Pocket6502Colors.PhosphorMuted,
+                    val status = when {
+                        playing -> " · playing now"
+                        inDrives.isNotEmpty() -> " · " + inDrives.joinToString(" · ") { "in $it" }
+                        else -> ""
+                    }
+                    Text(count + status, color = Pocket6502Colors.PhosphorMuted,
                         fontFamily = Pocket6502FontFamily, fontSize = 11.sp)
 
                     when {
@@ -149,19 +164,30 @@ fun GamePage(
                     }
 
                     if (!game.isIIgs) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
+                        // Wraps onto a second line when the buttons don't fit,
+                        // so none of them gets squeezed.
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
                             modifier = Modifier.padding(top = 4.dp)) {
                             if (bootRow != null && bootTarget != null) {
-                                val label = (bootRow.label ?: "disk").uppercase()
-                                Cta("▶ BOOT $label", filled = true) { boot(bootRow, bootTarget) }
-                                if (!game.bootSure) {
-                                    Text("probably", color = Pocket6502Colors.Amber, fontFamily = Pocket6502FontFamily, fontSize = 10.sp)
-                                    Cta("CHOOSE…", filled = false) { choosing = true }
-                                }
+                                Cta("▶ BOOT", filled = true) { boot(bootRow, bootTarget) }
+                                if (!game.bootSure) Cta("CHOOSE…", filled = false) { choosing = true }
                             } else {
                                 Cta("▶ BOOT ANOTHER DISK…", filled = true) { choosing = true }
                             }
                             Cta("★ LOAD SAVE", filled = false) { actions.onShowSaves(game) }
+                        }
+                        // Which file BOOT starts, so same-named disks (.dsk
+                        // and .zip) can't surprise; and whether it's a guess.
+                        if (bootRow != null && bootTarget != null) {
+                            Text("Starts: ${bootRow.fileName}", color = Pocket6502Colors.PhosphorBright,
+                                fontFamily = Pocket6502FontFamily, fontSize = 10.sp, lineHeight = 12.sp,
+                                maxLines = 2, overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(top = 2.dp))
+                            if (!game.bootSure) {
+                                Text("(a guess · CHOOSE… to pick another)", color = Pocket6502Colors.Amber,
+                                    fontFamily = Pocket6502FontFamily, fontSize = 10.sp)
+                            }
                         }
                     }
                 }
@@ -233,6 +259,8 @@ private fun Cta(label: String, filled: Boolean, onClick: () -> Unit) {
         fontFamily = Pocket6502FontFamily,
         fontSize = 12.sp,
         fontWeight = FontWeight.Bold,
+        maxLines = 1,
+        softWrap = false,
         modifier = Modifier
             .clip(RoundedCornerShape(18.dp))
             .then(if (filled) Modifier.background(Pocket6502Colors.Phosphor) else Modifier.border(1.dp, Pocket6502Colors.Phosphor, RoundedCornerShape(18.dp)))

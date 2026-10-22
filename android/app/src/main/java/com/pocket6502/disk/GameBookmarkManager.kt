@@ -50,7 +50,19 @@ data class GameBookmark(
      * The last session, saved by itself when the app left the screen: kept
      * out of the ▶ LOAD list and the save-state limit. At most one exists.
      */
-    val hidden: Boolean = false
+    val hidden: Boolean = false,
+    /**
+     * The game that was running: the one last started by BOOT, RESET or a
+     * load, not the disk that happens to be in D1 (disks can be swapped in
+     * mid-game). Null in saves from before this was recorded.
+     */
+    val gameTitle: String? = null,
+    /** File name of the disk that game started from. */
+    val bootDisk: String? = null,
+    /** Where that disk sits in the disk folder ("Games/x.dsk"), or null. */
+    val bootPath: String? = null,
+    /** File names of that game's disks, to tell its own disks from others. */
+    val gameDisks: List<String>? = null
 ) {
     val thumbnailPath: String?
         get() = saveStatePath?.replaceAfterLast('.', "jpg")
@@ -68,9 +80,37 @@ data class GameBookmark(
     val hdDisplayName: String?
         get() = hdName?.substringBeforeLast('.')?.replace('_', ' ')
 
-    /** The game's name for lists: the D1 disk, or the hard disk when D1 is empty. */
+    /**
+     * The game's name for lists: the game that was running; for older saves,
+     * the D1 disk, else D2, else the hard disk.
+     */
     val gameDisplayName: String
-        get() = if (hasDisk1) diskDisplayName else hdDisplayName ?: "Hard disk"
+        get() = gameTitle
+            ?: bootDisk?.let(RunningGame::displayName)
+            ?: when {
+                hasDisk1 -> diskDisplayName
+                disk2DisplayName != null -> disk2DisplayName!!
+                else -> hdDisplayName ?: "Hard disk"
+            }
+
+    /**
+     * Drives that held a disk of another game ("D1" to its file name), for
+     * the "what's in the drives" line. Empty when every disk belongs to the
+     * game, or for older saves that don't know the game.
+     */
+    val otherGameDrives: List<Pair<String, String>>
+        get() {
+            val game = RunningGame(gameTitle, bootDisk ?: return emptyList(), bootPath, gameDisks.orEmpty().toSet())
+            return listOfNotNull(
+                diskName.takeIf { it.isNotEmpty() }?.let { "D1" to it },
+                disk2Name?.let { "D2" to it },
+                hdName?.let { "HD" to it }
+            ).filterNot { (_, name) -> game.owns(name) }
+        }
+
+    /** True when the save was made with no disk in any drive. */
+    val noDisksInDrives: Boolean
+        get() = !hasDisk1 && disk2Name == null && hdName == null
 }
 
 class GameBookmarkManager(private val context: Context) {
@@ -340,6 +380,10 @@ class GameBookmarkManager(private val context: Context) {
         put("createdAt", b.createdAt ?: JSONObject.NULL)
         put("lastPlayed", b.lastPlayed)
         if (b.hidden) put("hidden", true)
+        b.gameTitle?.let { put("gameTitle", it) }
+        b.bootDisk?.let { put("bootDisk", it) }
+        b.bootPath?.let { put("bootPath", it) }
+        b.gameDisks?.let { put("gameDisks", org.json.JSONArray(it)) }
     }
 
     private fun decode(json: JSONObject) = GameBookmark(
@@ -370,7 +414,11 @@ class GameBookmarkManager(private val context: Context) {
         saveStatePath = if (json.has("saveStatePath") && !json.isNull("saveStatePath")) json.getString("saveStatePath") else null,
         createdAt = if (json.has("createdAt") && !json.isNull("createdAt")) json.getLong("createdAt") else null,
         lastPlayed = json.optLong("lastPlayed", 0L),
-        hidden = json.optBoolean("hidden", false)
+        hidden = json.optBoolean("hidden", false),
+        gameTitle = json.optStringOrNull("gameTitle"),
+        bootDisk = json.optStringOrNull("bootDisk"),
+        bootPath = json.optStringOrNull("bootPath"),
+        gameDisks = json.optJSONArray("gameDisks")?.let { a -> List(a.length()) { a.getString(it) } }
     )
 
     private fun JSONObject.optStringOrNull(key: String): String? =

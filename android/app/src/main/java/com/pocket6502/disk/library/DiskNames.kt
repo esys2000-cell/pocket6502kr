@@ -129,7 +129,9 @@ object DiskNames {
             val suffix = num?.groupValues?.get(1)?.takeIf { it.isNotEmpty() }?.let { " " + it.uppercase() }.orEmpty()
             return label + suffix
         }
-        Regex("""(?<=[a-z\s_.-])(\d{1,2})([a-h])?$""").find(lowNoTags.trimJunk())?.let {
+        // A trailing number is a disk number ("ultima5 2"), but not the end
+        // of a version ("Rocky's Boots 4.0" is not disk 0).
+        Regex("""(?<!\d\.)(?<=[a-z\s_.-])(\d{1,2})([a-h])?$""").find(lowNoTags.trimJunk())?.let {
             return "Disk " + it.groupValues[1].toInt() + it.groupValues[2].uppercase()
         }
         Regex("""(?<=[a-z\d][_-])([a-h])$""").find(lowNoTags.trimJunk())?.let {
