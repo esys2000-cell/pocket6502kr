@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="style.css">
+<style>
+.grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.card {
+  background: var(--row);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  position: relative;
+}
+.card.sel { border-color: var(--green); box-shadow: 0 0 0 1px var(--green); }
+.pic { height: 96px; background-size: cover; background-position: center; position: relative; }
+.pic.dim { filter: saturate(0.55) brightness(0.8); }
+.cover {
+  height: 96px; display: grid; place-items: center; text-align: center;
+  font-size: 15px; padding: 8px; line-height: 1.15;
+  border-bottom: 1px solid var(--line);
+}
+.info { padding: 6px 7px 7px; }
+.name { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.meta { font-size: 9px; color: var(--green-dim); margin-top: 3px; }
+.count {
+  position: absolute; top: 6px; right: 6px; font-size: 9px;
+  background: #000c; border: 1px solid var(--green-dim); border-radius: 4px; padding: 1px 5px;
+}
+.played { position: absolute; top: 6px; left: 6px; font-size: 9px; background: #000c;
+  color: var(--amber); border-radius: 4px; padding: 1px 5px; }
+.folder .cover { color: var(--amber); }
+.fold { width: 46px; height: 34px; border: 2px solid var(--amber); border-radius: 3px 6px 6px 6px; position: relative; }
+.fold::before { content: ""; position: absolute; left: -2px; top: -9px; width: 20px; height: 8px;
+  border: 2px solid var(--amber); border-bottom: none; border-radius: 4px 4px 0 0; }
+.num { position: absolute; width: 18px; height: 18px; border-radius: 50%; background: #fff5c2; color: #b00;
+  font: bold 11px system-ui, sans-serif; display: grid; place-items: center; box-shadow: 0 1px 4px #000a; z-index: 2; }
+.legend { position: absolute; left: 316px; right: 16px; bottom: 14px; display: flex; flex-direction: column; gap: 5px;
+  font: 11px system-ui, sans-serif; color: #e9f5e9; }
+.legend div { display: flex; gap: 8px; align-items: center; }
+.legend .num { position: static; flex: none; }
+</style></head>
+<body>
+<div class="drives">
+  <div class="title">DRIVES</div>
+  <div class="hint">TAP DRIVE TO SELECT TARGET</div>
+  <div class="drive on"><b>D1</b> Wavy Navy (4am crack)</div>
+  <div class="drive"><b>D2</b><span class="empty">empty</span></div>
+  <div class="drive"><b>HD</b><span class="empty">empty</span></div>
+  <div class="spacer"></div>
+  <div class="btn">Change Folder</div>
+  <div class="btn">Asimov Library</div>
+</div>
+
+<div class="browser">
+  <div class="bar">
+    <div class="title">LOCAL · 12 GAMES</div>
+    <div class="spacer"></div>
+    <div class="seg"><span class="on">▦ GRID</span><span>☰ LIST</span></div>
+    <div class="close">✕</div>
+  </div>
+
+  <div class="grid">
+    <div class="card sel">
+      <div class="pic" style="background-image:url(thumbs/wavy.jpg)"></div>
+      <span class="played">IN D1</span>
+      <div class="info"><div class="name">Wavy Navy</div>
+        <div class="meta"><span class="tag">4am crack</span></div></div>
+    </div>
+    <div class="card">
+      <div class="pic" style="background-image:url(thumbs/boulder.jpg)"></div>
+      <span class="count">2 DISKS</span>
+      <div class="info"><div class="name">Boulder Dash</div>
+        <div class="meta">Played 2d ago</div></div>
+    </div>
+    <div class="card">
+      <div class="pic" style="background-image:url(thumbs/ultima5.jpg)"></div>
+      <span class="count">6 DISKS</span>
+      <div class="info"><div class="name">Ultima V</div>
+        <div class="meta"><span class="tag">1988</span>Played 5h ago</div></div>
+    </div>
+    <div class="card">
+      <div class="pic" style="background-image:url(thumbs/nox.jpg)"></div>
+      <span class="count">HD</span>
+      <div class="info"><div class="name">Nox Archaist</div>
+        <div class="meta">Played 1w ago</div></div>
+    </div>
+
+    <div class="card">
+      <div class="cover" style="background:#13233f;color:#9cc4ff">ANCIENT<br>LEGENDS</div>
+      <span class="count">2 DISKS</span>
+      <div class="info"><div class="name">Ancient Legends</div><div class="meta">Not played yet</div></div>
+    </div>
+    <div class="card">
+      <div class="cover" style="background:#3a1c12;color:#ffb38a">BANDITS</div>
+      <div class="info"><div class="name">Bandits</div><div class="meta">Not played yet</div></div>
+    </div>
+    <div class="card">
+      <div class="cover" style="background:#2a1236;color:#e2a8ff">BEYOND<br>CASTLE<br>WOLFENSTIEN</div>
+      <div class="info"><div class="name">Beyond Castle Wolfenstien</div><div class="meta">Not played yet</div></div>
+    </div>
+    <div class="card folder">
+      <div class="cover" style="background:#151b10"><div class="fold"></div></div>
+      <div class="info"><div class="name">Test</div><div class="meta">Folder · 8 disks</div></div>
+    </div>
+  </div>
+</div>
+
+<span class="num" style="left:735px;top:58px">1</span>
+<span class="num" style="left:322px;top:210px">2</span>
+<span class="num" style="left:497px;top:58px">3</span>
+<span class="num" style="left:322px;top:58px">4</span>
+<div class="legend">
+  <div><span class="num">1</span> All the disks of one game make one card ("6 DISKS"). Tap to boot disk 1; long-press to choose a disk or drive</div>
+  <div><span class="num">2</span> Not played yet: a cover made from the name in the Apple II font, coloured from the name so it's always the same</div>
+  <div><span class="num">3</span> Played: the app's own screenshot from the last time you played it</div>
+  <div><span class="num">4</span> What's in the drives now is marked on its card. Tags like <i>4am crack</i> or a year move under the name</div>
+</div>
+</body></html>

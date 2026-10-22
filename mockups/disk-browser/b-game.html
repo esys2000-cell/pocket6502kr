@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="style.css">
+<style>
+.back { font-size: 12px; color: var(--green-dim); }
+.hero { display: flex; gap: 16px; margin-bottom: 12px; }
+.shot { width: 250px; height: 170px; border-radius: 8px; border: 1px solid var(--green-dim);
+  background: url(thumbs/ultima5.jpg) center/cover; flex: none; }
+.facts { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.big { font-size: 22px; }
+.sub { font-size: 11px; color: var(--green-dim); }
+.boot { margin-top: auto; display: flex; gap: 8px; }
+.cta { background: var(--green); color: var(--bg); border-radius: 18px; padding: 9px 16px; font-size: 13px; }
+.cta.out { background: none; color: var(--green); border: 1px solid var(--green); }
+.disks { display: flex; flex-direction: column; gap: 4px; }
+.disk { display: flex; align-items: center; gap: 10px; background: var(--row); border-radius: 6px; padding: 6px 10px; font-size: 12px; }
+.disk .n { color: var(--amber); width: 20px; }
+.disk .file { color: var(--green-dim); font-size: 10px; margin-left: auto; }
+.disk .put { border: 1px solid var(--green-dim); border-radius: 5px; padding: 2px 7px; font-size: 10px; }
+.num { position: absolute; width: 18px; height: 18px; border-radius: 50%; background: #fff5c2; color: #b00;
+  font: bold 11px system-ui, sans-serif; display: grid; place-items: center; box-shadow: 0 1px 4px #000a; z-index: 2; }
+.legend { position: absolute; left: 16px; width: 270px; bottom: 120px; display: flex; flex-direction: column; gap: 6px;
+  font: 11px system-ui, sans-serif; color: #e9f5e9; }
+.legend div { display: flex; gap: 8px; }
+.legend .num { position: static; flex: none; }
+</style></head>
+<body>
+<div class="drives">
+  <div class="title">DRIVES</div>
+  <div class="hint">TAP DRIVE TO SELECT TARGET</div>
+  <div class="drive on"><b>D1</b> Wavy Navy (4am crack)</div>
+  <div class="drive"><b>D2</b><span class="empty">empty</span></div>
+  <div class="drive"><b>HD</b><span class="empty">empty</span></div>
+  <div class="spacer"></div>
+  <div class="btn">Change Folder</div>
+  <div class="btn">Asimov Library</div>
+</div>
+
+<div class="browser">
+  <div class="bar">
+    <div class="back">&lt; ALL GAMES</div>
+    <div class="spacer"></div>
+    <div class="close">✕</div>
+  </div>
+
+  <div class="hero">
+    <div class="shot"></div>
+    <div class="facts">
+      <div class="big">Ultima V</div>
+      <div class="sub">Warriors of Destiny</div>
+      <div><span class="tag">1988</span><span class="tag">Origin</span><span class="tag amber">IIe · 128K</span></div>
+      <div class="sub">6 disks · last played 5h ago</div>
+      <div class="sub">Save states: 3 · Built-in profile: Ultima V</div>
+      <div class="boot">
+        <div class="cta">▶ BOOT DISK 1</div>
+        <div class="cta out">★ LOAD SAVE</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="disks">
+    <div class="disk"><span class="n">1</span>Program<span class="file">ultima_v_program.dsk</span><span class="put">D1</span><span class="put">D2</span></div>
+    <div class="disk"><span class="n">2</span>Britannia<span class="file">ultima_v_britannia.dsk</span><span class="put">D1</span><span class="put">D2</span></div>
+    <div class="disk"><span class="n">3</span>Towne<span class="file">ultima_v_towne.dsk</span><span class="put">D1</span><span class="put">D2</span></div>
+    <div class="disk"><span class="n">4</span>Dungeon<span class="file">ultima_v_dungeon.dsk</span><span class="put">D1</span><span class="put">D2</span></div>
+  </div>
+</div>
+
+<span class="num" style="left:316px;top:56px">1</span>
+<span class="num" style="left:580px;top:186px">2</span>
+<span class="num" style="left:306px;top:244px">3</span>
+<div class="legend">
+  <div><span class="num">1</span> The last screen you saw, big</div>
+  <div><span class="num">2</span> One tap to start; or jump to its save states, already filtered to this game</div>
+  <div><span class="num">3</span> Each disk with a clean name; D1 / D2 puts it in that drive directly</div>
+</div>
+</body></html>
