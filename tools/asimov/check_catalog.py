@@ -1,0 +1,143 @@
+"""Checks catalog.json against games a person verified. Run after build_catalog.py.
+
+    python3 tools/asimov/check_catalog.py
+
+Each case: a disk file, the game title it must get, and what else must hold.
+Add a case whenever you fix something in overrides.json or the rules.
+"""
+import json
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).parent
+cat = json.loads((HERE / "catalog.json").read_text())
+G, D = cat["games"], cat["disks"]
+fails = []
+
+
+def disk(f):
+    e = D.get(f.lower())
+    if e is None:
+        fails.append(f"{f}: not in catalog")
+    return e or {}
+
+
+def game_of(f):
+    return G.get(disk(f).get("game"), {}).get("title")
+
+
+def same_set(files, boot):
+    es = [disk(f) for f in files]
+    games = {e.get("game") for e in es}
+    sets = {e.get("set") for e in es}
+    if len(games) != 1 or len(sets) != 1:
+        fails.append(f"{files[0]}...: not one set ({games}, sets {sets})")
+    boots = [f for f, e in zip(files, es) if e.get("boot")]
+    if boots != [boot]:
+        fails.append(f"{files[0]}...: boot is {boots}, want {boot}")
+
+
+def title(f, want):
+    got = game_of(f)
+    if got != want:
+        fails.append(f"{f}: title {got!r}, want {want!r}")
+
+
+def label(f, want):
+    got = disk(f).get("label")
+    if got != want:
+        fails.append(f"{f}: label {got!r}, want {want!r}")
+
+
+def apart(a, b):
+    if disk(a).get("game") == disk(b).get("game"):
+        fails.append(f"{a} and {b}: same game, should be apart")
+
+
+def together(a, b):
+    if disk(a).get("game") != disk(b).get("game"):
+        fails.append(f"{a} and {b}: different games, should be one")
+
+
+# Ultima V: two full sets plus docs, each with its own boot disk
+u5a = ["u5boot.do", "u5brit.do", "u5castle.do", "u5dung.do", "u5dwell.do", "u5keep.do", "u5town.do", "u5under.do"]
+same_set(u5a, "u5boot.do")
+same_set(["ultima_v_britannia.dsk", "ultima_v_castle.dsk", "ultima_v_program.dsk", "ultima_v_towne.dsk"],
+         "ultima_v_program.dsk")
+title("u5boot.do", "Ultima V: Warriors of Destiny")
+together("u5boot.do", "ultima_v_program.dsk")
+label("u5brit.do", "Britannia")
+
+# Wasteland: the numbered set and the boot + master set
+same_set(["Wasteland - Disk 1.dsk", "Wasteland - Disk 2.dsk", "Wasteland - Disk 3.dsk", "Wasteland - Disk 4.dsk"],
+         "Wasteland - Disk 1.dsk")
+same_set(["wastboot.dsk", "wastmst1.dsk", "wastmst2.dsk", "wastmst3.dsk", "wastmst4.dsk"], "wastboot.dsk")
+title("wastmst3.dsk", "Wasteland")
+label("wastmst3.dsk", "Master 3")
+
+# The Bard's Tale: sequels apart, short names joined, dungeon disks in the set
+same_set(["bt1_boot.dsk", "bt1_char.dsk", "bt1_dun1.dsk", "bt1_dun2.dsk"], "bt1_boot.dsk")
+same_set(["bards_tale_ii_boot.dsk", "bards_tale_ii_character.dsk",
+          "bards_tale_ii_dungeon_s1.dsk", "bards_tale_ii_dungeon_s2.dsk"], "bards_tale_ii_boot.dsk")
+label("bards_tale_ii_dungeon_s1.dsk", "Dungeon 1")
+apart("bt1_boot.dsk", "bt2_boot.dsk")
+apart("bards_tale_ii_boot.dsk", "bards_tale_iii_boot.dsk")
+title("bt3_boot.dsk", "The Bard's Tale III: Thief of Fate")
+
+# Zork: releases of one game together, sequels apart
+together("Zork I r26-820803.dsk", "infocom_zorki_K88.dsk")
+apart("zork_1.dsk", "zork_2.dsk")
+apart("zork_2.dsk", "zork_3.dsk")
+
+# King's Quest IV: two 16-disk releases, each its own set
+same_set([f"King's Quest IV disk {n} side {s}.nib" for n in range(1, 9) for s in "AB"],
+         "King's Quest IV disk 1 side A.nib")
+apart("King's Quest IV disk 1 side A.nib", "kq3-1a.nib")
+
+# Letters as disk names, but only when there's a family of them
+same_set(["moebiusiia.dsk", "moebiusiib.dsk", "moebiusiic.dsk", "moebiusiid.dsk"], "moebiusiia.dsk")
+label("aztec.dsk", None)
+title("aztec.dsk", "Aztec")
+
+# Releases of a one-disk game aren't a set
+for f in ["Swashbuckler.nib", "swashbuckler.dsk", "kung_fu_master.dsk"]:
+    if disk(f).get("boot") or disk(f).get("label"):
+        fails.append(f"{f}: one-disk release got a label or boot flag")
+
+# Eamon: every adventure is its own game
+apart("eamon-013.dsk", "eamon-014.dsk")
+together("eamon-013.dsk", "eamon013.do")
+title("eamon-013.dsk", "Eamon Adventure 13")
+
+# Sequels and spin-offs in the same folder stay apart
+apart("Super Zaxxon.dsk", "ZAXXON_128K_hr.dsk")
+apart("Hacker II (4am crack).dsk", "Hacker (Clean).DSK")
+apart("Exodus Construction Set.DSK", "ultima_iii_1.dsk")
+apart("castle_smurfenstien.dsk", "Castle Wolfenstein.dsk")
+
+# Spelling variants of one game join, across folders too
+together("Impossible Mission II (4am crack) side A.dsk", "ImpossibleMission2-S1.dsk")
+together("beachhead_ii.dsk", "Beach-Head II (alt).dsk")
+title("bladeofblackpoole1.dsk", "Blade of Blackpoole")
+
+# Compilations list their games, spelled like the catalog
+c = G.get(disk("congo_cyclod_goldrush_matingzone.dsk").get("game"), {})
+if c.get("contains") != ["Congo", "Cyclod", "Gold Rush", "Mating Zone"]:
+    fails.append(f"congo compilation contains {c.get('contains')}")
+apart("games1.dsk", "games10.dsk")
+
+# IIgs disks are their own games, marked, never merged with the IIe version
+for f in ["marble madness PRODOS GS (san inc pack).po", "pirates GS PRODOS (san inc pack).po", "LemminGS1.po"]:
+    if G.get(disk(f).get("game"), {}).get("machine") != "IIgs":
+        fails.append(f"{f}: not marked IIgs")
+apart("marble madness PRODOS GS (san inc pack).po", "Marble Madness - Side A (Hardcore Computist Crack).DSK")
+apart("LemminGS1.po", "lemmings PRODOS (san inc pack).po")
+if G.get(disk("Marble Madness - Side A (Hardcore Computist Crack).DSK").get("game"), {}).get("machine"):
+    fails.append("8-bit Marble Madness marked IIgs")
+
+if fails:
+    print(f"{len(fails)} problems:")
+    for f in fails:
+        print("  " + f)
+    sys.exit(1)
+print("all checks pass")

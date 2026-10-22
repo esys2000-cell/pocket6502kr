@@ -1,0 +1,82 @@
+"""Python copy of the app's DiskSetMatcher (android/.../disk/DiskSetMatcher.kt).
+
+Keep the two the same: the catalog builder groups disks with this, and the
+app uses the Kotlin one for disks that aren't in the catalog. test_matcher.py
+checks this copy against the Kotlin tests' examples.
+"""
+import re
+
+ROMAN = {n: str(i + 1) for i, n in enumerate(
+    "i ii iii iv v vi vii viii ix x xi xii xiii xiv xv xvi xvii xviii xix xx".split())}
+
+DISK_LABELS = {
+    "boot", "program", "prog", "player", "master", "character", "characters", "char",
+    "roster", "scenario", "scen", "data", "save", "game", "play", "dungeon", "dung", "dun",
+    "town", "towne", "castle", "keep", "dwelling", "dwell", "britannia", "brit", "br",
+    "underworld", "under", "galaxy", "galactic", "xtra", "utilities", "utility",
+}
+ROLE_LABELS = {
+    "boot", "program", "scenario", "scen", "character", "characters", "char",
+    "master", "player", "data", "utilities", "utility", "save", "game", "roster",
+}
+
+SEP = r"[\s._\-,]"
+DISK_MARKERS = [
+    re.compile(r"\bwork\s+disk\b"),
+    re.compile(r"(?<![a-z0-9])(?:disk|disc|side)" + SEP + r"*(?:\d{1,2}|[a-h])\b(?:\s*of\s*\d+)?"),
+    re.compile(r"(?<![a-z0-9])(?:disk|disc)\s+[a-h]\b"),
+    re.compile(r"(?<=[\s_\-.])\d{1,2}\s*of\s*\d{1,2}\b"),
+    re.compile(r"(?<=[\s_\-.])[ds]\d{1,2}\b"),
+    re.compile(r"(?<=[\s_\-.])(?:front|back)\b"),
+    re.compile(r"(?<![a-z0-9])(?:disk|disc|side)\s*$"),
+]
+TRAILING_NUMBER = re.compile(r"(?<=[a-z\s_\-.])(\d{1,2})([a-h])?$")
+DASH_NUMBER = re.compile(r"\s-\s*\d{1,2}\s*$")
+EXTENSION = re.compile(r"\.[a-z0-9]{1,4}$", re.I)
+FLAGS = re.compile(r"\[[^\[\]]*]")
+POSSESSIVE = re.compile(r"'s\b")
+BRACKETED = re.compile(r"\([^()]*\)")
+WORD = re.compile(r"[a-z]+|\d+")
+TRIM = " ._-,"
+
+
+def title(file_name):
+    """The title of a disk as words: [the, bards, tale, 2, character]."""
+    stem = EXTENSION.sub("", file_name.strip()).lower()
+    stem = FLAGS.sub(" ", stem)
+    stem = POSSESSIVE.sub("s", stem)
+    marked = False
+    for marker in DISK_MARKERS:
+        stripped = marker.sub(" ", stem)
+        if stripped != stem:
+            marked = True
+        stem = stripped
+    stem = BRACKETED.sub(" ", stem)
+    if not marked:
+        stem = DASH_NUMBER.sub(" ", stem)
+    stem = stem.strip(TRIM)
+    if not marked:
+        m = TRAILING_NUMBER.search(stem)
+        if m:
+            before = stem[:m.start()].strip(" ._-")
+            if before:
+                stem = before
+    words = []
+    for w in WORD.findall(stem):
+        w = ROMAN.get(w, w)
+        if w[0].isdigit():
+            w = w.lstrip("0") or "0"
+        words.append(w)
+    return words
+
+
+def same_game(a, b):
+    if not a or not b:
+        return False
+    if a == b:
+        return True
+    if len(a) == len(b) and a[:-1] == b[:-1]:
+        labels = DISK_LABELS if len(a) - 1 >= 2 else ROLE_LABELS
+        return a[-1] in labels and b[-1] in labels
+    short, long = (a, b) if len(a) < len(b) else (b, a)
+    return len(long) == len(short) + 1 and long[:-1] == short and long[-1] in ROLE_LABELS
