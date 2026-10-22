@@ -1,0 +1,325 @@
+package com.pocket6502.disk.library
+
+import android.content.Context
+import android.net.Uri
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.pocket6502.disk.DiskSlotManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+
+/**
+ * The game grid's data for the folder being browsed (DISK_BROWSER_DESIGN.md
+ * section 9): cards are built only when the user taps BUILD; later opens
+ * show the saved cards at once and make one cheap check of whether the
+ * folder changed, offering UPDATE. Compose state; touch it on the main thread.
+ */
+class GameLibrary(private val context: Context, private val scope: CoroutineScope) {
+
+    enum class Status { NO_FOLDER, NOT_BUILT, BUILDING, READY }
+
+    /** The folder being browsed: tree, its document id, and a stable key for storage. */
+    data class Folder(val treeUri: Uri, val documentId: String, val path: List<String>) {
+        val key: String get() = treeUri.toString() + "|" + documentId
+        val name: String get() = path.lastOrNull() ?: "Disk folder"
+    }
+
+    /** A disk file of the folder, as listed. */
+    data class FileRef(val name: String, val uri: Uri)
+
+    /** A subfolder of the folder. */
+    data class SubFolder(val name: String, val documentId: String)
+
+    var status by mutableStateOf(Status.NO_FOLDER); private set
+    var folder by mutableStateOf<Folder?>(null); private set
+    /** The folder [games] and [status] are for; lags [folder] while a folder loads. */
+    var shownFolder by mutableStateOf<Folder?>(null); private set
+
+    /**
+     * Mid-game, the browser starts on the running game's page (section 4a):
+     * once per opening of the browser, for the folder it opened on. Kept here,
+     * not in the grid, so switching LIST → GRID doesn't open the page again.
+     */
+    var runningGamePageFor: Folder? = null; private set
+
+    /** Call when the disk browser opens. */
+    fun browserOpened() {
+        runningGamePageFor = folder
+    }
+
+    /** True once, for the folder the browser opened on; then false until it opens again. */
+    fun takeRunningGamePage(forFolder: Folder?): Boolean {
+        if (forFolder == null || forFolder != runningGamePageFor) {
+            runningGamePageFor = null
+            return false
+        }
+        runningGamePageFor = null
+        return true
+    }
+    var games by mutableStateOf<List<LibraryGame>>(emptyList()); private set
+    var subfolders by mutableStateOf<List<SubFolder>>(emptyList()); private set
+    var files by mutableStateOf<Map<String, FileRef>>(emptyMap()); private set
+    /** True when the cheap check says the folder changed since the cards were built. */
+    var folderChanged by mutableStateOf(false); private set
+    /** Disks read so far while building, and how many there are. */
+    var progress by mutableStateOf(0 to 0); private set
+    /** For the BUILD banner: how many files the folder has, once known. */
+    var fileCountHint by mutableStateOf<Int?>(null); private set
+    /** Disks of other built folders, by lower-case name: "in Folder A". */
+    var elsewhere by mutableStateOf<Map<String, Elsewhere>>(emptyMap()); private set
+
+    data class Elsewhere(val folderName: String, val uri: Uri, val path: List<String>)
+
+    private val store = LibraryStore(context)
+    private var catalog: DiskCatalog? = null
+    private var edits = LibraryEdits()
+    private var job: Job? = null
+
+    private suspend fun catalog(): DiskCatalog =
+        catalog ?: withContext(Dispatchers.IO) { DiskCatalog.load(context) }.also { catalog = it }
+
+    /**
+     * When each card's picture was last set or cleared (game id → time), so
+     * only that card reloads it. Empty until a picture changes.
+     */
+    var pictureStamps by mutableStateOf<Map<String, Long>>(emptyMap()); private set
+
+    fun pictureStamp(game: LibraryGame): Long = pictureStamps[game.id] ?: 0L
+
+    private fun touchPicture(gameId: String) {
+        pictureStamps = pictureStamps + (gameId to System.currentTimeMillis())
+    }
+
+    /** The picture file for [game] in the folder being browsed (it may not exist). */
+    fun pictureFile(game: LibraryGame): java.io.File? =
+        folder?.let { GamePictures.file(context, it.key, game.id) }
+
+    fun clearPicture(game: LibraryGame) {
+        val file = pictureFile(game) ?: return
+        scope.launch {
+            withContext(Dispatchers.IO) { file.delete() }
+            touchPicture(game.id)
+        }
+    }
+
+    /**
+     * SET AS PICTURE: finds the card of the disk at [diskPath]; [save] writes
+     * the picture to the given file. Returns the message to show.
+     */
+    suspend fun setPicture(treeUri: Uri, diskPath: String, save: suspend (java.io.File) -> Boolean): String {
+        // Mid-game the browser is closed: load the catalog just for this, without keeping it.
+        val cat = catalog ?: withContext(Dispatchers.IO) { DiskCatalog.load(context) }
+        val lookup = withContext(Dispatchers.IO) { GamePictures.find(context, treeUri, diskPath, cat) }
+        return when (lookup) {
+            is GamePictures.Lookup.Problem -> lookup.message
+            is GamePictures.Lookup.Found -> {
+                val file = GamePictures.file(context, lookup.target.folderKey, lookup.target.gameId)
+                if (save(file)) {
+                    touchPicture(lookup.target.gameId)
+                    "Picture set for ${lookup.target.title}"
+                } else "Couldn't take the picture"
+            }
+        }
+    }
+
+    /** Lets go of the catalog (a few MB) when the browser closes. */
+    fun release() {
+        catalog = null
+    }
+
+    /** Opens [newFolder]: shows its saved cards, or the BUILD banner if it has none. */
+    fun open(newFolder: Folder?) {
+        job?.cancel()
+        folder = newFolder
+        folderChanged = false
+        fileCountHint = null
+        if (newFolder == null) {
+            status = Status.NO_FOLDER
+            games = emptyList(); subfolders = emptyList(); files = emptyMap()
+            shownFolder = null
+            return
+        }
+        job = scope.launch {
+            val snapshot = withContext(Dispatchers.IO) { store.snapshot(newFolder.key) }
+            edits = withContext(Dispatchers.IO) { store.edits(newFolder.key) }
+            if (snapshot == null) {
+                games = emptyList(); files = emptyMap()
+                status = Status.NOT_BUILT
+                shownFolder = newFolder
+                // Subfolders are still shown, so the user can go into one.
+                val entries = withContext(Dispatchers.IO) {
+                    FolderLister.list(context, newFolder.treeUri, newFolder.documentId)
+                }.orEmpty()
+                if (folder != newFolder) return@launch
+                subfolders = entries.filter { it.isDirectory }.map { SubFolder(it.name, it.documentId) }
+                    .sortedBy { it.name.lowercase() }
+                fileCountHint = entries.count { !it.isDirectory && isDisk(it.name) }
+                return@launch
+            }
+            applySnapshot(newFolder, snapshot)
+            status = Status.READY
+            shownFolder = newFolder
+            loadElsewhere(newFolder)
+            val modified = withContext(Dispatchers.IO) {
+                FolderLister.lastModified(context, newFolder.treeUri, newFolder.documentId)
+            }
+            if (folder == newFolder && modified != 0L && snapshot.folderModified != 0L &&
+                modified != snapshot.folderModified
+            ) {
+                folderChanged = true
+            }
+        }
+    }
+
+    /** BUILD, UPDATE and REFRESH: list the folder and make its cards. */
+    fun build() {
+        val target = folder ?: return
+        job?.cancel()
+        job = scope.launch {
+            status = Status.BUILDING
+            folderChanged = false
+            progress = 0 to (fileCountHint ?: 0)
+            val entries = withContext(Dispatchers.IO) {
+                FolderLister.list(context, target.treeUri, target.documentId)
+            }
+            if (entries == null) {
+                status = if (games.isEmpty()) Status.NOT_BUILT else Status.READY
+                return@launch
+            }
+            val modified = withContext(Dispatchers.IO) {
+                FolderLister.lastModified(context, target.treeUri, target.documentId)
+            }
+            val disks = entries.filter { !it.isDirectory && isDisk(it.name) }
+            val snapshot = LibraryStore.Snapshot(
+                files = disks.map { it.name to it.documentId },
+                folders = entries.filter { it.isDirectory }.map { it.name to it.documentId },
+                folderModified = modified,
+                builtAt = System.currentTimeMillis(),
+                treeUri = target.treeUri.toString(),
+                path = target.path
+            )
+            progress = 0 to disks.size
+            val cat = catalog()
+            // Cards appear as they're ready: group in slices, growing the shown list.
+            val names = disks.map { it.name }
+            val slice = 400
+            var done = 0
+            while (done < names.size && folder == target) {
+                done = minOf(names.size, done + slice)
+                val partial = withContext(Dispatchers.Default) { GameGrouper.build(names.take(done), cat, edits) }
+                applyFiles(target, snapshot, partial)
+                progress = done to names.size
+            }
+            if (folder != target) return@launch
+            withContext(Dispatchers.IO) { store.saveSnapshot(target.key, snapshot) }
+            status = Status.READY
+            shownFolder = target
+            loadElsewhere(target)
+        }
+    }
+
+    /** The Asimov Library just saved [name] into this folder: add it without an UPDATE. */
+    fun addDownloaded(name: String, documentId: String) {
+        val target = folder ?: return
+        if (status != Status.READY || !isDisk(name)) return
+        scope.launch {
+            val snapshot = withContext(Dispatchers.IO) { store.snapshot(target.key) } ?: return@launch
+            if (snapshot.files.any { it.first == name }) return@launch
+            val updated = snapshot.copy(
+                files = snapshot.files + (name to documentId),
+                folderModified = withContext(Dispatchers.IO) {
+                    FolderLister.lastModified(context, target.treeUri, target.documentId)
+                }
+            )
+            withContext(Dispatchers.IO) { store.saveSnapshot(target.key, updated) }
+            if (folder == target) applySnapshot(target, updated)
+        }
+    }
+
+    fun rename(gameId: String, title: String?) = edit { e ->
+        val renames = e.renames.toMutableMap()
+        if (title.isNullOrBlank()) renames.remove(gameId) else renames[gameId] = title.trim()
+        e.copy(renames = renames)
+    }
+
+    /** MOVE TO GAME…: [toGameId] null makes a new game of the disk alone. */
+    fun move(fileName: String, toGameId: String?, asCatalogDisk: String? = null) = edit { e ->
+        val key = fileName.lowercase()
+        val moves = e.moves.toMutableMap()
+        moves[key] = toGameId ?: GameGrouper.localId(fileName)
+        val asDisk = e.asDisk.toMutableMap()
+        if (asCatalogDisk != null) asDisk[key] = asCatalogDisk.lowercase() else asDisk.remove(key)
+        e.copy(moves = moves, asDisk = asDisk)
+    }
+
+    private fun edit(change: (LibraryEdits) -> LibraryEdits) {
+        val target = folder ?: return
+        edits = change(edits)
+        val saved = edits
+        scope.launch {
+            withContext(Dispatchers.IO) { store.saveEdits(target.key, saved) }
+            val snapshot = withContext(Dispatchers.IO) { store.snapshot(target.key) } ?: return@launch
+            if (folder == target) applySnapshot(target, snapshot)
+        }
+    }
+
+    private suspend fun applySnapshot(target: Folder, snapshot: LibraryStore.Snapshot) {
+        val cat = catalog()
+        val built = withContext(Dispatchers.Default) {
+            GameGrouper.build(snapshot.files.map { it.first }, cat, edits)
+        }
+        applyFiles(target, snapshot, built)
+    }
+
+    private fun applyFiles(target: Folder, snapshot: LibraryStore.Snapshot, built: List<LibraryGame>) {
+        if (folder != target) return
+        files = snapshot.files.associate { (name, id) ->
+            name to FileRef(name, android.provider.DocumentsContract.buildDocumentUriUsingTree(target.treeUri, id))
+        }
+        subfolders = snapshot.folders.map { SubFolder(it.first, it.second) }.sortedBy { it.name.lowercase() }
+        games = built
+    }
+
+    /**
+     * Disks in other built folders (DISK_BROWSER_DESIGN.md section 4, "A disk
+     * in another folder"), from their saved file lists. No folder is read.
+     */
+    private suspend fun loadElsewhere(current: Folder) {
+        val found = withContext(Dispatchers.IO) {
+            val out = HashMap<String, Elsewhere>()
+            for (file in store.allSnapshotFiles()) {
+                runCatching {
+                    val json = JSONObject(file.readText())
+                    val meta = json.optJSONObject("meta") ?: return@runCatching
+                    if (meta.optString("key") == current.key) return@runCatching
+                    val tree = Uri.parse(meta.getString("tree"))
+                    val path = meta.optString("path").split('/').filter { it.isNotEmpty() }
+                    val name = path.lastOrNull() ?: "Disk folder"
+                    val array = json.getJSONArray("files")
+                    for (i in 0 until array.length()) {
+                        val o = array.getJSONObject(i)
+                        val n = o.getString("n")
+                        out.putIfAbsent(
+                            n.lowercase(),
+                            Elsewhere(
+                                name,
+                                android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, o.getString("id")),
+                                path + n
+                            )
+                        )
+                    }
+                }
+            }
+            out
+        }
+        if (folder == current) elsewhere = found
+    }
+
+    private fun isDisk(name: String): Boolean =
+        name.substringAfterLast('.', "").lowercase() in DiskSlotManager.SUPPORTED_EXTENSIONS
+}

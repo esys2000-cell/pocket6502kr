@@ -163,6 +163,15 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     var nativeAlive = false
         private set
 
+    /**
+     * True when the running machine started with a hard disk in. Only then
+     * is the slot 7 card's boot code mapped: AppleWin maps card ROMs at
+     * start-up, not when a card is added later. A hard disk put in while the
+     * machine runs without one can't boot from a plain reset.
+     */
+    @Volatile
+    private var hdBootMapped = false
+
     private var diskActivityJob: Job? = null
 
     /**
@@ -506,6 +515,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             messages
         }
         nativeAlive = true
+        hdBootMapped = hdFile != null
         // Pick up any pause change made while the thread was starting.
         applyPause()
         _state.update { it.copy(nativeReady = true, emuRunning = true) }
@@ -514,17 +524,21 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun resetOrBoot() {
-        if (_state.value.emuRunning) {
+        // A hard disk put in after start-up has no boot code mapped (see
+        // hdBootMapped), so a reset would boot D1: restart the machine instead.
+        val needsRestart = diskSlots.hasDisk(DiskSlotManager.DRIVE_HD) && !hdBootMapped
+        if (_state.value.emuRunning && !needsRestart) {
             viewModelScope.launch(controlDispatcher) { EmulatorBridge.nativeReset() }
             return
         }
         // A fast double tap must not boot twice.
         if (bootQueued) return
         bootQueued = true
+        val restart = _state.value.emuRunning
         launchMachineOp {
             try {
                 // Something else (a bookmark load) may have booted meanwhile.
-                if (_state.value.emuRunning) return@launchMachineOp
+                if (!restart && _state.value.emuRunning) return@launchMachineOp
                 val d1Cache = diskSlots.cachedDisk(DiskSlotManager.DRIVE_1)
                 val hdCache = diskSlots.cachedDisk(DiskSlotManager.DRIVE_HD)
                 val modelId = _state.value.appleModel.nativeId
@@ -1009,6 +1023,24 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         } catch (_: Exception) { }
     }
 
+    /**
+     * SET AS PICTURE: saves the screen as it is now, as a 280×192 JPEG at
+     * [path]. False if nothing is running or the picture couldn't be saved.
+     */
+    suspend fun saveScreenPicture(path: String): Boolean {
+        if (!nativeAlive) return false
+        val frame = withContext(controlDispatcher) {
+            if (nativeAlive) EmulatorBridge.nativeSnapshotFrame() else null
+        } ?: return false
+        return withContext(Dispatchers.IO) {
+            val file = File(path)
+            file.parentFile?.mkdirs()
+            val tmp = File(path + ".tmp")
+            saveThumbnail(frame, tmp.path)
+            tmp.exists() && tmp.length() > 0 && (tmp.renameTo(file) || run { file.delete(); tmp.renameTo(file) })
+        }
+    }
+
     // --- Disk operations ---
 
     /** [folderPath]: where the disk sits in the disk folder ("Games/x.dsk"), if known. */
@@ -1020,6 +1052,49 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             } else null
             loadDiskFromUriLocked(uri, name, targetDrive, folderPath)
             // Loading replaces errorMsg, so add the warning afterwards.
+            romWarning?.let(::appendError)
+        }
+    }
+
+    /**
+     * BOOT a game: puts the disk in D1 (or the hard disk), takes out disks of
+     * other games from the other drives (those not in [keepDrives]), then
+     * restarts the machine, or starts it if it isn't running. A hard disk
+     * left in slot 7 would boot instead of D1, so it's taken out too.
+     */
+    fun bootDisk(uri: Uri, name: String, folderPath: String?, hardDisk: Boolean, keepDrives: Set<Int>) {
+        launchMachineOp {
+            val drive = if (hardDisk) DiskSlotManager.DRIVE_HD else DiskSlotManager.DRIVE_1
+            val romWarning = if (hardDisk) {
+                syncRomsForBoot(_state.value.appleModel.nativeId, hardDisk = true).warning
+            } else null
+            loadDiskFromUriLocked(uri, name, drive, folderPath)
+            if (!diskSlots.hasDisk(drive)) return@launchMachineOp
+            val others = listOf(DiskSlotManager.DRIVE_1, DiskSlotManager.DRIVE_2, DiskSlotManager.DRIVE_HD)
+                .filter { it != drive && it !in keepDrives && diskSlots.hasDisk(it) }
+            for (other in others) {
+                if (nativeAlive) nativeEject(other)
+                val result = withContext(Dispatchers.IO) { diskSlots.writeBack(other) }
+                diskSlots.ejectDisk(other)
+                syncDiskPathState()
+                reportWriteBack(listOf(result))
+            }
+            // A reset is enough for a floppy. A hard disk needs a full restart:
+            // the HDD card added to a running machine has no slot 7 ROM mapped
+            // (AppleWin maps card ROMs at start-up only), so a reset would
+            // boot the floppy in slot 6 instead. Taking a hard disk out also
+            // restarts, so the machine comes up without the HDD card.
+            val restart = hardDisk || DiskSlotManager.DRIVE_HD in others
+            if (nativeAlive && !restart) {
+                withContext(controlDispatcher) { EmulatorBridge.nativeReset() }
+            } else {
+                val d1Cache = diskSlots.cachedDisk(DiskSlotManager.DRIVE_1)
+                val hdCache = diskSlots.cachedDisk(DiskSlotManager.DRIVE_HD)
+                val romSync = syncRomsForBoot(_state.value.appleModel.nativeId, hardDisk = hdCache != null)
+                if (!romSync.canBoot) return@launchMachineOp
+                val warnings = listOfNotNull(romSync.warning) + startMachineLocked(d1Cache, hdCache)
+                if (warnings.isNotEmpty()) appendError(warnings.joinToString("\n"))
+            }
             romWarning?.let(::appendError)
         }
     }

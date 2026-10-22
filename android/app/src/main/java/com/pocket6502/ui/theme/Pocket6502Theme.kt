@@ -81,6 +81,30 @@ object Pocket6502Colors {
     val RomErrorDeep = Color(0xFF883333)
 
     val DiskActivity = Color(0x264CAF50)
+
+    // Disk browser game cards (disk/library).
+    /** The strip under a card's picture that holds its badges. */
+    val CardBadgeStrip = Color(0xFF050A06)
+    val FolderCardBg = Color(0xFF151B10)
+    /** Apple IIgs games: greyed, since this emulator can't run them. */
+    val IIgsBadge = Color(0xFFBBBBBB)
+    val IIgsCoverBg = Color(0xFF1C1C1C)
+    val IIgsCoverText = Color(0xFF8A8A8A)
+
+    /**
+     * Generated covers: background and text colour pairs. A game always gets
+     * the same pair, picked from its title.
+     */
+    val CoverPalette = listOf(
+        Color(0xFF13233F) to Color(0xFF9CC4FF), // blue
+        Color(0xFF3A1C12) to Color(0xFFFFB38A), // rust
+        Color(0xFF2A1236) to Color(0xFFE2A8FF), // purple
+        Color(0xFF12301C) to Color(0xFF8CFFA8), // green
+        Color(0xFF33300F) to Color(0xFFFFE58A), // gold
+        Color(0xFF0F2E33) to Color(0xFF8AF2FF), // teal
+        Color(0xFF361221) to Color(0xFFFF9CC0), // pink
+        Color(0xFF26261E) to Color(0xFFE8E2C8)  // stone
+    )
 }
 
 object Pocket6502Shapes {

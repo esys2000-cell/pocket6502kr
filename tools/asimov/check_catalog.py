@@ -1,4 +1,4 @@
-"""Checks catalog.json against games a person verified. Run after build_catalog.py.
+"""Checks the app's disk_catalog.json against games a person verified. Run after build_catalog.py.
 
     python3 tools/asimov/check_catalog.py
 
@@ -10,7 +10,8 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).parent
-cat = json.loads((HERE / "catalog.json").read_text())
+CATALOG = HERE.parent.parent / "android" / "app" / "src" / "main" / "assets" / "disk_catalog.json"
+cat = json.loads(CATALOG.read_text())
 G, D = cat["games"], cat["disks"]
 fails = []
 

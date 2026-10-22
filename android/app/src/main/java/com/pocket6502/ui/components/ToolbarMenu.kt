@@ -46,6 +46,7 @@ fun EmulatorToolbar(
     onShowRoms: () -> Unit,
     onBookmark: () -> Unit,
     onPlay: () -> Unit,
+    onSetPicture: () -> Unit,
     onDiskLibrary: () -> Unit,
     onInputSplit: () -> Unit,
     onInputFull: () -> Unit,
@@ -81,11 +82,11 @@ fun EmulatorToolbar(
     var showInputMenu by remember { mutableStateOf(false) }
     var inputMenuPage by remember { mutableStateOf(InputMenuPage.ROOT) }
     var showViewMenu by remember { mutableStateOf(false) }
-    var showStateMenu by remember { mutableStateOf(false) }
+    var showGameMenu by remember { mutableStateOf(false) }
     var viewMenuPage by remember { mutableStateOf(ViewMenuPage.ROOT) }
     val toolbarScroll = rememberScrollState()
 
-    val anyMenuOpen = showSystemMenu || showInputMenu || showViewMenu || showStateMenu ||
+    val anyMenuOpen = showSystemMenu || showInputMenu || showViewMenu || showGameMenu ||
         quickSwap != null
     var wasMenuOpen by remember { mutableStateOf(false) }
     LaunchedEffect(anyMenuOpen) {
@@ -125,7 +126,7 @@ fun EmulatorToolbar(
                     systemMenuPage = SystemMenuPage.ROOT
                     showInputMenu = false
                     showViewMenu = false
-                    showStateMenu = false
+                    showGameMenu = false
                     showSystemMenu = true
                     onMenuOpen()
                 }
@@ -155,28 +156,33 @@ fun EmulatorToolbar(
                 }
             }
 
-            // STATE menu
+            // GAME menu: save and load states, set the card picture
             Box {
                 ToolbarCommandButton(
-                    label = "STATE",
-                    contentDescription = "Save and load states",
-                    active = showStateMenu
+                    label = "GAME",
+                    contentDescription = "Save, load and set picture",
+                    active = showGameMenu
                 ) {
                     showSystemMenu = false
                     showInputMenu = false
                     showViewMenu = false
-                    showStateMenu = true
+                    showGameMenu = true
                     onMenuOpen()
                 }
                 DropdownMenu(
-                    expanded = showStateMenu,
-                    onDismissRequest = { showStateMenu = false },
+                    expanded = showGameMenu,
+                    onDismissRequest = { showGameMenu = false },
                     modifier = Modifier
                         .background(Pocket6502Colors.Panel)
                         .border(1.dp, Pocket6502Colors.Divider)
                 ) {
-                    CommandMenuItem("★ SAVE") { showStateMenu = false; onBookmark() }
-                    CommandMenuItem("▶ LOAD") { showStateMenu = false; onPlay() }
+                    CommandMenuItem("★ SAVE") { showGameMenu = false; onBookmark() }
+                    CommandMenuItem("▶ LOAD") { showGameMenu = false; onPlay() }
+                    CommandMenuItem(
+                        "▣ SET AS PICTURE",
+                        enabled = emuState.emuRunning &&
+                            (emuState.currentDiskPath != null || emuState.currentHdPath != null)
+                    ) { showGameMenu = false; onSetPicture() }
                 }
             }
 
@@ -188,7 +194,7 @@ fun EmulatorToolbar(
                 showSystemMenu = false
                 showInputMenu = false
                 showViewMenu = false
-                showStateMenu = false
+                showGameMenu = false
                 onDiskLibrary()
             }
 
@@ -201,7 +207,7 @@ fun EmulatorToolbar(
                 ) {
                     showSystemMenu = false
                     showViewMenu = false
-                    showStateMenu = false
+                    showGameMenu = false
                     inputMenuPage = InputMenuPage.ROOT
                     showInputMenu = true
                     onMenuOpen()
@@ -252,7 +258,7 @@ fun EmulatorToolbar(
                     viewMenuPage = ViewMenuPage.ROOT
                     showSystemMenu = false
                     showInputMenu = false
-                    showStateMenu = false
+                    showGameMenu = false
                     showViewMenu = true
                     onMenuOpen()
                 }
@@ -292,7 +298,7 @@ fun EmulatorToolbar(
                 showSystemMenu = false
                 showInputMenu = false
                 showViewMenu = false
-                showStateMenu = false
+                showGameMenu = false
                 onAbout()
             }
         }
@@ -311,7 +317,7 @@ fun EmulatorToolbar(
                         showSystemMenu = false
                         showInputMenu = false
                         showViewMenu = false
-                        showStateMenu = false
+                        showGameMenu = false
                         tap(drive)
                     }
                 }

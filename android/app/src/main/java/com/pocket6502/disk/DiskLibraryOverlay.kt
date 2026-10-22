@@ -43,11 +43,12 @@ import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
 import com.pocket6502.AsimovFeature
+import com.pocket6502.disk.library.FolderEntry
 
 @Composable
 fun DiskLibrary(
-    diskFolderFiles: List<DocumentFile>,
-    diskFolderSubdirs: List<DocumentFile>,
+    diskFolderFiles: List<FolderEntry>,
+    diskFolderSubdirs: List<FolderEntry>,
     canGoBack: Boolean,
     downloadFolder: DocumentFile?,
     currentDiskPath: String?,
@@ -56,16 +57,19 @@ fun DiskLibrary(
     hasDiskFolder: Boolean,
     targetDrive: Int,
     onTargetDriveChange: (Int) -> Unit,
-    onSelectDocument: (DocumentFile) -> Unit,
-    onNavigateInto: (DocumentFile) -> Unit,
+    onSelectDocument: (FolderEntry) -> Unit,
+    onNavigateInto: (FolderEntry) -> Unit,
     onNavigateBack: () -> Unit,
     onEjectDrive: (Int) -> Unit,
     onSetFolder: () -> Unit,
     onRefreshFolder: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    /** The game grid (null shows only the file list, as before). */
+    gameGrid: (@Composable (Modifier, onShowList: () -> Unit) -> Unit)? = null
 ) {
     var downloadMode by remember { mutableStateOf(false) }
     var showAsimov by remember { mutableStateOf(false) }
+    var showGrid by remember { mutableStateOf(true) }
     val panelScrollState = rememberScrollState()
     val localListState = rememberLazyListState()
     // Every type badge is as wide as a three-letter one, so names line up
@@ -98,6 +102,12 @@ fun DiskLibrary(
         val containerWidth = constraints.maxWidth
         val halfWidthPx = containerWidth / 2
         val halfWidth = with(LocalDensity.current) { halfWidthPx.toDp() }
+        // With the game grid, the drive panel is narrower so four cards fit a
+        // row (DISK_BROWSER_DESIGN.md section 3). The Asimov browser still
+        // slides in over half the screen.
+        val gridMode = gameGrid != null && showGrid && !downloadMode
+        val drivePanelWidth = if (gridMode) minOf(halfWidth, maxOf(260.dp, maxWidth * 0.29f)) else halfWidth
+        val listWidth = if (gridMode) maxWidth - drivePanelWidth else halfWidth
 
         LaunchedEffect(downloadMode, halfWidthPx) {
             if (downloadMode) {
@@ -122,7 +132,7 @@ fun DiskLibrary(
         ) {
             Column(
                 modifier = Modifier
-                    .width(halfWidth)
+                    .width(drivePanelWidth)
                     .fillMaxHeight()
                     .background(Pocket6502Colors.Panel)
                     .padding(16.dp)
@@ -176,7 +186,14 @@ fun DiskLibrary(
                 }
             }
 
-            Column(
+            if (gridMode) {
+                gameGrid!!(
+                    Modifier
+                        .width(listWidth)
+                        .fillMaxHeight()
+                        .background(Pocket6502Colors.Background)
+                ) { showGrid = false }
+            } else Column(
                 modifier = Modifier
                     .width(halfWidth)
                     .fillMaxHeight()
@@ -198,6 +215,20 @@ fun DiskLibrary(
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.weight(1f))
+                    if (gameGrid != null && !downloadMode) {
+                        Text(
+                            text = "▦ GRID",
+                            color = Pocket6502Colors.Phosphor,
+                            fontSize = 10.sp,
+                            fontFamily = Pocket6502FontFamily,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(5.dp))
+                                .border(1.dp, Pocket6502Colors.PhosphorMuted, RoundedCornerShape(5.dp))
+                                .phosphorClickable { showGrid = true }
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                    }
                     if (!downloadMode) {
                         Text(
                             text = "✕",
@@ -255,7 +286,7 @@ fun DiskLibrary(
                                 Text("📁", fontSize = 12.sp)
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Text(
-                                    text = folder.name ?: "folder",
+                                    text = folder.name,
                                     color = Pocket6502Colors.PhosphorMuted,
                                     fontSize = 13.sp,
                                     fontFamily = Pocket6502FontFamily,
@@ -268,7 +299,7 @@ fun DiskLibrary(
                         }
                         items(diskFolderFiles.size) { index ->
                             val doc = diskFolderFiles[index]
-                            val fullName = doc.name ?: "unknown"
+                            val fullName = doc.name
                             val ext = fullName.substringAfterLast('.', "").lowercase()
                             val displayName = fullName.substringBeforeLast('.')
                             val isCurrent = !downloadMode && (

@@ -2,7 +2,8 @@ package com.pocket6502.disk
 
 import android.content.Context
 import android.net.Uri
-import androidx.documentfile.provider.DocumentFile
+import android.provider.DocumentsContract
+import com.pocket6502.disk.library.FolderLister
 
 /** A disk the quick swap menu can put in a drive. */
 data class QuickSwapDisk(
@@ -26,23 +27,21 @@ object QuickSwap {
     fun menuFor(context: Context, rootUri: Uri, folderPath: String, drive: Int): QuickSwapMenu? {
         val segments = folderPath.split('/').filter { it.isNotEmpty() }
         if (segments.isEmpty()) return null
-        var folder = DocumentFile.fromTreeUri(context, rootUri) ?: return null
+        // One query per folder level (FolderLister), not one per file.
+        var folderId = runCatching { DocumentsContract.getTreeDocumentId(rootUri) }.getOrNull() ?: return null
         for (name in segments.dropLast(1)) {
-            folder = folder.findFile(name)?.takeIf { it.isDirectory } ?: return null
+            val entries = FolderLister.list(context, rootUri, folderId) ?: return null
+            folderId = entries.firstOrNull { it.isDirectory && it.name == name }?.documentId ?: return null
         }
         val currentName = segments.last()
         val parentPath = segments.dropLast(1)
 
-        val floppies = runCatching { folder.listFiles() }.getOrNull().orEmpty()
-            .mapNotNull { file ->
-                val name = file.name ?: return@mapNotNull null
-                val ext = name.substringAfterLast('.', "").lowercase()
-                if (!file.isFile || ext !in DiskSlotManager.SUPPORTED_EXTENSIONS ||
-                    ext in DiskSlotManager.HD_EXTENSIONS
-                ) return@mapNotNull null
-                name to file.uri
+        val floppies = FolderLister.list(context, rootUri, folderId).orEmpty()
+            .filter { file ->
+                !file.isDirectory && file.extension in DiskSlotManager.SUPPORTED_EXTENSIONS &&
+                    file.extension !in DiskSlotManager.HD_EXTENSIONS
             }
-            .toMap()
+            .associate { it.name to it.uri }
         if (currentName !in floppies) return null
 
         val offered = DiskSetMatcher.disksToOffer(currentName, floppies.keys.toList())

@@ -5,7 +5,9 @@
 Reads   asimov_games.json  raw crawl (crawl.py)
         overrides.json     everything a person checked: folder kinds, titles,
                            what goes together, boot disks, compilation contents
-Writes  catalog.json       what the app ships (DISK_BROWSER_DESIGN.md section 9)
+Writes  android/app/src/main/assets/disk_catalog.json
+                           what the app ships, bundled in the APK like the
+                           built-in key profiles (DISK_BROWSER_DESIGN.md section 9)
         review.txt         every game and its disks, to check by eye
 
 Folder kinds (overrides.json "folders", default by the rules in folder_kind):
@@ -26,6 +28,8 @@ from matcher import title, same_game
 from names import display_title, disk_label, pretty_folder, LABEL_WORDS
 
 HERE = Path(__file__).parent
+# The one copy of the catalog: in the app's assets, so it goes into the APK.
+CATALOG = HERE.parent.parent / "android" / "app" / "src" / "main" / "assets" / "disk_catalog.json"
 DISK_EXTS = (".dsk", ".do", ".po", ".nib", ".woz", ".2mg", ".hdv", ".d13")
 ROOT_MARK = "/images/games/"
 TOP_MIXED = {"action", "adventure", "board", "misc", "sports", "simulation", "strategy",
@@ -614,10 +618,10 @@ if __name__ == "__main__":
     catalog = {"version": 1, "source": "mirrors.apple2.org.za/ftp.apple.asimov.net/images/games",
                "games": dict(sorted(games.items())), "disks": dict(sorted(disks.items()))}
     out = json.dumps(catalog, ensure_ascii=False, separators=(",", ":"))
-    (HERE / "catalog.json").write_text(out + "\n")
+    CATALOG.write_text(out + "\n")
     (HERE / "review.txt").write_text("\n".join(review) + "\n")
     multi = Counter(e["game"] for e in disks.values())
     print(f"{len(games)} games, {len(disks)} disks, {sum(1 for n in multi.values() if n > 1)} games with 2+ disks")
-    print(f"catalog.json {len(out) // 1024} KB")
+    print(f"{CATALOG.name} {len(out) // 1024} KB")
     for k, v in sorted(stats.items()):
         print(f"  {k}: {v}")

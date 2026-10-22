@@ -3,6 +3,7 @@ package com.pocket6502.ui
 import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
+import android.provider.DocumentsContract
 import android.os.Build
 import android.os.Bundle
 import android.view.InputDevice
@@ -69,6 +70,11 @@ import com.pocket6502.disk.DiskLibrary
 import com.pocket6502.disk.DiskSlotManager
 import com.pocket6502.disk.GameBookmark
 import com.pocket6502.disk.QuickSwap
+import com.pocket6502.disk.library.FolderEntry
+import com.pocket6502.disk.library.FolderLister
+import com.pocket6502.disk.library.GameLibrary
+import com.pocket6502.disk.library.GameLibraryPane
+import com.pocket6502.disk.library.LibraryActions
 import com.pocket6502.disk.QuickSwapMenu
 import com.pocket6502.input.FullKeyboardOverlay
 import com.pocket6502.input.KeyboardViewportSide
@@ -475,8 +481,8 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
 
     // --- Disk folder state ---
     var diskFolderUri by remember { mutableStateOf(prefs.diskFolderUri) }
-    var diskFolderFiles by remember { mutableStateOf<List<DocumentFile>>(emptyList()) }
-    var diskFolderSubdirs by remember { mutableStateOf<List<DocumentFile>>(emptyList()) }
+    var diskFolderFiles by remember { mutableStateOf<List<FolderEntry>>(emptyList()) }
+    var diskFolderSubdirs by remember { mutableStateOf<List<FolderEntry>>(emptyList()) }
     var browseStack by remember { mutableStateOf<List<DocumentFile>>(emptyList()) }
     var currentBrowseFolder by remember { mutableStateOf<DocumentFile?>(null) }
     // Names of the subfolders from the disk folder down to currentBrowseFolder,
@@ -486,11 +492,21 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     // Listing a folder is a slow cross-process query, so it runs on IO. Only
     // the newest request's result is shown if the user navigates quickly.
     var browseGeneration by remember { mutableStateOf(0) }
+    // The game grid's cards for the folder being browsed.
+    val gameLibrary = remember { GameLibrary(context.applicationContext, coroutineScope) }
 
-    fun refreshBrowseFolder(folder: DocumentFile?) {
+    /** Lists [folder] for the plain list, with one query (FolderLister). */
+    fun refreshBrowseFolder(folder: DocumentFile?, reopenCards: Boolean = true) {
         currentBrowseFolder = folder
         val generation = ++browseGeneration
-        if (folder == null) {
+        val tree = diskFolderUri
+        val folderId = folder?.let(FolderLister::documentId)
+        if (reopenCards) {
+            gameLibrary.open(
+                if (tree != null && folderId != null) GameLibrary.Folder(tree, folderId, browsePath) else null
+            )
+        }
+        if (folder == null || tree == null || folderId == null) {
             diskFolderFiles = emptyList()
             diskFolderSubdirs = emptyList()
             return
@@ -498,17 +514,10 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         coroutineScope.launch {
             val extensions = DiskSlotManager.SUPPORTED_EXTENSIONS
             val (subdirs, files) = withContext(Dispatchers.IO) {
-                val entries = runCatching { folder.listFiles() }.getOrNull().orEmpty()
-                    .mapNotNull { file ->
-                        val name = file.name ?: return@mapNotNull null
-                        Triple(file, name, file.isDirectory)
-                    }
-                val dirs = entries.filter { it.third }
-                    .sortedBy { it.second.lowercase() }.map { it.first }
-                val disks = entries.filter { (file, name, isDir) ->
-                    !isDir && file.isFile &&
-                        name.substringAfterLast('.', "").lowercase() in extensions
-                }.sortedBy { it.second.lowercase() }.map { it.first }
+                val entries = FolderLister.list(context, tree, folderId).orEmpty()
+                val dirs = entries.filter { it.isDirectory }.sortedBy { it.name.lowercase() }
+                val disks = entries.filter { !it.isDirectory && it.extension in extensions }
+                    .sortedBy { it.name.lowercase() }
                 dirs to disks
             }
             if (generation != browseGeneration) return@launch
@@ -536,6 +545,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         cancelCustomInput()
         targetDrive = drive
         refreshBrowseFolder(currentBrowseFolder)
+        gameLibrary.browserOpened()
         showDiskLibrary = true
     }
 
@@ -565,7 +575,10 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME && showDiskLibrary) {
-                refreshBrowseFolder(currentBrowseFolder)
+                // The plain list is re-read; the cards only make their cheap
+                // "did the folder change?" check (DISK_BROWSER_DESIGN.md section 9).
+                refreshBrowseFolder(currentBrowseFolder, reopenCards = false)
+                gameLibrary.folder?.let(gameLibrary::open)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -862,9 +875,28 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                                     bookmarks = emulatorViewModel.bookmarkManager.getAll()
                                     showBookmarks = true
                                 },
+                                onSetPicture = {
+                                    // SET AS PICTURE (DISK_BROWSER_DESIGN.md section 7): the
+                                    // screen now becomes the picture of the running game's card.
+                                    val tree = diskFolderUri
+                                    val slots = emulatorViewModel.diskSlots
+                                    val path = slots.folderPath(DiskSlotManager.DRIVE_1)
+                                        ?: slots.folderPath(DiskSlotManager.DRIVE_HD)
+                                    coroutineScope.launch {
+                                        val message = if (tree == null || path == null) {
+                                            "This disk isn't in your disk folder"
+                                        } else {
+                                            gameLibrary.setPicture(tree, path) { file ->
+                                                emulatorViewModel.saveScreenPicture(file.path)
+                                            }
+                                        }
+                                        android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_SHORT).show()
+                                    }
+                                },
                                 onDiskLibrary = {
                                     cancelCustomInput()
                                     refreshBrowseFolder(currentBrowseFolder)
+                                    gameLibrary.browserOpened()
                                     showDiskLibrary = true
                                 },
                                 onInputSplit = {
@@ -1035,17 +1067,28 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         val hdExtensions = DiskSlotManager.HD_EXTENSIONS
         val filteredFiles = remember(diskFolderFiles, targetDrive) {
             if (targetDrive == DiskSlotManager.DRIVE_HD) {
-                diskFolderFiles.filter { doc ->
-                    val ext = doc.name?.substringAfterLast('.', "")?.lowercase() ?: ""
-                    ext in hdExtensions
-                }
+                diskFolderFiles.filter { it.extension in hdExtensions }
             } else {
-                diskFolderFiles.filter { doc ->
-                    val ext = doc.name?.substringAfterLast('.', "")?.lowercase() ?: ""
-                    ext !in hdExtensions
-                }
+                diskFolderFiles.filter { it.extension !in hdExtensions }
             }
         }
+        fun openSubfolder(name: String, documentId: String) {
+            val tree = diskFolderUri ?: return
+            val sub = DocumentFile.fromTreeUri(context, DocumentsContract.buildDocumentUriUsingTree(tree, documentId))
+                ?: return
+            currentBrowseFolder?.let { browseStack = browseStack + it }
+            browsePath = browsePath + name
+            refreshBrowseFolder(sub)
+        }
+        fun goBack() {
+            if (browseStack.isNotEmpty()) {
+                val parent = browseStack.last()
+                browseStack = browseStack.dropLast(1)
+                browsePath = browsePath.dropLast(1)
+                refreshBrowseFolder(parent)
+            }
+        }
+        DisposableEffect(Unit) { onDispose { gameLibrary.release() } }
         DiskLibrary(
             diskFolderFiles = filteredFiles,
             diskFolderSubdirs = diskFolderSubdirs,
@@ -1058,32 +1101,80 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
             targetDrive = targetDrive,
             onTargetDriveChange = { targetDrive = it },
             onSelectDocument = { doc ->
-                val folderPath = doc.name?.let { name ->
-                    (browsePath + name).takeIf { parts -> parts.none(String::isEmpty) }?.joinToString("/")
-                }
+                val folderPath = (browsePath + doc.name).takeIf { parts -> parts.none(String::isEmpty) }?.joinToString("/")
                 emulatorViewModel.loadDiskFromUri(doc.uri, doc.name, targetDrive, folderPath)
             },
-            onNavigateInto = { folder ->
-                currentBrowseFolder?.let { browseStack = browseStack + it }
-                browsePath = browsePath + (folder.name ?: "")
-                refreshBrowseFolder(folder)
-            },
-            onNavigateBack = {
-                if (browseStack.isNotEmpty()) {
-                    val parent = browseStack.last()
-                    browseStack = browseStack.dropLast(1)
-                    browsePath = browsePath.dropLast(1)
-                    refreshBrowseFolder(parent)
-                }
-            },
+            onNavigateInto = { folder -> openSubfolder(folder.name, folder.documentId) },
+            onNavigateBack = { goBack() },
             onEjectDrive = { drive -> emulatorViewModel.ejectDrive(drive) },
             onSetFolder = {
                 activity?.markPickerOpening()
                 folderLauncher.launch(null)
             },
-            onRefreshFolder = { refreshBrowseFolder(currentBrowseFolder) },
+            onRefreshFolder = {
+                // The Asimov Library saved a file: the list re-reads; the
+                // cards add the new disks without an UPDATE (section 9).
+                refreshBrowseFolder(currentBrowseFolder, reopenCards = false)
+                coroutineScope.launch {
+                    val tree = diskFolderUri ?: return@launch
+                    val folderId = currentBrowseFolder?.let(FolderLister::documentId) ?: return@launch
+                    val entries = withContext(Dispatchers.IO) { FolderLister.list(context, tree, folderId) }.orEmpty()
+                    val known = gameLibrary.files.keys
+                    entries.filter { !it.isDirectory && it.name !in known }
+                        .forEach { gameLibrary.addDownloaded(it.name, it.documentId) }
+                }
+            },
             onDismiss = {
                 showDiskLibrary = false
+            },
+            gameGrid = { modifier, onShowList ->
+                GameLibraryPane(
+                    library = gameLibrary,
+                    canGoBack = browseStack.isNotEmpty(),
+                    currentDiskPath = emuState.currentDiskPath,
+                    currentDisk2Path = emuState.currentDisk2Path,
+                    currentHdPath = emuState.currentHdPath,
+                    machineRunning = emuState.emuRunning,
+                    targetDrive = targetDrive,
+                    actions = LibraryActions(
+                        onOpenSubfolder = { sub -> openSubfolder(sub.name, sub.documentId) },
+                        onBack = { goBack() },
+                        onInsert = { uri, name, path, drive ->
+                            emulatorViewModel.loadDiskFromUri(uri, name, drive, path.joinToString("/"))
+                        },
+                        onEject = { drive -> emulatorViewModel.ejectDrive(drive) },
+                        onBoot = { game, uri, name, path, saveFirst ->
+                            coroutineScope.launch {
+                                if (saveFirst) {
+                                    val result = emulatorViewModel.bookmarkCurrentGame(
+                                        customState.activeProfileId, inputMode.name, gameViewportScale
+                                    )
+                                    android.widget.Toast.makeText(context, result.message, android.widget.Toast.LENGTH_SHORT).show()
+                                    if (result is EmulatorViewModel.BookmarkResult.Error) return@launch
+                                }
+                                // Keep only drives holding disks of this same game.
+                                val names = game.presentDisks.map { it.fileName }.toSet()
+                                val keep = buildSet {
+                                    if (emuState.currentDiskPath in names) add(DiskSlotManager.DRIVE_1)
+                                    if (emuState.currentDisk2Path in names) add(DiskSlotManager.DRIVE_2)
+                                    if (emuState.currentHdPath in names) add(DiskSlotManager.DRIVE_HD)
+                                }
+                                emulatorViewModel.bootDisk(uri, name, path.joinToString("/"), game.isHardDisk, keep)
+                                showDiskLibrary = false
+                            }
+                        },
+                        onShowSaves = { game ->
+                            val names = game.presentDisks.map { it.fileName }.toSet()
+                            bookmarks = emulatorViewModel.bookmarkManager.getAll().filter { b ->
+                                b.diskName in names || b.disk2Name in names || b.hdName in names
+                            }
+                            showBookmarks = true
+                        },
+                        onShowList = onShowList,
+                        onDismiss = { showDiskLibrary = false }
+                    ),
+                    modifier = modifier
+                )
             }
         )
     }

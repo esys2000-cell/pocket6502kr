@@ -140,6 +140,51 @@ object DiskSetMatcher {
         return listOf(current) + others.sortedWith(closest)
     }
 
+    /**
+     * Sorts [names] into games: lists of indexes into [names], each game in
+     * the order its first disk appears. Disks are one game when linked
+     * through any chain of [sameGame] matches (ultima_v ~ ultima_v_program ~
+     * ultima_v_britannia), so the order of [names] doesn't matter.
+     *
+     * Only disks that share a bucket are compared: [sameGame] says yes only
+     * when two titles are equal, or equal apart from their last word, or one
+     * is the other plus a word. So each title goes in two buckets, itself and
+     * itself minus its last word, and the work grows with the number of
+     * disks rather than with its square.
+     */
+    fun groups(names: List<String>): List<List<Int>> {
+        val titles = names.map(::title)
+        val parent = IntArray(names.size) { it }
+        fun find(i: Int): Int {
+            var x = i
+            while (parent[x] != x) {
+                parent[x] = parent[parent[x]]
+                x = parent[x]
+            }
+            return x
+        }
+        val buckets = HashMap<List<String>, MutableList<Int>>()
+        titles.forEachIndexed { i, t ->
+            if (t.isEmpty()) return@forEachIndexed
+            buckets.getOrPut(t) { mutableListOf() } += i
+            if (t.size > 1) buckets.getOrPut(t.dropLast(1)) { mutableListOf() } += i
+        }
+        for (members in buckets.values) {
+            for (a in 1 until members.size) {
+                for (b in 0 until a) {
+                    val i = members[a]
+                    val j = members[b]
+                    if (find(i) != find(j) && sameGame(titles[i], titles[j])) {
+                        parent[find(i)] = find(j)
+                    }
+                }
+            }
+        }
+        val byRoot = LinkedHashMap<Int, MutableList<Int>>()
+        for (i in names.indices) byRoot.getOrPut(find(i)) { mutableListOf() } += i
+        return byRoot.values.toList()
+    }
+
     private fun commonPrefix(a: String, b: String): Int {
         var n = 0
         while (n < a.length && n < b.length && a[n] == b[n]) n++

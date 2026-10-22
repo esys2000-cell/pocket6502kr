@@ -104,7 +104,7 @@ fun BookmarksOverlay(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        "No save states yet.\nSave from the STATE menu while playing.",
+                        "No save states yet.\nSave from the GAME menu while playing.",
                         color = Pocket6502Colors.PhosphorDim,
                         fontFamily = Pocket6502FontFamily,
                         fontSize = 11.sp
