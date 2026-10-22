@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="style.css">
+<style>
+body { display: block; position: relative; }
+.screen { position: absolute; left: 0; top: 0; width: 1024px; height: 473px;
+  background: url(thumbs/ultima5.jpg) center/cover; filter: brightness(0.45); }
+.toolbar { position: absolute; left: 0; right: 0; top: 0; height: 40px; background: #070e08f2;
+  border-bottom: 1px solid #12391a; display: flex; align-items: center; gap: 10px; padding: 0 12px; font-size: 12px; }
+.toolbar .m { color: var(--green-dim); }
+.chip { border: 1px solid var(--green-dim); border-radius: 6px; padding: 4px 8px; font-size: 11px; }
+.chip.on { border-color: var(--green); background: #0f2a14; }
+.paused { position: absolute; left: 12px; top: 52px; font-size: 11px; color: var(--amber); }
+.menu { position: absolute; left: 680px; top: 42px; width: 330px; background: #070e08f2;
+  border: 1px solid #12391a; padding: 4px 0; box-shadow: 0 6px 18px #000c; }
+.hdr { font-size: 10px; color: var(--green-dim); letter-spacing: 1px; padding: 5px 12px 3px; }
+.sep { border-top: 1px solid #12391a; margin: 3px 0; }
+.item { display: flex; align-items: baseline; gap: 8px; padding: 4px 12px; font-size: 13px; color: #e3ffe5; }
+.item .n { color: var(--amber); width: 14px; flex: none; }
+.item .l { flex: none; }
+.item .f { font-size: 9px; color: var(--green-dim); flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.item .r { font-size: 10px; color: var(--green-dim); flex: none; }
+.item.cur { color: var(--green); background: #0f2a14; }
+.item.missing, .item.missing .n, .item.missing .f, .item.missing .r { color: var(--green-faint); }
+.item.other { color: var(--green-dim); }
+.item.link { color: var(--green); font-size: 12px; }
+.num { position: absolute; width: 18px; height: 18px; border-radius: 50%; background: #fff5c2; color: #b00;
+  font: bold 11px system-ui, sans-serif; display: grid; place-items: center; box-shadow: 0 1px 4px #000a; z-index: 2; }
+.legend { position: absolute; left: 20px; width: 330px; top: 90px; display: flex; flex-direction: column; gap: 7px;
+  font: 11px system-ui, sans-serif; color: #e9f5e9; background: #050a06e6; padding: 10px; border-radius: 6px; }
+.legend div { display: flex; gap: 8px; align-items: flex-start; }
+.legend .num { position: static; flex: none; }
+</style></head>
+<body>
+<div class="screen"></div>
+<div class="toolbar">
+  <span>SYSTEM</span><span class="m">INPUT</span><span class="m">VIEW</span><span class="m">STATE</span>
+  <span style="flex:1"></span>
+  <span class="chip">D1 Program</span><span class="chip on">D2 Britannia ▾</span>
+</div>
+<div class="paused">⏸ PAUSED</div>
+
+<div class="menu">
+  <div class="hdr">DRIVE 2 · ULTIMA V</div>
+  <div class="item cur"><span class="n">2</span><span class="l">Britannia</span><span class="f">ultima_v_britannia.dsk</span><span class="r">IN DRIVE</span></div>
+  <div class="item"><span class="n">3</span><span class="l">Castle</span><span class="f">ultima_v_castle.dsk</span></div>
+  <div class="item"><span class="n">4</span><span class="l">Dungeon</span><span class="f">ultima_v_dungeon.dsk</span></div>
+  <div class="item"><span class="n">5</span><span class="l">Dwelling</span><span class="f">ultima_v_dwelling.dsk</span></div>
+  <div class="item"><span class="n">6</span><span class="l">Keep</span><span class="f">ultima_v_keep.dsk</span></div>
+  <div class="item missing"><span class="n">7</span><span class="l">Towne</span><span class="f"></span><span class="r">not in this folder</span></div>
+  <div class="item"><span class="n">8</span><span class="l">Underworld</span><span class="f">ultima_v_underworld.dsk</span></div>
+  <div class="sep"></div>
+  <div class="item other"><span class="n">1</span><span class="l">Program</span><span class="f">ultima_v_program.dsk</span><span class="r">in D1</span></div>
+  <div class="sep"></div>
+  <div class="item link">THIS GAME'S PAGE ›</div>
+  <div class="item link">OTHER GAME…</div>
+</div>
+
+<span class="num" style="left:1000px;top:2px">1</span>
+<span class="num" style="left:660px;top:72px">2</span>
+<span class="num" style="left:660px;top:179px">3</span>
+<span class="num" style="left:660px;top:231px">4</span>
+<span class="num" style="left:660px;top:272px">5</span>
+<div class="legend">
+  <div><span class="num">1</span><span>Mid-game, the game asks for another disk: tap the drive chip. The game pauses</span></div>
+  <div><span class="num">2</span><span>The game's disks by name and number, the file name small beside each. Tap one: it goes in and the game carries on</span></div>
+  <div><span class="num">3</span><span>Disks of this game that aren't in your folder are greyed, so you know at once you don't have <i>Towne</i></span></div>
+  <div><span class="num">4</span><span>The disk in the other drive, below a line, so it doesn't go into both by mistake</span></div>
+  <div><span class="num">5</span><span>This game's page (screen B), or the grid to start another game (asks first, with SAVE STATE FIRST)</span></div>
+</div>
+</body></html>
