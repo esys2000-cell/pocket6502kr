@@ -18,8 +18,15 @@
   border-bottom: 1px solid var(--line);
 }
 .info { padding: 6px 7px 7px; }
-.name { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.meta { font-size: 9px; color: var(--green-dim); margin-top: 3px; }
+.name { font-size: 12px; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.subname { font-size: 9px; color: var(--green-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+.meta { font-size: 9px; color: var(--green-dim); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card.gs { border-style: dashed; }
+.card.gs .cover { filter: grayscale(1) brightness(0.7); }
+.card.gs .name { color: var(--green-dim); }
+.gsbadge { position: absolute; top: 6px; right: 6px; font-size: 9px; background: #2a2a2a; color: #bbb;
+  border: 1px solid #666; border-radius: 4px; padding: 1px 5px; }
+.count.games { border-color: var(--amber); color: var(--amber); }
 .count {
   position: absolute; top: 6px; right: 6px; font-size: 9px;
   background: #000c; border: 1px solid var(--green-dim); border-radius: 4px; padding: 1px 5px;
@@ -32,10 +39,12 @@
   border: 2px solid var(--amber); border-bottom: none; border-radius: 4px 4px 0 0; }
 .num { position: absolute; width: 18px; height: 18px; border-radius: 50%; background: #fff5c2; color: #b00;
   font: bold 11px system-ui, sans-serif; display: grid; place-items: center; box-shadow: 0 1px 4px #000a; z-index: 2; }
-.legend { position: absolute; left: 316px; right: 16px; bottom: 14px; display: flex; flex-direction: column; gap: 5px;
-  font: 11px system-ui, sans-serif; color: #e9f5e9; }
-.legend div { display: flex; gap: 8px; align-items: center; }
+.legend { position: absolute; left: 16px; width: 270px; top: 184px; display: flex; flex-direction: column; gap: 4px;
+  font: 10px system-ui, sans-serif; color: #e9f5e9; background: #050a06ee; padding: 6px 0; }
+.legend div { display: flex; gap: 8px; align-items: flex-start; }
 .legend .num { position: static; flex: none; }
+.cover { height: 84px; }
+.pic { height: 84px; }
 </style></head>
 <body>
 <div class="drives">
@@ -72,7 +81,7 @@
     </div>
     <div class="card">
       <div class="pic" style="background-image:url(thumbs/ultima5.jpg)"></div>
-      <span class="count">6 DISKS</span>
+      <span class="count">8 DISKS</span>
       <div class="info"><div class="name">Ultima V</div>
         <div class="meta"><span class="tag">1988</span>Played 5h ago</div></div>
     </div>
@@ -84,17 +93,20 @@
     </div>
 
     <div class="card">
-      <div class="cover" style="background:#13233f;color:#9cc4ff">ANCIENT<br>LEGENDS</div>
-      <span class="count">2 DISKS</span>
-      <div class="info"><div class="name">Ancient Legends</div><div class="meta">Not played yet</div></div>
+      <div class="cover" style="background:#13233f;color:#9cc4ff">MIGHT AND<br>MAGIC</div>
+      <span class="count">4 DISKS</span>
+      <div class="info"><div class="name">Might and Magic</div>
+        <div class="subname">Secret of the Inner Sanctum</div><div class="meta">Not played yet</div></div>
     </div>
     <div class="card">
-      <div class="cover" style="background:#3a1c12;color:#ffb38a">BANDITS</div>
-      <div class="info"><div class="name">Bandits</div><div class="meta">Not played yet</div></div>
+      <div class="cover" style="background:#3a1c12;color:#ffb38a;font-size:12px">CONGO<br>CYCLOD<br>GOLD RUSH …</div>
+      <span class="count games">4 GAMES</span>
+      <div class="info"><div class="name">Congo · Cyclod · Gold Rush · Mating Zone</div><div class="meta">Not played yet</div></div>
     </div>
-    <div class="card">
-      <div class="cover" style="background:#2a1236;color:#e2a8ff">BEYOND<br>CASTLE<br>WOLFENSTIEN</div>
-      <div class="info"><div class="name">Beyond Castle Wolfenstien</div><div class="meta">Not played yet</div></div>
+    <div class="card gs">
+      <div class="cover" style="background:#2a1236;color:#e2a8ff">MARBLE<br>MADNESS</div>
+      <span class="gsbadge">IIgs</span>
+      <div class="info"><div class="name">Marble Madness</div><div class="meta">Needs an Apple IIgs</div></div>
     </div>
     <div class="card folder">
       <div class="cover" style="background:#151b10"><div class="fold"></div></div>
@@ -104,13 +116,19 @@
 </div>
 
 <span class="num" style="left:735px;top:58px">1</span>
-<span class="num" style="left:322px;top:210px">2</span>
+<span class="num" style="left:322px;top:196px">2</span>
 <span class="num" style="left:497px;top:58px">3</span>
 <span class="num" style="left:322px;top:58px">4</span>
+<span class="num" style="left:458px;top:283px">5</span>
+<span class="num" style="left:497px;top:196px">6</span>
+<span class="num" style="left:672px;top:196px">7</span>
 <div class="legend">
-  <div><span class="num">1</span> All the disks of one game make one card ("6 DISKS"). Tap to boot disk 1; long-press to choose a disk or drive</div>
-  <div><span class="num">2</span> Not played yet: a cover made from the name in the Apple II font, coloured from the name so it's always the same</div>
-  <div><span class="num">3</span> A picture you set yourself with STATE → SET AS PICTURE</div>
-  <div><span class="num">4</span> What's in the drives now is marked on its card. Tags like <i>4am crack</i> or a year move under the name</div>
+  <div><span class="num">1</span><span>All disks of one game = one card ("8 DISKS"). Tap opens it</span></div>
+  <div><span class="num">2</span><span>Not played yet: a cover drawn from the name</span></div>
+  <div><span class="num">3</span><span>Your own picture (STATE → SET AS PICTURE)</span></div>
+  <div><span class="num">4</span><span>What's in a drive is marked; tags go under the name</span></div>
+  <div><span class="num">5</span><span>Long names: 2 lines then "…"; subtitle smaller below</span></div>
+  <div><span class="num">6</span><span>One disk, several games: "4 GAMES" + names</span></div>
+  <div><span class="num">7</span><span>IIgs games greyed with a badge; tap says won't run</span></div>
 </div>
 </body></html>
