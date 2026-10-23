@@ -29,16 +29,14 @@ class RunningGameTest {
         val s = save(d1 = rockyDsk, d2 = rockyZip, title = "Fortress of the Witch King",
             boot = witchKing, disks = listOf(witchKing))
         assertEquals("Fortress of the Witch King", s.gameDisplayName)
-        assertEquals(listOf("D1" to rockyDsk, "D2" to rockyZip), s.otherGameDrives)
     }
 
     @Test
-    fun theGamesOwnDisksInTheDrivesAreNotCalledOut() {
+    fun theGamesOwnDisksInTheDrivesKeepItsName() {
         // Ultima V asked for its Britannia disk in D1 and Underworld in D2.
         val disks = listOf("Ultima V Program.dsk", "Ultima V Britannia.dsk", "Ultima V Underworld.dsk")
         val s = save(d1 = disks[1], d2 = disks[2], title = "Ultima V", boot = disks[0], disks = disks)
         assertEquals("Ultima V", s.gameDisplayName)
-        assertTrue(s.otherGameDrives.isEmpty())
     }
 
     @Test
@@ -46,7 +44,6 @@ class RunningGameTest {
         val s = save(title = "Choplifter", boot = "Choplifter.dsk", disks = listOf("Choplifter.dsk"))
         assertEquals("Choplifter", s.gameDisplayName)
         assertTrue(s.noDisksInDrives)
-        assertTrue(s.otherGameDrives.isEmpty())
     }
 
     @Test
@@ -61,16 +58,14 @@ class RunningGameTest {
             disks = listOf("Total Replay.hdv"))
         assertEquals("Total Replay", s.gameDisplayName)
         assertFalse(s.noDisksInDrives)
-        assertTrue(s.otherGameDrives.isEmpty())
     }
 
     @Test
-    fun olderSavesFallBackToTheirDisksAndCallNothingOut() {
+    fun olderSavesFallBackToTheirDisks() {
         assertEquals("Lode Runner", save(d1 = "Lode_Runner.dsk").gameDisplayName)
         // Only D2 had a disk: it used to say "Hard disk".
         assertEquals("Karateka", save(d2 = "Karateka.dsk").gameDisplayName)
         assertEquals("Total Replay", save(hd = "Total Replay.hdv").gameDisplayName)
-        assertTrue(save(d1 = rockyDsk).otherGameDrives.isEmpty())
     }
 
     @Test

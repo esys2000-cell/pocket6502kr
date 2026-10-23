@@ -171,7 +171,7 @@ fun BookmarksOverlay(
                                                 color = Pocket6502Colors.PhosphorDim,
                                                 fontFamily = Pocket6502FontFamily,
                                                 fontSize = 9.sp,
-                                                maxLines = 1
+                                                maxLines = 2
                                             )
                                         }
                                     }

@@ -131,8 +131,9 @@ fun ResumeDialog(
 @Composable
 fun DriveNotes(bookmark: GameBookmark) {
     if (bookmark.bootDisk != null && bookmark.noDisksInDrives) {
+        // Wraps rather than cutting: next to the picture the column is narrow.
         Text("No disks in the drives", color = Pocket6502Colors.PhosphorDim,
-            fontFamily = Pocket6502FontFamily, fontSize = 11.sp, maxLines = 1)
+            fontFamily = Pocket6502FontFamily, fontSize = 11.sp, maxLines = 2)
         return
     }
     val drives = listOfNotNull(

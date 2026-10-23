@@ -96,21 +96,6 @@ data class GameBookmark(
                 else -> hdDisplayName ?: "Hard disk"
             }
 
-    /**
-     * Drives that held a disk of another game ("D1" to its file name), for
-     * the "what's in the drives" line. Empty when every disk belongs to the
-     * game, or for older saves that don't know the game.
-     */
-    val otherGameDrives: List<Pair<String, String>>
-        get() {
-            val game = RunningGame(gameTitle, bootDisk ?: return emptyList(), bootPath, gameDisks.orEmpty().toSet())
-            return listOfNotNull(
-                diskName.takeIf { it.isNotEmpty() }?.let { "D1" to it },
-                disk2Name?.let { "D2" to it },
-                hdName?.let { "HD" to it }
-            ).filterNot { (_, name) -> game.owns(name) }
-        }
-
     /** True when the save was made with no disk in any drive. */
     val noDisksInDrives: Boolean
         get() = !hasDisk1 && disk2Name == null && hdName == null
