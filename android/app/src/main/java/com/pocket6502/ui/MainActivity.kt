@@ -104,7 +104,6 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InputStream
 
-private const val CUSTOM_PROFILE_MIME_TYPE = "application/vnd.pocket6502.profile+json"
 
 class MainActivity : ComponentActivity() {
     private val customProfilesViewModel: CustomProfilesViewModel by viewModels {
@@ -223,20 +222,6 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private fun InputStream.readLimitedText(maxBytes: Int): String {
-    val output = ByteArrayOutputStream()
-    val buffer = ByteArray(8 * 1024)
-    var total = 0
-    while (true) {
-        val read = read(buffer)
-        if (read < 0) break
-        total += read
-        require(total <= maxBytes) { "Profile file is larger than 1 MB" }
-        output.write(buffer, 0, read)
-    }
-    return output.toString(Charsets.UTF_8.name())
-}
-
 @Composable
 fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     val context = LocalContext.current
@@ -275,61 +260,8 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         surfaceState.setShader(spec.id, ShaderCatalog.uniformValues(spec, emuState.shaderSettingPercents))
     }
 
-    // --- Keyboard layout state ---
-    val allViewportKeyboardLayouts = remember(context) {
-        ViewportKeyboardLayoutLoader.catalog(context)
-    }
-    val viewportKeyboardLayouts = remember(allViewportKeyboardLayouts, keyboardFamily) {
-        allViewportKeyboardLayouts.filter { it.keyboardFamily == keyboardFamily }
-    }
-    val defaultViewportKeyboardLayout = viewportKeyboardLayouts.firstOrNull()
-        ?: allViewportKeyboardLayouts.first()
-    var viewportKeyboardLayoutId by remember(keyboardFamily) {
-        mutableStateOf(
-            prefs.viewportKeyboardLayoutId(keyboardFamily)
-                ?.takeIf { id -> viewportKeyboardLayouts.any { it.id == id } }
-                ?: defaultViewportKeyboardLayout.id
-        )
-    }
-    val viewportKeyboardLayout = remember(viewportKeyboardLayouts, viewportKeyboardLayoutId) {
-        viewportKeyboardLayouts.firstOrNull { it.id == viewportKeyboardLayoutId }
-            ?: defaultViewportKeyboardLayout
-    }
-
-    LaunchedEffect(keyboardFamily, viewportKeyboardLayoutId) {
-        prefs.setViewportKeyboardLayoutId(keyboardFamily, viewportKeyboardLayoutId)
-    }
-
-    // --- Camera state ---
-    fun cameraPrefix(side: String) =
-        if (viewportKeyboardLayoutId == "apple2e") side
-        else "${viewportKeyboardLayoutId}_$side"
-
-    var leftKeyboardCamera by remember(viewportKeyboardLayoutId) {
-        mutableStateOf(prefs.loadCamera(cameraPrefix("left"), 0f))
-    }
-    var rightKeyboardCamera by remember(viewportKeyboardLayoutId) {
-        mutableStateOf(prefs.loadCamera(cameraPrefix("right"), 1f))
-    }
-    var gameViewportScale by remember { mutableStateOf(prefs.gameViewportScale) }
-    var gameViewportUnlocked by remember { mutableStateOf(false) }
-
-    var leftCameraInitialized by remember(viewportKeyboardLayoutId) { mutableStateOf(false) }
-    LaunchedEffect(viewportKeyboardLayoutId, leftKeyboardCamera) {
-        if (!leftCameraInitialized) { leftCameraInitialized = true; return@LaunchedEffect }
-        kotlinx.coroutines.delay(Pocket6502Constants.DEBOUNCE_SAVE_MS)
-        prefs.saveCamera(cameraPrefix("left"), leftKeyboardCamera)
-    }
-    var rightCameraInitialized by remember(viewportKeyboardLayoutId) { mutableStateOf(false) }
-    LaunchedEffect(viewportKeyboardLayoutId, rightKeyboardCamera) {
-        if (!rightCameraInitialized) { rightCameraInitialized = true; return@LaunchedEffect }
-        kotlinx.coroutines.delay(Pocket6502Constants.DEBOUNCE_SAVE_MS)
-        prefs.saveCamera(cameraPrefix("right"), rightKeyboardCamera)
-    }
-    LaunchedEffect(gameViewportScale) {
-        kotlinx.coroutines.delay(Pocket6502Constants.DEBOUNCE_SAVE_MS)
-        prefs.gameViewportScale = gameViewportScale
-    }
+    // Keyboard layouts, their cameras and the game's size (see ScreenLayoutState).
+    val screenLayout = rememberScreenLayoutState(prefs, keyboardFamily)
 
     // --- UI state ---
     var showAbout by remember { mutableStateOf(false) }
@@ -363,7 +295,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         } else if (restoredMode != null) {
             inputMode = restoredMode
         }
-        bookmark.viewportScale?.let { gameViewportScale = it }
+        bookmark.viewportScale?.let { screenLayout.gameViewportScale = it }
         emulatorViewModel.launchBookmark(bookmark, allowRollback, confirmedMissing)
     }
 
@@ -379,14 +311,11 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     val customState by customProfilesViewModel.state.collectAsState()
     // Keep the session save's copy of the controls current.
     SideEffect {
-        emulatorViewModel.setSessionControls(customState.activeProfileId, inputMode.name, gameViewportScale)
+        emulatorViewModel.setSessionControls(customState.activeProfileId, inputMode.name, screenLayout.gameViewportScale)
     }
     val customProfiles = customState.profiles
     val customProfile = customState.activeProfile
     val customEditor = customState.editor
-    val editorKeyboardLayout = customEditor?.let { editor ->
-        allViewportKeyboardLayouts.firstOrNull { it.keyboardFamily == editor.family }
-    } ?: viewportKeyboardLayout
     val customDraft = customEditor?.draft ?: customProfile ?: CustomInputProfile()
     val customEditing = customEditor != null
     val customError = (customState.dialog as? CustomProfileDialog.Error)?.message.orEmpty()
@@ -507,75 +436,9 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     }
 
     // --- Profile import/share ---
-    fun importCustomProfile(uri: Uri) {
-        coroutineScope.launch {
-            val result = withContext(Dispatchers.IO) {
-                runCatching {
-                    val json = context.contentResolver.openInputStream(uri)?.use { stream ->
-                        stream.readLimitedText(Pocket6502Constants.MAX_PROFILE_IMPORT_BYTES)
-                    } ?: error("Could not open profile")
-                    CustomInputProfileStore.parseExport(json)
-                }
-            }
-            result.onSuccess { (family, imported) ->
-                val targetFamily = if (showProfileManager) customState.family else keyboardFamily
-                if (family != targetFamily) {
-                    customProfilesViewModel.showError(
-                        "This file contains an ${family.displayName()} profile. " +
-                            "Open the ${family.displayName()} tab in PROFILES, then import it again."
-                    )
-                } else {
-                    customProfilesViewModel.beginNameAction(
-                        action = ProfileNameAction.IMPORT, imported = imported
-                    )
-                }
-            }.onFailure {
-                customProfilesViewModel.showError("Could not import profile: ${it.message}")
-            }
-        }
-    }
-
-    val importProfileLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
-    ) { uri: Uri? -> uri?.let(::importCustomProfile) }
-
     val activity = context as? MainActivity
-    val incomingProfileUri = activity?.incomingProfileUri
-    LaunchedEffect(incomingProfileUri, customProfileLoaded) {
-        if (incomingProfileUri != null && customProfileLoaded) {
-            activity.consumeIncomingProfileUri()
-            importCustomProfile(incomingProfileUri)
-        }
-    }
-
-    fun shareCustomProfile(sharing: CustomInputProfile) {
-        val profileFamily = customState.family
-        coroutineScope.launch {
-            val result = withContext(Dispatchers.IO) {
-                runCatching {
-                    val directory = File(context.cacheDir, "shared_profiles").apply { mkdirs() }
-                    directory.listFiles()?.forEach { it.delete() }
-                    val safeName = sharing.name.lowercase()
-                        .replace(Regex("[^a-z0-9]+"), "-").trim('-').ifEmpty { "custom" }
-                    val file = File(directory, "pocket6502-$safeName.pocket6502profile")
-                    file.writeText(
-                        CustomInputProfileStore.encodeExport(profileFamily, sharing).toString(2)
-                    )
-                    FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-                }
-            }
-            result.onSuccess { uri ->
-                val send = Intent(Intent.ACTION_SEND).apply {
-                    type = CUSTOM_PROFILE_MIME_TYPE
-                    putExtra(Intent.EXTRA_STREAM, uri)
-                    clipData = ClipData.newRawUri(sharing.name, uri)
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                }
-                context.startActivity(Intent.createChooser(send, "Share custom profile"))
-            }.onFailure {
-                customProfilesViewModel.showError("Could not share profile: ${it.message}")
-            }
-        }
+    val profileTransfer = rememberProfileTransfer(customProfilesViewModel, customProfileLoaded) {
+        if (showProfileManager) customState.family else keyboardFamily
     }
 
     // --- Back handlers ---
@@ -593,7 +456,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
 
     // --- Pause management ---
     // Resize mode only applies outside full-keyboard mode (matches the viewport gesture guard).
-    val resizingViewport = gameViewportUnlocked && inputMode != InputMode.FULL_KEYBOARD
+    val resizingViewport = screenLayout.gameViewportUnlocked && inputMode != InputMode.FULL_KEYBOARD
     val shouldPauseForCustomUi =
         customState.shouldPauseEmulator || showDiskLibrary || emuState.showRomSetup ||
             showAbout || saveStates.busy || resizingViewport ||
@@ -620,7 +483,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         val availableHeight = screenHeightDp - toolbarHeight
         val viewportAspect = Pocket6502Constants.VIEWPORT_WIDTH.toFloat() / Pocket6502Constants.VIEWPORT_HEIGHT.toFloat()
         val maxGameHeight = minOf(availableHeight, screenWidthDp / viewportAspect)
-        val gameViewportHeight = maxGameHeight * gameViewportScale
+        val gameViewportHeight = maxGameHeight * screenLayout.gameViewportScale
         val gameViewportWidth = gameViewportHeight * viewportAspect
         val fullKeyboardMode = inputMode == InputMode.FULL_KEYBOARD
         val displayedGameHeight = if (fullKeyboardMode) {
@@ -652,10 +515,10 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                 } else {
                     ViewportKeyboard(
                         side = KeyboardViewportSide.LEFT,
-                        layout = viewportKeyboardLayout,
-                        camera = leftKeyboardCamera,
+                        layout = screenLayout.layout,
+                        camera = screenLayout.leftCamera,
                         activeActions = activeKeyboardActions,
-                        onCameraChange = { leftKeyboardCamera = it },
+                        onCameraChange = { screenLayout.leftCamera = it },
                         onKeyDown = keyInputHandler::pressKey,
                         onKeyUp = keyInputHandler::releaseKey,
                         cancellationKey = customInputEpoch,
@@ -684,13 +547,13 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                                 .fillMaxWidth()
                                 .height(displayedGameHeight)
                                 .border(
-                                    width = if (gameViewportUnlocked && !fullKeyboardMode) 2.dp else 0.dp,
+                                    width = if (screenLayout.gameViewportUnlocked && !fullKeyboardMode) 2.dp else 0.dp,
                                     color = Pocket6502Colors.Warning
                                 )
-                                .pointerInput(gameViewportUnlocked, fullKeyboardMode) {
-                                    if (gameViewportUnlocked && !fullKeyboardMode) {
+                                .pointerInput(screenLayout.gameViewportUnlocked, fullKeyboardMode) {
+                                    if (screenLayout.gameViewportUnlocked && !fullKeyboardMode) {
                                         detectTransformGestures { _, _, zoom, _ ->
-                                            gameViewportScale = (gameViewportScale * zoom).coerceIn(Pocket6502Constants.VIEWPORT_SCALE_RANGE)
+                                            screenLayout.gameViewportScale = (screenLayout.gameViewportScale * zoom).coerceIn(Pocket6502Constants.VIEWPORT_SCALE_RANGE)
                                         }
                                     }
                                 }
@@ -706,14 +569,14 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                                     modifier = Modifier.align(Alignment.BottomCenter)
                                 )
                             }
-                            if (gameViewportUnlocked && !fullKeyboardMode) {
+                            if (screenLayout.gameViewportUnlocked && !fullKeyboardMode) {
                                 Row(
                                     modifier = Modifier.align(Alignment.TopEnd).padding(4.dp),
                                     horizontalArrangement = Arrangement.spacedBy(3.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    ViewportControlButton("FIT") { gameViewportScale = 1f }
-                                    ViewportLockControl(locked = false) { gameViewportUnlocked = false }
+                                    ViewportControlButton("FIT") { screenLayout.gameViewportScale = 1f }
+                                    ViewportLockControl(locked = false) { screenLayout.gameViewportUnlocked = false }
                                 }
                             }
                         }
@@ -731,7 +594,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                                 customProfile = customProfile,
                                 customEditing = customEditing,
                                 customSaving = customSaving,
-                                gameViewportUnlocked = gameViewportUnlocked,
+                                gameViewportUnlocked = screenLayout.gameViewportUnlocked,
                                 toolbarHeight = toolbarHeight,
                                 quickSwap = quickSwap,
                                 actions = ToolbarActions(
@@ -756,7 +619,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                                         onSave = {
                                             val profileId = customState.activeProfileId
                                             val modeName = inputMode.name
-                                            val scale = gameViewportScale
+                                            val scale = screenLayout.gameViewportScale
                                             coroutineScope.launch {
                                                 val result = emulatorViewModel.bookmarkCurrentGame(profileId, modeName, scale)
                                                 android.widget.Toast.makeText(
@@ -829,8 +692,8 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                                         onTestHaptic = emulatorViewModel::testHaptic
                                     ),
                                     view = ViewActions(
-                                        onViewportToggle = { gameViewportUnlocked = !gameViewportUnlocked },
-                                        onViewportMax = { gameViewportScale = 1f },
+                                        onViewportToggle = { screenLayout.gameViewportUnlocked = !screenLayout.gameViewportUnlocked },
+                                        onViewportMax = { screenLayout.gameViewportScale = 1f },
                                         onSelectVideoMode = emulatorViewModel::selectVideoMode,
                                         onSelectVideoShader = emulatorViewModel::selectVideoShader,
                                         onShaderSettingChange = emulatorViewModel::setShaderSettingPercent,
@@ -878,10 +741,10 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                 } else {
                     ViewportKeyboard(
                         side = KeyboardViewportSide.RIGHT,
-                        layout = viewportKeyboardLayout,
-                        camera = rightKeyboardCamera,
+                        layout = screenLayout.layout,
+                        camera = screenLayout.rightCamera,
                         activeActions = activeKeyboardActions,
-                        onCameraChange = { rightKeyboardCamera = it },
+                        onCameraChange = { screenLayout.rightCamera = it },
                         onKeyDown = keyInputHandler::pressKey,
                         onKeyUp = keyInputHandler::releaseKey,
                         cancellationKey = customInputEpoch,
@@ -892,9 +755,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         }
         SlideOverlay(visible = inputMode == InputMode.CUSTOM && customEditing) {
             val editorFamily = customEditor?.family ?: keyboardFamily
-            val editorLayout = customEditor?.let { editor ->
-                allViewportKeyboardLayouts.firstOrNull { it.keyboardFamily == editor.family }
-            } ?: viewportKeyboardLayout
+            val editorLayout = screenLayout.layoutFor(customEditor?.family)
             CustomInputEditor(
                 profile = customDraft,
                 profileFamily = editorFamily,
@@ -935,12 +796,10 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                 customProfilesViewModel.beginNameAction(ProfileNameAction.RENAME, sourceId = profile.id)
             },
             onDelete = { profile -> customProfilesViewModel.requestDelete(profile.id) },
-            onShare = ::shareCustomProfile,
+            onShare = { profile -> profileTransfer.share(profile, customState.family) },
             onImport = {
                 activity?.markPickerOpening()
-                importProfileLauncher.launch(
-                    arrayOf(CUSTOM_PROFILE_MIME_TYPE, "application/json", "text/plain", "application/octet-stream")
-                )
+                profileTransfer.pickFileToImport()
             },
             onDismiss = customProfilesViewModel::dismissManager,
             onFamilySelect = customProfilesViewModel::selectManagerFamily,
@@ -971,7 +830,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                 folderLauncher.launch(null)
             },
             saveGame = {
-                emulatorViewModel.bookmarkCurrentGame(customState.activeProfileId, inputMode.name, gameViewportScale)
+                emulatorViewModel.bookmarkCurrentGame(customState.activeProfileId, inputMode.name, screenLayout.gameViewportScale)
             },
             onShowSaves = saveStates::showFor
         )

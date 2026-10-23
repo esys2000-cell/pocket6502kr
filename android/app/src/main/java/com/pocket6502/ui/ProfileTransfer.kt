@@ -1,0 +1,140 @@
+package com.pocket6502.ui
+
+import android.content.ClipData
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.FileProvider
+import com.pocket6502.core.Pocket6502Constants
+import com.pocket6502.core.displayName
+import com.pocket6502.custominput.CustomInputProfile
+import com.pocket6502.custominput.CustomInputProfileStore
+import com.pocket6502.custominput.CustomProfilesViewModel
+import com.pocket6502.custominput.ProfileNameAction
+import com.pocket6502.input.AppleKeyboardFamily
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.InputStream
+
+private const val CUSTOM_PROFILE_MIME_TYPE = "application/vnd.pocket6502.profile+json"
+
+/** What IMPORT offers in the file picker: our own type, and plain JSON or text. */
+private val IMPORT_MIME_TYPES =
+    arrayOf(CUSTOM_PROFILE_MIME_TYPE, "application/json", "text/plain", "application/octet-stream")
+
+/** IMPORT and SHARE for custom-controls profiles. */
+class ProfileTransfer internal constructor(
+    /** Opens the file picker; the chosen file is imported. */
+    val pickFileToImport: () -> Unit,
+    /** Sends [profile] (of family [family]) to another app. */
+    val share: (profile: CustomInputProfile, family: AppleKeyboardFamily) -> Unit
+)
+
+/**
+ * Wires profile IMPORT and SHARE. An imported profile must be for
+ * [targetFamily] (the PROFILES tab, or the running machine's keyboard);
+ * then the user names it. A profile opened from another app
+ * ([MainActivity.incomingProfileUri]) is imported once profiles are [loaded].
+ */
+@Composable
+fun rememberProfileTransfer(
+    profiles: CustomProfilesViewModel,
+    loaded: Boolean,
+    targetFamily: () -> AppleKeyboardFamily
+): ProfileTransfer {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    fun import(uri: Uri) {
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val json = context.contentResolver.openInputStream(uri)?.use { stream ->
+                        stream.readLimitedText(Pocket6502Constants.MAX_PROFILE_IMPORT_BYTES)
+                    } ?: error("Could not open profile")
+                    CustomInputProfileStore.parseExport(json)
+                }
+            }
+            result.onSuccess { (family, imported) ->
+                if (family != targetFamily()) {
+                    profiles.showError(
+                        "This file contains an ${family.displayName()} profile. " +
+                            "Open the ${family.displayName()} tab in PROFILES, then import it again."
+                    )
+                } else {
+                    profiles.beginNameAction(action = ProfileNameAction.IMPORT, imported = imported)
+                }
+            }.onFailure {
+                profiles.showError("Could not import profile: ${it.message}")
+            }
+        }
+    }
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        uri?.let(::import)
+    }
+
+    val activity = context as? MainActivity
+    val incoming = activity?.incomingProfileUri
+    LaunchedEffect(incoming, loaded) {
+        if (incoming != null && loaded) {
+            activity.consumeIncomingProfileUri()
+            import(incoming)
+        }
+    }
+
+    return ProfileTransfer(
+        pickFileToImport = { picker.launch(IMPORT_MIME_TYPES) },
+        share = { profile, family ->
+            scope.launch {
+                withContext(Dispatchers.IO) { runCatching { writeShareFile(context, profile, family) } }
+                    .onSuccess { uri -> context.startActivity(shareIntent(profile.name, uri)) }
+                    .onFailure { profiles.showError("Could not share profile: ${it.message}") }
+            }
+        }
+    )
+}
+
+/** Writes [profile] to a fresh file the share sheet can read. */
+private fun writeShareFile(context: Context, profile: CustomInputProfile, family: AppleKeyboardFamily): Uri {
+    val directory = File(context.cacheDir, "shared_profiles").apply { mkdirs() }
+    directory.listFiles()?.forEach { it.delete() }
+    val safeName = profile.name.lowercase()
+        .replace(Regex("[^a-z0-9]+"), "-").trim('-').ifEmpty { "custom" }
+    val file = File(directory, "pocket6502-$safeName.pocket6502profile")
+    file.writeText(CustomInputProfileStore.encodeExport(family, profile).toString(2))
+    return FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+}
+
+private fun shareIntent(name: String, uri: Uri): Intent {
+    val send = Intent(Intent.ACTION_SEND).apply {
+        type = CUSTOM_PROFILE_MIME_TYPE
+        putExtra(Intent.EXTRA_STREAM, uri)
+        clipData = ClipData.newRawUri(name, uri)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    return Intent.createChooser(send, "Share custom profile")
+}
+
+private fun InputStream.readLimitedText(maxBytes: Int): String {
+    val output = ByteArrayOutputStream()
+    val buffer = ByteArray(8 * 1024)
+    var total = 0
+    while (true) {
+        val read = read(buffer)
+        if (read < 0) break
+        total += read
+        require(total <= maxBytes) { "Profile file is larger than ${maxBytes / (1024 * 1024)} MB" }
+        output.write(buffer, 0, read)
+    }
+    return output.toString(Charsets.UTF_8.name())
+}
