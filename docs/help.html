@@ -194,8 +194,6 @@ disk lights shows how fast it is, e.g. <strong>2X</strong> or
 <span class="kbd">SYS</span> → <strong>SPEED</strong>; see
 <a href="#system-settings">System Settings</a>.</p>
 
-<p>The toolbar is hidden in <a href="#input-modes">Full keyboard</a> mode.</p>
-
 <!-- ═══════════════════════════════════════════ -->
 <h2 id="loading-disks">Loading Disks</h2>
 
@@ -288,7 +286,7 @@ disks in the drives.</p>
     </ul>
   </li>
   <li><strong>▶ BOOT</strong> - start the game. <strong>★ LOAD SAVE</strong>
-  shows only this game's save states</li>
+  shows only this game's save states; loading one takes you straight to the game</li>
   <li><strong>Starts:</strong> - the file BOOT will start</li>
   <li><strong>The disks</strong> - one row each, in order, with D1 / D2 (or HD)
   buttons and <strong>MOVE TO TITLE…</strong></li>
@@ -588,8 +586,10 @@ look like one keyboard split in two. Scroll either strip to reach any key.</p>
 remembers how you left them.</p>
 
 <h3>Full</h3>
-<p>A large keyboard covers the whole screen, with the Apple II display behind it.
-The toolbar is hidden.</p>
+<p>A large keyboard fills the game area, with the Apple II display behind it at
+the biggest size that fits. The toolbar stays at the bottom, below the keys, as
+in the other modes. To leave Full mode, choose another mode from
+<strong>KEYS</strong>.</p>
 <ul>
   <li><strong>◑ 90%</strong> (top right) opens a slider that sets how
   see-through the keys are, from 30% to 100% in 5% steps. The keys change as
@@ -599,14 +599,17 @@ The toolbar is hidden.</p>
   read the whole screen, for example a long passage in a text adventure.
   While it's hidden, nothing can be typed. Tap <strong>SHOW</strong> to bring
   the keys back. <strong>KEYS → FULL</strong> always opens with the keys showing</li>
-  <li><strong>✕</strong> (top right) goes back to the mode you were using before</li>
+  <li>While a toolbar menu is open, the keys and both buttons step aside so
+  the menu is easy to read. They come back when the menu closes</li>
+  <li>Screens you open from the toolbar, like the disk library or Save States,
+  cover the keyboard. Close them and you're back typing</li>
   <li>Some keys have short names: <strong>CTL</strong> (CTRL),
   <strong>SHF</strong> (SHIFT), <strong>CAP</strong> (CAPS) and
   <strong>␣</strong> (SPACE)</li>
 </ul>
 
-<div class="screenshot"><img src="screenshots/05-full-keyboard.jpg" alt="Full keyboard overlay - see-through keyboard over the emulator display"></div>
-<p class="caption">Above: Full mode over <strong>Wavy Navy</strong>, with the keys at 50% so the game shows through.</p>
+<div class="screenshot"><img src="screenshots/05-full-keyboard.jpg" alt="Full keyboard over Taipan's title screen with the KEYBOARD OPACITY slider open at 45% under the ◑ 45% and HIDE buttons, and the toolbar along the bottom"></div>
+<p class="caption">Above: Full mode over <strong>Taipan</strong>, with the opacity slider open at 45% so the game shows through the keys.</p>
 
 <h3>Custom</h3>
 <p>Shows the controls from your custom profile: keys, a D-pad, a joystick and
@@ -1266,8 +1269,8 @@ again with <strong>CHANGE FOLDER</strong>.</div>
 
 <table class="gesture-table">
   <tr><th>Item</th><th>What it does</th></tr>
-  <tr><td>VIEWPORT</td><td>Shows <strong>LOCKED</strong> or <strong>EDIT</strong>. Tap to unlock the display so you can resize it</td></tr>
-  <tr><td>MAX VIEWPORT</td><td>Makes the display as big as possible</td></tr>
+  <tr><td>VIEWPORT</td><td>Shows <strong>LOCKED</strong> or <strong>EDIT</strong>. Tap to unlock the display so you can resize it. Greyed out in Full keyboard mode, where it shows <strong>FULL</strong>: the display is always as big as it can be there</td></tr>
+  <tr><td>MAX VIEWPORT</td><td>Makes the display as big as possible. Greyed out in Full keyboard mode</td></tr>
   <tr><td>VIDEO&nbsp;&gt;</td><td>IDEAL, MON, TV (the default), B&amp;W, AMBER, GREEN or WHITE</td></tr>
   <tr><td>SHADER&nbsp;&gt;</td><td>A screen effect drawn on top of the video mode, like a
   curved CRT or scanlines. Shows the effect that's on, e.g. <strong>OFF</strong> or
