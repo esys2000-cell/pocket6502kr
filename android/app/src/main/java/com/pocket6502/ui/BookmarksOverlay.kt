@@ -176,13 +176,13 @@ fun BookmarksOverlay(
                                         }
                                     }
                                     if (bookmark.hasDisk1) {
-                                        DriveLine("D1", bookmark.diskName, Pocket6502Colors.PhosphorDim, 9.sp)
+                                        DriveLine("D1", bookmark.diskName, Pocket6502Colors.Phosphor, 9.sp)
                                     }
                                     bookmark.disk2Name?.let { d2 ->
-                                        DriveLine("D2", d2, Pocket6502Colors.PhosphorDim, 9.sp)
+                                        DriveLine("D2", d2, Pocket6502Colors.Phosphor, 9.sp)
                                     }
                                     bookmark.hdName?.let { hd ->
-                                        DriveLine("HD", hd, Pocket6502Colors.PhosphorDim, 9.sp)
+                                        DriveLine("HD", hd, Pocket6502Colors.Phosphor, 9.sp)
                                     }
                                 }
                             }
