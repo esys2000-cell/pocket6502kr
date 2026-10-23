@@ -62,7 +62,7 @@ com.pocket6502/
 
 Kotlin/Compose UI ←→ EmulatorBridgeApi (interface + JNI object)
         ↕
-   jni_bridge.cpp (C++ JNI layer)
+   jni_*.cpp (C++ JNI layer: lifecycle, input, audio, frame, disks)
         ↕
    AppleWin-audetto core (CMake static library)
 ```
