@@ -218,7 +218,7 @@ fun EmulatorToolbar(
                 ToolbarCommandButton(
                     label = "VIEW",
                     contentDescription = "View",
-                    active = showViewMenu || gameViewportUnlocked
+                    active = showViewMenu || (gameViewportUnlocked && inputMode != InputMode.FULL_KEYBOARD)
                 ) {
                     viewMenuPage = ViewMenuPage.ROOT
                     showSystemMenu = false
@@ -243,6 +243,7 @@ fun EmulatorToolbar(
                         videoShader = emuState.videoShader,
                         shaderSettingPercents = emuState.shaderSettingPercents,
                         gameViewportUnlocked = gameViewportUnlocked,
+                        viewportAdjustable = inputMode != InputMode.FULL_KEYBOARD,
                         onPageChange = { viewMenuPage = it },
                         onDismiss = { showViewMenu = false; viewMenuPage = ViewMenuPage.ROOT },
                         onViewportToggle = { showViewMenu = false; actions.view.onViewportToggle() },
@@ -517,6 +518,8 @@ private fun ViewMenuContent(
     videoShader: ShaderSpec,
     shaderSettingPercents: Map<String, Int>,
     gameViewportUnlocked: Boolean,
+    /** False in Full mode, which always shows the largest picture. */
+    viewportAdjustable: Boolean,
     onPageChange: (ViewMenuPage) -> Unit,
     onDismiss: () -> Unit,
     onViewportToggle: () -> Unit,
@@ -530,9 +533,14 @@ private fun ViewMenuContent(
         ViewMenuPage.ROOT -> {
             CommandMenuItem(
                 label = "VIEWPORT",
-                value = if (gameViewportUnlocked) "EDIT" else "LOCKED"
+                value = when {
+                    !viewportAdjustable -> "FULL"
+                    gameViewportUnlocked -> "EDIT"
+                    else -> "LOCKED"
+                },
+                enabled = viewportAdjustable
             ) { onViewportToggle() }
-            CommandMenuItem("MAX VIEWPORT") { onViewportMax() }
+            CommandMenuItem("MAX VIEWPORT", enabled = viewportAdjustable) { onViewportMax() }
             CommandMenuItem(
                 label = "VIDEO",
                 value = videoMode.label,

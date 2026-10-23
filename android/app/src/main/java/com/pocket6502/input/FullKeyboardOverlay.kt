@@ -28,7 +28,6 @@ fun FullKeyboardOverlay(
     onKeyDown: (Long, KeyDef) -> Unit,
     onKeyUp: (Long, KeyDef) -> Unit,
     cancellationKey: Int,
-    onDismiss: () -> Unit,
     ctrlActive: Boolean,
     shiftActive: Boolean,
     capsActive: Boolean,
@@ -40,10 +39,19 @@ fun FullKeyboardOverlay(
     onOpacityChangeFinished: () -> Unit,
     /** HIDE: the key rows are gone, so nothing can be typed; only the buttons stay. */
     hidden: Boolean,
-    onHiddenChange: (Boolean) -> Unit
+    onHiddenChange: (Boolean) -> Unit,
+    /**
+     * A toolbar menu is open (the game is paused): everything here (keys,
+     * buttons, slider) steps aside until it closes, without changing [hidden].
+     */
+    menuOpen: Boolean = false
 ) {
     val bgAlpha = FullKeyboardOpacity.coerce(opacityPercent) / 100f
     var pickingOpacity by remember { mutableStateOf(false) }
+    // A toolbar menu opening closes the slider, so it's shut when the menu closes.
+    LaunchedEffect(menuOpen) { if (menuOpen) pickingOpacity = false }
+    // Drawing nothing removes the keys too, so held keys are released.
+    if (menuOpen) return
     val latestOnKeyDown by rememberUpdatedState(onKeyDown)
     val latestOnKeyUp by rememberUpdatedState(onKeyUp)
 
@@ -243,15 +251,6 @@ fun FullKeyboardOverlay(
                 onClick = { pickingOpacity = !pickingOpacity }
             )
             CornerButton(
-                text = "✕",
-                fontSize = 18,
-                verticalPadding = 8,
-                onClick = {
-                    pickingOpacity = false
-                    onDismiss()
-                }
-            )
-            CornerButton(
                 text = if (hidden) "SHOW" else "HIDE",
                 amber = hidden,
                 onClick = {
@@ -268,9 +267,7 @@ private fun CornerButton(
     text: String,
     onClick: () -> Unit,
     selected: Boolean = false,
-    amber: Boolean = false,
-    fontSize: Int = 13,
-    verticalPadding: Int = 10
+    amber: Boolean = false
 ) {
     val shape = RoundedCornerShape(8.dp)
     val background = when {
@@ -286,7 +283,7 @@ private fun CornerButton(
     Text(
         text = text,
         color = if (amber) Pocket6502Colors.Background else Pocket6502Colors.PhosphorBright,
-        fontSize = fontSize.sp,
+        fontSize = 13.sp,
         fontFamily = Pocket6502FontFamily,
         fontWeight = FontWeight.Bold,
         modifier = Modifier
@@ -294,7 +291,7 @@ private fun CornerButton(
             .background(background)
             .border(1.dp, border, shape)
             .phosphorClickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = verticalPadding.dp)
+            .padding(horizontal = 16.dp, vertical = 10.dp)
     )
 }
 
