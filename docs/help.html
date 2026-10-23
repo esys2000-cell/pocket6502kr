@@ -60,7 +60,7 @@
   <ul>
     <li><a href="#getting-started">Getting Started</a></li>
     <li><a href="#toolbar">The Toolbar</a></li>
-    <li><a href="#loading-disks">Loading Disks</a> (and <a href="#quick-swap">swapping disks quickly</a>)</li>
+    <li><a href="#loading-disks">Loading Disks</a> (the <a href="#title-page">title page</a>, <a href="#pictures">pictures</a> and <a href="#quick-swap">swapping disks quickly</a>)</li>
     <li><a href="#input-modes">Input Modes</a></li>
     <li><a href="#keyboard">How the Keyboard Behaves</a></li>
     <li><a href="#physical-keyboard">Physical Keyboard &amp; Mouse</a></li>
@@ -89,8 +89,8 @@ and <strong>IIe Enhanced</strong> (the default). Choose the model in
 landscape, with the Apple II display in the centre and on-screen controls on the
 left and right.</p>
 
-<div class="screenshot"><img src="screenshots/01-main-screen-annotated.jpg" alt="Main emulator screen with numbered callouts"></div>
-<p class="caption">Above: The main screen playing <strong>Wavy Navy</strong> with a custom profile: a D-pad on the left strip, and J, K, S and SPACE on the right.</p>
+<div class="screenshot"><img src="screenshots/01-main-screen-annotated.jpg" alt="Main emulator screen with numbered callouts: the left strip with number keys and a D-pad, the Apple II display showing Wavy Navy, the right strip with command keys, the toolbar, and the disk activity lights"></div>
+<p class="caption">Above: The main screen running <strong>Wavy Navy</strong> with the built-in <strong>The Bard's Tale</strong> profile: number keys, named keys and a D-pad on the left strip, and command keys such as FIGHT, RUN and CAST on the right.</p>
 <ul class="callout-list">
   <li><strong>Left control strip</strong> - the keyboard or your custom controls</li>
   <li><strong>Apple II display</strong> - the emulated screen</li>
@@ -124,14 +124,14 @@ aren't supported yet.</div>
 <p>The toolbar sits under the Apple II display. Swipe it sideways if not all
 buttons fit.</p>
 
-<div class="screenshot"><img src="screenshots/02-toolbar.jpg" alt="Toolbar showing SYS, GAME, DISK, KEYS, VIEW, ABOUT, an amber 2X speed badge, and the disk activity lights D1 ▾, D2 ▾ and T00"></div>
+<div class="screenshot"><img src="screenshots/02-toolbar.jpg" alt="Toolbar showing SYS, GAME, DISK, KEYS, VIEW, ABOUT, an amber 2X speed badge, and the disk activity lights D1 ▾, D2 ▾ and T11"></div>
 <p class="caption">Above: The toolbar, with the amber speed badge (2X) and the disk activity lights for D1, D2 and the track (T) on the right.</p>
 
 <table class="gesture-table">
   <tr><th>Button</th><th>What it does</th></tr>
   <tr><td>SYS</td><td>Reset, speed, audio, Apple model and ROMs - see <a href="#system-settings">System Settings</a></td></tr>
-  <tr><td>STATE</td><td>★ SAVE and ▶ LOAD - see <a href="#save-states">Save States</a></td></tr>
-  <tr><td>DISK</td><td>Opens the disk browser - see <a href="#loading-disks">Loading Disks</a></td></tr>
+  <tr><td>GAME</td><td>★ SAVE and ▶ LOAD - see <a href="#save-states">Save States</a>; ▣ SET AS PICTURE - see <a href="#pictures">Pictures</a></td></tr>
+  <tr><td>DISK</td><td>Opens your disk library - see <a href="#loading-disks">Loading Disks</a></td></tr>
   <tr><td>KEYS</td><td>Input mode, haptics, paste and custom controls - see <a href="#input-modes">Input Modes</a></td></tr>
   <tr><td>VIEW</td><td>Display size, video mode and screen effects - see <a href="#view-settings">View Settings</a></td></tr>
   <tr><td>ABOUT</td><td>Version, a link to this help page, source code, licences and notices</td></tr>
@@ -158,7 +158,7 @@ each have a light and a <strong>▾</strong>, followed by the current track and 
 
 <h3 id="quick-swap">Swapping disks quickly</h3>
 <p>Tap <strong>D1 ▾</strong> or <strong>D2 ▾</strong> to change the disk in
-that drive without opening the disk browser. It's handy when a game asks for
+that drive without opening the disk library. It's handy when a game asks for
 another disk.</p>
 <div class="screenshot"><img src="screenshots/18-quick-swap.jpg" alt="The DRIVE 1 menu over Wasteland's title screen: wastboot.dsk marked IN DRIVE at the top, then wastmst1.dsk to wastmst4.dsk, then Wavy Navy (4am crack).dsk and ultima_iv_boot.dsk"></div>
 <p class="caption">Above: The D1 menu playing <strong>Wasteland</strong>. Its disks are named <em>wastboot</em> and <em>wastmst1</em> to <em>wastmst4</em>, which don't follow a pattern it knows, so it lists the whole folder with the closest names first.</p>
@@ -178,11 +178,11 @@ another disk.</p>
   <li>Tap a disk to put it in the drive. Anything the game saved to the old disk
   is kept, as with any swap</li>
   <li>Long names scroll so you can read them</li>
-  <li><strong>OPEN DISK BROWSER</strong> at the bottom opens the full disk
-  browser for that drive</li>
+  <li><strong>OPEN DISK BROWSER</strong> at the bottom opens the disk library
+  for that drive</li>
 </ul>
 <p>If the drive is empty, or its disk isn't in your disk folder any more,
-tapping it opens the disk browser with that drive already chosen.</p>
+tapping it opens the disk library with that drive already chosen.</p>
 
 <h3>Speed badge</h3>
 <p>When the Apple II isn't running at normal speed, an amber badge next to the
@@ -196,20 +196,196 @@ disk lights shows how fast it is, e.g. <strong>2X</strong> or
 <!-- ═══════════════════════════════════════════ -->
 <h2 id="loading-disks">Loading Disks</h2>
 
-<p>Tap <span class="kbd">DISK</span> on the toolbar to open the disk browser.</p>
+<p>Tap <span class="kbd">DISK</span> on the toolbar to open your disk library.
+It shows your disks as <strong>title cards</strong>: all the disks of one game
+are one card, with a clean name, instead of a long list of file names.</p>
 
-<div class="screenshot"><img src="screenshots/03-disk-browser-annotated.jpg" alt="Disk browser with numbered callouts"></div>
-<p class="caption">Above: The disk browser with <strong>Wavy Navy</strong> in drive D1 and the disks in your folder on the right.</p>
+<div class="screenshot"><img src="screenshots/03-library-grid-annotated.jpg" alt="Disk library with numbered callouts: the drives, Change Folder, Asimov Library, the title count and SEARCH, REFRESH, LIST, the title cards and the A to Z strip"></div>
+<p class="caption">Above: The disk library, with two folders, games with several disks (<strong>2 DISKS</strong>, <strong>4 DISKS</strong>), a compilation (<strong>6 TITLES</strong>), and pictures set for most cards.</p>
+<ul class="callout-list">
+  <li><strong>Drives</strong> - what's in D1, D2 and HD, with ⏏ to take a disk out. To put a disk in, use the buttons on its <a href="#title-page">title page</a></li>
+  <li><strong>Set Folder / Change Folder</strong> - choose the folder where your disk images live</li>
+  <li><strong>Asimov Library</strong> - browse and download disks from the online Asimov archive</li>
+  <li><strong>Top bar</strong> - how many titles, SEARCH, REFRESH, <strong>☰ LIST</strong> and <strong>✕</strong> to close</li>
+  <li><strong>Title cards</strong> - one per game. Tap one to open its page</li>
+  <li><strong>A-Z</strong> - tap a letter to jump there (shown when there are more than 24 cards)</li>
+</ul>
+
+<h3>The first time you open a folder</h3>
+<p>Making the cards means reading every file name in the folder, which can take
+a while in a big folder, so Pocket6502 waits for you. The first time, a banner
+says <strong>Title cards aren't built for this folder yet</strong>. Tap
+<strong>BUILD</strong>. You'll see "Reading your disks… 1200 of 5000" while it
+works. The cards are kept, so next time they show at once.</p>
+<ul>
+  <li>If you add, delete or rename disks outside the app, the banner says
+  <strong>Folder changed.</strong> Tap <strong>UPDATE</strong> to bring the
+  cards up to date</li>
+  <li><strong>REFRESH</strong> on the top bar does the same at any time. Use it
+  if the cards look out of date and no banner shows</li>
+  <li>Disks you download with the Asimov Library are added straight away</li>
+  <li>Subfolders show as folder cards. Tap one to open it, and
+  <strong>.. (back)</strong> to go back up</li>
+</ul>
+
+<h3>Reading a card</h3>
+<ul>
+  <li><strong>The picture</strong> is one you chose with
+  <a href="#pictures">SET AS PICTURE</a>. Until then the card shows the name on a
+  coloured background, always the same colour for the same game</li>
+  <li><strong>The strip under the picture</strong>: <strong>IN D1</strong>,
+  <strong>IN D2</strong> or <strong>IN HD</strong> (amber) when one of its disks is
+  in a drive, and on the right how many disks it has (<strong>6 DISKS</strong>),
+  <strong>HD</strong> for a hard disk, or <strong>4 TITLES</strong> for a disk with
+  several games on it</li>
+  <li><strong>Under the name</strong>: the subtitle (<em>Secret of the Inner
+  Sanctum</em> under <em>Might and Magic</em>), tags from the file name
+  (<em>4am crack</em>), or "5 of 8 disks" when some of the game's disks aren't in
+  the folder</li>
+  <li>Long names get two lines. A name that doesn't fit scrolls once, then ends
+  in "…". The full name is on the title page</li>
+  <li><strong>IIgs</strong> cards are Apple IIgs games. They stay in the list,
+  but this emulator can't run them</li>
+</ul>
+
+<div class="tip">Names, disk numbers and boot disks come from a list of the
+Asimov archive built into the app, so disks downloaded with the
+<a href="#asimov-library">Asimov Library</a> nearly always get the right title.
+Other disks are grouped by their file names: <em>Ultima V - Disk 1</em>,
+<em>ultima_v_disk2</em> and <em>Side B</em> are understood. If a disk lands on
+the wrong card, see <a href="#fixing-cards">Fixing a card</a>. Your files are
+never renamed or moved.</div>
+
+<h3>Searching</h3>
+<p>Type in <strong>SEARCH</strong> to show only the cards that match. It looks
+at the titles, the games on a compilation disk and the file names, so
+<em>choplifter</em> also finds a disk named
+<em>angel-1_choplifter_minitman_phaserfire.dsk</em>.</p>
+
+<h3 id="title-page">The title page</h3>
+<p>Tap a card to open its page. This is where you start the game and put its
+disks in the drives.</p>
+
+<div class="screenshot"><img src="screenshots/20-title-page-annotated.jpg" alt="The title page of a game with several disks, with numbered callouts: the picture, the name and disk count, BOOT, CHOOSE and LOAD SAVE, the Starts line, and the disk rows with D1 and D2 buttons and MOVE TO TITLE"></div>
+<p class="caption">Above: The page of <strong>Ultima V</strong>. The Program disk is in D1, and Britannia is greyed out because it isn't in this folder ("7 of 8 disks").</p>
+<ul class="callout-list">
+  <li><strong>The picture</strong>, or "▣ NO PICTURE YET" and how to set one.
+  <strong>CLEAR PICTURE</strong> under it removes a picture</li>
+  <li><strong>Name and facts</strong> - subtitle, tags, how many disks, and
+  "playing now" or "in D2" when its disks are in use</li>
+  <li><strong>▶ BOOT</strong> - start the game. <strong>★ LOAD SAVE</strong>
+  shows only this game's save states</li>
+  <li><strong>Starts:</strong> - the file BOOT will start</li>
+  <li><strong>The disks</strong> - one row each, in order, with D1 / D2 (or HD)
+  buttons and <strong>MOVE TO TITLE…</strong></li>
+</ul>
+<p><strong>&lt; ALL TITLES</strong> goes back to the cards, and
+<strong>RENAME</strong> at the top changes the name shown (see
+<a href="#fixing-cards">Fixing a card</a>).</p>
+
+<h3>Starting a game (BOOT)</h3>
+<p>Tap <strong>▶ BOOT</strong>. The boot disk goes into <strong>D1</strong> (or
+<strong>HD</strong> for a hard-disk game) and the Apple II starts it.</p>
+<ul>
+  <li><strong>Which disk:</strong> for games in the built-in Asimov list, the
+  disk the game starts from (<em>Program</em>, <em>Boot</em>, <em>Disk 1</em>).
+  Otherwise Pocket6502 picks the likeliest disk: one named <em>boot</em>,
+  <em>program</em>, <em>master</em> or <em>player</em>, then the lowest disk
+  number or side A, then the first name A-Z</li>
+  <li>The <strong>Starts:</strong> line shows the file it will start. When it's
+  a guess, it also says <em>(a guess · CHOOSE… to pick another)</em>; tap
+  <strong>CHOOSE…</strong> to start a different disk</li>
+  <li>Disks of <strong>other games</strong> are taken out of the drives (and any
+  saves on them are written back to your files). Disks of the same game stay
+  where they are</li>
+  <li>BOOT starts the game straight away, even if another game is running.
+  To come back to the game you're playing, make a save state with
+  <span class="kbd">GAME</span> → <strong>★ SAVE</strong> before you open the
+  library</li>
+</ul>
+
+<h3>Putting a disk in a drive</h3>
+<p>Each disk row has <strong>D1</strong> and <strong>D2</strong> buttons
+(<strong>HD</strong> for a hard disk). Tap one to put that disk in that drive;
+the button lights up. Tap a lit button to take the disk out again. This is how
+you put the second disk of a two-disk game in D2, or swap disks while you
+play.</p>
+<p>During a game, the <strong>D1 ▾</strong> and <strong>D2 ▾</strong> lights on
+the toolbar are quicker: see <a href="#quick-swap">Swapping disks quickly</a>.
+And if you open the library while a game with several disks is running, it opens
+straight on that game's page.</p>
+
+<h3>Missing disks</h3>
+<p>For games in the built-in list, Pocket6502 knows all of the game's disks, so
+the page also lists the ones that aren't in this folder, greyed out, marked
+<em>not in this folder</em>.</p>
+<ul>
+  <li>If the missing disk is in <strong>another folder whose cards you've
+  built</strong>, the row says <em>in</em> and that folder's name, and its D1 /
+  D2 buttons still work</li>
+  <li>If the <strong>boot disk</strong> is missing, the page says so and the
+  button becomes <strong>▶ BOOT ANOTHER DISK…</strong>, which asks which disk to
+  start from</li>
+  <li>If a disk was deleted or renamed since the cards were built, BOOT or D1 /
+  D2 shows a <strong>PROBLEM</strong> message saying the file isn't in its
+  folder any more. Nothing in the drives changes, so a game you're playing
+  carries on. The <strong>Folder changed</strong> banner then offers
+  <strong>UPDATE</strong></li>
+</ul>
+
+<h3 id="fixing-cards">Fixing a card</h3>
+<p>Names can fool the grouping. A disk you renamed (<em>wastboot_mine.dsk</em>)
+isn't found in the built-in list any more, and <em>zork_1</em>,
+<em>zork_2</em> and <em>zork_3</em> look like three disks of one game. You can
+fix both by hand. The fixes are kept in the app; your files aren't changed.</p>
+<table class="gesture-table">
+  <tr><th>Button</th><th>What it does</th></tr>
+  <tr><td>RENAME</td><td>On the title page. Changes the name shown on the card.
+  <strong>ORIGINAL NAME</strong> brings back the first one</td></tr>
+  <tr><td>MOVE TO TITLE…</td><td>On each disk row. Moves that disk to another card
+  in this folder. If that game has missing disks, it then asks <strong>As which
+  disk?</strong>: pick one (for example <em>Boot</em>) and the disk takes its
+  place, so BOOT works again. <strong>Just add it</strong> keeps the disk's own
+  name</td></tr>
+  <tr><td>New title</td><td>In MOVE TO TITLE…. Gives the disk a card of its
+  own, for disks wrongly joined to another game</td></tr>
+  <tr><td>Put back</td><td>In MOVE TO TITLE…, for a disk you moved. Undoes the
+  move</td></tr>
+</table>
+<div class="screenshot"><img src="screenshots/22-move-to-title.jpg" alt="The MOVE TO TITLE dialog for boulderdash_1.dsk: New title, then the other titles in the folder, each with its number of disks"></div>
+<p class="caption">Above: <strong>MOVE TO TITLE…</strong> for a Boulder Dash disk: <strong>New title</strong> at the top, then every other title in the folder.</p>
+<p><strong>Long-press a card</strong> for a quick menu: <strong>Open title
+page</strong>, <strong>RENAME</strong>, and <strong>MOVE TO TITLE…</strong> for
+a card with one disk.</p>
+<div class="tip">A move is kept for that file name. If you rename the file
+again, the move is forgotten and the disk is grouped afresh.</div>
+
+<h3>Compilations and Apple IIgs games</h3>
+<ul>
+  <li><strong>Compilation disks</strong> hold several games. Their card lists
+  the games (<em>Congo · Cyclod · Gold Rush …</em>) and says <strong>4
+  TITLES</strong>; the page says <strong>On this disk:</strong>. BOOT starts the
+  disk, and you pick the game from its own menu, as on a real Apple II</li>
+  <li><strong>Apple IIgs games</strong> get a grey <strong>IIgs</strong> card.
+  The page explains that this emulator runs the Apple II, II+ and IIe, and has
+  no BOOT button</li>
+</ul>
+
+<h3>The file list</h3>
+<p>Prefer plain file names? Tap <strong>☰ LIST</strong> on the top bar for the
+list of files in the folder, and <strong>▦ GRID</strong> to go back to the
+cards. The Asimov Library also uses this layout.</p>
+<div class="screenshot"><img src="screenshots/03-disk-browser-annotated.jpg" alt="The file list with numbered callouts: drives, eject, Change Folder, Asimov Library, the files in the folder, and close"></div>
+<p class="caption">Above: The file list with <strong>Wavy Navy</strong> in drive D1.</p>
 <ul class="callout-list">
   <li><strong>Drives</strong> - D1, D2 and HD. Tap a drive to choose where the next disk goes</li>
   <li><strong>Eject (⏏)</strong> - removes the disk from that drive</li>
   <li><strong>Set Folder / Change Folder</strong> - choose the folder where your disk images live</li>
   <li><strong>Asimov Library</strong> - browse and download disks from the online Asimov archive</li>
   <li><strong>Your disks</strong> - folders and disk images in your folder</li>
-  <li><strong>✕</strong> - close the disk browser</li>
+  <li><strong>✕</strong> - close the disk library</li>
 </ul>
-
-<h3>Inserting a disk</h3>
+<p>In the list, the target drive works like this:</p>
 <ol>
   <li>Tap <strong>Set Folder</strong> (the first time) and choose the folder that
   holds your disk images</li>
@@ -256,14 +432,42 @@ you which disk, and the changes are kept in the app's storage instead.</p>
 running. Your file only gets the game's latest saves after one of the moments
 above, so leave the app first.</div>
 
-<h3>Asimov Library</h3>
+<h3 id="asimov-library">Asimov Library</h3>
 <p>Tap <strong>Asimov Library</strong> to browse the online Asimov Apple II
 archive. Search with <strong>FIND</strong>, then tap ⬇ to download a disk. Disks
-are saved into the folder you're currently viewing. Tap <strong>✕</strong> to go
-back to your own disks.</p>
+are saved into the folder you're currently viewing, and show up on the cards
+straight away with their proper titles. If the file is already there, it asks
+<strong>REPLACE DISK FILE?</strong> instead of saving a second copy. Tap
+<strong>✕</strong> to go back to your own disks.</p>
 
 <div class="warn">Set a disk folder first. Without one, the button reads
 <strong>Asimov Library · Set Folder</strong> and asks you to choose a folder.</div>
+
+<h3 id="pictures">Pictures</h3>
+<p>Give a card a picture of the game itself, taken from the screen while you
+play:</p>
+<ol>
+  <li>Play the game until the screen shows something you like: the title
+  screen, a map, your party</li>
+  <li>Tap <span class="kbd">GAME</span> → <strong>▣ SET AS PICTURE</strong></li>
+  <li>A message says <strong>Picture set for</strong> and the game's name, so
+  you can see it went to the right card</li>
+</ol>
+<div class="screenshot"><img src="screenshots/21-game-menu.jpg" alt="The GAME menu open over The Bard's Tale III title screen: SAVE, LOAD and SET AS PICTURE"></div>
+<p class="caption">Above: The <strong>GAME</strong> menu over the title screen of <strong>The Bard's Tale III</strong>, a good picture for its card.</p>
+<ul>
+  <li>The picture goes to the game you started with BOOT (or loaded from a save
+  state), even if you've swapped other disks in since</li>
+  <li>It stays until you set another one, or tap <strong>CLEAR PICTURE</strong>
+  on the title page. Pictures are never replaced on their own</li>
+  <li>If the running disk isn't in your disk folder (for example, you deleted
+  the file), it says <strong>This disk isn't in your disk folder</strong> and
+  nothing changes. With no game running, the item is greyed out</li>
+  <li>Pictures are kept in the app's storage, not in your disk folder. If you
+  rename the game's files, the card may go back to its plain cover</li>
+</ul>
+<div class="tip">Pocket6502 never downloads box art or screenshots. Every
+picture is one you took.</div>
 
 <!-- ═══════════════════════════════════════════ -->
 <h2 id="input-modes">Input Modes</h2>
@@ -377,7 +581,7 @@ it.</p>
 menu, dialog or editor is open, keys go to the app instead. For example, you
 can type a key's new name in the editor without the game seeing it.</p>
 <p>Use the toolbar and every other screen with touch or a mouse: a click works
-like a tap, and the scroll wheel scrolls lists such as the disk browser. The
+like a tap, and the scroll wheel scrolls lists such as the disk library. The
 mouse pointer hides itself after a few seconds.</p>
 <p>Keys your phone uses itself, such as Back, volume, media and brightness
 keys, and shortcuts with the Windows or search key, keep working as usual.</p>
@@ -802,10 +1006,9 @@ confirms "★ State saved!". Each save state keeps:</p>
   <li>The display size, video mode, shader, speed and sound settings</li>
 </ul>
 
-<div class="warn">You need a disk in <strong>D1</strong> or a hard disk in
-<strong>HD</strong> to save. With no disk at all you'll see "No disk loaded".
-You can keep up to <strong>128</strong> save states; delete old ones to make
-room.</div>
+<div class="warn">You need a game running from a disk to save. With no disk at
+all you'll see "No disk loaded". You can keep up to <strong>128</strong> save
+states; delete old ones to make room.</div>
 <div class="tip">Hard-disk games like <em>Nox Archaist</em> save the whole hard
 disk with each save state, so these saves use more storage (up to 32 MB each).
 Delete saves you no longer need.</div>
@@ -818,13 +1021,19 @@ disks that haven't changed.</div>
 <p>Tap <span class="kbd">GAME</span> → <strong>▶ LOAD</strong> to see your
 <strong>SAVE STATES</strong>. The one you played most recently is at the top.</p>
 
-<div class="screenshot"><img src="screenshots/08-save-states.jpg" alt="Save States list with a picture, save time and disk names for each, and RESUME, EXPORT DISKS and DELETE buttons"></div>
-<p class="caption">Above: The save states list with a save of <strong>Bandits</strong>: its picture, when it was saved and the disk it used.</p>
+<div class="screenshot"><img src="screenshots/08-save-states.jpg" alt="Save States list with one save: a picture of Wavy Navy, Saved just now, Wavy Navy, D1: Wavy Navy (4am crack).dsk, and RESUME, EXPORT DISKS and DELETE buttons"></div>
+<p class="caption">Above: The save states list with a save of <strong>Wavy Navy</strong>: its picture, when it was saved, the game, and the disk in D1.</p>
 
 <ul>
   <li>Each save shows its picture, when it was made ("Saved 5m ago", "Saved 2d
-  ago", or a date after a week) and the disks in D1 and D2</li>
+  ago", or a date after a week), the game that was running, and the full file
+  names of the disks in <strong>D1:</strong>, <strong>D2:</strong> and
+  <strong>HD:</strong>. Long names scroll</li>
+  <li>The game is the one you started with BOOT, even if you swapped another
+  game's disk into a drive later</li>
   <li>Tap a save to select it (green). Tap again to deselect</li>
+  <li><strong>★ LOAD SAVE</strong> on a game's <a href="#title-page">title
+  page</a> opens the same list showing only that game's saves</li>
 </ul>
 
 <table class="gesture-table">
@@ -864,9 +1073,10 @@ it.</p>
 game running, it quietly keeps the game as your <strong>last session</strong>.
 If Android closes the app while you're away, or you swipe it away, the next
 time you open Pocket6502 it asks <strong>RESUME?</strong>, with a picture of
-the screen when you left, the game, the Apple model and the time.</p>
-<div class="screenshot"><img src="screenshots/19-resume.jpg" alt="The RESUME? dialog over the start screen: a picture of Wasteland's title screen, WASTBOOT, APPLE IIE, 21 OCT 2026, 2:57 PM, and START FRESH and RESUME buttons"></div>
-<p class="caption">Above: <strong>RESUME?</strong> after the app was closed during <strong>Wasteland</strong>. A long game name scrolls.</p>
+the screen when you left, the game, the disks in each drive, the Apple model
+and the time.</p>
+<div class="screenshot"><img src="screenshots/19-resume.jpg" alt="The RESUME? dialog over the start screen: a picture of Wavy Navy, WAVY NAVY, APPLE IIE, 23 OCT 2026, 12:58 PM, D1: Wavy Navy (4am crack).dsk, and START FRESH and RESUME buttons"></div>
+<p class="caption">Above: <strong>RESUME?</strong> after the app was closed during <strong>Wavy Navy</strong>. Long game and file names scroll.</p>
 <ul>
   <li><strong>RESUME</strong> carries on exactly where you were: disks, machine
   and settings</li>
@@ -1145,9 +1355,14 @@ work.</p>
   closed it in the meantime.</li>
   <li><strong>Swap disks:</strong> When a game asks for another disk, tap
   <strong>D1 ▾</strong> on the toolbar and pick it from the list. No need to
-  eject first, or to open the disk browser.</li>
+  eject first, or to open the disk library.</li>
   <li><strong>Find more software:</strong> Use the <strong>Asimov Library</strong>
-  in the disk browser to download Apple II disks.</li>
+  in the disk library to download Apple II disks.</li>
+  <li><strong>Make your library look like a shelf:</strong> On a game's title
+  screen, tap GAME → ▣ SET AS PICTURE. Its card shows that picture from then
+  on.</li>
+  <li><strong>Find a game fast:</strong> In a big folder, type a few letters into
+  SEARCH, or tap a letter on the A-Z strip.</li>
   <li><strong>Bigger keys:</strong> In Split mode, unlock a strip and pinch to zoom
   in. Or use FULL for a large keyboard.</li>
   <li><strong>Old-monitor look:</strong> VIEW → SHADER → FULL CRT. Combine it with
