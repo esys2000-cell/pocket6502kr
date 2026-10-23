@@ -18,19 +18,28 @@ class DiskCatalog(
         /** The games on a compilation disk, in order; empty for one game. */
         val contains: List<String> = emptyList(),
         /** "IIgs" for Apple IIgs games, which this emulator can't run. */
-        val machine: String? = null
+        val machine: String? = null,
+        /**
+         * Names of the game's releases ("4am crack", "san inc pack · ProDOS",
+         * "Release 3"): set n is releases[n - 1]. Empty when there's one.
+         */
+        val releases: List<String> = emptyList()
     ) {
         val isIIgs: Boolean get() = machine == "IIgs"
+
+        fun releaseName(set: Int?): String? = set?.let { releases.getOrNull(it - 1) }
     }
 
     data class Disk(
         /** The file name in lower case, as Asimov has it. */
         val fileName: String,
         val gameId: String,
-        /** Which set of disks it belongs to, when a game has several. */
+        /** Which set (release) of disks it belongs to, when a game has several. */
         val set: Int? = null,
         val label: String? = null,
-        val boot: Boolean = false
+        val boot: Boolean = false,
+        /** Not part of playing: a 4am work disk, docs, a spare copy. Never boots, never "missing". */
+        val extra: Boolean = false
     )
 
     /** Every catalog disk of each game, in catalog order. */
@@ -54,11 +63,15 @@ class DiskCatalog(
                 val contains = g.optJSONArray("contains")?.let { array ->
                     List(array.length()) { array.getString(it) }
                 }.orEmpty()
+                val releases = g.optJSONArray("releases")?.let { array ->
+                    List(array.length()) { array.getString(it) }
+                }.orEmpty()
                 games[id] = Game(
                     id = id,
                     title = g.getString("title"),
                     contains = contains,
-                    machine = if (g.has("machine")) g.getString("machine") else null
+                    machine = if (g.has("machine")) g.getString("machine") else null,
+                    releases = releases
                 )
             }
             val disksJson = root.getJSONObject("disks")
@@ -71,7 +84,8 @@ class DiskCatalog(
                     gameId = d.getString("game"),
                     set = if (d.has("set")) d.getInt("set") else null,
                     label = if (d.has("label")) d.getString("label") else null,
-                    boot = d.optBoolean("boot", false)
+                    boot = d.optBoolean("boot", false),
+                    extra = d.optBoolean("extra", false)
                 )
             }
             return DiskCatalog(games, disks)

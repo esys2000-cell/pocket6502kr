@@ -148,6 +148,76 @@ apart("LemminGS1.po", "lemmings PRODOS (san inc pack).po")
 if G.get(disk("Marble Madness - Side A (Hardcore Computist Crack).DSK").get("game"), {}).get("machine"):
     fails.append("8-bit Marble Madness marked IIgs")
 
+# Releases (2026-10-23): every release is a set with a name from its tags
+def release(f):
+    e = disk(f)
+    names = G.get(e.get("game"), {}).get("releases") or []
+    return names[e["set"] - 1] if e.get("set") and e["set"] <= len(names) else None
+
+
+def extra(f, want=True):
+    if bool(disk(f).get("extra")) != want:
+        fails.append(f"{f}: extra is {disk(f).get('extra')}, want {want}")
+
+
+# A number glued to the name before PRODOS is the title's: San Inc Ultimas join their games
+title("ultima3 PRODOS (san inc crack).po", "Ultima III: Exodus")
+title("ultima4 PRODOS (san inc pack).po", "Ultima IV: Quest of the Avatar")
+title("ultima5 PRODOS (san inc pack).po", "Ultima V: Warriors of Destiny")
+apart("Snooper Troops 1 PRODOS (4am pack).po", "Snooper Troops 2 PRODOS (4am pack).po")
+apart("genius 2 PRODOS (san inc pack).po", "genius 3 PRODOS (san inc pack).po")
+# 'pool-1' of Pool of Radiance isn't the San Inc 'pool'; IIgs LemminGS isn't 8-bit Lemmings
+apart("pool-1.dsk", "pool (san inc crack).dsk")
+title("pool-1.dsk", "Pool of Radiance")
+apart("lemmings PRODOS (san inc pack).po", "lemmings1.po")
+# ][ is II: sequels apart
+apart("jawbreaker.dsk", "Jawbreaker ][ (compatiboot).dsk")
+apart("Pegasus ][ (Bobby The Kid crack).dsk", "pegasus_1.dsk")
+apart("spy_vs_spy.dsk", "spy_vs_spy2.dsk")
+together("spy_vs_spy2.dsk", "spy vs spy 2 PRODOS (san inc crack).po")
+# Docs disks: never boot; a docs-only set has no boot disk
+extra("ultima_v_docs_s1.dsk")
+if disk("ultima_v_docs_s1.dsk").get("boot") or disk("ultima_v_docs_s2.dsk").get("boot"):
+    fails.append("Ultima V docs set has a boot disk")
+extra("sublogic_flight_simulator_1_with_docs.dsk", False)
+# 4am work disks go with their crack, as an extra
+for crack in ["Wavy Navy (4am crack).dsk", "Pac-Man (Datasoft) (4am crack).dsk"]:
+    work = crack.replace(").dsk", ") work disk.dsk")
+    same_set([crack, work], crack)
+    extra(work)
+    label(work, "Work disk (crack notes)")
+    if release(crack) != release(work) or "4am crack" not in (release(crack) or ""):
+        fails.append(f"{crack}: release {release(crack)!r}")
+# Spare copies are extras of their set (ultima_v.dsk is an Underworld disk:
+# ProDOS volume UNDERWORLD, checked 2026-10-23)
+same_set(["ultima_v_program.dsk", "ultima_v_britannia_old.dsk", "ultima_v.dsk"], "ultima_v_program.dsk")
+extra("ultima_v_britannia_old.dsk")
+# Sets that used to fall apart
+same_set(["WGD1S1.DSK", "WGD1S2.DSK", "WGD2S1.DSK", "WGD2S2.DSK"], "WGD1S1.DSK")
+label("WGD2S1.DSK", "Disk 2 Side 1")
+same_set(["The Coveted Mirror (4am crack) side A.dsk", "The Coveted Mirror (4am crack) side B (boot).dsk"],
+         "The Coveted Mirror (4am crack) side B (boot).dsk")
+same_set(["BLADEOFBLACKPOOLE_BOOT_hr.do", "BLADEOFBLACKPOOLE_PLAY.dsk"], "BLADEOFBLACKPOOLE_BOOT_hr.do")
+same_set([f"Wizardry V - Heart of the Maelstrom - {x} (san inc crack).dsk" for x in "BCDEFGHI"]
+         + ["Wizardry V - Heart of the Maelstrom - A (san inc crack.dsk"],
+         "Wizardry V - Heart of the Maelstrom - A (san inc crack.dsk")
+same_set(["Prince of Persia (PopMaker) Side A (IIe Keyboard Fix).woz", "Prince of Persia (PopMaker) Side B.woz",
+          "Prince of Persia (PopMaker) Side A (Debug Keys).woz"], "Prince of Persia (PopMaker) Side A (IIe Keyboard Fix).woz")
+together("prince_of_persia_2_drive_ver1.dsk", "prince_of_persia_boot.dsk")
+if release("prince_of_persia_2_drive_ver1.dsk") != "2-drive version":
+    fails.append(f"PoP 2-drive release {release('prince_of_persia_2_drive_ver1.dsk')!r}")
+# Two cracks of one disk aren't a set
+apart_sets = disk("Pitfall 2 (usotsuki filecrack based on 4am crack).dsk").get("set") == \
+    disk("Pitfall 2 (usotsuki ProDOS crack based on 4am crack).dsk").get("set")
+if apart_sets:
+    fails.append("two Pitfall 2 cracks made one set")
+title("Pitfall 2 (usotsuki filecrack based on 4am crack).dsk", "Pitfall II")
+# A game with 2+ releases names every one
+for gid, g in G.items():
+    n = max((e.get("set", 0) for e in D.values() if e["game"] == gid), default=0) if g.get("releases") else 0
+    if g.get("releases") and n > len(g["releases"]):
+        fails.append(f"{gid}: set {n} but {len(g['releases'])} release names")
+
 # The app's Kotlin copy of the name rules is checked against these
 # (MatcherParityTest); its expected answers must be current.
 sys.path.insert(0, str(HERE))

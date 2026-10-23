@@ -30,6 +30,8 @@ NOISE = [
     r"\b(?:clean\s+)?crack(?:ed)?\b(?:\s+by\s+.*)?$", r"\bcompatiboot\b",
     r"[_\s](?:hr|f|f_hr)$", r"\bdisk\s+image\b",
 ]
+# Noise that comes after a disk number, not after the title.
+SUFFIX_NOISE = [r"\b(?:clean\s+)?crack(?:ed)?\b(?:\s+by\s+.*)?$", r"[_\s](?:hr|f|f_hr)$"]
 
 
 def split_camel(s):
@@ -51,13 +53,20 @@ def display_title(file_name):
     stem = re.sub(r"(?i)(?<=[\s_.-])\d{1,2}\s*of\s*\d{1,2}\b", " ", stem)
     stem = re.sub(r"(?i)(?<=[\s_.-])(?:front|back)\b", " ", stem)
     stem = re.sub(r"[_]+", " ", stem)
+    # A trailing number is a disk number ('wings1'), but only if it's at the
+    # end before the release noise goes: in 'ultima5 PRODOS' the 5 is the
+    # title's, like the matcher says. Crack and _hr/_f tags come after the
+    # disk number ('demonswinter1_cracked'), so they go first.
+    if not had_marker:
+        for n in SUFFIX_NOISE:
+            stem = re.sub("(?i)" + n, " ", stem.strip(" ._-,"))
+        stem = stem.strip(" ._-,")
+        stem = re.sub(r"\s+-\s*\d{1,2}$", "", stem)
+        stem = re.sub(r"(?<=[A-Za-z\s])[-.]?\d{1,2}[a-hA-H]?$", "", stem)
     for n in NOISE:
         stem = re.sub("(?i)" + n, " ", stem.strip(" ._-,"))
     stem = re.sub(r"(?i)\b(?:disk|disc|side)\s*$", " ", stem.strip(" ._-,"))
     stem = stem.strip(" ._-,")
-    if not had_marker:
-        stem = re.sub(r"\s+-\s*\d{1,2}$", "", stem)
-        stem = re.sub(r"(?<=[A-Za-z\s])[-.]?\d{1,2}[a-hA-H]?$", "", stem)
     stem = re.sub(r"\s+", " ", stem).strip(" ._-,")
     words = stem.split(" ")
     if stem == stem.lower() or stem == stem.upper():

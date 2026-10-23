@@ -36,6 +36,11 @@ object DiskNames {
         """[_\s](?:hr|f|f_hr)$""", """\bdisk\s+image\b"""
     ).map { Regex(it, RegexOption.IGNORE_CASE) }
 
+    /** Noise that comes after a disk number, not after the title. */
+    private val suffixNoise = listOf(
+        """\b(?:clean\s+)?crack(?:ed)?\b(?:\s+by\s+.*)?$""", """[_\s](?:hr|f|f_hr)$"""
+    ).map { Regex(it, RegexOption.IGNORE_CASE) }
+
     private val diskMarkerInTag = Regex("""(?i)\b(?:disk|disc|side)\b|^\s*\d+\s*of\s*\d+\s*$|^[!a-z]$|^!$""")
 
     private fun String.trimJunk() = trim { it in TRIM }
@@ -58,13 +63,19 @@ object DiskNames {
         stem = Regex("""(?i)(?<=[\s_.-])\d{1,2}\s*of\s*\d{1,2}\b""").replace(stem, " ")
         stem = Regex("""(?i)(?<=[\s_.-])(?:front|back)\b""").replace(stem, " ")
         stem = stem.replace(Regex("_+"), " ")
-        for (n in noise) stem = n.replace(stem.trimJunk(), " ")
-        stem = Regex("""(?i)\b(?:disk|disc|side)\s*$""").replace(stem.trimJunk(), " ")
-        stem = stem.trimJunk()
+        // A trailing number is a disk number ("wings1"), but only if it's at
+        // the end before the release noise goes: in "ultima5 PRODOS" the 5 is
+        // the title's, like the matcher says. Crack and _hr/_f tags come
+        // after the disk number ("demonswinter1_cracked"), so they go first.
         if (!hadMarker) {
+            for (n in suffixNoise) stem = n.replace(stem.trimJunk(), " ")
+            stem = stem.trimJunk()
             stem = Regex("""\s+-\s*\d{1,2}$""").replace(stem, "")
             stem = Regex("""(?<=[A-Za-z\s])[-.]?\d{1,2}[a-hA-H]?$""").replace(stem, "")
         }
+        for (n in noise) stem = n.replace(stem.trimJunk(), " ")
+        stem = Regex("""(?i)\b(?:disk|disc|side)\s*$""").replace(stem.trimJunk(), " ")
+        stem = stem.trimJunk()
         stem = Regex("""\s+""").replace(stem, " ").trimJunk()
         var words = stem.split(" ")
         if (stem == stem.lowercase() || stem == stem.uppercase()) {

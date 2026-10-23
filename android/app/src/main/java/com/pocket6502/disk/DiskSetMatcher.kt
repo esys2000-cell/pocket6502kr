@@ -87,6 +87,9 @@ object DiskSetMatcher {
      */
     fun title(fileName: String): List<String> {
         var stem = extension.replace(fileName.trim(), "").lowercase()
+        // "Jawbreaker ][" is Jawbreaker II, not Jawbreaker: a Roman ii, so a
+        // trailing "2" isn't taken for a disk number.
+        stem = stem.replace("][", " ii ")
         stem = flags.replace(stem, " ")
         stem = possessive.replace(stem, "s")
         var marked = false

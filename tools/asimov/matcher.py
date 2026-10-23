@@ -44,6 +44,9 @@ TRIM = " ._-,"
 def title(file_name):
     """The title of a disk as words: [the, bards, tale, 2, character]."""
     stem = EXTENSION.sub("", file_name.strip()).lower()
+    # 'Jawbreaker ][' is Jawbreaker II, not Jawbreaker: a Roman ii, so a
+    # trailing '2' isn't taken for a disk number.
+    stem = stem.replace("][", " ii ")
     stem = FLAGS.sub(" ", stem)
     stem = POSSESSIVE.sub("s", stem)
     marked = False
