@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,7 +54,7 @@ fun GameLibraryPane(
     actions: LibraryActions,
     modifier: Modifier = Modifier
 ) {
-    var openGameId by remember(library.folder) { mutableStateOf<String?>(null) }
+    var openGameId by rememberSaveable(library.folder) { mutableStateOf<String?>(null) }
     // Mid-game, open on the running game's page once per browser opening
     // (GameLibrary.takeRunningGamePage), not on every folder or LIST → GRID.
     LaunchedEffect(library.folder, library.shownFolder, library.status, library.games, runningGame) {
@@ -93,7 +94,7 @@ fun GameLibraryPane(
         return
     }
 
-    var query by remember(library.folder) { mutableStateOf("") }
+    var query by rememberSaveable(library.folder) { mutableStateOf("") }
     var menuFor by remember { mutableStateOf<LibraryGame?>(null) }
     val gridState = rememberLazyGridState()
     val scope = rememberCoroutineScope()

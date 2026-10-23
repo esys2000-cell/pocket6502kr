@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -69,7 +70,7 @@ fun DiskLibrary(
 ) {
     var downloadMode by remember { mutableStateOf(false) }
     var showAsimov by remember { mutableStateOf(false) }
-    var showGrid by remember { mutableStateOf(true) }
+    var showGrid by rememberSaveable { mutableStateOf(true) }
     val panelScrollState = rememberScrollState()
     val localListState = rememberLazyListState()
     // Every type badge is as wide as a three-letter one, so names line up
