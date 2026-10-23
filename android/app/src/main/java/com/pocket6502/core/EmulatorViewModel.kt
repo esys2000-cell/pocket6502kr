@@ -947,6 +947,16 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch(Dispatchers.IO) { bookmarkManager.deleteSession() }
     }
 
+    /** Reads the save list into bookmarkManager.saves (off the main thread). */
+    fun refreshSaves() {
+        viewModelScope.launch(Dispatchers.IO) { bookmarkManager.refreshSaves() }
+    }
+
+    /** Deletes a save state and its files; the list updates by itself. */
+    fun deleteSave(id: String) {
+        viewModelScope.launch(Dispatchers.IO) { bookmarkManager.delete(id) }
+    }
+
     /** RESUME was tapped: the offer is done with; the caller loads it. */
     fun consumeResumeOffer() {
         _state.update { it.copy(resumeOffer = null) }

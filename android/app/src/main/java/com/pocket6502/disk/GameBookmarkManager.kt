@@ -2,6 +2,9 @@ package com.pocket6502.disk
 
 import android.content.Context
 import android.content.SharedPreferences
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -120,6 +123,20 @@ class GameBookmarkManager(private val context: Context) {
 
     private val lock = Any()
 
+    private val _saves = MutableStateFlow<List<GameBookmark>?>(null)
+
+    /**
+     * The ▶ LOAD list, kept current: every change made here (save, delete,
+     * last played) shows at once, so the UI never re-reads it by hand. Null
+     * until first read; [refreshSaves] reads it (off the main thread).
+     */
+    val saves: StateFlow<List<GameBookmark>?> = _saves.asStateFlow()
+
+    /** Reads the save list from storage into [saves]. Call off the main thread. */
+    fun refreshSaves() {
+        _saves.value = getAll()
+    }
+
     private val saveStatesDir: java.io.File
         get() = java.io.File(context.filesDir, "savestates").also { it.mkdirs() }
 
@@ -183,7 +200,7 @@ class GameBookmarkManager(private val context: Context) {
         SHA256_HEX.findAll(text).map { it.value }.toSet()
 
     /** The save states for the ▶ LOAD list: everything but the last session. */
-    fun getAll(): List<GameBookmark> = loadStored()?.bookmarks?.filterNot { it.hidden } ?: emptyList()
+    fun getAll(): List<GameBookmark> = shownSaves(loadStored()?.bookmarks.orEmpty())
 
     /**
      * The last session (see [GameBookmark.hidden]), if there is one whose
@@ -338,11 +355,17 @@ class GameBookmarkManager(private val context: Context) {
 
     private fun persist(bookmarks: List<GameBookmark>, unreadable: List<Any>) {
         prefs.edit().putString(KEY_BOOKMARKS, encodeList(bookmarks, unreadable)).apply()
+        publish(bookmarks)
     }
 
     /** Like [persist], but on disk before it returns. False if the write failed. */
     private fun persistNow(bookmarks: List<GameBookmark>, unreadable: List<Any>): Boolean =
         prefs.edit().putString(KEY_BOOKMARKS, encodeList(bookmarks, unreadable)).commit()
+            .also { if (it) publish(bookmarks) }
+
+    private fun publish(bookmarks: List<GameBookmark>) {
+        _saves.value = shownSaves(bookmarks)
+    }
 
     private fun encodeList(bookmarks: List<GameBookmark>, unreadable: List<Any>): String {
         val array = JSONArray()
@@ -425,6 +448,10 @@ class GameBookmarkManager(private val context: Context) {
         if (has(key) && !isNull(key)) getString(key) else null
 
     companion object {
+        /** The ▶ LOAD list from the stored one: no last session, last played first (as stored lists read back). */
+        fun shownSaves(stored: List<GameBookmark>): List<GameBookmark> =
+            stored.filterNot { it.hidden }.sortedByDescending { it.lastPlayed }
+
         /** Ids (and file names) of last sessions start with this. */
         const val SESSION_ID_PREFIX = "session-"
 

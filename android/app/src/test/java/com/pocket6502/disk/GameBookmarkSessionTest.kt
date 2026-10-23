@@ -46,4 +46,14 @@ class GameBookmarkSessionTest {
         assertEquals(listOf("session-1"), list.map { it.id })
         assertTrue(replaced.isEmpty())
     }
+
+    @Test
+    fun theLoadListHidesTheSessionAndPutsLastPlayedFirst() {
+        val shown = GameBookmarkManager.shownSaves(listOf(
+            bookmark("old").copy(lastPlayed = 1),
+            bookmark("session-1", hidden = true).copy(lastPlayed = 9),
+            bookmark("new").copy(lastPlayed = 5)
+        ))
+        assertEquals(listOf("new", "old"), shown.map { it.id })
+    }
 }

@@ -330,7 +330,18 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     /** Clipboard text waiting in the PASTE preview dialog. */
     var pasteText by remember { mutableStateOf<String?>(null) }
     var showBookmarks by remember { mutableStateOf(false) }
-    var bookmarks by remember { mutableStateOf(emulatorViewModel.bookmarkManager.getAll()) }
+    // The save list is live (GameBookmarkManager.saves); a game card's LOAD SAVE
+    // shows only that game's saves, the ▶ LOAD menu all of them.
+    val allSaves by emulatorViewModel.bookmarkManager.saves.collectAsState()
+    LaunchedEffect(Unit) { emulatorViewModel.refreshSaves() }
+    var savesFilter by remember { mutableStateOf<Set<String>?>(null) }
+    val bookmarks = remember(allSaves, savesFilter) {
+        val names = savesFilter
+        val all = allSaves.orEmpty()
+        if (names == null) all else all.filter { b ->
+            b.diskName in names || b.disk2Name in names || b.hdName in names || b.bootDisk in names
+        }
+    }
 
     var inputMode by remember { mutableStateOf(InputMode.VIEWPORT_KEYBOARD) }
     var restoringBookmark by remember { mutableStateOf(false) }
@@ -359,7 +370,6 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         }
         bookmark.viewportScale?.let { gameViewportScale = it }
         emulatorViewModel.launchBookmark(bookmark, allowRollback, confirmedMissing)
-        bookmarks = emulatorViewModel.bookmarkManager.getAll()
     }
 
     // A bookmark launch in progress: checking disks, or waiting for the
@@ -790,11 +800,6 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                                     val scale = gameViewportScale
                                     coroutineScope.launch {
                                         val result = emulatorViewModel.bookmarkCurrentGame(profileId, modeName, scale)
-                                        if (result !is EmulatorViewModel.BookmarkResult.Error) {
-                                            bookmarks = withContext(Dispatchers.IO) {
-                                                emulatorViewModel.bookmarkManager.getAll()
-                                            }
-                                        }
                                         android.widget.Toast.makeText(
                                             context, result.message,
                                             if (result is EmulatorViewModel.BookmarkResult.Error) android.widget.Toast.LENGTH_LONG
@@ -803,7 +808,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                                     }
                                 },
                                 onPlay = {
-                                    bookmarks = emulatorViewModel.bookmarkManager.getAll()
+                                    savesFilter = null
                                     showBookmarks = true
                                 },
                                 onSetPicture = {
@@ -1069,11 +1074,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                             }
                         },
                         onShowSaves = { game ->
-                            val names = game.presentDisks.map { it.fileName }.toSet()
-                            bookmarks = emulatorViewModel.bookmarkManager.getAll().filter { b ->
-                                b.diskName in names || b.disk2Name in names || b.hdName in names ||
-                                    b.bootDisk in names
-                            }
+                            savesFilter = game.presentDisks.map { it.fileName }.toSet()
                             showBookmarks = true
                         },
                         onShowList = onShowList,
@@ -1168,10 +1169,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                     }
                 }
             },
-            onDelete = { bookmark ->
-                emulatorViewModel.bookmarkManager.delete(bookmark.id)
-                bookmarks = emulatorViewModel.bookmarkManager.getAll()
-            },
+            onDelete = { bookmark -> emulatorViewModel.deleteSave(bookmark.id) },
             onClose = { showBookmarks = false }
         )
     }
