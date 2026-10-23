@@ -35,8 +35,11 @@ class LibraryActions(
     val onInsert: (uri: android.net.Uri, name: String, path: List<String>, drive: Int) -> Unit,
     /** Take the disk out of a drive (1, 2 or 7). */
     val onEject: (drive: Int) -> Unit,
-    /** BOOT: start this disk; [saveFirst] makes a save state of the running game first. */
-    val onBoot: (game: LibraryGame, uri: android.net.Uri, name: String, path: List<String>, saveFirst: Boolean) -> Unit,
+    /**
+     * BOOT: start this disk now. No "a game is running" question, decided
+     * 2026-10-23: tapping BOOT means you want to play that game now.
+     */
+    val onBoot: (game: LibraryGame, uri: android.net.Uri, name: String, path: List<String>) -> Unit,
     val onShowSaves: (LibraryGame) -> Unit,
     val onShowList: () -> Unit,
     val onDismiss: () -> Unit
@@ -51,7 +54,6 @@ fun GameLibraryPane(
     currentHdPath: String?,
     machineRunning: Boolean,
     runningGame: com.pocket6502.disk.RunningGame?,
-    targetDrive: Int,
     actions: LibraryActions,
     modifier: Modifier = Modifier
 ) {

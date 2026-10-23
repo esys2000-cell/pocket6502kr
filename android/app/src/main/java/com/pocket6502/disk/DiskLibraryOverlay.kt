@@ -152,19 +152,25 @@ fun DiskLibrary(
                         fontFamily = Pocket6502FontFamily,
                         fontWeight = FontWeight.Bold
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "TAP DRIVE TO SELECT TARGET",
-                        color = Pocket6502Colors.PhosphorMuted,
-                        fontSize = 9.sp,
-                        fontFamily = Pocket6502FontFamily
-                    )
+                    // The target drive is for the plain list only. In the grid,
+                    // drives are chosen on the game page (D1 / D2 / HD buttons),
+                    // so the rows just show what's in each drive, with eject.
+                    if (!gridMode) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "TAP DRIVE TO SELECT TARGET",
+                            color = Pocket6502Colors.PhosphorMuted,
+                            fontSize = 9.sp,
+                            fontFamily = Pocket6502FontFamily
+                        )
+                    }
                     Spacer(modifier = Modifier.height(8.dp))
-                    DriveStatusRow("D1", currentDiskPath, targetDrive == 1, { onTargetDriveChange(1) }) { onEjectDrive(1) }
+                    fun target(drive: Int): (() -> Unit)? = if (gridMode) null else { { onTargetDriveChange(drive) } }
+                    DriveStatusRow("D1", currentDiskPath, !gridMode && targetDrive == 1, target(1)) { onEjectDrive(1) }
                     Spacer(modifier = Modifier.height(8.dp))
-                    DriveStatusRow("D2", currentDisk2Path, targetDrive == 2, { onTargetDriveChange(2) }) { onEjectDrive(2) }
+                    DriveStatusRow("D2", currentDisk2Path, !gridMode && targetDrive == 2, target(2)) { onEjectDrive(2) }
                     Spacer(modifier = Modifier.height(8.dp))
-                    DriveStatusRow("HD", currentHdPath, targetDrive == 7, { onTargetDriveChange(7) }) { onEjectDrive(7) }
+                    DriveStatusRow("HD", currentHdPath, !gridMode && targetDrive == 7, target(7)) { onEjectDrive(7) }
                 }
                 Spacer(modifier = Modifier.height(12.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -358,8 +364,9 @@ fun DiskLibrary(
     }
 }
 
+/** One drive in the panel. [onTap] null: not tappable (the grid has no target drive); eject still works. */
 @Composable
-fun DriveStatusRow(label: String, diskName: String?, isActive: Boolean, onTap: () -> Unit, onEject: () -> Unit) {
+fun DriveStatusRow(label: String, diskName: String?, isActive: Boolean, onTap: (() -> Unit)?, onEject: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -367,7 +374,7 @@ fun DriveStatusRow(label: String, diskName: String?, isActive: Boolean, onTap: (
             .clip(RoundedCornerShape(6.dp))
             .background(if (isActive) Pocket6502Colors.ActiveFill else Pocket6502Colors.PanelRaised)
             .border(1.dp, if (isActive) Pocket6502Colors.Phosphor else Pocket6502Colors.BorderMuted, RoundedCornerShape(6.dp))
-            .phosphorClickable(onClick = onTap)
+            .then(if (onTap != null) Modifier.phosphorClickable(onClick = onTap) else Modifier)
             .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

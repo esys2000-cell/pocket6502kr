@@ -839,13 +839,9 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
             browser = diskBrowser,
             emulator = emulatorViewModel,
             emuState = emuState,
-            scope = coroutineScope,
             onSetFolder = {
                 activity?.markPickerOpening()
                 folderLauncher.launch(null)
-            },
-            saveGame = {
-                emulatorViewModel.bookmarkCurrentGame(customState.activeProfileId, inputMode.name, screenLayout.gameViewportScale)
             },
             onShowSaves = saveStates::showFor
         )

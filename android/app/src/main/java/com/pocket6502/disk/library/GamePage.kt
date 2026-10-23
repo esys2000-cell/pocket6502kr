@@ -65,8 +65,7 @@ fun GamePage(
     )
 
     fun boot(disk: LibraryDisk, target: Reachable) {
-        // No "a game is running" question: picking a game means you want it.
-        actions.onBoot(game, target.uri, target.name, target.path, false)
+        actions.onBoot(game, target.uri, target.name, target.path)
     }
 
     Column(modifier = modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp)) {
