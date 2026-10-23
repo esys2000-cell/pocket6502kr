@@ -75,10 +75,11 @@ class GameLibrary(private val context: Context, private val scope: CoroutineScop
     var progress by mutableStateOf(0 to 0); private set
     /** For the BUILD banner: how many files the folder has, once known. */
     var fileCountHint by mutableStateOf<Int?>(null); private set
-    /** Disks of other built folders, by lower-case name: "in Folder A". */
+    /** Disks of other built folders, by lower-case name. */
     var elsewhere by mutableStateOf<Map<String, Elsewhere>>(emptyMap()); private set
 
-    data class Elsewhere(val folderName: String, val uri: Uri, val path: List<String>)
+    /** [where] reads after "in": `folder "More"` or `your main disk folder`. */
+    data class Elsewhere(val where: String, val uri: Uri, val path: List<String>)
 
     private val store = LibraryStore(context)
     private var catalog: DiskCatalog? = null
@@ -310,7 +311,8 @@ class GameLibrary(private val context: Context, private val scope: CoroutineScop
                     if (meta.optString("key") == current.key) return@runCatching
                     val tree = Uri.parse(meta.getString("tree"))
                     val path = meta.optString("path").split('/').filter { it.isNotEmpty() }
-                    val name = path.lastOrNull() ?: "Disk folder"
+                    val name = (path.lastOrNull() ?: treeFolderName(tree))
+                        ?.let { "folder \"$it\"" } ?: "your main disk folder"
                     val array = json.getJSONArray("files")
                     for (i in 0 until array.length()) {
                         val o = array.getJSONObject(i)
@@ -329,6 +331,19 @@ class GameLibrary(private val context: Context, private val scope: CoroutineScop
             out
         }
         if (folder == current) elsewhere = found
+    }
+
+    /**
+     * The picked folder's own name, read from its tree id without asking the
+     * provider. Phone storage ids look like "primary:Apple2/Games" (-> "Games");
+     * some providers use opaque ids like "msf:1234", which give null.
+     */
+    private fun treeFolderName(tree: Uri): String? {
+        val id = runCatching { android.provider.DocumentsContract.getTreeDocumentId(tree) }.getOrNull()
+            ?: return null
+        val rest = id.substringAfter(':', id)
+        if (rest.isEmpty() || rest.all { it.isDigit() }) return null
+        return rest.split('/').lastOrNull { it.isNotEmpty() }
     }
 
     private fun isDisk(name: String): Boolean =
