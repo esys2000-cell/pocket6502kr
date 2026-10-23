@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.documentfile.provider.DocumentFile
+import com.pocket6502.disk.openTruncatingOutput
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -68,6 +69,34 @@ class AsimovViewModel(private val context: Context) {
     var loading by mutableStateOf(true)
     var errorMsg by mutableStateOf<String?>(null)
 
+    /** A download waiting on REPLACE FILE?: the file is already in the folder. */
+    data class PendingReplace(val entry: AsimovEntry, val folder: DocumentFile, val onRefreshFolder: () -> Unit)
+
+    var pendingReplace by mutableStateOf<PendingReplace?>(null)
+        private set
+
+    /**
+     * DOWNLOAD tapped: asks first if a file of that name is already in
+     * [targetFolder], instead of Android saving a "name (1).dsk" copy.
+     */
+    fun requestDownload(entry: AsimovEntry, targetFolder: DocumentFile, onRefreshFolder: () -> Unit) {
+        scope.launch {
+            val exists = withContext(Dispatchers.IO) {
+                runCatching { targetFolder.findFile(entry.name)?.isFile == true }.getOrDefault(false)
+            }
+            if (exists) pendingReplace = PendingReplace(entry, targetFolder, onRefreshFolder)
+            else startDownload(entry, targetFolder, onRefreshFolder, replace = false)
+        }
+    }
+
+    fun confirmReplace() {
+        val p = pendingReplace ?: return
+        pendingReplace = null
+        startDownload(p.entry, p.folder, p.onRefreshFolder, replace = true)
+    }
+
+    fun cancelReplace() { pendingReplace = null }
+
     fun fetchListing(url: String) {
         listingJob?.cancel()
         loading = true
@@ -116,10 +145,11 @@ class AsimovViewModel(private val context: Context) {
         }
     }
 
-    fun startDownload(
+    private fun startDownload(
         entry: AsimovEntry,
         targetFolder: DocumentFile,
-        onRefreshFolder: () -> Unit
+        onRefreshFolder: () -> Unit,
+        replace: Boolean
     ) {
         val key = entry.url
         val existing = downloadStates[key]
@@ -129,6 +159,7 @@ class AsimovViewModel(private val context: Context) {
 
         downloadStates[key] = DownloadState.Queued
         scope.launch {
+            // Only a file this download made is deleted on failure, never the user's.
             var outputDocument: DocumentFile? = null
             val temporaryFile = File(
                 context.cacheDir,
@@ -177,13 +208,14 @@ class AsimovViewModel(private val context: Context) {
                             connection.disconnect()
                         }
 
-                        outputDocument = targetFolder.createFile(
+                        // Downloaded to a temp file first, so the user's file is
+                        // only touched once the whole disk is here.
+                        val current = if (replace) targetFolder.findFile(entry.name)?.takeIf { it.isFile } else null
+                        val target = current ?: targetFolder.createFile(
                             "application/octet-stream",
                             entry.name
-                        ) ?: throw Exception("Cannot create ${entry.name}")
-                        val outputStream = context.contentResolver
-                            .openOutputStream(outputDocument!!.uri)
-                            ?: throw Exception("Cannot open ${entry.name}")
+                        )?.also { outputDocument = it } ?: throw Exception("Cannot create ${entry.name}")
+                        val outputStream = context.contentResolver.openTruncatingOutput(target.uri)
                         temporaryFile.inputStream().use { input ->
                             outputStream.use { output -> input.copyTo(output) }
                         }

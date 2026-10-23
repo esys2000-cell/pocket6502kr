@@ -42,6 +42,7 @@ import androidx.documentfile.provider.DocumentFile
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
+import com.pocket6502.ui.components.ConfirmDialog
 import com.pocket6502.disk.FastScrollThumb
 import com.pocket6502.disk.LibraryButton
 
@@ -87,6 +88,16 @@ object AsimovFeature {
                 onClose = onClose,
                 modifier = modifier
             )
+            viewModel.pendingReplace?.let { pending ->
+                ConfirmDialog(
+                    title = "REPLACE DISK FILE?",
+                    message = "${pending.entry.name} is already in your folder.\n\n" +
+                        "Download it again and replace it? Any changes saved to that disk will be lost.",
+                    confirmLabel = "REPLACE",
+                    onConfirm = viewModel::confirmReplace,
+                    onDismiss = viewModel::cancelReplace
+                )
+            }
         } else {
             Spacer(modifier = modifier)
         }
@@ -496,7 +507,7 @@ object AsimovFeature {
                                                             state is DownloadState.Failed
                                                     ) {
                                                         downloadFolder?.let { folder ->
-                                                            viewModel.startDownload(
+                                                            viewModel.requestDownload(
                                                                 entry, folder, onRefreshFolder
                                                             )
                                                         }

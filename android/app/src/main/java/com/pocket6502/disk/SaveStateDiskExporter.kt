@@ -141,18 +141,7 @@ class SaveStateDiskExporter(
         return dir
     }
 
-    private fun openTruncatingOutput(uri: Uri): OutputStream {
-        val resolver = context.contentResolver
-        // "wt" truncates; a few providers reject it, so fall back to "w".
-        val stream = try {
-            resolver.openOutputStream(uri, "wt")
-        } catch (_: IllegalArgumentException) {
-            resolver.openOutputStream(uri, "w")
-        } catch (_: UnsupportedOperationException) {
-            resolver.openOutputStream(uri, "w")
-        }
-        return stream ?: throw IOException("could not open file for writing")
-    }
+    private fun openTruncatingOutput(uri: Uri): OutputStream = context.contentResolver.openTruncatingOutput(uri)
 
     private fun isOutOfSpace(e: Throwable): Boolean {
         var cause: Throwable? = e
