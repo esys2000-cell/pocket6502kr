@@ -81,18 +81,7 @@ fun GamePage(
             Spacer(Modifier.weight(1f))
             SmallButton("RENAME") { renaming = true }
             Spacer(Modifier.width(6.dp))
-            Text(
-                text = "✕",
-                color = Pocket6502Colors.ErrorDark,
-                fontSize = 18.sp,
-                fontFamily = Pocket6502FontFamily,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(Pocket6502Colors.ErrorPanelBg)
-                    .phosphorClickable(onClick = actions.onDismiss)
-                    .padding(horizontal = 10.dp, vertical = 4.dp)
-            )
+            CloseButton(onClick = actions.onDismiss)
         }
 
         LazyColumn(

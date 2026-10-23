@@ -45,6 +45,8 @@ import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
 import com.pocket6502.AsimovFeature
 import com.pocket6502.disk.library.FolderEntry
+import com.pocket6502.disk.library.CloseButton
+import com.pocket6502.disk.library.SmallButton
 
 @Composable
 fun DiskLibrary(
@@ -217,32 +219,11 @@ fun DiskLibrary(
                     )
                     Spacer(modifier = Modifier.weight(1f))
                     if (gameGrid != null && !downloadMode) {
-                        Text(
-                            text = "▦ GRID",
-                            color = Pocket6502Colors.Phosphor,
-                            fontSize = 10.sp,
-                            fontFamily = Pocket6502FontFamily,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(5.dp))
-                                .border(1.dp, Pocket6502Colors.PhosphorMuted, RoundedCornerShape(5.dp))
-                                .phosphorClickable { showGrid = true }
-                                .padding(horizontal = 8.dp, vertical = 4.dp)
-                        )
+                        SmallButton("▦ GRID") { showGrid = true }
                         Spacer(modifier = Modifier.width(6.dp))
                     }
                     if (!downloadMode) {
-                        Text(
-                            text = "✕",
-                            color = Pocket6502Colors.ErrorDark,
-                            fontSize = 18.sp,
-                            fontFamily = Pocket6502FontFamily,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(Pocket6502Colors.ErrorPanelBg)
-                                .phosphorClickable(onClick = onDismiss)
-                                .padding(horizontal = 10.dp, vertical = 4.dp)
-                        )
+                        CloseButton(onClick = onDismiss)
                     }
                 }
                 Spacer(modifier = Modifier.height(8.dp))

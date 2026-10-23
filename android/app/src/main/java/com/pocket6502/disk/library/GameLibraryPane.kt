@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -131,18 +132,7 @@ fun GameLibraryPane(
             Spacer(Modifier.width(6.dp))
             SmallButton("☰ LIST", onClick = actions.onShowList)
             Spacer(Modifier.width(6.dp))
-            Text(
-                text = "✕",
-                color = Pocket6502Colors.ErrorDark,
-                fontSize = 18.sp,
-                fontFamily = Pocket6502FontFamily,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(Pocket6502Colors.ErrorPanelBg)
-                    .phosphorClickable(onClick = actions.onDismiss)
-                    .padding(horizontal = 10.dp, vertical = 4.dp)
-            )
+            CloseButton(onClick = actions.onDismiss)
         }
         Spacer(Modifier.height(6.dp))
 
@@ -215,21 +205,38 @@ fun GameLibraryPane(
                     }
                     firstIndex
                 }
-                Column(
-                    modifier = Modifier.width(22.dp).fillMaxHeight(),
-                    verticalArrangement = Arrangement.SpaceEvenly,
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    letters.forEach { (letter, index) ->
-                        Text(
-                            text = letter.toString(),
-                            color = Pocket6502Colors.PhosphorMuted,
-                            fontFamily = Pocket6502FontFamily,
-                            fontSize = 9.sp,
-                            modifier = Modifier.phosphorClickable {
-                                scope.launch { gridState.scrollToItem(index + folderCount) }
+                // Every letter gets an equal slice of the height (the whole slice
+                // is its tap target), and the text is shrunk to fit that slice, so
+                // all 27 fit on a short landscape phone or with a large system
+                // font. Never bigger than 9sp.
+                BoxWithConstraints(modifier = Modifier.width(22.dp).fillMaxHeight()) {
+                    val density = LocalDensity.current
+                    val fontSize = with(density) {
+                        val slice = maxHeight.toPx() / letters.size.coerceAtLeast(1)
+                        minOf(9.sp.toPx(), slice * 0.8f).toSp()
+                    }
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        letters.forEach { (letter, index) ->
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth()
+                                    .phosphorClickable {
+                                        scope.launch { gridState.scrollToItem(index + folderCount) }
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = letter.toString(),
+                                    color = Pocket6502Colors.PhosphorMuted,
+                                    fontFamily = Pocket6502FontFamily,
+                                    fontSize = fontSize,
+                                    lineHeight = fontSize,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
                             }
-                        )
+                        }
                     }
                 }
             }
@@ -274,26 +281,61 @@ private fun SearchBox(value: String, onChange: (String) -> Unit, modifier: Modif
     }
 }
 
+/**
+ * Top-bar buttons are all [TOP_BAR_BUTTON_HEIGHT] tall, whatever the label.
+ * Symbols the Phosphor font lacks (☰ ▦ ✕ …) are drawn in a system font with
+ * a taller line, which made "☰ LIST" taller than "REFRESH".
+ */
+val TOP_BAR_BUTTON_HEIGHT = 26.dp
+
 @Composable
 fun SmallButton(label: String, enabled: Boolean = true, active: Boolean = false, onClick: () -> Unit) {
-    Text(
-        text = label,
-        color = when {
-            active -> Pocket6502Colors.Background
-            enabled -> Pocket6502Colors.Phosphor
-            else -> Pocket6502Colors.PhosphorDim
-        },
-        fontFamily = Pocket6502FontFamily,
-        fontSize = 10.sp,
-        fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
-        maxLines = 1,
+    Box(
         modifier = Modifier
+            .height(TOP_BAR_BUTTON_HEIGHT)
             .clip(RoundedCornerShape(5.dp))
             .then(if (active) Modifier.background(Pocket6502Colors.Phosphor) else Modifier)
             .border(1.dp, if (enabled || active) Pocket6502Colors.PhosphorMuted else Pocket6502Colors.Divider, RoundedCornerShape(5.dp))
             .phosphorClickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 4.dp)
-    )
+            .padding(horizontal = 8.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            color = when {
+                active -> Pocket6502Colors.Background
+                enabled -> Pocket6502Colors.Phosphor
+                else -> Pocket6502Colors.PhosphorDim
+            },
+            fontFamily = Pocket6502FontFamily,
+            fontSize = 10.sp,
+            fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+            maxLines = 1
+        )
+    }
+}
+
+/** The red ✕ that closes the library, its list view and a game's page. */
+@Composable
+fun CloseButton(onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .height(TOP_BAR_BUTTON_HEIGHT)
+            .clip(RoundedCornerShape(4.dp))
+            .background(Pocket6502Colors.ErrorPanelBg)
+            .phosphorClickable(onClick = onClick)
+            .padding(horizontal = 10.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = "✕",
+            color = Pocket6502Colors.ErrorDark,
+            fontSize = 18.sp,
+            fontFamily = Pocket6502FontFamily,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1
+        )
+    }
 }
 
 @Composable
