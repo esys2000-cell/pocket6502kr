@@ -1,8 +1,9 @@
 """Python copy of the app's DiskSetMatcher (android/.../disk/DiskSetMatcher.kt).
 
 Keep the two the same: the catalog builder groups disks with this, and the
-app uses the Kotlin one for disks that aren't in the catalog. test_matcher.py
-checks this copy against the Kotlin tests' examples.
+app uses the Kotlin one for disks that aren't in the catalog. After changing
+this or names.py, run parity_fixture.py: the app's MatcherParityTest then
+checks the Kotlin copy gives the same answers for every catalog disk name.
 """
 import re
 

@@ -18,6 +18,9 @@ package com.pocket6502.disk
  *
  * When nothing matches, the whole folder is offered with the closest names
  * first.
+ *
+ * tools/asimov/matcher.py is a Python copy the catalog is built with; keep
+ * them the same. MatcherParityTest checks they agree on every catalog name.
  */
 object DiskSetMatcher {
 

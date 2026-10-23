@@ -1,4 +1,7 @@
-"""Readable titles and disk labels from Asimov file names."""
+"""Readable titles and disk labels from Asimov file names.
+
+The app's DiskNames.kt is a Kotlin copy: keep them the same (parity_fixture.py).
+"""
 import re
 
 from matcher import title
@@ -105,15 +108,18 @@ def disk_label(file_name, base_words=()):
     if m:
         return ("Side " if m.group(1) == "s" else "Disk ") + str(int(m.group(2)))
     words = title(file_name)
-    extra = words[len(base_words):] if list(words[:len(base_words)]) == list(base_words) else words[-1:]
+    base = list(base_words)
+    extra = words[len(base):] if base and list(words[:len(base)]) == base else words[-1:]
     for w in reversed(extra):
         if w in LABEL_WORDS:
             num = re.search(LABEL_WORDS_RE(w), low_nt)
             return LABEL_WORDS[w] + (f" {num.group(1).upper()}" if num and num.group(1) else "")
-    m = re.search(r"(?<=[a-z\s_.-])(\d{1,2})([a-h])?$", low_nt.strip(" ._-"))
+    # A trailing number is a disk number ('ultima5 2'), but not the end of a
+    # version ('Rocky's Boots 4.0' is not disk 0).
+    m = re.search(r"(?<!\d\.)(?<=[a-z\s_.-])(\d{1,2})([a-h])?$", low_nt.strip(" ._-,"))
     if m:
         return f"Disk {int(m.group(1))}" + (m.group(2).upper() if m.group(2) else "")
-    m = re.search(r"(?<=[a-z\d][_-])([a-h])$", low_nt.strip(" ._-"))
+    m = re.search(r"(?<=[a-z\d][_-])([a-h])$", low_nt.strip(" ._-,"))
     if m:
         return f"Disk {m.group(1).upper()}"
     return None

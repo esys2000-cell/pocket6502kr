@@ -4,7 +4,8 @@ import com.pocket6502.disk.DiskSetMatcher
 
 /**
  * Readable names for disks the catalog doesn't know, from their file names.
- * A Kotlin version of tools/asimov/names.py (display_title, disk_label).
+ * A Kotlin version of tools/asimov/names.py (display_title, disk_label);
+ * MatcherParityTest checks they agree on every catalog name.
  */
 object DiskNames {
 

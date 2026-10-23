@@ -4,6 +4,7 @@
 
 Each case: a disk file, the game title it must get, and what else must hold.
 Add a case whenever you fix something in overrides.json or the rules.
+Also fails if the Kotlin/Python parity fixture is stale (see parity_fixture.py).
 """
 import json
 import sys
@@ -146,6 +147,13 @@ apart("marble madness PRODOS GS (san inc pack).po", "Marble Madness - Side A (Ha
 apart("LemminGS1.po", "lemmings PRODOS (san inc pack).po")
 if G.get(disk("Marble Madness - Side A (Hardcore Computist Crack).DSK").get("game"), {}).get("machine"):
     fails.append("8-bit Marble Madness marked IIgs")
+
+# The app's Kotlin copy of the name rules is checked against these
+# (MatcherParityTest); its expected answers must be current.
+sys.path.insert(0, str(HERE))
+import parity_fixture  # noqa: E402
+if parity_fixture.text(parity_fixture.build()) != parity_fixture.FIXTURE_TEXT():
+    fails.append("matcher_parity.json is out of date: run python3 tools/asimov/parity_fixture.py")
 
 if fails:
     print(f"{len(fails)} problems:")
