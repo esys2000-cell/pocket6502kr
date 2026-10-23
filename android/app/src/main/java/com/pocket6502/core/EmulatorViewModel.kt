@@ -187,6 +187,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
      */
     private val machine = MachineController(bridge, controlDispatcher)
 
+    /** Speed, sound and video mode: applied to the machine and kept (see [MachineSettings]). */
+    private val settings = MachineSettings(machine, prefs)
+
     /** A boot is queued or running: further RESET taps while not running are ignored. */
     @Volatile
     private var bootQueued = false
@@ -422,18 +425,18 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         }
         _state.update { it.copy(errorMsg = "") }
 
-        val settings = _state.value
+        val current = _state.value
         val config = MachineConfig(
             diskPath = diskFile?.absolutePath,
             disk2Path = diskSlots.cachedDisk(DiskSlotManager.DRIVE_2)?.absolutePath,
             hdPath = hdFile?.absolutePath,
             modelId = modelId,
             romDirectory = if (BuildConfig.BUNDLED_ROMS) null else RomRepository.cacheDir(context).absolutePath,
-            videoModeIndex = settings.videoMode.nativeIndex,
-            speedPercent = settings.speedPercent,
-            speakerVolumePercent = settings.speakerVolumePercent,
-            mockingboardVolumePercent = settings.mockingboardVolumePercent,
-            audioMuted = settings.audioMuted
+            videoModeIndex = current.videoMode.nativeIndex,
+            speedPercent = current.speedPercent,
+            speakerVolumePercent = current.speakerVolumePercent,
+            mockingboardVolumePercent = current.mockingboardVolumePercent,
+            audioMuted = current.audioMuted
         )
         when (val result = machine.start(config, afterInit)) {
             is StartResult.Failed -> {
@@ -1238,14 +1241,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     fun selectVideoMode(modeIndex: Int) {
         if (modeIndex == _state.value.videoMode.nativeIndex) return
         _state.update { it.copy(videoMode = VideoMode.fromIndexOrDefault(modeIndex)) }
-        prefs.videoModeIndex = modeIndex
-        if (_state.value.emuRunning) {
-            val result = bridge.nativeSetVideoMode(modeIndex)
-            if (result < 0) {
-                _state.update { it.copy(errorMsg = "Video mode failed (code $result)") }
-            } else {
-                _state.update { it.copy(errorMsg = "") }
-            }
+        when (val change = settings.videoMode(modeIndex)) {
+            is MachineSettings.Change.Failed -> _state.update { it.copy(errorMsg = change.message) }
+            MachineSettings.Change.Saved -> if (nativeAlive) _state.update { it.copy(errorMsg = "") }
         }
     }
 
@@ -1274,17 +1272,17 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     fun selectSpeed(percent: Int) {
         if (percent == _state.value.speedPercent) return
-        if (!_state.value.emuRunning) {
-            _state.update { it.copy(speedPercent = percent) }
-            prefs.speedPercent = percent
-            return
-        }
-        val result = bridge.nativeSetSpeedPercent(percent)
-        if (result < 0) {
-            _state.update { it.copy(errorMsg = "Speed change failed (code $result)") }
-        } else {
-            _state.update { it.copy(speedPercent = percent, errorMsg = "") }
-            prefs.speedPercent = percent
+        applySetting(settings.speed(percent)) { it.copy(speedPercent = percent) }
+    }
+
+    /** Shows [change]: the new value, or why the machine refused it. */
+    private fun applySetting(change: MachineSettings.Change, saved: (EmulatorUiState) -> EmulatorUiState) {
+        when (change) {
+            is MachineSettings.Change.Failed -> _state.update { it.copy(errorMsg = change.message) }
+            MachineSettings.Change.Saved -> _state.update {
+                // A running machine took it: any earlier settings error is over.
+                saved(it).let { s -> if (nativeAlive) s.copy(errorMsg = "") else s }
+            }
         }
     }
 
@@ -1342,42 +1340,17 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     fun setAudioMuted(muted: Boolean) {
         _state.update { it.copy(audioMuted = muted) }
-        prefs.audioMuted = muted
-        if (_state.value.emuRunning) bridge.nativeSetAudioMuted(muted)
+        settings.audioMuted(muted)
     }
 
     fun selectSpeakerVolume(percent: Int) {
         if (percent == _state.value.speakerVolumePercent) return
-        if (!_state.value.emuRunning) {
-            _state.update { it.copy(speakerVolumePercent = percent) }
-            prefs.speakerVolumePercent = percent
-            return
-        }
-        val result = bridge.nativeSetSpeakerVolume(percent)
-        if (result < 0) {
-            _state.update { it.copy(errorMsg = "Speaker volume failed (code $result)") }
-        } else {
-            _state.update { it.copy(speakerVolumePercent = percent, errorMsg = "") }
-            prefs.speakerVolumePercent = percent
-        }
+        applySetting(settings.speakerVolume(percent)) { it.copy(speakerVolumePercent = percent) }
     }
 
     fun selectMockingboardVolume(percent: Int) {
         if (percent == _state.value.mockingboardVolumePercent) return
-        if (!_state.value.emuRunning) {
-            _state.update { it.copy(mockingboardVolumePercent = percent) }
-            prefs.mockingboardVolumePercent = percent
-            return
-        }
-        val result = bridge.nativeSetMockingboardVolume(percent)
-        if (result < 0) {
-            _state.update { it.copy(
-                errorMsg = "Mockingboard volume failed (code $result)"
-            ) }
-        } else {
-            _state.update { it.copy(mockingboardVolumePercent = percent, errorMsg = "") }
-            prefs.mockingboardVolumePercent = percent
-        }
+        applySetting(settings.mockingboardVolume(percent)) { it.copy(mockingboardVolumePercent = percent) }
     }
 
     // --- Disk activity loop ---

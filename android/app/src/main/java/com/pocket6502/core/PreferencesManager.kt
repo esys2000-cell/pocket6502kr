@@ -7,7 +7,7 @@ import com.pocket6502.input.KeyboardCameraConfig
 import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.input.TouchHaptics
 
-class PreferencesManager(context: Context) {
+class PreferencesManager(context: Context) : MachineSettingsStore {
 
     private val inputPrefs: SharedPreferences =
         context.getSharedPreferences(Pocket6502Constants.PREFS_INPUT_SYSTEM, Context.MODE_PRIVATE)
@@ -24,7 +24,7 @@ class PreferencesManager(context: Context) {
         get() = inputPrefs.getInt("apple_model", AppleModel.DEFAULT.nativeId)
         set(value) = inputPrefs.edit().putInt("apple_model", value).apply()
 
-    var videoModeIndex: Int
+    override var videoModeIndex: Int
         get() = inputPrefs.getInt("video_mode", VideoMode.DEFAULT.nativeIndex)
         set(value) = inputPrefs.edit().putInt("video_mode", value).apply()
 
@@ -84,21 +84,21 @@ class PreferencesManager(context: Context) {
 
     // --- System/emulator preferences ---
 
-    var speedPercent: Int
+    override var speedPercent: Int
         get() = systemPrefs.getInt("speed_percent", 100).let { stored ->
             if (stored in SPEED_PRESETS) stored else 100
         }
         set(value) = systemPrefs.edit().putInt("speed_percent", value).apply()
 
-    var audioMuted: Boolean
+    override var audioMuted: Boolean
         get() = systemPrefs.getBoolean("audio_muted", false)
         set(value) = systemPrefs.edit().putBoolean("audio_muted", value).apply()
 
-    var speakerVolumePercent: Int
+    override var speakerVolumePercent: Int
         get() = systemPrefs.getInt("speaker_volume_percent", 50).coerceIn(0, 100)
         set(value) = systemPrefs.edit().putInt("speaker_volume_percent", value).apply()
 
-    var mockingboardVolumePercent: Int
+    override var mockingboardVolumePercent: Int
         get() = systemPrefs.getInt("mockingboard_volume_percent", 50).coerceIn(0, 100)
         set(value) = systemPrefs.edit().putInt("mockingboard_volume_percent", value).apply()
 
