@@ -24,7 +24,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.pocket6502.core.EmulatorViewModel
-import com.pocket6502.core.EmulatorViewModel.BookmarkLaunchCheck
+import com.pocket6502.core.SaveStateDisks.Check as BookmarkLaunchCheck
 import com.pocket6502.disk.GameBookmark
 import com.pocket6502.disk.SaveStateDiskExporter
 import com.pocket6502.ui.components.SlideOverlay

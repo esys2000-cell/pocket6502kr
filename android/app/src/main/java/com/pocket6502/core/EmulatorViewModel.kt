@@ -16,7 +16,6 @@ import com.pocket6502.input.PreparedPaste
 import com.pocket6502.input.TouchHaptics
 import com.pocket6502.Pocket6502Application
 import com.pocket6502.BuildConfig
-import com.pocket6502.roms.RomFolderEmptyException
 import com.pocket6502.roms.RomRepository
 import com.pocket6502.roms.RomStatus
 import kotlinx.coroutines.Dispatchers
@@ -30,7 +29,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.io.FileOutputStream
 import java.util.concurrent.Executors
 
 data class DiskActivityUi(
@@ -269,12 +267,14 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     // --- ROM management ---
 
-    fun missingRoms(modelId: Int, hardDisk: Boolean): List<RomStatus> =
-        if (BuildConfig.BUNDLED_ROMS) {
-            emptyList()
-        } else {
-            RomRepository.missingFor(context, modelId, hardDisk)
-        }
+    /** What a boot does about ROMs (see [RomSetup]). */
+    private val roms = RomSetup(object : RomSource {
+        override val bundled = BuildConfig.BUNDLED_ROMS
+        override fun missingFor(modelId: Int, hardDisk: Boolean) = RomRepository.missingFor(context, modelId, hardDisk)
+        override fun statuses() = RomRepository.statuses(context)
+    })
+
+    fun missingRoms(modelId: Int, hardDisk: Boolean): List<RomStatus> = roms.missingFor(modelId, hardDisk)
 
     fun refreshRomStatuses() {
         _state.update { it.copy(
@@ -323,56 +323,27 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     }
 
     /**
-     * Re-imports the ROMs from the user's ROM folder before a boot. Returns
-     * whether booting [modelId] can go ahead. If the folder can't be read,
-     * the ROMs imported earlier are kept and used when they are enough.
+     * Re-imports the ROMs from the user's ROM folder before a boot and shows
+     * the outcome; whether booting [modelId] can go ahead (see [RomSetup.beforeBoot]).
      */
-    private suspend fun syncRomsForBoot(modelId: Int, hardDisk: Boolean): RomSync {
-        if (BuildConfig.BUNDLED_ROMS) return RomSync.Ready
-        val selectedFolder = _state.value.romFolderUri
-        if (selectedFolder == null) {
-            refreshRomStatuses()
-            return RomSync.Ready
-        }
-        _state.update { it.copy(romSetupBusy = true) }
-        val result = runCatching { RomRepository.importFolder(context, selectedFolder) }
-        result.onSuccess { imported ->
-            _state.update { it.copy(
-                romStatuses = imported.statuses,
-                romSetupMessage = null,
-                romSetupBusy = false
-            ) }
-            return RomSync.Ready
-        }
-        refreshRomStatuses()
-        _state.update { it.copy(romSetupBusy = false) }
-        val reason = result.exceptionOrNull()?.message ?: "unknown error"
-        if (missingRoms(modelId, hardDisk).isEmpty()) {
-            val warning = if (result.exceptionOrNull() is RomFolderEmptyException) {
-                "Your ROM folder has no ROM files in it. The emulator is using the ROMs " +
-                    "copied earlier. To fix this, choose the folder again in SYS → ROMS."
-            } else {
-                "Your ROM folder can't be opened. The emulator is using the ROMs " +
-                    "copied earlier. To fix this, choose the folder again in SYS → ROMS."
-            }
-            return RomSync.Ready.copy(warning = warning)
-        }
-        _state.update { it.copy(
-            romSetupMessage = "Could not rescan the ROM folder: $reason",
-            showRomSetup = true
+    private suspend fun syncRomsForBoot(modelId: Int, hardDisk: Boolean): RomSetup.BootCheck {
+        val folder = _state.value.romFolderUri
+        val reimport: (suspend () -> List<RomStatus>)? =
+            folder?.let { f -> suspend { RomRepository.importFolder(context, f).statuses } }
+        val rescanning = reimport != null && !BuildConfig.BUNDLED_ROMS
+        if (rescanning) _state.update { it.copy(romSetupBusy = true) }
+        val check = roms.beforeBoot(modelId, hardDisk, reimport)
+        _state.update { s -> s.copy(
+            romStatuses = check.statuses ?: s.romStatuses,
+            romSetupMessage = when {
+                check.showSetup != null -> check.showSetup
+                check.clearMessage -> null
+                else -> s.romSetupMessage
+            },
+            showRomSetup = s.showRomSetup || check.showSetup != null,
+            romSetupBusy = if (rescanning) false else s.romSetupBusy
         ) }
-        return RomSync.Blocked
-    }
-
-    /**
-     * Result of [syncRomsForBoot]. [warning] must be shown after the caller's
-     * own messages: anything shown sooner is replaced when the caller reports.
-     */
-    private data class RomSync(val canBoot: Boolean, val warning: String? = null) {
-        companion object {
-            val Ready = RomSync(canBoot = true)
-            val Blocked = RomSync(canBoot = false)
-        }
+        return check
     }
 
     private fun appendError(message: String) {
@@ -426,8 +397,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             refreshRomStatuses()
             _state.update { it.copy(
                 showRomSetup = true,
-                romSetupMessage = "Missing required ROMs: " +
-                    missing.joinToString { it.spec.canonicalName },
+                romSetupMessage = RomSetup.missingMessage("Missing required ROMs: ", missing),
                 emuRunning = false
             ) }
             return emptyList()
@@ -509,84 +479,18 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     // --- Bookmark launch ---
 
-    sealed class BookmarkLaunchCheck {
-        object Ready : BookmarkLaunchCheck()
-        /**
-         * Loading needs the user's OK: [changed] disks will be rolled back to the
-         * bookmark's copy; [missing] disks are no longer in the user's folder, so
-         * the game runs from the bookmark's copy and its saves can't reach the folder.
-         */
-        data class NeedsConfirmation(
-            val changed: List<String>,
-            val missing: List<String>
-        ) : BookmarkLaunchCheck()
-        data class Error(val message: String) : BookmarkLaunchCheck()
-    }
-
-    private data class BookmarkDisk(
-        val drive: Int,
-        val fileName: String,
-        val uri: Uri?,
-        val hash: String?,
-        val folderPath: String?
-    )
-
-    private fun bookmarkDisks(bookmark: GameBookmark): List<BookmarkDisk> = buildList {
-        if (bookmark.hasDisk1) {
-            add(BookmarkDisk(
-                DiskSlotManager.DRIVE_1, bookmark.diskName,
-                bookmark.diskUri.takeIf { it.isNotEmpty() }?.let(Uri::parse), bookmark.diskHash,
-                bookmark.diskPath
-            ))
-        }
-        bookmark.disk2Uri?.let { uri ->
-            val name = bookmark.disk2Name ?: Uri.parse(uri).lastPathSegment?.substringAfterLast('/') ?: "disk2.dsk"
-            add(BookmarkDisk(DiskSlotManager.DRIVE_2, name, Uri.parse(uri), bookmark.disk2Hash, bookmark.disk2Path))
-        }
-        if (bookmark.hdUri != null || bookmark.hdHash != null) {
-            val uri = bookmark.hdUri?.let(Uri::parse)
-            val name = bookmark.hdName ?: uri?.lastPathSegment?.substringAfterLast('/') ?: "disk.hdv"
-            add(BookmarkDisk(DiskSlotManager.DRIVE_HD, name, uri, bookmark.hdHash, bookmark.hdPath))
-        }
-    }
-
-    private fun hasSnapshot(disk: BookmarkDisk): Boolean =
-        disk.hash != null && bookmarkManager.diskSnapshotFile(disk.hash).exists()
-
     /**
      * Saves the current game's disks, then checks whether loading [bookmark]
      * would roll back any of the user's disk files. The caller must keep the
      * emulator paused until the bookmark is launched or the launch is cancelled.
      */
-    suspend fun prepareBookmarkLaunch(bookmark: GameBookmark): BookmarkLaunchCheck =
+    suspend fun prepareBookmarkLaunch(bookmark: GameBookmark): SaveStateDisks.Check =
         machine.exclusive {
             // Write back first, so the comparison sees what the user's files
             // really contain, including saves made in the current session.
             if (nativeAlive) machine.onControl { nativeFlushDisks() }
             reportWriteBack(withContext(Dispatchers.IO) { diskSlots.writeBackAll() })
-            withContext(Dispatchers.IO) {
-                val changed = mutableListOf<String>()
-                val missing = mutableListOf<String>()
-                for (disk in bookmarkDisks(bookmark)) {
-                    if (hasSnapshot(disk)) {
-                        val userHash = disk.uri?.let(diskSlots::hashOfUri)
-                        when {
-                            userHash == null -> missing += displayName(disk.fileName)
-                            userHash != disk.hash -> changed += displayName(disk.fileName)
-                        }
-                    } else {
-                        // Older bookmark without a snapshot: the user's file is the only copy.
-                        val readable = disk.uri?.let(diskSlots::hashOfUri) != null
-                        if (!readable) {
-                            return@withContext BookmarkLaunchCheck.Error(
-                                "Disk file not found: ${displayName(disk.fileName)}"
-                            )
-                        }
-                    }
-                }
-                if (changed.isEmpty() && missing.isEmpty()) BookmarkLaunchCheck.Ready
-                else BookmarkLaunchCheck.NeedsConfirmation(changed, missing)
-            }
+            withContext(Dispatchers.IO) { saveStateDisks.check(bookmark) }
         }
 
     /**
@@ -615,7 +519,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         warnings += writeBackMessages(withContext(Dispatchers.IO) { diskSlots.writeBackAll() })
 
         val mountError = withContext(Dispatchers.IO) {
-            mountBookmarkDisks(bookmark, allowRollback, confirmedMissing, warnings)
+            saveStateDisks.mount(bookmark, allowRollback, confirmedMissing, warnings)
         }
         syncDiskPathState()
         if (mountError != null) {
@@ -672,74 +576,17 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         else -> "error $code"
     }
 
-    /**
-     * Puts exactly the bookmark's disks in the drives; any other drive is
-     * emptied. Returns an error message if the bookmark can't be loaded.
-     */
-    private fun mountBookmarkDisks(
-        bookmark: GameBookmark,
-        allowRollback: Boolean,
-        confirmedMissing: List<String>,
-        warnings: MutableList<String>
-    ): String? {
-        val disks = bookmarkDisks(bookmark).associateBy { it.drive }
-        for (drive in listOf(DiskSlotManager.DRIVE_1, DiskSlotManager.DRIVE_2, DiskSlotManager.DRIVE_HD)) {
-            val disk = disks[drive]
-            if (disk == null) {
-                diskSlots.ejectDisk(drive)
-                continue
-            }
-            if (!diskSlots.isSupportedExtension(disk.fileName)) {
-                return "Unsupported: ${disk.fileName}"
-            }
-            if (hasSnapshot(disk)) {
-                val snapshotHash = disk.hash!!
-                val userHash = disk.uri?.let(diskSlots::hashOfUri)
-                if (userHash != null && userHash != snapshotHash && !allowRollback) {
-                    return "${displayName(disk.fileName)} changed since the check. Load the save state again."
-                }
-                val reachableUri = if (userHash != null) disk.uri else null
-                try {
-                    diskSlots.mountFromSnapshot(
-                        bookmarkManager.diskSnapshotFile(snapshotHash),
-                        drive, disk.fileName, reachableUri, userHash, disk.folderPath
-                    )
-                } catch (e: Exception) {
-                    return "Could not load the saved disk ${displayName(disk.fileName)}: ${e.message}"
-                }
-                if (reachableUri == null) {
-                    // Already explained in the confirmation dialog. Only warn if
-                    // the file went missing after the user confirmed (rare).
-                    if (displayName(disk.fileName) !in confirmedMissing) {
-                        warnings += "\"${displayName(disk.fileName)}\" is no longer in your disk folder. " +
-                            "This save state has its own private copy of the disk, so you can still play. " +
-                            "Anything written to the disk will only be saved to this private copy."
-                    }
-                } else if (userHash != snapshotHash) {
-                    // Confirmed roll back: put the user's file back to the bookmark's disk now.
-                    warnings += writeBackMessages(listOf(diskSlots.writeBack(drive)))
-                }
-            } else {
-                val uri = disk.uri ?: return "Disk file not found: ${displayName(disk.fileName)}"
-                try {
-                    diskSlots.mountFromUri(uri, drive, disk.fileName, disk.folderPath)
-                } catch (e: Exception) {
-                    diskSlots.ejectDisk(drive)
-                    return "Disk file not found: ${displayName(disk.fileName)}"
-                }
-            }
-        }
-        return null
-    }
-
-    /** The disk's file name exactly as in the user's folder, so it's easy to find. */
-    private fun displayName(fileName: String) = fileName
-
     val bookmarkManager: GameBookmarkManager by lazy {
         GameBookmarkManager(getApplication())
     }
 
     private val diskExporter by lazy { SaveStateDiskExporter(getApplication(), bookmarkManager) }
+
+    /** Saving a state after the machine state is written (see [SaveStateCapture]). */
+    private val saveStateCapture by lazy { SaveStateCapture(AppSaveStateStore(diskSlots, bookmarkManager)) }
+
+    /** The disk side of loading a save state (see [SaveStateDisks]). */
+    private val saveStateDisks by lazy { SaveStateDisks(DiskSlotManagerDrives(diskSlots, bookmarkManager)) }
 
     /** EXPORT DISKS, step 1: what would be written and what would be replaced. */
     suspend fun checkDiskExport(bookmark: GameBookmark): SaveStateDiskExporter.Check =
@@ -792,8 +639,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             java.util.UUID.randomUUID().toString(), profileId, inputMode, viewportScale, hidden = false
         )
         return when (captured) {
-            is Capture.Failed -> BookmarkResult.Error(captured.message)
-            is Capture.Saved -> {
+            is SaveStateCapture.Result.Failed -> BookmarkResult.Error(captured.message)
+            is SaveStateCapture.Result.Saved -> {
                 withContext(Dispatchers.IO) { bookmarkManager.save(captured.bookmark) }
                 BookmarkResult.Created("★ State saved!")
             }
@@ -811,11 +658,6 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             s.runningGame != null
     }
 
-    private sealed class Capture {
-        class Saved(val bookmark: GameBookmark) : Capture()
-        class Failed(val message: String) : Capture()
-    }
-
     /**
      * Writes the running game's machine state, picture and disk copies under
      * [id] and returns the bookmark describing them, without adding it to the
@@ -828,12 +670,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         inputMode: String?,
         viewportScale: Float?,
         hidden: Boolean
-    ): Capture {
-        val diskName = _state.value.currentDiskPath.orEmpty()
+    ): SaveStateCapture.Result {
         val s = _state.value
-        val saveStatePath = bookmarkManager.saveStatePathFor(id)
-        val thumbnailPath = bookmarkManager.thumbnailPathFor(id)
-
+        val saveStatePath = saveStateCapture.saveStatePathFor(id)
         // Flush so the working disk files match the machine state captured
         // with them, then save the state and grab the picture.
         val (saveResult, frame) = machine.onControl {
@@ -844,67 +683,20 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         if (saveResult != 0) {
             val reason = bridge.nativeGetLastError().ifEmpty { "error $saveResult" }
             File(saveStatePath).delete()
-            return Capture.Failed("Couldn't save the state: $reason")
+            return SaveStateCapture.Result.Failed("Couldn't save the state: $reason")
         }
-
+        val settings = SavedSettings(
+            appleModelId = s.appleModel.nativeId,
+            videoModeIndex = s.videoMode.nativeIndex,
+            videoShaderId = s.videoShader.id,
+            speedPercent = s.speedPercent,
+            speakerVolume = s.speakerVolumePercent,
+            mockingboardVolume = s.mockingboardVolumePercent,
+            audioMuted = s.audioMuted
+        )
         return withContext(Dispatchers.IO) {
-            saveThumbnail(frame, thumbnailPath)
-            // Keep a copy of each disk as it is now, so loading this bookmark
-            // later puts the disks back too.
-            val hashes = mutableMapOf<Int, String>()
-            try {
-                for (drive in listOf(DiskSlotManager.DRIVE_1, DiskSlotManager.DRIVE_2, DiskSlotManager.DRIVE_HD)) {
-                    val cache = diskSlots.cachedDisk(drive) ?: continue
-                    hashes[drive] = bookmarkManager.storeDiskSnapshot(cache)
-                }
-            } catch (e: Exception) {
-                File(saveStatePath).delete()
-                File(thumbnailPath).delete()
-                bookmarkManager.pruneDiskSnapshots()
-                return@withContext Capture.Failed("Could not save the disk: ${e.message}")
-            }
-            val diskUri = diskSlots.lastLoadedUri(DiskSlotManager.DRIVE_1)
-            val game = s.runningGame
-            // No disk anywhere is fine when the running game is known: some
-            // games run from memory after their disk is taken out.
-            if (hashes.isEmpty() && game == null) {
-                File(saveStatePath).delete()
-                File(thumbnailPath).delete()
-                return@withContext Capture.Failed("No disk loaded")
-            }
-            Capture.Saved(
-                GameBookmark(
-                    id = id,
-                    diskUri = diskUri?.toString() ?: "",
-                    diskName = diskName,
-                    disk2Uri = diskSlots.lastLoadedUri(DiskSlotManager.DRIVE_2)?.toString(),
-                    disk2Name = diskSlots.currentDisk2Path,
-                    hdUri = diskSlots.lastLoadedUri(DiskSlotManager.DRIVE_HD)?.toString(),
-                    hdName = diskSlots.currentHdPath,
-                    diskHash = hashes[DiskSlotManager.DRIVE_1],
-                    disk2Hash = hashes[DiskSlotManager.DRIVE_2],
-                    hdHash = hashes[DiskSlotManager.DRIVE_HD],
-                    diskPath = diskSlots.folderPath(DiskSlotManager.DRIVE_1),
-                    disk2Path = diskSlots.folderPath(DiskSlotManager.DRIVE_2),
-                    hdPath = diskSlots.folderPath(DiskSlotManager.DRIVE_HD),
-                    profileId = profileId,
-                    inputMode = inputMode,
-                    appleModelId = s.appleModel.nativeId,
-                    videoModeIndex = s.videoMode.nativeIndex,
-                    videoShaderId = s.videoShader.id,
-                    speedPercent = s.speedPercent,
-                    speakerVolume = s.speakerVolumePercent,
-                    mockingboardVolume = s.mockingboardVolumePercent,
-                    audioMuted = s.audioMuted,
-                    viewportScale = viewportScale,
-                    saveStatePath = saveStatePath,
-                    createdAt = System.currentTimeMillis(),
-                    hidden = hidden,
-                    gameTitle = game?.title,
-                    bootDisk = game?.bootDisk,
-                    bootPath = game?.bootPath,
-                    gameDisks = game?.disks?.toList()?.sorted()
-                )
+            saveStateCapture.finish(
+                id, frame, s.runningGame, settings, SavedControls(profileId, inputMode, viewportScale), hidden
             )
         }
     }
@@ -942,7 +734,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 val captured = captureGameLocked(
                     bookmarkManager.newSessionId(), profileId, inputMode, viewportScale, hidden = true
                 )
-                if (captured is Capture.Saved) {
+                if (captured is SaveStateCapture.Result.Saved) {
                     withContext(Dispatchers.IO) { bookmarkManager.replaceSession(captured.bookmark) }
                 }
                 // A failed session save is silent: the user isn't looking, and
@@ -984,25 +776,6 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    private fun saveThumbnail(snapshot: IntArray?, path: String) {
-        try {
-            if (snapshot == null || snapshot.size < 2) return
-            val w = snapshot[0]
-            val h = snapshot[1]
-            if (w <= 0 || h <= 0 || snapshot.size != 2 + w * h) return
-            val full = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-            full.setPixels(snapshot, 2, w, 0, 0, w, h)
-            val thumb = Bitmap.createScaledBitmap(
-                full, Pocket6502Constants.SAVE_THUMB_WIDTH, Pocket6502Constants.SAVE_THUMB_HEIGHT, true
-            )
-            full.recycle()
-            FileOutputStream(path).use {
-                thumb.compress(Bitmap.CompressFormat.JPEG, Pocket6502Constants.SAVE_THUMB_JPEG_QUALITY, it)
-            }
-            thumb.recycle()
-        } catch (_: Exception) { }
-    }
-
     /**
      * SET AS PICTURE: saves the screen as it is now, as a 280×192 JPEG at
      * [path]. False if nothing is running or the picture couldn't be saved.
@@ -1016,7 +789,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             val file = File(path)
             file.parentFile?.mkdirs()
             val tmp = File(path + ".tmp")
-            saveThumbnail(frame, tmp.path)
+            writeScreenThumbnail(frame, tmp.path)
             tmp.exists() && tmp.length() > 0 && (tmp.renameTo(file) || run { file.delete(); tmp.renameTo(file) })
         }
     }
@@ -1112,8 +885,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 refreshRomStatuses()
                 _state.update { it.copy(
                     showRomSetup = true,
-                    romSetupMessage = "Hard-disk support requires: " +
-                        missing.joinToString { it.spec.canonicalName }
+                    romSetupMessage = RomSetup.missingMessage("Hard-disk support requires: ", missing)
                 ) }
                 return
             }
@@ -1184,18 +956,6 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    private fun writeBackMessages(results: List<DiskSlotManager.WriteBackResult>): List<String> =
-        results.mapNotNull { result ->
-            when (result) {
-                is DiskSlotManager.WriteBackResult.Rescued ->
-                    "Couldn't save changes to ${displayName(result.fileName)} (${result.reason}). " +
-                        "A copy was kept in app storage."
-                is DiskSlotManager.WriteBackResult.Failed ->
-                    "Couldn't save changes to ${displayName(result.fileName)}: ${result.reason}"
-                else -> null
-            }
-        }
-
     private fun reportWriteBack(results: List<DiskSlotManager.WriteBackResult>) {
         val messages = writeBackMessages(results)
         if (messages.isNotEmpty()) {
@@ -1233,8 +993,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 refreshRomStatuses()
                 _state.update { it.copy(
                     showRomSetup = true,
-                    romSetupMessage = "The requested model requires: " +
-                        missing.joinToString { it.spec.canonicalName }
+                    romSetupMessage = RomSetup.missingMessage("The requested model requires: ", missing)
                 ) }
                 return@launchMachineOp
             }
