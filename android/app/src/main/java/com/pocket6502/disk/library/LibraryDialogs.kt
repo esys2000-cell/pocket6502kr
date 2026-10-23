@@ -109,12 +109,26 @@ fun MoveToGameDialog(disk: LibraryDisk, from: LibraryGame, library: GameLibrary,
     val picked = target
     if (picked == null) {
         val others = library.games.filter { it.id != from.id }
+        // New title on a disk that's already alone on its card only swaps a
+        // catalog card for a plain one (losing its title and N TITLES tag).
+        val alone = from.presentDisks.size <= 1
+        val moved = library.isMoved(disk.fileName)
         DialogFrame("Move ${disk.fileName} to which title?", onDismiss = onDone) {
             LazyColumn(modifier = Modifier.heightIn(max = 300.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                item {
-                    DialogItem("New title", sub = "Make this disk a card of its own", color = Pocket6502Colors.Amber) {
-                        library.move(disk.fileName, null)
-                        onDone()
+                if (moved) {
+                    item {
+                        DialogItem("Put back", sub = "Undo the move: back where the catalog puts it", color = Pocket6502Colors.Amber) {
+                            library.putBack(disk.fileName)
+                            onDone()
+                        }
+                    }
+                }
+                if (!alone) {
+                    item {
+                        DialogItem("New title", sub = "Make this disk a card of its own", color = Pocket6502Colors.Amber) {
+                            library.move(disk.fileName, null)
+                            onDone()
+                        }
                     }
                 }
                 items(others, key = { it.id }) { game ->

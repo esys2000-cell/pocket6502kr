@@ -257,6 +257,12 @@ class GameLibrary(private val context: Context, private val scope: CoroutineScop
         e.copy(moves = moves, asDisk = asDisk)
     }
 
+    /** True if MOVE TO TITLE… was used on [fileName] in this folder. */
+    fun isMoved(fileName: String): Boolean = edits.isMoved(fileName)
+
+    /** PUT BACK: undoes MOVE TO TITLE… for [fileName]. */
+    fun putBack(fileName: String) = edit { it.withoutMove(fileName) }
+
     private fun edit(change: (LibraryEdits) -> LibraryEdits) {
         val target = folder ?: return
         edits = change(edits)

@@ -170,4 +170,33 @@ class GameGrouperTest {
         assertEquals("Might and Magic" to "Secret of the Inner Sanctum",
             DiskNames.splitSubtitle("Might and Magic: Secret of the Inner Sanctum"))
     }
+
+    /**
+     * New title on a compilation already alone on its card made it a plain
+     * card with no "6 TITLES"; PUT BACK must bring the catalog title back.
+     */
+    @Test
+    fun putBackUndoesNewTitle() {
+        val name = "autobahn_burnout_formula1racer_intlgranprix_nightdriver_spyhunter.dsk"
+        assertEquals(6, build(name).single().contains.size)
+
+        val moved = LibraryEdits(moves = mapOf(name to GameGrouper.localId(name)))
+        assertTrue(moved.isMoved(name.uppercase()))
+        assertEquals("a plain card: no compilation list", 0, build(name, edits = moved).single().contains.size)
+
+        val back = moved.withoutMove(name)
+        assertFalse(back.isMoved(name))
+        val restored = build(name, edits = back).single()
+        assertEquals(6, restored.contains.size)
+        assertEquals("autobahn-burnout-formula1racer-intlgranprix-nightdriver-spyhunter", restored.id)
+    }
+
+    @Test
+    fun putBackAlsoForgetsAsWhichDisk() {
+        val e = LibraryEdits(moves = mapOf("x.dsk" to "g"), asDisk = mapOf("x.dsk" to "y.dsk"), renames = mapOf("g" to "G"))
+        val back = e.withoutMove("X.DSK")
+        assertTrue(back.moves.isEmpty())
+        assertTrue(back.asDisk.isEmpty())
+        assertEquals("renames are kept", mapOf("g" to "G"), back.renames)
+    }
 }

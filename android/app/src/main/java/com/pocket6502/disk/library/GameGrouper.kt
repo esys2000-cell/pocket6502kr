@@ -46,7 +46,15 @@ data class LibraryEdits(
     val asDisk: Map<String, String> = emptyMap(),
     /** Game id → the title the user gave it. */
     val renames: Map<String, String> = emptyMap()
-)
+) {
+    fun isMoved(fileName: String): Boolean = fileName.lowercase() in moves
+
+    /** PUT BACK: forgets the move, so the disk goes where the catalog or matcher puts it. */
+    fun withoutMove(fileName: String): LibraryEdits {
+        val key = fileName.lowercase()
+        return copy(moves = moves - key, asDisk = asDisk - key)
+    }
+}
 
 /**
  * Sorts the disk files of one folder into games (DISK_BROWSER_DESIGN.md
