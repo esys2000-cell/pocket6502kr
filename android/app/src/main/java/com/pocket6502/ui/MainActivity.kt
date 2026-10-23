@@ -26,6 +26,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -73,6 +74,7 @@ import com.pocket6502.disk.DiskBrowserViewModel
 import com.pocket6502.disk.library.GameLibraryPane
 import com.pocket6502.disk.library.LibraryActions
 import com.pocket6502.disk.QuickSwapMenu
+import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.input.FullKeyboardOverlay
 import com.pocket6502.input.KeyboardViewportSide
 import com.pocket6502.input.ViewportControlButton
@@ -264,14 +266,17 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     val screenLayout = rememberScreenLayoutState(prefs, keyboardFamily)
 
     // --- UI state ---
-    var showAbout by remember { mutableStateOf(false) }
-    /** Clipboard text waiting in the PASTE preview dialog. */
-    var pasteText by remember { mutableStateOf<String?>(null) }
+    // rememberSaveable: kept if Android rebuilds the screen or kills the app
+    // in the background (configChanges in the manifest covers the common
+    // cases: keyboard plugged in, split screen, fold).
+    var showAbout by rememberSaveable { mutableStateOf(false) }
+    /** Clipboard text waiting in the PASTE preview dialog (in the ViewModel: no size limit). */
+    var pasteText by emulatorViewModel::pastePreview
     // The save list is live (GameBookmarkManager.saves); read it once.
     LaunchedEffect(Unit) { emulatorViewModel.refreshSaves() }
 
-    var inputMode by remember { mutableStateOf(InputMode.VIEWPORT_KEYBOARD) }
-    var restoringBookmark by remember { mutableStateOf(false) }
+    var inputMode by rememberSaveable { mutableStateOf(InputMode.VIEWPORT_KEYBOARD) }
+    var restoringBookmark by rememberSaveable { mutableStateOf(false) }
 
     fun launchFromBookmark(
         bookmark: GameBookmark,
@@ -304,8 +309,8 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         launchFromBookmark(bookmark, allowRollback, missing)
     }
 
-    var modeBeforeFullKeyboard by remember { mutableStateOf(InputMode.VIEWPORT_KEYBOARD) }
-    var keyboardOpacityIndex by remember { mutableStateOf(prefs.fullKeyboardOpacityIndex) }
+    var modeBeforeFullKeyboard by rememberSaveable { mutableStateOf(InputMode.VIEWPORT_KEYBOARD) }
+    var keyboardOpacityIndex by rememberSaveable { mutableStateOf(prefs.fullKeyboardOpacityIndex) }
 
     // --- Custom profile state ---
     val customState by customProfilesViewModel.state.collectAsState()
@@ -324,10 +329,15 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     val customSaving = customState.saving
     val showProfileManager = customState.destination is CustomProfileDestination.Manager
 
+    // The machine the controls were last set up for. Saved, so a rebuilt
+    // screen sees the same machine and keeps CUSTOM mode instead of resetting.
+    var controlsFamily by rememberSaveable { mutableStateOf<AppleKeyboardFamily?>(null) }
     LaunchedEffect(keyboardFamily) {
+        val familyChanged = controlsFamily != null && controlsFamily != keyboardFamily
+        controlsFamily = keyboardFamily
         if (restoringBookmark) {
             restoringBookmark = false
-        } else if (inputMode == InputMode.CUSTOM) {
+        } else if (familyChanged && inputMode == InputMode.CUSTOM) {
             inputMode = InputMode.VIEWPORT_KEYBOARD
         }
         customProfilesViewModel.loadFamily(keyboardFamily)
@@ -372,7 +382,8 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     val showDiskLibrary = diskBrowser.visible
 
     // --- Quick disk swap (tapping D1 / D2 on the toolbar) ---
-    var quickSwap by remember { mutableStateOf<QuickSwapMenu?>(null) }
+    // In the ViewModel so it survives the screen being rebuilt.
+    var quickSwap by emulatorViewModel::quickSwap
 
     fun openDiskBrowserFor(drive: Int) {
         cancelCustomInput()

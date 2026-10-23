@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.pocket6502.disk.DiskSlotManager
 import com.pocket6502.disk.GameBookmark
 import com.pocket6502.disk.GameBookmarkManager
+import com.pocket6502.disk.QuickSwapMenu
 import com.pocket6502.disk.RunningGame
 import com.pocket6502.disk.SaveStateDiskExporter
 import com.pocket6502.input.AppleKeyboardFamily
@@ -19,6 +20,9 @@ import com.pocket6502.BuildConfig
 import com.pocket6502.roms.RomRepository
 import com.pocket6502.roms.RomStatus
 import kotlinx.coroutines.Dispatchers
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.delay
@@ -215,6 +219,17 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     fun acceptsGameKeys(): Boolean = machine.acceptsGameKeys()
 
     private val context get() = getApplication<Application>()
+
+    // --- Short-lived popups ---
+    // Kept here, not in the screen, so they survive the screen being rebuilt
+    // (keyboard plugged in, split screen, fold). Not in saved state: the
+    // clipboard text has no size limit and could overflow it.
+
+    /** Clipboard text waiting in the PASTE preview dialog. */
+    var pastePreview by mutableStateOf<String?>(null)
+
+    /** The open D1 / D2 quick-swap menu, if any. */
+    var quickSwap by mutableStateOf<QuickSwapMenu?>(null)
 
     fun createSplashBitmap(splashResource: Int): Bitmap {
         val bmp = Bitmap.createBitmap(Pocket6502Constants.VIEWPORT_WIDTH, Pocket6502Constants.VIEWPORT_HEIGHT, Bitmap.Config.ARGB_8888)
