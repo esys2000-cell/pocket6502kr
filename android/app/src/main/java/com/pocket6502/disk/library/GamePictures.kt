@@ -23,7 +23,9 @@ object GamePictures {
     }
 
     /** The card a picture goes to. */
-    data class Target(val folderKey: String, val gameId: String, val title: String)
+    data class Target(val folderKey: String, val game: LibraryGame, val title: String) {
+        val gameId: String get() = game.id
+    }
 
     sealed class Lookup {
         data class Found(val target: Target) : Lookup()
@@ -57,6 +59,6 @@ object GamePictures {
         val game = GameGrouper.build(names, catalog, store.edits(folder.key))
             .firstOrNull { g -> g.presentDisks.any { it.fileName == fileName } }
             ?: return Lookup.Problem("This disk isn't in your disk folder")
-        return Lookup.Found(Target(folder.key, game.id, game.title))
+        return Lookup.Found(Target(folder.key, game, game.title))
     }
 }

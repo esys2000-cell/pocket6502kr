@@ -137,7 +137,7 @@ fun MoveToGameDialog(disk: LibraryDisk, from: LibraryGame, library: GameLibrary,
                 if (!alone) {
                     item {
                         DialogItem("New title", sub = "Make this disk a card of its own", color = Pocket6502Colors.Amber) {
-                            library.move(disk.fileName, null)
+                            library.move(disk.fileName, from, null)
                             onDone()
                         }
                     }
@@ -145,7 +145,7 @@ fun MoveToGameDialog(disk: LibraryDisk, from: LibraryGame, library: GameLibrary,
                 items(others, key = { it.id }) { game ->
                     DialogItem(game.fullTitle, sub = if (game.presentDisks.size == 1) "1 disk" else "${game.presentDisks.size} disks") {
                         if (game.missingDisks.isNotEmpty()) target = game
-                        else { library.move(disk.fileName, game.id); onDone() }
+                        else { library.move(disk.fileName, from, game); onDone() }
                     }
                 }
             }
@@ -154,12 +154,12 @@ fun MoveToGameDialog(disk: LibraryDisk, from: LibraryGame, library: GameLibrary,
         DialogFrame("As which disk of ${picked.title}?", onDismiss = onDone) {
             picked.missingDisks.forEach { missing ->
                 DialogItem(missing.label ?: missing.fileName, sub = if (missing.boot) "boot disk" else null) {
-                    library.move(disk.fileName, picked.id, missing.fileName)
+                    library.move(disk.fileName, from, picked, missing.fileName)
                     onDone()
                 }
             }
             DialogItem("Just add it", sub = "Keep its own name", color = Pocket6502Colors.PhosphorMuted) {
-                library.move(disk.fileName, picked.id)
+                library.move(disk.fileName, from, picked)
                 onDone()
             }
         }
@@ -173,7 +173,7 @@ fun CardMenu(game: LibraryGame, library: GameLibrary, onOpen: () -> Unit, onDism
     var moving by remember { mutableStateOf(false) }
     when {
         renaming -> RenameDialog(game.fullTitle) { name ->
-            if (name != null) library.rename(game.id, name)
+            if (name != null) library.rename(game, name)
             onDismiss()
         }
         moving -> MoveToGameDialog(game.presentDisks.first(), game, library, onDone = onDismiss)

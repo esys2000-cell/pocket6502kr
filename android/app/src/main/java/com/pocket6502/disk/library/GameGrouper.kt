@@ -9,8 +9,25 @@ data class LibraryDisk(
     val label: String?,
     val set: Int?,
     val boot: Boolean,
-    val present: Boolean
+    val present: Boolean,
+    /** A 4am work disk, docs or spare copy: never boots, never listed as missing. */
+    val extra: Boolean = false,
+    /** The name of its release ("4am crack"), when the game has several. */
+    val release: String? = null
 )
+
+/** The disks of one release of a game, for a heading on the game page. */
+data class LibraryRelease(
+    val set: Int?,
+    /** "4am crack", "Release 3"; "Other disks" for ones the catalog doesn't know. */
+    val name: String,
+    val disks: List<LibraryDisk>
+) {
+    /** The disk BOOT on this heading starts: the catalog's boot disk, or its only playable one. */
+    val bootDisk: LibraryDisk?
+        get() = disks.firstOrNull { it.present && it.boot }
+            ?: disks.filter { it.present && !it.extra }.singleOrNull()?.takeIf { disks.none { d -> d.boot } }
+}
 
 /** One card in the grid: a game, made of one or more disks. */
 data class LibraryGame(
@@ -36,6 +53,20 @@ data class LibraryGame(
     val presentDisks: List<LibraryDisk> get() = disks.filter { it.present }
     val missingDisks: List<LibraryDisk> get() = disks.filter { !it.present }
     val fullTitle: String get() = if (subtitle != null) "$title: $subtitle" else title
+
+    /**
+     * The disks by release, in order, when they're from more than one
+     * (DISK_BROWSER_DESIGN.md section 4); empty when there's one release,
+     * so the page shows no headings.
+     */
+    val releases: List<LibraryRelease>
+        get() {
+            val bySet = disks.groupBy { it.set }
+            if (bySet.size < 2) return emptyList()
+            return bySet.map { (set, ds) ->
+                LibraryRelease(set, ds.firstNotNullOfOrNull { it.release } ?: if (set == null) "Other disks" else "Release $set", ds)
+            }
+        }
 }
 
 /** What the user changed by hand in one folder: RENAME and MOVE TO TITLE…. */
@@ -45,7 +76,14 @@ data class LibraryEdits(
     /** File name (lower case) → the catalog disk it stands in for (AS WHICH DISK?). */
     val asDisk: Map<String, String> = emptyMap(),
     /** Game id → the title the user gave it. */
-    val renames: Map<String, String> = emptyMap()
+    val renames: Map<String, String> = emptyMap(),
+    /**
+     * File name (lower case) → the saved id of the home-made card it's on
+     * (DISK_BROWSER_DESIGN.md section 4, "Home-made cards keep their id").
+     * Written when such a card is first edited, so files coming and going
+     * don't change its id, and its name, picture and moved disks stay.
+     */
+    val cards: Map<String, String> = emptyMap()
 ) {
     fun isMoved(fileName: String): Boolean = fileName.lowercase() in moves
 
@@ -53,6 +91,24 @@ data class LibraryEdits(
     fun withoutMove(fileName: String): LibraryEdits {
         val key = fileName.lowercase()
         return copy(moves = moves - key, asDisk = asDisk - key)
+    }
+
+    /**
+     * Gives [game] a saved id if it's a home-made card that hasn't one yet:
+     * its disks are written to [cards], and its name and moves follow.
+     * Returns the edits and the card's id from now on (unchanged for catalog
+     * games and cards that already have one).
+     */
+    fun pin(game: LibraryGame, newId: () -> String = GameGrouper::newCardId): Pair<LibraryEdits, String> {
+        if (!GameGrouper.needsPin(game.id)) return this to game.id
+        val id = newId()
+        val own = game.presentDisks.map { it.fileName.lowercase() }.filter { it !in moves }
+        val renamed = renames[game.id]
+        return copy(
+            cards = cards + own.associateWith { id },
+            moves = moves.mapValues { (_, to) -> if (to == game.id) id else to },
+            renames = if (renamed == null) renames else renames - game.id + (id to renamed)
+        ) to id
     }
 }
 
@@ -66,7 +122,18 @@ object GameGrouper {
 
     const val LOCAL_PREFIX = "local:"
 
+    /**
+     * Saved ids of home-made cards: "local:/" + a UUID. A file name can't
+     * contain "/", so these never clash with [localId].
+     */
+    const val CARD_PREFIX = "local:/"
+
     fun localId(fileName: String) = LOCAL_PREFIX + fileName.lowercase()
+
+    fun newCardId(): String = CARD_PREFIX + java.util.UUID.randomUUID()
+
+    /** A home-made card whose id still comes from a file name. */
+    fun needsPin(id: String) = id.startsWith(LOCAL_PREFIX) && !id.startsWith(CARD_PREFIX)
 
     fun build(fileNames: List<String>, catalog: DiskCatalog, edits: LibraryEdits = LibraryEdits()): List<LibraryGame> {
         val names = fileNames.distinct()
@@ -79,7 +146,9 @@ object GameGrouper {
             if (moved != null) gameOf[name] = moved else free += name
         }
 
-        // 2. Names in the catalog keep their game; 3. the rest are grouped by the matcher.
+        // 2. Names in the catalog keep their game; 3. the rest are grouped by
+        // the matcher. A disk on a home-made card with a saved id stays on
+        // it; the group's other new disks join that card.
         val groups = DiskSetMatcher.groups(free)
         for (group in groups) {
             val members = group.map { free[it] }
@@ -87,9 +156,17 @@ object GameGrouper {
             known.forEach { gameOf[it] = catalog.disk(it)!!.gameId }
             val unknown = members.filter { catalog.disk(it) == null }
             if (unknown.isEmpty()) continue
+            val pinned = unknown.filter { it.lowercase() in edits.cards }
+            pinned.forEach { gameOf[it] = edits.cards.getValue(it.lowercase()) }
+            val rest = unknown - pinned.toSet()
+            if (rest.isEmpty()) continue
             val catalogGames = known.map { catalog.disk(it)!!.gameId }.distinct()
-            val target = catalogGames.singleOrNull() ?: localId(unknown.minBy { it.lowercase() })
-            unknown.forEach { gameOf[it] = target }
+            // Several saved cards in one group: the one with the most disks here.
+            val savedCard = pinned.groupingBy { gameOf.getValue(it) }.eachCount()
+                .entries.sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
+                .firstOrNull()?.key
+            val target = catalogGames.singleOrNull() ?: savedCard ?: localId(rest.minBy { it.lowercase() })
+            rest.forEach { gameOf[it] = target }
         }
 
         return names.groupBy { gameOf.getValue(it) }
@@ -110,13 +187,15 @@ object GameGrouper {
             val standIn = edits.asDisk[name.lowercase()]?.let(catalog::disk)?.takeIf { it.gameId == id }
             val entry = standIn ?: catalog.disk(name)?.takeIf { it.gameId == id }
             if (entry != null) {
-                LibraryDisk(name, entry.label, entry.set, entry.boot, present = true)
+                LibraryDisk(name, entry.label, entry.set, entry.boot && !entry.extra, present = true,
+                    extra = entry.extra, release = game?.releaseName(entry.set))
             } else {
                 LibraryDisk(name, DiskNames.diskLabel(name, matcherBase), null, boot = false, present = true)
             }
         }
 
-        // Missing disks: the catalog disks of the sets the folder has disks from.
+        // Missing disks: the catalog disks of the sets the folder has disks
+        // from, but not extras (a work disk or docs isn't needed to play).
         val covered = HashSet<String>()
         files.forEach { name ->
             covered += name.lowercase()
@@ -125,24 +204,28 @@ object GameGrouper {
         val presentSets = present.mapNotNull { it.set }.toSet()
         val missing = if (game == null || presentSets.isEmpty()) emptyList() else {
             catalog.disksByGame[id].orEmpty()
-                .filter { it.set in presentSets && it.fileName !in covered }
-                .map { LibraryDisk(it.fileName, it.label, it.set, it.boot, present = false) }
+                .filter { it.set in presentSets && it.fileName !in covered && !it.extra }
+                .map { LibraryDisk(it.fileName, it.label, it.set, it.boot, present = false, release = game.releaseName(it.set)) }
         }
 
         val ordered = (present + missing).sortedWith(
-            compareBy<LibraryDisk>({ it.set ?: Int.MAX_VALUE }, { if (it.boot) 0 else 1 }, { DiskNames.orderKey(it.label, it.fileName) })
+            compareBy<LibraryDisk>({ it.set ?: Int.MAX_VALUE }, { if (it.boot) 0 else 1 }, { if (it.extra) 1 else 0 },
+                { DiskNames.orderKey(it.label, it.fileName) })
         )
 
-        // Which disk BOOT uses (section 6).
+        // Which disk BOOT uses (section 6). Extras never: with several
+        // releases, the first one (in catalog order) that has its boot disk.
         var bootDisk: String? = null
         var bootSure = false
         var missingBoot: String? = null
-        val catalogBoot = present.firstOrNull { it.boot }
+        val playable = present.filter { !it.extra }
+        val catalogBoot = ordered.firstOrNull { it.present && it.boot }
         when {
-            present.size == 1 -> { bootDisk = present[0].fileName; bootSure = true }
+            present.size == 1 && !present[0].extra -> { bootDisk = present[0].fileName; bootSure = true }
             catalogBoot != null -> { bootDisk = catalogBoot.fileName; bootSure = true }
             missing.any { it.boot } -> missingBoot = missing.first { it.boot }.label ?: "Boot"
-            else -> bootDisk = DiskNames.guessBoot(present.map { it.fileName to it.label })
+            playable.size == 1 -> { bootDisk = playable[0].fileName; bootSure = true }
+            else -> bootDisk = DiskNames.guessBoot((playable.ifEmpty { present }).map { it.fileName to it.label })
         }
 
         val rawTitle = edits.renames[id] ?: game?.title ?: bestTitle(files)

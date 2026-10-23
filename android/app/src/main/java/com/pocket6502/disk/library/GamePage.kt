@@ -151,9 +151,14 @@ fun GamePage(
                         Text("On this disk: " + game.contains.joinToString(" · "), color = Pocket6502Colors.PhosphorBright,
                             fontFamily = Pocket6502FontFamily, fontSize = 11.sp)
                     }
-                    val count = if (game.missingDisks.isEmpty()) {
-                        if (game.disks.size == 1) "1 disk" else "${game.disks.size} disks"
-                    } else "${game.presentDisks.size} of ${game.disks.size} disks"
+                    // Extras (work disks, docs, spares) aren't needed to play,
+                    // so they don't count; several releases say how many.
+                    val needed = game.disks.filter { !it.extra }
+                    val have = needed.count { it.present }
+                    val count = (if (game.missingDisks.isEmpty()) {
+                        if (needed.size == 1) "1 disk" else "${needed.size} disks"
+                    } else "$have of ${needed.size} disks") +
+                        (if (game.releases.size > 1) " · ${game.releases.size} releases" else "")
                     val status = when {
                         playing -> " · playing now"
                         inDrives.isNotEmpty() -> " · " + inDrives.joinToString(" · ") { "in $it" }
@@ -199,7 +204,22 @@ fun GamePage(
                 }
                 }
             }
-            itemsIndexed(game.disks, key = { _, d -> d.fileName + d.present }) { index, disk ->
+            // Several releases (original, 4am crack, san inc pack…): a heading
+            // each, with its own BOOT, and the rows numbered within it.
+            val sections = game.releases.ifEmpty { listOf(LibraryRelease(null, "", game.disks)) }
+            sections.forEachIndexed { s, release ->
+                if (release.name.isNotEmpty()) item(key = "release-$s") {
+                    val start = release.bootDisk?.let { d -> reach(d)?.let { d to it } }
+                    Row(modifier = Modifier.fillMaxWidth().padding(top = if (s == 0) 0.dp else 8.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Text(release.name.uppercase(), color = Pocket6502Colors.Amber, fontFamily = Pocket6502FontFamily,
+                            fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        if (!game.isIIgs && start != null) {
+                            SmallButton("▶ BOOT") { boot(start.first, start.second) }
+                        }
+                    }
+                }
+                itemsIndexed(release.disks, key = { _, d -> d.fileName + d.present }) { index, disk ->
                 DiskRow(
                     number = index + 1,
                     disk = disk,
@@ -213,15 +233,21 @@ fun GamePage(
                     onEject = actions.onEject,
                     onMove = { moving = disk }
                 )
+                }
             }
         }
     }
 
     if (choosing) {
-        val options = game.disks.mapNotNull { d -> reach(d)?.let { d to it } }
+        // Extras don't start the game; with several releases, say which.
+        val options = game.disks.filter { !it.extra || game.disks.all { d -> d.extra } }
+            .mapNotNull { d -> reach(d)?.let { d to it } }
         ChoiceDialog(
             title = "Which disk do you want to start from?",
-            choices = options.map { (d, r) -> (d.label ?: d.fileName) + (r.elsewhere?.let { " (in $it)" } ?: "") } + "CANCEL",
+            choices = options.map { (d, r) ->
+                (if (game.releases.size > 1) d.release?.let { "$it · " }.orEmpty() else "") +
+                    (d.label ?: d.fileName) + (r.elsewhere?.let { " (in $it)" } ?: "")
+            } + "CANCEL",
             onChoice = { i ->
                 choosing = false
                 options.getOrNull(i)?.let { (d, r) -> boot(d, r) }
@@ -234,7 +260,7 @@ fun GamePage(
             current = game.fullTitle,
             onDone = { name ->
                 renaming = false
-                if (name != null) library.rename(game.id, name)
+                if (name != null) library.rename(game, name)
             }
         )
     }

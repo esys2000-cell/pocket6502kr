@@ -199,4 +199,150 @@ class GameGrouperTest {
         assertTrue(back.asDisk.isEmpty())
         assertEquals("renames are kept", mapOf("g" to "G"), back.renames)
     }
+
+    /** Copies of one game from different crackers are one card, a heading each. */
+    @Test
+    fun releasesAreHeadingsWithTheirOwnBoot() {
+        val game = build(
+            "wavy navy (4am crack).dsk", "wavy navy (4am crack) work disk.dsk",
+            "wavy navy (compatiboot).dsk", "wavy_navy.dsk"
+        ).single()
+        assertEquals("wavy-navy", game.id)
+        assertEquals(listOf("4am crack", "compatiboot", "Release 3"), game.releases.map { it.name })
+        val crack = game.releases[0]
+        assertEquals("wavy navy (4am crack).dsk", crack.bootDisk?.fileName)
+        assertEquals("the work disk sits under its crack", 2, crack.disks.size)
+        assertEquals("wavy navy (compatiboot).dsk", game.releases[1].bootDisk?.fileName)
+        assertEquals("BOOT starts the first release", "wavy navy (4am crack).dsk", game.bootDisk)
+        assertTrue(game.bootSure)
+    }
+
+    /** A 4am work disk is the cracker's scratch disk: never boots, never missing. */
+    @Test
+    fun workDiskNeverBootsOrIsMissing() {
+        val alone = build("wavy navy (4am crack) work disk.dsk").single()
+        val work = alone.presentDisks.single()
+        assertTrue(work.extra)
+        assertFalse(work.boot)
+        assertTrue("the crack itself is what's missing", alone.missingDisks.single().boot)
+        assertNull("the work disk never boots", alone.bootDisk)
+        assertEquals("BOOT asks for the crack", "wavy navy (4am crack).dsk", alone.missingDisks.single().fileName)
+        val crack = build("wavy navy (4am crack).dsk").single()
+        assertTrue("no missing work disk", crack.missingDisks.isEmpty())
+    }
+
+    /** Docs and spare copies don't count as missing disks of Ultima V. */
+    @Test
+    fun extrasAreNotMissing() {
+        val game = build("ultima_v_program.dsk", "ultima_v_britannia.dsk").single()
+        val missing = game.missingDisks.map { it.fileName }.toSet()
+        assertTrue("towne" , "ultima_v_towne.dsk" in missing)
+        assertFalse("ultima_v.dsk" in missing)
+        assertFalse("ultima_v_britannia_old.dsk" in missing)
+        assertFalse("ultima_v_docs_s1.dsk" in missing)
+        assertTrue("one release: no headings", game.releases.isEmpty())
+        assertEquals("ultima_v_program.dsk", game.bootDisk)
+
+        val docs = build("ultima_v_docs_s1.dsk", "ultima_v_program.dsk").single()
+        assertEquals("docs never boot", "ultima_v_program.dsk", docs.bootDisk)
+        assertEquals(listOf("Docs", "Release 3"), docs.releases.map { it.name })
+        assertNull("no BOOT under Docs", docs.releases[0].bootDisk)
+    }
+
+    // Home-made cards (your own dumps, not in the catalog) keep their id.
+
+    private val quest = arrayOf("My Quest - Disk 1.dsk", "My Quest - Disk 2.dsk", "My Quest - Disk 3.dsk")
+    private var nextId = 0
+    private fun id() = GameGrouper.CARD_PREFIX + "card-" + (++nextId)
+
+    /** The bug: without a saved id, adding a disk that sorts first changes the card's id. */
+    @Test
+    fun unsavedIdChangesWhenADiskSortsFirst() {
+        val before = build(*quest).single()
+        val after = build("My Quest - Boot.dsk", *quest).single()
+        assertTrue(GameGrouper.needsPin(before.id))
+        assertFalse("id came from the first file name", before.id == after.id)
+    }
+
+    @Test
+    fun renamedCardKeepsNameWhenADiskIsAdded() {
+        val card = build(*quest).single()
+        val (pinned, cardId) = LibraryEdits().pin(card, ::id)
+        val edits = pinned.copy(renames = pinned.renames + (cardId to "Quest for Glory"))
+        val after = build("My Quest - Boot.dsk", *quest, edits = edits).single()
+        assertEquals(cardId, after.id)
+        assertEquals("Quest for Glory", after.title)
+        assertEquals(4, after.presentDisks.size)
+    }
+
+    /** A disk moved onto a home-made card stays on it when the card's files change. */
+    @Test
+    fun movedDiskStaysOnTheSameCard() {
+        val card = build(*quest, "Karateka.dsk").single { it.presentDisks.size == 3 }
+        val (pinned, cardId) = LibraryEdits().pin(card, ::id)
+        val edits = pinned.copy(moves = pinned.moves + ("karateka.dsk" to cardId))
+        val after = build("My Quest - Boot.dsk", *quest, "Karateka.dsk", edits = edits)
+        assertEquals("one card with all five disks", 1, after.size)
+        assertEquals(cardId, after.single().id)
+    }
+
+    /** Pinning carries a rename and moves made under the file-name id. */
+    @Test
+    fun pinCarriesRenameAndMovesOver() {
+        val card = build(*quest).single()
+        val old = LibraryEdits(renames = mapOf(card.id to "Mine"), moves = mapOf("x.dsk" to card.id))
+        val (e, cardId) = old.pin(card, ::id)
+        assertEquals(mapOf(cardId to "Mine"), e.renames)
+        assertEquals(mapOf("x.dsk" to cardId), e.moves)
+        assertEquals(quest.map { it.lowercase() }.toSet(), e.cards.keys)
+        assertEquals("pinning twice changes nothing", e to cardId, e.pin(build(*quest, edits = e).single(), ::id))
+    }
+
+    /** Catalog games already have a fixed id: nothing is saved. */
+    @Test
+    fun catalogGamesAreNotPinned() {
+        val game = build("ultima_v_program.dsk").single()
+        val (e, gameId) = LibraryEdits().pin(game, ::id)
+        assertEquals(game.id, gameId)
+        assertEquals(LibraryEdits(), e)
+    }
+
+    /** All the files of a saved card deleted: nothing is shown, the saved edits stay. */
+    @Test
+    fun deletedFilesLeaveNoCard() {
+        val (e, _) = LibraryEdits().pin(build(*quest).single(), ::id)
+        val games = build("Karateka.dsk", edits = e)
+        assertEquals(listOf(GameGrouper.localId("Karateka.dsk")), games.map { it.id })
+    }
+
+    /** New title splits a disk off onto a new card; the old card keeps its id. */
+    @Test
+    fun newTitleSplitsOffAndOldCardKeepsId() {
+        val (e0, cardId) = LibraryEdits().pin(build(*quest).single(), ::id)
+        val splitId = id()
+        val e = e0.copy(moves = e0.moves + ("my quest - disk 3.dsk" to splitId), cards = e0.cards - "my quest - disk 3.dsk")
+        val games = build(*quest, edits = e).associateBy { it.id }
+        assertEquals(setOf(cardId, splitId), games.keys)
+        assertEquals(2, games.getValue(cardId).presentDisks.size)
+        assertEquals(1, games.getValue(splitId).presentDisks.size)
+    }
+
+    /** Two saved cards whose disks the matcher joins: each keeps its own disks. */
+    @Test
+    fun twoSavedCardsStayApart() {
+        val a = build("My Quest - Disk 1.dsk").single()
+        val (e1, idA) = LibraryEdits().pin(a, ::id)
+        val b = build("My Quest - Disk 2.dsk", edits = e1).single()
+        val (e2, idB) = e1.pin(b, ::id)
+        val games = build(*quest, edits = e2).associateBy { it.id }
+        assertEquals(setOf(idA, idB), games.keys)
+        assertEquals("the new disk joins the first", 2, games.getValue(idA).presentDisks.size)
+    }
+
+    @Test
+    fun cardIdsCantClashWithFileNameIds() {
+        assertFalse(GameGrouper.needsPin(GameGrouper.newCardId()))
+        assertTrue(GameGrouper.needsPin(GameGrouper.localId("x.dsk")))
+        assertFalse(GameGrouper.needsPin("ultima-v-warriors-of-destiny"))
+    }
 }

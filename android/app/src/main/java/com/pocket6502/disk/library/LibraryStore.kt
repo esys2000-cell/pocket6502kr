@@ -80,7 +80,7 @@ class LibraryStore(context: Context) {
             val o = json.optJSONObject(name) ?: return emptyMap()
             return o.keys().asSequence().associateWith { o.getString(it) }
         }
-        LibraryEdits(moves = map("moves"), asDisk = map("asDisk"), renames = map("renames"))
+        LibraryEdits(moves = map("moves"), asDisk = map("asDisk"), renames = map("renames"), cards = map("cards"))
     }.getOrDefault(LibraryEdits())
 
     fun saveEdits(folderKey: String, edits: LibraryEdits) {
@@ -89,6 +89,7 @@ class LibraryStore(context: Context) {
             .put("moves", obj(edits.moves))
             .put("asDisk", obj(edits.asDisk))
             .put("renames", obj(edits.renames))
+            .put("cards", obj(edits.cards))
         writeAtomically(editsFile(folderKey), json.toString())
     }
 

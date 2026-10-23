@@ -124,10 +124,25 @@ class GameLibrary(private val context: Context, private val scope: CoroutineScop
         return when (lookup) {
             is GamePictures.Lookup.Problem -> lookup.message
             is GamePictures.Lookup.Found -> {
-                val file = GamePictures.file(context, lookup.target.folderKey, lookup.target.gameId)
+                val target = lookup.target
+                // A home-made card gets its saved id first, so the picture
+                // stays with it when files are added or renamed.
+                var id = target.game.id
+                if (GameGrouper.needsPin(id)) {
+                    val current = folder?.takeIf { it.key == target.folderKey }
+                    val before = if (current != null) edits else withContext(Dispatchers.IO) { store.edits(target.folderKey) }
+                    val (after, newId) = pinned(before, target.game, target.folderKey)
+                    id = newId
+                    withContext(Dispatchers.IO) { store.saveEdits(target.folderKey, after) }
+                    if (current != null && folder == current) {
+                        edits = after
+                        withContext(Dispatchers.IO) { store.snapshot(current.key) }?.let { applySnapshot(current, it) }
+                    }
+                }
+                val file = GamePictures.file(context, target.folderKey, id)
                 if (save(file)) {
-                    touchPicture(lookup.target.gameId)
-                    "Picture set for ${lookup.target.title}"
+                    touchPicture(id)
+                    "Picture set for ${target.title}"
                 } else "Couldn't take the picture"
             }
         }
@@ -247,20 +262,49 @@ class GameLibrary(private val context: Context, private val scope: CoroutineScop
         }
     }
 
-    fun rename(gameId: String, title: String?) = edit { e ->
-        val renames = e.renames.toMutableMap()
-        if (title.isNullOrBlank()) renames.remove(gameId) else renames[gameId] = title.trim()
-        e.copy(renames = renames)
+    fun rename(game: LibraryGame, title: String?) {
+        val key = folder?.key ?: return
+        edit { e0 ->
+            val (e, id) = pinned(e0, game, key)
+            val renames = e.renames.toMutableMap()
+            if (title.isNullOrBlank()) renames.remove(id) else renames[id] = title.trim()
+            e.copy(renames = renames)
+        }
     }
 
-    /** MOVE TO TITLE…: [toGameId] null makes a new game of the disk alone. */
-    fun move(fileName: String, toGameId: String?, asCatalogDisk: String? = null) = edit { e ->
-        val key = fileName.lowercase()
-        val moves = e.moves.toMutableMap()
-        moves[key] = toGameId ?: GameGrouper.localId(fileName)
-        val asDisk = e.asDisk.toMutableMap()
-        if (asCatalogDisk != null) asDisk[key] = asCatalogDisk.lowercase() else asDisk.remove(key)
-        e.copy(moves = moves, asDisk = asDisk)
+    /**
+     * MOVE TO TITLE… of [fileName] from the card [from] to [to]; null makes a
+     * new card of the disk alone. Home-made cards on both ends get a saved
+     * id first, so the move doesn't change which card is which.
+     */
+    fun move(fileName: String, from: LibraryGame, to: LibraryGame?, asCatalogDisk: String? = null) {
+        val folderKey = folder?.key ?: return
+        edit { e0 ->
+            var e = pinned(e0, from, folderKey).first
+            val toId = if (to == null) GameGrouper.newCardId() else pinned(e, to, folderKey).also { e = it.first }.second
+            val key = fileName.lowercase()
+            val asDisk = e.asDisk.toMutableMap()
+            if (asCatalogDisk != null) asDisk[key] = asCatalogDisk.lowercase() else asDisk.remove(key)
+            e.copy(moves = e.moves + (key to toId), asDisk = asDisk, cards = e.cards - key)
+        }
+    }
+
+    /** Old card id → its saved id, so an open game page follows its card when it gets one. */
+    private var pinnedIds by mutableStateOf<Map<String, String>>(emptyMap())
+
+    /** The id [id] goes by now. */
+    fun currentId(id: String): String = pinnedIds[id] ?: id
+
+    /** [LibraryEdits.pin], plus moving the card's picture over to its new id. */
+    private fun pinned(e: LibraryEdits, game: LibraryGame, folderKey: String): Pair<LibraryEdits, String> {
+        val (out, id) = e.pin(game)
+        if (id != game.id) {
+            pinnedIds = pinnedIds + (game.id to id)
+            val old = GamePictures.file(context, folderKey, game.id)
+            if (old.exists()) old.renameTo(GamePictures.file(context, folderKey, id))
+            touchPicture(id)
+        }
+        return out to id
     }
 
     /** True if MOVE TO TITLE… was used on [fileName] in this folder. */

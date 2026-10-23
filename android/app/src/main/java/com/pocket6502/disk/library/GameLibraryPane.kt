@@ -80,7 +80,8 @@ fun GameLibraryPane(
         if (game != null) openGameId = game.id
     }
 
-    val openGame = openGameId?.let { id -> library.games.firstOrNull { it.id == id } }
+    // currentId: a home-made card gets a saved id when it's first edited; the page follows it.
+    val openGame = openGameId?.let { id -> library.games.firstOrNull { it.id == library.currentId(id) } }
     if (openGame != null) {
         GamePage(
             game = openGame,
