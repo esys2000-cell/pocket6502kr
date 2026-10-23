@@ -49,6 +49,8 @@ class FakeInputBridge : EmulatorBridgeApi {
     override fun nativeGetApple2Model(): Int = 0
     override fun nativeSetSpeedPercent(percent: Int): Int = percent
     override fun nativeGetSpeedPercent(): Int = 100
+    override fun nativeGetMinSpeedPercent(): Int = 50
+    override fun nativeGetMaxSpeedPercent(): Int = 390
     override fun nativeSetAudioMuted(muted: Boolean) = Unit
     override fun nativeGetAudioMuted(): Boolean = false
     override fun nativeSetSpeakerVolume(percent: Int): Int = percent

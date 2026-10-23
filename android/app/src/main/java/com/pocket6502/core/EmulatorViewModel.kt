@@ -58,10 +58,12 @@ data class EmulatorUiState(
     val emuRunning: Boolean = false,
     val nativeReady: Boolean = false,
     val errorMsg: String = "",
-    val speedPercent: Int = 100,
+    val speedPercent: Int = Pocket6502Constants.DEFAULT_SPEED_PERCENT,
+    /** Speed menu choices the core can run (see MachineSettings.speedPresets). */
+    val speedPresets: List<Int> = emptyList(),
     val audioMuted: Boolean = false,
-    val speakerVolumePercent: Int = 50,
-    val mockingboardVolumePercent: Int = 50,
+    val speakerVolumePercent: Int = Pocket6502Constants.DEFAULT_VOLUME_PERCENT,
+    val mockingboardVolumePercent: Int = Pocket6502Constants.DEFAULT_VOLUME_PERCENT,
     val appleModel: AppleModel = AppleModel.DEFAULT,
     val videoMode: VideoMode = VideoMode.DEFAULT,
     val videoShader: ShaderSpec = ShaderCatalog.OFF,
@@ -148,7 +150,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun setHapticStrength(percent: Int) {
-        val value = percent.coerceIn(0, 100)
+        val value = percent.coerceIn(Pocket6502Constants.PERCENT_RANGE)
         _state.update { it.copy(haptics = it.haptics.copy(strengthPercent = value)) }
         prefs.hapticStrengthPercent = value
     }
@@ -217,6 +219,13 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     private val context get() = getApplication<Application>()
 
     init {
+        _state.update { it.copy(speedPresets = settings.speedPresets) }
+        settings.rejectedSpeedPresets.takeIf { it.isNotEmpty() }?.let { rejected ->
+            android.util.Log.w(
+                "EmulatorViewModel",
+                "speed presets $rejected are outside the core's ${machine.speedLimits}; left out of the menu"
+            )
+        }
         val missing = missingRoms(_state.value.appleModel.nativeId, hardDisk = false)
         if (missing.isNotEmpty()) {
             _state.update { it.copy(
@@ -983,9 +992,13 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             if (w <= 0 || h <= 0 || snapshot.size != 2 + w * h) return
             val full = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
             full.setPixels(snapshot, 2, w, 0, 0, w, h)
-            val thumb = Bitmap.createScaledBitmap(full, 280, 192, true)
+            val thumb = Bitmap.createScaledBitmap(
+                full, Pocket6502Constants.SAVE_THUMB_WIDTH, Pocket6502Constants.SAVE_THUMB_HEIGHT, true
+            )
             full.recycle()
-            FileOutputStream(path).use { thumb.compress(Bitmap.CompressFormat.JPEG, 85, it) }
+            FileOutputStream(path).use {
+                thumb.compress(Bitmap.CompressFormat.JPEG, Pocket6502Constants.SAVE_THUMB_JPEG_QUALITY, it)
+            }
             thumb.recycle()
         } catch (_: Exception) { }
     }
@@ -1256,7 +1269,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     /** Saved while dragging, so it survives the app closing mid-adjustment. */
     fun setShaderSettingPercent(key: String, percent: Int) {
-        val value = percent.coerceIn(0, 100)
+        val value = percent.coerceIn(Pocket6502Constants.PERCENT_RANGE)
         if (_state.value.shaderSettingPercents[key] == value) return
         _state.update { it.copy(shaderSettingPercents = it.shaderSettingPercents + (key to value)) }
         prefs.setShaderSettingPercent(key, value)
@@ -1291,7 +1304,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     private var pasteJob: Job? = null
 
     /**
-     * Starts typing [paste] into the machine at [PASTE_SPEED_PERCENT],
+     * Starts typing [paste] into the machine at the fastest set speed,
      * restoring the user's speed when it ends. Returns false if the machine
      * isn't running.
      */
@@ -1301,11 +1314,11 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         if (bridge.nativePasteText(paste.keys) < 0) return false
         val total = paste.charCount
         _state.update { it.copy(paste = PasteUi(0, total)) }
-        bridge.nativeSetSpeedPercent(PASTE_SPEED_PERCENT)
+        bridge.nativeSetSpeedPercent(settings.fastestSpeedPercent)
         pasteJob = viewModelScope.launch(Dispatchers.Default) {
             try {
                 while (true) {
-                    delay(100)
+                    delay(Pocket6502Constants.PASTE_POLL_MS)
                     if (!nativeAlive) break
                     val remaining = bridge.nativeGetPasteRemaining()
                     if (remaining < 0) break
@@ -1406,8 +1419,5 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         val APPLE_MODEL_OPTIONS: List<AppleModel> = AppleModel.entries
 
         val VIDEO_MODE_LABELS: List<String> = VideoMode.entries.map { it.label }
-
-        /** The fastest the core runs (see nativeSetSpeedPercent): used while pasting. */
-        const val PASTE_SPEED_PERCENT = 390
     }
 }

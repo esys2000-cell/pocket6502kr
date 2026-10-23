@@ -16,7 +16,6 @@ import com.pocket6502.core.HapticsUi
 import com.pocket6502.input.TouchHaptics
 import com.pocket6502.core.EmulatorViewModel
 import com.pocket6502.core.InputMode
-import com.pocket6502.core.PreferencesManager
 import com.pocket6502.core.VideoMode
 import com.pocket6502.core.ShaderCatalog
 import com.pocket6502.core.ShaderSpec
@@ -354,7 +353,7 @@ private fun SystemMenuContent(
         }
         SystemMenuPage.SPEED -> {
             CommandMenuItem("<  SYSTEM") { onPageChange(SystemMenuPage.ROOT) }
-            PreferencesManager.SPEED_PRESETS.forEach { percent ->
+            emuState.speedPresets.forEach { percent ->
                 CommandMenuItem(
                     label = formatSpeed(percent),
                     value = if (percent == emuState.speedPercent) "ACTIVE" else ""

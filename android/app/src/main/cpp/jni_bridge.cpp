@@ -1070,12 +1070,29 @@ Java_com_pocket6502_core_EmulatorBridge_nativeGetApple2Model(JNIEnv *, jobject) 
     return appleModelToAndroidId(GetApple2Type());
 }
 
+// The speeds AppleWin can run at a set rate (UseClockMultiplier in Core.cpp):
+// anything under 1x is floored at 0.5x, and above 1x g_dwSpeed stops at
+// SPEED_MAX - 1 (39 = 3.9x; SPEED_MAX itself means "unthrottled"). Kotlin
+// reads these through nativeGet{Min,Max}SpeedPercent, so this is the only copy.
+constexpr int kMinSpeedPercent = 50;
+constexpr int kMaxSpeedPercent = (SPEED_MAX - 1) * 100 / SPEED_NORMAL;
+
+JNIEXPORT jint JNICALL
+Java_com_pocket6502_core_EmulatorBridge_nativeGetMinSpeedPercent(JNIEnv *, jobject) {
+    return kMinSpeedPercent;
+}
+
+JNIEXPORT jint JNICALL
+Java_com_pocket6502_core_EmulatorBridge_nativeGetMaxSpeedPercent(JNIEnv *, jobject) {
+    return kMaxSpeedPercent;
+}
+
 JNIEXPORT jint JNICALL
 Java_com_pocket6502_core_EmulatorBridge_nativeSetSpeedPercent(
     JNIEnv *, jobject, jint percent
 ) {
     if (!gInitialized) return -1;
-    if (percent < 50 || percent > 390) return -2;
+    if (percent < kMinSpeedPercent || percent > kMaxSpeedPercent) return -2;
     std::lock_guard<std::mutex> lock(gEmuMutex);
     if (!gInitialized || !gFrame) return -1;
     UseClockMultiplier(static_cast<double>(percent) / 100.0);

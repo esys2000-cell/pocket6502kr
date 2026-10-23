@@ -37,12 +37,12 @@ class PreferencesManager(context: Context) : MachineSettingsStore {
     fun shaderSettingPercents(): Map<String, Int> = buildMap {
         for (spec in ShaderCatalog.all) for (setting in spec.settings) {
             val key = ShaderCatalog.settingKey(spec, setting)
-            put(key, inputPrefs.getInt("shader.$key", setting.defaultPercent).coerceIn(0, 100))
+            put(key, inputPrefs.getInt("shader.$key", setting.defaultPercent).coerceIn(Pocket6502Constants.PERCENT_RANGE))
         }
     }
 
     fun setShaderSettingPercent(key: String, percent: Int) {
-        inputPrefs.edit().putInt("shader.$key", percent.coerceIn(0, 100)).apply()
+        inputPrefs.edit().putInt("shader.$key", percent.coerceIn(Pocket6502Constants.PERCENT_RANGE)).apply()
     }
 
     var fullKeyboardOpacityIndex: Int
@@ -85,8 +85,8 @@ class PreferencesManager(context: Context) : MachineSettingsStore {
     // --- System/emulator preferences ---
 
     override var speedPercent: Int
-        get() = systemPrefs.getInt("speed_percent", 100).let { stored ->
-            if (stored in SPEED_PRESETS) stored else 100
+        get() = systemPrefs.getInt("speed_percent", Pocket6502Constants.DEFAULT_SPEED_PERCENT).let { stored ->
+            if (stored in Pocket6502Constants.SPEED_PRESETS) stored else Pocket6502Constants.DEFAULT_SPEED_PERCENT
         }
         set(value) = systemPrefs.edit().putInt("speed_percent", value).apply()
 
@@ -95,11 +95,13 @@ class PreferencesManager(context: Context) : MachineSettingsStore {
         set(value) = systemPrefs.edit().putBoolean("audio_muted", value).apply()
 
     override var speakerVolumePercent: Int
-        get() = systemPrefs.getInt("speaker_volume_percent", 50).coerceIn(0, 100)
+        get() = systemPrefs.getInt("speaker_volume_percent", Pocket6502Constants.DEFAULT_VOLUME_PERCENT)
+            .coerceIn(Pocket6502Constants.PERCENT_RANGE)
         set(value) = systemPrefs.edit().putInt("speaker_volume_percent", value).apply()
 
     override var mockingboardVolumePercent: Int
-        get() = systemPrefs.getInt("mockingboard_volume_percent", 50).coerceIn(0, 100)
+        get() = systemPrefs.getInt("mockingboard_volume_percent", Pocket6502Constants.DEFAULT_VOLUME_PERCENT)
+            .coerceIn(Pocket6502Constants.PERCENT_RANGE)
         set(value) = systemPrefs.edit().putInt("mockingboard_volume_percent", value).apply()
 
     // --- Haptics (touch controls) ---
@@ -111,7 +113,7 @@ class PreferencesManager(context: Context) : MachineSettingsStore {
 
     var hapticStrengthPercent: Int
         get() = inputPrefs.getInt("haptic_strength_percent", TouchHaptics.DEFAULT_STRENGTH_PERCENT)
-            .coerceIn(0, 100)
+            .coerceIn(Pocket6502Constants.PERCENT_RANGE)
         set(value) = inputPrefs.edit().putInt("haptic_strength_percent", value).apply()
 
     var hapticLengthMs: Int
@@ -126,8 +128,4 @@ class PreferencesManager(context: Context) : MachineSettingsStore {
         set(value) = diskPrefs.edit()
             .putString("disk_folder_uri", value?.toString())
             .apply()
-
-    companion object {
-        val SPEED_PRESETS = listOf(50, 100, 200, 300)
-    }
 }

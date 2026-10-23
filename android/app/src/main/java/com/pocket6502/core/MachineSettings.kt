@@ -26,6 +26,18 @@ class MachineSettings(
         data class Failed(val message: String) : Change
     }
 
+    /** The [Pocket6502Constants.SPEED_PRESETS] the core can run: what the speed menu offers. */
+    val speedPresets: List<Int> by lazy {
+        Pocket6502Constants.SPEED_PRESETS.filter { it in machine.speedLimits }
+    }
+
+    /** Presets left out of [speedPresets]: a mistake in the list, worth a warning. */
+    val rejectedSpeedPresets: List<Int>
+        get() = Pocket6502Constants.SPEED_PRESETS - speedPresets.toSet()
+
+    /** The fastest set speed (3.9x today): pasting runs at this. */
+    val fastestSpeedPercent: Int get() = machine.speedLimits.last
+
     fun speed(percent: Int): Change =
         apply("Speed change failed", { nativeSetSpeedPercent(percent) }) { store.speedPercent = percent }
 

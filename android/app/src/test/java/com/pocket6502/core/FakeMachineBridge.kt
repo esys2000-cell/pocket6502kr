@@ -47,6 +47,8 @@ class FakeMachineBridge : EmulatorBridgeApi {
     override fun nativeSetPaddleAxes(x: Float, y: Float) = Unit
     override fun nativeGetApple2Model(): Int = 0
     override fun nativeGetSpeedPercent(): Int = 100
+    override fun nativeGetMinSpeedPercent(): Int = 50
+    override fun nativeGetMaxSpeedPercent(): Int = 390
     override fun nativeGetAudioMuted(): Boolean = false
     override fun nativeGetSpeakerVolume(): Int = 100
     override fun nativeGetMockingboardVolume(): Int = 100

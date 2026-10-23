@@ -24,6 +24,9 @@ interface EmulatorBridgeApi {
     fun nativeGetApple2Model(): Int
     fun nativeSetSpeedPercent(percent: Int): Int
     fun nativeGetSpeedPercent(): Int
+    /** Slowest and fastest set speed the core accepts (fixed; no machine needed). */
+    fun nativeGetMinSpeedPercent(): Int
+    fun nativeGetMaxSpeedPercent(): Int
     fun nativeSetAudioMuted(muted: Boolean)
     fun nativeGetAudioMuted(): Boolean
     fun nativeSetSpeakerVolume(percent: Int): Int
@@ -100,6 +103,8 @@ object EmulatorBridge : EmulatorBridgeApi {
     external override fun nativeGetApple2Model(): Int
     external override fun nativeSetSpeedPercent(percent: Int): Int
     external override fun nativeGetSpeedPercent(): Int
+    external override fun nativeGetMinSpeedPercent(): Int
+    external override fun nativeGetMaxSpeedPercent(): Int
     external override fun nativeSetAudioMuted(muted: Boolean)
     external override fun nativeGetAudioMuted(): Boolean
     external override fun nativeSetSpeakerVolume(percent: Int): Int

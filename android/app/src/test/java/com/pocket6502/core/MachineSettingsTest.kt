@@ -18,7 +18,7 @@ class MachineSettingsTest {
         override var videoModeIndex = 0
     }
 
-    /** A machine that refuses speeds over 400 %, as the core does. */
+    /** A machine that refuses speeds over 400 % (the real core stops at 390). */
     private class PickyBridge : EmulatorBridgeApi by FakeMachineBridge() {
         val applied = mutableListOf<String>()
         override fun nativeSetSpeedPercent(percent: Int): Int =
@@ -79,5 +79,27 @@ class MachineSettingsTest {
         startMachine()
         settings.audioMuted(false)
         assertEquals(listOf("muted false"), bridge.applied)
+    }
+
+    /** A core whose top set speed is 2x: the 300 % preset must drop out. */
+    private class SlowCoreBridge : EmulatorBridgeApi by FakeMachineBridge() {
+        override fun nativeGetMinSpeedPercent(): Int = 50
+        override fun nativeGetMaxSpeedPercent(): Int = 200
+    }
+
+    @Test
+    fun presetsOutsideTheCoresLimitsAreLeftOut() {
+        val slow = MachineSettings(MachineController(SlowCoreBridge(), executor.asCoroutineDispatcher()), store)
+        assertEquals(listOf(50, 100, 200), slow.speedPresets)
+        assertEquals(listOf(300), slow.rejectedSpeedPresets)
+        assertEquals(200, slow.fastestSpeedPercent)
+    }
+
+    @Test
+    fun theShippedPresetsAllFitTheLimitsTheCoreReports() {
+        // FakeMachineBridge reports 50..390, the same as jni_bridge.cpp.
+        assertEquals(Pocket6502Constants.SPEED_PRESETS, settings.speedPresets)
+        assertTrue(settings.rejectedSpeedPresets.isEmpty())
+        assertEquals("pasting runs at the core's top speed", 390, settings.fastestSpeedPercent)
     }
 }
