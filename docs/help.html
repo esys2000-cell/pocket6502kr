@@ -27,6 +27,9 @@
   .callout-list li:nth-child(6)::before { content: '6'; }
   .callout-list li:nth-child(7)::before { content: '7'; }
   .callout-list li:nth-child(8)::before { content: '8'; }
+  .callout-list ul { list-style: disc; margin: 4px 0 0 0; padding-left: 20px; }
+  .callout-list ul li { padding-left: 0; }
+  .callout-list ul li::before { content: none !important; display: none; }
   .tip { background: #1a2a1a; border-left: 3px solid var(--green); padding: 10px 14px; margin: 12px 0; border-radius: 0 6px 6px 0; }
   .tip::before { content: '💡 '; }
   .warn { background: #2a2a1a; border-left: 3px solid var(--amber); padding: 10px 14px; margin: 12px 0; border-radius: 0 6px 6px 0; }
@@ -269,10 +272,19 @@ disks in the drives.</p>
 <div class="screenshot"><img src="screenshots/20-title-page-annotated.jpg" alt="The title page of a game with several disks, with numbered callouts: the picture, the name and disk count, BOOT, CHOOSE and LOAD SAVE, the Starts line, the disk rows with D1 and D2 buttons and MOVE TO TITLE, and RENAME"></div>
 <p class="caption">Above: The page of <strong>Ultima V</strong>. The Program disk is in D1, and Britannia is greyed out because it isn't in this folder ("7 of 8 disks").</p>
 <ul class="callout-list">
-  <li><strong>The picture</strong>, or "▣ NO PICTURE YET" and how to set one.
+  <li><strong>The picture</strong>, or "▣ NO PICTURE YET" and instructions on how to set one.
   <strong>CLEAR PICTURE</strong> under it removes a picture</li>
-  <li><strong>Name and facts</strong> - subtitle, tags, how many disks, and
-  "playing now" or "in D2" when its disks are in use</li>
+  <li><strong>Name and facts</strong> - subtitle, tags and how many disks, then
+  what its disks are doing:
+    <ul>
+      <li><em>playing now</em> - this game is running</li>
+      <li><em>in D1</em> (as in the picture above), <em>in D2</em> or
+      <em>in HD</em> - its disks are in those drives, but the game isn't
+      running (for example, you put a disk in but haven't started it, or you
+      swapped one in while playing another game)</li>
+      <li>nothing - none of its disks are in a drive</li>
+    </ul>
+  </li>
   <li><strong>▶ BOOT</strong> - start the game. <strong>★ LOAD SAVE</strong>
   shows only this game's save states</li>
   <li><strong>Starts:</strong> - the file BOOT will start</li>
