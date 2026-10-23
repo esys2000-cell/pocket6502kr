@@ -163,5 +163,15 @@
     "jeopardy_ii.dsk": "Jeopardy! II",
     "championship lode runner (4am crack) work disk.dsk": "Championship Lode Runner"
   },
-  "compilations": {}
+  "compilations": {
+    "head_on.dsk": {"title": "Head On"},
+    "go_odestaodin_pensate_reversal_superothello.dsk": {"contains": ["Go", "Odin", "Pensate", "Reversal", "Super Othello"], "title": "Go, Odin, Pensate, Reversal, Super Othello"},
+    "hi-resbaseball_hi-resfootball_hi-ressoccer_foosball.dsk": {"contains": ["Hi-Res Baseball", "Hi-Res Football", "Hi-Res Soccer", "Foosball"], "title": "Hi-Res Baseball, Hi-Res Football, Hi-Res Soccer, Foosball"},
+    "returnofgalaxians_starcruiser_thunderbirds_t-bird-gx.dsk": {"contains": ["Return of Galaxians", "Star Cruiser", "Thunderbirds", "T-Bird GX"], "title": "Return of Galaxians, Star Cruiser, Thunderbirds, T-Bird GX"},
+    "bcs_quest_for_tires_laf_pak.dsk": {"contains": ["BC's Quest for Tires", "Laf Pak"], "title": "BC's Quest for Tires, Laf Pak"},
+    "planet_miners_ast_field_orbitron.dsk": {"contains": ["Planet Miners", "Asteroid Field", "Orbitron"], "title": "Planet Miners, Asteroid Field, Orbitron"},
+    "lunar_explorer.mazecrazeconstructionset.dsk": {"contains": ["Lunar Explorer", "Maze Craze Construction Set"], "title": "Lunar Explorer, Maze Craze Construction Set"},
+    "planetoids_adv_sampler(][+only)_f.dsk": {"contains": ["Planetoids", "Adventure Sampler"], "title": "Planetoids, Adventure Sampler"},
+    "space_quarks_etc.dsk": {"title": "Space Quarks etc"}
+  }
 }

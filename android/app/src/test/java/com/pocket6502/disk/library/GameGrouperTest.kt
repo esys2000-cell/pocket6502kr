@@ -24,6 +24,25 @@ class GameGrouperTest {
         assertEquals("ultima-v-warriors-of-destiny", catalog.disk("ULTIMA_V_PROGRAM.DSK")?.gameId)
     }
 
+    /** "and" is where a compilation splits, never a title of its own. */
+    @Test
+    fun compilationAndIsNotATitle() {
+        val game = build("Spyhunter_and_mario.dsk").single()
+        assertEquals(listOf("Spy Hunter", "Mario"), game.contains)
+    }
+
+    /** The top bar count stays short however many titles there are. */
+    @Test
+    fun titleCountIsCapped() {
+        assertEquals("1 TITLE", titleCountText(1))
+        assertEquals("0 TITLES", titleCountText(0))
+        assertEquals("28 TITLES", titleCountText(28))
+        assertEquals("9999 TITLES", titleCountText(9999))
+        assertEquals("9999+ TITLES", titleCountText(10000))
+        assertEquals("9999+ TITLES", titleCountText(Int.MAX_VALUE))
+        assertTrue(titleCountText(Int.MAX_VALUE).length <= 12)
+    }
+
     /** Buckets give the same groups as comparing every pair (as build_catalog.py does). */
     @Test
     fun bucketsMatchEveryPair() {

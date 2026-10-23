@@ -327,6 +327,6 @@ private fun DiskRow(
                 SmallButton("D2", active = inD2) { toggle(inD2, 2) }
             }
         }
-        if (!missing) SmallButton("MOVE TO GAME…", onClick = onMove)
+        if (!missing) SmallButton("MOVE TO TITLE…", onClick = onMove)
     }
 }

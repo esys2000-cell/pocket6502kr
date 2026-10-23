@@ -3,7 +3,6 @@ package com.pocket6502.disk.library
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -108,26 +107,20 @@ fun GameLibraryPane(
     val folderCount = if (query.isBlank()) library.subfolders.size + (if (canGoBack) 1 else 0) else 0
 
     Column(modifier = modifier.padding(start = 12.dp, end = 8.dp, top = 12.dp)) {
-        // Top bar
+        // Top bar. No folder name: a long one pushed the count off screen, and
+        // the cards below already show where you are.
         Row(modifier = Modifier.fillMaxWidth().height(32.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = (library.folder?.name ?: "LOCAL").uppercase() +
-                    // "TITLES", not "GAMES": cards can be utilities, demos or data disks.
-                    if (library.status == GameLibrary.Status.READY) {
-                        " · ${library.games.size} " + if (library.games.size == 1) "TITLE" else "TITLES"
-                    } else "",
-                color = Pocket6502Colors.PhosphorBright,
-                fontSize = 10.sp,
-                fontFamily = Pocket6502FontFamily,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                // A cap, not a weight: a weight with fill = false leaves its
-                // unused share empty, which pushed ✕ away from the right edge.
-                modifier = Modifier.widthIn(max = 220.dp)
-            )
-            Spacer(Modifier.width(8.dp))
             if (library.status == GameLibrary.Status.READY) {
+                Text(
+                    text = titleCountText(library.games.size),
+                    color = Pocket6502Colors.PhosphorBright,
+                    fontSize = 10.sp,
+                    fontFamily = Pocket6502FontFamily,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    softWrap = false
+                )
+                Spacer(Modifier.width(8.dp))
                 SearchBox(query, { query = it }, Modifier.weight(1f))
                 Spacer(Modifier.width(6.dp))
                 SmallButton("REFRESH") { library.build() }
@@ -156,7 +149,7 @@ fun GameLibraryPane(
             GameLibrary.Status.NOT_BUILT -> {
                 val count = library.fileCountHint
                 Banner(
-                    text = "Game cards aren't built for this folder yet.",
+                    text = "Title cards aren't built for this folder yet.",
                     button = if (count == null) "BUILD" else "BUILD ($count DISKS)",
                     onClick = { library.build() }
                 )
@@ -329,4 +322,18 @@ private fun Banner(text: String, button: String?, onClick: () -> Unit) {
             )
         }
     }
+}
+
+/** Most the top bar counts to; past it, "9999+". */
+internal const val MAX_SHOWN_TITLE_COUNT = 9999
+
+/**
+ * "1 TITLE", "28 TITLES", "9999+ TITLES": never longer than 12 characters, so
+ * it always fits however many cards a folder has. "TITLES", not "GAMES":
+ * cards can be utilities, demos or data disks.
+ */
+internal fun titleCountText(count: Int): String = when {
+    count == 1 -> "1 TITLE"
+    count > MAX_SHOWN_TITLE_COUNT -> "$MAX_SHOWN_TITLE_COUNT+ TITLES"
+    else -> "${count.coerceAtLeast(0)} TITLES"
 }

@@ -38,7 +38,7 @@ data class LibraryGame(
     val fullTitle: String get() = if (subtitle != null) "$title: $subtitle" else title
 }
 
-/** What the user changed by hand in one folder: RENAME and MOVE TO GAME…. */
+/** What the user changed by hand in one folder: RENAME and MOVE TO TITLE…. */
 data class LibraryEdits(
     /** File name (lower case) → the game id it was moved to. */
     val moves: Map<String, String> = emptyMap(),
@@ -51,7 +51,7 @@ data class LibraryEdits(
 /**
  * Sorts the disk files of one folder into games (DISK_BROWSER_DESIGN.md
  * section 8, "How the app uses it"). For each disk, the first rule that
- * applies: the user's MOVE TO GAME…; its file name in the catalog; else the
+ * applies: the user's MOVE TO TITLE…; its file name in the catalog; else the
  * matcher, joining a catalog game of the same folder when the titles match.
  */
 object GameGrouper {
@@ -64,7 +64,7 @@ object GameGrouper {
         val names = fileNames.distinct()
         val gameOf = HashMap<String, String>(names.size * 2)
 
-        // 1. MOVE TO GAME… always wins.
+        // 1. MOVE TO TITLE… always wins.
         val free = ArrayList<String>(names.size)
         for (name in names) {
             val moved = edits.moves[name.lowercase()]

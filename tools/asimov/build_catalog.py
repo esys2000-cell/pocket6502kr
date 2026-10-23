@@ -574,13 +574,21 @@ def split_compilation(f):
     stem = re.sub(r"(?i)^compilation\s*-\s*", "", stem)
     stem = re.sub(r"\([^()]*\)|\[[^\[\]]*]", "", stem)
     stem = re.sub(r"(?i)[_ ](?:f|hr|f_hr)$", "", stem.strip())
-    stem = re.sub(r"(?i)\b(?:and|,)?\s*other\s+(?:games|programs)\b.*$|\betc\.?$", "", stem).strip(" ,")
+    stem = re.sub(r"(?i)\b(?:and|,)?\s*other\s+(?:games|programs)\b.*$|(?:\b|(?<=_))etc\.?$", "", stem).strip(" ,_")
+    stem = re.sub(r"(?i)[_ ]alt$", "", stem)     # "gammagoblins_gremlins_jellyfish_alt": another copy, not a game
     stem = re.sub(r"(?i)[_ -]side\s*\d$", "", stem)
-    if re.search(r",|\s&\s|\+(?=.)", stem):
-        parts = re.split(r",|\s&\s|\+", stem)
+    words = stem.split("_") if " " not in stem else []
+    if "," in stem:
+        # commas list the games; an "&" between commas is in a name: "Dungeon 1 & 2, Lemonade"
+        parts = stem.split(",")
+    elif re.search(r"\s&\s|\+(?=.)", stem):
+        parts = re.split(r"\s&\s|\+", stem)
     elif len(re.split(r"\s+-\s+", stem)) >= 3:
         parts = re.split(r"\s+-\s+", stem)
-    elif " " not in stem and len(stem.split("-")) >= 3:
+    elif len(words) >= 3 and any(w.lower() in ("and", "&") for w in words[1:-1]):
+        # "spyhunter_and_mario", "master_lamps_&_super_huey": the and/& is where it splits
+        parts = [" ".join(p) for p in _split_on(words, ("and", "&"))]
+    elif " " not in stem and "_" not in stem and len(stem.split("-")) >= 3:
         parts = stem.split("-")
     elif " " not in stem and len(stem.split("_")) >= 2 and not any(
             re.fullmatch(r"(?i)\d+[a-h]?|d\d|disk|games?|basic|side\d?|vol\d*", p) for p in stem.split("_")):
@@ -590,6 +598,17 @@ def split_compilation(f):
     parts = [re.sub(r"(?i)^and\s+", "", p.strip(" .-")) for p in parts]
     parts = [p for p in parts if p and not re.fullmatch(r"(?i)(?:other|more)\s+games?|unlimited|lives|plus", p)]
     return parts if len(parts) >= 2 else None
+
+
+def _split_on(words, seps):
+    """['master', 'lamps', '&', 'super', 'huey'] -> [['master', 'lamps'], ['super', 'huey']]."""
+    out = [[]]
+    for w in words:
+        if w.lower() in seps:
+            out.append([])
+        else:
+            out[-1].append(w)
+    return [p for p in out if p]
 
 
 def resolve_parts(parts, known):

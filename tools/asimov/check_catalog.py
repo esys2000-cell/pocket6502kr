@@ -126,6 +126,17 @@ c = G.get(disk("congo_cyclod_goldrush_matingzone.dsk").get("game"), {})
 if c.get("contains") != ["Congo", "Cyclod", "Gold Rush", "Mating Zone"]:
     fails.append(f"congo compilation contains {c.get('contains')}")
 apart("games1.dsk", "games10.dsk")
+# "and"/"&" in a compilation is where it splits, not a game of its own; commas win over "&"
+for f, want in [("spyhunter_and_mario.dsk", ["Spy Hunter", "Mario"]),
+                ("master_lamps_&_super_huey.dsk", ["Master Lamps", "Super Huey"]),
+                ("dungeon 1 & 2, lemonade, oregon trail, penny arcade, swarms.dsk",
+                 ["Dungeon 1 & 2", "Lemonade", "Oregon Trail", "Penny Arcade", "Swarms"]),
+                ("gammagoblins_gremlins_jellyfish_alt.dsk", ["Gamma Goblins+", "Gremlins", "Jellyfish"])]:
+    got = G.get(disk(f).get("game"), {}).get("contains")
+    if got != want:
+        fails.append(f"{f}: contains {got}, want {want}")
+if G.get(disk("head_on.dsk").get("game"), {}).get("contains"):
+    fails.append("head_on.dsk is one game, not a compilation")
 
 # IIgs disks are their own games, marked, never merged with the IIe version
 for f in ["marble madness PRODOS GS (san inc pack).po", "pirates GS PRODOS (san inc pack).po", "LemminGS1.po"]:

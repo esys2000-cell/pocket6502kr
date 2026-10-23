@@ -247,7 +247,7 @@ class GameLibrary(private val context: Context, private val scope: CoroutineScop
         e.copy(renames = renames)
     }
 
-    /** MOVE TO GAME…: [toGameId] null makes a new game of the disk alone. */
+    /** MOVE TO TITLE…: [toGameId] null makes a new game of the disk alone. */
     fun move(fileName: String, toGameId: String?, asCatalogDisk: String? = null) = edit { e ->
         val key = fileName.lowercase()
         val moves = e.moves.toMutableMap()

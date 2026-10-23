@@ -387,10 +387,10 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         val reason = result.exceptionOrNull()?.message ?: "unknown error"
         if (missingRoms(modelId, hardDisk).isEmpty()) {
             val warning = if (result.exceptionOrNull() is RomFolderEmptyException) {
-                "Your ROM folder has no ROM files in it. The game is using the ROMs " +
+                "Your ROM folder has no ROM files in it. The emulator is using the ROMs " +
                     "copied earlier. To fix this, choose the folder again in SYS → ROMS."
             } else {
-                "Your ROM folder can't be opened. The game is using the ROMs " +
+                "Your ROM folder can't be opened. The emulator is using the ROMs " +
                     "copied earlier. To fix this, choose the folder again in SYS → ROMS."
             }
             return RomSync.Ready.copy(warning = warning)
@@ -715,7 +715,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             if (statePath != null) {
                 val result = EmulatorBridge.nativeLoadState(statePath)
                 if (result != 0) {
-                    messages += "The save state could not be loaded, so the game started " +
+                    messages += "The save state could not be loaded, so the disk started " +
                         "from the beginning. (${loadStateErrorText(result)})"
                 }
             }
@@ -789,7 +789,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                     if (displayName(disk.fileName) !in confirmedMissing) {
                         warnings += "\"${displayName(disk.fileName)}\" is no longer in your disk folder. " +
                             "This save state has its own private copy of the disk, so you can still play. " +
-                            "Anything the game saves to the disk will only be saved to this private copy."
+                            "Anything written to the disk will only be saved to this private copy."
                     }
                 } else if (userHash != snapshotHash) {
                     // Confirmed roll back: put the user's file back to the bookmark's disk now.

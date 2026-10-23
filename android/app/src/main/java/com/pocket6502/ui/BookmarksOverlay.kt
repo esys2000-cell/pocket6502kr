@@ -176,34 +176,13 @@ fun BookmarksOverlay(
                                         }
                                     }
                                     if (bookmark.hasDisk1) {
-                                        Text(
-                                            "D1: ${bookmark.diskName}",
-                                            color = Pocket6502Colors.PhosphorDim,
-                                            fontFamily = Pocket6502FontFamily,
-                                            fontSize = 9.sp,
-                                            maxLines = 1,
-                                            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE)
-                                        )
+                                        DriveLine("D1", bookmark.diskName, Pocket6502Colors.PhosphorDim, 9.sp)
                                     }
                                     bookmark.disk2Name?.let { d2 ->
-                                        Text(
-                                            "D2: $d2",
-                                            color = Pocket6502Colors.PhosphorDim,
-                                            fontFamily = Pocket6502FontFamily,
-                                            fontSize = 9.sp,
-                                            maxLines = 1,
-                                            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE)
-                                        )
+                                        DriveLine("D2", d2, Pocket6502Colors.PhosphorDim, 9.sp)
                                     }
                                     bookmark.hdName?.let { hd ->
-                                        Text(
-                                            "HD: $hd",
-                                            color = Pocket6502Colors.PhosphorDim,
-                                            fontFamily = Pocket6502FontFamily,
-                                            fontSize = 9.sp,
-                                            maxLines = 1,
-                                            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE)
-                                        )
+                                        DriveLine("HD", hd, Pocket6502Colors.PhosphorDim, 9.sp)
                                     }
                                 }
                             }

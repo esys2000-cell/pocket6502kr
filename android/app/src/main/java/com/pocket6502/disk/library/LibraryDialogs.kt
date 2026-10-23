@@ -70,11 +70,11 @@ fun ChoiceDialog(title: String, choices: List<String>, onChoice: (Int) -> Unit) 
     }
 }
 
-/** RENAME: the name shown for this game. Empty brings back the catalog's / file's name. */
+/** RENAME: the name shown for this title. Empty brings back the catalog's / file's name. */
 @Composable
 fun RenameDialog(current: String, onDone: (String?) -> Unit) {
     var text by remember { mutableStateOf(current) }
-    DialogFrame("Name shown for this game (your files aren't changed)", onDismiss = { onDone(null) }) {
+    DialogFrame("Name shown for this title (your files aren't changed)", onDismiss = { onDone(null) }) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -100,8 +100,8 @@ fun RenameDialog(current: String, onDone: (String?) -> Unit) {
 }
 
 /**
- * MOVE TO GAME… (DISK_BROWSER_DESIGN.md section 4): pick a game in this
- * folder or New game; for a catalog game, then AS WHICH DISK?.
+ * MOVE TO TITLE… (DISK_BROWSER_DESIGN.md section 4): pick a title in this
+ * folder or New title; for a catalog title, then AS WHICH DISK?.
  */
 @Composable
 fun MoveToGameDialog(disk: LibraryDisk, from: LibraryGame, library: GameLibrary, onDone: () -> Unit) {
@@ -109,10 +109,10 @@ fun MoveToGameDialog(disk: LibraryDisk, from: LibraryGame, library: GameLibrary,
     val picked = target
     if (picked == null) {
         val others = library.games.filter { it.id != from.id }
-        DialogFrame("Move ${disk.fileName} to which game?", onDismiss = onDone) {
+        DialogFrame("Move ${disk.fileName} to which title?", onDismiss = onDone) {
             LazyColumn(modifier = Modifier.heightIn(max = 300.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 item {
-                    DialogItem("New game", sub = "Make this disk a card of its own", color = Pocket6502Colors.Amber) {
+                    DialogItem("New title", sub = "Make this disk a card of its own", color = Pocket6502Colors.Amber) {
                         library.move(disk.fileName, null)
                         onDone()
                     }
@@ -153,9 +153,9 @@ fun CardMenu(game: LibraryGame, library: GameLibrary, onOpen: () -> Unit, onDism
         }
         moving -> MoveToGameDialog(game.presentDisks.first(), game, library, onDone = onDismiss)
         else -> DialogFrame(game.fullTitle, onDismiss = onDismiss) {
-            DialogItem("Open game page") { onDismiss(); onOpen() }
+            DialogItem("Open title page") { onDismiss(); onOpen() }
             DialogItem("RENAME") { renaming = true }
-            if (game.presentDisks.size == 1) DialogItem("MOVE TO GAME…") { moving = true }
+            if (game.presentDisks.size == 1) DialogItem("MOVE TO TITLE…") { moving = true }
             DialogItem("CANCEL", color = Pocket6502Colors.PhosphorMuted, onClick = onDismiss)
         }
     }

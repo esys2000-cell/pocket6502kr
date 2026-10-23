@@ -22,7 +22,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -141,13 +143,30 @@ fun DriveNotes(bookmark: GameBookmark) {
         bookmark.hdName?.let { "HD" to it }
     )
     for (drive in drives) {
-        Text(
-            "${drive.first}: ${drive.second}",
+        DriveLine(
+            drive.first, drive.second,
             color = if (drive in others) Pocket6502Colors.Amber else Pocket6502Colors.PhosphorDim,
+            fontSize = 11.sp
+        )
+    }
+}
+
+/**
+ * "D1: ultima_v_britannia.dsk": the drive label stays put and only the file
+ * name scrolls when it's too long, so you can always see which drive it is.
+ */
+@Composable
+fun DriveLine(drive: String, fileName: String, color: Color, fontSize: TextUnit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("$drive: ", color = color, fontFamily = Pocket6502FontFamily, fontSize = fontSize,
+            maxLines = 1, softWrap = false)
+        Text(
+            fileName,
+            color = color,
             fontFamily = Pocket6502FontFamily,
-            fontSize = 11.sp,
+            fontSize = fontSize,
             maxLines = 1,
-            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE)
+            modifier = Modifier.weight(1f, fill = false).basicMarquee(iterations = Int.MAX_VALUE)
         )
     }
 }

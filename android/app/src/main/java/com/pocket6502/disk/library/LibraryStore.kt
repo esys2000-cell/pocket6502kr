@@ -9,7 +9,7 @@ import java.security.MessageDigest
 /**
  * What the app keeps per disk folder, in app storage (never in the folder):
  * the file list the cards were built from, when the folder last changed, and
- * the user's RENAME / MOVE TO GAME… edits. Cards are rebuilt from the file
+ * the user's RENAME / MOVE TO TITLE… edits. Cards are rebuilt from the file
  * list in memory, which is quick; reading the folder is the slow part.
  */
 class LibraryStore(context: Context) {

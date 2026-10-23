@@ -1464,10 +1464,10 @@ private fun BookmarkDiskDialog(
             "disk folder (moved, renamed or deleted)."
         paragraphs += if (single) {
             "This save state has its own private copy of the disk, so you can still play. " +
-                "Anything the game saves to the disk will only be saved to this private copy."
+                "Anything written to the disk will only be saved to this private copy."
         } else {
             "This save state has its own private copies of the disks, so you can still play. " +
-                "Anything the game saves to the disks will only be saved to these private copies."
+                "Anything written to the disks will only be saved to these private copies."
         }
     }
     val title = when {
