@@ -64,4 +64,27 @@ class DiskSlotManagerHelpersTest {
         assertEquals("old", target.readText())
         assertFalse(File(temp.root, "_d1_cache.dsk.tmp").exists())
     }
+
+    @Test
+    fun copyWithSha256StopsPastTheLimitAndLeavesNoFile() {
+        val target = File(temp.root, "_d1_incoming.dsk")
+        try {
+            DiskSlotManager.writeFileAtomically(target) { out ->
+                DiskSlotManager.copyWithSha256(ByteArrayInputStream(ByteArray(1001)), out, 1000) {
+                    DiskSlotManager.DiskTooLargeException("big.dsk")
+                }
+            }
+            fail("expected DiskTooLargeException")
+        } catch (_: DiskSlotManager.DiskTooLargeException) {
+        }
+        assertFalse(target.exists())
+        assertFalse(File(temp.root, "_d1_incoming.dsk.tmp").exists())
+    }
+
+    @Test
+    fun copyWithSha256AcceptsAFileExactlyAtTheLimit() {
+        val out = ByteArrayOutputStream()
+        DiskSlotManager.copyWithSha256(ByteArrayInputStream(ByteArray(1000)), out, 1000)
+        assertEquals(1000, out.size())
+    }
 }

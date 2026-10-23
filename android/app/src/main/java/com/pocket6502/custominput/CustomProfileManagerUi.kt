@@ -131,7 +131,7 @@ fun CustomProfileManager(
                 if (searchOpen) {
                     BasicTextField(
                         value = searchQuery,
-                        onValueChange = onSearchQueryChange,
+                        onValueChange = { onSearchQueryChange(it.take(com.pocket6502.core.Pocket6502Constants.MAX_SEARCH_LENGTH)) },
                         singleLine = true,
                         textStyle = TextStyle(
                             color = Pocket6502Colors.PhosphorBright,

@@ -24,6 +24,22 @@ object RomRepository {
     private const val PREFERENCES = "rom_library"
     private const val ROM_FOLDER_URI = "rom_folder_uri"
 
+    /** No ROM is bigger than this; a larger file isn't copied in full. */
+    internal const val MAX_ROM_BYTES = 64L * 1024
+
+    /** Copies up to [maxBytes]; false (stopping early) if [input] has more. */
+    internal fun copyAtMost(input: java.io.InputStream, output: java.io.OutputStream, maxBytes: Long): Boolean {
+        val buffer = ByteArray(8 * 1024)
+        var total = 0L
+        while (true) {
+            val read = input.read(buffer)
+            if (read < 0) return true
+            total += read
+            if (total > maxBytes) return false
+            output.write(buffer, 0, read)
+        }
+    }
+
     fun cacheDir(context: Context): File =
         File(context.filesDir, "roms").apply { mkdirs() }
 
@@ -89,15 +105,23 @@ object RomRepository {
                     val temporary = File(destination, ".${spec.canonicalName}.import")
                     temporary.delete()
 
+                    var tooLarge = false
                     val copied = try {
                         val stream = context.contentResolver.openInputStream(document.uri)
                         stream?.use { input ->
                             temporary.outputStream().buffered().use { output ->
-                                input.copyTo(output)
+                                tooLarge = !copyAtMost(input, output, MAX_ROM_BYTES)
                             }
                         } != null
                     } catch (e: Exception) {
                         false
+                    }
+                    if (tooLarge) {
+                        // Can't be this ROM (they're all 64 KB or less): stopped copying.
+                        temporary.delete()
+                        target.delete()
+                        issues += RomImportIssue(spec.canonicalName, RomValidationState.INVALID_SIZE)
+                        return@forEach
                     }
                     if (!copied) {
                         // Couldn't read it: keep the copy imported earlier, if any.

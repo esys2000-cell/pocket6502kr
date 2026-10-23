@@ -274,7 +274,7 @@ private fun SearchBox(value: String, onChange: (String) -> Unit, modifier: Modif
         }
         BasicTextField(
             value = value,
-            onValueChange = onChange,
+            onValueChange = { onChange(it.take(com.pocket6502.core.Pocket6502Constants.MAX_SEARCH_LENGTH)) },
             singleLine = true,
             textStyle = TextStyle(color = Pocket6502Colors.Phosphor, fontFamily = Pocket6502FontFamily, fontSize = 12.sp),
             cursorBrush = SolidColor(Pocket6502Colors.Phosphor),

@@ -900,6 +900,10 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             _state.update { it.copy(errorMsg = diskUnavailableMessage(fileName)) }
             diskUnavailable.tryEmit(fileName)
             return false
+        } catch (e: DiskSlotManager.DiskTooLargeException) {
+            val limitMb = DiskSlotManager.MAX_DISK_BYTES / (1024 * 1024)
+            _state.update { it.copy(errorMsg = "$fileName is too large to be an Apple II disk (over $limitMb MB).") }
+            return false
         } catch (e: Exception) {
             android.util.Log.w(LOG_TAG, "can't read $fileName", e)
             _state.update { it.copy(errorMsg = "Couldn't read $fileName: ${e.message}") }

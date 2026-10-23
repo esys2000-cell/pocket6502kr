@@ -65,9 +65,17 @@ class DiskSlotManager(private val context: Context) {
         slots[drive]?.cacheFile?.takeIf(File::exists)
     }
 
-    fun cacheFileForDrive(drive: Int, fileName: String): File {
+    fun cacheFileForDrive(drive: Int, fileName: String): File =
+        File(context.filesDir, "${prefixFor(drive)}_cache.${safeExtension(fileName)}")
+
+    /**
+     * The extension used in working-copy names. Only a supported one, so a
+     * file name can never point the copy outside app storage.
+     */
+    private fun safeExtension(fileName: String): String {
         val extension = fileName.substringAfterLast('.', "").lowercase()
-        return File(context.filesDir, "${prefixFor(drive)}_cache.$extension")
+        require(extension in SUPPORTED_EXTENSIONS) { "Unsupported disk type: $fileName" }
+        return extension
     }
 
     /**
@@ -84,15 +92,22 @@ class DiskSlotManager(private val context: Context) {
     class DiskUnavailableException(val fileName: String, cause: Throwable?) :
         IOException("Could not open $fileName", cause)
 
+    /** The user's file is bigger than any disk the emulator can use ([MAX_DISK_BYTES]). */
+    class DiskTooLargeException(val fileName: String) :
+        IOException("$fileName is too large for an Apple II disk")
+
     /**
      * Copies the user's file into a staging file next to the working copies,
      * touching no drive. Lets a swap read the new disk *before* the old one
      * is taken out, so a missing or unreadable file leaves the drive as it was.
-     * Throws [DiskUnavailableException] if the file can't be opened.
+     * Throws [DiskUnavailableException] if the file can't be opened, and
+     * [DiskTooLargeException] past [MAX_DISK_BYTES] (checked up front when
+     * the storage reports a size, and while copying in case it doesn't).
      */
     fun stageFromUri(uri: Uri, drive: Int, fileName: String): StagedDisk {
-        val extension = fileName.substringAfterLast('.', "").lowercase()
-        val staging = File(context.filesDir, "${prefixFor(drive)}_incoming.$extension")
+        val staging = File(context.filesDir, "${prefixFor(drive)}_incoming.${safeExtension(fileName)}")
+        val reported = reportedSize(uri)
+        if (reported != null && reported > MAX_DISK_BYTES) throw DiskTooLargeException(fileName)
         val input = try {
             context.contentResolver.openInputStream(uri)
         } catch (e: Exception) {
@@ -101,10 +116,19 @@ class DiskSlotManager(private val context: Context) {
             throw DiskUnavailableException(fileName, e)
         } ?: throw DiskUnavailableException(fileName, null)
         val hash = input.use { stream ->
-            writeFileAtomically(staging) { output -> copyWithSha256(stream, output) }
+            writeFileAtomically(staging) { output ->
+                copyWithSha256(stream, output, MAX_DISK_BYTES) { DiskTooLargeException(fileName) }
+            }
         }
         return StagedDisk(staging, hash)
     }
+
+    /** The file size the storage reports, or null if it doesn't say. */
+    private fun reportedSize(uri: Uri): Long? = runCatching {
+        context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.SIZE), null, null, null)?.use { c ->
+            if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else null
+        }
+    }.getOrNull()
 
     /**
      * Makes [staged] the drive's working copy and mounted disk. The caller
@@ -279,6 +303,12 @@ class DiskSlotManager(private val context: Context) {
         val SUPPORTED_EXTENSIONS = setOf("dsk", "do", "po", "nib", "woz", "2mg", "hdv", "zip", "gz")
         val HD_EXTENSIONS = setOf("hdv")
 
+        /**
+         * Largest disk file read in: the emulator's own limit is a 32 MB hard
+         * disk plus a small header, so anything past 40 MB can't be a disk.
+         */
+        const val MAX_DISK_BYTES = 40L * 1024 * 1024
+
         fun sha256(file: File): String = file.inputStream().use(::sha256)
 
         fun sha256(input: InputStream): String {
@@ -292,13 +322,24 @@ class DiskSlotManager(private val context: Context) {
             return digest.digest().toHex()
         }
 
-        /** Copies [input] to [output] and returns the SHA-256 of the bytes copied. */
-        fun copyWithSha256(input: InputStream, output: OutputStream): String {
+        /**
+         * Copies [input] to [output] and returns the SHA-256 of the bytes
+         * copied. Past [maxBytes], stops and throws [tooLarge].
+         */
+        fun copyWithSha256(
+            input: InputStream,
+            output: OutputStream,
+            maxBytes: Long = Long.MAX_VALUE,
+            tooLarge: () -> Exception = { IOException("File is too large") }
+        ): String {
             val digest = MessageDigest.getInstance("SHA-256")
             val buffer = ByteArray(64 * 1024)
+            var total = 0L
             while (true) {
                 val read = input.read(buffer)
                 if (read < 0) break
+                total += read
+                if (total > maxBytes) throw tooLarge()
                 digest.update(buffer, 0, read)
                 output.write(buffer, 0, read)
             }
