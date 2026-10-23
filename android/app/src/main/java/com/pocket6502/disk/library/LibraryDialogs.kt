@@ -70,7 +70,15 @@ fun ChoiceDialog(title: String, choices: List<String>, onChoice: (Int) -> Unit) 
     }
 }
 
-/** RENAME: the name shown for this title. Empty brings back the catalog's / file's name. */
+/** Longest name you can type for a title; 99% of catalog titles fit. */
+internal const val MAX_TITLE_LENGTH = 80
+
+/**
+ * RENAME: the name shown for this title. ORIGINAL NAME brings back the
+ * catalog's / file's name; SAVE needs some text. Typing and pasting stop at
+ * [MAX_TITLE_LENGTH]; a longer catalog name already in the box can still be
+ * shortened, just not lengthened.
+ */
 @Composable
 fun RenameDialog(current: String, onDone: (String?) -> Unit) {
     var text by remember { mutableStateOf(current) }
@@ -84,7 +92,10 @@ fun RenameDialog(current: String, onDone: (String?) -> Unit) {
         ) {
             BasicTextField(
                 value = text,
-                onValueChange = { text = it },
+                onValueChange = { new ->
+                    text = if (new.length <= MAX_TITLE_LENGTH || new.length < text.length) new
+                    else new.take(maxOf(MAX_TITLE_LENGTH, text.length))
+                },
                 singleLine = true,
                 textStyle = TextStyle(color = Pocket6502Colors.Phosphor, fontFamily = Pocket6502FontFamily, fontSize = 13.sp),
                 cursorBrush = SolidColor(Pocket6502Colors.Phosphor),
@@ -92,7 +103,7 @@ fun RenameDialog(current: String, onDone: (String?) -> Unit) {
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            SmallButton("SAVE") { onDone(text) }
+            SmallButton("SAVE", enabled = text.isNotBlank()) { onDone(if (text == current) null else text) }
             SmallButton("ORIGINAL NAME") { onDone("") }
             SmallButton("CANCEL") { onDone(null) }
         }
