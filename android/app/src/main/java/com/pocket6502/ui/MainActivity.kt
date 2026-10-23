@@ -512,7 +512,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
                     val json = context.contentResolver.openInputStream(uri)?.use { stream ->
-                        stream.readLimitedText(1_048_576)
+                        stream.readLimitedText(Pocket6502Constants.MAX_PROFILE_IMPORT_BYTES)
                     } ?: error("Could not open profile")
                     CustomInputProfileStore.parseExport(json)
                 }

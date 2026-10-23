@@ -37,6 +37,16 @@ import com.pocket6502.input.KeyDef
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 
+/** Width of a toolbar menu row: label on the left, value on the right. */
+private val MENU_ITEM_WIDTH = 220.dp
+private val MENU_SECTION_TOP_PADDING = 7.dp
+/** The drive light next to D1 / D2 / HD. */
+private val STATUS_DOT_SIZE = 7.dp
+/** Smallest toolbar key: a comfortable thumb target. */
+private val TOOLBAR_KEY_MIN_WIDTH = 44.dp
+/** Height of a key on the quick-key row. */
+private val KEY_ROW_HEIGHT = 56.dp
+
 internal object DiskStatusCodes {
     const val OFF = 0
     const val READ = 1
@@ -65,7 +75,7 @@ fun CommandMenuItem(
     DropdownMenuItem(
         text = {
             Row(
-                modifier = Modifier.width(220.dp),
+                modifier = Modifier.width(MENU_ITEM_WIDTH),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
@@ -169,7 +179,7 @@ fun CommandMenuSectionHeader(label: String) {
             modifier = Modifier.padding(
                 start = 16.dp,
                 end = 16.dp,
-                top = 7.dp,
+                top = MENU_SECTION_TOP_PADDING,
                 bottom = 2.dp
             )
         )
@@ -344,7 +354,7 @@ private fun DriveLight(label: String, color: Color, onTap: (() -> Unit)?) {
         )
         Box(
             modifier = Modifier
-                .size(7.dp)
+                .size(STATUS_DOT_SIZE)
                 .background(color, CircleShape)
         )
         if (onTap != null) {
@@ -397,7 +407,7 @@ fun ToolbarCommandButton(
     Box(
         modifier = Modifier
             .fillMaxHeight()
-            .defaultMinSize(minWidth = 44.dp)
+            .defaultMinSize(minWidth = TOOLBAR_KEY_MIN_WIDTH)
             .shadow(if (lit) 6.dp else 0.dp, shape)
             .clip(shape)
             .background(
@@ -494,7 +504,7 @@ fun KeyButton(
     if (keyDef.action == "NONE") {
         Spacer(
             modifier = modifier
-                .height(56.dp)
+                .height(KEY_ROW_HEIGHT)
                 .clip(RoundedCornerShape(8.dp))
                 .background(Pocket6502Colors.Background)
                 .border(1.dp, Pocket6502Colors.Divider, RoundedCornerShape(8.dp))
@@ -511,7 +521,7 @@ fun KeyButton(
 
     Column(
         modifier = modifier
-            .height(56.dp)
+            .height(KEY_ROW_HEIGHT)
             .clip(RoundedCornerShape(8.dp))
             .background(background)
             .border(

@@ -196,7 +196,7 @@ object AsimovFeature {
                                 Pocket6502Colors.PhosphorDim,
                                 RoundedCornerShape(4.dp)
                             )
-                            .background(Color(0xFF040C06), RoundedCornerShape(4.dp))
+                            .background(Pocket6502Colors.AsimovSearchBg, RoundedCornerShape(4.dp))
                             .padding(horizontal = 8.dp, vertical = 6.dp)
                             .focusRequester(searchFocusRequester),
                         decorationBox = { inner ->
@@ -222,7 +222,7 @@ object AsimovFeature {
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier
                             .clip(RoundedCornerShape(4.dp))
-                            .background(Color(0xFF0A2812))
+                            .background(Pocket6502Colors.AsimovFilterBg)
                             .border(1.dp, Pocket6502Colors.PhosphorDim, RoundedCornerShape(4.dp))
                             .phosphorClickable { applyFilter() }
                             .padding(horizontal = 8.dp, vertical = 6.dp)
@@ -230,14 +230,14 @@ object AsimovFeature {
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = "CLEAR",
-                        color = Color(0xFFDCB450),
+                        color = Pocket6502Colors.AsimovClearText,
                         fontSize = 9.sp,
                         fontFamily = Pocket6502FontFamily,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier
                             .clip(RoundedCornerShape(4.dp))
-                            .background(Color(0xFF1E1408))
-                            .border(1.dp, Color(0xFF64501E), RoundedCornerShape(4.dp))
+                            .background(Pocket6502Colors.AsimovClearBg)
+                            .border(1.dp, Pocket6502Colors.AsimovClearBorder, RoundedCornerShape(4.dp))
                             .phosphorClickable { clearSearch() }
                             .padding(horizontal = 8.dp, vertical = 6.dp)
                     )
@@ -259,7 +259,7 @@ object AsimovFeature {
                                 }
                                 if (queuedDownloadCount > 0) append("$queuedDownloadCount QUEUED")
                             },
-                            color = Color(0xFF88AA88),
+                            color = Pocket6502Colors.AsimovCountText,
                             fontSize = 9.sp,
                             fontFamily = Pocket6502FontFamily
                         )
@@ -273,7 +273,7 @@ object AsimovFeature {
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier
                             .clip(RoundedCornerShape(4.dp))
-                            .background(Color(0xFF0A1A2A))
+                            .background(Pocket6502Colors.AsimovFindBg)
                             .border(1.dp, Pocket6502Colors.Divider, RoundedCornerShape(4.dp))
                             .phosphorClickable {
                                 searchOpen = true
@@ -289,13 +289,13 @@ object AsimovFeature {
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = "✕",
-                    color = Color(0xFFAA4444),
+                    color = Pocket6502Colors.ErrorDark,
                     fontSize = 18.sp,
                     fontFamily = Pocket6502FontFamily,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier
                         .clip(RoundedCornerShape(4.dp))
-                        .background(Color(0xFF2A1A1A))
+                        .background(Pocket6502Colors.ErrorPanelBg)
                         .phosphorClickable(onClick = onClose)
                         .padding(horizontal = 10.dp, vertical = 4.dp)
                 )
@@ -349,7 +349,7 @@ object AsimovFeature {
                     ) {
                         Text(
                             "Error: $errorMsg",
-                            color = Color(0xFFAA4444),
+                            color = Pocket6502Colors.ErrorDark,
                             fontSize = 12.sp,
                             fontFamily = Pocket6502FontFamily
                         )
@@ -452,7 +452,7 @@ object AsimovFeature {
                                                 drawRect(Pocket6502Colors.Panel)
                                                 if (isDownloading && progress != null) {
                                                     drawRect(
-                                                        color = Color(0xFF2E7D4F),
+                                                        color = Pocket6502Colors.AsimovProgress,
                                                         size = Size(
                                                             width = size.width * progress,
                                                             height = size.height
@@ -467,8 +467,8 @@ object AsimovFeature {
                                                 .background(
                                                     when {
                                                         isDone -> Pocket6502Colors.ActiveFill
-                                                        isFailed -> Color(0xFF2A1616)
-                                                        isQueued -> Color(0xFF161E2A)
+                                                        isFailed -> Pocket6502Colors.AsimovRowFailed
+                                                        isQueued -> Pocket6502Colors.AsimovRowQueued
                                                         isDownloading -> Color.Transparent
                                                         else -> Pocket6502Colors.Panel
                                                     }
@@ -485,7 +485,7 @@ object AsimovFeature {
                                                 },
                                                 color = when {
                                                     isDone -> Pocket6502Colors.Phosphor
-                                                    isFailed -> Color(0xFFAA3333)
+                                                    isFailed -> Pocket6502Colors.AsimovIconFailed
                                                     isQueued -> Pocket6502Colors.PhosphorDim
                                                     else -> Pocket6502Colors.PhosphorMuted
                                                 },
@@ -496,10 +496,10 @@ object AsimovFeature {
                                                     .clip(RoundedCornerShape(4.dp))
                                                     .background(
                                                         when {
-                                                            isDone -> Color(0xFF0A1A0A)
-                                                            isFailed -> Color(0xFF1A0A0A)
-                                                            isQueued -> Color(0xFF0A1020)
-                                                            else -> Color(0xFF0A1A2A)
+                                                            isDone -> Pocket6502Colors.AsimovIconDoneBg
+                                                            isFailed -> Pocket6502Colors.AsimovIconFailedBg
+                                                            isQueued -> Pocket6502Colors.AsimovIconQueuedBg
+                                                            else -> Pocket6502Colors.AsimovIconIdleBg
                                                         }
                                                     )
                                                     .phosphorClickable(

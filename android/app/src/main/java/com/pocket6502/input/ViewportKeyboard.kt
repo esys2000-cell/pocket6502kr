@@ -53,6 +53,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.launch
 import kotlin.math.hypot
 import com.pocket6502.ui.theme.Pocket6502Colors
+import androidx.compose.ui.graphics.toArgb
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
 
@@ -419,16 +420,8 @@ fun ViewportKeyboard(
                 )
                 drawIntoCanvas { canvas ->
                     val lit = pressed || active
-                    val mainColor = if (lit) {
-                        android.graphics.Color.rgb(227, 255, 229)
-                    } else {
-                        android.graphics.Color.rgb(77, 255, 91)
-                    }
-                    val shiftColor = if (lit) {
-                        android.graphics.Color.rgb(77, 255, 91)
-                    } else {
-                        android.graphics.Color.rgb(25, 122, 42)
-                    }
+                    val mainColor = if (lit) Pocket6502Colors.PhosphorBright.toArgb() else Pocket6502Colors.Phosphor.toArgb()
+                    val shiftColor = if (lit) Pocket6502Colors.Phosphor.toArgb() else Pocket6502Colors.PhosphorDim.toArgb()
                     val baseText = placed.keyDef.text
                     val shiftText = ShiftLegends.shiftOf(baseText)
                     if (shiftText != null) {

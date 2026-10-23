@@ -33,4 +33,7 @@ object Pocket6502Constants {
 
     /** How often paste checks whether the machine has taken all the text. */
     const val PASTE_POLL_MS = 100L
+
+    /** Largest custom-controls profile file IMPORT reads (1 MB). */
+    const val MAX_PROFILE_IMPORT_BYTES = 1_048_576
 }

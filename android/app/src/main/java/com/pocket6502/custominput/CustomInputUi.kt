@@ -99,6 +99,15 @@ import com.pocket6502.ui.theme.phosphorClickable
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
+/** A duplicated binding blinks on and off at this pace. */
+private const val DUPLICATE_FLASH_MS = 170L
+/** MOVE: the selected group pulses with this half-period. */
+private const val MOVE_PULSE_MS = 600
+/** MOVE: how fast controls outside the group fade. */
+private const val MOVE_DIM_MS = 150
+/** A locked switch's warning blinks with this half-period. */
+private const val LOCKED_BLINK_MS = 120
+
 private val EditorBackground = Pocket6502Colors.Background
 private val StripBackground = Pocket6502Colors.Panel
 private val KeyBackground = Pocket6502Colors.PanelRaised
@@ -209,7 +218,7 @@ fun CustomInputEditor(
             if (duplicateToken == 0) return@LaunchedEffect
             repeat(6) {
                 flashOn = !flashOn
-                delay(170)
+                delay(DUPLICATE_FLASH_MS)
             }
             flashOn = false
             duplicateFlash = null
@@ -1582,7 +1591,7 @@ private fun CustomEditStrip(
             initialValue = 1f,
             targetValue = 0.55f,
             animationSpec = infiniteRepeatable(
-                animation = tween(600),
+                animation = tween(MOVE_PULSE_MS),
                 repeatMode = RepeatMode.Reverse
             ),
             label = "movePulseAlpha"
@@ -1594,7 +1603,7 @@ private fun CustomEditStrip(
             val targetAlpha = if (excluded) 0.35f else 1f
             val dimAlpha by animateFloatAsState(
                 targetValue = targetAlpha,
-                animationSpec = tween(durationMillis = 150),
+                animationSpec = tween(durationMillis = MOVE_DIM_MS),
                 label = "moveGroupAlpha"
             )
             val controlAlpha = if (moveActive) dimAlpha * pulseAlpha else 1f
@@ -2055,8 +2064,8 @@ private fun DpadSettingsPanel(
         LaunchedEffect(blinkWarning) {
             if (blinkWarning > 0) {
                 repeat(3) {
-                    warningAlpha.animateTo(0.2f, tween(120))
-                    warningAlpha.animateTo(1f, tween(120))
+                    warningAlpha.animateTo(0.2f, tween(LOCKED_BLINK_MS))
+                    warningAlpha.animateTo(1f, tween(LOCKED_BLINK_MS))
                 }
             }
         }
