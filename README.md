@@ -22,12 +22,15 @@ Thank you for trying out this emulator.
 ## Some highlights
 
 - **Full Apple II emulation** - Apple II, II+, IIe, and Enhanced IIe
+- **Disk library with title cards** - your disks grouped into one card per game, with clean names, boot disks and missing disks from a built-in list of the Asimov archive; search, A-Z jump, and pictures you take from the game screen
 - **Save states** - save and resume your exact progress at any point, with full settings capture (model, speed, audio, video mode, viewport, input layout)
-- **High-performance rendering** - dedicated SurfaceView render thread at native speed
+- **Resume after Android closes the app** - picks up the last session where you left it
+- **High-performance rendering** - OpenGL ES on a dedicated render thread, paced to the display, with CRT, scanline and LCD shaders
 - **Full keyboard overlay** - slide-in Apple IIe keyboard layout
-- **Custom input profiles** - configurable D-pad, joystick, paddle buttons, and key bindings for games
+- **Custom input profiles** - configurable D-pad, joystick, paddle buttons, and key bindings for games, plus built-in profiles for well-known games
 - **Joystick with tuning** - adjustable dead zone, sensitivity, and response curve
-- **Disk library** - local file browser with SAF persistent access
+- **Paste text** - types a copied BASIC program or text into the Apple II
+- **Quick disk swap** - change disks mid-game from the drive lights on the toolbar
 - **Online library** - browse and download from the Asimov mirror (optional flavor)
 - **ROM management** - user-supplied ROMs via folder picker with hash validation
 - **Resizable viewport** - pinch and zoom game viewport to resize
@@ -51,21 +54,42 @@ Requires:
 
 ```
 com.pocket6502/
-├── core/        EmulatorBridge, ViewModel, Preferences, Constants
-├── disk/        DiskSlotManager, DiskLibrary, Bookmarks
-├── input/       KeyInputHandler, KeyboardLayout, ViewportKeyboard
-├── ui/          MainActivity, SurfaceView, Overlays
+├── core/        EmulatorBridge, EmulatorViewModel, MachineController (start/stop/reset/pause),
+│                MachineSettings, SaveStateCapture/SaveStateDisks, RomSetup, Preferences
+├── disk/        DiskSlotManager (working copies, two-step mount), DiskBrowserViewModel,
+│   │            DiskSetMatcher, QuickSwap, save-state bookmarks and disk export
+│   └── library/ Title cards: DiskCatalog, GameGrouper, GameLibrary, GamePage, pictures
+├── input/       KeyInputHandler, KeyboardLayout, ViewportKeyboard, paste, haptics
+├── ui/          MainActivity, EmulatorSurfaceView (AndroidExternalSurface + GL renderer),
+│   │            save states flow, disk library wiring, overlays
 │   ├── theme/   Colors, shapes, type scale, spacing tokens
-│   └── components/  Toolbar, SlideOverlay, ConfirmDialog
-├── custominput/ Profile editor, runtime controls, D-pad/joystick math
+│   └── components/  Toolbar (ToolbarActions), SlideOverlay, ConfirmDialog
+├── custominput/ Profile editor (editor, palette, canvas, inspector), runtime controls,
+│                built-in profiles, D-pad/joystick math
 └── roms/        ROM repository, catalog, setup UI
 
 Kotlin/Compose UI ←→ EmulatorBridgeApi (interface + JNI object)
         ↕
-   jni_*.cpp (C++ JNI layer: lifecycle, input, audio, frame, disks)
+   jni_*.cpp (C++ JNI layer: lifecycle, input, audio, frame, disks; shared jni_internal.h)
         ↕
    AppleWin-audetto core (CMake static library)
 ```
+
+The disk catalog (`app/src/main/assets/disk_catalog.json`) is built from a crawl of the
+Asimov archive by `tools/asimov/build_catalog.py` and checked with `check_catalog.py`.
+It holds only names, disk labels and boot disks: no disk images or artwork.
+
+## Tests
+
+```bash
+./gradlew :app:testExternalAsimovDebugUnitTest      # JVM unit tests
+```
+
+The on-device smoke test (`app/src/androidTest/.../LaunchSmokeTest.kt`) starts the app,
+rebuilds the screen and checks the render thread pauses and resumes. Build both APKs with
+`./gradlew assembleExternalAsimovDebug assembleExternalAsimovDebugAndroidTest`, put them next
+to `adb` with `tools/smoke.bat`, and run it. It installs over the existing app, so saves and
+settings are kept (Gradle's `connectedAndroidTest` uninstalls the app and wipes them).
 
 ## License
 
