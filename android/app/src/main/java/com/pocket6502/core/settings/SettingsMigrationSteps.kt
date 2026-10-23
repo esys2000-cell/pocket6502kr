@@ -1,0 +1,16 @@
+package com.pocket6502.core.settings
+
+/**
+ * Every settings migration step, oldest first. Rules (SETTINGS_MIGRATIONS_DESIGN.md):
+ *
+ * 1. Only add, never edit a released step; fix one by adding another.
+ * 2. Number them 1, 2, 3, … in order; never renumber or remove.
+ * 3. Harmless on empty settings and safe to run twice.
+ * 4. Delete the old key once its value has moved.
+ * 5. Literal key names and values only; no app code or constants that may change.
+ * 6. Settings only; no disks, save states or other files.
+ */
+object SettingsMigrationSteps {
+    val ALL: List<SettingsMigration> = listOf(
+    )
+}
