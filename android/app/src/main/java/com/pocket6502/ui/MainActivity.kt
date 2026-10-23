@@ -310,7 +310,10 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     }
 
     var modeBeforeFullKeyboard by rememberSaveable { mutableStateOf(InputMode.VIEWPORT_KEYBOARD) }
-    var keyboardOpacityIndex by rememberSaveable { mutableStateOf(prefs.fullKeyboardOpacityIndex) }
+    var keyboardOpacityPercent by rememberSaveable { mutableStateOf(prefs.fullKeyboardOpacityPercent) }
+    // HIDE on the Full keyboard. Kept through rotation but never saved, and
+    // reset by KEYS → FULL, so the keyboard always opens with its keys showing.
+    var fullKeyboardHidden by rememberSaveable { mutableStateOf(false) }
 
     // --- Custom profile state ---
     val customState by customProfilesViewModel.state.collectAsState()
@@ -674,6 +677,8 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                                         onFull = {
                                             cancelCustomInput()
                                             modeBeforeFullKeyboard = inputMode
+                                            // KEYS → FULL always opens with the keys showing.
+                                            fullKeyboardHidden = false
                                             inputMode = InputMode.FULL_KEYBOARD
                                         },
                                         onCustom = { activateCustomMode() },
@@ -883,15 +888,20 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
             cancellationKey = customInputEpoch,
             onDismiss = {
                 cancelCustomInput()
+                fullKeyboardHidden = false
                 inputMode = modeBeforeFullKeyboard
             },
             ctrlActive = keyInputHandler.ctrlActive,
             shiftActive = keyInputHandler.activeShiftKeys.isNotEmpty(),
             capsActive = keyInputHandler.capsLockActive,
-            opacityIndex = keyboardOpacityIndex,
-            onOpacityChange = { nextIndex ->
-                keyboardOpacityIndex = nextIndex
-                prefs.fullKeyboardOpacityIndex = nextIndex
+            opacityPercent = keyboardOpacityPercent,
+            onOpacityChange = { keyboardOpacityPercent = it },
+            onOpacityChangeFinished = { prefs.fullKeyboardOpacityPercent = keyboardOpacityPercent },
+            hidden = fullKeyboardHidden,
+            onHiddenChange = { hide ->
+                // Release anything held (e.g. CTL) before the keys disappear.
+                if (hide) cancelCustomInput()
+                fullKeyboardHidden = hide
             }
         )
     }

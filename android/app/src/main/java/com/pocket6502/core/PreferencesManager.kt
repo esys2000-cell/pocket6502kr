@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import android.net.Uri
 import com.pocket6502.input.KeyboardCameraConfig
 import com.pocket6502.input.AppleKeyboardFamily
+import com.pocket6502.input.FullKeyboardOpacity
 import com.pocket6502.input.TouchHaptics
 
 class PreferencesManager(context: Context) : MachineSettingsStore {
@@ -45,9 +46,15 @@ class PreferencesManager(context: Context) : MachineSettingsStore {
         inputPrefs.edit().putInt("shader.$key", percent.coerceIn(Pocket6502Constants.PERCENT_RANGE)).apply()
     }
 
-    var fullKeyboardOpacityIndex: Int
-        get() = inputPrefs.getInt("full_keyboard_opacity_index", 2).coerceIn(0, 2)
-        set(value) = inputPrefs.edit().putInt("full_keyboard_opacity_index", value).apply()
+    /**
+     * Full keyboard opacity, 30–100 % ([FullKeyboardOpacity]). The old
+     * 50 / 70 / 90 % index is converted by settings migration step 1.
+     */
+    var fullKeyboardOpacityPercent: Int
+        get() = FullKeyboardOpacity.coerce(
+            inputPrefs.getInt("full_keyboard_opacity_percent", FullKeyboardOpacity.DEFAULT)
+        )
+        set(value) = inputPrefs.edit().putInt("full_keyboard_opacity_percent", FullKeyboardOpacity.coerce(value)).apply()
 
     var gameViewportScale: Float
         get() = inputPrefs.getFloat("game_viewport_scale", 1f).coerceIn(Pocket6502Constants.VIEWPORT_SCALE_RANGE)

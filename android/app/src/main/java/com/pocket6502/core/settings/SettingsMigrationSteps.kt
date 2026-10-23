@@ -12,5 +12,22 @@ package com.pocket6502.core.settings
  */
 object SettingsMigrationSteps {
     val ALL: List<SettingsMigration> = listOf(
+        SettingsMigration(
+            version = 1,
+            description = "Full keyboard opacity: index 0/1/2 → percent 50/70/90"
+        ) { stores ->
+            val input = stores.file("input_system")
+            if (input.contains("full_keyboard_opacity_index")) {
+                if (!input.contains("full_keyboard_opacity_percent")) {
+                    val percent = when (input.getInt("full_keyboard_opacity_index", 2)) {
+                        0 -> 50
+                        1 -> 70
+                        else -> 90
+                    }
+                    input.putInt("full_keyboard_opacity_percent", percent)
+                }
+                input.remove("full_keyboard_opacity_index")
+            }
+        }
     )
 }

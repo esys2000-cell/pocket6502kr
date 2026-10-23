@@ -6,6 +6,8 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -18,6 +20,7 @@ import androidx.compose.ui.unit.sp
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
+import kotlin.math.roundToInt
 
 @Composable
 fun FullKeyboardOverlay(
@@ -29,12 +32,18 @@ fun FullKeyboardOverlay(
     ctrlActive: Boolean,
     shiftActive: Boolean,
     capsActive: Boolean,
-    opacityIndex: Int,
-    onOpacityChange: (Int) -> Unit
+    /** 30–100, see [FullKeyboardOpacity]. */
+    opacityPercent: Int,
+    /** Called live while the slider moves. */
+    onOpacityChange: (Int) -> Unit,
+    /** Called once when the finger lets go of the slider (save here). */
+    onOpacityChangeFinished: () -> Unit,
+    /** HIDE: the key rows are gone, so nothing can be typed; only the buttons stay. */
+    hidden: Boolean,
+    onHiddenChange: (Boolean) -> Unit
 ) {
-    val opacityLevels = listOf(0.5f, 0.7f, 0.9f)
-    val opacityLabels = listOf("50%", "70%", "90%")
-    val bgAlpha = opacityLevels[opacityIndex]
+    val bgAlpha = FullKeyboardOpacity.coerce(opacityPercent) / 100f
+    var pickingOpacity by remember { mutableStateOf(false) }
     val latestOnKeyDown by rememberUpdatedState(onKeyDown)
     val latestOnKeyUp by rememberUpdatedState(onKeyUp)
 
@@ -77,44 +86,9 @@ fun FullKeyboardOverlay(
         modifier = Modifier
             .fillMaxSize()
     ) {
-        Row(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "◑ ${opacityLabels[opacityIndex]}",
-                color = Pocket6502Colors.PhosphorMuted,
-                fontSize = 13.sp,
-                fontFamily = Pocket6502FontFamily,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(Pocket6502Colors.Panel)
-                    .border(1.dp, Pocket6502Colors.Divider, RoundedCornerShape(8.dp))
-                    .phosphorClickable {
-                        onOpacityChange((opacityIndex + 1) % opacityLevels.size)
-                    }
-                    .padding(horizontal = 16.dp, vertical = 10.dp)
-            )
-            Text(
-                text = "✕",
-                color = Pocket6502Colors.PhosphorBright,
-                fontSize = 18.sp,
-                fontFamily = Pocket6502FontFamily,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(Pocket6502Colors.Panel)
-                    .border(1.dp, Pocket6502Colors.PhosphorDim, RoundedCornerShape(8.dp))
-                    .phosphorClickable(onClick = onDismiss)
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-            )
-        }
-
-        Column(
+        // HIDE takes the rows out entirely (not just transparent), so taps
+        // reach nothing and held keys are released as their gestures end.
+        if (!hidden) Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(8.dp),
@@ -228,6 +202,155 @@ fun FullKeyboardOverlay(
             }
 
             Spacer(modifier = Modifier.height(8.dp))
+        }
+
+        if (pickingOpacity) {
+            // A tap outside the slider closes it and never types a key underneath.
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .pointerInput(Unit) {
+                        awaitEachGesture {
+                            awaitFirstDown(requireUnconsumed = false).consume()
+                            do {
+                                val event = awaitPointerEvent()
+                                event.changes.forEach { it.consume() }
+                            } while (event.changes.any { it.pressed })
+                            pickingOpacity = false
+                        }
+                    }
+            )
+            OpacitySliderPanel(
+                percent = FullKeyboardOpacity.coerce(opacityPercent),
+                onPercentChange = onOpacityChange,
+                onChangeFinished = onOpacityChangeFinished,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 62.dp, end = 12.dp)
+            )
+        }
+
+        Row(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            CornerButton(
+                text = "◑ ${FullKeyboardOpacity.coerce(opacityPercent)}%",
+                selected = pickingOpacity,
+                onClick = { pickingOpacity = !pickingOpacity }
+            )
+            CornerButton(
+                text = "✕",
+                fontSize = 18,
+                verticalPadding = 8,
+                onClick = {
+                    pickingOpacity = false
+                    onDismiss()
+                }
+            )
+            CornerButton(
+                text = if (hidden) "SHOW" else "HIDE",
+                amber = hidden,
+                onClick = {
+                    pickingOpacity = false
+                    onHiddenChange(!hidden)
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun CornerButton(
+    text: String,
+    onClick: () -> Unit,
+    selected: Boolean = false,
+    amber: Boolean = false,
+    fontSize: Int = 13,
+    verticalPadding: Int = 10
+) {
+    val shape = RoundedCornerShape(8.dp)
+    val background = when {
+        amber -> Pocket6502Colors.Amber
+        selected -> Pocket6502Colors.DarkPanel
+        else -> Pocket6502Colors.Panel
+    }
+    val border = when {
+        amber -> Pocket6502Colors.Amber
+        selected -> Pocket6502Colors.Phosphor
+        else -> Pocket6502Colors.PhosphorDim
+    }
+    Text(
+        text = text,
+        color = if (amber) Pocket6502Colors.Background else Pocket6502Colors.PhosphorBright,
+        fontSize = fontSize.sp,
+        fontFamily = Pocket6502FontFamily,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier
+            .clip(shape)
+            .background(background)
+            .border(1.dp, border, shape)
+            .phosphorClickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = verticalPadding.dp)
+    )
+}
+
+/** KEYBOARD OPACITY slider, 30–100 % in 5 % steps; the keys preview live. */
+@Composable
+private fun OpacitySliderPanel(
+    percent: Int,
+    onPercentChange: (Int) -> Unit,
+    onChangeFinished: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val shape = RoundedCornerShape(10.dp)
+    Column(
+        modifier = modifier
+            .width(300.dp)
+            .clip(shape)
+            .background(Pocket6502Colors.PanelRaised)
+            .border(1.dp, Pocket6502Colors.PhosphorDim, shape)
+            .padding(horizontal = 14.dp, vertical = 12.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "KEYBOARD OPACITY",
+                color = Pocket6502Colors.PhosphorMuted,
+                fontSize = 11.sp,
+                fontFamily = Pocket6502FontFamily
+            )
+            Text(
+                "$percent%",
+                color = Pocket6502Colors.Phosphor,
+                fontSize = 14.sp,
+                fontFamily = Pocket6502FontFamily
+            )
+        }
+        Slider(
+            value = percent.toFloat(),
+            onValueChange = { onPercentChange(FullKeyboardOpacity.coerce(it.roundToInt())) },
+            onValueChangeFinished = onChangeFinished,
+            valueRange = FullKeyboardOpacity.MIN.toFloat()..FullKeyboardOpacity.MAX.toFloat(),
+            steps = FullKeyboardOpacity.SLIDER_STEPS,
+            colors = SliderDefaults.colors(
+                thumbColor = Pocket6502Colors.PhosphorBright,
+                activeTrackColor = Pocket6502Colors.Phosphor,
+                inactiveTrackColor = Pocket6502Colors.Divider
+            )
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text("${FullKeyboardOpacity.MIN}%", color = Pocket6502Colors.PhosphorMuted, fontSize = 10.sp, fontFamily = Pocket6502FontFamily)
+            Text("${FullKeyboardOpacity.MAX}%", color = Pocket6502Colors.PhosphorMuted, fontSize = 10.sp, fontFamily = Pocket6502FontFamily)
         }
     }
 }
