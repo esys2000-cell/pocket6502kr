@@ -1,0 +1,173 @@
+package com.pocket6502.disk
+
+import android.app.Application
+import android.net.Uri
+import android.provider.DocumentsContract
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.documentfile.provider.DocumentFile
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.pocket6502.Pocket6502Application
+import com.pocket6502.disk.library.FolderEntry
+import com.pocket6502.disk.library.FolderLister
+import com.pocket6502.disk.library.GameLibrary
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/**
+ * The disk browser: which folder is open, the plain list's files, the way
+ * back, the drive a disk goes into, and the grid's cards ([library]).
+ *
+ * Lives in a ViewModel, not the screen, so none of it is lost when Android
+ * rebuilds the screen (a keyboard attached, split screen, a fold): the open
+ * folder stays open and a BUILD in progress carries on.
+ */
+class DiskBrowserViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val context get() = getApplication<Application>()
+    private val prefs = (application as Pocket6502Application).preferencesManager
+
+    /** The disk folder the user picked (SET FOLDER), or null. */
+    var folderUri by mutableStateOf(prefs.diskFolderUri); private set
+
+    /** The folder being shown, and the plain list's contents of it. */
+    var currentFolder by mutableStateOf<DocumentFile?>(null); private set
+    var files by mutableStateOf<List<FolderEntry>>(emptyList()); private set
+    var subfolders by mutableStateOf<List<FolderEntry>>(emptyList()); private set
+
+    /** Folders above [currentFolder], for back. */
+    private var stack by mutableStateOf<List<DocumentFile>>(emptyList())
+
+    /**
+     * Names of the subfolders from the disk folder down to [currentFolder], so
+     * a loaded disk remembers where it lives (for EXPORT DISKS).
+     */
+    var path by mutableStateOf<List<String>>(emptyList()); private set
+
+    val canGoBack: Boolean get() = stack.isNotEmpty()
+
+    /** The browser is showing. */
+    var visible by mutableStateOf(false); private set
+
+    /** The drive a picked disk goes into: 1, 2 or [DiskSlotManager.DRIVE_HD]. */
+    var targetDrive by mutableStateOf(DiskSlotManager.DRIVE_1)
+
+    /** The grid's cards for the folder being shown. */
+    val library = GameLibrary(application, viewModelScope)
+
+    // Listing a folder is a slow cross-process query, so it runs on IO. Only
+    // the newest request's result is shown if the user navigates quickly.
+    private var generation = 0
+    private var listJob: Job? = null
+
+    init {
+        openRoot(folderUri)
+    }
+
+    /** SET FOLDER picked [uri]: it becomes the disk folder, shown from the top. */
+    fun setFolder(uri: Uri) {
+        folderUri = uri
+        prefs.diskFolderUri = uri
+        openRoot(uri)
+    }
+
+    /** Opens the browser, for [drive] if given. Re-reads the folder. */
+    fun open(drive: Int? = null) {
+        drive?.let { targetDrive = it }
+        show(currentFolder)
+        library.browserOpened()
+        visible = true
+    }
+
+    fun close() {
+        visible = false
+    }
+
+    /** The browser itself went away: the cards let go of the catalog. */
+    fun released() = library.release()
+
+    fun openSubfolder(name: String, documentId: String) {
+        val tree = folderUri ?: return
+        val sub = DocumentFile.fromTreeUri(context, DocumentsContract.buildDocumentUriUsingTree(tree, documentId))
+            ?: return
+        currentFolder?.let { stack = stack + it }
+        path = path + name
+        show(sub)
+    }
+
+    fun goBack() {
+        val parent = stack.lastOrNull() ?: return
+        stack = stack.dropLast(1)
+        path = path.dropLast(1)
+        show(parent)
+    }
+
+    /**
+     * The app came back to the front with the browser open: the plain list is
+     * re-read; the cards only make their cheap "did the folder change?"
+     * check (DISK_BROWSER_DESIGN.md section 9).
+     */
+    fun appResumed() {
+        if (!visible) return
+        show(currentFolder, reopenCards = false)
+        library.folder?.let(library::open)
+    }
+
+    /**
+     * The Asimov Library saved a file here: the list re-reads; the cards add
+     * the new disks without an UPDATE (section 9).
+     */
+    fun downloadsAdded() {
+        show(currentFolder, reopenCards = false)
+        val tree = folderUri ?: return
+        val folderId = currentFolder?.let(FolderLister::documentId) ?: return
+        viewModelScope.launch {
+            val entries = withContext(Dispatchers.IO) { FolderLister.list(context, tree, folderId) }.orEmpty()
+            val known = library.files.keys
+            entries.filter { !it.isDirectory && it.name !in known }
+                .forEach { library.addDownloaded(it.name, it.documentId) }
+        }
+    }
+
+    /** Where [fileName] in the current folder sits in the disk folder ("Games/x.dsk"). */
+    fun pathOf(fileName: String): String? =
+        (path + fileName).takeIf { parts -> parts.none(String::isEmpty) }?.joinToString("/")
+
+    private fun openRoot(uri: Uri?) {
+        stack = emptyList()
+        path = emptyList()
+        show(uri?.let { DocumentFile.fromTreeUri(context, it) })
+    }
+
+    /** Shows [folder] in the plain list (one query, FolderLister) and, if [reopenCards], the grid. */
+    private fun show(folder: DocumentFile?, reopenCards: Boolean = true) {
+        currentFolder = folder
+        val request = ++generation
+        val tree = folderUri
+        val folderId = folder?.let(FolderLister::documentId)
+        if (reopenCards) {
+            library.open(if (tree != null && folderId != null) GameLibrary.Folder(tree, folderId, path) else null)
+        }
+        if (tree == null || folderId == null) {
+            listJob?.cancel()
+            files = emptyList()
+            subfolders = emptyList()
+            return
+        }
+        listJob = viewModelScope.launch {
+            val extensions = DiskSlotManager.SUPPORTED_EXTENSIONS
+            val (dirs, disks) = withContext(Dispatchers.IO) {
+                val entries = FolderLister.list(context, tree, folderId).orEmpty()
+                entries.filter { it.isDirectory }.sortedBy { it.name.lowercase() } to
+                    entries.filter { !it.isDirectory && it.extension in extensions }.sortedBy { it.name.lowercase() }
+            }
+            if (request != generation) return@launch
+            subfolders = dirs
+            files = disks
+        }
+    }
+}
