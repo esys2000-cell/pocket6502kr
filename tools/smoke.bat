@@ -4,6 +4,12 @@ rem Put next to adb.exe with pocket6502-debug.apk and pocket6502-test.apk.
 rem Installs over the existing app (-r): saves and settings are kept.
 rem Never uninstalls (Gradle's connectedAndroidTest would, wiping your data).
 
+rem Logs from an earlier run would look like a new failure.
+del /q pocket6502-smoke.txt pocket6502-crash.txt 2>nul
+
+echo Waiting for the phone (plug it in / allow USB debugging; Ctrl+C to give up)...
+adb wait-for-device
+
 echo Installing app and test APKs...
 adb install --user 0 -r pocket6502-debug.apk || goto :failed
 adb install --user 0 -r -t pocket6502-test.apk || goto :failed
