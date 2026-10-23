@@ -59,6 +59,7 @@ import com.pocket6502.custominput.CustomProfileDialogs
 import com.pocket6502.custominput.EditorReturnTarget
 import com.pocket6502.custominput.ProfileNameAction
 import com.pocket6502.core.EmulatorViewModel
+import com.pocket6502.core.PauseReason
 import com.pocket6502.core.InputMode
 import com.pocket6502.core.Pocket6502Constants
 import com.pocket6502.core.ShaderCatalog
@@ -123,14 +124,14 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        emulatorVm.setPaused(EmulatorViewModel.PauseReason.BACKGROUND, false)
+        emulatorVm.setPaused(PauseReason.BACKGROUND, false)
     }
 
     override fun onPause() {
         // Let go of every held key, button and joystick so nothing stays
         // pressed while the app is away.
         if (emulatorVm.nativeAlive) emulatorVm.keyInput.cancelAll()
-        emulatorVm.setPaused(EmulatorViewModel.PauseReason.BACKGROUND, true)
+        emulatorVm.setPaused(PauseReason.BACKGROUND, true)
         // Going to the background: save what games wrote to their disks.
         emulatorVm.saveDisksForBackground()
         super.onPause()
@@ -502,7 +503,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                 // The disk or its folder is gone: browse for one instead.
                 openDiskBrowserFor(drive)
             } else {
-                emulatorViewModel.setPaused(EmulatorViewModel.PauseReason.MENU, true)
+                emulatorViewModel.setPaused(PauseReason.MENU, true)
                 quickSwap = menu
             }
         }
@@ -636,13 +637,13 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
             preparingBookmark || pendingRollback != null ||
             emuState.errorMsg.isNotEmpty() || pasteText != null
     LaunchedEffect(shouldPauseForCustomUi) {
-        emulatorViewModel.setPaused(EmulatorViewModel.PauseReason.UI, shouldPauseForCustomUi)
+        emulatorViewModel.setPaused(PauseReason.UI, shouldPauseForCustomUi)
     }
     DisposableEffect(context) {
         onDispose {
             // This screen's dialogs and menu are gone with it.
-            emulatorViewModel.setPaused(EmulatorViewModel.PauseReason.UI, false)
-            emulatorViewModel.setPaused(EmulatorViewModel.PauseReason.MENU, false)
+            emulatorViewModel.setPaused(PauseReason.UI, false)
+            emulatorViewModel.setPaused(PauseReason.MENU, false)
             keyInputHandler.cancelAll()
         }
     }
@@ -852,8 +853,8 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                                 onShaderSettingChange = emulatorViewModel::setShaderSettingPercent,
                                 onResetShaderSettings = emulatorViewModel::resetShaderSettings,
                                 onAbout = { showAbout = true },
-                                onMenuOpen = { emulatorViewModel.setPaused(EmulatorViewModel.PauseReason.MENU, true) },
-                                onMenuClose = { emulatorViewModel.setPaused(EmulatorViewModel.PauseReason.MENU, false) },
+                                onMenuOpen = { emulatorViewModel.setPaused(PauseReason.MENU, true) },
+                                onMenuClose = { emulatorViewModel.setPaused(PauseReason.MENU, false) },
                                 gameViewportUnlocked = gameViewportUnlocked,
                                 toolbarHeight = toolbarHeight,
                                 onSetHapticsEnabled = emulatorViewModel::setHapticsEnabled,

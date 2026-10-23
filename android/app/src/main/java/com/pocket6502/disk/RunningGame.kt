@@ -27,5 +27,26 @@ data class RunningGame(
         /** "Ultima_V.dsk" -> "Ultima V", as the save list has always shown it. */
         fun displayName(fileName: String): String =
             fileName.substringBeforeLast('.').replace('_', ' ')
+
+        /**
+         * What a cold boot or RESET starts: the hard disk if there is one (slot
+         * 7 boots first), else D1. Keeps [current] (and its card title) when
+         * that disk is one of its own; null when there's nothing to boot.
+         */
+        fun fromDrives(
+            hdDisk: String?, hdPath: String?,
+            d1Disk: String?, d1Path: String?,
+            current: RunningGame?
+        ): RunningGame? {
+            val (name, path) = if (hdDisk != null) hdDisk to hdPath else (d1Disk ?: return null) to d1Path
+            current?.takeIf { it.owns(name) }?.let { return it }
+            return RunningGame(title = null, bootDisk = name, bootPath = path)
+        }
+
+        /** The game a save was made from; older saves (no boot disk recorded) use [fallback]. */
+        fun fromBookmark(bookmark: GameBookmark, fallback: () -> RunningGame?): RunningGame? {
+            val boot = bookmark.bootDisk ?: return fallback()
+            return RunningGame(bookmark.gameTitle, boot, bookmark.bootPath, bookmark.gameDisks.orEmpty().toSet())
+        }
     }
 }

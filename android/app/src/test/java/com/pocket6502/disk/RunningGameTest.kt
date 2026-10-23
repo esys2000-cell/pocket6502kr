@@ -82,4 +82,48 @@ class RunningGameTest {
         assertEquals("Ultima V", g.displayName)
         assertEquals("Lode Runner", RunningGame(null, "Lode_Runner.dsk", null).displayName)
     }
+
+    // --- What BOOT / RESET / resume start ---
+
+    private val ultima = RunningGame("Ultima V", "u5 program.dsk", "Ultima/u5 program.dsk",
+        setOf("u5 program.dsk", "u5 britannia.dsk"))
+
+    @Test
+    fun resetWithTheGamesOwnDiskInD1KeepsItsCardTitle() {
+        // Ultima V asked for Britannia in D1; RESET reboots it, still "Ultima V".
+        val g = RunningGame.fromDrives(null, null, "u5 britannia.dsk", "Ultima/u5 britannia.dsk", ultima)
+        assertEquals(ultima, g)
+    }
+
+    @Test
+    fun resetWithAnotherGamesDiskInD1StartsThatGame() {
+        val g = RunningGame.fromDrives(null, null, rockyDsk, "Edu/$rockyDsk", ultima)
+        assertEquals(RunningGame(null, rockyDsk, "Edu/$rockyDsk"), g)
+        assertEquals("Rocky's Boots 4.0 (4am crack)", g?.displayName)
+    }
+
+    @Test
+    fun theHardDiskBootsBeforeD1() {
+        val g = RunningGame.fromDrives("Total Replay.hdv", "Total Replay.hdv", rockyDsk, null, null)
+        assertEquals("Total Replay.hdv", g?.bootDisk)
+    }
+
+    @Test
+    fun nothingInTheDrivesIsNothingToBoot() {
+        assertEquals(null, RunningGame.fromDrives(null, null, null, null, ultima))
+    }
+
+    @Test
+    fun resumeRunsTheGameTheSaveWasMadeFrom() {
+        // Saved mid-game with Rocky's Boots swapped into D1: resume is still Witch King.
+        val s = save(d1 = rockyDsk, title = "Fortress of the Witch King", boot = witchKing, disks = listOf(witchKing))
+        val g = RunningGame.fromBookmark(s) { error("not used: the save knows its game") }
+        assertEquals(RunningGame("Fortress of the Witch King", witchKing, null, setOf(witchKing)), g)
+    }
+
+    @Test
+    fun anOlderSaveWithoutAGameFallsBackToTheDrives() {
+        val fallback = RunningGame(null, "Lode_Runner.dsk", null)
+        assertEquals(fallback, RunningGame.fromBookmark(save(d1 = "Lode_Runner.dsk")) { fallback })
+    }
 }

@@ -1,0 +1,208 @@
+package com.pocket6502.core
+
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+
+/** Everything that wants the emulator paused says so with a reason. */
+enum class PauseReason {
+    /** The app is in the background. */
+    BACKGROUND,
+    /** A dialog, overlay, editor or menu is showing. */
+    UI,
+    /** The toolbar menu is open. */
+    MENU
+}
+
+/** What a machine is started with. Paths are local files (DiskSlotManager's working copies). */
+data class MachineConfig(
+    val diskPath: String?,
+    val disk2Path: String?,
+    val hdPath: String?,
+    val modelId: Int,
+    val romDirectory: String?,
+    val videoModeIndex: Int,
+    val speedPercent: Int,
+    val speakerVolumePercent: Int,
+    val mockingboardVolumePercent: Int,
+    val audioMuted: Boolean
+)
+
+sealed class StartResult {
+    /** Running; [warnings] are worth telling the user (a setting that failed, a save state that didn't load). */
+    data class Started(val warnings: List<String>) : StartResult()
+    /** No machine: [error] is the native reason. */
+    data class Failed(val error: String) : StartResult()
+}
+
+/** What RESET does in the current state. */
+enum class ResetAction {
+    /** The machine runs: reset it, like Ctrl-Reset. */
+    WARM_RESET,
+    /** The machine runs but can't boot what's in the drives (see [MachineController.resetAction]): restart it. */
+    RESTART,
+    /** Nothing runs: start a machine. */
+    COLD_BOOT
+}
+
+/**
+ * The emulated machine's life: start, stop, reset, pause, and which of those
+ * RESET means. Knows nothing of Android or the UI, so it can be tested with
+ * a fake [bridge].
+ *
+ * Native calls run on [control], a single thread, so they never overlap.
+ * Whole operations that start, stop or change the machine (boot, model
+ * switch, save state, disk change) go through [exclusive], so they run one
+ * at a time in the order asked.
+ */
+class MachineController(
+    private val bridge: EmulatorBridgeApi,
+    private val control: CoroutineDispatcher
+) {
+    private val ops = Mutex()
+
+    /** A machine is running and safe to call. */
+    @Volatile
+    var alive = false
+        private set
+
+    /**
+     * True when the running machine was started with the hard disk in. AppleWin
+     * maps the slot 7 boot code only at start-up, so a hard disk put in later
+     * isn't bootable by a reset (see [resetAction]).
+     */
+    @Volatile
+    private var hdBootMapped = false
+
+    // --- Pause ---
+    // The machine runs only when no reason is left and nothing holds it
+    // (holdingPause); a newly started machine picks up the current state
+    // before its first frame.
+
+    private val pauseReasons = mutableSetOf<PauseReason>()
+    private var pauseHolds = 0
+
+    fun pauseWanted(): Boolean =
+        synchronized(pauseReasons) { pauseReasons.isNotEmpty() || pauseHolds > 0 }
+
+    fun setPaused(reason: PauseReason, paused: Boolean) {
+        synchronized(pauseReasons) {
+            if (paused) pauseReasons += reason else pauseReasons -= reason
+        }
+        applyPause()
+    }
+
+    /** True when keys should go to the machine: it runs and no menu, dialog or editor is open. */
+    fun acceptsGameKeys(): Boolean = alive && synchronized(pauseReasons) {
+        PauseReason.UI !in pauseReasons && PauseReason.MENU !in pauseReasons
+    }
+
+    /** Keeps the machine paused while [block] runs. */
+    suspend fun <T> holdingPause(block: suspend () -> T): T {
+        hold()
+        try {
+            return block()
+        } finally {
+            release()
+        }
+    }
+
+    /** Keeps the machine paused until [release]. For a hold taken now and let go later, elsewhere. */
+    fun hold() {
+        synchronized(pauseReasons) { pauseHolds++ }
+        applyPause()
+    }
+
+    fun release() {
+        synchronized(pauseReasons) { pauseHolds-- }
+        applyPause()
+    }
+
+    private fun applyPause() {
+        if (alive) bridge.nativeSetPaused(pauseWanted())
+    }
+
+    // --- Lifecycle ---
+
+    /** Runs [block] with no other machine operation in flight. */
+    suspend fun <T> exclusive(block: suspend () -> T): T = ops.withLock { block() }
+
+    /** Runs [block] on the control thread. */
+    suspend fun <T> onControl(block: EmulatorBridgeApi.() -> T): T = withContext(control) { bridge.block() }
+
+    /** Runs [block] now if a machine is running; null if not. For quick calls (a setting changed). */
+    fun <T> ifAlive(block: EmulatorBridgeApi.() -> T): T? = if (alive) bridge.block() else null
+
+    /**
+     * Starts a machine with [config], replacing any running one. [afterInit]
+     * runs on the control thread after the settings are applied and before
+     * the first frame (to load a save state); it returns warnings. Call
+     * inside [exclusive].
+     */
+    suspend fun start(config: MachineConfig, afterInit: (EmulatorBridgeApi.() -> List<String>)? = null): StartResult {
+        if (alive) stop()
+        val result = withContext(control) {
+            bridge.nativeInit(
+                diskPath = config.diskPath,
+                disk2Path = config.disk2Path,
+                hdPath = config.hdPath,
+                appleModel = config.modelId,
+                romDirectoryPath = config.romDirectory
+            )
+        }
+        if (result != 0) return StartResult.Failed(bridge.nativeGetLastError())
+
+        val warnings = withContext(control) {
+            val messages = mutableListOf<String>()
+            val failed = mutableListOf<String>()
+            bridge.nativeSetVideoMode(config.videoModeIndex).let { if (it < 0) failed += "video $it" }
+            bridge.nativeSetSpeedPercent(config.speedPercent).let { if (it < 0) failed += "speed $it" }
+            bridge.nativeSetSpeakerVolume(config.speakerVolumePercent).let { if (it < 0) failed += "speaker $it" }
+            bridge.nativeSetMockingboardVolume(config.mockingboardVolumePercent).let { if (it < 0) failed += "Mockingboard $it" }
+            bridge.nativeSetAudioMuted(config.audioMuted)
+            if (failed.isNotEmpty()) messages += "Settings failed: ${failed.joinToString()}"
+
+            afterInit?.invoke(bridge)?.let(messages::addAll)
+
+            // Start in the pause state wanted right now (a menu or dialog may
+            // have opened while booting), then run.
+            bridge.nativeSetPaused(pauseWanted())
+            bridge.nativeRun()
+            messages
+        }
+        alive = true
+        hdBootMapped = config.hdPath != null
+        // Pick up any pause change made while the thread was starting.
+        applyPause()
+        return StartResult.Started(warnings)
+    }
+
+    /**
+     * Stops the running machine, if any. Call inside [exclusive]. Calls from
+     * the UI side stop first; the native side then waits for any call
+     * already inside the machine before tearing it down.
+     */
+    suspend fun stop() {
+        val wasAlive = alive
+        alive = false
+        if (wasAlive) withContext(control) { bridge.nativeStop() }
+    }
+
+    /**
+     * What RESET does. A hard disk put in after start-up has no boot code
+     * mapped, so a reset would boot D1 instead: restart the machine then.
+     */
+    fun resetAction(running: Boolean, hardDiskInDrive: Boolean): ResetAction = when {
+        !running -> ResetAction.COLD_BOOT
+        hardDiskInDrive && !hdBootMapped -> ResetAction.RESTART
+        else -> ResetAction.WARM_RESET
+    }
+
+    suspend fun warmReset() = withContext(control) { bridge.nativeReset() }
+
+    /** The app is closing: no more calls from the UI side. The caller queues the native stop. */
+    fun abandon() {
+        alive = false
+    }
+}

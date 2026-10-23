@@ -66,6 +66,11 @@ interface EmulatorBridgeApi {
      * [nativeGetLastError] (the machine may have been power-cycled).
      */
     fun nativeLoadState(path: String): Int
+    /** Starts typing [keys] (Apple key codes) into the machine. Returns the count, or <0. */
+    fun nativePasteText(keys: ByteArray): Int = -1
+    fun nativeCancelPaste() = Unit
+    /** Pasted characters not yet taken by the program, or -1 when no paste is running. */
+    fun nativeGetPasteRemaining(): Int = -1
     fun neutralizeCustomInput()
 }
 
@@ -119,11 +124,9 @@ object EmulatorBridge : EmulatorBridgeApi {
     external override fun nativeSaveState(path: String): Int
     external override fun nativeLoadState(path: String): Int
 
-    /** Starts typing [keys] (Apple key codes) into the machine. Returns the count, or <0. */
-    external fun nativePasteText(keys: ByteArray): Int
-    external fun nativeCancelPaste()
-    /** Pasted characters not yet taken by the program, or -1 when no paste is running. */
-    external fun nativeGetPasteRemaining(): Int
+    external override fun nativePasteText(keys: ByteArray): Int
+    external override fun nativeCancelPaste()
+    external override fun nativeGetPasteRemaining(): Int
 
     override fun neutralizeCustomInput() {
         nativeReleaseAllKeys()
