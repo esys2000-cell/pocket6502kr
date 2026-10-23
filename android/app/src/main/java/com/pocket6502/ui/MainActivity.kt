@@ -335,19 +335,8 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     var showAbout by remember { mutableStateOf(false) }
     /** Clipboard text waiting in the PASTE preview dialog. */
     var pasteText by remember { mutableStateOf<String?>(null) }
-    var showBookmarks by remember { mutableStateOf(false) }
-    // The save list is live (GameBookmarkManager.saves); a game card's LOAD SAVE
-    // shows only that game's saves, the ▶ LOAD menu all of them.
-    val allSaves by emulatorViewModel.bookmarkManager.saves.collectAsState()
+    // The save list is live (GameBookmarkManager.saves); read it once.
     LaunchedEffect(Unit) { emulatorViewModel.refreshSaves() }
-    var savesFilter by remember { mutableStateOf<Set<String>?>(null) }
-    val bookmarks = remember(allSaves, savesFilter) {
-        val names = savesFilter
-        val all = allSaves.orEmpty()
-        if (names == null) all else all.filter { b ->
-            b.diskName in names || b.disk2Name in names || b.hdName in names || b.bootDisk in names
-        }
-    }
 
     var inputMode by remember { mutableStateOf(InputMode.VIEWPORT_KEYBOARD) }
     var restoringBookmark by remember { mutableStateOf(false) }
@@ -378,51 +367,9 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         emulatorViewModel.launchBookmark(bookmark, allowRollback, confirmedMissing)
     }
 
-    // A bookmark launch in progress: checking disks, or waiting for the
-    // disk confirmation. The emulator stays paused throughout.
-    var preparingBookmark by remember { mutableStateOf(false) }
-    var pendingRollback by remember {
-        mutableStateOf<Pair<GameBookmark, EmulatorViewModel.BookmarkLaunchCheck.NeedsConfirmation>?>(null)
-    }
-
-    fun requestBookmarkLaunch(bookmark: GameBookmark) {
-        preparingBookmark = true
-        coroutineScope.launch {
-            try {
-                when (val check = emulatorViewModel.prepareBookmarkLaunch(bookmark)) {
-                    EmulatorViewModel.BookmarkLaunchCheck.Ready ->
-                        launchFromBookmark(bookmark, allowRollback = false)
-                    is EmulatorViewModel.BookmarkLaunchCheck.NeedsConfirmation ->
-                        pendingRollback = bookmark to check
-                    is EmulatorViewModel.BookmarkLaunchCheck.Error ->
-                        android.widget.Toast.makeText(
-                            context, check.message, android.widget.Toast.LENGTH_LONG
-                        ).show()
-                }
-            } finally {
-                preparingBookmark = false
-            }
-        }
-    }
-
-    // --- EXPORT DISKS (save states screen) ---
-    var exportingDisks by remember { mutableStateOf(false) }
-    var pendingReplace by remember {
-        mutableStateOf<Pair<GameBookmark, SaveStateDiskExporter.Check.Ready>?>(null)
-    }
-    var exportProblem by remember { mutableStateOf<String?>(null) }
-
-    suspend fun runDiskExport(items: List<SaveStateDiskExporter.Item>) {
-        when (val result = emulatorViewModel.exportDisks(items)) {
-            is SaveStateDiskExporter.Result.Saved -> android.widget.Toast.makeText(
-                context,
-                if (result.count == 1) "Saved 1 disk to your folder"
-                else "Saved ${result.count} disks to your folder",
-                android.widget.Toast.LENGTH_SHORT
-            ).show()
-            is SaveStateDiskExporter.Result.Problem -> exportProblem = result.message
-        }
-        // The disk library re-lists its folder when opened, so new files show there.
+    // Save states: the list, loading (with its disk checks) and EXPORT DISKS.
+    val saveStates = rememberSaveStatesState(emulatorViewModel, coroutineScope) { bookmark, allowRollback, missing ->
+        launchFromBookmark(bookmark, allowRollback, missing)
     }
 
     var modeBeforeFullKeyboard by remember { mutableStateOf(InputMode.VIEWPORT_KEYBOARD) }
@@ -649,8 +596,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     val resizingViewport = gameViewportUnlocked && inputMode != InputMode.FULL_KEYBOARD
     val shouldPauseForCustomUi =
         customState.shouldPauseEmulator || showDiskLibrary || emuState.showRomSetup ||
-            showAbout || showBookmarks || resizingViewport ||
-            preparingBookmark || pendingRollback != null ||
+            showAbout || saveStates.busy || resizingViewport ||
             emuState.errorMsg.isNotEmpty() || pasteText != null
     LaunchedEffect(shouldPauseForCustomUi) {
         emulatorViewModel.setPaused(PauseReason.UI, shouldPauseForCustomUi)
@@ -820,10 +766,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                                                 ).show()
                                             }
                                         },
-                                        onLoad = {
-                                            savesFilter = null
-                                            showBookmarks = true
-                                        },
+                                        onLoad = { saveStates.showAll() },
                                         onSetPicture = {
                                             // SET AS PICTURE (DISK_BROWSER_DESIGN.md section 7): the
                                             // screen now becomes the picture of the running game's card:
@@ -1018,89 +961,19 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
 
     // Disk Library overlay
     SlideOverlay(visible = showDiskLibrary) {
-        val hdExtensions = DiskSlotManager.HD_EXTENSIONS
-        val targetDrive = diskBrowser.targetDrive
-        val filteredFiles = remember(diskBrowser.files, targetDrive) {
-            if (targetDrive == DiskSlotManager.DRIVE_HD) {
-                diskBrowser.files.filter { it.extension in hdExtensions }
-            } else {
-                diskBrowser.files.filter { it.extension !in hdExtensions }
-            }
-        }
-        DisposableEffect(Unit) { onDispose { diskBrowser.released() } }
-        DiskLibrary(
-            diskFolderFiles = filteredFiles,
-            diskFolderSubdirs = diskBrowser.subfolders,
-            canGoBack = diskBrowser.canGoBack,
-            downloadFolder = diskBrowser.currentFolder,
-            currentDiskPath = emuState.currentDiskPath,
-            currentDisk2Path = emuState.currentDisk2Path,
-            currentHdPath = emuState.currentHdPath,
-            hasDiskFolder = diskBrowser.folderUri != null,
-            targetDrive = targetDrive,
-            onTargetDriveChange = { diskBrowser.targetDrive = it },
-            onSelectDocument = { doc ->
-                emulatorViewModel.loadDiskFromUri(doc.uri, doc.name, targetDrive, diskBrowser.pathOf(doc.name))
-            },
-            onNavigateInto = { folder -> diskBrowser.openSubfolder(folder.name, folder.documentId) },
-            onNavigateBack = { diskBrowser.goBack() },
-            onEjectDrive = { drive -> emulatorViewModel.ejectDrive(drive) },
+        DiskBrowserContent(
+            browser = diskBrowser,
+            emulator = emulatorViewModel,
+            emuState = emuState,
+            scope = coroutineScope,
             onSetFolder = {
                 activity?.markPickerOpening()
                 folderLauncher.launch(null)
             },
-            onRefreshFolder = { diskBrowser.downloadsAdded() },
-            onDismiss = { diskBrowser.close() },
-            gameGrid = { modifier, onShowList ->
-                GameLibraryPane(
-                    library = gameLibrary,
-                    canGoBack = diskBrowser.canGoBack,
-                    currentDiskPath = emuState.currentDiskPath,
-                    currentDisk2Path = emuState.currentDisk2Path,
-                    currentHdPath = emuState.currentHdPath,
-                    machineRunning = emuState.emuRunning,
-                    runningGame = emuState.runningGame,
-                    targetDrive = targetDrive,
-                    actions = LibraryActions(
-                        onOpenSubfolder = { sub -> diskBrowser.openSubfolder(sub.name, sub.documentId) },
-                        onBack = { diskBrowser.goBack() },
-                        onInsert = { uri, name, path, drive ->
-                            emulatorViewModel.loadDiskFromUri(uri, name, drive, path.joinToString("/"))
-                        },
-                        onEject = { drive -> emulatorViewModel.ejectDrive(drive) },
-                        onBoot = { game, uri, name, path, saveFirst ->
-                            coroutineScope.launch {
-                                if (saveFirst) {
-                                    val result = emulatorViewModel.bookmarkCurrentGame(
-                                        customState.activeProfileId, inputMode.name, gameViewportScale
-                                    )
-                                    android.widget.Toast.makeText(context, result.message, android.widget.Toast.LENGTH_SHORT).show()
-                                    if (result is EmulatorViewModel.BookmarkResult.Error) return@launch
-                                }
-                                // Keep only drives holding disks of this same game.
-                                val names = game.presentDisks.map { it.fileName }.toSet()
-                                val keep = buildSet {
-                                    if (emuState.currentDiskPath in names) add(DiskSlotManager.DRIVE_1)
-                                    if (emuState.currentDisk2Path in names) add(DiskSlotManager.DRIVE_2)
-                                    if (emuState.currentHdPath in names) add(DiskSlotManager.DRIVE_HD)
-                                }
-                                emulatorViewModel.bootDisk(
-                                    uri, name, path.joinToString("/"), game.isHardDisk, keep,
-                                    title = game.fullTitle, gameDisks = game.disks.map { it.fileName }.toSet()
-                                )
-                                diskBrowser.close()
-                            }
-                        },
-                        onShowSaves = { game ->
-                            savesFilter = game.presentDisks.map { it.fileName }.toSet()
-                            showBookmarks = true
-                        },
-                        onShowList = onShowList,
-                        onDismiss = { diskBrowser.close() }
-                    ),
-                    modifier = modifier
-                )
-            }
+            saveGame = {
+                emulatorViewModel.bookmarkCurrentGame(customState.activeProfileId, inputMode.name, gameViewportScale)
+            },
+            onShowSaves = saveStates::showFor
         )
     }
 
@@ -1158,80 +1031,12 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         AboutOverlay(onClose = { showAbout = false })
     }
 
-    SlideOverlay(visible = showBookmarks) {
-        BookmarksOverlay(
-            bookmarks = bookmarks,
-            onLaunch = { bookmark ->
-                // Pause before the overlay closes so the check below sees
-                // disks the game can't change underneath it.
-                preparingBookmark = true
-                showBookmarks = false
-                coroutineScope.launch {
-                    delay(300)
-                    requestBookmarkLaunch(bookmark)
-                }
-            },
-            onExportDisks = { bookmark ->
-                if (exportingDisks) return@BookmarksOverlay
-                exportingDisks = true
-                coroutineScope.launch {
-                    try {
-                        when (val check = emulatorViewModel.checkDiskExport(bookmark)) {
-                            is SaveStateDiskExporter.Check.Problem -> exportProblem = check.message
-                            is SaveStateDiskExporter.Check.Ready ->
-                                if (check.existing.isEmpty()) runDiskExport(check.items)
-                                else pendingReplace = bookmark to check
-                        }
-                    } finally {
-                        exportingDisks = false
-                    }
-                }
-            },
-            onDelete = { bookmark -> emulatorViewModel.deleteSave(bookmark.id) },
-            onClose = { showBookmarks = false }
-        )
-    }
-
-    // RESUME? after the app was closed. Not over ROM setup: that comes first.
-    emuState.resumeOffer?.takeIf { !emuState.showRomSetup }?.let { session ->
-        ResumeDialog(
-            session = session,
-            onResume = {
-                emulatorViewModel.consumeResumeOffer()
-                requestBookmarkLaunch(session)
-            },
-            onStartFresh = emulatorViewModel::discardSession
-        )
-    }
-
-    pendingRollback?.let { (bookmark, check) ->
-        BookmarkDiskDialog(
-            savedAt = bookmark.createdAt ?: bookmark.lastPlayed,
-            changed = check.changed,
-            missing = check.missing,
-            onConfirm = {
-                pendingRollback = null
-                launchFromBookmark(bookmark, allowRollback = true, confirmedMissing = check.missing)
-            },
-            onDismiss = { pendingRollback = null }
-        )
-    }
-
-    pendingReplace?.let { (bookmark, check) ->
-        ReplaceDiskFilesDialog(
-            savedAt = bookmark.createdAt ?: bookmark.lastPlayed,
-            existing = check.existing,
-            onConfirm = {
-                pendingReplace = null
-                coroutineScope.launch { runDiskExport(check.items) }
-            },
-            onDismiss = { pendingReplace = null }
-        )
-    }
-
-    exportProblem?.let { message ->
-        MessageDialog(message = message, onDismiss = { exportProblem = null })
-    }
+    // Save states, RESUME? (not over ROM setup: that comes first) and their questions.
+    SaveStatesOverlays(
+        state = saveStates,
+        emulator = emulatorViewModel,
+        resumeOffer = emuState.resumeOffer?.takeIf { !emuState.showRomSetup }
+    )
 
     pasteText?.let { text ->
         PasteDialog(
@@ -1253,7 +1058,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
 
     // Errors and warnings: an OK dialog instead of a line over the game, so
     // long disk names wrap cleanly and the message goes away when read.
-    if (emuState.errorMsg.isNotEmpty() && pendingRollback == null) {
+    if (emuState.errorMsg.isNotEmpty() && saveStates.pendingRollback == null) {
         MessageDialog(
             message = emuState.errorMsg,
             onDismiss = emulatorViewModel::dismissError
@@ -1262,7 +1067,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
 }
 
 @Composable
-private fun MessageDialog(message: String, onDismiss: () -> Unit) {
+internal fun MessageDialog(message: String, onDismiss: () -> Unit) {
     val maxMessageHeight = (LocalConfiguration.current.screenHeightDp * 0.45f).dp
     androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
         androidx.compose.material3.Surface(
@@ -1303,111 +1108,4 @@ private fun MessageDialog(message: String, onDismiss: () -> Unit) {
             }
         }
     }
-}
-
-@Composable
-private fun ReplaceDiskFilesDialog(
-    savedAt: Long,
-    existing: List<String>,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    val savedTime = java.text.SimpleDateFormat("d MMM yyyy 'at' h:mm a", java.util.Locale.getDefault())
-        .format(java.util.Date(savedAt))
-    val single = existing.size == 1
-    val text = buildString {
-        append(if (single) "This disk file is already in your folder:" else "These disk files are already in your folder:")
-        existing.forEach { append("\n  ").append(it) }
-        append("\n\n")
-        append(
-            if (single) {
-                "It'll be replaced with the disk from this save state (saved $savedTime). " +
-                    "Any newer changes in that file will be lost."
-            } else {
-                "They'll be replaced with the disks from this save state (saved $savedTime). " +
-                    "Any newer changes in those files will be lost."
-            }
-        )
-    }
-    // Long names wrap; the message scrolls so the buttons stay on screen.
-    val maxMessageHeight = (LocalConfiguration.current.screenHeightDp * 0.45f).dp
-    ConfirmDialog(
-        title = if (single) "REPLACE DISK FILE?" else "REPLACE DISK FILES?",
-        content = {
-            Text(
-                text = text,
-                color = Pocket6502Colors.PhosphorBright,
-                fontFamily = Pocket6502FontFamily,
-                modifier = Modifier
-                    .heightIn(max = maxMessageHeight)
-                    .verticalScroll(rememberScrollState())
-            )
-        },
-        confirmLabel = "REPLACE",
-        onConfirm = onConfirm,
-        onDismiss = onDismiss
-    )
-}
-
-@Composable
-private fun BookmarkDiskDialog(
-    savedAt: Long,
-    changed: List<String>,
-    missing: List<String>,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    val savedTime = java.text.SimpleDateFormat("d MMM yyyy 'at' h:mm a", java.util.Locale.getDefault())
-        .format(java.util.Date(savedAt))
-    fun names(list: List<String>) = list.joinToString(" and ") { "\"$it\"" }
-    val paragraphs = mutableListOf<String>()
-    if (changed.isNotEmpty()) {
-        val single = changed.size == 1
-        paragraphs += "This save state was made on $savedTime.\n" +
-            "${names(changed)} ${if (single) "has" else "have"} changed since then."
-        paragraphs += if (single) {
-            "Loading it will replace the disk with the copy from the saved-state. " +
-                "Any newer changes on the disk will be lost."
-        } else {
-            "Loading it will replace the disks with the copies from the saved-state. " +
-                "Any newer changes on the disks will be lost."
-        }
-    }
-    if (missing.isNotEmpty()) {
-        val single = missing.size == 1
-        paragraphs += "${names(missing)} ${if (single) "is" else "are"} no longer in your " +
-            "disk folder (moved, renamed or deleted)."
-        paragraphs += if (single) {
-            "This save state has its own private copy of the disk, so you can still play. " +
-                "Anything written to the disk will only be saved to this private copy."
-        } else {
-            "This save state has its own private copies of the disks, so you can still play. " +
-                "Anything written to the disks will only be saved to these private copies."
-        }
-    }
-    val title = when {
-        changed.isEmpty() && missing.size == 1 -> "DISK FILE NOT FOUND"
-        changed.isEmpty() -> "DISK FILES NOT FOUND"
-        missing.isEmpty() && changed.size == 1 -> "ROLL BACK DISK?"
-        missing.isEmpty() -> "ROLL BACK DISKS?"
-        else -> "CHECK DISKS"
-    }
-    // Long disk names wrap; the message scrolls so the buttons stay on screen.
-    val maxMessageHeight = (LocalConfiguration.current.screenHeightDp * 0.45f).dp
-    ConfirmDialog(
-        title = title,
-        content = {
-            Text(
-                text = paragraphs.joinToString("\n\n"),
-                color = Pocket6502Colors.PhosphorBright,
-                fontFamily = Pocket6502FontFamily,
-                modifier = Modifier
-                    .heightIn(max = maxMessageHeight)
-                    .verticalScroll(rememberScrollState())
-            )
-        },
-        confirmLabel = "PROCEED",
-        onConfirm = onConfirm,
-        onDismiss = onDismiss
-    )
 }
