@@ -132,7 +132,7 @@ fun MoveToGameDialog(disk: LibraryDisk, from: LibraryGame, library: GameLibrary,
                     }
                 }
                 items(others, key = { it.id }) { game ->
-                    DialogItem(game.fullTitle, sub = "${game.presentDisks.size} disk(s)") {
+                    DialogItem(game.fullTitle, sub = if (game.presentDisks.size == 1) "1 disk" else "${game.presentDisks.size} disks") {
                         if (game.missingDisks.isNotEmpty()) target = game
                         else { library.move(disk.fileName, game.id); onDone() }
                     }
