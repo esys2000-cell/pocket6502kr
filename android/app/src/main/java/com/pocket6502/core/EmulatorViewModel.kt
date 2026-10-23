@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -827,7 +828,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             val romWarning = if (hardDisk) {
                 syncRomsForBoot(_state.value.appleModel.nativeId, hardDisk = true).warning
             } else null
-            loadDiskFromUriLocked(uri, name, drive, folderPath)
+            if (!loadDiskFromUriLocked(uri, name, drive, folderPath)) return@launchMachineOp
             if (!diskSlots.hasDisk(drive)) return@launchMachineOp
             val others = listOf(DiskSlotManager.DRIVE_1, DiskSlotManager.DRIVE_2, DiskSlotManager.DRIVE_HD)
                 .filter { it != drive && it !in keepDrives && diskSlots.hasDisk(it) }
@@ -868,11 +869,16 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    private suspend fun loadDiskFromUriLocked(uri: Uri, name: String?, targetDrive: Int, folderPath: String?) {
+    /**
+     * Puts the disk at [uri] in [targetDrive]. The new disk is read first: if
+     * it can't be (renamed, moved or deleted outside the app), the drive keeps
+     * its disk and a running game carries on. Returns true if it was mounted.
+     */
+    private suspend fun loadDiskFromUriLocked(uri: Uri, name: String?, targetDrive: Int, folderPath: String?): Boolean {
         val fileName = name ?: uri.lastPathSegment?.substringAfterLast('/') ?: "disk.dsk"
         if (!diskSlots.isSupportedExtension(fileName)) {
             _state.update { it.copy(errorMsg = "Unsupported: $fileName") }
-            return
+            return false
         }
         val isHardDisk = targetDrive == DiskSlotManager.DRIVE_HD
         if (isHardDisk) {
@@ -883,8 +889,21 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                     showRomSetup = true,
                     romSetupMessage = RomSetup.missingMessage("Hard-disk support requires: ", missing)
                 ) }
-                return
+                return false
             }
+        }
+        // Read the new disk before touching the drive.
+        val staged = try {
+            withContext(Dispatchers.IO) { diskSlots.stageFromUri(uri, targetDrive, fileName) }
+        } catch (e: DiskSlotManager.DiskUnavailableException) {
+            android.util.Log.w(LOG_TAG, "can't open $fileName", e)
+            _state.update { it.copy(errorMsg = diskUnavailableMessage(fileName)) }
+            diskUnavailable.tryEmit(fileName)
+            return false
+        } catch (e: Exception) {
+            android.util.Log.w(LOG_TAG, "can't read $fileName", e)
+            _state.update { it.copy(errorMsg = "Couldn't read $fileName: ${e.message}") }
+            return false
         }
         val running = nativeAlive
         val messages = mutableListOf<String>()
@@ -895,15 +914,14 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             messages += writeBackMessages(listOf(withContext(Dispatchers.IO) { diskSlots.writeBack(targetDrive) }))
         }
         val outFile = try {
-            withContext(Dispatchers.IO) { diskSlots.mountFromUri(uri, targetDrive, fileName, folderPath) }
+            withContext(Dispatchers.IO) { diskSlots.mountStaged(staged, targetDrive, fileName, uri, folderPath) }
         } catch (e: Exception) {
-            if (running && diskSlots.hasDisk(targetDrive)) {
-                // The old disk is already out of the drive; keep slots in step.
-                diskSlots.ejectDisk(targetDrive)
-            }
+            // Only app storage is involved here (e.g. it's full).
+            diskSlots.discardStaged(staged)
+            if (diskSlots.hasDisk(targetDrive)) diskSlots.ejectDisk(targetDrive)
             syncDiskPathState()
             _state.update { it.copy(errorMsg = (messages + "File error: ${e.message}").joinToString("\n")) }
-            return
+            return false
         }
         if (running) {
             val result = machine.onControl {
@@ -921,7 +939,19 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         }
         syncDiskPathState()
         _state.update { it.copy(errorMsg = messages.joinToString("\n")) }
+        return diskSlots.hasDisk(targetDrive)
     }
+
+    // One line break: MessageDialog shows each line as its own paragraph.
+    private fun diskUnavailableMessage(fileName: String) =
+        "$fileName isn't in the folder any more. It may have been renamed, moved or deleted.\n" +
+            "Nothing was changed. Tap UPDATE in the disk library to refresh it."
+
+    /**
+     * File names of disks that couldn't be opened: the disk library shows
+     * "Folder changed. UPDATE" when one is emitted.
+     */
+    val diskUnavailable = MutableSharedFlow<String>(extraBufferCapacity = 1)
 
     fun ejectDrive(drive: Int) {
         launchMachineOp {
@@ -1193,6 +1223,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     }
 
     companion object {
+        private const val LOG_TAG = "EmulatorViewModel"
         val APPLE_MODEL_OPTIONS: List<AppleModel> = AppleModel.entries
 
         val VIDEO_MODE_LABELS: List<String> = VideoMode.entries.map { it.label }

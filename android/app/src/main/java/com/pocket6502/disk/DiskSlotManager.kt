@@ -74,16 +74,61 @@ class DiskSlotManager(private val context: Context) {
      * Copies the user's file into the drive's working copy and makes it the
      * mounted disk. The caller must have written back the previous disk first.
      */
-    fun mountFromUri(uri: Uri, drive: Int, fileName: String, folderPath: String?): File {
+    fun mountFromUri(uri: Uri, drive: Int, fileName: String, folderPath: String?): File =
+        mountStaged(stageFromUri(uri, drive, fileName), drive, fileName, uri, folderPath)
+
+    /** A disk copied in from the user's file, not yet in a drive (see [stageFromUri]). */
+    class StagedDisk internal constructor(internal val file: File, internal val hash: String)
+
+    /** The user's file couldn't be opened: renamed, moved or deleted since the folder was read. */
+    class DiskUnavailableException(val fileName: String, cause: Throwable?) :
+        IOException("Could not open $fileName", cause)
+
+    /**
+     * Copies the user's file into a staging file next to the working copies,
+     * touching no drive. Lets a swap read the new disk *before* the old one
+     * is taken out, so a missing or unreadable file leaves the drive as it was.
+     * Throws [DiskUnavailableException] if the file can't be opened.
+     */
+    fun stageFromUri(uri: Uri, drive: Int, fileName: String): StagedDisk {
+        val extension = fileName.substringAfterLast('.', "").lowercase()
+        val staging = File(context.filesDir, "${prefixFor(drive)}_incoming.$extension")
+        val input = try {
+            context.contentResolver.openInputStream(uri)
+        } catch (e: Exception) {
+            // Android says FileNotFound, IllegalArgument ("is not a child of")
+            // or Security, depending on the storage: all mean "not there now".
+            throw DiskUnavailableException(fileName, e)
+        } ?: throw DiskUnavailableException(fileName, null)
+        val hash = input.use { stream ->
+            writeFileAtomically(staging) { output -> copyWithSha256(stream, output) }
+        }
+        return StagedDisk(staging, hash)
+    }
+
+    /**
+     * Makes [staged] the drive's working copy and mounted disk. The caller
+     * must have written back the previous disk first.
+     */
+    fun mountStaged(staged: StagedDisk, drive: Int, fileName: String, uri: Uri, folderPath: String?): File {
         val outFile = cacheFileForDrive(drive, fileName)
-        val hash = context.contentResolver.openInputStream(uri)?.use { input ->
-            writeFileAtomically(outFile) { output -> copyWithSha256(input, output) }
-        } ?: throw IOException("Could not open $fileName")
         synchronized(lock) {
-            clearSlotLocked(drive, keepFile = outFile)
-            slots[drive] = Slot(fileName, uri, outFile, newMountId(), hash, folderPath)
+            // Out of the drive before its working copy is replaced.
+            clearSlotLocked(drive, keepFile = null)
+            if (!staged.file.renameTo(outFile)) {
+                staged.file.inputStream().use { input ->
+                    writeFileAtomically(outFile) { output -> input.copyTo(output) }
+                }
+                staged.file.delete()
+            }
+            slots[drive] = Slot(fileName, uri, outFile, newMountId(), staged.hash, folderPath)
         }
         return outFile
+    }
+
+    /** Deletes a staged disk that won't be mounted. */
+    fun discardStaged(staged: StagedDisk) {
+        staged.file.delete()
     }
 
     /**

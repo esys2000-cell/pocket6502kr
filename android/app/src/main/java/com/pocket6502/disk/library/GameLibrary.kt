@@ -66,6 +66,11 @@ class GameLibrary(private val context: Context, private val scope: CoroutineScop
     var files by mutableStateOf<Map<String, FileRef>>(emptyMap()); private set
     /** True when the cheap check says the folder changed since the cards were built. */
     var folderChanged by mutableStateOf(false); private set
+
+    /** A disk of this folder couldn't be opened: offer UPDATE, as for any outside change. */
+    fun noteMissingDisk() {
+        if (status == Status.READY) folderChanged = true
+    }
     /** Disks read so far while building, and how many there are. */
     var progress by mutableStateOf(0 to 0); private set
     /** For the BUILD banner: how many files the folder has, once known. */
