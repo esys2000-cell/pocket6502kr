@@ -37,45 +37,11 @@ fun EmulatorToolbar(
     customProfile: com.pocket6502.custominput.CustomInputProfile?,
     customEditing: Boolean,
     customSaving: Boolean,
-    onReset: () -> Unit,
-    onSelectSpeed: (Int) -> Unit,
-    onSetAudioMuted: (Boolean) -> Unit,
-    onSelectSpeakerVolume: (Int) -> Unit,
-    onSelectMockingboardVolume: (Int) -> Unit,
-    onSelectModel: (Int) -> Unit,
-    onShowRoms: () -> Unit,
-    onBookmark: () -> Unit,
-    onPlay: () -> Unit,
-    onSetPicture: () -> Unit,
-    onDiskLibrary: () -> Unit,
-    onInputSplit: () -> Unit,
-    onInputFull: () -> Unit,
-    onInputCustom: () -> Unit,
-    onEditCustom: () -> Unit,
-    onSaveCustom: () -> Unit,
-    onProfiles: () -> Unit,
-    onViewportToggle: () -> Unit,
-    onViewportMax: () -> Unit,
-    onSelectVideoMode: (Int) -> Unit,
-    onSelectVideoShader: (String) -> Unit,
-    onShaderSettingChange: (key: String, percent: Int) -> Unit,
-    onResetShaderSettings: (shaderId: String) -> Unit,
-    onAbout: () -> Unit,
-    onMenuOpen: () -> Unit,
-    onMenuClose: () -> Unit,
     gameViewportUnlocked: Boolean,
     toolbarHeight: Dp,
+    actions: ToolbarActions,
     modifier: Modifier = Modifier,
-    onSetHapticsEnabled: (Boolean) -> Unit = {},
-    onSetHapticStrength: (Int) -> Unit = {},
-    onSetHapticLength: (Int) -> Unit = {},
-    onTestHaptic: () -> Unit = {},
-    onPaste: () -> Unit = {},
-    quickSwap: QuickSwapMenu? = null,
-    onDriveTap: ((drive: Int) -> Unit)? = null,
-    onQuickSwapPick: (QuickSwapDisk) -> Unit = {},
-    onQuickSwapBrowse: (drive: Int) -> Unit = {},
-    onQuickSwapDismiss: () -> Unit = {}
+    quickSwap: QuickSwapMenu? = null
 ) {
     var showSystemMenu by remember { mutableStateOf(false) }
     var systemMenuPage by remember { mutableStateOf(SystemMenuPage.ROOT) }
@@ -90,13 +56,13 @@ fun EmulatorToolbar(
         quickSwap != null
     var wasMenuOpen by remember { mutableStateOf(false) }
     LaunchedEffect(anyMenuOpen) {
-        if (wasMenuOpen && !anyMenuOpen) onMenuClose()
+        if (wasMenuOpen && !anyMenuOpen) actions.onMenuClose()
         wasMenuOpen = anyMenuOpen
     }
     // If the toolbar is removed while a menu is open (e.g. EDIT CUSTOM opens
     // the editor in place of the game area), its menus go with it, so their
     // pause has to go too. Otherwise the game stays frozen afterwards.
-    val latestOnMenuClose by rememberUpdatedState(onMenuClose)
+    val latestOnMenuClose by rememberUpdatedState(actions.onMenuClose)
     DisposableEffect(Unit) {
         onDispose { latestOnMenuClose() }
     }
@@ -128,7 +94,7 @@ fun EmulatorToolbar(
                     showViewMenu = false
                     showGameMenu = false
                     showSystemMenu = true
-                    onMenuOpen()
+                    actions.onMenuOpen()
                 }
                 DropdownMenu(
                     expanded = showSystemMenu,
@@ -145,13 +111,13 @@ fun EmulatorToolbar(
                         emuState = emuState,
                         onPageChange = { systemMenuPage = it },
                         onDismiss = { showSystemMenu = false; systemMenuPage = SystemMenuPage.ROOT },
-                        onReset = { showSystemMenu = false; onReset() },
-                        onSelectSpeed = onSelectSpeed,
-                        onSetAudioMuted = onSetAudioMuted,
-                        onSelectSpeakerVolume = onSelectSpeakerVolume,
-                        onSelectMockingboardVolume = onSelectMockingboardVolume,
-                        onSelectModel = { showSystemMenu = false; onSelectModel(it) },
-                        onShowRoms = { showSystemMenu = false; onShowRoms() }
+                        onReset = { showSystemMenu = false; actions.system.onReset() },
+                        onSelectSpeed = actions.system.onSelectSpeed,
+                        onSetAudioMuted = actions.system.onSetAudioMuted,
+                        onSelectSpeakerVolume = actions.system.onSelectSpeakerVolume,
+                        onSelectMockingboardVolume = actions.system.onSelectMockingboardVolume,
+                        onSelectModel = { showSystemMenu = false; actions.system.onSelectModel(it) },
+                        onShowRoms = { showSystemMenu = false; actions.system.onShowRoms() }
                     )
                 }
             }
@@ -167,7 +133,7 @@ fun EmulatorToolbar(
                     showInputMenu = false
                     showViewMenu = false
                     showGameMenu = true
-                    onMenuOpen()
+                    actions.onMenuOpen()
                 }
                 DropdownMenu(
                     expanded = showGameMenu,
@@ -176,13 +142,13 @@ fun EmulatorToolbar(
                         .background(Pocket6502Colors.Panel)
                         .border(1.dp, Pocket6502Colors.Divider)
                 ) {
-                    CommandMenuItem("★ SAVE") { showGameMenu = false; onBookmark() }
-                    CommandMenuItem("▶ LOAD") { showGameMenu = false; onPlay() }
+                    CommandMenuItem("★ SAVE") { showGameMenu = false; actions.game.onSave() }
+                    CommandMenuItem("▶ LOAD") { showGameMenu = false; actions.game.onLoad() }
                     CommandMenuItem(
                         "▣ SET AS PICTURE",
                         enabled = emuState.emuRunning && (emuState.runningGame != null ||
                             emuState.currentDiskPath != null || emuState.currentHdPath != null)
-                    ) { showGameMenu = false; onSetPicture() }
+                    ) { showGameMenu = false; actions.game.onSetPicture() }
                 }
             }
 
@@ -195,7 +161,7 @@ fun EmulatorToolbar(
                 showInputMenu = false
                 showViewMenu = false
                 showGameMenu = false
-                onDiskLibrary()
+                actions.onDiskLibrary()
             }
 
             // KEYS menu
@@ -210,7 +176,7 @@ fun EmulatorToolbar(
                     showGameMenu = false
                     inputMenuPage = InputMenuPage.ROOT
                     showInputMenu = true
-                    onMenuOpen()
+                    actions.onMenuOpen()
                 }
                 DropdownMenu(
                     expanded = showInputMenu,
@@ -226,24 +192,24 @@ fun EmulatorToolbar(
                         page = inputMenuPage,
                         onPageChange = { inputMenuPage = it },
                         haptics = emuState.haptics,
-                        onSetHapticsEnabled = onSetHapticsEnabled,
-                        onSetHapticStrength = onSetHapticStrength,
-                        onSetHapticLength = onSetHapticLength,
-                        onTestHaptic = onTestHaptic,
+                        onSetHapticsEnabled = actions.input.onSetHapticsEnabled,
+                        onSetHapticStrength = actions.input.onSetHapticStrength,
+                        onSetHapticLength = actions.input.onSetHapticLength,
+                        onTestHaptic = actions.input.onTestHaptic,
                         inputMode = inputMode,
                         customProfileLoaded = customProfileLoaded,
                         customProfile = customProfile,
                         customEditing = customEditing,
                         customSaving = customSaving,
                         onDismiss = { showInputMenu = false },
-                        onSplit = { showInputMenu = false; onInputSplit() },
-                        onFull = { showInputMenu = false; onInputFull() },
-                        onCustom = { showInputMenu = false; onInputCustom() },
-                        onEditCustom = { showInputMenu = false; onEditCustom() },
-                        onSaveCustom = { showInputMenu = false; onSaveCustom() },
-                        onProfiles = { showInputMenu = false; onProfiles() },
+                        onSplit = { showInputMenu = false; actions.input.onSplit() },
+                        onFull = { showInputMenu = false; actions.input.onFull() },
+                        onCustom = { showInputMenu = false; actions.input.onCustom() },
+                        onEditCustom = { showInputMenu = false; actions.input.onEditCustom() },
+                        onSaveCustom = { showInputMenu = false; actions.input.onSaveCustom() },
+                        onProfiles = { showInputMenu = false; actions.input.onProfiles() },
                         canPaste = emuState.emuRunning,
-                        onPaste = { showInputMenu = false; onPaste() }
+                        onPaste = { showInputMenu = false; actions.input.onPaste() }
                     )
                 }
             }
@@ -260,7 +226,7 @@ fun EmulatorToolbar(
                     showInputMenu = false
                     showGameMenu = false
                     showViewMenu = true
-                    onMenuOpen()
+                    actions.onMenuOpen()
                 }
                 DropdownMenu(
                     expanded = showViewMenu,
@@ -280,12 +246,12 @@ fun EmulatorToolbar(
                         gameViewportUnlocked = gameViewportUnlocked,
                         onPageChange = { viewMenuPage = it },
                         onDismiss = { showViewMenu = false; viewMenuPage = ViewMenuPage.ROOT },
-                        onViewportToggle = { showViewMenu = false; onViewportToggle() },
-                        onViewportMax = { showViewMenu = false; onViewportMax() },
-                        onSelectVideoMode = { showViewMenu = false; viewMenuPage = ViewMenuPage.ROOT; onSelectVideoMode(it) },
-                        onSelectVideoShader = onSelectVideoShader,
-                        onShaderSettingChange = onShaderSettingChange,
-                        onResetShaderSettings = onResetShaderSettings
+                        onViewportToggle = { showViewMenu = false; actions.view.onViewportToggle() },
+                        onViewportMax = { showViewMenu = false; actions.view.onViewportMax() },
+                        onSelectVideoMode = { showViewMenu = false; viewMenuPage = ViewMenuPage.ROOT; actions.view.onSelectVideoMode(it) },
+                        onSelectVideoShader = actions.view.onSelectVideoShader,
+                        onShaderSettingChange = actions.view.onShaderSettingChange,
+                        onResetShaderSettings = actions.view.onResetShaderSettings
                     )
                 }
             }
@@ -299,7 +265,7 @@ fun EmulatorToolbar(
                 showInputMenu = false
                 showViewMenu = false
                 showGameMenu = false
-                onAbout()
+                actions.onAbout()
             }
         }
 
@@ -312,19 +278,17 @@ fun EmulatorToolbar(
         Box {
             DiskActivityChip(
                 activity = emuState.diskActivity,
-                onDriveTap = onDriveTap?.let { tap ->
-                    { drive: Int ->
-                        showSystemMenu = false
-                        showInputMenu = false
-                        showViewMenu = false
-                        showGameMenu = false
-                        tap(drive)
-                    }
+                onDriveTap = { drive: Int ->
+                    showSystemMenu = false
+                    showInputMenu = false
+                    showViewMenu = false
+                    showGameMenu = false
+                    actions.drives.onDriveTap(drive)
                 }
             )
             DropdownMenu(
                 expanded = quickSwap != null,
-                onDismissRequest = onQuickSwapDismiss,
+                onDismissRequest = actions.drives.onQuickSwapDismiss,
                 modifier = Modifier
                     .background(Pocket6502Colors.Panel)
                     .border(1.dp, Pocket6502Colors.Divider)
@@ -334,12 +298,12 @@ fun EmulatorToolbar(
                     menu.disks.forEachIndexed { index, disk ->
                         val inDrive = index == 0
                         QuickSwapDiskItem(name = disk.name, inDrive = inDrive) {
-                            if (inDrive) onQuickSwapDismiss() else onQuickSwapPick(disk)
+                            if (inDrive) actions.drives.onQuickSwapDismiss() else actions.drives.onQuickSwapPick(disk)
                         }
                     }
                     CommandMenuSectionHeader("")
                     CommandMenuItem(label = "OPEN DISK BROWSER", opensPage = true) {
-                        onQuickSwapBrowse(menu.drive)
+                        actions.drives.onQuickSwapBrowse(menu.drive)
                     }
                 }
             }

@@ -1,0 +1,73 @@
+package com.pocket6502.ui.components
+
+import com.pocket6502.disk.QuickSwapDisk
+
+/**
+ * What the toolbar's buttons and menus do, one group per menu, so the
+ * toolbar takes one parameter instead of forty. The toolbar closes its own
+ * menu before calling these.
+ */
+class ToolbarActions(
+    val system: SystemActions,
+    val game: GameActions,
+    val input: InputActions,
+    val view: ViewActions,
+    val drives: DriveActions,
+    /** DISK: the disk browser. */
+    val onDiskLibrary: () -> Unit,
+    val onAbout: () -> Unit,
+    /** A menu opened or (all) closed: the game pauses meanwhile. */
+    val onMenuOpen: () -> Unit,
+    val onMenuClose: () -> Unit
+)
+
+/** SYS: RESET, speed, sound, model, ROMs. */
+class SystemActions(
+    val onReset: () -> Unit,
+    val onSelectSpeed: (Int) -> Unit,
+    val onSetAudioMuted: (Boolean) -> Unit,
+    val onSelectSpeakerVolume: (Int) -> Unit,
+    val onSelectMockingboardVolume: (Int) -> Unit,
+    val onSelectModel: (Int) -> Unit,
+    val onShowRoms: () -> Unit
+)
+
+/** GAME: save and load states, set the card picture. */
+class GameActions(
+    val onSave: () -> Unit,
+    val onLoad: () -> Unit,
+    val onSetPicture: () -> Unit
+)
+
+/** KEYS: which input, custom profiles, paste, haptics. */
+class InputActions(
+    val onSplit: () -> Unit,
+    val onFull: () -> Unit,
+    val onCustom: () -> Unit,
+    val onEditCustom: () -> Unit,
+    val onSaveCustom: () -> Unit,
+    val onProfiles: () -> Unit,
+    val onPaste: () -> Unit,
+    val onSetHapticsEnabled: (Boolean) -> Unit,
+    val onSetHapticStrength: (Int) -> Unit,
+    val onSetHapticLength: (Int) -> Unit,
+    val onTestHaptic: () -> Unit
+)
+
+/** VIEW: game area size, video mode, shader. */
+class ViewActions(
+    val onViewportToggle: () -> Unit,
+    val onViewportMax: () -> Unit,
+    val onSelectVideoMode: (Int) -> Unit,
+    val onSelectVideoShader: (String) -> Unit,
+    val onShaderSettingChange: (key: String, percent: Int) -> Unit,
+    val onResetShaderSettings: (shaderId: String) -> Unit
+)
+
+/** The D1 / D2 / HD lights: tap for the quick swap menu. */
+class DriveActions(
+    val onDriveTap: (drive: Int) -> Unit,
+    val onQuickSwapPick: (QuickSwapDisk) -> Unit,
+    val onQuickSwapBrowse: (drive: Int) -> Unit,
+    val onQuickSwapDismiss: () -> Unit
+)

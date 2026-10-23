@@ -82,6 +82,12 @@ import com.pocket6502.input.ViewportLockControl
 import com.pocket6502.ui.components.ConfirmDialog
 import com.pocket6502.disk.SaveStateDiskExporter
 import com.pocket6502.ui.components.EmulatorToolbar
+import com.pocket6502.ui.components.DriveActions
+import com.pocket6502.ui.components.GameActions
+import com.pocket6502.ui.components.InputActions
+import com.pocket6502.ui.components.SystemActions
+import com.pocket6502.ui.components.ToolbarActions
+import com.pocket6502.ui.components.ViewActions
 import com.pocket6502.ui.components.SlideOverlay
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
@@ -779,123 +785,135 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                                 customProfile = customProfile,
                                 customEditing = customEditing,
                                 customSaving = customSaving,
-                                onReset = {
-                                    cancelCustomInput()
-                                    emulatorViewModel.resetOrBoot()
-                                },
-                                onSelectSpeed = emulatorViewModel::selectSpeed,
-                                onSetAudioMuted = emulatorViewModel::setAudioMuted,
-                                onSelectSpeakerVolume = emulatorViewModel::selectSpeakerVolume,
-                                onSelectMockingboardVolume = emulatorViewModel::selectMockingboardVolume,
-                                onSelectModel = { modelId ->
-                                    cancelCustomInput()
-                                    emulatorViewModel.selectAppleModel(modelId)
-                                },
-                                onShowRoms = {
-                                    emulatorViewModel.showRomSetup()
-                                },
-                                onBookmark = {
-                                    val profileId = customState.activeProfileId
-                                    val modeName = inputMode.name
-                                    val scale = gameViewportScale
-                                    coroutineScope.launch {
-                                        val result = emulatorViewModel.bookmarkCurrentGame(profileId, modeName, scale)
-                                        android.widget.Toast.makeText(
-                                            context, result.message,
-                                            if (result is EmulatorViewModel.BookmarkResult.Error) android.widget.Toast.LENGTH_LONG
-                                            else android.widget.Toast.LENGTH_SHORT
-                                        ).show()
-                                    }
-                                },
-                                onPlay = {
-                                    savesFilter = null
-                                    showBookmarks = true
-                                },
-                                onSetPicture = {
-                                    // SET AS PICTURE (DISK_BROWSER_DESIGN.md section 7): the
-                                    // screen now becomes the picture of the running game's card:
-                                    // the game last booted, not whatever disk was swapped into D1.
-                                    val tree = diskBrowser.folderUri
-                                    val slots = emulatorViewModel.diskSlots
-                                    val path = emuState.runningGame?.bootPath
-                                        ?: slots.folderPath(DiskSlotManager.DRIVE_1)
-                                        ?: slots.folderPath(DiskSlotManager.DRIVE_HD)
-                                    coroutineScope.launch {
-                                        val message = if (tree == null || path == null) {
-                                            "This disk isn't in your disk folder"
-                                        } else {
-                                            gameLibrary.setPicture(tree, path) { file ->
-                                                emulatorViewModel.saveScreenPicture(file.path)
-                                            }
-                                        }
-                                        android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_SHORT).show()
-                                    }
-                                },
-                                onDiskLibrary = {
-                                    cancelCustomInput()
-                                    diskBrowser.open()
-                                },
-                                onInputSplit = {
-                                    cancelCustomInput()
-                                    inputMode = InputMode.VIEWPORT_KEYBOARD
-                                },
-                                onInputFull = {
-                                    cancelCustomInput()
-                                    modeBeforeFullKeyboard = inputMode
-                                    inputMode = InputMode.FULL_KEYBOARD
-                                },
-                                onInputCustom = { activateCustomMode() },
-                                onEditCustom = { editCustomProfile() },
-                                onSaveCustom = { customProfilesViewModel.saveEditor() },
-                                onProfiles = {
-                                    cancelCustomInput()
-                                    customProfilesViewModel.openManager()
-                                },
-                                onViewportToggle = { gameViewportUnlocked = !gameViewportUnlocked },
-                                onViewportMax = { gameViewportScale = 1f },
-                                onSelectVideoMode = emulatorViewModel::selectVideoMode,
-                                onSelectVideoShader = emulatorViewModel::selectVideoShader,
-                                onShaderSettingChange = emulatorViewModel::setShaderSettingPercent,
-                                onResetShaderSettings = emulatorViewModel::resetShaderSettings,
-                                onAbout = { showAbout = true },
-                                onMenuOpen = { emulatorViewModel.setPaused(PauseReason.MENU, true) },
-                                onMenuClose = { emulatorViewModel.setPaused(PauseReason.MENU, false) },
                                 gameViewportUnlocked = gameViewportUnlocked,
                                 toolbarHeight = toolbarHeight,
-                                onSetHapticsEnabled = emulatorViewModel::setHapticsEnabled,
-                                onSetHapticStrength = emulatorViewModel::setHapticStrength,
-                                onSetHapticLength = emulatorViewModel::setHapticLength,
-                                onTestHaptic = emulatorViewModel::testHaptic,
-                                onPaste = {
-                                    val clipboard = context.getSystemService(
-                                        android.content.ClipboardManager::class.java
-                                    )
-                                    val text = clipboard?.primaryClip
-                                        ?.takeIf { it.itemCount > 0 }
-                                        ?.getItemAt(0)
-                                        ?.coerceToText(context)
-                                        ?.toString()
-                                    if (text.isNullOrEmpty()) {
-                                        android.widget.Toast.makeText(
-                                            context, "The clipboard has no text to paste.",
-                                            android.widget.Toast.LENGTH_SHORT
-                                        ).show()
-                                    } else {
-                                        pasteText = text
-                                    }
-                                },
                                 quickSwap = quickSwap,
-                                onDriveTap = { drive -> onDriveTap(drive) },
-                                onQuickSwapPick = { disk ->
-                                    val drive = quickSwap?.drive ?: return@EmulatorToolbar
-                                    quickSwap = null
-                                    emulatorViewModel.loadDiskFromUri(disk.uri, disk.name, drive, disk.folderPath)
-                                },
-                                onQuickSwapBrowse = { drive ->
-                                    quickSwap = null
-                                    openDiskBrowserFor(drive)
-                                },
-                                onQuickSwapDismiss = { quickSwap = null }
+                                actions = ToolbarActions(
+                                    system = SystemActions(
+                                        onReset = {
+                                            cancelCustomInput()
+                                            emulatorViewModel.resetOrBoot()
+                                        },
+                                        onSelectSpeed = emulatorViewModel::selectSpeed,
+                                        onSetAudioMuted = emulatorViewModel::setAudioMuted,
+                                        onSelectSpeakerVolume = emulatorViewModel::selectSpeakerVolume,
+                                        onSelectMockingboardVolume = emulatorViewModel::selectMockingboardVolume,
+                                        onSelectModel = { modelId ->
+                                            cancelCustomInput()
+                                            emulatorViewModel.selectAppleModel(modelId)
+                                        },
+                                        onShowRoms = {
+                                            emulatorViewModel.showRomSetup()
+                                        }
+                                    ),
+                                    game = GameActions(
+                                        onSave = {
+                                            val profileId = customState.activeProfileId
+                                            val modeName = inputMode.name
+                                            val scale = gameViewportScale
+                                            coroutineScope.launch {
+                                                val result = emulatorViewModel.bookmarkCurrentGame(profileId, modeName, scale)
+                                                android.widget.Toast.makeText(
+                                                    context, result.message,
+                                                    if (result is EmulatorViewModel.BookmarkResult.Error) android.widget.Toast.LENGTH_LONG
+                                                    else android.widget.Toast.LENGTH_SHORT
+                                                ).show()
+                                            }
+                                        },
+                                        onLoad = {
+                                            savesFilter = null
+                                            showBookmarks = true
+                                        },
+                                        onSetPicture = {
+                                            // SET AS PICTURE (DISK_BROWSER_DESIGN.md section 7): the
+                                            // screen now becomes the picture of the running game's card:
+                                            // the game last booted, not whatever disk was swapped into D1.
+                                            val tree = diskBrowser.folderUri
+                                            val slots = emulatorViewModel.diskSlots
+                                            val path = emuState.runningGame?.bootPath
+                                                ?: slots.folderPath(DiskSlotManager.DRIVE_1)
+                                                ?: slots.folderPath(DiskSlotManager.DRIVE_HD)
+                                            coroutineScope.launch {
+                                                val message = if (tree == null || path == null) {
+                                                    "This disk isn't in your disk folder"
+                                                } else {
+                                                    gameLibrary.setPicture(tree, path) { file ->
+                                                        emulatorViewModel.saveScreenPicture(file.path)
+                                                    }
+                                                }
+                                                android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_SHORT).show()
+                                            }
+                                        }
+                                    ),
+                                    input = InputActions(
+                                        onSplit = {
+                                            cancelCustomInput()
+                                            inputMode = InputMode.VIEWPORT_KEYBOARD
+                                        },
+                                        onFull = {
+                                            cancelCustomInput()
+                                            modeBeforeFullKeyboard = inputMode
+                                            inputMode = InputMode.FULL_KEYBOARD
+                                        },
+                                        onCustom = { activateCustomMode() },
+                                        onEditCustom = { editCustomProfile() },
+                                        onSaveCustom = { customProfilesViewModel.saveEditor() },
+                                        onProfiles = {
+                                            cancelCustomInput()
+                                            customProfilesViewModel.openManager()
+                                        },
+                                        onPaste = {
+                                            val clipboard = context.getSystemService(
+                                                android.content.ClipboardManager::class.java
+                                            )
+                                            val text = clipboard?.primaryClip
+                                                ?.takeIf { it.itemCount > 0 }
+                                                ?.getItemAt(0)
+                                                ?.coerceToText(context)
+                                                ?.toString()
+                                            if (text.isNullOrEmpty()) {
+                                                android.widget.Toast.makeText(
+                                                    context, "The clipboard has no text to paste.",
+                                                    android.widget.Toast.LENGTH_SHORT
+                                                ).show()
+                                            } else {
+                                                pasteText = text
+                                            }
+                                        },
+                                        onSetHapticsEnabled = emulatorViewModel::setHapticsEnabled,
+                                        onSetHapticStrength = emulatorViewModel::setHapticStrength,
+                                        onSetHapticLength = emulatorViewModel::setHapticLength,
+                                        onTestHaptic = emulatorViewModel::testHaptic
+                                    ),
+                                    view = ViewActions(
+                                        onViewportToggle = { gameViewportUnlocked = !gameViewportUnlocked },
+                                        onViewportMax = { gameViewportScale = 1f },
+                                        onSelectVideoMode = emulatorViewModel::selectVideoMode,
+                                        onSelectVideoShader = emulatorViewModel::selectVideoShader,
+                                        onShaderSettingChange = emulatorViewModel::setShaderSettingPercent,
+                                        onResetShaderSettings = emulatorViewModel::resetShaderSettings
+                                    ),
+                                    drives = DriveActions(
+                                        onDriveTap = { drive -> onDriveTap(drive) },
+                                        onQuickSwapPick = pick@{ disk ->
+                                            val drive = quickSwap?.drive ?: return@pick
+                                            quickSwap = null
+                                            emulatorViewModel.loadDiskFromUri(disk.uri, disk.name, drive, disk.folderPath)
+                                        },
+                                        onQuickSwapBrowse = { drive ->
+                                            quickSwap = null
+                                            openDiskBrowserFor(drive)
+                                        },
+                                        onQuickSwapDismiss = { quickSwap = null }
+                                    ),
+                                    onDiskLibrary = {
+                                        cancelCustomInput()
+                                        diskBrowser.open()
+                                    },
+                                    onAbout = { showAbout = true },
+                                    onMenuOpen = { emulatorViewModel.setPaused(PauseReason.MENU, true) },
+                                    onMenuClose = { emulatorViewModel.setPaused(PauseReason.MENU, false) }
+                                )
                             )
                         }
                     }
