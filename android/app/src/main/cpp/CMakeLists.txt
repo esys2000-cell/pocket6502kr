@@ -94,7 +94,11 @@ add_subdirectory(${APPLEWIN_SRC}/source/frontends/common2 ${CMAKE_CURRENT_BINARY
 add_library(pocket6502 SHARED
   android_rom_store.cpp
   android_paddle.cpp
-  jni_bridge.cpp
+  jni_lifecycle.cpp
+  jni_input.cpp
+  jni_audio.cpp
+  jni_frame.cpp
+  jni_disks.cpp
 )
 
 if(POCKET6502_BUNDLE_ROMS)
