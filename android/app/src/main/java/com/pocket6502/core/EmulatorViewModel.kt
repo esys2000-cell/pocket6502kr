@@ -216,25 +216,6 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     private val context get() = getApplication<Application>()
 
-    init {
-        _state.update { it.copy(speedPresets = settings.speedPresets) }
-        settings.rejectedSpeedPresets.takeIf { it.isNotEmpty() }?.let { rejected ->
-            android.util.Log.w(
-                "EmulatorViewModel",
-                "speed presets $rejected are outside the core's ${machine.speedLimits}; left out of the menu"
-            )
-        }
-        val missing = missingRoms(_state.value.appleModel.nativeId, hardDisk = false)
-        if (missing.isNotEmpty()) {
-            _state.update { it.copy(
-                romSetupMessage = "ROM setup is required before this model can boot.",
-                showRomSetup = true
-            ) }
-        }
-        // A new ViewModel means the app was closed: offer the last session.
-        offerSessionIfAny()
-    }
-
     fun createSplashBitmap(splashResource: Int): Bitmap {
         val bmp = Bitmap.createBitmap(Pocket6502Constants.VIEWPORT_WIDTH, Pocket6502Constants.VIEWPORT_HEIGHT, Bitmap.Config.ARGB_8888)
         val canvas = android.graphics.Canvas(bmp)
@@ -1172,6 +1153,28 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             diskSlots.writeBackAll()
         }
         controlExecutor.shutdown()
+    }
+
+    // Kept last on purpose: Kotlin runs property initialisers and init
+    // blocks in file order, so everything this touches (roms,
+    // bookmarkManager, ...) must already be declared above it.
+    init {
+        _state.update { it.copy(speedPresets = settings.speedPresets) }
+        settings.rejectedSpeedPresets.takeIf { it.isNotEmpty() }?.let { rejected ->
+            android.util.Log.w(
+                "EmulatorViewModel",
+                "speed presets $rejected are outside the core's ${machine.speedLimits}; left out of the menu"
+            )
+        }
+        val missing = missingRoms(_state.value.appleModel.nativeId, hardDisk = false)
+        if (missing.isNotEmpty()) {
+            _state.update { it.copy(
+                romSetupMessage = "ROM setup is required before this model can boot.",
+                showRomSetup = true
+            ) }
+        }
+        // A new ViewModel means the app was closed: offer the last session.
+        offerSessionIfAny()
     }
 
     companion object {
