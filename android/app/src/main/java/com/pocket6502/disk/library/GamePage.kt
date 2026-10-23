@@ -22,6 +22,18 @@ import com.pocket6502.ui.theme.phosphorClickable
 /** A disk the page can put in a drive: in this folder, or found in another built one. */
 private data class Reachable(val uri: android.net.Uri, val name: String, val path: List<String>, val elsewhere: String?)
 
+/**
+ * The card in this folder a missing disk of [game] was moved to with MOVE TO
+ * TITLE…, e.g. "Bandits". The file is still in the folder, so it isn't
+ * "not in this folder"; it's put back from that card's page.
+ */
+private fun movedTo(disk: LibraryDisk, game: LibraryGame, library: GameLibrary): String? {
+    if (disk.present) return null
+    return library.games.firstOrNull { other ->
+        other.id != game.id && other.presentDisks.any { it.fileName.equals(disk.fileName, ignoreCase = true) }
+    }?.fullTitle
+}
+
 private fun reachable(disk: LibraryDisk, library: GameLibrary): Reachable? {
     if (disk.present) {
         val ref = library.files[disk.fileName] ?: return null
@@ -49,11 +61,16 @@ fun GamePage(
     var renaming by remember { mutableStateOf(false) }
     var moving by remember { mutableStateOf<LibraryDisk?>(null) }
 
+    // A disk moved to another card in this folder can't go in a drive from
+    // here; anything else missing may be in another built folder.
+    fun reach(disk: LibraryDisk): Reachable? =
+        if (movedTo(disk, game, library) != null) null else reachable(disk, library)
     // The boot disk: the catalog's or the guessed one, else the catalog's
     // boot disk found in another built folder.
     val bootRow = game.disks.firstOrNull { it.fileName == game.bootDisk && it.present }
-        ?: game.disks.firstOrNull { !it.present && it.boot && reachable(it, library) != null }
-    val bootTarget = bootRow?.let { reachable(it, library) }
+        ?: game.disks.firstOrNull { !it.present && it.boot && reach(it) != null }
+    val bootTarget = bootRow?.let { reach(it) }
+    val bootMovedTo = game.missingDisks.firstOrNull { it.boot }?.let { movedTo(it, game, library) }
     // "playing now" only for the game that was booted. A disk of this game
     // swapped into a drive mid-way through another game says which drive.
     val diskNames = game.presentDisks.map { it.fileName }.toSet()
@@ -148,6 +165,7 @@ fun GamePage(
                     when {
                         game.isIIgs -> Notice("Needs an Apple IIgs. This emulator runs the Apple II, II+ and IIe, so it won't start.")
                         bootTarget?.elsewhere != null -> Notice("The boot disk (${bootRow.label ?: bootRow.fileName}) is in ${bootTarget.elsewhere}.")
+                        bootMovedTo != null -> Notice("The boot disk (${game.missingBootLabel}) is on the $bootMovedTo card. Put it back from there, or pick another disk to start from.")
                         game.missingBootLabel != null -> Notice("The boot disk (${game.missingBootLabel}) isn't in this folder. Pick the disk you want to start from.")
                     }
 
@@ -185,7 +203,8 @@ fun GamePage(
                 DiskRow(
                     number = index + 1,
                     disk = disk,
-                    target = reachable(disk, library),
+                    target = reach(disk),
+                    movedTo = movedTo(disk, game, library),
                     inD1 = disk.present && disk.fileName == currentDiskPath,
                     inD2 = disk.present && disk.fileName == currentDisk2Path,
                     inHd = disk.present && disk.fileName == currentHdPath,
@@ -199,7 +218,7 @@ fun GamePage(
     }
 
     if (choosing) {
-        val options = game.disks.mapNotNull { d -> reachable(d, library)?.let { d to it } }
+        val options = game.disks.mapNotNull { d -> reach(d)?.let { d to it } }
         ChoiceDialog(
             title = "Which disk do you want to start from?",
             choices = options.map { (d, r) -> (d.label ?: d.fileName) + (r.elsewhere?.let { " (in $it)" } ?: "") } + "CANCEL",
@@ -262,6 +281,8 @@ private fun DiskRow(
     number: Int,
     disk: LibraryDisk,
     target: Reachable?,
+    /** The card in this folder this missing disk was moved to, if any. */
+    movedTo: String?,
     inD1: Boolean,
     inD2: Boolean,
     inHd: Boolean,
@@ -296,6 +317,7 @@ private fun DiskRow(
             Text(
                 when {
                     !missing -> disk.fileName
+                    movedTo != null -> "on the $movedTo card"
                     target?.elsewhere != null -> "in ${target.elsewhere}"
                     else -> "not in this folder"
                 },
