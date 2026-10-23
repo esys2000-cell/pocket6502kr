@@ -11,13 +11,13 @@ import android.os.HandlerThread
 import android.util.Log
 import com.pocket6502.core.ShaderCatalog
 import android.view.Choreographer
-import android.view.SurfaceHolder
-import android.view.SurfaceView
+import android.view.Surface
+import androidx.compose.foundation.AndroidExternalSurface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.platform.LocalContext
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
@@ -74,47 +74,43 @@ fun EmulatorSurfaceView(
     surfaceState: EmulatorSurfaceState,
     modifier: Modifier = Modifier
 ) {
+    val appContext = LocalContext.current.applicationContext
+    // Belt and braces: the surface's onDestroyed normally stops the loop first.
     DisposableEffect(Unit) {
         onDispose { stopRenderLoop(surfaceState) }
     }
 
-    AndroidView(
-        factory = { context ->
-            SurfaceView(context).apply {
-                holder.addCallback(object : SurfaceHolder.Callback {
-                    override fun surfaceCreated(holder: SurfaceHolder) {
-                        surfaceState.loopActive.set(true)
-                        surfaceState.surfaceDirty.set(true)
-                        startRenderLoop(context.applicationContext, holder, surfaceState)
-                    }
-
-                    override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
-                        surfaceState.reportedSize.set(packSize(width, height))
-                        surfaceState.surfaceDirty.set(true)
-                    }
-
-                    override fun surfaceDestroyed(holder: SurfaceHolder) {
-                        stopRenderLoop(surfaceState)
-                    }
-                })
+    // Compose's own SurfaceView wrapper: same surface behind the UI as before,
+    // with its create / resize / destroy delivered here.
+    AndroidExternalSurface(modifier = modifier, isOpaque = true) {
+        onSurface { surface, width, height ->
+            surfaceState.reportedSize.set(packSize(width, height))
+            surfaceState.surfaceDirty.set(true)
+            startRenderLoop(appContext, surface, surfaceState)
+            surface.onChanged { newWidth, newHeight ->
+                surfaceState.reportedSize.set(packSize(newWidth, newHeight))
+                surfaceState.surfaceDirty.set(true)
             }
-        },
-        modifier = modifier
-    )
+            // Called before the surface goes away (and before this coroutine is
+            // cancelled): stopRenderLoop waits for the render thread, so nothing
+            // draws on a dead surface.
+            surface.onDestroyed { stopRenderLoop(surfaceState) }
+        }
+    }
 }
 
-private fun startRenderLoop(context: Context, holder: SurfaceHolder, state: EmulatorSurfaceState) {
+private fun startRenderLoop(context: Context, surface: Surface, state: EmulatorSurfaceState) {
     stopRenderLoop(state)
     state.loopActive.set(true)
     val thread = HandlerThread("EmulatorRender").apply { start() }
     state.renderThread = thread
     // Choreographer is per-thread: it must be obtained on the render looper.
-    Handler(thread.looper).post { VsyncRenderer(context, holder, state).start() }
+    Handler(thread.looper).post { VsyncRenderer(context, surface, state).start() }
 }
 
 /**
  * Stops rendering and waits for the render thread to exit, so nothing touches
- * the surface after surfaceDestroyed() returns. The renderer frees its OpenGL
+ * the surface after it's destroyed. The renderer frees its OpenGL
  * resources on its own thread as the looper quits.
  */
 private fun stopRenderLoop(state: EmulatorSurfaceState) {
@@ -133,7 +129,7 @@ private fun stopRenderLoop(state: EmulatorSurfaceState) {
  */
 private class VsyncRenderer(
     private val appContext: Context,
-    private val holder: SurfaceHolder,
+    private val surface: Surface,
     private val state: EmulatorSurfaceState
 ) : Choreographer.FrameCallback {
 
@@ -220,7 +216,7 @@ private class VsyncRenderer(
         // that a Canvas has used may refuse an OpenGL connection.
         if (!glTried) {
             glTried = true
-            gl = GlFrameRenderer.create(appContext, holder.surface)
+            gl = GlFrameRenderer.create(appContext, surface)
         }
         gl?.let { renderer ->
             val (surfaceWidth, surfaceHeight) = renderer.surfaceSize()
@@ -257,7 +253,7 @@ private class VsyncRenderer(
                 canvas.drawBitmap(bmp, null, dst, paint)
             }
         } finally {
-            holder.unlockCanvasAndPost(canvas)
+            surface.unlockCanvasAndPost(canvas)
         }
         lastDrewGame = gameMode
         return true
@@ -305,16 +301,16 @@ private class VsyncRenderer(
     private fun lockCanvas(): Canvas? {
         if (useHardwareCanvas) {
             try {
-                // Must go through the holder (not holder.surface): the holder's
-                // unlockCanvasAndPost() also releases the SurfaceView lock that
-                // only the holder's lock*Canvas() acquires.
-                return holder.lockHardwareCanvas()
+                // Locked and posted on the same Surface (see renderIfNeeded).
+                // The surface can't vanish mid-draw: onDestroyed waits for
+                // this thread to stop before letting it go.
+                return surface.lockHardwareCanvas()
             } catch (e: Exception) {
                 Log.w(TAG, "lockHardwareCanvas failed, using CPU canvas", e)
                 useHardwareCanvas = false
             }
         }
-        return try { holder.lockCanvas() } catch (_: Exception) { null }
+        return try { surface.lockCanvas(null) } catch (_: Exception) { null }
     }
 
     private companion object {

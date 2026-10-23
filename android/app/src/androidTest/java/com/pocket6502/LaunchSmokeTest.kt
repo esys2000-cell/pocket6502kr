@@ -7,6 +7,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.pocket6502.core.EmulatorViewModel
 import com.pocket6502.ui.MainActivity
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -25,8 +27,29 @@ class LaunchSmokeTest {
             // Give startup work (ROM checks, session offer, first frames) time to fail.
             Thread.sleep(SETTLE_MS)
             assertEquals(Lifecycle.State.RESUMED, scenario.state)
+            // The game picture's surface was created and its render loop started.
+            assertTrue("render thread not running", renderThreadAlive())
         }
     }
+
+    @Test
+    fun renderThreadStopsInBackgroundAndRestarts() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            Thread.sleep(SETTLE_MS)
+            assertTrue("render thread not running", renderThreadAlive())
+            // Going to the background destroys the surface: drawing must stop.
+            scenario.moveToState(Lifecycle.State.CREATED)
+            Thread.sleep(STEP_MS)
+            assertFalse("render thread still running in background", renderThreadAlive())
+            // Back in front: a new surface, a new render loop.
+            scenario.moveToState(Lifecycle.State.RESUMED)
+            Thread.sleep(STEP_MS)
+            assertTrue("render thread didn't restart", renderThreadAlive())
+        }
+    }
+
+    private fun renderThreadAlive() =
+        Thread.getAllStackTraces().keys.any { it.name == "EmulatorRender" && it.isAlive }
 
     @Test
     fun popupsSurviveTheScreenBeingRebuilt() {
@@ -48,6 +71,7 @@ class LaunchSmokeTest {
 
     private companion object {
         const val SETTLE_MS = 5_000L
+        const val STEP_MS = 1_500L
         const val PASTE = "PRINT \"SMOKE TEST\""
     }
 }
