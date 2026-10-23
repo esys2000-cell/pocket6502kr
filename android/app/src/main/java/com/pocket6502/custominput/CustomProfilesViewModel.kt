@@ -1,7 +1,8 @@
 package com.pocket6502.custominput
 
 import android.content.Context
-import com.pocket6502.core.Pocket6502Constants
+import com.pocket6502.Pocket6502Application
+import com.pocket6502.core.settings.PreferencesManager
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -113,11 +114,9 @@ interface CustomProfilesRepository {
 }
 
 private class AndroidCustomProfilesRepository(
-    private val context: Context
+    private val context: Context,
+    private val preferences: PreferencesManager
 ) : CustomProfilesRepository {
-    private val preferences =
-        context.getSharedPreferences(Pocket6502Constants.PREFS_INPUT_SYSTEM, Context.MODE_PRIVATE)
-
     private val catalog = ProfileCatalog(
         storage = object : ProfileStorage {
             override fun list(family: AppleKeyboardFamily) =
@@ -139,20 +138,14 @@ private class AndroidCustomProfilesRepository(
         catalog.delete(family, profileId)
 
     override fun activeProfileId(family: AppleKeyboardFamily): String? =
-        preferences.getString(activePreferenceKey(family), null)
+        preferences.activeCustomProfileId(family)
 
     override fun setActiveProfileId(
         family: AppleKeyboardFamily,
         profileId: String?
     ) {
-        preferences.edit().apply {
-            if (profileId == null) remove(activePreferenceKey(family))
-            else putString(activePreferenceKey(family), profileId)
-        }.apply()
+        preferences.setActiveCustomProfileId(family, profileId)
     }
-
-    private fun activePreferenceKey(family: AppleKeyboardFamily) =
-        "custom_active_profile_${family.name.lowercase()}"
 }
 
 class CustomProfilesViewModel(
@@ -739,8 +732,12 @@ class CustomProfilesViewModel(
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
                     require(modelClass.isAssignableFrom(CustomProfilesViewModel::class.java))
+                    val appContext = context.applicationContext
                     return CustomProfilesViewModel(
-                        AndroidCustomProfilesRepository(context.applicationContext)
+                        AndroidCustomProfilesRepository(
+                            appContext,
+                            (appContext as Pocket6502Application).preferencesManager
+                        )
                     ) as T
                 }
             }

@@ -11,7 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.pocket6502.core.Pocket6502Constants
-import com.pocket6502.core.PreferencesManager
+import com.pocket6502.core.settings.PreferencesManager
 import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.input.KeyboardCameraConfig
 import com.pocket6502.input.ViewportKeyboardLayout

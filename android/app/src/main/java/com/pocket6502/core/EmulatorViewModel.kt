@@ -117,7 +117,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             videoShader = ShaderCatalog.byIdOrOff(prefs.videoShaderId),
             shaderSettingPercents = prefs.shaderSettingPercents(),
             romStatuses = RomRepository.statuses(application),
-            romFolderUri = RomRepository.selectedFolder(application),
+            romFolderUri = prefs.romFolderUri,
             haptics = HapticsUi(
                 enabled = prefs.hapticsEnabled,
                 strengthPercent = prefs.hapticStrengthPercent,
@@ -302,7 +302,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             runCatching {
                 RomRepository.importFolder(context, uri)
             }.onSuccess { result ->
-                RomRepository.rememberFolder(context, uri)
+                prefs.romFolderUri = uri
                 _state.update { it.copy(
                     romFolderUri = uri,
                     romStatuses = result.statuses,

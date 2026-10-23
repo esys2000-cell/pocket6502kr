@@ -55,7 +55,8 @@ Requires:
 ```
 com.pocket6502/
 ├── core/        EmulatorBridge, EmulatorViewModel, MachineController (start/stop/reset/pause),
-│                MachineSettings, SaveStateCapture/SaveStateDisks, RomSetup, Preferences
+│   │            MachineSettings, SaveStateCapture/SaveStateDisks, RomSetup
+│   └── settings/ PreferencesManager (every saved setting), numbered settings migrations
 ├── disk/        DiskSlotManager (working copies, two-step mount), DiskBrowserViewModel,
 │   │            DiskSetMatcher, QuickSwap, save-state bookmarks and disk export
 │   └── library/ Title cards: DiskCatalog, GameGrouper, GameLibrary, GamePage, pictures

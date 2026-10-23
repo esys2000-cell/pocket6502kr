@@ -2,7 +2,7 @@ package com.pocket6502
 
 import android.app.Application
 import android.util.Log
-import com.pocket6502.core.PreferencesManager
+import com.pocket6502.core.settings.PreferencesManager
 import com.pocket6502.core.settings.AndroidSettingsStores
 import com.pocket6502.core.settings.SettingsMigrations
 import com.pocket6502.disk.DiskSlotManager

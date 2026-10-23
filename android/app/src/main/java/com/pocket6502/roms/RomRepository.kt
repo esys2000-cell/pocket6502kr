@@ -3,6 +3,7 @@ package com.pocket6502.roms
 import android.content.Context
 import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
+import com.pocket6502.core.settings.PreferencesManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -21,9 +22,6 @@ data class RomImportResult(
 )
 
 object RomRepository {
-    private const val PREFERENCES = "rom_library"
-    private const val ROM_FOLDER_URI = "rom_folder_uri"
-
     /** No ROM is bigger than this; a larger file isn't copied in full. */
     internal const val MAX_ROM_BYTES = 64L * 1024
 
@@ -42,18 +40,6 @@ object RomRepository {
 
     fun cacheDir(context: Context): File =
         File(context.filesDir, "roms").apply { mkdirs() }
-
-    fun selectedFolder(context: Context): Uri? =
-        context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
-            .getString(ROM_FOLDER_URI, null)
-            ?.let(Uri::parse)
-
-    fun rememberFolder(context: Context, uri: Uri) {
-        context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
-            .edit()
-            .putString(ROM_FOLDER_URI, uri.toString())
-            .apply()
-    }
 
     fun statuses(context: Context): List<RomStatus> =
         RomCatalog.statuses(cacheDir(context))
@@ -155,12 +141,10 @@ object RomRepository {
             )
         }
 
-    fun clear(context: Context) {
+    /** Deletes the imported ROMs and forgets the ROM folder. */
+    fun clear(context: Context, prefs: PreferencesManager) {
         cacheDir(context).listFiles()?.forEach(File::delete)
-        context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
-            .edit()
-            .remove(ROM_FOLDER_URI)
-            .apply()
+        prefs.romFolderUri = null
     }
 }
 
