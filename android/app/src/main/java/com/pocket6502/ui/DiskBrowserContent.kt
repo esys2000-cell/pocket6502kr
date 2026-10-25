@@ -7,6 +7,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.pocket6502.core.AppleModel
+import com.pocket6502.core.AutoStart
 import com.pocket6502.core.EmulatorUiState
 import com.pocket6502.core.EmulatorViewModel
 import com.pocket6502.disk.DiskBrowserViewModel
@@ -40,6 +42,21 @@ fun DiskBrowserContent(
     // TITLES ON DISK covers the whole browser (drive panel too), sliding down
     // from the top like the app's other screens.
     var editingTitles by remember { mutableStateOf<LibraryGame?>(null) }
+    fun boot(game: LibraryGame, uri: android.net.Uri, name: String, path: List<String>, start: AutoStart.Target?) {
+        // Keep only drives holding disks of this same game.
+        val names = game.presentDisks.map { it.fileName }.toSet()
+        val keep = buildSet {
+            if (emuState.currentDiskPath in names) add(DiskSlotManager.DRIVE_1)
+            if (emuState.currentDisk2Path in names) add(DiskSlotManager.DRIVE_2)
+            if (emuState.currentHdPath in names) add(DiskSlotManager.DRIVE_HD)
+        }
+        emulator.bootDisk(
+            uri, name, path.joinToString("/"), game.isHardDisk, keep,
+            title = game.fullTitle, gameDisks = game.disks.map { it.fileName }.toSet(),
+            autoStart = start
+        )
+        browser.close()
+    }
     Box {
     DiskLibrary(
         diskFolderFiles = filteredFiles,
@@ -77,20 +94,10 @@ fun DiskBrowserContent(
                         emulator.loadDiskFromUri(uri, name, drive, path.joinToString("/"))
                     },
                     onEject = { drive -> emulator.ejectDrive(drive) },
-                    onBoot = { game, uri, name, path ->
-                        // Keep only drives holding disks of this same game.
-                        val names = game.presentDisks.map { it.fileName }.toSet()
-                        val keep = buildSet {
-                            if (emuState.currentDiskPath in names) add(DiskSlotManager.DRIVE_1)
-                            if (emuState.currentDisk2Path in names) add(DiskSlotManager.DRIVE_2)
-                            if (emuState.currentHdPath in names) add(DiskSlotManager.DRIVE_HD)
-                        }
-                        emulator.bootDisk(
-                            uri, name, path.joinToString("/"), game.isHardDisk, keep,
-                            title = game.fullTitle, gameDisks = game.disks.map { it.fileName }.toSet()
-                        )
-                        browser.close()
-                    },
+                    onBoot = { game, uri, name, path -> boot(game, uri, name, path, null) },
+                    // The original Apple II's ROM waits at the monitor: no START A TITLE there.
+                    onStartTitle = if (emuState.appleModel == AppleModel.II) null
+                        else { game, uri, name, path, target -> boot(game, uri, name, path, target) },
                     onShowSaves = { game -> onShowSaves(game.presentDisks.map { it.fileName }.toSet()) },
                     onEditTitles = { game -> editingTitles = game },
                     onShowList = onShowList,

@@ -70,6 +70,13 @@ data class LibraryGame(
 }
 
 /** What the user changed by hand in one folder: RENAME and MOVE TO TITLE…. */
+/**
+ * A title's file for START A TITLE…: [disk] the disk image's file name (lower
+ * case, a card can have several), [file] the name exactly as in the DOS 3.3
+ * catalog, [type] its type letter (A, I, B, T).
+ */
+data class StartFile(val disk: String, val file: String, val type: Char)
+
 data class LibraryEdits(
     /** File name (lower case) → the game id it was moved to. */
     val moves: Map<String, String> = emptyMap(),
@@ -85,7 +92,12 @@ data class LibraryEdits(
      */
     val cards: Map<String, String> = emptyMap(),
     /** Game id → the titles on its disk (TITLES ON DISK…); an empty list means "one title". */
-    val titles: Map<String, List<String>> = emptyMap()
+    val titles: Map<String, List<String>> = emptyMap(),
+    /**
+     * Game id → title → the file START A TITLE… starts for it: titles moved
+     * across from a disk's file list in TITLES ON DISK (schema 2).
+     */
+    val starts: Map<String, Map<String, StartFile>> = emptyMap()
 ) {
     fun isMoved(fileName: String): Boolean = fileName.lowercase() in moves
 
@@ -121,11 +133,13 @@ data class LibraryEdits(
         val own = game.presentDisks.map { it.fileName.lowercase() }.filter { it !in moves }
         val renamed = renames[game.id]
         val listed = titles[game.id]
+        val started = starts[game.id]
         return copy(
             cards = cards + own.associateWith { id },
             moves = moves.mapValues { (_, to) -> if (to == game.id) id else to },
             renames = if (renamed == null) renames else renames - game.id + (id to renamed),
-            titles = if (listed == null) titles else titles - game.id + (id to listed)
+            titles = if (listed == null) titles else titles - game.id + (id to listed),
+            starts = if (started == null) starts else starts - game.id + (id to started)
         ) to id
     }
 }

@@ -60,6 +60,7 @@ fun GamePage(
     var choosing by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
     var moving by remember { mutableStateOf<LibraryDisk?>(null) }
+    var startingTitle by remember { mutableStateOf(false) }
 
     // A disk moved to another card in this folder can't go in a drive from
     // here; anything else missing may be in another built folder.
@@ -83,6 +84,24 @@ fun GamePage(
 
     fun boot(target: Reachable) {
         actions.onBoot(game, target.uri, target.name, target.path)
+    }
+
+    // START A TITLE…: the titles that can be started, read from the card's
+    // disks in this folder (DOS 3.3 only) when the page opens.
+    val startTitle = actions.onStartTitle
+    val startSaved = library.starts(game)
+    val startRows by produceState(emptyList<StartTitles.Row>(), game.id, game.contains, startSaved, startTitle != null) {
+        value = if (startTitle == null || game.contains.size < 2 || game.isIIgs || game.isHardDisk) emptyList()
+        else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val dirs = game.presentDisks.mapNotNull { d -> library.readDirectory(d.fileName)?.let { d.fileName to it } }.toMap()
+            StartTitles.rows(game.contains, startSaved, dirs)
+        }
+    }
+    fun startRow(row: StartTitles.Row) {
+        val disk = game.presentDisks.firstOrNull { it.fileName.equals(row.start.disk, ignoreCase = true) } ?: return
+        val target = reach(disk) ?: return
+        startTitle?.invoke(game, target.uri, target.name, target.path,
+            com.pocket6502.core.AutoStart.Target(row.start.file, row.start.type, row.title))
     }
 
     Column(modifier = modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp)) {
@@ -185,6 +204,7 @@ fun GamePage(
                             if (bootRow != null && bootTarget != null) {
                                 Cta("▶ BOOT", filled = true) { boot(bootTarget) }
                                 if (!game.bootSure) Cta("CHOOSE…", filled = false) { choosing = true }
+                                if (startRows.isNotEmpty()) Cta("▶ START A TITLE…", filled = false) { startingTitle = true }
                             } else {
                                 Cta("▶ BOOT ANOTHER DISK…", filled = true) { choosing = true }
                             }
@@ -254,6 +274,14 @@ fun GamePage(
                 choosing = false
                 options.getOrNull(i)?.let { (_, r) -> boot(r) }
             }
+        )
+    }
+
+    if (startingTitle) {
+        StartTitleDialog(
+            rows = startRows,
+            onStart = { row -> startingTitle = false; startRow(row) },
+            onDismiss = { startingTitle = false }
         )
     }
 

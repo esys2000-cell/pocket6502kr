@@ -25,16 +25,26 @@ object DiskDirectory {
         fileName.substringAfterLast('.', "").lowercase() in setOf("dsk", "do", "po", "2mg", "2img") + DiskImageDecoder.EXTENSIONS
 
     /**
+     * One directory entry: [name] as the catalog has it (ProDOS paths as
+     * "DIR/FILE"); [type] its DOS 3.3 type letter (T, I, A, B, S, R, or
+     * null when unknown) on a DOS 3.3 disk, always null on ProDOS.
+     */
+    data class Entry(val name: String, val type: Char?, val dos33: Boolean)
+
+    /**
      * The disk's file names, in directory order (ProDOS paths as "DIR/FILE");
      * null when it isn't a disk this can read, or has no readable directory.
      */
-    fun files(fileName: String, bytes: ByteArray): List<String>? {
+    fun files(fileName: String, bytes: ByteArray): List<String>? = entries(fileName, bytes)?.map { it.name }
+
+    /** Like [files], with each file's type (START A TITLE needs it). */
+    fun entries(fileName: String, bytes: ByteArray): List<Entry>? {
         val ext = fileName.substringAfterLast('.', "").lowercase()
         if (ext in DiskImageDecoder.EXTENSIONS) {
             // .nib / .woz decoded to sectors, .zip / .gz unpacked: then read as any other disk.
             val (name, data) = DiskImageDecoder.unpack(fileName, bytes) ?: return null
             if (name.substringAfterLast('.', "").lowercase() in DiskImageDecoder.EXTENSIONS) return null
-            return files(name, data)
+            return entries(name, data)
         }
         var data = bytes
         var prodosOrder = ext == "po"
@@ -58,7 +68,14 @@ object DiskDirectory {
 
     // ---- DOS 3.3 ----
 
-    private fun dos33(d: ByteArray, prodosOrderImage: Boolean): List<String>? {
+    /** DOS 3.3's file type byte (locked bit off) to its catalog letter. */
+    private fun dosType(byte: Int): Char? = when (byte and 0x7F) {
+        0x00 -> 'T'; 0x01 -> 'I'; 0x02 -> 'A'; 0x04 -> 'B'
+        0x08 -> 'S'; 0x10 -> 'R'; 0x20 -> 'A'; 0x40 -> 'B'
+        else -> null
+    }
+
+    private fun dos33(d: ByteArray, prodosOrderImage: Boolean): List<Entry>? {
         if (d.size != FLOPPY) return null
         fun sector(t: Int, s: Int): ByteArray? {
             if (t !in 0..34 || s !in 0..15) return null
@@ -71,7 +88,7 @@ object DiskDirectory {
         if (vtoc[3].toInt() and 0xFF != 3 || sectorsPerTrack != 16) return null
         var t = vtoc[1].toInt() and 0xFF
         var s = vtoc[2].toInt() and 0xFF
-        val out = mutableListOf<String>()
+        val out = mutableListOf<Entry>()
         val seen = HashSet<Int>()
         while (t != 0 && seen.add(t * 16 + s) && out.size < MAX_FILES) {
             val c = sector(t, s) ?: break
@@ -80,7 +97,9 @@ object DiskDirectory {
                 val first = c[e].toInt() and 0xFF
                 if (first == 0 || first == 0xFF) continue
                 val name = String(ByteArray(30) { (c[e + 3 + it].toInt() and 0x7F).toByte() }, Charsets.US_ASCII).trimEnd()
-                if (name.isNotEmpty() && name.all { it.code in 0x20..0x7E }) out += name
+                if (name.isNotEmpty() && name.all { it.code in 0x20..0x7E }) {
+                    out += Entry(name, dosType(c[e + 2].toInt() and 0xFF), dos33 = true)
+                }
             }
             t = c[1].toInt() and 0xFF
             s = c[2].toInt() and 0xFF
@@ -100,7 +119,7 @@ object DiskDirectory {
 
     // ---- ProDOS ----
 
-    private fun prodos(d: ByteArray, dosOrder: Boolean): List<String>? {
+    private fun prodos(d: ByteArray, dosOrder: Boolean): List<Entry>? {
         val blocks = d.size / 512
         if (blocks < 6) return null
         fun block(b: Int): ByteArray? {
@@ -114,7 +133,7 @@ object DiskDirectory {
         }
         val key = block(2) ?: return null
         if ((key[4].toInt() and 0xF0) != 0xF0 || (key[4].toInt() and 0x0F) == 0) return null
-        val out = mutableListOf<String>()
+        val out = mutableListOf<Entry>()
         val seen = HashSet<Int>()
         fun walk(start: Int, prefix: String, depth: Int) {
             var b = start
@@ -130,7 +149,7 @@ object DiskDirectory {
                     if (st == 0xD) {
                         if (depth < 4) walk(le16(blk, e + 0x11), "$prefix$name/", depth + 1)
                     } else {
-                        out += prefix + name
+                        out += Entry(prefix + name, null, dos33 = false)
                     }
                 }
                 b = le16(blk, 2)
@@ -155,17 +174,26 @@ object DiskDirectory {
      * ("STAR.BLAZER" → "Star Blazer"): no system files, no subdirectory
      * paths' folders, one entry per name.
      */
-    fun suggestions(files: List<String>): List<String> {
+    fun suggestions(files: List<String>): List<String> = suggestionsFrom(files).map { it.first }
+
+    /** [suggestions] with the file each came from: (cleaned title, file name as listed). */
+    fun suggestionsFrom(files: List<String>): List<Pair<String, String>> {
         val names = files.map { it.substringAfterLast('/') }
         val systems = names.filter { it.uppercase().endsWith(".SYSTEM") && it.uppercase() !in systemFiles }
-        return names
-            .filter { it.uppercase() !in systemFiles }
+        return files
+            .filter { it.substringAfterLast('/').uppercase() !in systemFiles }
             // a .SYSTEM loader is the game when it's the only one ("TAXMAN.SYSTEM")
-            .filter { !it.uppercase().endsWith(".SYSTEM") || systems.size == 1 }
-            .map { clean(it) }
-            .filter { it.length > 1 }
-            .distinctBy { it.lowercase() }
+            .filter { !it.substringAfterLast('/').uppercase().endsWith(".SYSTEM") || systems.size == 1 }
+            .map { clean(it.substringAfterLast('/')) to it }
+            .filter { it.first.length > 1 }
+            .distinctBy { it.first.lowercase() }
     }
+
+    /**
+     * How START A TITLE compares a title with a file name: letters and
+     * digits only, any case ("Spy's Demise" and "SPYS DEMISE" are the same).
+     */
+    fun matchKey(text: String): String = text.uppercase().filter { it in 'A'..'Z' || it in '0'..'9' }
 
     /** "STAR.BLAZER" → "Star Blazer"; numbers stay ("NEP2" isn't disk 2 of "Nep"). */
     private fun clean(name: String): String {

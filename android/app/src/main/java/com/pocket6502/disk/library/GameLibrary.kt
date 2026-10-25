@@ -276,14 +276,23 @@ class GameLibrary(private val context: Context, private val scope: CoroutineScop
      * TITLES ON DISK…: [titles] is the user's list (one title or none makes
      * it a single title); null brings back the catalog's list.
      */
-    fun setTitles(game: LibraryGame, titles: List<String>?) {
+    fun setTitles(game: LibraryGame, titles: List<String>?, starts: Map<String, StartFile> = starts(game)) {
         val key = folder?.key ?: return
         edit { e0 ->
             val (e, id) = pinned(e0, game, key)
             val clean = titles?.let(LibraryEdits::cleanTitles)
-            e.copy(titles = if (clean == null) e.titles - id else e.titles + (id to clean))
+            // A start belongs to a title on the card: the user's list, else the catalog's.
+            val kept = (clean ?: catalogTitles(game)).toSet()
+            val keptStarts = starts.filterKeys { it in kept }
+            e.copy(
+                titles = if (clean == null) e.titles - id else e.titles + (id to clean),
+                starts = if (keptStarts.isEmpty()) e.starts - id else e.starts + (id to keptStarts)
+            )
         }
     }
+
+    /** START A TITLE…: the files saved for [game]'s titles (title → file). */
+    fun starts(game: LibraryGame): Map<String, StartFile> = edits.starts[game.id].orEmpty()
 
     /** The catalog's titles for [game]'s disk: saving the same list keeps no edit. */
     fun catalogTitles(game: LibraryGame): List<String> =
@@ -291,6 +300,30 @@ class GameLibrary(private val context: Context, private val scope: CoroutineScop
 
     /** The folder's file [fileName], for reading the disk (TITLES ON DISK…). */
     fun fileUri(fileName: String): Uri? = files[fileName]?.uri
+
+    /**
+     * The directory of the folder's disk [fileName] (TITLES ON DISK…, START A
+     * TITLE…), or null when it can't be read. Slow: call off the main thread.
+     * 5.25" disks only: at most 1 MB is read, so a hard disk never is.
+     */
+    fun readDirectory(fileName: String): List<DiskDirectory.Entry>? {
+        if (!DiskDirectory.canRead(fileName)) return null
+        val uri = fileUri(fileName) ?: return null
+        return runCatching {
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                val out = java.io.ByteArrayOutputStream()
+                val buf = ByteArray(64 * 1024)
+                val limit = DiskDirectory.MAX_FILE_BYTES + 1
+                while (out.size() < limit) {
+                    val n = input.read(buf, 0, minOf(buf.size, limit - out.size()))
+                    if (n < 0) break
+                    out.write(buf, 0, n)
+                }
+                val bytes = out.toByteArray()
+                if (bytes.size > DiskDirectory.MAX_FILE_BYTES) null else DiskDirectory.entries(fileName, bytes)
+            }
+        }.getOrNull()
+    }
 
     /**
      * MOVE TO TITLE… of [fileName] from the card [from] to [to]; null makes a

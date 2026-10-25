@@ -26,7 +26,9 @@ data class MachineConfig(
     val speedPercent: Int,
     val speakerVolumePercent: Int,
     val mockingboardVolumePercent: Int,
-    val audioMuted: Boolean
+    val audioMuted: Boolean,
+    /** START A TITLE: the file to start instead of the disk's menu, for this boot only. */
+    val autoStart: AutoStart.Target? = null
 )
 
 sealed class StartResult {
@@ -156,7 +158,9 @@ class MachineController(
                 disk2Path = config.disk2Path,
                 hdPath = config.hdPath,
                 appleModel = config.modelId,
-                romDirectoryPath = config.romDirectory
+                romDirectoryPath = config.romDirectory,
+                startFileName = config.autoStart?.file,
+                startCommand = config.autoStart?.command ?: 0
             )
         }
         if (result != 0) return StartResult.Failed(bridge.nativeGetLastError())

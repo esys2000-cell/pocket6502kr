@@ -97,11 +97,11 @@ class LibraryStore(context: Context) {
     companion object {
         /**
          * The library edits file's format. 0 = no number (0.6.0 and before),
-         * the same keys as 1 minus `titles`. Raise it, and convert in
+         * the same keys as 1 minus `titles`; 2 adds `starts` (START A TITLE…). Raise it, and convert in
          * [editsFromJson], whenever a key's meaning changes; a new key that
          * older apps can ignore doesn't need it.
          */
-        const val EDITS_SCHEMA_VERSION = 1
+        const val EDITS_SCHEMA_VERSION = 2
 
         fun schemaVersion(text: String): Int = JSONObject(text).optInt("schemaVersion", 0)
 
@@ -119,8 +119,22 @@ class LibraryStore(context: Context) {
                     LibraryEdits.cleanTitles(List(a.length()) { a.optString(it) })
                 }
             }
+            fun starts(): Map<String, Map<String, StartFile>> {
+                val o = json.optJSONObject("starts") ?: return emptyMap()
+                return o.keys().asSequence().associateWith { id ->
+                    val byTitle = o.optJSONObject(id) ?: JSONObject()
+                    byTitle.keys().asSequence().mapNotNull { title ->
+                        val f = byTitle.optJSONObject(title) ?: return@mapNotNull null
+                        val file = f.optString("file").take(com.pocket6502.core.AutoStart.MAX_NAME)
+                        val type = f.optString("type").firstOrNull()
+                        val disk = f.optString("disk").lowercase()
+                        if (file.isEmpty() || disk.isEmpty() || !com.pocket6502.core.AutoStart.canStart(type)) null
+                        else title to StartFile(disk, file, type!!)
+                    }.toMap()
+                }.filterValues { it.isNotEmpty() }
+            }
             return LibraryEdits(moves = map("moves"), asDisk = map("asDisk"), renames = map("renames"),
-                cards = map("cards"), titles = lists("titles"))
+                cards = map("cards"), titles = lists("titles"), starts = starts())
         }
 
         fun editsToJson(edits: LibraryEdits): String {
@@ -132,6 +146,15 @@ class LibraryStore(context: Context) {
                 .put("renames", obj(edits.renames))
                 .put("cards", obj(edits.cards))
                 .put("titles", JSONObject().apply { edits.titles.forEach { (k, v) -> put(k, JSONArray(v)) } })
+                .put("starts", JSONObject().apply {
+                    edits.starts.forEach { (id, byTitle) ->
+                        put(id, JSONObject().apply {
+                            byTitle.forEach { (title, f) ->
+                                put(title, JSONObject().put("disk", f.disk).put("file", f.file).put("type", f.type.toString()))
+                            }
+                        })
+                    }
+                })
                 .toString()
         }
     }

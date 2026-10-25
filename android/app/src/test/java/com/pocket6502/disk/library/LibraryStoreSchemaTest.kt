@@ -42,4 +42,23 @@ class LibraryStoreSchemaTest {
         assertEquals(listOf("x".repeat(LibraryEdits.MAX_TITLE_CHARS), "Joust"), e.titles["a"])
         assertEquals(LibraryEdits.MAX_TITLES, e.titles["b"]!!.size)
     }
+
+    /** Schema 2: START A TITLE…'s files, by card and title; bad entries are dropped. */
+    @Test
+    fun startsRoundTrip() {
+        val starts = mapOf("g" to mapOf("Oil Baron" to StartFile("atom.dsk", "OIL BARON", 'A')))
+        val text = LibraryStore.editsToJson(LibraryEdits(starts = starts))
+        assertEquals(2, LibraryStore.schemaVersion(text))
+        assertEquals(starts, LibraryStore.editsFromJson(text).starts)
+        val bad = """{"schemaVersion":2,"starts":{"g":{"A":{"disk":"x.dsk","file":"A","type":"S"},
+            "B":{"disk":"","file":"B","type":"A"},"C":{"disk":"X.DSK","file":"C","type":"B"}}}}"""
+        assertEquals(mapOf("g" to mapOf("C" to StartFile("x.dsk", "C", 'B'))), LibraryStore.editsFromJson(bad).starts)
+    }
+
+    /** A version 1 file has no starts. */
+    @Test
+    fun readsAVersion1File() {
+        val v1 = """{"schemaVersion":1,"titles":{"g":["A","B"]}}"""
+        assertEquals(emptyMap<String, Map<String, StartFile>>(), LibraryStore.editsFromJson(v1).starts)
+    }
 }

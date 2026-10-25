@@ -84,6 +84,44 @@ fun ChoiceDialog(title: String, choices: List<String>, onChoice: (Int) -> Unit) 
 internal const val MAX_TITLE_LENGTH = LibraryEdits.MAX_TITLE_CHARS
 
 /**
+ * START A TITLE… (DISK_BROWSER_DESIGN.md, "START A TITLE DIRECTLY"): one row
+ * per title that can be started, its name, file and type, and START. START
+ * boots the disk and starts that title, skipping the disk's menu.
+ */
+@Composable
+fun StartTitleDialog(rows: List<StartTitles.Row>, onStart: (StartTitles.Row) -> Unit, onDismiss: () -> Unit) {
+    DialogFrame("Start which title?", onDismiss = onDismiss) {
+        LazyColumn(modifier = Modifier.heightIn(max = 300.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            items(rows.size) { i ->
+                val row = rows[i]
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(5.dp))
+                        .background(Pocket6502Colors.Panel)
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(row.title, color = Pocket6502Colors.PhosphorBright, fontFamily = Pocket6502FontFamily,
+                            fontSize = 12.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        Text(row.detail, color = Pocket6502Colors.PhosphorMuted, fontFamily = Pocket6502FontFamily,
+                            fontSize = 9.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    }
+                    SmallButton("▶ START") { onStart(row) }
+                }
+            }
+        }
+        Text("Skips the disk's menu. A title that needs the menu to set things up first may not run: use BOOT DISK for it.",
+            color = Pocket6502Colors.PhosphorMuted, fontFamily = Pocket6502FontFamily, fontSize = 10.sp, lineHeight = 13.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SmallButton("CANCEL", onClick = onDismiss)
+        }
+    }
+}
+
+/**
  * RENAME: the name shown for this title. ORIGINAL NAME brings back the
  * catalog's / file's name; SAVE needs some text. Typing and pasting stop at
  * [MAX_TITLE_LENGTH]; a longer catalog name already in the box can still be
@@ -179,7 +217,8 @@ fun MoveToGameDialog(disk: LibraryDisk, from: LibraryGame, library: GameLibrary,
 /** What the disk's directory gave: still reading, its suggestions, or none readable. */
 private sealed interface DiskFiles {
     data object Reading : DiskFiles
-    data class Listed(val names: List<String>) : DiskFiles
+    /** [names] the cleaned suggestions; [sources] which file each came from, when it can be started. */
+    data class Listed(val names: List<String>, val sources: Map<String, StartFile> = emptyMap()) : DiskFiles
     data object Unreadable : DiskFiles
 }
 
@@ -193,9 +232,12 @@ private const val MAX_TITLES = LibraryEdits.MAX_TITLES
  */
 @Composable
 fun TitlesOnDiskScreen(game: LibraryGame, library: GameLibrary, onDone: () -> Unit) {
-    val context = androidx.compose.ui.platform.LocalContext.current
     val start = remember { game.contains }
     val titles = remember { mutableStateListOf<String>().apply { addAll(start.map { it.take(MAX_TITLE_LENGTH) }.take(MAX_TITLES)) } }
+    // START A TITLE…: the file behind each title, kept in step with [titles]
+    // (null for a typed one). Moving, editing and removing a title carry it.
+    val startsAtOpen = remember { library.starts(game) }
+    val origins = remember { mutableStateListOf<StartFile?>().apply { addAll(titles.map { startsAtOpen[it] }) } }
     var adding by remember { mutableStateOf("") }
     var files by remember { mutableStateOf<DiskFiles>(DiskFiles.Reading) }
 
@@ -203,24 +245,34 @@ fun TitlesOnDiskScreen(game: LibraryGame, library: GameLibrary, onDone: () -> Un
     // compilation has games on both sides); the user's list is the answer.
     LaunchedEffect(game.id) {
         files = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            val names = game.presentDisks.filter { DiskDirectory.canRead(it.fileName) }.flatMap { disk ->
-                val uri = library.fileUri(disk.fileName) ?: return@flatMap emptyList()
-                runCatching {
-                    context.contentResolver.openInputStream(uri)?.use { input ->
-                        // 5.25" disks only: at most 1 MB is read, so a hard disk never is.
-                        val bytes = input.readNBytesCompat(DiskDirectory.MAX_FILE_BYTES + 1)
-                        if (bytes.size > DiskDirectory.MAX_FILE_BYTES) null else DiskDirectory.files(disk.fileName, bytes)
-                    }
-                }.getOrNull().orEmpty()
+            val read = game.presentDisks.filter { DiskDirectory.canRead(it.fileName) }.flatMap { disk ->
+                library.readDirectory(disk.fileName).orEmpty().map { disk.fileName to it }
             }
-            DiskDirectory.suggestions(names).takeIf { it.isNotEmpty() }
-                ?.let { DiskFiles.Listed(it) } ?: DiskFiles.Unreadable
+            val suggested = DiskDirectory.suggestionsFrom(read.map { it.second.name })
+            // A DOS 3.3 file of a type DOS can start: remember it for START A TITLE….
+            val byName = read.associateBy({ it.second.name }, { it })
+            val sources = suggested.mapNotNull { (title, file) ->
+                val (disk, entry) = byName[file] ?: return@mapNotNull null
+                if (!entry.dos33 || !com.pocket6502.core.AutoStart.canStart(entry.type)) return@mapNotNull null
+                title to StartFile(disk.lowercase(), entry.name, entry.type!!)
+            }.toMap()
+            suggested.map { it.first }.takeIf { it.isNotEmpty() }
+                ?.let { DiskFiles.Listed(it, sources) } ?: DiskFiles.Unreadable
         }
     }
 
-    fun add(text: String) {
+    fun add(text: String, origin: StartFile? = null) {
         val t = text.trim().take(MAX_TITLE_LENGTH)
-        if (t.isNotEmpty() && titles.size < MAX_TITLES && titles.none { it.equals(t, ignoreCase = true) }) titles += t
+        if (t.isNotEmpty() && titles.size < MAX_TITLES && titles.none { it.equals(t, ignoreCase = true) }) {
+            titles += t
+            origins += origin
+        }
+    }
+    /** A file from the disk pane: its file comes along. */
+    fun addFromDisk(name: String) = add(name, (files as? DiskFiles.Listed)?.sources?.get(name))
+    fun swap(i: Int, j: Int) {
+        titles.add(j, titles.removeAt(i))
+        origins.add(j, origins.removeAt(i))
     }
 
     androidx.activity.compose.BackHandler(onBack = onDone)
@@ -244,7 +296,7 @@ fun TitlesOnDiskScreen(game: LibraryGame, library: GameLibrary, onDone: () -> Un
             // card's titles on the right. Each scrolls on its own.
             Row(modifier = Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 DiskPane(files, titles, full = titles.size >= MAX_TITLES, many = game.presentDisks.size > 1,
-                    onAdd = ::add, modifier = Modifier.weight(1f).fillMaxHeight())
+                    onAdd = ::addFromDisk, modifier = Modifier.weight(1f).fillMaxHeight())
                 Column(
                     modifier = Modifier
                         .weight(1.25f)
@@ -269,11 +321,12 @@ fun TitlesOnDiskScreen(game: LibraryGame, library: GameLibrary, onDone: () -> Un
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text("${i + 1}", color = Pocket6502Colors.PhosphorMuted, fontFamily = Pocket6502FontFamily,
                                     fontSize = 11.sp, modifier = Modifier.width(20.dp))
+                                // Editing the text keeps its file (origins is by position).
                                 TextBox(t, modifier = Modifier.weight(1f)) { titles[i] = it }
-                                SmallButton("▲", enabled = i > 0) { titles.add(i - 1, titles.removeAt(i)) }
-                                SmallButton("▼", enabled = i < titles.lastIndex) { titles.add(i + 1, titles.removeAt(i)) }
+                                SmallButton("▲", enabled = i > 0) { swap(i, i - 1) }
+                                SmallButton("▼", enabled = i < titles.lastIndex) { swap(i, i + 1) }
                                 // Removes it; a disk file shows on the left again.
-                                SmallButton("✕") { titles.removeAt(i) }
+                                SmallButton("✕") { titles.removeAt(i); origins.removeAt(i) }
                             }
                         }
                     }
@@ -284,7 +337,7 @@ fun TitlesOnDiskScreen(game: LibraryGame, library: GameLibrary, onDone: () -> Un
                     }
                 }
             }
-            val changed = titles.toList() != start
+            val changed = titles.toList() != start || origins.toList() != start.map { startsAtOpen[it] }
             val notOnCard = filesNotOnCard(files, titles)
             // One row: ADD ALL FROM DISK at the left, under the disk pane;
             // SAVE and CANCEL at the right, well away from it.
@@ -294,14 +347,17 @@ fun TitlesOnDiskScreen(game: LibraryGame, library: GameLibrary, onDone: () -> Un
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (notOnCard.isNotEmpty()) {
-                    SmallButton("ADD ALL FROM DISK", enabled = titles.size < MAX_TITLES) { notOnCard.forEach(::add) }
+                    SmallButton("ADD ALL FROM DISK", enabled = titles.size < MAX_TITLES) { notOnCard.forEach(::addFromDisk) }
                 }
                 Spacer(Modifier.weight(1f))
                 SmallButton("SAVE") {
                     if (changed) {
+                        val starts = titles.indices.mapNotNull { i ->
+                            origins.getOrNull(i)?.let { titles[i].trim().take(MAX_TITLE_LENGTH) to it }
+                        }.filter { it.first.isNotEmpty() }.toMap()
                         val list = titles.map { it.trim() }.filter { it.isNotEmpty() }
                         // The catalog's own list again: no need to keep it as an edit.
-                        library.setTitles(game, if (list == library.catalogTitles(game)) null else list)
+                        library.setTitles(game, if (list == library.catalogTitles(game)) null else list, starts)
                     }
                     onDone()
                 }
@@ -403,16 +459,4 @@ private fun TextBox(value: String, modifier: Modifier = Modifier, placeholder: S
             modifier = Modifier.fillMaxWidth()
         )
     }
-}
-
-/** InputStream.readNBytes is API 33+; this reads up to [limit] bytes on any API. */
-private fun java.io.InputStream.readNBytesCompat(limit: Int): ByteArray {
-    val out = java.io.ByteArrayOutputStream()
-    val buf = ByteArray(64 * 1024)
-    while (out.size() < limit) {
-        val n = read(buf, 0, minOf(buf.size, limit - out.size()))
-        if (n < 0) break
-        out.write(buf, 0, n)
-    }
-    return out.toByteArray()
 }

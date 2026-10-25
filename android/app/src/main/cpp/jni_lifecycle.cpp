@@ -1,5 +1,6 @@
 // Starting and stopping the machine, the emulator thread, pause, reset, model and speed.
 #include "jni_internal.h"
+#include "autostart.h"
 
 using namespace pocket6502;
 
@@ -37,6 +38,8 @@ void emuThreadFunc() {
             std::lock_guard<std::mutex> lock(gEmuMutex);
             gFrame->ExecuteOneFrame(frameTime);
             AndroidKeyboardUpdate(g_nCumulativeCycles);
+            // START A TITLE: the per-frame backup check and its time limits.
+            autostart::afterFrame();
             // Frontends are responsible for presenting after emulation.
             // This mirrors libretro's retro_run() and the SDL main loop.
             // While paused the picture can't change on its own; state changes
@@ -75,6 +78,7 @@ void stopEmulatorLocked() {
         // Calls that passed their gInitialized check finish before this lock
         // is granted; later ones see gInitialized == false and do nothing.
         std::lock_guard<std::mutex> lock(gEmuMutex);
+        autostart::cancel();
         AndroidReleaseAllKeys();
         neutralizePaddleInput();
         frame = gFrame;
@@ -170,7 +174,9 @@ Java_com_pocket6502_core_EmulatorBridge_nativeInit(
     jstring disk2Path,
     jstring hdPath,
     jint appleModel,
-    jstring romDirectoryPath
+    jstring romDirectoryPath,
+    jstring startFileName,
+    jint startCommand
 ) {
     LOGI("=== nativeInit START ===");
     std::lock_guard<std::mutex> lifecycle(gLifecycleMutex);
@@ -190,6 +196,7 @@ Java_com_pocket6502_core_EmulatorBridge_nativeInit(
     if (!hd.empty()) LOGI("HD path: %s", hd.c_str());
     const std::string romDirectory = jstringToString(env, romDirectoryPath);
     if (!romDirectory.empty()) LOGI("User ROM directory: %s", romDirectory.c_str());
+    const std::string startFile = jstringToString(env, startFileName);
 
     // Build the machine under gEmuMutex, so no JNI call can observe it half made.
     std::unique_lock<std::mutex> emuLock(gEmuMutex);
@@ -252,6 +259,14 @@ Java_com_pocket6502_core_EmulatorBridge_nativeInit(
 
         LOGI("Step 9: Post-begin state: g_nAppMode=%d", g_nAppMode);
 
+        // START A TITLE, for this boot only. After Begin(): AppleWin has
+        // filled the I/O table the motor-off check wraps.
+        if (!startFile.empty()) {
+            const bool armed = autostart::arm(startFile, static_cast<unsigned char>(startCommand));
+            LOGI("Start a title: %s (command $%02X) %s", startFile.c_str(),
+                 static_cast<unsigned>(startCommand) & 0xFF, armed ? "armed" : "not armed");
+        }
+
         gInitialized = true;
         gPaddleInputEnabled = true;
         LOGI("=== nativeInit SUCCESS ===");
@@ -310,8 +325,18 @@ Java_com_pocket6502_core_EmulatorBridge_nativeReset(JNIEnv *, jobject) {
     gPaddleInputEnabled = false;
     AndroidReleaseAllKeys();
     neutralizePaddleInput();
+    autostart::cancel();
     ResetMachineState();
     gPaddleInputEnabled = true;
+}
+
+// START A TITLE's outcome for this boot: autostart::Result (0 nothing asked,
+// 1 waiting, 2 started, 3 gave up, 4 DOS didn't use it, 5 cancelled).
+JNIEXPORT jint JNICALL
+Java_com_pocket6502_core_EmulatorBridge_nativeGetAutoStartResult(JNIEnv *, jobject) {
+    if (!gInitialized) return autostart::NONE;
+    std::lock_guard<std::mutex> lock(gEmuMutex);
+    return autostart::result();
 }
 
 // The speeds AppleWin can run at a set rate (UseClockMultiplier in Core.cpp):

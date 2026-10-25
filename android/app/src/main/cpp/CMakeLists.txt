@@ -99,6 +99,7 @@ add_library(pocket6502 SHARED
   jni_audio.cpp
   jni_frame.cpp
   jni_disks.cpp
+  autostart.cpp
 )
 
 if(POCKET6502_BUNDLE_ROMS)

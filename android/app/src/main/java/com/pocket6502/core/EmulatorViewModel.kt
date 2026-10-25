@@ -174,6 +174,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     val nativeAlive: Boolean get() = machine.alive
 
     private var diskActivityJob: Job? = null
+    private var autoStartJob: Job? = null
 
     /**
      * Native start/stop/save/load run here, off the main thread, one at a time.
@@ -385,6 +386,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         hdFile: File?,
         /** What this start runs (work it out before: stopping clears it). */
         game: RunningGame?,
+        /** START A TITLE: the file to start instead of the disk's menu, this boot only. */
+        autoStart: AutoStart.Target? = null,
         afterInit: (EmulatorBridgeApi.() -> List<String>)? = null
     ): List<String> {
         if (nativeAlive) stopMachineLocked()
@@ -412,7 +415,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             speedPercent = current.speedPercent,
             speakerVolumePercent = current.speakerVolumePercent,
             mockingboardVolumePercent = current.mockingboardVolumePercent,
-            audioMuted = current.audioMuted
+            audioMuted = current.audioMuted,
+            autoStart = autoStart
         )
         when (val result = machine.start(config, afterInit)) {
             is StartResult.Failed -> {
@@ -436,6 +440,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             is StartResult.Started -> {
                 _state.update { it.copy(nativeReady = true, emuRunning = true, runningGame = game) }
                 startDiskActivityLoop()
+                if (autoStart != null) watchAutoStart(autoStart)
                 return result.warnings
             }
         }
@@ -821,7 +826,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         hardDisk: Boolean,
         keepDrives: Set<Int>,
         title: String?,
-        gameDisks: Set<String>
+        gameDisks: Set<String>,
+        /** START A TITLE: start this file instead of the disk's menu. */
+        autoStart: AutoStart.Target? = null
     ) {
         launchMachineOp {
             val drive = if (hardDisk) DiskSlotManager.DRIVE_HD else DiskSlotManager.DRIVE_1
@@ -844,7 +851,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             // (AppleWin maps card ROMs at start-up only), so a reset would
             // boot the floppy in slot 6 instead. Taking a hard disk out also
             // restarts, so the machine comes up without the HDD card.
-            val restart = hardDisk || DiskSlotManager.DRIVE_HD in others
+            // START A TITLE is armed when the machine is built, so it always restarts.
+            val restart = hardDisk || DiskSlotManager.DRIVE_HD in others || autoStart != null
             val game = RunningGame(title, name, folderPath, gameDisks)
             if (nativeAlive && !restart) {
                 machine.warmReset()
@@ -854,7 +862,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 val hdCache = diskSlots.cachedDisk(DiskSlotManager.DRIVE_HD)
                 val romSync = syncRomsForBoot(_state.value.appleModel.nativeId, hardDisk = hdCache != null)
                 if (!romSync.canBoot) return@launchMachineOp
-                val warnings = listOfNotNull(romSync.warning) + startMachineLocked(d1Cache, hdCache, game)
+                val warnings = listOfNotNull(romSync.warning) +
+                    startMachineLocked(d1Cache, hdCache, game, autoStart = autoStart)
                 if (warnings.isNotEmpty()) appendError(warnings.joinToString("\n"))
             }
             romWarning?.let(::appendError)
@@ -1180,7 +1189,28 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    /**
+     * START A TITLE: waits for the bridge's outcome (it gives up by itself
+     * after about 10 emulated seconds) and says when the title couldn't be
+     * started directly. Polled off the main thread, like the drive lights.
+     */
+    private fun watchAutoStart(target: AutoStart.Target) {
+        autoStartJob?.cancel()
+        autoStartJob = viewModelScope.launch(Dispatchers.Default) {
+            while (nativeAlive) {
+                val result = AutoStart.Result.of(bridge.nativeGetAutoStartResult())
+                if (result != AutoStart.Result.WAITING) {
+                    android.util.Log.i(LOG_TAG, "start a title ${target.file}: $result")
+                    AutoStart.message(result, target.title)?.let(::appendError)
+                    break
+                }
+                delay(AUTO_START_POLL_MS)
+            }
+        }
+    }
+
     private fun stopLoops() {
+        autoStartJob?.cancel()
         diskActivityJob?.cancel()
         _state.update { it.copy(
             diskActivity = DiskActivityUi(0, 0, 0, 0)
@@ -1228,6 +1258,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     companion object {
         private const val LOG_TAG = "EmulatorViewModel"
+        private const val AUTO_START_POLL_MS = 250L
         val APPLE_MODEL_OPTIONS: List<AppleModel> = AppleModel.entries
     }
 }

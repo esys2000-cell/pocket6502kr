@@ -1,5 +1,6 @@
 // Floppy and hard disks (insert, eject, flush, drive lights) and save states.
 #include "jni_internal.h"
+#include "autostart.h"
 
 using namespace pocket6502;
 
@@ -16,6 +17,8 @@ Java_com_pocket6502_core_EmulatorBridge_nativeInsertDisk(JNIEnv *env, jobject, j
     std::lock_guard<std::mutex> lock(gEmuMutex);
     if (!gInitialized) return -1;
     LOGI("Hot-swapping disk (drive %d): %s", drive, diskPath.c_str());
+    // A disk swap ends START A TITLE: it was for the disk that booted.
+    autostart::cancel();
 
     CardManager &cardManager = GetCardMgr();
     if (cardManager.QuerySlot(SLOT6) != CT_Disk2) {
@@ -45,6 +48,7 @@ Java_com_pocket6502_core_EmulatorBridge_nativeEjectDisk(JNIEnv *, jobject, jint 
     auto *disk2Card = dynamic_cast<Disk2InterfaceCard*>(cardManager.GetObj(SLOT6));
     if (!disk2Card) return -2;
 
+    autostart::cancel();
     const int driveNum = (drive == 2) ? DRIVE_2 : DRIVE_1;
     disk2Card->EjectDisk(driveNum);
     LOGI("Ejected floppy drive %d", drive);
@@ -223,6 +227,8 @@ Java_com_pocket6502_core_EmulatorBridge_nativeLoadState(JNIEnv *env, jobject, js
         return -2;
     }
 
+    // A loaded state is another moment of another boot.
+    autostart::cancel();
     gFrame->clearMessage();
     std::string message;
     try {

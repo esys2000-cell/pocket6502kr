@@ -40,6 +40,13 @@ class LibraryActions(
      * 2026-10-23: tapping BOOT means you want to play that game now.
      */
     val onBoot: (game: LibraryGame, uri: android.net.Uri, name: String, path: List<String>) -> Unit,
+    /**
+     * START A TITLE…: boot this disk and start [target] instead of its menu.
+     * Null when it can't be offered (the original Apple II model, whose ROM
+     * waits at the monitor instead of booting).
+     */
+    val onStartTitle: ((game: LibraryGame, uri: android.net.Uri, name: String, path: List<String>,
+                        target: com.pocket6502.core.AutoStart.Target) -> Unit)? = null,
     val onShowSaves: (LibraryGame) -> Unit,
     /** TITLES ON DISK: the full-screen titles editor for this card. */
     val onEditTitles: (LibraryGame) -> Unit,

@@ -8,7 +8,14 @@ interface EmulatorBridgeApi {
         disk2Path: String? = null,
         hdPath: String? = null,
         appleModel: Int = AppleModel.DEFAULT.nativeId,
-        romDirectoryPath: String? = null
+        romDirectoryPath: String? = null,
+        /**
+         * START A TITLE: the DOS 3.3 file to start instead of the disk's
+         * greeting program, for this boot only (null: boot normally), and
+         * its command ([AutoStart.command]).
+         */
+        startFileName: String? = null,
+        startCommand: Int = 0
     ): Int
     fun nativeKeyDown(pressToken: Long, appleKey: Int)
     fun nativeKeyUp(pressToken: Long)
@@ -64,6 +71,8 @@ interface EmulatorBridgeApi {
     fun nativeCancelPaste() = Unit
     /** Pasted characters not yet taken by the program, or -1 when no paste is running. */
     fun nativeGetPasteRemaining(): Int = -1
+    /** START A TITLE's outcome for the running boot: an [AutoStart.Result] code. */
+    fun nativeGetAutoStartResult(): Int = AutoStart.Result.NONE.code
     fun neutralizeCustomInput()
 }
 
@@ -77,7 +86,9 @@ object EmulatorBridge : EmulatorBridgeApi {
         disk2Path: String?,
         hdPath: String?,
         appleModel: Int,
-        romDirectoryPath: String?
+        romDirectoryPath: String?,
+        startFileName: String?,
+        startCommand: Int
     ): Int
     external override fun nativeKeyDown(pressToken: Long, appleKey: Int)
     external override fun nativeKeyUp(pressToken: Long)
@@ -112,6 +123,7 @@ object EmulatorBridge : EmulatorBridgeApi {
     external override fun nativePasteText(keys: ByteArray): Int
     external override fun nativeCancelPaste()
     external override fun nativeGetPasteRemaining(): Int
+    external override fun nativeGetAutoStartResult(): Int
 
     override fun neutralizeCustomInput() {
         nativeReleaseAllKeys()

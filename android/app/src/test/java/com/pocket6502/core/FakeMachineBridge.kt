@@ -20,9 +20,16 @@ class FakeMachineBridge : EmulatorBridgeApi {
         threads += Thread.currentThread().name
     }
 
-    override fun nativeInit(diskPath: String?, disk2Path: String?, hdPath: String?, appleModel: Int, romDirectoryPath: String?): Int {
+    var initStartFile: String? = null
+    var initStartCommand = 0
+    override fun nativeInit(
+        diskPath: String?, disk2Path: String?, hdPath: String?, appleModel: Int, romDirectoryPath: String?,
+        startFileName: String?, startCommand: Int
+    ): Int {
         record("init")
         initHdPath = hdPath
+        initStartFile = startFileName
+        initStartCommand = startCommand
         return initResult
     }
     override fun nativeRun() { record("run"); running = true }
