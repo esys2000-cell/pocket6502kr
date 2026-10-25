@@ -36,19 +36,12 @@ object AutoStart {
     /** DOS keeps at most this many characters of a name. */
     const val MAX_NAME = 30
 
-    /** What the bridge reports (autostart::Result). */
+    /** What the bridge reports (autostart::Result): logged, not shown. */
     enum class Result(val code: Int) {
         NONE(0), WAITING(1), STARTED(2), GAVE_UP(3), NOT_USED(4), CANCELLED(5);
 
         companion object {
             fun of(code: Int): Result = entries.firstOrNull { it.code == code } ?: NONE
         }
-    }
-
-    /** The message for an outcome, or null when there's nothing to say (it started, or was cancelled). */
-    fun message(result: Result, title: String): String? = when (result) {
-        Result.GAVE_UP -> "Couldn't start $title directly (not standard DOS 3.3): booted normally."
-        Result.NOT_USED -> "Couldn't start $title directly: booted normally."
-        else -> null
     }
 }
