@@ -40,13 +40,26 @@ unsigned __int64 cyclesFor(double seconds) {
     return static_cast<unsigned __int64>(Get6502BaseClock() * seconds);
 }
 
-// DOS has loaded itself: a RUN / BRUN / EXEC command and a name (not blank).
-// Before that both are empty ($9E42 = $00).
+// The name slot as it was at the first disk access (power-on memory, before
+// any of DOS is loaded), and as it was at the previous per-frame check.
+unsigned char gNameAtStart[kNameLength];
+bool gHaveStart = false;
+unsigned char gNameLastFrame[kNameLength];
+bool gHaveLastFrame = false;
+
+// DOS has loaded itself: a RUN / BRUN / EXEC command, and the name slot no
+// longer holds what it held before DOS loaded. "Changed", not "looks like a
+// name": names may hold inverse characters (catalog art, e.g. YACHT RACE's
+// "X ****APPLE][ (GAME)****"). And not just the command: some DOS versions
+// load the command's page before the name's (usotsuki's cracks); swapping
+// then, DOS loaded its own name over ours but kept our command (BRUN HELLO:
+// a `]` prompt).
 bool dosReady() {
+    if (!gHaveStart) return false;
     const BYTE command = mem[kCommandAt];
-    const BYTE first = mem[kNameAt];
-    return (command == CMD_RUN || command == CMD_BRUN || command == CMD_EXEC) &&
-        (first & 0x80) && first != 0xA0;
+    if (command != CMD_RUN && command != CMD_BRUN && command != CMD_EXEC) return false;
+    if (mem[kNameAt] == 0xA0) return false;   // a blank name: nothing to run
+    return std::memcmp(mem + kNameAt, gNameAtStart, kNameLength) != 0;
 }
 
 // How often DOS's area holds our name followed by a space (or the full 30
@@ -89,14 +102,22 @@ void check() {
 
 // Every access goes on to the real drive; on motor off, the check runs first.
 // (check() may put the real entries back, so the real handler is read before.)
+// The first access (the boot ROM starting the drive) takes the snapshot.
+void onAccess(WORD addr) {
+    if (!gHaveStart) {
+        std::memcpy(gNameAtStart, mem + kNameAt, kNameLength);
+        gHaveStart = true;
+    }
+    if ((addr & 0xF) == 0x8) check();   // $C0E8: drive motor off
+}
 BYTE __stdcall ioRead(WORD pc, WORD addr, BYTE write, BYTE value, ULONG cycles) {
     const iofunction real = gDiskRead;
-    if ((addr & 0xF) == 0x8) check();   // $C0E8: drive motor off
+    onAccess(addr);
     return real(pc, addr, write, value, cycles);
 }
 BYTE __stdcall ioWrite(WORD pc, WORD addr, BYTE write, BYTE value, ULONG cycles) {
     const iofunction real = gDiskWrite;
-    if ((addr & 0xF) == 0x8) check();
+    onAccess(addr);
     return real(pc, addr, write, value, cycles);
 }
 
@@ -123,6 +144,8 @@ bool arm(const std::string &name, unsigned char command) {
     gNameChars = static_cast<int>(name.size());
     gCommand = command;
     gSwapped = false;
+    gHaveStart = false;
+    gHaveLastFrame = false;
     gArmedAt = g_nCumulativeCycles;
     gResult = WAITING;
     gDiskRead = IORead[kSlot6Io];
@@ -134,7 +157,17 @@ bool arm(const std::string &name, unsigned char command) {
 
 void afterFrame() {
     if (gResult != WAITING) return;
-    check();   // the backup, for a DOS that doesn't switch the motor off first
+    // The backup, for a DOS that doesn't switch the motor off first. A frame
+    // can end while DOS is still copying a sector into memory (a half-written
+    // name), so here the name must also be the same as at the last frame.
+    // (Motor off comes after a whole read: no such worry there.)
+    if (!gSwapped) {
+        const bool steady = gHaveLastFrame &&
+            std::memcmp(mem + kNameAt, gNameLastFrame, kNameLength) == 0;
+        std::memcpy(gNameLastFrame, mem + kNameAt, kNameLength);
+        gHaveLastFrame = true;
+        if (steady) check();
+    }
     const unsigned __int64 now = g_nCumulativeCycles;
     if (gSwapped) {
         if (copiesOfName() > gCopiesAtSwap) finish(STARTED);
