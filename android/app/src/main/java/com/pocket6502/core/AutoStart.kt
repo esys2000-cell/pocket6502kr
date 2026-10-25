@@ -47,8 +47,8 @@ object AutoStart {
 
     /** The message for an outcome, or null when there's nothing to say (it started, or was cancelled). */
     fun message(result: Result, title: String): String? = when (result) {
-        Result.GAVE_UP -> "Couldn't start $title directly: this disk boots with its own loader, not standard DOS 3.3, so it booted normally into its menu."
-        Result.NOT_USED -> "Couldn't start $title directly: the disk's DOS didn't run it, so it booted normally."
+        Result.GAVE_UP -> "Couldn't start $title directly (not standard DOS 3.3): booted normally."
+        Result.NOT_USED -> "Couldn't start $title directly: booted normally."
         else -> null
     }
 }

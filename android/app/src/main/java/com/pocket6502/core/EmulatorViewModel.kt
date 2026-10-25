@@ -966,8 +966,11 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
      */
     val diskUnavailable = MutableSharedFlow<String>(extraBufferCapacity = 1)
 
-    /** Short notes shown over the game (a toast): START A TITLE's progress. */
-    val notices = MutableSharedFlow<String>(extraBufferCapacity = 4)
+    /** Short notes shown over the game (a toast that goes by itself): START A TITLE's progress. */
+    val notices = MutableSharedFlow<Notice>(extraBufferCapacity = 4)
+
+    /** A toast: [long] stays about 3.5 s, else about 2 s. */
+    data class Notice(val text: String, val long: Boolean = false)
 
     fun ejectDrive(drive: Int) {
         launchMachineOp {
@@ -1202,13 +1205,14 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         autoStartJob = viewModelScope.launch(Dispatchers.Default) {
             // Say so at once: a disk without standard DOS 3.3 takes about
             // 10 seconds before the app knows it can't start the title.
-            notices.tryEmit("Starting ${target.title}…")
+            notices.tryEmit(Notice("Starting ${target.title}… (best effort: standard DOS 3.3 disks only)", long = true))
             while (nativeAlive) {
                 val result = AutoStart.Result.of(bridge.nativeGetAutoStartResult())
                 if (result != AutoStart.Result.WAITING) {
                     android.util.Log.i(LOG_TAG, "start a title ${target.file}: $result")
-                    AutoStart.message(result, target.title)?.let(::appendError)
-                    if (result == AutoStart.Result.STARTED) notices.tryEmit("Started ${target.title}")
+                    // A toast, not a dialog: it may come well into the disk's intro.
+                    AutoStart.message(result, target.title)?.let { notices.tryEmit(Notice(it, long = true)) }
+                    if (result == AutoStart.Result.STARTED) notices.tryEmit(Notice("Started ${target.title}"))
                     break
                 }
                 delay(AUTO_START_POLL_MS)

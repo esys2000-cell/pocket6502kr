@@ -376,8 +376,11 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     }
     // START A TITLE: "Starting Spy Hunter…", then "Started Spy Hunter".
     LaunchedEffect(Unit) {
-        emulatorViewModel.notices.collect { text ->
-            android.widget.Toast.makeText(context, text, android.widget.Toast.LENGTH_SHORT).show()
+        emulatorViewModel.notices.collect { n ->
+            android.widget.Toast.makeText(
+                context, n.text,
+                if (n.long) android.widget.Toast.LENGTH_LONG else android.widget.Toast.LENGTH_SHORT
+            ).show()
         }
     }
 
