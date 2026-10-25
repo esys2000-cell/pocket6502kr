@@ -95,6 +95,8 @@ fun GamePage(
                 modifier = Modifier.phosphorClickable(onClick = onBack).padding(vertical = 4.dp)
             )
             Spacer(Modifier.weight(1f))
+            SmallButton("TITLES ON DISK") { actions.onEditTitles(game) }
+            Spacer(Modifier.width(6.dp))
             SmallButton("RENAME") { renaming = true }
             Spacer(Modifier.width(6.dp))
             CloseButton(onClick = actions.onDismiss)

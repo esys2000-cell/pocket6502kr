@@ -83,9 +83,25 @@ data class LibraryEdits(
      * Written when such a card is first edited, so files coming and going
      * don't change its id, and its name, picture and moved disks stay.
      */
-    val cards: Map<String, String> = emptyMap()
+    val cards: Map<String, String> = emptyMap(),
+    /** Game id → the titles on its disk (TITLES ON DISK…); an empty list means "one title". */
+    val titles: Map<String, List<String>> = emptyMap()
 ) {
     fun isMoved(fileName: String): Boolean = fileName.lowercase() in moves
+
+    companion object {
+        /** At most this many titles on one card (TITLES ON DISK…). */
+        const val MAX_TITLES = 64
+        /** The longest one title can be: RENAME's limit. */
+        const val MAX_TITLE_CHARS = 80
+
+        /** A titles list as it's kept: trimmed, cut to the limits, no blanks or repeats. */
+        fun cleanTitles(titles: List<String>): List<String> =
+            titles.map { it.trim().take(MAX_TITLE_CHARS).trim() }
+                .filter { it.isNotEmpty() }
+                .distinctBy { it.lowercase() }
+                .take(MAX_TITLES)
+    }
 
     /** PUT BACK: forgets the move, so the disk goes where the catalog or matcher puts it. */
     fun withoutMove(fileName: String): LibraryEdits {
@@ -104,10 +120,12 @@ data class LibraryEdits(
         val id = newId()
         val own = game.presentDisks.map { it.fileName.lowercase() }.filter { it !in moves }
         val renamed = renames[game.id]
+        val listed = titles[game.id]
         return copy(
             cards = cards + own.associateWith { id },
             moves = moves.mapValues { (_, to) -> if (to == game.id) id else to },
-            renames = if (renamed == null) renames else renames - game.id + (id to renamed)
+            renames = if (renamed == null) renames else renames - game.id + (id to renamed),
+            titles = if (listed == null) titles else titles - game.id + (id to listed)
         ) to id
     }
 }
@@ -236,7 +254,7 @@ object GameGrouper {
             subtitle = subtitle,
             tags = files.flatMap(DiskNames::tags).distinct().take(3),
             disks = ordered,
-            contains = game?.contains.orEmpty(),
+            contains = edits.titles[id] ?: game?.contains.orEmpty(),
             isIIgs = game?.isIIgs == true,
             inCatalog = game != null,
             bootDisk = bootDisk,

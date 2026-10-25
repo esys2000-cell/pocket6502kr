@@ -41,6 +41,8 @@ class LibraryActions(
      */
     val onBoot: (game: LibraryGame, uri: android.net.Uri, name: String, path: List<String>) -> Unit,
     val onShowSaves: (LibraryGame) -> Unit,
+    /** TITLES ON DISK: the full-screen titles editor for this card. */
+    val onEditTitles: (LibraryGame) -> Unit,
     val onShowList: () -> Unit,
     val onDismiss: () -> Unit
 )
@@ -99,7 +101,6 @@ fun GameLibraryPane(
     }
 
     var query by rememberSaveable(library.folder) { mutableStateOf("") }
-    var menuFor by remember { mutableStateOf<LibraryGame?>(null) }
     val gridState = rememberLazyGridState()
     val scope = rememberCoroutineScope()
     val shown = remember(library.games, query) {
@@ -187,8 +188,7 @@ fun GameLibraryPane(
                         driveMark = mark,
                         picture = library.pictureFile(game),
                         pictureStamp = library.pictureStamp(game),
-                        onClick = { onCardTap(game) { openGameId = it } },
-                        onLongClick = { menuFor = game }
+                        onClick = { onCardTap(game) { openGameId = it } }
                     )
                 }
                 if (library.status == GameLibrary.Status.READY && shown.isEmpty() && query.isNotBlank()) {
@@ -246,9 +246,6 @@ fun GameLibraryPane(
         }
     }
 
-    menuFor?.let { game ->
-        CardMenu(game = game, library = library, onOpen = { openGameId = game.id }, onDismiss = { menuFor = null })
-    }
 }
 
 private fun onCardTap(

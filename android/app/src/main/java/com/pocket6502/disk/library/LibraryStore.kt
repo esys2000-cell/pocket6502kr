@@ -75,22 +75,65 @@ class LibraryStore(context: Context) {
     fun edits(folderKey: String): LibraryEdits = runCatching {
         val f = editsFile(folderKey)
         if (!f.exists()) return LibraryEdits()
-        val json = JSONObject(f.readText())
-        fun map(name: String): Map<String, String> {
-            val o = json.optJSONObject(name) ?: return emptyMap()
-            return o.keys().asSequence().associateWith { o.getString(it) }
-        }
-        LibraryEdits(moves = map("moves"), asDisk = map("asDisk"), renames = map("renames"), cards = map("cards"))
+        editsFromJson(f.readText())
     }.getOrDefault(LibraryEdits())
 
-    fun saveEdits(folderKey: String, edits: LibraryEdits) {
-        fun obj(m: Map<String, String>) = JSONObject().apply { m.forEach { (k, v) -> put(k, v) } }
-        val json = JSONObject()
-            .put("moves", obj(edits.moves))
-            .put("asDisk", obj(edits.asDisk))
-            .put("renames", obj(edits.renames))
-            .put("cards", obj(edits.cards))
-        writeAtomically(editsFile(folderKey), json.toString())
+    /**
+     * Writes [edits], unless the file was written by a newer app (a higher
+     * [EDITS_SCHEMA_VERSION]): that one is kept as it is, so going back to an
+     * older version doesn't lose what the newer one saved. Returns false then.
+     */
+    fun saveEdits(folderKey: String, edits: LibraryEdits): Boolean {
+        val f = editsFile(folderKey)
+        val existing = if (f.exists()) runCatching { schemaVersion(f.readText()) }.getOrDefault(0) else 0
+        if (existing > EDITS_SCHEMA_VERSION) {
+            android.util.Log.w("Pocket6502Library", "edits file is schema $existing, newer than $EDITS_SCHEMA_VERSION: not overwritten")
+            return false
+        }
+        writeAtomically(f, editsToJson(edits))
+        return true
+    }
+
+    companion object {
+        /**
+         * The library edits file's format. 0 = no number (0.6.0 and before),
+         * the same keys as 1 minus `titles`. Raise it, and convert in
+         * [editsFromJson], whenever a key's meaning changes; a new key that
+         * older apps can ignore doesn't need it.
+         */
+        const val EDITS_SCHEMA_VERSION = 1
+
+        fun schemaVersion(text: String): Int = JSONObject(text).optInt("schemaVersion", 0)
+
+        /** Reads an edits file of any version; a newer one is read as far as this app understands it. */
+        fun editsFromJson(text: String): LibraryEdits {
+            val json = JSONObject(text)
+            fun map(name: String): Map<String, String> {
+                val o = json.optJSONObject(name) ?: return emptyMap()
+                return o.keys().asSequence().associateWith { o.getString(it) }
+            }
+            fun lists(name: String): Map<String, List<String>> {
+                val o = json.optJSONObject(name) ?: return emptyMap()
+                return o.keys().asSequence().associateWith { k ->
+                    val a = o.optJSONArray(k) ?: JSONArray()
+                    LibraryEdits.cleanTitles(List(a.length()) { a.optString(it) })
+                }
+            }
+            return LibraryEdits(moves = map("moves"), asDisk = map("asDisk"), renames = map("renames"),
+                cards = map("cards"), titles = lists("titles"))
+        }
+
+        fun editsToJson(edits: LibraryEdits): String {
+            fun obj(m: Map<String, String>) = JSONObject().apply { m.forEach { (k, v) -> put(k, v) } }
+            return JSONObject()
+                .put("schemaVersion", EDITS_SCHEMA_VERSION)
+                .put("moves", obj(edits.moves))
+                .put("asDisk", obj(edits.asDisk))
+                .put("renames", obj(edits.renames))
+                .put("cards", obj(edits.cards))
+                .put("titles", JSONObject().apply { edits.titles.forEach { (k, v) -> put(k, JSONArray(v)) } })
+                .toString()
+        }
     }
 
     /** Every folder's snapshot, for finding a missing disk in another built folder. */

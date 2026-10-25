@@ -273,6 +273,26 @@ class GameLibrary(private val context: Context, private val scope: CoroutineScop
     }
 
     /**
+     * TITLES ON DISK…: [titles] is the user's list (one title or none makes
+     * it a single title); null brings back the catalog's list.
+     */
+    fun setTitles(game: LibraryGame, titles: List<String>?) {
+        val key = folder?.key ?: return
+        edit { e0 ->
+            val (e, id) = pinned(e0, game, key)
+            val clean = titles?.let(LibraryEdits::cleanTitles)
+            e.copy(titles = if (clean == null) e.titles - id else e.titles + (id to clean))
+        }
+    }
+
+    /** The catalog's titles for [game]'s disk: saving the same list keeps no edit. */
+    fun catalogTitles(game: LibraryGame): List<String> =
+        catalog?.games?.get(game.id)?.contains.orEmpty()
+
+    /** The folder's file [fileName], for reading the disk (TITLES ON DISK…). */
+    fun fileUri(fileName: String): Uri? = files[fileName]?.uri
+
+    /**
      * MOVE TO TITLE… of [fileName] from the card [from] to [to]; null makes a
      * new card of the disk alone. Home-made cards on both ends get a saved
      * id first, so the move doesn't change which card is which.

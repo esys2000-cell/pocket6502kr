@@ -43,7 +43,8 @@ class GameGrouperTest {
         assertTrue(titleCountText(Int.MAX_VALUE).length <= 12)
     }
 
-    /** Buckets give the same groups as comparing every pair (as build_catalog.py does). */
+    /** Buckets give the same groups as comparing every pair (as build_catalog.py does),
+     *  work disks joining the crack they're named after. */
     @Test
     fun bucketsMatchEveryPair() {
         val names = catalog.disks.keys.take(1500)
@@ -52,6 +53,9 @@ class GameGrouperTest {
         fun find(i: Int): Int { var x = i; while (parent[x] != x) x = parent[x]; return x }
         for (i in names.indices) for (j in 0 until i) {
             if (DiskSetMatcher.sameGame(titles[i], titles[j])) parent[find(i)] = find(j)
+        }
+        for (i in names.indices) for (j in names.indices) {
+            if (i != j && DiskSetMatcher.isWorkOf(names[i], names[j])) parent[find(i)] = find(j)
         }
         val pairwise = names.indices.groupBy(::find).values.map { it.toSet() }.toSet()
         val buckets = DiskSetMatcher.groups(names).map { it.toSet() }.toSet()
@@ -152,6 +156,27 @@ class GameGrouperTest {
             edits = LibraryEdits(moves = mapOf("ultima_v_britannia.dsk" to GameGrouper.localId("ultima_v_britannia.dsk")))
         )
         assertEquals(2, split.size)
+    }
+
+    /** TITLES ON DISK…: the user's list wins over the catalog's; an empty list means one title. */
+    @Test
+    fun titlesOnDisk() {
+        val name = "Choplifter, Star Blazer, Robot Battle, Night Crawler.dsk"
+        val plain = build(name).single()
+        assertEquals(0, plain.contains.size)
+        val four = listOf("Choplifter", "Star Blazer", "Robot Battle", "Night Crawler")
+        assertEquals(four, build(name, edits = LibraryEdits(titles = mapOf(plain.id to four))).single().contains)
+
+        val comp = build("joust,choplifter.dsk").single()
+        assertEquals(listOf("Joust", "Choplifter"), comp.contains)
+        assertEquals(0, build("joust,choplifter.dsk", edits = LibraryEdits(titles = mapOf(comp.id to emptyList()))).single().contains.size)
+    }
+
+    @Test
+    fun pinCarriesTitles() {
+        val card = build("My Comp.dsk").single()
+        val (pinned, id) = LibraryEdits(titles = mapOf(card.id to listOf("A", "B"))).pin(card) { "local:/x" }
+        assertEquals(mapOf(id to listOf("A", "B")), pinned.titles)
     }
 
     @Test

@@ -1,0 +1,177 @@
+package com.pocket6502.disk.library
+
+/**
+ * The file names on a disk image, for TITLES ON DISK… suggestions
+ * (DISK_BROWSER_DESIGN.md section 5): DOS 3.3 catalogs and ProDOS
+ * directories, subdirectories included. Reads the bytes only; nothing is
+ * decided from them. Only 5.25" floppy images (140 KB of sectors): hard
+ * disks (`.hdv`, or a bigger `.po` / `.2mg`) aren't read, so the user types
+ * their titles. `.nib`, `.woz`, `.zip` and `.gz` go through [DiskImageDecoder] first.
+ */
+object DiskDirectory {
+
+    private const val SECTOR = 256
+    private const val FLOPPY = 35 * 16 * SECTOR
+    private const val MAX_FILES = 200
+
+    /** Largest file [files] is given: a 5.25" .woz is about 234 KB; a hard disk is never read. */
+    const val MAX_FILE_BYTES = DiskImageDecoder.MAX_BYTES
+
+    /** The physical sector a ProDOS block's halves are on, in a DOS-order image. */
+    private val dosOrderHalves = arrayOf(0 to 14, 13 to 12, 11 to 10, 9 to 8, 7 to 6, 5 to 4, 3 to 2, 1 to 15)
+
+    /** True for the extensions [files] can read (5.25" disks; never `.hdv`). */
+    fun canRead(fileName: String): Boolean =
+        fileName.substringAfterLast('.', "").lowercase() in setOf("dsk", "do", "po", "2mg", "2img") + DiskImageDecoder.EXTENSIONS
+
+    /**
+     * The disk's file names, in directory order (ProDOS paths as "DIR/FILE");
+     * null when it isn't a disk this can read, or has no readable directory.
+     */
+    fun files(fileName: String, bytes: ByteArray): List<String>? {
+        val ext = fileName.substringAfterLast('.', "").lowercase()
+        if (ext in DiskImageDecoder.EXTENSIONS) {
+            // .nib / .woz decoded to sectors, .zip / .gz unpacked: then read as any other disk.
+            val (name, data) = DiskImageDecoder.unpack(fileName, bytes) ?: return null
+            if (name.substringAfterLast('.', "").lowercase() in DiskImageDecoder.EXTENSIONS) return null
+            return files(name, data)
+        }
+        var data = bytes
+        var prodosOrder = ext == "po"
+        if (ext == "2mg" || ext == "2img") {
+            if (data.size < 64 || String(data, 0, 4, Charsets.US_ASCII) != "2IMG") return null
+            val format = le32(data, 12)
+            val offset = le32(data, 24)
+            val length = le32(data, 28).let { if (it == 0 && format == 1) le32(data, 20) * 512 else it }
+            if (offset <= 0 || offset + length > data.size || length <= 0) return null
+            data = data.copyOfRange(offset, offset + length)
+            prodosOrder = format == 1
+            if (format == 2) return null          // nibbles
+        } else if (ext !in setOf("dsk", "do", "po")) {
+            return null
+        }
+        if (data.size != FLOPPY) return null       // a hard disk: typing only
+        if (prodosOrder) return prodos(data, dosOrder = false) ?: dos33(data, prodosOrderImage = true)
+        // A .dsk is usually DOS order, but ProDOS disks are often saved as .dsk too.
+        return dos33(data, prodosOrderImage = false) ?: prodos(data, dosOrder = true)
+    }
+
+    // ---- DOS 3.3 ----
+
+    private fun dos33(d: ByteArray, prodosOrderImage: Boolean): List<String>? {
+        if (d.size != FLOPPY) return null
+        fun sector(t: Int, s: Int): ByteArray? {
+            if (t !in 0..34 || s !in 0..15) return null
+            val phys = if (prodosOrderImage) prodosSectorOf(s) else s
+            val o = (t * 16 + phys) * SECTOR
+            return d.copyOfRange(o, o + SECTOR)
+        }
+        val vtoc = sector(17, 0) ?: return null
+        val sectorsPerTrack = vtoc[0x35].toInt() and 0xFF
+        if (vtoc[3].toInt() and 0xFF != 3 || sectorsPerTrack != 16) return null
+        var t = vtoc[1].toInt() and 0xFF
+        var s = vtoc[2].toInt() and 0xFF
+        val out = mutableListOf<String>()
+        val seen = HashSet<Int>()
+        while (t != 0 && seen.add(t * 16 + s) && out.size < MAX_FILES) {
+            val c = sector(t, s) ?: break
+            for (i in 0 until 7) {
+                val e = 0x0B + i * 35
+                val first = c[e].toInt() and 0xFF
+                if (first == 0 || first == 0xFF) continue
+                val name = String(ByteArray(30) { (c[e + 3 + it].toInt() and 0x7F).toByte() }, Charsets.US_ASCII).trimEnd()
+                if (name.isNotEmpty() && name.all { it.code in 0x20..0x7E }) out += name
+            }
+            t = c[1].toInt() and 0xFF
+            s = c[2].toInt() and 0xFF
+        }
+        return out.takeIf { it.isNotEmpty() }
+    }
+
+    /**
+     * Where DOS 3.3 sector [s] sits in a ProDOS-order track: the inverse of
+     * [dosOrderHalves] (block half h of a track holds DOS sector halves[h]).
+     */
+    private val prodosPosOfDosSector = IntArray(16).also { inv ->
+        dosOrderHalves.forEachIndexed { i, (a, c) -> inv[a] = 2 * i; inv[c] = 2 * i + 1 }
+    }
+
+    private fun prodosSectorOf(s: Int): Int = prodosPosOfDosSector[s]
+
+    // ---- ProDOS ----
+
+    private fun prodos(d: ByteArray, dosOrder: Boolean): List<String>? {
+        val blocks = d.size / 512
+        if (blocks < 6) return null
+        fun block(b: Int): ByteArray? {
+            if (b !in 0 until blocks) return null
+            if (!dosOrder) return d.copyOfRange(b * 512, b * 512 + 512)
+            if (d.size != FLOPPY) return null
+            val (a, c) = dosOrderHalves[b % 8]
+            val t = b / 8
+            return d.copyOfRange((t * 16 + a) * SECTOR, (t * 16 + a + 1) * SECTOR) +
+                d.copyOfRange((t * 16 + c) * SECTOR, (t * 16 + c + 1) * SECTOR)
+        }
+        val key = block(2) ?: return null
+        if ((key[4].toInt() and 0xF0) != 0xF0 || (key[4].toInt() and 0x0F) == 0) return null
+        val out = mutableListOf<String>()
+        val seen = HashSet<Int>()
+        fun walk(start: Int, prefix: String, depth: Int) {
+            var b = start
+            while (b != 0 && seen.add(b) && out.size < MAX_FILES) {
+                val blk = block(b) ?: return
+                for (i in 0 until 13) {
+                    val e = 4 + i * 39
+                    val st = (blk[e].toInt() and 0xF0) shr 4
+                    val len = blk[e].toInt() and 0x0F
+                    if (st == 0 || st >= 0xE || len == 0) continue
+                    val name = String(blk, e + 1, len, Charsets.US_ASCII)
+                    if (!name.all { it.isLetterOrDigit() || it == '.' }) return
+                    if (st == 0xD) {
+                        if (depth < 4) walk(le16(blk, e + 0x11), "$prefix$name/", depth + 1)
+                    } else {
+                        out += prefix + name
+                    }
+                }
+                b = le16(blk, 2)
+            }
+        }
+        walk(2, "", 0)
+        return out.takeIf { it.isNotEmpty() }
+    }
+
+    private fun le16(b: ByteArray, o: Int) = (b[o].toInt() and 0xFF) or ((b[o + 1].toInt() and 0xFF) shl 8)
+    private fun le32(b: ByteArray, o: Int) = le16(b, o) or (le16(b, o + 2) shl 16)
+
+    // ---- Suggestions ----
+
+    private val systemFiles = setOf(
+        "PRODOS", "BASIC.SYSTEM", "DOS", "FPBASIC", "INTBASIC", "BASICS", "QUIT.SYSTEM",
+        "BITSY.BOOT", "BITSY.BYE", "NS.CLOCK.SYSTEM", "CLOCK.SYSTEM", "LOADER.SYSTEM"
+    )
+
+    /**
+     * The file names worth offering as titles, cleaned like file names
+     * ("STAR.BLAZER" → "Star Blazer"): no system files, no subdirectory
+     * paths' folders, one entry per name.
+     */
+    fun suggestions(files: List<String>): List<String> {
+        val names = files.map { it.substringAfterLast('/') }
+        val systems = names.filter { it.uppercase().endsWith(".SYSTEM") && it.uppercase() !in systemFiles }
+        return names
+            .filter { it.uppercase() !in systemFiles }
+            // a .SYSTEM loader is the game when it's the only one ("TAXMAN.SYSTEM")
+            .filter { !it.uppercase().endsWith(".SYSTEM") || systems.size == 1 }
+            .map { clean(it) }
+            .filter { it.length > 1 }
+            .distinctBy { it.lowercase() }
+    }
+
+    /** "STAR.BLAZER" → "Star Blazer"; numbers stay ("NEP2" isn't disk 2 of "Nep"). */
+    private fun clean(name: String): String {
+        val stem = name.replace(Regex("""(?i)\.(?:system|obj|bin|bas|prg)$"""), "")
+            .replace('.', ' ').replace('_', ' ').replace(Regex("""\s+"""), " ").trim()
+        if (stem != stem.uppercase() && stem != stem.lowercase()) return stem
+        return stem.split(" ").joinToString(" ") { w -> w.lowercase().replaceFirstChar { it.uppercase() } }
+    }
+}

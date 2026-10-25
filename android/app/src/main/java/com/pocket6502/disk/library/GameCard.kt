@@ -16,7 +16,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -30,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import com.pocket6502.ui.theme.phosphorClickable
 import android.graphics.BitmapFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -58,8 +61,7 @@ fun GameCard(
     picture: java.io.File? = null,
     /** When this card's picture last changed (GameLibrary.pictureStamp); a new value reloads it. */
     pictureStamp: Long = 0L,
-    onClick: () -> Unit,
-    onLongClick: () -> Unit
+    onClick: () -> Unit
 ) {
     val selected = driveMark != null
     val shape = RoundedCornerShape(8.dp)
@@ -77,7 +79,7 @@ fun GameCard(
                 },
                 shape = shape
             )
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .phosphorClickable(onClick = onClick)
     ) {
         Box(modifier = Modifier.fillMaxWidth().aspectRatio(1.46f)) {
             Cover(game, picture, pictureStamp)

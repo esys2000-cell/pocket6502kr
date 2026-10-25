@@ -1,8 +1,12 @@
 package com.pocket6502.ui
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import com.pocket6502.core.EmulatorUiState
 import com.pocket6502.core.EmulatorViewModel
 import com.pocket6502.disk.DiskBrowserViewModel
@@ -10,6 +14,9 @@ import com.pocket6502.disk.DiskLibrary
 import com.pocket6502.disk.DiskSlotManager
 import com.pocket6502.disk.library.GameLibraryPane
 import com.pocket6502.disk.library.LibraryActions
+import com.pocket6502.disk.library.LibraryGame
+import com.pocket6502.disk.library.TitlesOnDiskScreen
+import com.pocket6502.ui.components.SlideOverlay
 
 /**
  * The disk browser's content: the plain list and the game grid, wired to
@@ -30,6 +37,10 @@ fun DiskBrowserContent(
         else browser.files.filter { it.extension !in hd }
     }
     DisposableEffect(Unit) { onDispose { browser.released() } }
+    // TITLES ON DISK covers the whole browser (drive panel too), sliding down
+    // from the top like the app's other screens.
+    var editingTitles by remember { mutableStateOf<LibraryGame?>(null) }
+    Box {
     DiskLibrary(
         diskFolderFiles = filteredFiles,
         diskFolderSubdirs = browser.subfolders,
@@ -81,6 +92,7 @@ fun DiskBrowserContent(
                         browser.close()
                     },
                     onShowSaves = { game -> onShowSaves(game.presentDisks.map { it.fileName }.toSet()) },
+                    onEditTitles = { game -> editingTitles = game },
                     onShowList = onShowList,
                     onDismiss = { browser.close() }
                 ),
@@ -88,4 +100,11 @@ fun DiskBrowserContent(
             )
         }
     )
+    SlideOverlay(target = editingTitles) { game ->
+        // Keyed so a second card's editor starts fresh.
+        androidx.compose.runtime.key(game.id) {
+            TitlesOnDiskScreen(game, browser.library, onDone = { editingTitles = null })
+        }
+    }
+    }
 }

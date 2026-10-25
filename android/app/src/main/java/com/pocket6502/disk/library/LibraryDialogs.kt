@@ -2,16 +2,20 @@ package com.pocket6502.disk.library
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
@@ -23,8 +27,14 @@ import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
 
 @Composable
-private fun DialogFrame(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    Dialog(onDismissRequest = onDismiss) {
+private fun DialogFrame(
+    title: String,
+    onDismiss: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Dialog(
+        onDismissRequest = onDismiss
+    ) {
         Column(
             modifier = Modifier
                 .widthIn(max = 420.dp)
@@ -71,7 +81,7 @@ fun ChoiceDialog(title: String, choices: List<String>, onChoice: (Int) -> Unit) 
 }
 
 /** Longest name you can type for a title; 99% of catalog titles fit. */
-internal const val MAX_TITLE_LENGTH = 80
+internal const val MAX_TITLE_LENGTH = LibraryEdits.MAX_TITLE_CHARS
 
 /**
  * RENAME: the name shown for this title. ORIGINAL NAME brings back the
@@ -166,22 +176,243 @@ fun MoveToGameDialog(disk: LibraryDisk, from: LibraryGame, library: GameLibrary,
     }
 }
 
-/** Long-press on a card. */
+/** What the disk's directory gave: still reading, its suggestions, or none readable. */
+private sealed interface DiskFiles {
+    data object Reading : DiskFiles
+    data class Listed(val names: List<String>) : DiskFiles
+    data object Unreadable : DiskFiles
+}
+
+private const val MAX_TITLES = LibraryEdits.MAX_TITLES
+
+/**
+ * TITLES ON DISK (DISK_BROWSER_DESIGN.md section 5), full screen: two panes, the disk's
+ * files on the left and the card's titles on the right; tap to move a file
+ * across, ✕ to remove a title (a disk file shows on the left again). The right pane always works, even when the
+ * disk can't be read. Nothing is decided from the files.
+ */
 @Composable
-fun CardMenu(game: LibraryGame, library: GameLibrary, onOpen: () -> Unit, onDismiss: () -> Unit) {
-    var renaming by remember { mutableStateOf(false) }
-    var moving by remember { mutableStateOf(false) }
-    when {
-        renaming -> RenameDialog(game.fullTitle) { name ->
-            if (name != null) library.rename(game, name)
-            onDismiss()
-        }
-        moving -> MoveToGameDialog(game.presentDisks.first(), game, library, onDone = onDismiss)
-        else -> DialogFrame(game.fullTitle, onDismiss = onDismiss) {
-            DialogItem("Open title page") { onDismiss(); onOpen() }
-            DialogItem("RENAME") { renaming = true }
-            if (game.presentDisks.size == 1) DialogItem("MOVE TO TITLE…") { moving = true }
-            DialogItem("CANCEL", color = Pocket6502Colors.PhosphorMuted, onClick = onDismiss)
+fun TitlesOnDiskScreen(game: LibraryGame, library: GameLibrary, onDone: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val start = remember { game.contains }
+    val titles = remember { mutableStateListOf<String>().apply { addAll(start.map { it.take(MAX_TITLE_LENGTH) }.take(MAX_TITLES)) } }
+    var adding by remember { mutableStateOf("") }
+    var files by remember { mutableStateOf<DiskFiles>(DiskFiles.Reading) }
+
+    // Suggestions from every disk of the card that can be read (a two-sided
+    // compilation has games on both sides); the user's list is the answer.
+    LaunchedEffect(game.id) {
+        files = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val names = game.presentDisks.filter { DiskDirectory.canRead(it.fileName) }.flatMap { disk ->
+                val uri = library.fileUri(disk.fileName) ?: return@flatMap emptyList()
+                runCatching {
+                    context.contentResolver.openInputStream(uri)?.use { input ->
+                        // 5.25" disks only: at most 1 MB is read, so a hard disk never is.
+                        val bytes = input.readNBytesCompat(DiskDirectory.MAX_FILE_BYTES + 1)
+                        if (bytes.size > DiskDirectory.MAX_FILE_BYTES) null else DiskDirectory.files(disk.fileName, bytes)
+                    }
+                }.getOrNull().orEmpty()
+            }
+            DiskDirectory.suggestions(names).takeIf { it.isNotEmpty() }
+                ?.let { DiskFiles.Listed(it) } ?: DiskFiles.Unreadable
         }
     }
+
+    fun add(text: String) {
+        val t = text.trim().take(MAX_TITLE_LENGTH)
+        if (t.isNotEmpty() && titles.size < MAX_TITLES && titles.none { it.equals(t, ignoreCase = true) }) titles += t
+    }
+
+    androidx.activity.compose.BackHandler(onBack = onDone)
+    // Full screen, like the app's other screens (About, ROM setup); it slides
+    // down from the top (SlideOverlay, in DiskBrowserContent).
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Pocket6502Colors.Background)
+            // Taps on the empty parts don't reach the browser underneath.
+            .clickable(
+                indication = null,
+                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+            ) { }
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+    ) {
+        Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Titles on this disk", color = Pocket6502Colors.PhosphorBright, fontFamily = Pocket6502FontFamily,
+                fontSize = 13.sp)
+            // Two panes, like a file manager: the disk's files on the left, the
+            // card's titles on the right. Each scrolls on its own.
+            Row(modifier = Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                DiskPane(files, titles, full = titles.size >= MAX_TITLES, many = game.presentDisks.size > 1,
+                    onAdd = ::add, modifier = Modifier.weight(1f).fillMaxHeight())
+                Column(
+                    modifier = Modifier
+                        .weight(1.25f)
+                        .fillMaxHeight()
+                        .drawBehind {
+                            drawLine(Pocket6502Colors.Divider, androidx.compose.ui.geometry.Offset(0f, 0f),
+                                androidx.compose.ui.geometry.Offset(0f, size.height), strokeWidth = 1.dp.toPx())
+                        }
+                        .padding(start = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    PaneHeader("ON THE CARD (${titles.size})")
+                    Column(
+                        modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        if (titles.isEmpty()) {
+                            Text("No titles listed: it shows as one title.", color = Pocket6502Colors.PhosphorMuted,
+                                fontFamily = Pocket6502FontFamily, fontSize = 11.sp)
+                        }
+                        titles.forEachIndexed { i, t ->
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("${i + 1}", color = Pocket6502Colors.PhosphorMuted, fontFamily = Pocket6502FontFamily,
+                                    fontSize = 11.sp, modifier = Modifier.width(20.dp))
+                                TextBox(t, modifier = Modifier.weight(1f)) { titles[i] = it }
+                                SmallButton("▲", enabled = i > 0) { titles.add(i - 1, titles.removeAt(i)) }
+                                SmallButton("▼", enabled = i < titles.lastIndex) { titles.add(i + 1, titles.removeAt(i)) }
+                                // Removes it; a disk file shows on the left again.
+                                SmallButton("✕") { titles.removeAt(i) }
+                            }
+                        }
+                    }
+                    if (titles.size >= MAX_TITLES) Hint("$MAX_TITLES titles is the most a disk can list.")
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        TextBox(adding, placeholder = "Add a title…", modifier = Modifier.weight(1f)) { adding = it }
+                        SmallButton("ADD", enabled = adding.isNotBlank() && titles.size < MAX_TITLES) { add(adding); adding = "" }
+                    }
+                }
+            }
+            val changed = titles.toList() != start
+            val notOnCard = filesNotOnCard(files, titles)
+            // One row: ADD ALL FROM DISK at the left, under the disk pane;
+            // SAVE and CANCEL at the right, well away from it.
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (notOnCard.isNotEmpty()) {
+                    SmallButton("ADD ALL FROM DISK", enabled = titles.size < MAX_TITLES) { notOnCard.forEach(::add) }
+                }
+                Spacer(Modifier.weight(1f))
+                SmallButton("SAVE") {
+                    if (changed) {
+                        val list = titles.map { it.trim() }.filter { it.isNotEmpty() }
+                        // The catalog's own list again: no need to keep it as an edit.
+                        library.setTitles(game, if (list == library.catalogTitles(game)) null else list)
+                    }
+                    onDone()
+                }
+                SmallButton("CANCEL") { onDone() }
+            }
+        }
+    }
+}
+
+/** The disk's file names that aren't on the card yet (case doesn't matter). */
+private fun filesNotOnCard(files: DiskFiles, titles: List<String>): List<String> =
+    (files as? DiskFiles.Listed)?.names.orEmpty().filter { n -> titles.none { it.equals(n, ignoreCase = true) } }
+
+/** The left pane: what the disk's directory lists, minus what's on the card. Tap to move right. */
+@Composable
+private fun DiskPane(
+    files: DiskFiles,
+    titles: List<String>,
+    full: Boolean,
+    many: Boolean,
+    onAdd: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val left = filesNotOnCard(files, titles)
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        PaneHeader(
+            when (files) {
+                is DiskFiles.Listed -> "ON THE DISK (${files.names.size})"
+                else -> "ON THE DISK"
+            }
+        )
+        val message = when {
+            files == DiskFiles.Reading -> "Reading the disk…"
+            files == DiskFiles.Unreadable -> (if (many) "Can't read these disks" else "Can't read this disk") +
+                " (a hard disk, copy-protected, or not DOS 3.3 / ProDOS).\n\nType the titles on the right."
+            left.isEmpty() -> "Everything the disk lists is on the card."
+            else -> null
+        }
+        if (message != null) {
+            Text(message, color = Pocket6502Colors.PhosphorMuted, fontFamily = Pocket6502FontFamily,
+                fontSize = 11.sp, lineHeight = 14.sp)
+        } else {
+            Column(
+                modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                left.forEach { n ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(Pocket6502Colors.Panel)
+                            .phosphorClickable(enabled = !full) { onAdd(n) }
+                            .padding(horizontal = 10.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        // One line that scrolls sideways (swipe) when it's longer than the pane;
+                        // a tap still moves it across.
+                        Text(n, color = if (full) Pocket6502Colors.PhosphorDim else Pocket6502Colors.Phosphor,
+                            fontFamily = Pocket6502FontFamily, fontSize = 12.sp, maxLines = 1, softWrap = false,
+                            modifier = Modifier.weight(1f).horizontalScroll(androidx.compose.foundation.rememberScrollState()))
+                        Text("▶", color = Pocket6502Colors.PhosphorMuted, fontFamily = Pocket6502FontFamily, fontSize = 12.sp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PaneHeader(text: String, modifier: Modifier = Modifier) {
+    Text(text, color = Pocket6502Colors.PhosphorBright, fontFamily = Pocket6502FontFamily, fontSize = 11.sp, modifier = modifier)
+}
+
+@Composable
+private fun Hint(text: String) {
+    Text(text, color = Pocket6502Colors.PhosphorMuted, fontFamily = Pocket6502FontFamily, fontSize = 10.sp,
+        modifier = Modifier.padding(top = 4.dp))
+}
+
+/** A one-line text box like RENAME's, at most [MAX_TITLE_LENGTH] characters. */
+@Composable
+private fun TextBox(value: String, modifier: Modifier = Modifier, placeholder: String? = null, onChange: (String) -> Unit) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(5.dp))
+            .border(1.dp, Pocket6502Colors.PhosphorMuted, RoundedCornerShape(5.dp))
+            .padding(horizontal = 8.dp, vertical = 6.dp)
+    ) {
+        if (value.isEmpty() && placeholder != null) {
+            Text(placeholder, color = Pocket6502Colors.PhosphorDim, fontFamily = Pocket6502FontFamily, fontSize = 12.sp)
+        }
+        BasicTextField(
+            value = value,
+            onValueChange = { onChange(it.take(MAX_TITLE_LENGTH)) },
+            singleLine = true,
+            textStyle = TextStyle(color = Pocket6502Colors.Phosphor, fontFamily = Pocket6502FontFamily, fontSize = 12.sp),
+            cursorBrush = SolidColor(Pocket6502Colors.Phosphor),
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+/** InputStream.readNBytes is API 33+; this reads up to [limit] bytes on any API. */
+private fun java.io.InputStream.readNBytesCompat(limit: Int): ByteArray {
+    val out = java.io.ByteArrayOutputStream()
+    val buf = ByteArray(64 * 1024)
+    while (out.size() < limit) {
+        val n = read(buf, 0, minOf(buf.size, limit - out.size()))
+        if (n < 0) break
+        out.write(buf, 0, n)
+    }
+    return out.toByteArray()
 }
