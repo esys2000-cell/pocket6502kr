@@ -79,8 +79,4 @@ object FolderLister {
             } ?: 0L
         }.getOrDefault(0L)
     }
-
-    /** A [DocumentFile] for a subfolder, for code that still works with them. */
-    fun folderFile(context: Context, entry: FolderEntry): DocumentFile? =
-        DocumentFile.fromTreeUri(context, entry.uri)
 }

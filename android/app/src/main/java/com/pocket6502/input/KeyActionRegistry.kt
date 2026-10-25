@@ -21,12 +21,7 @@ enum class KeyActionCategory {
 
 enum class AppleKeyboardFamily {
     APPLE_II,
-    APPLE_IIE;
-
-    companion object {
-        fun fromModelIndex(modelIndex: Int): AppleKeyboardFamily =
-            if (modelIndex <= 1) APPLE_II else APPLE_IIE
-    }
+    APPLE_IIE
 }
 
 enum class KeyActionBehavior {

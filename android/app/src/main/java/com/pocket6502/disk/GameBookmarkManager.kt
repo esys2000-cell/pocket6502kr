@@ -293,8 +293,6 @@ class GameBookmarkManager(private val context: Context) {
         return Stored(emptyList(), emptyList())
     }
 
-    fun getLastPlayed(): GameBookmark? = getAll().firstOrNull()
-
     fun save(bookmark: GameBookmark) = synchronized(lock) {
         val stored = loadForWrite()
         val all = stored.bookmarks.toMutableList()
@@ -326,16 +324,6 @@ class GameBookmarkManager(private val context: Context) {
         }
         persist(all.filter { it.id != id }, stored.unreadable)
         pruneDiskSnapshots()
-    }
-
-    fun updateProfile(id: String, profileId: String?) = synchronized(lock) {
-        val stored = loadForWrite()
-        val all = stored.bookmarks.toMutableList()
-        val index = all.indexOfFirst { it.id == id }
-        if (index >= 0) {
-            all[index] = all[index].copy(profileId = profileId)
-            persist(all, stored.unreadable)
-        }
     }
 
     private fun persist(bookmarks: List<GameBookmark>, unreadable: List<Any>) {

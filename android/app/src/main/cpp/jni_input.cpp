@@ -73,22 +73,6 @@ Java_com_pocket6502_core_EmulatorBridge_nativeGetPasteRemaining(JNIEnv *, jobjec
 }
 
 JNIEXPORT void JNICALL
-Java_com_pocket6502_core_EmulatorBridge_nativeSetPaddleButton(
-    JNIEnv *, jobject, jint button, jboolean pressed
-) {
-    if (!gInitialized || !gPaddleInputEnabled || button < 0 || button > 1) return;
-    std::lock_guard<std::mutex> lock(gEmuMutex);
-    if (!gInitialized || !gPaddleInputEnabled) return;
-    const int appleButton =
-        button == 0 ? Paddle::ourOpenApple : Paddle::ourSolidApple;
-    if (pressed) {
-        Paddle::setButtonPressed(appleButton);
-    } else {
-        Paddle::setButtonReleased(appleButton);
-    }
-}
-
-JNIEXPORT void JNICALL
 Java_com_pocket6502_core_EmulatorBridge_nativeSetPaddleButtons(
     JNIEnv *, jobject, jint buttonMask
 ) {

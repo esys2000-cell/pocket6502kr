@@ -52,12 +52,7 @@ enum class DpadSector(val jsonName: String) {
     EAST("east"),
     SOUTH_WEST("southWest"),
     SOUTH("south"),
-    SOUTH_EAST("southEast");
-
-    companion object {
-        fun fromCell(column: Int, row: Int): DpadSector =
-            entries[row.coerceIn(0, 2) * 3 + column.coerceIn(0, 2)]
-    }
+    SOUTH_EAST("southEast")
 }
 
 data class LogicalBounds(

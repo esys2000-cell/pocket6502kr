@@ -1229,7 +1229,5 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     companion object {
         private const val LOG_TAG = "EmulatorViewModel"
         val APPLE_MODEL_OPTIONS: List<AppleModel> = AppleModel.entries
-
-        val VIDEO_MODE_LABELS: List<String> = VideoMode.entries.map { it.label }
     }
 }

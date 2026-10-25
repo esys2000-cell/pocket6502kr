@@ -42,7 +42,7 @@ class DiskSlotManager(private val context: Context) {
         object Unchanged : WriteBackResult()
         data class Written(val fileName: String) : WriteBackResult()
         /** The changes could not reach the user's file; a copy was kept in app storage. */
-        data class Rescued(val fileName: String, val reason: String, val rescuedFile: File) : WriteBackResult()
+        data class Rescued(val fileName: String, val reason: String) : WriteBackResult()
         /** The changes could not be saved anywhere. */
         data class Failed(val fileName: String, val reason: String) : WriteBackResult()
     }
@@ -220,7 +220,8 @@ class DiskSlotManager(private val context: Context) {
         } catch (e: Exception) {
             val reason = e.message ?: e.javaClass.simpleName
             try {
-                WriteBackResult.Rescued(slot.fileName, reason, rescue(slot))
+                rescue(slot)
+                WriteBackResult.Rescued(slot.fileName, reason)
             } catch (rescueError: Exception) {
                 WriteBackResult.Failed(
                     slot.fileName,
@@ -245,11 +246,6 @@ class DiskSlotManager(private val context: Context) {
         return ext in SUPPORTED_EXTENSIONS
     }
 
-    fun isHardDiskExtension(fileName: String): Boolean {
-        val ext = fileName.substringAfterLast('.', "").lowercase()
-        return ext in HD_EXTENSIONS
-    }
-
     // --- internals ---
 
     private fun clearSlotLocked(drive: Int, keepFile: File?) {
@@ -258,30 +254,18 @@ class DiskSlotManager(private val context: Context) {
     }
 
     /** Keeps changed disk data that couldn't be written to the user's file. */
-    private fun rescue(slot: Slot): File {
+    private fun rescue(slot: Slot) {
         val dir = File(context.filesDir, RESCUE_DIR).also { it.mkdirs() }
         val safeName = slot.fileName.replace(Regex("[^A-Za-z0-9._ -]"), "_")
         val target = File(dir, "${slot.mountId}_$safeName")
         slot.cacheFile.inputStream().use { input ->
             writeFileAtomically(target) { output -> copyWithSha256(input, output) }
         }
-        return target
     }
 
-    private fun openTruncatingOutput(uri: Uri): OutputStream {
-        val resolver = context.contentResolver
-        // "wt" truncates; a few providers reject it, so fall back to "w".
-        // Disk images keep their size when written, so a provider that
-        // ignores truncation still ends up with the correct bytes.
-        val stream = try {
-            resolver.openOutputStream(uri, "wt")
-        } catch (_: IllegalArgumentException) {
-            resolver.openOutputStream(uri, "w")
-        } catch (_: UnsupportedOperationException) {
-            resolver.openOutputStream(uri, "w")
-        }
-        return stream ?: throw IOException("could not open file for writing")
-    }
+    // Disk images keep their size when written, so a provider that ignores
+    // truncation (the "w" fallback) still ends up with the correct bytes.
+    private fun openTruncatingOutput(uri: Uri): OutputStream = context.contentResolver.openTruncatingOutput(uri)
 
     private fun newMountId(): String =
         SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date()) +

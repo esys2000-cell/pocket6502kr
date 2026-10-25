@@ -360,11 +360,6 @@ private fun PaletteKeyGrid(
     }
 }
 
-private fun AppleKeyboardFamily.editorLabel(): String = when (this) {
-    AppleKeyboardFamily.APPLE_II -> "APPLE II"
-    AppleKeyboardFamily.APPLE_IIE -> "APPLE IIe"
-}
-
 /**
  * The one button style in the palette.
  * - Tap button: green outline, green text.

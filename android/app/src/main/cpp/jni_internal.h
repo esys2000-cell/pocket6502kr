@@ -77,9 +77,7 @@ std::shared_ptr<SoundBuffer> createAndroidSoundBuffer(
 
 // --- Frames (jni_frame.cpp) ---
 extern std::atomic<int> gFramesProduced;
-extern std::atomic<int> gFramesDelivered;
 bool videoModeFromAndroidId(int id, VideoType_e &videoMode);
-int videoModeToAndroidId(VideoType_e videoMode);
 
 class AndroidFrame : public common2::CommonFrame {
 public:

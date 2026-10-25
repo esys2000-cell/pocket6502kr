@@ -34,7 +34,6 @@ import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.core.compatibilityDescription
-import com.pocket6502.core.displayName
 import com.pocket6502.core.profileLabel
 import com.pocket6502.ui.theme.phosphorClickable
 

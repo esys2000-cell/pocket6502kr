@@ -19,7 +19,6 @@ import com.pocket6502.core.InputMode
 import com.pocket6502.core.VideoMode
 import com.pocket6502.core.ShaderCatalog
 import com.pocket6502.core.ShaderSpec
-import com.pocket6502.disk.QuickSwapDisk
 import com.pocket6502.disk.QuickSwapMenu
 import com.pocket6502.BuildConfig
 import com.pocket6502.ui.theme.Pocket6502Colors
@@ -35,7 +34,6 @@ fun EmulatorToolbar(
     customProfileLoaded: Boolean,
     customProfile: com.pocket6502.custominput.CustomInputProfile?,
     customEditing: Boolean,
-    customSaving: Boolean,
     gameViewportUnlocked: Boolean,
     toolbarHeight: Dp,
     actions: ToolbarActions,
@@ -109,7 +107,6 @@ fun EmulatorToolbar(
                         page = systemMenuPage,
                         emuState = emuState,
                         onPageChange = { systemMenuPage = it },
-                        onDismiss = { showSystemMenu = false; systemMenuPage = SystemMenuPage.ROOT },
                         onReset = { showSystemMenu = false; actions.system.onReset() },
                         onSelectSpeed = actions.system.onSelectSpeed,
                         onSetAudioMuted = actions.system.onSetAudioMuted,
@@ -199,8 +196,6 @@ fun EmulatorToolbar(
                         customProfileLoaded = customProfileLoaded,
                         customProfile = customProfile,
                         customEditing = customEditing,
-                        customSaving = customSaving,
-                        onDismiss = { showInputMenu = false },
                         onSplit = { showInputMenu = false; actions.input.onSplit() },
                         onFull = { showInputMenu = false; actions.input.onFull() },
                         onCustom = { showInputMenu = false; actions.input.onCustom() },
@@ -245,7 +240,6 @@ fun EmulatorToolbar(
                         gameViewportUnlocked = gameViewportUnlocked,
                         viewportAdjustable = inputMode != InputMode.FULL_KEYBOARD,
                         onPageChange = { viewMenuPage = it },
-                        onDismiss = { showViewMenu = false; viewMenuPage = ViewMenuPage.ROOT },
                         onViewportToggle = { showViewMenu = false; actions.view.onViewportToggle() },
                         onViewportMax = { showViewMenu = false; actions.view.onViewportMax() },
                         onSelectVideoMode = { showViewMenu = false; viewMenuPage = ViewMenuPage.ROOT; actions.view.onSelectVideoMode(it) },
@@ -316,7 +310,6 @@ private fun SystemMenuContent(
     page: SystemMenuPage,
     emuState: EmulatorUiState,
     onPageChange: (SystemMenuPage) -> Unit,
-    onDismiss: () -> Unit,
     onReset: () -> Unit,
     onSelectSpeed: (Int) -> Unit,
     onSetAudioMuted: (Boolean) -> Unit,
@@ -403,8 +396,6 @@ private fun InputMenuContent(
     customProfileLoaded: Boolean,
     customProfile: com.pocket6502.custominput.CustomInputProfile?,
     customEditing: Boolean,
-    customSaving: Boolean,
-    onDismiss: () -> Unit,
     onSplit: () -> Unit,
     onFull: () -> Unit,
     onCustom: () -> Unit,
@@ -521,7 +512,6 @@ private fun ViewMenuContent(
     /** False in Full mode, which always shows the largest picture. */
     viewportAdjustable: Boolean,
     onPageChange: (ViewMenuPage) -> Unit,
-    onDismiss: () -> Unit,
     onViewportToggle: () -> Unit,
     onViewportMax: () -> Unit,
     onSelectVideoMode: (Int) -> Unit,

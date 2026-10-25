@@ -81,7 +81,7 @@ fun GamePage(
         "HD".takeIf { currentHdPath in diskNames }
     )
 
-    fun boot(disk: LibraryDisk, target: Reachable) {
+    fun boot(target: Reachable) {
         actions.onBoot(game, target.uri, target.name, target.path)
     }
 
@@ -183,7 +183,7 @@ fun GamePage(
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                             modifier = Modifier.padding(top = 4.dp)) {
                             if (bootRow != null && bootTarget != null) {
-                                Cta("▶ BOOT", filled = true) { boot(bootRow, bootTarget) }
+                                Cta("▶ BOOT", filled = true) { boot(bootTarget) }
                                 if (!game.bootSure) Cta("CHOOSE…", filled = false) { choosing = true }
                             } else {
                                 Cta("▶ BOOT ANOTHER DISK…", filled = true) { choosing = true }
@@ -211,13 +211,13 @@ fun GamePage(
             val sections = game.releases.ifEmpty { listOf(LibraryRelease(null, "", game.disks)) }
             sections.forEachIndexed { s, release ->
                 if (release.name.isNotEmpty()) item(key = "release-$s") {
-                    val start = release.bootDisk?.let { d -> reach(d)?.let { d to it } }
+                    val start = release.bootDisk?.let { d -> reach(d) }
                     Row(modifier = Modifier.fillMaxWidth().padding(top = if (s == 0) 0.dp else 8.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         Text(release.name.uppercase(), color = Pocket6502Colors.Amber, fontFamily = Pocket6502FontFamily,
                             fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                         if (!game.isIIgs && start != null) {
-                            SmallButton("▶ BOOT") { boot(start.first, start.second) }
+                            SmallButton("▶ BOOT") { boot(start) }
                         }
                     }
                 }
@@ -252,7 +252,7 @@ fun GamePage(
             } + "CANCEL",
             onChoice = { i ->
                 choosing = false
-                options.getOrNull(i)?.let { (d, r) -> boot(d, r) }
+                options.getOrNull(i)?.let { (_, r) -> boot(r) }
             }
         )
     }

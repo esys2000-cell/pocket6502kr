@@ -385,11 +385,6 @@ Java_com_pocket6502_core_EmulatorBridge_nativeSetAudioMuted(
     gAudioMuted = muted;
 }
 
-JNIEXPORT jboolean JNICALL
-Java_com_pocket6502_core_EmulatorBridge_nativeGetAudioMuted(JNIEnv *, jobject) {
-    return gAudioMuted.load() ? JNI_TRUE : JNI_FALSE;
-}
-
 JNIEXPORT jint JNICALL
 Java_com_pocket6502_core_EmulatorBridge_nativeSetSpeakerVolume(
     JNIEnv *, jobject, jint percent
@@ -404,16 +399,6 @@ Java_com_pocket6502_core_EmulatorBridge_nativeSetSpeakerVolume(
 }
 
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_core_EmulatorBridge_nativeGetSpeakerVolume(JNIEnv *, jobject) {
-    if (!gInitialized) return -1;
-    std::scoped_lock lock(gEmuMutex, gAudioMutex);
-    if (!gInitialized || !gFrame) return -1;
-    return userVolumeToPercent(
-        SpkrGetVolume(),
-        GetPropertySheet().GetVolumeMax());
-}
-
-JNIEXPORT jint JNICALL
 Java_com_pocket6502_core_EmulatorBridge_nativeSetMockingboardVolume(
     JNIEnv *, jobject, jint percent
 ) {
@@ -425,18 +410,6 @@ Java_com_pocket6502_core_EmulatorBridge_nativeSetMockingboardVolume(
     auto &mockingboard = GetCardMgr().GetMockingboardCardMgr();
     mockingboard.SetVolume(percentToUserVolume(percent, volumeMax), volumeMax);
     return userVolumeToPercent(mockingboard.GetVolume(), volumeMax);
-}
-
-JNIEXPORT jint JNICALL
-Java_com_pocket6502_core_EmulatorBridge_nativeGetMockingboardVolume(
-    JNIEnv *, jobject
-) {
-    if (!gInitialized) return -1;
-    std::scoped_lock lock(gEmuMutex, gAudioMutex);
-    if (!gInitialized || !gFrame) return -1;
-    return userVolumeToPercent(
-        GetCardMgr().GetMockingboardCardMgr().GetVolume(),
-        GetPropertySheet().GetVolumeMax());
 }
 
 } // extern "C"

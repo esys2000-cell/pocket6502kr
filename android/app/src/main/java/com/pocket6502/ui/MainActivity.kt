@@ -1,6 +1,5 @@
 package com.pocket6502.ui
 
-import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -38,15 +37,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import androidx.core.content.FileProvider
 import com.pocket6502.custominput.CustomInputEditor
 import com.pocket6502.custominput.CustomInputProfile
-import com.pocket6502.custominput.CustomInputProfileStore
 import com.pocket6502.custominput.CustomInputStrip
 import com.pocket6502.custominput.CustomSide
 import com.pocket6502.custominput.CustomProfileDestination
@@ -63,23 +59,16 @@ import com.pocket6502.core.Pocket6502Constants
 import com.pocket6502.core.ShaderCatalog
 import com.pocket6502.Pocket6502Application
 import com.pocket6502.R
-import com.pocket6502.disk.DiskLibrary
 import com.pocket6502.disk.DiskSlotManager
 import com.pocket6502.disk.GameBookmark
 import com.pocket6502.disk.QuickSwap
 import com.pocket6502.disk.DiskBrowserViewModel
-import com.pocket6502.disk.library.GameLibraryPane
-import com.pocket6502.disk.library.LibraryActions
-import com.pocket6502.disk.QuickSwapMenu
 import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.input.FullKeyboardOverlay
 import com.pocket6502.input.KeyboardViewportSide
 import com.pocket6502.input.ViewportControlButton
 import com.pocket6502.input.ViewportKeyboard
-import com.pocket6502.input.ViewportKeyboardLayoutLoader
 import com.pocket6502.input.ViewportLockControl
-import com.pocket6502.ui.components.ConfirmDialog
-import com.pocket6502.disk.SaveStateDiskExporter
 import com.pocket6502.ui.components.EmulatorToolbar
 import com.pocket6502.ui.components.DriveActions
 import com.pocket6502.ui.components.GameActions
@@ -93,15 +82,10 @@ import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.Pocket6502Theme
 import com.pocket6502.AsimovFeature
 import com.pocket6502.BuildConfig
-import com.pocket6502.core.displayName
 import com.pocket6502.roms.RomSetupOverlay
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
-import java.io.File
-import java.io.InputStream
 
 
 class MainActivity : ComponentActivity() {
@@ -616,7 +600,6 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                             customProfileLoaded = customProfileLoaded,
                             customProfile = customProfile,
                             customEditing = customEditing,
-                            customSaving = customSaving,
                             gameViewportUnlocked = screenLayout.gameViewportUnlocked,
                             toolbarHeight = toolbarHeight,
                             quickSwap = quickSwap,

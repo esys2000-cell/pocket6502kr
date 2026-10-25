@@ -6,7 +6,6 @@ using namespace pocket6502;
 namespace pocket6502 {
 
 std::atomic<int> gFramesProduced{0};
-std::atomic<int> gFramesDelivered{0};
 
 // gFrame is replaced only by init/stop, under gLifecycleMutex and gEmuMutex.
 // The render thread reads it without those locks, so it must go through
@@ -36,19 +35,6 @@ bool videoModeFromAndroidId(int id, VideoType_e &videoMode) {
     }
 }
 
-int videoModeToAndroidId(VideoType_e videoMode) {
-    switch (videoMode) {
-        case VT_COLOR_IDEALIZED: return 0;
-        case VT_COLOR_MONITOR_NTSC: return 1;
-        case VT_COLOR_TV: return 2;
-        case VT_MONO_TV: return 3;
-        case VT_MONO_AMBER: return 4;
-        case VT_MONO_GREEN: return 5;
-        case VT_MONO_WHITE: return 6;
-        default: return -1;
-    }
-}
-
 } // namespace pocket6502
 
 extern "C" {
@@ -70,12 +56,6 @@ Java_com_pocket6502_core_EmulatorBridge_nativeSetVideoMode(
 }
 
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_core_EmulatorBridge_nativeGetVideoMode(JNIEnv *, jobject) {
-    std::lock_guard<std::mutex> lock(gEmuMutex);
-    return videoModeToAndroidId(GetVideo().GetVideoType());
-}
-
-JNIEXPORT jint JNICALL
 Java_com_pocket6502_core_EmulatorBridge_nativeCopyFrameToBitmap(
     JNIEnv *env, jobject, jobject bitmap, jboolean force
 ) {
@@ -90,7 +70,6 @@ Java_com_pocket6502_core_EmulatorBridge_nativeCopyFrameToBitmap(
     size_t w = 0, h = 0;
     switch (frame->copyFrameToBitmap(env, bitmap, force == JNI_TRUE, w, h)) {
         case AndroidFrame::CopyResult::Copied:
-            gFramesDelivered++;
             return static_cast<jint>((w << 16) | (h & 0xFFFF));
         case AndroidFrame::CopyResult::WrongSize:
             return -static_cast<jint>((w << 16) | (h & 0xFFFF));
@@ -121,55 +100,6 @@ Java_com_pocket6502_core_EmulatorBridge_nativeSnapshotFrame(JNIEnv *env, jobject
     env->SetIntArrayRegion(result, 2, static_cast<jsize>(w * h),
                            reinterpret_cast<const jint*>(pixels.data()));
     return result;
-}
-
-JNIEXPORT jint JNICALL
-Java_com_pocket6502_core_EmulatorBridge_nativeGetWidth(JNIEnv *, jobject) {
-    const auto frame = currentFrame();
-    return frame ? static_cast<jint>(frame->getWidth()) : 560;
-}
-
-JNIEXPORT jint JNICALL
-Java_com_pocket6502_core_EmulatorBridge_nativeGetHeight(JNIEnv *, jobject) {
-    const auto frame = currentFrame();
-    return frame ? static_cast<jint>(frame->getHeight()) : 384;
-}
-
-JNIEXPORT jstring JNICALL
-Java_com_pocket6502_core_EmulatorBridge_nativeGetDebugInfo(JNIEnv *env, jobject) {
-    char buf[512];
-    std::lock_guard<std::mutex> lock(gEmuMutex);
-    if (gInitialized && gFrame) {
-        Video &video = GetVideo();
-        uint8_t *fb = video.GetFrameBuffer();
-
-        // Sample raw pixels from center
-        uint32_t rawSamples[4] = {0};
-        if (fb) {
-            size_t totalW = video.GetFrameBufferWidth();
-            size_t totalH = video.GetFrameBufferHeight();
-            size_t pitch = totalW * 4;
-            size_t row = totalH / 2;
-            const uint32_t *rowPtr = reinterpret_cast<const uint32_t*>(fb + row * pitch);
-            size_t col = totalW / 2;
-            for (int i = 0; i < 4; i++) {
-                rawSamples[i] = rowPtr[col + i];
-            }
-        }
-
-        snprintf(buf, sizeof(buf),
-            "mode=%d prod=%d dlvr=%d clk=%.0f spkr=%.1f raw=[%08X %08X] fw=%zu",
-            g_nAppMode,
-            gFramesProduced.load(),
-            gFramesDelivered.load(),
-            g_fCurrentCLK6502,
-            g_fClksPerSpkrSample,
-            rawSamples[0], rawSamples[1],
-            gFrame->getWidth());
-    } else {
-        snprintf(buf, sizeof(buf), "frame=null");
-    }
-    return env->NewStringUTF(buf);
 }
 
 } // extern "C"

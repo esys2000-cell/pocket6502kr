@@ -24,16 +24,6 @@ bool appleModelFromAndroidId(int id, eApple2Type &model) {
     }
 }
 
-int appleModelToAndroidId(eApple2Type model) {
-    switch (model) {
-        case A2TYPE_APPLE2: return 0;
-        case A2TYPE_APPLE2PLUS: return 1;
-        case A2TYPE_APPLE2E: return 2;
-        case A2TYPE_APPLE2EENHANCED: return 3;
-        default: return -1;
-    }
-}
-
 void emuThreadFunc() {
     LOGI("Emulator thread started, g_nAppMode=%d", g_nAppMode);
     const int64_t frameTime = 1000000 / 60;
@@ -324,12 +314,6 @@ Java_com_pocket6502_core_EmulatorBridge_nativeReset(JNIEnv *, jobject) {
     gPaddleInputEnabled = true;
 }
 
-JNIEXPORT jint JNICALL
-Java_com_pocket6502_core_EmulatorBridge_nativeGetApple2Model(JNIEnv *, jobject) {
-    std::lock_guard<std::mutex> lock(gEmuMutex);
-    return appleModelToAndroidId(GetApple2Type());
-}
-
 // The speeds AppleWin can run at a set rate (UseClockMultiplier in Core.cpp):
 // anything under 1x is floored at 0.5x, and above 1x g_dwSpeed stops at
 // SPEED_MAX - 1 (39 = 3.9x; SPEED_MAX itself means "unthrottled"). Kotlin
@@ -357,15 +341,6 @@ Java_com_pocket6502_core_EmulatorBridge_nativeSetSpeedPercent(
     if (!gInitialized || !gFrame) return -1;
     UseClockMultiplier(static_cast<double>(percent) / 100.0);
     gFrame->ResetSpeed();
-    return static_cast<jint>(std::lround(
-        g_fCurrentCLK6502 * 100.0 / Get6502BaseClock()));
-}
-
-JNIEXPORT jint JNICALL
-Java_com_pocket6502_core_EmulatorBridge_nativeGetSpeedPercent(JNIEnv *, jobject) {
-    if (!gInitialized) return -1;
-    std::lock_guard<std::mutex> lock(gEmuMutex);
-    if (!gInitialized || !gFrame) return -1;
     return static_cast<jint>(std::lround(
         g_fCurrentCLK6502 * 100.0 / Get6502BaseClock()));
 }

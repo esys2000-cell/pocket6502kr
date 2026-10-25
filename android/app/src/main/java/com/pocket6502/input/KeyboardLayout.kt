@@ -2,7 +2,6 @@ package com.pocket6502.input
 
 import android.content.Context
 import android.util.Log
-import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
@@ -12,90 +11,6 @@ data class KeyDef(
     val label: String = "",
     val action: String
 )
-
-data class KeyboardLayout(
-    val schemaVersion: Int,
-    val name: String,
-    val leftRows: List<List<KeyDef>>,
-    val rightRows: List<List<KeyDef>>
-)
-
-object KeyboardLayoutLoader {
-    private const val TAG = "KeyboardLayout"
-    private const val SCHEMA_VERSION = 1
-    private const val DEFAULT_ASSET = "key_layouts/apple2e_default.json"
-
-    fun load(context: Context): KeyboardLayout {
-        val activeLayout = File(context.filesDir, "key-layouts/active.json")
-        if (activeLayout.isFile) {
-            runCatching {
-                return parse(activeLayout.readText())
-            }.onFailure {
-                Log.e(TAG, "Invalid custom keyboard layout; using bundled default", it)
-            }
-        }
-
-        val json = context.assets.open(DEFAULT_ASSET)
-            .bufferedReader()
-            .use { it.readText() }
-        return parse(json)
-    }
-
-    internal fun parse(json: String): KeyboardLayout {
-        val root = JSONObject(json)
-        val schemaVersion = root.getInt("schemaVersion")
-        require(schemaVersion == SCHEMA_VERSION) {
-            "Unsupported keyboard layout schema: $schemaVersion"
-        }
-
-        val strips = root.getJSONObject("strips")
-        val leftRows = parseRows(strips.getJSONObject("left").getJSONArray("rows"), "left")
-        val rightRows = parseRows(strips.getJSONObject("right").getJSONArray("rows"), "right")
-
-        return KeyboardLayout(
-            schemaVersion = schemaVersion,
-            name = root.getString("name"),
-            leftRows = leftRows,
-            rightRows = rightRows
-        )
-    }
-
-    private fun parseRows(rowsJson: JSONArray, stripName: String): List<List<KeyDef>> {
-        require(rowsJson.length() > 0) { "A keyboard strip cannot be empty" }
-        val rows = List(rowsJson.length()) { rowIndex ->
-            val rowJson = rowsJson.getJSONArray(rowIndex)
-            require(rowJson.length() in 1..4) {
-                "Keyboard row $rowIndex must contain one to four keys"
-            }
-            List(rowJson.length()) { keyIndex ->
-                parseKey(rowJson.getJSONObject(keyIndex))
-            }
-        }
-        val ids = rows.flatten().map(KeyDef::id)
-        require(ids.distinct().size == ids.size) {
-            "Keyboard key IDs must be unique within the $stripName strip"
-        }
-        return rows
-    }
-
-    private fun parseKey(keyJson: JSONObject): KeyDef {
-        val action = keyJson.getString("action")
-        require(KeyActionRegistry.isValid(action)) {
-            "Unknown keyboard action: $action"
-        }
-        return KeyDef(
-            id = keyJson.getString("id"),
-            text = keyJson.getString("text"),
-            label = keyJson.optString("label"),
-            action = action
-        ).also {
-            require(it.id.isNotBlank()) { "Keyboard key ID cannot be blank" }
-            if (it.action != "NONE") {
-                require(it.text.isNotBlank()) { "Keyboard key text cannot be blank" }
-            }
-        }
-    }
-}
 
 data class PositionedKeyDef(
     val keyDef: KeyDef,

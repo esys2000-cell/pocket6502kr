@@ -8,8 +8,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenuItem
@@ -33,7 +31,6 @@ import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 import com.pocket6502.core.DiskActivityUi
 import com.pocket6502.core.Pocket6502Constants
-import com.pocket6502.input.KeyDef
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 
@@ -44,8 +41,6 @@ private val MENU_SECTION_TOP_PADDING = 7.dp
 private val STATUS_DOT_SIZE = 7.dp
 /** Smallest toolbar key: a comfortable thumb target. */
 private val TOOLBAR_KEY_MIN_WIDTH = 44.dp
-/** Height of a key on the quick-key row. */
-private val KEY_ROW_HEIGHT = 56.dp
 
 internal object DiskStatusCodes {
     const val OFF = 0
@@ -442,123 +437,5 @@ fun ToolbarCommandButton(
             softWrap = false,
             overflow = TextOverflow.Clip
         )
-    }
-}
-
-@Composable
-fun KeyStrip(
-    rows: List<List<KeyDef>>,
-    onKeyPress: (KeyDef) -> Unit,
-    activeKeys: Set<String> = emptySet(),
-    modifier: Modifier = Modifier
-) {
-    val repetitions = 100
-    val totalItems = rows.size * repetitions
-    val middleStart = (repetitions / 2) * rows.size
-    val listState = rememberLazyListState(initialFirstVisibleItemIndex = middleStart)
-
-    Box(modifier = modifier.fillMaxHeight()) {
-        LazyColumn(
-            state = listState,
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Pocket6502Colors.PanelRaised)
-                .padding(2.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            items(totalItems) { index ->
-                val row = rows[index % rows.size]
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    row.forEach { keyDef ->
-                        KeyButton(
-                            keyDef = keyDef,
-                            active = keyDef.action in activeKeys,
-                            onClick = { onKeyPress(keyDef) },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-            }
-        }
-
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(2.dp)
-                .align(Alignment.Center)
-                .background(Pocket6502Colors.DiskActivity)
-        )
-    }
-}
-
-@Composable
-fun KeyButton(
-    keyDef: KeyDef,
-    active: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    if (keyDef.action == "NONE") {
-        Spacer(
-            modifier = modifier
-                .height(KEY_ROW_HEIGHT)
-                .clip(RoundedCornerShape(8.dp))
-                .background(Pocket6502Colors.Background)
-                .border(1.dp, Pocket6502Colors.Divider, RoundedCornerShape(8.dp))
-        )
-        return
-    }
-
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val background = when {
-        isPressed || active -> Pocket6502Colors.ActiveFill
-        else -> Pocket6502Colors.Panel
-    }
-
-    Column(
-        modifier = modifier
-            .height(KEY_ROW_HEIGHT)
-            .clip(RoundedCornerShape(8.dp))
-            .background(background)
-            .border(
-                if (isPressed || active) 2.dp else 1.dp,
-                if (isPressed || active) {
-                    Pocket6502Colors.Phosphor
-                } else {
-                    Pocket6502Colors.PhosphorDim
-                },
-                RoundedCornerShape(8.dp)
-            )
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                onClick = onClick
-            ),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text(
-            text = keyDef.text,
-            color = if (isPressed || active) {
-                Pocket6502Colors.PhosphorBright
-            } else {
-                Pocket6502Colors.Phosphor
-            },
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold,
-            fontFamily = Pocket6502FontFamily
-        )
-        if (keyDef.label.isNotEmpty()) {
-            Text(
-                text = keyDef.label,
-                color = Pocket6502Colors.PhosphorMuted,
-                fontSize = 9.sp,
-                fontFamily = Pocket6502FontFamily
-            )
-        }
     }
 }
