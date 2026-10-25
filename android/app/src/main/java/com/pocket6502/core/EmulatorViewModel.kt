@@ -966,6 +966,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
      */
     val diskUnavailable = MutableSharedFlow<String>(extraBufferCapacity = 1)
 
+    /** Short notes shown over the game (a toast): START A TITLE's progress. */
+    val notices = MutableSharedFlow<String>(extraBufferCapacity = 4)
+
     fun ejectDrive(drive: Int) {
         launchMachineOp {
             if (nativeAlive) nativeEject(drive)
@@ -1197,11 +1200,15 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     private fun watchAutoStart(target: AutoStart.Target) {
         autoStartJob?.cancel()
         autoStartJob = viewModelScope.launch(Dispatchers.Default) {
+            // Say so at once: a disk without standard DOS 3.3 takes about
+            // 10 seconds before the app knows it can't start the title.
+            notices.tryEmit("Starting ${target.title}…")
             while (nativeAlive) {
                 val result = AutoStart.Result.of(bridge.nativeGetAutoStartResult())
                 if (result != AutoStart.Result.WAITING) {
                     android.util.Log.i(LOG_TAG, "start a title ${target.file}: $result")
                     AutoStart.message(result, target.title)?.let(::appendError)
+                    if (result == AutoStart.Result.STARTED) notices.tryEmit("Started ${target.title}")
                     break
                 }
                 delay(AUTO_START_POLL_MS)

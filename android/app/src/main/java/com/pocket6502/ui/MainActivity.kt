@@ -374,6 +374,12 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     LaunchedEffect(Unit) {
         emulatorViewModel.diskUnavailable.collect { gameLibrary.noteMissingDisk() }
     }
+    // START A TITLE: "Starting Spy Hunter…", then "Started Spy Hunter".
+    LaunchedEffect(Unit) {
+        emulatorViewModel.notices.collect { text ->
+            android.widget.Toast.makeText(context, text, android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
 
     // --- Quick disk swap (tapping D1 / D2 on the toolbar) ---
     // In the ViewModel so it survives the screen being rebuilt.
