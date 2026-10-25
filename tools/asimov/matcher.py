@@ -22,8 +22,10 @@ ROLE_LABELS = {
 }
 
 SEP = r"[\s._\-,]"
+WORK_DISK = re.compile(r"\bwork\s+disk(?:\s*\d{1,2})?\b")
+VERSION_END = re.compile(r"\d\.\d{1,2}[a-h]?$")
 DISK_MARKERS = [
-    re.compile(r"\bwork\s+disk\b"),
+    WORK_DISK,
     re.compile(r"(?<![a-z0-9])(?:disk|disc|side)" + SEP + r"*(?:\d{1,2}|[a-h])\b(?:\s*of\s*\d+)?"),
     re.compile(r"(?<![a-z0-9])(?:disk|disc)\s+[a-h]\b"),
     re.compile(r"(?<=[\s_\-.])\d{1,2}\s*of\s*\d{1,2}\b"),
@@ -61,6 +63,8 @@ def title(file_name):
     stem = stem.strip(TRIM)
     if not marked:
         m = TRAILING_NUMBER.search(stem)
+        if m and VERSION_END.search(stem):
+            m = None  # a version, "Gertrude's Puzzles 1.2", not disk 2
         if m:
             before = stem[:m.start()].strip(" ._-")
             if before:
@@ -84,3 +88,22 @@ def same_game(a, b):
         return a[-1] in labels and b[-1] in labels
     short, long = (a, b) if len(a) < len(b) else (b, a)
     return len(long) == len(short) + 1 and long[:-1] == short and long[-1] in ROLE_LABELS
+
+
+def work_prefix(file_name):
+    """What a work disk is named after: 'Microzine 12 (4am crack) work
+    disk.dsk' is 'microzine 12 (4am crack)'. None if it isn't a work disk."""
+    stem = EXTENSION.sub("", file_name.strip()).lower()
+    m = WORK_DISK.search(stem)
+    return (stem[:m.start()].strip(TRIM) or None) if m else None
+
+
+def is_work_of(work, disk):
+    """Is `work` the work disk of `disk`? 4am names it after the crack, so
+    the crack's name starts with the same words: 'Microzine 12 (4am crack)
+    side A'. Exact text, unlike titles, so Microzine 1's doesn't take 12."""
+    p = work_prefix(work)
+    if p is None or work_prefix(disk) is not None:
+        return False
+    stem = EXTENSION.sub("", disk.strip()).lower()
+    return stem.startswith(p) and (len(stem) == len(p) or not stem[len(p)].isalnum())

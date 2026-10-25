@@ -218,6 +218,15 @@ for gid, g in G.items():
     if g.get("releases") and n > len(g["releases"]):
         fails.append(f"{gid}: set {n} but {len(g['releases'])} release names")
 
+# The app keeps titles lists within these (LibraryEdits.MAX_TITLES / MAX_TITLE_CHARS)
+for gid, g in G.items():
+    c = g.get("contains", [])
+    if len(c) > 64:
+        fails.append(f"{gid}: {len(c)} titles, more than the app's 64")
+    for t in c:
+        if len(t) > 80:
+            fails.append(f"{gid}: title over 80 characters: {t}")
+
 # The app's Kotlin copy of the name rules is checked against these
 # (MatcherParityTest); its expected answers must be current.
 sys.path.insert(0, str(HERE))

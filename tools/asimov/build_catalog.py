@@ -2,7 +2,7 @@
 
     python3 tools/asimov/build_catalog.py
 
-Reads   asimov_games.json  raw crawl (crawl.py)
+Reads   asimov_games.json, asimov_educational.json   raw crawls (crawl.py)
         overrides.json     everything a person checked: folder kinds, titles,
                            what goes together, boot disks, compilation contents
 Writes  android/app/src/main/assets/disk_catalog.json
@@ -18,22 +18,57 @@ Folder kinds (overrides.json "folders", default by the rules in folder_kind):
   mixed    a category or publisher folder: each matcher group is a game.
   series   each file is its own game, numbered by a regex (Eamon).
   compilation  each file holds several games ("contains").
+  mecc     MECC's two folders: a game per product, by product code (mecc.py).
 """
 import json
 import re
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from matcher import title, same_game
+import mecc
+from matcher import title, same_game, is_work_of, work_prefix
 from names import display_title, disk_label, pretty_folder, LABEL_WORDS
 
 HERE = Path(__file__).parent
 # The one copy of the catalog: in the app's assets, so it goes into the APK.
 CATALOG = HERE.parent.parent / "android" / "app" / "src" / "main" / "assets" / "disk_catalog.json"
 DISK_EXTS = (".dsk", ".do", ".po", ".nib", ".woz", ".2mg", ".hdv", ".d13")
-ROOT_MARK = "/images/games/"
+# Crawls read, in this order: games first, so a later area never takes a file
+# name or a title the reviewed games already have.
+AREAS = ("games", "educational")
 TOP_MIXED = {"action", "adventure", "board", "misc", "sports", "simulation", "strategy",
              "driving", "collections", "rpg/misc"}
+# Educational folders where each disk (or set) is its own title: the loose top
+# folder, publishers, and product lines like Word Mentor or Tim and the Cat.
+EDU_MIXED = {"educational",
+             "educational/microzine", "educational/microzine/do", "educational/sunburst",
+             "educational/designware", "educational/dynacomp", "educational/focus_media",
+             "educational/troll_associates", "educational/prentice_hall", "educational/vernier",
+             "educational/classroom_management", "educational/typing", "educational/cec",
+             "educational/clc", "educational/apel", "educational/brainbank",
+             "educational/stickybear", "educational/san_mateo_county", "educational/learningways",
+             "educational/college_prep/act_prep", "educational/college_prep/sat_prep",
+             "educational/college_prep/sat_prep/sat_score_improvement_system",
+             "educational/basic_electronics", "educational/big_book_maker",
+             "educational/word_mentor", "educational/tim_and_the_cat", "educational/milts_math_drills",
+             "educational/quest-reading", "educational/holt_science_processor",
+             "educational/mentra", "educational/pal", "educational/plato", "educational/german",
+             "educational/gertrudes", "educational/the_spys_adventures",
+             "educational/computerized_reading_for_aphasics", "educational/word_attack"}
+# MECC's folders: a card per product, by product code (mecc.py).
+MECC_FOLDERS = {"educational/mecc", "educational/mecc/not_for_use"}
+
+
+def rel_of(folder):
+    """A folder's key in overrides.json: games folders as before ('action/ae'),
+    other areas with the area first ('educational/mecc')."""
+    if "/images/games/" in folder:
+        return folder.split("/images/games/", 1)[1].strip("/")
+    return folder.split("/images/", 1)[1].strip("/")
+
+
+def area_of(folder):
+    return folder.split("/images/", 1)[1].split("/", 1)[0]
 
 
 def is_disk(name):
@@ -61,7 +96,9 @@ def folder_kind(rel, overrides):
     o = overrides["folders"].get(rel)
     if o:
         return o
-    if rel in TOP_MIXED or rel.startswith("collections/"):
+    if rel in MECC_FOLDERS:
+        return {"kind": "mecc"}
+    if rel in TOP_MIXED or rel in EDU_MIXED or rel.startswith("collections/"):
         return {"kind": "mixed"}
     if rel == "file_based":
         return {"kind": "compilation"}
@@ -81,6 +118,12 @@ def groups_of(disks):
     for i in range(len(disks)):
         for j in range(i):
             if same_game(titles[i], titles[j]):
+                parent[find(i)] = find(j)
+    # a 4am work disk goes with the crack it's named after (matcher.is_work_of)
+    works = [i for i, d in enumerate(disks) if work_prefix(d) is not None]
+    for i in works:
+        for j in range(len(disks)):
+            if j != i and is_work_of(disks[i], disks[j]):
                 parent[find(i)] = find(j)
     out = defaultdict(list)
     for i, d in enumerate(disks):
@@ -110,6 +153,7 @@ def is_extra(d):
 
 
 EXTRA_FILES = set()       # overrides "extra", set by build()
+MECC_FILES = set()        # files of the MECC folders, set by build()
 
 
 WORK_LABEL = "Work disk (crack notes)"
@@ -144,6 +188,8 @@ FORMAT = {"nib": "NIB", "woz": "WOZ", "po": "PO", "2mg": "2MG", "d13": "13-secto
 
 def release_tags(d):
     """'Pac-Man (Datasoft) (4am crack).dsk' -> ['Datasoft', '4am crack']."""
+    if d in MECC_FILES:
+        return mecc.tags_of(d)
     stem = d.rsplit(".", 1)[0]
     tags = []
     for m in re.finditer(r"\(([^()]*)\)|\[([^\[\]]*)]", stem):
@@ -178,8 +224,11 @@ def release_names(sets):
             common = [t for t in common if t in tags]
         names.append(" · ".join(common))
     fmts = [Counter(FORMAT.get(d.rsplit(".", 1)[-1].lower(), "") for d in s).most_common(1)[0][0] for s in sets]
-    for i, n in enumerate(names):
-        if n and sum(1 for x in names if x == n) > 1 and len({fmts[j] for j, x in enumerate(names) if x == n}) > 1:
+    # compare against the names as they were: adding ' · DSK' to the first
+    # must not leave its twin without ' · NIB'
+    tagged = list(names)
+    for i, n in enumerate(tagged):
+        if n and sum(1 for x in tagged if x == n) > 1 and len({fmts[j] for j, x in enumerate(tagged) if x == n}) > 1:
             names[i] = f"{n} · {fmts[i]}"
     out = []
     for i, n in enumerate(names):
@@ -569,15 +618,24 @@ def build(crawl, overrides):
     set_counts = Counter()
     releases = defaultdict(list)    # game id -> [(set number, files)]
     split_titles = set()            # titles of overrides "split" games
+    game_area = {}                  # game id -> area of its first folder
+    hand_titled = set()             # game ids whose title a person set
     EXTRA_FILES.clear()
     EXTRA_FILES.update(x.lower() for x in overrides.get("extra", []))
+    # MECC: every product's disks across both folders, planned together
+    mecc_files = [f for folder in crawl if folder_kind(rel_of(folder), overrides)["kind"] == "mecc"
+                  for f in crawl[folder] if is_disk(f)]
+    MECC_FILES.clear()
+    MECC_FILES.update(mecc_files)
+    mecc_key, mecc_title = mecc.plan(mecc_files)
 
     def order(folder):
-        rel = folder.split(ROOT_MARK, 1)[1].strip("/")
+        rel = rel_of(folder)
         k = folder_kind(rel, overrides)
-        return (0 if k["kind"] == "game" and k.get("title") else 1 if k["kind"] == "game" else 2, folder)
+        return (AREAS.index(area_of(folder)),
+                0 if k["kind"] == "game" and k.get("title") else 1 if k["kind"] == "game" else 2, folder)
     for folder in sorted(crawl, key=order):
-        rel = folder.split(ROOT_MARK, 1)[1].strip("/")
+        rel = rel_of(folder)
         files = sorted((f for f in crawl[folder] if is_disk(f)), key=str.lower)
         if not files:
             continue
@@ -595,6 +653,25 @@ def build(crawl, overrides):
         elif kind["kind"] == "compilation":
             for f in files:
                 units.append((None, [[f]]))
+        elif kind["kind"] == "mecc":
+            split = overrides.get("split", {})
+            for f in [f for f in files if f.lower() in split]:
+                units.append((split[f.lower()], [[f]]))
+                split_titles.add(split[f.lower()])
+            by = defaultdict(list)
+            # overrides "sets" can join two products' disks into one set
+            key = dict(mecc_key)
+            for fs in overrides.get("sets", []):
+                ks = [key[f] for f in files if f.lower() in {x.lower() for x in fs["files"]}]
+                for f in files:
+                    if ks and key[f] in ks:
+                        key[f] = ks[0]
+            for f in files:
+                if f.lower() not in split:
+                    by[key[f]].append(f)
+            for k, g in sorted(by.items(), key=lambda kv: mecc_title[kv[0]].lower()):
+                sets = attach_works(force_sets(mecc.sets_for(g, sets_of), overrides.get("sets", [])))
+                units.append((mecc_title[k], sets))
         else:
             # overrides "split": a file that's its own game (spy_vs_spy2 is the sequel)
             split = overrides.get("split", {})
@@ -649,18 +726,33 @@ def build(crawl, overrides):
                 stats["IIgs and IIe disks in one group (check)"] += 1
             gid = by_key.setdefault(same_key(name) + ("|iigs" if gs else ""),
                                     slug(name) + ("-iigs" if gs else "")) \
-                if kind["kind"] != "compilation" else slug(name)
-            if kind["kind"] == "compilation":
+                if kind["kind"] != "compilation" or (comp and comp.get("game")) else slug(name)
+            joined_to_game = False
+            if comp and comp.get("game"):
+                # a "compilation" that holds one game (looked inside the disk):
+                # a release of that game's card ('Neptune Jellyfish Taxman
+                # Unlimited [BH]' is Super Taxman 2)
+                gid = comp["game"]
+                comp = None
+                joined_to_game = True
+            elif kind["kind"] == "compilation":
                 base, n = gid, 2
                 while gid in games:
                     gid, n = f"{base}-{n}", n + 1
-            if not curated and kind["kind"] != "compilation" and not gs:
+            if not curated and kind["kind"] not in ("compilation", "mecc") and not gs:
                 # the same game in another folder (san inc packs...): use its id
                 hit = next(((aliases[a], m) for m in members for a in [squash(loose_title(m).split())] if a in aliases), None)
                 if hit:
                     review.append(f"  ~ joined by name: {hit[1]} -> {hit[0]}")
                 gid = hit[0] if hit else gid
             game = games.setdefault(gid, {"title": name})
+            area = area_of(folder)
+            game_area.setdefault(gid, area)
+            if curated or o_title:
+                hand_titled.add(gid)
+            elif kind["kind"] == "mecc" and game_area[gid] != "games" and gid not in hand_titled:
+                # MECC's product name over a loose disk's ('Eerievillelibrary')
+                game["title"] = name
             if gs:
                 game["machine"] = "IIgs"
                 stats["IIgs games"] += 1 if len(game) == 2 else 0
@@ -680,7 +772,7 @@ def build(crawl, overrides):
                     game["title"] = comp["title"]
                 if comp.get("contains"):
                     game["contains"] = comp["contains"]
-            elif kind["kind"] == "compilation":
+            elif kind["kind"] == "compilation" and not joined_to_game:
                 parts = split_compilation(members[0])
                 if parts:
                     game["_parts"] = parts
@@ -693,9 +785,14 @@ def build(crawl, overrides):
                 # disks say what they are.
                 core = [d for d in s if not is_work(d)]
                 cmap = dict(zip(core, set_labels(core) or [label_of(d) for d in core])) if len(core) > 1 else {}
+                lettered = kind["kind"] == "mecc" and mecc.is_lettered(core)
+                if lettered:
+                    cmap = dict(zip(core, mecc.set_labels(core, game["title"])))
                 labs = [WORK_LABEL if is_work(d) else docs_label(d, s) if is_docs(d) else cmap.get(d) for d in s]
                 labs = [overrides.get("labels", {}).get(d.lower()) or lab for d, lab in zip(s, labs)]
                 boot, how = boot_of(s, labs)
+                if lettered:
+                    boot, how = core[0], "MECC: the A disk"
                 if len(s) > 1:
                     o = next((overrides["boot"][d.lower()] for d in s if d.lower() in overrides["boot"]), "")
                     if o is None:
@@ -829,12 +926,15 @@ def resolve_parts(parts, known):
 
 
 if __name__ == "__main__":
-    crawl = json.loads((HERE / "asimov_games.json").read_text())
+    crawl = {}
+    for area in AREAS:
+        crawl.update(json.loads((HERE / f"asimov_{area}.json").read_text()))
     overrides = json.loads((HERE / "overrides.json").read_text())
     for f in overrides.get("sets", []):
         overrides["boot"].setdefault(f["files"][0].lower(), f.get("boot", f["files"][0]))
     games, disks, review, stats = build(crawl, overrides)
-    catalog = {"version": 1, "source": "mirrors.apple2.org.za/ftp.apple.asimov.net/images/games",
+    catalog = {"version": 1, "source": "mirrors.apple2.org.za/ftp.apple.asimov.net/images/{"
+                                       + ",".join(AREAS) + "}",
                "games": dict(sorted(games.items())), "disks": dict(sorted(disks.items()))}
     out = json.dumps(catalog, ensure_ascii=False, separators=(",", ":"))
     CATALOG.write_text(out + "\n")

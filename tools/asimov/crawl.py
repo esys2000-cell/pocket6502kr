@@ -1,23 +1,26 @@
-"""Lists every file in the Asimov Apple II games archive, by folder.
+"""Lists every file in one folder of the Asimov Apple II archive, by folder.
 
-Writes asimov_games.json next to this script: {folder path: [file names]}.
-It's a raw listing of the archive as it is, not a checked list of games.
+    python3 tools/asimov/crawl.py               # images/games       -> asimov_games.json
+    python3 tools/asimov/crawl.py educational   # images/educational -> asimov_educational.json
 
-    python3 tools/asimov/crawl.py
+Writes {folder path: [file names]} next to this script. It's a raw listing of
+the archive as it is, not a checked list of games.
 
-Takes about 30 seconds. Last run 2026-10-22: 387 folders, 10,688 files,
-5,886 of them disk images.
+Takes about 30 seconds a folder. Last runs: games 2026-10-22 (387 folders,
+10,688 files, 5,886 of them disk images); educational 2026-10-25.
 """
 import json
 import re
+import sys
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 BASE = "https://mirrors.apple2.org.za"
-ROOT = "/ftp.apple.asimov.net/images/games/"
-OUT = Path(__file__).with_name("asimov_games.json")
+AREA = sys.argv[1] if len(sys.argv) > 1 else "games"
+ROOT = f"/ftp.apple.asimov.net/images/{AREA}/"
+OUT = Path(__file__).with_name(f"asimov_{AREA}.json")
 
 
 def listing(path):

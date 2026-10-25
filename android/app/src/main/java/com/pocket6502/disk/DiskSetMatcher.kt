@@ -53,10 +53,12 @@ object DiskSetMatcher {
 
     private const val SEP = """[\s._\-,]"""
 
+    /** "(4am crack) work disk", "work disk 2": the crack's companion disk. */
+    private val workDisk = Regex("""\bwork\s+disk(?:\s*\d{1,2})?\b""")
+
     /** Disk markers, removed wherever they are, (...) included. In order. */
     private val diskMarkers = listOf(
-        // "(4am crack) work disk": the crack's companion disk.
-        Regex("""\bwork\s+disk\b"""),
+        workDisk,
         // Disk 2, disk2, Side A, side_b, Disk 1 of 4.
         Regex("""(?<![a-z0-9])(?:disk|disc|side)$SEP*(?:\d{1,2}|[a-h])\b(?:\s*of\s*\d+)?"""),
         Regex("""(?<![a-z0-9])(?:disk|disc)\s+[a-h]\b"""),
@@ -72,6 +74,9 @@ object DiskSetMatcher {
 
     /** "amnesia_2", "phantasie3_1", "dark_crystal_1a": a disk number. */
     private val trailingNumber = Regex("""(?<=[a-z\s_\-.])(\d{1,2})([a-h])?$""")
+
+    /** "Gertrude's Puzzles 1.2": a version, so its "2" isn't a disk number. */
+    private val versionEnd = Regex("""\d\.\d{1,2}[a-h]?$""")
     private val dashNumber = Regex("""\s-\s*\d{1,2}\s*$""")
     private val extension = Regex("""\.[a-z0-9]{1,4}$""", RegexOption.IGNORE_CASE)
     private val flags = Regex("""\[[^\[\]]*]""")
@@ -102,7 +107,7 @@ object DiskSetMatcher {
         if (!marked) stem = dashNumber.replace(stem, " ")
         stem = stem.trim { it in TRIM }
         if (!marked) {
-            val number = trailingNumber.find(stem)
+            val number = trailingNumber.find(stem)?.takeUnless { versionEnd.containsMatchIn(stem) }
             if (number != null) {
                 val before = stem.substring(0, number.range.first).trim { it in " ._-" }
                 if (before.isNotEmpty()) stem = before
@@ -127,6 +132,29 @@ object DiskSetMatcher {
     }
 
     /**
+     * What a work disk is named after: "Microzine 12 (4am crack) work
+     * disk.dsk" is "microzine 12 (4am crack)". Null if it isn't a work disk.
+     */
+    fun workPrefix(fileName: String): String? {
+        val stem = extension.replace(fileName.trim(), "").lowercase()
+        val m = workDisk.find(stem) ?: return null
+        return stem.substring(0, m.range.first).trim { it in TRIM }.ifEmpty { null }
+    }
+
+    /**
+     * Whether [work] is the work disk of [disk]. 4am names it after the crack,
+     * so the crack's name starts with the same words ("Microzine 12 (4am
+     * crack) side A"). Exact text, unlike titles, so Microzine 1's work disk
+     * doesn't go with Microzine 12.
+     */
+    fun isWorkOf(work: String, disk: String): Boolean {
+        val p = workPrefix(work) ?: return false
+        if (workPrefix(disk) != null) return false
+        val stem = extension.replace(disk.trim(), "").lowercase()
+        return stem.startsWith(p) && (stem.length == p.length || !stem[p.length].isLetterOrDigit())
+    }
+
+    /**
      * The disks to offer for [current] out of [names] (the disk images in its
      * folder), [current] first: the same game's other disks by name, or else
      * the whole folder, closest names first.
@@ -135,7 +163,9 @@ object DiskSetMatcher {
         val others = names.filter { it != current }
         val currentTitle = title(current)
         val titles = others.associateWith { title(it) }
-        val sameGame = others.filter { sameGame(currentTitle, titles.getValue(it)) }
+        val sameGame = others.filter {
+            sameGame(currentTitle, titles.getValue(it)) || isWorkOf(it, current) || isWorkOf(current, it)
+        }
         if (sameGame.isNotEmpty()) return listOf(current) + sameGame.sortedBy { it.lowercase() }
         val closest = compareBy<String>(
             { -commonPrefix(currentTitle.joinToString(""), titles.getValue(it).joinToString("")) },
@@ -183,6 +213,15 @@ object DiskSetMatcher {
                     if (find(i) != find(j) && sameGame(titles[i], titles[j])) {
                         parent[find(i)] = find(j)
                     }
+                }
+            }
+        }
+        // A 4am work disk goes with the crack it's named after (isWorkOf).
+        val works = names.indices.filter { workPrefix(names[it]) != null }
+        for (i in works) {
+            for (j in names.indices) {
+                if (j != i && find(i) != find(j) && isWorkOf(names[i], names[j])) {
+                    parent[find(i)] = find(j)
                 }
             }
         }

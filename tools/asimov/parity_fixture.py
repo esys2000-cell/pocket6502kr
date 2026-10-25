@@ -8,7 +8,8 @@ rules, and the app uses the Kotlin ones for disks the catalog doesn't know.
     python3 tools/asimov/parity_fixture.py --check   # fail if it's out of date
 
 Covered: matcher.title, matcher.same_game (for every pair of titles that
-share a first word: the pairs that can match), names.display_title and
+share a first word: the pairs that can match), matcher.work_prefix (which,
+with the text test in is_work_of, pairs work disks), names.display_title and
 names.disk_label.
 """
 import json
@@ -46,6 +47,7 @@ def build():
         "titles": [" ".join(t) for t in titles],
         "displayTitles": [names.display_title(n) for n in disk_names],
         "diskLabels": [names.disk_label(n) for n in disk_names],
+        "workPrefixes": [matcher.work_prefix(n) for n in disk_names],
         "sameGamePairs": sorted(same),
     }
 

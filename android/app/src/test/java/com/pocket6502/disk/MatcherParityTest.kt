@@ -45,6 +45,10 @@ class MatcherParityTest {
         check("DiskNames.diskLabel", fixture.getJSONArray("diskLabels").strings()) { DiskNames.diskLabel(it) }
 
     @Test
+    fun workPrefixesMatch() =
+        check("DiskSetMatcher.workPrefix", fixture.getJSONArray("workPrefixes").strings(), DiskSetMatcher::workPrefix)
+
+    @Test
     fun sameGameMatches() {
         val pairs = fixture.getJSONArray("sameGamePairs")
         val expected = (0 until pairs.length()).map { pairs.getJSONArray(it).let { p -> p.getInt(0) to p.getInt(1) } }.toSet()

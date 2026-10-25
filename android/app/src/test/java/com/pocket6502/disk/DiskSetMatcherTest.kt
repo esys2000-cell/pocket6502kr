@@ -30,6 +30,35 @@ class DiskSetMatcherTest {
     }
 
     @Test
+    fun aWorkDiskGoesWithTheCrackItIsNamedAfter() {
+        val work = "Spellakazam revision 2 (4am crack) work disk.dsk"
+        assertTrue(DiskSetMatcher.isWorkOf(work, "Spellakazam revision 2 (4am crack).dsk"))
+        assertTrue(DiskSetMatcher.isWorkOf("Microzine 12 (4am crack) work disk.dsk", "Microzine 12 (4am crack) side A.dsk"))
+        assertFalse(DiskSetMatcher.isWorkOf("Microzine 1 (4am crack) work disk.dsk", "Microzine 12 (4am crack) side A.dsk"))
+        assertFalse(DiskSetMatcher.isWorkOf(work, work))
+        assertEquals(
+            "basic electronics electronic math",
+            title("Basic Electronics - Electronic Math (4am crack) work disk 2.dsk")
+        )
+        val folder = listOf(
+            "Microzine 1 (4am crack) side A.dsk", "Microzine 1 (4am crack) side B.dsk",
+            "Microzine 1 (4am crack) work disk.dsk", "Microzine 12 (4am crack) side A.dsk",
+            "Microzine 12 (4am crack) side B.dsk", "Microzine 12 (4am crack) work disk.dsk"
+        )
+        assertEquals(listOf(listOf(0, 1, 2), listOf(3, 4, 5)), DiskSetMatcher.groups(folder))
+        assertEquals(
+            listOf(work, "Spellakazam revision 2 (4am crack).dsk"),
+            offer(work, listOf("Spellakazam revision 2 (4am crack).dsk", work, "Spellicopter.dsk"))
+        )
+    }
+
+    @Test
+    fun aVersionIsNotADiskNumber() {
+        assertEquals("gertrudes puzzles 1 2", title("Gertrude's Puzzles 1.2 (4am crack).dsk"))
+        assertFalse(same("Gertrude's Puzzles 1.0 (4am crack).dsk", "Gertrude's Puzzles 1.2 (4am crack).dsk"))
+    }
+
+    @Test
     fun stripsTagsAndFlags() {
         assertEquals("ultima 5", title("Ultima V (1988)(Origin)(Disk 2 of 4 Side A)[!].dsk"))
         assertEquals("prince of persia", title("prince of persia side a (sinc inc crack).dsk"))
