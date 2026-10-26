@@ -391,14 +391,28 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     private fun gameFromBookmark(b: GameBookmark): RunningGame? = RunningGame.fromBookmark(b, ::gameFromDrives)
 
     /**
-     * Starts a machine with the given disks, replacing any running one.
+     * Checks the ROMs (see [syncRomsForBoot]), then starts a machine with the
+     * disks in the drives. Returns the warnings to show, or null when the ROMs
+     * stopped the boot. Call inside machine.exclusive.
+     */
+    private suspend fun bootDrivesLocked(
+        game: RunningGame?,
+        autoStart: AutoStart.Target? = null,
+        afterInit: (EmulatorBridgeApi.() -> List<String>)? = null
+    ): List<String>? {
+        val hardDisk = diskSlots.cachedDisk(DiskSlotManager.DRIVE_HD) != null
+        val romSync = syncRomsForBoot(_state.value.appleModel.nativeId, hardDisk)
+        if (!romSync.canBoot) return null
+        return listOfNotNull(romSync.warning) + startMachineLocked(game, autoStart, afterInit)
+    }
+
+    /**
+     * Starts a machine with the disks in the drives, replacing any running one.
      * [afterInit] runs on the control thread after settings are applied and
      * before the first frame (e.g. to load a save state); it returns warnings.
      * Call inside machine.exclusive.
      */
     private suspend fun startMachineLocked(
-        diskFile: File?,
-        hdFile: File?,
         /** What this start runs (work it out before: stopping clears it). */
         game: RunningGame?,
         /** START A PROGRAM: the file to start instead of the disk's menu, this boot only. */
@@ -406,15 +420,13 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         afterInit: (EmulatorBridgeApi.() -> List<String>)? = null
     ): List<String> {
         if (nativeAlive) stopMachineLocked()
+        val diskFile = diskSlots.cachedDisk(DiskSlotManager.DRIVE_1)
+        val hdFile = diskSlots.cachedDisk(DiskSlotManager.DRIVE_HD)
         val modelId = _state.value.appleModel.nativeId
         val missing = missingRoms(modelId, hardDisk = hdFile != null)
         if (missing.isNotEmpty()) {
-            refreshRomStatuses()
-            _state.update { it.copy(
-                showRomSetup = true,
-                romSetupMessage = RomSetup.missingMessage("Missing required ROMs: ", missing),
-                emuRunning = false
-            ) }
+            _state.update { it.copy(emuRunning = false) }
+            showRomSetup(RomSetup.missingMessage("Missing required ROMs: ", missing))
             return emptyList()
         }
         val current = _state.value
@@ -435,12 +447,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             is StartResult.Failed -> {
                 val nativeErr = result.error
                 if (nativeErr.startsWith("Missing required user-supplied ROM:")) {
-                    refreshRomStatuses()
-                    _state.update { it.copy(
-                        showRomSetup = true,
-                        romSetupMessage = nativeErr,
-                        emuRunning = false
-                    ) }
+                    _state.update { it.copy(emuRunning = false) }
+                    showRomSetup(nativeErr)
                 } else {
                     _state.update { it.copy(emuRunning = false) }
                     report("Emulator initialization failed: $nativeErr")
@@ -480,14 +488,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             try {
                 // Something else (a bookmark load) may have booted meanwhile.
                 if (!restart && _state.value.emuRunning) return@launchMachineOp
-                val d1Cache = diskSlots.cachedDisk(DiskSlotManager.DRIVE_1)
-                val hdCache = diskSlots.cachedDisk(DiskSlotManager.DRIVE_HD)
-                val modelId = _state.value.appleModel.nativeId
-                val romSync = syncRomsForBoot(modelId, hardDisk = hdCache != null)
-                if (!romSync.canBoot) return@launchMachineOp
-                val game = gameFromDrives()
-                val warnings = listOfNotNull(romSync.warning) + startMachineLocked(d1Cache, hdCache, game)
-                report(warnings)
+                bootDrivesLocked(gameFromDrives())?.let(::report)
             } finally {
                 bootQueued = false
             }
@@ -548,14 +549,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             _state.update { it.copy(appleModel = AppleModel.fromNativeIdOrDefault(modelId)) }
             prefs.appleModelId = modelId
         }
-        val d1Cache = diskSlots.cachedDisk(DiskSlotManager.DRIVE_1)
-        val hdCache = diskSlots.cachedDisk(DiskSlotManager.DRIVE_HD)
         val statePath = bookmark.saveStatePath
-        val romSync = syncRomsForBoot(_state.value.appleModel.nativeId, hardDisk = hdCache != null)
-        if (!romSync.canBoot) return
-        romSync.warning?.let { warnings += it }
-
-        warnings += startMachineLocked(d1Cache, hdCache, gameFromBookmark(bookmark)) {
+        val bootWarnings = bootDrivesLocked(gameFromBookmark(bookmark)) {
             val messages = mutableListOf<String>()
             if (statePath != null) {
                 val result = nativeLoadState(statePath)
@@ -571,6 +566,13 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             bookmark.audioMuted?.let { nativeSetAudioMuted(it) }
             messages
         }
+        // The ROMs stopped the boot (the ROM screen says why): still show
+        // what happened to the disks.
+        if (bootWarnings == null) {
+            report(warnings)
+            return
+        }
+        warnings += bootWarnings
         if (nativeAlive) {
             _state.update { it.copy(
                 videoMode = bookmark.videoModeIndex?.let { idx -> VideoMode.fromIndexOrDefault(idx) } ?: it.videoMode,
@@ -839,11 +841,10 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     fun loadDiskFromUri(uri: Uri, name: String?, targetDrive: Int, folderPath: String? = null) {
         launchMachineOp {
             // Hard disks need the HDD firmware ROM: pick up a newly added one.
-            val romWarning = if (targetDrive == DiskSlotManager.DRIVE_HD) {
-                syncRomsForBoot(_state.value.appleModel.nativeId, hardDisk = true).warning
-            } else null
+            if (targetDrive == DiskSlotManager.DRIVE_HD) {
+                syncRomsForBoot(_state.value.appleModel.nativeId, hardDisk = true).warning?.let(::report)
+            }
             loadDiskFromUriLocked(uri, name, targetDrive, folderPath)
-            romWarning?.let(::report)
         }
     }
 
@@ -868,9 +869,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     ) {
         launchMachineOp {
             val drive = if (hardDisk) DiskSlotManager.DRIVE_HD else DiskSlotManager.DRIVE_1
-            val romWarning = if (hardDisk) {
-                syncRomsForBoot(_state.value.appleModel.nativeId, hardDisk = true).warning
-            } else null
+            if (hardDisk) {
+                syncRomsForBoot(_state.value.appleModel.nativeId, hardDisk = true).warning?.let(::report)
+            }
             if (!loadDiskFromUriLocked(uri, name, drive, folderPath)) return@launchMachineOp
             if (!diskSlots.hasDisk(drive)) return@launchMachineOp
             val others = listOf(DiskSlotManager.DRIVE_1, DiskSlotManager.DRIVE_2, DiskSlotManager.DRIVE_HD)
@@ -894,15 +895,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 machine.warmReset()
                 _state.update { it.copy(runningGame = game) }
             } else {
-                val d1Cache = diskSlots.cachedDisk(DiskSlotManager.DRIVE_1)
-                val hdCache = diskSlots.cachedDisk(DiskSlotManager.DRIVE_HD)
-                val romSync = syncRomsForBoot(_state.value.appleModel.nativeId, hardDisk = hdCache != null)
-                if (!romSync.canBoot) return@launchMachineOp
-                val warnings = listOfNotNull(romSync.warning) +
-                    startMachineLocked(d1Cache, hdCache, game, autoStart = autoStart)
-                report(warnings)
+                bootDrivesLocked(game, autoStart)?.let(::report)
             }
-            romWarning?.let(::report)
         }
     }
 
@@ -929,11 +923,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         if (isHardDisk) {
             val missing = missingRoms(_state.value.appleModel.nativeId, hardDisk = true)
             if (missing.isNotEmpty()) {
-                refreshRomStatuses()
-                _state.update { it.copy(
-                    showRomSetup = true,
-                    romSetupMessage = RomSetup.missingMessage("Hard-disk support requires: ", missing)
-                ) }
+                showRomSetup(RomSetup.missingMessage("Hard-disk support requires: ", missing))
                 return false
             }
         }
@@ -1068,23 +1058,14 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             if (!romSync.canBoot) return@launchMachineOp
             val missing = missingRoms(modelId, hardDisk)
             if (missing.isNotEmpty()) {
-                refreshRomStatuses()
-                _state.update { it.copy(
-                    showRomSetup = true,
-                    romSetupMessage = RomSetup.missingMessage("The requested model requires: ", missing)
-                ) }
+                showRomSetup(RomSetup.missingMessage("The requested model requires: ", missing))
                 return@launchMachineOp
             }
             _state.update { it.copy(appleModel = AppleModel.fromNativeIdOrDefault(modelId)) }
             prefs.appleModelId = modelId
-            if (nativeAlive) {
-                val d1Cache = diskSlots.cachedDisk(DiskSlotManager.DRIVE_1)
-                val hdCache = diskSlots.cachedDisk(DiskSlotManager.DRIVE_HD)
-                val warnings = listOfNotNull(romSync.warning) + startMachineLocked(d1Cache, hdCache, gameFromDrives())
-                report(warnings)
-            } else {
-                romSync.warning?.let(::report)
-            }
+            // The ROMs were checked above, for the new model.
+            romSync.warning?.let(::report)
+            if (nativeAlive) report(startMachineLocked(gameFromDrives()))
         }
     }
 
