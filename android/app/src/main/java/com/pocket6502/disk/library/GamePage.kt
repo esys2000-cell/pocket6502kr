@@ -328,21 +328,31 @@ private fun Notice(text: String) {
 
 @Composable
 private fun Cta(label: String, filled: Boolean, onClick: () -> Unit) {
-    Text(
-        text = label,
-        color = if (filled) Pocket6502Colors.Background else Pocket6502Colors.Phosphor,
-        fontFamily = Pocket6502FontFamily,
-        fontSize = 12.sp,
-        fontWeight = FontWeight.Bold,
-        maxLines = 1,
-        softWrap = false,
+    // A fixed height, text centred: a ▶ or ★ comes from a taller fallback
+    // font, which would otherwise make those buttons taller than the rest.
+    Box(
+        contentAlignment = Alignment.Center,
         modifier = Modifier
+            .height(CTA_HEIGHT)
             .clip(RoundedCornerShape(18.dp))
             .then(if (filled) Modifier.background(Pocket6502Colors.Phosphor) else Modifier.border(1.dp, Pocket6502Colors.Phosphor, RoundedCornerShape(18.dp)))
             .phosphorClickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 8.dp)
-    )
+            .padding(horizontal = 14.dp)
+    ) {
+        Text(
+            text = label,
+            color = if (filled) Pocket6502Colors.Background else Pocket6502Colors.Phosphor,
+            fontFamily = Pocket6502FontFamily,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            softWrap = false
+        )
+    }
 }
+
+/** Every game page button's height, whatever its label. */
+private val CTA_HEIGHT = 36.dp
 
 @Composable
 private fun DiskRow(
