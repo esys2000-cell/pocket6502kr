@@ -17,13 +17,13 @@ enum class SessionOnStart(
     val shortLabel: String
 ) {
     /** A CONTINUE panel on the start screen: tap it, or ignore it. */
-    CONTINUE("continue", "SHOW CONTINUE", "CONTINUE"),
+    CONTINUE("continue", "OFFER ON START", "OFFER"),
     /** Goes straight back into the game. */
-    RESUME_AT_ONCE("resume", "RESUME AT ONCE", "RESUME"),
-    /** Nothing on start; it's in ▶ LOAD as AUTOSAVE SESSION. */
-    DONT_OFFER("quiet", "DON'T OFFER IT", "DON'T OFFER"),
+    RESUME_AT_ONCE("resume", "AUTO RESUME", "AUTO RESUME"),
+    /** Saved, but nothing on start; it's in ▶ LOAD as AUTOSAVE SESSION. */
+    DONT_OFFER("quiet", "SAVE ONLY", "SAVE ONLY"),
     /** Not saved at all. */
-    OFF("off", "OFF (DON'T SAVE)", "OFF");
+    OFF("off", "OFF", "OFF");
 
     val saves: Boolean get() = this != OFF
 

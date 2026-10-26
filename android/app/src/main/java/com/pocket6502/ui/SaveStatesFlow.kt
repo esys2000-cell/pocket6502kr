@@ -188,7 +188,7 @@ fun SaveStatesOverlays(
         )
     }
 
-    // AUTOSAVE SESSION: RESUME AT ONCE. Same path as CONTINUE, so changed disks
+    // AUTOSAVE SESSION: AUTO RESUME. Same path as CONTINUE, so changed disks
     // still ask ROLL BACK DISK? before anything runs.
     val context = LocalContext.current
     LaunchedEffect(resumeAtOnce) {

@@ -86,7 +86,7 @@ data class EmulatorUiState(
     val paste: PasteUi? = null,
     /** The last session, offered after the app was closed (CONTINUE, or resumed at once). */
     val resumeOffer: GameBookmark? = null,
-    /** [resumeOffer] is to be loaded straight away (AUTOSAVE SESSION: RESUME AT ONCE). */
+    /** [resumeOffer] is to be loaded straight away (AUTOSAVE SESSION: AUTO RESUME). */
     val resumeAtOnce: Boolean = false,
     /** GAME → AUTOSAVE SESSION. */
     val sessionOnStart: SessionOnStart = SessionOnStart.DEFAULT,
@@ -797,7 +797,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     }
 
     private fun offerSessionIfAny() {
-        // The setting first: OFF and DON'T OFFER never look for a session,
+        // The setting first: OFF and SAVE ONLY never look for a session,
         // so an old one left behind can't be offered.
         val mode = prefs.sessionOnStart
         if (mode != SessionOnStart.CONTINUE && mode != SessionOnStart.RESUME_AT_ONCE) return
