@@ -90,13 +90,17 @@ fun GamePage(
     // disks in this folder (DOS 3.3 only) when the page opens.
     val startTitle = actions.onStartTitle
     val startSaved = library.starts(game)
-    val startRows by produceState(emptyList<StartTitles.Row>(), game.id, game.contains, startSaved, startTitle != null) {
-        value = if (startTitle == null || game.contains.size < 2 || game.isIIgs || game.isHardDisk) emptyList()
+    // The rows, and the card's titles with no file (named under the list, to say where to link them).
+    val startState by produceState(emptyList<StartTitles.Row>() to emptyList<String>(), game.id, game.contains, startSaved, startTitle != null) {
+        value = if (startTitle == null || game.contains.size < 2 || game.isIIgs || game.isHardDisk) emptyList<StartTitles.Row>() to emptyList()
         else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             val dirs = game.presentDisks.mapNotNull { d -> library.readDirectory(d.fileName)?.let { d.fileName to it } }.toMap()
-            StartTitles.rows(game.contains, startSaved, dirs)
+            val rows = StartTitles.rows(game.contains, startSaved, dirs)
+            val started = rows.map { it.title }.toSet()
+            rows to game.contains.filter { it !in started }
         }
     }
+    val startRows = startState.first
     fun startRow(row: StartTitles.Row) {
         val disk = game.presentDisks.firstOrNull { it.fileName.equals(row.start.disk, ignoreCase = true) } ?: return
         val target = reach(disk) ?: return
@@ -280,6 +284,7 @@ fun GamePage(
     if (startingTitle) {
         StartTitleDialog(
             rows = startRows,
+            unlinked = startState.second,
             onStart = { row -> startingTitle = false; startRow(row) },
             onDismiss = { startingTitle = false }
         )

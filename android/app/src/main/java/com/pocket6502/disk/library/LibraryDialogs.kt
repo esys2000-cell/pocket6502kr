@@ -22,6 +22,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.pocket6502.core.AutoStart
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
@@ -89,7 +90,12 @@ internal const val MAX_TITLE_LENGTH = LibraryEdits.MAX_TITLE_CHARS
  * boots the disk and starts that title, skipping the disk's menu.
  */
 @Composable
-fun StartTitleDialog(rows: List<StartTitles.Row>, onStart: (StartTitles.Row) -> Unit, onDismiss: () -> Unit) {
+fun StartTitleDialog(
+    rows: List<StartTitles.Row>,
+    unlinked: List<String> = emptyList(),
+    onStart: (StartTitles.Row) -> Unit,
+    onDismiss: () -> Unit
+) {
     DialogFrame("Start which title?", onDismiss = onDismiss) {
         LazyColumn(modifier = Modifier.heightIn(max = 300.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             items(rows.size) { i ->
@@ -115,6 +121,17 @@ fun StartTitleDialog(rows: List<StartTitles.Row>, onStart: (StartTitles.Row) -> 
         }
         Text("Skips the disk's menu. A title that needs the menu to set things up first may not run: use BOOT DISK for it.",
             color = Pocket6502Colors.PhosphorMuted, fontFamily = Pocket6502FontFamily, fontSize = 10.sp, lineHeight = 13.sp)
+        if (rows.any { !AutoStart.startsDirectly(it.start.type) }) {
+            Text("Integer BASIC titles need Integer BASIC loaded first, and this Apple doesn't have it built in. BOOT DISK works only if the disk's own menu loads it.",
+                color = Pocket6502Colors.PhosphorMuted, fontFamily = Pocket6502FontFamily, fontSize = 10.sp, lineHeight = 13.sp)
+        }
+        // Where to fix the titles that aren't here; fixing happens only in TITLES ON DISK.
+        if (unlinked.isNotEmpty()) {
+            val names = unlinked.take(3).joinToString(", ") + if (unlinked.size > 3) ", …" else ""
+            val count = if (unlinked.size == 1) "1 title has" else "${unlinked.size} titles have"
+            Text("$count no file ($names): link them in TITLES ON DISK.",
+                color = Pocket6502Colors.Amber, fontFamily = Pocket6502FontFamily, fontSize = 10.sp, lineHeight = 13.sp)
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SmallButton("CANCEL", onClick = onDismiss)
         }
@@ -240,6 +257,10 @@ fun TitlesOnDiskScreen(game: LibraryGame, library: GameLibrary, onDone: () -> Un
     val origins = remember { mutableStateListOf<StartFile?>().apply { addAll(titles.map { startsAtOpen[it] }) } }
     var adding by remember { mutableStateOf("") }
     var files by remember { mutableStateOf<DiskFiles>(DiskFiles.Reading) }
+    // Every file START A TITLE… could start, for the line under each title and its picker.
+    var startable by remember { mutableStateOf<List<StartFile>>(emptyList()) }
+    // The title whose file is being picked (its index), or null.
+    var linking by remember { mutableStateOf<Int?>(null) }
 
     // Suggestions from every disk of the card that can be read (a two-sided
     // compilation has games on both sides); the user's list is the answer.
@@ -248,6 +269,7 @@ fun TitlesOnDiskScreen(game: LibraryGame, library: GameLibrary, onDone: () -> Un
             val read = game.presentDisks.filter { DiskDirectory.canRead(it.fileName) }.flatMap { disk ->
                 library.readDirectory(disk.fileName).orEmpty().map { disk.fileName to it }
             }
+            startable = StartTitles.startable(read.groupBy({ it.first }, { it.second }))
             val suggested = DiskDirectory.suggestionsFrom(read.map { it.second.name })
             // A DOS 3.3 file of a type DOS can start: remember it for START A TITLE….
             val byName = read.associateBy({ it.second.name }, { it })
@@ -328,6 +350,11 @@ fun TitlesOnDiskScreen(game: LibraryGame, library: GameLibrary, onDone: () -> Un
                                 // Removes it; a disk file shows on the left again.
                                 SmallButton("✕") { titles.removeAt(i); origins.removeAt(i) }
                             }
+                            // Its file for START A TITLE…: only when the disk has files it could start.
+                            if (startable.isNotEmpty()) {
+                                LinkLine(StartTitles.link(t.trim(), origins.getOrNull(i), startable),
+                                    modifier = Modifier.padding(start = 24.dp)) { linking = i }
+                            }
                         }
                     }
                     if (titles.size >= MAX_TITLES) Hint("$MAX_TITLES titles is the most a disk can list.")
@@ -363,6 +390,74 @@ fun TitlesOnDiskScreen(game: LibraryGame, library: GameLibrary, onDone: () -> Un
                 }
                 SmallButton("CANCEL") { onDone() }
             }
+        }
+    }
+
+    linking?.let { i ->
+        val title = titles.getOrNull(i)
+        if (title == null) { linking = null; return@let }
+        val current = when (val l = StartTitles.link(title.trim(), origins.getOrNull(i), startable)) {
+            is StartTitles.Link.Saved -> l.file
+            is StartTitles.Link.ByName -> l.file
+            else -> null
+        }
+        LinkFileDialog(title.trim(), StartTitles.pickerOrder(title, startable), current,
+            many = startable.map { it.disk }.distinct().size > 1,
+            onPick = { file -> origins[i] = file; linking = null },
+            onDismiss = { linking = null })
+    }
+}
+
+/**
+ * The line under a title in TITLES ON DISK: which file START A TITLE… starts
+ * it from, and a tap to change it (DISK_BROWSER_DESIGN.md, "Linking a title to a file").
+ */
+@Composable
+private fun LinkLine(link: StartTitles.Link, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val (text, color) = when (link) {
+        is StartTitles.Link.Saved -> "▸ ${link.file.file} · ${AutoStart.typeLabel(link.file.type)}" to Pocket6502Colors.Phosphor
+        is StartTitles.Link.ByName -> "▸ ${link.file.file} · ${AutoStart.typeLabel(link.file.type)} (by name)" to Pocket6502Colors.Phosphor
+        is StartTitles.Link.Several -> "▸ ${link.files.size} files match: CHOOSE…" to Pocket6502Colors.Amber
+        is StartTitles.Link.Gone -> "▸ ${link.file.file} isn't on the disk: LINK…" to Pocket6502Colors.Amber
+        StartTitles.Link.None -> "▸ No file: LINK…" to Pocket6502Colors.PhosphorMuted
+    }
+    Text(text, color = color, fontFamily = Pocket6502FontFamily, fontSize = 10.sp, maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(4.dp))
+            .phosphorClickable(onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 3.dp))
+}
+
+/**
+ * Which file starts [title]: the card's startable files, closest names first.
+ * Only files: a wrong link is fixed by picking the right one, and a title is
+ * kept out of START A TITLE… by removing it (decided 2026-10-26).
+ */
+@Composable
+private fun LinkFileDialog(
+    title: String,
+    files: List<StartFile>,
+    current: StartFile?,
+    many: Boolean,
+    onPick: (StartFile) -> Unit,
+    onDismiss: () -> Unit
+) {
+    DialogFrame("Start \"$title\" from which file?", onDismiss = onDismiss) {
+        LazyColumn(modifier = Modifier.heightIn(max = 320.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            items(files.size) { i ->
+                val f = files[i]
+                val picked = current != null && f.disk.equals(current.disk, ignoreCase = true) && f.file == current.file
+                DialogItem(
+                    (if (picked) "● " else "○ ") + f.file,
+                    sub = AutoStart.typeLabel(f.type) + (if (many) " · ${f.disk}" else ""),
+                    color = if (picked) Pocket6502Colors.PhosphorBright else Pocket6502Colors.Phosphor
+                ) { onPick(f) }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SmallButton("CANCEL", onClick = onDismiss)
         }
     }
 }

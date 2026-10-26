@@ -13,7 +13,7 @@ object AutoStart {
         val command: Int get() = commandFor(type)
     }
 
-    /** DOS's command byte for a file type: RUN for BASIC, BRUN for machine code, EXEC for text; 0 if none. */
+    /** DOS's command byte for a file type: RUN for BASIC, BRUN for binary, EXEC for text; 0 if none. */
     fun commandFor(type: Char): Int = when (type) {
         'A', 'I' -> 0x06
         'B' -> 0x34
@@ -24,14 +24,21 @@ object AutoStart {
     /** The types that can be started. */
     fun canStart(type: Char?): Boolean = type != null && commandFor(type) != 0
 
-    /** How a type is shown on START A TITLE…'s rows. */
+    /** How a type is shown on START A TITLE…'s rows: the names Apple II users know from CATALOG. */
     fun typeLabel(type: Char): String = when (type) {
-        'A' -> "Applesoft"
+        'A' -> "Applesoft BASIC"
         'I' -> "Integer BASIC"
-        'B' -> "machine code"
-        'T' -> "text (EXEC)"
+        'B' -> "Binary"
+        'T' -> "Text"
         else -> type.toString()
     }
+
+    /**
+     * Integer BASIC isn't built into the II Plus or IIe (START A TITLE isn't
+     * offered on the original Apple II, the one that has it), and starting a
+     * title skips the disk's menu, which is what would load it.
+     */
+    fun startsDirectly(type: Char): Boolean = type != 'I'
 
     /** DOS keeps at most this many characters of a name. */
     const val MAX_NAME = 30

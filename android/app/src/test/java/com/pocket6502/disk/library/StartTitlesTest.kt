@@ -21,7 +21,14 @@ class StartTitlesTest {
         // "Puck Man" has no file of that name: not offered (no guessing).
         assertEquals(listOf("Oil Baron", "Spy's Demise"), rows.map { it.title })
         assertEquals(StartFile("atom 20.dsk", "OIL BARON", 'A'), rows[0].start)
-        assertEquals("SPYS DEMISE · machine code", rows[1].detail)
+        assertEquals("SPYS DEMISE · Binary", rows[1].detail)
+    }
+
+    @Test
+    fun rowsNameTheTypeAsCatalogDoesAndWarnForIntegerBasic() {
+        val rows = StartTitles.rows(listOf("Oil Baron", "Puck"), emptyMap(), atom)
+        assertEquals("OIL BARON · Applesoft BASIC", rows[0].detail)
+        assertEquals("PUCK · Integer BASIC · won't start directly", rows[1].detail)
     }
 
     @Test
@@ -52,5 +59,46 @@ class StartTitlesTest {
         val rows = StartTitles.rows(listOf("Choplifter", "Notes", "Puck", "Readme"), emptyMap(), dirs)
         // Integer BASIC is offered (it says LANGUAGE NOT AVAILABLE on a IIe, as on real hardware).
         assertEquals(listOf("Puck" to 'I', "Readme" to 'T'), rows.map { it.title to it.start.type })
+    }
+
+    private val files = StartTitles.startable(atom)
+
+    @Test
+    fun eachTitleSaysHowItFindsItsFile() {
+        val oil = StartFile("atom 20.dsk", "OIL BARON", 'A')
+        // Saved (moved across or linked): kept whatever the title is called.
+        assertEquals(StartTitles.Link.Saved(oil), StartTitles.link("Oil Baron (1982)", oil, files))
+        // Its name only.
+        assertEquals(StartTitles.Link.ByName(oil), StartTitles.link("Oil Baron", null, files))
+        // Nothing of that name.
+        assertEquals(StartTitles.Link.None, StartTitles.link("Robotron 2084", null, files))
+        // A saved file that's gone from the disk.
+        val gone = StartFile("atom 20.dsk", "MISSING", 'B')
+        assertEquals(StartTitles.Link.Gone(gone), StartTitles.link("Star Blazer", gone, files))
+    }
+
+    @Test
+    fun twoFilesOfOneNameAskToChoose() {
+        val two = StartTitles.startable(mapOf(
+            "a.dsk" to listOf(dos("FROGGER", 'B')),
+            "b.dsk" to listOf(dos("FROGGER", 'A'))
+        ))
+        val link = StartTitles.link("Frogger", null, two)
+        assertEquals(2, (link as StartTitles.Link.Several).files.size)
+    }
+
+    @Test
+    fun aLinkedTitleIsOfferedEvenWhenItsNameMatchesNothing() {
+        val sb = StartFile("atom 20.dsk", "SB.OBJ", 'B')
+        val rows = StartTitles.rows(listOf("Robotron 2084"), mapOf("Robotron 2084" to sb), atom)
+        assertEquals(listOf(sb), rows.map { it.start })
+    }
+
+    @Test
+    fun thePickerPutsCloseNamesFirstAndPicksNothing() {
+        val dirs = mapOf("r.dsk" to listOf(dos("HELLO", 'A'), dos("SHAPES", 'B'), dos("ROBOTRON", 'B'), dos("ROBOTRON.PIC", 'B')))
+        val order = StartTitles.pickerOrder("Robotron 2084", StartTitles.startable(dirs)).map { it.file }
+        // ROBOTRON is in "ROBOTRON2084"; ROBOTRON.PIC isn't (and doesn't contain it), so it keeps its place.
+        assertEquals(listOf("ROBOTRON", "HELLO", "SHAPES", "ROBOTRON.PIC"), order)
     }
 }
