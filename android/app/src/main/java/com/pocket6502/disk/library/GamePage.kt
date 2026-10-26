@@ -206,7 +206,9 @@ fun GamePage(
                         if (!game.isIIgs) {
                             if (bootRow != null && bootTarget != null) {
                                 Cta("▶ BOOT", filled = true) { boot(bootTarget) }
-                                if (!game.bootSure) Cta("CHOOSE…", filled = false) { choosing = true }
+                                // A guess, or a disk BOOT never starts (one moved onto the card):
+                                // CHOOSE… lists every disk, so each can still be started.
+                                if (!game.bootSure || game.hasDisksBootSkips) Cta("CHOOSE…", filled = false) { choosing = true }
                                 if (startRows.isNotEmpty()) Cta("▶ START A PROGRAM", filled = false) { startingTitle = true }
                             } else {
                                 Cta("▶ BOOT ANOTHER DISK…", filled = true) { choosing = true }
@@ -277,8 +279,11 @@ fun GamePage(
         ChoiceDialog(
             title = "Which disk do you want to start from?",
             choices = options.map { (d, r) ->
+                // A disk the catalog doesn't know as this game's (moved in) shows its
+                // file name: its label alone ("Disk 1") could be any game's.
+                val name = if (d.set == null && game.inCatalog) d.fileName else d.label ?: d.fileName
                 (if (game.releases.size > 1) d.release?.let { "$it · " }.orEmpty() else "") +
-                    (d.label ?: d.fileName) + (r.elsewhere?.let { " (in $it)" } ?: "")
+                    name + (r.elsewhere?.let { " (in $it)" } ?: "")
             } + "CANCEL",
             onChoice = { i ->
                 choosing = false

@@ -140,9 +140,30 @@ class GameGrouperTest {
         ).single { it.id == "bandits" }
         assertEquals(2, bandits.presentDisks.size)
         assertEquals("bandits.dsk", bandits.bootDisk)
-        assertTrue("its only own disk: no guess, no CHOOSE…", bandits.bootSure)
-        // The moved disk still has its own BOOT, under its heading.
-        assertEquals("boulderdash_1.dsk", bandits.releases.last().bootDisk?.fileName)
+        assertTrue("its only own disk: no guess", bandits.bootSure)
+        // One release of its own: no headings, the moved disk is just a row (last).
+        assertTrue(bandits.releases.isEmpty())
+        assertEquals("boulderdash_1.dsk", bandits.disks.last().fileName)
+        // BOOT never starts it, so CHOOSE… stays to start it.
+        assertTrue(bandits.hasDisksBootSkips)
+    }
+
+    /** A card of one release, nothing added: no CHOOSE…, as before. */
+    @Test
+    fun noChooseWithoutAnAddedDisk() {
+        val bandits = build("bandits.dsk").single()
+        assertTrue(bandits.bootSure)
+        assertFalse(bandits.hasDisksBootSkips)
+    }
+
+    /** Two releases of its own: headings, and a moved disk under Other disks. */
+    @Test
+    fun movedDiskOnACardWithTwoReleases() {
+        val bandits = build(
+            "bandits.dsk", "bandits (san inc crack).dsk", "boulderdash_1.dsk",
+            edits = LibraryEdits(moves = mapOf("boulderdash_1.dsk" to "bandits"))
+        ).single { it.id == "bandits" }
+        assertEquals(listOf("Release 1", "san inc crack", "Other disks"), bandits.releases.map { it.name })
     }
 
     /** With several own disks, BOOT still guesses, but only among them. */
