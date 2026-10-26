@@ -118,9 +118,13 @@ fun GameLibraryPane(
                 g.presentDisks.any { it.fileName.lowercase().contains(q) }
         }
     }
-    val folderCount = if (query.isBlank()) library.subfolders.size + (if (canGoBack) 1 else 0) else 0
+    // One copy for the count, the keys and the cards: the grid reads its items
+    // later than this, and library.subfolders may have changed by then (going
+    // back up a folder), which made the keys too short and crashed.
+    val subfolders = library.subfolders
+    val folderCount = if (query.isBlank()) subfolders.size + (if (canGoBack) 1 else 0) else 0
     val gameKeys = rememberUniqueKeys(shown, what = "card", prefix = "game:") { it.id }
-    val folderKeys = rememberUniqueKeys(library.subfolders, what = "folder", prefix = "dir:") { it.documentId }
+    val folderKeys = rememberUniqueKeys(subfolders, what = "folder", prefix = "dir:") { it.documentId }
 
     Column(modifier = modifier.padding(start = 12.dp, end = 8.dp, top = 12.dp)) {
         // Top bar. No folder name: a long one pushed the count off screen, and
@@ -182,8 +186,8 @@ fun GameLibraryPane(
                     item(key = "..") { FolderCard(".. (back)", actions.onBack) }
                 }
                 if (query.isBlank()) {
-                    items(library.subfolders.size, key = { folderKeys[it] }) { index ->
-                        val sub = library.subfolders[index]
+                    items(subfolders.size, key = { folderKeys[it] }) { index ->
+                        val sub = subfolders[index]
                         FolderCard(sub.name) { actions.onOpenSubfolder(sub) }
                     }
                 }
