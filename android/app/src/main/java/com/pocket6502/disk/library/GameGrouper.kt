@@ -48,21 +48,29 @@ data class LibraryGame(
     val bootSure: Boolean,
     /** The label of the catalog's boot disk when it isn't in the folder. */
     val missingBootLabel: String?,
-    val isHardDisk: Boolean
+    val isHardDisk: Boolean,
+    /**
+     * The card has playable disks BOOT never picks: ones the catalog doesn't
+     * know as this game's (moved in, or joined by name). BOOT then asks
+     * which disk, so they can still be started.
+     */
+    val hasDisksBootSkips: Boolean = false
 ) {
     val presentDisks: List<LibraryDisk> get() = disks.filter { it.present }
     val missingDisks: List<LibraryDisk> get() = disks.filter { !it.present }
     val fullTitle: String get() = if (subtitle != null) "$title: $subtitle" else title
 
     /**
-     * The disks by release, in order, when they're from more than one
-     * (DISK_BROWSER_DESIGN.md section 4); empty when there's one release,
-     * so the page shows no headings.
+     * The disks by release, in order, when they're from more than one of the
+     * game's own releases (DISK_BROWSER_DESIGN.md section 4); empty otherwise,
+     * so the page shows no headings. Disks the catalog doesn't know as this
+     * game's don't count as a release: one moved onto a one-release card is
+     * just another row. With two releases or more they go under "Other disks".
      */
     val releases: List<LibraryRelease>
         get() {
             val bySet = disks.groupBy { it.set }
-            if (bySet.size < 2) return emptyList()
+            if (bySet.keys.count { it != null } < 2) return emptyList()
             return bySet.map { (set, ds) ->
                 LibraryRelease(set, ds.firstNotNullOfOrNull { it.release } ?: if (set == null) "Other disks" else "Release $set", ds)
             }
@@ -251,13 +259,18 @@ object GameGrouper {
         var bootSure = false
         var missingBoot: String? = null
         val playable = present.filter { !it.extra }
+        // The card's own disks (the catalog knows them as this game's). A disk
+        // moved in from another game is only a candidate when there are none:
+        // its own game's "Disk 1" mustn't win BOOT over this game's disk.
+        val own = playable.filter { it.set != null }
+        val candidates = own.ifEmpty { playable }
         val catalogBoot = ordered.firstOrNull { it.present && it.boot }
         when {
             present.size == 1 && !present[0].extra -> { bootDisk = present[0].fileName; bootSure = true }
             catalogBoot != null -> { bootDisk = catalogBoot.fileName; bootSure = true }
             missing.any { it.boot } -> missingBoot = missing.first { it.boot }.label ?: "Boot"
-            playable.size == 1 -> { bootDisk = playable[0].fileName; bootSure = true }
-            else -> bootDisk = DiskNames.guessBoot((playable.ifEmpty { present }).map { it.fileName to it.label })
+            candidates.size == 1 -> { bootDisk = candidates[0].fileName; bootSure = true }
+            else -> bootDisk = DiskNames.guessBoot((candidates.ifEmpty { present }).map { it.fileName to it.label })
         }
 
         val rawTitle = edits.renames[id] ?: game?.title ?: bestTitle(files)
@@ -274,7 +287,8 @@ object GameGrouper {
             bootDisk = bootDisk,
             bootSure = bootSure,
             missingBootLabel = missingBoot,
-            isHardDisk = files.any { it.substringAfterLast('.', "").lowercase() == "hdv" }
+            isHardDisk = files.any { it.substringAfterLast('.', "").lowercase() == "hdv" },
+            hasDisksBootSkips = own.isNotEmpty() && playable.size > own.size
         )
     }
 

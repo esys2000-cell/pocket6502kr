@@ -71,6 +71,9 @@ fun GamePage(
     val bootRow = game.disks.firstOrNull { it.fileName == game.bootDisk && it.present }
         ?: game.disks.firstOrNull { !it.present && it.boot && reach(it) != null }
     val bootTarget = bootRow?.let { reach(it) }
+    // BOOT asks which disk when its pick is a guess, or when the card has a
+    // disk it never starts (one moved on): two taps, but every disk reachable.
+    val bootAsks = !game.bootSure || game.hasDisksBootSkips
     val bootMovedTo = game.missingDisks.firstOrNull { it.boot }?.let { movedTo(it, game, library) }
     // "playing now" only for the game that was booted. A disk of this game
     // swapped into a drive mid-way through another game says which drive.
@@ -205,11 +208,12 @@ fun GamePage(
                         modifier = Modifier.padding(top = 4.dp)) {
                         if (!game.isIIgs) {
                             if (bootRow != null && bootTarget != null) {
-                                Cta("▶ BOOT", filled = true) { boot(bootTarget) }
-                                if (!game.bootSure) Cta("CHOOSE…", filled = false) { choosing = true }
+                                // A guess, or a disk BOOT never starts (one moved onto the card):
+                                // BOOT asks, listing every disk, so each can still be started.
+                                Cta("▶ BOOT", filled = true) { if (bootAsks) choosing = true else boot(bootTarget) }
                                 if (startRows.isNotEmpty()) Cta("▶ START A PROGRAM", filled = false) { startingTitle = true }
                             } else {
-                                Cta("▶ BOOT ANOTHER DISK…", filled = true) { choosing = true }
+                                Cta("▶ BOOT ANOTHER DISK", filled = true) { choosing = true }
                             }
                             Cta("★ LOAD SAVE", filled = false) { actions.onShowSaves(game) }
                         }
@@ -223,8 +227,9 @@ fun GamePage(
                                 fontFamily = Pocket6502FontFamily, fontSize = 10.sp, lineHeight = 12.sp,
                                 maxLines = 2, overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.padding(top = 2.dp))
-                            if (!game.bootSure) {
-                                Text("(a guess · CHOOSE… to pick another)", color = Pocket6502Colors.Amber,
+                            if (bootAsks) {
+                                Text(if (!game.bootSure) "(a guess · BOOT asks which disk)" else "(BOOT asks which disk)",
+                                    color = Pocket6502Colors.Amber,
                                     fontFamily = Pocket6502FontFamily, fontSize = 10.sp)
                             }
                         }
@@ -277,8 +282,13 @@ fun GamePage(
         ChoiceDialog(
             title = "Which disk do you want to start from?",
             choices = options.map { (d, r) ->
+                // A disk the catalog doesn't know as this game's (moved in) shows its
+                // file name: its label alone ("Disk 1") could be any game's.
+                val name = if (d.set == null && game.inCatalog) d.fileName else d.label ?: d.fileName
+                // ▶ marks the disk "Starts:" names, the usual pick.
+                (if (d == bootRow) "▶ " else "") +
                 (if (game.releases.size > 1) d.release?.let { "$it · " }.orEmpty() else "") +
-                    (d.label ?: d.fileName) + (r.elsewhere?.let { " (in $it)" } ?: "")
+                    name + (r.elsewhere?.let { " (in $it)" } ?: "")
             } + "CANCEL",
             onChoice = { i ->
                 choosing = false
@@ -415,6 +425,6 @@ private fun DiskRow(
                 SmallButton("D2", active = inD2) { toggle(inD2, 2) }
             }
         }
-        if (!missing) SmallButton("MOVE TO TITLE…", onClick = onMove)
+        if (!missing) SmallButton("MOVE TO TITLE", onClick = onMove)
     }
 }
