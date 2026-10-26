@@ -26,9 +26,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -43,8 +43,6 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.pocket6502.custominput.CustomInputEditor
 import com.pocket6502.custominput.CustomInputProfile
-import com.pocket6502.custominput.CustomInputStrip
-import com.pocket6502.custominput.CustomSide
 import com.pocket6502.custominput.CustomProfileDestination
 import com.pocket6502.custominput.CustomProfileDialog
 import com.pocket6502.custominput.CustomProfileManager
@@ -52,6 +50,7 @@ import com.pocket6502.custominput.CustomProfilesViewModel
 import com.pocket6502.custominput.CustomProfileDialogs
 import com.pocket6502.custominput.EditorReturnTarget
 import com.pocket6502.custominput.ProfileNameAction
+import com.pocket6502.core.AppleModel
 import com.pocket6502.core.EmulatorViewModel
 import com.pocket6502.core.PauseReason
 import com.pocket6502.core.InputMode
@@ -65,9 +64,7 @@ import com.pocket6502.disk.QuickSwap
 import com.pocket6502.disk.DiskBrowserViewModel
 import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.input.FullKeyboardOverlay
-import com.pocket6502.input.KeyboardViewportSide
 import com.pocket6502.input.ViewportControlButton
-import com.pocket6502.input.ViewportKeyboard
 import com.pocket6502.input.ViewportLockControl
 import com.pocket6502.ui.components.EmulatorToolbar
 import com.pocket6502.ui.components.DriveActions
@@ -212,7 +209,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     val app = context.applicationContext as Pocket6502Application
     val prefs = app.preferencesManager
 
-    val emulatorViewModel: EmulatorViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
+    val emulatorViewModel: EmulatorViewModel = viewModel()
     val emuState by emulatorViewModel.state.collectAsState()
     val keyboardFamily = emuState.keyboardFamily
 
@@ -260,7 +257,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     var restoringBookmark by rememberSaveable { mutableStateOf(false) }
 
     // --- Disk browser (its state lives in DiskBrowserViewModel) ---
-    val diskBrowser: DiskBrowserViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
+    val diskBrowser: DiskBrowserViewModel = viewModel()
 
     fun launchFromBookmark(
         bookmark: GameBookmark,
@@ -268,7 +265,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         confirmedMissing: List<String> = emptyList()
     ) {
         // Restore model FIRST so keyboard family is correct before profile activation
-        val restoredModel = bookmark.appleModelId?.let { com.pocket6502.core.AppleModel.fromNativeIdOrDefault(it) }
+        val restoredModel = bookmark.appleModelId?.let { AppleModel.fromNativeIdOrDefault(it) }
         val restoredFamily = restoredModel?.keyboardFamily ?: keyboardFamily
         // Only when the family really changes: the family effect then keeps
         // the restored CUSTOM mode once instead of resetting it. Left set
@@ -377,10 +374,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     // START A PROGRAM: "Starting Spy Hunter…".
     LaunchedEffect(Unit) {
         emulatorViewModel.notices.collect { n ->
-            android.widget.Toast.makeText(
-                context, n.text,
-                if (n.long) android.widget.Toast.LENGTH_LONG else android.widget.Toast.LENGTH_SHORT
-            ).show()
+            context.toast(n.text, n.long)
         }
     }
 
@@ -488,58 +482,145 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         }
     }
 
-    // --- Layout calculation ---
+    // --- Toolbar: what each button and menu item does ---
+    val toolbarActions = ToolbarActions(
+        system = SystemActions(
+            onReset = {
+                cancelCustomInput()
+                emulatorViewModel.resetOrBoot()
+            },
+            onSelectSpeed = emulatorViewModel::selectSpeed,
+            onSetAudioMuted = emulatorViewModel::setAudioMuted,
+            onSelectSpeakerVolume = emulatorViewModel::selectSpeakerVolume,
+            onSelectMockingboardVolume = emulatorViewModel::selectMockingboardVolume,
+            onSelectModel = { modelId ->
+                cancelCustomInput()
+                emulatorViewModel.selectAppleModel(modelId)
+            },
+            onShowRoms = {
+                emulatorViewModel.showRomSetup()
+            }
+        ),
+        game = GameActions(
+            onSave = {
+                val profileId = customState.activeProfileId
+                val modeName = inputMode.name
+                val scale = screenLayout.gameViewportScale
+                coroutineScope.launch {
+                    val result = emulatorViewModel.bookmarkCurrentGame(profileId, modeName, scale)
+                    context.toast(result.message, long = result is EmulatorViewModel.BookmarkResult.Error)
+                }
+            },
+            onLoad = { saveStates.showAll() },
+            onSetPicture = {
+                // SET AS PICTURE (DISK_BROWSER_DESIGN.md section 7): the
+                // screen now becomes the picture of the running game's card:
+                // the game last booted, not whatever disk was swapped into D1.
+                val tree = diskBrowser.folderUri
+                val slots = emulatorViewModel.diskSlots
+                val path = emuState.runningGame?.bootPath
+                    ?: slots.folderPath(DiskSlotManager.DRIVE_1)
+                    ?: slots.folderPath(DiskSlotManager.DRIVE_HD)
+                coroutineScope.launch {
+                    val message = if (tree == null || path == null) {
+                        "This disk isn't in your disk folder"
+                    } else {
+                        gameLibrary.setPicture(tree, path) { file ->
+                            emulatorViewModel.saveScreenPicture(file.path)
+                        }
+                    }
+                    context.toast(message)
+                }
+            },
+            onSetSessionOnStart = emulatorViewModel::setSessionOnStart
+        ),
+        input = InputActions(
+            onSplit = {
+                cancelCustomInput()
+                inputMode = InputMode.VIEWPORT_KEYBOARD
+            },
+            onFull = {
+                cancelCustomInput()
+                // KEYS → FULL always opens with the keys showing.
+                fullKeyboardHidden = false
+                inputMode = InputMode.FULL_KEYBOARD
+            },
+            onCustom = { activateCustomMode() },
+            onEditCustom = { editCustomProfile() },
+            onSaveCustom = { customProfilesViewModel.saveEditor() },
+            onProfiles = {
+                cancelCustomInput()
+                customProfilesViewModel.openManager()
+            },
+            onPaste = {
+                val text = context.clipboardText()
+                if (text == null) context.toast("The clipboard has no text to paste.") else pasteText = text
+            },
+            onSetHapticsEnabled = emulatorViewModel::setHapticsEnabled,
+            onSetHapticStrength = emulatorViewModel::setHapticStrength,
+            onSetHapticLength = emulatorViewModel::setHapticLength,
+            onTestHaptic = emulatorViewModel::testHaptic
+        ),
+        view = ViewActions(
+            onViewportToggle = { screenLayout.gameViewportUnlocked = !screenLayout.gameViewportUnlocked },
+            onViewportMax = { screenLayout.gameViewportScale = 1f },
+            onSelectVideoMode = emulatorViewModel::selectVideoMode,
+            onSelectVideoShader = emulatorViewModel::selectVideoShader,
+            onShaderSettingChange = emulatorViewModel::setShaderSettingPercent,
+            onResetShaderSettings = emulatorViewModel::resetShaderSettings
+        ),
+        drives = DriveActions(
+            onDriveTap = { drive -> onDriveTap(drive) },
+            onQuickSwapPick = pick@{ disk ->
+                val drive = quickSwap?.drive ?: return@pick
+                quickSwap = null
+                emulatorViewModel.loadDiskFromUri(disk.uri, disk.name, drive, disk.folderPath)
+            },
+            onQuickSwapBrowse = { drive ->
+                quickSwap = null
+                openDiskBrowserFor(drive)
+            },
+            onQuickSwapDismiss = { quickSwap = null }
+        ),
+        onDiskLibrary = {
+            cancelCustomInput()
+            diskBrowser.open()
+        },
+        onAbout = { showAbout = true },
+        onMenuOpen = {
+            // The Full keyboard's keys go away: let go of anything held first.
+            if (inputMode == InputMode.FULL_KEYBOARD) cancelCustomInput()
+            toolbarMenuOpen = true
+            emulatorViewModel.setPaused(PauseReason.MENU, true)
+        },
+        onMenuClose = {
+            toolbarMenuOpen = false
+            emulatorViewModel.setPaused(PauseReason.MENU, false)
+        }
+    )
+
+    // --- Layout ---
     BoxWithConstraints(
         modifier = Modifier.fillMaxSize().background(Pocket6502Colors.Background)
     ) {
-        val screenWidthDp = maxWidth
-        val screenHeightDp = maxHeight
         val toolbarHeight = Pocket6502Constants.TOOLBAR_HEIGHT
-        val availableHeight = screenHeightDp - toolbarHeight
-        val viewportAspect = Pocket6502Constants.VIEWPORT_WIDTH.toFloat() / Pocket6502Constants.VIEWPORT_HEIGHT.toFloat()
-        val maxGameHeight = minOf(availableHeight, screenWidthDp / viewportAspect)
-        val gameViewportHeight = maxGameHeight * screenLayout.gameViewportScale
-        val gameViewportWidth = gameViewportHeight * viewportAspect
         val fullKeyboardMode = inputMode == InputMode.FULL_KEYBOARD
-        // Full mode: the largest picture that fits above the toolbar (the
-        // viewport size setting doesn't apply); the keyboard sits over it.
-        val displayedGameHeight = if (fullKeyboardMode) maxGameHeight else gameViewportHeight
-        val displayedGameWidth = displayedGameHeight * viewportAspect
-        val displayedToolbarHeight = toolbarHeight
-        val stripWidth = if (fullKeyboardMode) 0.dp
-        else ((screenWidthDp - gameViewportWidth) / 2).coerceAtLeast(0.dp)
-        val centerWidth = if (fullKeyboardMode) screenWidthDp else gameViewportWidth
-        val activeKeyboardActions = keyInputHandler.activeKeyboardActions
+        val layout = GameLayout(
+            screenWidth = maxWidth.value,
+            screenHeight = maxHeight.value,
+            toolbarHeight = toolbarHeight.value,
+            viewportScale = screenLayout.gameViewportScale,
+            fullKeyboard = fullKeyboardMode
+        )
+        val stripWidth = layout.stripWidth
+        val centerWidth = layout.centerWidth
+        val stripProfile = customProfile?.takeIf { inputMode == InputMode.CUSTOM }
 
         Box(modifier = Modifier.fillMaxSize()) {
         if (!(inputMode == InputMode.CUSTOM && customEditing)) {
             Row(modifier = Modifier.fillMaxSize()) {
                 // Left strip
-                if (inputMode == InputMode.CUSTOM && customProfile != null) {
-                    CustomInputStrip(
-                        profile = customProfile,
-                        side = CustomSide.LEFT,
-                        onKeyDown = keyInputHandler::pressKey,
-                        onKeyUp = keyInputHandler::releaseKey,
-                        onPaddleButtonChange = keyInputHandler::setPaddleButtonMaskSource,
-                        onPaddleAxesChange = keyInputHandler::setPaddleAxesSource,
-                        onPaddleAxesRelease = keyInputHandler::releasePaddleAxesSource,
-                        cancellationKey = customInputEpoch,
-                        modifier = Modifier.width(stripWidth).clipToBounds()
-                    )
-                } else {
-                    ViewportKeyboard(
-                        side = KeyboardViewportSide.LEFT,
-                        layout = screenLayout.layout,
-                        camera = screenLayout.leftCamera,
-                        activeActions = activeKeyboardActions,
-                        onCameraChange = { screenLayout.leftCamera = it },
-                        onKeyDown = keyInputHandler::pressKey,
-                        onKeyUp = keyInputHandler::releaseKey,
-                        cancellationKey = customInputEpoch,
-                        modifier = Modifier.width(stripWidth).clipToBounds()
-                    )
-                }
+                GameSideStrip(left = true, customProfile = stripProfile, screenLayout = screenLayout, keys = keyInputHandler, width = stripWidth)
 
                 // Center viewport + toolbar. In Full mode they sit at the bottom
                 // so the toolbar is exactly where the keyboard stops (it's
@@ -549,15 +630,12 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                         .width(centerWidth)
                         .fillMaxHeight()
                         .background(Color.Black)
-                        .padding(
-                            vertical = if (fullKeyboardMode) 0.dp
-                            else ((screenHeightDp - displayedGameHeight - displayedToolbarHeight) / 2)
-                        )
+                        .padding(vertical = layout.verticalPadding)
                 ) {
                     Column(
                         modifier = Modifier
-                            .width(displayedGameWidth)
-                            .height(displayedGameHeight + displayedToolbarHeight)
+                            .width(layout.gameWidth)
+                            .height(layout.gameHeight + toolbarHeight)
                             .align(if (fullKeyboardMode) Alignment.BottomCenter else Alignment.Center),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
@@ -565,7 +643,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(displayedGameHeight)
+                                .height(layout.gameHeight)
                                 .border(
                                     width = if (screenLayout.gameViewportUnlocked && !fullKeyboardMode) 2.dp else 0.dp,
                                     color = Pocket6502Colors.Warning
@@ -627,169 +705,13 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                             gameViewportUnlocked = screenLayout.gameViewportUnlocked,
                             toolbarHeight = toolbarHeight,
                             quickSwap = quickSwap,
-                            actions = ToolbarActions(
-                                system = SystemActions(
-                                    onReset = {
-                                        cancelCustomInput()
-                                        emulatorViewModel.resetOrBoot()
-                                    },
-                                    onSelectSpeed = emulatorViewModel::selectSpeed,
-                                    onSetAudioMuted = emulatorViewModel::setAudioMuted,
-                                    onSelectSpeakerVolume = emulatorViewModel::selectSpeakerVolume,
-                                    onSelectMockingboardVolume = emulatorViewModel::selectMockingboardVolume,
-                                    onSelectModel = { modelId ->
-                                        cancelCustomInput()
-                                        emulatorViewModel.selectAppleModel(modelId)
-                                    },
-                                    onShowRoms = {
-                                        emulatorViewModel.showRomSetup()
-                                    }
-                                ),
-                                game = GameActions(
-                                    onSave = {
-                                        val profileId = customState.activeProfileId
-                                        val modeName = inputMode.name
-                                        val scale = screenLayout.gameViewportScale
-                                        coroutineScope.launch {
-                                            val result = emulatorViewModel.bookmarkCurrentGame(profileId, modeName, scale)
-                                            android.widget.Toast.makeText(
-                                                context, result.message,
-                                                if (result is EmulatorViewModel.BookmarkResult.Error) android.widget.Toast.LENGTH_LONG
-                                                else android.widget.Toast.LENGTH_SHORT
-                                            ).show()
-                                        }
-                                    },
-                                    onLoad = { saveStates.showAll() },
-                                    onSetPicture = {
-                                        // SET AS PICTURE (DISK_BROWSER_DESIGN.md section 7): the
-                                        // screen now becomes the picture of the running game's card:
-                                        // the game last booted, not whatever disk was swapped into D1.
-                                        val tree = diskBrowser.folderUri
-                                        val slots = emulatorViewModel.diskSlots
-                                        val path = emuState.runningGame?.bootPath
-                                            ?: slots.folderPath(DiskSlotManager.DRIVE_1)
-                                            ?: slots.folderPath(DiskSlotManager.DRIVE_HD)
-                                        coroutineScope.launch {
-                                            val message = if (tree == null || path == null) {
-                                                "This disk isn't in your disk folder"
-                                            } else {
-                                                gameLibrary.setPicture(tree, path) { file ->
-                                                    emulatorViewModel.saveScreenPicture(file.path)
-                                                }
-                                            }
-                                            android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_SHORT).show()
-                                        }
-                                    },
-                                    onSetSessionOnStart = emulatorViewModel::setSessionOnStart
-                                ),
-                                input = InputActions(
-                                    onSplit = {
-                                        cancelCustomInput()
-                                        inputMode = InputMode.VIEWPORT_KEYBOARD
-                                    },
-                                    onFull = {
-                                        cancelCustomInput()
-                                        // KEYS → FULL always opens with the keys showing.
-                                        fullKeyboardHidden = false
-                                        inputMode = InputMode.FULL_KEYBOARD
-                                    },
-                                    onCustom = { activateCustomMode() },
-                                    onEditCustom = { editCustomProfile() },
-                                    onSaveCustom = { customProfilesViewModel.saveEditor() },
-                                    onProfiles = {
-                                        cancelCustomInput()
-                                        customProfilesViewModel.openManager()
-                                    },
-                                    onPaste = {
-                                        val clipboard = context.getSystemService(
-                                            android.content.ClipboardManager::class.java
-                                        )
-                                        val text = clipboard?.primaryClip
-                                            ?.takeIf { it.itemCount > 0 }
-                                            ?.getItemAt(0)
-                                            ?.coerceToText(context)
-                                            ?.toString()
-                                        if (text.isNullOrEmpty()) {
-                                            android.widget.Toast.makeText(
-                                                context, "The clipboard has no text to paste.",
-                                                android.widget.Toast.LENGTH_SHORT
-                                            ).show()
-                                        } else {
-                                            pasteText = text
-                                        }
-                                    },
-                                    onSetHapticsEnabled = emulatorViewModel::setHapticsEnabled,
-                                    onSetHapticStrength = emulatorViewModel::setHapticStrength,
-                                    onSetHapticLength = emulatorViewModel::setHapticLength,
-                                    onTestHaptic = emulatorViewModel::testHaptic
-                                ),
-                                view = ViewActions(
-                                    onViewportToggle = { screenLayout.gameViewportUnlocked = !screenLayout.gameViewportUnlocked },
-                                    onViewportMax = { screenLayout.gameViewportScale = 1f },
-                                    onSelectVideoMode = emulatorViewModel::selectVideoMode,
-                                    onSelectVideoShader = emulatorViewModel::selectVideoShader,
-                                    onShaderSettingChange = emulatorViewModel::setShaderSettingPercent,
-                                    onResetShaderSettings = emulatorViewModel::resetShaderSettings
-                                ),
-                                drives = DriveActions(
-                                    onDriveTap = { drive -> onDriveTap(drive) },
-                                    onQuickSwapPick = pick@{ disk ->
-                                        val drive = quickSwap?.drive ?: return@pick
-                                        quickSwap = null
-                                        emulatorViewModel.loadDiskFromUri(disk.uri, disk.name, drive, disk.folderPath)
-                                    },
-                                    onQuickSwapBrowse = { drive ->
-                                        quickSwap = null
-                                        openDiskBrowserFor(drive)
-                                    },
-                                    onQuickSwapDismiss = { quickSwap = null }
-                                ),
-                                onDiskLibrary = {
-                                    cancelCustomInput()
-                                    diskBrowser.open()
-                                },
-                                onAbout = { showAbout = true },
-                                onMenuOpen = {
-                                    // The Full keyboard's keys go away: let go of anything held first.
-                                    if (inputMode == InputMode.FULL_KEYBOARD) cancelCustomInput()
-                                    toolbarMenuOpen = true
-                                    emulatorViewModel.setPaused(PauseReason.MENU, true)
-                                },
-                                onMenuClose = {
-                                    toolbarMenuOpen = false
-                                    emulatorViewModel.setPaused(PauseReason.MENU, false)
-                                }
-                            )
+                            actions = toolbarActions
                         )
                     }
                 }
 
                 // Right strip
-                if (inputMode == InputMode.CUSTOM && customProfile != null) {
-                    CustomInputStrip(
-                        profile = customProfile,
-                        side = CustomSide.RIGHT,
-                        onKeyDown = keyInputHandler::pressKey,
-                        onKeyUp = keyInputHandler::releaseKey,
-                        onPaddleButtonChange = keyInputHandler::setPaddleButtonMaskSource,
-                        onPaddleAxesChange = keyInputHandler::setPaddleAxesSource,
-                        onPaddleAxesRelease = keyInputHandler::releasePaddleAxesSource,
-                        cancellationKey = customInputEpoch,
-                        modifier = Modifier.width(stripWidth).clipToBounds()
-                    )
-                } else {
-                    ViewportKeyboard(
-                        side = KeyboardViewportSide.RIGHT,
-                        layout = screenLayout.layout,
-                        camera = screenLayout.rightCamera,
-                        activeActions = activeKeyboardActions,
-                        onCameraChange = { screenLayout.rightCamera = it },
-                        onKeyDown = keyInputHandler::pressKey,
-                        onKeyUp = keyInputHandler::releaseKey,
-                        cancellationKey = customInputEpoch,
-                        modifier = Modifier.width(stripWidth).clipToBounds()
-                    )
-                }
+                GameSideStrip(left = false, customProfile = stripProfile, screenLayout = screenLayout, keys = keyInputHandler, width = stripWidth)
             }
             // Full keyboard: part of the game area, over the picture and above
             // the toolbar (which stays usable). Every screen opened from the
@@ -945,14 +867,11 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         PasteDialog(
             clipboardText = text,
             uppercaseByDefault =
-                emuState.keyboardFamily == com.pocket6502.input.AppleKeyboardFamily.APPLE_II,
+                emuState.keyboardFamily == AppleKeyboardFamily.APPLE_II,
             onPaste = { prepared ->
                 pasteText = null
                 if (!emulatorViewModel.startPaste(prepared)) {
-                    android.widget.Toast.makeText(
-                        context, "Start the machine first, then paste.",
-                        android.widget.Toast.LENGTH_SHORT
-                    ).show()
+                    context.toast("Start the machine first, then paste.")
                 }
             },
             onDismiss = { pasteText = null }
@@ -972,14 +891,14 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
 @Composable
 internal fun MessageDialog(message: String, onDismiss: () -> Unit) {
     val maxMessageHeight = (LocalConfiguration.current.screenHeightDp * 0.45f).dp
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
-        androidx.compose.material3.Surface(
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
             color = Pocket6502Colors.Panel,
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+            shape = RoundedCornerShape(8.dp),
             modifier = Modifier.border(
                 1.dp,
                 Pocket6502Colors.Error,
-                androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
+                RoundedCornerShape(8.dp)
             )
         ) {
             Column(modifier = Modifier.padding(18.dp)) {
@@ -987,7 +906,7 @@ internal fun MessageDialog(message: String, onDismiss: () -> Unit) {
                     text = "PROBLEM",
                     color = Pocket6502Colors.Error,
                     fontFamily = Pocket6502FontFamily,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                    fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
@@ -1004,7 +923,7 @@ internal fun MessageDialog(message: String, onDismiss: () -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End
                 ) {
-                    androidx.compose.material3.Button(onClick = onDismiss) {
+                    Button(onClick = onDismiss) {
                         Text("OK", fontFamily = Pocket6502FontFamily)
                     }
                 }

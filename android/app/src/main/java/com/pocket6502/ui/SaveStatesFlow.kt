@@ -1,7 +1,6 @@
 package com.pocket6502.ui
 
 import android.content.Context
-import android.widget.Toast
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -86,7 +85,7 @@ class SaveStatesState(
                 when (val check = emulator.prepareBookmarkLaunch(bookmark)) {
                     BookmarkLaunchCheck.Ready -> launch.value(bookmark, false, emptyList())
                     is BookmarkLaunchCheck.NeedsConfirmation -> pendingRollback = bookmark to check
-                    is BookmarkLaunchCheck.Error -> Toast.makeText(context, check.message, Toast.LENGTH_LONG).show()
+                    is BookmarkLaunchCheck.Error -> context.toast(check.message, long = true)
                 }
             } finally {
                 preparing = false
@@ -129,11 +128,9 @@ class SaveStatesState(
 
     private suspend fun runExport(items: List<SaveStateDiskExporter.Item>) {
         when (val result = emulator.exportDisks(items)) {
-            is SaveStateDiskExporter.Result.Saved -> Toast.makeText(
-                context,
-                if (result.count == 1) "Saved 1 disk to your folder" else "Saved ${result.count} disks to your folder",
-                Toast.LENGTH_SHORT
-            ).show()
+            is SaveStateDiskExporter.Result.Saved -> context.toast(
+                if (result.count == 1) "Saved 1 disk to your folder" else "Saved ${result.count} disks to your folder"
+            )
             is SaveStateDiskExporter.Result.Problem -> exportProblem = result.message
         }
         // The disk library re-lists its folder when opened, so new files show there.
@@ -194,7 +191,7 @@ fun SaveStatesOverlays(
     LaunchedEffect(resumeAtOnce) {
         val resuming = resumeAtOnce ?: return@LaunchedEffect
         emulator.consumeSessionOffer()
-        Toast.makeText(context, "Resuming ${resuming.gameDisplayName}", Toast.LENGTH_SHORT).show()
+        context.toast("Resuming ${resuming.gameDisplayName}")
         state.requestLaunch(resuming)
     }
 
