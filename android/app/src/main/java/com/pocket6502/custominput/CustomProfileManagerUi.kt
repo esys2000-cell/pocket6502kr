@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.pocket6502.input.AppleKeyboardFamily
+import com.pocket6502.ui.components.rememberUniqueKeys
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.core.compatibilityDescription
@@ -274,17 +275,20 @@ fun CustomProfileManager(
                 } else {
                     val ownRows = displayedProfiles.filterNot { it.id in builtInIds }
                     val builtInRows = displayedProfiles.filter { it.id in builtInIds }
+                    // Profile ids come from files (imports too): a repeat mustn't crash the list.
+                    val ownKeys = rememberUniqueKeys(ownRows, what = "profile", prefix = "own:") { it.id }
+                    val builtInKeys = rememberUniqueKeys(builtInRows, what = "profile", prefix = "builtin:") { it.id }
                     LazyColumn(modifier = Modifier.fillMaxSize()) {
                         // Each section's header stays pinned at the top while its
                         // rows scroll under it, so the player always knows which
                         // list they're in.
                         listOf(
-                            "MY PROFILES" to ownRows,
-                            "BUILT-IN · USE OR DUPLICATE TO CHANGE" to builtInRows
-                        ).forEach { (title, rows) ->
+                            Triple("MY PROFILES", ownRows, ownKeys),
+                            Triple("BUILT-IN · USE OR DUPLICATE TO CHANGE", builtInRows, builtInKeys)
+                        ).forEach { (title, rows, keys) ->
                             if (rows.isEmpty()) return@forEach
                             stickyHeader(key = "header-$title") { ProfileSectionHeader(title) }
-                            items(count = rows.size, key = { rows[it].id }) { index ->
+                            items(count = rows.size, key = { keys[it] }) { index ->
                                 val profile = rows[index]
                                 ProfileRow(
                                     profile = profile,

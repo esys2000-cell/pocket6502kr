@@ -22,6 +22,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pocket6502.ui.components.rememberUniqueKeys
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
@@ -118,6 +119,8 @@ fun GameLibraryPane(
         }
     }
     val folderCount = if (query.isBlank()) library.subfolders.size + (if (canGoBack) 1 else 0) else 0
+    val gameKeys = rememberUniqueKeys(shown, what = "card", prefix = "game:") { it.id }
+    val folderKeys = rememberUniqueKeys(library.subfolders, what = "folder", prefix = "dir:") { it.documentId }
 
     Column(modifier = modifier.padding(start = 12.dp, end = 8.dp, top = 12.dp)) {
         // Top bar. No folder name: a long one pushed the count off screen, and
@@ -179,11 +182,14 @@ fun GameLibraryPane(
                     item(key = "..") { FolderCard(".. (back)", actions.onBack) }
                 }
                 if (query.isBlank()) {
-                    items(library.subfolders, key = { "dir:" + it.documentId }) { sub ->
+                    items(library.subfolders.size, key = { folderKeys[it] }) { index ->
+                        val sub = library.subfolders[index]
                         FolderCard(sub.name) { actions.onOpenSubfolder(sub) }
                     }
                 }
-                items(shown, key = { it.id }) { game ->
+                // Card ids come from saved edits too: never let a repeat crash the grid.
+                items(shown.size, key = { gameKeys[it] }) { index ->
+                    val game = shown[index]
                     val mark = when {
                         currentDiskPath != null && game.presentDisks.any { it.fileName == currentDiskPath } -> "IN D1"
                         currentDisk2Path != null && game.presentDisks.any { it.fileName == currentDisk2Path } -> "IN D2"

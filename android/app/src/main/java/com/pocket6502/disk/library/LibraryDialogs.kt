@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.pocket6502.core.AutoStart
+import com.pocket6502.ui.components.rememberUniqueKeys
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
@@ -198,6 +199,7 @@ fun MoveToGameDialog(disk: LibraryDisk, from: LibraryGame, library: GameLibrary,
         val alone = from.presentDisks.size <= 1
         val moved = library.isMoved(disk.fileName)
         DialogFrame("Move ${disk.fileName} to which title?", onDismiss = onDone) {
+            val otherKeys = rememberUniqueKeys(others, what = "card", prefix = "game:") { it.id }
             LazyColumn(modifier = Modifier.weight(1f, fill = false).heightIn(max = 300.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (moved) {
                     item {
@@ -215,7 +217,8 @@ fun MoveToGameDialog(disk: LibraryDisk, from: LibraryGame, library: GameLibrary,
                         }
                     }
                 }
-                items(others, key = { it.id }) { game ->
+                items(others.size, key = { otherKeys[it] }) { index ->
+                    val game = others[index]
                     DialogItem(game.fullTitle, sub = if (game.presentDisks.size == 1) "1 disk" else "${game.presentDisks.size} disks") {
                         if (game.missingDisks.isNotEmpty()) target = game
                         else { library.move(disk.fileName, from, game); onDone() }

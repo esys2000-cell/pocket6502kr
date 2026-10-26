@@ -41,6 +41,7 @@ import com.pocket6502.disk.GameBookmark
 import com.pocket6502.disk.SaveStateDiskExporter
 import com.pocket6502.ui.components.ConfirmDialog
 import com.pocket6502.ui.components.blockTouchesBehind
+import com.pocket6502.ui.components.rememberUniqueKeys
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
@@ -112,11 +113,14 @@ fun BookmarksOverlay(
                     )
                 }
             } else {
+                // Save ids are read back from storage: a repeat mustn't crash the list.
+                val rowKeys = rememberUniqueKeys(bookmarks, what = "save state") { it.id }
                 LazyColumn(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                     modifier = Modifier.weight(1f).fillMaxWidth()
                 ) {
-                    items(bookmarks, key = { it.id }) { bookmark ->
+                    items(bookmarks.size, key = { rowKeys[it] }) { index ->
+                        val bookmark = bookmarks[index]
                         val isSelected = selectedId == bookmark.id
                         Box(
                             modifier = Modifier
