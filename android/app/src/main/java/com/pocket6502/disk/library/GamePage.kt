@@ -286,6 +286,7 @@ fun GamePage(
             rows = startRows,
             unlinked = startState.second,
             onStart = { row -> startingTitle = false; startRow(row) },
+            onOpenTitles = { startingTitle = false; actions.onEditTitles(game) },
             onDismiss = { startingTitle = false }
         )
     }

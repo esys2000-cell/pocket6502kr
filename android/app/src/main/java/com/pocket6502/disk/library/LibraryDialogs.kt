@@ -95,6 +95,8 @@ fun StartTitleDialog(
     rows: List<StartTitles.Row>,
     unlinked: List<String> = emptyList(),
     onStart: (StartTitles.Row) -> Unit,
+    /** TITLES ON DISK, shown with the amber line: closes this and opens the card's titles. */
+    onOpenTitles: () -> Unit,
     onDismiss: () -> Unit
 ) {
     DialogFrame("Start which title?", onDismiss = onDismiss) {
@@ -138,6 +140,8 @@ fun StartTitleDialog(
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SmallButton("CANCEL", onClick = onDismiss)
+            // Wherever the amber line is, the way to fix it is one tap away.
+            if (unlinked.isNotEmpty()) SmallButton("TITLES ON DISK", onClick = onOpenTitles)
         }
     }
 }
@@ -221,10 +225,13 @@ fun MoveToGameDialog(disk: LibraryDisk, from: LibraryGame, library: GameLibrary,
         }
     } else {
         DialogFrame("As which disk of ${picked.title}?", onDismiss = onDone) {
-            picked.missingDisks.forEach { missing ->
-                DialogItem(missing.label ?: missing.fileName, sub = if (missing.boot) "boot disk" else null) {
-                    library.move(disk.fileName, from, picked, missing.fileName)
-                    onDone()
+            // The missing disks scroll in the room left; "Just add it" stays on screen below.
+            LazyColumn(modifier = Modifier.weight(1f, fill = false).heightIn(max = 300.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                items(picked.missingDisks) { missing ->
+                    DialogItem(missing.label ?: missing.fileName, sub = if (missing.boot) "boot disk" else null) {
+                        library.move(disk.fileName, from, picked, missing.fileName)
+                        onDone()
+                    }
                 }
             }
             DialogItem("Just add it", sub = "Keep its own name", color = Pocket6502Colors.PhosphorMuted) {
