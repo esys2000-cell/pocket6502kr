@@ -125,12 +125,13 @@ fun StartTitleDialog(
             Text("Integer BASIC titles need Integer BASIC loaded first, and this Apple doesn't have it built in. BOOT DISK works only if the disk's own menu loads it.",
                 color = Pocket6502Colors.PhosphorMuted, fontFamily = Pocket6502FontFamily, fontSize = 10.sp, lineHeight = 13.sp)
         }
-        // Where to fix the titles that aren't here; fixing happens only in TITLES ON DISK.
+        // Where to fix the titles that aren't here; fixing happens only in TITLES ON DISK,
+        // which marks each one. A count only: one short line, however long the names are.
         if (unlinked.isNotEmpty()) {
-            val names = unlinked.take(3).joinToString(", ") + if (unlinked.size > 3) ", …" else ""
-            val count = if (unlinked.size == 1) "1 title has" else "${unlinked.size} titles have"
-            Text("$count no file ($names): link them in TITLES ON DISK.",
-                color = Pocket6502Colors.Amber, fontFamily = Pocket6502FontFamily, fontSize = 10.sp, lineHeight = 13.sp)
+            val text = if (unlinked.size == 1) "1 title has no file: link it in TITLES ON DISK."
+                else "${unlinked.size} titles have no file: link them in TITLES ON DISK."
+            Text(text, color = Pocket6502Colors.Amber, fontFamily = Pocket6502FontFamily, fontSize = 10.sp,
+                lineHeight = 13.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SmallButton("CANCEL", onClick = onDismiss)

@@ -90,7 +90,7 @@ fun GamePage(
     // disks in this folder (DOS 3.3 only) when the page opens.
     val startTitle = actions.onStartTitle
     val startSaved = library.starts(game)
-    // The rows, and the card's titles with no file (named under the list, to say where to link them).
+    // The rows, and the card's titles with no file (counted under the list, to say where to link them).
     val startState by produceState(emptyList<StartTitles.Row>() to emptyList<String>(), game.id, game.contains, startSaved, startTitle != null) {
         value = if (startTitle == null || game.contains.size < 2 || game.isIIgs || game.isHardDisk) emptyList<StartTitles.Row>() to emptyList()
         else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
