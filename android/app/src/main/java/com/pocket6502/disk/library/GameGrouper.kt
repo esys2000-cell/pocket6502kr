@@ -51,8 +51,8 @@ data class LibraryGame(
     val isHardDisk: Boolean,
     /**
      * The card has playable disks BOOT never picks: ones the catalog doesn't
-     * know as this game's (moved in, or joined by name). CHOOSE… stays so
-     * they can still be started.
+     * know as this game's (moved in, or joined by name). BOOT then asks
+     * which disk, so they can still be started.
      */
     val hasDisksBootSkips: Boolean = false
 ) {

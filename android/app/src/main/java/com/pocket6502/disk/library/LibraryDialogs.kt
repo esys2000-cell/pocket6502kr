@@ -431,9 +431,9 @@ private fun LinkLine(link: StartTitles.Link, modifier: Modifier = Modifier, onCl
     val (text, color) = when (link) {
         is StartTitles.Link.Saved -> "▸ ${link.file.file} · ${AutoStart.typeLabel(link.file.type)}" to Pocket6502Colors.Phosphor
         is StartTitles.Link.ByName -> "▸ ${link.file.file} · ${AutoStart.typeLabel(link.file.type)} (by name)" to Pocket6502Colors.Phosphor
-        is StartTitles.Link.Several -> "▸ ${link.files.size} files match: CHOOSE" to Pocket6502Colors.Amber
-        is StartTitles.Link.Gone -> "▸ ${link.file.file} isn't on the disk: LINK" to Pocket6502Colors.Amber
-        StartTitles.Link.None -> "▸ No file: LINK" to Pocket6502Colors.PhosphorMuted
+        is StartTitles.Link.Several -> "▸ ${link.files.size} files match, tap to pick one" to Pocket6502Colors.Amber
+        is StartTitles.Link.Gone -> "▸ ${link.file.file} is no longer on disk" to Pocket6502Colors.Amber
+        StartTitles.Link.None -> "▸ Not linked to a file on disk" to Pocket6502Colors.PhosphorMuted
     }
     Text(text, color = color, fontFamily = Pocket6502FontFamily, fontSize = 10.sp, maxLines = 1,
         overflow = TextOverflow.Ellipsis,

@@ -302,7 +302,7 @@ disks in the drives.</p>
   stays grey while the box is empty. Your files aren't renamed</li>
 </ul>
 
-<h3>Starting a game (BOOT)</h3>
+<h3 id="booting">Starting a game (BOOT)</h3>
 <p>Tap <strong>▶ BOOT</strong>. The boot disk goes into <strong>D1</strong> (or
 <strong>HD</strong> for a hard-disk game) and the Apple II starts it.</p>
 <ul>
@@ -312,20 +312,26 @@ disks in the drives.</p>
   <em>program</em>, <em>master</em> or <em>player</em>, then the lowest disk
   number or side A, then the first name A-Z</li>
   <li>The <strong>Starts:</strong> line shows the file it will start. When it's
-  a guess, it also says <em>(a guess · CHOOSE to pick another)</em>; tap
-  <strong>CHOOSE</strong> to start a different disk</li>
+  a guess, it also says <em>(a guess · BOOT asks which disk)</em>: tapping
+  <strong>▶ BOOT</strong> then lists the disks, with <strong>▶</strong> on the
+  likeliest one, so you pick before it starts</li>
   <li>A disk you <a href="#fixing-cards">moved onto the card</a> from another
-  game is never what BOOT starts, even if its name reads <em>Disk 1</em>.
-  <strong>CHOOSE</strong> shows whenever a card has one, and lists it by its
-  file name</li>
+  game is never BOOT's pick, even if its name reads <em>Disk 1</em>. On a card
+  with one, <strong>▶ BOOT</strong> asks which disk too (it says <em>(BOOT asks
+  which disk)</em>), listing the moved disk by its file name</li>
   <li>Disks of <strong>other games</strong> are taken out of the drives (and any
   saves on them are written back to your files). Disks of the same game stay
   where they are</li>
-  <li>BOOT starts the game straight away, even if another game is running.
+  <li>BOOT starts the game straight away (or as soon as you pick a disk, when it
+  asks), even if another game is running.
   To come back to the game you're playing, make a save state with
   <span class="kbd">GAME</span> → <strong>★ SAVE</strong> before you open the
   library</li>
 </ul>
+<div class="screenshot"><img src="screenshots/31-boot-asks.jpg" alt="Which disk do you want to start from? over the Bandits page: ▶ bandits.dsk, then boulderdash_1.dsk, then CANCEL"></div>
+<p class="caption">Above: <strong>▶ BOOT</strong> on Bandits, which has a disk moved onto
+it. The <strong>▶</strong> marks bandits.dsk, the disk on its <strong>Starts:</strong>
+line; the moved disk is listed by its file name.</p>
 
 <h3>Putting a disk in a drive</h3>
 <p>Each disk row has <strong>D1</strong> and <strong>D2</strong> buttons
@@ -397,9 +403,9 @@ choose where the disk goes.</p>
 <p><strong>Putting a disk back:</strong> if you moved a disk to the wrong card,
 open the card it's on now. Here, <em>boulderdash_1.dsk</em> was moved onto
 <strong>Bandits</strong>:</p>
-<div class="screenshot"><img src="screenshots/24-moved-disk-annotated.jpg" alt="The Bandits title page: the Bandits disk, then Disk 1, boulderdash_1.dsk. Callout 1 on the boulderdash_1.dsk row; callout 2 on that row's MOVE TO TITLE button"></div>
-<p class="caption">Above: The Bandits page. The moved disk is just another row; BOOT still
-starts Bandits, and <strong>CHOOSE</strong> next to it can start the moved disk.</p>
+<div class="screenshot"><img src="screenshots/24-moved-disk-annotated.jpg" alt="The Bandits title page: Starts: bandits.dsk and (BOOT asks which disk) in amber; rows 1 Bandits, bandits.dsk and 2 Disk 1, boulderdash_1.dsk. Callout 1 on the boulderdash_1.dsk row; callout 2 on that row's MOVE TO TITLE button"></div>
+<p class="caption">Above: The Bandits page. The moved disk is just another row. Tapping
+<strong>▶ BOOT</strong> asks which disk (see <a href="#booting">Starting a game</a>), so the moved disk can be started too.</p>
 <ul class="callout-list">
   <li><strong>The moved disk</strong> - boulderdash_1.dsk, which doesn't
   belong to Bandits</li>
@@ -451,7 +457,7 @@ own menu, as on a real Apple II. Or skip the menu with
 <p>A card is one <strong>title</strong>; the games and programs on its disk are
 <strong>programs</strong>. So the library counts <em>28 TITLES</em>, and a
 compilation's card says <em>6 PROGRAMS</em>.</p>
-<div class="screenshot"><img src="screenshots/26-compilation-page-annotated.jpg" alt="The page of the compilation disk Autobahn, Burnout, Formula 1 Racer, Intlgr…: callout 1 on the name, cut off with … after two lines; 2 on START A PROGRAM next to BOOT; 3 on PROGRAMS ON DISK next to LOAD SAVE"></div>
+<div class="screenshot"><img src="screenshots/26-compilation-page-annotated.jpg" alt="The page of the compilation disk Autobahn, Burnout, Formula 1 Racer, Intlgr…, playing now: callout 1 on the name, cut off with … after two lines; 2 on START A PROGRAM next to BOOT; 3 on PROGRAMS ON DISK next to LOAD SAVE"></div>
 <p class="caption">Above: The page of a compilation disk with six driving games. Its name lists them all, so it stops after two lines.</p>
 <ul class="callout-list">
   <li><strong>The name</strong> - a compilation's name can list every game, so
@@ -465,8 +471,8 @@ compilation's card says <em>6 PROGRAMS</em>.</p>
 <p>Tap <strong>PROGRAMS ON DISK</strong> on a title page to see and change the
 list of programs for its card. It opens <strong>Programs on this disk</strong>,
 with two sides, like a file manager:</p>
-<div class="screenshot"><img src="screenshots/27-programs-on-disk-annotated.jpg" alt="Programs on this disk: ON THE DISK (6) lists Gran Prix, Burnout and Night Driver on the left; ON THE CARD (4) lists Formula 1 Racer, Spy Hunter, Autobahn and Bolo on the right, each with a line under it such as FORMULA 1 RACER · Binary (by name), and No file: LINK under Bolo. Callouts: 1 ON THE DISK, 2 ON THE CARD, 3 the line under a program, 4 the Add a program box, 5 ADD ALL FROM DISK, 6 SAVE and CANCEL"></div>
-<p class="caption">Above: <strong>Programs on this disk</strong> for the same disk. Three programs are on the card, found by name; <em>Bolo</em> was typed in and has no file on this disk.</p>
+<div class="screenshot"><img src="screenshots/27-programs-on-disk-annotated.jpg" alt="Programs on this disk: ON THE DISK (6) lists Gran Prix and Night Driver on the left; ON THE CARD (6) lists Autobahn, Burnout, Formula 1 Racer, Bolo and Night Driver+ on the right, scrolling, each with a line under it such as AUTOBAHN · Binary (by name), and Not linked to a file on disk under Bolo. Callouts: 1 ON THE DISK, 2 ON THE CARD, 3 the line under a program, 4 the Add a program box, 5 ADD ALL FROM DISK, 6 SAVE and CANCEL"></div>
+<p class="caption">Above: <strong>Programs on this disk</strong> for the same disk. The card's programs were found by name, and the list scrolls; <em>Bolo</em> was typed in and isn't linked to a file on this disk.</p>
 <ul class="callout-list">
   <li><strong>ON THE DISK</strong> (left) - the files the disk's catalog lists
   that aren't on the card yet. Tap one to move it to the card. A long name
@@ -545,9 +551,9 @@ PROGRAMS ON DISK, the line under each program says:</p>
   <tr><th>The line</th><th>What it means</th></tr>
   <tr><td>▸ OIL BARON · Applesoft BASIC</td><td>Linked to that file: you moved it across from the disk, or picked it. It stays linked if you change the program's name</td></tr>
   <tr><td>▸ OIL BARON · Applesoft BASIC (by name)</td><td>Found because the names are the same, ignoring case, spaces and punctuation (<em>Spy's Demise</em> and <em>SPYS DEMISE</em>). Change the name and the link is lost</td></tr>
-  <tr><td>▸ 2 files match: CHOOSE (amber)</td><td>More than one file has that name. Tap to pick one; until then it isn't offered</td></tr>
-  <tr><td>▸ … isn't on the disk: LINK (amber)</td><td>The linked file has gone, for example the disk was replaced. Tap to pick another</td></tr>
-  <tr><td>▸ No file: LINK (dim)</td><td>No file matches. Tap to pick one</td></tr>
+  <tr><td>▸ 2 files match, tap to pick one (amber)</td><td>More than one file has that name. Tap to pick one; until then it isn't offered</td></tr>
+  <tr><td>▸ … is no longer on disk (amber)</td><td>The linked file has gone, for example the disk was replaced. Tap to pick another</td></tr>
+  <tr><td>▸ Not linked to a file on disk (dim)</td><td>No file matches. Tap to pick one</td></tr>
 </table>
 <p>Tapping the line opens <strong>Start "…" from which file?</strong>: the
 files it can start, with the names closest to the program's at the top, and
