@@ -208,10 +208,10 @@ fun GamePage(
                                 Cta("▶ BOOT", filled = true) { boot(bootTarget) }
                                 // A guess, or a disk BOOT never starts (one moved onto the card):
                                 // CHOOSE… lists every disk, so each can still be started.
-                                if (!game.bootSure || game.hasDisksBootSkips) Cta("CHOOSE…", filled = false) { choosing = true }
+                                if (!game.bootSure || game.hasDisksBootSkips) Cta("CHOOSE", filled = false) { choosing = true }
                                 if (startRows.isNotEmpty()) Cta("▶ START A PROGRAM", filled = false) { startingTitle = true }
                             } else {
-                                Cta("▶ BOOT ANOTHER DISK…", filled = true) { choosing = true }
+                                Cta("▶ BOOT ANOTHER DISK", filled = true) { choosing = true }
                             }
                             Cta("★ LOAD SAVE", filled = false) { actions.onShowSaves(game) }
                         }
@@ -226,7 +226,7 @@ fun GamePage(
                                 maxLines = 2, overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.padding(top = 2.dp))
                             if (!game.bootSure) {
-                                Text("(a guess · CHOOSE… to pick another)", color = Pocket6502Colors.Amber,
+                                Text("(a guess · CHOOSE to pick another)", color = Pocket6502Colors.Amber,
                                     fontFamily = Pocket6502FontFamily, fontSize = 10.sp)
                             }
                         }
@@ -420,6 +420,6 @@ private fun DiskRow(
                 SmallButton("D2", active = inD2) { toggle(inD2, 2) }
             }
         }
-        if (!missing) SmallButton("MOVE TO TITLE…", onClick = onMove)
+        if (!missing) SmallButton("MOVE TO TITLE", onClick = onMove)
     }
 }

@@ -144,11 +144,11 @@ class GameGrouperTest {
         // One release of its own: no headings, the moved disk is just a row (last).
         assertTrue(bandits.releases.isEmpty())
         assertEquals("boulderdash_1.dsk", bandits.disks.last().fileName)
-        // BOOT never starts it, so CHOOSE… stays to start it.
+        // BOOT never starts it, so CHOOSE stays to start it.
         assertTrue(bandits.hasDisksBootSkips)
     }
 
-    /** A card of one release, nothing added: no CHOOSE…, as before. */
+    /** A card of one release, nothing added: no CHOOSE, as before. */
     @Test
     fun noChooseWithoutAnAddedDisk() {
         val bandits = build("bandits.dsk").single()
