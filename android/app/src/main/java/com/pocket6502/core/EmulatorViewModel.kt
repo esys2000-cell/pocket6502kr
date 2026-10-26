@@ -2,8 +2,14 @@ package com.pocket6502.core
 
 import android.app.Application
 import android.net.Uri
+import android.util.Log
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.pocket6502.BuildConfig
+import com.pocket6502.Pocket6502Application
 import com.pocket6502.disk.DiskSlotManager
 import com.pocket6502.disk.GameBookmark
 import com.pocket6502.disk.GameBookmarkManager
@@ -14,14 +20,12 @@ import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.input.KeyInputHandler
 import com.pocket6502.input.PreparedPaste
 import com.pocket6502.input.TouchHaptics
-import com.pocket6502.Pocket6502Application
-import com.pocket6502.BuildConfig
 import com.pocket6502.roms.RomRepository
 import com.pocket6502.roms.RomStatus
+import java.io.File
+import java.util.UUID
+import java.util.concurrent.Executors
 import kotlinx.coroutines.Dispatchers
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -32,8 +36,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.withContext
-import java.io.File
-import java.util.concurrent.Executors
 
 /** Touch-control vibration settings, shown in KEYS → HAPTICS. */
 data class HapticsUi(
@@ -619,7 +621,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             )
         }
         val captured = captureGameLocked(
-            java.util.UUID.randomUUID().toString(), profileId, inputMode, viewportScale, hidden = false
+            UUID.randomUUID().toString(), profileId, inputMode, viewportScale, hidden = false
         )
         return when (captured) {
             is SaveStateCapture.Result.Failed -> BookmarkResult.Error(captured.message)
@@ -698,7 +700,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     }
 
     /**
-     * Saves the running game as the last session, for CONTINUE (or LAST
+     * Saves the running game as the last session, for CONTINUE (or AUTOSAVE
      * SESSION in ▶ LOAD) after the app was closed; with no disk in any
      * drive, deletes it instead. Nothing when AUTOSAVE SESSION is OFF.
      * Called when the app leaves the screen. Queued behind the disk saving
@@ -896,7 +898,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         val staged = try {
             withContext(Dispatchers.IO) { diskSlots.stageFromUri(uri, targetDrive, fileName) }
         } catch (e: DiskSlotManager.DiskUnavailableException) {
-            android.util.Log.w(LOG_TAG, "can't open $fileName", e)
+            Log.w(LOG_TAG, "can't open $fileName", e)
             report(diskUnavailableMessage(fileName))
             diskUnavailable.tryEmit(fileName)
             return false
@@ -905,7 +907,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             report("$fileName is too large to be an Apple II disk (over $limitMb MB).")
             return false
         } catch (e: Exception) {
-            android.util.Log.w(LOG_TAG, "can't read $fileName", e)
+            Log.w(LOG_TAG, "can't read $fileName", e)
             report("Couldn't read $fileName: ${e.message}")
             return false
         }
@@ -1136,8 +1138,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     init {
         _state.update { it.copy(speedPresets = settings.speedPresets) }
         settings.rejectedSpeedPresets.takeIf { it.isNotEmpty() }?.let { rejected ->
-            android.util.Log.w(
-                "EmulatorViewModel",
+            Log.w(
+                LOG_TAG,
                 "speed presets $rejected are outside the core's ${machine.speedLimits}; left out of the menu"
             )
         }
