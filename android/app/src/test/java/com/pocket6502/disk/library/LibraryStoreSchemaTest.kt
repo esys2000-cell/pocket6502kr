@@ -8,9 +8,9 @@ class LibraryStoreSchemaTest {
 
     @Test
     fun writesTheCurrentVersion() {
-        val text = LibraryStore.editsToJson(LibraryEdits(titles = mapOf("g" to listOf("A", "B"))))
+        val text = LibraryStore.editsToJson(LibraryEdits(programs = mapOf("g" to listOf("A", "B"))))
         assertEquals(LibraryStore.EDITS_SCHEMA_VERSION, JSONObject(text).getInt("schemaVersion"))
-        assertEquals(mapOf("g" to listOf("A", "B")), LibraryStore.editsFromJson(text).titles)
+        assertEquals(mapOf("g" to listOf("A", "B")), LibraryStore.editsFromJson(text).programs)
     }
 
     /** 0.6.0 wrote no version and no titles: read as before. */
@@ -21,7 +21,7 @@ class LibraryStoreSchemaTest {
         val e = LibraryStore.editsFromJson(old)
         assertEquals(mapOf("x.dsk" to "g"), e.moves)
         assertEquals(mapOf("g" to "G"), e.renames)
-        assertEquals(emptyMap<String, List<String>>(), e.titles)
+        assertEquals(emptyMap<String, List<String>>(), e.programs)
     }
 
     /** A newer app's file: what this app knows is read, the rest ignored. */
@@ -37,13 +37,13 @@ class LibraryStoreSchemaTest {
         val long = "x".repeat(200)
         val many = (1..100).map { "Game $it" }
         val e = LibraryStore.editsFromJson(
-            LibraryStore.editsToJson(LibraryEdits(titles = mapOf("a" to listOf(" $long ", "", "Joust", "joust"), "b" to many)))
+            LibraryStore.editsToJson(LibraryEdits(programs = mapOf("a" to listOf(" $long ", "", "Joust", "joust"), "b" to many)))
         )
-        assertEquals(listOf("x".repeat(LibraryEdits.MAX_TITLE_CHARS), "Joust"), e.titles["a"])
-        assertEquals(LibraryEdits.MAX_TITLES, e.titles["b"]!!.size)
+        assertEquals(listOf("x".repeat(LibraryEdits.MAX_TITLE_CHARS), "Joust"), e.programs["a"])
+        assertEquals(LibraryEdits.MAX_PROGRAMS, e.programs["b"]!!.size)
     }
 
-    /** Schema 2: START A TITLE…'s files, by card and title; bad entries are dropped. */
+    /** Schema 2: START A PROGRAM's files, by card and program; bad entries are dropped. */
     @Test
     fun startsRoundTrip() {
         val starts = mapOf("g" to mapOf("Oil Baron" to StartFile("atom.dsk", "OIL BARON", 'A')))

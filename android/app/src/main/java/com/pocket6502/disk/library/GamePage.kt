@@ -96,26 +96,26 @@ fun GamePage(
         actions.onBoot(game, target.uri, target.name, target.path)
     }
 
-    // START A TITLE…: the titles that can be started, read from the card's
+    // START A PROGRAM: the programs that can be started, read from the card's
     // disks in this folder (DOS 3.3 only) when the page opens.
-    val startTitle = actions.onStartTitle
+    val startProgram = actions.onStartProgram
     val startSaved = library.starts(game)
-    // The rows, and the card's titles with no file (counted under the list, to say where to link them).
-    val startState by produceState(emptyList<StartTitles.Row>() to emptyList<String>(), game.id, game.contains, startSaved, startTitle != null) {
-        value = if (startTitle == null || game.contains.size < 2 || game.isIIgs || game.isHardDisk) emptyList<StartTitles.Row>() to emptyList()
+    // The rows, and the card's programs with no file (counted under the list, to say where to link them).
+    val startState by produceState(emptyList<StartPrograms.Row>() to emptyList<String>(), game.id, game.contains, startSaved, startProgram != null) {
+        value = if (startProgram == null || game.contains.size < 2 || game.isIIgs || game.isHardDisk) emptyList<StartPrograms.Row>() to emptyList()
         else withContext(Dispatchers.IO) {
             val dirs = game.presentDisks.mapNotNull { d -> library.readDirectory(d.fileName)?.let { d.fileName to it } }.toMap()
-            val rows = StartTitles.rows(game.contains, startSaved, dirs)
-            val started = rows.map { it.title }.toSet()
+            val rows = StartPrograms.rows(game.contains, startSaved, dirs)
+            val started = rows.map { it.program }.toSet()
             rows to game.contains.filter { it !in started }
         }
     }
     val startRows = startState.first
-    fun startRow(row: StartTitles.Row) {
+    fun startRow(row: StartPrograms.Row) {
         val disk = game.presentDisks.firstOrNull { it.fileName.equals(row.start.disk, ignoreCase = true) } ?: return
         val target = reach(disk) ?: return
-        startTitle?.invoke(game, target.uri, target.name, target.path,
-            AutoStart.Target(row.start.file, row.start.type, row.title))
+        startProgram?.invoke(game, target.uri, target.name, target.path,
+            AutoStart.Target(row.start.file, row.start.type, row.program))
     }
 
     Column(modifier = modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp)) {
@@ -176,7 +176,7 @@ fun GamePage(
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.weight(1f)) {
                     // At most 2 lines: a compilation's name can list every title;
-                    // TITLES ON DISK shows them all.
+                    // PROGRAMS ON DISK shows them all.
                     Text(game.title, color = Pocket6502Colors.Phosphor, fontFamily = Pocket6502FontFamily, fontSize = 20.sp,
                         lineHeight = 23.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     game.subtitle?.let { Text(it, color = Pocket6502Colors.PhosphorMuted, fontFamily = Pocket6502FontFamily, fontSize = 12.sp) }
@@ -207,9 +207,9 @@ fun GamePage(
                     }
 
                     // Wraps onto a second line when the buttons don't fit,
-                    // so none of them gets squeezed. TITLES ON DISK is here with
+                    // so none of them gets squeezed. PROGRAMS ON DISK is here with
                     // the others, for every card (IIgs too: it can't boot, but its
-                    // titles can still be edited).
+                    // programs can still be edited).
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier.padding(top = 4.dp)) {
@@ -226,7 +226,7 @@ fun GamePage(
                             }
                             Cta("★ LOAD SAVE", filled = false) { actions.onShowSaves(game) }
                         }
-                        Cta("PROGRAMS ON DISK", filled = false) { actions.onEditTitles(game) }
+                        Cta("PROGRAMS ON DISK", filled = false) { actions.onEditPrograms(game) }
                     }
                     if (!game.isIIgs) {
                         // Which file BOOT starts, so same-named disks (.dsk
@@ -300,11 +300,11 @@ fun GamePage(
                 }
             )
         }
-        PageDialog.StartProgram -> StartTitleDialog(
+        PageDialog.StartProgram -> StartProgramDialog(
             rows = startRows,
             unlinked = startState.second,
             onStart = { row -> close(); startRow(row) },
-            onOpenTitles = { close(); actions.onEditTitles(game) },
+            onOpenPrograms = { close(); actions.onEditPrograms(game) },
             onDismiss = ::close
         )
         PageDialog.Rename -> RenameDialog(

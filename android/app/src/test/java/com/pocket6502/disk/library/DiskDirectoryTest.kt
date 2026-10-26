@@ -125,7 +125,7 @@ class DiskDirectoryTest {
             DiskDirectory.suggestions(listOf("NEP2", "LEVEL1", "LEVEL2")))
     }
 
-    /** START A TITLE needs each file's type: DOS 3.3 types, locked or not; none on ProDOS. */
+    /** START A PROGRAM needs each file's type: DOS 3.3 types, locked or not; none on ProDOS. */
     @Test
     fun entriesHaveTheirTypes() {
         val names = listOf("HELLO", "OIL BARON", "HAUNTED HOUSE", "ROBOTRON", "INSTRUCTIONS", "SHAPES", "SCORES")

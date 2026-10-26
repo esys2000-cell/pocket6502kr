@@ -86,7 +86,7 @@ data class LibraryGame(
 
 /** What the user changed by hand in one folder: RENAME and MOVE TO TITLE…. */
 /**
- * A title's file for START A TITLE…: [disk] the disk image's file name (lower
+ * A program's file for START A PROGRAM: [disk] the disk image's file name (lower
  * case, a card can have several), [file] the name exactly as in the DOS 3.3
  * catalog, [type] its type letter (A, I, B, T).
  */
@@ -107,27 +107,27 @@ data class LibraryEdits(
      */
     val cards: Map<String, String> = emptyMap(),
     /** Game id → the programs on its disk (PROGRAMS ON DISK); an empty list means "one program". */
-    val titles: Map<String, List<String>> = emptyMap(),
+    val programs: Map<String, List<String>> = emptyMap(),
     /**
-     * Game id → title → the file START A TITLE… starts for it: titles moved
-     * across from a disk's file list in TITLES ON DISK (schema 2).
+     * Game id → program → the file START A PROGRAM starts for it: programs moved
+     * across from a disk's file list, or linked, in PROGRAMS ON DISK (schema 2).
      */
     val starts: Map<String, Map<String, StartFile>> = emptyMap()
 ) {
     fun isMoved(fileName: String): Boolean = fileName.lowercase() in moves
 
     companion object {
-        /** At most this many titles on one card (TITLES ON DISK…). */
-        const val MAX_TITLES = 64
-        /** The longest one title can be: RENAME's limit. */
+        /** At most this many programs on one card (PROGRAMS ON DISK). */
+        const val MAX_PROGRAMS = 64
+        /** The longest a program or a card's name can be: RENAME's limit. */
         const val MAX_TITLE_CHARS = 80
 
-        /** A titles list as it's kept: trimmed, cut to the limits, no blanks or repeats. */
-        fun cleanTitles(titles: List<String>): List<String> =
-            titles.map { it.trim().take(MAX_TITLE_CHARS).trim() }
+        /** A programs list as it's kept: trimmed, cut to the limits, no blanks or repeats. */
+        fun cleanPrograms(programs: List<String>): List<String> =
+            programs.map { it.trim().take(MAX_TITLE_CHARS).trim() }
                 .filter { it.isNotEmpty() }
                 .distinctBy { it.lowercase() }
-                .take(MAX_TITLES)
+                .take(MAX_PROGRAMS)
     }
 
     /** PUT BACK: forgets the move, so the disk goes where the catalog or matcher puts it. */
@@ -147,13 +147,13 @@ data class LibraryEdits(
         val id = newId()
         val own = game.presentDisks.map { it.fileName.lowercase() }.filter { it !in moves }
         val renamed = renames[game.id]
-        val listed = titles[game.id]
+        val listed = programs[game.id]
         val started = starts[game.id]
         return copy(
             cards = cards + own.associateWith { id },
             moves = moves.mapValues { (_, to) -> if (to == game.id) id else to },
             renames = if (renamed == null) renames else renames - game.id + (id to renamed),
-            titles = if (listed == null) titles else titles - game.id + (id to listed),
+            programs = if (listed == null) programs else programs - game.id + (id to listed),
             starts = if (started == null) starts else starts - game.id + (id to started)
         ) to id
     }
@@ -288,7 +288,7 @@ object GameGrouper {
             subtitle = subtitle,
             tags = files.flatMap(DiskNames::tags).distinct().take(3),
             disks = ordered,
-            contains = edits.titles[id] ?: game?.contains.orEmpty(),
+            contains = edits.programs[id] ?: game?.contains.orEmpty(),
             isIIgs = game?.isIIgs == true,
             inCatalog = game != null,
             bootDisk = bootDisk,

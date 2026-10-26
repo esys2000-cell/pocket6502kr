@@ -27,7 +27,7 @@ data class MachineConfig(
     val speakerVolumePercent: Int,
     val mockingboardVolumePercent: Int,
     val audioMuted: Boolean,
-    /** START A TITLE: the file to start instead of the disk's menu, for this boot only. */
+    /** START A PROGRAM: the file to start instead of the disk's menu, for this boot only. */
     val autoStart: AutoStart.Target? = null
 )
 

@@ -38,7 +38,7 @@ void emuThreadFunc() {
             std::lock_guard<std::mutex> lock(gEmuMutex);
             gFrame->ExecuteOneFrame(frameTime);
             AndroidKeyboardUpdate(g_nCumulativeCycles);
-            // START A TITLE: the per-frame backup check and its time limits.
+            // START A PROGRAM: the per-frame backup check and its time limits.
             autostart::afterFrame();
             // Frontends are responsible for presenting after emulation.
             // This mirrors libretro's retro_run() and the SDL main loop.
@@ -259,7 +259,7 @@ Java_com_pocket6502_core_EmulatorBridge_nativeInit(
 
         LOGI("Step 9: Post-begin state: g_nAppMode=%d", g_nAppMode);
 
-        // START A TITLE, for this boot only. After Begin(): AppleWin has
+        // START A PROGRAM, for this boot only. After Begin(): AppleWin has
         // filled the I/O table the motor-off check wraps.
         if (!startFile.empty()) {
             const bool armed = autostart::arm(startFile, static_cast<unsigned char>(startCommand));
@@ -330,7 +330,7 @@ Java_com_pocket6502_core_EmulatorBridge_nativeReset(JNIEnv *, jobject) {
     gPaddleInputEnabled = true;
 }
 
-// START A TITLE's outcome for this boot: autostart::Result (0 nothing asked,
+// START A PROGRAM's outcome for this boot: autostart::Result (0 nothing asked,
 // 1 waiting, 2 started, 3 gave up, 4 DOS didn't use it, 5 cancelled).
 JNIEXPORT jint JNICALL
 Java_com_pocket6502_core_EmulatorBridge_nativeGetAutoStartResult(JNIEnv *, jobject) {

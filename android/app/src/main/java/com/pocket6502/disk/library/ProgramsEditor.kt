@@ -49,8 +49,8 @@ data class ProgramsEditor(
     fun link(i: Int, file: StartFile): ProgramsEditor = update(i) { it.copy(file = file) }
 
     /** The line under program [i]: its file, found by name, or what's wrong. */
-    fun linkOf(i: Int, startable: List<StartFile>): StartTitles.Link? =
-        rows.getOrNull(i)?.let { StartTitles.link(it.name.trim(), it.file, startable) }
+    fun linkOf(i: Int, startable: List<StartFile>): StartPrograms.Link? =
+        rows.getOrNull(i)?.let { StartPrograms.link(it.name.trim(), it.file, startable) }
 
     /** The disk's programs that aren't on the card yet (case doesn't matter). */
     fun notOnCard(files: DiskFiles): List<String> =
@@ -74,7 +74,7 @@ data class ProgramsEditor(
 
     companion object {
         /** At most this many programs on one card. */
-        const val MAX_PROGRAMS = LibraryEdits.MAX_TITLES
+        const val MAX_PROGRAMS = LibraryEdits.MAX_PROGRAMS
         /** Longest name you can type for a program: RENAME's limit. */
         const val MAX_NAME_LENGTH = LibraryEdits.MAX_TITLE_CHARS
 
@@ -101,7 +101,7 @@ data class DisksRead(val files: DiskFiles, val startable: List<StartFile>) {
          * the user's list is the answer.
          */
         fun from(read: List<Pair<String, DiskDirectory.Entry>>): DisksRead {
-            val startable = StartTitles.startable(read.groupBy({ it.first }, { it.second }))
+            val startable = StartPrograms.startable(read.groupBy({ it.first }, { it.second }))
             val suggested = DiskDirectory.suggestionsFrom(read.map { it.second.name })
             val byName = read.associateBy({ it.second.name }, { it })
             // A DOS 3.3 file of a type DOS can start: remember it for START A PROGRAM.

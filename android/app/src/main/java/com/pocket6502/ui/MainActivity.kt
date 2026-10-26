@@ -374,7 +374,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     LaunchedEffect(Unit) {
         emulatorViewModel.diskUnavailable.collect { gameLibrary.noteMissingDisk() }
     }
-    // START A TITLE: "Starting Spy Hunter…".
+    // START A PROGRAM: "Starting Spy Hunter…".
     LaunchedEffect(Unit) {
         emulatorViewModel.notices.collect { n ->
             android.widget.Toast.makeText(

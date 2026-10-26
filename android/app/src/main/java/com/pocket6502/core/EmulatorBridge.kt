@@ -10,7 +10,7 @@ interface EmulatorBridgeApi {
         appleModel: Int = AppleModel.DEFAULT.nativeId,
         romDirectoryPath: String? = null,
         /**
-         * START A TITLE: the DOS 3.3 file to start instead of the disk's
+         * START A PROGRAM: the DOS 3.3 file to start instead of the disk's
          * greeting program, for this boot only (null: boot normally), and
          * its command ([AutoStart.command]).
          */
@@ -71,7 +71,7 @@ interface EmulatorBridgeApi {
     fun nativeCancelPaste() = Unit
     /** Pasted characters not yet taken by the program, or -1 when no paste is running. */
     fun nativeGetPasteRemaining(): Int = -1
-    /** START A TITLE's outcome for the running boot: an [AutoStart.Result] code. */
+    /** START A PROGRAM's outcome for the running boot: an [AutoStart.Result] code. */
     fun nativeGetAutoStartResult(): Int = AutoStart.Result.NONE.code
     fun neutralizeCustomInput()
 }

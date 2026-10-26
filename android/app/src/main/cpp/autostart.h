@@ -1,4 +1,4 @@
-// START A TITLE (DISK_BROWSER_DESIGN.md, "START A TITLE DIRECTLY"): when DOS 3.3
+// START A PROGRAM (DISK_BROWSER_DESIGN.md, "START A TITLE DIRECTLY"): when DOS 3.3
 // boots, it runs its greeting program from two places in memory, the name at
 // $AA75 and the command at $9E42. Between DOS being loaded and DOS reading
 // them, this writes the chosen file's name and command there, so DOS starts

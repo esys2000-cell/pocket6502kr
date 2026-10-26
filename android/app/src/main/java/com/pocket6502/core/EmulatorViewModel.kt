@@ -392,7 +392,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         hdFile: File?,
         /** What this start runs (work it out before: stopping clears it). */
         game: RunningGame?,
-        /** START A TITLE: the file to start instead of the disk's menu, this boot only. */
+        /** START A PROGRAM: the file to start instead of the disk's menu, this boot only. */
         autoStart: AutoStart.Target? = null,
         afterInit: (EmulatorBridgeApi.() -> List<String>)? = null
     ): List<String> {
@@ -861,7 +861,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         keepDrives: Set<Int>,
         title: String?,
         gameDisks: Set<String>,
-        /** START A TITLE: start this file instead of the disk's menu. */
+        /** START A PROGRAM: start this file instead of the disk's menu. */
         autoStart: AutoStart.Target? = null
     ) {
         launchMachineOp {
@@ -885,7 +885,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             // (AppleWin maps card ROMs at start-up only), so a reset would
             // boot the floppy in slot 6 instead. Taking a hard disk out also
             // restarts, so the machine comes up without the HDD card.
-            // START A TITLE is armed when the machine is built, so it always restarts.
+            // START A PROGRAM is armed when the machine is built, so it always restarts.
             val restart = hardDisk || DiskSlotManager.DRIVE_HD in others || autoStart != null
             val game = RunningGame(title, name, folderPath, gameDisks)
             if (nativeAlive && !restart) {
@@ -1000,7 +1000,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
      */
     val diskUnavailable = MutableSharedFlow<String>(extraBufferCapacity = 1)
 
-    /** Short notes shown over the game (a toast that goes by itself): START A TITLE's progress. */
+    /** Short notes shown over the game (a toast that goes by itself): START A PROGRAM's progress. */
     val notices = MutableSharedFlow<Notice>(extraBufferCapacity = 4)
 
     /** A toast: [long] stays about 3.5 s, else about 2 s. */
@@ -1230,7 +1230,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     }
 
     /**
-     * START A TITLE: says "Starting …" at once, then waits for the bridge's
+     * START A PROGRAM: says "Starting …" at once, then waits for the bridge's
      * outcome (it gives up by itself after about 10 emulated seconds) and
      * logs it. No second toast: it could come well into the disk's intro,
      * and when the title can't be started the disk just boots normally.

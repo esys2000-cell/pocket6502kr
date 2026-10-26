@@ -273,36 +273,36 @@ class GameLibrary(private val context: Context, private val scope: CoroutineScop
     }
 
     /**
-     * TITLES ON DISK…: [titles] is the user's list (one title or none makes
+     * PROGRAMS ON DISK: [programs] is the user's list (one program or none makes
      * it a single title); null brings back the catalog's list.
      */
-    fun setTitles(game: LibraryGame, titles: List<String>?, starts: Map<String, StartFile> = starts(game)) {
+    fun setPrograms(game: LibraryGame, programs: List<String>?, starts: Map<String, StartFile> = starts(game)) {
         val key = folder?.key ?: return
         edit { e0 ->
             val (e, id) = pinned(e0, game, key)
-            val clean = titles?.let(LibraryEdits::cleanTitles)
+            val clean = programs?.let(LibraryEdits::cleanPrograms)
             // A start belongs to a title on the card: the user's list, else the catalog's.
-            val kept = (clean ?: catalogTitles(game)).toSet()
+            val kept = (clean ?: catalogPrograms(game)).toSet()
             val keptStarts = starts.filterKeys { it in kept }
             e.copy(
-                titles = if (clean == null) e.titles - id else e.titles + (id to clean),
+                programs = if (clean == null) e.programs - id else e.programs + (id to clean),
                 starts = if (keptStarts.isEmpty()) e.starts - id else e.starts + (id to keptStarts)
             )
         }
     }
 
-    /** START A TITLE…: the files saved for [game]'s titles (title → file). */
+    /** START A PROGRAM: the files saved for [game]'s programs (program → file). */
     fun starts(game: LibraryGame): Map<String, StartFile> = edits.starts[game.id].orEmpty()
 
-    /** The catalog's titles for [game]'s disk: saving the same list keeps no edit. */
-    fun catalogTitles(game: LibraryGame): List<String> =
+    /** The catalog's programs for [game]'s disk: saving the same list keeps no edit. */
+    fun catalogPrograms(game: LibraryGame): List<String> =
         catalog?.games?.get(game.id)?.contains.orEmpty()
 
-    /** The folder's file [fileName], for reading the disk (TITLES ON DISK…). */
+    /** The folder's file [fileName], for reading the disk (PROGRAMS ON DISK). */
     fun fileUri(fileName: String): Uri? = files[fileName]?.uri
 
     /**
-     * The directory of the folder's disk [fileName] (TITLES ON DISK…, START A
+     * The directory of the folder's disk [fileName] (PROGRAMS ON DISK, START A
      * TITLE…), or null when it can't be read. Slow: call off the main thread.
      * 5.25" disks only: at most 1 MB is read, so a hard disk never is.
      */

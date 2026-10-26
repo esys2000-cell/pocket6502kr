@@ -24,7 +24,7 @@ object AutoStart {
     /** The types that can be started. */
     fun canStart(type: Char?): Boolean = type != null && commandFor(type) != 0
 
-    /** How a type is shown on START A TITLE…'s rows: the names Apple II users know from CATALOG. */
+    /** How a type is shown on START A PROGRAM's rows: the names Apple II users know from CATALOG. */
     fun typeLabel(type: Char): String = when (type) {
         'A' -> "Applesoft BASIC"
         'I' -> "Integer BASIC"
@@ -34,7 +34,7 @@ object AutoStart {
     }
 
     /**
-     * Integer BASIC isn't built into the II Plus or IIe (START A TITLE isn't
+     * Integer BASIC isn't built into the II Plus or IIe (START A PROGRAM isn't
      * offered on the original Apple II, the one that has it), and starting a
      * title skips the disk's menu, which is what would load it.
      */

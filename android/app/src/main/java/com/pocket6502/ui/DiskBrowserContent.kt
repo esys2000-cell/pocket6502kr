@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -39,9 +40,9 @@ fun DiskBrowserContent(
         else browser.files.filter { it.extension !in hd }
     }
     DisposableEffect(Unit) { onDispose { browser.released() } }
-    // TITLES ON DISK covers the whole browser (drive panel too), sliding down
+    // PROGRAMS ON DISK covers the whole browser (drive panel too), sliding down
     // from the top like the app's other screens.
-    var editingTitles by remember { mutableStateOf<LibraryGame?>(null) }
+    var editingPrograms by remember { mutableStateOf<LibraryGame?>(null) }
     fun boot(game: LibraryGame, uri: android.net.Uri, name: String, path: List<String>, start: AutoStart.Target?) {
         // Keep only drives holding disks of this same game.
         val names = game.presentDisks.map { it.fileName }.toSet()
@@ -95,11 +96,11 @@ fun DiskBrowserContent(
                     },
                     onEject = { drive -> emulator.ejectDrive(drive) },
                     onBoot = { game, uri, name, path -> boot(game, uri, name, path, null) },
-                    // The original Apple II's ROM waits at the monitor: no START A TITLE there.
-                    onStartTitle = if (emuState.appleModel == AppleModel.II) null
+                    // The original Apple II's ROM waits at the monitor: no START A PROGRAM there.
+                    onStartProgram = if (emuState.appleModel == AppleModel.II) null
                         else { game, uri, name, path, target -> boot(game, uri, name, path, target) },
                     onShowSaves = { game -> onShowSaves(game.presentDisks.map { it.fileName }.toSet()) },
-                    onEditTitles = { game -> editingTitles = game },
+                    onEditPrograms = { game -> editingPrograms = game },
                     onShowList = onShowList,
                     onDismiss = { browser.close() }
                 ),
@@ -107,10 +108,10 @@ fun DiskBrowserContent(
             )
         }
     )
-    SlideOverlay(target = editingTitles) { game ->
+    SlideOverlay(target = editingPrograms) { game ->
         // Keyed so a second card's editor starts fresh.
-        androidx.compose.runtime.key(game.id) {
-            ProgramsOnDiskScreen(game, browser.library, onDone = { editingTitles = null })
+        key(game.id) {
+            ProgramsOnDiskScreen(game, browser.library, onDone = { editingPrograms = null })
         }
     }
     }

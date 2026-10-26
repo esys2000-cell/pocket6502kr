@@ -17,7 +17,7 @@ Java_com_pocket6502_core_EmulatorBridge_nativeInsertDisk(JNIEnv *env, jobject, j
     std::lock_guard<std::mutex> lock(gEmuMutex);
     if (!gInitialized) return -1;
     LOGI("Hot-swapping disk (drive %d): %s", drive, diskPath.c_str());
-    // A disk swap ends START A TITLE: it was for the disk that booted.
+    // A disk swap ends START A PROGRAM: it was for the disk that booted.
     autostart::cancel();
 
     CardManager &cardManager = GetCardMgr();

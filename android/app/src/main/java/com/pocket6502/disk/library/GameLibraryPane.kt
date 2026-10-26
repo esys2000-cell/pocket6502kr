@@ -27,6 +27,9 @@ import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
 import kotlinx.coroutines.launch
+import com.pocket6502.core.AutoStart
+import com.pocket6502.disk.RunningGame
+import com.pocket6502.core.Pocket6502Constants
 
 /** What the grid and game page ask the app to do. */
 class LibraryActions(
@@ -42,15 +45,15 @@ class LibraryActions(
      */
     val onBoot: (game: LibraryGame, uri: android.net.Uri, name: String, path: List<String>) -> Unit,
     /**
-     * START A TITLE…: boot this disk and start [target] instead of its menu.
+     * START A PROGRAM: boot this disk and start [target] instead of its menu.
      * Null when it can't be offered (the original Apple II model, whose ROM
      * waits at the monitor instead of booting).
      */
-    val onStartTitle: ((game: LibraryGame, uri: android.net.Uri, name: String, path: List<String>,
-                        target: com.pocket6502.core.AutoStart.Target) -> Unit)? = null,
+    val onStartProgram: ((game: LibraryGame, uri: android.net.Uri, name: String, path: List<String>,
+                        target: AutoStart.Target) -> Unit)? = null,
     val onShowSaves: (LibraryGame) -> Unit,
-    /** TITLES ON DISK: the full-screen titles editor for this card. */
-    val onEditTitles: (LibraryGame) -> Unit,
+    /** PROGRAMS ON DISK: the full-screen programs editor for this card. */
+    val onEditPrograms: (LibraryGame) -> Unit,
     val onShowList: () -> Unit,
     val onDismiss: () -> Unit
 )
@@ -63,7 +66,7 @@ fun GameLibraryPane(
     currentDisk2Path: String?,
     currentHdPath: String?,
     machineRunning: Boolean,
-    runningGame: com.pocket6502.disk.RunningGame?,
+    runningGame: RunningGame?,
     actions: LibraryActions,
     modifier: Modifier = Modifier
 ) {
@@ -289,7 +292,7 @@ private fun SearchBox(value: String, onChange: (String) -> Unit, modifier: Modif
         }
         BasicTextField(
             value = value,
-            onValueChange = { onChange(it.take(com.pocket6502.core.Pocket6502Constants.MAX_SEARCH_LENGTH)) },
+            onValueChange = { onChange(it.take(Pocket6502Constants.MAX_SEARCH_LENGTH)) },
             singleLine = true,
             textStyle = TextStyle(color = Pocket6502Colors.Phosphor, fontFamily = Pocket6502FontFamily, fontSize = 12.sp),
             cursorBrush = SolidColor(Pocket6502Colors.Phosphor),

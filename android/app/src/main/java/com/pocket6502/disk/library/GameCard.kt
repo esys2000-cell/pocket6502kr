@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
+import androidx.compose.ui.graphics.ImageBitmap
 
 /** Background and text colour for a generated cover, worked out from the title. */
 private fun coverColors(title: String): Pair<Color, Color> {
@@ -164,7 +165,7 @@ fun GameCard(
 
 @Composable
 fun Cover(game: LibraryGame, picture: java.io.File?, pictureStamp: Long) {
-    val bitmap by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, picture, pictureStamp) {
+    val bitmap by produceState<ImageBitmap?>(null, picture, pictureStamp) {
         value = picture?.let { file ->
             withContext(Dispatchers.IO) {
                 if (file.exists()) runCatching { BitmapFactory.decodeFile(file.path)?.asImageBitmap() }.getOrNull() else null

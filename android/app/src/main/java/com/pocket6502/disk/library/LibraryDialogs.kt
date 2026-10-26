@@ -85,16 +85,16 @@ internal const val MAX_TITLE_LENGTH = LibraryEdits.MAX_TITLE_CHARS
 
 /**
  * START A PROGRAM (DISK_BROWSER_DESIGN.md, "START A TITLE DIRECTLY"): one row
- * per title that can be started, its name, file and type, and START. START
- * boots the disk and starts that title, skipping the disk's menu.
+ * per program that can be started, its name, file and type, and START. START
+ * boots the disk and starts that program, skipping the disk's menu.
  */
 @Composable
-fun StartTitleDialog(
-    rows: List<StartTitles.Row>,
+fun StartProgramDialog(
+    rows: List<StartPrograms.Row>,
     unlinked: List<String> = emptyList(),
-    onStart: (StartTitles.Row) -> Unit,
-    /** TITLES ON DISK, shown with the amber line: closes this and opens the card's titles. */
-    onOpenTitles: () -> Unit,
+    onStart: (StartPrograms.Row) -> Unit,
+    /** PROGRAMS ON DISK, shown with the amber line: closes this and opens the card's programs. */
+    onOpenPrograms: () -> Unit,
     onDismiss: () -> Unit
 ) {
     DialogFrame("Start which program?", onDismiss = onDismiss) {
@@ -112,7 +112,7 @@ fun StartTitleDialog(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(row.title, color = Pocket6502Colors.PhosphorBright, fontFamily = Pocket6502FontFamily,
+                        Text(row.program, color = Pocket6502Colors.PhosphorBright, fontFamily = Pocket6502FontFamily,
                             fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(row.detail, color = Pocket6502Colors.PhosphorMuted, fontFamily = Pocket6502FontFamily,
                             fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -127,7 +127,7 @@ fun StartTitleDialog(
             Text("Integer BASIC programs need Integer BASIC loaded first, and this Apple doesn't have it built in. BOOT works only if the disk's own menu loads it.",
                 color = Pocket6502Colors.PhosphorMuted, fontFamily = Pocket6502FontFamily, fontSize = 10.sp, lineHeight = 13.sp)
         }
-        // Where to fix the titles that aren't here; fixing happens only in TITLES ON DISK,
+        // Where to fix the programs that aren't here; fixing happens only in PROGRAMS ON DISK,
         // which marks each one. A count only, however long the names are; wraps to a
         // second line so "PROGRAMS ON DISK" is never cut off.
         if (unlinked.isNotEmpty()) {
@@ -139,7 +139,7 @@ fun StartTitleDialog(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SmallButton("CANCEL", onClick = onDismiss)
             // Wherever the amber line is, the way to fix it is one tap away.
-            if (unlinked.isNotEmpty()) SmallButton("PROGRAMS ON DISK", onClick = onOpenTitles)
+            if (unlinked.isNotEmpty()) SmallButton("PROGRAMS ON DISK", onClick = onOpenPrograms)
         }
     }
 }

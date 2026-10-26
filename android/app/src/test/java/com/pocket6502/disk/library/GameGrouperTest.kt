@@ -210,25 +210,25 @@ class GameGrouperTest {
         assertEquals(2, split.size)
     }
 
-    /** TITLES ON DISK…: the user's list wins over the catalog's; an empty list means one title. */
+    /** PROGRAMS ON DISK: the user's list wins over the catalog's; an empty list means one program. */
     @Test
-    fun titlesOnDisk() {
+    fun programsOnDisk() {
         val name = "Choplifter, Star Blazer, Robot Battle, Night Crawler.dsk"
         val plain = build(name).single()
         assertEquals(0, plain.contains.size)
         val four = listOf("Choplifter", "Star Blazer", "Robot Battle", "Night Crawler")
-        assertEquals(four, build(name, edits = LibraryEdits(titles = mapOf(plain.id to four))).single().contains)
+        assertEquals(four, build(name, edits = LibraryEdits(programs = mapOf(plain.id to four))).single().contains)
 
         val comp = build("joust,choplifter.dsk").single()
         assertEquals(listOf("Joust", "Choplifter"), comp.contains)
-        assertEquals(0, build("joust,choplifter.dsk", edits = LibraryEdits(titles = mapOf(comp.id to emptyList()))).single().contains.size)
+        assertEquals(0, build("joust,choplifter.dsk", edits = LibraryEdits(programs = mapOf(comp.id to emptyList()))).single().contains.size)
     }
 
     @Test
     fun pinCarriesTitles() {
         val card = build("My Comp.dsk").single()
-        val (pinned, id) = LibraryEdits(titles = mapOf(card.id to listOf("A", "B"))).pin(card) { "local:/x" }
-        assertEquals(mapOf(id to listOf("A", "B")), pinned.titles)
+        val (pinned, id) = LibraryEdits(programs = mapOf(card.id to listOf("A", "B"))).pin(card) { "local:/x" }
+        assertEquals(mapOf(id to listOf("A", "B")), pinned.programs)
     }
 
     @Test
