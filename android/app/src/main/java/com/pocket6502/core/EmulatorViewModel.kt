@@ -350,12 +350,21 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         return check
     }
 
-    private fun appendError(message: String) {
-        _state.update { state ->
-            state.copy(errorMsg = listOf(state.errorMsg, message)
-                .filter { it.isNotEmpty() }.joinToString("\n"))
+    /**
+     * Adds [messages] to the OK dialog. Messages are only ever added (a line
+     * already showing isn't repeated); only OK ([dismissError]) clears them,
+     * so one step can't wipe what an earlier one reported.
+     */
+    private fun report(messages: List<String>) {
+        val lines = messages.flatMap { it.lines() }.filter { it.isNotBlank() }
+        if (lines.isEmpty()) return
+        _state.update { s ->
+            val showing = s.errorMsg.lines().filter { it.isNotBlank() }
+            s.copy(errorMsg = (showing + lines.filter { it !in showing }).joinToString("\n"))
         }
     }
+
+    private fun report(message: String) = report(listOf(message))
 
     // --- Boot & lifecycle ---
     // All of these run inside machine.exclusive, so only one start/stop is
@@ -408,8 +417,6 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             ) }
             return emptyList()
         }
-        _state.update { it.copy(errorMsg = "") }
-
         val current = _state.value
         val config = MachineConfig(
             diskPath = diskFile?.absolutePath,
@@ -432,14 +439,11 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                     _state.update { it.copy(
                         showRomSetup = true,
                         romSetupMessage = nativeErr,
-                        errorMsg = "",
                         emuRunning = false
                     ) }
                 } else {
-                    _state.update { it.copy(
-                        errorMsg = "Emulator initialization failed: $nativeErr",
-                        emuRunning = false
-                    ) }
+                    _state.update { it.copy(emuRunning = false) }
+                    report("Emulator initialization failed: $nativeErr")
                 }
                 return emptyList()
             }
@@ -483,7 +487,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 if (!romSync.canBoot) return@launchMachineOp
                 val game = gameFromDrives()
                 val warnings = listOfNotNull(romSync.warning) + startMachineLocked(d1Cache, hdCache, game)
-                if (warnings.isNotEmpty()) appendError(warnings.joinToString("\n"))
+                report(warnings)
             } finally {
                 bootQueued = false
             }
@@ -536,7 +540,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         }
         syncDiskPathState()
         if (mountError != null) {
-            _state.update { it.copy(errorMsg = (warnings + mountError).joinToString("\n")) }
+            report(warnings + mountError)
             return
         }
 
@@ -579,8 +583,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             ) }
             withContext(Dispatchers.IO) { bookmarkManager.updateLastPlayed(bookmark.id) }
         }
-        // Boot replaces errorMsg, so add the warnings afterwards.
-        if (warnings.isNotEmpty()) appendError(warnings.joinToString("\n"))
+        report(warnings)
     }
 
     private fun loadStateErrorText(code: Int): String = when (code) {
@@ -840,8 +843,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 syncRomsForBoot(_state.value.appleModel.nativeId, hardDisk = true).warning
             } else null
             loadDiskFromUriLocked(uri, name, targetDrive, folderPath)
-            // Loading replaces errorMsg, so add the warning afterwards.
-            romWarning?.let(::appendError)
+            romWarning?.let(::report)
         }
     }
 
@@ -898,9 +900,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 if (!romSync.canBoot) return@launchMachineOp
                 val warnings = listOfNotNull(romSync.warning) +
                     startMachineLocked(d1Cache, hdCache, game, autoStart = autoStart)
-                if (warnings.isNotEmpty()) appendError(warnings.joinToString("\n"))
+                report(warnings)
             }
-            romWarning?.let(::appendError)
+            romWarning?.let(::report)
         }
     }
 
@@ -920,7 +922,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     private suspend fun loadDiskFromUriLocked(uri: Uri, name: String?, targetDrive: Int, folderPath: String?): Boolean {
         val fileName = name ?: uri.lastPathSegment?.substringAfterLast('/') ?: "disk.dsk"
         if (!diskSlots.isSupportedExtension(fileName)) {
-            _state.update { it.copy(errorMsg = "Unsupported: $fileName") }
+            report("Unsupported: $fileName")
             return false
         }
         val isHardDisk = targetDrive == DiskSlotManager.DRIVE_HD
@@ -940,16 +942,16 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             withContext(Dispatchers.IO) { diskSlots.stageFromUri(uri, targetDrive, fileName) }
         } catch (e: DiskSlotManager.DiskUnavailableException) {
             android.util.Log.w(LOG_TAG, "can't open $fileName", e)
-            _state.update { it.copy(errorMsg = diskUnavailableMessage(fileName)) }
+            report(diskUnavailableMessage(fileName))
             diskUnavailable.tryEmit(fileName)
             return false
         } catch (e: DiskSlotManager.DiskTooLargeException) {
             val limitMb = DiskSlotManager.MAX_DISK_BYTES / (1024 * 1024)
-            _state.update { it.copy(errorMsg = "$fileName is too large to be an Apple II disk (over $limitMb MB).") }
+            report("$fileName is too large to be an Apple II disk (over $limitMb MB).")
             return false
         } catch (e: Exception) {
             android.util.Log.w(LOG_TAG, "can't read $fileName", e)
-            _state.update { it.copy(errorMsg = "Couldn't read $fileName: ${e.message}") }
+            report("Couldn't read $fileName: ${e.message}")
             return false
         }
         val running = nativeAlive
@@ -967,7 +969,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             diskSlots.discardStaged(staged)
             if (diskSlots.hasDisk(targetDrive)) diskSlots.ejectDisk(targetDrive)
             syncDiskPathState()
-            _state.update { it.copy(errorMsg = (messages + "File error: ${e.message}").joinToString("\n")) }
+            report(messages + "File error: ${e.message}")
             return false
         }
         if (running) {
@@ -985,7 +987,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             }
         }
         syncDiskPathState()
-        _state.update { it.copy(errorMsg = messages.joinToString("\n")) }
+        report(messages)
         return diskSlots.hasDisk(targetDrive)
     }
 
@@ -1036,10 +1038,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     }
 
     private fun reportWriteBack(results: List<DiskSlotManager.WriteBackResult>) {
-        val messages = writeBackMessages(results)
-        if (messages.isNotEmpty()) {
-            _state.update { it.copy(errorMsg = messages.joinToString("\n")) }
-        }
+        report(writeBackMessages(results))
     }
 
     private fun syncDiskPathState() {
@@ -1082,9 +1081,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 val d1Cache = diskSlots.cachedDisk(DiskSlotManager.DRIVE_1)
                 val hdCache = diskSlots.cachedDisk(DiskSlotManager.DRIVE_HD)
                 val warnings = listOfNotNull(romSync.warning) + startMachineLocked(d1Cache, hdCache, gameFromDrives())
-                if (warnings.isNotEmpty()) appendError(warnings.joinToString("\n"))
+                report(warnings)
             } else {
-                romSync.warning?.let(::appendError)
+                romSync.warning?.let(::report)
             }
         }
     }
@@ -1092,10 +1091,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     fun selectVideoMode(modeIndex: Int) {
         if (modeIndex == _state.value.videoMode.nativeIndex) return
         _state.update { it.copy(videoMode = VideoMode.fromIndexOrDefault(modeIndex)) }
-        when (val change = settings.videoMode(modeIndex)) {
-            is MachineSettings.Change.Failed -> _state.update { it.copy(errorMsg = change.message) }
-            MachineSettings.Change.Saved -> if (nativeAlive) _state.update { it.copy(errorMsg = "") }
-        }
+        val change = settings.videoMode(modeIndex)
+        if (change is MachineSettings.Change.Failed) report(change.message)
     }
 
     fun selectVideoShader(id: String) {
@@ -1129,11 +1126,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     /** Shows [change]: the new value, or why the machine refused it. */
     private fun applySetting(change: MachineSettings.Change, saved: (EmulatorUiState) -> EmulatorUiState) {
         when (change) {
-            is MachineSettings.Change.Failed -> _state.update { it.copy(errorMsg = change.message) }
-            MachineSettings.Change.Saved -> _state.update {
-                // A running machine took it: any earlier settings error is over.
-                saved(it).let { s -> if (nativeAlive) s.copy(errorMsg = "") else s }
-            }
+            is MachineSettings.Change.Failed -> report(change.message)
+            MachineSettings.Change.Saved -> _state.update(saved)
         }
     }
 
