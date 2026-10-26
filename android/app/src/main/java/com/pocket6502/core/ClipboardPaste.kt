@@ -66,7 +66,8 @@ class ClipboardPaste(
     private fun finish() {
         if (!active) return
         active = false
-        onProgress(null)
+        // The speed first, so "ended" (null) is the last thing that happens.
         if (alive()) bridge.nativeSetSpeedPercent(userSpeedPercent())
+        onProgress(null)
     }
 }
