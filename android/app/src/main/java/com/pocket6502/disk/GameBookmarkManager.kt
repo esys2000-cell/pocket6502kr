@@ -230,39 +230,8 @@ class GameBookmarkManager(private val context: Context) {
         pruneDiskSnapshots()
     }
 
-    /** Deletes the last session, if any (DELETE when saving is turned off, or nothing left to resume). */
+    /** Deletes the last session, if any (nothing left to resume). */
     fun deleteSession() = synchronized(lock) { deleteSessionLocked() }
-
-    /**
-     * Turns the last session into a normal save state in ▶ LOAD (KEEP AS
-     * SAVE, when session saving is turned off). Its files are renamed to a
-     * normal save's id first: session files nothing points to are deleted as
-     * leftovers. False if there was no session or it couldn't be kept.
-     */
-    fun keepSessionAsSave(): Boolean = synchronized(lock) {
-        val stored = loadForWrite()
-        val session = stored.bookmarks.firstOrNull { it.hidden } ?: return@synchronized false
-        val oldState = session.saveStatePath?.let { java.io.File(it) }
-            ?.takeIf { it.isFile } ?: return@synchronized false
-        val id = java.util.UUID.randomUUID().toString()
-        val newState = java.io.File(saveStatePathFor(id))
-        if (!oldState.renameTo(newState)) return@synchronized false
-        val oldThumb = session.thumbnailPath?.let { java.io.File(it) }
-        val newThumb = java.io.File(thumbnailPathFor(id))
-        oldThumb?.takeIf { it.isFile }?.renameTo(newThumb)
-        val kept = keptAsSave(session, id, newState.absolutePath)
-        val others = stored.bookmarks.filterNot { it.hidden }
-        if (!persistNow(listOf(kept) + others, stored.unreadable)) {
-            // Put the files back, so the session is still there to try again.
-            newState.renameTo(oldState)
-            if (oldThumb != null) newThumb.renameTo(oldThumb)
-            return@synchronized false
-        }
-        // Any stray extra sessions go too: there's no session any more.
-        stored.bookmarks.filter { it.hidden && it.id != session.id }.forEach(::deleteFiles)
-        deleteOrphanSessionFiles(keep = null)
-        true
-    }
 
     private fun deleteSessionLocked() {
         val stored = loadForWrite()
@@ -468,10 +437,6 @@ class GameBookmarkManager(private val context: Context) {
 
         /** Ids (and file names) of last sessions start with this. */
         const val SESSION_ID_PREFIX = "session-"
-
-        /** [session] as a normal save state with [id], whose state file is at [statePath]. */
-        fun keptAsSave(session: GameBookmark, id: String, statePath: String): GameBookmark =
-            session.copy(id = id, hidden = false, saveStatePath = statePath)
 
         /**
          * [bookmarks] with [session] as the only hidden one, first in the

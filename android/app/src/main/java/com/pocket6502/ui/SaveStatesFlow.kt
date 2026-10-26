@@ -158,15 +158,14 @@ fun rememberSaveStatesState(
 
 /**
  * The save list (with the last session first, as LAST SESSION), resuming
- * the last session at once when ON START says so, and the questions loading,
- * exporting or turning session saving off asks.
+ * the last session at once when ON START says so, and the questions loading
+ * or exporting asks.
  */
 @Composable
 fun SaveStatesOverlays(
     state: SaveStatesState,
     emulator: EmulatorViewModel,
-    resumeAtOnce: GameBookmark?,
-    sessionOffQuestion: GameBookmark?
+    resumeAtOnce: GameBookmark?
 ) {
     val allSaves by emulator.bookmarkManager.saves.collectAsState()
     val session by emulator.bookmarkManager.session.collectAsState()
@@ -193,20 +192,12 @@ fun SaveStatesOverlays(
     // still ask ROLL BACK DISK? before anything runs.
     val context = LocalContext.current
     LaunchedEffect(resumeAtOnce) {
-        val session = resumeAtOnce ?: return@LaunchedEffect
+        val resuming = resumeAtOnce ?: return@LaunchedEffect
         emulator.consumeResumeOffer()
-        Toast.makeText(context, "Resuming ${session.gameDisplayName}", Toast.LENGTH_SHORT).show()
-        state.requestLaunch(session)
+        Toast.makeText(context, "Resuming ${resuming.gameDisplayName}", Toast.LENGTH_SHORT).show()
+        state.requestLaunch(resuming)
     }
 
-    sessionOffQuestion?.let { session ->
-        SessionOffDialog(
-            session = session,
-            onKeep = { emulator.answerSessionOff(keep = true) },
-            onDelete = { emulator.answerSessionOff(keep = false) },
-            onCancel = { emulator.answerSessionOff(keep = null) }
-        )
-    }
 
     state.pendingRollback?.let { (bookmark, check) ->
         BookmarkDiskDialog(

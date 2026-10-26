@@ -90,8 +90,6 @@ data class EmulatorUiState(
     val resumeAtOnce: Boolean = false,
     /** GAME → ON START. */
     val sessionOnStart: SessionOnStart = SessionOnStart.DEFAULT,
-    /** Turning session saving off, with this session saved: KEEP AS SAVE / DELETE / CANCEL. */
-    val sessionOffQuestion: GameBookmark? = null,
     /**
      * The game last started by BOOT, RESET or a load; null when nothing
      * runs. Disk swaps don't change it. See [RunningGame].
@@ -769,42 +767,11 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     }
 
     /**
-     * GAME → ON START. Turning saving off with a session saved asks first
-     * ([EmulatorUiState.sessionOffQuestion]); the setting only changes once
-     * that's answered.
+     * GAME → ON START. Takes effect at once. OFF leaves a session already
+     * saved where it is: it's in ▶ LOAD as LAST SESSION, to resume or delete.
      */
     fun setSessionOnStart(mode: SessionOnStart) {
         if (mode == _state.value.sessionOnStart) return
-        if (mode != SessionOnStart.OFF) {
-            applySessionOnStart(mode)
-            return
-        }
-        viewModelScope.launch {
-            val session = withContext(Dispatchers.IO) { bookmarkManager.getSession() }
-            if (session == null) applySessionOnStart(SessionOnStart.OFF)
-            else _state.update { it.copy(sessionOffQuestion = session) }
-        }
-    }
-
-    /** The TURN OFF SESSION SAVING? answer: true KEEP AS SAVE, false DELETE, null CANCEL. */
-    fun answerSessionOff(keep: Boolean?) {
-        _state.update { it.copy(sessionOffQuestion = null) }
-        if (keep == null) return
-        viewModelScope.launch {
-            val done = withContext(Dispatchers.IO) {
-                if (keep) bookmarkManager.keepSessionAsSave()
-                else { bookmarkManager.deleteSession(); true }
-            }
-            if (done) {
-                applySessionOnStart(SessionOnStart.OFF)
-            } else {
-                // Saving stays on, so the session is never left behind unasked.
-                appendError("The last session couldn't be kept as a save, so session saving is still on.")
-            }
-        }
-    }
-
-    private fun applySessionOnStart(mode: SessionOnStart) {
         prefs.sessionOnStart = mode
         _state.update { it.copy(
             sessionOnStart = mode,

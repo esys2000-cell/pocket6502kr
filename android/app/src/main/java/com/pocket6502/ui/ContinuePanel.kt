@@ -6,20 +6,16 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -29,7 +25,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import com.pocket6502.core.AppleModel
 import com.pocket6502.disk.GameBookmark
 import com.pocket6502.ui.theme.Pocket6502Colors
@@ -158,49 +153,5 @@ fun DriveLine(drive: String, fileName: String, color: Color, fontSize: TextUnit)
             maxLines = 1,
             modifier = Modifier.weight(1f, fill = false).basicMarquee(iterations = Int.MAX_VALUE)
         )
-    }
-}
-
-/**
- * Turning session saving off (GAME → ON START → OFF) with a session saved:
- * keep it as a normal save in ▶ LOAD, delete it, or leave saving on. Back
- * and tapping outside are CANCEL.
- */
-@Composable
-fun SessionOffDialog(
-    session: GameBookmark,
-    onKeep: () -> Unit,
-    onDelete: () -> Unit,
-    onCancel: () -> Unit
-) {
-    val savedAt = SimpleDateFormat("d MMM h:mm a", Locale.getDefault())
-        .format(Date(session.createdAt ?: session.lastPlayed))
-    Dialog(onDismissRequest = onCancel) {
-        Surface(
-            color = Pocket6502Colors.Panel,
-            shape = RoundedCornerShape(8.dp),
-            modifier = Modifier.widthIn(max = 420.dp).border(1.dp, Pocket6502Colors.Divider, RoundedCornerShape(8.dp))
-        ) {
-            Column(modifier = Modifier.padding(18.dp)) {
-                Text("TURN OFF SESSION SAVING?", color = Pocket6502Colors.Phosphor,
-                    fontFamily = Pocket6502FontFamily, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    "Your last session (${session.gameDisplayName}, $savedAt) is still saved.\n\n" +
-                        "KEEP AS SAVE moves it into ▶ LOAD as a normal save state. " +
-                        "DELETE removes it. Either way it won't be offered when the app starts.",
-                    color = Pocket6502Colors.PhosphorBright,
-                    fontFamily = Pocket6502FontFamily
-                )
-                Spacer(Modifier.height(14.dp))
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    Button(onClick = onCancel) { Text("CANCEL", fontFamily = Pocket6502FontFamily) }
-                    Spacer(Modifier.width(8.dp))
-                    Button(onClick = onDelete) { Text("DELETE", fontFamily = Pocket6502FontFamily) }
-                    Spacer(Modifier.width(8.dp))
-                    Button(onClick = onKeep) { Text("KEEP AS SAVE", fontFamily = Pocket6502FontFamily) }
-                }
-            }
-        }
     }
 }

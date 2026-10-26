@@ -938,8 +938,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     SaveStatesOverlays(
         state = saveStates,
         emulator = emulatorViewModel,
-        resumeAtOnce = emuState.resumeOffer?.takeIf { emuState.resumeAtOnce && !emuState.showRomSetup },
-        sessionOffQuestion = emuState.sessionOffQuestion
+        resumeAtOnce = emuState.resumeOffer?.takeIf { emuState.resumeAtOnce && !emuState.showRomSetup }
     )
 
     pasteText?.let { text ->
