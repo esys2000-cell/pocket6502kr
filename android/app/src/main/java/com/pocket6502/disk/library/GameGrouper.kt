@@ -251,13 +251,18 @@ object GameGrouper {
         var bootSure = false
         var missingBoot: String? = null
         val playable = present.filter { !it.extra }
+        // The card's own disks (the catalog knows them as this game's). A disk
+        // moved in from another game is only a candidate when there are none:
+        // its own game's "Disk 1" mustn't win BOOT over this game's disk.
+        val own = playable.filter { it.set != null }
+        val candidates = own.ifEmpty { playable }
         val catalogBoot = ordered.firstOrNull { it.present && it.boot }
         when {
             present.size == 1 && !present[0].extra -> { bootDisk = present[0].fileName; bootSure = true }
             catalogBoot != null -> { bootDisk = catalogBoot.fileName; bootSure = true }
             missing.any { it.boot } -> missingBoot = missing.first { it.boot }.label ?: "Boot"
-            playable.size == 1 -> { bootDisk = playable[0].fileName; bootSure = true }
-            else -> bootDisk = DiskNames.guessBoot((playable.ifEmpty { present }).map { it.fileName to it.label })
+            candidates.size == 1 -> { bootDisk = candidates[0].fileName; bootSure = true }
+            else -> bootDisk = DiskNames.guessBoot((candidates.ifEmpty { present }).map { it.fileName to it.label })
         }
 
         val rawTitle = edits.renames[id] ?: game?.title ?: bestTitle(files)

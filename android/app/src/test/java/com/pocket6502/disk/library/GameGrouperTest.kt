@@ -128,6 +128,34 @@ class GameGrouperTest {
         assertTrue(after.missingDisks.isEmpty())
     }
 
+    /**
+     * A disk moved onto a card never outranks the card's own disk for BOOT,
+     * however its name reads ("Disk 1" used to win the guess over bandits.dsk).
+     */
+    @Test
+    fun movedInDiskNeverBecomesTheBootDisk() {
+        val bandits = build(
+            "bandits.dsk", "boulderdash_1.dsk",
+            edits = LibraryEdits(moves = mapOf("boulderdash_1.dsk" to "bandits"))
+        ).single { it.id == "bandits" }
+        assertEquals(2, bandits.presentDisks.size)
+        assertEquals("bandits.dsk", bandits.bootDisk)
+        assertTrue("its only own disk: no guess, no CHOOSE…", bandits.bootSure)
+        // The moved disk still has its own BOOT, under its heading.
+        assertEquals("boulderdash_1.dsk", bandits.releases.last().bootDisk?.fileName)
+    }
+
+    /** With several own disks, BOOT still guesses, but only among them. */
+    @Test
+    fun movedInDiskIsLeftOutOfTheGuess() {
+        val bandits = build(
+            "bandits.dsk", "bandits (san inc crack).dsk", "boulderdash_1.dsk",
+            edits = LibraryEdits(moves = mapOf("boulderdash_1.dsk" to "bandits"))
+        ).single { it.id == "bandits" }
+        assertTrue(bandits.bootDisk in setOf("bandits.dsk", "bandits (san inc crack).dsk"))
+        assertFalse(bandits.bootSure)
+    }
+
     @Test
     fun zorkGamesStaySeparateInTheCatalog() {
         val games = build("zork_1.dsk", "zork_2.dsk", "zork_3.dsk")
