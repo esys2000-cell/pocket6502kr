@@ -63,7 +63,7 @@
   <ul>
     <li><a href="#getting-started">Getting Started</a></li>
     <li><a href="#toolbar">The Toolbar</a></li>
-    <li><a href="#loading-disks">Loading Disks</a> (the <a href="#title-page">title page</a>, <a href="#organising">organising games your own way</a>, <a href="#pictures">pictures</a> and <a href="#quick-swap">swapping disks quickly</a>)</li>
+    <li><a href="#loading-disks">Loading Disks</a> (the <a href="#title-page">title page</a>, <a href="#programs">disks with several programs</a>, <a href="#organising">organising games your own way</a>, <a href="#pictures">pictures</a> and <a href="#quick-swap">swapping disks quickly</a>)</li>
     <li><a href="#input-modes">Input Modes</a></li>
     <li><a href="#keyboard">How the Keyboard Behaves</a></li>
     <li><a href="#physical-keyboard">Physical Keyboard &amp; Mouse</a></li>
@@ -73,7 +73,7 @@
     <li><a href="#custom-input-editor">Custom Input Editor</a></li>
     <li><a href="#example-nox">Example: Nox Archaist</a></li>
     <li><a href="#layout-tools">Layout Tools (Arrange &amp; Move)</a></li>
-    <li><a href="#save-states">Save States</a></li>
+    <li><a href="#save-states">Save States</a> (and <a href="#resume">picking up where you left off</a>)</li>
     <li><a href="#system-settings">System Settings (SYS)</a></li>
     <li><a href="#rom-setup">ROM Setup</a></li>
     <li><a href="#view-settings">View Settings (VIEW)</a></li>
@@ -133,7 +133,7 @@ buttons fit.</p>
 <table class="gesture-table">
   <tr><th>Button</th><th>What it does</th></tr>
   <tr><td>SYS</td><td>Reset, speed, audio, Apple model and ROMs - see <a href="#system-settings">System Settings</a></td></tr>
-  <tr><td>GAME</td><td>★ SAVE and ▶ LOAD - see <a href="#save-states">Save States</a>; ▣ SET AS PICTURE - see <a href="#pictures">Pictures</a></td></tr>
+  <tr><td>GAME</td><td>★ SAVE and ▶ LOAD - see <a href="#save-states">Save States</a>; ▣ SET AS PICTURE - see <a href="#pictures">Pictures</a>; AUTOSAVE SESSION - see <a href="#autosave-session">AUTOSAVE SESSION setting</a></td></tr>
   <tr><td>DISK</td><td>Opens your disk library - see <a href="#loading-disks">Loading Disks</a></td></tr>
   <tr><td>KEYS</td><td>Input mode, haptics, paste and custom controls - see <a href="#input-modes">Input Modes</a></td></tr>
   <tr><td>VIEW</td><td>Display size, video mode and screen effects - see <a href="#view-settings">View Settings</a></td></tr>
@@ -201,16 +201,17 @@ disk lights shows how fast it is, e.g. <strong>2X</strong> or
 It shows your disks as <strong>title cards</strong>: all the disks of one game
 are one card, with a clean name, instead of a long list of file names.</p>
 
-<div class="screenshot"><img src="screenshots/03-library-grid-annotated.jpg" alt="Disk library with numbered callouts: the drives, Change Folder, Asimov Library, the title count and SEARCH, REFRESH, LIST, the title cards and the A to Z strip"></div>
-<p class="caption">Above: The disk library, with two folders, games with several disks (<strong>2 DISKS</strong>, <strong>4 DISKS</strong>), a compilation (<strong>6 TITLES</strong>), and pictures set for most cards.</p>
+<div class="screenshot"><img src="screenshots/03-library-grid-annotated.jpg" alt="Disk library with numbered callouts: the drives, Change Folder, Asimov Library, the title count and SEARCH, REFRESH, LIST, and the title cards, among them three compilations marked 3 PROGRAMS, 4 PROGRAMS and 6 PROGRAMS"></div>
+<p class="caption">Above: The disk library, with compilation disks (<strong>3 PROGRAMS</strong>, <strong>4 PROGRAMS</strong>, <strong>6 PROGRAMS</strong>), games with several disks (<strong>2 DISKS</strong>), and pictures set for some cards.</p>
 <ul class="callout-list">
   <li><strong>Drives</strong> - what's in D1, D2 and HD, with ⏏ to take a disk out. To put a disk in, use the buttons on its <a href="#title-page">title page</a></li>
   <li><strong>Set Folder / Change Folder</strong> - choose the folder where your disk images live</li>
   <li><strong>Asimov Library</strong> - browse and download disks from the online Asimov archive</li>
   <li><strong>Top bar</strong> - how many titles, SEARCH, REFRESH, <strong>☰ LIST</strong> and <strong>✕</strong> to close</li>
   <li><strong>Title cards</strong> - one per game. Tap one to open its page</li>
-  <li><strong>A-Z</strong> - tap a letter to jump there (shown when there are more than 24 cards)</li>
 </ul>
+<p>With more than 24 cards, an <strong>A-Z</strong> strip on the right lets you
+tap a letter to jump there.</p>
 
 <h3>The first time you open a folder</h3>
 <p>Making the cards means reading every file name in the folder, which can take
@@ -239,8 +240,9 @@ works. The cards are kept, so next time they show at once.</p>
   <li><strong>The strip under the picture</strong>: <strong>IN D1</strong>,
   <strong>IN D2</strong> or <strong>IN HD</strong> (amber) when one of its disks is
   in a drive, and on the right how many disks it has (<strong>6 DISKS</strong>),
-  <strong>HD</strong> for a hard disk, or <strong>4 TITLES</strong> for a disk with
-  several games on it</li>
+  <strong>HD</strong> for a hard disk, or <strong>4 PROGRAMS</strong> (amber) for a
+  disk with several games or programs on it (see
+  <a href="#programs">Disks with several programs</a>)</li>
   <li><strong>Under the name</strong>: the subtitle (<em>Secret of the Inner
   Sanctum</em> under <em>Might and Magic</em>), tags from the file name
   (<em>4am crack</em>), or "5 of 8 disks" when some of the game's disks aren't in
@@ -269,12 +271,13 @@ at the titles, the games on a compilation disk and the file names, so
 <p>Tap a card to open its page. This is where you start the game and put its
 disks in the drives.</p>
 
-<div class="screenshot"><img src="screenshots/20-title-page-annotated.jpg" alt="The title page of a game with several disks, with numbered callouts: the picture, the name and disk count, BOOT, CHOOSE and LOAD SAVE, the Starts line, the disk rows with D1 and D2 buttons and MOVE TO TITLE, and RENAME"></div>
-<p class="caption">Above: The page of <strong>Ultima V</strong>. The Program disk is in D1, and Britannia is greyed out because it isn't in this folder ("7 of 8 disks").</p>
+<div class="screenshot"><img src="screenshots/20-title-page-annotated.jpg" alt="The title page of a game with several disks, with numbered callouts: the picture, the name and disk count, the BOOT, LOAD SAVE and PROGRAMS ON DISK buttons, the Starts line, the disk rows with D1 and D2 buttons and MOVE TO TITLE, and RENAME"></div>
+<p class="caption">Above: The page of <strong>Ultima V</strong>, with all 8 disks in the folder and none in a drive yet.</p>
 <ul class="callout-list">
   <li><strong>The picture</strong>, or "▣ NO PICTURE YET" and instructions on how to set one.
   <strong>CLEAR PICTURE</strong> under it removes a picture</li>
-  <li><strong>Name and facts</strong> - subtitle, tags and how many disks, then
+  <li><strong>Name and facts</strong> - the name (at most two lines; a longer
+  one ends in "…"), subtitle, tags and how many disks, then
   what its disks are doing:
     <ul>
       <li><em>playing now</em> - this game is running</li>
@@ -285,11 +288,15 @@ disks in the drives.</p>
       <li>nothing - none of its disks are in a drive</li>
     </ul>
   </li>
-  <li><strong>▶ BOOT</strong> - start the game. <strong>★ LOAD SAVE</strong>
-  shows only this game's save states; loading one takes you straight to the game</li>
+  <li><strong>The buttons</strong> - <strong>▶ BOOT</strong> starts the game.
+  <strong>★ LOAD SAVE</strong> shows only this game's save states; loading one
+  takes you straight to the game. <strong>PROGRAMS ON DISK</strong> lists what's
+  on the disk (see <a href="#programs">Disks with several programs</a>). A disk
+  with several programs also has <strong>▶ START A PROGRAM</strong>. If the
+  buttons don't fit on one line, they carry on on the next</li>
   <li><strong>Starts:</strong> - the file BOOT will start</li>
-  <li><strong>The disks</strong> - one row each, in order, with D1 / D2 (or HD)
-  buttons and <strong>MOVE TO TITLE…</strong></li>
+  <li><strong>The disks</strong> - under a line, one row each, in order, with
+  D1 / D2 (or HD) buttons and <strong>MOVE TO TITLE…</strong></li>
   <li><strong>RENAME</strong> - change the name shown on the card, up to 80
   characters. <strong>ORIGINAL NAME</strong> brings back the first name; SAVE
   stays grey while the box is empty. Your files aren't renamed</li>
@@ -384,16 +391,17 @@ choose where the disk goes.</p>
 </ul>
 
 <p><strong>Putting a disk back:</strong> if you moved a disk to the wrong card,
-open the card it's on now. Here, <em>boulderdash_2.dsk</em> was moved onto
+open the card it's on now. Here, <em>boulderdash_1.dsk</em> was moved onto
 <strong>Bandits</strong>:</p>
-<div class="screenshot"><img src="screenshots/24-moved-disk-annotated.jpg" alt="The Bandits title page with 2 disks: callout 1 on the Disk 2 row, boulderdash_2.dsk, which doesn't belong to Bandits; callout 2 on that row's MOVE TO TITLE button"></div>
-<p class="caption">Above: The Bandits page.</p>
+<div class="screenshot"><img src="screenshots/24-moved-disk-annotated.jpg" alt="The Bandits title page, 2 disks · 2 releases: RELEASE 1 with bandits.dsk, then OTHER DISKS with Disk 1, boulderdash_1.dsk. Callout 1 on the boulderdash_1.dsk row; callout 2 on that row's MOVE TO TITLE button"></div>
+<p class="caption">Above: The Bandits page. Here the moved disk shows under
+<strong>OTHER DISKS</strong>, apart from Bandits' own disk under <strong>RELEASE 1</strong>.</p>
 <ul class="callout-list">
-  <li><strong>The moved disk</strong> - boulderdash_2.dsk, which doesn't
+  <li><strong>The moved disk</strong> - boulderdash_1.dsk, which doesn't
   belong to Bandits</li>
   <li>Its <strong>MOVE TO TITLE…</strong> - tap it</li>
 </ul>
-<div class="screenshot"><img src="screenshots/25-put-back-annotated.jpg" alt="The MOVE TO TITLE dialog for boulderdash_2.dsk with callouts: 1 on Put back, Undo the move: back where the catalog puts it; 2 on New title"></div>
+<div class="screenshot"><img src="screenshots/25-put-back-annotated.jpg" alt="The MOVE TO TITLE dialog for boulderdash_1.dsk with callouts: 1 on Put back, Undo the move: back where the catalog puts it; 2 on New title"></div>
 <p class="caption">Above: The list for a disk you've moved.</p>
 <ul class="callout-list">
   <li><strong>Put back</strong> (in amber) - shown only for a disk you've moved
@@ -421,24 +429,135 @@ not cards:</p>
 </ol>
 <p>Inside each folder, disks are grouped into games as usual, so Ultima V's
 disks are still one Ultima V card with its own BOOT.</p>
-<div class="tip">Organise first, then play. Pictures, RENAME and MOVE TO
-TITLE… are kept per folder, so they don't follow a disk to a new folder. A save
+<div class="tip">Organise first, then play. Pictures, RENAME, MOVE TO TITLE…
+and PROGRAMS ON DISK are kept per folder, so they don't follow a disk to a new folder. A save
 state made before the move still loads, from its own copy of the disk, but
 what the game writes to disk then doesn't reach the file you moved.</div>
 <p>Don't use <strong>MOVE TO TITLE…</strong> to make a shelf like
 <em>RPG</em> out of one card: BOOT would only start one of the games, and the
 moved disks lose their names and their place in their own game.</p>
 
-<h3>Compilations and Apple IIgs games</h3>
-<ul>
-  <li><strong>Compilation disks</strong> hold several games. Their card lists
-  the games (<em>Congo · Cyclod · Gold Rush …</em>) and says <strong>4
-  TITLES</strong>; the page says <strong>On this disk:</strong>. BOOT starts the
-  disk, and you pick the game from its own menu, as on a real Apple II</li>
-  <li><strong>Apple IIgs games</strong> get a grey <strong>IIgs</strong> card.
-  The page explains that this emulator runs the Apple II, II+ and IIe, and has
-  no BOOT button</li>
+<h3 id="programs">Disks with several programs</h3>
+<p>Some disks hold several games or programs: compilations, cracked
+collections, utility disks. Their card lists the programs
+(<em>Congo · Cyclod · Gold Rush …</em>) and says <strong>4 PROGRAMS</strong> in
+amber. <strong>BOOT</strong> starts the disk, and you pick the program from its
+own menu, as on a real Apple II. Or skip the menu with
+<a href="#start-a-program">START A PROGRAM</a>.</p>
+<p>A card is one <strong>title</strong>; the games and programs on its disk are
+<strong>programs</strong>. So the library counts <em>28 TITLES</em>, and a
+compilation's card says <em>6 PROGRAMS</em>.</p>
+<div class="screenshot"><img src="screenshots/26-compilation-page-annotated.jpg" alt="The page of the compilation disk Autobahn, Burnout, Formula 1 Racer, Intlgr…: callout 1 on the name, cut off with … after two lines; 2 on START A PROGRAM next to BOOT; 3 on PROGRAMS ON DISK next to LOAD SAVE"></div>
+<p class="caption">Above: The page of a compilation disk with six driving games. Its name lists them all, so it stops after two lines.</p>
+<ul class="callout-list">
+  <li><strong>The name</strong> - a compilation's name can list every game, so
+  it stops after two lines with "…". PROGRAMS ON DISK shows them all</li>
+  <li><strong>▶ START A PROGRAM</strong> - starts one program, skipping the
+  disk's menu</li>
+  <li><strong>PROGRAMS ON DISK</strong> - the card's list of programs</li>
 </ul>
+
+<h3 id="programs-on-disk">PROGRAMS ON DISK</h3>
+<p>Tap <strong>PROGRAMS ON DISK</strong> on a title page to see and change the
+list of programs for its card. It opens <strong>Programs on this disk</strong>,
+with two sides, like a file manager:</p>
+<div class="screenshot"><img src="screenshots/27-programs-on-disk-annotated.jpg" alt="Programs on this disk: ON THE DISK (6) lists Gran Prix, Burnout and Night Driver on the left; ON THE CARD (4) lists Formula 1 Racer, Spy Hunter, Autobahn and Bolo on the right, each with a line under it such as FORMULA 1 RACER · Binary (by name), and No file: LINK… under Bolo. Callouts: 1 ON THE DISK, 2 ON THE CARD, 3 the line under a program, 4 the Add a program box, 5 ADD ALL FROM DISK, 6 SAVE and CANCEL"></div>
+<p class="caption">Above: <strong>Programs on this disk</strong> for the same disk. Three programs are on the card, found by name; <em>Bolo</em> was typed in and has no file on this disk.</p>
+<ul class="callout-list">
+  <li><strong>ON THE DISK</strong> (left) - the files the disk's catalog lists
+  that aren't on the card yet. Tap one to move it to the card. A long name
+  scrolls sideways when you swipe it</li>
+  <li><strong>ON THE CARD</strong> (right) - the card's programs, numbered.
+  Tap a name to change it, <strong>▲</strong> / <strong>▼</strong> to move it,
+  <strong>✕</strong> to remove it (a file from the disk goes back to the left)</li>
+  <li><strong>The line under each program</strong> - the file
+  <a href="#start-a-program">START A PROGRAM</a> starts it from. Tap it to pick
+  another (see <a href="#linking">Linking a program to its file</a>)</li>
+  <li><strong>Add a program…</strong> and <strong>ADD</strong> - type a name
+  the disk doesn't list, for example when it can't be read</li>
+  <li><strong>ADD ALL FROM DISK</strong> - moves every file on the left to the
+  card at once</li>
+  <li><strong>SAVE</strong> keeps your changes; <strong>CANCEL</strong> (or
+  Back) leaves the card as it was</li>
+</ul>
+<ul>
+  <li>A card can list up to <strong>64</strong> programs, each up to 80
+  characters</li>
+  <li>With no programs listed, the card shows as one title. List two or more
+  and it shows them, with <strong>N PROGRAMS</strong></li>
+  <li>The left side reads 5.25" disks: <em>.dsk</em>, <em>.do</em>,
+  <em>.po</em>, <em>.2mg</em>, <em>.nib</em>, <em>.woz</em>, and
+  <em>.zip</em> / <em>.gz</em> holding one of these, with DOS 3.3 or ProDOS on
+  them. For a hard disk, a copy-protected disk or another kind of disk it says
+  <strong>Can't read this disk</strong>: type the programs on the right
+  instead</li>
+  <li>For a game with several disks, the left side lists the files of all of
+  them</li>
+  <li>Like the other fixes, the list is kept in the app, for this folder. Your
+  files aren't changed</li>
+</ul>
+
+<h3 id="start-a-program">START A PROGRAM</h3>
+<p>On a disk with several programs, <strong>▶ START A PROGRAM</strong> starts
+one of them straight away, without going through the disk's menu. Tap it and
+pick from <strong>Start which program?</strong>:</p>
+<div class="screenshot"><img src="screenshots/28-start-which-program.jpg" alt="The Start which program? dialog: rows for Formula 1 Racer, Gran Prix, Spy Hunter, Burnout, Night Driver and Autobahn, each with its file and Binary under it and a START button; the note that it skips the disk's menu; the amber line 1 program has no file. Link it in PROGRAMS ON DISK; and CANCEL and PROGRAMS ON DISK buttons"></div>
+<p class="caption">Above: <strong>Start which program?</strong> The list scrolls; <em>Bolo</em> isn't in it, so the amber line says one program has no file.</p>
+<ul>
+  <li>Each row shows the program, the file it starts and the file's type
+  (<em>OIL BARON · Applesoft BASIC</em>). Tap <strong>▶ START</strong></li>
+  <li>The disk boots as usual, and Pocket6502 starts that file instead of the
+  disk's menu. A message says <em>Starting …</em>. The disk itself is never
+  changed</li>
+  <li>It's best effort. If it can't start the file, the disk simply boots to
+  its own menu, and you pick the program there</li>
+  <li>Some programs need the menu to set things up first. If one doesn't run
+  properly this way, use <strong>BOOT</strong></li>
+  <li>If some of the card's programs have no file to start, an amber line
+  under the list says how many, with a <strong>PROGRAMS ON DISK</strong>
+  button next to <strong>CANCEL</strong> to link them</li>
+</ul>
+<p><strong>When it's offered:</strong></p>
+<ul>
+  <li>The card lists two or more programs, and at least one of them has a file
+  it can start</li>
+  <li>The file is on a <strong>DOS 3.3</strong> disk: an Applesoft BASIC,
+  Integer BASIC, binary or text (EXEC) file. ProDOS disks list their files in
+  PROGRAMS ON DISK, but can't be started this way</li>
+  <li>The Apple is a <strong>II Plus</strong> or <strong>IIe</strong>
+  (<span class="kbd">SYS</span> → <strong>MODEL</strong>). It isn't offered on
+  the original Apple II</li>
+  <li>Not for hard disks or Apple IIgs games</li>
+</ul>
+<div class="warn"><strong>Integer BASIC</strong> programs are marked
+<em>won't start directly</em>. They need Integer BASIC loaded first, and the
+II Plus and IIe don't have it built in. BOOT works only if the disk's own menu
+loads it.</div>
+
+<h3 id="linking">Linking a program to its file</h3>
+<p>START A PROGRAM needs to know which file on the disk each program is. In
+PROGRAMS ON DISK, the line under each program says:</p>
+<table class="gesture-table">
+  <tr><th>The line</th><th>What it means</th></tr>
+  <tr><td>▸ OIL BARON · Applesoft BASIC</td><td>Linked to that file: you moved it across from the disk, or picked it. It stays linked if you change the program's name</td></tr>
+  <tr><td>▸ OIL BARON · Applesoft BASIC (by name)</td><td>Found because the names are the same, ignoring case, spaces and punctuation (<em>Spy's Demise</em> and <em>SPYS DEMISE</em>). Change the name and the link is lost</td></tr>
+  <tr><td>▸ 2 files match: CHOOSE… (amber)</td><td>More than one file has that name. Tap to pick one; until then it isn't offered</td></tr>
+  <tr><td>▸ … isn't on the disk: LINK… (amber)</td><td>The linked file has gone, for example the disk was replaced. Tap to pick another</td></tr>
+  <tr><td>▸ No file: LINK… (dim)</td><td>No file matches. Tap to pick one</td></tr>
+</table>
+<p>Tapping the line opens <strong>Start "…" from which file?</strong>: the
+files it can start, with the names closest to the program's at the top, and
+<strong>●</strong> on the one in use. With several disks, each file also says
+which disk it's on. Your pick is kept when you tap <strong>SAVE</strong>.</p>
+<div class="screenshot"><img src="screenshots/29-link-file.jpg" alt="The Start &quot;Formula 1 Racer&quot; from which file? dialog: ● FORMULA 1 RACER at the top, then ○ GRAN PRIX, SPY HUNTER, BURNOUT, NIGHT DRIVER and AUTOBAHN, each marked Binary, and CANCEL"></div>
+<p class="caption">Above: Picking the file for <strong>Formula 1 Racer</strong>. The ● shows the file it uses now.</p>
+<div class="tip">To keep a program out of START A PROGRAM, remove it from the
+card with <strong>✕</strong>.</div>
+
+<h3>Apple IIgs games</h3>
+<p>Apple IIgs games get a grey <strong>IIgs</strong> card. The page explains
+that this emulator runs the Apple II, II+ and IIe, and has no BOOT button.
+PROGRAMS ON DISK still works, to keep a list of its programs.</p>
 
 <h3>The file list</h3>
 <p>Prefer plain file names? Tap <strong>☰ LIST</strong> on the top bar for the
@@ -522,7 +641,7 @@ play:</p>
   <li>A message says <strong>Picture set for</strong> and the game's name, so
   you can see it went to the right card</li>
 </ol>
-<div class="screenshot"><img src="screenshots/21-game-menu.jpg" alt="The GAME menu open over The Bard's Tale III title screen: SAVE, LOAD and SET AS PICTURE"></div>
+<div class="screenshot"><img src="screenshots/21-game-menu.jpg" alt="The GAME menu open over The Bard's Tale III title screen: SAVE, LOAD, SET AS PICTURE, and AUTOSAVE SESSION with OFFER next to it"></div>
 <p class="caption">Above: The <strong>GAME</strong> menu over the title screen of <strong>The Bard's Tale III</strong>, a good picture for its card.</p>
 <ul>
   <li>The picture goes to the game you started with BOOT (or loaded from a save
@@ -1101,8 +1220,8 @@ disks that haven't changed.</div>
 <p>Tap <span class="kbd">GAME</span> → <strong>▶ LOAD</strong> to see your
 <strong>SAVE STATES</strong>. The one you played most recently is at the top.</p>
 
-<div class="screenshot"><img src="screenshots/08-save-states.jpg" alt="Save States list with one save: a picture of Wavy Navy, Saved just now, Wavy Navy, D1: Wavy Navy (4am crack).dsk, and RESUME, EXPORT DISKS and DELETE buttons"></div>
-<p class="caption">Above: The save states list with a save of <strong>Wavy Navy</strong>: its picture, when it was saved, the game, and the disk in D1.</p>
+<div class="screenshot"><img src="screenshots/08-save-states.jpg" alt="Save States list: AUTOSAVE SESSION in amber at the top, Saved just now, The Bard's Tale III: Thief of Fate, D1: bards_tale_iii_boot.dsk; then two saves of Drol from 2 days ago; RESUME, EXPORT DISKS and DELETE buttons along the bottom"></div>
+<p class="caption">Above: The save states list. At the top, the <strong>AUTOSAVE SESSION</strong> of <strong>The Bard's Tale III</strong>; under it, two saves of <strong>Drol</strong>, each with its picture, when it was saved, the game, and the disk in D1.</p>
 
 <ul>
   <li>Each save shows its picture, when it was made ("Saved 5m ago", "Saved 2d
@@ -1112,6 +1231,10 @@ disks that haven't changed.</div>
   <li>The game is the one you started with BOOT, even if you swapped another
   game's disk into a drive later</li>
   <li>Tap a save to select it (green). Tap again to deselect</li>
+  <li>The entry marked <strong>AUTOSAVE SESSION</strong> (amber), if there is
+  one, comes first: the game as it was when you last left the app (see
+  <a href="#resume">Picking up where you left off</a>). It doesn't count
+  towards the 128</li>
   <li><strong>★ LOAD SAVE</strong> on a game's <a href="#title-page">title
   page</a> opens the same list showing only that game's saves</li>
 </ul>
@@ -1150,30 +1273,55 @@ it.</p>
 
 <h3 id="resume">Picking up where you left off</h3>
 <p>When you leave Pocket6502 (home button, switching apps, screen off) with a
-game running, it quietly keeps the game as your <strong>last session</strong>.
-If Android closes the app while you're away, or you swipe it away, the next
-time you open Pocket6502 it asks <strong>RESUME?</strong>, with a picture of
-the screen when you left, the game, the disks in each drive, the Apple model
-and the time.</p>
-<div class="screenshot"><img src="screenshots/19-resume.jpg" alt="The RESUME? dialog over the start screen: a picture of Wavy Navy, WAVY NAVY, APPLE IIE, 23 OCT 2026, 12:58 PM, D1: Wavy Navy (4am crack).dsk, and START FRESH and RESUME buttons"></div>
-<p class="caption">Above: <strong>RESUME?</strong> after the app was closed during <strong>Wavy Navy</strong>. Long game and file names scroll.</p>
+game running, it quietly keeps the game as your <strong>AUTOSAVE
+SESSION</strong>. If the app was still running in the background when you come
+back, the game just carries on. If Android closed the app while you were away,
+or you swiped it away, the next time you open Pocket6502 a
+<strong>▶ CONTINUE</strong> panel waits at the bottom of the start screen.</p>
+<div class="screenshot"><img src="screenshots/19-continue.jpg" alt="The start screen with the CONTINUE panel along the bottom of the display: a picture of the Autobahn compilation's menu, ▶ CONTINUE, AUTOBAHN, BURNOUT, FORMULA 1 … (scrolling), APPLE IIE ENHANCED · 26 OCT 11:43 AM, D1: the disk's file name (scrolling), and ✕ at the top right"></div>
+<p class="caption">Above: <strong>CONTINUE</strong> after the app was closed with the driving compilation running. The toolbar and keyboard still work around it.</p>
 <ul>
-  <li><strong>RESUME</strong> carries on exactly where you were: disks, machine
-  and settings</li>
-  <li><strong>START FRESH</strong> forgets the session and shows the start
-  screen</li>
-  <li>If the app was still running in the background, it just carries on, with
-  no question</li>
-  <li>The last session is a special save state slot and isn't in the 128 save states list. 
-    Each time you leave, it overwrites this special save state slot</li>
-  <li>Eject every disk before leaving and there's nothing to resume</li>
+  <li>It shows the screen when you left, the game, the Apple model, the date
+  and time, and the disks in each drive. Long names scroll</li>
+  <li><strong>Tap the panel</strong> to carry on exactly where you were:
+  disks, machine and settings</li>
+  <li>Nothing waits for it. The toolbar works as usual, and starting a game
+  any other way hides the panel. <strong>✕</strong> hides it too</li>
+  <li>Hidden or not, the session stays in <span class="kbd">GAME</span> →
+  <strong>▶ LOAD</strong>, at the top, marked <strong>AUTOSAVE
+  SESSION</strong>. Resume or delete it there</li>
+  <li>It's one slot: each time you leave, it's replaced. It isn't one of the
+  128 save states</li>
+  <li>Eject every disk before leaving and there's nothing to continue</li>
   <li>The Back button on the main screen leaves the emulator the same way as the home
   button, so the current game is saved</li>
 </ul>
-<div class="tip">The last session works like a save state, so if your disk
+<div class="tip">The AUTOSAVE SESSION works like a save state, so if your disk
 changed since (for example, you edited it on a computer), you'll see the same
 <strong>ROLL BACK DISK?</strong> question. And it's only one slot: for a point
 you want to keep, use <strong>★ SAVE</strong>.</div>
+
+<h3 id="autosave-session">AUTOSAVE SESSION setting</h3>
+<p>Tap <span class="kbd">GAME</span> → <strong>AUTOSAVE SESSION</strong> to
+choose what happens. The menu shows the current choice next to it; the page
+marks it <strong>ACTIVE</strong>. A change counts straight away.</p>
+<div class="screenshot"><img src="screenshots/30-autosave-session.jpg" alt="The AUTOSAVE SESSION page of the GAME menu: &lt; GAME, then OFFER ON START marked ACTIVE, AUTO RESUME, SAVE ONLY and OFF"></div>
+<table class="gesture-table">
+  <tr><th>Choice</th><th>What it does</th></tr>
+  <tr><td>OFFER ON START</td><td>The default. Saves the session when you leave, and shows <strong>▶ CONTINUE</strong> on the start screen</td></tr>
+  <tr><td>AUTO RESUME</td><td>Saves the session, and goes straight back into the game when the app opens, with a short <em>Resuming …</em> message</td></tr>
+  <tr><td>SAVE ONLY</td><td>Saves the session, but offers nothing on start. It's in ▶ LOAD as AUTOSAVE SESSION when you want it</td></tr>
+  <tr><td>OFF</td><td>Doesn't save the session at all, and offers nothing on start</td></tr>
+</table>
+<ul>
+  <li>With <strong>OFF</strong>, a session saved earlier isn't deleted. It
+  stays in ▶ LOAD as AUTOSAVE SESSION until you resume or delete it, and it
+  isn't offered on start</li>
+  <li><strong>AUTO RESUME</strong> still asks <strong>ROLL BACK DISK?</strong>
+  first if a disk changed since you left</li>
+  <li>The setting is about the session only. Your ★ SAVE save states are never
+  affected</li>
+</ul>
 
 <!-- ═══════════════════════════════════════════ -->
 <h2 id="system-settings">System Settings (SYS)</h2>
@@ -1431,8 +1579,9 @@ work.</p>
   <li><strong>Get a disk back from a save:</strong> EXPORT DISKS in the save states
   list puts the save's disks back into your disk folder.</li>
   <li><strong>Stop any time:</strong> Just leave the app. Next time you open it,
-  <strong>RESUME</strong> takes you back to where you were, even if Android
-  closed it in the meantime.</li>
+  tap <strong>▶ CONTINUE</strong> to go back to where you were, even if Android
+  closed it in the meantime. Or set GAME → AUTOSAVE SESSION → AUTO RESUME to
+  go straight back in.</li>
   <li><strong>Swap disks:</strong> When a game asks for another disk, tap
   <strong>D1 ▾</strong> on the toolbar and pick it from the list. No need to
   eject first, or to open the disk library.</li>
@@ -1443,6 +1592,8 @@ work.</p>
   on.</li>
   <li><strong>Find a game fast:</strong> In a big folder, type a few letters into
   SEARCH, or tap a letter on the A-Z strip.</li>
+  <li><strong>Skip a compilation's menu:</strong> On its title page, tap
+  ▶ START A PROGRAM and pick the game.</li>
   <li><strong>Bigger keys:</strong> In Split mode, unlock a strip and pinch to zoom
   in. Or use FULL for a large keyboard.</li>
   <li><strong>Old-monitor look:</strong> VIEW → SHADER → FULL CRT. Combine it with
