@@ -229,7 +229,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     // Initialize SurfaceView state with splash bitmap
     val surfaceState = rememberEmulatorSurfaceState()
     LaunchedEffect(Unit) {
-        val splash = emulatorViewModel.createSplashBitmap(R.drawable.splash)
+        val splash = createSplashBitmap(context.resources, R.drawable.splash)
         surfaceState.setSplash(splash)
     }
     LaunchedEffect(emuState.emuRunning) {

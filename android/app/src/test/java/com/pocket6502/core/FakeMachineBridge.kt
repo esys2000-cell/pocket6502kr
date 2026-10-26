@@ -38,7 +38,7 @@ class FakeMachineBridge : EmulatorBridgeApi {
     override fun nativeReset() = record("reset")
     override fun nativeGetLastError(): String = lastError
     override fun nativeSetVideoMode(videoMode: Int): Int = 0.also { record("video") }
-    override fun nativeSetSpeedPercent(percent: Int): Int = percent.also { record("speed") }
+    override fun nativeSetSpeedPercent(percent: Int): Int = percent.also { record("speed"); speedPercent = it }
     override fun nativeSetSpeakerVolume(percent: Int): Int = percent.also { record("speaker") }
     override fun nativeSetMockingboardVolume(percent: Int): Int = percent.also { record("mockingboard") }
     override fun nativeSetAudioMuted(muted: Boolean) = record("muted")
@@ -63,4 +63,13 @@ class FakeMachineBridge : EmulatorBridgeApi {
     override fun nativeFlushDisks(): Int = 0
     override fun nativeSaveState(path: String): Int = 0
     override fun neutralizeCustomInput() = Unit
+
+    // Clipboard paste: [pasteRemaining] is what nativeGetPasteRemaining returns.
+    var pasteAccepted = true
+    var pasteRemaining = -1
+    var speedPercent: Int? = null
+    var pasteCancelled = false
+    override fun nativePasteText(keys: ByteArray): Int = if (pasteAccepted) keys.size else -1
+    override fun nativeCancelPaste() { pasteCancelled = true }
+    override fun nativeGetPasteRemaining(): Int = pasteRemaining
 }

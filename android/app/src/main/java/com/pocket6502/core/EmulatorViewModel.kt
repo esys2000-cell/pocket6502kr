@@ -1,7 +1,6 @@
 package com.pocket6502.core
 
 import android.app.Application
-import android.graphics.Bitmap
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -25,23 +24,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.asCoroutineDispatcher
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.plus
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.concurrent.Executors
-
-data class DiskActivityUi(
-    val drive1Status: Int,
-    val drive2Status: Int,
-    val activeDrive: Int,
-    val track: Int
-)
 
 /** Touch-control vibration settings, shown in KEYS → HAPTICS. */
 data class HapticsUi(
@@ -53,9 +45,6 @@ data class HapticsUi(
     /** False when the phone can only buzz at one strength: STRENGTH is greyed out. */
     val strengthAdjustable: Boolean = true
 )
-
-/** Progress of a clipboard paste: [typed] of [total] characters taken so far. */
-data class PasteUi(val typed: Int, val total: Int)
 
 /** The last session on offer: [atOnce] loads it straight away (AUTO RESUME), else the CONTINUE panel shows it. */
 data class SessionOffer(val session: GameBookmark, val atOnce: Boolean)
@@ -78,7 +67,7 @@ data class EmulatorUiState(
     val currentDiskPath: String? = null,
     val currentDisk2Path: String? = null,
     val currentHdPath: String? = null,
-    val diskActivity: DiskActivityUi = DiskActivityUi(0, 0, 0, 0),
+    val diskActivity: DiskActivityUi = DiskActivityUi.IDLE,
     val romStatuses: List<RomStatus> = emptyList(),
     val showRomSetup: Boolean = false,
     val romSetupBusy: Boolean = false,
@@ -179,9 +168,6 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     /** True while a native machine exists and accepts calls. */
     val nativeAlive: Boolean get() = machine.alive
 
-    private var diskActivityJob: Job? = null
-    private var autoStartJob: Job? = null
-
     /**
      * Native start/stop/save/load run here, off the main thread, one at a time.
      * Even if an operation is cancelled mid-way, onCleared() queues its stop
@@ -201,6 +187,15 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     /** Speed, sound and video mode: applied to the machine and kept (see [MachineSettings]). */
     private val settings = MachineSettings(machine, prefs)
+
+    /** Drive lights and START A PROGRAM's progress (see [MachinePolls]). */
+    private val polls = MachinePolls(
+        bridge = bridge,
+        scope = viewModelScope + Dispatchers.Default,
+        alive = { nativeAlive },
+        onDiskActivity = { activity -> _state.update { it.copy(diskActivity = activity) } },
+        onNotice = { text -> notices.tryEmit(Notice(text, long = true)) }
+    )
 
     /** A boot is queued or running: further RESET taps while not running are ignored. */
     @Volatile
@@ -238,36 +233,6 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     /** The open D1 / D2 quick-swap menu, if any. */
     var quickSwap by mutableStateOf<QuickSwapMenu?>(null)
-
-    fun createSplashBitmap(splashResource: Int): Bitmap {
-        val bmp = Bitmap.createBitmap(Pocket6502Constants.VIEWPORT_WIDTH, Pocket6502Constants.VIEWPORT_HEIGHT, Bitmap.Config.ARGB_8888)
-        val canvas = android.graphics.Canvas(bmp)
-        canvas.drawColor(android.graphics.Color.BLACK)
-        val source = android.graphics.BitmapFactory.decodeResource(
-            context.resources, splashResource
-        ) ?: return bmp
-        try {
-            val scale = minOf(
-                bmp.width.toFloat() / source.width,
-                bmp.height.toFloat() / source.height
-            )
-            val renderedWidth = source.width * scale
-            val renderedHeight = source.height * scale
-            val destination = android.graphics.RectF(
-                (bmp.width - renderedWidth) / 2f,
-                (bmp.height - renderedHeight) / 2f,
-                (bmp.width + renderedWidth) / 2f,
-                (bmp.height + renderedHeight) / 2f
-            )
-            canvas.drawBitmap(
-                source, null, destination,
-                android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
-            )
-        } finally {
-            source.recycle()
-        }
-        return bmp
-    }
 
     // --- ROM management ---
 
@@ -375,7 +340,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     /** Stops the running machine, if any. Call inside machine.exclusive. */
     private suspend fun stopMachineLocked() {
-        stopLoops()
+        polls.stop()
         _state.update { it.copy(nativeReady = false, emuRunning = false, runningGame = null) }
         machine.stop()
     }
@@ -462,8 +427,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                     nativeReady = true, emuRunning = true, runningGame = game,
                     sessionOffer = null
                 ) }
-                startDiskActivityLoop()
-                if (autoStart != null) watchAutoStart(autoStart)
+                polls.startDiskActivity()
+                if (autoStart != null) polls.watchAutoStart(autoStart)
                 return result.warnings
             }
         }
@@ -1114,55 +1079,24 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     // --- Clipboard paste ---
 
-    private var pasteJob: Job? = null
+    private val clipboardPaste = ClipboardPaste(
+        bridge = bridge,
+        scope = viewModelScope + Dispatchers.Default,
+        alive = { nativeAlive },
+        fastestSpeedPercent = { settings.fastestSpeedPercent },
+        userSpeedPercent = { _state.value.speedPercent },
+        onProgress = { progress -> _state.update { it.copy(paste = progress) } }
+    )
 
     /**
      * Starts typing [paste] into the machine at the fastest set speed,
      * restoring the user's speed when it ends. Returns false if the machine
      * isn't running.
      */
-    fun startPaste(paste: PreparedPaste): Boolean {
-        if (!nativeAlive || paste.charCount == 0) return false
-        cancelPaste()
-        if (bridge.nativePasteText(paste.keys) < 0) return false
-        val total = paste.charCount
-        _state.update { it.copy(paste = PasteUi(0, total)) }
-        bridge.nativeSetSpeedPercent(settings.fastestSpeedPercent)
-        pasteJob = viewModelScope.launch(Dispatchers.Default) {
-            try {
-                while (true) {
-                    delay(Pocket6502Constants.PASTE_POLL_MS)
-                    if (!nativeAlive) break
-                    val remaining = bridge.nativeGetPasteRemaining()
-                    if (remaining < 0) break
-                    _state.update { it.copy(paste = PasteUi(total - remaining, total)) }
-                }
-            } finally {
-                finishPaste()
-            }
-        }
-        return true
-    }
+    fun startPaste(paste: PreparedPaste): Boolean = clipboardPaste.start(paste.keys, paste.charCount)
 
     /** Stops a paste; characters already typed stay on the Apple's screen. */
-    fun cancelPaste() {
-        val job = pasteJob ?: return
-        pasteJob = null
-        if (nativeAlive) bridge.nativeCancelPaste()
-        job.cancel()
-        finishPaste()
-    }
-
-    private fun finishPaste() {
-        var wasPasting = false
-        _state.update {
-            wasPasting = it.paste != null
-            it.copy(paste = null)
-        }
-        if (wasPasting && nativeAlive) {
-            bridge.nativeSetSpeedPercent(_state.value.speedPercent)
-        }
-    }
+    fun cancelPaste() = clipboardPaste.cancel()
 
     fun setAudioMuted(muted: Boolean) {
         _state.update { it.copy(audioMuted = muted) }
@@ -1179,64 +1113,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         applySetting(settings.mockingboardVolume(percent)) { it.copy(mockingboardVolumePercent = percent) }
     }
 
-    // --- Disk activity loop ---
-
-    private fun startDiskActivityLoop() {
-        diskActivityJob?.cancel()
-        // Polled off the main thread: the native call briefly waits for the
-        // emulator lock, which a save/load state can hold for a moment.
-        diskActivityJob = viewModelScope.launch(Dispatchers.Default) {
-            while (true) {
-                if (!nativeAlive) break
-                val snap = bridge.nativeGetDiskActivity()
-                if (snap != null && snap.size >= 4) {
-                    _state.update { it.copy(
-                        diskActivity = DiskActivityUi(
-                            drive1Status = snap[0],
-                            drive2Status = snap[1],
-                            activeDrive = snap[2],
-                            track = snap[3]
-                        )
-                    ) }
-                }
-                delay(Pocket6502Constants.DISK_ACTIVITY_POLL_MS)
-            }
-        }
-    }
-
-    /**
-     * START A PROGRAM: says "Starting …" at once, then waits for the bridge's
-     * outcome (it gives up by itself after about 10 emulated seconds) and
-     * logs it. No second toast: it could come well into the disk's intro,
-     * and when the title can't be started the disk just boots normally.
-     * Polled off the main thread, like the drive lights.
-     */
-    private fun watchAutoStart(target: AutoStart.Target) {
-        autoStartJob?.cancel()
-        autoStartJob = viewModelScope.launch(Dispatchers.Default) {
-            notices.tryEmit(Notice("Starting ${target.title}… (best effort: standard DOS 3.3 disks only)", long = true))
-            while (nativeAlive) {
-                val result = AutoStart.Result.of(bridge.nativeGetAutoStartResult())
-                if (result != AutoStart.Result.WAITING) {
-                    android.util.Log.i(LOG_TAG, "start a title ${target.file}: $result")
-                    break
-                }
-                delay(AUTO_START_POLL_MS)
-            }
-        }
-    }
-
-    private fun stopLoops() {
-        autoStartJob?.cancel()
-        diskActivityJob?.cancel()
-        _state.update { it.copy(
-            diskActivity = DiskActivityUi(0, 0, 0, 0)
-        ) }
-    }
-
     override fun onCleared() {
         super.onCleared()
-        stopLoops()
+        polls.stop()
         machine.abandon()
         _state.update { it.copy(romSetupBusy = false, nativeReady = false, emuRunning = false) }
         // Queued on the control thread, so it runs after any native start
@@ -1275,7 +1154,6 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     companion object {
         private const val LOG_TAG = "EmulatorViewModel"
-        private const val AUTO_START_POLL_MS = 250L
         val APPLE_MODEL_OPTIONS: List<AppleModel> = AppleModel.entries
     }
 }
