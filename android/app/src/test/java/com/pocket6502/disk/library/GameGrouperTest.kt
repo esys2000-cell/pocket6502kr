@@ -107,6 +107,7 @@ class GameGrouperTest {
         assertEquals(listOf("Disk 1", "Disk 2", "Disk 3"), g.disks.map { it.label })
         assertEquals("Ultima V - Disk 1.dsk", g.bootDisk)
         assertFalse(g.bootSure)
+        assertTrue("a guess: BOOT asks", g.bootAsks)
     }
 
     @Test
@@ -146,14 +147,16 @@ class GameGrouperTest {
         assertEquals("boulderdash_1.dsk", bandits.disks.last().fileName)
         // BOOT never picks it, so BOOT asks which disk.
         assertTrue(bandits.hasDisksBootSkips)
+        assertTrue(bandits.bootAsks)
     }
 
     /** A card of one release, nothing added: BOOT starts at once, as before. */
     @Test
-    fun noChooseWithoutAnAddedDisk() {
+    fun bootStartsAtOnceWithoutAnAddedDisk() {
         val bandits = build("bandits.dsk").single()
         assertTrue(bandits.bootSure)
         assertFalse(bandits.hasDisksBootSkips)
+        assertFalse(bandits.bootAsks)
     }
 
     /** Two releases of its own: headings, and a moved disk under Other disks. */

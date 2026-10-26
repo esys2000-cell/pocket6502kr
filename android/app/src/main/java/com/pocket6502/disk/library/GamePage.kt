@@ -15,9 +15,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pocket6502.core.AutoStart
+import com.pocket6502.disk.RunningGame
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** A disk the page can put in a drive: in this folder, or found in another built one. */
 private data class Reachable(val uri: android.net.Uri, val name: String, val path: List<String>, val elsewhere: String?)
@@ -43,6 +47,15 @@ private fun reachable(disk: LibraryDisk, library: GameLibrary): Reachable? {
     return Reachable(other.uri, other.path.last(), other.path, other.where)
 }
 
+/** The one dialog a game page has open, if any. */
+private sealed interface PageDialog {
+    /** Which disk to start from (▶ BOOT when it asks, or ▶ BOOT ANOTHER DISK). */
+    data object ChooseDisk : PageDialog
+    data object StartProgram : PageDialog
+    data object Rename : PageDialog
+    data class MoveDisk(val disk: LibraryDisk) : PageDialog
+}
+
 @OptIn(ExperimentalLayoutApi::class) // FlowRow for the action buttons
 @Composable
 fun GamePage(
@@ -52,15 +65,12 @@ fun GamePage(
     currentDisk2Path: String?,
     currentHdPath: String?,
     machineRunning: Boolean,
-    runningGame: com.pocket6502.disk.RunningGame?,
+    runningGame: RunningGame?,
     actions: LibraryActions,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var choosing by remember { mutableStateOf(false) }
-    var renaming by remember { mutableStateOf(false) }
-    var moving by remember { mutableStateOf<LibraryDisk?>(null) }
-    var startingTitle by remember { mutableStateOf(false) }
+    var dialog by remember { mutableStateOf<PageDialog?>(null) }
 
     // A disk moved to another card in this folder can't go in a drive from
     // here; anything else missing may be in another built folder.
@@ -71,9 +81,6 @@ fun GamePage(
     val bootRow = game.disks.firstOrNull { it.fileName == game.bootDisk && it.present }
         ?: game.disks.firstOrNull { !it.present && it.boot && reach(it) != null }
     val bootTarget = bootRow?.let { reach(it) }
-    // BOOT asks which disk when its pick is a guess, or when the card has a
-    // disk it never starts (one moved on): two taps, but every disk reachable.
-    val bootAsks = !game.bootSure || game.hasDisksBootSkips
     val bootMovedTo = game.missingDisks.firstOrNull { it.boot }?.let { movedTo(it, game, library) }
     // "playing now" only for the game that was booted. A disk of this game
     // swapped into a drive mid-way through another game says which drive.
@@ -96,7 +103,7 @@ fun GamePage(
     // The rows, and the card's titles with no file (counted under the list, to say where to link them).
     val startState by produceState(emptyList<StartTitles.Row>() to emptyList<String>(), game.id, game.contains, startSaved, startTitle != null) {
         value = if (startTitle == null || game.contains.size < 2 || game.isIIgs || game.isHardDisk) emptyList<StartTitles.Row>() to emptyList()
-        else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        else withContext(Dispatchers.IO) {
             val dirs = game.presentDisks.mapNotNull { d -> library.readDirectory(d.fileName)?.let { d.fileName to it } }.toMap()
             val rows = StartTitles.rows(game.contains, startSaved, dirs)
             val started = rows.map { it.title }.toSet()
@@ -108,7 +115,7 @@ fun GamePage(
         val disk = game.presentDisks.firstOrNull { it.fileName.equals(row.start.disk, ignoreCase = true) } ?: return
         val target = reach(disk) ?: return
         startTitle?.invoke(game, target.uri, target.name, target.path,
-            com.pocket6502.core.AutoStart.Target(row.start.file, row.start.type, row.title))
+            AutoStart.Target(row.start.file, row.start.type, row.title))
     }
 
     Column(modifier = modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp)) {
@@ -121,7 +128,7 @@ fun GamePage(
                 modifier = Modifier.phosphorClickable(onClick = onBack).padding(vertical = 4.dp)
             )
             Spacer(Modifier.weight(1f))
-            SmallButton("RENAME") { renaming = true }
+            SmallButton("RENAME") { dialog = PageDialog.Rename }
             Spacer(Modifier.width(6.dp))
             CloseButton(onClick = actions.onDismiss)
         }
@@ -210,10 +217,12 @@ fun GamePage(
                             if (bootRow != null && bootTarget != null) {
                                 // A guess, or a disk BOOT never starts (one moved onto the card):
                                 // BOOT asks, listing every disk, so each can still be started.
-                                Cta("▶ BOOT", filled = true) { if (bootAsks) choosing = true else boot(bootTarget) }
-                                if (startRows.isNotEmpty()) Cta("▶ START A PROGRAM", filled = false) { startingTitle = true }
+                                Cta("▶ BOOT", filled = true) {
+                                    if (game.bootAsks) dialog = PageDialog.ChooseDisk else boot(bootTarget)
+                                }
+                                if (startRows.isNotEmpty()) Cta("▶ START A PROGRAM", filled = false) { dialog = PageDialog.StartProgram }
                             } else {
-                                Cta("▶ BOOT ANOTHER DISK", filled = true) { choosing = true }
+                                Cta("▶ BOOT ANOTHER DISK", filled = true) { dialog = PageDialog.ChooseDisk }
                             }
                             Cta("★ LOAD SAVE", filled = false) { actions.onShowSaves(game) }
                         }
@@ -227,7 +236,7 @@ fun GamePage(
                                 fontFamily = Pocket6502FontFamily, fontSize = 10.sp, lineHeight = 12.sp,
                                 maxLines = 2, overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.padding(top = 2.dp))
-                            if (bootAsks) {
+                            if (game.bootAsks) {
                                 Text(if (!game.bootSure) "(a guess · BOOT asks which disk)" else "(BOOT asks which disk)",
                                     color = Pocket6502Colors.Amber,
                                     fontFamily = Pocket6502FontFamily, fontSize = 10.sp)
@@ -268,58 +277,58 @@ fun GamePage(
                     isHardDisk = disk.fileName.lowercase().endsWith(".hdv"),
                     onInsert = { t, drive -> actions.onInsert(t.uri, t.name, t.path, drive) },
                     onEject = actions.onEject,
-                    onMove = { moving = disk }
+                    onMove = { dialog = PageDialog.MoveDisk(disk) }
                 )
                 }
             }
         }
     }
 
-    if (choosing) {
-        // Extras don't start the game; with several releases, say which.
-        val options = game.disks.filter { !it.extra || game.disks.all { d -> d.extra } }
-            .mapNotNull { d -> reach(d)?.let { d to it } }
-        ChoiceDialog(
-            title = "Which disk do you want to start from?",
-            choices = options.map { (d, r) ->
-                // A disk the catalog doesn't know as this game's (moved in) shows its
-                // file name: its label alone ("Disk 1") could be any game's.
-                val name = if (d.set == null && game.inCatalog) d.fileName else d.label ?: d.fileName
-                // ▶ marks the disk "Starts:" names, the usual pick.
-                (if (d == bootRow) "▶ " else "") +
-                (if (game.releases.size > 1) d.release?.let { "$it · " }.orEmpty() else "") +
-                    name + (r.elsewhere?.let { " (in $it)" } ?: "")
-            } + "CANCEL",
-            onChoice = { i ->
-                choosing = false
-                options.getOrNull(i)?.let { (_, r) -> boot(r) }
-            }
-        )
-    }
-
-    if (startingTitle) {
-        StartTitleDialog(
+    fun close() { dialog = null }
+    when (val d = dialog) {
+        null -> {}
+        PageDialog.ChooseDisk -> {
+            // Extras don't start the game; with several releases, say which.
+            val options = game.disks.filter { !it.extra || game.disks.all { x -> x.extra } }
+                .mapNotNull { x -> reach(x)?.let { x to it } }
+            ChoiceDialog(
+                title = "Which disk do you want to start from?",
+                choices = options.map { (disk, r) -> chooseLabel(disk, r, game, bootRow) } + "CANCEL",
+                onChoice = { i ->
+                    close()
+                    options.getOrNull(i)?.let { (_, r) -> boot(r) }
+                }
+            )
+        }
+        PageDialog.StartProgram -> StartTitleDialog(
             rows = startRows,
             unlinked = startState.second,
-            onStart = { row -> startingTitle = false; startRow(row) },
-            onOpenTitles = { startingTitle = false; actions.onEditTitles(game) },
-            onDismiss = { startingTitle = false }
+            onStart = { row -> close(); startRow(row) },
+            onOpenTitles = { close(); actions.onEditTitles(game) },
+            onDismiss = ::close
         )
-    }
-
-    if (renaming) {
-        RenameDialog(
+        PageDialog.Rename -> RenameDialog(
             current = game.fullTitle,
             onDone = { name ->
-                renaming = false
+                close()
                 if (name != null) library.rename(game, name)
             }
         )
+        is PageDialog.MoveDisk -> MoveToGameDialog(disk = d.disk, from = game, library = library, onDone = ::close)
     }
+}
 
-    moving?.let { disk ->
-        MoveToGameDialog(disk = disk, from = game, library = library, onDone = { moving = null })
-    }
+/**
+ * A row of the "Which disk?" list: ▶ on the disk "Starts:" names (the usual
+ * pick); the release when there are several; where it is when it's in
+ * another folder. A disk the catalog doesn't know as this game's (moved in)
+ * shows its file name: its label alone ("Disk 1") could be any game's.
+ */
+private fun chooseLabel(disk: LibraryDisk, at: Reachable, game: LibraryGame, bootRow: LibraryDisk?): String {
+    val name = if (disk.set == null && game.inCatalog) disk.fileName else disk.label ?: disk.fileName
+    return (if (disk == bootRow) "▶ " else "") +
+        (if (game.releases.size > 1) disk.release?.let { "$it · " }.orEmpty() else "") +
+        name + (at.elsewhere?.let { " (in $it)" } ?: "")
 }
 
 @Composable

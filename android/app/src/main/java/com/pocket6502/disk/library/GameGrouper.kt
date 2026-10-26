@@ -61,6 +61,13 @@ data class LibraryGame(
     val fullTitle: String get() = if (subtitle != null) "$title: $subtitle" else title
 
     /**
+     * ▶ BOOT asks which disk instead of starting one: its pick is a guess, or
+     * the card has a disk it never starts (one moved on). Two taps, but every
+     * disk can be started.
+     */
+    val bootAsks: Boolean get() = !bootSure || hasDisksBootSkips
+
+    /**
      * The disks by release, in order, when they're from more than one of the
      * game's own releases (DISK_BROWSER_DESIGN.md section 4); empty otherwise,
      * so the page shows no headings. Disks the catalog doesn't know as this
