@@ -1,26 +1,26 @@
 package com.pocket6502.core
 
 /**
- * GAME → ON START: what the last session (saved by itself when the app
+ * GAME → AUTOSAVE SESSION: what the last session (saved by itself when the app
  * leaves the screen) is used for when the app starts again.
  *
  * Every choice but [OFF] keeps saving it; they only differ in how it's
  * offered. [OFF] stops saving and offers nothing on start; a session already
- * saved stays in ▶ LOAD as LAST SESSION, to resume or delete there.
+ * saved stays in ▶ LOAD as AUTOSAVE SESSION, to resume or delete there.
  */
 enum class SessionOnStart(
     /** Stored in the settings; never change. */
     val id: String,
     /** The GAME menu's line for it. */
     val label: String,
-    /** Shown next to ON START. */
+    /** Shown next to AUTOSAVE SESSION. */
     val shortLabel: String
 ) {
     /** A CONTINUE panel on the start screen: tap it, or ignore it. */
     CONTINUE("continue", "SHOW CONTINUE", "CONTINUE"),
     /** Goes straight back into the game. */
     RESUME_AT_ONCE("resume", "RESUME AT ONCE", "RESUME"),
-    /** Nothing on start; it's in ▶ LOAD as LAST SESSION. */
+    /** Nothing on start; it's in ▶ LOAD as AUTOSAVE SESSION. */
     DONT_OFFER("quiet", "DON'T OFFER IT", "DON'T OFFER"),
     /** Not saved at all. */
     OFF("off", "OFF (DON'T SAVE)", "OFF");

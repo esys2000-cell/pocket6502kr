@@ -120,7 +120,7 @@ class GameBookmarkManager(private val context: Context) {
     private val _session = MutableStateFlow<GameBookmark?>(null)
 
     /**
-     * The last session, shown at the top of ▶ LOAD as LAST SESSION. Kept
+     * The last session, shown at the top of ▶ LOAD as AUTOSAVE SESSION. Kept
      * current like [saves]; [refreshSaves] reads it.
      */
     val session: StateFlow<GameBookmark?> = _session.asStateFlow()

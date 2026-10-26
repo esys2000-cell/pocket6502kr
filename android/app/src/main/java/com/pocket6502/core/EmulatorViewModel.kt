@@ -86,9 +86,9 @@ data class EmulatorUiState(
     val paste: PasteUi? = null,
     /** The last session, offered after the app was closed (CONTINUE, or resumed at once). */
     val resumeOffer: GameBookmark? = null,
-    /** [resumeOffer] is to be loaded straight away (ON START: RESUME AT ONCE). */
+    /** [resumeOffer] is to be loaded straight away (AUTOSAVE SESSION: RESUME AT ONCE). */
     val resumeAtOnce: Boolean = false,
-    /** GAME → ON START. */
+    /** GAME → AUTOSAVE SESSION. */
     val sessionOnStart: SessionOnStart = SessionOnStart.DEFAULT,
     /**
      * The game last started by BOOT, RESET or a load; null when nothing
@@ -444,7 +444,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             }
             is StartResult.Started -> {
                 // A game is running: the CONTINUE offer has had its chance
-                // (the session is still in ▶ LOAD as LAST SESSION).
+                // (the session is still in ▶ LOAD as AUTOSAVE SESSION).
                 _state.update { it.copy(
                     nativeReady = true, emuRunning = true, runningGame = game,
                     resumeOffer = null, resumeAtOnce = false
@@ -729,12 +729,12 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     /**
      * Saves the running game as the last session, for CONTINUE (or LAST
      * SESSION in ▶ LOAD) after the app was closed; with no disk in any
-     * drive, deletes it instead. Nothing when ON START is OFF.
+     * drive, deletes it instead. Nothing when AUTOSAVE SESSION is OFF.
      * Called when the app leaves the screen. Queued behind the disk saving
      * that leaving already started, with the machine held paused.
      */
     fun saveSessionForBackground() {
-        // ON START: OFF saves nothing. Read from the settings, not the screen
+        // AUTOSAVE SESSION: OFF saves nothing. Read from the settings, not the screen
         // state, so a change made just now counts.
         if (!prefs.sessionOnStart.saves) return
         val (profileId, inputMode, viewportScale) = sessionControls
@@ -761,14 +761,14 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    /** The CONTINUE panel's ✕: hides it. The session stays in ▶ LOAD as LAST SESSION. */
+    /** The CONTINUE panel's ✕: hides it. The session stays in ▶ LOAD as AUTOSAVE SESSION. */
     fun hideResumeOffer() {
         _state.update { it.copy(resumeOffer = null, resumeAtOnce = false) }
     }
 
     /**
-     * GAME → ON START. Takes effect at once. OFF leaves a session already
-     * saved where it is: it's in ▶ LOAD as LAST SESSION, to resume or delete.
+     * GAME → AUTOSAVE SESSION. Takes effect at once. OFF leaves a session already
+     * saved where it is: it's in ▶ LOAD as AUTOSAVE SESSION, to resume or delete.
      */
     fun setSessionOnStart(mode: SessionOnStart) {
         if (mode == _state.value.sessionOnStart) return

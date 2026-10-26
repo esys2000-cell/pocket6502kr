@@ -53,7 +53,7 @@ fun BookmarksOverlay(
     onDelete: (GameBookmark) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
-    /** The last session, saved by itself on leaving: labelled LAST SESSION. */
+    /** The last session, saved by itself on leaving: labelled AUTOSAVE SESSION. */
     lastSessionId: String? = null
 ) {
     var selectedId by remember { mutableStateOf<String?>(null) }
@@ -148,7 +148,7 @@ fun BookmarksOverlay(
                                 Column(modifier = Modifier.weight(1f)) {
                                     if (bookmark.id == lastSessionId) {
                                         Text(
-                                            "LAST SESSION",
+                                            "AUTOSAVE SESSION",
                                             color = Pocket6502Colors.Amber,
                                             fontFamily = Pocket6502FontFamily,
                                             fontSize = 10.sp,

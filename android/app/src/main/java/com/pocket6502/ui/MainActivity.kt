@@ -582,7 +582,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                                 surfaceState = surfaceState,
                                 modifier = Modifier.fillMaxSize()
                             )
-                            // ON START: CONTINUE, on the start screen. Nothing
+                            // AUTOSAVE SESSION: CONTINUE, on the start screen. Nothing
                             // waits for it; starting anything hides it.
                             emuState.resumeOffer
                                 ?.takeIf { !emuState.resumeAtOnce && !emuState.emuRunning && !emuState.showRomSetup }

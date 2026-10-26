@@ -164,7 +164,7 @@ fun EmulatorToolbar(
                             emuState.currentDiskPath != null || emuState.currentHdPath != null)
                     ) { showGameMenu = false; actions.game.onSetPicture() }
                     CommandMenuItem(
-                        label = "ON START",
+                        label = "AUTOSAVE SESSION",
                         value = emuState.sessionOnStart.shortLabel,
                         opensPage = true
                     ) { gameMenuOnStartPage = true }

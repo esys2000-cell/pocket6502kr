@@ -41,7 +41,7 @@ import com.pocket6502.input.TouchHaptics
  * | Mute | emulator_settings | audio_muted | off |
  * | Speaker volume | emulator_settings | speaker_volume_percent | [Pocket6502Constants.DEFAULT_VOLUME_PERCENT] |
  * | Mockingboard volume | emulator_settings | mockingboard_volume_percent | [Pocket6502Constants.DEFAULT_VOLUME_PERCENT] |
- * | Last session on start (GAME → ON START) | emulator_settings | session_on_start | [SessionOnStart.DEFAULT] |
+ * | Last session on start (GAME → AUTOSAVE SESSION) | emulator_settings | session_on_start | [SessionOnStart.DEFAULT] |
  * | Disk folder | disk_library | disk_folder_uri | none |
  * | ROM folder | rom_library | rom_folder_uri | none |
  *
@@ -222,7 +222,7 @@ class PreferencesManager(context: Context) : MachineSettingsStore {
 
     // --- Last session ---
 
-    /** GAME → ON START. Written at once: it decides whether leaving saves. */
+    /** GAME → AUTOSAVE SESSION. Written at once: it decides whether leaving saves. */
     var sessionOnStart: SessionOnStart
         get() = SessionOnStart.fromId(systemPrefs.getString(Keys.SESSION_ON_START, null))
         set(value) { systemPrefs.edit().putString(Keys.SESSION_ON_START, value.id).commit() }

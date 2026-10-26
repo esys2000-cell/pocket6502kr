@@ -157,8 +157,8 @@ fun rememberSaveStatesState(
 }
 
 /**
- * The save list (with the last session first, as LAST SESSION), resuming
- * the last session at once when ON START says so, and the questions loading
+ * The save list (with the last session first, as AUTOSAVE SESSION), resuming
+ * the last session at once when AUTOSAVE SESSION says so, and the questions loading
  * or exporting asks.
  */
 @Composable
@@ -188,7 +188,7 @@ fun SaveStatesOverlays(
         )
     }
 
-    // ON START: RESUME AT ONCE. Same path as CONTINUE, so changed disks
+    // AUTOSAVE SESSION: RESUME AT ONCE. Same path as CONTINUE, so changed disks
     // still ask ROLL BACK DISK? before anything runs.
     val context = LocalContext.current
     LaunchedEffect(resumeAtOnce) {

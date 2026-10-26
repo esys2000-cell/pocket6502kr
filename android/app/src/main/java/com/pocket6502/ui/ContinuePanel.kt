@@ -38,7 +38,7 @@ import java.util.Locale
  * CONTINUE after the app was closed, on the start screen: the screen when
  * the user left, the game, the model and when. Tap it to carry on; nothing
  * waits for it: the toolbar works, and starting anything else hides it
- * (the session stays in ▶ LOAD as LAST SESSION). ✕ hides it too.
+ * (the session stays in ▶ LOAD as AUTOSAVE SESSION). ✕ hides it too.
  */
 @Composable
 fun ContinuePanel(
