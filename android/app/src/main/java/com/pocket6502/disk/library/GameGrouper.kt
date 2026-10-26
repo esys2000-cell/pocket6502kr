@@ -91,7 +91,7 @@ data class LibraryEdits(
      * don't change its id, and its name, picture and moved disks stay.
      */
     val cards: Map<String, String> = emptyMap(),
-    /** Game id → the titles on its disk (TITLES ON DISK…); an empty list means "one title". */
+    /** Game id → the programs on its disk (PROGRAMS ON DISK); an empty list means "one program". */
     val titles: Map<String, List<String>> = emptyMap(),
     /**
      * Game id → title → the file START A TITLE… starts for it: titles moved

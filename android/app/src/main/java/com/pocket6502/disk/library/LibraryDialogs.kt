@@ -87,7 +87,7 @@ fun ChoiceDialog(title: String, choices: List<String>, onChoice: (Int) -> Unit) 
 internal const val MAX_TITLE_LENGTH = LibraryEdits.MAX_TITLE_CHARS
 
 /**
- * START A TITLE… (DISK_BROWSER_DESIGN.md, "START A TITLE DIRECTLY"): one row
+ * START A PROGRAM (DISK_BROWSER_DESIGN.md, "START A TITLE DIRECTLY"): one row
  * per title that can be started, its name, file and type, and START. START
  * boots the disk and starts that title, skipping the disk's menu.
  */
@@ -100,7 +100,7 @@ fun StartTitleDialog(
     onOpenTitles: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    DialogFrame("Start which title?", onDismiss = onDismiss) {
+    DialogFrame("Start which program?", onDismiss = onDismiss) {
         // The list takes only the room the notes and CANCEL leave, and scrolls.
         LazyColumn(modifier = Modifier.weight(1f, fill = false).heightIn(max = 300.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             items(rows.size) { i ->
@@ -124,25 +124,25 @@ fun StartTitleDialog(
                 }
             }
         }
-        Text("Skips the disk's menu. A title that needs the menu to set things up first may not run: use BOOT DISK for it.",
+        Text("Skips the disk's menu. A program that needs the menu to set things up first may not run: use BOOT for it.",
             color = Pocket6502Colors.PhosphorMuted, fontFamily = Pocket6502FontFamily, fontSize = 10.sp, lineHeight = 13.sp)
         if (rows.any { !AutoStart.startsDirectly(it.start.type) }) {
-            Text("Integer BASIC titles need Integer BASIC loaded first, and this Apple doesn't have it built in. BOOT DISK works only if the disk's own menu loads it.",
+            Text("Integer BASIC programs need Integer BASIC loaded first, and this Apple doesn't have it built in. BOOT works only if the disk's own menu loads it.",
                 color = Pocket6502Colors.PhosphorMuted, fontFamily = Pocket6502FontFamily, fontSize = 10.sp, lineHeight = 13.sp)
         }
         // Where to fix the titles that aren't here; fixing happens only in TITLES ON DISK,
         // which marks each one. A count only, however long the names are; wraps to a
-        // second line so "TITLES ON DISK" is never cut off.
+        // second line so "PROGRAMS ON DISK" is never cut off.
         if (unlinked.isNotEmpty()) {
-            val text = if (unlinked.size == 1) "1 title has no file. Link it in TITLES ON DISK."
-                else "${unlinked.size} titles have no file. Link them in TITLES ON DISK."
+            val text = if (unlinked.size == 1) "1 program has no file. Link it in PROGRAMS ON DISK."
+                else "${unlinked.size} programs have no file. Link them in PROGRAMS ON DISK."
             Text(text, color = Pocket6502Colors.Amber, fontFamily = Pocket6502FontFamily, fontSize = 10.sp,
                 lineHeight = 13.sp, maxLines = 2)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SmallButton("CANCEL", onClick = onDismiss)
             // Wherever the amber line is, the way to fix it is one tap away.
-            if (unlinked.isNotEmpty()) SmallButton("TITLES ON DISK", onClick = onOpenTitles)
+            if (unlinked.isNotEmpty()) SmallButton("PROGRAMS ON DISK", onClick = onOpenTitles)
         }
     }
 }
@@ -326,7 +326,7 @@ fun TitlesOnDiskScreen(game: LibraryGame, library: GameLibrary, onDone: () -> Un
             .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
         Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Titles on this disk", color = Pocket6502Colors.PhosphorBright, fontFamily = Pocket6502FontFamily,
+            Text("Programs on this disk", color = Pocket6502Colors.PhosphorBright, fontFamily = Pocket6502FontFamily,
                 fontSize = 13.sp)
             // Two panes, like a file manager: the disk's files on the left, the
             // card's titles on the right. Each scrolls on its own.
@@ -350,7 +350,7 @@ fun TitlesOnDiskScreen(game: LibraryGame, library: GameLibrary, onDone: () -> Un
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         if (titles.isEmpty()) {
-                            Text("No titles listed: it shows as one title.", color = Pocket6502Colors.PhosphorMuted,
+                            Text("No programs listed: the card shows as one title.", color = Pocket6502Colors.PhosphorMuted,
                                 fontFamily = Pocket6502FontFamily, fontSize = 11.sp)
                         }
                         titles.forEachIndexed { i, t ->
@@ -371,9 +371,9 @@ fun TitlesOnDiskScreen(game: LibraryGame, library: GameLibrary, onDone: () -> Un
                             }
                         }
                     }
-                    if (titles.size >= MAX_TITLES) Hint("$MAX_TITLES titles is the most a disk can list.")
+                    if (titles.size >= MAX_TITLES) Hint("$MAX_TITLES programs is the most a disk can list.")
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        TextBox(adding, placeholder = "Add a title…", modifier = Modifier.weight(1f)) { adding = it }
+                        TextBox(adding, placeholder = "Add a program…", modifier = Modifier.weight(1f)) { adding = it }
                         SmallButton("ADD", enabled = adding.isNotBlank() && titles.size < MAX_TITLES) { add(adding); adding = "" }
                     }
                 }
@@ -501,7 +501,7 @@ private fun DiskPane(
         val message = when {
             files == DiskFiles.Reading -> "Reading the disk…"
             files == DiskFiles.Unreadable -> (if (many) "Can't read these disks" else "Can't read this disk") +
-                " (a hard disk, copy-protected, or not DOS 3.3 / ProDOS).\n\nType the titles on the right."
+                " (a hard disk, copy-protected, or not DOS 3.3 / ProDOS).\n\nType the programs on the right."
             left.isEmpty() -> "Everything the disk lists is on the card."
             else -> null
         }

@@ -207,13 +207,13 @@ fun GamePage(
                             if (bootRow != null && bootTarget != null) {
                                 Cta("▶ BOOT", filled = true) { boot(bootTarget) }
                                 if (!game.bootSure) Cta("CHOOSE…", filled = false) { choosing = true }
-                                if (startRows.isNotEmpty()) Cta("▶ START A TITLE…", filled = false) { startingTitle = true }
+                                if (startRows.isNotEmpty()) Cta("▶ START A PROGRAM", filled = false) { startingTitle = true }
                             } else {
                                 Cta("▶ BOOT ANOTHER DISK…", filled = true) { choosing = true }
                             }
                             Cta("★ LOAD SAVE", filled = false) { actions.onShowSaves(game) }
                         }
-                        Cta("TITLES ON DISK", filled = false) { actions.onEditTitles(game) }
+                        Cta("PROGRAMS ON DISK", filled = false) { actions.onEditTitles(game) }
                     }
                     if (!game.isIIgs) {
                         // Which file BOOT starts, so same-named disks (.dsk

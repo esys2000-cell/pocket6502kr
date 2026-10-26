@@ -1,7 +1,7 @@
 package com.pocket6502.core
 
 /**
- * START A TITLE (DISK_BROWSER_DESIGN.md, "START A TITLE DIRECTLY"): boot a
+ * START A PROGRAM (DISK_BROWSER_DESIGN.md, "START A TITLE DIRECTLY"): boot a
  * DOS 3.3 disk and start one of its files instead of the disk's greeting
  * program (its menu). The bridge (autostart.cpp) swaps the name in memory;
  * the disk itself is never changed.
