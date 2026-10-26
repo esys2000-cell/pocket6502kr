@@ -584,16 +584,16 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                             )
                             // AUTOSAVE SESSION: CONTINUE, on the start screen. Nothing
                             // waits for it; starting anything hides it.
-                            emuState.resumeOffer
-                                ?.takeIf { !emuState.resumeAtOnce && !emuState.emuRunning && !emuState.showRomSetup }
+                            emuState.sessionOffer
+                                ?.takeIf { !it.atOnce && !emuState.emuRunning && !emuState.showRomSetup }?.session
                                 ?.let { session ->
                                     ContinuePanel(
                                         session = session,
                                         onContinue = {
-                                            emulatorViewModel.consumeResumeOffer()
+                                            emulatorViewModel.consumeSessionOffer()
                                             saveStates.requestLaunch(session)
                                         },
-                                        onHide = emulatorViewModel::hideResumeOffer,
+                                        onHide = emulatorViewModel::hideSessionOffer,
                                         modifier = Modifier.align(Alignment.BottomCenter).padding(10.dp)
                                     )
                                 }
@@ -938,7 +938,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     SaveStatesOverlays(
         state = saveStates,
         emulator = emulatorViewModel,
-        resumeAtOnce = emuState.resumeOffer?.takeIf { emuState.resumeAtOnce && !emuState.showRomSetup }
+        resumeAtOnce = emuState.sessionOffer?.takeIf { it.atOnce && !emuState.showRomSetup }?.session
     )
 
     pasteText?.let { text ->

@@ -57,6 +57,9 @@ data class HapticsUi(
 /** Progress of a clipboard paste: [typed] of [total] characters taken so far. */
 data class PasteUi(val typed: Int, val total: Int)
 
+/** The last session on offer: [atOnce] loads it straight away (AUTO RESUME), else the CONTINUE panel shows it. */
+data class SessionOffer(val session: GameBookmark, val atOnce: Boolean)
+
 data class EmulatorUiState(
     val emuRunning: Boolean = false,
     val nativeReady: Boolean = false,
@@ -85,9 +88,7 @@ data class EmulatorUiState(
     /** Set while clipboard text is being typed into the machine. */
     val paste: PasteUi? = null,
     /** The last session, offered after the app was closed (CONTINUE, or resumed at once). */
-    val resumeOffer: GameBookmark? = null,
-    /** [resumeOffer] is to be loaded straight away (AUTOSAVE SESSION: AUTO RESUME). */
-    val resumeAtOnce: Boolean = false,
+    val sessionOffer: SessionOffer? = null,
     /** GAME → AUTOSAVE SESSION. */
     val sessionOnStart: SessionOnStart = SessionOnStart.DEFAULT,
     /**
@@ -447,7 +448,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 // (the session is still in ▶ LOAD as AUTOSAVE SESSION).
                 _state.update { it.copy(
                     nativeReady = true, emuRunning = true, runningGame = game,
-                    resumeOffer = null, resumeAtOnce = false
+                    sessionOffer = null
                 ) }
                 startDiskActivityLoop()
                 if (autoStart != null) watchAutoStart(autoStart)
@@ -762,8 +763,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     }
 
     /** The CONTINUE panel's ✕: hides it. The session stays in ▶ LOAD as AUTOSAVE SESSION. */
-    fun hideResumeOffer() {
-        _state.update { it.copy(resumeOffer = null, resumeAtOnce = false) }
+    fun hideSessionOffer() {
+        _state.update { it.copy(sessionOffer = null) }
     }
 
     /**
@@ -776,8 +777,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         _state.update { it.copy(
             sessionOnStart = mode,
             // Only CONTINUE shows the panel; switching away hides it.
-            resumeOffer = it.resumeOffer.takeIf { _ -> mode == SessionOnStart.CONTINUE },
-            resumeAtOnce = false
+            sessionOffer = it.sessionOffer?.takeIf { _ -> mode == SessionOnStart.CONTINUE }?.copy(atOnce = false)
         ) }
     }
 
@@ -792,22 +792,21 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     }
 
     /** CONTINUE was tapped (or the session resumes at once): the offer is done with; the caller loads it. */
-    fun consumeResumeOffer() {
-        _state.update { it.copy(resumeOffer = null, resumeAtOnce = false) }
+    fun consumeSessionOffer() {
+        _state.update { it.copy(sessionOffer = null) }
     }
 
     private fun offerSessionIfAny() {
         // The setting first: OFF and SAVE ONLY never look for a session,
         // so an old one left behind can't be offered.
         val mode = prefs.sessionOnStart
-        if (mode != SessionOnStart.CONTINUE && mode != SessionOnStart.RESUME_AT_ONCE) return
+        if (!mode.offers) return
         viewModelScope.launch {
             val session = withContext(Dispatchers.IO) { bookmarkManager.getSession() }
             // Only on a cold start: never over a game that's already running.
             if (session != null && !nativeAlive && !_state.value.emuRunning) {
                 _state.update { it.copy(
-                    resumeOffer = session,
-                    resumeAtOnce = mode == SessionOnStart.RESUME_AT_ONCE
+                    sessionOffer = SessionOffer(session, atOnce = mode == SessionOnStart.RESUME_AT_ONCE)
                 ) }
             }
         }

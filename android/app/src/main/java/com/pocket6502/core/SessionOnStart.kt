@@ -27,6 +27,9 @@ enum class SessionOnStart(
 
     val saves: Boolean get() = this != OFF
 
+    /** The session is offered when the app starts (a CONTINUE panel, or straight back in). */
+    val offers: Boolean get() = this == CONTINUE || this == RESUME_AT_ONCE
+
     companion object {
         val DEFAULT = CONTINUE
 

@@ -193,7 +193,7 @@ fun SaveStatesOverlays(
     val context = LocalContext.current
     LaunchedEffect(resumeAtOnce) {
         val resuming = resumeAtOnce ?: return@LaunchedEffect
-        emulator.consumeResumeOffer()
+        emulator.consumeSessionOffer()
         Toast.makeText(context, "Resuming ${resuming.gameDisplayName}", Toast.LENGTH_SHORT).show()
         state.requestLaunch(resuming)
     }
