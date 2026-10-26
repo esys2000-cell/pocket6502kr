@@ -43,9 +43,6 @@ private fun reachable(disk: LibraryDisk, library: GameLibrary): Reachable? {
     return Reachable(other.uri, other.path.last(), other.path, other.where)
 }
 
-/** Titles listed under the picture; more than this ends with "+ N MORE · TITLES ON DISK". */
-private const val MAX_SHOWN_TITLES = 8
-
 @OptIn(ExperimentalLayoutApi::class) // FlowRow for the action buttons
 @Composable
 fun GamePage(
@@ -115,14 +112,12 @@ fun GamePage(
         Row(modifier = Modifier.fillMaxWidth().height(32.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 "< ALL TITLES",
-                color = Pocket6502Colors.PhosphorMuted,
+                color = Pocket6502Colors.Phosphor,
                 fontFamily = Pocket6502FontFamily,
                 fontSize = 12.sp,
                 modifier = Modifier.phosphorClickable(onClick = onBack).padding(vertical = 4.dp)
             )
             Spacer(Modifier.weight(1f))
-            SmallButton("TITLES ON DISK") { actions.onEditTitles(game) }
-            Spacer(Modifier.width(6.dp))
             SmallButton("RENAME") { renaming = true }
             Spacer(Modifier.width(6.dp))
             CloseButton(onClick = actions.onDismiss)
@@ -168,29 +163,10 @@ fun GamePage(
                     if (hasPicture) {
                         SmallButton("CLEAR PICTURE") { library.clearPicture(game) }
                     }
-                    // The disk's titles, one per line, in the room under the picture.
-                    // Up to MAX_SHOWN_TITLES; the rest are one tap away in TITLES ON DISK.
-                    if (game.contains.size > 1) {
-                        Text("ON THIS DISK", color = Pocket6502Colors.PhosphorMuted, fontFamily = Pocket6502FontFamily,
-                            fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
-                        game.contains.take(MAX_SHOWN_TITLES).forEach { name ->
-                            Text(name, color = Pocket6502Colors.PhosphorBright, fontFamily = Pocket6502FontFamily,
-                                fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        val more = game.contains.size - MAX_SHOWN_TITLES
-                        if (more > 0) {
-                            Text("+ $more MORE · TITLES ON DISK", color = Pocket6502Colors.Phosphor,
-                                fontFamily = Pocket6502FontFamily, fontSize = 10.sp, maxLines = 1,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(4.dp))
-                                    .phosphorClickable { actions.onEditTitles(game) }
-                                    .padding(vertical = 3.dp))
-                        }
-                    }
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.weight(1f)) {
-                    // At most 2 lines: a compilation's name can list every title, and
-                    // they're all under the picture anyway.
+                    // At most 2 lines: a compilation's name can list every title;
+                    // TITLES ON DISK shows them all.
                     Text(game.title, color = Pocket6502Colors.Phosphor, fontFamily = Pocket6502FontFamily, fontSize = 20.sp,
                         lineHeight = 23.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     game.subtitle?.let { Text(it, color = Pocket6502Colors.PhosphorMuted, fontFamily = Pocket6502FontFamily, fontSize = 12.sp) }
@@ -220,12 +196,14 @@ fun GamePage(
                         game.missingBootLabel != null -> Notice("The boot disk (${game.missingBootLabel}) isn't in this folder. Pick the disk you want to start from.")
                     }
 
-                    if (!game.isIIgs) {
-                        // Wraps onto a second line when the buttons don't fit,
-                        // so none of them gets squeezed.
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                            modifier = Modifier.padding(top = 4.dp)) {
+                    // Wraps onto a second line when the buttons don't fit,
+                    // so none of them gets squeezed. TITLES ON DISK is here with
+                    // the others, for every card (IIgs too: it can't boot, but its
+                    // titles can still be edited).
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.padding(top = 4.dp)) {
+                        if (!game.isIIgs) {
                             if (bootRow != null && bootTarget != null) {
                                 Cta("▶ BOOT", filled = true) { boot(bootTarget) }
                                 if (!game.bootSure) Cta("CHOOSE…", filled = false) { choosing = true }
@@ -235,6 +213,9 @@ fun GamePage(
                             }
                             Cta("★ LOAD SAVE", filled = false) { actions.onShowSaves(game) }
                         }
+                        Cta("TITLES ON DISK", filled = false) { actions.onEditTitles(game) }
+                    }
+                    if (!game.isIIgs) {
                         // Which file BOOT starts, so same-named disks (.dsk
                         // and .zip) can't surprise; and whether it's a guess.
                         if (bootRow != null && bootTarget != null) {
@@ -250,6 +231,10 @@ fun GamePage(
                     }
                 }
                 }
+            }
+            // A line between the card's info and its list of disks.
+            item(key = "disks-divider") {
+                Spacer(Modifier.fillMaxWidth().padding(vertical = 4.dp).height(1.dp).background(Pocket6502Colors.Divider))
             }
             // Several releases (original, 4am crack, san inc pack…): a heading
             // each, with its own BOOT, and the rows numbered within it.
