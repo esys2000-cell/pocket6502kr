@@ -32,11 +32,12 @@ class SystemActions(
     val onShowRoms: () -> Unit
 )
 
-/** GAME: save and load states, set the card picture. */
+/** GAME: save and load states, set the card picture, what the last session does on start. */
 class GameActions(
     val onSave: () -> Unit,
     val onLoad: () -> Unit,
-    val onSetPicture: () -> Unit
+    val onSetPicture: () -> Unit,
+    val onSetSessionOnStart: (com.pocket6502.core.SessionOnStart) -> Unit
 )
 
 /** KEYS: which input, custom profiles, paste, haptics. */

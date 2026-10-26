@@ -52,7 +52,9 @@ fun BookmarksOverlay(
     onExportDisks: (GameBookmark) -> Unit,
     onDelete: (GameBookmark) -> Unit,
     onClose: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** The last session, saved by itself on leaving: labelled LAST SESSION. */
+    lastSessionId: String? = null
 ) {
     var selectedId by remember { mutableStateOf<String?>(null) }
     var pendingDelete by remember { mutableStateOf<GameBookmark?>(null) }
@@ -144,6 +146,16 @@ fun BookmarksOverlay(
                                 )
                                 Spacer(Modifier.width(10.dp))
                                 Column(modifier = Modifier.weight(1f)) {
+                                    if (bookmark.id == lastSessionId) {
+                                        Text(
+                                            "LAST SESSION",
+                                            color = Pocket6502Colors.Amber,
+                                            fontFamily = Pocket6502FontFamily,
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1
+                                        )
+                                    }
                                     Text(
                                         bookmarkTimeLabel(bookmark),
                                         color = if (isSelected) Pocket6502Colors.PhosphorBright

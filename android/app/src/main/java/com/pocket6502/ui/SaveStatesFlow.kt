@@ -13,6 +13,7 @@ import com.pocket6502.ui.components.ConfirmDialog
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
@@ -32,7 +33,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * The save states screen (▶ LOAD, a card's LOAD SAVE, RESUME?) and what
+ * The save states screen (▶ LOAD, a card's LOAD SAVE, CONTINUE) and what
  * loading or exporting a save asks on the way: rolling back changed disks,
  * replacing files on export. While any of it is showing the game stays paused
  * ([busy]).
@@ -155,13 +156,23 @@ fun rememberSaveStatesState(
     return remember(emulator, scope) { SaveStatesState(emulator, scope, context, latestLaunch) }
 }
 
-/** The save list, the RESUME? offer and the questions loading or exporting asks. */
+/**
+ * The save list (with the last session first, as LAST SESSION), resuming
+ * the last session at once when ON START says so, and the questions loading,
+ * exporting or turning session saving off asks.
+ */
 @Composable
-fun SaveStatesOverlays(state: SaveStatesState, emulator: EmulatorViewModel, resumeOffer: GameBookmark?) {
+fun SaveStatesOverlays(
+    state: SaveStatesState,
+    emulator: EmulatorViewModel,
+    resumeAtOnce: GameBookmark?,
+    sessionOffQuestion: GameBookmark?
+) {
     val allSaves by emulator.bookmarkManager.saves.collectAsState()
-    val shown = remember(allSaves, state.filter) {
+    val session by emulator.bookmarkManager.session.collectAsState()
+    val shown = remember(allSaves, session, state.filter) {
         val names = state.filter
-        val all = allSaves.orEmpty()
+        val all = listOfNotNull(session) + allSaves.orEmpty()
         if (names == null) all else all.filter { b ->
             b.diskName in names || b.disk2Name in names || b.hdName in names || b.bootDisk in names
         }
@@ -170,6 +181,7 @@ fun SaveStatesOverlays(state: SaveStatesState, emulator: EmulatorViewModel, resu
     SlideOverlay(visible = state.visible) {
         BookmarksOverlay(
             bookmarks = shown,
+            lastSessionId = session?.id,
             onLaunch = state::launchFromList,
             onExportDisks = state::export,
             onDelete = { bookmark -> emulator.deleteSave(bookmark.id) },
@@ -177,14 +189,22 @@ fun SaveStatesOverlays(state: SaveStatesState, emulator: EmulatorViewModel, resu
         )
     }
 
-    resumeOffer?.let { session ->
-        ResumeDialog(
+    // ON START: RESUME AT ONCE. Same path as CONTINUE, so changed disks
+    // still ask ROLL BACK DISK? before anything runs.
+    val context = LocalContext.current
+    LaunchedEffect(resumeAtOnce) {
+        val session = resumeAtOnce ?: return@LaunchedEffect
+        emulator.consumeResumeOffer()
+        Toast.makeText(context, "Resuming ${session.gameDisplayName}", Toast.LENGTH_SHORT).show()
+        state.requestLaunch(session)
+    }
+
+    sessionOffQuestion?.let { session ->
+        SessionOffDialog(
             session = session,
-            onResume = {
-                emulator.consumeResumeOffer()
-                state.requestLaunch(session)
-            },
-            onStartFresh = emulator::discardSession
+            onKeep = { emulator.answerSessionOff(keep = true) },
+            onDelete = { emulator.answerSessionOff(keep = false) },
+            onCancel = { emulator.answerSessionOff(keep = null) }
         )
     }
 

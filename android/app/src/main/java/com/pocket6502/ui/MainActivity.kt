@@ -582,6 +582,21 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                                 surfaceState = surfaceState,
                                 modifier = Modifier.fillMaxSize()
                             )
+                            // ON START: CONTINUE, on the start screen. Nothing
+                            // waits for it; starting anything hides it.
+                            emuState.resumeOffer
+                                ?.takeIf { !emuState.resumeAtOnce && !emuState.emuRunning && !emuState.showRomSetup }
+                                ?.let { session ->
+                                    ContinuePanel(
+                                        session = session,
+                                        onContinue = {
+                                            emulatorViewModel.consumeResumeOffer()
+                                            saveStates.requestLaunch(session)
+                                        },
+                                        onHide = emulatorViewModel::hideResumeOffer,
+                                        modifier = Modifier.align(Alignment.BottomCenter).padding(10.dp)
+                                    )
+                                }
                             emuState.paste?.let { paste ->
                                 PasteProgressBar(
                                     paste = paste,
@@ -664,7 +679,8 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                                             }
                                             android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_SHORT).show()
                                         }
-                                    }
+                                    },
+                                    onSetSessionOnStart = emulatorViewModel::setSessionOnStart
                                 ),
                                 input = InputActions(
                                     onSplit = {
@@ -917,11 +933,13 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         AboutOverlay(onClose = { showAbout = false })
     }
 
-    // Save states, RESUME? (not over ROM setup: that comes first) and their questions.
+    // Save states, resuming the last session at once (not over ROM setup:
+    // that comes first) and their questions.
     SaveStatesOverlays(
         state = saveStates,
         emulator = emulatorViewModel,
-        resumeOffer = emuState.resumeOffer?.takeIf { !emuState.showRomSetup }
+        resumeAtOnce = emuState.resumeOffer?.takeIf { emuState.resumeAtOnce && !emuState.showRomSetup },
+        sessionOffQuestion = emuState.sessionOffQuestion
     )
 
     pasteText?.let { text ->

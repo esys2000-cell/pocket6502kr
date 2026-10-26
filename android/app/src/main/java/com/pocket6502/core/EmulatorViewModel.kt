@@ -84,8 +84,14 @@ data class EmulatorUiState(
     val haptics: HapticsUi = HapticsUi(),
     /** Set while clipboard text is being typed into the machine. */
     val paste: PasteUi? = null,
-    /** The last session, offered as RESUME? after the app was closed. */
+    /** The last session, offered after the app was closed (CONTINUE, or resumed at once). */
     val resumeOffer: GameBookmark? = null,
+    /** [resumeOffer] is to be loaded straight away (ON START: RESUME AT ONCE). */
+    val resumeAtOnce: Boolean = false,
+    /** GAME → ON START. */
+    val sessionOnStart: SessionOnStart = SessionOnStart.DEFAULT,
+    /** Turning session saving off, with this session saved: KEEP AS SAVE / DELETE / CANCEL. */
+    val sessionOffQuestion: GameBookmark? = null,
     /**
      * The game last started by BOOT, RESET or a load; null when nothing
      * runs. Disk swaps don't change it. See [RunningGame].
@@ -118,6 +124,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             shaderSettingPercents = prefs.shaderSettingPercents(),
             romStatuses = RomRepository.statuses(application),
             romFolderUri = prefs.romFolderUri,
+            sessionOnStart = prefs.sessionOnStart,
             haptics = HapticsUi(
                 enabled = prefs.hapticsEnabled,
                 strengthPercent = prefs.hapticStrengthPercent,
@@ -438,7 +445,12 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 return emptyList()
             }
             is StartResult.Started -> {
-                _state.update { it.copy(nativeReady = true, emuRunning = true, runningGame = game) }
+                // A game is running: the CONTINUE offer has had its chance
+                // (the session is still in ▶ LOAD as LAST SESSION).
+                _state.update { it.copy(
+                    nativeReady = true, emuRunning = true, runningGame = game,
+                    resumeOffer = null, resumeAtOnce = false
+                ) }
                 startDiskActivityLoop()
                 if (autoStart != null) watchAutoStart(autoStart)
                 return result.warnings
@@ -717,12 +729,16 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     }
 
     /**
-     * Saves the running game as the last session, for the RESUME? offer
-     * after the app was closed; with no disk in any drive, deletes it instead.
+     * Saves the running game as the last session, for CONTINUE (or LAST
+     * SESSION in ▶ LOAD) after the app was closed; with no disk in any
+     * drive, deletes it instead. Nothing when ON START is OFF.
      * Called when the app leaves the screen. Queued behind the disk saving
      * that leaving already started, with the machine held paused.
      */
     fun saveSessionForBackground() {
+        // ON START: OFF saves nothing. Read from the settings, not the screen
+        // state, so a change made just now counts.
+        if (!prefs.sessionOnStart.saves) return
         val (profileId, inputMode, viewportScale) = sessionControls
         // Take the hold now, not when the operation gets its turn.
         machine.hold()
@@ -747,10 +763,55 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    /** START FRESH: forget the last session. */
-    fun discardSession() {
-        _state.update { it.copy(resumeOffer = null) }
-        viewModelScope.launch(Dispatchers.IO) { bookmarkManager.deleteSession() }
+    /** The CONTINUE panel's ✕: hides it. The session stays in ▶ LOAD as LAST SESSION. */
+    fun hideResumeOffer() {
+        _state.update { it.copy(resumeOffer = null, resumeAtOnce = false) }
+    }
+
+    /**
+     * GAME → ON START. Turning saving off with a session saved asks first
+     * ([EmulatorUiState.sessionOffQuestion]); the setting only changes once
+     * that's answered.
+     */
+    fun setSessionOnStart(mode: SessionOnStart) {
+        if (mode == _state.value.sessionOnStart) return
+        if (mode != SessionOnStart.OFF) {
+            applySessionOnStart(mode)
+            return
+        }
+        viewModelScope.launch {
+            val session = withContext(Dispatchers.IO) { bookmarkManager.getSession() }
+            if (session == null) applySessionOnStart(SessionOnStart.OFF)
+            else _state.update { it.copy(sessionOffQuestion = session) }
+        }
+    }
+
+    /** The TURN OFF SESSION SAVING? answer: true KEEP AS SAVE, false DELETE, null CANCEL. */
+    fun answerSessionOff(keep: Boolean?) {
+        _state.update { it.copy(sessionOffQuestion = null) }
+        if (keep == null) return
+        viewModelScope.launch {
+            val done = withContext(Dispatchers.IO) {
+                if (keep) bookmarkManager.keepSessionAsSave()
+                else { bookmarkManager.deleteSession(); true }
+            }
+            if (done) {
+                applySessionOnStart(SessionOnStart.OFF)
+            } else {
+                // Saving stays on, so the session is never left behind unasked.
+                appendError("The last session couldn't be kept as a save, so session saving is still on.")
+            }
+        }
+    }
+
+    private fun applySessionOnStart(mode: SessionOnStart) {
+        prefs.sessionOnStart = mode
+        _state.update { it.copy(
+            sessionOnStart = mode,
+            // Only CONTINUE shows the panel; switching away hides it.
+            resumeOffer = it.resumeOffer.takeIf { _ -> mode == SessionOnStart.CONTINUE },
+            resumeAtOnce = false
+        ) }
     }
 
     /** Reads the save list into bookmarkManager.saves (off the main thread). */
@@ -763,17 +824,24 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch(Dispatchers.IO) { bookmarkManager.delete(id) }
     }
 
-    /** RESUME was tapped: the offer is done with; the caller loads it. */
+    /** CONTINUE was tapped (or the session resumes at once): the offer is done with; the caller loads it. */
     fun consumeResumeOffer() {
-        _state.update { it.copy(resumeOffer = null) }
+        _state.update { it.copy(resumeOffer = null, resumeAtOnce = false) }
     }
 
     private fun offerSessionIfAny() {
+        // The setting first: OFF and DON'T OFFER never look for a session,
+        // so an old one left behind can't be offered.
+        val mode = prefs.sessionOnStart
+        if (mode != SessionOnStart.CONTINUE && mode != SessionOnStart.RESUME_AT_ONCE) return
         viewModelScope.launch {
             val session = withContext(Dispatchers.IO) { bookmarkManager.getSession() }
             // Only on a cold start: never over a game that's already running.
             if (session != null && !nativeAlive && !_state.value.emuRunning) {
-                _state.update { it.copy(resumeOffer = session) }
+                _state.update { it.copy(
+                    resumeOffer = session,
+                    resumeAtOnce = mode == SessionOnStart.RESUME_AT_ONCE
+                ) }
             }
         }
     }

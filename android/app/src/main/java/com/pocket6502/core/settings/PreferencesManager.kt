@@ -6,6 +6,7 @@ import android.net.Uri
 import com.pocket6502.core.AppleModel
 import com.pocket6502.core.MachineSettingsStore
 import com.pocket6502.core.Pocket6502Constants
+import com.pocket6502.core.SessionOnStart
 import com.pocket6502.core.ShaderCatalog
 import com.pocket6502.core.VideoMode
 import com.pocket6502.input.AppleKeyboardFamily
@@ -40,6 +41,7 @@ import com.pocket6502.input.TouchHaptics
  * | Mute | emulator_settings | audio_muted | off |
  * | Speaker volume | emulator_settings | speaker_volume_percent | [Pocket6502Constants.DEFAULT_VOLUME_PERCENT] |
  * | Mockingboard volume | emulator_settings | mockingboard_volume_percent | [Pocket6502Constants.DEFAULT_VOLUME_PERCENT] |
+ * | Last session on start (GAME → ON START) | emulator_settings | session_on_start | [SessionOnStart.DEFAULT] |
  * | Disk folder | disk_library | disk_folder_uri | none |
  * | ROM folder | rom_library | rom_folder_uri | none |
  *
@@ -80,6 +82,7 @@ class PreferencesManager(context: Context) : MachineSettingsStore {
         const val AUDIO_MUTED = "audio_muted"
         const val SPEAKER_VOLUME = "speaker_volume_percent"
         const val MOCKINGBOARD_VOLUME = "mockingboard_volume_percent"
+        const val SESSION_ON_START = "session_on_start"
 
         // disk_library
         const val DISK_FOLDER = "disk_folder_uri"
@@ -216,6 +219,13 @@ class PreferencesManager(context: Context) : MachineSettingsStore {
         get() = systemPrefs.getInt(Keys.MOCKINGBOARD_VOLUME, Pocket6502Constants.DEFAULT_VOLUME_PERCENT)
             .coerceIn(Pocket6502Constants.PERCENT_RANGE)
         set(value) = systemPrefs.save { putInt(Keys.MOCKINGBOARD_VOLUME, value) }
+
+    // --- Last session ---
+
+    /** GAME → ON START. Written at once: it decides whether leaving saves. */
+    var sessionOnStart: SessionOnStart
+        get() = SessionOnStart.fromId(systemPrefs.getString(Keys.SESSION_ON_START, null))
+        set(value) { systemPrefs.edit().putString(Keys.SESSION_ON_START, value.id).commit() }
 
     // --- Folders ---
 

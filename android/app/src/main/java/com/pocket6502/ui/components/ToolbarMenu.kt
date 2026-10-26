@@ -16,6 +16,7 @@ import com.pocket6502.core.HapticsUi
 import com.pocket6502.input.TouchHaptics
 import com.pocket6502.core.EmulatorViewModel
 import com.pocket6502.core.InputMode
+import com.pocket6502.core.SessionOnStart
 import com.pocket6502.core.VideoMode
 import com.pocket6502.core.ShaderCatalog
 import com.pocket6502.core.ShaderSpec
@@ -46,6 +47,7 @@ fun EmulatorToolbar(
     var inputMenuPage by remember { mutableStateOf(InputMenuPage.ROOT) }
     var showViewMenu by remember { mutableStateOf(false) }
     var showGameMenu by remember { mutableStateOf(false) }
+    var gameMenuOnStartPage by remember { mutableStateOf(false) }
     var viewMenuPage by remember { mutableStateOf(ViewMenuPage.ROOT) }
     val toolbarScroll = rememberScrollState()
 
@@ -128,16 +130,32 @@ fun EmulatorToolbar(
                     showSystemMenu = false
                     showInputMenu = false
                     showViewMenu = false
+                    gameMenuOnStartPage = false
                     showGameMenu = true
                     actions.onMenuOpen()
                 }
                 DropdownMenu(
                     expanded = showGameMenu,
-                    onDismissRequest = { showGameMenu = false },
+                    onDismissRequest = { showGameMenu = false; gameMenuOnStartPage = false },
                     modifier = Modifier
                         .background(Pocket6502Colors.Panel)
                         .border(1.dp, Pocket6502Colors.Divider)
                 ) {
+                    if (gameMenuOnStartPage) {
+                        // What the last session (saved on leaving) does when the app starts.
+                        CommandMenuItem("<  GAME") { gameMenuOnStartPage = false }
+                        SessionOnStart.entries.forEach { mode ->
+                            CommandMenuItem(
+                                label = mode.label,
+                                value = if (mode == emuState.sessionOnStart) "ACTIVE" else ""
+                            ) {
+                                showGameMenu = false
+                                gameMenuOnStartPage = false
+                                actions.game.onSetSessionOnStart(mode)
+                            }
+                        }
+                        return@DropdownMenu
+                    }
                     CommandMenuItem("★ SAVE") { showGameMenu = false; actions.game.onSave() }
                     CommandMenuItem("▶ LOAD") { showGameMenu = false; actions.game.onLoad() }
                     CommandMenuItem(
@@ -145,6 +163,11 @@ fun EmulatorToolbar(
                         enabled = emuState.emuRunning && (emuState.runningGame != null ||
                             emuState.currentDiskPath != null || emuState.currentHdPath != null)
                     ) { showGameMenu = false; actions.game.onSetPicture() }
+                    CommandMenuItem(
+                        label = "ON START",
+                        value = emuState.sessionOnStart.shortLabel,
+                        opensPage = true
+                    ) { gameMenuOnStartPage = true }
                 }
             }
 

@@ -56,4 +56,19 @@ class GameBookmarkSessionTest {
         ))
         assertEquals(listOf("new", "old"), shown.map { it.id })
     }
+
+    @Test
+    fun aKeptSessionBecomesANormalSaveWithItsOwnFiles() {
+        val session = bookmark("session-1", hidden = true).copy(
+            saveStatePath = "/s/session-1.yaml", gameTitle = "Ultima V", createdAt = 42
+        )
+        val kept = GameBookmarkManager.keptAsSave(session, "abc", "/s/abc.yaml")
+
+        assertEquals("abc", kept.id)
+        assertEquals(false, kept.hidden)
+        assertEquals("/s/abc.jpg", kept.thumbnailPath)
+        // Everything else is the session's: same game, same time saved.
+        assertEquals(session.copy(id = "abc", hidden = false, saveStatePath = "/s/abc.yaml"), kept)
+        assertEquals(listOf("abc"), GameBookmarkManager.shownSaves(listOf(kept)).map { it.id })
+    }
 }
