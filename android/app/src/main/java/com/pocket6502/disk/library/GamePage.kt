@@ -43,6 +43,9 @@ private fun reachable(disk: LibraryDisk, library: GameLibrary): Reachable? {
     return Reachable(other.uri, other.path.last(), other.path, other.where)
 }
 
+/** Titles listed under the picture; more than this ends with "+ N MORE · TITLES ON DISK". */
+private const val MAX_SHOWN_TITLES = 8
+
 @OptIn(ExperimentalLayoutApi::class) // FlowRow for the action buttons
 @Composable
 fun GamePage(
@@ -165,16 +168,34 @@ fun GamePage(
                     if (hasPicture) {
                         SmallButton("CLEAR PICTURE") { library.clearPicture(game) }
                     }
+                    // The disk's titles, one per line, in the room under the picture.
+                    // Up to MAX_SHOWN_TITLES; the rest are one tap away in TITLES ON DISK.
+                    if (game.contains.size > 1) {
+                        Text("ON THIS DISK", color = Pocket6502Colors.PhosphorMuted, fontFamily = Pocket6502FontFamily,
+                            fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
+                        game.contains.take(MAX_SHOWN_TITLES).forEach { name ->
+                            Text(name, color = Pocket6502Colors.PhosphorBright, fontFamily = Pocket6502FontFamily,
+                                fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        val more = game.contains.size - MAX_SHOWN_TITLES
+                        if (more > 0) {
+                            Text("+ $more MORE · TITLES ON DISK", color = Pocket6502Colors.Phosphor,
+                                fontFamily = Pocket6502FontFamily, fontSize = 10.sp, maxLines = 1,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .phosphorClickable { actions.onEditTitles(game) }
+                                    .padding(vertical = 3.dp))
+                        }
+                    }
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.weight(1f)) {
-                    Text(game.title, color = Pocket6502Colors.Phosphor, fontFamily = Pocket6502FontFamily, fontSize = 20.sp, lineHeight = 23.sp)
+                    // At most 2 lines: a compilation's name can list every title, and
+                    // they're all under the picture anyway.
+                    Text(game.title, color = Pocket6502Colors.Phosphor, fontFamily = Pocket6502FontFamily, fontSize = 20.sp,
+                        lineHeight = 23.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     game.subtitle?.let { Text(it, color = Pocket6502Colors.PhosphorMuted, fontFamily = Pocket6502FontFamily, fontSize = 12.sp) }
                     if (game.tags.isNotEmpty()) {
                         Text(game.tags.joinToString(" · "), color = Pocket6502Colors.PhosphorMuted, fontFamily = Pocket6502FontFamily, fontSize = 10.sp)
-                    }
-                    if (game.contains.size > 1) {
-                        Text("On this disk: " + game.contains.joinToString(" · "), color = Pocket6502Colors.PhosphorBright,
-                            fontFamily = Pocket6502FontFamily, fontSize = 11.sp)
                     }
                     // Extras (work disks, docs, spares) aren't needed to play,
                     // so they don't count; several releases say how many.
