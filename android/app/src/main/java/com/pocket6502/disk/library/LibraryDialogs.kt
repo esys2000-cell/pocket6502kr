@@ -45,8 +45,9 @@ private fun DialogFrame(
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
+            // At most 2 lines: a long title name mustn't push the buttons off a landscape screen.
             Text(title, color = Pocket6502Colors.PhosphorBright, fontFamily = Pocket6502FontFamily, fontSize = 13.sp,
-                modifier = Modifier.padding(bottom = 4.dp))
+                maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 4.dp))
             content()
         }
     }
@@ -71,7 +72,7 @@ private fun DialogItem(label: String, sub: String? = null, color: androidx.compo
 @Composable
 fun ChoiceDialog(title: String, choices: List<String>, onChoice: (Int) -> Unit) {
     DialogFrame(title, onDismiss = { onChoice(choices.lastIndex) }) {
-        LazyColumn(modifier = Modifier.heightIn(max = 300.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        LazyColumn(modifier = Modifier.weight(1f, fill = false).heightIn(max = 300.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             items(choices.size) { i ->
                 DialogItem(choices[i], color = if (i == choices.lastIndex && choices[i] == "CANCEL") Pocket6502Colors.PhosphorMuted else Pocket6502Colors.Phosphor) {
                     onChoice(i)
@@ -97,7 +98,8 @@ fun StartTitleDialog(
     onDismiss: () -> Unit
 ) {
     DialogFrame("Start which title?", onDismiss = onDismiss) {
-        LazyColumn(modifier = Modifier.heightIn(max = 300.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        // The list takes only the room the notes and CANCEL leave, and scrolls.
+        LazyColumn(modifier = Modifier.weight(1f, fill = false).heightIn(max = 300.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             items(rows.size) { i ->
                 val row = rows[i]
                 Row(
@@ -126,12 +128,13 @@ fun StartTitleDialog(
                 color = Pocket6502Colors.PhosphorMuted, fontFamily = Pocket6502FontFamily, fontSize = 10.sp, lineHeight = 13.sp)
         }
         // Where to fix the titles that aren't here; fixing happens only in TITLES ON DISK,
-        // which marks each one. A count only: one short line, however long the names are.
+        // which marks each one. A count only, however long the names are; wraps to a
+        // second line so "TITLES ON DISK" is never cut off.
         if (unlinked.isNotEmpty()) {
-            val text = if (unlinked.size == 1) "1 title has no file: link it in TITLES ON DISK."
-                else "${unlinked.size} titles have no file: link them in TITLES ON DISK."
+            val text = if (unlinked.size == 1) "1 title has no file. Link it in TITLES ON DISK."
+                else "${unlinked.size} titles have no file. Link them in TITLES ON DISK."
             Text(text, color = Pocket6502Colors.Amber, fontFamily = Pocket6502FontFamily, fontSize = 10.sp,
-                lineHeight = 13.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                lineHeight = 13.sp, maxLines = 2)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SmallButton("CANCEL", onClick = onDismiss)
@@ -191,7 +194,7 @@ fun MoveToGameDialog(disk: LibraryDisk, from: LibraryGame, library: GameLibrary,
         val alone = from.presentDisks.size <= 1
         val moved = library.isMoved(disk.fileName)
         DialogFrame("Move ${disk.fileName} to which title?", onDismiss = onDone) {
-            LazyColumn(modifier = Modifier.heightIn(max = 300.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            LazyColumn(modifier = Modifier.weight(1f, fill = false).heightIn(max = 300.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (moved) {
                     item {
                         DialogItem("Put back", sub = "Undo the move: back where the catalog puts it", color = Pocket6502Colors.Amber) {
@@ -446,7 +449,7 @@ private fun LinkFileDialog(
     onDismiss: () -> Unit
 ) {
     DialogFrame("Start \"$title\" from which file?", onDismiss = onDismiss) {
-        LazyColumn(modifier = Modifier.heightIn(max = 320.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        LazyColumn(modifier = Modifier.weight(1f, fill = false).heightIn(max = 320.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             items(files.size) { i ->
                 val f = files[i]
                 val picked = current != null && f.disk.equals(current.disk, ignoreCase = true) && f.file == current.file
