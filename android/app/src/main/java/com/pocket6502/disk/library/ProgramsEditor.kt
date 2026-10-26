@@ -1,0 +1,119 @@
+package com.pocket6502.disk.library
+
+import com.pocket6502.core.AutoStart
+
+/**
+ * PROGRAMS ON DISK's list, without the screen (DISK_BROWSER_DESIGN.md
+ * section 5). Each [Row] is a program's name and the file START A PROGRAM
+ * starts it from, together, so moving, renaming or removing a program can
+ * never leave its file behind. Immutable: every change returns a new editor.
+ */
+data class ProgramsEditor(
+    val rows: List<Row>,
+    /** The rows when the screen opened: SAVE does nothing when they're the same. */
+    private val atOpen: List<Row> = rows
+) {
+    /** [file] is null for a typed program, or one not linked to a file. */
+    data class Row(val name: String, val file: StartFile? = null)
+
+    val names: List<String> get() = rows.map { it.name }
+    val full: Boolean get() = rows.size >= MAX_PROGRAMS
+    val changed: Boolean get() = rows != atOpen
+
+    /** Adds [text] (trimmed, cut to [MAX_NAME_LENGTH]) unless it's blank, already there, or the list is full. */
+    fun add(text: String, file: StartFile? = null): ProgramsEditor {
+        val name = text.trim().take(MAX_NAME_LENGTH)
+        if (name.isEmpty() || full || rows.any { it.name.equals(name, ignoreCase = true) }) return this
+        return copy(rows = rows + Row(name, file))
+    }
+
+    /** A file from the disk pane: its file comes along. */
+    fun addFromDisk(name: String, files: DiskFiles): ProgramsEditor =
+        add(name, (files as? DiskFiles.Listed)?.sources?.get(name))
+
+    /** Typing in a program's box: it keeps its file. */
+    fun rename(i: Int, text: String): ProgramsEditor =
+        update(i) { it.copy(name = text.take(MAX_NAME_LENGTH)) }
+
+    /** ▲ / ▼: swaps program [i] with [j]. */
+    fun move(i: Int, j: Int): ProgramsEditor {
+        if (i !in rows.indices || j !in rows.indices) return this
+        return copy(rows = rows.toMutableList().apply { add(j, removeAt(i)) })
+    }
+
+    /** ✕: a file from the disk shows in the disk pane again. */
+    fun remove(i: Int): ProgramsEditor =
+        if (i in rows.indices) copy(rows = rows.filterIndexed { k, _ -> k != i }) else this
+
+    /** The file picked for program [i] in the link dialog. */
+    fun link(i: Int, file: StartFile): ProgramsEditor = update(i) { it.copy(file = file) }
+
+    /** The line under program [i]: its file, found by name, or what's wrong. */
+    fun linkOf(i: Int, startable: List<StartFile>): StartTitles.Link? =
+        rows.getOrNull(i)?.let { StartTitles.link(it.name.trim(), it.file, startable) }
+
+    /** The disk's programs that aren't on the card yet (case doesn't matter). */
+    fun notOnCard(files: DiskFiles): List<String> =
+        (files as? DiskFiles.Listed)?.names.orEmpty().filter { n -> rows.none { it.name.equals(n, ignoreCase = true) } }
+
+    /**
+     * What SAVE keeps: the list (null when it's the catalog's own list again,
+     * so no edit is kept) and the file of each program that has one.
+     */
+    fun toSave(catalog: List<String>): Saved {
+        val files = rows.mapNotNull { r -> r.file?.let { r.name.trim().take(MAX_NAME_LENGTH) to it } }
+            .filter { it.first.isNotEmpty() }.toMap()
+        val list = rows.map { it.name.trim() }.filter { it.isNotEmpty() }
+        return Saved(if (list == catalog) null else list, files)
+    }
+
+    data class Saved(val programs: List<String>?, val files: Map<String, StartFile>)
+
+    private fun update(i: Int, change: (Row) -> Row): ProgramsEditor =
+        if (i in rows.indices) copy(rows = rows.toMutableList().apply { set(i, change(get(i))) }) else this
+
+    companion object {
+        /** At most this many programs on one card. */
+        const val MAX_PROGRAMS = LibraryEdits.MAX_TITLES
+        /** Longest name you can type for a program: RENAME's limit. */
+        const val MAX_NAME_LENGTH = LibraryEdits.MAX_TITLE_CHARS
+
+        /** The card's programs as the screen opens, each with its saved file. */
+        fun open(programs: List<String>, saved: Map<String, StartFile>): ProgramsEditor =
+            ProgramsEditor(programs.map { it.take(MAX_NAME_LENGTH) }.take(MAX_PROGRAMS).map { Row(it, saved[it]) })
+    }
+}
+
+/** What the card's disks gave PROGRAMS ON DISK: still reading, its suggestions, or none readable. */
+sealed interface DiskFiles {
+    data object Reading : DiskFiles
+    /** [names] the cleaned suggestions; [sources] which file each came from, when it can be started. */
+    data class Listed(val names: List<String>, val sources: Map<String, StartFile> = emptyMap()) : DiskFiles
+    data object Unreadable : DiskFiles
+}
+
+/** The card's disks, read: the disk pane's [files] and every file START A PROGRAM could start. */
+data class DisksRead(val files: DiskFiles, val startable: List<StartFile>) {
+    companion object {
+        /**
+         * From each readable disk's directory ([read]: disk file name and entry;
+         * a two-sided compilation has programs on both sides). Suggestions only;
+         * the user's list is the answer.
+         */
+        fun from(read: List<Pair<String, DiskDirectory.Entry>>): DisksRead {
+            val startable = StartTitles.startable(read.groupBy({ it.first }, { it.second }))
+            val suggested = DiskDirectory.suggestionsFrom(read.map { it.second.name })
+            val byName = read.associateBy({ it.second.name }, { it })
+            // A DOS 3.3 file of a type DOS can start: remember it for START A PROGRAM.
+            val sources = suggested.mapNotNull { (name, file) ->
+                val (disk, entry) = byName[file] ?: return@mapNotNull null
+                val type = entry.type
+                if (!entry.dos33 || type == null || !AutoStart.canStart(type)) return@mapNotNull null
+                name to StartFile(disk.lowercase(), entry.name, type)
+            }.toMap()
+            val files = if (suggested.isEmpty()) DiskFiles.Unreadable
+                else DiskFiles.Listed(suggested.map { it.first }, sources)
+            return DisksRead(files, startable)
+        }
+    }
+}

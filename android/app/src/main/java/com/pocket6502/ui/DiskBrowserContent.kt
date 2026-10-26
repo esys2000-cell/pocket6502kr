@@ -17,7 +17,7 @@ import com.pocket6502.disk.DiskSlotManager
 import com.pocket6502.disk.library.GameLibraryPane
 import com.pocket6502.disk.library.LibraryActions
 import com.pocket6502.disk.library.LibraryGame
-import com.pocket6502.disk.library.TitlesOnDiskScreen
+import com.pocket6502.disk.library.ProgramsOnDiskScreen
 import com.pocket6502.ui.components.SlideOverlay
 
 /**
@@ -110,7 +110,7 @@ fun DiskBrowserContent(
     SlideOverlay(target = editingTitles) { game ->
         // Keyed so a second card's editor starts fresh.
         androidx.compose.runtime.key(game.id) {
-            TitlesOnDiskScreen(game, browser.library, onDone = { editingTitles = null })
+            ProgramsOnDiskScreen(game, browser.library, onDone = { editingTitles = null })
         }
     }
     }
