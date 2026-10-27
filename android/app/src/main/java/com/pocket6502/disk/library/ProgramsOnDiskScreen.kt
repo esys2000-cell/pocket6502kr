@@ -11,6 +11,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -20,8 +22,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pocket6502.core.AutoStart
@@ -45,6 +48,9 @@ fun ProgramsOnDiskScreen(game: LibraryGame, library: GameLibrary, onDone: () -> 
     var adding by remember { mutableStateOf("") }
     // The program whose file is being picked (its index), or null.
     var linking by remember { mutableStateOf<Int?>(null) }
+    // Typing in a name box: a tap on an empty part of the screen, the
+    // keyboard's Done or opening the file list ends it (hides the keyboard).
+    val focus = LocalFocusManager.current
 
     LaunchedEffect(game.id) {
         read = withContext(Dispatchers.IO) {
@@ -61,8 +67,9 @@ fun ProgramsOnDiskScreen(game: LibraryGame, library: GameLibrary, onDone: () -> 
         modifier = Modifier
             .fillMaxSize()
             .background(Pocket6502Colors.Background)
-            // Taps on the empty parts don't reach the browser underneath.
-            .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) { }
+            // Taps on the empty parts don't reach the browser underneath; they
+            // also end typing in a name box.
+            .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) { focus.clearFocus() }
             .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
         Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -71,16 +78,16 @@ fun ProgramsOnDiskScreen(game: LibraryGame, library: GameLibrary, onDone: () -> 
             // Two panes, like a file manager: the disk's files on the left, the
             // card's programs on the right. Each scrolls on its own.
             Row(modifier = Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                DiskPane(read.files, editor.notOnCard(read.files), full = editor.full, many = game.presentDisks.size > 1,
+                DiskPane(read.files, editor.notOnCard(read.files, read.startable), full = editor.full, many = game.presentDisks.size > 1,
                     onAdd = { editor = editor.addFromDisk(it, read.files) }, modifier = Modifier.weight(1f).fillMaxHeight())
                 CardPane(
                     editor, showLinks = read.startable.isNotEmpty(), startable = read.startable,
                     adding = adding, onAdding = { adding = it },
-                    onChange = { editor = it }, onLink = { linking = it },
+                    onChange = { editor = it }, onLink = { focus.clearFocus(); linking = it },
                     modifier = Modifier.weight(1.25f).fillMaxHeight()
                 )
             }
-            val notOnCard = editor.notOnCard(read.files)
+            val notOnCard = editor.notOnCard(read.files, read.startable)
             // One row: ADD ALL FROM DISK at the left, under the disk pane;
             // SAVE and CANCEL at the right, well away from it.
             Row(
@@ -121,7 +128,7 @@ fun ProgramsOnDiskScreen(game: LibraryGame, library: GameLibrary, onDone: () -> 
     }
 }
 
-/** The right pane: the card's programs, numbered, each with its file line; then Add a program. */
+/** The right pane: the card's programs, numbered, each with its file icon; then Add a program. */
 @Composable
 private fun CardPane(
     editor: ProgramsEditor,
@@ -142,6 +149,8 @@ private fun CardPane(
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         PaneHeader("ON THE CARD (${editor.rows.size})")
+        // The icons only show when the disk has files START A PROGRAM could start.
+        if (showLinks && editor.rows.isNotEmpty()) FileLinkKey()
         Column(
             modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -154,16 +163,16 @@ private fun CardPane(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("${i + 1}", color = Pocket6502Colors.PhosphorMuted, fontFamily = Pocket6502FontFamily,
                         fontSize = 11.sp, modifier = Modifier.width(20.dp))
+                    // Its file for START A PROGRAM: only when the disk has files it could start.
+                    if (showLinks) {
+                        editor.linkOf(i, startable)?.let { link ->
+                            FileLinkButton(link, row.name) { onLink(i) }
+                        }
+                    }
                     TextBox(row.name, modifier = Modifier.weight(1f)) { onChange(editor.rename(i, it)) }
                     SmallButton("▲", enabled = i > 0) { onChange(editor.move(i, i - 1)) }
                     SmallButton("▼", enabled = i < editor.rows.lastIndex) { onChange(editor.move(i, i + 1)) }
                     SmallButton("✕") { onChange(editor.remove(i)) }
-                }
-                // Its file for START A PROGRAM: only when the disk has files it could start.
-                if (showLinks) {
-                    editor.linkOf(i, startable)?.let { link ->
-                        LinkLine(link, modifier = Modifier.padding(start = 24.dp)) { onLink(i) }
-                    }
                 }
             }
         }
@@ -175,28 +184,6 @@ private fun CardPane(
             }
         }
     }
-}
-
-/**
- * The line under a program in PROGRAMS ON DISK: which file START A PROGRAM
- * starts it from, and a tap to change it (DISK_BROWSER_DESIGN.md, "Linking a title to a file").
- */
-@Composable
-private fun LinkLine(link: StartPrograms.Link, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val (text, color) = when (link) {
-        is StartPrograms.Link.Saved -> "▸ ${link.file.file} · ${AutoStart.typeLabel(link.file.type)}" to Pocket6502Colors.Phosphor
-        is StartPrograms.Link.ByName -> "▸ ${link.file.file} · ${AutoStart.typeLabel(link.file.type)} (by name)" to Pocket6502Colors.Phosphor
-        is StartPrograms.Link.Several -> "▸ ${link.files.size} files match, tap to pick one" to Pocket6502Colors.Amber
-        is StartPrograms.Link.Gone -> "▸ ${link.file.file} is no longer on disk" to Pocket6502Colors.Amber
-        StartPrograms.Link.None -> "▸ Not linked to a file on disk" to Pocket6502Colors.PhosphorMuted
-    }
-    Text(text, color = color, fontFamily = Pocket6502FontFamily, fontSize = 10.sp, maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(4.dp))
-            .phosphorClickable(onClick = onClick)
-            .padding(horizontal = 4.dp, vertical = 3.dp))
 }
 
 /**
@@ -300,6 +287,7 @@ private fun Hint(text: String) {
 /** A one-line text box like RENAME's, at most [ProgramsEditor.MAX_NAME_LENGTH] characters. */
 @Composable
 private fun TextBox(value: String, modifier: Modifier = Modifier, placeholder: String? = null, onChange: (String) -> Unit) {
+    val focus = LocalFocusManager.current
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(5.dp))
@@ -313,6 +301,8 @@ private fun TextBox(value: String, modifier: Modifier = Modifier, placeholder: S
             value = value,
             onValueChange = { onChange(it.take(ProgramsEditor.MAX_NAME_LENGTH)) },
             singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
             textStyle = TextStyle(color = Pocket6502Colors.Phosphor, fontFamily = Pocket6502FontFamily, fontSize = 12.sp),
             cursorBrush = SolidColor(Pocket6502Colors.Phosphor),
             modifier = Modifier.fillMaxWidth()

@@ -471,7 +471,7 @@ compilation's card says <em>6 PROGRAMS</em>.</p>
 <p>Tap <strong>PROGRAMS ON DISK</strong> on a title page to see and change the
 list of programs for its card. It opens <strong>Programs on this disk</strong>,
 with two sides, like a file manager:</p>
-<div class="screenshot"><img src="screenshots/27-programs-on-disk-annotated.jpg" alt="Programs on this disk: ON THE DISK (6) lists Gran Prix and Night Driver on the left; ON THE CARD (6) lists Autobahn, Burnout, Formula 1 Racer, Bolo and Night Driver+ on the right, scrolling, each with a line under it such as AUTOBAHN · Binary (by name), and Not linked to a file on disk under Bolo. Callouts: 1 ON THE DISK, 2 ON THE CARD, 3 the line under a program, 4 the Add a program box, 5 ADD ALL FROM DISK, 6 SAVE and CANCEL"></div>
+<div class="screenshot"><img src="screenshots/27-programs-on-disk-annotated.jpg" alt="Programs on this disk: ON THE DISK (6) lists Gran Prix and Night Driver on the left; ON THE CARD (6) lists Autobahn, Burnout, Formula 1 Racer, Bolo and Night Driver+ on the right, scrolling, each with an icon before it: a tick, or a question mark before Bolo. Callouts: 1 ON THE DISK, 2 ON THE CARD, 3 the icon before a program, 4 the Add a program box, 5 ADD ALL FROM DISK, 6 SAVE and CANCEL"></div>
 <p class="caption">Above: <strong>Programs on this disk</strong> for the same disk. The card's programs were found by name, and the list scrolls; <em>Bolo</em> was typed in and isn't linked to a file on this disk.</p>
 <ul class="callout-list">
   <li><strong>ON THE DISK</strong> (left) - the files the disk's catalog lists
@@ -480,9 +480,11 @@ with two sides, like a file manager:</p>
   <li><strong>ON THE CARD</strong> (right) - the card's programs, numbered.
   Tap a name to change it, <strong>▲</strong> / <strong>▼</strong> to move it,
   <strong>✕</strong> to remove it (a file from the disk goes back to the left)</li>
-  <li><strong>The line under each program</strong> - the file
-  <a href="#start-a-program">START A PROGRAM</a> starts it from. Tap it to pick
-  another (see <a href="#linking">Linking a program to its file</a>)</li>
+  <li><strong>The icon before each program</strong> - whether
+  <a href="#start-a-program">START A PROGRAM</a> knows which file to start it
+  from: <strong>✓</strong> it does, <strong>!</strong> (amber) it needs fixing,
+  <strong>?</strong> no file. Tap it to pick the file (see
+  <a href="#linking">Linking a program to its file</a>)</li>
   <li><strong>Add a program…</strong> and <strong>ADD</strong> - type a name
   the disk doesn't list, for example when it can't be read</li>
   <li><strong>ADD ALL FROM DISK</strong> - moves every file on the left to the
@@ -546,16 +548,15 @@ loads it.</div>
 
 <h3 id="linking">Linking a program to its file</h3>
 <p>START A PROGRAM needs to know which file on the disk each program is. In
-PROGRAMS ON DISK, the line under each program says:</p>
+PROGRAMS ON DISK, the icon before each program shows how it stands, and a
+line under <strong>ON THE CARD</strong> explains the three:</p>
 <table class="gesture-table">
-  <tr><th>The line</th><th>What it means</th></tr>
-  <tr><td>▸ OIL BARON · Applesoft BASIC</td><td>Linked to that file: you moved it across from the disk, or picked it. It stays linked if you change the program's name</td></tr>
-  <tr><td>▸ OIL BARON · Applesoft BASIC (by name)</td><td>Found because the names are the same, ignoring case, spaces and punctuation (<em>Spy's Demise</em> and <em>SPYS DEMISE</em>). Change the name and the link is lost</td></tr>
-  <tr><td>▸ 2 files match, tap to pick one (amber)</td><td>More than one file has that name. Tap to pick one; until then it isn't offered</td></tr>
-  <tr><td>▸ … is no longer on disk (amber)</td><td>The linked file has gone, for example the disk was replaced. Tap to pick another</td></tr>
-  <tr><td>▸ Not linked to a file on disk (dim)</td><td>No file matches. Tap to pick one</td></tr>
+  <tr><th>The icon</th><th>What it means</th></tr>
+  <tr><td>✓</td><td>It has a file: you moved it across from the disk, or picked it (it stays linked if you change the program's name). Or a file has the same name, ignoring case, spaces and punctuation (<em>Spy's Demise</em> and <em>SPYS DEMISE</em>): change the name and that link is lost</td></tr>
+  <tr><td>! (amber)</td><td>It needs fixing: more than one file has that name, or the file it was linked to has gone (for example the disk was replaced). Until you pick one, it isn't offered</td></tr>
+  <tr><td>? (dim)</td><td>No file has that name. Pick one, or it isn't offered</td></tr>
 </table>
-<p>Tapping the line opens <strong>Start "…" from which file?</strong>: the
+<p>Tapping the icon opens <strong>Start "…" from which file?</strong>: the
 files it can start, with the names closest to the program's at the top, and
 <strong>●</strong> on the one in use. With several disks, each file also says
 which disk it's on. Your pick is kept when you tap <strong>SAVE</strong>.</p>
