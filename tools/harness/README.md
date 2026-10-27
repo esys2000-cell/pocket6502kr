@@ -87,8 +87,42 @@ SCREEN=4 tools/harness/bin/autostart_harness \
 Both disks are in Asimov's `images/games/file_based/` folder; the paths are
 in `tools/asimov/asimov_games.json`.
 
+## Direct start: `direct_harness`
+
+`direct_harness.cpp` tests starting a binary (`B`) file **without DOS**, for
+loader disks like Beautiful Boot where the normal START gives up. When the
+boot ROM is about to run the disk's boot sector (`$0801`), it skips it: it
+reads the file from the DOS 3.3 catalog (VTOC at track 17, then the file's
+track/sector list), copies it to its load address and jumps there, as BRUN
+would. This logic is not in the app yet; the harness is where it's proven.
+
+```bash
+tools/harness/build.sh direct_harness
+tools/harness/bin/direct_harness DISK NAME [SECONDS]   # default 8
+```
+
+It prints `JUMPED address=… length=…` (or why not: `NOT-IN-CATALOG`,
+`NOT-BINARY`, `BAD-HEADER`), then after `SECONDS` the video mode, the PC and
+the text screen. Memory is saved to `bin/direct.mem` (or `DUMP=/abs/path`);
+`hgr.py` turns a hi-res page of it into a PNG:
+
+```bash
+python3 tools/harness/hgr.py tools/harness/bin/direct.mem 1 shot.png   # 2 = page 2
+```
+
+Video mode bits (AppleWin `Video.h`): `0x04` hi-res, `0x20` page 2, `0x40` text.
+
+`MENUKEY=C` is the reference run: no direct start; boot the disk as it is
+and press `C` after 5 seconds, as a person would in its menu. If a direct
+start looks wrong, compare it with this.
+
 ## History
 
 Rebuilt 2026-10-27 from the chat where START A PROGRAM was built (the copy in
 `/tmp/autostart` was lost when WSL restarted). That chat also had variants for
 sweeping many disks and saving hi-res screens; only this one was rebuilt.
+
+`direct_harness` was added the same day. Result on the two Beautiful Boot
+disks: all 12 binaries start with a direct jump. Spy Hunter's screen stops at
+the same `pc` when it's picked from the disk's own menu, so that's the disk
+in this emulator, not the direct start.
