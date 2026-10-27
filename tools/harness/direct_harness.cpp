@@ -22,6 +22,7 @@
 #include "Interface.h"
 #include "Video.h"
 #include "autostart.h"
+#include "SaveState.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -137,6 +138,23 @@ int main(int argc, char **argv) {
     // file (ZP=1 adds page 0, PAGES=1 pages 2 and 3).
     const char *menuKey = getenv("MENUKEY");
     const uint64_t perFrame = (uint64_t)(g_fCurrentCLK6502 / 60.0);
+    if (getenv("LOAD")) {
+        // As the app loads a save state: a fresh boot, then the state, before any frame.
+        Snapshot_SetFilename(getenv("LOAD"));
+        Snapshot_LoadState();
+        printf("LOADED pc=%04X cycles=%llu\n", regs.pc, (unsigned long long)g_nCumulativeCycles);
+        for (int sec = 0; sec < seconds; sec++) {
+            unsigned long sum = 0;
+            for (int i = 0; i < 60; i++) {
+                const DWORD ran = CpuExecute((uint32_t)perFrame, false);
+                GetCardMgr().Update(ran);
+            }
+            for (int a = 0x400; a < 0x6000; a++) sum = sum * 31 + mem[a];
+            printf("t=%ds pc=%04X screen=%08lX cycles=%llu\n", sec + 1, regs.pc, sum & 0xFFFFFFFF,
+                   (unsigned long long)g_nCumulativeCycles);
+        }
+        return 0;
+    }
     if (menuKey) {
         for (int i = 0; i < 60 * 5; i++) { const DWORD ran = CpuExecute((uint32_t)perFrame, false); GetCardMgr().Update(ran); }
         addKeyToBuffer((BYTE)menuKey[0]);
@@ -160,9 +178,19 @@ int main(int argc, char **argv) {
     for (int i = 0; i < 60 * seconds; i++) {
         const DWORD ran = CpuExecute((uint32_t)perFrame, false);
         GetCardMgr().Update(ran);
+        if (getenv("TRACE") && i % 60 == 59) {
+            unsigned long sum = 0;
+            for (int a = 0x400; a < 0x6000; a++) sum = sum * 31 + mem[a];
+            printf("t=%ds pc=%04X screen=%08lX\n", i / 60 + 1, regs.pc, sum & 0xFFFFFFFF);
+        }
     }
     printf("video mode %08X pc=%04X\n", GetVideo().GetVideoMode(), regs.pc);
     printScreen();
+    if (getenv("SAVE")) {
+        Snapshot_SetFilename(getenv("SAVE"));
+        Snapshot_SaveState();
+        printf("SAVED %s\n", getenv("SAVE"));
+    }
     // AppleWin may change the working directory: write the dump next to the binary.
     std::string dump = getenv("DUMP") ? getenv("DUMP") : "";
     if (dump.empty()) {

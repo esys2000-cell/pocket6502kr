@@ -43,6 +43,18 @@ unsigned __int64 cyclesFor(double seconds) {
     return static_cast<unsigned __int64>(Get6502BaseClock() * seconds);
 }
 
+// Writes as the CPU does: through AppleWin, which marks the page as changed.
+// A plain write to `mem` is lost from save states: saving copies only the
+// pages marked changed into the RAM that is saved.
+void writeMemory(int address, const unsigned char *data, int length) {
+    for (int i = 0; i < length; i++) {
+        WriteByteToMemory(static_cast<uint16_t>(address + i), data[i]);
+    }
+}
+void writeMemory(int address, unsigned char value) {
+    WriteByteToMemory(static_cast<uint16_t>(address), value);
+}
+
 // The name slot as it was at the first disk access (power-on memory, before
 // any of DOS is loaded), and as it was at the previous per-frame check.
 unsigned char gNameAtStart[kNameLength];
@@ -94,8 +106,8 @@ void finish(Result r) {
 // The check: once DOS is loaded, write our name and command, once.
 void check() {
     if (gResult != WAITING || gSwapped || !dosReady()) return;
-    std::memcpy(mem + kNameAt, gName, kNameLength);
-    mem[kCommandAt] = gCommand;
+    writeMemory(kNameAt, gName, kNameLength);
+    writeMemory(kCommandAt, gCommand);
     gSwapped = true;
     gSwappedAt = g_nCumulativeCycles;
     gCopiesAtSwap = copiesOfName();
@@ -222,11 +234,11 @@ bool startDirect(int address, const unsigned char *data, int length, const unsig
 
     // Beautiful Boot's hand-off first, then the file: a file that loads
     // over $0200-$04FF keeps its own bytes.
-    std::memcpy(mem + 0x200, tsList, 256);
-    mem[0x42] = 0x00;
-    mem[0x43] = 0x03;
-    mem[0x478] = 0;
-    std::memcpy(mem + address, data, length);
+    writeMemory(0x200, tsList, 256);
+    writeMemory(0x42, 0x00);
+    writeMemory(0x43, 0x03);
+    writeMemory(0x478, 0x00);
+    writeMemory(address, data, length);
     regs.pc = static_cast<WORD>(address);
     gResult = DIRECT;
     return true;
