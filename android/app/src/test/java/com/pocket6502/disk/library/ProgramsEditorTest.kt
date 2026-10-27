@@ -88,14 +88,76 @@ class ProgramsEditorTest {
         val files = DiskFiles.Listed(listOf("Puck"), mapOf("Puck" to StartFile("atom.dsk", "PUCK", 'I')))
         val e = editor().addFromDisk("Puck", files)
         assertEquals(StartFile("atom.dsk", "PUCK", 'I'), e.rows.last().file)
-        assertEquals("already on the card", emptyList<String>(), e.notOnCard(files))
+        assertEquals("already on the card", emptyList<String>(), e.notOnCard(files, listOf(StartFile("atom.dsk", "PUCK", 'I'))))
     }
 
     @Test
     fun notOnCardIgnoresCase() {
         val files = DiskFiles.Listed(listOf("OIL BARON", "Puck"))
-        assertEquals(listOf("Puck"), editor().notOnCard(files))
-        assertEquals(emptyList<String>(), editor().notOnCard(DiskFiles.Reading))
+        assertEquals(listOf("Puck"), editor().notOnCard(files, emptyList()))
+    }
+
+    // Albert's Arcade 1: the card says "Beach Head", the disk's file is BEACH-HEAD.
+    private val beach = StartFile("albert.dsk", "BEACH-HEAD", 'B')
+    private val westward = StartFile("albert.dsk", "WESTWARD HO", 'B')
+    private val albert = DiskFiles.Listed(
+        listOf("Beach-head", "Westward Ho"),
+        mapOf("Beach-head" to beach, "Westward Ho" to westward)
+    )
+
+    @Test
+    fun aFileFoundByNameIsNotOfferedAgain() {
+        val e = ProgramsEditor.open(listOf("Beach Head"), emptyMap())
+        assertTrue(e.linkOf(0, listOf(beach, westward)) is StartPrograms.Link.ByName)
+        assertEquals(listOf("Westward Ho"), e.notOnCard(albert, listOf(beach, westward)))
+    }
+
+    @Test
+    fun aPickedFileIsNotOfferedAgainWhateverTheProgramIsCalled() {
+        val e = ProgramsEditor.open(listOf("Sandy Shores"), emptyMap()).link(0, beach)
+        assertEquals(listOf("Westward Ho"), e.notOnCard(albert, listOf(beach, westward)))
+    }
+
+    @Test
+    fun aGoneFileIsOfferedAgain() {
+        // The program's saved file isn't on the disk any more: the disk's own file is free.
+        val e = ProgramsEditor.open(listOf("Sandy Shores"), mapOf("Sandy Shores" to StartFile("old.dsk", "BEACH-HEAD", 'B')))
+        assertEquals(listOf("Beach-head", "Westward Ho"), e.notOnCard(albert, listOf(beach, westward)))
+    }
+
+    @Test
+    fun aNameTwoFilesMatchIsNotOfferedAgain() {
+        // NIGHT DRIVER on both disks: the program's ! is where one is picked.
+        val d1 = StartFile("disk1.dsk", "NIGHT DRIVER", 'B')
+        val d2 = StartFile("disk2.dsk", "NIGHT DRIVER", 'B')
+        val files = DiskFiles.Listed(listOf("Night Driver"), mapOf("Night Driver" to d1))
+        val e = ProgramsEditor.open(listOf("Night Driver"), emptyMap())
+        assertTrue(e.linkOf(0, listOf(d1, d2)) is StartPrograms.Link.Several)
+        assertEquals(emptyList<String>(), e.notOnCard(files, listOf(d1, d2)))
+    }
+
+    @Test
+    fun aDiskThatCantStartFilesComparesNamesTheSameWay() {
+        // ProDOS: files are listed, none can be started, so there are no links.
+        val files = DiskFiles.Listed(listOf("Beach-head", "Bruce Lee"))
+        val e = ProgramsEditor.open(listOf("Beach Head"), emptyMap())
+        assertEquals(listOf("Bruce Lee"), e.notOnCard(files, emptyList()))
+    }
+
+    @Test
+    fun addRefusesTheSameProgramWrittenDifferently() {
+        val e = ProgramsEditor.open(listOf("Beach Head"), emptyMap())
+        assertSame(e, e.add("Beach-head"))
+        assertSame(e, e.add("BEACHHEAD"))
+        assertSame(e, e.addFromDisk("Beach-head", albert))
+        assertEquals(listOf("Beach Head", "Beach Head II"), e.add("Beach Head II").names)
+    }
+
+    @Test
+    fun namesWithNoLettersOrDigitsCompareAsTyped() {
+        assertTrue(ProgramsEditor.sameProgram("???", "???"))
+        assertFalse(ProgramsEditor.sameProgram("???", "!!!"))
+        assertFalse(ProgramsEditor.sameProgram("???", "Puck"))
     }
 
     @Test

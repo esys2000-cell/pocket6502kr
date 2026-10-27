@@ -20,10 +20,13 @@ data class ProgramsEditor(
     val full: Boolean get() = rows.size >= MAX_PROGRAMS
     val changed: Boolean get() = rows != atOpen
 
-    /** Adds [text] (trimmed, cut to [MAX_NAME_LENGTH]) unless it's blank, already there, or the list is full. */
+    /**
+     * Adds [text] (trimmed, cut to [MAX_NAME_LENGTH]) unless it's blank, already
+     * there (see [sameProgram]: "Beach-head" is "Beach Head"), or the list is full.
+     */
     fun add(text: String, file: StartFile? = null): ProgramsEditor {
         val name = text.trim().take(MAX_NAME_LENGTH)
-        if (name.isEmpty() || full || rows.any { it.name.equals(name, ignoreCase = true) }) return this
+        if (name.isEmpty() || full || rows.any { sameProgram(it.name, name) }) return this
         return copy(rows = rows + Row(name, file))
     }
 
@@ -52,9 +55,26 @@ data class ProgramsEditor(
     fun linkOf(i: Int, startable: List<StartFile>): StartPrograms.Link? =
         rows.getOrNull(i)?.let { StartPrograms.link(it.name.trim(), it.file, startable) }
 
-    /** The disk's programs that aren't on the card yet (case doesn't matter). */
-    fun notOnCard(files: DiskFiles): List<String> =
-        (files as? DiskFiles.Listed)?.names.orEmpty().filter { n -> rows.none { it.name.equals(n, ignoreCase = true) } }
+    /**
+     * The disk pane: the disk's programs that aren't on the card yet. One is on
+     * the card when a program uses its file (moved across, picked, or found by
+     * name: the same answer as the program's ✓, [linkOf]) or has its name
+     * ([sameProgram], the check [add] makes). So whatever is listed can be added.
+     */
+    fun notOnCard(files: DiskFiles, startable: List<StartFile>): List<String> {
+        val listed = files as? DiskFiles.Listed ?: return emptyList()
+        val used = rows.indices.mapNotNull { i ->
+            when (val link = linkOf(i, startable)) {
+                is StartPrograms.Link.Saved -> link.file
+                is StartPrograms.Link.ByName -> link.file
+                else -> null
+            }
+        }
+        return listed.names.filter { name ->
+            val source = listed.sources[name]
+            rows.none { sameProgram(it.name, name) } && (source == null || used.none { it.sameFile(source) })
+        }
+    }
 
     /**
      * What SAVE keeps: the list (null when it's the catalog's own list again,
@@ -69,6 +89,8 @@ data class ProgramsEditor(
 
     data class Saved(val programs: List<String>?, val files: Map<String, StartFile>)
 
+    private fun StartFile.sameFile(other: StartFile) = disk.equals(other.disk, ignoreCase = true) && file == other.file
+
     private fun update(i: Int, change: (Row) -> Row): ProgramsEditor =
         if (i in rows.indices) copy(rows = rows.toMutableList().apply { set(i, change(get(i))) }) else this
 
@@ -77,6 +99,17 @@ data class ProgramsEditor(
         const val MAX_PROGRAMS = LibraryEdits.MAX_PROGRAMS
         /** Longest name you can type for a program: RENAME's limit. */
         const val MAX_NAME_LENGTH = LibraryEdits.MAX_TITLE_CHARS
+
+        /**
+         * Two names are the same program when they match the way START A PROGRAM
+         * matches a file ([DiskDirectory.matchKey]: letters and digits, any case).
+         * Names with no letters or digits compare as typed, ignoring case.
+         */
+        fun sameProgram(a: String, b: String): Boolean {
+            val ka = DiskDirectory.matchKey(a)
+            val kb = DiskDirectory.matchKey(b)
+            return if (ka.isEmpty() || kb.isEmpty()) a.trim().equals(b.trim(), ignoreCase = true) else ka == kb
+        }
 
         /** The card's programs as the screen opens, each with its saved file. */
         fun open(programs: List<String>, saved: Map<String, StartFile>): ProgramsEditor =
