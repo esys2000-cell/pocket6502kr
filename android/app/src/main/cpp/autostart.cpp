@@ -227,6 +227,12 @@ bool startDirect(int address, const unsigned char *data, int length, const unsig
         SpkrUpdate(pending);
         g_dwCyclesThisFrame = (g_dwCyclesThisFrame + pending) % perFrame;
     }
+    // That ran ~1.7 s of sound in a fraction of the time, over a sound buffer
+    // that holds 0.37 s. Left there, the buffer reads as empty (silence,
+    // the beep lost) and AppleWin slows the CPU for seconds to drain it
+    // (the stutter). Start the speaker afresh, as a machine reset does.
+    SpkrReset();
+    g_nCpuCyclesFeedback = 0;
     if (regs.pc != kBootSector) {
         gResult = GAVE_UP;
         return false;

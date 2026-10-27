@@ -117,8 +117,15 @@ Video mode bits (AppleWin `Video.h`): `0x04` hi-res, `0x20` page 2, `0x40` text.
 |---|---|
 | `ENHANCED=1` | An enhanced IIe (65C02), the app's default model, instead of the IIe |
 | `MENUKEY=C` | The reference run: no direct start. Boot the disk as it is and press `C` after 5 seconds, as a person would in its menu, and print what the disk's loader leaves when it jumps to the file (`LOADER-JUMP …`; `ZP=1` adds page 0, `PAGES=1` pages 2 and 3). If a direct start looks wrong, compare it with this |
+| `TRACE=1` | Print the program counter and a checksum of the screen memory every second: a changing checksum means the game is running |
+| `SAVE=FILE` | After the run, save a state to `FILE` (an absolute path) |
+| `LOAD=FILE` | Instead of a direct start, load the state in `FILE` into the fresh boot, as the app does, and print the program counter and screen checksum every second. Pair it with `SAVE=` to check that a direct-started game survives a save state |
+| `AUDIO=direct` or `AUDIO=boot` | Play the sound through the app's own sound buffer (`android_sound_buffer.h`), at real-time pace, after a direct start (`direct`) or a plain boot (`boot`). Prints the loudness every 100 ms and writes `AUDIO_WAV` (default `/tmp/a.wav`). `AUDIO_TRACE=1` adds the cycles and AppleWin's speed correction every 6 frames. Not modelled: on a phone the sound also plays while the direct start runs (~200 ms there, a few ms here) |
 
 Beautiful Boot's menu letters follow the catalog's order (A = first file).
+
+Keep downloaded test disks in `tools/harness/disks/`: it's ignored by git and,
+unlike `/tmp`, survives a reboot.
 
 ### Checking many disks
 

@@ -23,6 +23,8 @@
 #include "Video.h"
 #include "autostart.h"
 #include "SaveState.h"
+#define DBG(...) do { if (getenv("SBDBG")) printf(__VA_ARGS__); } while (0)
+#include "android_sound_buffer.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -30,14 +32,24 @@
 #include <unistd.h>
 #include <string>
 #include <vector>
+#include <chrono>
+#include <cmath>
+#include <thread>
 
 void addKeyToBuffer(BYTE key);   // AppleWin (linux/duplicates/Keyboard.cpp)
 
 struct HeadlessFrame : public common2::GNUFrame {
     using common2::GNUFrame::GNUFrame;
     void VideoPresentScreen() override {}
-    std::shared_ptr<SoundBuffer> CreateSoundBuffer(uint32_t, uint32_t, int, const char *) override { return nullptr; }
+    std::shared_ptr<SoundBuffer> CreateSoundBuffer(uint32_t size, uint32_t rate, int channels, const char *name) override {
+        if (!getenv("AUDIO")) return nullptr;
+        // The app's own sound buffer, so the harness hears what the phone plays.
+        auto buffer = std::make_shared<pocket6502::AndroidSoundBuffer>(size, rate, channels, name);
+        if (std::string(name ? name : "") == "Spkr") speaker = buffer;
+        return buffer;
+    }
     int FrameMessageBox(LPCSTR, LPCSTR, UINT) override { return IDOK; }
+    std::shared_ptr<pocket6502::AndroidSoundBuffer> speaker;
 };
 
 namespace {
@@ -122,7 +134,7 @@ int main(int argc, char **argv) {
     }
 
     common2::EmulatorOptions options;
-    options.fixedSpeed = true; options.noAudio = true; options.headless = true; options.autoBoot = true;
+    options.fixedSpeed = true; options.noAudio = !getenv("AUDIO"); options.headless = true; options.autoBoot = true;
     options.disk1 = argv[1];
     const LoggerContext logger(false);
     const RegistryContext registry(std::make_shared<common2::PTreeRegistry>());
@@ -138,6 +150,60 @@ int main(int argc, char **argv) {
     // file (ZP=1 adds page 0, PAGES=1 pages 2 and 3).
     const char *menuKey = getenv("MENUKEY");
     const uint64_t perFrame = (uint64_t)(g_fCurrentCLK6502 / 60.0);
+    if (const char *audio = getenv("AUDIO")) {
+        // AUDIO=direct|boot: what the phone plays. Frames at real-time pace,
+        // as the app's emulator thread runs them, each followed by one
+        // frame's worth (735 samples) of what AAudio would take. Prints the
+        // loudness of every 100 ms and writes AUDIO_WAV (default /tmp/a.wav).
+        // Not modelled: on the phone the sound also plays while startDirect
+        // runs (~200 ms there, a few ms here), which is what flooded it.
+        if (!frame->speaker) { printf("NO-SPEAKER-BUFFER\n"); return 1; }
+        if (std::string(audio) == "direct") {
+            if (!autostart::startDirect(address, file.data() + 4, length, tsList.data())) {
+                printf("NEVER-REACHED-0801\n"); return 1;
+            }
+            printf("JUMPED address=%04X\n", address);
+        }
+        constexpr int kSamples = 735;
+        std::vector<int16_t> wav;
+        std::vector<int16_t> out(kSamples * 2);
+        auto next = std::chrono::steady_clock::now();
+        for (int i = 0; i < 60 * seconds; i++) {
+            next += std::chrono::nanoseconds(1000000000 / 60);
+            const uint64_t before = g_nCumulativeCycles;
+            frame->ExecuteOneFrame(1000000 / 60);
+            if (getenv("AUDIO_TRACE") && i % 6 == 0) {
+                DWORD play = 0, write = 0;
+                frame->speaker->GetCurrentPosition(&play, &write);
+                printf("frame %3d cycles=%6llu feedback=%6d play=%5u\n", i,
+                       (unsigned long long)(g_nCumulativeCycles - before), g_nCpuCyclesFeedback, play);
+            }
+            std::fill(out.begin(), out.end(), 0);
+            frame->speaker->mixInto(out.data(), kSamples, SPKR_SAMPLE_RATE, 2);
+            wav.insert(wav.end(), out.begin(), out.end());
+            std::this_thread::sleep_until(next);
+        }
+        const size_t window = SPKR_SAMPLE_RATE / 10;   // 100 ms, mono frames
+        for (size_t at = 0; at + window <= wav.size() / 2; at += window) {
+            double sum = 0;
+            for (size_t k = at; k < at + window; k++) sum += double(wav[k * 2]) * wav[k * 2];
+            printf("%4.1fs %6.0f\n", at / double(SPKR_SAMPLE_RATE), std::sqrt(sum / window));
+        }
+        const char *path = getenv("AUDIO_WAV") ? getenv("AUDIO_WAV") : "/tmp/a.wav";
+        if (FILE *w = fopen(path, "wb")) {
+            const uint32_t bytes = wav.size() * 2, rate = SPKR_SAMPLE_RATE, byteRate = rate * 4;
+            const uint32_t riff = 36 + bytes, fmtSize = 16;
+            const uint16_t pcm = 1, channels = 2, align = 4, bits = 16;
+            fwrite("RIFF", 1, 4, w); fwrite(&riff, 4, 1, w); fwrite("WAVEfmt ", 1, 8, w);
+            fwrite(&fmtSize, 4, 1, w); fwrite(&pcm, 2, 1, w); fwrite(&channels, 2, 1, w);
+            fwrite(&rate, 4, 1, w); fwrite(&byteRate, 4, 1, w); fwrite(&align, 2, 1, w);
+            fwrite(&bits, 2, 1, w); fwrite("data", 1, 4, w); fwrite(&bytes, 4, 1, w);
+            fwrite(wav.data(), 2, wav.size(), w);
+            fclose(w);
+            printf("WROTE %s\n", path);
+        }
+        return 0;
+    }
     if (getenv("LOAD")) {
         // As the app loads a save state: a fresh boot, then the state, before any frame.
         Snapshot_SetFilename(getenv("LOAD"));
