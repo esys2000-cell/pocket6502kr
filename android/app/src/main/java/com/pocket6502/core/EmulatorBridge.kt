@@ -15,7 +15,15 @@ interface EmulatorBridgeApi {
          * its command ([AutoStart.command]).
          */
         startFileName: String? = null,
-        startCommand: Int = 0
+        startCommand: Int = 0,
+        /**
+         * START A PROGRAM without DOS ([AutoStart.withoutDos]): the binary
+         * file's bytes to load at [startDirectAddress] and jump to, with its
+         * first track/sector list; null: [startFileName] goes through DOS.
+         */
+        startDirectAddress: Int = 0,
+        startDirectData: ByteArray? = null,
+        startDirectTsList: ByteArray? = null
     ): Int
     fun nativeKeyDown(pressToken: Long, appleKey: Int)
     fun nativeKeyUp(pressToken: Long)
@@ -88,7 +96,10 @@ object EmulatorBridge : EmulatorBridgeApi {
         appleModel: Int,
         romDirectoryPath: String?,
         startFileName: String?,
-        startCommand: Int
+        startCommand: Int,
+        startDirectAddress: Int,
+        startDirectData: ByteArray?,
+        startDirectTsList: ByteArray?
     ): Int
     external override fun nativeKeyDown(pressToken: Long, appleKey: Int)
     external override fun nativeKeyUp(pressToken: Long)

@@ -22,14 +22,19 @@ class FakeMachineBridge : EmulatorBridgeApi {
 
     var initStartFile: String? = null
     var initStartCommand = 0
+    var initDirectAddress = 0
+    var initDirectData: ByteArray? = null
     override fun nativeInit(
         diskPath: String?, disk2Path: String?, hdPath: String?, appleModel: Int, romDirectoryPath: String?,
-        startFileName: String?, startCommand: Int
+        startFileName: String?, startCommand: Int,
+        startDirectAddress: Int, startDirectData: ByteArray?, startDirectTsList: ByteArray?
     ): Int {
         record("init")
         initHdPath = hdPath
         initStartFile = startFileName
         initStartCommand = startCommand
+        initDirectAddress = startDirectAddress
+        initDirectData = startDirectData
         return initResult
     }
     override fun nativeRun() { record("run"); running = true }

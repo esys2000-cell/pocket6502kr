@@ -525,9 +525,8 @@ pick from <strong>Start which program?</strong>:</p>
 <ul>
   <li>Each row shows the program, the file it starts and the file's type
   (<em>OIL BARON · Applesoft BASIC</em>). Tap <strong>▶ START</strong></li>
-  <li>The disk boots as usual, and Pocket6502 starts that file instead of the
-  disk's menu. A message says <em>Starting …</em>. The disk itself is never
-  changed</li>
+  <li>Pocket6502 starts that file instead of the disk's menu. A message says
+  <em>Starting …</em>. The disk itself is never changed</li>
   <li>It's best effort. If it can't start the file, the disk simply boots to
   its own menu, and you pick the program there</li>
   <li>Some programs need the menu to set things up first. If one doesn't run
@@ -543,6 +542,10 @@ pick from <strong>Start which program?</strong>:</p>
   <li>The file is on a <strong>DOS 3.3</strong> disk: an Applesoft BASIC,
   Integer BASIC, binary or text (EXEC) file. ProDOS disks list their files in
   PROGRAMS ON DISK, but can't be started this way</li>
+  <li>Disks with their own loader menu instead of DOS (for example
+  <em>Beautiful Boot</em>) work too: binary programs are loaded and started
+  directly, without DOS. Applesoft and Integer BASIC programs on these disks
+  need DOS, so they usually end up at the disk's menu</li>
   <li>The Apple is a <strong>II Plus</strong> or <strong>IIe</strong>
   (<span class="kbd">SYS</span> → <strong>MODEL</strong>). It isn't offered on
   the original Apple II</li>

@@ -39,12 +39,23 @@ object DiskDirectory {
 
     /** Like [files], with each file's type (START A PROGRAM needs it). */
     fun entries(fileName: String, bytes: ByteArray): List<Entry>? {
+        val (data, prodosOrder) = floppy(fileName, bytes) ?: return null
+        if (prodosOrder) return prodos(data, dosOrder = false) ?: dos33(data, prodosOrderImage = true)
+        // A .dsk is usually DOS order, but ProDOS disks are often saved as .dsk too.
+        return dos33(data, prodosOrderImage = false) ?: prodos(data, dosOrder = true)
+    }
+
+    /**
+     * The disk as 140 KB of sectors and whether they're in ProDOS order; null
+     * when it isn't a 5.25" disk this can read.
+     */
+    private fun floppy(fileName: String, bytes: ByteArray): Pair<ByteArray, Boolean>? {
         val ext = fileName.substringAfterLast('.', "").lowercase()
         if (ext in DiskImageDecoder.EXTENSIONS) {
             // .nib / .woz decoded to sectors, .zip / .gz unpacked: then read as any other disk.
             val (name, data) = DiskImageDecoder.unpack(fileName, bytes) ?: return null
             if (name.substringAfterLast('.', "").lowercase() in DiskImageDecoder.EXTENSIONS) return null
-            return entries(name, data)
+            return floppy(name, data)
         }
         var data = bytes
         var prodosOrder = ext == "po"
@@ -61,12 +72,18 @@ object DiskDirectory {
             return null
         }
         if (data.size != FLOPPY) return null       // a hard disk: typing only
-        if (prodosOrder) return prodos(data, dosOrder = false) ?: dos33(data, prodosOrderImage = true)
-        // A .dsk is usually DOS order, but ProDOS disks are often saved as .dsk too.
-        return dos33(data, prodosOrderImage = false) ?: prodos(data, dosOrder = true)
+        return data to prodosOrder
     }
 
     // ---- DOS 3.3 ----
+
+    /** DOS 3.3 sector [s] of track [t]; null when off the disk. */
+    private fun dosSector(d: ByteArray, prodosOrderImage: Boolean, t: Int, s: Int): ByteArray? {
+        if (t !in 0..34 || s !in 0..15) return null
+        val phys = if (prodosOrderImage) prodosSectorOf(s) else s
+        val o = (t * 16 + phys) * SECTOR
+        return d.copyOfRange(o, o + SECTOR)
+    }
 
     /** DOS 3.3's file type byte (locked bit off) to its catalog letter. */
     private fun dosType(byte: Int): Char? = when (byte and 0x7F) {
@@ -77,12 +94,7 @@ object DiskDirectory {
 
     private fun dos33(d: ByteArray, prodosOrderImage: Boolean): List<Entry>? {
         if (d.size != FLOPPY) return null
-        fun sector(t: Int, s: Int): ByteArray? {
-            if (t !in 0..34 || s !in 0..15) return null
-            val phys = if (prodosOrderImage) prodosSectorOf(s) else s
-            val o = (t * 16 + phys) * SECTOR
-            return d.copyOfRange(o, o + SECTOR)
-        }
+        fun sector(t: Int, s: Int): ByteArray? = dosSector(d, prodosOrderImage, t, s)
         val vtoc = sector(17, 0) ?: return null
         val sectorsPerTrack = vtoc[0x35].toInt() and 0xFF
         if (vtoc[3].toInt() and 0xFF != 3 || sectorsPerTrack != 16) return null
@@ -105,6 +117,93 @@ object DiskDirectory {
             s = c[2].toInt() and 0xFF
         }
         return out.takeIf { it.isNotEmpty() }
+    }
+
+    // ---- START A PROGRAM without DOS (START_WITHOUT_DOS.md) ----
+
+    /**
+     * The first 48 bytes of DOS 3.3's boot sector (track 0, sector 0). The
+     * rest of the sector is unused space that differs from disk to disk. 291
+     * of Asimov's file-based compilations that START from DOS have exactly
+     * these bytes; a loader such as Beautiful Boot differs at byte 6.
+     */
+    private val dosBootSector: ByteArray =
+        ("01A527C909D018A52B4A4A4A4A09C085" +
+         "3FA95C853E18ADFE086DFF088DFE08AE" +
+         "FF083015BD4D08853DCEFF08ADFE0885")
+            .chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+    /**
+     * A binary file to start without DOS: its bytes ([data], without the
+     * 4-byte header) go to [address]; [tsList] is its first track/sector
+     * list sector (the hand-off Beautiful Boot's own files expect).
+     */
+    class BinaryFile(val address: Int, val data: ByteArray, val tsList: ByteArray)
+
+    /**
+     * START A PROGRAM's choice for a binary file: when the disk doesn't boot
+     * DOS 3.3's own boot sector, the file [name] (exactly as in the catalog),
+     * read to be started without DOS. Null when the disk boots DOS 3.3 (DOS
+     * starts it), or the file can't be started this way: not on the disk, not
+     * binary, or a header that doesn't fit (empty, past $BFFF, longer than
+     * the file).
+     */
+    fun binaryToStartWithoutDos(fileName: String, bytes: ByteArray, name: String): BinaryFile? {
+        val (d, prodosOrder) = floppy(fileName, bytes) ?: return null
+        val boot = dosSector(d, prodosOrder, 0, 0) ?: return null
+        if (boot.copyOfRange(0, dosBootSector.size).contentEquals(dosBootSector)) return null
+        fun sector(t: Int, s: Int) = dosSector(d, prodosOrder, t, s)
+        val vtoc = sector(17, 0) ?: return null
+        if (vtoc[3].toInt() and 0xFF != 3 || vtoc[0x35].toInt() and 0xFF != 16) return null
+        var t = vtoc[1].toInt() and 0xFF
+        var s = vtoc[2].toInt() and 0xFF
+        val seen = HashSet<Int>()
+        while (t != 0 && seen.add(t * 16 + s)) {
+            val c = sector(t, s) ?: return null
+            for (i in 0 until 7) {
+                val e = 0x0B + i * 35
+                val first = c[e].toInt() and 0xFF
+                if (first == 0 || first == 0xFF) continue
+                val entryName = String(ByteArray(30) { (c[e + 3 + it].toInt() and 0x7F).toByte() }, Charsets.US_ASCII).trimEnd()
+                if (entryName != name) continue
+                if (dosType(c[e + 2].toInt() and 0xFF) != 'B') return null
+                return binaryFrom(::sector, first, c[e + 1].toInt() and 0xFF)
+            }
+            t = c[1].toInt() and 0xFF
+            s = c[2].toInt() and 0xFF
+        }
+        return null
+    }
+
+    /** The binary file whose track/sector list starts at track [t], sector [s]. */
+    private fun binaryFrom(sector: (Int, Int) -> ByteArray?, t: Int, s: Int): BinaryFile? {
+        val firstList = sector(t, s) ?: return null
+        val out = java.io.ByteArrayOutputStream()
+        var lt = t
+        var ls = s
+        val seen = HashSet<Int>()
+        var header: Int? = null      // 4 + length, once the first sector is in
+        reading@ while (lt != 0 && seen.add(lt * 16 + ls)) {
+            val list = sector(lt, ls) ?: return null
+            for (p in 0 until 122) {
+                val dt = list[12 + p * 2].toInt() and 0xFF
+                val ds = list[13 + p * 2].toInt() and 0xFF
+                if (dt == 0 && ds == 0) break@reading
+                out.write(sector(dt, ds) ?: return null)
+                if (header == null) {
+                    val b = out.toByteArray()
+                    header = 4 + ((b[2].toInt() and 0xFF) or ((b[3].toInt() and 0xFF) shl 8))
+                }
+                if (out.size() >= header) break@reading
+            }
+            lt = list[1].toInt() and 0xFF
+            ls = list[2].toInt() and 0xFF
+        }
+        val bytes = out.toByteArray()
+        if (bytes.size < 4) return null
+        val address = le16(bytes, 0)
+        val length = le16(bytes, 2)
+        if (length == 0 || address + length > 0xC000 || 4 + length > bytes.size) return null
+        return BinaryFile(address, bytes.copyOfRange(4, 4 + length), firstList)
     }
 
     /**

@@ -20,7 +20,8 @@ enum Result {
     STARTED = 2,    // DOS used our name
     GAVE_UP = 3,    // no standard DOS 3.3 seen in time: booted normally
     NOT_USED = 4,   // the name was written, but DOS never ran it
-    CANCELLED = 5   // RESET, a disk swap, a state load or a stop came first
+    CANCELLED = 5,  // RESET, a disk swap, a state load or a stop came first
+    DIRECT = 6      // started without DOS: loaded and jumped to (startDirect)
 };
 
 /** DOS command bytes for $9E42. */
@@ -42,6 +43,22 @@ bool arm(const std::string &name, unsigned char command);
 
 /** After every video frame: the backup check, the confirmation and the time limits. */
 void afterFrame();
+
+/**
+ * START A PROGRAM without DOS, for a binary file on a disk whose boot sector
+ * isn't DOS 3.3's (a loader such as Beautiful Boot: START_WITHOUT_DOS.md).
+ * Runs the machine from power-on until the boot ROM is about to run the
+ * disk's boot sector ($0801), then, instead of it: puts what Beautiful Boot
+ * leaves for its files in memory ([tsList], the file's first track/sector
+ * list, at $0200; ($42) = $0300; $0478 = 0), copies [data] ([length] bytes,
+ * the file without its 4-byte header) to [address] and jumps there.
+ *
+ * Call right after the machine is built, before its first frame. Returns
+ * true (result DIRECT) once it has jumped; false (GAVE_UP: the machine just
+ * goes on booting) when the boot ROM didn't get there, or for bad arguments
+ * (NONE). The file must end below $C000.
+ */
+bool startDirect(int address, const unsigned char *data, int length, const unsigned char *tsList);
 
 /** RESET, a disk swap, a state load or a stop: stops waiting, puts the I/O table back. */
 void cancel();

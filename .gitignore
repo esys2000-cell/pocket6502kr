@@ -6,6 +6,7 @@ AppleWin-audetto/
 /*.md
 !/README.md
 /tools/asimov/review*.md
+/tools/harness/bin/
 
 # Local disk images and packaged applications.
 disks/

@@ -1,10 +1,14 @@
 package com.pocket6502.core
 
+import com.pocket6502.disk.library.DiskDirectory
+import java.io.File
+
 /**
  * START A PROGRAM (DISK_BROWSER_DESIGN.md, "START A TITLE DIRECTLY"): boot a
  * DOS 3.3 disk and start one of its files instead of the disk's greeting
- * program (its menu). The bridge (autostart.cpp) swaps the name in memory;
- * the disk itself is never changed.
+ * program (its menu). The bridge (autostart.cpp) swaps the name in memory,
+ * or, for a binary file on a loader disk, loads it without DOS
+ * ([withoutDos]); the disk itself is never changed.
  */
 object AutoStart {
 
@@ -43,9 +47,24 @@ object AutoStart {
     /** DOS keeps at most this many characters of a name. */
     const val MAX_NAME = 30
 
+    /**
+     * START A PROGRAM without DOS (START_WITHOUT_DOS.md): [target]'s file
+     * read from [disk] (drive 1's working copy) when it's a binary file on a
+     * disk that doesn't boot DOS 3.3's own boot sector (a loader such as
+     * Beautiful Boot); null when DOS should start it, as before.
+     */
+    fun withoutDos(disk: File?, target: Target?): DiskDirectory.BinaryFile? {
+        if (disk == null || target == null || target.type != 'B') return null
+        if (!disk.isFile || disk.length() > DiskDirectory.MAX_FILE_BYTES) return null
+        val bytes = runCatching { disk.readBytes() }.getOrNull() ?: return null
+        return DiskDirectory.binaryToStartWithoutDos(disk.name, bytes, target.file)
+    }
+
     /** What the bridge reports (autostart::Result): logged, not shown. */
     enum class Result(val code: Int) {
-        NONE(0), WAITING(1), STARTED(2), GAVE_UP(3), NOT_USED(4), CANCELLED(5);
+        NONE(0), WAITING(1), STARTED(2), GAVE_UP(3), NOT_USED(4), CANCELLED(5),
+        /** Started without DOS: the file was loaded and jumped to. */
+        DIRECT(6);
 
         companion object {
             fun of(code: Int): Result = entries.firstOrNull { it.code == code } ?: NONE
