@@ -89,12 +89,13 @@ in `tools/asimov/asimov_games.json`.
 
 ## Direct start: `direct_harness`
 
-`direct_harness.cpp` tests starting a binary (`B`) file **without DOS**, for
-loader disks like Beautiful Boot where the normal START gives up. When the
-boot ROM is about to run the disk's boot sector (`$0801`), it skips it: it
-reads the file from the DOS 3.3 catalog (VTOC at track 17, then the file's
-track/sector list), copies it to its load address and jumps there, as BRUN
-would. This logic is not in the app yet; the harness is where it's proven.
+`direct_harness.cpp` tests starting a binary (`B`) file **without DOS**
+(`START_WITHOUT_DOS.md`), for loader disks like Beautiful Boot where the
+normal START gives up. It reads the file from the DOS 3.3 catalog (VTOC at
+track 17, then the file's track/sector lists) and hands it to the app's own
+`autostart::startDirect()`, which runs to the boot sector (`$0801`), loads
+the file instead and jumps to it. `build.sh` links the app's
+`autostart.cpp`, so this tests what ships.
 
 ```bash
 tools/harness/build.sh direct_harness
@@ -112,9 +113,26 @@ python3 tools/harness/hgr.py tools/harness/bin/direct.mem 1 shot.png   # 2 = pag
 
 Video mode bits (AppleWin `Video.h`): `0x04` hi-res, `0x20` page 2, `0x40` text.
 
-`MENUKEY=C` is the reference run: no direct start; boot the disk as it is
-and press `C` after 5 seconds, as a person would in its menu. If a direct
-start looks wrong, compare it with this.
+| Setting | Meaning |
+|---|---|
+| `ENHANCED=1` | An enhanced IIe (65C02), the app's default model, instead of the IIe |
+| `MENUKEY=C` | The reference run: no direct start. Boot the disk as it is and press `C` after 5 seconds, as a person would in its menu, and print what the disk's loader leaves when it jumps to the file (`LOADER-JUMP …`; `ZP=1` adds page 0, `PAGES=1` pages 2 and 3). If a direct start looks wrong, compare it with this |
+
+Beautiful Boot's menu letters follow the catalog's order (A = first file).
+
+### Checking many disks
+
+The test `StartWithoutDosTest.realDisks` runs the app's Kotlin reader over a
+folder of disks and writes `android/app/build/without-dos.txt` (disk, file,
+address and length it would start without DOS, or `-`):
+
+```bash
+cd android && POCKET6502_DISKS=/path/to/disks \
+  ./gradlew :app:testExternalAsimovDebugUnitTest --tests '*StartWithoutDosTest*'
+```
+
+Compare it with `direct_harness` on the same files: both should pick the
+same files with the same address and length.
 
 ## History
 
@@ -122,7 +140,8 @@ Rebuilt 2026-10-27 from the chat where START A PROGRAM was built (the copy in
 `/tmp/autostart` was lost when WSL restarted). That chat also had variants for
 sweeping many disks and saving hi-res screens; only this one was rebuilt.
 
-`direct_harness` was added the same day. Result on the two Beautiful Boot
-disks: all 12 binaries start with a direct jump. Spy Hunter's screen stops at
-the same `pc` when it's picked from the disk's own menu, so that's the disk
-in this emulator, not the direct start.
+`direct_harness` was added the same day. On the two Beautiful Boot disks
+all 12 binaries start. Spy Hunter's screen stops at the same `pc` when it's
+picked from the disk's own menu, so that's the disk in this emulator, not the
+direct start. The full sweep of Asimov's `file_based` folder (346 binary
+files on 94 loader disks) is in `START_WITHOUT_DOS.md`, "Tested".

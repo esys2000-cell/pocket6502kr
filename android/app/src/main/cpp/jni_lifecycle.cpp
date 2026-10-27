@@ -176,7 +176,10 @@ Java_com_pocket6502_core_EmulatorBridge_nativeInit(
     jint appleModel,
     jstring romDirectoryPath,
     jstring startFileName,
-    jint startCommand
+    jint startCommand,
+    jint startDirectAddress,
+    jbyteArray startDirectData,
+    jbyteArray startDirectTsList
 ) {
     LOGI("=== nativeInit START ===");
     std::lock_guard<std::mutex> lifecycle(gLifecycleMutex);
@@ -197,6 +200,15 @@ Java_com_pocket6502_core_EmulatorBridge_nativeInit(
     const std::string romDirectory = jstringToString(env, romDirectoryPath);
     if (!romDirectory.empty()) LOGI("User ROM directory: %s", romDirectory.c_str());
     const std::string startFile = jstringToString(env, startFileName);
+    // START A PROGRAM without DOS: the file's bytes and its first track/sector list.
+    std::vector<unsigned char> directData, directTsList;
+    if (startDirectData && startDirectTsList && env->GetArrayLength(startDirectTsList) == 256) {
+        const jsize n = env->GetArrayLength(startDirectData);
+        directData.resize(n);
+        env->GetByteArrayRegion(startDirectData, 0, n, reinterpret_cast<jbyte *>(directData.data()));
+        directTsList.resize(256);
+        env->GetByteArrayRegion(startDirectTsList, 0, 256, reinterpret_cast<jbyte *>(directTsList.data()));
+    }
 
     // Build the machine under gEmuMutex, so no JNI call can observe it half made.
     std::unique_lock<std::mutex> emuLock(gEmuMutex);
@@ -260,8 +272,15 @@ Java_com_pocket6502_core_EmulatorBridge_nativeInit(
         LOGI("Step 9: Post-begin state: g_nAppMode=%d", g_nAppMode);
 
         // START A PROGRAM, for this boot only. After Begin(): AppleWin has
-        // filled the I/O table the motor-off check wraps.
-        if (!startFile.empty()) {
+        // filled the I/O table the motor-off check wraps. Without DOS: run
+        // to the boot sector now, before the first frame, load and jump.
+        if (!directData.empty()) {
+            const bool jumped = autostart::startDirect(startDirectAddress, directData.data(),
+                static_cast<int>(directData.size()), directTsList.data());
+            LOGI("Start a title without DOS: %s at $%04X, %zu bytes: %s", startFile.c_str(),
+                 static_cast<unsigned>(startDirectAddress) & 0xFFFF, directData.size(),
+                 jumped ? "jumped" : "boot sector not reached, booting normally");
+        } else if (!startFile.empty()) {
             const bool armed = autostart::arm(startFile, static_cast<unsigned char>(startCommand));
             LOGI("Start a title: %s (command $%02X) %s", startFile.c_str(),
                  static_cast<unsigned>(startCommand) & 0xFF, armed ? "armed" : "not armed");
@@ -331,7 +350,7 @@ Java_com_pocket6502_core_EmulatorBridge_nativeReset(JNIEnv *, jobject) {
 }
 
 // START A PROGRAM's outcome for this boot: autostart::Result (0 nothing asked,
-// 1 waiting, 2 started, 3 gave up, 4 DOS didn't use it, 5 cancelled).
+// 1 waiting, 2 started, 3 gave up, 4 DOS didn't use it, 5 cancelled, 6 started without DOS).
 JNIEXPORT jint JNICALL
 Java_com_pocket6502_core_EmulatorBridge_nativeGetAutoStartResult(JNIEnv *, jobject) {
     if (!gInitialized) return autostart::NONE;

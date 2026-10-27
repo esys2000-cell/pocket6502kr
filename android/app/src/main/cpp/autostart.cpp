@@ -5,6 +5,9 @@
 #include "Core.h"
 #include "CPU.h"
 #include "Memory.h"
+#include "CardManager.h"
+#include "Speaker.h"
+#include "NTSC.h"
 
 #include <cstring>
 
@@ -180,6 +183,53 @@ void afterFrame() {
 void cancel() {
     if (gResult == WAITING) gResult = CANCELLED;
     restoreIo();
+}
+
+bool startDirect(int address, const unsigned char *data, int length, const unsigned char *tsList) {
+    cancel();
+    gResult = NONE;
+    if (!data || !tsList || length <= 0 || address < 0 || address + length > 0xC000) return false;
+
+    // Instruction by instruction until the boot ROM jumps to the boot sector
+    // (about 1.7 s from power-on). The cards and the speaker are told the
+    // cycles as a frame would, in 1 ms batches.
+    constexpr int kBootSector = 0x0801;
+    const unsigned __int64 limit = cyclesFor(5.0);
+    const uint32_t batch = static_cast<uint32_t>(Get6502BaseClock() / 1000.0);
+    const UINT perFrame = NTSC_GetCyclesPerFrame();
+    unsigned __int64 ran = 0;
+    uint32_t pending = 0;
+    while (regs.pc != kBootSector && ran < limit) {
+        const uint32_t cycles = CpuExecute(1, false);
+        ran += cycles;
+        pending += cycles;
+        if (pending >= batch) {
+            GetCardMgr().Update(pending);
+            SpkrUpdate(pending);
+            g_dwCyclesThisFrame = (g_dwCyclesThisFrame + pending) % perFrame;
+            pending = 0;
+        }
+    }
+    if (pending) {
+        GetCardMgr().Update(pending);
+        SpkrUpdate(pending);
+        g_dwCyclesThisFrame = (g_dwCyclesThisFrame + pending) % perFrame;
+    }
+    if (regs.pc != kBootSector) {
+        gResult = GAVE_UP;
+        return false;
+    }
+
+    // Beautiful Boot's hand-off first, then the file: a file that loads
+    // over $0200-$04FF keeps its own bytes.
+    std::memcpy(mem + 0x200, tsList, 256);
+    mem[0x42] = 0x00;
+    mem[0x43] = 0x03;
+    mem[0x478] = 0;
+    std::memcpy(mem + address, data, length);
+    regs.pc = static_cast<WORD>(address);
+    gResult = DIRECT;
+    return true;
 }
 
 Result result() { return gResult; }

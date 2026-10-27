@@ -57,7 +57,7 @@ class MachinePolls(
     fun watchAutoStart(target: AutoStart.Target) {
         autoStartJob?.cancel()
         autoStartJob = scope.launch {
-            onNotice("Starting ${target.title}… (best effort: standard DOS 3.3 disks only)")
+            onNotice("Starting ${target.title}… (best effort)")
             while (alive()) {
                 val result = AutoStart.Result.of(bridge.nativeGetAutoStartResult())
                 if (result != AutoStart.Result.WAITING) {

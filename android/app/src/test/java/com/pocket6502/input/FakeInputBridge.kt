@@ -41,7 +41,10 @@ class FakeInputBridge : EmulatorBridgeApi {
         appleModel: Int,
         romDirectoryPath: String?,
         startFileName: String?,
-        startCommand: Int
+        startCommand: Int,
+        startDirectAddress: Int,
+        startDirectData: ByteArray?,
+        startDirectTsList: ByteArray?
     ): Int = 0
     override fun nativeRun() = Unit
     override fun nativeStop() = Unit

@@ -4,6 +4,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.File
 
 /** Everything that wants the emulator paused says so with a reason. */
 enum class PauseReason {
@@ -153,6 +154,8 @@ class MachineController(
     suspend fun start(config: MachineConfig, afterInit: (EmulatorBridgeApi.() -> List<String>)? = null): StartResult {
         if (alive) stop()
         val result = withContext(control) {
+            // A binary file on a loader disk starts without DOS; the disk is read here, off the UI thread.
+            val direct = AutoStart.withoutDos(config.diskPath?.let(::File), config.autoStart)
             bridge.nativeInit(
                 diskPath = config.diskPath,
                 disk2Path = config.disk2Path,
@@ -160,7 +163,10 @@ class MachineController(
                 appleModel = config.modelId,
                 romDirectoryPath = config.romDirectory,
                 startFileName = config.autoStart?.file,
-                startCommand = config.autoStart?.command ?: 0
+                startCommand = config.autoStart?.command ?: 0,
+                startDirectAddress = direct?.address ?: 0,
+                startDirectData = direct?.data,
+                startDirectTsList = direct?.tsList
             )
         }
         if (result != 0) return StartResult.Failed(bridge.nativeGetLastError())

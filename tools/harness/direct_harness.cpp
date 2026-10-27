@@ -1,10 +1,9 @@
-// START A PROGRAM experiment: start a binary (B) file without DOS.
+// START A PROGRAM without DOS (START_WITHOUT_DOS.md) on the desktop.
 //
-// Boots DISK in drive 1 as an Apple IIe. When the Disk II boot ROM has loaded
-// the disk's boot sector and is about to run it ($0801), the boot sector is
-// not run: the file NAME is read from the disk's DOS 3.3 catalog (VTOC at
-// track 17), copied to its load address, and the CPU jumps there, the way
-// BRUN or a loader such as Beautiful Boot would. The disk is never written.
+// Boots DISK in drive 1 as an Apple IIe, reads the binary file NAME from the
+// disk's DOS 3.3 catalog (VTOC at track 17) and hands it to the app's own
+// autostart::startDirect() (android/app/src/main/cpp/autostart.cpp): run to
+// the boot sector, load the file instead, jump. The disk is never written.
 //
 // Usage: direct_harness DISK NAME [SECONDS]   (default 8 emulated seconds)
 // Prints the result, the video mode and the text screen, and writes the
@@ -22,6 +21,7 @@
 #include "CardManager.h"
 #include "Interface.h"
 #include "Video.h"
+#include "autostart.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -42,6 +42,7 @@ struct HeadlessFrame : public common2::GNUFrame {
 namespace {
 
 std::vector<unsigned char> gDisk;   // a 140 KB DOS-order image
+std::vector<unsigned char> tsList;  // the file's first track/sector list sector
 
 const unsigned char *sector(int t, int s) {
     if (t < 0 || t > 34 || s < 0 || s > 15) return nullptr;
@@ -68,6 +69,7 @@ bool readFile(const std::string &want, std::vector<unsigned char> &out, int &typ
             while (lt && lists++ < 64) {            // the track/sector list chain
                 const unsigned char *list = sector(lt, ls);
                 if (!list) return false;
+                if (tsList.empty()) tsList.assign(list, list + 256);
                 for (int p = 0; p < 122; p++) {
                     const int dt = list[12 + p * 2], ds = list[13 + p * 2];
                     if (dt == 0 && ds == 0) return true;   // end of file
@@ -123,25 +125,35 @@ int main(int argc, char **argv) {
     options.disk1 = argv[1];
     const LoggerContext logger(false);
     const RegistryContext registry(std::make_shared<common2::PTreeRegistry>());
+    // ENHANCED=1: an enhanced IIe (65C02), the app's default model.
+    if (getenv("ENHANCED")) SetApple2Type(A2TYPE_APPLE2EENHANCED);
     auto paddle = std::make_shared<Paddle>();
     auto frame = std::make_shared<HeadlessFrame>(options);
     const common2::CommonInitialisation init(frame, paddle, options);
 
     // MENUKEY=C: the reference run. Don't load anything; boot the disk as it
-    // is and press C after 5 seconds, as a person picking from its menu would.
+    // is and press C after 5 seconds, as a person picking from its menu would,
+    // and show what the disk's loader leaves in memory when it jumps to the
+    // file (ZP=1 adds page 0, PAGES=1 pages 2 and 3).
     const char *menuKey = getenv("MENUKEY");
     const uint64_t perFrame = (uint64_t)(g_fCurrentCLK6502 / 60.0);
     if (menuKey) {
         for (int i = 0; i < 60 * 5; i++) { const DWORD ran = CpuExecute((uint32_t)perFrame, false); GetCardMgr().Update(ran); }
         addKeyToBuffer((BYTE)menuKey[0]);
         printf("PRESSED %c\n", menuKey[0]);
+        uint64_t n = 0;
+        while (regs.pc != address && n++ < 50000000) CpuExecute(1, false);
+        if (regs.pc == address) {
+            printf("LOADER-JUMP a=%02X x=%02X y=%02X s=%02X zp42=%02X%02X slot0478=%02X zp26=%02X%02X zp2B=%02X\n",
+                   regs.a, regs.x, regs.y, regs.sp & 0xFF, mem[0x43], mem[0x42], mem[0x478], mem[0x27], mem[0x26], mem[0x2B]);
+            if (getenv("ZP")) { for (int z = 0; z < 256; z++) printf("%02X%s", mem[z], (z & 15) == 15 ? "\n" : " "); }
+            if (getenv("PAGES")) { for (int z = 0x200; z < 0x400; z++) printf("%02X%s", mem[z], (z & 31) == 31 ? "\n" : " "); }
+        }
     } else {
-        // Run until the boot ROM jumps into the boot sector.
-        uint64_t steps = 0;
-        while (regs.pc != 0x0801 && steps++ < 20000000) CpuExecute(1, false);
-        if (regs.pc != 0x0801) { printf("NEVER-REACHED-0801\n"); return 1; }
-        std::memcpy(mem + address, file.data() + 4, length);
-        regs.pc = static_cast<WORD>(address);
+        // The app's own code (autostart.cpp), as nativeInit calls it.
+        if (!autostart::startDirect(address, file.data() + 4, length, tsList.data())) {
+            printf("NEVER-REACHED-0801 result=%d\n", autostart::result()); return 1;
+        }
         printf("JUMPED address=%04X length=%04X\n", address, length);
     }
 
