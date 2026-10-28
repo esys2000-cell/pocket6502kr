@@ -1,6 +1,7 @@
 package com.pocket6502.core
 
 import android.app.Application
+import com.pocket6502.custominput.ControllerInput
 import android.net.Uri
 import android.util.Log
 import androidx.compose.runtime.getValue
@@ -140,6 +141,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             if (h.enabled) touchHaptics.buzz(h.strengthPercent, h.lengthMs)
         }
     )
+
+    /** Game controllers, through [keyInput]; the screen sets their map ([ControllerInput.setMap]). */
+    val controllerInput = ControllerInput(keyInput)
 
     // --- Haptics ---
 

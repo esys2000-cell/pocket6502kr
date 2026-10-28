@@ -83,11 +83,12 @@ class KeyInputHandler(
             if (capsLockActive) add("CAPS")
         }
 
-    fun pressKey(pressToken: Long, keyDef: KeyDef) {
+    /** [haptic]: buzz as a touch key does; false for a controller. */
+    fun pressKey(pressToken: Long, keyDef: KeyDef, haptic: Boolean = true) {
         val family = keyboardFamily()
         val metadata = KeyActionRegistry.metadata(keyDef.action) ?: return
         if (family !in metadata.supportedFamilies) return
-        if (metadata.behavior != KeyActionBehavior.NONE) touchHaptic()
+        if (haptic && metadata.behavior != KeyActionBehavior.NONE) touchHaptic()
         when (metadata.behavior) {
             KeyActionBehavior.NONE -> return
             KeyActionBehavior.MOMENTARY_MODIFIER -> {
@@ -153,9 +154,14 @@ class KeyInputHandler(
         bridge.nativeKeyUp(pressToken)
     }
 
-    /** A touch fire button (B0, B1, B0+B1) is pressed or let go. */
-    fun setPaddleButtonMaskSource(affectedMask: Int, source: String, pressed: Boolean) {
-        if (pressed) touchHaptic()
+    /** A fire button (touch B0, B1, B0+B1, or a controller's) is pressed or let go. */
+    fun setPaddleButtonMaskSource(
+        affectedMask: Int,
+        source: String,
+        pressed: Boolean,
+        haptic: Boolean = true
+    ) {
+        if (pressed && haptic) touchHaptic()
         updatePaddleButtons(affectedMask, source, pressed)
     }
 
@@ -180,10 +186,10 @@ class KeyInputHandler(
      * [x], [y] in -1..1. The newest holder wins. Buzzes once when the stick
      * leaves the centre (its dead zone already reads as exactly 0, 0).
      */
-    fun setPaddleAxesSource(source: String, x: Float, y: Float) {
+    fun setPaddleAxesSource(source: String, x: Float, y: Float, haptic: Boolean = true) {
         val previous = paddleAxesOwners.remove(source)
         val wasCentred = previous == null || (previous.first == 0f && previous.second == 0f)
-        if (wasCentred && (x != 0f || y != 0f)) touchHaptic()
+        if (haptic && wasCentred && (x != 0f || y != 0f)) touchHaptic()
         paddleAxesOwners[source] = x to y
         bridge.nativeSetPaddleAxes(x, y)
     }

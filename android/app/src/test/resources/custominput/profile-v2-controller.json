@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 2,
+  "id": "sample-v2-controller",
+  "name": "Sample v2 controller",
+  "canvas": {
+    "widthUnits": 12,
+    "heightUnits": 32,
+    "snapUnits": 0.25
+  },
+  "controls": [],
+  "controller": {
+    "buttons": {
+      "a": { "fire": 0 },
+      "b": { "fire": 1 },
+      "x": { "key": "SPC" },
+      "l1": { "key": "CTRL" },
+      "start": { "key": "RET" },
+      "select": { "key": "ESC" }
+    },
+    "dpad": { "mode": "keys", "keys": { "north": "I", "west": "J", "south": "K", "east": "L" } },
+    "leftStick": { "mode": "joystick", "deadZone": 0.2, "sensitivity": 1.5, "responseCurve": 0.8 },
+    "rightStick": { "mode": "none" }
+  }
+}

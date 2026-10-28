@@ -1,11 +1,13 @@
 package com.pocket6502.ui
 
 import android.content.Intent
+import android.hardware.input.InputManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.InputDevice
 import android.view.KeyEvent
+import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.BackHandler
@@ -42,6 +44,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.pocket6502.custominput.ControllerMap
 import com.pocket6502.custominput.CustomInputEditor
 import com.pocket6502.custominput.CustomInputProfile
 import com.pocket6502.custominput.CustomProfileDestination
@@ -141,10 +144,12 @@ class MainActivity : ComponentActivity() {
     /**
      * A physical keyboard types into the game while no menu or dialog is
      * open; the app's own screens are used with touch or a mouse. Only
-     * typing keyboards count; a game controller's D-pad also sends key
-     * events and must not turn into arrow keys.
+     * typing keyboards count. Game controllers are checked first: their
+     * D-pad also sends arrow key codes, and some handhelds may report their
+     * built-in controls as a keyboard too.
      */
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (dispatchControllerKey(event)) return true
         val keys = emulatorVm.keyInput
         when (event.action) {
             KeyEvent.ACTION_UP ->
@@ -171,6 +176,68 @@ class MainActivity : ComponentActivity() {
         return super.dispatchKeyEvent(event)
     }
 
+    /**
+     * A controller button or D-pad key. On the game screen it's taken even
+     * while the controller is off (FULL, SPLIT, a pulled-down keyboard), so
+     * an unused B never turns into Back and leaves the app. Elsewhere (menus,
+     * dialogs, other screens) it goes to Android as usual.
+     */
+    private fun dispatchControllerKey(event: KeyEvent): Boolean {
+        if (!ControllerEvents.isControllerCached(event.device)) return false
+        val key = ControllerEvents.padKey(event.keyCode) ?: return false
+        val pad = emulatorVm.controllerInput
+        return when (event.action) {
+            KeyEvent.ACTION_DOWN -> pad.keyDown(
+                deviceId = event.deviceId,
+                keyCode = event.keyCode,
+                key = key,
+                gameScreen = emulatorVm.acceptsGameKeys(),
+                isRepeat = event.repeatCount > 0
+            )
+            KeyEvent.ACTION_UP -> pad.keyUp(event.deviceId, event.keyCode)
+            else -> false
+        }
+    }
+
+    /** Controller sticks, triggers and hat (a D-pad sent as axes). */
+    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+        if (ControllerEvents.isControllerMotion(event) &&
+            emulatorVm.controllerInput.motion(
+                event.deviceId,
+                ControllerEvents.axes(event),
+                gameScreen = emulatorVm.acceptsGameKeys()
+            )
+        ) return true
+        return super.dispatchGenericMotionEvent(event)
+    }
+
+    private val controllerListener = object : InputManager.InputDeviceListener {
+        override fun onInputDeviceAdded(deviceId: Int) {
+            ControllerEvents.forget(deviceId)
+            if (ControllerEvents.isControllerCached(InputDevice.getDevice(deviceId))) {
+                emulatorVm.controllerInput.deviceAdded(deviceId)
+            }
+        }
+
+        override fun onInputDeviceRemoved(deviceId: Int) {
+            ControllerEvents.forget(deviceId)
+            // A pad that drops mid-press never sends its key-up: let go now.
+            emulatorVm.controllerInput.deviceRemoved(deviceId)
+        }
+
+        override fun onInputDeviceChanged(deviceId: Int) {
+            ControllerEvents.forget(deviceId)
+            if (!ControllerEvents.isControllerCached(InputDevice.getDevice(deviceId))) {
+                emulatorVm.controllerInput.deviceRemoved(deviceId)
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        getSystemService(InputManager::class.java).unregisterInputDeviceListener(controllerListener)
+        super.onDestroy()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Android 12+ sends the app to the background on Back at the game
@@ -185,6 +252,9 @@ class MainActivity : ComponentActivity() {
             })
         }
         incomingProfileUri = intent.data.takeIf { intent.action == Intent.ACTION_VIEW }
+        // Controllers: the first one found drives the Apple joystick.
+        getSystemService(InputManager::class.java).registerInputDeviceListener(controllerListener, null)
+        ControllerEvents.connectedIds().forEach(emulatorVm.controllerInput::deviceAdded)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         WindowInsetsControllerCompat(window, window.decorView).let { controller ->
             controller.hide(WindowInsetsCompat.Type.systemBars())
@@ -318,6 +388,15 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     val customError = (customState.dialog as? CustomProfileDialog.Error)?.message.orEmpty()
     val customProfileLoaded = customState.initialized &&
         !customState.loading && customState.family == keyboardFamily
+    // Controllers play only in CUSTOM, with the active profile's buttons or
+    // the built-in default. Not with the keyboard pulled down: the mode is
+    // FULL then, a deliberate choice to type.
+    val controllerMap = if (inputMode == InputMode.CUSTOM && customProfileLoaded) {
+        customProfile?.controller ?: ControllerMap.default(keyboardFamily)
+    } else {
+        null
+    }
+    SideEffect { emulatorViewModel.controllerInput.setMap(controllerMap) }
     val customSaving = customState.saving
     val showProfileManager = customState.destination is CustomProfileDestination.Manager
 

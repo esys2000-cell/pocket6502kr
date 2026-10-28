@@ -149,7 +149,9 @@ data class CustomInputProfile(
     val widthUnits: Float = CUSTOM_CANVAS_WIDTH,
     val heightUnits: Float = CUSTOM_CANVAS_HEIGHT,
     val snapUnits: Float = CUSTOM_SNAP_UNITS,
-    val controls: List<CustomControl> = emptyList()
+    val controls: List<CustomControl> = emptyList(),
+    /** The controller's button map; null = use [ControllerMap.default]. */
+    val controller: ControllerMap? = null
 )
 
 data class CustomInputProfileCatalog(
@@ -216,6 +218,7 @@ object CustomInputValidator {
                 add("Button $button may only be placed once")
             }
         }
+        profile.controller?.let { addAll(ControllerMapValidator.validate(it, family)) }
     }.distinct()
 
     private fun validateControl(
@@ -477,7 +480,8 @@ object CustomInputProfileStore {
             widthUnits = canvas.getDouble("widthUnits").toFloat(),
             heightUnits = canvas.getDouble("heightUnits").toFloat(),
             snapUnits = canvas.getDouble("snapUnits").toFloat(),
-            controls = controls
+            controls = controls,
+            controller = root.optJSONObject(ControllerMapJson.FIELD)?.let(ControllerMapJson::parse)
         )
         return profile to storedVersion
     }
@@ -499,6 +503,7 @@ object CustomInputProfileStore {
                 put(encodeControl(control))
             }
         })
+        profile.controller?.let { put(ControllerMapJson.FIELD, ControllerMapJson.encode(it)) }
     }
 
     internal fun encodeExport(
