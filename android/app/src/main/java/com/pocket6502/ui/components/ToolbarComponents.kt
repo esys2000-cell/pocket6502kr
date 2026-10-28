@@ -395,6 +395,44 @@ fun ToolbarCommandButton(
     active: Boolean = false,
     onClick: () -> Unit
 ) {
+    ToolbarButtonFrame(contentDescription, active, onClick) { lit ->
+        Text(
+            text = label,
+            color = if (lit) Pocket6502Colors.PhosphorBright else Pocket6502Colors.Phosphor,
+            fontFamily = Pocket6502FontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 10.sp,
+            lineHeight = 12.sp,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Clip
+        )
+    }
+}
+
+/** A toolbar button showing the keyboard icon; lit while [active]. */
+@Composable
+fun ToolbarKeyboardButton(
+    contentDescription: String,
+    active: Boolean,
+    onClick: () -> Unit
+) {
+    ToolbarButtonFrame(contentDescription, active, onClick) { lit ->
+        KeyboardIcon(
+            color = if (lit) Pocket6502Colors.PhosphorBright else Pocket6502Colors.Phosphor,
+            width = 22.dp
+        )
+    }
+}
+
+/** The look every toolbar button shares: lit (glow, bright border) while active or pressed. */
+@Composable
+private fun ToolbarButtonFrame(
+    contentDescription: String,
+    active: Boolean,
+    onClick: () -> Unit,
+    content: @Composable (lit: Boolean) -> Unit
+) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val shape = RoundedCornerShape(6.dp)
@@ -426,16 +464,6 @@ fun ToolbarCommandButton(
             .padding(horizontal = 8.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = label,
-            color = if (lit) Pocket6502Colors.PhosphorBright else Pocket6502Colors.Phosphor,
-            fontFamily = Pocket6502FontFamily,
-            fontWeight = FontWeight.Bold,
-            fontSize = 10.sp,
-            lineHeight = 12.sp,
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Clip
-        )
+        content(lit)
     }
 }

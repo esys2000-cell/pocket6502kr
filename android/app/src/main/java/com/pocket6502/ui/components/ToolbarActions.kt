@@ -40,10 +40,11 @@ class GameActions(
     val onSetSessionOnStart: (com.pocket6502.core.SessionOnStart) -> Unit
 )
 
-/** KEYS: which input, custom profiles, paste, haptics. */
+/** INPUT: which input, custom profiles, paste, haptics. [onToggleFull] is the keyboard button by the drives. */
 class InputActions(
     val onSplit: () -> Unit,
     val onFull: () -> Unit,
+    val onToggleFull: () -> Unit,
     val onCustom: () -> Unit,
     val onEditCustom: () -> Unit,
     val onSaveCustom: () -> Unit,

@@ -183,10 +183,10 @@ fun EmulatorToolbar(
                 actions.onDiskLibrary()
             }
 
-            // KEYS menu
+            // INPUT menu
             Box {
                 ToolbarCommandButton(
-                    label = "KEYS",
+                    label = "INPUT",
                     contentDescription = "Input",
                     active = showInputMenu
                 ) {
@@ -292,6 +292,18 @@ fun EmulatorToolbar(
             SpeedBadge(label = formatSpeed(emuState.speedPercent))
             Spacer(modifier = Modifier.width(6.dp))
         }
+        // Next to the drives: FULL keyboard on and off, without the INPUT menu.
+        ToolbarKeyboardButton(
+            contentDescription = if (inputMode == InputMode.FULL_KEYBOARD) "Close the full keyboard" else "Open the full keyboard",
+            active = inputMode == InputMode.FULL_KEYBOARD
+        ) {
+            showSystemMenu = false
+            showInputMenu = false
+            showViewMenu = false
+            showGameMenu = false
+            actions.input.onToggleFull()
+        }
+        Spacer(modifier = Modifier.width(6.dp))
         Box {
             DiskActivityChip(
                 activity = emuState.diskActivity,
@@ -494,7 +506,7 @@ private fun HapticsMenuPage(
     onSetLength: (Int) -> Unit,
     onTest: () -> Unit
 ) {
-    CommandMenuItem("<  KEYS") { onBack() }
+    CommandMenuItem("<  INPUT") { onBack() }
     if (!haptics.available) {
         CommandMenuNote("THIS DEVICE CAN'T VIBRATE.")
         return

@@ -98,7 +98,7 @@ left and right.</p>
   <li><strong>Left control strip</strong> - the keyboard or your custom controls</li>
   <li><strong>Apple II display</strong> - the emulated screen</li>
   <li><strong>Right control strip</strong> - the keyboard or your custom controls</li>
-  <li><strong>Toolbar</strong> - SYS, GAME, DISK, KEYS, VIEW, ABOUT</li>
+  <li><strong>Toolbar</strong> - SYS, GAME, DISK, INPUT, VIEW, ABOUT</li>
   <li><strong>Disk activity</strong> - shows when a drive is reading or writing</li>
 </ul>
 
@@ -135,7 +135,8 @@ buttons fit.</p>
   <tr><td>SYS</td><td>Reset, speed, audio, Apple model and ROMs - see <a href="#system-settings">System Settings</a></td></tr>
   <tr><td>GAME</td><td>★ SAVE and ▶ LOAD - see <a href="#save-states">Save States</a>; ▣ SET AS PICTURE - see <a href="#pictures">Pictures</a>; AUTOSAVE SESSION - see <a href="#autosave-session">AUTOSAVE SESSION setting</a></td></tr>
   <tr><td>DISK</td><td>Opens your disk library - see <a href="#loading-disks">Loading Disks</a></td></tr>
-  <tr><td>KEYS</td><td>Input mode, haptics, paste and custom controls - see <a href="#input-modes">Input Modes</a></td></tr>
+  <tr><td>INPUT</td><td>Input mode, haptics, paste and custom controls - see <a href="#input-modes">Input Modes</a></td></tr>
+  <tr><td>Keyboard button</td><td>The keyboard picture next to the drive lights opens the Full keyboard; tap it again to go back to the input you had - see <a href="#input-modes">Input Modes</a></td></tr>
   <tr><td>VIEW</td><td>Display size, video mode and screen effects - see <a href="#view-settings">View Settings</a></td></tr>
   <tr><td>ABOUT</td><td>Version, a link to this help page, source code, licences and notices</td></tr>
 </table>
@@ -682,7 +683,7 @@ picture is one you took.</div>
 <!-- ═══════════════════════════════════════════ -->
 <h2 id="input-modes">Input Modes</h2>
 
-<p>Tap <span class="kbd">KEYS</span> on the toolbar to choose how you type and
+<p>Tap <span class="kbd">INPUT</span> on the toolbar to choose how you type and
 play:</p>
 
 <table class="gesture-table">
@@ -727,7 +728,11 @@ remembers how you left them.</p>
 <p>A large keyboard fills the game area, with the Apple II display behind it at
 the biggest size that fits. The toolbar stays at the bottom, below the keys, as
 in the other modes. To leave Full mode, choose another mode from
-<strong>KEYS</strong>.</p>
+<strong>INPUT</strong>.</p>
+<p>The <strong>keyboard button</strong> next to the drive lights on the toolbar
+is a shortcut: tap it to open the Full keyboard, and tap it again to go back to
+the input you had before (Split, or your custom controls). It's lit while the
+Full keyboard is on.</p>
 <ul>
   <li><strong>◑ 90%</strong> (top right) opens a slider that sets how
   see-through the keys are, from 30% to 100% in 5% steps. The keys change as
@@ -736,7 +741,7 @@ in the other modes. To leave Full mode, choose another mode from
   <li><strong>HIDE</strong> (top right) clears the keyboard away so you can
   read the whole screen, for example a long passage in a text adventure.
   While it's hidden, nothing can be typed. Tap <strong>SHOW</strong> to bring
-  the keys back. <strong>KEYS → FULL</strong> always opens with the keys showing</li>
+  the keys back. <strong>INPUT → FULL</strong> always opens with the keys showing</li>
   <li>While a toolbar menu is open, the keys and both buttons step aside so
   the menu is easy to read. They come back when the menu closes</li>
   <li>Screens you open from the toolbar, like the disk library or Save States,
@@ -816,11 +821,11 @@ II Plus.</div>
 
 <p>Haptics makes your phone vibrate briefly when you press an on-screen control, so
 you can feel each press without looking. Turn it on in
-<span class="kbd">KEYS</span> → <strong>HAPTICS</strong>. It's off until you turn
+<span class="kbd">INPUT</span> → <strong>HAPTICS</strong>. It's off until you turn
 it on.</p>
 
 <div class="screenshot"><img src="screenshots/15-haptics.jpg" alt="The HAPTICS page of the KEYS menu: HAPTICS ON, a STRENGTH slider at 23%, a LENGTH slider at 21 ms, and the note BUZZES ON TOUCH CONTROLS ONLY"></div>
-<p class="caption">Above: KEYS → HAPTICS with haptics on, and the STRENGTH and LENGTH sliders.</p>
+<p class="caption">Above: INPUT → HAPTICS with haptics on, and the STRENGTH and LENGTH sliders.</p>
 
 <table class="gesture-table">
   <tr><th>Setting</th><th>What it does</th></tr>
@@ -858,7 +863,7 @@ all again.</p>
   <li>Get the Apple II ready for it. For a BASIC program, type <span class="kbd">NEW</span>
   at the <span class="kbd">]</span> prompt; for an editor or assembler, open it
   where you want the text to go</li>
-  <li>Tap <span class="kbd">KEYS</span> → <strong>PASTE</strong>. A preview shows
+  <li>Tap <span class="kbd">INPUT</span> → <strong>PASTE</strong>. A preview shows
   what will be typed</li>
   <li>Tap <strong>PASTE</strong>. The Apple II types it in, line by line</li>
 </ol>
@@ -915,7 +920,7 @@ with <span class="kbd">CALL -151</span>, then paste lines like
 <h2 id="profiles">Custom Profiles</h2>
 
 <p>A profile is one set of custom controls, such as one per game. Open the
-profile manager with <span class="kbd">KEYS</span> → <strong>PROFILES</strong>.</p>
+profile manager with <span class="kbd">INPUT</span> → <strong>PROFILES</strong>.</p>
 
 <p>Profiles are kept separately for the two keyboards. Use the
 <strong>APPLE II</strong> and <strong>APPLE IIe</strong> tabs to switch. You
@@ -997,7 +1002,7 @@ suggests names like <strong>Lode Runner Copy</strong>.</p>
 <h2 id="custom-input-editor">Custom Input Editor</h2>
 
 <p>Build your own controls for a game. Open the editor with
-<span class="kbd">KEYS</span> → <strong>EDIT CUSTOM</strong>. The two strips
+<span class="kbd">INPUT</span> → <strong>EDIT CUSTOM</strong>. The two strips
 show your layout; the column in the middle holds everything you can add.</p>
 
 <div class="screenshot"><img src="screenshots/06-custom-editor-annotated.jpg" alt="Custom input editor with numbered callouts"></div>
@@ -1594,7 +1599,7 @@ work.</p>
   keys instead of holding two keys.</li>
   <li><strong>Lowercase on the IIe:</strong> CAPS starts on. Turn it off if a game
   or program expects lowercase.</li>
-  <li><strong>Share profiles:</strong> SHARE a profile from KEYS → PROFILES and
+  <li><strong>Share profiles:</strong> SHARE a profile from INPUT → PROFILES and
   send it to a friend. They open the file and it's imported.</li>
   <li><strong>Save before risky moves:</strong> GAME → ★ SAVE takes a moment and
   needs no name. Make several saves as you go.</li>
@@ -1625,7 +1630,7 @@ work.</p>
   <li><strong>Long typing sessions:</strong> For BASIC programs or text adventures,
   plug in a Bluetooth keyboard and type as on a real Apple II. Use a mouse for the
   menus.</li>
-  <li><strong>Feel the D-pad:</strong> Turn on KEYS → HAPTICS with a short LENGTH
+  <li><strong>Feel the D-pad:</strong> Turn on INPUT → HAPTICS with a short LENGTH
   (10-20 ms) to feel each new direction without looking at the controls.</li>
 </ul>
 

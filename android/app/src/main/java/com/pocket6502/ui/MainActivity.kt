@@ -254,6 +254,8 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     LaunchedEffect(Unit) { emulatorViewModel.refreshSaves() }
 
     var inputMode by rememberSaveable { mutableStateOf(InputMode.VIEWPORT_KEYBOARD) }
+    // The input the keyboard button goes back to when it turns FULL off.
+    var inputModeBeforeFull by rememberSaveable { mutableStateOf(InputMode.VIEWPORT_KEYBOARD) }
     var restoringBookmark by rememberSaveable { mutableStateOf(false) }
 
     // --- Disk browser (its state lives in DiskBrowserViewModel) ---
@@ -294,7 +296,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
 
     var keyboardOpacityPercent by rememberSaveable { mutableStateOf(prefs.fullKeyboardOpacityPercent) }
     // HIDE on the Full keyboard. Kept through rotation but never saved, and
-    // reset by KEYS → FULL, so the keyboard always opens with its keys showing.
+    // reset by INPUT → FULL, so the keyboard always opens with its keys showing.
     var fullKeyboardHidden by rememberSaveable { mutableStateOf(false) }
     // A toolbar menu (or quick swap) is open: the game is paused, so the Full
     // keyboard's keys step aside until it closes. Not saved: menus close on rotation.
@@ -541,9 +543,28 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
             },
             onFull = {
                 cancelCustomInput()
-                // KEYS → FULL always opens with the keys showing.
+                // INPUT → FULL always opens with the keys showing.
                 fullKeyboardHidden = false
                 inputMode = InputMode.FULL_KEYBOARD
+            },
+            onToggleFull = {
+                cancelCustomInput()
+                if (inputMode == InputMode.FULL_KEYBOARD) {
+                    // Back to the input used before, or SPLIT. CUSTOM only
+                    // while a profile is still there to use.
+                    val back = inputModeBeforeFull
+                    val profile = customProfile
+                    if (back == InputMode.CUSTOM && profile != null) {
+                        inputMode = InputMode.CUSTOM
+                        customProfilesViewModel.useProfile(profile.id)
+                    } else {
+                        inputMode = InputMode.VIEWPORT_KEYBOARD
+                    }
+                } else {
+                    inputModeBeforeFull = inputMode
+                    fullKeyboardHidden = false
+                    inputMode = InputMode.FULL_KEYBOARD
+                }
             },
             onCustom = { activateCustomMode() },
             onEditCustom = { editCustomProfile() },

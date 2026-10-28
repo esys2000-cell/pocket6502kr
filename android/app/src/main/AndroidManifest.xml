@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Optional touch-control buzz (KEYS → HAPTICS). Granted automatically; no prompt. -->
+    <!-- Optional touch-control buzz (INPUT → HAPTICS). Granted automatically; no prompt. -->
     <uses-permission android:name="android.permission.VIBRATE" />
 
     <application
