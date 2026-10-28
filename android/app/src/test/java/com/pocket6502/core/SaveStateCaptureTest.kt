@@ -57,8 +57,21 @@ class SaveStateCaptureTest {
         assertEquals(200, b.speedPercent)
         assertEquals("crt", b.videoShaderId)
         assertEquals("CUSTOM", b.inputMode)
+        assertEquals(null, b.fullReturnMode)
         assertEquals(42L, b.createdAt)
         assertFalse(b.hidden)
+    }
+
+    @Test
+    fun aSaveWithTheKeyboardPulledDownRecordsWhereItGoesBack() {
+        store.disks[DiskSlotManager.DRIVE_1] = tmp.newFile("Ultima V.dsk")
+        stateWritten("u")
+        val pulledDown = SavedControls("p1", "FULL_KEYBOARD", 0.8f, fullReturnMode = "CUSTOM")
+        val r = capture.finish("u", null, null, settings, pulledDown, hidden = false, now = 7L)
+        val b = (r as SaveStateCapture.Result.Saved).bookmark
+        assertEquals("FULL_KEYBOARD", b.inputMode)
+        assertEquals("CUSTOM", b.fullReturnMode)
+        assertEquals("p1", b.profileId)
     }
 
     @Test

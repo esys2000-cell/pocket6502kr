@@ -10,11 +10,15 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Constraints
+import kotlin.math.roundToInt
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.pocket6502.core.EmulatorUiState
-import com.pocket6502.core.Pocket6502Constants
 import com.pocket6502.core.HapticsUi
 import com.pocket6502.input.TouchHaptics
 import com.pocket6502.core.EmulatorViewModel
@@ -35,6 +39,10 @@ enum class InputMenuPage { ROOT, HAPTICS }
 fun EmulatorToolbar(
     emuState: EmulatorUiState,
     inputMode: InputMode,
+    /** FULL with its keys hidden by the keyboard button. */
+    fullKeyboardHidden: Boolean = false,
+    /** FULL was opened with the keyboard button, which goes back to the input before. */
+    fullKeyboardReturns: Boolean = false,
     customProfileLoaded: Boolean,
     customProfile: com.pocket6502.custominput.CustomInputProfile?,
     customEditing: Boolean,
@@ -295,10 +303,18 @@ fun EmulatorToolbar(
             SpeedBadge(label = formatSpeed(emuState.speedPercent))
             Spacer(modifier = Modifier.width(6.dp))
         }
-        // Next to the drives: FULL keyboard on and off, without the INPUT menu.
+        // Next to the drives: in SPLIT or CUSTOM it pulls FULL down, and then
+        // goes back. In a FULL chosen in INPUT (or at launch) it hides and
+        // shows the keys. Lit while the keys are showing.
+        val inFull = inputMode == InputMode.FULL_KEYBOARD
         ToolbarKeyboardButton(
-            contentDescription = if (inputMode == InputMode.FULL_KEYBOARD) "Close the full keyboard" else "Open the full keyboard",
-            active = inputMode == InputMode.FULL_KEYBOARD
+            contentDescription = when {
+                !inFull -> "Open the full keyboard"
+                fullKeyboardReturns -> "Close the keyboard"
+                fullKeyboardHidden -> "Show the keyboard"
+                else -> "Hide the keyboard"
+            },
+            active = inFull && !fullKeyboardHidden
         ) {
             showSystemMenu = false
             showInputMenu = false
@@ -307,7 +323,9 @@ fun EmulatorToolbar(
             actions.input.onToggleFull()
         }
         Spacer(modifier = Modifier.width(6.dp))
-        Box {
+        // Where the drive lights sit on screen: the quick swap menu opens above them.
+        var driveLightsTopPx by remember { mutableIntStateOf(0) }
+        Box(Modifier.onGloballyPositioned { driveLightsTopPx = it.positionInWindow().y.roundToInt() }) {
             DiskActivityChip(
                 activity = emuState.diskActivity,
                 onDriveTap = { drive: Int ->
@@ -327,33 +345,46 @@ fun EmulatorToolbar(
             ) {
                 quickSwap?.let { menu ->
                     val writeProtected = emuState.diskActivity.isProtected(menu.drive)
-                    CommandMenuSectionHeader("DRIVE ${menu.drive}")
-                    // Stays open, so the ON/OFF change is seen.
-                    CommandMenuItem(
-                        label = "WRITE PROTECT",
-                        value = if (writeProtected) "ON" else "OFF"
-                    ) {
-                        actions.drives.onWriteProtect(menu.drive, !writeProtected)
-                    }
-                    CommandMenuSectionHeader("")
+                    // Room for the menu: from the screen's top margin down to
+                    // the drive lights it opens above, less its own padding.
+                    val menuRoom = with(LocalDensity.current) { driveLightsTopPx.toDp() } -
+                        MENU_SCREEN_MARGIN - MENU_VERTICAL_PADDING * 2
                     // Only the disks scroll: a long folder can't push the rows
                     // above and below off the screen.
-                    Column(
-                        modifier = Modifier
-                            .heightIn(max = quickSwapListMaxHeight())
-                            .verticalScroll(rememberScrollState())
-                    ) {
-                        menu.disks.forEachIndexed { index, disk ->
-                            val inDrive = index == 0
-                            QuickSwapDiskItem(name = disk.name, inDrive = inDrive) {
-                                if (inDrive) actions.drives.onQuickSwapDismiss() else actions.drives.onQuickSwapPick(disk)
+                    FixedRowsAroundList(
+                        maxHeight = menuRoom,
+                        top = {
+                            Column {
+                                CommandMenuSectionHeader("DRIVE ${menu.drive}")
+                                // Stays open, so the ON/OFF change is seen.
+                                CommandMenuItem(
+                                    label = "WRITE PROTECT",
+                                    value = if (writeProtected) "ON" else "OFF"
+                                ) {
+                                    actions.drives.onWriteProtect(menu.drive, !writeProtected)
+                                }
+                                CommandMenuSectionHeader("")
+                            }
+                        },
+                        list = {
+                            Column(Modifier.verticalScroll(rememberScrollState())) {
+                                menu.disks.forEachIndexed { index, disk ->
+                                    val inDrive = index == 0
+                                    QuickSwapDiskItem(name = disk.name, inDrive = inDrive) {
+                                        if (inDrive) actions.drives.onQuickSwapDismiss() else actions.drives.onQuickSwapPick(disk)
+                                    }
+                                }
+                            }
+                        },
+                        bottom = {
+                            Column {
+                                CommandMenuSectionHeader("")
+                                CommandMenuItem(label = "OPEN DISK BROWSER", opensPage = true) {
+                                    actions.drives.onQuickSwapBrowse(menu.drive)
+                                }
                             }
                         }
-                    }
-                    CommandMenuSectionHeader("")
-                    CommandMenuItem(label = "OPEN DISK BROWSER", opensPage = true) {
-                        actions.drives.onQuickSwapBrowse(menu.drive)
-                    }
+                    )
                 }
             }
         }
@@ -361,18 +392,43 @@ fun EmulatorToolbar(
 }
 
 /**
- * The tallest the quick swap disk list may be: the screen less the toolbar,
- * the menu's margin from the screen edge, and the fixed rows (DRIVE header,
- * WRITE PROTECT, OPEN DISK BROWSER and the two dividers). On a landscape
- * phone that's about three disks; the rest scroll.
+ * Material3 1.1.2's dropdown menu keeps 48 dp from the screen edges and pads
+ * its items by 8 dp above and below (`MenuVerticalMargin`,
+ * `DropdownMenuVerticalPadding` in its Menu.kt; checked in the library).
+ */
+private val MENU_SCREEN_MARGIN = 48.dp
+private val MENU_VERTICAL_PADDING = 8.dp
+
+/**
+ * [top], [list] and [bottom] stacked, with [list] given whatever height
+ * [maxHeight] leaves once [top] and [bottom] are measured (at least one row),
+ * so the fixed rows always fit and only the list scrolls.
  */
 @Composable
-private fun quickSwapListMaxHeight(): Dp {
-    val screen = LocalConfiguration.current.screenHeightDp.dp
-    val fixedRows = 170.dp
-    val menuMargin = 48.dp
-    return (screen - Pocket6502Constants.TOOLBAR_HEIGHT - menuMargin - fixedRows).coerceAtLeast(48.dp)
+private fun FixedRowsAroundList(
+    maxHeight: Dp,
+    top: @Composable () -> Unit,
+    list: @Composable () -> Unit,
+    bottom: @Composable () -> Unit
+) {
+    Layout(contents = listOf(top, list, bottom)) { (topParts, listParts, bottomParts), constraints ->
+        val free = constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)
+        val topRow = topParts.single().measure(free)
+        val bottomRow = bottomParts.single().measure(free)
+        val listRoom = (maxHeight.roundToPx() - topRow.height - bottomRow.height)
+            .coerceAtLeast(MIN_LIST_HEIGHT.roundToPx())
+        val listRow = listParts.single().measure(free.copy(maxHeight = listRoom))
+        val width = maxOf(topRow.width, listRow.width, bottomRow.width)
+        layout(width, topRow.height + listRow.height + bottomRow.height) {
+            topRow.place(0, 0)
+            listRow.place(0, topRow.height)
+            bottomRow.place(0, topRow.height + listRow.height)
+        }
+    }
 }
+
+/** One disk row, so the list never disappears on a very short screen. */
+private val MIN_LIST_HEIGHT = 48.dp
 
 @Composable
 private fun SystemMenuContent(

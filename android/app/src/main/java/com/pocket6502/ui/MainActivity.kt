@@ -25,6 +25,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.Alignment
@@ -54,6 +55,8 @@ import com.pocket6502.core.AppleModel
 import com.pocket6502.core.EmulatorViewModel
 import com.pocket6502.core.PauseReason
 import com.pocket6502.core.InputMode
+import com.pocket6502.core.InputSelection
+import com.pocket6502.core.SavedControls
 import com.pocket6502.core.Pocket6502Constants
 import com.pocket6502.core.ShaderCatalog
 import com.pocket6502.Pocket6502Application
@@ -253,9 +256,12 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     // The save list is live (GameBookmarkManager.saves); read it once.
     LaunchedEffect(Unit) { emulatorViewModel.refreshSaves() }
 
-    var inputMode by rememberSaveable { mutableStateOf(InputMode.VIEWPORT_KEYBOARD) }
-    // The input the keyboard button goes back to when it turns FULL off.
-    var inputModeBeforeFull by rememberSaveable { mutableStateOf(InputMode.VIEWPORT_KEYBOARD) }
+    // The input in use, with whether FULL's keys are hidden and where a
+    // pulled-down keyboard goes back to. Every change goes through
+    // InputSelection's rules; kept across launches.
+    var input by rememberSaveable(stateSaver = InputSelectionSaver) { mutableStateOf(prefs.inputSelection) }
+    LaunchedEffect(input) { prefs.inputSelection = input }
+    val inputMode = input.mode
     var restoringBookmark by rememberSaveable { mutableStateOf(false) }
 
     // --- Disk browser (its state lives in DiskBrowserViewModel) ---
@@ -274,15 +280,12 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         // without a change, it would wrongly skip the next real reset.
         restoringBookmark = restoredFamily != keyboardFamily
         restoredModel?.let { emulatorViewModel.setAppleModelForRestore(it.nativeId) }
-        val restoredMode = bookmark.inputMode?.let {
-            try { InputMode.valueOf(it) } catch (_: Exception) { null }
-        }
-        if (restoredMode == InputMode.CUSTOM && bookmark.profileId != null) {
+        val restoredInput = input.restored(bookmark.inputMode, bookmark.fullReturnMode)
+        // CUSTOM in use, or to go back to from a pulled-down keyboard: its profile.
+        if (restoredInput.usesCustom && bookmark.profileId != null) {
             customProfilesViewModel.activateProfileById(restoredFamily, bookmark.profileId)
-            inputMode = InputMode.CUSTOM
-        } else if (restoredMode != null) {
-            inputMode = restoredMode
         }
+        input = restoredInput
         bookmark.viewportScale?.let { screenLayout.gameViewportScale = it }
         // Loading from a game page's LOAD SAVE goes straight to the game, as BOOT does.
         diskBrowser.close()
@@ -303,7 +306,9 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     val customState by customProfilesViewModel.state.collectAsState()
     // Keep the session save's copy of the controls current.
     SideEffect {
-        emulatorViewModel.setSessionControls(customState.activeProfileId, inputMode.name, screenLayout.gameViewportScale)
+        emulatorViewModel.setSessionControls(
+            SavedControls(customState.activeProfileId, inputMode.name, screenLayout.gameViewportScale, input.returnMode?.name)
+        )
     }
     val customProfiles = customState.profiles
     val customProfile = customState.activeProfile
@@ -324,18 +329,16 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         controlsFamily = keyboardFamily
         if (restoringBookmark) {
             restoringBookmark = false
-        } else if (familyChanged && inputMode == InputMode.CUSTOM) {
-            inputMode = InputMode.VIEWPORT_KEYBOARD
+        } else if (familyChanged) {
+            input = input.familyChanged()
         }
         customProfilesViewModel.loadFamily(keyboardFamily)
     }
     LaunchedEffect(customState.destination, customState.activeProfileId, customProfileLoaded) {
         when (customState.destination) {
-            is CustomProfileDestination.Editor -> inputMode = InputMode.CUSTOM
+            is CustomProfileDestination.Editor -> input = input.chooseCustom()
             CustomProfileDestination.Gameplay -> {
-                if (customProfileLoaded && customProfile == null && inputMode == InputMode.CUSTOM) {
-                    inputMode = InputMode.VIEWPORT_KEYBOARD
-                }
+                if (customProfileLoaded && customProfile == null) input = input.customProfileMissing()
             }
             is CustomProfileDestination.Manager -> Unit
         }
@@ -351,7 +354,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
             )
         } else {
             cancelCustomInput()
-            inputMode = InputMode.CUSTOM
+            input = input.chooseCustom()
             customProfilesViewModel.useProfile(active.id)
         }
     }
@@ -359,7 +362,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     fun editCustomProfile() {
         if (!customProfileLoaded || customProfile == null) return
         cancelCustomInput()
-        inputMode = InputMode.CUSTOM
+        input = input.chooseCustom()
         customProfilesViewModel.editActiveProfile(EditorReturnTarget.Gameplay)
     }
 
@@ -502,11 +505,11 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         ),
         game = GameActions(
             onSave = {
-                val profileId = customState.activeProfileId
-                val modeName = inputMode.name
-                val scale = screenLayout.gameViewportScale
+                val controls = SavedControls(
+                    customState.activeProfileId, inputMode.name, screenLayout.gameViewportScale, input.returnMode?.name
+                )
                 coroutineScope.launch {
-                    val result = emulatorViewModel.bookmarkCurrentGame(profileId, modeName, scale)
+                    val result = emulatorViewModel.bookmarkCurrentGame(controls)
                     context.toast(result.message, long = result is EmulatorViewModel.BookmarkResult.Error)
                 }
             },
@@ -536,29 +539,18 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         input = InputActions(
             onSplit = {
                 cancelCustomInput()
-                inputMode = InputMode.VIEWPORT_KEYBOARD
+                input = input.chooseSplit()
             },
             onFull = {
                 cancelCustomInput()
-                inputMode = InputMode.FULL_KEYBOARD
+                input = input.chooseFull()
             },
             onToggleFull = {
                 cancelCustomInput()
-                if (inputMode == InputMode.FULL_KEYBOARD) {
-                    // Back to the input used before, or SPLIT. CUSTOM only
-                    // while a profile is still there to use.
-                    val back = inputModeBeforeFull
-                    val profile = customProfile
-                    if (back == InputMode.CUSTOM && profile != null) {
-                        inputMode = InputMode.CUSTOM
-                        customProfilesViewModel.useProfile(profile.id)
-                    } else {
-                        inputMode = InputMode.VIEWPORT_KEYBOARD
-                    }
-                } else {
-                    inputModeBeforeFull = inputMode
-                    inputMode = InputMode.FULL_KEYBOARD
-                }
+                val next = input.keyboardButton(customAvailable = customProfile != null)
+                // Back to CUSTOM: put its profile to use again.
+                if (next.mode == InputMode.CUSTOM) customProfile?.let { customProfilesViewModel.useProfile(it.id) }
+                input = next
             },
             onCustom = { activateCustomMode() },
             onEditCustom = { editCustomProfile() },
@@ -715,6 +707,8 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                         EmulatorToolbar(
                             emuState = emuState,
                             inputMode = inputMode,
+                            fullKeyboardHidden = input.keysHidden,
+                            fullKeyboardReturns = input.pulledDown,
                             customProfileLoaded = customProfileLoaded,
                             customProfile = customProfile,
                             customEditing = customEditing,
@@ -733,7 +727,8 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
             // the toolbar (which stays usable). Every screen opened from the
             // toolbar is drawn after the game area, so it covers this too.
             SlideOverlay(
-                visible = inputMode == InputMode.FULL_KEYBOARD,
+                // Hidden keys slide away; the game stays as it is in FULL.
+                visible = input.keysShowing,
                 modifier = Modifier.padding(bottom = toolbarHeight)
             ) {
                 FullKeyboardOverlay(
@@ -783,7 +778,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
             manager = manager,
             onUse = { profile ->
                 cancelCustomInput()
-                inputMode = InputMode.CUSTOM
+                input = input.chooseCustom()
                 customProfilesViewModel.useProfile(profile.id)
             },
             onNew = { customProfilesViewModel.beginNameAction(ProfileNameAction.NEW) },
@@ -941,3 +936,15 @@ internal fun MessageDialog(message: String, onDismiss: () -> Unit) {
         }
     }
 }
+
+/** Keeps [InputSelection] through rotation and the app being closed in the background. */
+private val InputSelectionSaver = listSaver<InputSelection, Any?>(
+    save = { listOf(it.mode.name, it.keysHidden, it.returnMode?.name) },
+    restore = { saved ->
+        InputSelection.of(
+            mode = InputSelection.parse(saved[0] as String?) ?: InputSelection.FIRST_LAUNCH.mode,
+            keysHidden = saved[1] as Boolean,
+            returnMode = InputSelection.parse(saved[2] as String?)
+        )
+    }
+)

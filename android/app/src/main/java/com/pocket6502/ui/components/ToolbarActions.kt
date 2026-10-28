@@ -40,7 +40,7 @@ class GameActions(
     val onSetSessionOnStart: (com.pocket6502.core.SessionOnStart) -> Unit
 )
 
-/** INPUT: which input, custom profiles, paste, haptics. [onToggleFull] is the keyboard button by the drives. */
+/** INPUT: which input, custom profiles, paste, haptics. [onToggleFull] is the keyboard button by the drives: pulls FULL down from SPLIT/CUSTOM and goes back, or in a FULL chosen in INPUT hides/shows its keys. */
 class InputActions(
     val onSplit: () -> Unit,
     val onFull: () -> Unit,
@@ -72,5 +72,5 @@ class DriveActions(
     val onQuickSwapPick: (QuickSwapDisk) -> Unit,
     val onQuickSwapBrowse: (drive: Int) -> Unit,
     val onQuickSwapDismiss: () -> Unit,
-    val onWriteProtect: (drive: Int, on: Boolean) -> Unit = { _, _ -> }
+    val onWriteProtect: (drive: Int, on: Boolean) -> Unit
 )

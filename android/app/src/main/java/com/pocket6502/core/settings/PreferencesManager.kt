@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
 import com.pocket6502.core.AppleModel
+import com.pocket6502.core.InputSelection
 import com.pocket6502.core.MachineSettingsStore
 import com.pocket6502.core.Pocket6502Constants
 import com.pocket6502.core.SessionOnStart
@@ -30,6 +31,9 @@ import com.pocket6502.input.TouchHaptics
  * | Shader | input_system | video_shader | OFF |
  * | Shader sliders | input_system | shader.<shader>.<setting> | each setting's own |
  * | Full keyboard opacity | input_system | full_keyboard_opacity_percent | [FullKeyboardOpacity.DEFAULT] |
+ * | Input mode (INPUT: SPLIT / FULL / CUSTOM) | input_system | input_mode | FULL |
+ * | Full keyboard's keys hidden (keyboard button) | input_system | full_keyboard_hidden | on (hidden) |
+ * | Keyboard pulled down: the input the button goes back to | input_system | full_return_mode | none |
  * | Viewport size | input_system | game_viewport_scale | 1 (100 %) |
  * | Viewport keyboard layout | input_system | viewport_keyboard_layout_id_<family> | none |
  * | Keyboard strip zoom/scroll | input_system | <strip>_scale, _horizontal_fraction, _vertical_position, _locked | 1, left 0 / right 1, 0.5, locked |
@@ -66,6 +70,9 @@ class PreferencesManager(context: Context) : MachineSettingsStore {
         const val VIDEO_SHADER = "video_shader"
         const val SHADER_SETTING_PREFIX = "shader."
         const val FULL_KEYBOARD_OPACITY = "full_keyboard_opacity_percent"
+        const val INPUT_MODE = "input_mode"
+        const val FULL_KEYBOARD_HIDDEN = "full_keyboard_hidden"
+        const val FULL_RETURN_MODE = "full_return_mode"
         const val VIEWPORT_SCALE = "game_viewport_scale"
         const val VIEWPORT_LAYOUT_PREFIX = "viewport_keyboard_layout_id_"
         const val CAMERA_SCALE = "_scale"
@@ -143,6 +150,26 @@ class PreferencesManager(context: Context) : MachineSettingsStore {
     var fullKeyboardOpacityPercent: Int
         get() = FullKeyboardOpacity.coerce(inputPrefs.getInt(Keys.FULL_KEYBOARD_OPACITY, FullKeyboardOpacity.DEFAULT))
         set(value) = inputPrefs.save { putInt(Keys.FULL_KEYBOARD_OPACITY, FullKeyboardOpacity.coerce(value)) }
+
+    /**
+     * The input last used (see [InputSelection]): SPLIT / FULL / CUSTOM,
+     * whether FULL's keys are hidden, and where a pulled-down keyboard goes
+     * back to. Nothing saved: [InputSelection.FIRST_LAUNCH] (FULL, keys
+     * hidden). Unknown names read as their defaults.
+     */
+    var inputSelection: InputSelection
+        get() = InputSelection.of(
+            mode = InputSelection.parse(inputPrefs.getString(Keys.INPUT_MODE, null))
+                ?: InputSelection.FIRST_LAUNCH.mode,
+            keysHidden = inputPrefs.getBoolean(Keys.FULL_KEYBOARD_HIDDEN, InputSelection.FIRST_LAUNCH.keysHidden),
+            returnMode = InputSelection.parse(inputPrefs.getString(Keys.FULL_RETURN_MODE, null))
+        )
+        set(value) = inputPrefs.save {
+            putString(Keys.INPUT_MODE, value.mode.name)
+            putBoolean(Keys.FULL_KEYBOARD_HIDDEN, value.keysHidden)
+            val back = value.returnMode
+            if (back == null) remove(Keys.FULL_RETURN_MODE) else putString(Keys.FULL_RETURN_MODE, back.name)
+        }
 
     var gameViewportScale: Float
         get() = inputPrefs.getFloat(Keys.VIEWPORT_SCALE, 1f).coerceIn(Pocket6502Constants.VIEWPORT_SCALE_RANGE)

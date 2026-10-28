@@ -136,7 +136,7 @@ buttons fit.</p>
   <tr><td>GAME</td><td>★ SAVE and ▶ LOAD - see <a href="#save-states">Save States</a>; ▣ SET AS PICTURE - see <a href="#pictures">Pictures</a>; AUTOSAVE SESSION - see <a href="#autosave-session">AUTOSAVE SESSION setting</a></td></tr>
   <tr><td>DISK</td><td>Opens your disk library - see <a href="#loading-disks">Loading Disks</a></td></tr>
   <tr><td>INPUT</td><td>Input mode, haptics, paste and custom controls - see <a href="#input-modes">Input Modes</a></td></tr>
-  <tr><td>Keyboard button</td><td>The keyboard picture next to the drive lights opens the Full keyboard; tap it again to go back to the input you had - see <a href="#input-modes">Input Modes</a></td></tr>
+  <tr><td>Keyboard button</td><td>The keyboard picture next to the drive lights pulls the Full keyboard down from Split or Custom and goes back again; in Full mode chosen from INPUT it hides and shows the keys - see <a href="#input-modes">Input Modes</a></td></tr>
   <tr><td>VIEW</td><td>Display size, video mode and screen effects - see <a href="#view-settings">View Settings</a></td></tr>
   <tr><td>ABOUT</td><td>Version, a link to this help page, source code, licences and notices</td></tr>
 </table>
@@ -694,12 +694,14 @@ picture is one you took.</div>
 <h2 id="input-modes">Input Modes</h2>
 
 <p>Tap <span class="kbd">INPUT</span> on the toolbar to choose how you type and
-play:</p>
+play. The app remembers your choice, and opens with it next time; the first
+time, it opens in Full mode with the keys hidden; tap the keyboard button to
+show them.</p>
 
 <table class="gesture-table">
   <tr><th>Menu item</th><th>What it does</th></tr>
-  <tr><td>SPLIT</td><td>The keyboard on the left and right strips (the default)</td></tr>
-  <tr><td>FULL</td><td>A large keyboard over the whole screen</td></tr>
+  <tr><td>SPLIT</td><td>The keyboard on the left and right strips</td></tr>
+  <tr><td>FULL</td><td>A large keyboard over the whole screen (the first time the app opens, with the keys hidden)</td></tr>
   <tr><td>HAPTICS</td><td>Makes the phone vibrate when you press on-screen controls. Off until you turn it on; see <a href="#haptics">Haptics</a></td></tr>
   <tr><td>PASTE</td><td>Types the text on your phone's clipboard into the Apple II, e.g. a BASIC program; see <a href="#paste">Pasting Text</a></td></tr>
   <tr><td>CUSTOM</td><td>Your own controls on the strips. If you have no profile yet, this creates one; to use a ready-made one, see <a href="#builtin-profiles">Built-in game profiles</a></td></tr>
@@ -707,7 +709,7 @@ play:</p>
   <tr><td>PROFILES</td><td>Opens the <a href="#profiles">profile manager</a>. Shows the name of the profile in use</td></tr>
 </table>
 
-<h3>Split (default)</h3>
+<h3>Split</h3>
 <p>Each strip shows the whole Apple II keyboard. The left strip starts at the
 left end of the keyboard and the right strip at the right end, so together they
 look like one keyboard split in two. Scroll either strip to reach any key.</p>
@@ -738,11 +740,25 @@ remembers how you left them.</p>
 <p>A large keyboard fills the game area, with the Apple II display behind it at
 the biggest size that fits. The toolbar stays at the bottom, below the keys, as
 in the other modes. To leave Full mode, choose another mode from
-<strong>INPUT</strong>, or tap the keyboard button.</p>
+<strong>INPUT</strong>.</p>
 <p>The <strong>keyboard button</strong> next to the drive lights on the toolbar
-is a shortcut: tap it to open the Full keyboard, and tap it again to go back to
-the input you had before (Split, or your custom controls), for example to read
-a long passage in a text adventure. It's lit while the Full keyboard is on.</p>
+works in two ways:</p>
+<ul>
+  <li><strong>From Split or Custom</strong> it pulls the Full keyboard down for
+  a moment, and tapping it again goes back to what you had, custom controls
+  included. For example, in <strong>Ultima V</strong> with your custom
+  controls: tap it, type what you want to say to someone, tap it again, and
+  you're back in Custom. If you leave the app with the keyboard pulled down,
+  it's still pulled down when the app opens, and tapping the button still goes
+  back. A save state made with the keyboard pulled down loads the same way</li>
+  <li><strong>In Full mode chosen from INPUT</strong> (or when the app opens
+  in Full mode) it hides the keys, for example to read a long passage in a
+  text adventure, and tapping it again brings them back. You stay in Full
+  mode, so the game doesn't move. While the keys are hidden nothing can be
+  typed. If you leave the app with them hidden, they're still hidden when it
+  opens</li>
+</ul>
+<p>The button is lit while the keys are showing.</p>
 <ul>
   <li><strong>◑ 90%</strong> (top right) opens a slider that sets how
   see-through the keys are, from 30% to 100% in 5% steps. The keys change as
