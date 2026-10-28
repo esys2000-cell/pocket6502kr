@@ -295,9 +295,6 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     }
 
     var keyboardOpacityPercent by rememberSaveable { mutableStateOf(prefs.fullKeyboardOpacityPercent) }
-    // HIDE on the Full keyboard. Kept through rotation but never saved, and
-    // reset by INPUT → FULL, so the keyboard always opens with its keys showing.
-    var fullKeyboardHidden by rememberSaveable { mutableStateOf(false) }
     // A toolbar menu (or quick swap) is open: the game is paused, so the Full
     // keyboard's keys step aside until it closes. Not saved: menus close on rotation.
     var toolbarMenuOpen by remember { mutableStateOf(false) }
@@ -543,8 +540,6 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
             },
             onFull = {
                 cancelCustomInput()
-                // INPUT → FULL always opens with the keys showing.
-                fullKeyboardHidden = false
                 inputMode = InputMode.FULL_KEYBOARD
             },
             onToggleFull = {
@@ -562,7 +557,6 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                     }
                 } else {
                     inputModeBeforeFull = inputMode
-                    fullKeyboardHidden = false
                     inputMode = InputMode.FULL_KEYBOARD
                 }
             },
@@ -752,13 +746,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                     opacityPercent = keyboardOpacityPercent,
                     onOpacityChange = { keyboardOpacityPercent = it },
                     onOpacityChangeFinished = { prefs.fullKeyboardOpacityPercent = keyboardOpacityPercent },
-                    hidden = fullKeyboardHidden,
-                    menuOpen = toolbarMenuOpen,
-                    onHiddenChange = { hide ->
-                        // Release anything held (e.g. CTL) before the keys disappear.
-                        if (hide) cancelCustomInput()
-                        fullKeyboardHidden = hide
-                    }
+                    menuOpen = toolbarMenuOpen
                 )
             }
         }

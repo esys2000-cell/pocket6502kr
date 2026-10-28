@@ -37,12 +37,9 @@ fun FullKeyboardOverlay(
     onOpacityChange: (Int) -> Unit,
     /** Called once when the finger lets go of the slider (save here). */
     onOpacityChangeFinished: () -> Unit,
-    /** HIDE: the key rows are gone, so nothing can be typed; only the buttons stay. */
-    hidden: Boolean,
-    onHiddenChange: (Boolean) -> Unit,
     /**
      * A toolbar menu is open (the game is paused): everything here (keys,
-     * buttons, slider) steps aside until it closes, without changing [hidden].
+     * button, slider) steps aside until it closes.
      */
     menuOpen: Boolean = false
 ) {
@@ -94,9 +91,7 @@ fun FullKeyboardOverlay(
         modifier = Modifier
             .fillMaxSize()
     ) {
-        // HIDE takes the rows out entirely (not just transparent), so taps
-        // reach nothing and held keys are released as their gestures end.
-        if (!hidden) Column(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(8.dp),
@@ -250,14 +245,6 @@ fun FullKeyboardOverlay(
                 selected = pickingOpacity,
                 onClick = { pickingOpacity = !pickingOpacity }
             )
-            CornerButton(
-                text = if (hidden) "SHOW" else "HIDE",
-                amber = hidden,
-                onClick = {
-                    pickingOpacity = false
-                    onHiddenChange(!hidden)
-                }
-            )
         }
     }
 }
@@ -266,23 +253,14 @@ fun FullKeyboardOverlay(
 private fun CornerButton(
     text: String,
     onClick: () -> Unit,
-    selected: Boolean = false,
-    amber: Boolean = false
+    selected: Boolean = false
 ) {
     val shape = RoundedCornerShape(8.dp)
-    val background = when {
-        amber -> Pocket6502Colors.Amber
-        selected -> Pocket6502Colors.DarkPanel
-        else -> Pocket6502Colors.Panel
-    }
-    val border = when {
-        amber -> Pocket6502Colors.Amber
-        selected -> Pocket6502Colors.Phosphor
-        else -> Pocket6502Colors.PhosphorDim
-    }
+    val background = if (selected) Pocket6502Colors.DarkPanel else Pocket6502Colors.Panel
+    val border = if (selected) Pocket6502Colors.Phosphor else Pocket6502Colors.PhosphorDim
     Text(
         text = text,
-        color = if (amber) Pocket6502Colors.Background else Pocket6502Colors.PhosphorBright,
+        color = Pocket6502Colors.PhosphorBright,
         fontSize = 13.sp,
         fontFamily = Pocket6502FontFamily,
         fontWeight = FontWeight.Bold,
