@@ -88,7 +88,8 @@ fun CustomProfileManager(
     val displayedProfiles = remember(profiles, activeProfileId, appliedFilter) {
         val filtered = profiles
             .filter { it.name.contains(appliedFilter, ignoreCase = true) }
-            .sortedBy { it.name.lowercase() }
+            // Gamepad, the starting profile, before the games; then by name.
+            .sortedWith(compareBy({ !BuiltInProfiles.isGamepad(it.id) }, { it.name.lowercase() }))
         val active = filtered.firstOrNull { it.id == activeProfileId }
         val ordered = if (active == null) filtered else listOf(active) + filtered.filterNot { it.id == active.id }
         // The player's own profiles first, then the ones that ship with the app.

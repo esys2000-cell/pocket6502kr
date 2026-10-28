@@ -77,16 +77,18 @@ class BuiltInProfilesTest {
         "game-controller-ii"
     )
 
-    /** The Controller built-ins carry exactly the app's default controller map. */
+    /** The Gamepad built-ins carry exactly the app's default controller map. */
     @Test
-    fun theControllerBuiltInsHoldTheDefaultMap() {
+    fun theGamepadBuiltInsHoldTheDefaultMap() {
         listOf("controller.json" to iie, "controller-ii.json" to ii).forEach { (name, family) ->
             val file = bundledFiles().first { it.name == name }
             val (fileFamily, profile) = BuiltInProfiles.parse(file.readText())
             assertEquals(name, family, fileFamily)
+            assertEquals(name, "Gamepad", profile.name)
             assertEquals(name, ControllerMap.default(family), profile.controller)
             assertTrue("$name has no touch controls", profile.controls.isEmpty())
-            assertEquals(name, BuiltInProfiles.controllerId(family), profile.id)
+            assertEquals(name, BuiltInProfiles.gamepadId(family), profile.id)
+            assertTrue(name, BuiltInProfiles.isGamepad(profile.id))
         }
     }
 

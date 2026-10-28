@@ -5,7 +5,7 @@
   "profile": {
     "schemaVersion": 2,
     "id": "game-controller-ii",
-    "name": "Controller",
+    "name": "Gamepad",
     "canvas": {
       "widthUnits": 12,
       "heightUnits": 32,

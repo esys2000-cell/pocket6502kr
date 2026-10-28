@@ -462,13 +462,13 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     /**
      * INPUT → CONTROLLER (or YES when one is found): the active profile's
      * controller buttons, no touch controls on the strips. The built-in
-     * Controller profile when this machine has none.
+     * Gamepad profile when this machine has none.
      */
     fun useController() {
         if (!customProfileLoaded) return
         releaseHeldInput()
         input = input.chooseController()
-        customProfilesViewModel.useProfile(customProfile?.id ?: BuiltInProfiles.controllerId(keyboardFamily))
+        customProfilesViewModel.useProfile(customProfile?.id ?: BuiltInProfiles.gamepadId(keyboardFamily))
     }
 
     // A controller found (at start-up or plugged in): ask once per controller, ever.

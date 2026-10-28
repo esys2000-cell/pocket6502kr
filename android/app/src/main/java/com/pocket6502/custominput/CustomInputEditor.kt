@@ -546,7 +546,7 @@ fun CustomInputEditor(
             ConfirmDialog(
                 title = "USE THE DEFAULT BUTTONS?",
                 message = "This profile's own controller buttons will be removed. " +
-                    "The built-in Controller buttons are used instead.",
+                    "The built-in Gamepad buttons are used instead.",
                 confirmLabel = "USE DEFAULT",
                 onConfirm = controller::confirmDefault,
                 onDismiss = controller::cancelDefault
