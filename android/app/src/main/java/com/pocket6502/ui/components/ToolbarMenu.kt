@@ -45,7 +45,6 @@ fun EmulatorToolbar(
     fullKeyboardReturns: Boolean = false,
     customProfileLoaded: Boolean,
     customProfile: com.pocket6502.custominput.CustomInputProfile?,
-    customEditing: Boolean,
     gameViewportUnlocked: Boolean,
     toolbarHeight: Dp,
     actions: ToolbarActions,
@@ -69,7 +68,7 @@ fun EmulatorToolbar(
         if (wasMenuOpen && !anyMenuOpen) actions.onMenuClose()
         wasMenuOpen = anyMenuOpen
     }
-    // If the toolbar is removed while a menu is open (e.g. EDIT CUSTOM opens
+    // If the toolbar is removed while a menu is open (e.g. PROFILES → EDIT opens
     // the editor in place of the game area), its menus go with it, so their
     // pause has to go too. Otherwise the game stays frozen afterwards.
     val latestOnMenuClose by rememberUpdatedState(actions.onMenuClose)
@@ -229,12 +228,10 @@ fun EmulatorToolbar(
                         inputMode = inputMode,
                         customProfileLoaded = customProfileLoaded,
                         customProfile = customProfile,
-                        customEditing = customEditing,
                         onSplit = { showInputMenu = false; actions.input.onSplit() },
                         onFull = { showInputMenu = false; actions.input.onFull() },
-                        onCustom = { showInputMenu = false; actions.input.onCustom() },
-                        onEditCustom = { showInputMenu = false; actions.input.onEditCustom() },
-                        onSaveCustom = { showInputMenu = false; actions.input.onSaveCustom() },
+                        onController = { showInputMenu = false; actions.input.onController() },
+                        onTouchscreen = { showInputMenu = false; actions.input.onTouchscreen() },
                         onProfiles = { showInputMenu = false; actions.input.onProfiles() },
                         canPaste = emuState.emuRunning,
                         onPaste = { showInputMenu = false; actions.input.onPaste() }
@@ -303,7 +300,7 @@ fun EmulatorToolbar(
             SpeedBadge(label = formatSpeed(emuState.speedPercent))
             Spacer(modifier = Modifier.width(6.dp))
         }
-        // Next to the drives: in SPLIT or CUSTOM it pulls FULL down, and then
+        // Next to the drives: in SPLIT, CONTROLLER or TOUCHSCREEN it pulls FULL down, and then
         // goes back. In a FULL chosen in INPUT (or at launch) it hides and
         // shows the keys. Lit while the keys are showing.
         val inFull = inputMode == InputMode.FULL_KEYBOARD
@@ -520,12 +517,10 @@ private fun InputMenuContent(
     inputMode: InputMode,
     customProfileLoaded: Boolean,
     customProfile: com.pocket6502.custominput.CustomInputProfile?,
-    customEditing: Boolean,
     onSplit: () -> Unit,
     onFull: () -> Unit,
-    onCustom: () -> Unit,
-    onEditCustom: () -> Unit,
-    onSaveCustom: () -> Unit,
+    onController: () -> Unit,
+    onTouchscreen: () -> Unit,
     onProfiles: () -> Unit,
     canPaste: Boolean,
     onPaste: () -> Unit
@@ -541,6 +536,8 @@ private fun InputMenuContent(
         )
         return
     }
+    // How to play (CONTROLLER_INPUT_DESIGN.md, Part 3): the two keyboards,
+    // then the active profile played with a controller or on the screen.
     CommandMenuItem(
         label = "SPLIT",
         value = if (inputMode == InputMode.VIEWPORT_KEYBOARD) "ACTIVE" else ""
@@ -549,6 +546,23 @@ private fun InputMenuContent(
         label = "FULL",
         value = if (inputMode == InputMode.FULL_KEYBOARD) "ACTIVE" else ""
     ) { onFull() }
+    CommandMenuItem(
+        label = "CONTROLLER",
+        value = if (inputMode == InputMode.CONTROLLER) "ACTIVE" else "",
+        enabled = customProfileLoaded
+    ) { onController() }
+    CommandMenuItem(
+        label = "TOUCHSCREEN",
+        value = if (inputMode == InputMode.TOUCHSCREEN) "ACTIVE" else "",
+        enabled = customProfileLoaded
+    ) { onTouchscreen() }
+    CommandMenuItem(
+        label = "PROFILES",
+        value = customProfile?.name ?: "NONE",
+        opensPage = true,
+        enabled = customProfileLoaded
+    ) { onProfiles() }
+    CommandMenuSectionHeader("")
     CommandMenuItem(
         label = "HAPTICS",
         value = when {
@@ -563,28 +577,6 @@ private fun InputMenuContent(
         value = "CLIPBOARD",
         enabled = canPaste
     ) { onPaste() }
-    CommandMenuSectionHeader("CUSTOM CONTROLS")
-    CommandMenuItem(
-        label = "CUSTOM",
-        value = if (inputMode == InputMode.CUSTOM) "ACTIVE" else "",
-        enabled = customProfileLoaded,
-        indent = true
-    ) { onCustom() }
-    CommandMenuItem(
-        label = if (customEditing) "SAVE CUSTOM" else "EDIT CUSTOM",
-        value = if (customEditing) "EDITING" else "",
-        enabled = customProfileLoaded && customProfile != null,
-        indent = true
-    ) {
-        if (customEditing) onSaveCustom() else onEditCustom()
-    }
-    CommandMenuItem(
-        label = "PROFILES",
-        value = customProfile?.name ?: "NONE",
-        opensPage = true,
-        enabled = customProfileLoaded,
-        indent = true
-    ) { onProfiles() }
 }
 
 @Composable

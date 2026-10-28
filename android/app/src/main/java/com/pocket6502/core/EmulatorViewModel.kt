@@ -2,6 +2,7 @@ package com.pocket6502.core
 
 import android.app.Application
 import com.pocket6502.custominput.ControllerInput
+import com.pocket6502.custominput.ControllerPrompt
 import android.net.Uri
 import android.util.Log
 import androidx.compose.runtime.getValue
@@ -144,6 +145,12 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     /** Game controllers, through [keyInput]; the screen sets their map ([ControllerInput.setMap]). */
     val controllerInput = ControllerInput(keyInput)
+
+    /** The "Controller found" dialog; NO lasts for this run (the ViewModel outlives rotations). */
+    val controllerPrompt = ControllerPrompt(
+        loadAsked = { prefs.controllersAsked },
+        saveAsked = { prefs.controllersAsked = it }
+    )
 
     // --- Haptics ---
 

@@ -33,27 +33,6 @@ data class ViewportKeyboardLayout(
 object ViewportKeyboardLayoutLoader {
     private const val TAG = "ViewportKeyboardLayout"
     private const val SCHEMA_VERSION = 2
-    private const val DEFAULT_ASSET = "key_layouts/apple2e_viewport.json"
-
-    fun load(context: Context, layoutId: String? = null): ViewportKeyboardLayout {
-        if (layoutId != null) {
-            catalog(context).firstOrNull { it.id == layoutId }?.let { return it }
-        }
-        val activeLayout = File(context.filesDir, "key-layouts/viewport-active.json")
-        if (activeLayout.isFile) {
-            runCatching {
-                return parse(activeLayout.readText())
-            }.onFailure {
-                Log.e(TAG, "Invalid viewport keyboard profile; using bundled default", it)
-            }
-        }
-
-        val json = context.assets.open(DEFAULT_ASSET)
-            .bufferedReader()
-            .use { it.readText() }
-        return parse(json)
-    }
-
     fun catalog(context: Context): List<ViewportKeyboardLayout> {
         val activeLayout = File(context.filesDir, "key-layouts/viewport-active.json")
             .takeIf(File::isFile)

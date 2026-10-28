@@ -31,7 +31,7 @@ import com.pocket6502.input.TouchHaptics
  * | Shader | input_system | video_shader | OFF |
  * | Shader sliders | input_system | shader.<shader>.<setting> | each setting's own |
  * | Full keyboard opacity | input_system | full_keyboard_opacity_percent | [FullKeyboardOpacity.DEFAULT] |
- * | Input mode (INPUT: SPLIT / FULL / CUSTOM) | input_system | input_mode | FULL |
+ * | Input mode (INPUT: SPLIT / FULL / CONTROLLER / TOUCHSCREEN) | input_system | input_mode | FULL |
  * | Full keyboard's keys hidden (keyboard button) | input_system | full_keyboard_hidden | on (hidden) |
  * | Keyboard pulled down: the input the button goes back to | input_system | full_return_mode | none |
  * | Viewport size | input_system | game_viewport_scale | 1 (100 %) |
@@ -41,6 +41,7 @@ import com.pocket6502.input.TouchHaptics
  * | Haptics on | input_system | haptics_enabled | off |
  * | Haptic strength | input_system | haptic_strength_percent | [TouchHaptics.DEFAULT_STRENGTH_PERCENT] |
  * | Haptic length | input_system | haptic_length_ms | [TouchHaptics.DEFAULT_LENGTH_MS] |
+ * | Controllers already asked about (each is asked about once) | input_system | controllers_asked | none |
  * | Speed | emulator_settings | speed_percent | [Pocket6502Constants.DEFAULT_SPEED_PERCENT] |
  * | Mute | emulator_settings | audio_muted | off |
  * | Speaker volume | emulator_settings | speaker_volume_percent | [Pocket6502Constants.DEFAULT_VOLUME_PERCENT] |
@@ -83,6 +84,7 @@ class PreferencesManager(context: Context) : MachineSettingsStore {
         const val HAPTICS_ENABLED = "haptics_enabled"
         const val HAPTIC_STRENGTH = "haptic_strength_percent"
         const val HAPTIC_LENGTH = "haptic_length_ms"
+        const val CONTROLLERS_ASKED = "controllers_asked"
 
         // emulator_settings
         const val SPEED = "speed_percent"
@@ -151,8 +153,13 @@ class PreferencesManager(context: Context) : MachineSettingsStore {
         get() = FullKeyboardOpacity.coerce(inputPrefs.getInt(Keys.FULL_KEYBOARD_OPACITY, FullKeyboardOpacity.DEFAULT))
         set(value) = inputPrefs.save { putInt(Keys.FULL_KEYBOARD_OPACITY, FullKeyboardOpacity.coerce(value)) }
 
+    /** The controllers ([com.pocket6502.custominput.ConnectedPad.identity]) the "Controller found" dialog has asked about. */
+    var controllersAsked: Set<String>
+        get() = inputPrefs.getStringSet(Keys.CONTROLLERS_ASKED, null)?.toSet().orEmpty()
+        set(value) = inputPrefs.save { putStringSet(Keys.CONTROLLERS_ASKED, value.toSet()) }
+
     /**
-     * The input last used (see [InputSelection]): SPLIT / FULL / CUSTOM,
+     * The input last used (see [InputSelection]): SPLIT / FULL / CONTROLLER / TOUCHSCREEN,
      * whether FULL's keys are hidden, and where a pulled-down keyboard goes
      * back to. Nothing saved: [InputSelection.FIRST_LAUNCH] (FULL, keys
      * hidden). Unknown names read as their defaults.

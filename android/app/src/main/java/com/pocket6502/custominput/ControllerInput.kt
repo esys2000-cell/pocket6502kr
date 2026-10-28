@@ -1,5 +1,9 @@
 package com.pocket6502.custominput
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.pocket6502.input.JoystickResponse
 import com.pocket6502.input.KeyDef
 import com.pocket6502.input.KeyInputHandler
@@ -7,6 +11,13 @@ import com.pocket6502.input.PhysicalKeyTokens
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.sqrt
+
+/**
+ * A connected controller: Android's device ID (changes on reconnect), its
+ * name, and [identity], which stays the same for the same controller
+ * (Android's descriptor), so the app asks about each one only once.
+ */
+data class ConnectedPad(val id: Int, val name: String, val identity: String)
 
 /** A controller key event, after Android's key codes are sorted out. */
 sealed interface PadKey {
@@ -45,16 +56,41 @@ data class PadAxes(
  * - Anything held when input is cancelled ([KeyInputHandler.cancelAll]) or
  *   the map changes is let go, and stays dead until it's let go and pressed
  *   again.
- * - Only the first controller found drives the Apple joystick; the others'
- *   joystick inputs do nothing (their keys and fire buttons still work).
+ * - One controller drives the Apple joystick: the first found, or the one
+ *   given it ([giveJoystick]); the others' joystick inputs do nothing (their
+ *   keys and fire buttons still work).
  */
 class ControllerInput(private val keys: KeyInputHandler) {
     private var map: ControllerMap? = null
     private val devices = LinkedHashMap<Int, Device>()
     private var seenEpoch = keys.cancellationEpoch
 
-    /** True while the controller plays the game (CUSTOM mode). */
-    val isOn: Boolean get() = map != null
+    /** The controllers known, oldest first (the joystick settings list them). */
+    var connected: List<ConnectedPad> by mutableStateOf(emptyList())
+        private set
+
+    /** Goes up each time a controller not known before is found, so the app can offer to use it. */
+    var foundCount: Int by mutableIntStateOf(0)
+        private set
+
+    /** The controller that drives the Apple joystick; null with none connected. */
+    var joystickDeviceId: Int? by mutableStateOf(null)
+        private set
+
+    /** Given the joystick in the editor's joystick settings; forgotten when it goes away. */
+    private var chosenJoystick: Int? = null
+
+    /**
+     * While set (the editor's CONTROLLER view), presses pick a slot instead of
+     * playing: null means a button the view doesn't show.
+     */
+    var picker: ((ControllerSlot?) -> Unit)? = null
+
+    /** Picker presses still down, so their key-ups are taken too. */
+    private val pickedKeys = mutableSetOf<Pair<Int, Int>>()
+
+    /** Inputs a stick / trigger / hat is picking now, per device (one pick per push). */
+    private val pickedByMotion = mutableMapOf<Int, Set<ControllerSlot>>()
 
     private sealed interface Press {
         data class Key(val token: Long, val keyDef: KeyDef) : Press
@@ -63,17 +99,18 @@ class ControllerInput(private val keys: KeyInputHandler) {
         data object Dead : Press
     }
 
-    private enum class Directional { DPAD, LEFT_STICK, RIGHT_STICK }
-
-    private class Device(val id: Int) {
+    private class Device(val id: Int, val name: String?, val identity: String?) {
         /** Taken key presses still down: Android key code → input. */
         val keysDown = mutableMapOf<Int, PadKey>()
         var axes = PadAxes()
         var leftTriggerHeld = false
         var rightTriggerHeld = false
         val buttonPresses = mutableMapOf<PadButton, Press>()
-        val sectors = mutableMapOf<Directional, DpadSector>()
-        val sectorPresses = mutableMapOf<Directional, Press>()
+        /** Where each D-pad / stick points now. */
+        val sectors = mutableMapOf<PadDirectional, DpadSector>()
+        /** The direction whose key it plays: [sectors], except an empty diagonal keeps the one before. */
+        val playing = mutableMapOf<PadDirectional, DpadSector>()
+        val sectorPresses = mutableMapOf<PadDirectional, Press>()
         var holdsJoystick = false
     }
 
@@ -89,6 +126,10 @@ class ControllerInput(private val keys: KeyInputHandler) {
     fun keyDown(deviceId: Int, keyCode: Int, key: PadKey, gameScreen: Boolean, isRepeat: Boolean = false): Boolean {
         syncCancellation()
         devices[deviceId]?.let { if (keyCode in it.keysDown) return true }
+        picker?.let { pick ->
+            if (pickedKeys.add(deviceId to keyCode) && !isRepeat) pick(slotOf(key))
+            return true
+        }
         // A repeat of a press Android had stays with Android.
         if (!gameScreen || isRepeat) return false
         val device = device(deviceId)
@@ -100,6 +141,7 @@ class ControllerInput(private val keys: KeyInputHandler) {
     /** A controller key came up; true if its key-down was taken. */
     fun keyUp(deviceId: Int, keyCode: Int): Boolean {
         syncCancellation()
+        if (pickedKeys.remove(deviceId to keyCode)) return true
         val device = devices[deviceId] ?: return false
         device.keysDown.remove(keyCode) ?: return false
         update(device)
@@ -113,26 +155,100 @@ class ControllerInput(private val keys: KeyInputHandler) {
     fun motion(deviceId: Int, axes: PadAxes, gameScreen: Boolean): Boolean {
         syncCancellation()
         val device = device(deviceId)
+        picker?.let { pick ->
+            device.axes = PadAxes()
+            update(device)
+            val now = motionSlots(axes)
+            val before = pickedByMotion[deviceId].orEmpty()
+            pickedByMotion[deviceId] = now
+            (now - before).firstOrNull()?.let(pick)
+            return true
+        }
         device.axes = if (gameScreen) axes else PadAxes()
         update(device)
         return gameScreen
     }
 
+    /**
+     * A controller button the CONTROLLER view doesn't show (e.g. an extra
+     * handheld button): taken while picking, so the editor can say so.
+     */
+    fun unknownButton(deviceId: Int, keyCode: Int, down: Boolean): Boolean {
+        val pick = picker ?: return pickedKeys.remove(deviceId to keyCode)
+        if (down) {
+            if (pickedKeys.add(deviceId to keyCode)) pick(null)
+        } else {
+            pickedKeys.remove(deviceId to keyCode)
+        }
+        return true
+    }
+
+    private fun slotOf(key: PadKey): ControllerSlot = when (key) {
+        is PadKey.Button -> ControllerSlot.of(key.button)
+        is PadKey.Dpad -> ControllerSlot.DPAD
+    }
+
+    /** The slots a reading pushes past halfway (sticks, triggers, hat). */
+    private fun motionSlots(axes: PadAxes): Set<ControllerSlot> = buildSet {
+        fun pushed(x: Float, y: Float) = sqrt(x * x + y * y) > PICK_THRESHOLD
+        if (pushed(axes.leftX, axes.leftY)) add(ControllerSlot.LEFT_STICK)
+        if (pushed(axes.rightX, axes.rightY)) add(ControllerSlot.RIGHT_STICK)
+        if (pushed(axes.hatX, axes.hatY)) add(ControllerSlot.DPAD)
+        if (axes.leftTrigger > PICK_THRESHOLD) add(ControllerSlot.L2)
+        if (axes.rightTrigger > PICK_THRESHOLD) add(ControllerSlot.R2)
+    }
+
     /** A controller is connected; the first one drives the joystick. */
-    fun deviceAdded(deviceId: Int) {
-        device(deviceId)
+    fun deviceAdded(deviceId: Int, name: String? = null, identity: String? = null) {
+        device(deviceId, name, identity)
+    }
+
+    /** Chosen in the joystick settings: [deviceId] drives the Apple joystick from now on. */
+    fun giveJoystick(deviceId: Int) {
+        if (deviceId !in devices || deviceId == joystickDeviceId) return
+        syncCancellation()
+        val before = joystickDeviceId
+        chosenJoystick = deviceId
+        refreshDevices()
+        // The old one lets go first, then the new one picks it up as it is now.
+        before?.let { devices[it] }?.let(::update)
+        devices[deviceId]?.let(::update)
     }
 
     /** A controller went away: let go of everything it held. */
     fun deviceRemoved(deviceId: Int) {
         syncCancellation()
+        pickedKeys.removeAll { it.first == deviceId }
+        pickedByMotion.remove(deviceId)
         val device = devices.remove(deviceId) ?: return
+        if (chosenJoystick == deviceId) chosenJoystick = null
+        refreshDevices()
         letGoOfAll(device)
         // The next controller may now drive the joystick.
-        devices.values.firstOrNull()?.let(::update)
+        joystickDeviceId?.let { devices[it] }?.let(::update)
     }
 
-    private fun device(id: Int): Device = devices.getOrPut(id) { Device(id) }
+    /**
+     * The device [id], added if it's new (e.g. its first press came before
+     * Android said it was connected). Added before [foundCount] goes up, so
+     * whoever hears it sees the name and identity.
+     */
+    private fun device(id: Int, name: String? = null, identity: String? = null): Device {
+        devices[id]?.let { return it }
+        val device = Device(id, name, identity?.takeIf { it.isNotBlank() })
+        devices[id] = device
+        refreshDevices()
+        foundCount++
+        return device
+    }
+
+    private fun refreshDevices() {
+        joystickDeviceId = chosenJoystick?.takeIf { it in devices } ?: devices.keys.firstOrNull()
+        connected = devices.values.map { device ->
+            val name = device.name ?: "CONTROLLER"
+            ConnectedPad(device.id, name, device.identity ?: "name:$name")
+        }
+    }
 
     /** After [KeyInputHandler.cancelAll] everything was let go natively: forget it. */
     private fun syncCancellation() {
@@ -162,15 +278,13 @@ class ControllerInput(private val keys: KeyInputHandler) {
         val held = heldButtons(device)
         // Let go of buttons that came up.
         device.buttonPresses.keys.filter { it !in held }.forEach { button ->
-            release(device.buttonPresses.remove(button)!!)
+            device.buttonPresses.remove(button)?.let(::release)
         }
         // Press buttons that went down.
         held.filter { it !in device.buttonPresses }.forEach { button ->
             device.buttonPresses[button] = press(device, map?.buttons?.get(button), button.name)
         }
-        Directional.entries.forEach { directional ->
-            updateSector(device, directional, map?.let { directionalMap(it, directional) })
-        }
+        PadDirectional.entries.forEach { which -> updateSector(device, which, map?.get(which)) }
         updateJoystick(device, map)
     }
 
@@ -185,53 +299,60 @@ class ControllerInput(private val keys: KeyInputHandler) {
         if (device.rightTriggerHeld) add(PadButton.R2)
     }
 
-    private fun updateSector(device: Device, directional: Directional, setting: PadDirectionalMap?) {
-        val previous = device.sectors[directional]
-        val sector = sectorOf(device, directional, setting, previous)
-        if (sector == previous) return
+    /**
+     * The D-pad or a stick moved. A diagonal with no key keeps playing the
+     * direction already held next to it (up, then up + right, still plays
+     * ↑), so rolling a thumb between arrows doesn't stop a walk: the Apple
+     * holds one key at a time, so it can't play ↑ and → together anyway.
+     */
+    private fun updateSector(device: Device, directional: PadDirectional, setting: PadDirectionalMap?) {
+        val sector = sectorOf(device, directional, setting, device.sectors[directional])
+        if (sector == null) device.sectors.remove(directional) else device.sectors[directional] = sector
+        val keys = setting?.takeIf { it.mode == PadDirectionalMode.KEYS }?.keys.orEmpty()
+        val held = device.playing[directional]
+        val play = when {
+            sector == null -> null
+            held != null && keys[sector] == null && held in ControllerSectors.besideDiagonal(sector) -> held
+            else -> sector
+        }
+        if (play == held) return
         device.sectorPresses.remove(directional)?.let(::release)
-        if (sector == null) {
-            device.sectors.remove(directional)
+        if (play == null) {
+            device.playing.remove(directional)
             return
         }
-        device.sectors[directional] = sector
-        val action = setting?.takeIf { it.mode == PadDirectionalMode.KEYS }?.keys?.get(sector)
+        device.playing[directional] = play
         device.sectorPresses[directional] =
-            press(device, action?.let(PadButtonAction::Key), "${directional.name}-${sector.name}")
+            press(device, keys[play]?.let(PadButtonAction::Key), "${directional.name}-${play.name}")
     }
 
     private fun sectorOf(
         device: Device,
-        directional: Directional,
+        directional: PadDirectional,
         setting: PadDirectionalMap?,
         previous: DpadSector?
     ): DpadSector? {
         val (x, y) = position(device, directional)
-        if (directional == Directional.DPAD) return digitalSector(x, y)
+        if (directional == PadDirectional.DPAD) return digitalSector(x, y)
         val deadZone = setting?.deadZone ?: PadDirectionalMap.DEFAULT_STICK_DEAD_ZONE
         return ControllerSectors.stickSector(x, y, deadZone, previous)
     }
 
     private fun updateJoystick(device: Device, map: ControllerMap?) {
-        val directional = map?.let { joystickDirectional(it) }
-        val drives = directional != null && devices.keys.firstOrNull() == device.id
-        if (!drives) {
-            if (device.holdsJoystick) {
-                keys.releasePaddleAxesSource(joystickSource(device))
-                device.holdsJoystick = false
+        val which = map?.joystick?.takeIf { joystickDeviceId == device.id }
+        val (x, y) = when {
+            map == null || which == null -> 0f to 0f
+            which == PadDirectional.DPAD -> position(device, which)
+            else -> {
+                val (rawX, rawY) = position(device, which)
+                val (cx, cy) = ControllerSectors.clampToCircle(rawX, rawY)
+                val setting = map[which]
+                JoystickResponse.apply(cx, cy, setting.deadZone, setting.sensitivity, setting.responseCurve)
             }
-            return
-        }
-        val (rawX, rawY) = position(device, directional!!)
-        val (x, y) = if (directional == Directional.DPAD) {
-            rawX to rawY
-        } else {
-            val setting = directionalMap(map!!, directional)
-            val (cx, cy) = ControllerSectors.clampToCircle(rawX, rawY)
-            JoystickResponse.apply(cx, cy, setting.deadZone, setting.sensitivity, setting.responseCurve)
         }
         if (x == 0f && y == 0f) {
-            // At rest: let go, so a resting stick never takes the joystick from touch.
+            // Not driving it, or at rest: let go, so a resting stick never
+            // takes the joystick from touch.
             if (device.holdsJoystick) keys.releasePaddleAxesSource(joystickSource(device))
             device.holdsJoystick = false
         } else {
@@ -240,8 +361,8 @@ class ControllerInput(private val keys: KeyInputHandler) {
         }
     }
 
-    private fun position(device: Device, directional: Directional): Pair<Float, Float> = when (directional) {
-        Directional.DPAD -> {
+    private fun position(device: Device, directional: PadDirectional): Pair<Float, Float> = when (directional) {
+        PadDirectional.DPAD -> {
             val pressed = device.keysDown.values.filterIsInstance<PadKey.Dpad>().map { it.direction }
             val keyX = (if (DpadDirection.RIGHT in pressed) 1 else 0) - (if (DpadDirection.LEFT in pressed) 1 else 0)
             val keyY = (if (DpadDirection.DOWN in pressed) 1 else 0) - (if (DpadDirection.UP in pressed) 1 else 0)
@@ -250,24 +371,23 @@ class ControllerInput(private val keys: KeyInputHandler) {
             val y = if (keyY != 0) keyY.toFloat() else hat(device.axes.hatY)
             x to y
         }
-        Directional.LEFT_STICK -> device.axes.leftX to device.axes.leftY
-        Directional.RIGHT_STICK -> device.axes.rightX to device.axes.rightY
+        PadDirectional.LEFT_STICK -> device.axes.leftX to device.axes.leftY
+        PadDirectional.RIGHT_STICK -> device.axes.rightX to device.axes.rightY
     }
 
-    private fun press(device: Device, action: PadButtonAction?, slot: String): Press = when {
-        map == null || action == null -> Press.Dead
-        action is PadButtonAction.Key -> {
+    private fun press(device: Device, action: PadButtonAction?, slot: String): Press = when (action) {
+        null -> Press.Dead
+        is PadButtonAction.Key -> {
             val token = PhysicalKeyTokens.next()
             val keyDef = KeyDef(id = "pad-${device.id}-$slot", text = action.action, action = action.action)
             keys.pressKey(token, keyDef, haptic = false)
             Press.Key(token, keyDef)
         }
-        action is PadButtonAction.Fire -> {
+        is PadButtonAction.Fire -> {
             val source = "pad:${device.id}:$slot"
             keys.setPaddleButtonMaskSource(action.mask, source, pressed = true, haptic = false)
             Press.Fire(action.mask, source)
         }
-        else -> Press.Dead
     }
 
     private fun release(press: Press) {
@@ -279,15 +399,6 @@ class ControllerInput(private val keys: KeyInputHandler) {
     }
 
     private fun joystickSource(device: Device) = "pad:${device.id}"
-
-    private fun directionalMap(map: ControllerMap, directional: Directional) = when (directional) {
-        Directional.DPAD -> map.dpad
-        Directional.LEFT_STICK -> map.leftStick
-        Directional.RIGHT_STICK -> map.rightStick
-    }
-
-    private fun joystickDirectional(map: ControllerMap): Directional? =
-        Directional.entries.firstOrNull { directionalMap(map, it).mode == PadDirectionalMode.JOYSTICK }
 
     private fun hat(value: Float): Float = when {
         value > 0.5f -> 1f
@@ -310,6 +421,9 @@ class ControllerInput(private val keys: KeyInputHandler) {
         /** A trigger axis counts as pressed past this, and let go below [TRIGGER_RELEASE]. */
         const val TRIGGER_PRESS = 0.5f
         const val TRIGGER_RELEASE = 0.3f
+
+        /** In the CONTROLLER view, a stick or trigger pushed past this picks its slot. */
+        const val PICK_THRESHOLD = 0.5f
     }
 }
 
@@ -317,6 +431,15 @@ class ControllerInput(private val keys: KeyInputHandler) {
 internal object ControllerSectors {
     /** Extra degrees a stick must turn past a border to change direction. */
     private const val SECTOR_HYSTERESIS = 8.0
+
+    /** The two arrows either side of a diagonal (none for an arrow). */
+    fun besideDiagonal(sector: DpadSector): Set<DpadSector> = when (sector) {
+        DpadSector.NORTH_EAST -> setOf(DpadSector.NORTH, DpadSector.EAST)
+        DpadSector.SOUTH_EAST -> setOf(DpadSector.SOUTH, DpadSector.EAST)
+        DpadSector.SOUTH_WEST -> setOf(DpadSector.SOUTH, DpadSector.WEST)
+        DpadSector.NORTH_WEST -> setOf(DpadSector.NORTH, DpadSector.WEST)
+        else -> emptySet()
+    }
 
     /** Real sticks reach ~1.41 at the corners; pull them back onto the circle. */
     fun clampToCircle(x: Float, y: Float): Pair<Float, Float> {

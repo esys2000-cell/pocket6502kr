@@ -48,6 +48,8 @@ fun CustomProfileManager(
     loading: Boolean,
     manager: CustomProfileDestination.Manager,
     onUse: (CustomInputProfile) -> Unit,
+    /** EDIT: make it the active profile and open it in the editor. */
+    onEdit: (CustomInputProfile) -> Unit,
     onNew: () -> Unit,
     onDuplicate: (CustomInputProfile) -> Unit,
     onRename: (CustomInputProfile) -> Unit,
@@ -314,6 +316,12 @@ fun CustomProfileManager(
                     "USE",
                     selectedProfile != null && manager.family == emulatorFamily,
                     { selectedProfile?.let(onUse) },
+                    Modifier.weight(1f)
+                )
+                ProfileManagerAction(
+                    "EDIT",
+                    selectedProfile != null && manager.family == emulatorFamily,
+                    { selectedProfile?.let(onEdit) },
                     Modifier.weight(1f)
                 )
                 ProfileManagerAction("NEW", true, onNew, Modifier.weight(1f))

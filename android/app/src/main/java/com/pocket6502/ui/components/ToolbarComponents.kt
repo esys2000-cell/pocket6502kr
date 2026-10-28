@@ -62,7 +62,6 @@ fun CommandMenuItem(
     label: String,
     value: String = "",
     enabled: Boolean = true,
-    indent: Boolean = false,
     opensPage: Boolean = false,
     onClick: () -> Unit
 ) {
@@ -80,8 +79,7 @@ fun CommandMenuItem(
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp,
                     maxLines = 1,
-                    softWrap = false,
-                    modifier = Modifier.padding(start = if (indent) 12.dp else 0.dp)
+                    softWrap = false
                 )
                 Box(
                     modifier = Modifier

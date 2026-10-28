@@ -64,4 +64,47 @@ class SettingsMigrationStepsTest {
 
         assertEquals(mapOf<String, Any>("full_keyboard_opacity_percent" to 70), input.values)
     }
+
+    // --- Step 2: Input mode CUSTOM → TOUCHSCREEN ---
+
+    @Test
+    fun step2RenamesCustomInBothKeys() {
+        input.putString("input_mode", "CUSTOM")
+        input.putString("full_return_mode", "CUSTOM")
+
+        runStep(2)
+
+        assertEquals("TOUCHSCREEN", input.getString("input_mode"))
+        assertEquals("TOUCHSCREEN", input.getString("full_return_mode"))
+    }
+
+    @Test
+    fun step2LeavesOtherModesAlone() {
+        for (mode in listOf("FULL_KEYBOARD", "VIEWPORT_KEYBOARD", "CONTROLLER", "TOUCHSCREEN")) {
+            input.values.clear()
+            input.putString("input_mode", mode)
+            input.putString("full_return_mode", mode)
+
+            runStep(2)
+
+            assertEquals(mapOf<String, Any>("input_mode" to mode, "full_return_mode" to mode), input.values)
+        }
+    }
+
+    @Test
+    fun step2DoesNothingOnEmptySettings() {
+        runStep(2)
+
+        assertTrue(input.values.isEmpty())
+    }
+
+    @Test
+    fun step2IsSafeTwice() {
+        input.putString("input_mode", "CUSTOM")
+
+        runStep(2)
+        runStep(2)
+
+        assertEquals(mapOf<String, Any>("input_mode" to "TOUCHSCREEN"), input.values)
+    }
 }

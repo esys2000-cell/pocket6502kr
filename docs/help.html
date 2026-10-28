@@ -118,8 +118,9 @@ left and right.</p>
 </ol>
 
 <div class="tip">You can also plug in a USB or Bluetooth keyboard and mouse; see
-<a href="#physical-keyboard">Physical Keyboard &amp; Mouse</a>. Game controllers
-aren't supported yet.</div>
+<a href="#physical-keyboard">Physical Keyboard &amp; Mouse</a>. Game controllers,
+including a handheld's built-in buttons, work too; see
+<a href="#controller">Controller</a>.</div>
 
 <!-- ═══════════════════════════════════════════ -->
 <h2 id="toolbar">The Toolbar</h2>
@@ -135,8 +136,8 @@ buttons fit.</p>
   <tr><td>SYS</td><td>Reset, speed, audio, Apple model and ROMs - see <a href="#system-settings">System Settings</a></td></tr>
   <tr><td>GAME</td><td>★ SAVE and ▶ LOAD - see <a href="#save-states">Save States</a>; ▣ SET AS PICTURE - see <a href="#pictures">Pictures</a>; AUTOSAVE SESSION - see <a href="#autosave-session">AUTOSAVE SESSION setting</a></td></tr>
   <tr><td>DISK</td><td>Opens your disk library - see <a href="#loading-disks">Loading Disks</a></td></tr>
-  <tr><td>INPUT</td><td>Input mode, haptics, paste and custom controls - see <a href="#input-modes">Input Modes</a></td></tr>
-  <tr><td>Keyboard button</td><td>The keyboard picture next to the drive lights pulls the Full keyboard down from Split or Custom and goes back again; in Full mode chosen from INPUT it hides and shows the keys - see <a href="#input-modes">Input Modes</a></td></tr>
+  <tr><td>INPUT</td><td>How you play (Split, Full, Controller, Touchscreen), profiles, haptics and paste - see <a href="#input-modes">Input Modes</a></td></tr>
+  <tr><td>Keyboard button</td><td>The keyboard picture next to the drive lights pulls the Full keyboard down from Split, Controller or Touchscreen and goes back again; in Full mode chosen from INPUT it hides and shows the keys - see <a href="#input-modes">Input Modes</a></td></tr>
   <tr><td>VIEW</td><td>Display size, video mode and screen effects - see <a href="#view-settings">View Settings</a></td></tr>
   <tr><td>ABOUT</td><td>Version, a link to this help page, source code, licences and notices</td></tr>
 </table>
@@ -702,11 +703,11 @@ show them.</p>
   <tr><th>Menu item</th><th>What it does</th></tr>
   <tr><td>SPLIT</td><td>The keyboard on the left and right strips</td></tr>
   <tr><td>FULL</td><td>A large keyboard over the whole screen (the first time the app opens, with the keys hidden)</td></tr>
+  <tr><td>CONTROLLER</td><td>Play with a game controller, using the buttons of the profile in use. The strips stay empty; see <a href="#controller">Controller</a></td></tr>
+  <tr><td>TOUCHSCREEN</td><td>The profile's own controls on the strips. If you have no profile yet, this creates one; to use a ready-made one, see <a href="#builtin-profiles">Built-in game profiles</a></td></tr>
+  <tr><td>PROFILES</td><td>Opens the <a href="#profiles">profile manager</a>, where you choose, edit and share profiles. Shows the name of the profile in use</td></tr>
   <tr><td>HAPTICS</td><td>Makes the phone vibrate when you press on-screen controls. Off until you turn it on; see <a href="#haptics">Haptics</a></td></tr>
   <tr><td>PASTE</td><td>Types the text on your phone's clipboard into the Apple II, e.g. a BASIC program; see <a href="#paste">Pasting Text</a></td></tr>
-  <tr><td>CUSTOM</td><td>Your own controls on the strips. If you have no profile yet, this creates one; to use a ready-made one, see <a href="#builtin-profiles">Built-in game profiles</a></td></tr>
-  <tr><td>EDIT CUSTOM</td><td>Opens the <a href="#custom-input-editor">Custom Input Editor</a> for the profile in use. For a built-in profile, it offers to make your own copy to edit</td></tr>
-  <tr><td>PROFILES</td><td>Opens the <a href="#profiles">profile manager</a>. Shows the name of the profile in use</td></tr>
 </table>
 
 <h3>Split</h3>
@@ -744,11 +745,11 @@ in the other modes. To leave Full mode, choose another mode from
 <p>The <strong>keyboard button</strong> next to the drive lights on the toolbar
 works in two ways:</p>
 <ul>
-  <li><strong>From Split or Custom</strong> it pulls the Full keyboard down for
-  a moment, and tapping it again goes back to what you had, custom controls
-  included. For example, in <strong>Ultima V</strong> with your custom
+  <li><strong>From Split, Controller or Touchscreen</strong> it pulls the Full
+  keyboard down for a moment, and tapping it again goes back to what you had.
+  For example, in <strong>Ultima V</strong> with your custom
   controls: tap it, type what you want to say to someone, tap it again, and
-  you're back in Custom. If you leave the app with the keyboard pulled down,
+  you're back in Touchscreen. If you leave the app with the keyboard pulled down,
   it's still pulled down when the app opens, and tapping the button still goes
   back. A save state made with the keyboard pulled down loads the same way</li>
   <li><strong>In Full mode chosen from INPUT</strong> (or when the app opens
@@ -776,10 +777,12 @@ works in two ways:</p>
 <div class="screenshot"><img src="screenshots/05-full-keyboard.jpg" alt="Full keyboard over Taipan's title screen with the KEYBOARD OPACITY slider open at 45% under the ◑ 45% button, and the toolbar along the bottom"></div>
 <p class="caption">Above: Full mode over <strong>Taipan</strong>, with the opacity slider open at 45% so the game shows through the keys.</p>
 
-<h3>Custom</h3>
+<h3>Touchscreen</h3>
 <p>Shows the controls from your custom profile: keys, a D-pad, a joystick and
 paddle buttons, placed wherever you like on the two strips. Build them in the
-<a href="#custom-input-editor">Custom Input Editor</a>.</p>
+<a href="#custom-input-editor">Custom Input Editor</a>. A connected game
+controller works at the same time, so on a handheld you can use its buttons and
+the screen together.</p>
 <table class="gesture-table">
   <tr><th>Control</th><th>How it works</th></tr>
   <tr><td>Key</td><td>Pressed while your finger is on it</td></tr>
@@ -787,6 +790,28 @@ paddle buttons, placed wherever you like on the two strips. Build them in the
   <tr><td>Joystick</td><td>Works like the Apple II joystick and springs back to the centre when you let go. The ring shows the dead zone</td></tr>
   <tr><td>B0, B1, B0+B1</td><td>The joystick's fire buttons. B0+B1 presses both</td></tr>
 </table>
+
+<h3 id="controller">Controller</h3>
+<p>Play with a USB or Bluetooth game controller, or a handheld's built-in
+buttons. Choose <span class="kbd">INPUT</span> → <strong>CONTROLLER</strong>.
+The controller uses the buttons of the profile in use; the strips beside the
+game stay empty. With no profile in use, the built-in
+<strong>Controller</strong> profile is used:</p>
+<table class="gesture-table">
+  <tr><th>Controller</th><th>On the Apple II</th></tr>
+  <tr><td>Left stick</td><td>The joystick</td></tr>
+  <tr><td>D-pad</td><td>The arrow keys (← and → only on the II and II Plus)</td></tr>
+  <tr><td>A, B</td><td>The joystick's fire buttons, B0 and B1</td></tr>
+  <tr><td>START, SELECT</td><td>RETURN and ESC</td></tr>
+</table>
+<p>The first time the app sees a controller, it asks <strong>Use the
+controller?</strong>. YES switches to Controller; it asks only once for each
+controller, so a handheld's built-in buttons are asked about once. Switch back
+any time with <span class="kbd">INPUT</span> → <strong>TOUCHSCREEN</strong>.</p>
+<p>A profile without controller buttons of its own, such as the built-in game
+profiles, uses the Controller profile's buttons above. To set them yourself,
+edit a profile and switch the editor to <strong>CONTROLLER</strong>; see
+<a href="#controller-buttons">Setting a controller's buttons</a>.</p>
 
 <!-- ═══════════════════════════════════════════ -->
 <h2 id="keyboard">How the Keyboard Behaves</h2>
@@ -967,6 +992,7 @@ the other tab, the line under the tabs tells you to switch model in
 <table class="gesture-table">
   <tr><th>Button</th><th>What it does</th></tr>
   <tr><td>USE</td><td>Play with the selected profile</td></tr>
+  <tr><td>EDIT</td><td>Put the selected profile in use and open it in the <a href="#custom-input-editor">editor</a>. For a built-in profile, it offers to make your own copy to edit</td></tr>
   <tr><td>NEW</td><td>Create a profile and open the editor</td></tr>
   <tr><td>DUPLICATE</td><td>Copy the selected profile under a new name</td></tr>
   <tr><td>RENAME</td><td>Change the selected profile's name (not for built-in profiles)</td></tr>
@@ -1010,8 +1036,7 @@ tab. Select one and tap <strong>USE</strong>.</p>
 they came with the app, and app updates can improve them. To change one:</p>
 <ol>
   <li>Select it and tap <strong>DUPLICATE</strong>, or tap
-  <strong>EDIT CUSTOM</strong> while it's in use and choose
-  <strong>MAKE A COPY</strong></li>
+  <strong>EDIT</strong> and choose <strong>MAKE A COPY</strong></li>
   <li>Name your copy. It goes under <strong>MY PROFILES</strong> and opens in the
   <a href="#custom-input-editor">editor</a></li>
 </ol>
@@ -1024,8 +1049,11 @@ suggests names like <strong>Lode Runner Copy</strong>.</p>
 <h2 id="custom-input-editor">Custom Input Editor</h2>
 
 <p>Build your own controls for a game. Open the editor with
-<span class="kbd">INPUT</span> → <strong>EDIT CUSTOM</strong>. The two strips
-show your layout; the column in the middle holds everything you can add.</p>
+<span class="kbd">INPUT</span> → <strong>PROFILES</strong>: select a profile and
+tap <strong>EDIT</strong>. The two strips show your layout; the column in the
+middle holds everything you can add. The switch under CANCEL and SAVE,
+<strong>TOUCHSCREEN | CONTROLLER</strong>, changes between the on-screen
+controls and a game controller's buttons.</p>
 
 <div class="screenshot"><img src="screenshots/06-custom-editor-annotated.jpg" alt="Custom input editor with numbered callouts"></div>
 <p class="caption">Above: The Custom Input Editor. The middle column has the controls and keys to drag onto the left and right strips.</p>
@@ -1162,6 +1190,26 @@ key wider to fit more.</div>
   <tr><td>FEEL</td><td>SNAPPY reacts strongly to small movements; PRECISE gives finer control near the centre; LINEAR is in between</td></tr>
 </table>
 <p>Tap <strong>DONE</strong> to go back.</p>
+
+<h3 id="controller-buttons">Setting a controller's buttons</h3>
+<p>Switch the editor to <strong>CONTROLLER</strong>. The strips turn into the
+controller: L2, L1, the D-pad, the left stick, SELECT and L3 on the left; R2,
+R1, the A / B / X / Y buttons, the right stick, START and R3 on the right. It
+works without a controller connected, so you can set up a handheld's buttons
+on your phone and share the profile.</p>
+<ul>
+  <li><strong>A button:</strong> drag a key, B0, B1 or B0+B1 onto it. Drag it
+  back to the middle to clear it. Pressing a real button on the controller
+  selects it</li>
+  <li><strong>The D-pad and sticks:</strong> tap the gear (⚙) to choose
+  <strong>JOYSTICK</strong>, <strong>KEYBOARD</strong> or
+  <strong>NOTHING</strong>. Only one of them can be the joystick. With
+  KEYBOARD, drag keys onto its arrows; tap an arrow to clear it</li>
+  <li><strong>Two controllers:</strong> only one drives the Apple joystick.
+  With JOYSTICK chosen, pick it under <strong>WHICH CONTROLLER</strong></li>
+  <li><strong>USE DEFAULT</strong> goes back to the built-in Controller
+  profile's buttons</li>
+</ul>
 
 <!-- ═══════════════════════════════════════════ -->
 <h2 id="example-nox">Example: Nox Archaist</h2>

@@ -271,11 +271,9 @@ object DiskDirectory {
     /**
      * The file names worth offering as titles, cleaned like file names
      * ("STAR.BLAZER" → "Star Blazer"): no system files, no subdirectory
-     * paths' folders, one entry per name.
+     * paths' folders, one entry per name. Each with the file it came from:
+     * (cleaned title, file name as listed).
      */
-    fun suggestions(files: List<String>): List<String> = suggestionsFrom(files).map { it.first }
-
-    /** [suggestions] with the file each came from: (cleaned title, file name as listed). */
     fun suggestionsFrom(files: List<String>): List<Pair<String, String>> {
         val names = files.map { it.substringAfterLast('/') }
         val systems = names.filter { it.uppercase().endsWith(".SYSTEM") && it.uppercase() !in systemFiles }

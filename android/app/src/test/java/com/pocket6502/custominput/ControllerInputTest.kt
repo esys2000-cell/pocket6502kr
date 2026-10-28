@@ -208,6 +208,35 @@ class ControllerInputTest {
     }
 
     @Test
+    fun anEmptyDiagonalKeepsTheArrowHeld() {
+        pad.setMap(defaultMap)
+        // Up, then roll onto up + right (no key there): ↑ stays held.
+        pad.motion(1, PadAxes(hatY = -1f), gameScreen = true)
+        pad.motion(1, PadAxes(hatX = 1f, hatY = -1f), gameScreen = true)
+        assertEquals(listOf(AppleKeyCodes.UP_ARROW), keyDowns().map { it.appleKey })
+        assertTrue(keyUps().isEmpty())
+        // On to just right: ↑ lets go, → goes down.
+        pad.motion(1, PadAxes(hatX = 1f), gameScreen = true)
+        assertEquals(listOf(AppleKeyCodes.UP_ARROW, AppleKeyCodes.RIGHT_ARROW), keyDowns().map { it.appleKey })
+        assertEquals(1, keyUps().size)
+    }
+
+    @Test
+    fun aDiagonalWithAKeyPlaysItsOwnKey() {
+        pad.setMap(defaultMap.copy(dpad = defaultMap.dpad.copy(keys = defaultMap.dpad.keys + (DpadSector.NORTH_EAST to "SPC"))))
+        pad.motion(1, PadAxes(hatY = -1f), gameScreen = true)
+        pad.motion(1, PadAxes(hatX = 1f, hatY = -1f), gameScreen = true)
+        assertEquals(listOf(AppleKeyCodes.UP_ARROW, AppleKeyCodes.SPACE), keyDowns().map { it.appleKey })
+    }
+
+    @Test
+    fun startingOnAnEmptyDiagonalPlaysNothing() {
+        pad.setMap(defaultMap)
+        pad.motion(1, PadAxes(hatX = 1f, hatY = -1f), gameScreen = true)
+        assertTrue(keyDowns().isEmpty())
+    }
+
+    @Test
     fun twoButtonsOnTheSameFireButtonDontReleaseEachOther() {
         pad.setMap(ControllerMap(buttons = mapOf(
             PadButton.A to PadButtonAction.Fire(0),
@@ -295,6 +324,61 @@ class ControllerInputTest {
         pad.motion(1, PadAxes(leftX = 1f), gameScreen = true)
         assertFalse(pad.motion(1, PadAxes(leftX = 1f), gameScreen = false))
         assertEquals(Call.PaddleAxes(0f, 0f), lastAxes())
+    }
+
+    // --- The editor's CONTROLLER view: pressing a real button picks it --------
+
+    @Test
+    fun whilePickingPressesSelectASlotAndDontPlay() {
+        pad.setMap(defaultMap)
+        val picked = mutableListOf<ControllerSlot?>()
+        pad.picker = { picked += it }
+        assertTrue(down(codeA, a))
+        assertTrue(up(codeA))
+        down(codeUp, dpadUp)
+        assertEquals(listOf(ControllerSlot.A, ControllerSlot.DPAD), picked)
+        assertTrue(bridge.calls.isEmpty())
+    }
+
+    @Test
+    fun aStickOrTriggerPicksOncePerPush() {
+        val picked = mutableListOf<ControllerSlot?>()
+        pad.picker = { picked += it }
+        pad.motion(1, PadAxes(rightX = 0.8f), gameScreen = false)
+        pad.motion(1, PadAxes(rightX = 1f), gameScreen = false)
+        pad.motion(1, PadAxes(), gameScreen = false)
+        pad.motion(1, PadAxes(leftTrigger = 1f), gameScreen = false)
+        assertEquals(listOf(ControllerSlot.RIGHT_STICK, ControllerSlot.L2), picked)
+    }
+
+    @Test
+    fun anExtraButtonSaysItCantBeSet() {
+        val picked = mutableListOf<ControllerSlot?>()
+        pad.picker = { picked += it }
+        assertTrue(pad.unknownButton(1, 200, down = true))
+        assertTrue(pad.unknownButton(1, 200, down = false))
+        assertEquals(listOf<ControllerSlot?>(null), picked)
+        pad.picker = null
+        assertFalse(pad.unknownButton(1, 200, down = false))
+    }
+
+    @Test
+    fun aButtonPressedWhilePickingEndsQuietlyAfterTheViewCloses() {
+        pad.setMap(defaultMap)
+        pad.picker = {}
+        down(codeStart, start)
+        pad.picker = null
+        assertTrue(up(codeStart))
+        assertTrue(bridge.calls.isEmpty())
+    }
+
+    @Test
+    fun connectedFollowsDevices() {
+        pad.deviceAdded(1)
+        pad.deviceAdded(2)
+        assertEquals(listOf(1, 2), pad.connected.map { it.id })
+        pad.deviceRemoved(1)
+        assertEquals(listOf(2), pad.connected.map { it.id })
     }
 
     // --- Several controllers -----------------------------------------------

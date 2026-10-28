@@ -72,8 +72,23 @@ class BuiltInProfilesTest {
         "game-prince-of-persia",
         "game-nox-archaist",
         "game-zaxxon",
-        "game-zaxxon-ii"
+        "game-zaxxon-ii",
+        "game-controller",
+        "game-controller-ii"
     )
+
+    /** The Controller built-ins carry exactly the app's default controller map. */
+    @Test
+    fun theControllerBuiltInsHoldTheDefaultMap() {
+        listOf("controller.json" to iie, "controller-ii.json" to ii).forEach { (name, family) ->
+            val file = bundledFiles().first { it.name == name }
+            val (fileFamily, profile) = BuiltInProfiles.parse(file.readText())
+            assertEquals(name, family, fileFamily)
+            assertEquals(name, ControllerMap.default(family), profile.controller)
+            assertTrue("$name has no touch controls", profile.controls.isEmpty())
+            assertEquals(name, BuiltInProfiles.controllerId(family), profile.id)
+        }
+    }
 
     @Test
     fun everyShippedBuiltInIdStillExists() {

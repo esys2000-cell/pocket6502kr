@@ -43,6 +43,9 @@ enum class PadDirectionalMode(val jsonName: String) {
     JOYSTICK("joystick")
 }
 
+/** The controller inputs that point somewhere: the D-pad and the two sticks. */
+enum class PadDirectional { DPAD, LEFT_STICK, RIGHT_STICK }
+
 /**
  * The D-pad or a stick. As KEYS, each of the 8 directions may hold a key
  * (like the touch D-pad; there's no centre). As JOYSTICK it drives the Apple
@@ -55,6 +58,12 @@ data class PadDirectionalMap(
     val sensitivity: Float = CustomControl.Defaults.SENSITIVITY,
     val responseCurve: Float = CustomControl.Defaults.RESPONSE_CURVE
 ) {
+    /** A stick as the joystick: how it responds. */
+    val shape: JoystickShape get() = JoystickShape(deadZone, sensitivity, responseCurve)
+
+    fun withShape(shape: JoystickShape) =
+        copy(deadZone = shape.deadZone, sensitivity = shape.sensitivity, responseCurve = shape.responseCurve)
+
     companion object {
         /** A little more than the touch joystick's: real sticks rest slightly off centre. */
         const val DEFAULT_STICK_DEAD_ZONE = 0.15f
@@ -70,6 +79,22 @@ data class ControllerMap(
     val leftStick: PadDirectionalMap = PadDirectionalMap.NONE,
     val rightStick: PadDirectionalMap = PadDirectionalMap.NONE
 ) {
+    operator fun get(which: PadDirectional): PadDirectionalMap = when (which) {
+        PadDirectional.DPAD -> dpad
+        PadDirectional.LEFT_STICK -> leftStick
+        PadDirectional.RIGHT_STICK -> rightStick
+    }
+
+    fun with(which: PadDirectional, value: PadDirectionalMap): ControllerMap = when (which) {
+        PadDirectional.DPAD -> copy(dpad = value)
+        PadDirectional.LEFT_STICK -> copy(leftStick = value)
+        PadDirectional.RIGHT_STICK -> copy(rightStick = value)
+    }
+
+    /** The one set to JOYSTICK, if any (only one may be). */
+    val joystick: PadDirectional?
+        get() = PadDirectional.entries.firstOrNull { this[it].mode == PadDirectionalMode.JOYSTICK }
+
     companion object {
         /**
          * The built-in default, used when the active profile has no

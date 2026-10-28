@@ -90,6 +90,12 @@ data class CustomControl(
     val hasCustomCentre: Boolean
         get() = type == CustomControlType.DPAD && !(centreOnLift && centreOnSlide)
 
+    /** Joystick only: how it responds. */
+    val shape: JoystickShape get() = JoystickShape(deadZone, sensitivity, responseCurve)
+
+    fun withShape(shape: JoystickShape) =
+        copy(deadZone = shape.deadZone, sensitivity = shape.sensitivity, responseCurve = shape.responseCurve)
+
     object Defaults {
         const val DEAD_ZONE = 0.12f
         const val SENSITIVITY = 1.0f
@@ -102,6 +108,12 @@ data class CustomControl(
         val RESPONSE_CURVE = 0.3f..3.0f
     }
 }
+
+/**
+ * How a joystick responds, touch or a controller stick: the dead zone, how
+ * far it moves for a given push, and the feel (the response curve).
+ */
+data class JoystickShape(val deadZone: Float, val sensitivity: Float, val responseCurve: Float)
 
 /**
  * Rules for the label printed on a custom KEY control. The label is stored in
@@ -374,17 +386,6 @@ object CustomInputProfileStore {
             profiles = profiles,
             errors = errors
         )
-    }
-
-    fun load(
-        context: Context,
-        keyboardFamily: AppleKeyboardFamily,
-        profileId: String
-    ): Result<CustomInputProfile?> = runCatching {
-        requireSafeProfileId(profileId)
-        val file = profileFile(context, keyboardFamily, profileId)
-        if (!file.isFile) return@runCatching null
-        readStored(file, keyboardFamily)
     }
 
     /**

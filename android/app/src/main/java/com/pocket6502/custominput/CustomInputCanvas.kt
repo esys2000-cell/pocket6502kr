@@ -656,17 +656,18 @@ private fun EditControlVisual(
         }
         CustomControlType.PADDLE_BUTTON ->
             ControlFace(
-                if (control.buttonIndex == 2) "B0+B1" else "B${control.buttonIndex}",
+                fireLabel(control.buttonIndex ?: 0),
                 circle = true
             )
         CustomControlType.DPAD -> {
             // Tapping an assigned slice clears it. Same slices as in the game.
             // The ⚙ is drawn by the caller, outside this circular clip.
             DpadFace(
-                control = control,
+                keys = control.dpadAssignments,
                 activeSector = null,
                 editing = true,
                 flashSector = if (flashing) flashSector else null,
+                customCentre = control.hasCustomCentre,
                 modifier = Modifier.pointerInput(control.dpadAssignments) {
                     detectTapGestures { position ->
                         val sector = dpadSector(position, size.width, size.height, previous = null)
@@ -686,34 +687,43 @@ internal fun keyUsage(profile: CustomInputProfile, action: String): String {
                     action in control.dpadAssignments.values)
             )
     }
-    return buildString {
-        val left = used(CustomSide.LEFT)
-        val right = used(CustomSide.RIGHT)
-        when {
-            left && right -> append("↔")
-            left -> append("←")
-            right -> append("→")
+    return sideArrow(used(CustomSide.LEFT), used(CustomSide.RIGHT))
+}
+
+/** A palette tile's arrow: which strips it's on (← left, → right, ↔ both). */
+internal fun sideArrow(left: Boolean, right: Boolean): String = when {
+    left && right -> "↔"
+    left -> "←"
+    right -> "→"
+    else -> ""
+}
+
+/** A palette tile's arrow on the strips: keys anywhere, one-of-a-kind controls where they are. */
+internal fun stripUsage(profile: CustomInputProfile, template: PaletteTemplate): String =
+    if (template is PaletteTemplate.Key) keyUsage(profile, template.keyDef.action)
+    else primitiveUsage(profile, template)
+
+/**
+ * The strip control made from [template], for the one-of-a-kind ones (the
+ * joystick and each fire button); null if it isn't on a strip, or if it
+ * can be there more than once (keys, D-pads).
+ */
+internal fun placedControl(profile: CustomInputProfile, template: PaletteTemplate): CustomControl? =
+    profile.controls.firstOrNull {
+        when (template) {
+            PaletteTemplate.Joystick -> it.type == CustomControlType.JOYSTICK
+            is PaletteTemplate.Fire ->
+                it.type == CustomControlType.PADDLE_BUTTON && it.buttonIndex == template.index
+            PaletteTemplate.Dpad, is PaletteTemplate.Key -> false
         }
     }
-}
 
 internal fun primitiveUsage(
     profile: CustomInputProfile,
     template: PaletteTemplate
 ): String {
-    val control = profile.controls.firstOrNull {
-        when (template) {
-            PaletteTemplate.Joystick -> it.type == CustomControlType.JOYSTICK
-            PaletteTemplate.B0 ->
-                it.type == CustomControlType.PADDLE_BUTTON && it.buttonIndex == 0
-            PaletteTemplate.B1 ->
-                it.type == CustomControlType.PADDLE_BUTTON && it.buttonIndex == 1
-            PaletteTemplate.B01 ->
-                it.type == CustomControlType.PADDLE_BUTTON && it.buttonIndex == 2
-            else -> false
-        }
-    } ?: return ""
-    return if (control.side == CustomSide.LEFT) "←" else "→"
+    val control = placedControl(profile, template) ?: return ""
+    return sideArrow(control.side == CustomSide.LEFT, control.side == CustomSide.RIGHT)
 }
 
 @Composable

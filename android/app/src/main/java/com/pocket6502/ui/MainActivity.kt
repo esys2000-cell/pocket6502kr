@@ -44,6 +44,8 @@ import androidx.compose.ui.window.Dialog
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.pocket6502.custominput.BuiltInProfiles
+import com.pocket6502.custominput.ControllerFoundDialog
 import com.pocket6502.custominput.ControllerMap
 import com.pocket6502.custominput.CustomInputEditor
 import com.pocket6502.custominput.CustomInputProfile
@@ -59,6 +61,7 @@ import com.pocket6502.core.EmulatorViewModel
 import com.pocket6502.core.PauseReason
 import com.pocket6502.core.InputMode
 import com.pocket6502.core.InputSelection
+import com.pocket6502.core.usesProfile
 import com.pocket6502.core.SavedControls
 import com.pocket6502.core.Pocket6502Constants
 import com.pocket6502.core.ShaderCatalog
@@ -184,8 +187,19 @@ class MainActivity : ComponentActivity() {
      */
     private fun dispatchControllerKey(event: KeyEvent): Boolean {
         if (!ControllerEvents.isControllerCached(event.device)) return false
-        val key = ControllerEvents.padKey(event.keyCode) ?: return false
         val pad = emulatorVm.controllerInput
+        val key = ControllerEvents.padKey(event.keyCode)
+        if (key == null) {
+            // An extra button the editor's CONTROLLER view can't set; Home /
+            // Guide always stays with Android.
+            if (!KeyEvent.isGamepadButton(event.keyCode) || event.keyCode == KeyEvent.KEYCODE_BUTTON_MODE) return false
+            return when (event.action) {
+                KeyEvent.ACTION_DOWN -> pad.picker != null &&
+                    pad.unknownButton(event.deviceId, event.keyCode, down = true)
+                KeyEvent.ACTION_UP -> pad.unknownButton(event.deviceId, event.keyCode, down = false)
+                else -> false
+            }
+        }
         return when (event.action) {
             KeyEvent.ACTION_DOWN -> pad.keyDown(
                 deviceId = event.deviceId,
@@ -214,8 +228,9 @@ class MainActivity : ComponentActivity() {
     private val controllerListener = object : InputManager.InputDeviceListener {
         override fun onInputDeviceAdded(deviceId: Int) {
             ControllerEvents.forget(deviceId)
-            if (ControllerEvents.isControllerCached(InputDevice.getDevice(deviceId))) {
-                emulatorVm.controllerInput.deviceAdded(deviceId)
+            val device = InputDevice.getDevice(deviceId)
+            if (ControllerEvents.isControllerCached(device)) {
+                emulatorVm.controllerInput.deviceAdded(deviceId, device?.name, device?.descriptor)
             }
         }
 
@@ -254,7 +269,10 @@ class MainActivity : ComponentActivity() {
         incomingProfileUri = intent.data.takeIf { intent.action == Intent.ACTION_VIEW }
         // Controllers: the first one found drives the Apple joystick.
         getSystemService(InputManager::class.java).registerInputDeviceListener(controllerListener, null)
-        ControllerEvents.connectedIds().forEach(emulatorVm.controllerInput::deviceAdded)
+        ControllerEvents.connectedIds().forEach { id ->
+            val device = InputDevice.getDevice(id)
+            emulatorVm.controllerInput.deviceAdded(id, device?.name, device?.descriptor)
+        }
         WindowCompat.setDecorFitsSystemWindows(window, false)
         WindowInsetsControllerCompat(window, window.decorView).let { controller ->
             controller.hide(WindowInsetsCompat.Type.systemBars())
@@ -290,7 +308,8 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     // Goes up on every cancel; touch controls use it to drop a gesture in progress.
     val customInputEpoch = keyInputHandler.cancellationEpoch
 
-    fun cancelCustomInput() {
+    /** Lets go of every key, button and joystick held (touch, keyboard and controllers). */
+    fun releaseHeldInput() {
         keyInputHandler.cancelAll()
     }
 
@@ -346,13 +365,13 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         val restoredModel = bookmark.appleModelId?.let { AppleModel.fromNativeIdOrDefault(it) }
         val restoredFamily = restoredModel?.keyboardFamily ?: keyboardFamily
         // Only when the family really changes: the family effect then keeps
-        // the restored CUSTOM mode once instead of resetting it. Left set
+        // the restored TOUCHSCREEN once instead of resetting it. Left set
         // without a change, it would wrongly skip the next real reset.
         restoringBookmark = restoredFamily != keyboardFamily
         restoredModel?.let { emulatorViewModel.setAppleModelForRestore(it.nativeId) }
         val restoredInput = input.restored(bookmark.inputMode, bookmark.fullReturnMode)
-        // CUSTOM in use, or to go back to from a pulled-down keyboard: its profile.
-        if (restoredInput.usesCustom && bookmark.profileId != null) {
+        // A profile in use, or to go back to from a pulled-down keyboard: bring it back.
+        if (restoredInput.usesProfile && bookmark.profileId != null) {
             customProfilesViewModel.activateProfileById(restoredFamily, bookmark.profileId)
         }
         input = restoredInput
@@ -388,10 +407,10 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     val customError = (customState.dialog as? CustomProfileDialog.Error)?.message.orEmpty()
     val customProfileLoaded = customState.initialized &&
         !customState.loading && customState.family == keyboardFamily
-    // Controllers play only in CUSTOM, with the active profile's buttons or
-    // the built-in default. Not with the keyboard pulled down: the mode is
-    // FULL then, a deliberate choice to type.
-    val controllerMap = if (inputMode == InputMode.CUSTOM && customProfileLoaded) {
+    // Controllers play in CONTROLLER and TOUCHSCREEN, with the active
+    // profile's buttons or the built-in default. Not with the keyboard pulled
+    // down: the mode is FULL then, a deliberate choice to type.
+    val controllerMap = if (inputMode.usesProfile && customProfileLoaded) {
         customProfile?.controller ?: ControllerMap.default(keyboardFamily)
     } else {
         null
@@ -401,7 +420,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     val showProfileManager = customState.destination is CustomProfileDestination.Manager
 
     // The machine the controls were last set up for. Saved, so a rebuilt
-    // screen sees the same machine and keeps CUSTOM mode instead of resetting.
+    // screen sees the same machine and keeps TOUCHSCREEN instead of resetting.
     var controlsFamily by rememberSaveable { mutableStateOf<AppleKeyboardFamily?>(null) }
     LaunchedEffect(keyboardFamily) {
         val familyChanged = controlsFamily != null && controlsFamily != keyboardFamily
@@ -415,15 +434,15 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     }
     LaunchedEffect(customState.destination, customState.activeProfileId, customProfileLoaded) {
         when (customState.destination) {
-            is CustomProfileDestination.Editor -> input = input.chooseCustom()
+            is CustomProfileDestination.Editor -> input = input.playProfile()
             CustomProfileDestination.Gameplay -> {
-                if (customProfileLoaded && customProfile == null) input = input.customProfileMissing()
+                if (customProfileLoaded && customProfile == null) input = input.profileMissing()
             }
             is CustomProfileDestination.Manager -> Unit
         }
     }
 
-    fun activateCustomMode() {
+    fun useTouchscreen() {
         if (!customProfileLoaded) return
         val active = customProfile
         if (active == null) {
@@ -432,17 +451,41 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                 returnTo = EditorReturnTarget.Gameplay
             )
         } else {
-            cancelCustomInput()
-            input = input.chooseCustom()
+            releaseHeldInput()
+            input = input.chooseTouchscreen()
             customProfilesViewModel.useProfile(active.id)
         }
     }
 
-    fun editCustomProfile() {
-        if (!customProfileLoaded || customProfile == null) return
-        cancelCustomInput()
-        input = input.chooseCustom()
-        customProfilesViewModel.editActiveProfile(EditorReturnTarget.Gameplay)
+    // --- Controllers (CONTROLLER_INPUT_DESIGN.md, Part 3) ---
+
+    /**
+     * INPUT → CONTROLLER (or YES when one is found): the active profile's
+     * controller buttons, no touch controls on the strips. The built-in
+     * Controller profile when this machine has none.
+     */
+    fun useController() {
+        if (!customProfileLoaded) return
+        releaseHeldInput()
+        input = input.chooseController()
+        customProfilesViewModel.useProfile(customProfile?.id ?: BuiltInProfiles.controllerId(keyboardFamily))
+    }
+
+    // A controller found (at start-up or plugged in): ask once per controller, ever.
+    // Waits for the profiles, so YES has one to use.
+    val controllersFound = emulatorViewModel.controllerInput.foundCount
+    LaunchedEffect(controllersFound, customProfileLoaded) {
+        if (!customProfileLoaded) return@LaunchedEffect
+        emulatorViewModel.controllerPrompt.onFound(
+            found = controllersFound,
+            connected = emulatorViewModel.controllerInput.connected.map { it.identity },
+            inController = inputMode == InputMode.CONTROLLER
+        )
+    }
+
+    fun answerControllerFound(yes: Boolean) {
+        emulatorViewModel.controllerPrompt.answer(yes)
+        if (yes) useController()
     }
 
     // --- Disk browser (declared above, for launchFromBookmark) ---
@@ -464,7 +507,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     var quickSwap by emulatorViewModel::quickSwap
 
     fun openDiskBrowserFor(drive: Int) {
-        cancelCustomInput()
+        releaseHeldInput()
         diskBrowser.open(drive)
     }
 
@@ -550,7 +593,8 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     val shouldPauseForCustomUi =
         customState.shouldPauseEmulator || showDiskLibrary || emuState.showRomSetup ||
             showAbout || saveStates.busy || resizingViewport ||
-            emuState.errorMsg.isNotEmpty() || pasteText != null
+            emuState.errorMsg.isNotEmpty() || pasteText != null ||
+            emulatorViewModel.controllerPrompt.showing
     LaunchedEffect(shouldPauseForCustomUi) {
         emulatorViewModel.setPaused(PauseReason.UI, shouldPauseForCustomUi)
     }
@@ -567,7 +611,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     val toolbarActions = ToolbarActions(
         system = SystemActions(
             onReset = {
-                cancelCustomInput()
+                releaseHeldInput()
                 emulatorViewModel.resetOrBoot()
             },
             onSelectSpeed = emulatorViewModel::selectSpeed,
@@ -575,7 +619,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
             onSelectSpeakerVolume = emulatorViewModel::selectSpeakerVolume,
             onSelectMockingboardVolume = emulatorViewModel::selectMockingboardVolume,
             onSelectModel = { modelId ->
-                cancelCustomInput()
+                releaseHeldInput()
                 emulatorViewModel.selectAppleModel(modelId)
             },
             onShowRoms = {
@@ -617,25 +661,24 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         ),
         input = InputActions(
             onSplit = {
-                cancelCustomInput()
+                releaseHeldInput()
                 input = input.chooseSplit()
             },
             onFull = {
-                cancelCustomInput()
+                releaseHeldInput()
                 input = input.chooseFull()
             },
             onToggleFull = {
-                cancelCustomInput()
-                val next = input.keyboardButton(customAvailable = customProfile != null)
-                // Back to CUSTOM: put its profile to use again.
-                if (next.mode == InputMode.CUSTOM) customProfile?.let { customProfilesViewModel.useProfile(it.id) }
+                releaseHeldInput()
+                val next = input.keyboardButton(profileAvailable = customProfile != null)
+                // Back to CONTROLLER or TOUCHSCREEN: put its profile to use again.
+                if (next.mode.usesProfile) customProfile?.let { customProfilesViewModel.useProfile(it.id) }
                 input = next
             },
-            onCustom = { activateCustomMode() },
-            onEditCustom = { editCustomProfile() },
-            onSaveCustom = { customProfilesViewModel.saveEditor() },
+            onController = { useController() },
+            onTouchscreen = { useTouchscreen() },
             onProfiles = {
-                cancelCustomInput()
+                releaseHeldInput()
                 customProfilesViewModel.openManager()
             },
             onPaste = {
@@ -670,13 +713,13 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
             onWriteProtect = emulatorViewModel::setWriteProtect
         ),
         onDiskLibrary = {
-            cancelCustomInput()
+            releaseHeldInput()
             diskBrowser.open()
         },
         onAbout = { showAbout = true },
         onMenuOpen = {
             // The Full keyboard's keys go away: let go of anything held first.
-            if (inputMode == InputMode.FULL_KEYBOARD) cancelCustomInput()
+            if (inputMode == InputMode.FULL_KEYBOARD) releaseHeldInput()
             toolbarMenuOpen = true
             emulatorViewModel.setPaused(PauseReason.MENU, true)
         },
@@ -701,13 +744,15 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         )
         val stripWidth = layout.stripWidth
         val centerWidth = layout.centerWidth
-        val stripProfile = customProfile?.takeIf { inputMode == InputMode.CUSTOM }
+        val stripProfile = customProfile?.takeIf { inputMode == InputMode.TOUCHSCREEN }
+        // CONTROLLER: the controller plays; the strips are left black.
+        val stripsBlank = inputMode == InputMode.CONTROLLER
 
         Box(modifier = Modifier.fillMaxSize()) {
-        if (!(inputMode == InputMode.CUSTOM && customEditing)) {
+        if (!(inputMode.usesProfile && customEditing)) {
             Row(modifier = Modifier.fillMaxSize()) {
                 // Left strip
-                GameSideStrip(left = true, customProfile = stripProfile, screenLayout = screenLayout, keys = keyInputHandler, width = stripWidth)
+                GameSideStrip(left = true, customProfile = stripProfile, screenLayout = screenLayout, keys = keyInputHandler, width = stripWidth, blank = stripsBlank)
 
                 // Center viewport + toolbar. In Full mode they sit at the bottom
                 // so the toolbar is exactly where the keyboard stops (it's
@@ -790,7 +835,6 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                             fullKeyboardReturns = input.pulledDown,
                             customProfileLoaded = customProfileLoaded,
                             customProfile = customProfile,
-                            customEditing = customEditing,
                             gameViewportUnlocked = screenLayout.gameViewportUnlocked,
                             toolbarHeight = toolbarHeight,
                             quickSwap = quickSwap,
@@ -800,7 +844,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                 }
 
                 // Right strip
-                GameSideStrip(left = false, customProfile = stripProfile, screenLayout = screenLayout, keys = keyInputHandler, width = stripWidth)
+                GameSideStrip(left = false, customProfile = stripProfile, screenLayout = screenLayout, keys = keyInputHandler, width = stripWidth, blank = stripsBlank)
             }
             // Full keyboard: part of the game area, over the picture and above
             // the toolbar (which stays usable). Every screen opened from the
@@ -825,7 +869,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                 )
             }
         }
-        SlideOverlay(visible = inputMode == InputMode.CUSTOM && customEditing) {
+        SlideOverlay(visible = inputMode.usesProfile && customEditing) {
             val editorFamily = customEditor?.family ?: keyboardFamily
             val editorLayout = screenLayout.layoutFor(customEditor?.family)
             CustomInputEditor(
@@ -839,7 +883,10 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                 onProfileChange = customProfilesViewModel::updateDraft,
                 onSave = customProfilesViewModel::saveEditor,
                 onCancel = customProfilesViewModel::requestEditorExit,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxSize(),
+                controllers = emulatorViewModel.controllerInput,
+                startInControllerView = customEditor?.controllerView == true ||
+                    emulatorViewModel.controllerInput.connected.isNotEmpty()
             )
         }
         }
@@ -856,9 +903,16 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
             loading = customState.loading,
             manager = manager,
             onUse = { profile ->
-                cancelCustomInput()
-                input = input.chooseCustom()
+                releaseHeldInput()
+                // CONTROLLER stays CONTROLLER; from SPLIT or FULL, TOUCHSCREEN.
+                input = input.playProfile()
                 customProfilesViewModel.useProfile(profile.id)
+            },
+            onEdit = { profile ->
+                releaseHeldInput()
+                val inController = input.mode == InputMode.CONTROLLER
+                input = input.playProfile()
+                customProfilesViewModel.editProfile(profile.id, controllerView = inController)
             },
             onNew = { customProfilesViewModel.beginNameAction(ProfileNameAction.NEW) },
             onDuplicate = { profile ->
@@ -884,10 +938,17 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     }
 
     // Custom-profile dialogs (naming, deleting, discarding edits, errors)
+    if (emulatorViewModel.controllerPrompt.showing) {
+        val pads = emulatorViewModel.controllerInput.connected
+        ControllerFoundDialog(
+            controllerName = pads.lastOrNull()?.name,
+            onAnswer = ::answerControllerFound
+        )
+    }
     CustomProfileDialogs(
         state = customState,
         viewModel = customProfilesViewModel,
-        onDiscard = { cancelCustomInput() }
+        onDiscard = { releaseHeldInput() }
     )
 
     // Disk Library overlay

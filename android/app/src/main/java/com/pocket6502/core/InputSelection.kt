@@ -4,13 +4,13 @@ package com.pocket6502.core
  * Which input is in use, and every rule for changing it. Plain and immutable,
  * so the screen only calls these and saves the result (unit-tested).
  *
- * - [mode]: SPLIT, FULL or CUSTOM.
+ * - [mode]: SPLIT, FULL, TOUCHSCREEN or CONTROLLER.
  * - [keysHidden]: FULL with its keys hidden by the keyboard button. Still
  *   FULL, so the game keeps its size and place.
- * - [returnMode]: FULL pulled down with the keyboard button from SPLIT or
- *   CUSTOM; the button goes back to it. Null when FULL was chosen in INPUT
- *   (or at launch): the button hides and shows the keys instead. Only ever
- *   set in FULL.
+ * - [returnMode]: FULL pulled down with the keyboard button from SPLIT,
+ *   TOUCHSCREEN or CONTROLLER; the button goes back to it. Null when FULL was
+ *   chosen in INPUT (or at launch): the button hides and shows the keys
+ *   instead. Only ever set in FULL.
  */
 class InputSelection private constructor(
     val mode: InputMode,
@@ -29,19 +29,30 @@ class InputSelection private constructor(
     /** INPUT → FULL: the keys show, and the button hides and shows them. */
     fun chooseFull(): InputSelection = of(InputMode.FULL_KEYBOARD, keysHidden = false, returnMode = null)
 
-    /** INPUT → CUSTOM, the custom editor, or a profile put to use. */
-    fun chooseCustom(): InputSelection = of(InputMode.CUSTOM, keysHidden, null)
+    /** INPUT → TOUCHSCREEN, or a profile put to use from SPLIT or FULL. */
+    fun chooseTouchscreen(): InputSelection = of(InputMode.TOUCHSCREEN, keysHidden, null)
+
+    /** INPUT → CONTROLLER, or YES in the "Controller found" dialog. */
+    fun chooseController(): InputSelection = of(InputMode.CONTROLLER, keysHidden, null)
 
     /**
-     * The keyboard button. From SPLIT or CUSTOM it pulls FULL down; then it
-     * goes back (to CUSTOM only while [customAvailable], otherwise SPLIT). In
-     * a FULL chosen in INPUT it hides and shows the keys.
+     * A profile put to use, or opened in the editor: TOUCHSCREEN, unless the
+     * profile is already in use (TOUCHSCREEN or CONTROLLER), which stays.
      */
-    fun keyboardButton(customAvailable: Boolean): InputSelection {
+    fun playProfile(): InputSelection = if (mode.usesProfile) this else chooseTouchscreen()
+
+    /**
+     * The keyboard button. From SPLIT, TOUCHSCREEN or CONTROLLER it pulls
+     * FULL down; then it goes back (to TOUCHSCREEN only while
+     * [profileAvailable], otherwise SPLIT; CONTROLLER always, as it needs no
+     * profile). In a FULL chosen in INPUT it hides and shows the keys.
+     */
+    fun keyboardButton(profileAvailable: Boolean): InputSelection {
         val back = returnMode
         return when {
             mode != InputMode.FULL_KEYBOARD -> of(InputMode.FULL_KEYBOARD, keysHidden = false, returnMode = mode)
-            back == InputMode.CUSTOM && customAvailable -> of(InputMode.CUSTOM, keysHidden, null)
+            back == InputMode.TOUCHSCREEN && profileAvailable -> of(InputMode.TOUCHSCREEN, keysHidden, null)
+            back == InputMode.CONTROLLER -> of(InputMode.CONTROLLER, keysHidden, null)
             back != null -> of(InputMode.VIEWPORT_KEYBOARD, keysHidden, null)
             else -> of(mode, !keysHidden, null)
         }
@@ -49,17 +60,21 @@ class InputSelection private constructor(
 
     /**
      * The Apple model changed keyboard family (II/II+ ↔ IIe). Profiles belong
-     * to one family, so CUSTOM, in use or to go back to, becomes SPLIT.
+     * to one family, so TOUCHSCREEN, in use or to go back to, becomes SPLIT.
+     * CONTROLLER stays: without a profile it plays the built-in buttons.
      */
     fun familyChanged(): InputSelection = when {
-        mode == InputMode.CUSTOM -> of(InputMode.VIEWPORT_KEYBOARD, keysHidden, null)
-        returnMode == InputMode.CUSTOM -> of(mode, keysHidden, InputMode.VIEWPORT_KEYBOARD)
+        mode == InputMode.TOUCHSCREEN -> of(InputMode.VIEWPORT_KEYBOARD, keysHidden, null)
+        returnMode == InputMode.TOUCHSCREEN -> of(mode, keysHidden, InputMode.VIEWPORT_KEYBOARD)
         else -> this
     }
 
-    /** CUSTOM is in use but there's no profile to show (deleted, or none yet). */
-    fun customProfileMissing(): InputSelection =
-        if (mode == InputMode.CUSTOM) of(InputMode.VIEWPORT_KEYBOARD, keysHidden, null) else this
+    /**
+     * TOUCHSCREEN is in use but there's no profile to show (deleted, or none
+     * yet). CONTROLLER stays: it plays the built-in buttons.
+     */
+    fun profileMissing(): InputSelection =
+        if (mode == InputMode.TOUCHSCREEN) of(InputMode.VIEWPORT_KEYBOARD, keysHidden, null) else this
 
     /**
      * A save state's input ([SavedControls.inputMode] and
@@ -67,13 +82,13 @@ class InputSelection private constructor(
      * current input. A pulled-down keyboard comes back with its keys showing.
      */
     fun restored(savedMode: String?, savedReturn: String?): InputSelection {
-        val mode = parse(savedMode) ?: return this
-        val back = parse(savedReturn)?.takeIf { mode == InputMode.FULL_KEYBOARD }
+        val mode = parseSaveState(savedMode) ?: return this
+        val back = parseSaveState(savedReturn)?.takeIf { mode == InputMode.FULL_KEYBOARD }
         return of(mode, keysHidden = if (back != null) false else keysHidden, returnMode = back)
     }
 
-    /** The input to bring back with a save state's profile, if it's CUSTOM. */
-    val usesCustom: Boolean get() = mode == InputMode.CUSTOM || returnMode == InputMode.CUSTOM
+    /** The input to bring back with a save state's profile: TOUCHSCREEN or CONTROLLER. */
+    val usesProfile: Boolean get() = mode.usesProfile || returnMode?.usesProfile == true
 
     override fun equals(other: Any?): Boolean =
         other is InputSelection && other.mode == mode && other.keysHidden == keysHidden && other.returnMode == returnMode
@@ -96,6 +111,18 @@ class InputSelection private constructor(
             returnMode?.takeIf { mode == InputMode.FULL_KEYBOARD && it != InputMode.FULL_KEYBOARD }
         )
 
-        fun parse(name: String?): InputMode? = name?.let { n -> InputMode.entries.firstOrNull { it.name == n } }
+        /**
+         * A mode's name as it's saved now. Settings saying CUSTOM (the old
+         * name for TOUCHSCREEN) are renamed by settings step 2 before this runs.
+         */
+        fun parse(name: String?): InputMode? = InputMode.entries.firstOrNull { it.name == name }
+
+        /**
+         * A save state's mode name. TOUCHSCREEN was called CUSTOM until
+         * 2026-10-28, and save states are never rewritten (settings steps
+         * don't touch them), so the old name stays readable here for good.
+         */
+        private fun parseSaveState(name: String?): InputMode? =
+            if (name == "CUSTOM") InputMode.TOUCHSCREEN else parse(name)
     }
 }
