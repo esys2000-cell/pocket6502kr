@@ -37,7 +37,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.withContext
 
-/** Touch-control vibration settings, shown in KEYS → HAPTICS. */
+/** Touch-control vibration settings, shown in INPUT → HAPTICS. */
 data class HapticsUi(
     val enabled: Boolean = false,
     val strengthPercent: Int = TouchHaptics.DEFAULT_STRENGTH_PERCENT,
@@ -872,6 +872,27 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             nativeEjectHardDisk(1)
         } else {
             nativeEjectDisk(drive)
+        }
+    }
+
+    /**
+     * Write-protects (or unprotects) the floppy in drive 1 or 2 until it's
+     * ejected or swapped. Takes effect at once: the next write fails as on a
+     * real Apple II with the notch covered.
+     */
+    fun setWriteProtect(drive: Int, on: Boolean) {
+        if (drive != 1 && drive != 2 || !_state.value.emuRunning) return
+        viewModelScope.launch {
+            val result = machine.onControl { nativeSetWriteProtect(drive, on) }
+            if (result != 0) return@launch
+            // Show it now rather than at the next drive-light poll.
+            _state.update { state ->
+                val activity = state.diskActivity
+                state.copy(
+                    diskActivity = if (drive == 1) activity.copy(drive1Protected = on)
+                    else activity.copy(drive2Protected = on)
+                )
+            }
         }
     }
 

@@ -71,5 +71,6 @@ class DriveActions(
     val onDriveTap: (drive: Int) -> Unit,
     val onQuickSwapPick: (QuickSwapDisk) -> Unit,
     val onQuickSwapBrowse: (drive: Int) -> Unit,
-    val onQuickSwapDismiss: () -> Unit
+    val onQuickSwapDismiss: () -> Unit,
+    val onWriteProtect: (drive: Int, on: Boolean) -> Unit = { _, _ -> }
 )

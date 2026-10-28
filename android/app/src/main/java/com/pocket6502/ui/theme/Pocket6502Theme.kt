@@ -31,6 +31,8 @@ object Pocket6502Colors {
     val PhosphorMuted = Color(0xFF4E8A56)
     val ActiveFill = Color(0x4D33FF4A)
     val Amber = Color(0xFFFFC857)
+    /** Behind a write-protected drive's light on the pill: cool, unlike any phosphor green or the amber badges. */
+    val Silver = Color(0xFFC9D3DD)
     val Error = Color(0xFFFF6262)
     val Divider = Color(0xFF12391A)
 

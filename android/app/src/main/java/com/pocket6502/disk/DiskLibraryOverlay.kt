@@ -7,6 +7,8 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.horizontalScroll
@@ -63,6 +65,9 @@ fun DiskLibrary(
     onNavigateInto: (FolderEntry) -> Unit,
     onNavigateBack: () -> Unit,
     onEjectDrive: (Int) -> Unit,
+    /** Floppy drives 1 and 2 only. */
+    isWriteProtected: (drive: Int) -> Boolean = { false },
+    onWriteProtect: ((drive: Int, on: Boolean) -> Unit)? = null,
     onSetFolder: () -> Unit,
     onRefreshFolder: () -> Unit,
     onDismiss: () -> Unit,
@@ -165,9 +170,10 @@ fun DiskLibrary(
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     fun target(drive: Int): (() -> Unit)? = if (gridMode) null else { { onTargetDriveChange(drive) } }
-                    DriveStatusRow("D1", currentDiskPath, !gridMode && targetDrive == 1, target(1)) { onEjectDrive(1) }
+                    fun protect(drive: Int): ((Boolean) -> Unit)? = onWriteProtect?.let { set -> { on -> set(drive, on) } }
+                    DriveStatusRow("D1", currentDiskPath, !gridMode && targetDrive == 1, target(1), isWriteProtected(1), protect(1)) { onEjectDrive(1) }
                     Spacer(modifier = Modifier.height(8.dp))
-                    DriveStatusRow("D2", currentDisk2Path, !gridMode && targetDrive == 2, target(2)) { onEjectDrive(2) }
+                    DriveStatusRow("D2", currentDisk2Path, !gridMode && targetDrive == 2, target(2), isWriteProtected(2), protect(2)) { onEjectDrive(2) }
                     Spacer(modifier = Modifier.height(8.dp))
                     DriveStatusRow("HD", currentHdPath, !gridMode && targetDrive == 7, target(7)) { onEjectDrive(7) }
                 }
@@ -363,9 +369,21 @@ fun DiskLibrary(
     }
 }
 
-/** One drive in the panel. [onTap] null: not tappable (the grid has no target drive); eject still works. */
+/**
+ * One drive in the panel. [onTap] null: not tappable (the grid has no target
+ * drive); eject still works. [onWriteProtect] non-null adds the WP toggle
+ * (amber while on), shown only while a disk is in.
+ */
 @Composable
-fun DriveStatusRow(label: String, diskName: String?, isActive: Boolean, onTap: (() -> Unit)?, onEject: () -> Unit) {
+fun DriveStatusRow(
+    label: String,
+    diskName: String?,
+    isActive: Boolean,
+    onTap: (() -> Unit)?,
+    writeProtected: Boolean = false,
+    onWriteProtect: ((Boolean) -> Unit)? = null,
+    onEject: () -> Unit
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -396,6 +414,33 @@ fun DriveStatusRow(label: String, diskName: String?, isActive: Boolean, onTap: (
                 .basicMarquee(iterations = Int.MAX_VALUE)
         )
         if (diskName != null) {
+            if (onWriteProtect != null) {
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = "WP",
+                    color = if (writeProtected) Pocket6502Colors.Background else Pocket6502Colors.PhosphorMuted,
+                    fontSize = 12.sp,
+                    fontFamily = Pocket6502FontFamily,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(if (writeProtected) Pocket6502Colors.Amber else Pocket6502Colors.Panel)
+                        .border(
+                            1.dp,
+                            if (writeProtected) Pocket6502Colors.Amber else Pocket6502Colors.BorderMuted,
+                            RoundedCornerShape(4.dp)
+                        )
+                        .phosphorClickable(onClick = { onWriteProtect(!writeProtected) })
+                        .semantics {
+                            contentDescription = if (writeProtected) {
+                                "$label write-protected: tap to allow writes"
+                            } else {
+                                "$label: tap to write-protect"
+                            }
+                        }
+                        .padding(horizontal = 8.dp, vertical = 6.dp)
+                )
+            }
             Spacer(modifier = Modifier.width(6.dp))
             Text(
                 text = "⏏",

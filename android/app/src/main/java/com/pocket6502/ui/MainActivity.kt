@@ -595,7 +595,8 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                 quickSwap = null
                 openDiskBrowserFor(drive)
             },
-            onQuickSwapDismiss = { quickSwap = null }
+            onQuickSwapDismiss = { quickSwap = null },
+            onWriteProtect = emulatorViewModel::setWriteProtect
         ),
         onDiskLibrary = {
             cancelCustomInput()

@@ -5,13 +5,16 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.pocket6502.core.EmulatorUiState
+import com.pocket6502.core.Pocket6502Constants
 import com.pocket6502.core.HapticsUi
 import com.pocket6502.input.TouchHaptics
 import com.pocket6502.core.EmulatorViewModel
@@ -323,11 +326,28 @@ fun EmulatorToolbar(
                     .border(1.dp, Pocket6502Colors.Divider)
             ) {
                 quickSwap?.let { menu ->
+                    val writeProtected = emuState.diskActivity.isProtected(menu.drive)
                     CommandMenuSectionHeader("DRIVE ${menu.drive}")
-                    menu.disks.forEachIndexed { index, disk ->
-                        val inDrive = index == 0
-                        QuickSwapDiskItem(name = disk.name, inDrive = inDrive) {
-                            if (inDrive) actions.drives.onQuickSwapDismiss() else actions.drives.onQuickSwapPick(disk)
+                    // Stays open, so the ON/OFF change is seen.
+                    CommandMenuItem(
+                        label = "WRITE PROTECT",
+                        value = if (writeProtected) "ON" else "OFF"
+                    ) {
+                        actions.drives.onWriteProtect(menu.drive, !writeProtected)
+                    }
+                    CommandMenuSectionHeader("")
+                    // Only the disks scroll: a long folder can't push the rows
+                    // above and below off the screen.
+                    Column(
+                        modifier = Modifier
+                            .heightIn(max = quickSwapListMaxHeight())
+                            .verticalScroll(rememberScrollState())
+                    ) {
+                        menu.disks.forEachIndexed { index, disk ->
+                            val inDrive = index == 0
+                            QuickSwapDiskItem(name = disk.name, inDrive = inDrive) {
+                                if (inDrive) actions.drives.onQuickSwapDismiss() else actions.drives.onQuickSwapPick(disk)
+                            }
                         }
                     }
                     CommandMenuSectionHeader("")
@@ -338,6 +358,20 @@ fun EmulatorToolbar(
             }
         }
     }
+}
+
+/**
+ * The tallest the quick swap disk list may be: the screen less the toolbar,
+ * the menu's margin from the screen edge, and the fixed rows (DRIVE header,
+ * WRITE PROTECT, OPEN DISK BROWSER and the two dividers). On a landscape
+ * phone that's about three disks; the rest scroll.
+ */
+@Composable
+private fun quickSwapListMaxHeight(): Dp {
+    val screen = LocalConfiguration.current.screenHeightDp.dp
+    val fixedRows = 170.dp
+    val menuMargin = 48.dp
+    return (screen - Pocket6502Constants.TOOLBAR_HEIGHT - menuMargin - fixedRows).coerceAtLeast(48.dp)
 }
 
 @Composable

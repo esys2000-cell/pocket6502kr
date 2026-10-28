@@ -60,6 +60,11 @@ interface EmulatorBridgeApi {
     fun nativeGetLastError(): String
     fun nativeGetDiskActivity(): IntArray?
     /**
+     * Write-protects (or unprotects) the floppy in drive 1 or 2 until it's
+     * ejected or swapped. Returns 0 on success, -3 when the drive is empty.
+     */
+    fun nativeSetWriteProtect(drive: Int, on: Boolean): Int = -1
+    /**
      * Writes any pending floppy track and flushes buffered image writes so the
      * working disk files on storage are current. Returns 0 on success.
      */
@@ -126,6 +131,7 @@ object EmulatorBridge : EmulatorBridgeApi {
     external override fun nativeEjectHardDisk(drive: Int): Int
     external override fun nativeGetLastError(): String
     external override fun nativeGetDiskActivity(): IntArray?
+    external override fun nativeSetWriteProtect(drive: Int, on: Boolean): Int
     external override fun nativeFlushDisks(): Int
 
     external override fun nativeSaveState(path: String): Int
