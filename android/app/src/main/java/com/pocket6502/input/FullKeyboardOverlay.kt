@@ -6,8 +6,6 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -17,6 +15,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pocket6502.ui.components.Pocket6502Slider
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
@@ -308,17 +307,12 @@ private fun OpacitySliderPanel(
                 fontFamily = Pocket6502FontFamily
             )
         }
-        Slider(
+        Pocket6502Slider(
             value = percent.toFloat(),
             onValueChange = { onPercentChange(FullKeyboardOpacity.coerce(it.roundToInt())) },
             onValueChangeFinished = onChangeFinished,
             valueRange = FullKeyboardOpacity.MIN.toFloat()..FullKeyboardOpacity.MAX.toFloat(),
-            steps = FullKeyboardOpacity.SLIDER_STEPS,
-            colors = SliderDefaults.colors(
-                thumbColor = Pocket6502Colors.PhosphorBright,
-                activeTrackColor = Pocket6502Colors.Phosphor,
-                inactiveTrackColor = Pocket6502Colors.Divider
-            )
+            steps = FullKeyboardOpacity.SLIDER_STEPS
         )
         Row(
             modifier = Modifier.fillMaxWidth(),

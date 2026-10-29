@@ -19,8 +19,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
@@ -33,6 +31,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pocket6502.ui.components.Pocket6502Slider
+import com.pocket6502.ui.components.Pocket6502SliderColors
 import com.pocket6502.ui.components.blockTouchesBehind
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.Pocket6502Colors
@@ -96,10 +96,10 @@ internal fun JoystickSettingsPanel(
  */
 @Composable
 internal fun JoystickTuning(shape: JoystickShape, onChange: (JoystickShape) -> Unit) {
-    val sliderColors = SliderDefaults.colors(
-        thumbColor = Pocket6502Colors.Phosphor,
-        activeTrackColor = Pocket6502Colors.Phosphor,
-        inactiveTrackColor = Pocket6502Colors.EditorBorder
+    val sliderColors = Pocket6502SliderColors(
+        thumb = Pocket6502Colors.Phosphor,
+        activeTrack = Pocket6502Colors.Phosphor,
+        inactiveTrack = Pocket6502Colors.EditorBorder
     )
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
@@ -109,7 +109,7 @@ internal fun JoystickTuning(shape: JoystickShape, onChange: (JoystickShape) -> U
             fontSize = 10.sp
         )
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Slider(
+            Pocket6502Slider(
                 value = shape.deadZone,
                 onValueChange = { onChange(shape.copy(deadZone = it)) },
                 valueRange = CustomControl.Ranges.DEAD_ZONE,
@@ -132,7 +132,7 @@ internal fun JoystickTuning(shape: JoystickShape, onChange: (JoystickShape) -> U
             fontSize = 10.sp
         )
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Slider(
+            Pocket6502Slider(
                 value = shape.sensitivity,
                 onValueChange = { onChange(shape.copy(sensitivity = it)) },
                 valueRange = CustomControl.Ranges.SENSITIVITY,
@@ -160,7 +160,7 @@ internal fun JoystickTuning(shape: JoystickShape, onChange: (JoystickShape) -> U
             else -> "LINEAR"
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Slider(
+            Pocket6502Slider(
                 value = shape.responseCurve,
                 onValueChange = { onChange(shape.copy(responseCurve = it)) },
                 valueRange = CustomControl.Ranges.RESPONSE_CURVE,

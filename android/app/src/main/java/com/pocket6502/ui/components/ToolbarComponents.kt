@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -214,21 +212,13 @@ fun CommandMenuSlider(
                 fontSize = 11.sp
             )
         }
-        Slider(
+        Pocket6502Slider(
             value = value.toFloat(),
             onValueChange = { onValueChange(it.roundToInt()) },
             onValueChangeFinished = onValueChangeFinished,
             valueRange = range.first.toFloat()..range.last.toFloat(),
             steps = (range.last - range.first - 1).coerceAtLeast(0),
             enabled = enabled,
-            colors = SliderDefaults.colors(
-                thumbColor = Pocket6502Colors.PhosphorBright,
-                activeTrackColor = Pocket6502Colors.Phosphor,
-                inactiveTrackColor = Pocket6502Colors.Divider,
-                disabledThumbColor = Pocket6502Colors.PhosphorMuted,
-                disabledActiveTrackColor = Pocket6502Colors.PhosphorMuted,
-                disabledInactiveTrackColor = Pocket6502Colors.Divider
-            ),
             modifier = Modifier.fillMaxWidth()
         )
     }
