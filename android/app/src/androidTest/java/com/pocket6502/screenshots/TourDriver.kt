@@ -1,0 +1,407 @@
+package com.pocket6502.screenshots
+
+import android.graphics.Bitmap
+import android.graphics.Rect
+import android.os.Build
+import android.os.Looper
+import android.util.Log
+import android.util.LogPrinter
+import android.view.WindowManager
+import android.view.KeyEvent
+import android.view.ViewTreeObserver
+import androidx.lifecycle.ViewModelProvider
+import androidx.test.core.app.ActivityScenario
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.Direction
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
+import com.pocket6502.core.EmulatorViewModel
+import com.pocket6502.core.InputSelection
+import com.pocket6502.core.Pocket6502Constants
+import com.pocket6502.core.SessionOnStart
+import com.pocket6502.core.settings.PreferencesManager
+import com.pocket6502.disk.DiskSlotManager
+import com.pocket6502.disk.GameBookmarkManager
+import com.pocket6502.core.SaveStateDisks
+import com.pocket6502.ui.MainActivity
+import kotlinx.coroutines.runBlocking
+import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.regex.Pattern
+
+/** A step of the tour couldn't be done: the shot is skipped, the tour goes on. */
+class TourError(message: String) : Exception(message)
+
+/**
+ * Drives the real app for [ScreenshotTour]: starts it with chosen settings,
+ * taps buttons by the text on them (UiAutomator, which leaves the app's own
+ * clock alone, unlike Compose's test rule) and saves screenshots.
+ *
+ * The tour changes settings, drives and the library as it goes;
+ * tools/screenshots.bat backs up the app's data before and puts it back after.
+ */
+class TourDriver(val shotsDir: File) {
+
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val device: UiDevice = UiDevice.getInstance(instrumentation)
+    private val context = instrumentation.targetContext
+    val prefs = PreferencesManager(context)
+    private var scenario: ActivityScenario<MainActivity>? = null
+    /** The open screen, to finish it directly if [close] hangs. */
+    private var activity: MainActivity? = null
+
+    // --- The app ---
+
+    /**
+     * Starts the app afresh with the tour's usual settings, then [settings]
+     * on top. A fresh start each scene: the screen reads its settings as it
+     * opens, and one scene's menus can't leak into the next.
+     */
+    fun launch(settings: PreferencesManager.() -> Unit = {}) {
+        close()
+        prefs.apply {
+            inputSelection = InputSelection.FIRST_LAUNCH.chooseSplit()
+            videoShaderId = "off"
+            speedPercent = Pocket6502Constants.DEFAULT_SPEED_PERCENT
+            // Leaving saves the session (scene 19 needs one) but no CONTINUE panel shows.
+            sessionOnStart = SessionOnStart.DONT_OFFER
+            hapticsEnabled = false
+            settings()
+        }
+        scenario = ActivityScenario.launch(MainActivity::class.java)
+        // A screen that dims and locks mid-tour pauses the app and shoots black.
+        device.wakeUp()
+        scenario?.onActivity {
+            activity = it
+            it.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+        find(By.desc("System"), LAUNCH_TIMEOUT_MS) ?: throw TourError("the app didn't start (no SYS button)")
+        settle(LAUNCH_SETTLE_MS)
+    }
+
+    /**
+     * Closes the app's screen: like leaving the app, it saves the disks and session.
+     *
+     * ActivityScenario.close() first waits, with no time limit, for the app's
+     * main thread to go quiet. After the 15-haptics shot on 2026-10-28 it never
+     * did, until the app was closed by hand. So the close runs on its own
+     * thread: if it's slow, the log gets what the main thread is doing (the
+     * cause), and if it's stuck, the tour finishes the screen itself.
+     */
+    fun close() {
+        val closing = scenario ?: return
+        scenario = null
+        val started = System.currentTimeMillis()
+        val done = CountDownLatch(1)
+        var failure: Throwable? = null
+        Thread({
+            runCatching { closing.close() }.onFailure { failure = it }
+            done.countDown()
+        }, "tour-close").start()
+        if (!done.await(CLOSE_WATCHDOG_MS, TimeUnit.MILLISECONDS)) {
+            Log.w(TAG, "closing the app is taking over ${CLOSE_WATCHDOG_MS / 1000} s; what the main thread is doing:")
+            logMainThread()
+            if (!done.await(CLOSE_TIMEOUT_MS - CLOSE_WATCHDOG_MS, TimeUnit.MILLISECONDS)) {
+                Log.e(TAG, "closing the app is stuck; finishing the screen directly")
+                logMainThread()
+                // Posted, not waited on: what blocks the close may block a wait too.
+                activity?.let { it.runOnUiThread { it.finish() } }
+                if (!done.await(CLOSE_AFTER_FINISH_MS, TimeUnit.MILLISECONDS)) {
+                    Log.e(TAG, "the app still didn't close; going on anyway")
+                }
+            }
+        }
+        activity = null
+        failure?.let { Log.w(TAG, "closing the app failed", it) }
+        Log.i(TAG, "closed the app in ${System.currentTimeMillis() - started} ms")
+        settle(CLOSE_SETTLE_MS)
+    }
+
+    /**
+     * What the app's main thread did in [ms], logged as [what]: the tasks it
+     * ran (all of them, drawn or not), the screen redraws among them, and the
+     * kinds of task that ran most. An idle app runs almost none; one that
+     * never stops queuing work never goes idle, and that blocks [close].
+     */
+    fun logMainThreadWork(what: String, ms: Long = WORK_COUNT_MS) {
+        val open = activity ?: throw TourError("the app isn't running")
+        val tasks = AtomicInteger()
+        val kinds = java.util.concurrent.ConcurrentHashMap<String, Int>()
+        val draws = AtomicInteger()
+        // Looper calls it with ">>>>> Dispatching to <handler> <callback>: <what>" before each task.
+        val printer = android.util.Printer { line ->
+            if (line.startsWith(">>>>> Dispatching")) {
+                tasks.incrementAndGet()
+                val kind = line.substringAfter("Dispatching to ").replace(Regex("\\{[0-9a-f]+\\}"), "")
+                    .replace(Regex("@[0-9a-f]+"), "")
+                kinds.merge(kind, 1, Int::plus)
+            }
+        }
+        val drawListener = ViewTreeObserver.OnDrawListener { draws.incrementAndGet() }
+        val main = Looper.getMainLooper()
+        // Posted, not waited on with onActivity: that waits for the app to go idle.
+        val started = CountDownLatch(1)
+        open.runOnUiThread {
+            main.setMessageLogging(printer)
+            open.window.decorView.viewTreeObserver.addOnDrawListener(drawListener)
+            started.countDown()
+        }
+        if (!started.await(FIND_TIMEOUT_MS, TimeUnit.MILLISECONDS)) throw TourError("couldn't watch the app")
+        settle(ms)
+        val stopped = CountDownLatch(1)
+        open.runOnUiThread {
+            main.setMessageLogging(null)
+            open.window.decorView.viewTreeObserver.removeOnDrawListener(drawListener)
+            stopped.countDown()
+        }
+        stopped.await(FIND_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+        Log.i(TAG, "in ${ms / 1000} s, $what: ${tasks.get()} main-thread tasks, ${draws.get()} redraws")
+        kinds.entries.sortedByDescending { it.value }.take(TOP_KINDS).forEach { (kind, n) ->
+            Log.i(TAG, "    $n × $kind")
+        }
+    }
+
+    /** The main thread's stack and its queued messages, for a close that hangs. */
+    private fun logMainThread() {
+        val main = Looper.getMainLooper()
+        main.thread.stackTrace.forEach { Log.w(TAG, "  at $it") }
+        main.dump(LogPrinter(Log.WARN, TAG), "  ")
+    }
+
+    /** Runs [block] with the emulator's ViewModel, on the main thread. */
+    fun <T> onEmulator(block: (EmulatorViewModel) -> T): T {
+        val running = scenario ?: throw TourError("the app isn't running")
+        var result: Result<T>? = null
+        running.onActivity { result = runCatching { block(ViewModelProvider(it)[EmulatorViewModel::class.java]) } }
+        return result!!.getOrThrow()
+    }
+
+    fun ejectAll() {
+        onEmulator { vm ->
+            listOf(DiskSlotManager.DRIVE_1, DiskSlotManager.DRIVE_2, DiskSlotManager.DRIVE_HD).forEach(vm::ejectDrive)
+        }
+        settle(STEP_MS)
+    }
+
+    // --- Finding and tapping ---
+    //
+    // Compose doesn't tell UiAutomator when a screen changes in place (search
+    // results, a page opening), so its node cache goes stale: the 2026-10-28
+    // run read an empty SEARCH box under a filtered grid. Every lookup clears
+    // the cache first, and waits poll a fresh tree.
+
+    private fun fresh(): UiDevice {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) instrumentation.uiAutomation.clearCache()
+        return device
+    }
+
+    private fun findNow(selector: BySelector): UiObject2? = fresh().findObject(selector)
+
+    private fun findAllNow(selector: BySelector): List<UiObject2> = fresh().findObjects(selector)
+
+    fun find(selector: BySelector, timeoutMs: Long = FIND_TIMEOUT_MS): UiObject2? {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (true) {
+            findNow(selector)?.let { return it }
+            if (System.currentTimeMillis() >= deadline) return null
+            Thread.sleep(POLL_MS)
+        }
+    }
+
+    /** The control showing [text]: exactly, else starting with it (Compose joins a row's texts), else by description. */
+    fun findText(text: String, timeoutMs: Long = FIND_TIMEOUT_MS): UiObject2? =
+        find(By.text(text), timeoutMs)
+            ?: findNow(By.textStartsWith(text))
+            ?: findNow(By.desc(text))
+
+    fun has(text: String, timeoutMs: Long = SHORT_TIMEOUT_MS): Boolean = findText(text, timeoutMs) != null
+
+    fun tap(text: String) {
+        val target = findText(text) ?: throw TourError("no \"$text\" on screen (on screen: ${textsOnScreen()})")
+        target.click()
+        settle(STEP_MS)
+    }
+
+    /** Scrolls the list holding [inList] (e.g. a dialog's first row) until [text] shows, then taps it. */
+    fun scrollToAndTap(text: String, inList: String) {
+        val list = findAllNow(By.scrollable(true).hasDescendant(By.textStartsWith(inList)))
+            .minByOrNull { it.visibleBounds.width() * it.visibleBounds.height() }
+            ?: throw TourError("no list with \"$inList\" (on screen: ${textsOnScreen()})")
+        for (i in 1..MAX_SCROLLS) {
+            if (findText(text, timeoutMs = 0) != null) break
+            list.scroll(Direction.DOWN, SCROLL_PERCENT)
+            settle(POLL_MS)
+        }
+        tap(text)
+    }
+
+    /** What the tour can see, for the report when something isn't found. */
+    fun textsOnScreen(): String =
+        findAllNow(By.text(Pattern.compile(".+", Pattern.DOTALL)))
+            .mapNotNull { runCatching { it.text }.getOrNull() }
+            .distinct().take(40).joinToString(" | ") { "\"$it\"" }
+
+    /** The screen's accessibility tree as [name].xml: exactly what the tour can find. */
+    fun dumpScreen(name: String) {
+        File(shotsDir, "$name.xml").outputStream().use { fresh().dumpWindowHierarchy(it) }
+    }
+
+    fun tapDesc(description: String) {
+        val target = find(By.desc(description)) ?: throw TourError("no \"$description\" button on screen")
+        target.click()
+        settle(STEP_MS)
+    }
+
+    /** Closes the open menu or dialog. */
+    fun back() {
+        device.pressBack()
+        settle(STEP_MS)
+    }
+
+    /** RETURN on the Apple II, like a hardware keyboard: past a crack screen's "press a key". */
+    fun pressReturn() {
+        device.pressKeyCode(KeyEvent.KEYCODE_ENTER)
+        settle(STEP_MS)
+    }
+
+    fun settle(ms: Long = STEP_MS) = Thread.sleep(ms)
+
+    fun waitFor(text: String, timeoutMs: Long = FIND_TIMEOUT_MS) {
+        findText(text, timeoutMs) ?: throw TourError("\"$text\" never showed (on screen: ${textsOnScreen()})")
+    }
+
+    // --- The disk library ---
+
+    /** DISK: the library's title cards (not the file list), with [search] typed in. */
+    fun openLibrary(search: String = "") {
+        // Already open (e.g. back from a page): DISK is under the library.
+        if (find(By.clazz("android.widget.EditText"), SHORT_TIMEOUT_MS) == null) tapDesc("Disk library")
+        if (has("▦ GRID")) tap("▦ GRID")
+        // Back from a game page left open last time.
+        if (has("< ALL TITLES")) tap("< ALL TITLES")
+        val box = find(By.clazz("android.widget.EditText")) ?: throw TourError("no SEARCH box in the library")
+        box.text = search
+        settle(STEP_MS)
+    }
+
+    /** Opens the page of the card whose title contains [title]. */
+    fun openTitle(title: String) {
+        openLibrary(search = title)
+        // Any case, like SEARCH itself. Only the cards, right of the drives: a
+        // disk in a drive shows its file name there, which can match too.
+        val anyCase = Pattern.compile(".*" + Pattern.quote(title) + ".*", Pattern.CASE_INSENSITIVE or Pattern.DOTALL)
+        val cardsLeft = find(By.text(Pattern.compile(".*TITLES?")))?.visibleBounds?.left
+            ?: throw TourError("no title count in the library (on screen: ${textsOnScreen()})")
+        val deadline = System.currentTimeMillis() + FIND_TIMEOUT_MS
+        var card: UiObject2? = null
+        while (card == null && System.currentTimeMillis() < deadline) {
+            card = findAllNow(By.clazz("android.widget.TextView").text(anyCase))
+                .firstOrNull { it.visibleBounds.left >= cardsLeft }
+            if (card == null) Thread.sleep(POLL_MS)
+        }
+        card ?: throw TourError("no title \"$title\" in the library (on screen: ${textsOnScreen()})")
+        card.click()
+        waitFor("< ALL TITLES")
+        settle(STEP_MS)
+    }
+
+    /** BOOTs [title] from its page and waits [waitMs] for the game to get going. */
+    fun boot(title: String, waitMs: Long) {
+        openTitle(title)
+        tap("▶ BOOT")
+        // Several disks and no saved start: BOOT asks which. The first is the catalog's pick.
+        find(By.textEndsWith("to start from?"), SHORT_TIMEOUT_MS)?.let { tapFirstChoice() }
+        settle(waitMs)
+    }
+
+    private fun tapFirstChoice() {
+        val choice = findNow(By.textStartsWith("▶ ")) ?: throw TourError("no disk to pick")
+        choice.click()
+        settle(STEP_MS)
+    }
+
+    /**
+     * Loads the newest save of a game whose title contains [title], else
+     * BOOTs it. Never a save that would roll back the disk files in the
+     * user's folder: those aren't in the backup.
+     */
+    fun resumeOrBoot(title: String, bootWaitMs: Long) {
+        val save = GameBookmarkManager(context).getAll()
+            .filter { !it.hidden && it.gameDisplayName.contains(title, ignoreCase = true) }
+            .maxByOrNull { it.lastPlayed }
+        if (save != null) {
+            val vm = onEmulator { it }
+            val check = runBlocking { vm.prepareBookmarkLaunch(save) }
+            if (check is SaveStateDisks.Check.Ready) {
+                onEmulator { it.launchBookmark(save, allowRollback = false) }
+                settle(SAVE_LOAD_MS)
+                return
+            }
+            Log.i(TAG, "save of \"$title\" would change disk files: booting instead")
+        }
+        boot(title, bootWaitMs)
+    }
+
+    /** The MOVE TO TITLE button on the row of [fileName]: the one level with the file name. */
+    fun tapMoveToTitleOf(fileName: String) {
+        val file = find(By.textContains(fileName)) ?: throw TourError("no disk $fileName on the page")
+        val y = file.visibleBounds.centerY()
+        val button = findAllNow(By.text("MOVE TO TITLE"))
+            .minByOrNull { kotlin.math.abs(it.visibleBounds.centerY() - y) }
+            ?: throw TourError("no MOVE TO TITLE next to $fileName")
+        button.click()
+        settle(STEP_MS)
+    }
+
+    // --- Screenshots ---
+
+    /** Saves the screen as [name].jpg, cut to [crop] if given. */
+    fun shot(name: String, crop: Rect? = null) {
+        settle(SHOT_SETTLE_MS)
+        val screen = instrumentation.uiAutomation.takeScreenshot() ?: throw TourError("the screenshot failed")
+        val picture = crop?.let {
+            val box = Rect(it).apply { intersect(0, 0, screen.width, screen.height) }
+            Bitmap.createBitmap(screen, box.left, box.top, box.width(), box.height())
+        } ?: screen
+        File(shotsDir, "$name.jpg").outputStream().use { picture.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
+        Log.i(TAG, "saved $name.jpg")
+    }
+
+    /** The toolbar's buttons and drive lights, with a margin: for 02-toolbar. */
+    fun toolbarBounds(): Rect {
+        val first = find(By.desc("System"))?.visibleBounds ?: throw TourError("no toolbar")
+        val lights = listOfNotNull(
+            findNow(By.text("D2")),
+            findNow(By.text(Pattern.compile("T\\d+")))
+        ).map { it.visibleBounds }
+        val right = lights.maxOfOrNull { it.right } ?: throw TourError("no drive lights")
+        val margin = first.height() / 4
+        return Rect(first.left - margin, first.top - margin, right + margin, first.bottom + margin)
+    }
+
+    companion object {
+        const val TAG = "ScreenshotTour"
+        private const val LAUNCH_TIMEOUT_MS = 20_000L
+        private const val LAUNCH_SETTLE_MS = 3_000L
+        private const val CLOSE_SETTLE_MS = 3_000L
+        /** A normal close takes a second or two. */
+        private const val CLOSE_WATCHDOG_MS = 15_000L
+        private const val CLOSE_TIMEOUT_MS = 30_000L
+        private const val CLOSE_AFTER_FINISH_MS = 15_000L
+        private const val WORK_COUNT_MS = 5_000L
+        private const val TOP_KINDS = 5
+        private const val FIND_TIMEOUT_MS = 8_000L
+        private const val SHORT_TIMEOUT_MS = 1_500L
+        private const val POLL_MS = 250L
+        private const val MAX_SCROLLS = 6
+        private const val SCROLL_PERCENT = 0.8f
+        private const val STEP_MS = 800L
+        private const val SHOT_SETTLE_MS = 700L
+        private const val SAVE_LOAD_MS = 4_000L
+        private const val JPEG_QUALITY = 92
+    }
+}

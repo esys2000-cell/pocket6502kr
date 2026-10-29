@@ -16,7 +16,7 @@ adb install --user 0 -r -t pocket6502-test.apk || goto :failed
 
 adb logcat -c
 echo Running smoke tests (about 15 seconds)...
-adb shell am instrument -w --user 0 com.pocket6502.dev.test/androidx.test.runner.AndroidJUnitRunner > pocket6502-smoke.txt 2>&1
+adb shell am instrument -w --user 0 -e class com.pocket6502.LaunchSmokeTest com.pocket6502.dev.test/androidx.test.runner.AndroidJUnitRunner > pocket6502-smoke.txt 2>&1
 type pocket6502-smoke.txt
 
 findstr /C:"OK (" pocket6502-smoke.txt >nul

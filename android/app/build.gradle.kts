@@ -140,4 +140,6 @@ dependencies {
     androidTestImplementation("androidx.test:runner:1.5.2")
     androidTestImplementation("androidx.test:core-ktx:1.5.0")
     androidTestImplementation("androidx.test.ext:junit:1.1.5")
+    // The help screenshot tour (tools/screenshots.bat) taps the app's buttons by their text.
+    androidTestImplementation("androidx.test.uiautomator:uiautomator:2.3.0")
 }
