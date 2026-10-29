@@ -36,6 +36,12 @@ data class GameBookmark(
     val hdPath: String? = null,
     val profileId: String? = null,
     val inputMode: String? = null,
+    /**
+     * Saved with the keyboard pulled down (FULL opened with the keyboard
+     * button): the input the button goes back to. Null otherwise, and for
+     * saves made before this was recorded.
+     */
+    val fullReturnMode: String? = null,
     val appleModelId: Int? = null,
     val videoModeIndex: Int? = null,
     /** Shader catalogue id. Null for saves made before shaders existed. */
@@ -374,6 +380,7 @@ class GameBookmarkManager(private val context: Context) {
         put("hdPath", b.hdPath ?: JSONObject.NULL)
         put("profileId", b.profileId ?: JSONObject.NULL)
         put("inputMode", b.inputMode ?: JSONObject.NULL)
+        put("fullReturnMode", b.fullReturnMode ?: JSONObject.NULL)
         put("appleModelId", b.appleModelId ?: JSONObject.NULL)
         put("videoModeIndex", b.videoModeIndex ?: JSONObject.NULL)
         put("videoShaderId", b.videoShaderId ?: JSONObject.NULL)
@@ -409,6 +416,7 @@ class GameBookmarkManager(private val context: Context) {
         hdPath = json.optStringOrNull("hdPath"),
         profileId = if (json.has("profileId") && !json.isNull("profileId")) json.getString("profileId") else null,
         inputMode = if (json.has("inputMode") && !json.isNull("inputMode")) json.getString("inputMode") else null,
+        fullReturnMode = json.optStringOrNull("fullReturnMode"),
         appleModelId = if (json.has("appleModelId") && !json.isNull("appleModelId")) json.getInt("appleModelId") else null,
         videoModeIndex = if (json.has("videoModeIndex") && !json.isNull("videoModeIndex")) json.getInt("videoModeIndex") else null,
         videoShaderId = json.optStringOrNull("videoShaderId"),

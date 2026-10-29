@@ -5,10 +5,17 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Constraints
+import kotlin.math.roundToInt
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.pocket6502.core.EmulatorUiState
@@ -32,9 +39,12 @@ enum class InputMenuPage { ROOT, HAPTICS }
 fun EmulatorToolbar(
     emuState: EmulatorUiState,
     inputMode: InputMode,
+    /** FULL with its keys hidden by the keyboard button. */
+    fullKeyboardHidden: Boolean = false,
+    /** FULL was opened with the keyboard button, which goes back to the input before. */
+    fullKeyboardReturns: Boolean = false,
     customProfileLoaded: Boolean,
     customProfile: com.pocket6502.custominput.CustomInputProfile?,
-    customEditing: Boolean,
     gameViewportUnlocked: Boolean,
     toolbarHeight: Dp,
     actions: ToolbarActions,
@@ -58,7 +68,7 @@ fun EmulatorToolbar(
         if (wasMenuOpen && !anyMenuOpen) actions.onMenuClose()
         wasMenuOpen = anyMenuOpen
     }
-    // If the toolbar is removed while a menu is open (e.g. EDIT CUSTOM opens
+    // If the toolbar is removed while a menu is open (e.g. PROFILES → EDIT opens
     // the editor in place of the game area), its menus go with it, so their
     // pause has to go too. Otherwise the game stays frozen afterwards.
     val latestOnMenuClose by rememberUpdatedState(actions.onMenuClose)
@@ -183,10 +193,10 @@ fun EmulatorToolbar(
                 actions.onDiskLibrary()
             }
 
-            // KEYS menu
+            // INPUT menu
             Box {
                 ToolbarCommandButton(
-                    label = "KEYS",
+                    label = "INPUT",
                     contentDescription = "Input",
                     active = showInputMenu
                 ) {
@@ -218,12 +228,10 @@ fun EmulatorToolbar(
                         inputMode = inputMode,
                         customProfileLoaded = customProfileLoaded,
                         customProfile = customProfile,
-                        customEditing = customEditing,
                         onSplit = { showInputMenu = false; actions.input.onSplit() },
                         onFull = { showInputMenu = false; actions.input.onFull() },
-                        onCustom = { showInputMenu = false; actions.input.onCustom() },
-                        onEditCustom = { showInputMenu = false; actions.input.onEditCustom() },
-                        onSaveCustom = { showInputMenu = false; actions.input.onSaveCustom() },
+                        onController = { showInputMenu = false; actions.input.onController() },
+                        onTouchscreen = { showInputMenu = false; actions.input.onTouchscreen() },
                         onProfiles = { showInputMenu = false; actions.input.onProfiles() },
                         canPaste = emuState.emuRunning,
                         onPaste = { showInputMenu = false; actions.input.onPaste() }
@@ -292,7 +300,29 @@ fun EmulatorToolbar(
             SpeedBadge(label = formatSpeed(emuState.speedPercent))
             Spacer(modifier = Modifier.width(6.dp))
         }
-        Box {
+        // Next to the drives: in SPLIT, CONTROLLER or TOUCHSCREEN it pulls FULL down, and then
+        // goes back. In a FULL chosen in INPUT (or at launch) it hides and
+        // shows the keys. Lit while the keys are showing.
+        val inFull = inputMode == InputMode.FULL_KEYBOARD
+        ToolbarKeyboardButton(
+            contentDescription = when {
+                !inFull -> "Open the full keyboard"
+                fullKeyboardReturns -> "Close the keyboard"
+                fullKeyboardHidden -> "Show the keyboard"
+                else -> "Hide the keyboard"
+            },
+            active = inFull && !fullKeyboardHidden
+        ) {
+            showSystemMenu = false
+            showInputMenu = false
+            showViewMenu = false
+            showGameMenu = false
+            actions.input.onToggleFull()
+        }
+        Spacer(modifier = Modifier.width(6.dp))
+        // Where the drive lights sit on screen: the quick swap menu opens above them.
+        var driveLightsTopPx by remember { mutableIntStateOf(0) }
+        Box(Modifier.onGloballyPositioned { driveLightsTopPx = it.positionInWindow().y.roundToInt() }) {
             DiskActivityChip(
                 activity = emuState.diskActivity,
                 onDriveTap = { drive: Int ->
@@ -311,22 +341,91 @@ fun EmulatorToolbar(
                     .border(1.dp, Pocket6502Colors.Divider)
             ) {
                 quickSwap?.let { menu ->
-                    CommandMenuSectionHeader("DRIVE ${menu.drive}")
-                    menu.disks.forEachIndexed { index, disk ->
-                        val inDrive = index == 0
-                        QuickSwapDiskItem(name = disk.name, inDrive = inDrive) {
-                            if (inDrive) actions.drives.onQuickSwapDismiss() else actions.drives.onQuickSwapPick(disk)
+                    val writeProtected = emuState.diskActivity.isProtected(menu.drive)
+                    // Room for the menu: from the screen's top margin down to
+                    // the drive lights it opens above, less its own padding.
+                    val menuRoom = with(LocalDensity.current) { driveLightsTopPx.toDp() } -
+                        MENU_SCREEN_MARGIN - MENU_VERTICAL_PADDING * 2
+                    // Only the disks scroll: a long folder can't push the rows
+                    // above and below off the screen.
+                    FixedRowsAroundList(
+                        maxHeight = menuRoom,
+                        top = {
+                            Column {
+                                CommandMenuSectionHeader("DRIVE ${menu.drive}")
+                                // Stays open, so the ON/OFF change is seen.
+                                CommandMenuItem(
+                                    label = "WRITE PROTECT",
+                                    value = if (writeProtected) "ON" else "OFF"
+                                ) {
+                                    actions.drives.onWriteProtect(menu.drive, !writeProtected)
+                                }
+                                CommandMenuSectionHeader("")
+                            }
+                        },
+                        list = {
+                            Column(Modifier.verticalScroll(rememberScrollState())) {
+                                menu.disks.forEachIndexed { index, disk ->
+                                    val inDrive = index == 0
+                                    QuickSwapDiskItem(name = disk.name, inDrive = inDrive) {
+                                        if (inDrive) actions.drives.onQuickSwapDismiss() else actions.drives.onQuickSwapPick(disk)
+                                    }
+                                }
+                            }
+                        },
+                        bottom = {
+                            Column {
+                                CommandMenuSectionHeader("")
+                                CommandMenuItem(label = "OPEN DISK BROWSER", opensPage = true) {
+                                    actions.drives.onQuickSwapBrowse(menu.drive)
+                                }
+                            }
                         }
-                    }
-                    CommandMenuSectionHeader("")
-                    CommandMenuItem(label = "OPEN DISK BROWSER", opensPage = true) {
-                        actions.drives.onQuickSwapBrowse(menu.drive)
-                    }
+                    )
                 }
             }
         }
     }
 }
+
+/**
+ * Material3 1.1.2's dropdown menu keeps 48 dp from the screen edges and pads
+ * its items by 8 dp above and below (`MenuVerticalMargin`,
+ * `DropdownMenuVerticalPadding` in its Menu.kt; checked in the library).
+ */
+private val MENU_SCREEN_MARGIN = 48.dp
+private val MENU_VERTICAL_PADDING = 8.dp
+
+/**
+ * [top], [list] and [bottom] stacked, with [list] given whatever height
+ * [maxHeight] leaves once [top] and [bottom] are measured (at least one row),
+ * so the fixed rows always fit and only the list scrolls.
+ */
+@Composable
+private fun FixedRowsAroundList(
+    maxHeight: Dp,
+    top: @Composable () -> Unit,
+    list: @Composable () -> Unit,
+    bottom: @Composable () -> Unit
+) {
+    Layout(contents = listOf(top, list, bottom)) { (topParts, listParts, bottomParts), constraints ->
+        val free = constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)
+        val topRow = topParts.single().measure(free)
+        val bottomRow = bottomParts.single().measure(free)
+        val listRoom = (maxHeight.roundToPx() - topRow.height - bottomRow.height)
+            .coerceAtLeast(MIN_LIST_HEIGHT.roundToPx())
+        val listRow = listParts.single().measure(free.copy(maxHeight = listRoom))
+        val width = maxOf(topRow.width, listRow.width, bottomRow.width)
+        layout(width, topRow.height + listRow.height + bottomRow.height) {
+            topRow.place(0, 0)
+            listRow.place(0, topRow.height)
+            bottomRow.place(0, topRow.height + listRow.height)
+        }
+    }
+}
+
+/** One disk row, so the list never disappears on a very short screen. */
+private val MIN_LIST_HEIGHT = 48.dp
 
 @Composable
 private fun SystemMenuContent(
@@ -418,12 +517,10 @@ private fun InputMenuContent(
     inputMode: InputMode,
     customProfileLoaded: Boolean,
     customProfile: com.pocket6502.custominput.CustomInputProfile?,
-    customEditing: Boolean,
     onSplit: () -> Unit,
     onFull: () -> Unit,
-    onCustom: () -> Unit,
-    onEditCustom: () -> Unit,
-    onSaveCustom: () -> Unit,
+    onController: () -> Unit,
+    onTouchscreen: () -> Unit,
     onProfiles: () -> Unit,
     canPaste: Boolean,
     onPaste: () -> Unit
@@ -439,6 +536,8 @@ private fun InputMenuContent(
         )
         return
     }
+    // How to play (CONTROLLER_INPUT_DESIGN.md, Part 3): the two keyboards,
+    // then the active profile played with a controller or on the screen.
     CommandMenuItem(
         label = "SPLIT",
         value = if (inputMode == InputMode.VIEWPORT_KEYBOARD) "ACTIVE" else ""
@@ -447,6 +546,23 @@ private fun InputMenuContent(
         label = "FULL",
         value = if (inputMode == InputMode.FULL_KEYBOARD) "ACTIVE" else ""
     ) { onFull() }
+    CommandMenuItem(
+        label = "CONTROLLER",
+        value = if (inputMode == InputMode.CONTROLLER) "ACTIVE" else "",
+        enabled = customProfileLoaded
+    ) { onController() }
+    CommandMenuItem(
+        label = "TOUCHSCREEN",
+        value = if (inputMode == InputMode.TOUCHSCREEN) "ACTIVE" else "",
+        enabled = customProfileLoaded
+    ) { onTouchscreen() }
+    CommandMenuItem(
+        label = "PROFILES",
+        value = customProfile?.name ?: "NONE",
+        opensPage = true,
+        enabled = customProfileLoaded
+    ) { onProfiles() }
+    CommandMenuSectionHeader("")
     CommandMenuItem(
         label = "HAPTICS",
         value = when {
@@ -461,28 +577,6 @@ private fun InputMenuContent(
         value = "CLIPBOARD",
         enabled = canPaste
     ) { onPaste() }
-    CommandMenuSectionHeader("CUSTOM CONTROLS")
-    CommandMenuItem(
-        label = "CUSTOM",
-        value = if (inputMode == InputMode.CUSTOM) "ACTIVE" else "",
-        enabled = customProfileLoaded,
-        indent = true
-    ) { onCustom() }
-    CommandMenuItem(
-        label = if (customEditing) "SAVE CUSTOM" else "EDIT CUSTOM",
-        value = if (customEditing) "EDITING" else "",
-        enabled = customProfileLoaded && customProfile != null,
-        indent = true
-    ) {
-        if (customEditing) onSaveCustom() else onEditCustom()
-    }
-    CommandMenuItem(
-        label = "PROFILES",
-        value = customProfile?.name ?: "NONE",
-        opensPage = true,
-        enabled = customProfileLoaded,
-        indent = true
-    ) { onProfiles() }
 }
 
 @Composable
@@ -494,7 +588,7 @@ private fun HapticsMenuPage(
     onSetLength: (Int) -> Unit,
     onTest: () -> Unit
 ) {
-    CommandMenuItem("<  KEYS") { onBack() }
+    CommandMenuItem("<  INPUT") { onBack() }
     if (!haptics.available) {
         CommandMenuNote("THIS DEVICE CAN'T VIBRATE.")
         return

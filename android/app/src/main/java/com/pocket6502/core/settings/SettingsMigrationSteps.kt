@@ -28,6 +28,15 @@ object SettingsMigrationSteps {
                 }
                 input.remove("full_keyboard_opacity_index")
             }
+        },
+        SettingsMigration(
+            version = 2,
+            description = "Input mode CUSTOM renamed TOUCHSCREEN (input_mode, full_return_mode)"
+        ) { stores ->
+            val input = stores.file("input_system")
+            for (key in listOf("input_mode", "full_return_mode")) {
+                if (input.getString(key) == "CUSTOM") input.putString(key, "TOUCHSCREEN")
+            }
         }
     )
 }

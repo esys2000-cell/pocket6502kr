@@ -3,6 +3,7 @@ package com.pocket6502.custominput
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.Box
@@ -23,6 +24,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -39,14 +41,16 @@ import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.input.KeyActionRegistry
+import com.pocket6502.ui.components.ConfirmDialog
 import com.pocket6502.ui.components.SlideOverlay
 import com.pocket6502.input.ViewportKeyboardLayout
 import kotlin.math.roundToInt
 
 // The custom-controls editor screen: the strips being edited, with the palette (CustomInputPalette.kt) and a control's settings (CustomInputInspector.kt).
 
-/** A duplicated binding blinks on and off at this pace. */
-private const val DUPLICATE_FLASH_MS = 170L
+/** A duplicate-key note stays this long. */
+private const val DUPLICATE_NOTE_MS = 4000L
+
 @Composable
 fun CustomInputEditor(
     profile: CustomInputProfile,
@@ -59,7 +63,11 @@ fun CustomInputEditor(
     onProfileChange: (CustomInputProfile) -> Unit,
     onSave: () -> Unit,
     onCancel: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** The connected controllers: their presses pick slots in the CONTROLLER view. */
+    controllers: ControllerInput,
+    /** Start in the CONTROLLER view (edited while in INPUT → CONTROLLER, or a controller is connected). */
+    startInControllerView: Boolean
 ) {
     BoxWithConstraints(
         modifier = modifier
@@ -79,18 +87,10 @@ fun CustomInputEditor(
         // allowed; a grey note says where the other copy is, and that copy
         // blinks briefly. The note clears itself after a few seconds.
         var duplicateMessage by remember { mutableStateOf("") }
-        var duplicateFlash by remember { mutableStateOf<Pair<String, DpadSector?>?>(null) }
-        var duplicateToken by remember { mutableStateOf(0) }
-        var flashOn by remember { mutableStateOf(false) }
-        LaunchedEffect(duplicateToken) {
-            if (duplicateToken == 0) return@LaunchedEffect
-            repeat(6) {
-                flashOn = !flashOn
-                delay(DUPLICATE_FLASH_MS)
-            }
-            flashOn = false
-            duplicateFlash = null
-            delay(4000 - 6 * 170L)
+        val duplicateBlink = rememberBlink<Pair<String, DpadSector?>>()
+        LaunchedEffect(duplicateBlink.count) {
+            if (duplicateBlink.count == 0) return@LaunchedEffect
+            delay(DUPLICATE_NOTE_MS)
             duplicateMessage = ""
         }
         var selectedControlId by remember { mutableStateOf<String?>(null) }
@@ -102,6 +102,27 @@ fun CustomInputEditor(
         var moveAnchorBounds by remember { mutableStateOf<Map<String, LogicalBounds>>(emptyMap()) }
         val currentProfile by rememberUpdatedState(profile)
         val latestOnProfileChange by rememberUpdatedState(onProfileChange)
+
+        // ── CONTROLLER view: the controller's slots (ControllerViewState) ──
+
+        // Opened once per editing session: rotating keeps the view chosen.
+        var controllerView by rememberSaveable { mutableStateOf(startInControllerView) }
+        val controller = rememberControllerViewState(profile, profileFamily, onProfileChange)
+
+        fun showControllerView(show: Boolean) {
+            if (show == controllerView) return
+            controllerView = show
+            controller.reset()
+            settingsControlId = null
+            selectedControlId = null
+            status = ""
+        }
+
+        // While the CONTROLLER view is open, pressing a real button picks its slot.
+        DisposableEffect(controllerView) {
+            if (controllerView) controllers.picker = controller::picked
+            onDispose { controllers.picker = null }
+        }
 
         // ── Layout: Arrange ──
 
@@ -221,8 +242,7 @@ fun CustomInputEditor(
             if (existing.isEmpty()) return
             duplicateMessage =
                 "${template.title} IS ALSO ON THIS STRIP (${existing.size + 1} PLACES)"
-            duplicateFlash = existing.first()
-            duplicateToken++
+            duplicateBlink.start(existing.first())
         }
 
         fun assignToDpad(template: PaletteTemplate.Key, position: Offset): Boolean {
@@ -260,6 +280,10 @@ fun CustomInputEditor(
         }
 
         fun place(template: PaletteTemplate, position: Offset) {
+            if (controllerView) {
+                controller.drop(template, position)
+                return
+            }
             if (template is PaletteTemplate.Key && assignToDpad(template, position)) return
             val side = when {
                 position.x < sideWidthPx -> CustomSide.LEFT
@@ -279,7 +303,7 @@ fun CustomInputEditor(
                 is PaletteTemplate.Key -> 4f to 3.5f
                 PaletteTemplate.Dpad -> 9f to 9f
                 PaletteTemplate.Joystick -> 9f to 9f
-                PaletteTemplate.B0, PaletteTemplate.B1, PaletteTemplate.B01 -> 4f to 4f
+                is PaletteTemplate.Fire -> 4f to 4f
             }
             val unitPx = minOf(
                 sideWidthPx / currentProfile.widthUnits,
@@ -317,17 +341,12 @@ fun CustomInputEditor(
                     bounds = LogicalBounds(x, y, width, height)
                         .snapped(currentProfile.snapUnits)
                 )
-                PaletteTemplate.B0, PaletteTemplate.B1, PaletteTemplate.B01 -> CustomControl(
+                is PaletteTemplate.Fire -> CustomControl(
                     type = CustomControlType.PADDLE_BUTTON,
                     side = side,
                     bounds = LogicalBounds(x, y, width, height)
                         .snapped(currentProfile.snapUnits),
-                    buttonIndex = when (template) {
-                        PaletteTemplate.B0 -> 0
-                        PaletteTemplate.B1 -> 1
-                        PaletteTemplate.B01 -> 2
-                        else -> error("Unexpected paddle template")
-                    }
+                    buttonIndex = template.index
                 )
             }
             val candidate = currentProfile.copy(controls = currentProfile.controls + control)
@@ -342,9 +361,42 @@ fun CustomInputEditor(
             }
         }
 
-        Row(modifier = Modifier.fillMaxSize()) {
+        val stripCallbacks = ControllerStripCallbacks(
+            onSlotPositioned = { slot, rect -> controller.slotRects[slot] = rect },
+            onFacePositioned = { which, rect -> controller.faceRects[which] = rect },
+            // A D-pad / stick picked shows its settings at the top of the palette.
+            onTapSlot = controller::select,
+            onTapDirection = controller::tapDirection,
+            onDragOutStart = { slot, position ->
+                controller.startDrag(slot)
+                dragPosition = position
+            },
+            onDragOut = { position -> dragPosition = position },
+            onDragOutEnd = { position ->
+                controller.endDrag(overPalette = position.x > sideWidthPx && position.x < sideWidthPx + centerWidthPx)
+            }
+        )
+
+        @Composable
+        fun Strip(side: CustomSide) {
+            val stripModifier = Modifier
+                .width(sideWidth)
+                .fillMaxHeight()
+            if (controllerView) {
+                ControllerButtonStrip(
+                    left = side == CustomSide.LEFT,
+                    map = controller.map,
+                    usingDefault = controller.usingDefault,
+                    selected = controller.selected,
+                    flash = controller.blink.lit,
+                    callbacks = stripCallbacks,
+                    modifier = stripModifier
+                )
+                return
+            }
+            val moving = layoutSide == side
             CustomEditStrip(
-                side = CustomSide.LEFT,
+                side = side,
                 profile = profile,
                 onControlPositioned = { id, rect -> controlRects[id] = rect },
                 onUpdateControl = { updateControl(it) },
@@ -352,9 +404,9 @@ fun CustomInputEditor(
                 selectedControlId = selectedControlId,
                 onSelectControl = { selectControl(it) },
                 onControlSettings = { settingsControlId = it },
-                flash = if (flashOn) duplicateFlash else null,
-                moveActive = moveActive && layoutSide == CustomSide.LEFT,
-                moveGroupIds = if (layoutSide == CustomSide.LEFT) moveGroup.filterValues { it }.keys else emptySet(),
+                flash = duplicateBlink.lit,
+                moveActive = moveActive && moving,
+                moveGroupIds = if (moving) moveGroup.filterValues { it }.keys else emptySet(),
                 onToggleMoveControl = { toggleMoveGroupControl(it) },
                 onExitMoveMode = { exitMoveMode() },
                 onStartMoveGroupDrag = { startMoveGroupDrag() },
@@ -362,10 +414,12 @@ fun CustomInputEditor(
                 onEditLabel = { labelEditId = it },
                 centreWidthPx = centerWidthPx,
                 locked = settingsControlId != null,
-                modifier = Modifier
-                    .width(sideWidth)
-                    .fillMaxHeight()
+                modifier = stripModifier
             )
+        }
+
+        Row(modifier = Modifier.fillMaxSize()) {
+            Strip(CustomSide.LEFT)
             val settingsJoystick = profile.controls.firstOrNull {
                 it.id == settingsControlId && it.type == CustomControlType.JOYSTICK
             }
@@ -381,8 +435,10 @@ fun CustomInputEditor(
                     profile = profile,
                     profileFamily = profileFamily,
                     keyboardLayout = keyboardLayout,
-                    status = status,
-                    hint = duplicateMessage.ifBlank {
+                    status = if (controllerView) controller.error.ifBlank { status } else status,
+                    hint = if (controllerView) {
+                        controller.hint(controllerConnected = controllers.connected.isNotEmpty())
+                    } else duplicateMessage.ifBlank {
                         when (
                             profile.controls.firstOrNull { it.id == selectedControlId }?.type
                         ) {
@@ -412,7 +468,26 @@ fun CustomInputEditor(
                     onSave = onSave,
                     onCancel = onCancel,
                     saving = saving,
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier.fillMaxSize(),
+                    controllerView = controllerView,
+                    onViewChange = { showControllerView(it) },
+                    onTileTap = if (controllerView) controller::tap else null,
+                    usageOf = if (controllerView) controller::usage else { template -> stripUsage(profile, template) },
+                    onUseDefault = controller::useDefault,
+                    useDefaultEnabled = !controller.usingDefault,
+                    topSection = controller.selectedDirectional?.takeIf { controllerView }?.let { which ->
+                        {
+                            DirectionalSettingsSection(
+                                which = which,
+                                map = controller.map,
+                                onModeChange = { mode -> controller.setMode(which, mode) },
+                                onTune = { shape -> controller.tune(which, shape) },
+                                connectedPads = controllers.connected,
+                                joystickDeviceId = controllers.joystickDeviceId,
+                                onGiveJoystick = controllers::giveJoystick
+                            )
+                        }
+                    }
                 )
                 SlideOverlay(target = settingsJoystick) { joystick ->
                     JoystickSettingsPanel(
@@ -431,29 +506,7 @@ fun CustomInputEditor(
                     )
                 }
             }
-            CustomEditStrip(
-                side = CustomSide.RIGHT,
-                profile = profile,
-                onControlPositioned = { id, rect -> controlRects[id] = rect },
-                onUpdateControl = { updateControl(it) },
-                onRemoveControl = { removeControl(it) },
-                selectedControlId = selectedControlId,
-                onSelectControl = { selectControl(it) },
-                onControlSettings = { settingsControlId = it },
-                flash = if (flashOn) duplicateFlash else null,
-                moveActive = moveActive && layoutSide == CustomSide.RIGHT,
-                moveGroupIds = if (layoutSide == CustomSide.RIGHT) moveGroup.filterValues { it }.keys else emptySet(),
-                onToggleMoveControl = { toggleMoveGroupControl(it) },
-                onExitMoveMode = { exitMoveMode() },
-                onStartMoveGroupDrag = { startMoveGroupDrag() },
-                onMoveGroupOffset = { dx, dy -> applyMoveGroupOffset(dx, dy) },
-                onEditLabel = { labelEditId = it },
-                centreWidthPx = centerWidthPx,
-                locked = settingsControlId != null,
-                modifier = Modifier
-                    .width(sideWidth)
-                    .fillMaxHeight()
-            )
+            Strip(CustomSide.RIGHT)
         }
 
         labelEditId?.let { editId ->
@@ -489,28 +542,49 @@ fun CustomInputEditor(
             )
         }
 
-        draggedTemplate?.let { template ->
-            Box(
-                modifier = Modifier
-                    .offset {
-                        IntOffset(
-                            (dragPosition.x - previewRadiusPx).roundToInt(),
-                            (dragPosition.y - previewRadiusPx).roundToInt()
-                        )
-                    }
-                    .size(56.dp)
-                    .background(Pocket6502Colors.Amber.copy(alpha = 0.92f), RoundedCornerShape(8.dp))
-                    .border(2.dp, Color.White, RoundedCornerShape(8.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = template.title,
-                    color = Color.Black,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = Pocket6502FontFamily,
-                    fontSize = 11.sp
+        if (controller.confirmingDefault) {
+            ConfirmDialog(
+                title = "USE THE DEFAULT BUTTONS?",
+                message = "This profile's own controller buttons will be removed. " +
+                    "The built-in Gamepad buttons are used instead.",
+                confirmLabel = "USE DEFAULT",
+                onConfirm = controller::confirmDefault,
+                onDismiss = controller::cancelDefault
+            )
+        }
+
+        // What's being dragged: a palette tile, or a slot's value off its strip
+        // (onto the palette clears it).
+        val dragged = draggedTemplate?.title
+            ?: controller.dragging?.let { ControllerMapEdit.slotText(controller.map, it) }
+        dragged?.let { text ->
+            DragPreview(text, dragPosition, previewRadiusPx)
+        }
+    }
+}
+
+/** The tile under the finger while dragging, centred on [position]. */
+@Composable
+private fun DragPreview(text: String, position: Offset, radiusPx: Float) {
+    Box(
+        modifier = Modifier
+            .offset {
+                IntOffset(
+                    (position.x - radiusPx).roundToInt(),
+                    (position.y - radiusPx).roundToInt()
                 )
             }
-        }
+            .size(56.dp)
+            .background(Pocket6502Colors.Amber.copy(alpha = 0.92f), RoundedCornerShape(8.dp))
+            .border(2.dp, Color.White, RoundedCornerShape(8.dp)),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = text,
+            color = Color.Black,
+            fontWeight = FontWeight.Bold,
+            fontFamily = Pocket6502FontFamily,
+            fontSize = 11.sp
+        )
     }
 }

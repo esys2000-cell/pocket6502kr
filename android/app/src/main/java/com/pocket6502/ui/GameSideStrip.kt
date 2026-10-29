@@ -3,10 +3,14 @@ package com.pocket6502.ui
 import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import com.pocket6502.custominput.CustomInputProfile
 import com.pocket6502.custominput.CustomInputStrip
@@ -31,8 +35,9 @@ fun Context.clipboardText(): String? =
         ?.takeIf { it.isNotEmpty() }
 
 /**
- * One side of the game picture: the custom controls when [customProfile] is
- * set (CUSTOM mode), else that side's half of the split keyboard.
+ * One side of the game picture: black when [blank] (CONTROLLER: the
+ * controller plays), the custom controls when [customProfile] is set
+ * (TOUCHSCREEN), else that side's half of the split keyboard.
  */
 @Composable
 internal fun GameSideStrip(
@@ -40,10 +45,13 @@ internal fun GameSideStrip(
     customProfile: CustomInputProfile?,
     screenLayout: ScreenLayoutState,
     keys: KeyInputHandler,
-    width: Dp
+    width: Dp,
+    blank: Boolean = false
 ) {
     val modifier = Modifier.width(width).clipToBounds()
-    if (customProfile != null) {
+    if (blank) {
+        Box(modifier.fillMaxHeight().background(Color.Black))
+    } else if (customProfile != null) {
         CustomInputStrip(
             profile = customProfile,
             side = if (left) CustomSide.LEFT else CustomSide.RIGHT,

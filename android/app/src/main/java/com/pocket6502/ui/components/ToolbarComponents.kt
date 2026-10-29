@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -62,7 +60,6 @@ fun CommandMenuItem(
     label: String,
     value: String = "",
     enabled: Boolean = true,
-    indent: Boolean = false,
     opensPage: Boolean = false,
     onClick: () -> Unit
 ) {
@@ -80,8 +77,7 @@ fun CommandMenuItem(
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp,
                     maxLines = 1,
-                    softWrap = false,
-                    modifier = Modifier.padding(start = if (indent) 12.dp else 0.dp)
+                    softWrap = false
                 )
                 Box(
                     modifier = Modifier
@@ -216,21 +212,13 @@ fun CommandMenuSlider(
                 fontSize = 11.sp
             )
         }
-        Slider(
+        Pocket6502Slider(
             value = value.toFloat(),
             onValueChange = { onValueChange(it.roundToInt()) },
             onValueChangeFinished = onValueChangeFinished,
             valueRange = range.first.toFloat()..range.last.toFloat(),
             steps = (range.last - range.first - 1).coerceAtLeast(0),
             enabled = enabled,
-            colors = SliderDefaults.colors(
-                thumbColor = Pocket6502Colors.PhosphorBright,
-                activeTrackColor = Pocket6502Colors.Phosphor,
-                inactiveTrackColor = Pocket6502Colors.Divider,
-                disabledThumbColor = Pocket6502Colors.PhosphorMuted,
-                disabledActiveTrackColor = Pocket6502Colors.PhosphorMuted,
-                disabledInactiveTrackColor = Pocket6502Colors.Divider
-            ),
             modifier = Modifier.fillMaxWidth()
         )
     }
@@ -290,11 +278,13 @@ internal fun DiskActivityChip(
         DriveLight(
             label = "D1",
             color = ledColor(activity.drive1Status),
+            writeProtected = activity.drive1Protected,
             onTap = onDriveTap?.let { tap -> { tap(1) } }
         )
         DriveLight(
             label = "D2",
             color = ledColor(activity.drive2Status),
+            writeProtected = activity.drive2Protected,
             onTap = onDriveTap?.let { tap -> { tap(2) } }
         )
         Text(
@@ -320,9 +310,14 @@ internal fun DiskActivityChip(
     }
 }
 
-/** "D1 ● ▾": tapping it opens the quick swap menu for that drive. */
+/**
+ * "D1 ● ▾": tapping it opens the quick swap menu. Write-protected: the whole
+ * block turns silver, its text dark, and the light gets a dark rim so its
+ * activity colour still stands out.
+ */
 @Composable
-private fun DriveLight(label: String, color: Color, onTap: (() -> Unit)?) {
+private fun DriveLight(label: String, color: Color, writeProtected: Boolean, onTap: (() -> Unit)?) {
+    val textColor = if (writeProtected) Pocket6502Colors.Background else Pocket6502Colors.PhosphorMuted
     Row(
         modifier = Modifier
             .fillMaxHeight()
@@ -332,8 +327,19 @@ private fun DriveLight(label: String, color: Color, onTap: (() -> Unit)?) {
                         .clickable(onClick = onTap)
                         .semantics {
                             role = Role.Button
-                            contentDescription = "Drive $label: swap disk"
+                            contentDescription = if (writeProtected) {
+                                "Drive $label, write-protected: swap disk"
+                            } else {
+                                "Drive $label: swap disk"
+                            }
                         }
+                } else Modifier
+            )
+            .then(
+                if (writeProtected) {
+                    Modifier
+                        .padding(vertical = 3.dp)
+                        .background(Pocket6502Colors.Silver, RoundedCornerShape(4.dp))
                 } else Modifier
             )
             .padding(horizontal = 3.dp),
@@ -342,20 +348,31 @@ private fun DriveLight(label: String, color: Color, onTap: (() -> Unit)?) {
     ) {
         Text(
             text = label,
-            color = Pocket6502Colors.PhosphorMuted,
+            color = textColor,
             fontFamily = Pocket6502FontFamily,
             fontSize = 9.sp,
             fontWeight = FontWeight.Bold
         )
+        // Always the rim's size, so turning WP on doesn't change the pill's width.
         Box(
             modifier = Modifier
-                .size(STATUS_DOT_SIZE)
-                .background(color, CircleShape)
-        )
+                .size(STATUS_DOT_SIZE + 2.dp)
+                .then(
+                    if (writeProtected) Modifier.background(Pocket6502Colors.Background, CircleShape)
+                    else Modifier
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(STATUS_DOT_SIZE)
+                    .background(color, CircleShape)
+            )
+        }
         if (onTap != null) {
             Text(
                 text = "▾",
-                color = Pocket6502Colors.Phosphor,
+                color = if (writeProtected) Pocket6502Colors.Background else Pocket6502Colors.Phosphor,
                 fontSize = 9.sp
             )
         }
@@ -395,6 +412,44 @@ fun ToolbarCommandButton(
     active: Boolean = false,
     onClick: () -> Unit
 ) {
+    ToolbarButtonFrame(contentDescription, active, onClick) { lit ->
+        Text(
+            text = label,
+            color = if (lit) Pocket6502Colors.PhosphorBright else Pocket6502Colors.Phosphor,
+            fontFamily = Pocket6502FontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 10.sp,
+            lineHeight = 12.sp,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Clip
+        )
+    }
+}
+
+/** A toolbar button showing the keyboard icon; lit while [active]. */
+@Composable
+fun ToolbarKeyboardButton(
+    contentDescription: String,
+    active: Boolean,
+    onClick: () -> Unit
+) {
+    ToolbarButtonFrame(contentDescription, active, onClick) { lit ->
+        KeyboardIcon(
+            color = if (lit) Pocket6502Colors.PhosphorBright else Pocket6502Colors.Phosphor,
+            width = 22.dp
+        )
+    }
+}
+
+/** The look every toolbar button shares: lit (glow, bright border) while active or pressed. */
+@Composable
+private fun ToolbarButtonFrame(
+    contentDescription: String,
+    active: Boolean,
+    onClick: () -> Unit,
+    content: @Composable (lit: Boolean) -> Unit
+) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val shape = RoundedCornerShape(6.dp)
@@ -426,16 +481,6 @@ fun ToolbarCommandButton(
             .padding(horizontal = 8.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = label,
-            color = if (lit) Pocket6502Colors.PhosphorBright else Pocket6502Colors.Phosphor,
-            fontFamily = Pocket6502FontFamily,
-            fontWeight = FontWeight.Bold,
-            fontSize = 10.sp,
-            lineHeight = 12.sp,
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Clip
-        )
+        content(lit)
     }
 }

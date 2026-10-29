@@ -1,0 +1,105 @@
+package com.pocket6502.custominput
+
+import com.pocket6502.input.AppleKeyboardFamily
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** A profile's optional "controller" section: format and checks. */
+class ControllerMapTest {
+    private fun sample(name: String): String =
+        requireNotNull(javaClass.classLoader?.getResource("custominput/$name")).readText()
+
+    @Test
+    fun sampleWithAControllerSectionLoads() {
+        val profile = CustomInputProfileStore.parse(sample("profile-v2-controller.json"))
+        assertTrue(CustomInputValidator.validate(profile, AppleKeyboardFamily.APPLE_IIE).isEmpty())
+        val map = requireNotNull(profile.controller)
+        assertEquals(PadButtonAction.Fire(0), map.buttons[PadButton.A])
+        assertEquals(PadButtonAction.Key("CTRL"), map.buttons[PadButton.L1])
+        assertEquals("J", map.dpad.keys[DpadSector.WEST])
+        assertEquals(PadDirectionalMode.JOYSTICK, map.leftStick.mode)
+        assertEquals(0.2f, map.leftStick.deadZone, 0.0001f)
+        assertEquals(PadDirectionalMode.NONE, map.rightStick.mode)
+    }
+
+    @Test
+    fun profilesWithoutOneHaveNone() {
+        assertNull(CustomInputProfileStore.parse(sample("profile-v1-keys.json")).controller)
+    }
+
+    @Test
+    fun itSurvivesSavingAndLoading() {
+        val profile = CustomInputProfileStore.parse(sample("profile-v2-controller.json"))
+        val again = CustomInputProfileStore.parse(CustomInputProfileStore.encode(profile).toString())
+        assertEquals(profile, again)
+    }
+
+    @Test
+    fun itSurvivesExportAndImport() {
+        val profile = CustomInputProfileStore.parse(sample("profile-v2-controller.json"))
+        val exported = CustomInputProfileStore.encodeExport(AppleKeyboardFamily.APPLE_IIE, profile)
+        val (_, imported) = CustomInputProfileStore.parseExport(exported.toString())
+        assertEquals(profile.controller, imported.controller)
+        // No schema bump: an older app reads this export and ignores the section.
+        assertEquals(1, exported.getJSONObject("profile").getInt("schemaVersion"))
+    }
+
+    @Test
+    fun defaultMapIsValidForBothFamilies() {
+        AppleKeyboardFamily.entries.forEach { family ->
+            val profile = CustomInputProfile(controller = ControllerMap.default(family))
+            assertEquals(emptyList<String>(), CustomInputValidator.validate(profile, family))
+        }
+    }
+
+    @Test
+    fun appleIIRejectsUpArrowOnAButton() {
+        val profile = CustomInputProfile(
+            controller = ControllerMap(buttons = mapOf(PadButton.X to PadButtonAction.Key("↑")))
+        )
+        assertTrue(CustomInputValidator.validate(profile, AppleKeyboardFamily.APPLE_IIE).isEmpty())
+        assertEquals(
+            listOf("Controller X has an unsupported key action"),
+            CustomInputValidator.validate(profile, AppleKeyboardFamily.APPLE_II)
+        )
+    }
+
+    @Test
+    fun onlyOneJoystick() {
+        val profile = CustomInputProfile(
+            controller = ControllerMap(
+                dpad = PadDirectionalMap.JOYSTICK,
+                leftStick = PadDirectionalMap.JOYSTICK
+            )
+        )
+        assertEquals(
+            listOf("Only one of the D-pad and sticks can be the joystick"),
+            CustomInputValidator.validate(profile, AppleKeyboardFamily.APPLE_IIE)
+        )
+    }
+
+    @Test
+    fun badFireButtonAndStickSettingsAreRejected() {
+        val profile = CustomInputProfile(
+            controller = ControllerMap(
+                buttons = mapOf(PadButton.A to PadButtonAction.Fire(3)),
+                leftStick = PadDirectionalMap(mode = PadDirectionalMode.JOYSTICK, deadZone = 0.9f)
+            )
+        )
+        val errors = CustomInputValidator.validate(profile, AppleKeyboardFamily.APPLE_IIE)
+        assertEquals(2, errors.size)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun unknownButtonNamesAreAnError() {
+        ControllerMapJson.parse(JSONObject("""{"buttons": {"z": {"key": "A"}}}"""))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun aCentreKeyIsAnError() {
+        ControllerMapJson.parse(JSONObject("""{"dpad": {"mode": "keys", "keys": {"centre": "A"}}}"""))
+    }
+}

@@ -36,7 +36,7 @@ class SaveStateCaptureTest {
     private val store = FakeStore()
     private val capture = SaveStateCapture(store)
     private val settings = SavedSettings(3, 1, "crt", 200, 40, 60, true)
-    private val controls = SavedControls("p1", "CUSTOM", 0.8f)
+    private val controls = SavedControls("p1", "TOUCHSCREEN", 0.8f)
 
     private fun stateWritten(id: String) = File(store.saveStatePathFor(id)).apply { writeText("state") }
 
@@ -56,9 +56,22 @@ class SaveStateCaptureTest {
         assertEquals("Nox Archaist", b.gameTitle)
         assertEquals(200, b.speedPercent)
         assertEquals("crt", b.videoShaderId)
-        assertEquals("CUSTOM", b.inputMode)
+        assertEquals("TOUCHSCREEN", b.inputMode)
+        assertEquals(null, b.fullReturnMode)
         assertEquals(42L, b.createdAt)
         assertFalse(b.hidden)
+    }
+
+    @Test
+    fun aSaveWithTheKeyboardPulledDownRecordsWhereItGoesBack() {
+        store.disks[DiskSlotManager.DRIVE_1] = tmp.newFile("Ultima V.dsk")
+        stateWritten("u")
+        val pulledDown = SavedControls("p1", "FULL_KEYBOARD", 0.8f, fullReturnMode = "TOUCHSCREEN")
+        val r = capture.finish("u", null, null, settings, pulledDown, hidden = false, now = 7L)
+        val b = (r as SaveStateCapture.Result.Saved).bookmark
+        assertEquals("FULL_KEYBOARD", b.inputMode)
+        assertEquals("TOUCHSCREEN", b.fullReturnMode)
+        assertEquals("p1", b.profileId)
     }
 
     @Test

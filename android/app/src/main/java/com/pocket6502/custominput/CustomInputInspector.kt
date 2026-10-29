@@ -19,8 +19,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
@@ -33,6 +31,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pocket6502.ui.components.Pocket6502Slider
+import com.pocket6502.ui.components.Pocket6502SliderColors
 import com.pocket6502.ui.components.blockTouchesBehind
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.Pocket6502Colors
@@ -51,12 +51,6 @@ internal fun JoystickSettingsPanel(
     onDone: () -> Unit,
     modifier: Modifier
 ) {
-    val sliderColors = SliderDefaults.colors(
-        thumbColor = Pocket6502Colors.Phosphor,
-        activeTrackColor = Pocket6502Colors.Phosphor,
-        inactiveTrackColor = Pocket6502Colors.EditorBorder
-    )
-
     Column(
         modifier = modifier
             .background(Color.Black)
@@ -91,7 +85,23 @@ internal fun JoystickSettingsPanel(
         }
 
         Spacer(Modifier.height(4.dp))
+        JoystickTuning(control.shape) { onControlChange(control.withShape(it)) }
+        Spacer(Modifier.weight(1f))
+    }
+}
 
+/**
+ * Dead zone, sensitivity and feel sliders: the touch joystick's settings
+ * panel and a controller stick's (CONTROLLER view) share them.
+ */
+@Composable
+internal fun JoystickTuning(shape: JoystickShape, onChange: (JoystickShape) -> Unit) {
+    val sliderColors = Pocket6502SliderColors(
+        thumb = Pocket6502Colors.Phosphor,
+        activeTrack = Pocket6502Colors.Phosphor,
+        inactiveTrack = Pocket6502Colors.EditorBorder
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             "DEAD ZONE",
             color = Pocket6502Colors.Amber,
@@ -99,15 +109,15 @@ internal fun JoystickSettingsPanel(
             fontSize = 10.sp
         )
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Slider(
-                value = control.deadZone,
-                onValueChange = { onControlChange(control.copy(deadZone = it)) },
+            Pocket6502Slider(
+                value = shape.deadZone,
+                onValueChange = { onChange(shape.copy(deadZone = it)) },
                 valueRange = CustomControl.Ranges.DEAD_ZONE,
                 colors = sliderColors,
                 modifier = Modifier.weight(1f)
             )
             Text(
-                "${(control.deadZone * 100).toInt()}%",
+                "${(shape.deadZone * 100).toInt()}%",
                 color = Color.White,
                 fontFamily = Pocket6502FontFamily,
                 fontSize = 10.sp,
@@ -122,15 +132,15 @@ internal fun JoystickSettingsPanel(
             fontSize = 10.sp
         )
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Slider(
-                value = control.sensitivity,
-                onValueChange = { onControlChange(control.copy(sensitivity = it)) },
+            Pocket6502Slider(
+                value = shape.sensitivity,
+                onValueChange = { onChange(shape.copy(sensitivity = it)) },
                 valueRange = CustomControl.Ranges.SENSITIVITY,
                 colors = sliderColors,
                 modifier = Modifier.weight(1f)
             )
             Text(
-                "×${"%.1f".format(control.sensitivity)}",
+                "×${"%.1f".format(shape.sensitivity)}",
                 color = Color.White,
                 fontFamily = Pocket6502FontFamily,
                 fontSize = 10.sp,
@@ -145,14 +155,14 @@ internal fun JoystickSettingsPanel(
             fontSize = 10.sp
         )
         val feelLabel = when {
-            control.responseCurve < 0.65f -> "SNAPPY"
-            control.responseCurve > 1.5f -> "PRECISE"
+            shape.responseCurve < 0.65f -> "SNAPPY"
+            shape.responseCurve > 1.5f -> "PRECISE"
             else -> "LINEAR"
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Slider(
-                value = control.responseCurve,
-                onValueChange = { onControlChange(control.copy(responseCurve = it)) },
+            Pocket6502Slider(
+                value = shape.responseCurve,
+                onValueChange = { onChange(shape.copy(responseCurve = it)) },
                 valueRange = CustomControl.Ranges.RESPONSE_CURVE,
                 colors = sliderColors,
                 modifier = Modifier.weight(1f)
@@ -165,8 +175,6 @@ internal fun JoystickSettingsPanel(
                 modifier = Modifier.width(52.dp)
             )
         }
-
-        Spacer(Modifier.weight(1f))
     }
 }
 

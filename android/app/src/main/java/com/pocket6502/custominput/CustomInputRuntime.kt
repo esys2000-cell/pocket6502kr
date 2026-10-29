@@ -311,7 +311,12 @@ private fun RuntimeDpad(
                 }
             }
     ) {
-        DpadFace(control = control, activeSector = activeSector, editing = false)
+        DpadFace(
+            keys = control.dpadAssignments,
+            activeSector = activeSector,
+            editing = false,
+            customCentre = control.hasCustomCentre
+        )
     }
 }
 
@@ -322,15 +327,17 @@ private fun RuntimeDpad(
  */
 @Composable
 internal fun DpadFace(
-    control: CustomControl,
+    keys: Map<DpadSector, String?>,
     activeSector: DpadSector?,
     editing: Boolean,
     modifier: Modifier = Modifier,
     /** Editor only: a segment lit up brightly (the duplicate-key blink). */
-    flashSector: DpadSector? = null
+    flashSector: DpadSector? = null,
+    /** Its centre settings were changed: a dashed ring says so. */
+    customCentre: Boolean = false
 ) {
     Box(modifier.fillMaxSize()) {
-        val assigned = DpadSector.entries.filter { control.dpadAssignments[it] != null }.toSet()
+        val assigned = DpadSector.entries.filter { keys[it] != null }.toSet()
         Canvas(Modifier.fillMaxSize()) {
             val radius = size.minDimension * 0.46f
             val center = this.center
@@ -412,7 +419,7 @@ internal fun DpadFace(
             )
             // A dashed ring marks a pad whose centre settings were changed,
             // so it isn't mistaken for a normal one.
-            if (control.hasCustomCentre) {
+            if (customCentre) {
                 drawCircle(
                     color = PhosphorGreen.copy(alpha = 0.8f),
                     radius = centerRadius + 4.dp.toPx(),
@@ -445,7 +452,7 @@ internal fun DpadFace(
                     val distance = radius * 0.65f
                     (cos(angle) * distance).toFloat() to (sin(angle) * distance).toFloat()
                 }
-                val action = control.dpadAssignments[sector]
+                val action = keys[sector]
                 Text(
                     text = action?.let(KeyActionRegistry::displayLabel)
                         ?: if (editing) sectorGlyph(sector) else "",
@@ -664,7 +671,7 @@ private fun RuntimePaddleButton(
             )
         }
         Text(
-            text = if (buttonIndex == 2) "B0+B1" else "B$buttonIndex",
+            text = fireLabel(buttonIndex),
             color = if (pressed) Pocket6502Colors.PhosphorBright else PhosphorGreen.copy(alpha = 0.82f),
             fontWeight = FontWeight.Bold,
             fontFamily = Pocket6502FontFamily,

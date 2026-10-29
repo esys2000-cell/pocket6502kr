@@ -134,6 +134,8 @@ Java_com_pocket6502_core_EmulatorBridge_nativeGetDiskActivity(JNIEnv *env, jobje
     int drive2Status = DISK_STATUS_OFF;
     int activeDrive = 0;
     int track = 0;
+    int drive1Protected = 0;
+    int drive2Protected = 0;
 
     CardManager &cardManager = GetCardMgr();
     if (cardManager.QuerySlot(SLOT6) == CT_Disk2) {
@@ -151,19 +153,43 @@ Java_com_pocket6502_core_EmulatorBridge_nativeGetDiskActivity(JNIEnv *env, jobje
             drive2Status = drive2;
             activeDrive = disk2Card->GetCurrentDrive();
             track = disk2Card->GetCurrentTrack();
+            // Only a drive with a disk in it can be protected.
+            drive1Protected = !disk2Card->IsDriveEmpty(DRIVE_1) && disk2Card->GetProtect(DRIVE_1);
+            drive2Protected = !disk2Card->IsDriveEmpty(DRIVE_2) && disk2Card->GetProtect(DRIVE_2);
         }
     }
 
-    const jint values[4] = {
+    const jint values[6] = {
         drive1Status,
         drive2Status,
         activeDrive,
-        track
+        track,
+        drive1Protected,
+        drive2Protected
     };
-    jintArray out = env->NewIntArray(4);
+    jintArray out = env->NewIntArray(6);
     if (!out) return nullptr;
-    env->SetIntArrayRegion(out, 0, 4, values);
+    env->SetIntArrayRegion(out, 0, 6, values);
     return out;
+}
+
+// Write-protects (or unprotects) the floppy in drive 1 or 2. AppleWin checks
+// the flag on every write, so it takes effect at once, and it stays until the
+// disk is ejected or swapped (InsertDisk sets it from the file again).
+// Returns 0 on success, -1 not running, -2 no Disk II card, -3 drive empty.
+JNIEXPORT jint JNICALL
+Java_com_pocket6502_core_EmulatorBridge_nativeSetWriteProtect(JNIEnv *, jobject, jint drive, jboolean on) {
+    std::lock_guard<std::mutex> lock(gEmuMutex);
+    if (!gInitialized) return -1;
+    CardManager &cardManager = GetCardMgr();
+    if (cardManager.QuerySlot(SLOT6) != CT_Disk2) return -2;
+    auto *disk2Card = dynamic_cast<Disk2InterfaceCard *>(cardManager.GetObj(SLOT6));
+    if (!disk2Card) return -2;
+    const int driveNum = (drive == 2) ? DRIVE_2 : DRIVE_1;
+    if (disk2Card->IsDriveEmpty(driveNum)) return -3;
+    disk2Card->SetProtect(driveNum, on == JNI_TRUE);
+    LOGI("Drive %d write-protect %s", drive, on == JNI_TRUE ? "on" : "off");
+    return 0;
 }
 
 // AppleWin's save/load catch their own errors and only report them through

@@ -3,7 +3,6 @@ package com.pocket6502.roms
 import android.content.Context
 import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
-import com.pocket6502.core.settings.PreferencesManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -140,12 +139,6 @@ object RomRepository {
                 statuses = RomCatalog.statuses(destination)
             )
         }
-
-    /** Deletes the imported ROMs and forgets the ROM folder. */
-    fun clear(context: Context, prefs: PreferencesManager) {
-        cacheDir(context).listFiles()?.forEach(File::delete)
-        prefs.romFolderUri = null
-    }
 }
 
 /** The ROM folder opened but has no ROM files; the earlier copies are kept. */

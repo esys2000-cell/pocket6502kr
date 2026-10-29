@@ -98,7 +98,7 @@ left and right.</p>
   <li><strong>Left control strip</strong> - the keyboard or your custom controls</li>
   <li><strong>Apple II display</strong> - the emulated screen</li>
   <li><strong>Right control strip</strong> - the keyboard or your custom controls</li>
-  <li><strong>Toolbar</strong> - SYS, GAME, DISK, KEYS, VIEW, ABOUT</li>
+  <li><strong>Toolbar</strong> - SYS, GAME, DISK, INPUT, VIEW, ABOUT</li>
   <li><strong>Disk activity</strong> - shows when a drive is reading or writing</li>
 </ul>
 
@@ -118,8 +118,9 @@ left and right.</p>
 </ol>
 
 <div class="tip">You can also plug in a USB or Bluetooth keyboard and mouse; see
-<a href="#physical-keyboard">Physical Keyboard &amp; Mouse</a>. Game controllers
-aren't supported yet.</div>
+<a href="#physical-keyboard">Physical Keyboard &amp; Mouse</a>. Game controllers,
+including a handheld's built-in buttons, work too; see
+<a href="#controller">Controller</a>.</div>
 
 <!-- ═══════════════════════════════════════════ -->
 <h2 id="toolbar">The Toolbar</h2>
@@ -127,7 +128,7 @@ aren't supported yet.</div>
 <p>The toolbar sits under the Apple II display. Swipe it sideways if not all
 buttons fit.</p>
 
-<div class="screenshot"><img src="screenshots/02-toolbar.jpg" alt="Toolbar showing SYS, GAME, DISK, KEYS, VIEW, ABOUT, an amber 2X speed badge, and the disk activity lights D1 ▾, D2 ▾ and T11"></div>
+<div class="screenshot"><img src="screenshots/02-toolbar.jpg" alt="Toolbar showing SYS, GAME, DISK, INPUT, VIEW, ABOUT (cut off at the right edge), an amber 2X speed badge, the keyboard button, and the disk activity lights D1 ▾, D2 ▾ and T11"></div>
 <p class="caption">Above: The toolbar, with the amber speed badge (2X) and the disk activity lights for D1, D2 and the track (T) on the right.</p>
 
 <table class="gesture-table">
@@ -135,7 +136,8 @@ buttons fit.</p>
   <tr><td>SYS</td><td>Reset, speed, audio, Apple model and ROMs - see <a href="#system-settings">System Settings</a></td></tr>
   <tr><td>GAME</td><td>★ SAVE and ▶ LOAD - see <a href="#save-states">Save States</a>; ▣ SET AS PICTURE - see <a href="#pictures">Pictures</a>; AUTOSAVE SESSION - see <a href="#autosave-session">AUTOSAVE SESSION setting</a></td></tr>
   <tr><td>DISK</td><td>Opens your disk library - see <a href="#loading-disks">Loading Disks</a></td></tr>
-  <tr><td>KEYS</td><td>Input mode, haptics, paste and custom controls - see <a href="#input-modes">Input Modes</a></td></tr>
+  <tr><td>INPUT</td><td>How you play (Split, Full, Controller, Touchscreen), profiles, haptics and paste - see <a href="#input-modes">Input Modes</a></td></tr>
+  <tr><td>Keyboard button</td><td>The keyboard picture next to the drive lights pulls the Full keyboard down from Split, Controller or Touchscreen and goes back again; in Full mode chosen from INPUT it hides and shows the keys - see <a href="#input-modes">Input Modes</a></td></tr>
   <tr><td>VIEW</td><td>Display size, video mode and screen effects - see <a href="#view-settings">View Settings</a></td></tr>
   <tr><td>ABOUT</td><td>Version, a link to this help page, source code, licences and notices</td></tr>
 </table>
@@ -163,8 +165,8 @@ each have a light and a <strong>▾</strong>, followed by the current track and 
 <p>Tap <strong>D1 ▾</strong> or <strong>D2 ▾</strong> to change the disk in
 that drive without opening the disk library. It's handy when a game asks for
 another disk.</p>
-<div class="screenshot"><img src="screenshots/18-quick-swap.jpg" alt="The DRIVE 1 menu over Wasteland's title screen: wastboot.dsk marked IN DRIVE at the top, then wastmst1.dsk to wastmst4.dsk, then Wavy Navy (4am crack).dsk and ultima_iv_boot.dsk"></div>
-<p class="caption">Above: The D1 menu playing <strong>Wasteland</strong>. Its disks are named <em>wastboot</em> and <em>wastmst1</em> to <em>wastmst4</em>, which don't follow a pattern it knows, so it lists the whole folder with the closest names first.</p>
+<div class="screenshot"><img src="screenshots/18-quick-swap.jpg" alt="The DRIVE 1 menu over Wasteland's title screen: WRITE PROTECT OFF at the top, then wastboot.dsk marked IN DRIVE, wastmst1.dsk and wastmst2.dsk at the top of a list that scrolls on to the other disks in the folder, then OPEN DISK BROWSER"></div>
+<p class="caption">Above: The D1 menu playing <strong>Wasteland</strong>. Its disks are named <em>wastboot</em> and <em>wastmst1</em>, <em>wastmst2</em> and so on, which don't follow a pattern it knows, so it lists the whole folder with the closest names first.</p>
 <ul>
   <li>The menu lists the <strong>other disks of the same game</strong>, going by
   the names of the disks in the same folder. It understands numbered disks and
@@ -180,7 +182,14 @@ another disk.</p>
   each game in its own folder always works</li>
   <li>Tap a disk to put it in the drive. Anything the game saved to the old disk
   is kept, as with any swap</li>
-  <li>Long names scroll so you can read them</li>
+  <li>Long names scroll so you can read them. A long list of disks scrolls by
+  itself, so the rows above and below it always stay on screen</li>
+  <li><strong>WRITE PROTECT</strong> at the top, just under the drive name, is
+  like covering the notch on a real floppy: the game can still read the disk
+  but can't change it. Tap it to switch it <strong>ON</strong> or
+  <strong>OFF</strong>. While it's on, that drive's light on the toolbar
+  (<strong>D1</strong> or <strong>D2</strong>) sits on a silver background.
+  It lasts until the disk is taken out or swapped</li>
   <li><strong>OPEN DISK BROWSER</strong> at the bottom opens the disk library
   for that drive</li>
 </ul>
@@ -590,6 +599,9 @@ cards. The Asimov Library also uses this layout.</p>
 <ul class="callout-list">
   <li><strong>Drives</strong> - D1, D2 and HD. Tap a drive to choose where the next disk goes</li>
   <li><strong>Eject (⏏)</strong> - removes the disk from that drive</li>
+  <li><strong>WP</strong> (D1 and D2, next to ⏏) - write-protects the disk so
+  the game can read it but not change it. Amber while on. Same as
+  <strong>WRITE PROTECT</strong> in the drive's quick swap menu</li>
   <li><strong>Set Folder / Change Folder</strong> - choose the folder where your disk images live</li>
   <li><strong>Asimov Library</strong> - browse and download disks from the online Asimov archive</li>
   <li><strong>Your disks</strong> - folders and disk images in your folder</li>
@@ -682,21 +694,26 @@ picture is one you took.</div>
 <!-- ═══════════════════════════════════════════ -->
 <h2 id="input-modes">Input Modes</h2>
 
-<p>Tap <span class="kbd">KEYS</span> on the toolbar to choose how you type and
-play:</p>
+<p>Tap <span class="kbd">INPUT</span> on the toolbar to choose how you type and
+play. The app remembers your choice, and opens with it next time; the first
+time, it opens in Full mode with the keys hidden; tap the keyboard button to
+show them.</p>
 
 <table class="gesture-table">
   <tr><th>Menu item</th><th>What it does</th></tr>
-  <tr><td>SPLIT</td><td>The keyboard on the left and right strips (the default)</td></tr>
-  <tr><td>FULL</td><td>A large keyboard over the whole screen</td></tr>
+  <tr><td>SPLIT</td><td>The keyboard on the left and right strips</td></tr>
+  <tr><td>FULL</td><td>A large keyboard over the whole screen (the first time the app opens, with the keys hidden)</td></tr>
+  <tr><td>CONTROLLER</td><td>Play with a game controller, using the buttons of the profile in use. The strips stay empty; see <a href="#controller">Controller</a></td></tr>
+  <tr><td>TOUCHSCREEN</td><td>The profile's own controls on the strips. If you have no profile yet, this creates one; to use a ready-made one, see <a href="#builtin-profiles">Built-in game profiles</a></td></tr>
+  <tr><td>PROFILES</td><td>Opens the <a href="#profiles">profile manager</a>, where you choose, edit and share profiles. Shows the name of the profile in use</td></tr>
   <tr><td>HAPTICS</td><td>Makes the phone vibrate when you press on-screen controls. Off until you turn it on; see <a href="#haptics">Haptics</a></td></tr>
   <tr><td>PASTE</td><td>Types the text on your phone's clipboard into the Apple II, e.g. a BASIC program; see <a href="#paste">Pasting Text</a></td></tr>
-  <tr><td>CUSTOM</td><td>Your own controls on the strips. If you have no profile yet, this creates one; to use a ready-made one, see <a href="#builtin-profiles">Built-in game profiles</a></td></tr>
-  <tr><td>EDIT CUSTOM</td><td>Opens the <a href="#custom-input-editor">Custom Input Editor</a> for the profile in use. For a built-in profile, it offers to make your own copy to edit</td></tr>
-  <tr><td>PROFILES</td><td>Opens the <a href="#profiles">profile manager</a>. Shows the name of the profile in use</td></tr>
 </table>
 
-<h3>Split (default)</h3>
+<div class="screenshot"><img src="screenshots/32-input-menu.jpg" alt="The INPUT menu open over Wavy Navy: SPLIT, FULL, CONTROLLER, TOUCHSCREEN marked ACTIVE, PROFILES with The Bard's Tale next to it, then HAPTICS marked OFF and PASTE marked CLIPBOARD"></div>
+<p class="caption">Above: the <strong>INPUT</strong> menu. TOUCHSCREEN is the mode in use, and PROFILES shows the profile in use.</p>
+
+<h3>Split</h3>
 <p>Each strip shows the whole Apple II keyboard. The left strip starts at the
 left end of the keyboard and the right strip at the right end, so together they
 look like one keyboard split in two. Scroll either strip to reach any key.</p>
@@ -727,17 +744,31 @@ remembers how you left them.</p>
 <p>A large keyboard fills the game area, with the Apple II display behind it at
 the biggest size that fits. The toolbar stays at the bottom, below the keys, as
 in the other modes. To leave Full mode, choose another mode from
-<strong>KEYS</strong>.</p>
+<strong>INPUT</strong>.</p>
+<p>The <strong>keyboard button</strong> next to the drive lights on the toolbar
+works in two ways:</p>
+<ul>
+  <li><strong>From Split, Controller or Touchscreen</strong> it pulls the Full
+  keyboard down for a moment, and tapping it again goes back to what you had.
+  For example, in <strong>Ultima V</strong> with your custom
+  controls: tap it, type what you want to say to someone, tap it again, and
+  you're back in Touchscreen. If you leave the app with the keyboard pulled down,
+  it's still pulled down when the app opens, and tapping the button still goes
+  back. A save state made with the keyboard pulled down loads the same way</li>
+  <li><strong>In Full mode chosen from INPUT</strong> (or when the app opens
+  in Full mode) it hides the keys, for example to read a long passage in a
+  text adventure, and tapping it again brings them back. You stay in Full
+  mode, so the game doesn't move. While the keys are hidden nothing can be
+  typed. If you leave the app with them hidden, they're still hidden when it
+  opens</li>
+</ul>
+<p>The button is lit while the keys are showing.</p>
 <ul>
   <li><strong>◑ 90%</strong> (top right) opens a slider that sets how
   see-through the keys are, from 30% to 100% in 5% steps. The keys change as
   you drag. Tap anywhere else to close it; that tap doesn't type. Your choice
   is remembered</li>
-  <li><strong>HIDE</strong> (top right) clears the keyboard away so you can
-  read the whole screen, for example a long passage in a text adventure.
-  While it's hidden, nothing can be typed. Tap <strong>SHOW</strong> to bring
-  the keys back. <strong>KEYS → FULL</strong> always opens with the keys showing</li>
-  <li>While a toolbar menu is open, the keys and both buttons step aside so
+  <li>While a toolbar menu is open, the keys and the ◑ button step aside so
   the menu is easy to read. They come back when the menu closes</li>
   <li>Screens you open from the toolbar, like the disk library or Save States,
   cover the keyboard. Close them and you're back typing</li>
@@ -746,13 +777,15 @@ in the other modes. To leave Full mode, choose another mode from
   <strong>␣</strong> (SPACE)</li>
 </ul>
 
-<div class="screenshot"><img src="screenshots/05-full-keyboard.jpg" alt="Full keyboard over Taipan's title screen with the KEYBOARD OPACITY slider open at 45% under the ◑ 45% and HIDE buttons, and the toolbar along the bottom"></div>
+<div class="screenshot"><img src="screenshots/05-full-keyboard.jpg" alt="Full keyboard over Taipan's title screen with the KEYBOARD OPACITY slider open at 45% under the ◑ 45% button, and the toolbar along the bottom"></div>
 <p class="caption">Above: Full mode over <strong>Taipan</strong>, with the opacity slider open at 45% so the game shows through the keys.</p>
 
-<h3>Custom</h3>
+<h3>Touchscreen</h3>
 <p>Shows the controls from your custom profile: keys, a D-pad, a joystick and
 paddle buttons, placed wherever you like on the two strips. Build them in the
-<a href="#custom-input-editor">Custom Input Editor</a>.</p>
+<a href="#custom-input-editor">Custom Input Editor</a>. A connected game
+controller works at the same time, so on a handheld you can use its buttons and
+the screen together.</p>
 <table class="gesture-table">
   <tr><th>Control</th><th>How it works</th></tr>
   <tr><td>Key</td><td>Pressed while your finger is on it</td></tr>
@@ -760,6 +793,30 @@ paddle buttons, placed wherever you like on the two strips. Build them in the
   <tr><td>Joystick</td><td>Works like the Apple II joystick and springs back to the centre when you let go. The ring shows the dead zone</td></tr>
   <tr><td>B0, B1, B0+B1</td><td>The joystick's fire buttons. B0+B1 presses both</td></tr>
 </table>
+
+<h3 id="controller">Controller</h3>
+<p>Play with a USB or Bluetooth game controller, or a handheld's built-in
+buttons. Choose <span class="kbd">INPUT</span> → <strong>CONTROLLER</strong>.
+The controller uses the buttons of the profile in use; the strips beside the
+game stay empty. With no profile in use, the built-in
+<strong>Gamepad</strong> profile is used:</p>
+<table class="gesture-table">
+  <tr><th>Controller</th><th>On the Apple II</th></tr>
+  <tr><td>Left stick</td><td>The joystick</td></tr>
+  <tr><td>D-pad</td><td>The arrow keys (← and → only on the II and II Plus)</td></tr>
+  <tr><td>A, B</td><td>The joystick's fire buttons, B0 and B1</td></tr>
+  <tr><td>START, SELECT</td><td>RETURN and ESC</td></tr>
+</table>
+<p>The first time the app sees a controller, it asks <strong>Use the
+controller?</strong>. YES switches to Controller; it asks only once for each
+controller, so a handheld's built-in buttons are asked about once. Switch back
+any time with <span class="kbd">INPUT</span> → <strong>TOUCHSCREEN</strong>.</p>
+<div class="screenshot"><img src="screenshots/34-use-controller.jpg" alt="The CONTROLLER FOUND popup over Wavy Navy: Use the controller? Switch any time in INPUT → CONTROLLER / TOUCHSCREEN, with NO and YES buttons"></div>
+<p class="caption">Above: what you see the first time a controller is connected.</p>
+<p>A profile without controller buttons of its own, such as the built-in game
+profiles, uses the Gamepad profile's buttons above. To set them yourself,
+edit a profile and switch the editor to <strong>CONTROLLER</strong>; see
+<a href="#controller-buttons">Setting a controller's buttons</a>.</p>
 
 <!-- ═══════════════════════════════════════════ -->
 <h2 id="keyboard">How the Keyboard Behaves</h2>
@@ -816,11 +873,11 @@ II Plus.</div>
 
 <p>Haptics makes your phone vibrate briefly when you press an on-screen control, so
 you can feel each press without looking. Turn it on in
-<span class="kbd">KEYS</span> → <strong>HAPTICS</strong>. It's off until you turn
+<span class="kbd">INPUT</span> → <strong>HAPTICS</strong>. It's off until you turn
 it on.</p>
 
-<div class="screenshot"><img src="screenshots/15-haptics.jpg" alt="The HAPTICS page of the KEYS menu: HAPTICS ON, a STRENGTH slider at 23%, a LENGTH slider at 21 ms, and the note BUZZES ON TOUCH CONTROLS ONLY"></div>
-<p class="caption">Above: KEYS → HAPTICS with haptics on, and the STRENGTH and LENGTH sliders.</p>
+<div class="screenshot"><img src="screenshots/15-haptics.jpg" alt="The HAPTICS page of the INPUT menu: HAPTICS ON, a STRENGTH slider at 23%, a LENGTH slider at 21 ms, and the note BUZZES ON TOUCH CONTROLS ONLY"></div>
+<p class="caption">Above: INPUT → HAPTICS with haptics on, and the STRENGTH and LENGTH sliders.</p>
 
 <table class="gesture-table">
   <tr><th>Setting</th><th>What it does</th></tr>
@@ -858,7 +915,7 @@ all again.</p>
   <li>Get the Apple II ready for it. For a BASIC program, type <span class="kbd">NEW</span>
   at the <span class="kbd">]</span> prompt; for an editor or assembler, open it
   where you want the text to go</li>
-  <li>Tap <span class="kbd">KEYS</span> → <strong>PASTE</strong>. A preview shows
+  <li>Tap <span class="kbd">INPUT</span> → <strong>PASTE</strong>. A preview shows
   what will be typed</li>
   <li>Tap <strong>PASTE</strong>. The Apple II types it in, line by line</li>
 </ol>
@@ -870,7 +927,7 @@ presses.</p>
 <p>Before anything is typed, the preview shows the first few lines and tells you
 about the text:</p>
 
-<div class="screenshot"><img src="screenshots/16-paste-preview.jpg" alt="The PASTE preview dialog: the first 8 lines of a BASIC program, '... 2 MORE LINES', '203 CHARACTERS · 10 LINES', '12 CHANGED TO PLAIN TEXT (QUOTES, DASHES, TABS)', an unticked UPPERCASE switch, and CANCEL and PASTE buttons"></div>
+<div class="screenshot"><img src="screenshots/16-paste-preview.jpg" alt="The PASTE preview dialog: the first 8 lines of a BASIC program, '... 2 MORE LINES', '178 CHARACTERS · 10 LINES', '12 CHANGED TO PLAIN TEXT (QUOTES, DASHES, TABS)', an unticked UPPERCASE switch, and CANCEL and PASTE buttons"></div>
 <p class="caption">Above: The preview for a short BASIC program copied with curly quotes and a long dash, which were changed to plain text.</p>
 <table class="gesture-table">
   <tr><th>You see</th><th>What it means</th></tr>
@@ -899,7 +956,7 @@ text inside quotes.</p>
   text</li>
 </ul>
 
-<div class="screenshot"><img src="screenshots/17-paste-progress.jpg" alt="A BASIC program being typed in line by line, with the bar PASTING 1475 / 1669 · TAP TO CANCEL along the bottom of the display"></div>
+<div class="screenshot"><img src="screenshots/17-paste-progress.jpg" alt="A BASIC program being typed in line by line, with the bar PASTING 1362 / 1675 · TAP TO CANCEL along the bottom of the display"></div>
 <p class="caption">Above: A 65-line BASIC program being pasted. The bar at the bottom shows how far it has got; tap it to cancel.</p>
 <p><strong>To stop a paste</strong>, tap the bar. Opening a menu or dialog,
 RESET and loading a save state stop it too. What's already typed stays on the
@@ -915,7 +972,7 @@ with <span class="kbd">CALL -151</span>, then paste lines like
 <h2 id="profiles">Custom Profiles</h2>
 
 <p>A profile is one set of custom controls, such as one per game. Open the
-profile manager with <span class="kbd">KEYS</span> → <strong>PROFILES</strong>.</p>
+profile manager with <span class="kbd">INPUT</span> → <strong>PROFILES</strong>.</p>
 
 <p>Profiles are kept separately for the two keyboards. Use the
 <strong>APPLE II</strong> and <strong>APPLE IIe</strong> tabs to switch. You
@@ -940,6 +997,7 @@ the other tab, the line under the tabs tells you to switch model in
 <table class="gesture-table">
   <tr><th>Button</th><th>What it does</th></tr>
   <tr><td>USE</td><td>Play with the selected profile</td></tr>
+  <tr><td>EDIT</td><td>Put the selected profile in use and open it in the <a href="#custom-input-editor">editor</a>. For a built-in profile, it offers to make your own copy to edit</td></tr>
   <tr><td>NEW</td><td>Create a profile and open the editor</td></tr>
   <tr><td>DUPLICATE</td><td>Copy the selected profile under a new name</td></tr>
   <tr><td>RENAME</td><td>Change the selected profile's name (not for built-in profiles)</td></tr>
@@ -959,7 +1017,9 @@ profile can't be imported on the APPLE II tab, and the other way round.</div>
 <h3 id="builtin-profiles">Built-in game profiles</h3>
 <p>Pocket6502 comes with ready-made controls for some games. They're listed
 under <strong>BUILT-IN</strong> in the profile manager, with a
-<strong>BUILT-IN</strong> tag on each one:</p>
+<strong>BUILT-IN</strong> tag on each one. First comes
+<strong>Gamepad</strong>, the starting profile: the controller buttons in
+<a href="#controller">Controller</a>, and empty strips. Then the games:</p>
 <ul>
   <li>Beyond Castle Wolfenstein</li>
   <li>BurgerTime</li>
@@ -983,8 +1043,7 @@ tab. Select one and tap <strong>USE</strong>.</p>
 they came with the app, and app updates can improve them. To change one:</p>
 <ol>
   <li>Select it and tap <strong>DUPLICATE</strong>, or tap
-  <strong>EDIT CUSTOM</strong> while it's in use and choose
-  <strong>MAKE A COPY</strong></li>
+  <strong>EDIT</strong> and choose <strong>MAKE A COPY</strong></li>
   <li>Name your copy. It goes under <strong>MY PROFILES</strong> and opens in the
   <a href="#custom-input-editor">editor</a></li>
 </ol>
@@ -997,8 +1056,11 @@ suggests names like <strong>Lode Runner Copy</strong>.</p>
 <h2 id="custom-input-editor">Custom Input Editor</h2>
 
 <p>Build your own controls for a game. Open the editor with
-<span class="kbd">KEYS</span> → <strong>EDIT CUSTOM</strong>. The two strips
-show your layout; the column in the middle holds everything you can add.</p>
+<span class="kbd">INPUT</span> → <strong>PROFILES</strong>: select a profile and
+tap <strong>EDIT</strong>. The two strips show your layout; the column in the
+middle holds everything you can add. The switch under CANCEL and SAVE,
+<strong>TOUCHSCREEN | CONTROLLER</strong>, changes between the on-screen
+controls and a game controller's buttons.</p>
 
 <div class="screenshot"><img src="screenshots/06-custom-editor-annotated.jpg" alt="Custom input editor with numbered callouts"></div>
 <p class="caption">Above: The Custom Input Editor. The middle column has the controls and keys to drag onto the left and right strips.</p>
@@ -1078,8 +1140,8 @@ walking the game also gets a space.</div>
 <p>Tap the <strong>⚙</strong> in the D-pad's top-right corner to choose when its
 centre key is pressed. Each D-pad has its own settings, so one strip can have a
 walking pad and the other an aiming pad.</p>
-<div class="screenshot"><img src="screenshots/14-dpad-settings.jpg" alt="D-PAD SETTINGS panel: centre key 4, PRESS ON LIFT on, PRESS WHEN SLIDING IN off. The D-pad on the left strip has a dashed ring around its centre and a green gear; both strips are dimmed while the panel is open"></div>
-<p class="caption">Above: D-PAD SETTINGS for a D-pad with 4 as its centre key, PRESS ON LIFT on and PRESS WHEN SLIDING IN off.</p>
+<div class="screenshot"><img src="screenshots/14-dpad-settings.jpg" alt="D-PAD SETTINGS panel: centre key SPC, PRESS ON LIFT off, PRESS WHEN SLIDING IN off, and the note that tapping the middle always presses the centre key. The D-pad on the left strip has a dashed ring around its centre and a green gear; both strips are dimmed while the panel is open"></div>
+<p class="caption">Above: D-PAD SETTINGS for the Nox Archaist D-pad, with SPC as its centre key and both settings off, so SPC is pressed only when you tap the middle.</p>
 <p>While the panel is open, both strips are dimmed and locked so nothing moves
 by accident. Tap <strong>DONE</strong> to go back to editing.</p>
 <table>
@@ -1135,6 +1197,33 @@ key wider to fit more.</div>
   <tr><td>FEEL</td><td>SNAPPY reacts strongly to small movements; PRECISE gives finer control near the centre; LINEAR is in between</td></tr>
 </table>
 <p>Tap <strong>DONE</strong> to go back.</p>
+
+<h3 id="controller-buttons">Setting a controller's buttons</h3>
+<p>Switch the editor to <strong>CONTROLLER</strong>. The strips turn into the
+controller: L2, L1, the D-pad, the left stick, SELECT and L3 on the left; R2,
+R1, the A / B / X / Y buttons, the right stick, START and R3 on the right. It
+works without a controller connected, so you can set up a handheld's buttons
+on your phone and share the profile.</p>
+<div class="screenshot"><img src="screenshots/33-controller-editor.jpg" alt="The editor switched to CONTROLLER, with NO CONTROLLER CONNECTED - YOU CAN STILL SET ITS BUTTONS. Left: L2, L1, the D-pad set to KEYBOARD, the left stick set to JOYSTICK with its gear, L3 and SELECT ESC. Right: R2, R1, Y, X, B as B1, A as B0, the right stick, START RET and R3. In the middle, L STICK: WHAT IT DOES with JOYSTICK chosen, KEYBOARD and NOTHING, then DEAD ZONE at 15%, SENSITIVITY ×1.0 and FEEL LINEAR"></div>
+<p class="caption">Above: the left stick's settings, opened with its gear. It drives the Apple joystick, so the D-pad can't.</p>
+<ul>
+  <li><strong>A button:</strong> drag a key, B0, B1 or B0+B1 onto it, or select
+  the button and tap the tile. Drag it back to the middle to clear it.
+  Pressing a real button on the controller selects it</li>
+  <li><strong>The D-pad and sticks:</strong> tap the gear (⚙) to choose
+  <strong>JOYSTICK</strong>, <strong>KEYBOARD</strong> or
+  <strong>NOTHING</strong>. Only one of them can be the joystick. With
+  KEYBOARD, drag keys onto its arrows; tap an arrow to clear it. B0, B1 and
+  B0+B1 go on buttons only</li>
+  <li>A small arrow on a tile (← → ↔) shows that it's already on the
+  controller's left side, right side, or both</li>
+  <li>If something can't go where you dropped it, nothing changes and the
+  message line says why in red</li>
+  <li><strong>Two controllers:</strong> only one drives the Apple joystick.
+  With JOYSTICK chosen, pick it under <strong>WHICH CONTROLLER</strong></li>
+  <li><strong>USE DEFAULT</strong> goes back to the built-in Gamepad
+  profile's buttons</li>
+</ul>
 
 <!-- ═══════════════════════════════════════════ -->
 <h2 id="example-nox">Example: Nox Archaist</h2>
@@ -1242,8 +1331,8 @@ disks that haven't changed.</div>
 <p>Tap <span class="kbd">GAME</span> → <strong>▶ LOAD</strong> to see your
 <strong>SAVE STATES</strong>. The one you played most recently is at the top.</p>
 
-<div class="screenshot"><img src="screenshots/08-save-states.jpg" alt="Save States list: AUTOSAVE SESSION in amber at the top, Saved just now, The Bard's Tale III: Thief of Fate, D1: bards_tale_iii_boot.dsk; then two saves of Drol from 2 days ago; RESUME, EXPORT DISKS and DELETE buttons along the bottom"></div>
-<p class="caption">Above: The save states list. At the top, the <strong>AUTOSAVE SESSION</strong> of <strong>The Bard's Tale III</strong>; under it, two saves of <strong>Drol</strong>, each with its picture, when it was saved, the game, and the disk in D1.</p>
+<div class="screenshot"><img src="screenshots/08-save-states.jpg" alt="Save States list: AUTOSAVE SESSION in amber at the top, Saved 36m ago, Prince of Persia, D1: prince of persia side a (san inc crack).dsk; then a save of the Autobahn compilation from 1 day ago and a save of Drol from 4 days ago; RESUME, EXPORT DISKS and DELETE buttons along the bottom"></div>
+<p class="caption">Above: The save states list. At the top, the <strong>AUTOSAVE SESSION</strong> of <strong>Prince of Persia</strong>; under it, saves of the driving compilation and <strong>Drol</strong>, each with its picture, when it was saved, the game, and the disk in D1.</p>
 
 <ul>
   <li>Each save shows its picture, when it was made ("Saved 5m ago", "Saved 2d
@@ -1300,8 +1389,8 @@ SESSION</strong>. If the app was still running in the background when you come
 back, the game just carries on. If Android closed the app while you were away,
 or you swiped it away, the next time you open Pocket6502 a
 <strong>▶ CONTINUE</strong> panel waits at the bottom of the start screen.</p>
-<div class="screenshot"><img src="screenshots/19-continue.jpg" alt="The start screen with the CONTINUE panel along the bottom of the display: a picture of the Autobahn compilation's menu, ▶ CONTINUE, AUTOBAHN, BURNOUT, FORMULA 1 … (scrolling), APPLE IIE ENHANCED · 26 OCT 11:43 AM, D1: the disk's file name (scrolling), and ✕ at the top right"></div>
-<p class="caption">Above: <strong>CONTINUE</strong> after the app was closed with the driving compilation running. The toolbar and keyboard still work around it.</p>
+<div class="screenshot"><img src="screenshots/19-continue.jpg" alt="The start screen with the CONTINUE panel along the bottom of the display: a picture of Prince of Persia, ▶ CONTINUE, PRINCE OF PERSIA, APPLE IIE ENHANCED · 28 OCT 6:39 PM, D1: the disk's file name, and ✕ at the top right"></div>
+<p class="caption">Above: <strong>CONTINUE</strong> after the app was closed with <strong>Prince of Persia</strong> running. The toolbar and keyboard still work around it.</p>
 <ul>
   <li>It shows the screen when you left, the game, the Apple model, the date
   and time, and the disks in each drive. Long names scroll</li>
@@ -1535,10 +1624,9 @@ that shader's sliders back where they started.</p>
 100% won't turn the picture into a fishbowl or make the screen go black between
 lines.</div>
 
-<div class="screenshot"><img src="screenshots/13-shader-curved-boulder-dash.jpg" alt="Boulder Dash with the CURVED CRT shader at the default CURVE of 40%: the whole playfield, including the score line at the top, bends with the curved screen"></div>
-<p class="caption">Above: Boulder Dash with <strong>CURVED CRT</strong> at the starting CURVE of 40%.
-The whole playfield bends with the screen, including the score line at the top,
-but everything stays readable.</p>
+<div class="screenshot"><img src="screenshots/13-shader-curved-boulder-dash.jpg" alt="Boulder Dash's title screen with the CURVED CRT shader at the default CURVE of 40%: the logo, its frame and the credits under it bend with the curved screen"></div>
+<p class="caption">Above: Boulder Dash's title screen with <strong>CURVED CRT</strong> at the starting CURVE of 40%.
+The logo and the lines of text under it bend with the screen, but everything stays readable.</p>
 
 <h3>What's remembered</h3>
 <ul>
@@ -1594,7 +1682,7 @@ work.</p>
   keys instead of holding two keys.</li>
   <li><strong>Lowercase on the IIe:</strong> CAPS starts on. Turn it off if a game
   or program expects lowercase.</li>
-  <li><strong>Share profiles:</strong> SHARE a profile from KEYS → PROFILES and
+  <li><strong>Share profiles:</strong> SHARE a profile from INPUT → PROFILES and
   send it to a friend. They open the file and it's imported.</li>
   <li><strong>Save before risky moves:</strong> GAME → ★ SAVE takes a moment and
   needs no name. Make several saves as you go.</li>
@@ -1625,7 +1713,7 @@ work.</p>
   <li><strong>Long typing sessions:</strong> For BASIC programs or text adventures,
   plug in a Bluetooth keyboard and type as on a real Apple II. Use a mouse for the
   menus.</li>
-  <li><strong>Feel the D-pad:</strong> Turn on KEYS → HAPTICS with a short LENGTH
+  <li><strong>Feel the D-pad:</strong> Turn on INPUT → HAPTICS with a short LENGTH
   (10-20 ms) to feel each new direction without looking at the controls.</li>
 </ul>
 

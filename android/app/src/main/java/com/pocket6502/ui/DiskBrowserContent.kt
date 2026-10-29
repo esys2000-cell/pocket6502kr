@@ -76,6 +76,8 @@ fun DiskBrowserContent(
         onNavigateInto = { folder -> browser.openSubfolder(folder.name, folder.documentId) },
         onNavigateBack = { browser.goBack() },
         onEjectDrive = { drive -> emulator.ejectDrive(drive) },
+        isWriteProtected = { drive -> emuState.diskActivity.isProtected(drive) },
+        onWriteProtect = emulator::setWriteProtect,
         onSetFolder = onSetFolder,
         onRefreshFolder = { browser.downloadsAdded() },
         onDismiss = { browser.close() },

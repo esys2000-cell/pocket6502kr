@@ -73,9 +73,24 @@ internal sealed interface PaletteTemplate {
 
     data object Dpad : PaletteTemplate { override val title = "D-PAD" }
     data object Joystick : PaletteTemplate { override val title = "JOYSTICK" }
-    data object B0 : PaletteTemplate { override val title = "B0" }
-    data object B1 : PaletteTemplate { override val title = "B1" }
-    data object B01 : PaletteTemplate { override val title = "B0+B1" }
+    /** Fire button 0, 1, or both (2). */
+    data class Fire(val index: Int) : PaletteTemplate {
+        override val title get() = fireLabel(index)
+    }
+
+    companion object {
+        /** The fire buttons: B0, B1, B0+B1. */
+        val FIRE: List<PaletteTemplate> = listOf(Fire(0), Fire(1), Fire(2))
+
+        /** The CONTROLS row on the strips: D-PAD, JOYSTICK, B0, B1, B0+B1. */
+        val CONTROLS: List<PaletteTemplate> = listOf(Dpad, Joystick) + FIRE
+
+        /**
+         * The CONTROLS row for a controller: its D-pad and sticks are fixed
+         * slots whose mode is set with ⚙, so only the fire buttons are offered.
+         */
+        val CONTROLLER_CONTROLS: List<PaletteTemplate> = FIRE
+    }
 }
 
 /** The KEYS palette selector. Only one mode at a time; resets to NORMAL each time the editor opens. */
@@ -146,7 +161,21 @@ internal fun CustomPalette(
     onSave: () -> Unit,
     onCancel: () -> Unit,
     saving: Boolean,
-    modifier: Modifier
+    modifier: Modifier,
+    /** The CONTROLLER view: no D-PAD tile, USE DEFAULT instead of LAYOUT, tiles can be tapped. */
+    controllerView: Boolean,
+    onViewChange: (controllerView: Boolean) -> Unit,
+    /** A tile tapped (not dragged); only used in the CONTROLLER view. */
+    onTileTap: ((PaletteTemplate) -> Unit)?,
+    /** A tile's ← → ↔ arrow: which strips it's on, in the view showing. */
+    usageOf: (PaletteTemplate) -> String,
+    onUseDefault: () -> Unit,
+    useDefaultEnabled: Boolean,
+    /**
+     * Shown above ADD (the CONTROLLER view: the picked D-pad / stick's
+     * settings), so the keys stay in view below it.
+     */
+    topSection: (@Composable () -> Unit)?
 ) {
     val (regularKeys, specialKeys) = remember(keyboardLayout) {
         val sortedKeys = keyboardLayout.keys
@@ -193,6 +222,26 @@ internal fun CustomPalette(
                 modifier = Modifier.weight(1f)
             )
         }
+        // What's being edited: the on-screen touch strips or the controller's buttons.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            PaletteButton(
+                label = "TOUCHSCREEN",
+                selected = !controllerView,
+                onClick = { onViewChange(false) },
+                modifier = Modifier.weight(1f)
+            )
+            PaletteButton(
+                label = "CONTROLLER",
+                selected = controllerView,
+                onClick = { onViewChange(true) },
+                modifier = Modifier.weight(1f)
+            )
+        }
         // One line for messages: red for errors, muted green for hints.
         Box(
             modifier = Modifier
@@ -229,50 +278,35 @@ internal fun CustomPalette(
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = 16.dp)
         ) {
+            topSection?.invoke()
             PaletteSectionTitle("ADD")
             PaletteHelpText(
-                text = "DRAG ONTO THE LEFT OR RIGHT STRIP",
+                text = if (controllerView) {
+                    "DRAG ONTO A BUTTON, OR PICK ONE AND TAP"
+                } else {
+                    "DRAG ONTO THE LEFT OR RIGHT STRIP"
+                },
                 modifier = Modifier.padding(bottom = 2.dp)
             )
             PaletteGroupLabel("CONTROLS")
-            val primitives = listOf(
-                PaletteTemplate.Dpad,
-                PaletteTemplate.Joystick,
-                PaletteTemplate.B0,
-                PaletteTemplate.B1,
-                PaletteTemplate.B01
-            )
+            val primitives = if (controllerView) PaletteTemplate.CONTROLLER_CONTROLS else PaletteTemplate.CONTROLS
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 primitives.forEach { template ->
-                    val available = when (template) {
-                        PaletteTemplate.Dpad -> true
-                        PaletteTemplate.Joystick ->
-                            profile.controls.none { it.type == CustomControlType.JOYSTICK }
-                        PaletteTemplate.B0 ->
-                            profile.controls.none {
-                                it.type == CustomControlType.PADDLE_BUTTON && it.buttonIndex == 0
-                            }
-                        PaletteTemplate.B1 ->
-                            profile.controls.none {
-                                it.type == CustomControlType.PADDLE_BUTTON && it.buttonIndex == 1
-                            }
-                        PaletteTemplate.B01 ->
-                            profile.controls.none {
-                                it.type == CustomControlType.PADDLE_BUTTON && it.buttonIndex == 2
-                            }
-                        is PaletteTemplate.Key -> true
-                    }
+                    // The strips allow one joystick and each fire button once;
+                    // controller buttons may share them.
+                    val available = controllerView || placedControl(profile, template) == null
                     PaletteTile(
                         template = template,
                         enabled = available,
-                        usage = primitiveUsage(profile, template),
+                        usage = usageOf(template),
                         onDragStart = onDragStart,
                         onDrag = onDrag,
                         onDrop = onDrop,
                         onDragCancel = onDragCancel,
+                        onTap = onTileTap,
                         // The joystick label is longest, so give it more room.
                         modifier = Modifier.weight(
                             if (template == PaletteTemplate.Joystick) 1.6f else 1f
@@ -297,22 +331,36 @@ internal fun CustomPalette(
             Spacer(Modifier.height(5.dp))
             PaletteKeyGrid(
                 keys = modeKeys,
-                profile = profile,
+                usageOf = usageOf,
                 onDragStart = onDragStart,
                 onDrag = onDrag,
                 onDrop = onDrop,
-                onDragCancel = onDragCancel
+                onDragCancel = onDragCancel,
+                onTap = onTileTap
             )
             PaletteGroupLabel("SPECIAL KEYS")
             PaletteKeyGrid(
                 keys = specialKeys,
-                profile = profile,
+                usageOf = usageOf,
                 onDragStart = onDragStart,
                 onDrag = onDrag,
                 onDrop = onDrop,
-                onDragCancel = onDragCancel
+                onDragCancel = onDragCancel,
+                onTap = onTileTap
             )
-            LayoutToolsSection(
+            if (controllerView) {
+                PaletteSectionTitle("DEFAULT")
+                PaletteHelpText(
+                    text = "GO BACK TO THE BUILT-IN CONTROLLER BUTTONS",
+                    modifier = Modifier.padding(bottom = 5.dp)
+                )
+                PaletteButton(
+                    label = "USE DEFAULT",
+                    enabled = useDefaultEnabled,
+                    onClick = onUseDefault,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            } else LayoutToolsSection(
                 layoutSide = layoutSide,
                 sideHasControls = sideHasControls,
                 moveActive = moveActive,
@@ -331,11 +379,12 @@ internal fun CustomPalette(
 @Composable
 private fun PaletteKeyGrid(
     keys: List<KeyDef>,
-    profile: CustomInputProfile,
+    usageOf: (PaletteTemplate) -> String,
     onDragStart: (PaletteTemplate, Offset) -> Unit,
     onDrag: (Offset) -> Unit,
     onDrop: (Offset) -> Unit,
-    onDragCancel: () -> Unit
+    onDragCancel: () -> Unit,
+    onTap: ((PaletteTemplate) -> Unit)?
 ) {
     keys.chunked(8).forEach { row ->
         Row(
@@ -343,14 +392,16 @@ private fun PaletteKeyGrid(
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             row.forEach { key ->
+                val template = PaletteTemplate.Key(key)
                 PaletteTile(
-                    template = PaletteTemplate.Key(key),
+                    template = template,
                     enabled = true,
-                    usage = keyUsage(profile, key.action),
+                    usage = usageOf(template),
                     onDragStart = onDragStart,
                     onDrag = onDrag,
                     onDrop = onDrop,
                     onDragCancel = onDragCancel,
+                    onTap = onTap,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -368,7 +419,7 @@ private fun PaletteKeyGrid(
  * - Disabled: grey outline, grey text.
  */
 @Composable
-private fun PaletteButton(
+internal fun PaletteButton(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -603,7 +654,9 @@ private fun PaletteTile(
     onDrag: (Offset) -> Unit,
     onDrop: (Offset) -> Unit,
     onDragCancel: () -> Unit,
-    modifier: Modifier
+    modifier: Modifier,
+    /** Called for a tap (no drag), if set. */
+    onTap: ((PaletteTemplate) -> Unit)? = null
 ) {
     var rootOrigin by remember { mutableStateOf(Offset.Zero) }
     val touchSlop = LocalViewConfiguration.current.touchSlop
@@ -611,6 +664,7 @@ private fun PaletteTile(
     val latestOnDrag by rememberUpdatedState(onDrag)
     val latestOnDrop by rememberUpdatedState(onDrop)
     val latestOnDragCancel by rememberUpdatedState(onDragCancel)
+    val latestOnTap by rememberUpdatedState(onTap)
     Box(
         modifier = modifier
             .height(40.dp)
@@ -644,6 +698,8 @@ private fun PaletteTile(
                                 } else {
                                     latestOnDragCancel()
                                 }
+                            } else if (change.changedToUpIgnoreConsumed() && abs(total.y) <= touchSlop) {
+                                latestOnTap?.invoke(template)
                             }
                             break
                         }

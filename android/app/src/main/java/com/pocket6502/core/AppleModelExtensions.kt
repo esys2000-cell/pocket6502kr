@@ -5,8 +5,14 @@ import com.pocket6502.input.AppleKeyboardFamily
 enum class InputMode {
     FULL_KEYBOARD,
     VIEWPORT_KEYBOARD,
-    CUSTOM
+    /** INPUT → TOUCHSCREEN: the active profile's touch controls on the strips (a controller works too). */
+    TOUCHSCREEN,
+    /** INPUT → CONTROLLER: the active profile's controller buttons; the strips are blank. */
+    CONTROLLER
 }
+
+/** Plays with the active custom profile: TOUCHSCREEN or CONTROLLER. */
+val InputMode.usesProfile: Boolean get() = this == InputMode.TOUCHSCREEN || this == InputMode.CONTROLLER
 
 fun AppleKeyboardFamily.displayName(): String = when (this) {
     AppleKeyboardFamily.APPLE_II -> "Apple II"

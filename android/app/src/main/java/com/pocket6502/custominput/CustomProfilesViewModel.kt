@@ -50,7 +50,9 @@ sealed interface CustomProfileDestination {
         val family: AppleKeyboardFamily,
         val draft: CustomInputProfile,
         val baseline: CustomInputProfile?,
-        val returnTo: EditorReturnTarget
+        val returnTo: EditorReturnTarget,
+        /** Edited while playing INPUT → CONTROLLER: starts in the CONTROLLER view. */
+        val controllerView: Boolean = false
     ) : CustomProfileDestination
 }
 
@@ -65,13 +67,15 @@ sealed interface CustomProfileDialog {
         val input: String,
         val returnTo: EditorReturnTarget,
         val error: String = "",
-        val conflictId: String? = null
+        val conflictId: String? = null,
+        /** The editor that follows starts in the CONTROLLER view. */
+        val controllerView: Boolean = false
     ) : CustomProfileDialog
 
     data class ConfirmDelete(val profileId: String) : CustomProfileDialog
     data class ConfirmDiscard(val returnTo: EditorReturnTarget) : CustomProfileDialog
     /** The pencil was tapped on a built-in profile: offer to make a copy to edit. */
-    data class CopyBuiltIn(val profileId: String) : CustomProfileDialog
+    data class CopyBuiltIn(val profileId: String, val controllerView: Boolean = false) : CustomProfileDialog
     data class Error(val message: String) : CustomProfileDialog
 }
 
@@ -203,7 +207,7 @@ class CustomProfilesViewModel(
                 // NO_ACTIVE_PROFILE: the user deleted the profile in use and
                 // hasn't chosen another, so don't pick one for them. Never
                 // chosen: fall back to the first profile the player made, not
-                // a built-in game profile, so tapping CUSTOM still offers to
+                // a built-in game profile, so INPUT → TOUCHSCREEN still offers to
                 // create one rather than switching on some game's layout.
                 val active = if (activeId == NO_ACTIVE_PROFILE) null
                 else catalog.profiles.firstOrNull { it.id == activeId }
@@ -345,11 +349,18 @@ class CustomProfilesViewModel(
         )
     }
 
-    fun editActiveProfile(returnTo: EditorReturnTarget = EditorReturnTarget.Gameplay) {
+    /**
+     * PROFILES → EDIT: [profileId] becomes the active profile and opens in
+     * the editor (a built-in asks to make a copy first). Same model rule as
+     * USE. [controllerView]: start on the CONTROLLER view.
+     */
+    fun editProfile(profileId: String, controllerView: Boolean = false) {
+        useProfile(profileId)
         val current = _state.value
-        val profile = current.activeProfile ?: return
+        val profile = current.activeProfile
+        if (profile?.id != profileId || current.dialog !is CustomProfileDialog.None) return
         if (current.isBuiltIn(profile.id)) {
-            _state.value = current.copy(dialog = CustomProfileDialog.CopyBuiltIn(profile.id))
+            _state.value = current.copy(dialog = CustomProfileDialog.CopyBuiltIn(profile.id, controllerView))
             return
         }
         _state.value = current.copy(
@@ -357,9 +368,9 @@ class CustomProfilesViewModel(
                 family = current.emulatorFamily,
                 draft = profile,
                 baseline = profile,
-                returnTo = returnTo
-            ),
-            dialog = CustomProfileDialog.None
+                returnTo = EditorReturnTarget.Gameplay,
+                controllerView = controllerView
+            )
         )
     }
 
@@ -367,7 +378,8 @@ class CustomProfilesViewModel(
         action: ProfileNameAction,
         sourceId: String? = null,
         imported: CustomInputProfile? = null,
-        returnTo: EditorReturnTarget = returnTargetFor(_state.value.destination)
+        returnTo: EditorReturnTarget = returnTargetFor(_state.value.destination),
+        controllerView: Boolean = false
     ) {
         val current = _state.value
         val source = current.profiles.firstOrNull { it.id == sourceId }
@@ -398,7 +410,8 @@ class CustomProfilesViewModel(
                     returnTo is EditorReturnTarget.ProfileManager,
                 template = template,
                 input = suggestedName,
-                returnTo = returnTo
+                returnTo = returnTo,
+                controllerView = controllerView
             )
         )
     }
@@ -474,7 +487,8 @@ class CustomProfilesViewModel(
                 family = dialog.family,
                 draft = named,
                 baseline = null,
-                returnTo = dialog.returnTo
+                returnTo = dialog.returnTo,
+                controllerView = dialog.controllerView
             ),
             dialog = CustomProfileDialog.None
         )
@@ -640,7 +654,8 @@ class CustomProfilesViewModel(
         beginNameAction(
             ProfileNameAction.DUPLICATE,
             sourceId = dialog.profileId,
-            returnTo = EditorReturnTarget.Gameplay
+            returnTo = EditorReturnTarget.Gameplay,
+            controllerView = dialog.controllerView
         )
     }
 

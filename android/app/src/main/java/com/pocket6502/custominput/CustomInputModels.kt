@@ -90,6 +90,12 @@ data class CustomControl(
     val hasCustomCentre: Boolean
         get() = type == CustomControlType.DPAD && !(centreOnLift && centreOnSlide)
 
+    /** Joystick only: how it responds. */
+    val shape: JoystickShape get() = JoystickShape(deadZone, sensitivity, responseCurve)
+
+    fun withShape(shape: JoystickShape) =
+        copy(deadZone = shape.deadZone, sensitivity = shape.sensitivity, responseCurve = shape.responseCurve)
+
     object Defaults {
         const val DEAD_ZONE = 0.12f
         const val SENSITIVITY = 1.0f
@@ -102,6 +108,12 @@ data class CustomControl(
         val RESPONSE_CURVE = 0.3f..3.0f
     }
 }
+
+/**
+ * How a joystick responds, touch or a controller stick: the dead zone, how
+ * far it moves for a given push, and the feel (the response curve).
+ */
+data class JoystickShape(val deadZone: Float, val sensitivity: Float, val responseCurve: Float)
 
 /**
  * Rules for the label printed on a custom KEY control. The label is stored in
@@ -149,7 +161,9 @@ data class CustomInputProfile(
     val widthUnits: Float = CUSTOM_CANVAS_WIDTH,
     val heightUnits: Float = CUSTOM_CANVAS_HEIGHT,
     val snapUnits: Float = CUSTOM_SNAP_UNITS,
-    val controls: List<CustomControl> = emptyList()
+    val controls: List<CustomControl> = emptyList(),
+    /** The controller's button map; null = use [ControllerMap.default]. */
+    val controller: ControllerMap? = null
 )
 
 data class CustomInputProfileCatalog(
@@ -216,6 +230,7 @@ object CustomInputValidator {
                 add("Button $button may only be placed once")
             }
         }
+        profile.controller?.let { addAll(ControllerMapValidator.validate(it, family)) }
     }.distinct()
 
     private fun validateControl(
@@ -373,17 +388,6 @@ object CustomInputProfileStore {
         )
     }
 
-    fun load(
-        context: Context,
-        keyboardFamily: AppleKeyboardFamily,
-        profileId: String
-    ): Result<CustomInputProfile?> = runCatching {
-        requireSafeProfileId(profileId)
-        val file = profileFile(context, keyboardFamily, profileId)
-        if (!file.isFile) return@runCatching null
-        readStored(file, keyboardFamily)
-    }
-
     /**
      * Reads and checks a profile file. A file stored at an older version is
      * saved straight back at the current one (only this app reads it). If that
@@ -477,7 +481,8 @@ object CustomInputProfileStore {
             widthUnits = canvas.getDouble("widthUnits").toFloat(),
             heightUnits = canvas.getDouble("heightUnits").toFloat(),
             snapUnits = canvas.getDouble("snapUnits").toFloat(),
-            controls = controls
+            controls = controls,
+            controller = root.optJSONObject(ControllerMapJson.FIELD)?.let(ControllerMapJson::parse)
         )
         return profile to storedVersion
     }
@@ -499,6 +504,7 @@ object CustomInputProfileStore {
                 put(encodeControl(control))
             }
         })
+        profile.controller?.let { put(ControllerMapJson.FIELD, ControllerMapJson.encode(it)) }
     }
 
     internal fun encodeExport(

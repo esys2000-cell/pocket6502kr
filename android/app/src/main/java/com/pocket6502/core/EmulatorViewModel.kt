@@ -1,6 +1,8 @@
 package com.pocket6502.core
 
 import android.app.Application
+import com.pocket6502.custominput.ControllerInput
+import com.pocket6502.custominput.ControllerPrompt
 import android.net.Uri
 import android.util.Log
 import androidx.compose.runtime.getValue
@@ -37,7 +39,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.withContext
 
-/** Touch-control vibration settings, shown in KEYS → HAPTICS. */
+/** Touch-control vibration settings, shown in INPUT → HAPTICS. */
 data class HapticsUi(
     val enabled: Boolean = false,
     val strengthPercent: Int = TouchHaptics.DEFAULT_STRENGTH_PERCENT,
@@ -139,6 +141,15 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             val h = _state.value.haptics
             if (h.enabled) touchHaptics.buzz(h.strengthPercent, h.lengthMs)
         }
+    )
+
+    /** Game controllers, through [keyInput]; the screen sets their map ([ControllerInput.setMap]). */
+    val controllerInput = ControllerInput(keyInput)
+
+    /** The "Controller found" dialog; NO lasts for this run (the ViewModel outlives rotations). */
+    val controllerPrompt = ControllerPrompt(
+        loadAsked = { prefs.controllersAsked },
+        saveAsked = { prefs.controllersAsked = it }
     )
 
     // --- Haptics ---
@@ -596,21 +607,13 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
      * copy of each disk. Runs off the main thread with the emulator held
      * paused, and reports any failure instead of saving a broken bookmark.
      */
-    suspend fun bookmarkCurrentGame(
-        profileId: String?,
-        inputMode: String?,
-        viewportScale: Float?
-    ): BookmarkResult = machine.holdingPause {
+    suspend fun bookmarkCurrentGame(controls: SavedControls): BookmarkResult = machine.holdingPause {
         // Hold the pause first, so the state saved is the moment of the tap
         // even if another operation is still finishing.
-        machine.exclusive { bookmarkCurrentGameLocked(profileId, inputMode, viewportScale) }
+        machine.exclusive { bookmarkCurrentGameLocked(controls) }
     }
 
-    private suspend fun bookmarkCurrentGameLocked(
-        profileId: String?,
-        inputMode: String?,
-        viewportScale: Float?
-    ): BookmarkResult {
+    private suspend fun bookmarkCurrentGameLocked(controls: SavedControls): BookmarkResult {
         if (!nativeAlive) return BookmarkResult.Error("Emulator not running")
         // D1 can be empty: hard-disk games boot from HD with no floppy.
         if (!anyDiskMounted()) return BookmarkResult.Error("No disk loaded")
@@ -620,9 +623,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 "Save state limit reached (${Pocket6502Constants.MAX_BOOKMARKS} max). Delete old states to save new ones."
             )
         }
-        val captured = captureGameLocked(
-            UUID.randomUUID().toString(), profileId, inputMode, viewportScale, hidden = false
-        )
+        val captured = captureGameLocked(UUID.randomUUID().toString(), controls, hidden = false)
         return when (captured) {
             is SaveStateCapture.Result.Failed -> BookmarkResult.Error(captured.message)
             is SaveStateCapture.Result.Saved -> {
@@ -651,9 +652,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
      */
     private suspend fun captureGameLocked(
         id: String,
-        profileId: String?,
-        inputMode: String?,
-        viewportScale: Float?,
+        controls: SavedControls,
         hidden: Boolean
     ): SaveStateCapture.Result {
         val s = _state.value
@@ -681,7 +680,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         )
         return withContext(Dispatchers.IO) {
             saveStateCapture.finish(
-                id, frame, s.runningGame, settings, SavedControls(profileId, inputMode, viewportScale), hidden
+                id, frame, s.runningGame, settings, controls, hidden
             )
         }
     }
@@ -693,10 +692,10 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
      * when the app leaves the screen restores them too.
      */
     @Volatile
-    private var sessionControls = Triple<String?, String?, Float?>(null, null, null)
+    private var sessionControls = SavedControls(null, null, null)
 
-    fun setSessionControls(profileId: String?, inputMode: String?, viewportScale: Float?) {
-        sessionControls = Triple(profileId, inputMode, viewportScale)
+    fun setSessionControls(controls: SavedControls) {
+        sessionControls = controls
     }
 
     /**
@@ -710,7 +709,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         // AUTOSAVE SESSION: OFF saves nothing. Read from the settings, not the screen
         // state, so a change made just now counts.
         if (!prefs.sessionOnStart.saves) return
-        val (profileId, inputMode, viewportScale) = sessionControls
+        val controls = sessionControls
         // Take the hold now, not when the operation gets its turn.
         machine.hold()
         launchMachineOp {
@@ -720,9 +719,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                     withContext(Dispatchers.IO) { bookmarkManager.deleteSession() }
                     return@launchMachineOp
                 }
-                val captured = captureGameLocked(
-                    bookmarkManager.newSessionId(), profileId, inputMode, viewportScale, hidden = true
-                )
+                val captured = captureGameLocked(bookmarkManager.newSessionId(), controls, hidden = true)
                 if (captured is SaveStateCapture.Result.Saved) {
                     withContext(Dispatchers.IO) { bookmarkManager.replaceSession(captured.bookmark) }
                 }
@@ -872,6 +869,27 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             nativeEjectHardDisk(1)
         } else {
             nativeEjectDisk(drive)
+        }
+    }
+
+    /**
+     * Write-protects (or unprotects) the floppy in drive 1 or 2 until it's
+     * ejected or swapped. Takes effect at once: the next write fails as on a
+     * real Apple II with the notch covered.
+     */
+    fun setWriteProtect(drive: Int, on: Boolean) {
+        if (drive != 1 && drive != 2 || !_state.value.emuRunning) return
+        viewModelScope.launch {
+            val result = machine.onControl { nativeSetWriteProtect(drive, on) }
+            if (result != 0) return@launch
+            // Show it now rather than at the next drive-light poll.
+            _state.update { state ->
+                val activity = state.diskActivity
+                state.copy(
+                    diskActivity = if (drive == 1) activity.copy(drive1Protected = on)
+                    else activity.copy(drive2Protected = on)
+                )
+            }
         }
     }
 

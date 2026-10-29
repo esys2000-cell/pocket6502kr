@@ -38,6 +38,16 @@ object BuiltInProfiles {
     /** True for IDs reserved for built-ins (used to guard saved files). */
     fun isBuiltIn(profileId: String?): Boolean = profileId?.startsWith(ID_PREFIX) == true
 
+    /** The built-in Gamepad profile for [family] (empty strips, the default buttons). */
+    fun gamepadId(family: AppleKeyboardFamily): String = when (family) {
+        AppleKeyboardFamily.APPLE_IIE -> "game-controller"
+        AppleKeyboardFamily.APPLE_II -> "game-controller-ii"
+    }
+
+    /** True for either family's Gamepad profile: listed first among the built-ins. */
+    fun isGamepad(profileId: String): Boolean =
+        AppleKeyboardFamily.entries.any { gamepadId(it) == profileId }
+
     /** The built-in profiles for [family]. */
     fun list(context: Context, family: AppleKeyboardFamily): List<CustomInputProfile> =
         forFamily(readBundled(context), family)

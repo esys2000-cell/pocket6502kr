@@ -48,6 +48,8 @@ fun CustomProfileManager(
     loading: Boolean,
     manager: CustomProfileDestination.Manager,
     onUse: (CustomInputProfile) -> Unit,
+    /** EDIT: make it the active profile and open it in the editor. */
+    onEdit: (CustomInputProfile) -> Unit,
     onNew: () -> Unit,
     onDuplicate: (CustomInputProfile) -> Unit,
     onRename: (CustomInputProfile) -> Unit,
@@ -86,7 +88,8 @@ fun CustomProfileManager(
     val displayedProfiles = remember(profiles, activeProfileId, appliedFilter) {
         val filtered = profiles
             .filter { it.name.contains(appliedFilter, ignoreCase = true) }
-            .sortedBy { it.name.lowercase() }
+            // Gamepad, the starting profile, before the games; then by name.
+            .sortedWith(compareBy({ !BuiltInProfiles.isGamepad(it.id) }, { it.name.lowercase() }))
         val active = filtered.firstOrNull { it.id == activeProfileId }
         val ordered = if (active == null) filtered else listOf(active) + filtered.filterNot { it.id == active.id }
         // The player's own profiles first, then the ones that ship with the app.
@@ -314,6 +317,12 @@ fun CustomProfileManager(
                     "USE",
                     selectedProfile != null && manager.family == emulatorFamily,
                     { selectedProfile?.let(onUse) },
+                    Modifier.weight(1f)
+                )
+                ProfileManagerAction(
+                    "EDIT",
+                    selectedProfile != null && manager.family == emulatorFamily,
+                    { selectedProfile?.let(onEdit) },
                     Modifier.weight(1f)
                 )
                 ProfileManagerAction("NEW", true, onNew, Modifier.weight(1f))

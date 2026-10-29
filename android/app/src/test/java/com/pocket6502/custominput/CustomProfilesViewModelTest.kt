@@ -129,7 +129,7 @@ class CustomProfilesViewModelTest {
         val viewModel = viewModel(FakeRepository(listOf(pacman), pacman.id))
 
         viewModel.loadFamily(AppleKeyboardFamily.APPLE_IIE)
-        viewModel.editActiveProfile()
+        viewModel.editProfile(pacman.id)
         assertTrue(viewModel.state.value.shouldPauseEmulator)
 
         viewModel.saveEditor()
@@ -270,13 +270,13 @@ class CustomProfilesViewModelTest {
     }
 
     @Test
-    fun pencilOnABuiltInOffersACopyAndTheCopyBecomesActiveWhenSaved() {
+    fun editingABuiltInOffersACopyAndTheCopyBecomesActiveWhenSaved() {
         val ultima = profile("game-ultima-v", "Ultima V")
         val repository = FakeRepository(listOf(ultima), ultima.id)
         val viewModel = viewModel(repository)
 
         viewModel.loadFamily(AppleKeyboardFamily.APPLE_IIE)
-        viewModel.editActiveProfile()
+        viewModel.editProfile(ultima.id)
         assertTrue(viewModel.state.value.dialog is CustomProfileDialog.CopyBuiltIn)
         assertTrue(viewModel.state.value.editor == null)
 

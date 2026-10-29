@@ -10,8 +10,13 @@ data class DiskActivityUi(
     val drive1Status: Int,
     val drive2Status: Int,
     val activeDrive: Int,
-    val track: Int
+    val track: Int,
+    /** Write-protected (only ever true for a drive with a disk in it). */
+    val drive1Protected: Boolean = false,
+    val drive2Protected: Boolean = false
 ) {
+    fun isProtected(drive: Int): Boolean = if (drive == 2) drive2Protected else drive1Protected
+
     companion object {
         val IDLE = DiskActivityUi(0, 0, 0, 0)
     }
@@ -41,7 +46,13 @@ class MachinePolls(
             while (alive()) {
                 val snap = bridge.nativeGetDiskActivity()
                 if (snap != null && snap.size >= 4) {
-                    onDiskActivity(DiskActivityUi(snap[0], snap[1], snap[2], snap[3]))
+                    onDiskActivity(
+                        DiskActivityUi(
+                            snap[0], snap[1], snap[2], snap[3],
+                            drive1Protected = snap.getOrElse(4) { 0 } != 0,
+                            drive2Protected = snap.getOrElse(5) { 0 } != 0
+                        )
+                    )
                 }
                 delay(Pocket6502Constants.DISK_ACTIVITY_POLL_MS)
             }

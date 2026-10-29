@@ -1,0 +1,33 @@
+{
+  "format": "pocket6502-custom-profile",
+  "exportVersion": 1,
+  "keyboardFamily": "APPLE_II",
+  "profile": {
+    "schemaVersion": 2,
+    "id": "game-controller-ii",
+    "name": "Gamepad",
+    "canvas": {
+      "widthUnits": 12,
+      "heightUnits": 32,
+      "snapUnits": 0.25
+    },
+    "controls": [],
+    "controller": {
+      "buttons": {
+        "a": { "fire": 0 },
+        "b": { "fire": 1 },
+        "start": { "key": "RET" },
+        "select": { "key": "ESC" }
+      },
+      "dpad": {
+        "mode": "keys",
+        "keys": {
+          "west": "←",
+          "east": "→"
+        }
+      },
+      "leftStick": { "mode": "joystick" },
+      "rightStick": { "mode": "none" }
+    }
+  }
+}

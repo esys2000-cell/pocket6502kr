@@ -37,7 +37,13 @@ data class SavedSettings(
 )
 
 /** The controls in use when the state was saved. */
-data class SavedControls(val profileId: String?, val inputMode: String?, val viewportScale: Float?)
+data class SavedControls(
+    val profileId: String?,
+    val inputMode: String?,
+    val viewportScale: Float?,
+    /** FULL pulled down with the keyboard button: the input it goes back to. */
+    val fullReturnMode: String? = null
+)
 
 /**
  * Saving a state, after the machine state itself is written: the picture,
@@ -106,6 +112,7 @@ class SaveStateCapture(private val store: SaveStateStore) {
                 hdPath = store.folderPath(DiskSlotManager.DRIVE_HD),
                 profileId = controls.profileId,
                 inputMode = controls.inputMode,
+                fullReturnMode = controls.fullReturnMode,
                 appleModelId = settings.appleModelId,
                 videoModeIndex = settings.videoModeIndex,
                 videoShaderId = settings.videoShaderId,

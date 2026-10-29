@@ -33,7 +33,7 @@ import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 
 /**
- * KEYS → PASTE: shows what the clipboard will type before anything is sent.
+ * INPUT → PASTE: shows what the clipboard will type before anything is sent.
  * [uppercaseByDefault] is true on the II/II+, which has no lowercase.
  */
 @Composable

@@ -111,18 +111,21 @@ class DiskDirectoryTest {
         assertEquals(listOf("PRODOS", "GAME"), DiskDirectory.files("games.po", po))
     }
 
+    /** The titles [DiskDirectory.suggestionsFrom] offers, without their files. */
+    private fun titles(files: List<String>) = DiskDirectory.suggestionsFrom(files).map { it.first }
+
     @Test
     fun suggestionsLeaveOutSystemFiles() {
         assertEquals(listOf("Hello", "Star Blazer", "Robot Battle"),
-            DiskDirectory.suggestions(listOf("HELLO", "DOS", "STAR.BLAZER", "ROBOT BATTLE")))
+            titles(listOf("HELLO", "DOS", "STAR.BLAZER", "ROBOT BATTLE")))
         // the only .SYSTEM loader is the game
         assertEquals(listOf("Taxman", "Cartoons"),
-            DiskDirectory.suggestions(listOf("PRODOS", "TAXMAN.SYSTEM", "CARTOONS")))
+            titles(listOf("PRODOS", "TAXMAN.SYSTEM", "CARTOONS")))
         assertEquals(listOf("Cartoons"),
-            DiskDirectory.suggestions(listOf("PRODOS", "BASIC.SYSTEM", "CARTOONS")))
+            titles(listOf("PRODOS", "BASIC.SYSTEM", "CARTOONS")))
         // numbers are part of a file's name, not disk numbers
         assertEquals(listOf("Nep2", "Level1", "Level2"),
-            DiskDirectory.suggestions(listOf("NEP2", "LEVEL1", "LEVEL2")))
+            titles(listOf("NEP2", "LEVEL1", "LEVEL2")))
     }
 
     /** START A PROGRAM needs each file's type: DOS 3.3 types, locked or not; none on ProDOS. */
