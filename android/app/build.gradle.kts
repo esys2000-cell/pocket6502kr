@@ -32,8 +32,8 @@ android {
         applicationId = "com.pocket6502"
         minSdk = 26
         targetSdk = 36
-        versionCode = 23
-        versionName = "0.6.4"
+        versionCode = 24
+        versionName = "0.7.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         ndk {
