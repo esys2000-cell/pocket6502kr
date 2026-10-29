@@ -128,7 +128,7 @@ including a handheld's built-in buttons, work too; see
 <p>The toolbar sits under the Apple II display. Swipe it sideways if not all
 buttons fit.</p>
 
-<div class="screenshot"><img src="screenshots/02-toolbar.jpg" alt="Toolbar showing SYS, GAME, DISK, KEYS, VIEW, ABOUT, an amber 2X speed badge, and the disk activity lights D1 ▾, D2 ▾ and T11"></div>
+<div class="screenshot"><img src="screenshots/02-toolbar.jpg" alt="Toolbar showing SYS, GAME, DISK, INPUT, VIEW, ABOUT (cut off at the right edge), an amber 2X speed badge, the keyboard button, and the disk activity lights D1 ▾, D2 ▾ and T11"></div>
 <p class="caption">Above: The toolbar, with the amber speed badge (2X) and the disk activity lights for D1, D2 and the track (T) on the right.</p>
 
 <table class="gesture-table">
@@ -165,8 +165,8 @@ each have a light and a <strong>▾</strong>, followed by the current track and 
 <p>Tap <strong>D1 ▾</strong> or <strong>D2 ▾</strong> to change the disk in
 that drive without opening the disk library. It's handy when a game asks for
 another disk.</p>
-<div class="screenshot"><img src="screenshots/18-quick-swap.jpg" alt="The DRIVE 1 menu over Wasteland's title screen: wastboot.dsk marked IN DRIVE at the top, then wastmst1.dsk to wastmst4.dsk, then Wavy Navy (4am crack).dsk and ultima_iv_boot.dsk"></div>
-<p class="caption">Above: The D1 menu playing <strong>Wasteland</strong>. Its disks are named <em>wastboot</em> and <em>wastmst1</em> to <em>wastmst4</em>, which don't follow a pattern it knows, so it lists the whole folder with the closest names first.</p>
+<div class="screenshot"><img src="screenshots/18-quick-swap.jpg" alt="The DRIVE 1 menu over Wasteland's title screen: WRITE PROTECT OFF at the top, then wastboot.dsk marked IN DRIVE, wastmst1.dsk and wastmst2.dsk at the top of a list that scrolls on to the other disks in the folder, then OPEN DISK BROWSER"></div>
+<p class="caption">Above: The D1 menu playing <strong>Wasteland</strong>. Its disks are named <em>wastboot</em> and <em>wastmst1</em>, <em>wastmst2</em> and so on, which don't follow a pattern it knows, so it lists the whole folder with the closest names first.</p>
 <ul>
   <li>The menu lists the <strong>other disks of the same game</strong>, going by
   the names of the disks in the same folder. It understands numbered disks and
@@ -710,6 +710,9 @@ show them.</p>
   <tr><td>PASTE</td><td>Types the text on your phone's clipboard into the Apple II, e.g. a BASIC program; see <a href="#paste">Pasting Text</a></td></tr>
 </table>
 
+<div class="screenshot"><img src="screenshots/32-input-menu.jpg" alt="The INPUT menu open over Wavy Navy: SPLIT, FULL, CONTROLLER, TOUCHSCREEN marked ACTIVE, PROFILES with The Bard's Tale next to it, then HAPTICS marked OFF and PASTE marked CLIPBOARD"></div>
+<p class="caption">Above: the <strong>INPUT</strong> menu. TOUCHSCREEN is the mode in use, and PROFILES shows the profile in use.</p>
+
 <h3>Split</h3>
 <p>Each strip shows the whole Apple II keyboard. The left strip starts at the
 left end of the keyboard and the right strip at the right end, so together they
@@ -808,6 +811,8 @@ game stay empty. With no profile in use, the built-in
 controller?</strong>. YES switches to Controller; it asks only once for each
 controller, so a handheld's built-in buttons are asked about once. Switch back
 any time with <span class="kbd">INPUT</span> → <strong>TOUCHSCREEN</strong>.</p>
+<div class="screenshot"><img src="screenshots/34-use-controller.jpg" alt="The CONTROLLER FOUND popup over Wavy Navy: Use the controller? Switch any time in INPUT → CONTROLLER / TOUCHSCREEN, with NO and YES buttons"></div>
+<p class="caption">Above: what you see the first time a controller is connected.</p>
 <p>A profile without controller buttons of its own, such as the built-in game
 profiles, uses the Gamepad profile's buttons above. To set them yourself,
 edit a profile and switch the editor to <strong>CONTROLLER</strong>; see
@@ -871,7 +876,7 @@ you can feel each press without looking. Turn it on in
 <span class="kbd">INPUT</span> → <strong>HAPTICS</strong>. It's off until you turn
 it on.</p>
 
-<div class="screenshot"><img src="screenshots/15-haptics.jpg" alt="The HAPTICS page of the KEYS menu: HAPTICS ON, a STRENGTH slider at 23%, a LENGTH slider at 21 ms, and the note BUZZES ON TOUCH CONTROLS ONLY"></div>
+<div class="screenshot"><img src="screenshots/15-haptics.jpg" alt="The HAPTICS page of the INPUT menu: HAPTICS ON, a STRENGTH slider at 23%, a LENGTH slider at 21 ms, and the note BUZZES ON TOUCH CONTROLS ONLY"></div>
 <p class="caption">Above: INPUT → HAPTICS with haptics on, and the STRENGTH and LENGTH sliders.</p>
 
 <table class="gesture-table">
@@ -922,7 +927,7 @@ presses.</p>
 <p>Before anything is typed, the preview shows the first few lines and tells you
 about the text:</p>
 
-<div class="screenshot"><img src="screenshots/16-paste-preview.jpg" alt="The PASTE preview dialog: the first 8 lines of a BASIC program, '... 2 MORE LINES', '203 CHARACTERS · 10 LINES', '12 CHANGED TO PLAIN TEXT (QUOTES, DASHES, TABS)', an unticked UPPERCASE switch, and CANCEL and PASTE buttons"></div>
+<div class="screenshot"><img src="screenshots/16-paste-preview.jpg" alt="The PASTE preview dialog: the first 8 lines of a BASIC program, '... 2 MORE LINES', '178 CHARACTERS · 10 LINES', '12 CHANGED TO PLAIN TEXT (QUOTES, DASHES, TABS)', an unticked UPPERCASE switch, and CANCEL and PASTE buttons"></div>
 <p class="caption">Above: The preview for a short BASIC program copied with curly quotes and a long dash, which were changed to plain text.</p>
 <table class="gesture-table">
   <tr><th>You see</th><th>What it means</th></tr>
@@ -951,7 +956,7 @@ text inside quotes.</p>
   text</li>
 </ul>
 
-<div class="screenshot"><img src="screenshots/17-paste-progress.jpg" alt="A BASIC program being typed in line by line, with the bar PASTING 1475 / 1669 · TAP TO CANCEL along the bottom of the display"></div>
+<div class="screenshot"><img src="screenshots/17-paste-progress.jpg" alt="A BASIC program being typed in line by line, with the bar PASTING 1362 / 1675 · TAP TO CANCEL along the bottom of the display"></div>
 <p class="caption">Above: A 65-line BASIC program being pasted. The bar at the bottom shows how far it has got; tap it to cancel.</p>
 <p><strong>To stop a paste</strong>, tap the bar. Opening a menu or dialog,
 RESET and loading a save state stop it too. What's already typed stays on the
@@ -1012,7 +1017,9 @@ profile can't be imported on the APPLE II tab, and the other way round.</div>
 <h3 id="builtin-profiles">Built-in game profiles</h3>
 <p>Pocket6502 comes with ready-made controls for some games. They're listed
 under <strong>BUILT-IN</strong> in the profile manager, with a
-<strong>BUILT-IN</strong> tag on each one:</p>
+<strong>BUILT-IN</strong> tag on each one. First comes
+<strong>Gamepad</strong>, the starting profile: the controller buttons in
+<a href="#controller">Controller</a>, and empty strips. Then the games:</p>
 <ul>
   <li>Beyond Castle Wolfenstein</li>
   <li>BurgerTime</li>
@@ -1133,8 +1140,8 @@ walking the game also gets a space.</div>
 <p>Tap the <strong>⚙</strong> in the D-pad's top-right corner to choose when its
 centre key is pressed. Each D-pad has its own settings, so one strip can have a
 walking pad and the other an aiming pad.</p>
-<div class="screenshot"><img src="screenshots/14-dpad-settings.jpg" alt="D-PAD SETTINGS panel: centre key 4, PRESS ON LIFT on, PRESS WHEN SLIDING IN off. The D-pad on the left strip has a dashed ring around its centre and a green gear; both strips are dimmed while the panel is open"></div>
-<p class="caption">Above: D-PAD SETTINGS for a D-pad with 4 as its centre key, PRESS ON LIFT on and PRESS WHEN SLIDING IN off.</p>
+<div class="screenshot"><img src="screenshots/14-dpad-settings.jpg" alt="D-PAD SETTINGS panel: centre key SPC, PRESS ON LIFT off, PRESS WHEN SLIDING IN off, and the note that tapping the middle always presses the centre key. The D-pad on the left strip has a dashed ring around its centre and a green gear; both strips are dimmed while the panel is open"></div>
+<p class="caption">Above: D-PAD SETTINGS for the Nox Archaist D-pad, with SPC as its centre key and both settings off, so SPC is pressed only when you tap the middle.</p>
 <p>While the panel is open, both strips are dimmed and locked so nothing moves
 by accident. Tap <strong>DONE</strong> to go back to editing.</p>
 <table>
@@ -1197,14 +1204,21 @@ controller: L2, L1, the D-pad, the left stick, SELECT and L3 on the left; R2,
 R1, the A / B / X / Y buttons, the right stick, START and R3 on the right. It
 works without a controller connected, so you can set up a handheld's buttons
 on your phone and share the profile.</p>
+<div class="screenshot"><img src="screenshots/33-controller-editor.jpg" alt="The editor switched to CONTROLLER, with NO CONTROLLER CONNECTED - YOU CAN STILL SET ITS BUTTONS. Left: L2, L1, the D-pad set to KEYBOARD, the left stick set to JOYSTICK with its gear, L3 and SELECT ESC. Right: R2, R1, Y, X, B as B1, A as B0, the right stick, START RET and R3. In the middle, L STICK: WHAT IT DOES with JOYSTICK chosen, KEYBOARD and NOTHING, then DEAD ZONE at 15%, SENSITIVITY ×1.0 and FEEL LINEAR"></div>
+<p class="caption">Above: the left stick's settings, opened with its gear. It drives the Apple joystick, so the D-pad can't.</p>
 <ul>
-  <li><strong>A button:</strong> drag a key, B0, B1 or B0+B1 onto it. Drag it
-  back to the middle to clear it. Pressing a real button on the controller
-  selects it</li>
+  <li><strong>A button:</strong> drag a key, B0, B1 or B0+B1 onto it, or select
+  the button and tap the tile. Drag it back to the middle to clear it.
+  Pressing a real button on the controller selects it</li>
   <li><strong>The D-pad and sticks:</strong> tap the gear (⚙) to choose
   <strong>JOYSTICK</strong>, <strong>KEYBOARD</strong> or
   <strong>NOTHING</strong>. Only one of them can be the joystick. With
-  KEYBOARD, drag keys onto its arrows; tap an arrow to clear it</li>
+  KEYBOARD, drag keys onto its arrows; tap an arrow to clear it. B0, B1 and
+  B0+B1 go on buttons only</li>
+  <li>A small arrow on a tile (← → ↔) shows that it's already on the
+  controller's left side, right side, or both</li>
+  <li>If something can't go where you dropped it, nothing changes and the
+  message line says why in red</li>
   <li><strong>Two controllers:</strong> only one drives the Apple joystick.
   With JOYSTICK chosen, pick it under <strong>WHICH CONTROLLER</strong></li>
   <li><strong>USE DEFAULT</strong> goes back to the built-in Gamepad
@@ -1317,8 +1331,8 @@ disks that haven't changed.</div>
 <p>Tap <span class="kbd">GAME</span> → <strong>▶ LOAD</strong> to see your
 <strong>SAVE STATES</strong>. The one you played most recently is at the top.</p>
 
-<div class="screenshot"><img src="screenshots/08-save-states.jpg" alt="Save States list: AUTOSAVE SESSION in amber at the top, Saved just now, The Bard's Tale III: Thief of Fate, D1: bards_tale_iii_boot.dsk; then two saves of Drol from 2 days ago; RESUME, EXPORT DISKS and DELETE buttons along the bottom"></div>
-<p class="caption">Above: The save states list. At the top, the <strong>AUTOSAVE SESSION</strong> of <strong>The Bard's Tale III</strong>; under it, two saves of <strong>Drol</strong>, each with its picture, when it was saved, the game, and the disk in D1.</p>
+<div class="screenshot"><img src="screenshots/08-save-states.jpg" alt="Save States list: AUTOSAVE SESSION in amber at the top, Saved 36m ago, Prince of Persia, D1: prince of persia side a (san inc crack).dsk; then a save of the Autobahn compilation from 1 day ago and a save of Drol from 4 days ago; RESUME, EXPORT DISKS and DELETE buttons along the bottom"></div>
+<p class="caption">Above: The save states list. At the top, the <strong>AUTOSAVE SESSION</strong> of <strong>Prince of Persia</strong>; under it, saves of the driving compilation and <strong>Drol</strong>, each with its picture, when it was saved, the game, and the disk in D1.</p>
 
 <ul>
   <li>Each save shows its picture, when it was made ("Saved 5m ago", "Saved 2d
@@ -1375,8 +1389,8 @@ SESSION</strong>. If the app was still running in the background when you come
 back, the game just carries on. If Android closed the app while you were away,
 or you swiped it away, the next time you open Pocket6502 a
 <strong>▶ CONTINUE</strong> panel waits at the bottom of the start screen.</p>
-<div class="screenshot"><img src="screenshots/19-continue.jpg" alt="The start screen with the CONTINUE panel along the bottom of the display: a picture of the Autobahn compilation's menu, ▶ CONTINUE, AUTOBAHN, BURNOUT, FORMULA 1 … (scrolling), APPLE IIE ENHANCED · 26 OCT 11:43 AM, D1: the disk's file name (scrolling), and ✕ at the top right"></div>
-<p class="caption">Above: <strong>CONTINUE</strong> after the app was closed with the driving compilation running. The toolbar and keyboard still work around it.</p>
+<div class="screenshot"><img src="screenshots/19-continue.jpg" alt="The start screen with the CONTINUE panel along the bottom of the display: a picture of Prince of Persia, ▶ CONTINUE, PRINCE OF PERSIA, APPLE IIE ENHANCED · 28 OCT 6:39 PM, D1: the disk's file name, and ✕ at the top right"></div>
+<p class="caption">Above: <strong>CONTINUE</strong> after the app was closed with <strong>Prince of Persia</strong> running. The toolbar and keyboard still work around it.</p>
 <ul>
   <li>It shows the screen when you left, the game, the Apple model, the date
   and time, and the disks in each drive. Long names scroll</li>
@@ -1610,10 +1624,9 @@ that shader's sliders back where they started.</p>
 100% won't turn the picture into a fishbowl or make the screen go black between
 lines.</div>
 
-<div class="screenshot"><img src="screenshots/13-shader-curved-boulder-dash.jpg" alt="Boulder Dash with the CURVED CRT shader at the default CURVE of 40%: the whole playfield, including the score line at the top, bends with the curved screen"></div>
-<p class="caption">Above: Boulder Dash with <strong>CURVED CRT</strong> at the starting CURVE of 40%.
-The whole playfield bends with the screen, including the score line at the top,
-but everything stays readable.</p>
+<div class="screenshot"><img src="screenshots/13-shader-curved-boulder-dash.jpg" alt="Boulder Dash's title screen with the CURVED CRT shader at the default CURVE of 40%: the logo, its frame and the credits under it bend with the curved screen"></div>
+<p class="caption">Above: Boulder Dash's title screen with <strong>CURVED CRT</strong> at the starting CURVE of 40%.
+The logo and the lines of text under it bend with the screen, but everything stays readable.</p>
 
 <h3>What's remembered</h3>
 <ul>
