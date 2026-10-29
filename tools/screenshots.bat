@@ -42,9 +42,30 @@ rem Cleared so tour-log.txt has this run only.
 adb logcat -c
 adb shell am instrument -w --user 0 %ARGS% -e class com.pocket6502.screenshots.ScreenshotTour com.pocket6502.dev.test/androidx.test.runner.AndroidJUnitRunner > pocket6502-tour.txt 2>&1
 
+rem The phone has dropped off USB here (2026-10-29, twice): wait for it, try
+rem again, and only take the shots off the phone once they're on the PC.
+set SHOTDIR=/sdcard/Android/data/%PKG%/files/screenshots
+set PULLS=0
+:pull
+set /a PULLS+=1
+adb wait-for-device
+rem A second try into an existing folder would land in screenshots\screenshots.
 if exist screenshots rmdir /s /q screenshots
-adb pull /sdcard/Android/data/%PKG%/files/screenshots screenshots >nul
-adb shell rm -rf /sdcard/Android/data/%PKG%/files/screenshots
+adb pull %SHOTDIR% screenshots >nul && goto :pulled
+if %PULLS% lss 3 (
+    echo Copying the screenshots off the phone failed; trying again...
+    timeout /t 3 /nobreak >nul
+    goto :pull
+)
+echo.
+echo FAIL - couldn't copy the screenshots off the phone. They're still on it, in
+echo   %SHOTDIR%
+echo Once it's connected:  adb pull %SHOTDIR% screenshots
+echo.
+goto :afterpull
+:pulled
+adb shell rm -rf %SHOTDIR%
+:afterpull
 rem The tour's own log: how long each close took, and what held up a slow one.
 if not exist screenshots mkdir screenshots
 adb logcat -d -s ScreenshotTour:* > screenshots\tour-log.txt

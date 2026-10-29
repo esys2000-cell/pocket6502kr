@@ -24,6 +24,7 @@ import com.pocket6502.core.SessionOnStart
 import com.pocket6502.core.settings.PreferencesManager
 import com.pocket6502.disk.DiskSlotManager
 import com.pocket6502.disk.GameBookmarkManager
+import com.pocket6502.disk.library.LibraryStore
 import com.pocket6502.core.SaveStateDisks
 import com.pocket6502.ui.MainActivity
 import kotlinx.coroutines.runBlocking
@@ -220,10 +221,10 @@ class TourDriver(val shotsDir: File) {
 
     fun has(text: String, timeoutMs: Long = SHORT_TIMEOUT_MS): Boolean = findText(text, timeoutMs) != null
 
-    fun tap(text: String) {
+    fun tap(text: String, settleMs: Long = STEP_MS) {
         val target = findText(text) ?: throw TourError("no \"$text\" on screen (on screen: ${textsOnScreen()})")
         target.click()
-        settle(STEP_MS)
+        settle(settleMs)
     }
 
     /** Scrolls the list holding [inList] (e.g. a dialog's first row) until [text] shows, then taps it. */
@@ -279,22 +280,50 @@ class TourDriver(val shotsDir: File) {
     /** DISK: the library's title cards (not the file list), with [search] typed in. */
     fun openLibrary(search: String = "") {
         // Already open (e.g. back from a page): DISK is under the library.
-        if (find(By.clazz("android.widget.EditText"), SHORT_TIMEOUT_MS) == null) tapDesc("Disk library")
+        if (!libraryOpen()) tapDesc("Disk library")
         if (has("▦ GRID")) tap("▦ GRID")
         // Back from a game page left open last time.
         if (has("< ALL TITLES")) tap("< ALL TITLES")
-        val box = find(By.clazz("android.widget.EditText")) ?: throw TourError("no SEARCH box in the library")
-        box.text = search
+        // The box is behind FIND; CLEAR empties and closes it.
+        val open = findNow(By.clazz("android.widget.EditText"))
+        if (search.isEmpty()) {
+            if (open != null) tapExact("CLEAR")
+        } else {
+            if (open == null) tapExact("FIND")
+            val box = find(By.clazz("android.widget.EditText")) ?: throw TourError("FIND didn't open the SEARCH box")
+            box.text = search
+            // FIND brings up the keyboard, which would cover the cards and the
+            // shots. Its Search key only hides it (FindBar); back could close the library.
+            device.pressEnter()
+        }
         settle(STEP_MS)
     }
 
-    /** Opens the page of the card whose title contains [title]. */
-    fun openTitle(title: String) {
+    /** The library is on screen: its search box, FIND, the file list's ▦ GRID or a game page. */
+    private fun libraryOpen(): Boolean =
+        find(By.clazz("android.widget.EditText"), SHORT_TIMEOUT_MS) != null ||
+            listOf("FIND", "▦ GRID", "< ALL TITLES").any { findNow(By.text(it)) != null }
+
+    /** Taps the button labelled exactly [text]: FIND and CLEAR could start a game's name too. */
+    private fun tapExact(text: String) {
+        val target = find(By.text(text)) ?: throw TourError("no \"$text\" on screen (on screen: ${textsOnScreen()})")
+        target.click()
+        settle(STEP_MS)
+    }
+
+    /**
+     * Opens the page of the card whose title contains [title]: searched for,
+     * then tapped. A title with a subtitle (*A Question of Scruples*, *4am
+     * crack*) shows on two lines, so give the line to tap as [shown].
+     */
+    fun openTitle(title: String, shown: String = title) {
         openLibrary(search = title)
         // Any case, like SEARCH itself. Only the cards, right of the drives: a
         // disk in a drive shows its file name there, which can match too.
-        val anyCase = Pattern.compile(".*" + Pattern.quote(title) + ".*", Pattern.CASE_INSENSITIVE or Pattern.DOTALL)
-        val cardsLeft = find(By.text(Pattern.compile(".*TITLES?")))?.visibleBounds?.left
+        val anyCase = Pattern.compile(".*" + Pattern.quote(shown) + ".*", Pattern.CASE_INSENSITIVE or Pattern.DOTALL)
+        // The cards' top bar: the title count, or the SEARCH box in its place.
+        val cardsLeft = (find(By.text(Pattern.compile(".*TITLES?")), SHORT_TIMEOUT_MS)
+            ?: findNow(By.clazz("android.widget.EditText")))?.visibleBounds?.left
             ?: throw TourError("no title count in the library (on screen: ${textsOnScreen()})")
         val deadline = System.currentTimeMillis() + FIND_TIMEOUT_MS
         var card: UiObject2? = null
@@ -314,9 +343,13 @@ class TourDriver(val shotsDir: File) {
         openTitle(title)
         tap("▶ BOOT")
         // Several disks and no saved start: BOOT asks which. The first is the catalog's pick.
-        find(By.textEndsWith("to start from?"), SHORT_TIMEOUT_MS)?.let { tapFirstChoice() }
+        if (bootAsks(SHORT_TIMEOUT_MS)) tapFirstChoice()
         settle(waitMs)
     }
+
+    /** BOOT's "Which disk?" is up (either wording: it may add that it remembers). */
+    fun bootAsks(timeoutMs: Long = FIND_TIMEOUT_MS): Boolean =
+        find(By.textContains("to start from?"), timeoutMs) != null
 
     private fun tapFirstChoice() {
         val choice = findNow(By.textStartsWith("▶ ")) ?: throw TourError("no disk to pick")
@@ -346,6 +379,23 @@ class TourDriver(val shotsDir: File) {
         boot(title, bootWaitMs)
     }
 
+    /**
+     * Forgets every card's saved boot disk (★ BOOT, or an answer to BOOT's
+     * question), so BOOT asks again on a card it can only guess for. Call
+     * before [launch]: the library reads its edits as it opens. Everything
+     * else in the edits files is kept; screenshots.bat puts the picks back.
+     */
+    fun forgetBootPicks() {
+        val dir = File(context.filesDir, "disk_library")
+        dir.listFiles { f -> f.name.endsWith(".edits.json") }?.forEach { file ->
+            val edits = LibraryStore.editsFromJson(file.readText())
+            if (edits.boots.isNotEmpty()) {
+                file.writeText(LibraryStore.editsToJson(edits.copy(boots = emptyMap())))
+                Log.i(TAG, "forgot ${edits.boots.size} boot pick(s) in ${file.name}")
+            }
+        }
+    }
+
     /** The MOVE TO TITLE button on the row of [fileName]: the one level with the file name. */
     fun tapMoveToTitleOf(fileName: String) {
         val file = find(By.textContains(fileName)) ?: throw TourError("no disk $fileName on the page")
@@ -359,9 +409,9 @@ class TourDriver(val shotsDir: File) {
 
     // --- Screenshots ---
 
-    /** Saves the screen as [name].jpg, cut to [crop] if given. */
-    fun shot(name: String, crop: Rect? = null) {
-        settle(SHOT_SETTLE_MS)
+    /** Saves the screen as [name].jpg, cut to [crop] if given, after [settleMs] for it to finish drawing. */
+    fun shot(name: String, crop: Rect? = null, settleMs: Long = SHOT_SETTLE_MS) {
+        settle(settleMs)
         val screen = instrumentation.uiAutomation.takeScreenshot() ?: throw TourError("the screenshot failed")
         val picture = crop?.let {
             val box = Rect(it).apply { intersect(0, 0, screen.width, screen.height) }
