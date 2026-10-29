@@ -1,5 +1,6 @@
 package com.pocket6502.custominput
 
+import com.pocket6502.core.FindState
 import com.pocket6502.input.AppleKeyboardFamily
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -18,9 +19,7 @@ class CustomProfilesViewModelTest {
         viewModel.loadFamily(AppleKeyboardFamily.APPLE_IIE)
         viewModel.openManager()
         viewModel.selectManagerProfile(lodeRunner.id)
-        viewModel.openManagerSearch()
-        viewModel.updateManagerSearchQuery("runner")
-        viewModel.applyManagerFilter()
+        viewModel.updateManagerFind(FindState().opened().typed("runner"))
         viewModel.beginNameAction(ProfileNameAction.DUPLICATE, lodeRunner.id)
         viewModel.confirmName()
 
@@ -30,7 +29,7 @@ class CustomProfilesViewModelTest {
 
         val manager =
             viewModel.state.value.destination as CustomProfileDestination.Manager
-        assertEquals("runner", manager.appliedFilter)
+        assertEquals("runner", manager.find.query)
         assertEquals(pacman.id, viewModel.state.value.activeProfileId)
         assertEquals("Lode Runner Alt", viewModel.state.value.profiles
             .first { it.id == manager.selectedId }.name)
@@ -44,9 +43,7 @@ class CustomProfilesViewModelTest {
 
         viewModel.loadFamily(AppleKeyboardFamily.APPLE_IIE)
         viewModel.openManager()
-        viewModel.openManagerSearch()
-        viewModel.updateManagerSearchQuery("pac")
-        viewModel.applyManagerFilter()
+        viewModel.updateManagerFind(FindState().opened().typed("pac"))
         viewModel.beginNameAction(ProfileNameAction.NEW)
         viewModel.updateNameInput("New Controls")
         viewModel.confirmName()
@@ -58,7 +55,7 @@ class CustomProfilesViewModelTest {
         val manager =
             viewModel.state.value.destination as CustomProfileDestination.Manager
         assertEquals(pacman.id, manager.selectedId)
-        assertEquals("pac", manager.appliedFilter)
+        assertEquals("pac", manager.find.query)
     }
 
     @Test
@@ -163,15 +160,13 @@ class CustomProfilesViewModelTest {
 
         viewModel.loadFamily(AppleKeyboardFamily.APPLE_IIE)
         viewModel.openManager()
-        viewModel.openManagerSearch()
-        viewModel.updateManagerSearchQuery("pac")
-        viewModel.applyManagerFilter()
+        viewModel.updateManagerFind(FindState().opened().typed("pac"))
 
         viewModel.loadFamily(AppleKeyboardFamily.APPLE_IIE)
 
         val manager =
             viewModel.state.value.destination as CustomProfileDestination.Manager
-        assertEquals("pac", manager.appliedFilter)
+        assertEquals("pac", manager.find.query)
     }
 
     @Test

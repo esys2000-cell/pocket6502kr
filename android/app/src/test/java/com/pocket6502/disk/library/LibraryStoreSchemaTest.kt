@@ -61,4 +61,14 @@ class LibraryStoreSchemaTest {
         val v1 = """{"schemaVersion":1,"titles":{"g":["A","B"]}}"""
         assertEquals(emptyMap<String, Map<String, StartFile>>(), LibraryStore.editsFromJson(v1).starts)
     }
+
+    /** BOOT's remembered disk: kept lower case; a file without it has none. */
+    @Test
+    fun bootsRoundTrip() {
+        val text = LibraryStore.editsToJson(LibraryEdits(boots = mapOf("g" to "disk a.dsk")))
+        assertEquals(mapOf("g" to "disk a.dsk"), LibraryStore.editsFromJson(text).boots)
+        assertEquals(mapOf("g" to "disk a.dsk"),
+            LibraryStore.editsFromJson("""{"schemaVersion":2,"boots":{"g":"Disk A.DSK","h":""}}""").boots)
+        assertEquals(emptyMap<String, String>(), LibraryStore.editsFromJson("""{"schemaVersion":2}""").boots)
+    }
 }

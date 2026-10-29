@@ -43,9 +43,13 @@ internal fun DialogFrame(
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            // At most 2 lines: a long title name mustn't push the buttons off a landscape screen.
+            // Up to 4 lines, so a question such as BOOT's "…BOOT will start it
+            // from now on." shows whole. The lists below take only the room
+            // left (weight, fill = false) and scroll, so their last rows and the
+            // buttons stay on a landscape screen; 4 still stops a file name of
+            // hundreds of characters ("Move … to which title?") taking it all.
             Text(title, color = Pocket6502Colors.PhosphorBright, fontFamily = Pocket6502FontFamily, fontSize = 13.sp,
-                maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 4.dp))
+                maxLines = 4, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 4.dp))
             content()
         }
     }

@@ -36,7 +36,13 @@ class DiskSlotManager(private val context: Context) {
         var syncedHash: String?,
         /** Where the disk sits in the disk folder ("Games/x.dsk"); null if unknown. */
         val folderPath: String? = null
-    )
+    ) {
+        /**
+         * WRITE PROTECT, as the user set it for this disk. A new disk (a new
+         * Slot) starts without it, so ejecting or swapping clears it.
+         */
+        var writeProtect: Boolean = false
+    }
 
     sealed class WriteBackResult {
         object Unchanged : WriteBackResult()
@@ -60,6 +66,19 @@ class DiskSlotManager(private val context: Context) {
     fun folderPath(drive: Int): String? = synchronized(lock) { slots[drive]?.folderPath }
 
     fun hasDisk(drive: Int): Boolean = synchronized(lock) { slots.containsKey(drive) }
+
+    /** The user write-protected the disk in [drive] (false for an empty drive). */
+    fun isWriteProtected(drive: Int): Boolean = synchronized(lock) { slots[drive]?.writeProtect == true }
+
+    /**
+     * Keeps the user's WRITE PROTECT for the disk in [drive], so it holds
+     * before the machine runs and across a restart. False if the drive is empty.
+     */
+    fun setWriteProtected(drive: Int, on: Boolean): Boolean = synchronized(lock) {
+        val slot = slots[drive] ?: return@synchronized false
+        slot.writeProtect = on
+        true
+    }
 
     fun cachedDisk(drive: Int): File? = synchronized(lock) {
         slots[drive]?.cacheFile?.takeIf(File::exists)

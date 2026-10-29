@@ -48,6 +48,7 @@ class FakeMachineBridge : EmulatorBridgeApi {
     override fun nativeSetMockingboardVolume(percent: Int): Int = percent.also { record("mockingboard") }
     override fun nativeSetAudioMuted(muted: Boolean) = record("muted")
     override fun nativeLoadState(path: String): Int = 0.also { record("loadState") }
+    override fun nativeSetWriteProtect(drive: Int, on: Boolean): Int = 0.also { record("protect $drive $on") }
 
     // Not part of the machine's life.
     override fun nativeKeyDown(pressToken: Long, appleKey: Int) = Unit

@@ -30,6 +30,8 @@ class SaveStateCaptureTest {
         override fun sourceUri(drive: Int) = disks[drive]?.let { "content://games/${it.name}" }
         override fun fileName(drive: Int) = disks[drive]?.name
         override fun folderPath(drive: Int) = disks[drive]?.let { "Games/${it.name}" }
+        val protectedDrives = mutableSetOf<Int>()
+        override fun isWriteProtected(drive: Int) = drive in protectedDrives
         override fun writeThumbnail(frame: IntArray?, path: String) { File(path).writeText("jpg") }
     }
 
@@ -60,6 +62,19 @@ class SaveStateCaptureTest {
         assertEquals(null, b.fullReturnMode)
         assertEquals(42L, b.createdAt)
         assertFalse(b.hidden)
+        assertFalse(b.diskWriteProtected)
+        assertFalse(b.disk2WriteProtected)
+    }
+
+    @Test
+    fun aSaveRecordsWriteProtectPerDrive() {
+        store.disks[DiskSlotManager.DRIVE_1] = tmp.newFile("Ultima V.dsk")
+        store.disks[DiskSlotManager.DRIVE_2] = tmp.newFile("Ultima V Britannia.dsk")
+        store.protectedDrives += DiskSlotManager.DRIVE_2
+        stateWritten("w")
+        val b = (capture.finish("w", null, null, settings, controls, hidden = false) as SaveStateCapture.Result.Saved).bookmark
+        assertFalse(b.diskWriteProtected)
+        assertTrue(b.disk2WriteProtected)
     }
 
     @Test

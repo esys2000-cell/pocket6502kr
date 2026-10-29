@@ -41,6 +41,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import com.pocket6502.ui.components.blockTouchesBehind
+import com.pocket6502.ui.components.LockIcon
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
@@ -371,8 +372,8 @@ fun DiskLibrary(
 
 /**
  * One drive in the panel. [onTap] null: not tappable (the grid has no target
- * drive); eject still works. [onWriteProtect] non-null adds the WP toggle
- * (amber while on), shown only while a disk is in.
+ * drive); eject still works. [onWriteProtect] non-null adds the write-protect
+ * padlock (shut, on silver, while on), shown only while a disk is in.
  */
 @Composable
 fun DriveStatusRow(
@@ -416,18 +417,16 @@ fun DriveStatusRow(
         if (diskName != null) {
             if (onWriteProtect != null) {
                 Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = "WP",
-                    color = if (writeProtected) Pocket6502Colors.Background else Pocket6502Colors.PhosphorMuted,
-                    fontSize = 12.sp,
-                    fontFamily = Pocket6502FontFamily,
-                    fontWeight = FontWeight.Bold,
+                // Shut padlock on silver while write-protected (the toolbar's
+                // drive pill goes silver too, like the sticker on a real disk's
+                // notch); open padlock, no fill, while writes are allowed.
+                Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(4.dp))
-                        .background(if (writeProtected) Pocket6502Colors.Amber else Pocket6502Colors.Panel)
+                        .background(if (writeProtected) Pocket6502Colors.Silver else Pocket6502Colors.Panel)
                         .border(
                             1.dp,
-                            if (writeProtected) Pocket6502Colors.Amber else Pocket6502Colors.BorderMuted,
+                            if (writeProtected) Pocket6502Colors.Silver else Pocket6502Colors.BorderMuted,
                             RoundedCornerShape(4.dp)
                         )
                         .phosphorClickable(onClick = { onWriteProtect(!writeProtected) })
@@ -439,7 +438,13 @@ fun DriveStatusRow(
                             }
                         }
                         .padding(horizontal = 8.dp, vertical = 6.dp)
-                )
+                ) {
+                    LockIcon(
+                        locked = writeProtected,
+                        color = if (writeProtected) Pocket6502Colors.Background else Pocket6502Colors.PhosphorMuted,
+                        size = 15.dp
+                    )
+                }
             }
             Spacer(modifier = Modifier.width(6.dp))
             Text(

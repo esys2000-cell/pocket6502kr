@@ -52,8 +52,11 @@ class ScreenshotTour {
             shot("34-use-controller")
             tap("NO")
             openLibrary()
-            tap("☰ LIST")
-            shot("03-disk-browser")
+            // A long file name scrolls sideways 1.2 s after the list shows
+            // (basicMarquee's delay): shoot before, with every name at its start.
+            tap("☰ LIST", settleMs = 0)
+            waitFor("▦ GRID")
+            shot("03-disk-browser", settleMs = MARQUEE_SAFE_SETTLE_MS)
         },
         scene("04-split-mode") {
             launch()
@@ -152,7 +155,7 @@ class ScreenshotTour {
             shot("23-move-to-title-button")
         },
         // Moves boulderdash_1.dsk to Bandits and puts it back (the backup covers it too).
-        scene("22-move-to-title", "24-moved-disk", "31-boot-asks", "25-put-back") {
+        scene("22-move-to-title", "24-moved-disk", "25-put-back") {
             launch()
             ejectAll()
             openTitle("Boulder Dash")
@@ -162,12 +165,38 @@ class ScreenshotTour {
             tap("< ALL TITLES")
             openTitle("Bandits")
             shot("24-moved-disk")
-            tap("▶ BOOT")
-            shot("31-boot-asks")
-            tap("CANCEL")
             tapMoveToTitleOf("boulderdash_1.dsk")
             shot("25-put-back")
             tap("Put back")
+        },
+        // The 4am crack of A Question of Scruples isn't in the catalog: with its
+        // saved pick forgotten (the backup puts it back), BOOT asks.
+        scene("31-boot-asks") {
+            forgetBootPicks()
+            launch()
+            openTitle("Scruples")
+            tap("▶ BOOT")
+            if (!bootAsks()) throw TourError("BOOT didn't ask which disk")
+            shot("31-boot-asks")
+            tap("CANCEL")
+        },
+        // The SYS menu over a game, then D1's WRITE PROTECT on: the silver drive light.
+        scene("35-sys-menu", "36-write-protect") {
+            launch()
+            // Its loading screen goes blank at about 15 s: shoot while it's up.
+            boot("Scruples", waitMs = 12_000)
+            tap("SYS")
+            shot("35-sys-menu")
+            back()
+            tap("D1")
+            tap("WRITE PROTECT")
+            // The menu stays open after the change.
+            back()
+            shot("36-write-protect", crop = toolbarBounds())
+            // Off again: leaving saves the session, and with it WRITE PROTECT.
+            tap("D1")
+            tap("WRITE PROTECT")
+            back()
         },
         // Autobahn's compilation, playing now. Leaving saves it as the session 19 offers.
         scene("26-compilation-page", "27-programs-on-disk", "29-link-file", "28-start-which-program") {
@@ -292,6 +321,8 @@ class ScreenshotTour {
         /** Pasting is quick at full speed: shoot early, or it's done before the screenshot. */
         const val PASTE_SHOT_FRACTION = 0.5
         const val PASTE_TIMEOUT_MS = 120_000L
+        /** Long enough for the list to draw, short of the names' 1.2 s scroll delay. */
+        const val MARQUEE_SAFE_SETTLE_MS = 300L
 
         /** Curly quotes, dashes and tabs on purpose: the preview counts what it changes. */
         val SHORT_PROGRAM = """

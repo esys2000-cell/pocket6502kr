@@ -20,6 +20,8 @@ interface SaveStateDrives {
     /** Puts the save's copy in [drive]; it writes back to [reachableUri] if there is one. */
     fun mountFromSnapshot(hash: String, drive: Int, fileName: String, reachableUri: String?, userHash: String?, folderPath: String?)
     fun mountFromUri(uri: String, drive: Int, fileName: String, folderPath: String?)
+    /** Sets the user's WRITE PROTECT on the disk just put in [drive]. */
+    fun setWriteProtected(drive: Int, on: Boolean)
     /** Saves [drive] to the user's file; a message if that went wrong. */
     fun writeBack(drive: Int): String?
 }
@@ -42,16 +44,23 @@ class SaveStateDisks(private val drives: SaveStateDrives) {
         data class Error(val message: String) : Check()
     }
 
-    data class Disk(val drive: Int, val fileName: String, val uri: String?, val hash: String?, val folderPath: String?)
+    data class Disk(
+        val drive: Int,
+        val fileName: String,
+        val uri: String?,
+        val hash: String?,
+        val folderPath: String?,
+        val writeProtected: Boolean = false
+    )
 
     fun disks(bookmark: GameBookmark): List<Disk> = buildList {
         if (bookmark.hasDisk1) {
             add(Disk(DiskSlotManager.DRIVE_1, bookmark.diskName, bookmark.diskUri.takeIf { it.isNotEmpty() },
-                bookmark.diskHash, bookmark.diskPath))
+                bookmark.diskHash, bookmark.diskPath, bookmark.diskWriteProtected))
         }
         bookmark.disk2Uri?.let { uri ->
             val name = bookmark.disk2Name ?: drives.fileNameOf(uri) ?: "disk2.dsk"
-            add(Disk(DiskSlotManager.DRIVE_2, name, uri, bookmark.disk2Hash, bookmark.disk2Path))
+            add(Disk(DiskSlotManager.DRIVE_2, name, uri, bookmark.disk2Hash, bookmark.disk2Path, bookmark.disk2WriteProtected))
         }
         if (bookmark.hdUri != null || bookmark.hdHash != null) {
             val name = bookmark.hdName ?: bookmark.hdUri?.let(drives::fileNameOf) ?: "disk.hdv"
@@ -134,6 +143,7 @@ class SaveStateDisks(private val drives: SaveStateDrives) {
                     return "Disk file not found: ${disk.fileName}"
                 }
             }
+            if (disk.writeProtected) drives.setWriteProtected(drive, true)
         }
         return null
     }

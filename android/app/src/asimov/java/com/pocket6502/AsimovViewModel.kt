@@ -1,6 +1,7 @@
 package com.pocket6502
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -9,6 +10,7 @@ import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.documentfile.provider.DocumentFile
 import com.pocket6502.disk.openTruncatingOutput
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -22,13 +24,8 @@ import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLDecoder
-
-sealed class DownloadState {
-    data object Queued : DownloadState()
-    data class InProgress(val progress: Float) : DownloadState()
-    data class Failed(val error: String?) : DownloadState()
-    data object Complete : DownloadState()
-}
+import java.nio.charset.Charset
+import java.util.zip.ZipFile
 
 data class AsimovEntry(
     val name: String,
@@ -43,6 +40,8 @@ class AsimovViewModel(private val context: Context) {
             "https://mirrors.apple2.org.za/ftp.apple.asimov.net/images/"
         private const val TEMPORARY_FILE_PREFIX = "asimov_download_"
         private const val TEMPORARY_FILE_SUFFIX = ".part"
+        /** How often a running download updates its row. */
+        private const val REPORT_EVERY_MS = 250L
         private val diskExtensions = setOf(
             "dsk", "do", "po", "nib", "woz", "2mg", "hdv", "zip", "gz"
         )
@@ -80,12 +79,26 @@ class AsimovViewModel(private val context: Context) {
      * [targetFolder], instead of Android saving a "name (1).dsk" copy.
      */
     fun requestDownload(entry: AsimovEntry, targetFolder: DocumentFile, onRefreshFolder: () -> Unit) {
+        val key = entry.url
+        if (downloadStates[key]?.active == true) return
+        // Shown at once: the folder check below can take a second or two.
+        downloadStates[key] = DownloadState.Starting
+        // A zip is unpacked, so the zip's own name isn't saved: its disks are
+        // checked once it's here (REPLACE DISK FILES?).
+        if (ZipUnpack.isZip(entry.name)) {
+            startDownload(entry, targetFolder, onRefreshFolder, replace = false)
+            return
+        }
         scope.launch {
             val exists = withContext(Dispatchers.IO) {
                 runCatching { targetFolder.findFile(entry.name)?.isFile == true }.getOrDefault(false)
             }
-            if (exists) pendingReplace = PendingReplace(entry, targetFolder, onRefreshFolder)
-            else startDownload(entry, targetFolder, onRefreshFolder, replace = false)
+            if (exists) {
+                downloadStates.remove(key)
+                pendingReplace = PendingReplace(entry, targetFolder, onRefreshFolder)
+            } else {
+                startDownload(entry, targetFolder, onRefreshFolder, replace = false)
+            }
         }
     }
 
@@ -153,9 +166,7 @@ class AsimovViewModel(private val context: Context) {
     ) {
         val key = entry.url
         val existing = downloadStates[key]
-        if (existing is DownloadState.Queued || existing is DownloadState.InProgress) {
-            return
-        }
+        if (existing != null && existing.active && existing !is DownloadState.Starting) return
 
         downloadStates[key] = DownloadState.Queued
         scope.launch {
@@ -167,7 +178,7 @@ class AsimovViewModel(private val context: Context) {
             )
             try {
                 downloadSemaphore.withPermit {
-                    downloadStates[key] = DownloadState.InProgress(0f)
+                    downloadStates[key] = DownloadState.Connecting(SystemClock.elapsedRealtime())
                     withContext(Dispatchers.IO) {
                         val connection = URL(entry.url).openConnection() as HttpURLConnection
                         connection.connectTimeout = 10000
@@ -175,31 +186,36 @@ class AsimovViewModel(private val context: Context) {
                         try {
                             connection.connect()
                             if (connection.responseCode !in 200..299) {
-                                throw Exception("HTTP ${connection.responseCode}")
+                                throw HttpStatusException(connection.responseCode)
                             }
 
                             val totalBytes = connection.contentLengthLong
+                            fun report(read: Long) {
+                                val fraction = if (totalBytes > 0) {
+                                    (read.toFloat() / totalBytes).coerceIn(0f, 0.99f)
+                                } else null
+                                downloadStates[key] = DownloadState.InProgress(
+                                    fraction, read, SystemClock.elapsedRealtime()
+                                )
+                            }
+                            withContext(Dispatchers.Main) { report(0) }
                             connection.inputStream.use { input ->
                                 FileOutputStream(temporaryFile).use { output ->
                                     val buffer = ByteArray(32 * 1024)
                                     var totalRead = 0L
-                                    var lastReportedProgress = 0f
+                                    var lastReportMs = 0L
                                     while (true) {
                                         val bytesRead = input.read(buffer)
                                         if (bytesRead < 0) break
                                         output.write(buffer, 0, bytesRead)
                                         totalRead += bytesRead
-
-                                        if (totalBytes > 0) {
-                                            val progress = (totalRead.toFloat() / totalBytes)
-                                                .coerceIn(0f, 0.99f)
-                                            if (progress - lastReportedProgress >= 0.01f) {
-                                                lastReportedProgress = progress
-                                                withContext(Dispatchers.Main) {
-                                                    downloadStates[key] =
-                                                        DownloadState.InProgress(progress)
-                                                }
-                                            }
+                                        // Often enough for the bar, the % and WAITING… to
+                                        // follow, without a screen update per 32 KB.
+                                        val now = SystemClock.elapsedRealtime()
+                                        if (now - lastReportMs >= REPORT_EVERY_MS) {
+                                            lastReportMs = now
+                                            val read = totalRead
+                                            withContext(Dispatchers.Main) { report(read) }
                                         }
                                     }
                                 }
@@ -208,21 +224,46 @@ class AsimovViewModel(private val context: Context) {
                             connection.disconnect()
                         }
 
-                        // Downloaded to a temp file first, so the user's file is
-                        // only touched once the whole disk is here.
-                        val current = if (replace) targetFolder.findFile(entry.name)?.takeIf { it.isFile } else null
-                        val target = current ?: targetFolder.createFile(
-                            "application/octet-stream",
-                            entry.name
-                        )?.also { outputDocument = it } ?: throw Exception("Cannot create ${entry.name}")
-                        val outputStream = context.contentResolver.openTruncatingOutput(target.uri)
-                        temporaryFile.inputStream().use { input ->
-                            outputStream.use { output -> input.copyTo(output) }
-                        }
                     }
                 }
 
-                downloadStates[key] = DownloadState.Complete
+                val disks = if (ZipUnpack.isZip(entry.name)) {
+                    withContext(Dispatchers.IO) { zipDiskNames(temporaryFile) }
+                } else emptyList()
+                if (disks.isEmpty()) {
+                    // Any other file, or a zip with no disk in it: saved as it is.
+                    var overwrite = replace
+                    if (ZipUnpack.isZip(entry.name)) {
+                        // Zips skip the check before downloading (what's saved isn't
+                        // known until it's here), so a zip saved whole is checked now.
+                        val inFolder = withContext(Dispatchers.IO) { folderFiles(targetFolder) }
+                        if (ZipUnpack.clashes(listOf(entry.name), inFolder.keys).isNotEmpty()) {
+                            if (askAboutClashes(entry, listOf(entry.name)) != ClashChoice.REPLACE) {
+                                downloadStates.remove(key)
+                                return@launch
+                            }
+                            overwrite = true
+                        }
+                    }
+                    downloadStates[key] = DownloadState.Saving
+                    withContext(Dispatchers.IO) {
+                        saveWhole(entry, targetFolder, temporaryFile, overwrite) { outputDocument = it }
+                    }
+                    downloadStates[key] = DownloadState.Complete()
+                } else {
+                    downloadStates[key] = DownloadState.Unpacking
+                    val inFolder = withContext(Dispatchers.IO) { folderFiles(targetFolder) }
+                    val clashes = ZipUnpack.clashes(disks, inFolder.keys)
+                    val choice = if (clashes.isEmpty()) ClashChoice.REPLACE else askAboutClashes(entry, clashes)
+                    if (choice == ClashChoice.CANCEL) {
+                        downloadStates.remove(key)
+                        return@launch
+                    }
+                    val unpacked = withContext(Dispatchers.IO) {
+                        unpack(temporaryFile, disks, targetFolder, inFolder, skipClashes = choice == ClashChoice.SKIP)
+                    }
+                    downloadStates[key] = DownloadState.Complete(unpacked)
+                }
                 onRefreshFolder()
             } catch (e: CancellationException) {
                 outputDocument?.delete()
@@ -230,7 +271,7 @@ class AsimovViewModel(private val context: Context) {
                 throw e
             } catch (e: Exception) {
                 outputDocument?.delete()
-                downloadStates[key] = DownloadState.Failed(e.message)
+                downloadStates[key] = DownloadState.Failed(AsimovDownloadText.failureReason(e))
             } finally {
                 temporaryFile.delete()
             }
@@ -241,12 +282,122 @@ class AsimovViewModel(private val context: Context) {
         cleanupTemporaryFiles(context)
     }
 
+    /** REPLACE DISK FILES?: a downloaded zip has disks already in the folder. */
+    data class PendingClash(val entry: AsimovEntry, val names: List<String>, val answer: CompletableDeferred<ClashChoice>)
+
+    var pendingClash by mutableStateOf<PendingClash?>(null)
+        private set
+
+    fun answerClash(choice: ClashChoice) {
+        val p = pendingClash ?: return
+        pendingClash = null
+        p.answer.complete(choice)
+    }
+
+    /** Shows REPLACE DISK FILES? and waits; closing the browser counts as CANCEL. */
+    private suspend fun askAboutClashes(entry: AsimovEntry, names: List<String>): ClashChoice {
+        val answer = CompletableDeferred<ClashChoice>()
+        pendingClash = PendingClash(entry, names, answer)
+        return try {
+            answer.await()
+        } finally {
+            if (pendingClash?.answer === answer) pendingClash = null
+        }
+    }
+
+    /** The folder's files by name: one listing instead of a findFile per disk. */
+    private fun folderFiles(folder: DocumentFile): Map<String, DocumentFile> =
+        runCatching {
+            folder.listFiles().filter { it.isFile }.mapNotNull { f -> f.name?.let { it to f } }.toMap()
+        }.getOrDefault(emptyMap())
+
+    /** The disks in a downloaded zip (empty if it has none or can't be read). */
+    private fun zipDiskNames(zipFile: File): List<String> = runCatching {
+        openZip(zipFile).use { zip -> ZipUnpack.diskNames(zip.entries().toList().map { it.name }) }
+    }.getOrDefault(emptyList())
+
+    /** Old zips often store names in the DOS code page, which UTF-8 can't read. */
+    private fun openZip(file: File): ZipFile =
+        runCatching { ZipFile(file).also { z -> z.entries().toList() } }
+            .getOrElse { ZipFile(file, Charset.forName("IBM437")) }
+
+    /** Saves the whole download under its own name (anything but a zip with disks). */
+    private fun saveWhole(
+        entry: AsimovEntry,
+        targetFolder: DocumentFile,
+        temporaryFile: File,
+        replace: Boolean,
+        onCreated: (DocumentFile) -> Unit
+    ) {
+        // Downloaded to a temp file first, so the user's file is
+        // only touched once the whole disk is here.
+        try {
+            val current = if (replace) targetFolder.findFile(entry.name)?.takeIf { it.isFile } else null
+            val target = current ?: targetFolder.createFile("application/octet-stream", entry.name)
+                ?.also(onCreated) ?: throw SaveToFolderException(null)
+            val outputStream = context.contentResolver.openTruncatingOutput(target.uri)
+            temporaryFile.inputStream().use { input -> outputStream.use { output -> input.copyTo(output) } }
+        } catch (e: SaveToFolderException) {
+            throw e
+        } catch (e: Exception) {
+            throw SaveToFolderException(e)
+        }
+    }
+
+    /**
+     * Saves [disks] from the zip into the folder. A disk already there is
+     * replaced, or kept with [skipClashes]. If one fails, the disks this
+     * made are deleted again and none of the user's are touched after it.
+     */
+    private fun unpack(
+        zipFile: File,
+        disks: List<String>,
+        targetFolder: DocumentFile,
+        inFolder: Map<String, DocumentFile>,
+        skipClashes: Boolean
+    ): List<UnpackedDisk> {
+        val byName = inFolder.entries.associate { (name, file) -> name.lowercase() to file }
+        val created = mutableListOf<DocumentFile>()
+        try {
+            openZip(zipFile).use { zip ->
+                val entries = zip.entries().toList().filterNot { it.isDirectory }
+                return disks.map { disk ->
+                    val existing = byName[disk.lowercase()]
+                    if (existing != null && skipClashes) return@map UnpackedDisk(disk, kept = true)
+                    val zipEntry = entries.first { it.name.substringAfterLast('/').substringAfterLast('\\') == disk }
+                    if (zipEntry.size > ZipUnpack.MAX_DISK_BYTES) throw SaveToFolderException(null)
+                    val target = existing ?: targetFolder.createFile("application/octet-stream", disk)
+                        ?.also { created += it } ?: throw SaveToFolderException(null)
+                    zip.getInputStream(zipEntry).use { input ->
+                        context.contentResolver.openTruncatingOutput(target.uri).use { output ->
+                            copyCapped(input, output)
+                        }
+                    }
+                    UnpackedDisk(disk)
+                }
+            }
+        } catch (e: Exception) {
+            created.forEach { runCatching { it.delete() } }
+            throw if (e is SaveToFolderException) e else SaveToFolderException(e)
+        }
+    }
+
+    /** Copies at most [ZipUnpack.MAX_DISK_BYTES]: a zip can claim any size. */
+    private fun copyCapped(input: java.io.InputStream, output: java.io.OutputStream) {
+        val buffer = ByteArray(32 * 1024)
+        var total = 0L
+        while (true) {
+            val n = input.read(buffer)
+            if (n < 0) break
+            total += n
+            if (total > ZipUnpack.MAX_DISK_BYTES) throw SaveToFolderException(null)
+            output.write(buffer, 0, n)
+        }
+    }
+
     fun cancel() {
         scopeJob.cancel()
-        downloadStates.keys.removeAll { key ->
-            val state = downloadStates[key]
-            state is DownloadState.Queued || state is DownloadState.InProgress
-        }
+        downloadStates.keys.removeAll { key -> downloadStates[key]?.active == true }
     }
 
     fun ensureActive() {

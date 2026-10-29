@@ -21,6 +21,8 @@ interface SaveStateStore {
     fun sourceUri(drive: Int): String?
     fun fileName(drive: Int): String?
     fun folderPath(drive: Int): String?
+    /** The user's WRITE PROTECT on [drive]'s disk. */
+    fun isWriteProtected(drive: Int): Boolean
     /** Writes the screen [frame] as the save's picture; failures are ignored. */
     fun writeThumbnail(frame: IntArray?, path: String)
 }
@@ -110,6 +112,8 @@ class SaveStateCapture(private val store: SaveStateStore) {
                 diskPath = store.folderPath(DiskSlotManager.DRIVE_1),
                 disk2Path = store.folderPath(DiskSlotManager.DRIVE_2),
                 hdPath = store.folderPath(DiskSlotManager.DRIVE_HD),
+                diskWriteProtected = store.isWriteProtected(DiskSlotManager.DRIVE_1),
+                disk2WriteProtected = store.isWriteProtected(DiskSlotManager.DRIVE_2),
                 profileId = controls.profileId,
                 inputMode = controls.inputMode,
                 fullReturnMode = controls.fullReturnMode,

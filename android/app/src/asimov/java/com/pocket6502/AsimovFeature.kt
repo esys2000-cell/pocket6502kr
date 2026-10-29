@@ -3,38 +3,26 @@
 package com.pocket6502
 
 import android.content.Context
+import android.os.SystemClock
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -43,6 +31,8 @@ import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
 import com.pocket6502.ui.components.ConfirmDialog
+import com.pocket6502.core.FindState
+import com.pocket6502.ui.components.FindBar
 import com.pocket6502.disk.FastScrollThumb
 import com.pocket6502.disk.LibraryButton
 
@@ -98,6 +88,7 @@ object AsimovFeature {
                     onDismiss = viewModel::cancelReplace
                 )
             }
+            viewModel.pendingClash?.let { pending -> ClashDialog(pending, viewModel::answerClash) }
         } else {
             Spacer(modifier = modifier)
         }
@@ -113,54 +104,42 @@ object AsimovFeature {
     ) {
         val listState = rememberLazyListState()
         val keyboardController = LocalSoftwareKeyboardController.current
-        val searchFocusRequester = remember { FocusRequester() }
 
         var currentUrl by remember { mutableStateOf(AsimovViewModel.BASE_URL) }
         var urlStack by remember { mutableStateOf<List<String>>(emptyList()) }
-        var searchOpen by remember { mutableStateOf(false) }
-        var searchQuery by remember { mutableStateOf("") }
-        var appliedFilter by remember { mutableStateOf("") }
+        var find by remember { mutableStateOf(FindState()) }
 
         val downloadStates = viewModel.downloadStates
         val entries = viewModel.entries
         val loading = viewModel.loading
         val errorMsg = viewModel.errorMsg
 
-        val activeDownloadCount = downloadStates.values.count { it is DownloadState.InProgress }
+        // Running = everything between the tap and ✓ / ✕ except waiting for a slot.
+        val activeDownloadCount = downloadStates.values.count { it.active && it !is DownloadState.Queued }
         val queuedDownloadCount = downloadStates.values.count { it is DownloadState.Queued }
 
-        val displayedEntries = remember(entries, appliedFilter) {
-            val needle = appliedFilter.trim()
-            if (needle.isEmpty()) entries
-            else entries.filter { it.name.contains(needle, ignoreCase = true) }
+        // A clock for WAITING…: it ticks only while a download is running.
+        val nowMs by produceState(SystemClock.elapsedRealtime(), activeDownloadCount > 0) {
+            while (activeDownloadCount > 0) {
+                value = SystemClock.elapsedRealtime()
+                delay(1_000)
+            }
         }
 
-        fun clearSearch() {
-            searchQuery = ""
-            appliedFilter = ""
-            searchOpen = false
-            keyboardController?.hide()
-        }
-
-        fun applyFilter() {
-            appliedFilter = searchQuery.trim()
-            keyboardController?.hide()
+        // FIND also matches the disks a finished zip was unpacked into: their
+        // names are on its row.
+        val displayedEntries = if (!find.filtering) entries else entries.filter { e ->
+            val unpacked = (downloadStates[e.url] as? DownloadState.Complete)?.disks.orEmpty()
+            find.matches(listOf(e.name) + unpacked.map { it.name })
         }
 
         LaunchedEffect(currentUrl) {
-            clearSearch()
+            find = find.cleared()
+            keyboardController?.hide()
             if (listState.layoutInfo.totalItemsCount > 0) {
                 listState.scrollToItem(0)
             }
             viewModel.fetchListing(currentUrl)
-        }
-
-        LaunchedEffect(searchOpen) {
-            if (searchOpen) {
-                withFrameNanos { }
-                searchFocusRequester.requestFocus()
-                keyboardController?.show()
-            }
         }
 
         Column(
@@ -174,74 +153,13 @@ object AsimovFeature {
                     .height(32.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                if (searchOpen) {
-                    BasicTextField(
-                        value = searchQuery,
-                        onValueChange = { searchQuery = it },
-                        singleLine = true,
-                        textStyle = TextStyle(
-                            color = Pocket6502Colors.PhosphorBright,
-                            fontSize = 12.sp,
-                            fontFamily = Pocket6502FontFamily,
-                            fontWeight = FontWeight.Bold
-                        ),
-                        cursorBrush = SolidColor(Pocket6502Colors.Phosphor),
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                        keyboardActions = KeyboardActions(onSearch = { applyFilter() }),
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .border(
-                                1.dp,
-                                Pocket6502Colors.PhosphorDim,
-                                RoundedCornerShape(4.dp)
-                            )
-                            .background(Pocket6502Colors.AsimovSearchBg, RoundedCornerShape(4.dp))
-                            .padding(horizontal = 8.dp, vertical = 6.dp)
-                            .focusRequester(searchFocusRequester),
-                        decorationBox = { inner ->
-                            Box(contentAlignment = Alignment.CenterStart) {
-                                if (searchQuery.isEmpty()) {
-                                    Text(
-                                        text = "SEARCH…",
-                                        color = Pocket6502Colors.PhosphorDim,
-                                        fontSize = 11.sp,
-                                        fontFamily = Pocket6502FontFamily
-                                    )
-                                }
-                                inner()
-                            }
-                        }
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "FILTER",
-                        color = Pocket6502Colors.Phosphor,
-                        fontSize = 9.sp,
-                        fontFamily = Pocket6502FontFamily,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(Pocket6502Colors.AsimovFilterBg)
-                            .border(1.dp, Pocket6502Colors.PhosphorDim, RoundedCornerShape(4.dp))
-                            .phosphorClickable { applyFilter() }
-                            .padding(horizontal = 8.dp, vertical = 6.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = "CLEAR",
-                        color = Pocket6502Colors.AsimovClearText,
-                        fontSize = 9.sp,
-                        fontFamily = Pocket6502FontFamily,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(Pocket6502Colors.AsimovClearBg)
-                            .border(1.dp, Pocket6502Colors.AsimovClearBorder, RoundedCornerShape(4.dp))
-                            .phosphorClickable { clearSearch() }
-                            .padding(horizontal = 8.dp, vertical = 6.dp)
-                    )
-                } else {
+                FindBar(
+                    find = find,
+                    onChange = { find = it },
+                    placeholder = "SEARCH THIS FOLDER",
+                    shown = displayedEntries.size,
+                    total = entries.size
+                ) {
                     Text(
                         text = "ASIMOV",
                         color = Pocket6502Colors.PhosphorBright,
@@ -264,27 +182,6 @@ object AsimovFeature {
                             fontFamily = Pocket6502FontFamily
                         )
                     }
-                    Spacer(modifier = Modifier.weight(1f))
-                    Text(
-                        text = "FIND",
-                        color = Pocket6502Colors.PhosphorMuted,
-                        fontSize = 9.sp,
-                        fontFamily = Pocket6502FontFamily,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(Pocket6502Colors.AsimovFindBg)
-                            .border(1.dp, Pocket6502Colors.Divider, RoundedCornerShape(4.dp))
-                            .phosphorClickable {
-                                searchOpen = true
-                                searchQuery = appliedFilter
-                            }
-                            .padding(horizontal = 8.dp, vertical = 6.dp)
-                            .semantics {
-                                contentDescription = "Search"
-                                role = Role.Button
-                            }
-                    )
                 }
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
@@ -302,24 +199,11 @@ object AsimovFeature {
             }
 
             val pathSuffix = currentUrl.removePrefix(AsimovViewModel.BASE_URL).trimEnd('/')
-            val filterHint = when {
-                appliedFilter.isNotEmpty() ->
-                    " · showing ${displayedEntries.size} of ${entries.size}"
-                searchOpen -> " · filter not applied yet"
-                else -> ""
-            }
-            if (pathSuffix.isNotEmpty() || filterHint.isNotEmpty()) {
+            if (pathSuffix.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = buildString {
-                        if (pathSuffix.isNotEmpty()) append("/$pathSuffix/")
-                        append(filterHint)
-                    },
-                    color = if (appliedFilter.isNotEmpty()) {
-                        Pocket6502Colors.Phosphor
-                    } else {
-                        Pocket6502Colors.PhosphorMuted
-                    },
+                    text = "/$pathSuffix/",
+                    color = Pocket6502Colors.PhosphorMuted,
                     fontSize = 9.sp,
                     fontFamily = Pocket6502FontFamily,
                     maxLines = 1,
@@ -395,10 +279,10 @@ object AsimovFeature {
                                     }
                                 }
                             }
-                            if (displayedEntries.isEmpty() && appliedFilter.isNotEmpty()) {
+                            if (displayedEntries.isEmpty() && find.filtering) {
                                 item {
                                     Text(
-                                        text = "No matches",
+                                        text = "No name matches \"${find.needle}\"",
                                         color = Pocket6502Colors.PhosphorMuted,
                                         fontSize = 12.sp,
                                         fontFamily = Pocket6502FontFamily,
@@ -411,11 +295,6 @@ object AsimovFeature {
                             }
                             items(displayedEntries) { entry ->
                                 val state = downloadStates[entry.url]
-                                val isDone = state is DownloadState.Complete
-                                val isQueued = state is DownloadState.Queued
-                                val isFailed = state is DownloadState.Failed
-                                val isDownloading = state is DownloadState.InProgress
-                                val progress = (state as? DownloadState.InProgress)?.progress
 
                                 if (entry.isDirectory) {
                                     Row(
@@ -444,111 +323,16 @@ object AsimovFeature {
                                         )
                                     }
                                 } else {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(4.dp))
-                                            .drawBehind {
-                                                drawRect(Pocket6502Colors.Panel)
-                                                if (isDownloading && progress != null) {
-                                                    drawRect(
-                                                        color = Pocket6502Colors.AsimovProgress,
-                                                        size = Size(
-                                                            width = size.width * progress,
-                                                            height = size.height
-                                                        )
-                                                    )
-                                                }
+                                    DownloadRow(
+                                        entry = entry,
+                                        state = state,
+                                        nowMs = nowMs,
+                                        onDownload = {
+                                            downloadFolder?.let { folder ->
+                                                viewModel.requestDownload(entry, folder, onRefreshFolder)
                                             }
-                                    ) {
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .background(
-                                                    when {
-                                                        isDone -> Pocket6502Colors.ActiveFill
-                                                        isFailed -> Pocket6502Colors.AsimovRowFailed
-                                                        isQueued -> Pocket6502Colors.AsimovRowQueued
-                                                        isDownloading -> Color.Transparent
-                                                        else -> Pocket6502Colors.Panel
-                                                    }
-                                                )
-                                                .padding(horizontal = 6.dp, vertical = 6.dp),
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Text(
-                                                text = when {
-                                                    isDone -> "✓"
-                                                    isFailed -> "✕"
-                                                    isQueued -> "…"
-                                                    else -> "⬇"
-                                                },
-                                                color = when {
-                                                    isDone -> Pocket6502Colors.Phosphor
-                                                    isFailed -> Pocket6502Colors.AsimovIconFailed
-                                                    isQueued -> Pocket6502Colors.PhosphorDim
-                                                    else -> Pocket6502Colors.PhosphorMuted
-                                                },
-                                                fontSize = 14.sp,
-                                                fontFamily = Pocket6502FontFamily,
-                                                fontWeight = FontWeight.Bold,
-                                                modifier = Modifier
-                                                    .clip(RoundedCornerShape(4.dp))
-                                                    .background(
-                                                        when {
-                                                            isDone -> Pocket6502Colors.AsimovIconDoneBg
-                                                            isFailed -> Pocket6502Colors.AsimovIconFailedBg
-                                                            isQueued -> Pocket6502Colors.AsimovIconQueuedBg
-                                                            else -> Pocket6502Colors.AsimovIconIdleBg
-                                                        }
-                                                    )
-                                                    .phosphorClickable(
-                                                        enabled = state == null ||
-                                                            state is DownloadState.Failed
-                                                    ) {
-                                                        downloadFolder?.let { folder ->
-                                                            viewModel.requestDownload(
-                                                                entry, folder, onRefreshFolder
-                                                            )
-                                                        }
-                                                    }
-                                                    .padding(
-                                                        horizontal = 8.dp,
-                                                        vertical = 4.dp
-                                                    )
-                                            )
-                                            Spacer(modifier = Modifier.width(8.dp))
-                                            val extension = entry.name
-                                                .substringAfterLast('.', "")
-                                                .lowercase()
-                                            Text(
-                                                text = entry.name.substringBeforeLast('.'),
-                                                color = Pocket6502Colors.PhosphorBright,
-                                                fontSize = 12.sp,
-                                                fontFamily = Pocket6502FontFamily,
-                                                maxLines = 1,
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .basicMarquee()
-                                            )
-                                            Spacer(modifier = Modifier.width(6.dp))
-                                            Text(
-                                                text = if (isQueued) {
-                                                    "QUEUED"
-                                                } else {
-                                                    extension.uppercase()
-                                                },
-                                                color = if (isQueued) {
-                                                    Pocket6502Colors.PhosphorDim
-                                                } else {
-                                                    Pocket6502Colors.PhosphorMuted
-                                                },
-                                                fontSize = 9.sp,
-                                                fontFamily = Pocket6502FontFamily,
-                                                fontWeight = FontWeight.Bold
-                                            )
                                         }
-                                    }
+                                    )
                                 }
                             }
                         }
@@ -560,6 +344,196 @@ object AsimovFeature {
                         )
                     }
                 }
+            }
+        }
+    }
+
+    /**
+     * REPLACE DISK FILES?: disks in a downloaded zip are already in the
+     * folder. One question for the whole zip: REPLACE them all, SKIP
+     * (keep the user's, save only the new ones) or CANCEL (save nothing).
+     * A zip with no disk in it is saved whole, so then it's only REPLACE / CANCEL.
+     */
+    @Composable
+    private fun ClashDialog(pending: AsimovViewModel.PendingClash, onAnswer: (ClashChoice) -> Unit) {
+        val whole = pending.names == listOf(pending.entry.name)
+        val names = pending.names
+        ConfirmDialog(
+            title = if (whole) "REPLACE DISK FILE?" else "REPLACE DISK FILES?",
+            content = {
+                Text(
+                    text = when {
+                        whole -> "${pending.entry.name} is already in your folder."
+                        names.size == 1 -> "A disk in this zip is already in your folder:"
+                        else -> "${names.size} of the disks in this zip are already in your folder:"
+                    },
+                    color = Pocket6502Colors.PhosphorBright,
+                    fontFamily = Pocket6502FontFamily
+                )
+                if (!whole) {
+                    Spacer(Modifier.height(6.dp))
+                    // However many disks: the popup's middle scrolls, the buttons stay.
+                    names.forEach { name ->
+                        Text(
+                            text = ZipUnpack.shortName(name, pending.entry.name),
+                            color = Pocket6502Colors.PhosphorMuted,
+                            fontFamily = Pocket6502FontFamily,
+                            fontSize = 12.sp,
+                            maxLines = 1,
+                            modifier = Modifier.basicMarquee()
+                        )
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = if (whole) {
+                        "Download it again and replace it? Any changes saved to it will be lost."
+                    } else {
+                        "REPLACE puts the downloaded disks over yours: any changes saved to them are lost. " +
+                            "SKIP keeps yours and saves only the new ones."
+                    },
+                    color = Pocket6502Colors.PhosphorBright,
+                    fontFamily = Pocket6502FontFamily,
+                    fontSize = 12.sp
+                )
+            },
+            confirmLabel = "REPLACE",
+            extraLabel = if (whole) null else "SKIP",
+            onExtra = { onAnswer(ClashChoice.SKIP) },
+            onConfirm = { onAnswer(ClashChoice.REPLACE) },
+            onDismiss = { onAnswer(ClashChoice.CANCEL) }
+        )
+    }
+
+    /**
+     * One file in the Asimov list. Every step of a download looks different
+     * from an untouched row: the icon is … from the tap until it's saved, the
+     * right-hand word says what's happening (STARTING, QUEUED, CONNECTING,
+     * 42% / 84 KB, WAITING…, SAVING), and a failed one says why under the name.
+     */
+    @Composable
+    private fun DownloadRow(
+        entry: AsimovEntry,
+        state: DownloadState?,
+        nowMs: Long,
+        onDownload: () -> Unit
+    ) {
+        val isDone = state is DownloadState.Complete
+        val isFailed = state is DownloadState.Failed
+        val busy = state?.active == true
+        val fraction = (state as? DownloadState.InProgress)?.fraction
+        val label = AsimovDownloadText.label(state, nowMs)
+        val stalled = label == "WAITING…"
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(4.dp))
+                .drawBehind {
+                    drawRect(
+                        when {
+                            isDone -> Pocket6502Colors.ActiveFill
+                            isFailed -> Pocket6502Colors.AsimovRowFailed
+                            busy -> Pocket6502Colors.AsimovRowQueued
+                            else -> Pocket6502Colors.Panel
+                        }
+                    )
+                    if (fraction != null) {
+                        drawRect(
+                            color = Pocket6502Colors.AsimovProgress,
+                            size = Size(width = size.width * fraction, height = size.height)
+                        )
+                    }
+                }
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = when {
+                        isDone -> "✓"
+                        isFailed -> "✕"
+                        busy -> "…"
+                        else -> "⬇"
+                    },
+                    color = when {
+                        isDone -> Pocket6502Colors.Phosphor
+                        isFailed -> Pocket6502Colors.AsimovIconFailed
+                        busy -> Pocket6502Colors.PhosphorBright
+                        else -> Pocket6502Colors.PhosphorMuted
+                    },
+                    fontSize = 14.sp,
+                    fontFamily = Pocket6502FontFamily,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(
+                            when {
+                                isDone -> Pocket6502Colors.AsimovIconDoneBg
+                                isFailed -> Pocket6502Colors.AsimovIconFailedBg
+                                busy -> Pocket6502Colors.AsimovIconQueuedBg
+                                else -> Pocket6502Colors.AsimovIconIdleBg
+                            }
+                        )
+                        .phosphorClickable(enabled = state == null || isFailed, onClick = onDownload)
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = entry.name.substringBeforeLast('.'),
+                        color = Pocket6502Colors.PhosphorBright,
+                        fontSize = 12.sp,
+                        fontFamily = Pocket6502FontFamily,
+                        maxLines = 1,
+                        modifier = Modifier.basicMarquee()
+                    )
+                    if (state is DownloadState.Failed) {
+                        Text(
+                            text = state.reason,
+                            color = Pocket6502Colors.AsimovIconFailed,
+                            fontSize = 10.sp,
+                            fontFamily = Pocket6502FontFamily
+                        )
+                    }
+                    if (state is DownloadState.Complete && state.disks.isNotEmpty()) {
+                        // Where the zip went: one line per disk, scrolling when long.
+                        Text(
+                            text = "Unpacked into your folder:",
+                            color = Pocket6502Colors.Phosphor,
+                            fontSize = 10.sp,
+                            fontFamily = Pocket6502FontFamily
+                        )
+                        state.disks.forEach { disk ->
+                            Text(
+                                text = "▸ " + ZipUnpack.shortName(disk.name, entry.name) +
+                                    if (disk.kept) " (kept yours)" else "",
+                                color = Pocket6502Colors.Phosphor,
+                                fontSize = 10.sp,
+                                fontFamily = Pocket6502FontFamily,
+                                maxLines = 1,
+                                modifier = Modifier.basicMarquee()
+                            )
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = label ?: entry.name.substringAfterLast('.', "").uppercase(),
+                    color = when {
+                        isFailed -> Pocket6502Colors.AsimovIconFailed
+                        stalled -> Pocket6502Colors.Warning
+                        busy -> Pocket6502Colors.PhosphorBright
+                        else -> Pocket6502Colors.PhosphorMuted
+                    },
+                    fontSize = 9.sp,
+                    fontFamily = Pocket6502FontFamily,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    softWrap = false
+                )
             }
         }
     }

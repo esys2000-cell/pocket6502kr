@@ -51,5 +51,6 @@ class AppSaveStateStore(
         else -> null
     }
     override fun folderPath(drive: Int): String? = slots.folderPath(drive)
+    override fun isWriteProtected(drive: Int): Boolean = slots.isWriteProtected(drive)
     override fun writeThumbnail(frame: IntArray?, path: String) { writeScreenThumbnail(frame, path) }
 }

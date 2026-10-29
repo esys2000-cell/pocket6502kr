@@ -29,7 +29,10 @@ data class MachineConfig(
     val mockingboardVolumePercent: Int,
     val audioMuted: Boolean,
     /** START A PROGRAM: the file to start instead of the disk's menu, for this boot only. */
-    val autoStart: AutoStart.Target? = null
+    val autoStart: AutoStart.Target? = null,
+    /** WRITE PROTECT set by the user for the disks in D1 and D2 (inserting a disk reads it from the file instead). */
+    val drive1Protected: Boolean = false,
+    val drive2Protected: Boolean = false
 )
 
 sealed class StartResult {
@@ -182,6 +185,14 @@ class MachineController(
             if (failed.isNotEmpty()) messages += "Settings failed: ${failed.joinToString()}"
 
             afterInit?.invoke(bridge)?.let(messages::addAll)
+
+            // After afterInit: loading a save state puts the disks in again,
+            // which takes WRITE PROTECT from the file. Only turned on: off
+            // would undo a disk the file itself makes read-only.
+            val unprotected = mutableListOf<String>()
+            if (config.drive1Protected) bridge.nativeSetWriteProtect(1, true).let { if (it < 0) unprotected += "D1 $it" }
+            if (config.drive2Protected) bridge.nativeSetWriteProtect(2, true).let { if (it < 0) unprotected += "D2 $it" }
+            if (unprotected.isNotEmpty()) messages += "Write protect failed: ${unprotected.joinToString()}"
 
             // Start in the pause state wanted right now (a menu or dialog may
             // have opened while booting), then run.

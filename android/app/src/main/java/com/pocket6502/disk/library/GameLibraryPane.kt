@@ -9,19 +9,19 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pocket6502.core.FindState
+import com.pocket6502.ui.components.FindBar
+import com.pocket6502.ui.components.FindStateSaver
 import com.pocket6502.ui.components.rememberUniqueKeys
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
@@ -29,7 +29,6 @@ import com.pocket6502.ui.theme.phosphorClickable
 import kotlinx.coroutines.launch
 import com.pocket6502.core.AutoStart
 import com.pocket6502.disk.RunningGame
-import com.pocket6502.core.Pocket6502Constants
 
 /** What the grid and game page ask the app to do. */
 class LibraryActions(
@@ -111,21 +110,19 @@ fun GameLibraryPane(
         return
     }
 
-    var query by rememberSaveable(library.folder) { mutableStateOf("") }
+    var find by rememberSaveable(library.folder, stateSaver = FindStateSaver) { mutableStateOf(FindState()) }
     val gridState = rememberLazyGridState()
     val scope = rememberCoroutineScope()
-    val shown = remember(library.games, query) {
-        val q = query.trim().lowercase()
-        if (q.isEmpty()) library.games else library.games.filter { g ->
-            g.fullTitle.lowercase().contains(q) || g.contains.any { it.lowercase().contains(q) } ||
-                g.presentDisks.any { it.fileName.lowercase().contains(q) }
+    val shown = remember(library.games, find) {
+        if (!find.filtering) library.games else library.games.filter { g ->
+            find.matches(listOf(g.fullTitle) + g.contains + g.presentDisks.map { it.fileName })
         }
     }
     // One copy for the count, the keys and the cards: the grid reads its items
     // later than this, and library.subfolders may have changed by then (going
     // back up a folder), which made the keys too short and crashed.
     val subfolders = library.subfolders
-    val folderCount = if (query.isBlank()) subfolders.size + (if (canGoBack) 1 else 0) else 0
+    val folderCount = if (!find.filtering) subfolders.size + (if (canGoBack) 1 else 0) else 0
     val gameKeys = rememberUniqueKeys(shown, what = "card", prefix = "game:") { it.id }
     val folderKeys = rememberUniqueKeys(subfolders, what = "folder", prefix = "dir:") { it.documentId }
 
@@ -134,17 +131,23 @@ fun GameLibraryPane(
         // the cards below already show where you are.
         Row(modifier = Modifier.fillMaxWidth().height(32.dp), verticalAlignment = Alignment.CenterVertically) {
             if (library.status == GameLibrary.Status.READY) {
-                Text(
-                    text = titleCountText(library.games.size),
-                    color = Pocket6502Colors.PhosphorBright,
-                    fontSize = 10.sp,
-                    fontFamily = Pocket6502FontFamily,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    softWrap = false
-                )
-                Spacer(Modifier.width(8.dp))
-                SearchBox(query, { query = it }, Modifier.weight(1f))
+                FindBar(
+                    find = find,
+                    onChange = { find = it },
+                    placeholder = "SEARCH TITLES",
+                    shown = shown.size,
+                    total = library.games.size
+                ) {
+                    Text(
+                        text = titleCountText(library.games.size),
+                        color = Pocket6502Colors.PhosphorBright,
+                        fontSize = 10.sp,
+                        fontFamily = Pocket6502FontFamily,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
                 Spacer(Modifier.width(6.dp))
                 SmallButton("REFRESH") { library.build() }
             } else {
@@ -185,10 +188,10 @@ fun GameLibraryPane(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(bottom = 12.dp)
             ) {
-                if (canGoBack && query.isBlank()) {
+                if (canGoBack && !find.filtering) {
                     item(key = "..") { FolderCard(".. (back)", actions.onBack) }
                 }
-                if (query.isBlank()) {
+                if (!find.filtering) {
                     items(subfolders.size, key = { folderKeys[it] }) { index ->
                         val sub = subfolders[index]
                         FolderCard(sub.name) { actions.onOpenSubfolder(sub) }
@@ -211,9 +214,9 @@ fun GameLibraryPane(
                         onClick = { onCardTap(game) { openGameId = it } }
                     )
                 }
-                if (library.status == GameLibrary.Status.READY && shown.isEmpty() && query.isNotBlank()) {
+                if (library.status == GameLibrary.Status.READY && shown.isEmpty() && find.filtering) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
-                        Text("No title matches \"$query\"", color = Pocket6502Colors.PhosphorMuted,
+                        Text("No title matches \"${find.needle}\"", color = Pocket6502Colors.PhosphorMuted,
                             fontFamily = Pocket6502FontFamily, fontSize = 12.sp, modifier = Modifier.padding(12.dp))
                     }
                 }
@@ -275,30 +278,6 @@ private fun onCardTap(
     // Every card opens its game page, even with one disk: the page is where
     // BOOT, the D1/D2 buttons and the picture are. Booting is one more tap.
     openPage(game.id)
-}
-
-@Composable
-private fun SearchBox(value: String, onChange: (String) -> Unit, modifier: Modifier) {
-    Box(
-        modifier = modifier
-            .height(28.dp)
-            .clip(RoundedCornerShape(6.dp))
-            .border(1.dp, Pocket6502Colors.Divider, RoundedCornerShape(6.dp))
-            .padding(horizontal = 8.dp),
-        contentAlignment = Alignment.CenterStart
-    ) {
-        if (value.isEmpty()) {
-            Text("SEARCH", color = Pocket6502Colors.PhosphorDim, fontFamily = Pocket6502FontFamily, fontSize = 11.sp)
-        }
-        BasicTextField(
-            value = value,
-            onValueChange = { onChange(it.take(Pocket6502Constants.MAX_SEARCH_LENGTH)) },
-            singleLine = true,
-            textStyle = TextStyle(color = Pocket6502Colors.Phosphor, fontFamily = Pocket6502FontFamily, fontSize = 12.sp),
-            cursorBrush = SolidColor(Pocket6502Colors.Phosphor),
-            modifier = Modifier.fillMaxWidth()
-        )
-    }
 }
 
 /**

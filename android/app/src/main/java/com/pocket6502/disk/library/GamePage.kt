@@ -50,7 +50,8 @@ private fun reachable(disk: LibraryDisk, library: GameLibrary): Reachable? {
 /** The one dialog a game page has open, if any. */
 private sealed interface PageDialog {
     /** Which disk to start from (▶ BOOT when it asks, or ▶ BOOT ANOTHER DISK). */
-    data object ChooseDisk : PageDialog
+    /** [remember]: opened by ▶ BOOT asking, so the pick is saved for next time. */
+    data class ChooseDisk(val remember: Boolean = false) : PageDialog
     data object StartProgram : PageDialog
     data object Rename : PageDialog
     data class MoveDisk(val disk: LibraryDisk) : PageDialog
@@ -94,6 +95,13 @@ fun GamePage(
 
     fun boot(target: Reachable) {
         actions.onBoot(game, target.uri, target.name, target.path)
+    }
+
+    // ★ BOOT on a row: the disk BOOT starts from now on. The ★ moving to
+    // that row is the confirmation.
+    fun makeBoot(disk: LibraryDisk) {
+        if (disk.fileName == game.bootDisk && !game.bootAsks) return
+        library.setBoot(game, disk.fileName)
     }
 
     // START A PROGRAM: the programs that can be started, read from the card's
@@ -216,32 +224,25 @@ fun GamePage(
                         if (!game.isIIgs) {
                             if (bootRow != null && bootTarget != null) {
                                 // A guess, or a disk BOOT never starts (one moved onto the card):
-                                // BOOT asks, listing every disk, so each can still be started.
+                                // BOOT asks once, listing every disk, and remembers the pick.
                                 Cta("▶ BOOT", filled = true) {
-                                    if (game.bootAsks) dialog = PageDialog.ChooseDisk else boot(bootTarget)
+                                    if (game.bootAsks) dialog = PageDialog.ChooseDisk(remember = true) else boot(bootTarget)
                                 }
                                 if (startRows.isNotEmpty()) Cta("▶ START A PROGRAM", filled = false) { dialog = PageDialog.StartProgram }
                             } else {
-                                Cta("▶ BOOT ANOTHER DISK", filled = true) { dialog = PageDialog.ChooseDisk }
+                                Cta("▶ BOOT ANOTHER DISK", filled = true) { dialog = PageDialog.ChooseDisk() }
                             }
                             Cta("★ LOAD SAVE", filled = false) { actions.onShowSaves(game) }
                         }
                         Cta("PROGRAMS ON DISK", filled = false) { actions.onEditPrograms(game) }
                     }
-                    if (!game.isIIgs) {
-                        // Which file BOOT starts, so same-named disks (.dsk
-                        // and .zip) can't surprise; and whether it's a guess.
-                        if (bootRow != null && bootTarget != null) {
-                            Text("Starts: ${bootRow.fileName}", color = Pocket6502Colors.PhosphorBright,
-                                fontFamily = Pocket6502FontFamily, fontSize = 10.sp, lineHeight = 12.sp,
-                                maxLines = 2, overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(top = 2.dp))
-                            if (game.bootAsks) {
-                                Text(if (!game.bootSure) "(a guess · BOOT asks which disk)" else "(BOOT asks which disk)",
-                                    color = Pocket6502Colors.Amber,
-                                    fontFamily = Pocket6502FontFamily, fontSize = 10.sp)
-                            }
-                        }
+                    // The lit ★ BOOT on a row says which disk BOOT starts; only a
+                    // guess needs saying here, as BOOT will ask.
+                    if (!game.isIIgs && game.bootAsks && bootRow != null && bootTarget != null) {
+                        Text("BOOT asks which disk · or tap ☆ BOOT on one to choose",
+                            color = Pocket6502Colors.Amber,
+                            fontFamily = Pocket6502FontFamily, fontSize = 10.sp, lineHeight = 12.sp,
+                            modifier = Modifier.padding(top = 2.dp))
                     }
                 }
                 }
@@ -266,6 +267,11 @@ fun GamePage(
                     }
                 }
                 itemsIndexed(release.disks, key = { _, d -> d.fileName + d.present }) { index, disk ->
+                val bootMark = when {
+                    game.isIIgs || disk !in game.bootChoices -> null
+                    disk.fileName == game.bootDisk && !game.bootAsks -> BootMark.BOOTS
+                    else -> BootMark.CAN_BOOT
+                }
                 DiskRow(
                     number = index + 1,
                     disk = disk,
@@ -277,7 +283,9 @@ fun GamePage(
                     isHardDisk = disk.fileName.lowercase().endsWith(".hdv"),
                     onInsert = { t, drive -> actions.onInsert(t.uri, t.name, t.path, drive) },
                     onEject = actions.onEject,
-                    onMove = { dialog = PageDialog.MoveDisk(disk) }
+                    onMove = { dialog = PageDialog.MoveDisk(disk) },
+                    bootMark = bootMark,
+                    onMakeBoot = { makeBoot(disk) }
                 )
                 }
             }
@@ -287,16 +295,23 @@ fun GamePage(
     fun close() { dialog = null }
     when (val d = dialog) {
         null -> {}
-        PageDialog.ChooseDisk -> {
+        is PageDialog.ChooseDisk -> {
             // Extras don't start the game; with several releases, say which.
             val options = game.disks.filter { !it.extra || game.disks.all { x -> x.extra } }
                 .mapNotNull { x -> reach(x)?.let { x to it } }
             ChoiceDialog(
-                title = "Which disk do you want to start from?",
+                title = if (d.remember) "Which disk do you want to start from? BOOT will start it from now on."
+                else "Which disk do you want to start from?",
                 choices = options.map { (disk, r) -> chooseLabel(disk, r, game, bootRow) } + "CANCEL",
                 onChoice = { i ->
                     close()
-                    options.getOrNull(i)?.let { (_, r) -> boot(r) }
+                    options.getOrNull(i)?.let { (disk, r) ->
+                        // Only one of the card's own disks, here, is remembered.
+                        if (d.remember && disk in game.bootChoices && r.elsewhere == null) {
+                            library.setBoot(game, disk.fileName)
+                        }
+                        boot(r)
+                    }
                 }
             )
         }
@@ -318,8 +333,11 @@ fun GamePage(
     }
 }
 
+/** A disk row's ★ BOOT: lit on the disk ▶ BOOT starts, unlit on the others it could. */
+private enum class BootMark { BOOTS, CAN_BOOT }
+
 /**
- * A row of the "Which disk?" list: ▶ on the disk "Starts:" names (the usual
+ * A row of the "Which disk?" list: ▶ on the disk BOOT starts (the usual
  * pick); the release when there are several; where it is when it's in
  * another folder. A disk the catalog doesn't know as this game's (moved in)
  * shows its file name: its label alone ("Disk 1") could be any game's.
@@ -386,7 +404,10 @@ private fun DiskRow(
     isHardDisk: Boolean,
     onInsert: (Reachable, Int) -> Unit,
     onEject: (Int) -> Unit,
-    onMove: () -> Unit
+    onMove: () -> Unit,
+    /** Null: no ★ BOOT (one disk, missing, or an extra). */
+    bootMark: BootMark?,
+    onMakeBoot: () -> Unit
 ) {
     val missing = !disk.present
     val dim = missing && target == null
@@ -421,6 +442,11 @@ private fun DiskRow(
                 color = if (dim) Pocket6502Colors.PhosphorDim else Pocket6502Colors.PhosphorMuted,
                 fontFamily = Pocket6502FontFamily, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
             )
+        }
+        // Lit: the disk ▶ BOOT starts. Tapping an unlit one makes it that disk.
+        bootMark?.let { mark ->
+            val boots = mark == BootMark.BOOTS
+            SmallButton(if (boots) "★ BOOT" else "☆ BOOT", active = boots, onClick = onMakeBoot)
         }
         // The button of the drive the disk is in is lit up; tapping a lit
         // button takes the disk out, tapping an unlit one puts it in.

@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.core.displayName
+import com.pocket6502.core.FindState
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -41,9 +42,8 @@ sealed interface CustomProfileDestination {
     data class Manager(
         val family: AppleKeyboardFamily,
         val selectedId: String?,
-        val searchOpen: Boolean = false,
-        val searchQuery: String = "",
-        val appliedFilter: String = ""
+        /** The FIND box over the list (kept through the editor and back). */
+        val find: FindState = FindState()
     ) : CustomProfileDestination
 
     data class Editor(
@@ -288,24 +288,9 @@ class CustomProfilesViewModel(
         updateManager { it.copy(selectedId = profileId) }
     }
 
-    fun openManagerSearch() {
-        updateManager {
-            it.copy(searchOpen = true, searchQuery = it.appliedFilter)
-        }
-    }
-
-    fun updateManagerSearchQuery(query: String) {
-        updateManager { it.copy(searchQuery = query) }
-    }
-
-    fun applyManagerFilter() {
-        updateManager { it.copy(appliedFilter = it.searchQuery.trim()) }
-    }
-
-    fun clearManagerFilter() {
-        updateManager {
-            it.copy(searchOpen = false, searchQuery = "", appliedFilter = "")
-        }
+    /** The FIND box changed (opened, typed in or cleared). */
+    fun updateManagerFind(find: FindState) {
+        updateManager { it.copy(find = find) }
     }
 
     fun useProfile(profileId: String) {
