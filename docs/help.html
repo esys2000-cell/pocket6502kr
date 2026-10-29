@@ -133,7 +133,7 @@ buttons fit.</p>
 
 <table class="gesture-table">
   <tr><th>Button</th><th>What it does</th></tr>
-  <tr><td>SYS</td><td>Reset, speed, audio, Apple model and ROMs - see <a href="#system-settings">System Settings</a></td></tr>
+  <tr><td>SYS</td><td>Reset, power off, speed, audio, Apple model and ROMs - see <a href="#system-settings">System Settings</a></td></tr>
   <tr><td>GAME</td><td>★ SAVE and ▶ LOAD - see <a href="#save-states">Save States</a>; ▣ SET AS PICTURE - see <a href="#pictures">Pictures</a>; AUTOSAVE SESSION - see <a href="#autosave-session">AUTOSAVE SESSION setting</a></td></tr>
   <tr><td>DISK</td><td>Opens your disk library - see <a href="#loading-disks">Loading Disks</a></td></tr>
   <tr><td>INPUT</td><td>How you play (Split, Full, Controller, Touchscreen), profiles, haptics and paste - see <a href="#input-modes">Input Modes</a></td></tr>
@@ -156,10 +156,14 @@ each have a light and a <strong>▾</strong>, followed by the current track and 
   <tr><th>Shows</th><th>Meaning</th></tr>
   <tr><td>Green light, R</td><td>Reading</td></tr>
   <tr><td>Red light, W</td><td>Writing (the game is saving to the disk)</td></tr>
-  <tr><td>Amber light, WP</td><td>The disk is write-protected</td></tr>
   <tr><td>Dim light, S</td><td>The drive motor is spinning</td></tr>
   <tr><td>-</td><td>No disk</td></tr>
 </table>
+<p>A write-protected drive's <strong>D1</strong> or <strong>D2</strong> sits on a
+silver background, and its light still shows reading and spinning. See
+<strong>WRITE PROTECT</strong> in <a href="#quick-swap">Swapping disks quickly</a>.</p>
+<div class="screenshot"><img src="screenshots/36-write-protect.jpg" alt="The toolbar with D1 write-protected: D1, its light and ▾ on a silver background, D2 as usual"></div>
+<p class="caption">Above: D1 write-protected, D2 not.</p>
 
 <h3 id="quick-swap">Swapping disks quickly</h3>
 <p>Tap <strong>D1 ▾</strong> or <strong>D2 ▾</strong> to change the disk in
@@ -189,7 +193,12 @@ another disk.</p>
   but can't change it. Tap it to switch it <strong>ON</strong> or
   <strong>OFF</strong>. While it's on, that drive's light on the toolbar
   (<strong>D1</strong> or <strong>D2</strong>) sits on a silver background.
-  It lasts until the disk is taken out or swapped</li>
+  You can set it before the game starts, or with nothing running. It stays
+  through RESET and POWER OFF, and a save state keeps it: loading the save,
+  or ▶ CONTINUE, puts it back on (saves made before this version load
+  without it). It goes when the disk is taken out or
+  swapped, and when you start a game from the disk library (its disk goes in
+  afresh)</li>
   <li><strong>OPEN DISK BROWSER</strong> at the bottom opens the disk library
   for that drive</li>
 </ul>
@@ -210,13 +219,13 @@ disk lights shows how fast it is, e.g. <strong>2X</strong> or
 It shows your disks as <strong>title cards</strong>: all the disks of one game
 are one card, with a clean name, instead of a long list of file names.</p>
 
-<div class="screenshot"><img src="screenshots/03-library-grid-annotated.jpg" alt="Disk library with numbered callouts: the drives, Change Folder, Asimov Library, the title count and SEARCH, REFRESH, LIST, and the title cards, among them three compilations marked 3 PROGRAMS, 4 PROGRAMS and 6 PROGRAMS"></div>
+<div class="screenshot"><img src="screenshots/03-library-grid-annotated.jpg" alt="Disk library with numbered callouts: the drives, Change Folder, Asimov Library, the title count and FIND, REFRESH, LIST, and the title cards, among them three compilations marked 3 PROGRAMS, 4 PROGRAMS and 6 PROGRAMS"></div>
 <p class="caption">Above: The disk library, with compilation disks (<strong>3 PROGRAMS</strong>, <strong>4 PROGRAMS</strong>, <strong>6 PROGRAMS</strong>), games with several disks (<strong>2 DISKS</strong>), and pictures set for some cards.</p>
 <ul class="callout-list">
   <li><strong>Drives</strong> - what's in D1, D2 and HD, with ⏏ to take a disk out. To put a disk in, use the buttons on its <a href="#title-page">title page</a></li>
   <li><strong>Set Folder / Change Folder</strong> - choose the folder where your disk images live</li>
   <li><strong>Asimov Library</strong> - browse and download disks from the online Asimov archive</li>
-  <li><strong>Top bar</strong> - how many titles, SEARCH, REFRESH, <strong>☰ LIST</strong> and <strong>✕</strong> to close</li>
+  <li><strong>Top bar</strong> - how many titles, FIND, REFRESH, <strong>☰ LIST</strong> and <strong>✕</strong> to close</li>
   <li><strong>Title cards</strong> - one per game. Tap one to open its page</li>
 </ul>
 <p>With more than 24 cards, an <strong>A-Z</strong> strip on the right lets you
@@ -270,17 +279,21 @@ Other disks are grouped by their file names: <em>Ultima V - Disk 1</em>,
 the wrong card, see <a href="#fixing-cards">Fixing a card</a>. Your files are
 never renamed or moved.</div>
 
-<h3>Searching</h3>
-<p>Type in <strong>SEARCH</strong> to show only the cards that match. It looks
-at the titles, the games on a compilation disk and the file names, so
-<em>choplifter</em> also finds a disk named
+<h3 id="find">Searching with FIND</h3>
+<p>The disk library, the profile list and the Asimov Library all search the
+same way. Tap <strong>FIND</strong> and start typing: the list shows only what
+matches as you type, with how many match (e.g. <em>12 / 340</em>). Case
+doesn't matter. Tap <strong>CLEAR</strong> to empty the box and see
+everything again.</p>
+<p>In the disk library FIND looks at the titles, the games on a compilation
+disk and the file names, so <em>choplifter</em> also finds a disk named
 <em>angel-1_choplifter_minitman_phaserfire.dsk</em>.</p>
 
 <h3 id="title-page">The title page</h3>
 <p>Tap a card to open its page. This is where you start the game and put its
 disks in the drives.</p>
 
-<div class="screenshot"><img src="screenshots/20-title-page-annotated.jpg" alt="The title page of a game with several disks, with numbered callouts: the picture, the name and disk count, the BOOT, LOAD SAVE and PROGRAMS ON DISK buttons, the Starts line, the disk rows with D1 and D2 buttons and MOVE TO TITLE, and RENAME"></div>
+<div class="screenshot"><img src="screenshots/20-title-page-annotated.jpg" alt="The title page of a game with several disks, with numbered callouts: the picture, the name and disk count, the BOOT, LOAD SAVE and PROGRAMS ON DISK buttons, the disk rows with ★ BOOT on the disk BOOT starts, ☆ BOOT on the others, D1 and D2 buttons and MOVE TO TITLE, and RENAME"></div>
 <p class="caption">Above: The page of <strong>Ultima V</strong>, with all 8 disks in the folder and none in a drive yet.</p>
 <ul class="callout-list">
   <li><strong>The picture</strong>, or "▣ NO PICTURE YET" and instructions on how to set one.
@@ -303,9 +316,11 @@ disks in the drives.</p>
   on the disk (see <a href="#programs">Disks with several programs</a>). A disk
   with several programs also has <strong>▶ START A PROGRAM</strong>. If the
   buttons don't fit on one line, they carry on on the next</li>
-  <li><strong>Starts:</strong> - the file BOOT will start</li>
   <li><strong>The disks</strong> - under a line, one row each, in order, with
-  D1 / D2 (or HD) buttons and <strong>MOVE TO TITLE</strong></li>
+  D1 / D2 (or HD) buttons and <strong>MOVE TO TITLE</strong>. On a game with
+  several disks, each one BOOT could start also has a BOOT mark:
+  <strong>★ BOOT</strong>, lit, on the disk BOOT starts, and
+  <strong>☆ BOOT</strong> on the others (see <a href="#booting">Starting a game</a>)</li>
   <li><strong>RENAME</strong> - change the name shown on the card, up to 80
   characters. <strong>ORIGINAL NAME</strong> brings back the first name; SAVE
   stays grey while the box is empty. Your files aren't renamed</li>
@@ -320,14 +335,19 @@ disks in the drives.</p>
   Otherwise Pocket6502 picks the likeliest disk: one named <em>boot</em>,
   <em>program</em>, <em>master</em> or <em>player</em>, then the lowest disk
   number or side A, then the first name A-Z</li>
-  <li>The <strong>Starts:</strong> line shows the file it will start. When it's
-  a guess, it also says <em>(a guess · BOOT asks which disk)</em>: tapping
+  <li>The disk BOOT starts has a lit <strong>★ BOOT</strong> on its row. To
+  start from another disk, tap <strong>☆ BOOT</strong> on that row: it lights
+  up, and BOOT starts that disk from now on. This works on any card, including
+  games in the built-in list. Tap ☆ BOOT on the list's own disk to go back to
+  it</li>
+  <li>When Pocket6502 can only guess, no ★ BOOT is lit and the page says
+  <em>BOOT asks which disk · or tap ☆ BOOT on one to choose</em>. Tapping
   <strong>▶ BOOT</strong> then lists the disks, with <strong>▶</strong> on the
-  likeliest one, so you pick before it starts</li>
+  likeliest one. The disk you pick is remembered, so BOOT doesn't ask
+  again</li>
   <li>A disk you <a href="#fixing-cards">moved onto the card</a> from another
-  game is never BOOT's pick, even if its name reads <em>Disk 1</em>. On a card
-  with one, <strong>▶ BOOT</strong> asks which disk too (it says <em>(BOOT asks
-  which disk)</em>), listing the moved disk by its file name</li>
+  game is never BOOT's pick, even if its name reads <em>Disk 1</em>. To start
+  from it, tap its <strong>☆ BOOT</strong></li>
   <li>Disks of <strong>other games</strong> are taken out of the drives (and any
   saves on them are written back to your files). Disks of the same game stay
   where they are</li>
@@ -337,10 +357,10 @@ disks in the drives.</p>
   <span class="kbd">GAME</span> → <strong>★ SAVE</strong> before you open the
   library</li>
 </ul>
-<div class="screenshot"><img src="screenshots/31-boot-asks.jpg" alt="Which disk do you want to start from? over the Bandits page: ▶ bandits.dsk, then boulderdash_1.dsk, then CANCEL"></div>
-<p class="caption">Above: <strong>▶ BOOT</strong> on Bandits, which has a disk moved onto
-it. The <strong>▶</strong> marks bandits.dsk, the disk on its <strong>Starts:</strong>
-line; the moved disk is listed by its file name.</p>
+<div class="screenshot"><img src="screenshots/31-boot-asks.jpg" alt="Which disk do you want to start from? BOOT will start it from now on. Over the A Question of Scruples (4am crack) page: ▶ Disk A, then Disk B, then CANCEL"></div>
+<p class="caption">Above: <strong>▶ BOOT</strong> on the 4am crack of <em>A Question of
+Scruples</em>, which isn't in the built-in list. The <strong>▶</strong> marks
+the likeliest disk; the one you pick gets the lit ★ BOOT.</p>
 
 <h3>Putting a disk in a drive</h3>
 <p>Each disk row has <strong>D1</strong> and <strong>D2</strong> buttons
@@ -412,9 +432,10 @@ choose where the disk goes.</p>
 <p><strong>Putting a disk back:</strong> if you moved a disk to the wrong card,
 open the card it's on now. Here, <em>boulderdash_1.dsk</em> was moved onto
 <strong>Bandits</strong>:</p>
-<div class="screenshot"><img src="screenshots/24-moved-disk-annotated.jpg" alt="The Bandits title page: Starts: bandits.dsk and (BOOT asks which disk) in amber; rows 1 Bandits, bandits.dsk and 2 Disk 1, boulderdash_1.dsk. Callout 1 on the boulderdash_1.dsk row; callout 2 on that row's MOVE TO TITLE button"></div>
-<p class="caption">Above: The Bandits page. The moved disk is just another row. Tapping
-<strong>▶ BOOT</strong> asks which disk (see <a href="#booting">Starting a game</a>), so the moved disk can be started too.</p>
+<div class="screenshot"><img src="screenshots/24-moved-disk-annotated.jpg" alt="The Bandits title page: rows 1 Bandits, bandits.dsk with ★ BOOT lit and 2 Disk 1, boulderdash_1.dsk with ☆ BOOT. Callout 1 on the boulderdash_1.dsk row; callout 2 on that row's MOVE TO TITLE button"></div>
+<p class="caption">Above: The Bandits page. The moved disk is just another row. BOOT
+still starts bandits.dsk (★ BOOT); tap ☆ BOOT on the moved disk to start from it
+instead (see <a href="#booting">Starting a game</a>).</p>
 <ul class="callout-list">
   <li><strong>The moved disk</strong> - boulderdash_1.dsk, which doesn't
   belong to Bandits</li>
@@ -599,9 +620,11 @@ cards. The Asimov Library also uses this layout.</p>
 <ul class="callout-list">
   <li><strong>Drives</strong> - D1, D2 and HD. Tap a drive to choose where the next disk goes</li>
   <li><strong>Eject (⏏)</strong> - removes the disk from that drive</li>
-  <li><strong>WP</strong> (D1 and D2, next to ⏏) - write-protects the disk so
-  the game can read it but not change it. Amber while on. Same as
-  <strong>WRITE PROTECT</strong> in the drive's quick swap menu</li>
+  <li><strong>Padlock</strong> (D1 and D2, next to ⏏) - tap it to write-protect
+  the disk, so the game can read it but not change it. Closed on a silver
+  patch, like the write-protect stickers on real floppies, while on; open
+  while off. Same as <strong>WRITE PROTECT</strong> in the drive's quick swap
+  menu</li>
   <li><strong>Set Folder / Change Folder</strong> - choose the folder where your disk images live</li>
   <li><strong>Asimov Library</strong> - browse and download disks from the online Asimov archive</li>
   <li><strong>Your disks</strong> - folders and disk images in your folder</li>
@@ -656,11 +679,46 @@ above, so leave the app first.</div>
 
 <h3 id="asimov-library">Asimov Library</h3>
 <p>Tap <strong>Asimov Library</strong> to browse the online Asimov Apple II
-archive. Search with <strong>FIND</strong>, then tap ⬇ to download a disk. Disks
+archive. Search a folder with <a href="#find">FIND</a>, then tap ⬇ to download a disk. Disks
 are saved into the folder you're currently viewing, and show up on the cards
 straight away with their proper titles. If the file is already there, it asks
 <strong>REPLACE DISK FILE?</strong> instead of saving a second copy. Tap
 <strong>✕</strong> to go back to your own disks.</p>
+
+<p>The ⬇ turns into … as soon as you tap it, and the right end of the row
+says what's happening:</p>
+<table class="gesture-table">
+  <tr><th>You see</th><th>What it means</th></tr>
+  <tr><td>STARTING</td><td>Checking whether the disk is already in your folder</td></tr>
+  <tr><td>QUEUED</td><td>Up to 3 disks download at once; this one is next</td></tr>
+  <tr><td>CONNECTING</td><td>Asking Asimov for the disk</td></tr>
+  <tr><td>42% (or 84 KB)</td><td>Downloading, with a bar filling the row. Shown in KB when Asimov doesn't say how big the disk is</td></tr>
+  <tr><td>WAITING…</td><td>Nothing has come for 5 seconds. A slow connection; it carries on by itself, or stops after 30 seconds</td></tr>
+  <tr><td>SAVING</td><td>Putting the disk in your folder</td></tr>
+  <tr><td>UNPACKING</td><td>A zip: saving the disks inside it into your folder (see <a href="#asimov-zips">Zip files</a>)</td></tr>
+  <tr><td>✓</td><td>Done; the disk is on the cards</td></tr>
+  <tr><td>✕ FAILED</td><td>The line under the name says why, e.g. <em>No connection to Asimov</em>. Tap ✕ to try again</td></tr>
+</table>
+<p>Closing the Asimov Library stops any download that hasn't finished. Your
+folder only gets the disks that finished.</p>
+
+<h4 id="asimov-zips">Zip files</h4>
+<p>A <span class="kbd">.zip</span> from Asimov is unpacked: you get the disks
+inside it, not the zip. The row says <strong>UNPACKING</strong>, then lists
+each disk it saved under <em>Unpacked into your folder</em>, with
+<strong>2 DISKS</strong> (or however many) on the right. The zip's notes and
+pictures aren't kept. FIND finds a zip by the names of the disks it was
+unpacked into.</p>
+<p>That's because the emulator can only use the first disk of a zip, and never
+saves to a zip holding more than one file. So a zip of a 2-disk game like
+<em>A Question of Scruples</em> was stuck on disk A, with WP on. Unpacked, each
+disk goes in its own drive and can be saved to.</p>
+<p>If any of the disks are already in your folder, it asks
+<strong>REPLACE DISK FILES?</strong> once for the whole zip:
+<strong>REPLACE</strong> puts the downloaded disks over yours,
+<strong>SKIP</strong> keeps yours and saves only the new ones, and
+<strong>CANCEL</strong> saves nothing. A zip with no disk in it is saved as
+it is.</p>
 
 <div class="warn">Set a disk folder first. Without one, the button reads
 <strong>Asimov Library · Set Folder</strong> and asks you to choose a folder.</div>
@@ -991,7 +1049,7 @@ the other tab, the line under the tabs tells you to switch model in
   <strong>ACTIVE</strong> is the one in use, shown first; <strong>SELECTED</strong>
   is the one the buttons act on</li>
   <li><strong>SHARE / IMPORT</strong> - send a profile to a friend, or add one from a file</li>
-  <li><strong>FIND</strong> - search your profiles by name</li>
+  <li><strong>FIND</strong> - <a href="#find">search</a> the profiles by name</li>
 </ul>
 
 <table class="gesture-table">
@@ -1004,7 +1062,7 @@ the other tab, the line under the tabs tells you to switch model in
   <tr><td>DELETE</td><td>Delete the selected profile, after asking (not for built-in profiles)</td></tr>
   <tr><td>SHARE</td><td>Send the profile as a <span class="kbd">.pocket6502profile</span> file, e.g. by WhatsApp or email</td></tr>
   <tr><td>IMPORT</td><td>Add a profile from a file</td></tr>
-  <tr><td>FIND</td><td>Search your profiles by name</td></tr>
+  <tr><td>FIND</td><td><a href="#find">Search</a> the profiles by name, as you type</td></tr>
 </table>
 
 <div class="tip">Someone sent you a profile? Open the
@@ -1388,7 +1446,8 @@ game running, it quietly keeps the game as your <strong>AUTOSAVE
 SESSION</strong>. If the app was still running in the background when you come
 back, the game just carries on. If Android closed the app while you were away,
 or you swiped it away, the next time you open Pocket6502 a
-<strong>▶ CONTINUE</strong> panel waits at the bottom of the start screen.</p>
+<strong>▶ CONTINUE</strong> panel waits at the bottom of the start screen.
+<a href="#power-off">SYS → POWER OFF</a> keeps the session the same way.</p>
 <div class="screenshot"><img src="screenshots/19-continue.jpg" alt="The start screen with the CONTINUE panel along the bottom of the display: a picture of Prince of Persia, ▶ CONTINUE, PRINCE OF PERSIA, APPLE IIE ENHANCED · 28 OCT 6:39 PM, D1: the disk's file name, and ✕ at the top right"></div>
 <p class="caption">Above: <strong>CONTINUE</strong> after the app was closed with <strong>Prince of Persia</strong> running. The toolbar and keyboard still work around it.</p>
 <ul>
@@ -1438,15 +1497,36 @@ marks it <strong>ACTIVE</strong>. A change counts straight away.</p>
 <h2 id="system-settings">System Settings (SYS)</h2>
 
 <p>Tap <span class="kbd">SYS</span> on the toolbar:</p>
+<div class="screenshot"><img src="screenshots/35-sys-menu.jpg" alt="The SYS menu open over A Question of Scruples' title screen: RESET, POWER OFF, then SPEED 1X, AUDIO S 50% MB 50%, MODEL IIe Enhanced and ROMS USER SUPPLIED"></div>
+<p class="caption">Above: The SYS menu, playing <strong>A Question of Scruples</strong>.</p>
 
 <table class="gesture-table">
   <tr><th>Item</th><th>What it does</th></tr>
   <tr><td>RESET</td><td>Restarts the Apple II, like turning it off and on. If the machine isn't running yet, it starts it</td></tr>
+  <tr><td>POWER OFF</td><td>Switches the Apple II off and goes back to the start screen. The disks stay in the drives, and what the game wrote to them is saved to your files first, so you can swap disks with nothing running. Greyed out when nothing is running. See <a href="#power-off">Switching off</a></td></tr>
   <tr><td>SPEED&nbsp;&gt;</td><td>0.5X, 1X (normal), 2X or 3X. Your choice is remembered, and loading a save state brings back the speed it was saved at. When it isn't 1X, the toolbar shows it in amber, e.g. <strong>2X</strong></td></tr>
   <tr><td>AUDIO&nbsp;&gt;</td><td>MUTE, plus separate SPEAKER and MOCKINGBOARD volumes</td></tr>
   <tr><td>MODEL&nbsp;&gt;</td><td>II, II Plus, IIe Original or IIe Enhanced</td></tr>
   <tr><td>ROMS&nbsp;&gt;</td><td>Opens <a href="#rom-setup">ROM Setup</a></td></tr>
 </table>
+
+<h3 id="power-off">Switching off</h3>
+<p><strong>POWER OFF</strong> is for when you want to change disks and think
+about it, with no game running that could write to a disk mid-swap. It
+switches off straight away, without asking first, because nothing is lost:</p>
+<ul>
+  <li>The game is kept as the <a href="#resume">AUTOSAVE SESSION</a>, as when
+  you leave the app (unless <a href="#autosave-session">AUTOSAVE SESSION</a>
+  is OFF)</li>
+  <li>What the game wrote to its disks is saved to your files</li>
+  <li>The disks stay in the drives, still write-protected if you set
+  WRITE PROTECT, and ▶ CONTINUE keeps it on</li>
+</ul>
+<p>You're back on the start screen. With OFFER ON START, it shows
+<strong>▶ CONTINUE</strong> to go back into the game. With AUTO RESUME it
+shows ▶ CONTINUE too, and doesn't go back in by itself: you switched off on
+purpose. Or change disks in the <a href="#loading-disks">disk library</a> and
+tap <strong>BOOT</strong> to start afresh.</p>
 
 <!-- ═══════════════════════════════════════════ -->
 <h2 id="rom-setup">ROM Setup</h2>
@@ -1700,8 +1780,8 @@ work.</p>
   <li><strong>Make your library look like a shelf:</strong> On a game's title
   screen, tap GAME → ▣ SET AS PICTURE. Its card shows that picture from then
   on.</li>
-  <li><strong>Find a game fast:</strong> In a big folder, type a few letters into
-  SEARCH, or tap a letter on the A-Z strip.</li>
+  <li><strong>Find a game fast:</strong> In a big folder, tap FIND and type a
+  few letters, or tap a letter on the A-Z strip.</li>
   <li><strong>Skip a compilation's menu:</strong> On its title page, tap
   ▶ START A PROGRAM and pick the game.</li>
   <li><strong>Bigger keys:</strong> In Split mode, unlock a strip and pinch to zoom
