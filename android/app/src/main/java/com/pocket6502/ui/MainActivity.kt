@@ -930,10 +930,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
             onDismiss = customProfilesViewModel::dismissManager,
             onFamilySelect = customProfilesViewModel::selectManagerFamily,
             onSelect = customProfilesViewModel::selectManagerProfile,
-            onSearchOpen = customProfilesViewModel::openManagerSearch,
-            onSearchQueryChange = customProfilesViewModel::updateManagerSearchQuery,
-            onFilter = customProfilesViewModel::applyManagerFilter,
-            onClearFilter = customProfilesViewModel::clearManagerFilter
+            onFindChange = customProfilesViewModel::updateManagerFind
         )
     }
 

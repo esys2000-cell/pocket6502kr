@@ -98,11 +98,15 @@ class LibraryStore(context: Context) {
     companion object {
         /**
          * The library edits file's format. 0 = no number (0.6.0 and before),
-         * the same keys as 1 minus `titles`; 2 adds `starts` (START A PROGRAM). Raise it, and convert in
+         * the same keys as 1 minus `titles`; 2 adds `starts` (START A PROGRAM). `boots` (the disk
+         * BOOT starts, picked by the user) came later without a new number: older apps ignore it. Raise it, and convert in
          * [editsFromJson], whenever a key's meaning changes; a new key that
          * older apps can ignore doesn't need it.
          */
         const val EDITS_SCHEMA_VERSION = 2
+
+        /** Ends every half-written save; never a name the library reads. */
+        private const val TMP_SUFFIX = ".tmp"
 
         fun schemaVersion(text: String): Int = JSONObject(text).optInt("schemaVersion", 0)
 
@@ -135,7 +139,8 @@ class LibraryStore(context: Context) {
                 }.filterValues { it.isNotEmpty() }
             }
             return LibraryEdits(moves = map("moves"), asDisk = map("asDisk"), renames = map("renames"),
-                cards = map("cards"), programs = lists("titles"), starts = starts())
+                cards = map("cards"), programs = lists("titles"), starts = starts(),
+                boots = map("boots").mapValues { it.value.lowercase() }.filterValues { it.isNotEmpty() })
         }
 
         fun editsToJson(edits: LibraryEdits): String {
@@ -146,6 +151,7 @@ class LibraryStore(context: Context) {
                 .put("asDisk", obj(edits.asDisk))
                 .put("renames", obj(edits.renames))
                 .put("cards", obj(edits.cards))
+                .put("boots", obj(edits.boots))
                 .put("titles", JSONObject().apply { edits.programs.forEach { (k, v) -> put(k, JSONArray(v)) } })
                 .put("starts", JSONObject().apply {
                     edits.starts.forEach { (id, byTitle) ->
@@ -165,11 +171,23 @@ class LibraryStore(context: Context) {
         dir.listFiles { f -> f.name.endsWith(".json") && !f.name.endsWith(".edits.json") }?.toList().orEmpty()
 
     private fun writeAtomically(target: File, text: String) {
-        val tmp = File(target.parentFile, target.name + ".tmp")
-        tmp.writeText(text)
-        if (!tmp.renameTo(target)) {
-            target.delete()
-            tmp.renameTo(target)
+        // A new, unique temp file each time (createTempFile never hands out a
+        // name already there), so two writes can't share one; then a rename,
+        // so a reader sees the old file or the new one, never half of one.
+        val tmp = File.createTempFile(target.name + ".", TMP_SUFFIX, target.parentFile)
+        try {
+            tmp.writeText(text)
+            if (!tmp.renameTo(target)) {
+                target.delete()
+                if (!tmp.renameTo(target)) throw java.io.IOException("Couldn't save ${target.name}")
+            }
+        } finally {
+            if (tmp.exists()) tmp.delete()
         }
+    }
+
+    /** Deletes temp files left by a write the app didn't finish (it was killed). */
+    fun deleteLeftoverTemps() {
+        dir.listFiles { f -> f.name.endsWith(TMP_SUFFIX) }?.forEach { it.delete() }
     }
 }

@@ -31,6 +31,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.pocket6502.input.AppleKeyboardFamily
+import com.pocket6502.core.FindState
+import com.pocket6502.ui.components.FindBar
 import com.pocket6502.ui.components.rememberUniqueKeys
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
@@ -59,24 +61,10 @@ fun CustomProfileManager(
     onDismiss: () -> Unit,
     onFamilySelect: (AppleKeyboardFamily) -> Unit,
     onSelect: (String?) -> Unit,
-    onSearchOpen: () -> Unit,
-    onSearchQueryChange: (String) -> Unit,
-    onFilter: () -> Unit,
-    onClearFilter: () -> Unit
+    onFindChange: (FindState) -> Unit
 ) {
-    val searchOpen = manager.searchOpen
-    val searchQuery = manager.searchQuery
-    val appliedFilter = manager.appliedFilter
+    val find = manager.find
     val selectedProfileId = manager.selectedId
-    val searchFocusRequester = remember { FocusRequester() }
-    val keyboardController = LocalSoftwareKeyboardController.current
-    LaunchedEffect(searchOpen) {
-        if (searchOpen) {
-            withFrameNanos { }
-            searchFocusRequester.requestFocus()
-            keyboardController?.show()
-        }
-    }
     LaunchedEffect(profiles, activeProfileId) {
         if (profiles.none { it.id == selectedProfileId }) {
             onSelect(
@@ -85,9 +73,9 @@ fun CustomProfileManager(
             )
         }
     }
-    val displayedProfiles = remember(profiles, activeProfileId, appliedFilter) {
+    val displayedProfiles = remember(profiles, activeProfileId, find) {
         val filtered = profiles
-            .filter { it.name.contains(appliedFilter, ignoreCase = true) }
+            .filter { find.matches(it.name) }
             // Gamepad, the starting profile, before the games; then by name.
             .sortedWith(compareBy({ !BuiltInProfiles.isGamepad(it.id) }, { it.name.lowercase() }))
         val active = filtered.firstOrNull { it.id == activeProfileId }
@@ -131,86 +119,20 @@ fun CustomProfileManager(
                         .padding(horizontal = 10.dp, vertical = 8.dp)
                 )
                 Spacer(Modifier.width(12.dp))
-                if (searchOpen) {
-                    BasicTextField(
-                        value = searchQuery,
-                        onValueChange = { onSearchQueryChange(it.take(com.pocket6502.core.Pocket6502Constants.MAX_SEARCH_LENGTH)) },
-                        singleLine = true,
-                        textStyle = TextStyle(
-                            color = Pocket6502Colors.PhosphorBright,
-                            fontFamily = Pocket6502FontFamily,
-                            fontSize = 11.sp
-                        ),
-                        cursorBrush = SolidColor(Pocket6502Colors.Phosphor),
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                        keyboardActions = KeyboardActions(
-                            onSearch = {
-                                onFilter()
-                                keyboardController?.hide()
-                            }
-                        ),
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .border(
-                                1.dp,
-                                Pocket6502Colors.PhosphorDim,
-                                RoundedCornerShape(4.dp)
-                            )
-                            .background(Pocket6502Colors.EditorBg, RoundedCornerShape(4.dp))
-                            .padding(horizontal = 10.dp, vertical = 8.dp)
-                            .focusRequester(searchFocusRequester),
-                        decorationBox = { inner ->
-                            Box(contentAlignment = Alignment.CenterStart) {
-                                if (searchQuery.isEmpty()) {
-                                    Text(
-                                        text = "SEARCH PROFILES",
-                                        color = Pocket6502Colors.PhosphorMuted,
-                                        fontFamily = Pocket6502FontFamily,
-                                        fontSize = 10.sp
-                                    )
-                                }
-                                inner()
-                            }
-                        }
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    ProfileManagerAction(
-                        label = "FILTER",
-                        enabled = true,
-                        onClick = {
-                            onFilter()
-                            keyboardController?.hide()
-                        },
-                        modifier = Modifier.width(66.dp)
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    ProfileManagerAction(
-                        label = "CLEAR",
-                        enabled = true,
-                        onClick = {
-                            onClearFilter()
-                            keyboardController?.hide()
-                        },
-                        modifier = Modifier.width(62.dp)
-                    )
-                } else {
+                FindBar(
+                    find = find,
+                    onChange = onFindChange,
+                    placeholder = "SEARCH PROFILES",
+                    shown = displayedProfiles.size,
+                    total = profiles.size
+                ) {
                     Text(
-                        text = if (appliedFilter.isEmpty()) {
-                            "$ownCount MINE · $builtInCount BUILT-IN"
-                        } else {
-                            "${displayedProfiles.size} / ${profiles.size}"
-                        },
+                        text = "$ownCount MINE · $builtInCount BUILT-IN",
                         color = Pocket6502Colors.PhosphorMuted,
                         fontFamily = Pocket6502FontFamily,
-                        fontSize = 10.sp
-                    )
-                    Spacer(Modifier.weight(1f))
-                    ProfileManagerAction(
-                        label = "FIND",
-                        enabled = true,
-                        onClick = onSearchOpen,
-                        modifier = Modifier.width(62.dp)
+                        fontSize = 10.sp,
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
             }

@@ -82,13 +82,7 @@ object Pocket6502Colors {
     val IIgsCoverText = Color(0xFF8A8A8A)
 
     // Asimov download browser.
-    val AsimovSearchBg = Color(0xFF040C06)
-    val AsimovFilterBg = Color(0xFF0A2812)
-    val AsimovClearText = Color(0xFFDCB450)
-    val AsimovClearBg = Color(0xFF1E1408)
-    val AsimovClearBorder = Color(0xFF64501E)
     val AsimovCountText = Color(0xFF88AA88)
-    val AsimovFindBg = Color(0xFF0A1A2A)
     val AsimovProgress = Color(0xFF2E7D4F)
     val AsimovRowFailed = Color(0xFF2A1616)
     val AsimovRowQueued = Color(0xFF161E2A)

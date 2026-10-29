@@ -49,23 +49,39 @@ data class LibraryGame(
     /** The label of the catalog's boot disk when it isn't in the folder. */
     val missingBootLabel: String?,
     val isHardDisk: Boolean,
-    /**
-     * The card has playable disks BOOT never picks: ones the catalog doesn't
-     * know as this game's (moved in, or joined by name). BOOT then asks
-     * which disk, so they can still be started.
-     */
-    val hasDisksBootSkips: Boolean = false
+    /** True when [bootDisk] is the disk the user picked (★ BOOT, or answering BOOT): it never asks then. */
+    val bootChosen: Boolean = false,
+    /** The disk BOOT would start without the user's pick (null: none, e.g. the boot disk is missing). */
+    val usualBootDisk: String? = bootDisk,
+    /** Whether BOOT would ask without the user's pick. */
+    val usualBootAsks: Boolean = false
 ) {
     val presentDisks: List<LibraryDisk> get() = disks.filter { it.present }
     val missingDisks: List<LibraryDisk> get() = disks.filter { !it.present }
     val fullTitle: String get() = if (subtitle != null) "$title: $subtitle" else title
 
     /**
-     * ▶ BOOT asks which disk instead of starting one: its pick is a guess, or
-     * the card has a disk it never starts (one moved on). Two taps, but every
-     * disk can be started.
+     * The disks that can be made the boot disk (★ BOOT on their row): the
+     * card's own disks here that start the game; extras only when that's all
+     * there is. Empty when there's nothing to choose between.
      */
-    val bootAsks: Boolean get() = !bootSure || hasDisksBootSkips
+    val bootChoices: List<LibraryDisk>
+        get() = presentDisks.filter { !it.extra || presentDisks.all { d -> d.extra } }.takeIf { it.size > 1 }.orEmpty()
+
+    /**
+     * What to save when the user makes [fileName] the boot disk: the name, or
+     * null when it's the disk BOOT starts anyway, so no edit is kept and the
+     * card follows the catalog (or its only disk) again.
+     */
+    fun bootPick(fileName: String): String? =
+        if (fileName == usualBootDisk && !usualBootAsks) null else fileName
+
+    /**
+     * ▶ BOOT asks which disk instead of starting one: its disk is only a
+     * guess and the user hasn't picked one. Any other disk on the card is
+     * picked with its ☆ BOOT.
+     */
+    val bootAsks: Boolean get() = !bootChosen && !bootSure
 
     /**
      * The disks by release, in order, when they're from more than one of the
@@ -112,7 +128,12 @@ data class LibraryEdits(
      * Game id → program → the file START A PROGRAM starts for it: programs moved
      * across from a disk's file list, or linked, in PROGRAMS ON DISK (schema 2).
      */
-    val starts: Map<String, Map<String, StartFile>> = emptyMap()
+    val starts: Map<String, Map<String, StartFile>> = emptyMap(),
+    /**
+     * Game id → the disk (file name, lower case) the user picked when BOOT
+     * asked which disk; BOOT starts it from then on without asking.
+     */
+    val boots: Map<String, String> = emptyMap()
 ) {
     fun isMoved(fileName: String): Boolean = fileName.lowercase() in moves
 
@@ -149,12 +170,14 @@ data class LibraryEdits(
         val renamed = renames[game.id]
         val listed = programs[game.id]
         val started = starts[game.id]
+        val booted = boots[game.id]
         return copy(
             cards = cards + own.associateWith { id },
             moves = moves.mapValues { (_, to) -> if (to == game.id) id else to },
             renames = if (renamed == null) renames else renames - game.id + (id to renamed),
             programs = if (listed == null) programs else programs - game.id + (id to listed),
-            starts = if (started == null) starts else starts - game.id + (id to started)
+            starts = if (started == null) starts else starts - game.id + (id to started),
+            boots = if (booted == null) boots else boots - game.id + (id to booted)
         ) to id
     }
 }
@@ -279,6 +302,12 @@ object GameGrouper {
             candidates.size == 1 -> { bootDisk = candidates[0].fileName; bootSure = true }
             else -> bootDisk = DiskNames.guessBoot((candidates.ifEmpty { present }).map { it.fileName to it.label })
         }
+        val usualDisk = bootDisk
+        val usualAsks = !bootSure
+        // The disk the user picked (★ BOOT, or answering BOOT) wins over the
+        // catalog and the rest, while it's still on the card.
+        val chosen = edits.boots[id]?.let { pick -> present.firstOrNull { it.fileName.lowercase() == pick } }
+        if (chosen != null) { bootDisk = chosen.fileName; bootSure = true; missingBoot = null }
 
         val rawTitle = edits.renames[id] ?: game?.title ?: bestTitle(files)
         val (title, subtitle) = DiskNames.splitSubtitle(rawTitle)
@@ -295,7 +324,9 @@ object GameGrouper {
             bootSure = bootSure,
             missingBootLabel = missingBoot,
             isHardDisk = files.any { it.substringAfterLast('.', "").lowercase() == "hdv" },
-            hasDisksBootSkips = own.isNotEmpty() && playable.size > own.size
+            bootChosen = chosen != null,
+            usualBootDisk = usualDisk,
+            usualBootAsks = usualAsks
         )
     }
 

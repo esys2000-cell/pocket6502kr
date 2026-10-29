@@ -128,8 +128,9 @@ class DiskBrowserViewModel(application: Application) : AndroidViewModel(applicat
         viewModelScope.launch {
             val entries = withContext(Dispatchers.IO) { FolderLister.list(context, tree, folderId) }.orEmpty()
             val known = library.files.keys
-            entries.filter { !it.isDirectory && it.name !in known }
-                .forEach { library.addDownloaded(it.name, it.documentId) }
+            library.addDownloaded(
+                entries.filter { !it.isDirectory && it.name !in known }.map { it.name to it.documentId }
+            )
         }
     }
 

@@ -90,6 +90,38 @@ class GameGrouperTest {
         assertEquals("ultima_v_program.dsk", g.bootDisk)
         assertTrue(g.bootSure)
         assertEquals("Program", g.disks.first().label)
+        assertFalse(g.bootChosen)
+    }
+
+    /** CHANGE on a catalog card: the user's disk wins; the catalog's is kept for the undo. */
+    @Test
+    fun pickOverridesTheCatalogBootDisk() {
+        val files = arrayOf("ultima_v_program.dsk", "ultima_v_britannia.dsk")
+        val id = build(*files).single().id
+        val g = build(*files, edits = LibraryEdits(boots = mapOf(id to "ultima_v_britannia.dsk"))).single()
+        assertEquals("ultima_v_britannia.dsk", g.bootDisk)
+        assertTrue(g.bootChosen)
+        assertEquals("ultima_v_program.dsk", g.usualBootDisk)
+        assertFalse(g.bootAsks)
+    }
+
+    /** ★ BOOT: on every disk that can start the game, and only when there's a choice. */
+    @Test
+    fun bootChoicesAreThePlayableDisksWhenThereIsAChoice() {
+        assertEquals(emptyList<LibraryDisk>(), build("ultima_v_program.dsk").single().bootChoices)
+        val g = build("ultima_v_program.dsk", "ultima_v_britannia.dsk").single()
+        assertEquals(setOf("ultima_v_program.dsk", "ultima_v_britannia.dsk"), g.bootChoices.map { it.fileName }.toSet())
+    }
+
+    /** Making the usual disk the boot disk again keeps no edit: the card follows the catalog. */
+    @Test
+    fun pickingTheUsualDiskKeepsNoEdit() {
+        val g = build("ultima_v_program.dsk", "ultima_v_britannia.dsk").single()
+        assertEquals(null, g.bootPick("ultima_v_program.dsk"))
+        assertEquals("ultima_v_britannia.dsk", g.bootPick("ultima_v_britannia.dsk"))
+        // Where BOOT would ask, every pick is kept: there's no usual disk to fall back on.
+        val guess = build("Ultima V - Disk 1.dsk", "Ultima V - Disk 2.dsk").single()
+        assertEquals("Ultima V - Disk 1.dsk", guess.bootPick("Ultima V - Disk 1.dsk"))
     }
 
     @Test
@@ -97,6 +129,16 @@ class GameGrouperTest {
         val g = build("ultima_v_program.dsk", "ultima_v_britannia.dsk", "Ultima V - Towne.dsk").single()
         assertEquals(3, g.presentDisks.size)
         assertTrue(g.presentDisks.any { it.fileName == "Ultima V - Towne.dsk" })
+    }
+
+    @Test
+    fun anUnpackedAsimovZipIsOneCardWithBothDisks() {
+        // What the Asimov browser saves from "A Question of Scruples (4am crack).zip".
+        val g = build(
+            "A Question of Scruples (4am crack) - Disk A (Program Disk).dsk",
+            "A Question of Scruples (4am crack) - Disk B (Questions Disk).dsk"
+        ).single()
+        assertEquals(2, g.presentDisks.size)
     }
 
     @Test
@@ -108,6 +150,33 @@ class GameGrouperTest {
         assertEquals("Ultima V - Disk 1.dsk", g.bootDisk)
         assertFalse(g.bootSure)
         assertTrue("a guess: BOOT asks", g.bootAsks)
+    }
+
+    /** BOOT's question answered once: that disk boots from then on, no asking. */
+    @Test
+    fun pickedBootDiskIsRememberedAndNeverGuessed() {
+        val files = arrayOf("Ultima V - Disk 1.dsk", "Ultima V - Disk 2.dsk", "Ultima V - Disk 3.dsk")
+        val card = build(*files).single()
+        val (pinned, cardId) = LibraryEdits().pin(card, ::id)
+        val edits = pinned.copy(boots = mapOf(cardId to "ultima v - disk 2.dsk"))
+        val g = build(*files, edits = edits).single()
+        assertEquals("Ultima V - Disk 2.dsk", g.bootDisk)
+        assertTrue(g.bootChosen)
+        assertFalse(g.bootAsks)
+        assertTrue("without the pick, BOOT would ask", g.usualBootAsks)
+        // The picked disk gone from the folder: back to asking.
+        val gone = build("Ultima V - Disk 1.dsk", "Ultima V - Disk 3.dsk", edits = edits).single()
+        assertFalse(gone.bootChosen)
+        assertTrue(gone.bootAsks)
+    }
+
+    /** A pick made before the card had a saved id moves to the saved id. */
+    @Test
+    fun pinCarriesTheBootPick() {
+        val card = build(*quest).single()
+        val (pinned, cardId) = LibraryEdits(boots = mapOf(card.id to "my quest - disk 3.dsk")).pin(card, ::id)
+        assertEquals(mapOf(cardId to "my quest - disk 3.dsk"), pinned.boots)
+        assertEquals("My Quest - Disk 3.dsk", build(*quest, edits = pinned).single().bootDisk)
     }
 
     @Test
@@ -145,9 +214,9 @@ class GameGrouperTest {
         // One release of its own: no headings, the moved disk is just a row (last).
         assertTrue(bandits.releases.isEmpty())
         assertEquals("boulderdash_1.dsk", bandits.disks.last().fileName)
-        // BOOT never picks it, so BOOT asks which disk.
-        assertTrue(bandits.hasDisksBootSkips)
-        assertTrue(bandits.bootAsks)
+        // BOOT starts the card's own disk at once; the moved one is picked with its ☆ BOOT.
+        assertFalse(bandits.bootAsks)
+        assertEquals(2, bandits.bootChoices.size)
     }
 
     /** A card of one release, nothing added: BOOT starts at once, as before. */
@@ -155,7 +224,6 @@ class GameGrouperTest {
     fun bootStartsAtOnceWithoutAnAddedDisk() {
         val bandits = build("bandits.dsk").single()
         assertTrue(bandits.bootSure)
-        assertFalse(bandits.hasDisksBootSkips)
         assertFalse(bandits.bootAsks)
     }
 

@@ -10,6 +10,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
@@ -86,6 +88,18 @@ class GameLibrary(private val context: Context, private val scope: CoroutineScop
     private var edits = LibraryEdits()
     private var job: Job? = null
 
+    /**
+     * Every read-change-save of the saved file list and edits waits its turn,
+     * so two at once (several downloads ending together, a zip's disks) can't
+     * read the same old list and save over each other.
+     */
+    private val saveLock = Mutex()
+
+    init {
+        // Under the lock: never deletes the temp file of a save in progress.
+        scope.launch(Dispatchers.IO) { saveLock.withLock { store.deleteLeftoverTemps() } }
+    }
+
     private suspend fun catalog(): DiskCatalog =
         catalog ?: withContext(Dispatchers.IO) { DiskCatalog.load(context) }.also { catalog = it }
 
@@ -133,7 +147,7 @@ class GameLibrary(private val context: Context, private val scope: CoroutineScop
                     val before = if (current != null) edits else withContext(Dispatchers.IO) { store.edits(target.folderKey) }
                     val (after, newId) = pinned(before, target.game, target.folderKey)
                     id = newId
-                    withContext(Dispatchers.IO) { store.saveEdits(target.folderKey, after) }
+                    withContext(Dispatchers.IO) { saveLock.withLock { store.saveEdits(target.folderKey, after) } }
                     if (current != null && folder == current) {
                         edits = after
                         withContext(Dispatchers.IO) { store.snapshot(current.key) }?.let { applySnapshot(current, it) }
@@ -237,27 +251,37 @@ class GameLibrary(private val context: Context, private val scope: CoroutineScop
                 progress = done to names.size
             }
             if (folder != target) return@launch
-            withContext(Dispatchers.IO) { store.saveSnapshot(target.key, snapshot) }
+            withContext(Dispatchers.IO) { saveLock.withLock { store.saveSnapshot(target.key, snapshot) } }
             status = Status.READY
             shownFolder = target
             loadElsewhere(target)
         }
     }
 
-    /** The Asimov Library just saved [name] into this folder: add it without an UPDATE. */
-    fun addDownloaded(name: String, documentId: String) {
+    /**
+     * The Asimov Library just saved [added] (name, document id) into this
+     * folder: add them without an UPDATE, all in one save (a zip's disks
+     * arrive together).
+     */
+    fun addDownloaded(added: List<Pair<String, String>>) {
         val target = folder ?: return
-        if (status != Status.READY || !isDisk(name)) return
+        val disks = added.filter { (name, _) -> isDisk(name) }
+        if (status != Status.READY || disks.isEmpty()) return
         scope.launch {
-            val snapshot = withContext(Dispatchers.IO) { store.snapshot(target.key) } ?: return@launch
-            if (snapshot.files.any { it.first == name }) return@launch
-            val updated = snapshot.copy(
-                files = snapshot.files + (name to documentId),
-                folderModified = withContext(Dispatchers.IO) {
-                    FolderLister.lastModified(context, target.treeUri, target.documentId)
-                }
-            )
-            withContext(Dispatchers.IO) { store.saveSnapshot(target.key, updated) }
+            val updated = saveLock.withLock {
+                val snapshot = withContext(Dispatchers.IO) { store.snapshot(target.key) } ?: return@launch
+                val have = snapshot.files.mapTo(HashSet()) { it.first }
+                val new = disks.filter { (name, _) -> name !in have }.distinctBy { it.first }
+                if (new.isEmpty()) return@launch
+                val updated = snapshot.copy(
+                    files = snapshot.files + new,
+                    folderModified = withContext(Dispatchers.IO) {
+                        FolderLister.lastModified(context, target.treeUri, target.documentId)
+                    }
+                )
+                withContext(Dispatchers.IO) { store.saveSnapshot(target.key, updated) }
+                updated
+            }
             if (folder == target) applySnapshot(target, updated)
         }
     }
@@ -293,6 +317,20 @@ class GameLibrary(private val context: Context, private val scope: CoroutineScop
 
     /** START A PROGRAM: the files saved for [game]'s programs (program → file). */
     fun starts(game: LibraryGame): Map<String, StartFile> = edits.starts[game.id].orEmpty()
+
+    /**
+     * Makes [fileName] the disk BOOT starts for [game] (★ BOOT on its row, or
+     * the answer when BOOT asked). The disk BOOT starts anyway keeps no edit.
+     */
+    fun setBoot(game: LibraryGame, fileName: String) {
+        val key = folder?.key ?: return
+        val pick = game.bootPick(fileName)
+        edit { e0 ->
+            val (e, id) = pinned(e0, game, key)
+            if (pick == null) e.copy(boots = e.boots - id)
+            else e.copy(boots = e.boots + (id to pick.lowercase()))
+        }
+    }
 
     /** The catalog's programs for [game]'s disk: saving the same list keeps no edit. */
     fun catalogPrograms(game: LibraryGame): List<String> =
@@ -371,7 +409,7 @@ class GameLibrary(private val context: Context, private val scope: CoroutineScop
         edits = change(edits)
         val saved = edits
         scope.launch {
-            withContext(Dispatchers.IO) { store.saveEdits(target.key, saved) }
+            withContext(Dispatchers.IO) { saveLock.withLock { store.saveEdits(target.key, saved) } }
             val snapshot = withContext(Dispatchers.IO) { store.snapshot(target.key) } ?: return@launch
             if (folder == target) applySnapshot(target, snapshot)
         }

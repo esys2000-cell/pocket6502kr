@@ -34,6 +34,6 @@ object Pocket6502Constants {
     /** Largest custom-controls profile file IMPORT reads (1 MB). */
     const val MAX_PROFILE_IMPORT_BYTES = 1_048_576
 
-    /** Longest text the search boxes (library, profiles) take. */
+    /** Longest text a FIND box takes ([FindState]). */
     const val MAX_SEARCH_LENGTH = 80
 }
