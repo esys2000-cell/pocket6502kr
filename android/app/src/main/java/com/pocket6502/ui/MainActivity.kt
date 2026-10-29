@@ -614,6 +614,10 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                 releaseHeldInput()
                 emulatorViewModel.resetOrBoot()
             },
+            onPowerOff = {
+                releaseHeldInput()
+                emulatorViewModel.powerOff()
+            },
             onSelectSpeed = emulatorViewModel::selectSpeed,
             onSetAudioMuted = emulatorViewModel::setAudioMuted,
             onSelectSpeakerVolume = emulatorViewModel::selectSpeakerVolume,

@@ -120,6 +120,7 @@ fun EmulatorToolbar(
                         emuState = emuState,
                         onPageChange = { systemMenuPage = it },
                         onReset = { showSystemMenu = false; actions.system.onReset() },
+                        onPowerOff = { showSystemMenu = false; actions.system.onPowerOff() },
                         onSelectSpeed = actions.system.onSelectSpeed,
                         onSetAudioMuted = actions.system.onSetAudioMuted,
                         onSelectSpeakerVolume = actions.system.onSelectSpeakerVolume,
@@ -433,6 +434,7 @@ private fun SystemMenuContent(
     emuState: EmulatorUiState,
     onPageChange: (SystemMenuPage) -> Unit,
     onReset: () -> Unit,
+    onPowerOff: () -> Unit,
     onSelectSpeed: (Int) -> Unit,
     onSetAudioMuted: (Boolean) -> Unit,
     onSelectSpeakerVolume: (Int) -> Unit,
@@ -443,6 +445,8 @@ private fun SystemMenuContent(
     when (page) {
         SystemMenuPage.ROOT -> {
             CommandMenuItem("RESET") { onReset() }
+            // Greyed out with nothing running: there's nothing to switch off.
+            CommandMenuItem("POWER OFF", enabled = emuState.emuRunning) { onPowerOff() }
             CommandMenuItem(
                 label = "SPEED",
                 value = formatSpeed(emuState.speedPercent),

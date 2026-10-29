@@ -34,6 +34,13 @@ data class GameBookmark(
     val diskPath: String? = null,
     val disk2Path: String? = null,
     val hdPath: String? = null,
+    /**
+     * WRITE PROTECT on D1 / D2 when the state was saved. AppleWin's own save
+     * state records it but ignores it on load, so it's kept here. False for
+     * saves made before this was recorded.
+     */
+    val diskWriteProtected: Boolean = false,
+    val disk2WriteProtected: Boolean = false,
     val profileId: String? = null,
     val inputMode: String? = null,
     /**
@@ -378,6 +385,8 @@ class GameBookmarkManager(private val context: Context) {
         put("diskPath", b.diskPath ?: JSONObject.NULL)
         put("disk2Path", b.disk2Path ?: JSONObject.NULL)
         put("hdPath", b.hdPath ?: JSONObject.NULL)
+        if (b.diskWriteProtected) put("diskWriteProtected", true)
+        if (b.disk2WriteProtected) put("disk2WriteProtected", true)
         put("profileId", b.profileId ?: JSONObject.NULL)
         put("inputMode", b.inputMode ?: JSONObject.NULL)
         put("fullReturnMode", b.fullReturnMode ?: JSONObject.NULL)
@@ -414,6 +423,8 @@ class GameBookmarkManager(private val context: Context) {
         diskPath = json.optStringOrNull("diskPath"),
         disk2Path = json.optStringOrNull("disk2Path"),
         hdPath = json.optStringOrNull("hdPath"),
+        diskWriteProtected = json.optBoolean("diskWriteProtected", false),
+        disk2WriteProtected = json.optBoolean("disk2WriteProtected", false),
         profileId = if (json.has("profileId") && !json.isNull("profileId")) json.getString("profileId") else null,
         inputMode = if (json.has("inputMode") && !json.isNull("inputMode")) json.getString("inputMode") else null,
         fullReturnMode = json.optStringOrNull("fullReturnMode"),

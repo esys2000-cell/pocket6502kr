@@ -164,6 +164,15 @@ class MachineControllerTest {
         assertTrue(bridge.calls.indexOf("loadState") < bridge.calls.indexOf("run"))
     }
 
+    /** Loading a state puts the disks in again, taking WRITE PROTECT from the file. */
+    @Test
+    fun writeProtectIsSetAfterASaveStateLoads() = runBlocking {
+        machine.start(config().copy(drive2Protected = true)) { nativeLoadState("x.yaml"); emptyList() }
+        val protect = bridge.calls.indexOf("protect 2 true")
+        assertTrue(bridge.calls.toString(), bridge.calls.indexOf("loadState") < protect && protect < bridge.calls.indexOf("run"))
+        assertTrue("D1 left alone", "protect 1 true" !in bridge.calls)
+    }
+
     @Test
     fun abandonStopsCallsFromTheUi() = runBlocking {
         machine.start(config())

@@ -29,6 +29,7 @@ class SaveStateDisksTest {
             log += "uri $drive $fileName"
         }
         override fun writeBack(drive: Int): String? { log += "writeBack $drive"; return null }
+        override fun setWriteProtected(drive: Int, on: Boolean) { log += "protect $drive $on" }
     }
 
     private val drives = FakeDrives()
@@ -117,5 +118,28 @@ class SaveStateDisksTest {
         val b = GameBookmark(diskUri = "", diskName = "", disk2Uri = "content://games/Side%20B/disk2.dsk", hdHash = "hd")
         val found = disks.disks(b)
         assertEquals(listOf(2 to "disk2.dsk", DiskSlotManager.DRIVE_HD to "disk.hdv"), found.map { it.drive to it.fileName })
+    }
+
+    @Test
+    fun writeProtectComesBackWithTheDisksItWasSavedWith() {
+        drives.userFiles["content://games/Karateka.dsk"] = "h1"
+        drives.userFiles["content://games/Side B.dsk"] = "h2"
+        drives.snapshots += "h1"
+        val b = save().copy(
+            diskWriteProtected = true,
+            disk2Uri = "content://games/Side B.dsk", disk2Name = "Side B.dsk", disk2WriteProtected = false
+        )
+        assertNull(disks.mount(b, allowRollback = false, confirmedMissing = emptyList(), warnings = mutableListOf()))
+        val mounted = drives.log.indexOf("snapshot 1 Karateka.dsk reach=content://games/Karateka.dsk")
+        assertTrue("protected after it's in the drive", mounted >= 0 && mounted < drives.log.indexOf("protect 1 true"))
+        assertTrue("D2 wasn't protected", drives.log.none { it.startsWith("protect 2") })
+    }
+
+    @Test
+    fun anOlderSaveLoadsWithoutWriteProtect() {
+        drives.userFiles["content://games/Karateka.dsk"] = "h1"
+        drives.snapshots += "h1"
+        assertNull(disks.mount(save(), allowRollback = false, confirmedMissing = emptyList(), warnings = mutableListOf()))
+        assertTrue(drives.log.none { it.startsWith("protect") })
     }
 }

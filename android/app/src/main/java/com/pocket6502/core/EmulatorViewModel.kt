@@ -356,6 +356,18 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         polls.stop()
         _state.update { it.copy(nativeReady = false, emuRunning = false, runningGame = null) }
         machine.stop()
+        // The poll's last word was "idle": show what the disks keep instead.
+        showKeptWriteProtect()
+    }
+
+    /**
+     * Stops the machine and writes the disks back to the user's files: with
+     * every image closed, the working copies are complete. Returns what to
+     * tell the user about the write-back. Call inside machine.exclusive.
+     */
+    private suspend fun stopMachineAndWriteBackLocked(): List<String> {
+        stopMachineLocked()
+        return writeBackMessages(withContext(Dispatchers.IO) { diskSlots.writeBackAll() })
     }
 
     /** What a cold boot or RESET starts (see [RunningGame.fromDrives]). */
@@ -419,7 +431,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             speakerVolumePercent = current.speakerVolumePercent,
             mockingboardVolumePercent = current.mockingboardVolumePercent,
             audioMuted = current.audioMuted,
-            autoStart = autoStart
+            autoStart = autoStart,
+            drive1Protected = diskSlots.isWriteProtected(DiskSlotManager.DRIVE_1),
+            drive2Protected = diskSlots.isWriteProtected(DiskSlotManager.DRIVE_2)
         )
         when (val result = machine.start(config, afterInit)) {
             is StartResult.Failed -> {
@@ -508,11 +522,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         allowRollback: Boolean,
         confirmedMissing: List<String>
     ) {
-        stopMachineLocked()
-
         val warnings = mutableListOf<String>()
-        // Stopping closed every image, so the working copies are complete.
-        warnings += writeBackMessages(withContext(Dispatchers.IO) { diskSlots.writeBackAll() })
+        warnings += stopMachineAndWriteBackLocked()
 
         val mountError = withContext(Dispatchers.IO) {
             saveStateDisks.mount(bookmark, allowRollback, confirmedMissing, warnings)
@@ -714,20 +725,45 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         machine.hold()
         launchMachineOp {
             try {
-                if (!nativeAlive) return@launchMachineOp
-                if (!anyDiskMounted()) {
-                    withContext(Dispatchers.IO) { bookmarkManager.deleteSession() }
-                    return@launchMachineOp
-                }
-                val captured = captureGameLocked(bookmarkManager.newSessionId(), controls, hidden = true)
-                if (captured is SaveStateCapture.Result.Saved) {
-                    withContext(Dispatchers.IO) { bookmarkManager.replaceSession(captured.bookmark) }
-                }
-                // A failed session save is silent: the user isn't looking, and
-                // the previous session (if any) is still intact.
+                if (nativeAlive) saveSessionLocked(controls)
             } finally {
                 machine.release()
             }
+        }
+    }
+
+    /**
+     * Saves the running game as the last session, or deletes the session when
+     * no drive has a disk. A failed save is silent: the user isn't looking
+     * (the app is leaving, or the machine is switching off), and the previous
+     * session, if any, is still intact. Call inside machine.exclusive, with a
+     * machine running; the caller checks AUTOSAVE SESSION.
+     */
+    private suspend fun saveSessionLocked(controls: SavedControls) {
+        if (!anyDiskMounted()) {
+            withContext(Dispatchers.IO) { bookmarkManager.deleteSession() }
+            return
+        }
+        val captured = captureGameLocked(bookmarkManager.newSessionId(), controls, hidden = true)
+        if (captured is SaveStateCapture.Result.Saved) {
+            withContext(Dispatchers.IO) { bookmarkManager.replaceSession(captured.bookmark) }
+        }
+    }
+
+    /**
+     * SYS → POWER OFF: switches the Apple II off, back to the start screen,
+     * leaving the disks in the drives. The game is kept as the session first
+     * (as when leaving the app, if AUTOSAVE SESSION saves), and the disks are
+     * written back to the user's files, so they can be swapped with nothing
+     * running. BOOT starts it again; CONTINUE brings the game back.
+     */
+    fun powerOff() {
+        val controls = sessionControls
+        launchMachineOp {
+            if (!nativeAlive) return@launchMachineOp
+            if (prefs.sessionOnStart.saves) saveSessionLocked(controls)
+            report(stopMachineAndWriteBackLocked())
+            offerSessionIfAny(OfferOccasion.POWERED_OFF)
         }
     }
 
@@ -765,18 +801,25 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         _state.update { it.copy(sessionOffer = null) }
     }
 
-    private fun offerSessionIfAny() {
+    /** Why the last session is being offered: RESUME AT ONCE only applies when the app starts. */
+    private enum class OfferOccasion {
+        /** The app was opened: AUTOSAVE SESSION's setting applies as it is. */
+        APP_START,
+        /** POWER OFF: the user stopped the game on purpose, so it's offered, never resumed. */
+        POWERED_OFF
+    }
+
+    private fun offerSessionIfAny(occasion: OfferOccasion) {
         // The setting first: OFF and SAVE ONLY never look for a session,
         // so an old one left behind can't be offered.
         val mode = prefs.sessionOnStart
         if (!mode.offers) return
+        val atOnce = mode == SessionOnStart.RESUME_AT_ONCE && occasion == OfferOccasion.APP_START
         viewModelScope.launch {
             val session = withContext(Dispatchers.IO) { bookmarkManager.getSession() }
-            // Only on a cold start: never over a game that's already running.
+            // Only with nothing running: never over a game that's already going.
             if (session != null && !nativeAlive && !_state.value.emuRunning) {
-                _state.update { it.copy(
-                    sessionOffer = SessionOffer(session, atOnce = mode == SessionOnStart.RESUME_AT_ONCE)
-                ) }
+                _state.update { it.copy(sessionOffer = SessionOffer(session, atOnce = atOnce)) }
             }
         }
     }
@@ -874,23 +917,45 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     /**
      * Write-protects (or unprotects) the floppy in drive 1 or 2 until it's
-     * ejected or swapped. Takes effect at once: the next write fails as on a
-     * real Apple II with the notch covered.
+     * ejected or swapped. Works with or without a game running: it's kept with
+     * the disk and applied whenever the machine starts. While running it takes
+     * effect at once: the next write fails as on a real Apple II with the
+     * notch covered.
      */
     fun setWriteProtect(drive: Int, on: Boolean) {
-        if (drive != 1 && drive != 2 || !_state.value.emuRunning) return
-        viewModelScope.launch {
-            val result = machine.onControl { nativeSetWriteProtect(drive, on) }
-            if (result != 0) return@launch
-            // Show it now rather than at the next drive-light poll.
-            _state.update { state ->
-                val activity = state.diskActivity
-                state.copy(
-                    diskActivity = if (drive == 1) activity.copy(drive1Protected = on)
-                    else activity.copy(drive2Protected = on)
-                )
+        if (drive != DiskSlotManager.DRIVE_1 && drive != DiskSlotManager.DRIVE_2) return
+        launchMachineOp {
+            if (!diskSlots.setWriteProtected(drive, on)) return@launchMachineOp
+            if (nativeAlive) {
+                val result = machine.onControl { nativeSetWriteProtect(drive, on) }
+                // The next drive-light poll shows what the drive really has.
+                if (result != 0) Log.w(LOG_TAG, "write protect D$drive failed ($result)")
             }
+            showWriteProtect(drive, on)
         }
+    }
+
+    /** Shows [drive]'s WRITE PROTECT now rather than at the next drive-light poll. */
+    private fun showWriteProtect(drive: Int, on: Boolean) {
+        _state.update { state ->
+            val activity = state.diskActivity
+            state.copy(
+                diskActivity = if (drive == DiskSlotManager.DRIVE_1) activity.copy(drive1Protected = on)
+                else activity.copy(drive2Protected = on)
+            )
+        }
+    }
+
+    /**
+     * No machine running, so no drive-light poll: the drives show the
+     * WRITE PROTECT kept with their disks.
+     */
+    private fun showKeptWriteProtect() {
+        if (nativeAlive) return
+        _state.update { it.copy(diskActivity = it.diskActivity.copy(
+            drive1Protected = diskSlots.isWriteProtected(DiskSlotManager.DRIVE_1),
+            drive2Protected = diskSlots.isWriteProtected(DiskSlotManager.DRIVE_2)
+        )) }
     }
 
     /**
@@ -1022,6 +1087,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             currentDisk2Path = diskSlots.currentDisk2Path,
             currentHdPath = diskSlots.currentHdPath
         ) }
+        // A disk put in or taken out: a new disk starts without WRITE PROTECT.
+        showKeptWriteProtect()
     }
 
     // --- Settings ---
@@ -1169,7 +1236,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             ) }
         }
         // A new ViewModel means the app was closed: offer the last session.
-        offerSessionIfAny()
+        offerSessionIfAny(OfferOccasion.APP_START)
     }
 
     companion object {

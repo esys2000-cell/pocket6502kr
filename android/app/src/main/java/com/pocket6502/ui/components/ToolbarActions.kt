@@ -21,9 +21,11 @@ class ToolbarActions(
     val onMenuClose: () -> Unit
 )
 
-/** SYS: RESET, speed, sound, model, ROMs. */
+/** SYS: RESET, POWER OFF, speed, sound, model, ROMs. */
 class SystemActions(
     val onReset: () -> Unit,
+    /** Switches the Apple II off (the game kept as the session), back to the start screen. */
+    val onPowerOff: () -> Unit,
     val onSelectSpeed: (Int) -> Unit,
     val onSetAudioMuted: (Boolean) -> Unit,
     val onSelectSpeakerVolume: (Int) -> Unit,

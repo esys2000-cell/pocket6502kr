@@ -38,4 +38,5 @@ class DiskSlotManagerDrives(
     }
 
     override fun writeBack(drive: Int): String? = writeBackMessage(slots.writeBack(drive))
+    override fun setWriteProtected(drive: Int, on: Boolean) { slots.setWriteProtected(drive, on) }
 }
