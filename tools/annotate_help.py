@@ -23,6 +23,8 @@ RADIUS = 50
 
 # name: callouts (x, y[, colour]) in list order.
 CALLOUTS = {
+    # Left strip, Apple II display, right strip, toolbar, disk activity.
+    "01-main-screen": [(190, 300), (380, 230), (925, 122), (175, 452), (755, 410)],
     # Drives, eject, padlock, Change Folder, Asimov Library, files, close.
     "03-disk-browser": [(20, 130), (500, 86), (370, 86), (213, 391), (213, 436), (640, 182), (988, 22, RED)],
     # Picture, name and facts, buttons, disk rows (★ BOOT / ☆ BOOT, D1 / D2, MOVE TO TITLE), RENAME.
