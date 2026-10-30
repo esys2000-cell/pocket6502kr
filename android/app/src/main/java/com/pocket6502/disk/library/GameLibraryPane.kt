@@ -15,7 +15,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -221,7 +220,7 @@ fun GameLibraryPane(
                     }
                 }
             }
-            // A–Z jump strip.
+            // A–Z jump strip: tap or slide; a bubble shows the letter.
             if (library.status == GameLibrary.Status.READY && shown.size > 24) {
                 val letters = remember(shown) {
                     val firstIndex = LinkedHashMap<Char, Int>()
@@ -229,42 +228,12 @@ fun GameLibraryPane(
                         val c = g.title.removePrefix("The ").firstOrNull()?.uppercaseChar() ?: '#'
                         firstIndex.putIfAbsent(if (c in 'A'..'Z') c else '#', i)
                     }
-                    firstIndex
+                    firstIndex.toList()
                 }
-                // Every letter gets an equal slice of the height (the whole slice
-                // is its tap target), and the text is shrunk to fit that slice, so
-                // all 27 fit on a short landscape phone or with a large system
-                // font. Never bigger than 9sp.
-                BoxWithConstraints(modifier = Modifier.width(22.dp).fillMaxHeight()) {
-                    val density = LocalDensity.current
-                    val fontSize = with(density) {
-                        val slice = maxHeight.toPx() / letters.size.coerceAtLeast(1)
-                        minOf(9.sp.toPx(), slice * 0.8f).toSp()
-                    }
-                    Column(modifier = Modifier.fillMaxSize()) {
-                        letters.forEach { (letter, index) ->
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxWidth()
-                                    .phosphorClickable {
-                                        scope.launch { gridState.scrollToItem(index + folderCount) }
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = letter.toString(),
-                                    color = Pocket6502Colors.PhosphorMuted,
-                                    fontFamily = Pocket6502FontFamily,
-                                    fontSize = fontSize,
-                                    lineHeight = fontSize,
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
-                            }
-                        }
-                    }
-                }
+                AlphabetStrip(
+                    letters = letters,
+                    onJump = { index -> scope.launch { gridState.scrollToItem(index + folderCount) } }
+                )
             }
         }
     }
