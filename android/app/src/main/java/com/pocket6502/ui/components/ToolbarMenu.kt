@@ -60,6 +60,9 @@ fun EmulatorToolbar(
     var gameMenuOnStartPage by remember { mutableStateOf(false) }
     var viewMenuPage by remember { mutableStateOf(ViewMenuPage.ROOT) }
     val toolbarScroll = rememberScrollState()
+    // The Full keyboard's keys are over the picture, which is then always as
+    // big as it can be: no resizing until they're hidden.
+    val keysOverPicture = inputMode == InputMode.FULL_KEYBOARD && !fullKeyboardHidden
 
     val anyMenuOpen = showSystemMenu || showInputMenu || showViewMenu || showGameMenu ||
         quickSwap != null
@@ -245,7 +248,7 @@ fun EmulatorToolbar(
                 ToolbarCommandButton(
                     label = "VIEW",
                     contentDescription = "View",
-                    active = showViewMenu || (gameViewportUnlocked && inputMode != InputMode.FULL_KEYBOARD)
+                    active = showViewMenu || (gameViewportUnlocked && !keysOverPicture)
                 ) {
                     viewMenuPage = ViewMenuPage.ROOT
                     showSystemMenu = false
@@ -270,7 +273,7 @@ fun EmulatorToolbar(
                         videoShader = emuState.videoShader,
                         shaderSettingPercents = emuState.shaderSettingPercents,
                         gameViewportUnlocked = gameViewportUnlocked,
-                        viewportAdjustable = inputMode != InputMode.FULL_KEYBOARD,
+                        viewportAdjustable = !keysOverPicture,
                         onPageChange = { viewMenuPage = it },
                         onViewportToggle = { showViewMenu = false; actions.view.onViewportToggle() },
                         onViewportMax = { showViewMenu = false; actions.view.onViewportMax() },

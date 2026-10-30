@@ -588,8 +588,9 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     }
 
     // --- Pause management ---
-    // Resize mode only applies outside full-keyboard mode (matches the viewport gesture guard).
-    val resizingViewport = screenLayout.gameViewportUnlocked && inputMode != InputMode.FULL_KEYBOARD
+    // Resize mode only applies while the Full keyboard's keys aren't over the
+    // picture (matches the viewport gesture guard).
+    val resizingViewport = screenLayout.gameViewportUnlocked && !input.keysShowing
     val shouldPauseForCustomUi =
         customState.shouldPauseEmulator || showDiskLibrary || emuState.showRomSetup ||
             showAbout || saveStates.busy || resizingViewport ||
@@ -738,19 +739,22 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         modifier = Modifier.fillMaxSize().background(Pocket6502Colors.Background)
     ) {
         val toolbarHeight = Pocket6502Constants.TOOLBAR_HEIGHT
-        val fullKeyboardMode = inputMode == InputMode.FULL_KEYBOARD
+        // The Full keyboard's keys are up, over the picture: the biggest
+        // picture, at the bottom, no strips, no resizing. Full with its keys
+        // hidden is laid out like CONTROLLER (blank strips, the user's size).
+        val keysOverPicture = input.keysShowing
         val layout = GameLayout(
             screenWidth = maxWidth.value,
             screenHeight = maxHeight.value,
             toolbarHeight = toolbarHeight.value,
             viewportScale = screenLayout.gameViewportScale,
-            fullKeyboard = fullKeyboardMode
+            keyboardOverPicture = keysOverPicture
         )
         val stripWidth = layout.stripWidth
         val centerWidth = layout.centerWidth
         val stripProfile = customProfile?.takeIf { inputMode == InputMode.TOUCHSCREEN }
-        // CONTROLLER: the controller plays; the strips are left black.
-        val stripsBlank = inputMode == InputMode.CONTROLLER
+        // CONTROLLER, and FULL with its keys hidden: nothing to play on the strips, so they're black.
+        val stripsBlank = inputMode == InputMode.CONTROLLER || inputMode == InputMode.FULL_KEYBOARD
 
         Box(modifier = Modifier.fillMaxSize()) {
         if (!(inputMode.usesProfile && customEditing)) {
@@ -758,8 +762,8 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                 // Left strip
                 GameSideStrip(left = true, customProfile = stripProfile, screenLayout = screenLayout, keys = keyInputHandler, width = stripWidth, blank = stripsBlank)
 
-                // Center viewport + toolbar. In Full mode they sit at the bottom
-                // so the toolbar is exactly where the keyboard stops (it's
+                // Center viewport + toolbar. Under the Full keyboard's keys they sit
+                // at the bottom so the toolbar is exactly where the keys stop (they're
                 // padded by toolbarHeight); spare height goes above.
                 Box(
                     modifier = Modifier
@@ -772,7 +776,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                         modifier = Modifier
                             .width(layout.gameWidth)
                             .height(layout.gameHeight + toolbarHeight)
-                            .align(if (fullKeyboardMode) Alignment.BottomCenter else Alignment.Center),
+                            .align(if (keysOverPicture) Alignment.BottomCenter else Alignment.Center),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         // Emulator viewport
@@ -781,11 +785,11 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                                 .fillMaxWidth()
                                 .height(layout.gameHeight)
                                 .border(
-                                    width = if (screenLayout.gameViewportUnlocked && !fullKeyboardMode) 2.dp else 0.dp,
+                                    width = if (screenLayout.gameViewportUnlocked && !keysOverPicture) 2.dp else 0.dp,
                                     color = Pocket6502Colors.Warning
                                 )
-                                .pointerInput(screenLayout.gameViewportUnlocked, fullKeyboardMode) {
-                                    if (screenLayout.gameViewportUnlocked && !fullKeyboardMode) {
+                                .pointerInput(screenLayout.gameViewportUnlocked, keysOverPicture) {
+                                    if (screenLayout.gameViewportUnlocked && !keysOverPicture) {
                                         detectTransformGestures { _, _, zoom, _ ->
                                             screenLayout.gameViewportScale = (screenLayout.gameViewportScale * zoom).coerceIn(Pocket6502Constants.VIEWPORT_SCALE_RANGE)
                                         }
@@ -818,7 +822,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                                     modifier = Modifier.align(Alignment.BottomCenter)
                                 )
                             }
-                            if (screenLayout.gameViewportUnlocked && !fullKeyboardMode) {
+                            if (screenLayout.gameViewportUnlocked && !keysOverPicture) {
                                 Row(
                                     modifier = Modifier.align(Alignment.TopEnd).padding(4.dp),
                                     horizontalArrangement = Arrangement.spacedBy(3.dp),
