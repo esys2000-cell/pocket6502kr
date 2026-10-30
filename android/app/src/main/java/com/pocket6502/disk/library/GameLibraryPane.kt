@@ -19,6 +19,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pocket6502.core.FindState
+import com.pocket6502.hints.HintTarget
+import com.pocket6502.hints.hintTarget
 import com.pocket6502.ui.components.FindBar
 import com.pocket6502.ui.components.FindStateSaver
 import com.pocket6502.ui.components.rememberUniqueKeys
@@ -135,7 +137,8 @@ fun GameLibraryPane(
                     onChange = { find = it },
                     placeholder = "SEARCH TITLES",
                     shown = shown.size,
-                    total = library.games.size
+                    total = library.games.size,
+                    findModifier = Modifier.hintTarget(HintTarget.LIBRARY_FIND)
                 ) {
                     Text(
                         text = titleCountText(library.games.size),
@@ -170,10 +173,20 @@ fun GameLibraryPane(
             }
             GameLibrary.Status.BUILDING -> {
                 val (done, total) = library.progress
-                Banner(text = if (total > 0) "Reading your disks… $done of $total" else "Reading your disks…", button = null, onClick = {})
+                Banner(
+                    text = if (total > 0) "Reading your disks… $done of $total" else "Reading your disks…",
+                    button = null,
+                    onClick = {},
+                    modifier = Modifier.hintTarget(HintTarget.LIBRARY_BUILDING)
+                )
             }
             GameLibrary.Status.READY -> if (library.folderChanged) {
-                Banner(text = "Folder changed.", button = "UPDATE", onClick = { library.build() })
+                Banner(
+                    text = "Folder changed.",
+                    button = "UPDATE",
+                    onClick = { library.build() },
+                    modifier = Modifier.hintTarget(HintTarget.LIBRARY_UPDATE)
+                )
             }
             GameLibrary.Status.NO_FOLDER -> Banner(text = "No folder set.", button = null, onClick = {})
         }
@@ -232,7 +245,8 @@ fun GameLibraryPane(
                 }
                 AlphabetStrip(
                     letters = letters,
-                    onJump = { index -> scope.launch { gridState.scrollToItem(index + folderCount) } }
+                    onJump = { index -> scope.launch { gridState.scrollToItem(index + folderCount) } },
+                    modifier = Modifier.hintTarget(HintTarget.LIBRARY_AZ)
                 )
             }
         }
@@ -307,9 +321,9 @@ fun CloseButton(onClick: () -> Unit) {
 }
 
 @Composable
-private fun Banner(text: String, button: String?, onClick: () -> Unit) {
+private fun Banner(text: String, button: String?, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(bottom = 8.dp)
             .clip(RoundedCornerShape(6.dp))

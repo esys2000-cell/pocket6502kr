@@ -52,6 +52,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pocket6502.hints.HintTarget
+import com.pocket6502.hints.hintTarget
 import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.Pocket6502Colors
@@ -606,7 +608,7 @@ private fun LayoutToolsSection(
             label = "ARRANGE",
             enabled = sideHasControls && !moveActive,
             onClick = onArrange,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f).hintTarget(HintTarget.EDITOR_ARRANGE, enabled = sideHasControls && !moveActive)
         )
         PaletteButton(
             label = if (moveActive) "DONE" else "MOVE",

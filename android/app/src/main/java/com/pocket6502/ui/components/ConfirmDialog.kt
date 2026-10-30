@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.pocket6502.hints.PopupHintHost
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 
@@ -83,6 +84,9 @@ fun ConfirmDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
+        // Popups are their own window: hints inside them are drawn here, and
+        // none points behind it while it's open.
+        PopupHintHost {
         Surface(
             color = Pocket6502Colors.Panel,
             shape = RoundedCornerShape(8.dp),
@@ -118,6 +122,7 @@ fun ConfirmDialog(
                     DialogButton(confirmLabel, onConfirm, confirmEnabled)
                 }
             }
+        }
         }
     }
 }

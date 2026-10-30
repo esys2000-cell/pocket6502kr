@@ -66,6 +66,8 @@ fun RowScope.FindBar(
     placeholder: String,
     shown: Int,
     total: Int,
+    /** For the closed FIND button (e.g. a hint tag). */
+    findModifier: Modifier = Modifier,
     closedContent: @Composable RowScope.() -> Unit
 ) {
     val focusRequester = remember { FocusRequester() }
@@ -85,7 +87,7 @@ fun RowScope.FindBar(
         if (!find.open) {
             closedContent()
             Spacer(Modifier.weight(1f))
-            FindButton("FIND") { onChange(find.opened()) }
+            FindButton("FIND", findModifier) { onChange(find.opened()) }
             return@Row
         }
         BasicTextField(
@@ -149,9 +151,9 @@ fun RowScope.FindBar(
 
 /** FIND and CLEAR: the library's top-bar button look. */
 @Composable
-private fun FindButton(label: String, onClick: () -> Unit) {
+private fun FindButton(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(
-        modifier = Modifier
+        modifier = modifier
             .height(FIND_BUTTON_HEIGHT)
             .clip(RoundedCornerShape(5.dp))
             .border(1.dp, Pocket6502Colors.PhosphorMuted, RoundedCornerShape(5.dp))

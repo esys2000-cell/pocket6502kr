@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pocket6502.hints.HintCover
 import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.Pocket6502Colors
@@ -490,20 +491,25 @@ fun CustomInputEditor(
                     }
                 )
                 SlideOverlay(target = settingsJoystick) { joystick ->
+                    // Covers the editor (and its tagged ARRANGE) while open.
+                    HintCover {
                     JoystickSettingsPanel(
                         control = joystick,
                         onControlChange = { updateControl(it) },
                         onDone = { settingsControlId = null },
                         modifier = Modifier.fillMaxSize()
                     )
+                    }
                 }
                 SlideOverlay(target = settingsDpad) { dpad ->
+                    HintCover {
                     DpadSettingsPanel(
                         control = dpad,
                         onControlChange = { updateControl(it) },
                         onDone = { settingsControlId = null },
                         modifier = Modifier.fillMaxSize()
                     )
+                    }
                 }
             }
             Strip(CustomSide.RIGHT)

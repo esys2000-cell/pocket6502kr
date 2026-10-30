@@ -25,6 +25,7 @@ import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
 import com.pocket6502.BuildConfig
+import com.pocket6502.core.Pocket6502Constants
 
 @Composable
 fun AboutOverlay(onClose: () -> Unit) {
@@ -107,7 +108,7 @@ fun AboutOverlay(onClose: () -> Unit) {
                         .phosphorClickable {
                             val intent = Intent(
                                 Intent.ACTION_VIEW,
-                                Uri.parse("https://rainbowdev-studio.gitlab.io/pocket6502/help.html")
+                                Uri.parse(Pocket6502Constants.HELP_URL)
                             )
                             context.startActivity(intent)
                         }

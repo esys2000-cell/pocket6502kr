@@ -15,10 +15,17 @@ class ToolbarActions(
     val drives: DriveActions,
     /** DISK: the disk browser. */
     val onDiskLibrary: () -> Unit,
-    val onAbout: () -> Unit,
+    val help: HelpActions,
     /** A menu opened or (all) closed: the game pauses meanwhile. */
     val onMenuOpen: () -> Unit,
     val onMenuClose: () -> Unit
+)
+
+/** HELP: ABOUT (which links to the online help), hints on/off and showing them again. */
+class HelpActions(
+    val onAbout: () -> Unit,
+    val onSetHintsEnabled: (Boolean) -> Unit,
+    val onResetHints: () -> Unit
 )
 
 /** SYS: RESET, POWER OFF, speed, sound, model, ROMs. */

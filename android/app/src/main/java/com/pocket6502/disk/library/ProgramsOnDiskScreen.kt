@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
@@ -27,6 +28,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pocket6502.hints.HintTarget
+import com.pocket6502.hints.hintTarget
 import com.pocket6502.core.AutoStart
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
@@ -101,12 +104,15 @@ fun ProgramsOnDiskScreen(game: LibraryGame, library: GameLibrary, onDone: () -> 
                     }
                 }
                 Spacer(Modifier.weight(1f))
+                // Its hint once something's changed: nothing is kept without it.
+                Box(Modifier.hintTarget(HintTarget.PROGRAMS_SAVE, enabled = editor.changed)) {
                 SmallButton("SAVE") {
                     if (editor.changed) {
                         val saved = editor.toSave(library.catalogPrograms(game))
                         library.setPrograms(game, saved.programs, saved.files)
                     }
                     onDone()
+                }
                 }
                 SmallButton("CANCEL") { onDone() }
             }
@@ -159,6 +165,10 @@ private fun CardPane(
                 Text("No programs listed: the card shows as one title.", color = Pocket6502Colors.PhosphorMuted,
                     fontFamily = Pocket6502FontFamily, fontSize = 11.sp)
             }
+            // The file icons' hint points at the first that isn't ✓.
+            val firstToFix = if (!showLinks) -1 else editor.rows.indices.firstOrNull { i ->
+                editor.linkOf(i, startable)?.let { FileLinkState.of(it) != FileLinkState.LINKED } == true
+            } ?: -1
             editor.rows.forEachIndexed { i, row ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("${i + 1}", color = Pocket6502Colors.PhosphorMuted, fontFamily = Pocket6502FontFamily,
@@ -166,7 +176,9 @@ private fun CardPane(
                     // Its file for START A PROGRAM: only when the disk has files it could start.
                     if (showLinks) {
                         editor.linkOf(i, startable)?.let { link ->
-                            FileLinkButton(link, row.name) { onLink(i) }
+                            Box(Modifier.hintTarget(HintTarget.PROGRAMS_FILE_ICON, enabled = i == firstToFix)) {
+                                FileLinkButton(link, row.name) { onLink(i) }
+                            }
                         }
                     }
                     TextBox(row.name, modifier = Modifier.weight(1f)) { onChange(editor.rename(i, it)) }
@@ -250,10 +262,11 @@ private fun DiskPane(
                 modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                left.forEach { n ->
+                left.forEachIndexed { index, n ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .hintTarget(HintTarget.PROGRAMS_DISK_ROW, enabled = index == 0 && !full)
                             .clip(RoundedCornerShape(5.dp))
                             .background(Pocket6502Colors.Panel)
                             .phosphorClickable(enabled = !full) { onAdd(n) }

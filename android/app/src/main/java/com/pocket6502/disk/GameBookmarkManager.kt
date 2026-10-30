@@ -337,14 +337,20 @@ class GameBookmarkManager(private val context: Context) {
         }
     }
 
-    fun delete(id: String) = synchronized(lock) {
+    fun delete(id: String) = deleteMany(setOf(id))
+
+    /**
+     * Deletes the save states [ids] (and the last session, if it's one of
+     * them): the list is written once, then their files go, then disk copies
+     * no save uses any more.
+     */
+    fun deleteMany(ids: Set<String>) = synchronized(lock) {
+        if (ids.isEmpty()) return@synchronized
         val stored = loadForWrite()
-        val all = stored.bookmarks
-        all.firstOrNull { it.id == id }?.let { bookmark ->
-            bookmark.saveStatePath?.let { java.io.File(it).delete() }
-            bookmark.thumbnailPath?.let { java.io.File(it).delete() }
-        }
-        persist(all.filter { it.id != id }, stored.unreadable)
+        val (gone, kept) = stored.bookmarks.partition { it.id in ids }
+        if (gone.isEmpty()) return@synchronized
+        if (!persistNow(kept, stored.unreadable)) return@synchronized
+        gone.forEach(::deleteFiles)
         pruneDiskSnapshots()
     }
 

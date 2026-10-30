@@ -15,6 +15,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pocket6502.hints.HintTarget
+import com.pocket6502.hints.hintTarget
 import com.pocket6502.ui.components.Pocket6502Slider
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
@@ -242,7 +244,8 @@ fun FullKeyboardOverlay(
             CornerButton(
                 text = "◑ ${FullKeyboardOpacity.coerce(opacityPercent)}%",
                 selected = pickingOpacity,
-                onClick = { pickingOpacity = !pickingOpacity }
+                onClick = { pickingOpacity = !pickingOpacity },
+                modifier = Modifier.hintTarget(HintTarget.FULL_OPACITY)
             )
         }
     }
@@ -252,7 +255,8 @@ fun FullKeyboardOverlay(
 private fun CornerButton(
     text: String,
     onClick: () -> Unit,
-    selected: Boolean = false
+    selected: Boolean = false,
+    modifier: Modifier = Modifier
 ) {
     val shape = RoundedCornerShape(8.dp)
     val background = if (selected) Pocket6502Colors.DarkPanel else Pocket6502Colors.Panel
@@ -263,7 +267,7 @@ private fun CornerButton(
         fontSize = 13.sp,
         fontFamily = Pocket6502FontFamily,
         fontWeight = FontWeight.Bold,
-        modifier = Modifier
+        modifier = modifier
             .clip(shape)
             .background(background)
             .border(1.dp, border, shape)

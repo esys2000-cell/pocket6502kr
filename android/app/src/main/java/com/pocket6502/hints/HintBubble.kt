@@ -1,0 +1,60 @@
+package com.pocket6502.hints
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.ui.theme.Pocket6502FontFamily
+
+/** The colour a hint is drawn in: amber for a warning, else phosphor green. */
+internal fun HintSpec.accent(): Color = if (warning) Pocket6502Colors.Amber else Pocket6502Colors.Phosphor
+
+/** A hint's bubble: title, text, and how to turn hints off. */
+@Composable
+internal fun HintBubble(spec: HintSpec, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(8.dp)
+    Column(
+        modifier = modifier
+            .widthIn(max = BUBBLE_MAX_WIDTH)
+            .background(Pocket6502Colors.PanelRaised, shape)
+            .border(1.5.dp, spec.accent(), shape)
+            .padding(horizontal = 12.dp, vertical = 10.dp)
+    ) {
+        Text(
+            spec.title,
+            color = spec.accent(),
+            fontFamily = Pocket6502FontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 13.sp
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            spec.text,
+            color = Pocket6502Colors.PhosphorBright,
+            fontFamily = Pocket6502FontFamily,
+            fontSize = 12.sp,
+            lineHeight = 16.sp
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            "Tap anywhere to close · HELP → HINTS turns hints off",
+            color = Pocket6502Colors.PhosphorMuted,
+            fontFamily = Pocket6502FontFamily,
+            fontSize = 10.sp
+        )
+    }
+}
+
+internal val BUBBLE_MAX_WIDTH = 260.dp

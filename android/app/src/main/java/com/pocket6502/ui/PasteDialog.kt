@@ -3,6 +3,7 @@ package com.pocket6502.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25,6 +26,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pocket6502.hints.HintTarget
+import com.pocket6502.hints.hintTarget
 import com.pocket6502.core.PasteUi
 import com.pocket6502.input.PasteText
 import com.pocket6502.input.PreparedPaste
@@ -96,10 +99,12 @@ fun PasteDialog(
                 if (prepared.longLines.isNotEmpty()) {
                     val which = prepared.longLines.take(3).joinToString(", ") +
                         if (prepared.longLines.size > 3) "..." else ""
-                    PasteInfo(
-                        "! LINE $which OVER ${PasteText.MAX_LINE_LENGTH} CHARACTERS: BASIC WILL CUT IT SHORT",
-                        warning = true
-                    )
+                    Box(Modifier.hintTarget(HintTarget.DIALOG_PASTE_WARNING)) {
+                        PasteInfo(
+                            "! LINE $which OVER ${PasteText.MAX_LINE_LENGTH} CHARACTERS: BASIC WILL CUT IT SHORT",
+                            warning = true
+                        )
+                    }
                 }
                 if (prepared.charCount == 0) {
                     PasteInfo("! NOTHING THE APPLE II CAN TYPE", warning = true)

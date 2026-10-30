@@ -47,6 +47,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.res.ResourcesCompat
 import com.pocket6502.R
+import com.pocket6502.hints.HintTarget
+import com.pocket6502.hints.hintTarget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
@@ -501,8 +503,11 @@ fun ViewportKeyboard(
                     )
                 }
             }
-            ViewportLockControl(locked = liveCamera.locked) {
-                updateAndCommitCamera(liveCamera.copy(locked = !liveCamera.locked))
+            // The left padlock is where the Split hint points.
+            Box(if (side == KeyboardViewportSide.LEFT) Modifier.hintTarget(HintTarget.SPLIT_PADLOCK) else Modifier) {
+                ViewportLockControl(locked = liveCamera.locked) {
+                    updateAndCommitCamera(liveCamera.copy(locked = !liveCamera.locked))
+                }
             }
         }
     }

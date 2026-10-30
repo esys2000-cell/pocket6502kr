@@ -15,6 +15,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pocket6502.hints.HintTarget
+import com.pocket6502.hints.hintTarget
 import com.pocket6502.core.AutoStart
 import com.pocket6502.disk.RunningGame
 import com.pocket6502.ui.theme.Pocket6502Colors
@@ -167,6 +169,7 @@ fun GamePage(
                                 modifier = Modifier
                                     .align(Alignment.BottomStart)
                                     .fillMaxWidth()
+                                    .hintTarget(HintTarget.PAGE_PICTURE)
                                     .background(Pocket6502Colors.Overlay)
                                     .padding(horizontal = 8.dp, vertical = 5.dp)
                             ) {
@@ -225,14 +228,20 @@ fun GamePage(
                             if (bootRow != null && bootTarget != null) {
                                 // A guess, or a disk BOOT never starts (one moved onto the card):
                                 // BOOT asks once, listing every disk, and remembers the pick.
-                                Cta("▶ BOOT", filled = true) {
-                                    if (game.bootAsks) dialog = PageDialog.ChooseDisk(remember = true) else boot(bootTarget)
+                                Box(Modifier.hintTarget(HintTarget.PAGE_BOOT, enabled = game.bootAsks)) {
+                                    Cta("▶ BOOT", filled = true) {
+                                        if (game.bootAsks) dialog = PageDialog.ChooseDisk(remember = true) else boot(bootTarget)
+                                    }
                                 }
-                                if (startRows.isNotEmpty()) Cta("▶ START A PROGRAM", filled = false) { dialog = PageDialog.StartProgram }
+                                if (startRows.isNotEmpty()) Box(Modifier.hintTarget(HintTarget.PAGE_START_PROGRAM)) {
+                                    Cta("▶ START A PROGRAM", filled = false) { dialog = PageDialog.StartProgram }
+                                }
                             } else {
                                 Cta("▶ BOOT ANOTHER DISK", filled = true) { dialog = PageDialog.ChooseDisk() }
                             }
-                            Cta("★ LOAD SAVE", filled = false) { actions.onShowSaves(game) }
+                            Box(Modifier.hintTarget(HintTarget.PAGE_LOAD_SAVE)) {
+                                Cta("★ LOAD SAVE", filled = false) { actions.onShowSaves(game) }
+                            }
                         }
                         Cta("PROGRAMS ON DISK", filled = false) { actions.onEditPrograms(game) }
                     }
@@ -254,6 +263,10 @@ fun GamePage(
             // Several releases (original, 4am crack, san inc pack…): a heading
             // each, with its own BOOT, and the rows numbered within it.
             val sections = game.releases.ifEmpty { listOf(LibraryRelease(null, "", game.disks)) }
+            // The ☆ BOOT a hint points at: the first disk that could boot but doesn't.
+            val firstUnlit = if (game.isIIgs) null else sections.flatMap { it.disks }.firstOrNull { d ->
+                d in game.bootChoices && !(d.fileName == game.bootDisk && !game.bootAsks)
+            }
             sections.forEachIndexed { s, release ->
                 if (release.name.isNotEmpty()) item(key = "release-$s") {
                     val start = release.bootDisk?.let { d -> reach(d) }
@@ -285,7 +298,10 @@ fun GamePage(
                     onEject = actions.onEject,
                     onMove = { dialog = PageDialog.MoveDisk(disk) },
                     bootMark = bootMark,
-                    onMakeBoot = { makeBoot(disk) }
+                    onMakeBoot = { makeBoot(disk) },
+                    // The page's hints point at the first row's buttons.
+                    hintsHere = s == 0 && index == 0,
+                    hintBootMark = bootMark == BootMark.CAN_BOOT && disk == firstUnlit
                 )
                 }
             }
@@ -303,6 +319,7 @@ fun GamePage(
                 title = if (d.remember) "Which disk do you want to start from? BOOT will start it from now on."
                 else "Which disk do you want to start from?",
                 choices = options.map { (disk, r) -> chooseLabel(disk, r, game, bootRow) } + "CANCEL",
+                hintChoice = options.indexOfFirst { (disk, _) -> disk == bootRow }.takeIf { it >= 0 },
                 onChoice = { i ->
                     close()
                     options.getOrNull(i)?.let { (disk, r) ->
@@ -407,7 +424,11 @@ private fun DiskRow(
     onMove: () -> Unit,
     /** Null: no ★ BOOT (one disk, missing, or an extra). */
     bootMark: BootMark?,
-    onMakeBoot: () -> Unit
+    onMakeBoot: () -> Unit,
+    /** Tag this row's D1 and MOVE TO TITLE for the page's hints. */
+    hintsHere: Boolean = false,
+    /** Tag this row's ☆ BOOT for its hint. */
+    hintBootMark: Boolean = false
 ) {
     val missing = !disk.present
     val dim = missing && target == null
@@ -446,7 +467,9 @@ private fun DiskRow(
         // Lit: the disk ▶ BOOT starts. Tapping an unlit one makes it that disk.
         bootMark?.let { mark ->
             val boots = mark == BootMark.BOOTS
-            SmallButton(if (boots) "★ BOOT" else "☆ BOOT", active = boots, onClick = onMakeBoot)
+            Box(Modifier.hintTarget(HintTarget.PAGE_BOOT_MARK, enabled = hintBootMark)) {
+                SmallButton(if (boots) "★ BOOT" else "☆ BOOT", active = boots, onClick = onMakeBoot)
+            }
         }
         // The button of the drive the disk is in is lit up; tapping a lit
         // button takes the disk out, tapping an unlit one puts it in.
@@ -456,10 +479,14 @@ private fun DiskRow(
             if (isHardDisk) {
                 SmallButton("HD", active = inHd) { toggle(inHd, 7) }
             } else {
-                SmallButton("D1", active = inD1) { toggle(inD1, 1) }
+                Box(Modifier.hintTarget(HintTarget.PAGE_D1, enabled = hintsHere)) {
+                    SmallButton("D1", active = inD1) { toggle(inD1, 1) }
+                }
                 SmallButton("D2", active = inD2) { toggle(inD2, 2) }
             }
         }
-        if (!missing) SmallButton("MOVE TO TITLE", onClick = onMove)
+        if (!missing) Box(Modifier.hintTarget(HintTarget.PAGE_MOVE, enabled = hintsHere)) {
+            SmallButton("MOVE TO TITLE", onClick = onMove)
+        }
     }
 }

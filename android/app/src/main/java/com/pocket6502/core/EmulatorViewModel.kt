@@ -3,6 +3,8 @@ package com.pocket6502.core
 import android.app.Application
 import com.pocket6502.custominput.ControllerInput
 import com.pocket6502.custominput.ControllerPrompt
+import com.pocket6502.hints.HintController
+import com.pocket6502.hints.HintStore
 import android.net.Uri
 import android.util.Log
 import androidx.compose.runtime.getValue
@@ -151,6 +153,12 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         loadAsked = { prefs.controllersAsked },
         saveAsked = { prefs.controllersAsked = it }
     )
+
+    /** HELP → HINTS (HINTS_DESIGN.md); the ViewModel outlives rotations, so no hint shows twice. */
+    val hints = HintController(object : HintStore {
+        override var enabled by prefs::hintsEnabled
+        override var seen by prefs::hintsSeen
+    })
 
     // --- Haptics ---
 
@@ -792,8 +800,11 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     }
 
     /** Deletes a save state and its files; the list updates by itself. */
-    fun deleteSave(id: String) {
-        viewModelScope.launch(Dispatchers.IO) { bookmarkManager.delete(id) }
+    fun deleteSave(id: String) = deleteSaves(setOf(id))
+
+    /** Deletes several save states at once (the list's SELECT → DELETE). */
+    fun deleteSaves(ids: Set<String>) {
+        viewModelScope.launch(Dispatchers.IO) { bookmarkManager.deleteMany(ids) }
     }
 
     /** CONTINUE was tapped (or the session resumes at once): the offer is done with; the caller loads it. */

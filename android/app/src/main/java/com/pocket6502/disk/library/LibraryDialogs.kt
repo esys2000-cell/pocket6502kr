@@ -19,6 +19,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.pocket6502.hints.HintTarget
+import com.pocket6502.hints.PopupHintHost
+import com.pocket6502.hints.hintTarget
 import com.pocket6502.core.AutoStart
 import com.pocket6502.ui.components.rememberUniqueKeys
 import com.pocket6502.ui.theme.Pocket6502Colors
@@ -34,6 +37,8 @@ internal fun DialogFrame(
     Dialog(
         onDismissRequest = onDismiss
     ) {
+        // Popups are their own window: hints inside them are drawn here.
+        PopupHintHost {
         Column(
             modifier = Modifier
                 .widthIn(max = 420.dp)
@@ -51,6 +56,7 @@ internal fun DialogFrame(
             Text(title, color = Pocket6502Colors.PhosphorBright, fontFamily = Pocket6502FontFamily, fontSize = 13.sp,
                 maxLines = 4, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 4.dp))
             content()
+        }
         }
     }
 }
@@ -70,14 +76,19 @@ internal fun DialogItem(label: String, sub: String? = null, color: Color = Pocke
     }
 }
 
-/** A question with a few answers; [onChoice] gets the index, or the last index on dismiss. */
+/**
+ * A question with a few answers; [onChoice] gets the index, or the last
+ * index on dismiss. [hintChoice]: the answer a hint points at (BOOT's ▶ disk).
+ */
 @Composable
-fun ChoiceDialog(title: String, choices: List<String>, onChoice: (Int) -> Unit) {
+fun ChoiceDialog(title: String, choices: List<String>, hintChoice: Int? = null, onChoice: (Int) -> Unit) {
     DialogFrame(title, onDismiss = { onChoice(choices.lastIndex) }) {
         LazyColumn(modifier = Modifier.weight(1f, fill = false).heightIn(max = 300.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             items(choices.size) { i ->
-                DialogItem(choices[i], color = if (i == choices.lastIndex && choices[i] == "CANCEL") Pocket6502Colors.PhosphorMuted else Pocket6502Colors.Phosphor) {
-                    onChoice(i)
+                Box(Modifier.hintTarget(HintTarget.DIALOG_LIKELY_DISK, enabled = i == hintChoice)) {
+                    DialogItem(choices[i], color = if (i == choices.lastIndex && choices[i] == "CANCEL") Pocket6502Colors.PhosphorMuted else Pocket6502Colors.Phosphor) {
+                        onChoice(i)
+                    }
                 }
             }
         }
@@ -143,7 +154,9 @@ fun StartProgramDialog(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SmallButton("CANCEL", onClick = onDismiss)
             // Wherever the amber line is, the way to fix it is one tap away.
-            if (unlinked.isNotEmpty()) SmallButton("PROGRAMS ON DISK", onClick = onOpenPrograms)
+            if (unlinked.isNotEmpty()) Box(Modifier.hintTarget(HintTarget.DIALOG_PROGRAMS_ON_DISK)) {
+                SmallButton("PROGRAMS ON DISK", onClick = onOpenPrograms)
+            }
         }
     }
 }
@@ -179,7 +192,9 @@ fun RenameDialog(current: String, onDone: (String?) -> Unit) {
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             SmallButton("SAVE", enabled = text.isNotBlank()) { onDone(if (text == current) null else text) }
-            SmallButton("ORIGINAL NAME") { onDone("") }
+            Box(Modifier.hintTarget(HintTarget.DIALOG_ORIGINAL_NAME)) {
+                SmallButton("ORIGINAL NAME") { onDone("") }
+            }
             SmallButton("CANCEL") { onDone(null) }
         }
     }

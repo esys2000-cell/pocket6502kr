@@ -8,6 +8,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.pocket6502.hints.HintCover
 import com.pocket6502.core.AppleModel
 import com.pocket6502.core.AutoStart
 import com.pocket6502.core.EmulatorUiState
@@ -113,7 +114,10 @@ fun DiskBrowserContent(
     SlideOverlay(target = editingPrograms) { game ->
         // Keyed so a second card's editor starts fresh.
         key(game.id) {
-            ProgramsOnDiskScreen(game, browser.library, onDone = { editingPrograms = null })
+            // Covers the title page, whose buttons stay tagged under it.
+            HintCover {
+                ProgramsOnDiskScreen(game, browser.library, onDone = { editingPrograms = null })
+            }
         }
     }
     }

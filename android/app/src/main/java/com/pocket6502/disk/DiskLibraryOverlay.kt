@@ -40,6 +40,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import com.pocket6502.hints.HintTarget
+import com.pocket6502.hints.hintTarget
 import com.pocket6502.ui.components.blockTouchesBehind
 import com.pocket6502.ui.components.LockIcon
 import com.pocket6502.ui.theme.Pocket6502Colors
@@ -430,6 +432,7 @@ fun DriveStatusRow(
                             RoundedCornerShape(4.dp)
                         )
                         .phosphorClickable(onClick = { onWriteProtect(!writeProtected) })
+                        .hintTarget(HintTarget.DRIVE_PADLOCK, enabled = label == "D1")
                         .semantics {
                             contentDescription = if (writeProtected) {
                                 "$label write-protected: tap to allow writes"

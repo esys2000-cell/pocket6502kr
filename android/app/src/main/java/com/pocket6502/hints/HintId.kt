@@ -1,0 +1,132 @@
+package com.pocket6502.hints
+
+/**
+ * Every hint (HINTS_DESIGN.md). [key] is what's saved once the hint has been
+ * seen: never change or reuse one, or hints already seen show again.
+ * HintKeysTest holds every key ever used: a new hint's key goes there too.
+ */
+enum class HintId(val key: String) {
+    // Game screen
+    NO_CONTROLLER("no_controller"),
+    CONTROLLER_MODE("controller_mode"),
+    SPLIT_PADLOCK("split_padlock"),
+    KEYBOARD_BUTTON("keyboard_button"),
+    FULL_KEYS_HIDDEN("full_keys_hidden"),
+    FULL_OPACITY("full_opacity"),
+    VIEWPORT_RESIZE("viewport_resize"),
+    WRITE_PROTECT("write_protect"),
+    QUICK_SWAP("quick_swap"),
+    SPEED_BADGE("speed_badge"),
+    SAVE_REMINDER("save_reminder"),
+    CONTINUE_PANEL("continue_panel"),
+
+    // Disk library
+    LIBRARY_AZ("library_az"),
+    LIBRARY_FIND("library_find"),
+    LIBRARY_BUILDING("library_building"),
+    LIBRARY_UPDATE("library_update"),
+    DRIVE_PADLOCK("drive_padlock"),
+
+    // A game's title page
+    PAGE_BOOT_MARK("page_boot_mark"),
+    PAGE_BOOT_ASKS("page_boot_asks"),
+    PAGE_DRIVES("page_drives"),
+    PAGE_MOVE_TO_TITLE("page_move_to_title"),
+    PAGE_NO_PICTURE("page_no_picture"),
+    PAGE_START_PROGRAM("page_start_program"),
+    PAGE_LOAD_SAVE("page_load_save"),
+
+    // Save states
+    SAVES_SELECT("saves_select"),
+    SAVES_EXPORT("saves_export"),
+
+    // Custom input editor
+    EDITOR_ARRANGE("editor_arrange"),
+
+    // Inside popups
+    DIALOG_CHOOSE_DISK("dialog_choose_disk"),
+    DIALOG_RENAME("dialog_rename"),
+    DIALOG_START_PROGRAM("dialog_start_program"),
+    DIALOG_PASTE_LONG_LINE("dialog_paste_long_line"),
+
+    // PROGRAMS ON DISK
+    PROGRAMS_ADD_FROM_DISK("programs_add_from_disk"),
+    PROGRAMS_FILE_ICONS("programs_file_icons"),
+    PROGRAMS_SAVE("programs_save")
+}
+
+/**
+ * Which screen is in front. A hint shows only when its target's layer is
+ * the one in front: the game screen's hints never show over the library.
+ * LIBRARY covers a game's title page too (its targets only exist while it's
+ * open); DIALOG is in front while any popup with a hint host is open.
+ */
+enum class HintLayer { GAME, LIBRARY, SAVE_STATES, EDITOR, DIALOG }
+
+/**
+ * What a hint can point at, and the [layer] it's on. Each is tagged on
+ * screen with [hintTarget]; a hint shows only while its target is on screen.
+ */
+enum class HintTarget(val layer: HintLayer) {
+    // Game screen
+    LEFT_STRIP(HintLayer.GAME),
+    RIGHT_STRIP(HintLayer.GAME),
+    /** The left keyboard strip's padlock (Split). */
+    SPLIT_PADLOCK(HintLayer.GAME),
+    /** The keyboard button by the drive lights. */
+    KEYBOARD_BUTTON(HintLayer.GAME),
+    VIEW_BUTTON(HintLayer.GAME),
+    GAME_BUTTON(HintLayer.GAME),
+    /** The D1 / D2 drive lights. */
+    DRIVE_LIGHTS(HintLayer.GAME),
+    SPEED_BADGE(HintLayer.GAME),
+    /** The Full keyboard's ◑ button. */
+    FULL_OPACITY(HintLayer.GAME),
+    /** The Apple II picture. */
+    VIEWPORT(HintLayer.GAME),
+    CONTINUE_PANEL(HintLayer.GAME),
+
+    // Disk library
+    LIBRARY_AZ(HintLayer.LIBRARY),
+    LIBRARY_FIND(HintLayer.LIBRARY),
+    /** The "Reading your disks…" banner. */
+    LIBRARY_BUILDING(HintLayer.LIBRARY),
+    /** The "Folder changed. UPDATE" banner. */
+    LIBRARY_UPDATE(HintLayer.LIBRARY),
+    /** The write-protect padlock on the library's first drive row. */
+    DRIVE_PADLOCK(HintLayer.LIBRARY),
+
+    // A game's title page
+    PAGE_BOOT(HintLayer.LIBRARY),
+    /** The first ☆ BOOT on a disk row. */
+    PAGE_BOOT_MARK(HintLayer.LIBRARY),
+    /** The first disk row's D1 button. */
+    PAGE_D1(HintLayer.LIBRARY),
+    /** The first MOVE TO TITLE. */
+    PAGE_MOVE(HintLayer.LIBRARY),
+    PAGE_PICTURE(HintLayer.LIBRARY),
+    PAGE_START_PROGRAM(HintLayer.LIBRARY),
+    PAGE_LOAD_SAVE(HintLayer.LIBRARY),
+
+    // Save states
+    SAVES_SELECT(HintLayer.SAVE_STATES),
+    SAVES_EXPORT(HintLayer.SAVE_STATES),
+
+    // Custom input editor
+    EDITOR_ARRANGE(HintLayer.EDITOR),
+
+    // Inside popups
+    /** The ▶ (likeliest) disk in BOOT's "which disk?" list. */
+    DIALOG_LIKELY_DISK(HintLayer.DIALOG),
+    DIALOG_ORIGINAL_NAME(HintLayer.DIALOG),
+    DIALOG_PROGRAMS_ON_DISK(HintLayer.DIALOG),
+    DIALOG_PASTE_WARNING(HintLayer.DIALOG),
+
+    // PROGRAMS ON DISK (it covers the title page, so it counts as a popup)
+    /** The first program in the disk's list (left pane). */
+    PROGRAMS_DISK_ROW(HintLayer.DIALOG),
+    /** The first ? or ! file icon on the card's list. */
+    PROGRAMS_FILE_ICON(HintLayer.DIALOG),
+    /** SAVE, once something has been changed. */
+    PROGRAMS_SAVE(HintLayer.DIALOG)
+}

@@ -62,7 +62,7 @@
   <strong>Contents</strong>
   <ul>
     <li><a href="#getting-started">Getting Started</a></li>
-    <li><a href="#toolbar">The Toolbar</a></li>
+    <li><a href="#toolbar">The Toolbar</a> (and <a href="#hints">hints</a>)</li>
     <li><a href="#loading-disks">Loading Disks</a> (the <a href="#title-page">title page</a>, <a href="#programs">disks with several programs</a>, <a href="#organising">organising games your own way</a>, <a href="#pictures">pictures</a> and <a href="#quick-swap">swapping disks quickly</a>)</li>
     <li><a href="#input-modes">Input Modes</a></li>
     <li><a href="#keyboard">How the Keyboard Behaves</a></li>
@@ -73,7 +73,7 @@
     <li><a href="#custom-input-editor">Custom Input Editor</a></li>
     <li><a href="#example-nox">Example: Nox Archaist</a></li>
     <li><a href="#layout-tools">Layout Tools (Arrange &amp; Move)</a></li>
-    <li><a href="#save-states">Save States</a> (and <a href="#resume">picking up where you left off</a>)</li>
+    <li><a href="#save-states">Save States</a> (<a href="#deleting-saves">deleting several at once</a>, and <a href="#resume">picking up where you left off</a>)</li>
     <li><a href="#system-settings">System Settings (SYS)</a></li>
     <li><a href="#rom-setup">ROM Setup</a></li>
     <li><a href="#view-settings">View Settings (VIEW)</a></li>
@@ -98,7 +98,7 @@ left and right.</p>
   <li><strong>Left control strip</strong> - the keyboard or your custom controls</li>
   <li><strong>Apple II display</strong> - the emulated screen</li>
   <li><strong>Right control strip</strong> - the keyboard or your custom controls</li>
-  <li><strong>Toolbar</strong> - SYS, GAME, DISK, INPUT, VIEW, ABOUT</li>
+  <li><strong>Toolbar</strong> - SYS, GAME, DISK, INPUT, VIEW, HELP</li>
   <li><strong>Disk activity</strong> - shows when a drive is reading or writing</li>
 </ul>
 
@@ -128,7 +128,7 @@ including a handheld's built-in buttons, work too; see
 <p>The toolbar sits under the Apple II display. Swipe it sideways if not all
 buttons fit.</p>
 
-<div class="screenshot"><img src="screenshots/02-toolbar.jpg" alt="Toolbar showing SYS, GAME, DISK, INPUT, VIEW, ABOUT (cut off at the right edge), an amber 2X speed badge, the keyboard button, and the disk activity lights D1 ▾, D2 ▾ and T11"></div>
+<div class="screenshot"><img src="screenshots/02-toolbar.jpg" alt="Toolbar showing SYS, GAME, DISK, INPUT, VIEW, HELP (cut off at the right edge), an amber 2X speed badge, the keyboard button, and the disk activity lights D1 ▾, D2 ▾ and T11"></div>
 <p class="caption">Above: The toolbar, with the amber speed badge (2X) and the disk activity lights for D1, D2 and the track (T) on the right.</p>
 
 <table class="gesture-table">
@@ -139,7 +139,7 @@ buttons fit.</p>
   <tr><td>INPUT</td><td>How you play (Split, Full, Controller, Touchscreen), profiles, haptics and paste - see <a href="#input-modes">Input Modes</a></td></tr>
   <tr><td>Keyboard button</td><td>The keyboard picture next to the drive lights pulls the Full keyboard down from Split, Controller or Touchscreen and goes back again; in Full mode chosen from INPUT it hides and shows the keys - see <a href="#input-modes">Input Modes</a></td></tr>
   <tr><td>VIEW</td><td>Display size, video mode and screen effects - see <a href="#view-settings">View Settings</a></td></tr>
-  <tr><td>ABOUT</td><td>Version, a link to this help page, source code, licences and notices</td></tr>
+  <tr><td>HELP</td><td><strong>ABOUT</strong>: version, a link to this help page, source code, licences and notices. <strong>HINTS</strong> and <strong>RESET HINTS</strong> - see <a href="#hints">Hints</a></td></tr>
 </table>
 
 <p>Menus show the current setting next to each item, and mark the chosen option
@@ -211,6 +211,27 @@ disk lights shows how fast it is, e.g. <strong>2X</strong> or
 <strong>0.5X</strong>. At 1X there's no badge. Change the speed in
 <span class="kbd">SYS</span> → <strong>SPEED</strong>; see
 <a href="#system-settings">System Settings</a>.</p>
+
+<h3 id="hints">Hints</h3>
+<p>The first time you come across something that isn't obvious, a hint pops up
+to explain it: a bubble with an arrow pointing at the button or area, a frame
+round it, and sometimes a hand showing what to do (tap, slide or pinch). For
+example, the first time you pick <strong>INPUT → CONTROLLER</strong>, a hint
+points at both strips and says why they're empty.</p>
+<ul>
+  <li>Each hint shows <strong>once</strong>. Tap anywhere, or press a button on
+  a controller, to close it; what you tapped still happens. It also goes by
+  itself after 15 seconds, or when you leave that screen</li>
+  <li>One hint at a time. If a screen has several, the next comes a moment
+  after the last one goes</li>
+  <li>Hints show only for the screen in front: never through a menu, a popup
+  or a screen laid over another</li>
+  <li><span class="kbd">HELP</span> → <strong>HINTS</strong> turns them
+  <strong>ON</strong> or <strong>OFF</strong>. They're on for a new install,
+  and off if you had Pocket6502 before hints were added</li>
+  <li><span class="kbd">HELP</span> → <strong>RESET HINTS</strong> shows every
+  hint again, as if you were new</li>
+</ul>
 
 <!-- ═══════════════════════════════════════════ -->
 <h2 id="loading-disks">Loading Disks</h2>
@@ -1390,7 +1411,7 @@ disks that haven't changed.</div>
 <p>Tap <span class="kbd">GAME</span> → <strong>▶ LOAD</strong> to see your
 <strong>SAVE STATES</strong>. The one you played most recently is at the top.</p>
 
-<div class="screenshot"><img src="screenshots/08-save-states.jpg" alt="Save States list: AUTOSAVE SESSION in amber at the top, Saved 36m ago, Prince of Persia, D1: prince of persia side a (san inc crack).dsk; then a save of the Autobahn compilation from 1 day ago and a save of Drol from 4 days ago; RESUME, EXPORT DISKS and DELETE buttons along the bottom"></div>
+<div class="screenshot"><img src="screenshots/08-save-states.jpg" alt="Save States list: AUTOSAVE SESSION in amber at the top, Saved 36m ago, Prince of Persia, D1: prince of persia side a (san inc crack).dsk; then a save of the Autobahn compilation from 1 day ago and a save of Drol from 4 days ago; RESUME, EXPORT DISKS, DELETE and SELECT buttons along the bottom, and FIND at the top"></div>
 <p class="caption">Above: The save states list. At the top, the <strong>AUTOSAVE SESSION</strong> of <strong>Prince of Persia</strong>; under it, saves of the driving compilation and <strong>Drol</strong>, each with its picture, when it was saved, the game, and the disk in D1.</p>
 
 <ul>
@@ -1407,6 +1428,9 @@ disks that haven't changed.</div>
   towards the 128</li>
   <li><strong>★ LOAD SAVE</strong> on a game's <a href="#title-page">title
   page</a> opens the same list showing only that game's saves</li>
+  <li><strong>FIND</strong> at the top narrows the list to the saves whose game
+  or disk names contain what you type. The top shows how many match, e.g.
+  <strong>3 OF 128</strong>; <strong>CLEAR</strong> shows them all again</li>
 </ul>
 
 <table class="gesture-table">
@@ -1414,7 +1438,34 @@ disks that haven't changed.</div>
   <tr><td>RESUME</td><td>Carry on from the selected save, with its disks put back in the drives</td></tr>
   <tr><td>EXPORT DISKS</td><td>Copy the save's disks back into your disk folder (see below)</td></tr>
   <tr><td>DELETE</td><td>Delete the selected save (asks first)</td></tr>
+  <tr><td>SELECT</td><td>Tick several saves to delete them together (see below)</td></tr>
 </table>
+
+<h3 id="deleting-saves">Deleting several saves at once</h3>
+<p>Tap <strong>SELECT</strong>. Each save gets a tick box, the top shows how many
+are ticked, and the buttons along the bottom change:</p>
+<table class="gesture-table">
+  <tr><th>Button</th><th>What it does</th></tr>
+  <tr><td>PICK…</td><td>Ticks saves by a rule (below), in place of what was ticked</td></tr>
+  <tr><td>ALL / NONE</td><td>Ticks every save shown, or none</td></tr>
+  <tr><td>DELETE (n)</td><td>Deletes the ticked saves, after asking. The question lists how many of each game</td></tr>
+  <tr><td>DONE</td><td>Back to the normal list, nothing deleted</td></tr>
+</table>
+<p>Tap a save to tick or untick it. The rules in <strong>PICK…</strong>:</p>
+<ul>
+  <li><strong>SAVED MORE THAN 30 DAYS AGO</strong>, <strong>90 DAYS
+  AGO</strong> or <strong>1 YEAR AGO</strong>. Saves from before Pocket6502
+  recorded when they were made go by when they were last played, the date the
+  list shows</li>
+  <li><strong>EACH GAME: ALL BUT THE NEWEST 1</strong> or <strong>THE NEWEST
+  3</strong>: keeps each game's newest saves and ticks the rest</li>
+</ul>
+<p>Rules only tick, so you can check and change the ticks before you delete. They
+never tick the <strong>AUTOSAVE SESSION</strong>, and neither does
+<strong>ALL</strong>; tick it yourself to delete it.</p>
+<div class="tip">Everything in SELECT works on the saves shown. To delete one
+game's saves, <strong>FIND</strong> the game first, then <strong>ALL</strong>
+and <strong>DELETE</strong>. Saves hidden by FIND are never deleted.</div>
 
 <h3>When your disk has changed since the save</h3>
 <p>A save state keeps its own copy of each disk, as it was when you saved, and

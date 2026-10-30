@@ -1,0 +1,155 @@
+package com.pocket6502.hints
+
+/** The hints for the library, title pages, save states, the editor and popups ([HintCatalog]). */
+internal object HintCatalogScreens {
+    val library = listOf(
+        HintSpec(
+            id = HintId.LIBRARY_BUILDING,
+            target = HintTarget.LIBRARY_BUILDING,
+            title = "MAKING YOUR CARDS",
+            text = "Every disk is read once to make its title card. After that the folder opens at once."
+        ),
+        HintSpec(
+            id = HintId.LIBRARY_AZ,
+            target = HintTarget.LIBRARY_AZ,
+            title = "JUMP BY LETTER",
+            text = "Tap a letter, or slide your finger along the strip to jump through your games.",
+            gesture = HintGesture.SLIDE_VERTICAL
+        ),
+        HintSpec(
+            id = HintId.LIBRARY_FIND,
+            target = HintTarget.LIBRARY_FIND,
+            title = "FIND A GAME",
+            text = "Type a few letters of a name and the cards narrow down as you type."
+        ),
+        HintSpec(
+            id = HintId.DRIVE_PADLOCK,
+            target = HintTarget.DRIVE_PADLOCK,
+            title = "WRITE PROTECT",
+            text = "Tap the padlock so the game can't change this disk. It turns silver, like the toolbar's drive light.",
+            gesture = HintGesture.TAP
+        ),
+        // A game's title page
+        HintSpec(
+            id = HintId.PAGE_BOOT_ASKS,
+            target = HintTarget.PAGE_BOOT,
+            title = "BOOT WILL ASK",
+            text = "It isn't clear which disk starts this game, so ▶ BOOT asks. Your pick is remembered."
+        ),
+        HintSpec(
+            id = HintId.PAGE_BOOT_MARK,
+            target = HintTarget.PAGE_BOOT_MARK,
+            title = "CHOOSE THE BOOT DISK",
+            text = "★ BOOT marks the disk ▶ BOOT starts. Tap ☆ BOOT on another disk to start from that one instead.",
+            gesture = HintGesture.TAP
+        ),
+        HintSpec(
+            id = HintId.PAGE_DRIVES,
+            target = HintTarget.PAGE_D1,
+            title = "PUT A DISK IN",
+            text = "D1 and D2 put a disk in a drive without starting anything. Tap again to take it out."
+        ),
+        HintSpec(
+            id = HintId.PAGE_START_PROGRAM,
+            target = HintTarget.PAGE_START_PROGRAM,
+            title = "SEVERAL PROGRAMS",
+            text = "This disk holds several programs. ▶ START A PROGRAM runs one straight away."
+        ),
+        HintSpec(
+            id = HintId.PAGE_LOAD_SAVE,
+            target = HintTarget.PAGE_LOAD_SAVE,
+            title = "THIS GAME'S SAVES",
+            text = "★ LOAD SAVE lists only this game's save states; loading one goes straight to the game."
+        ),
+        HintSpec(
+            id = HintId.PAGE_NO_PICTURE,
+            target = HintTarget.PAGE_PICTURE,
+            title = "ADD A PICTURE",
+            text = "While playing, GAME → SET AS PICTURE uses the screen as this card's picture."
+        ),
+        HintSpec(
+            id = HintId.PAGE_MOVE_TO_TITLE,
+            target = HintTarget.PAGE_MOVE,
+            title = "DISK ON THE WRONG CARD?",
+            text = "MOVE TO TITLE puts a disk on the right game's card. Your files aren't moved."
+        ),
+        HintSpec(
+            id = HintId.LIBRARY_UPDATE,
+            target = HintTarget.LIBRARY_UPDATE,
+            title = "FOLDER CHANGED",
+            text = "Disks were added, moved or removed. UPDATE reads the changes; the rest stays as it is."
+        )
+    )
+
+    val others = listOf(
+        HintSpec(
+            id = HintId.SAVES_SELECT,
+            target = HintTarget.SAVES_SELECT,
+            title = "TIDY UP SAVES",
+            text = "SELECT ticks several save states to delete at once. PICK… ticks them by date; " +
+                "FIND a game first to tick only its saves.",
+            gesture = HintGesture.TAP
+        ),
+        HintSpec(
+            id = HintId.SAVES_EXPORT,
+            target = HintTarget.SAVES_EXPORT,
+            title = "GET THE DISKS BACK",
+            text = "EXPORT DISKS puts this save's disks back in your folder, exactly as they were when you saved."
+        ),
+        HintSpec(
+            id = HintId.EDITOR_ARRANGE,
+            target = HintTarget.EDITOR_ARRANGE,
+            title = "TIDY THE CONTROLS",
+            text = "ARRANGE lines this strip's controls up neatly. MOVE lets you drag several of them together."
+        ),
+        HintSpec(
+            id = HintId.DIALOG_CHOOSE_DISK,
+            target = HintTarget.DIALOG_LIKELY_DISK,
+            title = "WHICH DISK?",
+            text = "▶ marks the disk most likely to start the game. The one you pick is remembered."
+        ),
+        HintSpec(
+            id = HintId.DIALOG_RENAME,
+            target = HintTarget.DIALOG_ORIGINAL_NAME,
+            title = "CHANGED YOUR MIND?",
+            text = "ORIGINAL NAME brings back the card's first name."
+        ),
+        HintSpec(
+            id = HintId.DIALOG_START_PROGRAM,
+            target = HintTarget.DIALOG_PROGRAMS_ON_DISK,
+            title = "PROGRAMS NOT LISTED",
+            text = "Some programs can't be started yet. PROGRAMS ON DISK links each one to its file."
+        ),
+        HintSpec(
+            id = HintId.DIALOG_PASTE_LONG_LINE,
+            target = HintTarget.DIALOG_PASTE_WARNING,
+            title = "LINE TOO LONG",
+            text = "The Apple II takes at most 239 characters per line, so BASIC cuts this one short. " +
+                "Split it first if you can.",
+            warning = true
+        ),
+        // PROGRAMS ON DISK
+        HintSpec(
+            id = HintId.PROGRAMS_ADD_FROM_DISK,
+            target = HintTarget.PROGRAMS_DISK_ROW,
+            title = "PUT IT ON THE CARD",
+            text = "These are the programs on the disk. Tap one to move it onto the card, " +
+                "so START A PROGRAM can run it.",
+            gesture = HintGesture.TAP
+        ),
+        HintSpec(
+            id = HintId.PROGRAMS_FILE_ICONS,
+            target = HintTarget.PROGRAMS_FILE_ICON,
+            title = "WHICH FILE STARTS IT?",
+            text = "? : no file yet. ! : several files match, or its file is gone. " +
+                "Tap the icon to pick the file that starts this program.",
+            gesture = HintGesture.TAP
+        ),
+        HintSpec(
+            id = HintId.PROGRAMS_SAVE,
+            target = HintTarget.PROGRAMS_SAVE,
+            title = "REMEMBER TO SAVE",
+            text = "Nothing changes on the card until you tap SAVE. CANCEL leaves it as it was."
+        )
+    )
+}

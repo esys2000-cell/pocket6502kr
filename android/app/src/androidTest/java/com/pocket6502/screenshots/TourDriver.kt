@@ -71,6 +71,8 @@ class TourDriver(val shotsDir: File) {
             // Leaving saves the session (scene 19 needs one) but no CONTINUE panel shows.
             sessionOnStart = SessionOnStart.DONT_OFFER
             hapticsEnabled = false
+            // No hint bubbles over the screenshots.
+            hintsEnabled = false
             settings()
         }
         scenario = ActivityScenario.launch(MainActivity::class.java)

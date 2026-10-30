@@ -1,0 +1,65 @@
+package com.pocket6502.hints
+
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Hint keys are saved on the phone (hints_seen), so they must never change:
+ * a changed key shows that hint again to everyone who has seen it, and a
+ * reused one hides a new hint from everyone who saw the old one.
+ *
+ * - New hint: add its key to [EVER].
+ * - Hint removed: move its key from [EVER]'s live part to [RETIRED] (it stays
+ *   in [EVER]). Never delete a key from either list.
+ */
+class HintKeysTest {
+    private val current = HintId.entries.map { it.key }.toSet()
+
+    @Test
+    fun everyKeyIsOneThatWasAddedOnPurpose() {
+        val unknown = current - EVER
+        assertTrue(
+            "New or changed hint keys $unknown. A new hint: add its key to HintKeysTest.EVER. " +
+                "A renamed one: put the old key back; changing it shows the hint again to everyone.",
+            unknown.isEmpty()
+        )
+    }
+
+    @Test
+    fun noRetiredKeyIsUsedAgain() {
+        val reused = current intersect RETIRED
+        assertTrue(
+            "Retired hint keys $reused are used again: anyone who saw the old hint would never see the new one. " +
+                "Give it a new key.",
+            reused.isEmpty()
+        )
+    }
+
+    @Test
+    fun aRemovedHintsKeyIsRetired() {
+        val dropped = EVER - current - RETIRED
+        assertTrue(
+            "Hint keys $dropped are no longer used: move them to HintKeysTest.RETIRED so they're never reused.",
+            dropped.isEmpty()
+        )
+    }
+
+    private companion object {
+        /** Every hint key there has ever been, in use or retired. Only ever added to. */
+        val EVER = setOf(
+            // 2026-10 (feat/hint-mode): the first hints
+            "no_controller", "controller_mode", "split_padlock", "keyboard_button", "full_keys_hidden",
+            "full_opacity", "viewport_resize", "write_protect", "quick_swap", "speed_badge",
+            "save_reminder", "continue_panel",
+            "library_az", "library_find", "library_building", "library_update", "drive_padlock",
+            "page_boot_mark", "page_boot_asks", "page_drives", "page_move_to_title", "page_no_picture",
+            "page_start_program", "page_load_save",
+            "saves_select", "saves_export", "editor_arrange",
+            "dialog_choose_disk", "dialog_rename", "dialog_start_program", "dialog_paste_long_line",
+            "programs_add_from_disk", "programs_file_icons", "programs_save"
+        )
+
+        /** Keys of hints that were removed: never to be used again. Only ever added to. */
+        val RETIRED = emptySet<String>()
+    }
+}

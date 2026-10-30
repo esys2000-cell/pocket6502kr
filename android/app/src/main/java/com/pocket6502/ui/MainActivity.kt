@@ -5,6 +5,7 @@ import android.hardware.input.InputManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -78,6 +79,12 @@ import com.pocket6502.input.ViewportLockControl
 import com.pocket6502.ui.components.EmulatorToolbar
 import com.pocket6502.ui.components.DriveActions
 import com.pocket6502.ui.components.GameActions
+import com.pocket6502.ui.components.HelpActions
+import com.pocket6502.hints.HintHost
+import com.pocket6502.hints.HintLayer
+import com.pocket6502.hints.HintSignals
+import com.pocket6502.hints.HintTarget
+import com.pocket6502.hints.hintTarget
 import com.pocket6502.ui.components.InputActions
 import com.pocket6502.ui.components.SystemActions
 import com.pocket6502.ui.components.ToolbarActions
@@ -152,6 +159,8 @@ class MainActivity : ComponentActivity() {
      * built-in controls as a keyboard too.
      */
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        // Any key or controller button closes a hint; it still does what it does.
+        if (event.action == KeyEvent.ACTION_DOWN) emulatorVm.hints.dismiss(SystemClock.uptimeMillis())
         if (dispatchControllerKey(event)) return true
         val keys = emulatorVm.keyInput
         when (event.action) {
@@ -281,7 +290,10 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             Pocket6502Theme {
-                EmulatorScreen(customProfilesViewModel)
+                // Hints are drawn over the whole screen, from one place.
+                HintHost(emulatorVm.hints) {
+                    EmulatorScreen(customProfilesViewModel)
+                }
             }
         }
     }
@@ -599,6 +611,31 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     LaunchedEffect(shouldPauseForCustomUi) {
         emulatorViewModel.setPaused(PauseReason.UI, shouldPauseForCustomUi)
     }
+    // Hints (HINTS_DESIGN.md): what the screen is doing, for HintController's
+    // rules. front: the screen in front, or null while something covers it
+    // (a popup with a hint host makes it DIALOG by itself).
+    val hintFront = when {
+        toolbarMenuOpen || emuState.showRomSetup || showAbout || saveStates.busy ||
+            emuState.errorMsg.isNotEmpty() || emulatorViewModel.controllerPrompt.showing ||
+            quickSwap != null || showProfileManager -> null
+        saveStates.visible -> HintLayer.SAVE_STATES
+        showDiskLibrary -> HintLayer.LIBRARY
+        customEditing -> HintLayer.EDITOR
+        else -> HintLayer.GAME
+    }
+    val hintSignals = HintSignals(
+        front = hintFront,
+        controllerMode = inputMode == InputMode.CONTROLLER,
+        controllerConnected = emulatorViewModel.controllerInput.connected.isNotEmpty(),
+        splitMode = inputMode == InputMode.VIEWPORT_KEYBOARD,
+        fullKeysHidden = inputMode == InputMode.FULL_KEYBOARD && input.keysHidden,
+        keysShowing = input.keysShowing,
+        writeProtected = emuState.diskActivity.drive1Protected || emuState.diskActivity.drive2Protected,
+        playingDisk = emuState.emuRunning && emuState.currentDiskPath != null,
+        running = emuState.emuRunning && emuState.runningGame != null,
+        viewportUnlocked = resizingViewport
+    )
+    SideEffect { emulatorViewModel.hints.report(hintSignals) }
     DisposableEffect(context) {
         onDispose {
             // This screen's dialogs and menu are gone with it.
@@ -721,7 +758,14 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
             releaseHeldInput()
             diskBrowser.open()
         },
-        onAbout = { showAbout = true },
+        help = HelpActions(
+            onAbout = { showAbout = true },
+            onSetHintsEnabled = emulatorViewModel.hints::switchOn,
+            onResetHints = {
+                emulatorViewModel.hints.resetSeen()
+                context.toast("Hints will show again")
+            }
+        ),
         onMenuOpen = {
             // The Full keyboard's keys go away: let go of anything held first.
             if (inputMode == InputMode.FULL_KEYBOARD) releaseHeldInput()
@@ -759,8 +803,10 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         Box(modifier = Modifier.fillMaxSize()) {
         if (!(inputMode.usesProfile && customEditing)) {
             Row(modifier = Modifier.fillMaxSize()) {
-                // Left strip
-                GameSideStrip(left = true, customProfile = stripProfile, screenLayout = screenLayout, keys = keyInputHandler, width = stripWidth, blank = stripsBlank)
+                // Left strip (a hint points at it in CONTROLLER)
+                Box(Modifier.hintTarget(HintTarget.LEFT_STRIP)) {
+                    GameSideStrip(left = true, customProfile = stripProfile, screenLayout = screenLayout, keys = keyInputHandler, width = stripWidth, blank = stripsBlank)
+                }
 
                 // Center viewport + toolbar. Under the Full keyboard's keys they sit
                 // at the bottom so the toolbar is exactly where the keys stop (they're
@@ -788,6 +834,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                                     width = if (screenLayout.gameViewportUnlocked && !keysOverPicture) 2.dp else 0.dp,
                                     color = Pocket6502Colors.Warning
                                 )
+                                .hintTarget(HintTarget.VIEWPORT)
                                 .pointerInput(screenLayout.gameViewportUnlocked, keysOverPicture) {
                                     if (screenLayout.gameViewportUnlocked && !keysOverPicture) {
                                         detectTransformGestures { _, _, zoom, _ ->
@@ -813,6 +860,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                                         },
                                         onHide = emulatorViewModel::hideSessionOffer,
                                         modifier = Modifier.align(Alignment.BottomCenter).padding(10.dp)
+                                            .hintTarget(HintTarget.CONTINUE_PANEL)
                                     )
                                 }
                             emuState.paste?.let { paste ->
@@ -846,13 +894,16 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                             gameViewportUnlocked = screenLayout.gameViewportUnlocked,
                             toolbarHeight = toolbarHeight,
                             quickSwap = quickSwap,
-                            actions = toolbarActions
+                            actions = toolbarActions,
+                            hintsEnabled = emulatorViewModel.hints.enabled
                         )
                     }
                 }
 
-                // Right strip
-                GameSideStrip(left = false, customProfile = stripProfile, screenLayout = screenLayout, keys = keyInputHandler, width = stripWidth, blank = stripsBlank)
+                // Right strip (a hint points at it in CONTROLLER)
+                Box(Modifier.hintTarget(HintTarget.RIGHT_STRIP)) {
+                    GameSideStrip(left = false, customProfile = stripProfile, screenLayout = screenLayout, keys = keyInputHandler, width = stripWidth, blank = stripsBlank)
+                }
             }
             // Full keyboard: part of the game area, over the picture and above
             // the toolbar (which stays usable). Every screen opened from the

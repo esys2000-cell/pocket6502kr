@@ -42,6 +42,8 @@ import com.pocket6502.input.TouchHaptics
  * | Haptic strength | input_system | haptic_strength_percent | [TouchHaptics.DEFAULT_STRENGTH_PERCENT] |
  * | Haptic length | input_system | haptic_length_ms | [TouchHaptics.DEFAULT_LENGTH_MS] |
  * | Controllers already asked about (each is asked about once) | input_system | controllers_asked | none |
+ * | HELP → HINTS on (off for users from before hints: migration step 3) | input_system | hints_enabled | on |
+ * | Hints already shown ([com.pocket6502.hints.HintId.key]) | input_system | hints_seen | none |
  * | Speed | emulator_settings | speed_percent | [Pocket6502Constants.DEFAULT_SPEED_PERCENT] |
  * | Mute | emulator_settings | audio_muted | off |
  * | Speaker volume | emulator_settings | speaker_volume_percent | [Pocket6502Constants.DEFAULT_VOLUME_PERCENT] |
@@ -85,6 +87,8 @@ class PreferencesManager(context: Context) : MachineSettingsStore {
         const val HAPTIC_STRENGTH = "haptic_strength_percent"
         const val HAPTIC_LENGTH = "haptic_length_ms"
         const val CONTROLLERS_ASKED = "controllers_asked"
+        const val HINTS_ENABLED = "hints_enabled"
+        const val HINTS_SEEN = "hints_seen"
 
         // emulator_settings
         const val SPEED = "speed_percent"
@@ -157,6 +161,18 @@ class PreferencesManager(context: Context) : MachineSettingsStore {
     var controllersAsked: Set<String>
         get() = inputPrefs.getStringSet(Keys.CONTROLLERS_ASKED, null)?.toSet().orEmpty()
         set(value) = inputPrefs.save { putStringSet(Keys.CONTROLLERS_ASKED, value.toSet()) }
+
+    // --- Hints (HELP → HINTS) ---
+
+    /** On for new installs; settings migration step 3 turns it off for users from before hints. */
+    var hintsEnabled: Boolean
+        get() = inputPrefs.getBoolean(Keys.HINTS_ENABLED, true)
+        set(value) = inputPrefs.save { putBoolean(Keys.HINTS_ENABLED, value) }
+
+    /** The hints already shown, each shown once ([com.pocket6502.hints.HintId.key]). */
+    var hintsSeen: Set<String>
+        get() = inputPrefs.getStringSet(Keys.HINTS_SEEN, null)?.toSet().orEmpty()
+        set(value) = inputPrefs.save { putStringSet(Keys.HINTS_SEEN, value.toSet()) }
 
     /**
      * The input last used (see [InputSelection]): SPLIT / FULL / CONTROLLER / TOUCHSCREEN,

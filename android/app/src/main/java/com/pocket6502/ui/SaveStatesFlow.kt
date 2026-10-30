@@ -181,6 +181,7 @@ fun SaveStatesOverlays(
             onLaunch = state::launchFromList,
             onExportDisks = state::export,
             onDelete = { bookmark -> emulator.deleteSave(bookmark.id) },
+            onDeleteMany = emulator::deleteSaves,
             onClose = state::close
         )
     }

@@ -28,6 +28,8 @@ import com.pocket6502.core.VideoMode
 import com.pocket6502.core.ShaderCatalog
 import com.pocket6502.core.ShaderSpec
 import com.pocket6502.disk.QuickSwapMenu
+import com.pocket6502.hints.HintTarget
+import com.pocket6502.hints.hintTarget
 import com.pocket6502.BuildConfig
 import com.pocket6502.ui.theme.Pocket6502Colors
 
@@ -49,7 +51,9 @@ fun EmulatorToolbar(
     toolbarHeight: Dp,
     actions: ToolbarActions,
     modifier: Modifier = Modifier,
-    quickSwap: QuickSwapMenu? = null
+    quickSwap: QuickSwapMenu? = null,
+    /** HELP → HINTS is on. */
+    hintsEnabled: Boolean = false
 ) {
     var showSystemMenu by remember { mutableStateOf(false) }
     var systemMenuPage by remember { mutableStateOf(SystemMenuPage.ROOT) }
@@ -57,6 +61,7 @@ fun EmulatorToolbar(
     var inputMenuPage by remember { mutableStateOf(InputMenuPage.ROOT) }
     var showViewMenu by remember { mutableStateOf(false) }
     var showGameMenu by remember { mutableStateOf(false) }
+    var showHelpMenu by remember { mutableStateOf(false) }
     var gameMenuOnStartPage by remember { mutableStateOf(false) }
     var viewMenuPage by remember { mutableStateOf(ViewMenuPage.ROOT) }
     val toolbarScroll = rememberScrollState()
@@ -64,7 +69,7 @@ fun EmulatorToolbar(
     // big as it can be: no resizing until they're hidden.
     val keysOverPicture = inputMode == InputMode.FULL_KEYBOARD && !fullKeyboardHidden
 
-    val anyMenuOpen = showSystemMenu || showInputMenu || showViewMenu || showGameMenu ||
+    val anyMenuOpen = showSystemMenu || showInputMenu || showViewMenu || showGameMenu || showHelpMenu ||
         quickSwap != null
     var wasMenuOpen by remember { mutableStateOf(false) }
     LaunchedEffect(anyMenuOpen) {
@@ -105,6 +110,7 @@ fun EmulatorToolbar(
                     showInputMenu = false
                     showViewMenu = false
                     showGameMenu = false
+                    showHelpMenu = false
                     showSystemMenu = true
                     actions.onMenuOpen()
                 }
@@ -135,7 +141,7 @@ fun EmulatorToolbar(
             }
 
             // GAME menu: save and load states, set the card picture
-            Box {
+            Box(Modifier.hintTarget(HintTarget.GAME_BUTTON)) {
                 ToolbarCommandButton(
                     label = "GAME",
                     contentDescription = "Save, load and set picture",
@@ -194,6 +200,7 @@ fun EmulatorToolbar(
                 showInputMenu = false
                 showViewMenu = false
                 showGameMenu = false
+                showHelpMenu = false
                 actions.onDiskLibrary()
             }
 
@@ -207,6 +214,7 @@ fun EmulatorToolbar(
                     showSystemMenu = false
                     showViewMenu = false
                     showGameMenu = false
+                    showHelpMenu = false
                     inputMenuPage = InputMenuPage.ROOT
                     showInputMenu = true
                     actions.onMenuOpen()
@@ -244,7 +252,7 @@ fun EmulatorToolbar(
             }
 
             // VIEW menu
-            Box {
+            Box(Modifier.hintTarget(HintTarget.VIEW_BUTTON)) {
                 ToolbarCommandButton(
                     label = "VIEW",
                     contentDescription = "View",
@@ -254,6 +262,7 @@ fun EmulatorToolbar(
                     showSystemMenu = false
                     showInputMenu = false
                     showGameMenu = false
+                    showHelpMenu = false
                     showViewMenu = true
                     actions.onMenuOpen()
                 }
@@ -285,48 +294,81 @@ fun EmulatorToolbar(
                 }
             }
 
-            // ABOUT button
-            ToolbarCommandButton(
-                label = "ABOUT",
-                contentDescription = "About"
-            ) {
-                showSystemMenu = false
-                showInputMenu = false
-                showViewMenu = false
-                showGameMenu = false
-                actions.onAbout()
+            // HELP menu: ABOUT, the online help, hints
+            Box {
+                ToolbarCommandButton(
+                    label = "HELP",
+                    contentDescription = "Help",
+                    active = showHelpMenu
+                ) {
+                    showSystemMenu = false
+                    showInputMenu = false
+                    showViewMenu = false
+                    showGameMenu = false
+                    showHelpMenu = true
+                    actions.onMenuOpen()
+                }
+                DropdownMenu(
+                    expanded = showHelpMenu,
+                    onDismissRequest = { showHelpMenu = false },
+                    modifier = Modifier
+                        .background(Pocket6502Colors.Panel)
+                        .border(1.dp, Pocket6502Colors.Divider)
+                ) {
+                    // ABOUT has the link to the online help page.
+                    CommandMenuItem("ABOUT") { showHelpMenu = false; actions.help.onAbout() }
+                    CommandMenuSectionHeader("")
+                    // Stays open, so the ON/OFF change is seen.
+                    CommandMenuItem(
+                        label = "HINTS",
+                        value = if (hintsEnabled) "ON" else "OFF"
+                    ) { actions.help.onSetHintsEnabled(!hintsEnabled) }
+                    CommandMenuItem("RESET HINTS", enabled = hintsEnabled) {
+                        showHelpMenu = false
+                        actions.help.onResetHints()
+                    }
+                }
             }
         }
 
         Spacer(modifier = Modifier.width(8.dp))
         // The paste bar already explains the temporary top speed.
         if (emuState.speedPercent != 100 && emuState.paste == null) {
-            SpeedBadge(label = formatSpeed(emuState.speedPercent))
+            Box(Modifier.fillMaxHeight().hintTarget(HintTarget.SPEED_BADGE)) {
+                SpeedBadge(label = formatSpeed(emuState.speedPercent))
+            }
             Spacer(modifier = Modifier.width(6.dp))
         }
         // Next to the drives: in SPLIT, CONTROLLER or TOUCHSCREEN it pulls FULL down, and then
         // goes back. In a FULL chosen in INPUT (or at launch) it hides and
         // shows the keys. Lit while the keys are showing.
         val inFull = inputMode == InputMode.FULL_KEYBOARD
-        ToolbarKeyboardButton(
-            contentDescription = when {
-                !inFull -> "Open the full keyboard"
-                fullKeyboardReturns -> "Close the keyboard"
-                fullKeyboardHidden -> "Show the keyboard"
-                else -> "Hide the keyboard"
-            },
-            active = inFull && !fullKeyboardHidden
-        ) {
-            showSystemMenu = false
-            showInputMenu = false
-            showViewMenu = false
-            showGameMenu = false
-            actions.input.onToggleFull()
+        Box(Modifier.hintTarget(HintTarget.KEYBOARD_BUTTON)) {
+            ToolbarKeyboardButton(
+                contentDescription = when {
+                    !inFull -> "Open the full keyboard"
+                    fullKeyboardReturns -> "Close the keyboard"
+                    fullKeyboardHidden -> "Show the keyboard"
+                    else -> "Hide the keyboard"
+                },
+                active = inFull && !fullKeyboardHidden
+            ) {
+                showSystemMenu = false
+                showInputMenu = false
+                showViewMenu = false
+                showGameMenu = false
+                showHelpMenu = false
+                actions.input.onToggleFull()
+            }
         }
         Spacer(modifier = Modifier.width(6.dp))
         // Where the drive lights sit on screen: the quick swap menu opens above them.
         var driveLightsTopPx by remember { mutableIntStateOf(0) }
-        Box(Modifier.onGloballyPositioned { driveLightsTopPx = it.positionInWindow().y.roundToInt() }) {
+        Box(
+            Modifier
+                .hintTarget(HintTarget.DRIVE_LIGHTS)
+                .onGloballyPositioned { driveLightsTopPx = it.positionInWindow().y.roundToInt() }
+        ) {
             DiskActivityChip(
                 activity = emuState.diskActivity,
                 onDriveTap = { drive: Int ->
@@ -334,6 +376,7 @@ fun EmulatorToolbar(
                     showInputMenu = false
                     showViewMenu = false
                     showGameMenu = false
+                    showHelpMenu = false
                     actions.drives.onDriveTap(drive)
                 }
             )
