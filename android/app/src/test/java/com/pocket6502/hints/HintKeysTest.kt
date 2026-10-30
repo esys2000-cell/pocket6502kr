@@ -56,7 +56,10 @@ class HintKeysTest {
             "page_start_program", "page_load_save",
             "saves_select", "saves_export", "editor_arrange",
             "dialog_choose_disk", "dialog_rename", "dialog_start_program", "dialog_paste_long_line",
-            "programs_add_from_disk", "programs_file_icons", "programs_save"
+            "programs_add_from_disk", "programs_file_icons", "programs_save",
+            "editor_view_switch", "editor_drag_onto_strip", "editor_change_control", "editor_rename_key",
+            "editor_key_modes", "editor_save", "editor_controller_button", "editor_controller_gear",
+            "editor_controller_press", "touch_and_controller"
         )
 
         /** Keys of hints that were removed: never to be used again. Only ever added to. */

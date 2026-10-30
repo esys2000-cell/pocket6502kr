@@ -630,6 +630,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         splitMode = inputMode == InputMode.VIEWPORT_KEYBOARD,
         fullKeysHidden = inputMode == InputMode.FULL_KEYBOARD && input.keysHidden,
         keysShowing = input.keysShowing,
+        touchscreenMode = inputMode == InputMode.TOUCHSCREEN,
         writeProtected = emuState.diskActivity.drive1Protected || emuState.diskActivity.drive2Protected,
         playingDisk = emuState.emuRunning && emuState.currentDiskPath != null,
         running = emuState.emuRunning && emuState.runningGame != null,

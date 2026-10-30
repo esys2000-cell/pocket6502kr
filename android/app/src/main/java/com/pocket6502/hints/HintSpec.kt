@@ -9,7 +9,9 @@ enum class HintGesture {
     /** A hand slides up and down the target. */
     SLIDE_VERTICAL,
     /** A hand pinches in the middle of the target. */
-    PINCH
+    PINCH,
+    /** A hand drags from the target off to its left (a palette tile onto the left strip). */
+    DRAG_LEFT
 }
 
 /**

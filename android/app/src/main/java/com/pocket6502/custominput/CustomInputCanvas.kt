@@ -59,6 +59,8 @@ import androidx.compose.ui.unit.sp
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.input.KeyActionRegistry
+import com.pocket6502.hints.HintTarget
+import com.pocket6502.hints.hintTarget
 import kotlin.math.roundToInt
 
 // The editor's canvas: a strip with its controls to drag, select, MOVE and resize.
@@ -482,6 +484,7 @@ internal fun CustomEditStrip(
                     )
                     .alpha(controlAlpha)
                     .onGloballyPositioned { onControlPositioned(control.id, it.boundsInRoot()) }
+                    .hintTarget(HintTarget.EDITOR_PLACED_CONTROL, enabled = control.id == profile.controls.firstOrNull()?.id)
             ) {
                 Box(
                     modifier = Modifier
@@ -624,6 +627,7 @@ private fun EditControlVisual(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(2.dp)
+                        .hintTarget(HintTarget.EDITOR_PENCIL)
                 )
             }
             if (flashing) {

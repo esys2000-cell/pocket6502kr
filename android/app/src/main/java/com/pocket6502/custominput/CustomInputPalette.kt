@@ -164,6 +164,8 @@ internal fun CustomPalette(
     onCancel: () -> Unit,
     saving: Boolean,
     modifier: Modifier,
+    /** Something has changed since the editor opened (points the SAVE hint at SAVE). */
+    changed: Boolean = false,
     /** The CONTROLLER view: no D-PAD tile, USE DEFAULT instead of LAYOUT, tiles can be tapped. */
     controllerView: Boolean,
     onViewChange: (controllerView: Boolean) -> Unit,
@@ -221,14 +223,15 @@ internal fun CustomPalette(
                 enabled = !saving,
                 primary = true,
                 onClick = onSave,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f).hintTarget(HintTarget.EDITOR_SAVE, enabled = changed && !saving)
             )
         }
         // What's being edited: the on-screen touch strips or the controller's buttons.
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = 2.dp),
+                .padding(bottom = 2.dp)
+                .hintTarget(HintTarget.EDITOR_VIEW_SWITCH),
             horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             PaletteButton(
@@ -293,7 +296,7 @@ internal fun CustomPalette(
             PaletteGroupLabel("CONTROLS")
             val primitives = if (controllerView) PaletteTemplate.CONTROLLER_CONTROLS else PaletteTemplate.CONTROLS
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().hintTarget(HintTarget.EDITOR_PALETTE_CONTROLS, enabled = !controllerView),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 primitives.forEach { template ->
@@ -318,7 +321,7 @@ internal fun CustomPalette(
             }
             PaletteGroupLabel("KEYS")
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().hintTarget(HintTarget.EDITOR_KEY_MODES),
                 horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 PaletteKeyMode.entries.forEach { mode ->

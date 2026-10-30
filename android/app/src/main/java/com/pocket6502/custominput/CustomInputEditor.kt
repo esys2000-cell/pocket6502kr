@@ -102,6 +102,8 @@ fun CustomInputEditor(
         val moveGroup = remember { mutableStateMapOf<String, Boolean>() }
         var moveAnchorBounds by remember { mutableStateOf<Map<String, LogicalBounds>>(emptyMap()) }
         val currentProfile by rememberUpdatedState(profile)
+        // The profile as it was when the editor opened: anything else is unsaved.
+        val openedWith = remember(profile.id) { profile }
         val latestOnProfileChange by rememberUpdatedState(onProfileChange)
 
         // ── CONTROLLER view: the controller's slots (ControllerViewState) ──
@@ -470,6 +472,7 @@ fun CustomInputEditor(
                     onCancel = onCancel,
                     saving = saving,
                     modifier = Modifier.fillMaxSize(),
+                    changed = profile != openedWith,
                     controllerView = controllerView,
                     onViewChange = { showControllerView(it) },
                     onTileTap = if (controllerView) controller::tap else null,

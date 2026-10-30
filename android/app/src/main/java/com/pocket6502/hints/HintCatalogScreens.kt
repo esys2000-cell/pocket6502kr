@@ -81,6 +81,80 @@ internal object HintCatalogScreens {
         )
     )
 
+    /**
+     * The custom input editor, both views. In priority order: what the two
+     * views are, then how to add, change and save; the controller view's
+     * show once it's opened.
+     */
+    val editor = listOf(
+        HintSpec(
+            id = HintId.EDITOR_VIEW_SWITCH,
+            target = HintTarget.EDITOR_VIEW_SWITCH,
+            title = "TWO SETS OF CONTROLS",
+            text = "This profile holds both: TOUCHSCREEN sets the strips, CONTROLLER sets a game controller's " +
+                "buttons. Playing in INPUT → TOUCHSCREEN, both work at the same time."
+        ),
+        HintSpec(
+            id = HintId.EDITOR_DRAG_ONTO_STRIP,
+            target = HintTarget.EDITOR_PALETTE_CONTROLS,
+            title = "DRAG ONTO A STRIP",
+            text = "Drag a control or a key from here onto the left or right strip.",
+            gesture = HintGesture.DRAG_LEFT
+        ),
+        HintSpec(
+            id = HintId.EDITOR_CHANGE_CONTROL,
+            target = HintTarget.EDITOR_PLACED_CONTROL,
+            title = "CHANGE IT ON THE STRIP",
+            text = "Tap to select it, drag to move it, pinch to resize it. Drag it into the middle to delete it.",
+            gesture = HintGesture.PINCH
+        ),
+        HintSpec(
+            id = HintId.EDITOR_RENAME_KEY,
+            target = HintTarget.EDITOR_PENCIL,
+            title = "RENAME THE KEY",
+            text = "Tap ✎ to give the key your own name, up to two lines (e.g. L → LOOK).",
+            gesture = HintGesture.TAP
+        ),
+        HintSpec(
+            id = HintId.EDITOR_KEY_MODES,
+            target = HintTarget.EDITOR_KEY_MODES,
+            title = "SHIFTED AND CTRL KEYS",
+            text = "⇧ SHIFT and CTRL give keys that work in one tap, such as ⇧1 or ^S."
+        ),
+        HintSpec(
+            id = HintId.EDITOR_ARRANGE,
+            target = HintTarget.EDITOR_ARRANGE,
+            title = "TIDY THE CONTROLS",
+            text = "ARRANGE lines this strip's controls up neatly. MOVE lets you drag several of them together."
+        ),
+        HintSpec(
+            id = HintId.EDITOR_CONTROLLER_BUTTON,
+            target = HintTarget.EDITOR_CONTROLLER_BUTTON,
+            title = "SET A BUTTON",
+            text = "Drag a key onto a button, or tap the button then a key. Drag it back to the middle to clear it."
+        ),
+        HintSpec(
+            id = HintId.EDITOR_CONTROLLER_PRESS,
+            target = HintTarget.EDITOR_CONTROLLER_BUTTON,
+            title = "PRESS IT ON THE CONTROLLER",
+            text = "Press a button on your controller and it's picked here, ready to set.",
+            due = { it.controllerConnected }
+        ),
+        HintSpec(
+            id = HintId.EDITOR_CONTROLLER_GEAR,
+            target = HintTarget.EDITOR_CONTROLLER_GEAR,
+            title = "D-PAD AND STICKS",
+            text = "Tap ⚙ to choose JOYSTICK, KEYBOARD or NOTHING. Only one of the D-pad and sticks can be the joystick.",
+            gesture = HintGesture.TAP
+        ),
+        HintSpec(
+            id = HintId.EDITOR_SAVE,
+            target = HintTarget.EDITOR_SAVE,
+            title = "REMEMBER TO SAVE",
+            text = "Nothing is kept until you tap SAVE. CANCEL leaves the profile as it was."
+        )
+    )
+
     val others = listOf(
         HintSpec(
             id = HintId.SAVES_SELECT,
@@ -95,12 +169,6 @@ internal object HintCatalogScreens {
             target = HintTarget.SAVES_EXPORT,
             title = "GET THE DISKS BACK",
             text = "EXPORT DISKS puts this save's disks back in your folder, exactly as they were when you saved."
-        ),
-        HintSpec(
-            id = HintId.EDITOR_ARRANGE,
-            target = HintTarget.EDITOR_ARRANGE,
-            title = "TIDY THE CONTROLS",
-            text = "ARRANGE lines this strip's controls up neatly. MOVE lets you drag several of them together."
         ),
         HintSpec(
             id = HintId.DIALOG_CHOOSE_DISK,

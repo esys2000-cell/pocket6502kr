@@ -42,6 +42,18 @@ enum class HintId(val key: String) {
 
     // Custom input editor
     EDITOR_ARRANGE("editor_arrange"),
+    EDITOR_VIEW_SWITCH("editor_view_switch"),
+    EDITOR_DRAG_ONTO_STRIP("editor_drag_onto_strip"),
+    EDITOR_CHANGE_CONTROL("editor_change_control"),
+    EDITOR_RENAME_KEY("editor_rename_key"),
+    EDITOR_KEY_MODES("editor_key_modes"),
+    EDITOR_SAVE("editor_save"),
+    EDITOR_CONTROLLER_BUTTON("editor_controller_button"),
+    EDITOR_CONTROLLER_GEAR("editor_controller_gear"),
+    EDITOR_CONTROLLER_PRESS("editor_controller_press"),
+
+    // Game screen, added later
+    TOUCH_AND_CONTROLLER("touch_and_controller"),
 
     // Inside popups
     DIALOG_CHOOSE_DISK("dialog_choose_disk"),
@@ -114,6 +126,22 @@ enum class HintTarget(val layer: HintLayer) {
 
     // Custom input editor
     EDITOR_ARRANGE(HintLayer.EDITOR),
+    /** TOUCHSCREEN / CONTROLLER at the top of the palette. */
+    EDITOR_VIEW_SWITCH(HintLayer.EDITOR),
+    /** The palette's CONTROLS row (touchscreen view). */
+    EDITOR_PALETTE_CONTROLS(HintLayer.EDITOR),
+    /** The first control placed on a strip. */
+    EDITOR_PLACED_CONTROL(HintLayer.EDITOR),
+    /** A selected key's ✎. */
+    EDITOR_PENCIL(HintLayer.EDITOR),
+    /** NORMAL / ⇧ SHIFT / CTRL. */
+    EDITOR_KEY_MODES(HintLayer.EDITOR),
+    /** SAVE, once something has been changed. */
+    EDITOR_SAVE(HintLayer.EDITOR),
+    /** The controller view's A button. */
+    EDITOR_CONTROLLER_BUTTON(HintLayer.EDITOR),
+    /** The controller view's D-pad ⚙. */
+    EDITOR_CONTROLLER_GEAR(HintLayer.EDITOR),
 
     // Inside popups
     /** The ▶ (likeliest) disk in BOOT's "which disk?" list. */

@@ -65,6 +65,8 @@ import com.pocket6502.ui.components.blockTouchesBehind
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
+import com.pocket6502.hints.HintTarget
+import com.pocket6502.hints.hintTarget
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -188,6 +190,7 @@ private fun FaceButtons(
                     flash,
                     callbacks,
                     Modifier.offset(x = at.first, y = at.second).size(d)
+                        .hintTarget(HintTarget.EDITOR_CONTROLLER_BUTTON, enabled = slot == ControllerSlot.A)
                 )
             }
         }
@@ -357,6 +360,7 @@ private fun ColumnScope.DirectionalSlot(
                 tint = Color.White,
                 modifier = Modifier
                     .size(22.dp)
+                    .hintTarget(HintTarget.EDITOR_CONTROLLER_GEAR, enabled = cross)
                     .background(Pocket6502Colors.ButtonActive, CircleShape)
                     .border(1.dp, Pocket6502Colors.Phosphor, CircleShape)
                     .clickable(

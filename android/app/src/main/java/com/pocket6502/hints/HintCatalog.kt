@@ -27,6 +27,15 @@ object HintCatalog {
             due = { it.controllerMode && it.controllerConnected }
         ),
         HintSpec(
+            id = HintId.TOUCH_AND_CONTROLLER,
+            target = HintTarget.LEFT_STRIP,
+            alsoTarget = HintTarget.RIGHT_STRIP,
+            title = "CONTROLLER WORKS TOO",
+            text = "In TOUCHSCREEN your controller works at the same time as the strips: play with either, " +
+                "or both. INPUT → CONTROLLER hides the strips.",
+            due = { it.touchscreenMode && it.controllerConnected }
+        ),
+        HintSpec(
             id = HintId.SPLIT_PADLOCK,
             target = HintTarget.SPLIT_PADLOCK,
             title = "SCROLL OR ZOOM THE KEYS",
@@ -108,7 +117,7 @@ object HintCatalog {
         )
     )
 
-    val ALL: List<HintSpec> = game + HintCatalogScreens.library + HintCatalogScreens.others
+    val ALL: List<HintSpec> = game + HintCatalogScreens.library + HintCatalogScreens.editor + HintCatalogScreens.others
 
     fun spec(id: HintId): HintSpec = ALL.first { it.id == id }
 }

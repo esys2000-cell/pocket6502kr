@@ -77,6 +77,13 @@ internal fun HintGestureLayer(spec: HintSpec, target: HintRect, modifier: Modifi
         HintGesture.TAP -> Hand(R.drawable.hint_hand_tap, target.centerX, target.centerY, scale = 0.86f + 0.14f * pulse)
         HintGesture.SLIDE_VERTICAL -> Hand(R.drawable.hint_hand_swipe, target.centerX, target.top + target.height * swing)
         HintGesture.PINCH -> Hand(R.drawable.hint_hand_pinch, target.centerX, target.centerY, scale = 0.8f + 0.4f * swing)
+        // From the target's middle to well past its left edge, again and again.
+        HintGesture.DRAG_LEFT -> {
+            val reach = with(LocalDensity.current) { DRAG_REACH.toPx() }
+            val from = target.centerX
+            val to = (target.left - reach).coerceAtLeast(0f)
+            Hand(R.drawable.hint_hand_tap, from + (to - from) * pulse, target.centerY)
+        }
     }
 }
 
@@ -108,5 +115,7 @@ private fun Hand(icon: Int, x: Float, y: Float, scale: Float = 1f) {
 }
 
 private val HAND_SIZE = 44.dp
+/** How far past the target's left edge DRAG_LEFT's hand goes. */
+private val DRAG_REACH = 80.dp
 private const val TIP_X = 340f / 960f
 private const val TIP_Y = 200f / 960f

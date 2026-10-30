@@ -22,6 +22,8 @@ data class HintSignals(
     val fullKeysHidden: Boolean = false,
     /** The Full keyboard's keys are over the picture. */
     val keysShowing: Boolean = false,
+    /** INPUT → TOUCHSCREEN (a controller works at the same time). */
+    val touchscreenMode: Boolean = false,
     /** A disk in D1 or D2 is write-protected. */
     val writeProtected: Boolean = false,
     /** The Apple II is running with a disk in D1. */
