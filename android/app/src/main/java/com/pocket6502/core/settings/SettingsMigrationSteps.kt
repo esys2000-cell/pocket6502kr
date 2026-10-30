@@ -37,17 +37,6 @@ object SettingsMigrationSteps {
             for (key in listOf("input_mode", "full_return_mode")) {
                 if (input.getString(key) == "CUSTOM") input.putString(key, "TOUCHSCREEN")
             }
-        },
-        SettingsMigration(
-            version = 3,
-            description = "Hints: off for users from before hints (on for new installs)"
-        ) { stores ->
-            // Every launch saves input_mode, so it's there for anyone who has
-            // used the app; a new install runs this on empty settings.
-            val input = stores.file("input_system")
-            if (input.contains("input_mode") && !input.contains("hints_enabled")) {
-                input.putBoolean("hints_enabled", false)
-            }
         }
     )
 }

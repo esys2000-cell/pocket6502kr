@@ -107,41 +107,4 @@ class SettingsMigrationStepsTest {
 
         assertEquals(mapOf<String, Any>("input_mode" to "TOUCHSCREEN"), input.values)
     }
-
-    @Test
-    fun step3TurnsHintsOffForAUserFromBefore() {
-        input.putString("input_mode", "FULL_KEYBOARD")
-
-        runStep(3)
-
-        assertEquals(false, input.values["hints_enabled"])
-    }
-
-    @Test
-    fun step3KeepsHintsAlreadySet() {
-        input.putString("input_mode", "FULL_KEYBOARD")
-        input.putBoolean("hints_enabled", true)
-
-        runStep(3)
-
-        assertEquals(true, input.values["hints_enabled"])
-    }
-
-    @Test
-    fun step3DoesNothingOnEmptySettings() {
-        // A new install: hints stay at their default, on.
-        runStep(3)
-
-        assertTrue(input.values.isEmpty())
-    }
-
-    @Test
-    fun step3IsSafeTwice() {
-        input.putString("input_mode", "CONTROLLER")
-
-        runStep(3)
-        runStep(3)
-
-        assertEquals(mapOf<String, Any>("input_mode" to "CONTROLLER", "hints_enabled" to false), input.values)
-    }
 }

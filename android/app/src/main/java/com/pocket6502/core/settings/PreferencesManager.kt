@@ -42,7 +42,7 @@ import com.pocket6502.input.TouchHaptics
  * | Haptic strength | input_system | haptic_strength_percent | [TouchHaptics.DEFAULT_STRENGTH_PERCENT] |
  * | Haptic length | input_system | haptic_length_ms | [TouchHaptics.DEFAULT_LENGTH_MS] |
  * | Controllers already asked about (each is asked about once) | input_system | controllers_asked | none |
- * | HELP → HINTS on (off for users from before hints: migration step 3) | input_system | hints_enabled | on |
+ * | HELP → HINTS on | input_system | hints_enabled | on |
  * | Hints already shown ([com.pocket6502.hints.HintId.key]) | input_system | hints_seen | none |
  * | Speed | emulator_settings | speed_percent | [Pocket6502Constants.DEFAULT_SPEED_PERCENT] |
  * | Mute | emulator_settings | audio_muted | off |
@@ -164,7 +164,7 @@ class PreferencesManager(context: Context) : MachineSettingsStore {
 
     // --- Hints (HELP → HINTS) ---
 
-    /** On for new installs; settings migration step 3 turns it off for users from before hints. */
+    /** On for everyone, new installs and updates alike, until switched off in HELP → HINTS. */
     var hintsEnabled: Boolean
         get() = inputPrefs.getBoolean(Keys.HINTS_ENABLED, true)
         set(value) = inputPrefs.save { putBoolean(Keys.HINTS_ENABLED, value) }
