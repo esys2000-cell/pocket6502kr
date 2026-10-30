@@ -12,8 +12,8 @@ object HintCatalog {
             target = HintTarget.LEFT_STRIP,
             alsoTarget = HintTarget.RIGHT_STRIP,
             title = "NO CONTROLLER FOUND",
-            text = "The strips are empty because CONTROLLER mode plays with a game controller, " +
-                "and none is connected. Connect one, or pick INPUT → SPLIT or TOUCHSCREEN to play on the screen.",
+            text = "CONTROLLER mode plays with a game controller. The strips stay empty in this mode. " +
+                "No controller is currently connected: connect one, or pick INPUT → SPLIT or TOUCHSCREEN to play on the screen.",
             warning = true,
             due = { it.controllerMode && !it.controllerConnected }
         ),
@@ -107,6 +107,13 @@ object HintCatalog {
             text = "The badge shows the game isn't running at normal speed. SYS → SPEED sets it back to 100%."
         ),
         HintSpec(
+            id = HintId.TOOLBAR_DRAG,
+            target = HintTarget.TOOLBAR_COMMANDS,
+            title = "MORE BUTTONS",
+            text = "Some buttons are off the edge: drag the toolbar sideways to reach them.",
+            gesture = HintGesture.DRAG_LEFT
+        ),
+        HintSpec(
             id = HintId.SAVE_REMINDER,
             target = HintTarget.GAME_BUTTON,
             title = "SAVE ANY TIME",
@@ -117,7 +124,7 @@ object HintCatalog {
         )
     )
 
-    val ALL: List<HintSpec> = game + HintCatalogScreens.library + HintCatalogScreens.editor + HintCatalogScreens.others
+    val ALL: List<HintSpec> = game + HintCatalogScreens.library + HintCatalogScreens.editor + HintCatalogScreens.romSetup + HintCatalogScreens.others
 
     fun spec(id: HintId): HintSpec = ALL.first { it.id == id }
 }

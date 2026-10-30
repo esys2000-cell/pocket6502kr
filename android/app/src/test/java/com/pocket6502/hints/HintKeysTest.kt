@@ -59,7 +59,8 @@ class HintKeysTest {
             "programs_add_from_disk", "programs_file_icons", "programs_save",
             "editor_view_switch", "editor_drag_onto_strip", "editor_change_control", "editor_rename_key",
             "editor_key_modes", "editor_save", "editor_controller_button", "editor_controller_gear",
-            "editor_controller_press", "touch_and_controller"
+            "editor_controller_press", "touch_and_controller", "dialog_pick_file", "programs_tap_icon", "asimov_download", "toolbar_drag",
+            "rom_pick_folder", "rom_not_usable", "rom_help", "rom_rescan"
         )
 
         /** Keys of hints that were removed: never to be used again. Only ever added to. */

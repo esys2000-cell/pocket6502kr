@@ -169,6 +169,10 @@ private fun CardPane(
             val firstToFix = if (!showLinks) -1 else editor.rows.indices.firstOrNull { i ->
                 editor.linkOf(i, startable)?.let { FileLinkState.of(it) != FileLinkState.LINKED } == true
             } ?: -1
+            // The "tap an icon" hint: the first program that has an icon at all.
+            val firstWithIcon = if (!showLinks) -1 else editor.rows.indices.firstOrNull { i ->
+                editor.linkOf(i, startable) != null
+            } ?: -1
             editor.rows.forEachIndexed { i, row ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("${i + 1}", color = Pocket6502Colors.PhosphorMuted, fontFamily = Pocket6502FontFamily,
@@ -176,7 +180,11 @@ private fun CardPane(
                     // Its file for START A PROGRAM: only when the disk has files it could start.
                     if (showLinks) {
                         editor.linkOf(i, startable)?.let { link ->
-                            Box(Modifier.hintTarget(HintTarget.PROGRAMS_FILE_ICON, enabled = i == firstToFix)) {
+                            Box(
+                                Modifier
+                                    .hintTarget(HintTarget.PROGRAMS_FILE_ICON, enabled = i == firstToFix)
+                                    .hintTarget(HintTarget.PROGRAMS_FIRST_ICON, enabled = i == firstWithIcon)
+                            ) {
                                 FileLinkButton(link, row.name) { onLink(i) }
                             }
                         }
@@ -214,14 +222,20 @@ private fun LinkFileDialog(
 ) {
     DialogFrame("Start \"$program\" from which file?", onDismiss = onDismiss) {
         LazyColumn(modifier = Modifier.weight(1f, fill = false).heightIn(max = 320.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            // The hint points at the ● file, or the first when none is picked yet.
+            val hintAt = files.indexOfFirst { f ->
+                current != null && f.disk.equals(current.disk, ignoreCase = true) && f.file == current.file
+            }.coerceAtLeast(0)
             items(files.size) { i ->
                 val f = files[i]
                 val picked = current != null && f.disk.equals(current.disk, ignoreCase = true) && f.file == current.file
+                Box(Modifier.hintTarget(HintTarget.DIALOG_START_FILE, enabled = i == hintAt)) {
                 DialogItem(
                     (if (picked) "● " else "○ ") + f.file,
                     sub = AutoStart.typeLabel(f.type) + (if (many) " · ${f.disk}" else ""),
                     color = if (picked) Pocket6502Colors.PhosphorBright else Pocket6502Colors.Phosphor
                 ) { onPick(f) }
+                }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

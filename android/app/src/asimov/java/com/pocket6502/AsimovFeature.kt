@@ -27,6 +27,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.documentfile.provider.DocumentFile
+import com.pocket6502.hints.HintTarget
+import com.pocket6502.hints.hintTarget
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
@@ -293,6 +295,10 @@ object AsimovFeature {
                                     )
                                 }
                             }
+                            // The ⬇ hint: the first file that hasn't been downloaded yet.
+                            val hintUrl = displayedEntries.firstOrNull {
+                                !it.isDirectory && downloadStates[it.url] == null
+                            }?.url
                             items(displayedEntries) { entry ->
                                 val state = downloadStates[entry.url]
 
@@ -327,6 +333,7 @@ object AsimovFeature {
                                         entry = entry,
                                         state = state,
                                         nowMs = nowMs,
+                                        hintHere = entry.url == hintUrl,
                                         onDownload = {
                                             downloadFolder?.let { folder ->
                                                 viewModel.requestDownload(entry, folder, onRefreshFolder)
@@ -416,6 +423,8 @@ object AsimovFeature {
         entry: AsimovEntry,
         state: DownloadState?,
         nowMs: Long,
+        /** This row's ⬇ is where the download hint points. */
+        hintHere: Boolean,
         onDownload: () -> Unit
     ) {
         val isDone = state is DownloadState.Complete
@@ -468,6 +477,7 @@ object AsimovFeature {
                     fontFamily = Pocket6502FontFamily,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier
+                        .hintTarget(HintTarget.ASIMOV_DOWNLOAD, enabled = hintHere)
                         .clip(RoundedCornerShape(4.dp))
                         .background(
                             when {

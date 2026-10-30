@@ -4,6 +4,14 @@ package com.pocket6502.hints
 internal object HintCatalogScreens {
     val library = listOf(
         HintSpec(
+            id = HintId.ASIMOV_DOWNLOAD,
+            target = HintTarget.ASIMOV_DOWNLOAD,
+            title = "DOWNLOAD IT",
+            text = "Tap ⬇ to download the file into your folder. A .zip is unzipped for you: " +
+                "its disks are saved as their own files.",
+            gesture = HintGesture.TAP
+        ),
+        HintSpec(
             id = HintId.LIBRARY_BUILDING,
             target = HintTarget.LIBRARY_BUILDING,
             title = "MAKING YOUR CARDS",
@@ -155,6 +163,40 @@ internal object HintCatalogScreens {
         )
     )
 
+    /** ROM setup: where the ROMs come from, what's wrong with one, and where to read more. */
+    val romSetup = listOf(
+        HintSpec(
+            id = HintId.ROM_PICK_FOLDER,
+            target = HintTarget.ROM_SELECT_FOLDER,
+            title = "PICK YOUR ROM FOLDER",
+            text = "Tap SELECT FOLDER and choose the folder with your ROM files. " +
+                "They must have the names listed here (capitals don't matter).",
+            gesture = HintGesture.TAP
+        ),
+        HintSpec(
+            id = HintId.ROM_NOT_USABLE,
+            target = HintTarget.ROM_UNUSABLE_ROW,
+            title = "WHY IT'S RED",
+            text = "MISSING: no file of this name in your folder. WRONG SIZE / WRONG HASH: " +
+                "the file is there, but it isn't the right ROM.",
+            warning = true
+        ),
+        HintSpec(
+            id = HintId.ROM_HELP,
+            target = HintTarget.ROM_HELP_LINK,
+            title = "MORE ABOUT ROMS",
+            text = "HELP opens the online help: every ROM's file name, size and hash (the same files as " +
+                "audetto's AppleWin port), and how to check a file yourself.",
+            gesture = HintGesture.TAP
+        ),
+        HintSpec(
+            id = HintId.ROM_RESCAN,
+            target = HintTarget.ROM_RESCAN_BUTTON,
+            title = "ADDED FILES LATER?",
+            text = "Copied more ROMs into the folder, or renamed one? RESCAN checks it again."
+        )
+    )
+
     val others = listOf(
         HintSpec(
             id = HintId.SAVES_SELECT,
@@ -196,6 +238,13 @@ internal object HintCatalogScreens {
                 "Split it first if you can.",
             warning = true
         ),
+        HintSpec(
+            id = HintId.DIALOG_PICK_FILE,
+            target = HintTarget.DIALOG_START_FILE,
+            title = "THE FILE THAT STARTS IT",
+            text = "● is the file START A PROGRAM runs for this program. Tap another file to use that one instead.",
+            gesture = HintGesture.TAP
+        ),
         // PROGRAMS ON DISK
         HintSpec(
             id = HintId.PROGRAMS_ADD_FROM_DISK,
@@ -206,12 +255,17 @@ internal object HintCatalogScreens {
             gesture = HintGesture.TAP
         ),
         HintSpec(
+            id = HintId.PROGRAMS_TAP_ICON,
+            target = HintTarget.PROGRAMS_FIRST_ICON,
+            title = "TAP AN ICON",
+            text = "The ✓, ! or ? next to a program is a button: tap it to choose the file that starts the program.",
+            gesture = HintGesture.TAP
+        ),
+        HintSpec(
             id = HintId.PROGRAMS_FILE_ICONS,
             target = HintTarget.PROGRAMS_FILE_ICON,
             title = "WHICH FILE STARTS IT?",
-            text = "? : no file yet. ! : several files match, or its file is gone. " +
-                "Tap the icon to pick the file that starts this program.",
-            gesture = HintGesture.TAP
+            text = "✓ : it has its file. ? : no file yet. ! : several files match, or its file is gone."
         ),
         HintSpec(
             id = HintId.PROGRAMS_SAVE,

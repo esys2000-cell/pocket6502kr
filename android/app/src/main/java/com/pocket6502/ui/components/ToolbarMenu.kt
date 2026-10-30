@@ -95,6 +95,8 @@ fun EmulatorToolbar(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight()
+                // Only while some buttons are cut off: then dragging shows them.
+                .hintTarget(HintTarget.TOOLBAR_COMMANDS, enabled = toolbarScroll.maxValue > 0)
                 .horizontalScroll(toolbarScroll),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically

@@ -115,6 +115,24 @@ private fun Hand(icon: Int, x: Float, y: Float, scale: Float = 1f) {
 }
 
 private val HAND_SIZE = 44.dp
+/** The most a hand is scaled up (PINCH's 0.8 + 0.4). */
+private const val HAND_MAX_SCALE = 1.2f
+
+/**
+ * Where [gesture]'s hand is drawn on [target] (host pixels), at its biggest,
+ * for a bubble to keep clear of; null when there's no hand or it moves
+ * over the whole target. TAP, PINCH and DRAG_LEFT start at the middle.
+ */
+internal fun handZone(gesture: HintGesture, target: HintRect, density: Float): HintRect? {
+    if (gesture != HintGesture.TAP && gesture != HintGesture.PINCH && gesture != HintGesture.DRAG_LEFT) return null
+    val s = HAND_SIZE.value * density * HAND_MAX_SCALE
+    return HintRect(
+        target.centerX - s * TIP_X,
+        target.centerY - s * TIP_Y,
+        target.centerX + s * (1f - TIP_X),
+        target.centerY + s * (1f - TIP_Y)
+    )
+}
 /** How far past the target's left edge DRAG_LEFT's hand goes. */
 private val DRAG_REACH = 80.dp
 private const val TIP_X = 340f / 960f

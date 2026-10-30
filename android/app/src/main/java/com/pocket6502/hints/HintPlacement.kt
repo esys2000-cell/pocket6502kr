@@ -29,7 +29,11 @@ object HintPlacements {
      * Places a [bubbleWidth] × [bubbleHeight] bubble beside [target] on a
      * [screenWidth] × [screenHeight] screen, [gap] away from it and at least
      * [margin] from the edges. Targets low on the screen (the toolbar) get
-     * the bubble above; others get it on the side with more room.
+     * the bubble above; others get it on the side with more room. A target
+     * with no room on any side (the picture, nearly the whole screen) gets
+     * it over the target with no arrow (its frame shows what's meant):
+     * just above [keepClear] (the hand), or below it when there's no room
+     * above; with no hand, near the target's top.
      */
     fun place(
         target: HintRect,
@@ -38,18 +42,32 @@ object HintPlacements {
         screenWidth: Float,
         screenHeight: Float,
         gap: Float,
-        margin: Float
+        margin: Float,
+        keepClear: HintRect? = null
     ): HintPlacement {
         val roomLeft = target.left - gap - margin
         val roomRight = screenWidth - target.right - gap - margin
+        val roomAbove = target.top - gap - margin
+        val roomBelow = screenHeight - target.bottom - gap - margin
+        val clamp = Clamp(bubbleWidth, bubbleHeight, screenWidth, screenHeight, margin)
+        val fitsNowhere = roomLeft < bubbleWidth && roomRight < bubbleWidth &&
+            roomAbove < bubbleHeight && roomBelow < bubbleHeight
+        if (fitsNowhere) {
+            val x = clamp.x(target.centerX - bubbleWidth / 2f)
+            val y = when {
+                keepClear == null -> target.top + gap
+                keepClear.top - gap - bubbleHeight >= margin -> keepClear.top - gap - bubbleHeight
+                else -> keepClear.bottom + gap
+            }
+            return HintPlacement(x, clamp.y(y), emptyList())
+        }
         val side = when {
             target.top > screenHeight * 0.6f -> HintSide.ABOVE
             roomRight >= bubbleWidth && roomRight >= roomLeft -> HintSide.RIGHT
             roomLeft >= bubbleWidth -> HintSide.LEFT
-            target.top - gap - margin >= bubbleHeight -> HintSide.ABOVE
+            roomAbove >= bubbleHeight -> HintSide.ABOVE
             else -> HintSide.BELOW
         }
-        val clamp = Clamp(bubbleWidth, bubbleHeight, screenWidth, screenHeight, margin)
         return when (side) {
             HintSide.ABOVE -> {
                 val x = clamp.x(target.centerX - bubbleWidth / 2f)

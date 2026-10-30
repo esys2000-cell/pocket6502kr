@@ -119,7 +119,10 @@ private fun HintOverlay(spec: HintSpec, rects: List<HintRect>) {
         val at = if (rects.size >= 2) {
             HintPlacements.placeBetween(rects[0], rects[1], w, h, screenW, screenH, SCREEN_MARGIN.toPx())
         } else {
-            HintPlacements.place(rects[0], w, h, screenW, screenH, ARROW_LENGTH.toPx(), SCREEN_MARGIN.toPx())
+            HintPlacements.place(
+                rects[0], w, h, screenW, screenH, ARROW_LENGTH.toPx(), SCREEN_MARGIN.toPx(),
+                keepClear = handZone(spec.gesture, rects[0], density)
+            )
         }
         if (placement != at) placement = at
         layout(constraints.maxWidth, constraints.maxHeight) {

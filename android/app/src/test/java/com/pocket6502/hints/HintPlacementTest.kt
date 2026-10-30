@@ -13,6 +13,36 @@ class HintPlacementTest {
         HintPlacements.place(target, w, h, screenW, screenH, gap = 10f, margin = 8f)
 
     @Test
+    fun aTargetTooBigToSitBesideGetsTheBubbleInsideItsTopWithNoArrow() {
+        // The picture, nearly the whole screen: no room on any side.
+        val p = place(HintRect(100f, 40f, 900f, 480f))
+        assertTrue(p.arrows.isEmpty())
+        assertEquals(40f + 10f, p.y)
+        assertEquals(500f - 100f, p.x)
+    }
+
+    @Test
+    fun overASmallPictureTheBubbleSitsJustAboveTheHand() {
+        // Too narrow beside it (strips) and too short above / below, but
+        // room above the hand at its middle.
+        val target = HintRect(150f, 60f, 850f, 460f)
+        val hand = HintRect(480f, 250f, 540f, 310f)
+        val p = HintPlacements.place(target, 200f, 100f, screenW, screenH, gap = 10f, margin = 8f, keepClear = hand)
+        assertTrue(p.arrows.isEmpty())
+        assertEquals(250f - 10f - 100f, p.y)
+        assertTrue(p.y + 100f <= hand.top)
+    }
+
+    @Test
+    fun withNoRoomAboveTheHandTheBubbleGoesBelowIt() {
+        val target = HintRect(150f, 20f, 850f, 440f)
+        val hand = HintRect(480f, 100f, 540f, 160f)
+        val p = HintPlacements.place(target, 200f, 100f, screenW, screenH, gap = 10f, margin = 8f, keepClear = hand)
+        assertEquals(160f + 10f, p.y)
+        assertTrue(p.y >= hand.bottom)
+    }
+
+    @Test
     fun aToolbarTargetGetsTheBubbleAbove() {
         val p = place(HintRect(500f, 450f, 540f, 490f))
         val arrow = p.arrows.single()

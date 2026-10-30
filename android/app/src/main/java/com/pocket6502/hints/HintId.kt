@@ -17,6 +17,7 @@ enum class HintId(val key: String) {
     WRITE_PROTECT("write_protect"),
     QUICK_SWAP("quick_swap"),
     SPEED_BADGE("speed_badge"),
+    TOOLBAR_DRAG("toolbar_drag"),
     SAVE_REMINDER("save_reminder"),
     CONTINUE_PANEL("continue_panel"),
 
@@ -60,6 +61,15 @@ enum class HintId(val key: String) {
     DIALOG_RENAME("dialog_rename"),
     DIALOG_START_PROGRAM("dialog_start_program"),
     DIALOG_PASTE_LONG_LINE("dialog_paste_long_line"),
+    DIALOG_PICK_FILE("dialog_pick_file"),
+    PROGRAMS_TAP_ICON("programs_tap_icon"),
+    ASIMOV_DOWNLOAD("asimov_download"),
+
+    // ROM setup
+    ROM_PICK_FOLDER("rom_pick_folder"),
+    ROM_NOT_USABLE("rom_not_usable"),
+    ROM_HELP("rom_help"),
+    ROM_RESCAN("rom_rescan"),
 
     // PROGRAMS ON DISK
     PROGRAMS_ADD_FROM_DISK("programs_add_from_disk"),
@@ -73,7 +83,7 @@ enum class HintId(val key: String) {
  * LIBRARY covers a game's title page too (its targets only exist while it's
  * open); DIALOG is in front while any popup with a hint host is open.
  */
-enum class HintLayer { GAME, LIBRARY, SAVE_STATES, EDITOR, DIALOG }
+enum class HintLayer { GAME, LIBRARY, SAVE_STATES, EDITOR, DIALOG, ROM_SETUP }
 
 /**
  * What a hint can point at, and the [layer] it's on. Each is tagged on
@@ -92,6 +102,8 @@ enum class HintTarget(val layer: HintLayer) {
     /** The D1 / D2 drive lights. */
     DRIVE_LIGHTS(HintLayer.GAME),
     SPEED_BADGE(HintLayer.GAME),
+    /** The toolbar's command buttons, only while some are cut off. */
+    TOOLBAR_COMMANDS(HintLayer.GAME),
     /** The Full keyboard's ◑ button. */
     FULL_OPACITY(HintLayer.GAME),
     /** The Apple II picture. */
@@ -101,6 +113,18 @@ enum class HintTarget(val layer: HintLayer) {
     // Disk library
     LIBRARY_AZ(HintLayer.LIBRARY),
     LIBRARY_FIND(HintLayer.LIBRARY),
+    /** The Asimov browser: the ⬇ of the first file not downloaded yet. */
+    ASIMOV_DOWNLOAD(HintLayer.LIBRARY),
+
+    // ROM setup
+    /** SELECT FOLDER, while there's no folder and no bundled ROMs. */
+    ROM_SELECT_FOLDER(HintLayer.ROM_SETUP),
+    /** The first ROM that's MISSING, WRONG SIZE or WRONG HASH. */
+    ROM_UNUSABLE_ROW(HintLayer.ROM_SETUP),
+    /** HELP › by the title: the online help's ROM section. */
+    ROM_HELP_LINK(HintLayer.ROM_SETUP),
+    /** RESCAN, once a folder is chosen. */
+    ROM_RESCAN_BUTTON(HintLayer.ROM_SETUP),
     /** The "Reading your disks…" banner. */
     LIBRARY_BUILDING(HintLayer.LIBRARY),
     /** The "Folder changed. UPDATE" banner. */
@@ -149,12 +173,16 @@ enum class HintTarget(val layer: HintLayer) {
     DIALOG_ORIGINAL_NAME(HintLayer.DIALOG),
     DIALOG_PROGRAMS_ON_DISK(HintLayer.DIALOG),
     DIALOG_PASTE_WARNING(HintLayer.DIALOG),
+    /** "Start … from which file?": the ● file, or the first when none is picked. */
+    DIALOG_START_FILE(HintLayer.DIALOG),
 
     // PROGRAMS ON DISK (it covers the title page, so it counts as a popup)
     /** The first program in the disk's list (left pane). */
     PROGRAMS_DISK_ROW(HintLayer.DIALOG),
     /** The first ? or ! file icon on the card's list. */
     PROGRAMS_FILE_ICON(HintLayer.DIALOG),
+    /** The first program's file icon, whatever it shows (✓, ! or ?). */
+    PROGRAMS_FIRST_ICON(HintLayer.DIALOG),
     /** SAVE, once something has been changed. */
     PROGRAMS_SAVE(HintLayer.DIALOG)
 }

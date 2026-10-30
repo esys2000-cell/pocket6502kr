@@ -27,6 +27,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pocket6502.hints.HintTarget
+import com.pocket6502.hints.hintTarget
 import com.pocket6502.ui.components.blockTouchesBehind
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
@@ -69,6 +71,9 @@ fun RomSetupOverlay(
             it.spec.models.isEmpty()
         }
     )
+    // The "why it's red" hint: the first ROM, in screen order, that can't be used.
+    val firstUnusable = if (bundledRomsAvailable) null else statusGroups.flatMap { it.second }
+        .firstOrNull { it.state != RomValidationState.VALID }?.spec?.canonicalName
 
     Box(
         modifier = Modifier
@@ -110,6 +115,7 @@ fun RomSetupOverlay(
                         fontWeight = FontWeight.Bold,
                         fontSize = 10.sp,
                         modifier = Modifier
+                            .hintTarget(HintTarget.ROM_HELP_LINK)
                             .background(Pocket6502Colors.PanelRaised, RoundedCornerShape(4.dp))
                             .border(1.dp, Pocket6502Colors.Phosphor, RoundedCornerShape(4.dp))
                             .phosphorClickable {
@@ -185,9 +191,16 @@ fun RomSetupOverlay(
                 RomSetupButton(
                     label = if (folderLabel == null) "SELECT FOLDER" else "CHANGE FOLDER",
                     enabled = !busy,
-                    onClick = onSelectFolder
+                    onClick = onSelectFolder,
+                    modifier = Modifier.hintTarget(
+                        HintTarget.ROM_SELECT_FOLDER,
+                        enabled = folderLabel == null && !bundledRomsAvailable
+                    )
                 )
-                RomSetupButton("RESCAN", folderLabel != null && !busy, onRescan)
+                RomSetupButton(
+                    "RESCAN", folderLabel != null && !busy, onRescan,
+                    modifier = Modifier.hintTarget(HintTarget.ROM_RESCAN_BUTTON, enabled = folderLabel != null)
+                )
                 if (canClose) {
                     RomSetupButton("CLOSE", !busy, onClose)
                 }
@@ -221,6 +234,7 @@ fun RomSetupOverlay(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .hintTarget(HintTarget.ROM_UNUSABLE_ROW, enabled = status.spec.canonicalName == firstUnusable)
                             .background(Pocket6502Colors.Panel, RoundedCornerShape(5.dp))
                             .border(
                                 1.dp,
@@ -265,7 +279,8 @@ fun RomSetupOverlay(
 private fun RomSetupButton(
     label: String,
     enabled: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Text(
         label,
@@ -273,7 +288,7 @@ private fun RomSetupButton(
         fontFamily = Pocket6502FontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 10.sp,
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .background(Pocket6502Colors.PanelRaised, RoundedCornerShape(4.dp))
             .border(1.dp, Pocket6502Colors.Divider, RoundedCornerShape(4.dp))

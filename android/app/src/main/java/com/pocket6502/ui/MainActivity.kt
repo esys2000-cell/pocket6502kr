@@ -615,9 +615,10 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     // rules. front: the screen in front, or null while something covers it
     // (a popup with a hint host makes it DIALOG by itself).
     val hintFront = when {
-        toolbarMenuOpen || emuState.showRomSetup || showAbout || saveStates.busy ||
+        toolbarMenuOpen || emuState.romSetupBusy || showAbout || saveStates.busy ||
             emuState.errorMsg.isNotEmpty() || emulatorViewModel.controllerPrompt.showing ||
             quickSwap != null || showProfileManager -> null
+        emuState.showRomSetup -> HintLayer.ROM_SETUP
         saveStates.visible -> HintLayer.SAVE_STATES
         showDiskLibrary -> HintLayer.LIBRARY
         customEditing -> HintLayer.EDITOR
