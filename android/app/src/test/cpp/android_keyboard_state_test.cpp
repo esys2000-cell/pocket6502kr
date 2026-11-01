@@ -185,10 +185,15 @@ void startPaste(AndroidKeyboardState &keyboard, const std::string &text)
         reinterpret_cast<const uint8_t *>(text.data()), text.size());
 }
 
-/** Reads the key like KEYIN does: poll $C000, then clear $C010. */
+/**
+ * Reads the next key like KEYIN does: poll $C000 until a key is there, then
+ * clear $C010. (The first poll after a pasted key may see none yet.)
+ */
 uint8_t typeNext(AndroidKeyboardState &keyboard)
 {
-    const uint8_t key = keyboard.readData();
+    uint8_t key = keyboard.readData();
+    for (int polls = 0; !(key & 0x80) && polls < 3; polls++)
+        key = keyboard.readData();
     keyboard.clearStrobe();
     return key;
 }
@@ -203,7 +208,9 @@ void testPasteTypesOneCharacterAtATime()
     expect(keyboard.readData() == 0xc1, "polling again sees the same key");
     keyboard.clearStrobe();
     expect(keyboard.pasteRemaining() == 1, "A was taken");
-    expect(typeNext(keyboard) == 0xc2, "B follows once A is cleared");
+    expect(keyboard.readData() == 0x41, "the next look sees A, taken, and no new key");
+    expect(keyboard.readData() == 0xc2, "B follows on the look after");
+    keyboard.clearStrobe();
     expect(!keyboard.pasteActive(), "paste ends after the last key");
     expect(keyboard.readData() == 0x42, "no strobe after the paste");
 }
@@ -245,11 +252,25 @@ void testPasteIgnoresTypingAndCancels()
     expect(typeNext(keyboard) == 0xc1, "typed Z is ignored during paste");
     keyboard.cancelPaste();
     expect(!keyboard.pasteActive(), "cancel stops the paste");
-    expect(keyboard.readData() == 0xc2, "B was already latched and stays");
-    keyboard.clearStrobe();
-    expect(keyboard.readData() == 0x42, "nothing after B");
+    expect(keyboard.readData() == 0x41, "B never came: nothing after A");
     keyboard.keyDown(2, 'Z', true, 0);
     expect(keyboard.readData() == 0xda, "typing works again after cancel");
+}
+
+// Zork's interpreter (enhanced IIe): RDKEY takes the key (poll $C000, clear
+// $C010), then it reads $C000 again for the key. Used to get the NEXT pasted
+// key there, so "LOOK" arrived as "OOK".
+void testPasteSurvivesARereadAfterTheKeyIsTaken()
+{
+    AndroidKeyboardState keyboard;
+    startPaste(keyboard, "LOOK\r");
+    std::string got;
+    for (int i = 0; i < 5; i++)
+    {
+        typeNext(keyboard);                                  // RDKEY
+        got += static_cast<char>(keyboard.readData() & 0x7f); // LDA $C000; AND #$7F
+    }
+    expect(got == "LOOK\r", "every key read again is the key just taken");
 }
 
 void testPasteWaitsBehindTypedKeyAndResetClears()
@@ -284,6 +305,7 @@ int main()
     testPastePausesAfterReturn();
     testPasteIgnoresTypingAndCancels();
     testPasteWaitsBehindTypedKeyAndResetClears();
+    testPasteSurvivesARereadAfterTheKeyIsTaken();
     std::cout << "Android keyboard state tests passed\n";
     return 0;
 }

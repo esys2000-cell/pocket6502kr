@@ -5,10 +5,33 @@
 #include "Keyboard.h"
 #include "YamlHelper.h"
 
+#ifndef NDEBUG
+#include <android/log.h>
+#endif
+
 namespace
 {
 AndroidKeyboardState gKeyboard;
 bool gCapsLock = true;
+
+#ifndef NDEBUG
+// Debug builds: every change to the keyboard latch, to logcat tag
+// Pocket6502Keys (tools: keys-log.bat). PC is the 6502 code that touched the
+// keyboard (just past the instruction); cycles time it.
+void traceKey(AndroidKeyboardState::TraceEvent event, uint8_t key, size_t pasteLeft)
+{
+    static const char *const kNames[] = {
+        "latched", "replaced", "read", "cleared", "kept-from-flush", "seen-empty", "paste-start",
+        "paste-cancel"};
+    const char c = (key >= 0x20 && key < 0x7f) ? static_cast<char>(key) : '.';
+    __android_log_print(ANDROID_LOG_DEBUG, "Pocket6502Keys",
+        "%-15s key=%02X '%c' pc=%04X cycles=%llu pasteLeft=%zu",
+        kNames[static_cast<int>(event)], key, c, regs.pc,
+        static_cast<unsigned long long>(g_nCumulativeCycles), pasteLeft);
+}
+
+[[maybe_unused]] const bool kTraceInstalled = (gKeyboard.setTrace(traceKey), true);
+#endif
 
 bool isIIeKeyboard()
 {
