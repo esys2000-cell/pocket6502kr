@@ -27,6 +27,20 @@ class AppleTextScreenTest {
     }
 
     @Test
+    fun aTapTakesCommandsWholeButNotTheirPunctuation() {
+        val text = AppleTextScreen.from(screen(1, 0, "]PR#6 CALL -151 $300 D1 LAMP. (OK) ..."))!!
+        fun at(column: Int) = text.wordAt(x = (column + 0.5f) / 40, y = 0.5f / 24)
+        assertEquals("pr#6", at(2))
+        assertEquals("call", at(7))
+        assertEquals("-151", at(12))
+        assertEquals("$300", at(16))
+        assertEquals("d1", at(21))
+        assertEquals("lamp", at(25))
+        assertEquals("ok", at(31))
+        assertNull(at(36))   // only dots
+    }
+
+    @Test
     fun aTapOnTheSpaceNextToAWordStillFindsIt() {
         val text = AppleTextScreen.from(screen(1, 0, "OPEN DOOR"))!!
         assertEquals("open", text.wordAt(x = 4.5f / 40, y = 0.5f / 24))

@@ -14,6 +14,8 @@ class AppleTextScreen(val columns: Int, val firstRow: Int, private val rows: Lis
 
     /**
      * The word under [x], [y] (0–1 across and down the picture), lower case, or null.
+     * A word is everything between spaces, so commands come whole (PR#6, $300, D1),
+     * less the punctuation at either end (LAMP. → lamp, ]CATALOG → catalog).
      * Also looks one character either side, since fingers are wider than letters.
      */
     fun wordAt(x: Float, y: Float): String? {
@@ -22,12 +24,13 @@ class AppleTextScreen(val columns: Int, val firstRow: Int, private val rows: Lis
         val text = line(row)
         val column = (x * columns).toInt().coerceIn(0, columns - 1)
         for (c in listOf(column, column - 1, column + 1)) {
-            if (c !in text.indices || !text[c].isLetter()) continue
+            if (c !in text.indices || text[c] == ' ') continue
             var start = c
-            while (start > 0 && text[start - 1].isLetter()) start--
+            while (start > 0 && text[start - 1] != ' ') start--
             var end = c
-            while (end < text.lastIndex && text[end + 1].isLetter()) end++
-            return text.substring(start, end + 1).lowercase()
+            while (end < text.lastIndex && text[end + 1] != ' ') end++
+            val word = text.substring(start, end + 1).trim { it in TRIMMED }
+            if (word.any { it.isLetterOrDigit() }) return word.lowercase()
         }
         return null
     }
@@ -39,6 +42,8 @@ class AppleTextScreen(val columns: Int, val firstRow: Int, private val rows: Lis
     companion object {
         const val ROWS = 24
         private val WORD = Regex("[A-Za-z]{2,}")
+        /** Prompts and sentence punctuation, dropped from the ends of a tapped word. */
+        private const val TRIMMED = "]>.,!?;:\"'()"
         const val MIXED_FIRST_ROW = 20
         private const val TEXT_MODE = 1
         private const val MIXED = 2
