@@ -31,7 +31,7 @@ import com.pocket6502.input.TouchHaptics
  * | Shader | input_system | video_shader | OFF |
  * | Shader sliders | input_system | shader.<shader>.<setting> | each setting's own |
  * | Full keyboard opacity | input_system | full_keyboard_opacity_percent | [FullKeyboardOpacity.DEFAULT] |
- * | Input mode (INPUT: SPLIT / FULL / CONTROLLER / TOUCHSCREEN) | input_system | input_mode | FULL |
+ * | Input mode (INPUT: SPLIT / FULL / CONTROLLER / TOUCHSCREEN / WORDS) | input_system | input_mode | FULL |
  * | Full keyboard's keys hidden (keyboard button) | input_system | full_keyboard_hidden | on (hidden) |
  * | Keyboard pulled down: the input the button goes back to | input_system | full_return_mode | none |
  * | Viewport size | input_system | game_viewport_scale | 1 (100 %) |

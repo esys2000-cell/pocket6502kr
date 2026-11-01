@@ -37,6 +37,15 @@ class InputSelectionTest {
     }
 
     @Test
+    fun theButtonPullsDownFromWordsAndGoesBack() {
+        val start = split.chooseWords()
+        val pulled = start.keyboardButton(profileAvailable = false)
+        assertEquals(InputMode.FULL_KEYBOARD, pulled.mode)
+        assertEquals(InputMode.WORDS, pulled.returnMode)
+        assertEquals(start, pulled.keyboardButton(profileAvailable = false))
+    }
+
+    @Test
     fun pullingDownAlwaysShowsTheKeys() {
         val hiddenBefore = InputSelection.of(InputMode.TOUCHSCREEN, keysHidden = true, returnMode = null)
         assertTrue(hiddenBefore.keyboardButton(profileAvailable = true).keysShowing)

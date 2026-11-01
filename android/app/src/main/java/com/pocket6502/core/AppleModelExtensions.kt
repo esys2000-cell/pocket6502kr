@@ -8,7 +8,9 @@ enum class InputMode {
     /** INPUT → TOUCHSCREEN: the active profile's touch controls on the strips (a controller works too). */
     TOUCHSCREEN,
     /** INPUT → CONTROLLER: the active profile's controller buttons; the strips are blank. */
-    CONTROLLER
+    CONTROLLER,
+    /** INPUT → WORDS (debug app): 8 big keys, the game's words to tap, RETURN types the command. */
+    WORDS
 }
 
 /** Plays with the active custom profile: TOUCHSCREEN or CONTROLLER. */

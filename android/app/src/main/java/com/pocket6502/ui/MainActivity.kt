@@ -59,8 +59,17 @@ import com.pocket6502.custominput.EditorReturnTarget
 import com.pocket6502.custominput.ProfileNameAction
 import com.pocket6502.core.AppleModel
 import com.pocket6502.core.EmulatorViewModel
+import com.pocket6502.core.PasteStyle
 import com.pocket6502.core.PauseReason
 import com.pocket6502.core.InputMode
+import com.pocket6502.input.PasteText
+import com.pocket6502.words.UserWordsStore
+import com.pocket6502.words.WordsPicture
+import com.pocket6502.words.WordsBar
+import com.pocket6502.words.WordsInput
+import com.pocket6502.words.WordsLeftStrip
+import com.pocket6502.words.WordsRightStrip
+import com.pocket6502.words.WordsSession
 import com.pocket6502.core.InputSelection
 import com.pocket6502.core.usesProfile
 import com.pocket6502.core.SavedControls
@@ -363,6 +372,29 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     var input by rememberSaveable(stateSaver = InputSelectionSaver) { mutableStateOf(prefs.inputSelection) }
     LaunchedEffect(input) { prefs.inputSelection = input }
     val inputMode = input.mode
+
+    // --- WORDS: big keys, English words and the screen's; RETURN types the command ---
+    val words = remember { WordsInput() }
+    val userWordsStore = remember { UserWordsStore.inAppFiles(context.filesDir) }
+    WordsSession(
+        words = words,
+        active = inputMode == InputMode.WORDS,
+        running = emuState.emuRunning,
+        store = userWordsStore,
+        assets = context.assets,
+        readScreen = emulatorViewModel::readTextScreen
+    )
+
+    /** WORDS, RETURN: the line typed into the Apple with RETURN (capitals as the keyboard would). */
+    fun sendWordsCommand() {
+        if (!emuState.emuRunning) {
+            context.toast("Start the machine first.")
+            return
+        }
+        val command = words.send() ?: return   // the word list is still loading
+        val uppercase = keyboardFamily == AppleKeyboardFamily.APPLE_II || keyInputHandler.capsLockActive
+        emulatorViewModel.startPaste(PasteText.prepare(command + "\n", uppercase), PasteStyle.COMMAND)
+    }
     var restoringBookmark by rememberSaveable { mutableStateOf(false) }
 
     // --- Disk browser (its state lives in DiskBrowserViewModel) ---
@@ -721,6 +753,10 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
             },
             onController = { useController() },
             onTouchscreen = { useTouchscreen() },
+            onWords = {
+                releaseHeldInput()
+                input = input.chooseWords()
+            },
             onProfiles = {
                 releaseHeldInput()
                 customProfilesViewModel.openManager()
@@ -785,6 +821,8 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         modifier = Modifier.fillMaxSize().background(Pocket6502Colors.Background)
     ) {
         val toolbarHeight = Pocket6502Constants.TOOLBAR_HEIGHT
+        // WORDS: its bar gets its own row under the picture, so it hides none of the game.
+        val wordsBarHeight = if (inputMode == InputMode.WORDS) WORDS_BAR_HEIGHT else 0.dp
         // The Full keyboard's keys are up, over the picture: the biggest
         // picture, at the bottom, no strips, no resizing. Full with its keys
         // hidden is laid out like CONTROLLER (blank strips, the user's size).
@@ -792,7 +830,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         val layout = GameLayout(
             screenWidth = maxWidth.value,
             screenHeight = maxHeight.value,
-            toolbarHeight = toolbarHeight.value,
+            toolbarHeight = (toolbarHeight + wordsBarHeight).value,
             viewportScale = screenLayout.gameViewportScale,
             keyboardOverPicture = keysOverPicture
         )
@@ -807,7 +845,11 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
             Row(modifier = Modifier.fillMaxSize()) {
                 // Left strip (a hint points at it in CONTROLLER)
                 Box(Modifier.hintTarget(HintTarget.LEFT_STRIP)) {
-                    GameSideStrip(left = true, customProfile = stripProfile, screenLayout = screenLayout, keys = keyInputHandler, width = stripWidth, blank = stripsBlank)
+                    if (inputMode == InputMode.WORDS) {
+                        WordsLeftStrip(words = words, width = stripWidth, onHaptic = emulatorViewModel::keyHaptic)
+                    } else {
+                        GameSideStrip(left = true, customProfile = stripProfile, screenLayout = screenLayout, keys = keyInputHandler, width = stripWidth, blank = stripsBlank)
+                    }
                 }
 
                 // Center viewport + toolbar. Under the Full keyboard's keys they sit
@@ -823,7 +865,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                     Column(
                         modifier = Modifier
                             .width(layout.gameWidth)
-                            .height(layout.gameHeight + toolbarHeight)
+                            .height(layout.gameHeight + wordsBarHeight + toolbarHeight)
                             .align(if (keysOverPicture) Alignment.BottomCenter else Alignment.Center),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
@@ -865,7 +907,17 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                                             .hintTarget(HintTarget.CONTINUE_PANEL)
                                     )
                                 }
-                            emuState.paste?.let { paste ->
+                            // WORDS on the picture: tap a word in the game's text; the word wheel.
+                            // Only while running, so the start screen's CONTINUE panel stays tappable,
+                            // and not over the paste bar's cancel button.
+                            if (inputMode == InputMode.WORDS && emuState.paste?.shown != true && emuState.emuRunning) {
+                                WordsPicture(
+                                    words = words,
+                                    readScreen = emulatorViewModel::readTextScreen,
+                                    onHaptic = emulatorViewModel::keyHaptic
+                                )
+                            }
+                            emuState.paste?.takeIf { it.shown }?.let { paste ->
                                 PasteProgressBar(
                                     paste = paste,
                                     onCancel = emulatorViewModel::cancelPaste,
@@ -882,6 +934,15 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
                                     ViewportLockControl(locked = false) { screenLayout.gameViewportUnlocked = false }
                                 }
                             }
+                        }
+
+                        // WORDS: the command so far and the words to tap, on its own row.
+                        if (inputMode == InputMode.WORDS) {
+                            WordsBar(
+                                words = words,
+                                onHaptic = emulatorViewModel::keyHaptic,
+                                modifier = Modifier.height(wordsBarHeight)
+                            )
                         }
 
                         // Toolbar: shown in every mode, Full included (the
@@ -904,7 +965,12 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
 
                 // Right strip (a hint points at it in CONTROLLER)
                 Box(Modifier.hintTarget(HintTarget.RIGHT_STRIP)) {
-                    GameSideStrip(left = false, customProfile = stripProfile, screenLayout = screenLayout, keys = keyInputHandler, width = stripWidth, blank = stripsBlank)
+                    if (inputMode == InputMode.WORDS) {
+                        WordsRightStrip(words = words, width = stripWidth,
+                            onHaptic = emulatorViewModel::keyHaptic, onReturn = ::sendWordsCommand)
+                    } else {
+                        GameSideStrip(left = false, customProfile = stripProfile, screenLayout = screenLayout, keys = keyInputHandler, width = stripWidth, blank = stripsBlank)
+                    }
                 }
             }
             // Full keyboard: part of the game area, over the picture and above
@@ -1136,6 +1202,9 @@ internal fun MessageDialog(message: String, onDismiss: () -> Unit) {
 }
 
 /** Keeps [InputSelection] through rotation and the app being closed in the background. */
+/** INPUT → WORDS: its bar's row under the picture. */
+private val WORDS_BAR_HEIGHT = 36.dp
+
 private val InputSelectionSaver = listSaver<InputSelection, Any?>(
     save = { listOf(it.mode.name, it.keysHidden, it.returnMode?.name) },
     restore = { saved ->

@@ -246,6 +246,7 @@ fun EmulatorToolbar(
                         onFull = { showInputMenu = false; actions.input.onFull() },
                         onController = { showInputMenu = false; actions.input.onController() },
                         onTouchscreen = { showInputMenu = false; actions.input.onTouchscreen() },
+                        onWords = { showInputMenu = false; actions.input.onWords() },
                         onProfiles = { showInputMenu = false; actions.input.onProfiles() },
                         canPaste = emuState.emuRunning,
                         onPaste = { showInputMenu = false; actions.input.onPaste() }
@@ -573,6 +574,7 @@ private fun InputMenuContent(
     onFull: () -> Unit,
     onController: () -> Unit,
     onTouchscreen: () -> Unit,
+    onWords: () -> Unit,
     onProfiles: () -> Unit,
     canPaste: Boolean,
     onPaste: () -> Unit
@@ -608,6 +610,13 @@ private fun InputMenuContent(
         value = if (inputMode == InputMode.TOUCHSCREEN) "ACTIVE" else "",
         enabled = customProfileLoaded
     ) { onTouchscreen() }
+    // Experiment: the word lists ship in the debug app only.
+    if (BuildConfig.DEBUG) {
+        CommandMenuItem(
+            label = "WORDS",
+            value = if (inputMode == InputMode.WORDS) "ACTIVE" else ""
+        ) { onWords() }
+    }
     CommandMenuItem(
         label = "PROFILES",
         value = customProfile?.name ?: "NONE",

@@ -5,13 +5,32 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** Progress of a clipboard paste: [typed] of [total] characters taken so far. */
-data class PasteUi(val typed: Int, val total: Int)
+/**
+ * What is being typed, which says how: the caller names the kind, and the paste follows
+ * from it.
+ *
+ * @property shown the paste bar shows it, with progress and cancel.
+ * @property fast typed at the fastest set speed, the user's speed put back after.
+ */
+enum class PasteStyle(val shown: Boolean, val fast: Boolean) {
+    /** INPUT → PASTE: text of any length; watched, cancellable, and quick. */
+    CLIPBOARD(shown = true, fast = true),
+
+    /**
+     * A command (INPUT → WORDS): short, so nothing to watch or speed up. At the user's
+     * speed, the game's reply (a beep, music) plays as it should.
+     */
+    COMMAND(shown = false, fast = false)
+}
+
+/** Progress of a paste: [typed] of [total] characters taken so far. */
+data class PasteUi(val typed: Int, val total: Int, val style: PasteStyle = PasteStyle.CLIPBOARD) {
+    val shown get() = style.shown
+}
 
 /**
- * Types clipboard text into the machine at the fastest set speed, and puts
- * the user's speed back when it ends. [onProgress] gets the progress while it
- * runs and null when it ends. Polls the bridge on [scope] (off the main thread).
+ * Types text into the machine, as its [PasteStyle] says. [onProgress] gets the progress
+ * while it runs and null when it ends. Polls the bridge on [scope] (off the main thread).
  */
 class ClipboardPaste(
     private val bridge: EmulatorBridgeApi,
@@ -23,6 +42,7 @@ class ClipboardPaste(
     private val pollMs: Long = Pocket6502Constants.PASTE_POLL_MS
 ) {
     private var job: Job? = null
+    private var style = PasteStyle.CLIPBOARD
 
     /** True while a paste is being typed (until [onProgress] gets null). */
     @Volatile
@@ -30,13 +50,14 @@ class ClipboardPaste(
         private set
 
     /** Starts typing [keys] ([charCount] characters); false if the machine isn't running. */
-    fun start(keys: ByteArray, charCount: Int): Boolean {
+    fun start(keys: ByteArray, charCount: Int, style: PasteStyle = PasteStyle.CLIPBOARD): Boolean {
         if (!alive() || charCount == 0) return false
         cancel()
         if (bridge.nativePasteText(keys) < 0) return false
+        this.style = style
         active = true
-        onProgress(PasteUi(0, charCount))
-        bridge.nativeSetSpeedPercent(fastestSpeedPercent())
+        onProgress(PasteUi(0, charCount, style))
+        if (style.fast) bridge.nativeSetSpeedPercent(fastestSpeedPercent())
         job = scope.launch {
             try {
                 while (true) {
@@ -44,7 +65,7 @@ class ClipboardPaste(
                     if (!alive()) break
                     val remaining = bridge.nativeGetPasteRemaining()
                     if (remaining < 0) break
-                    onProgress(PasteUi(charCount - remaining, charCount))
+                    onProgress(PasteUi(charCount - remaining, charCount, style))
                 }
             } finally {
                 finish()
@@ -67,7 +88,7 @@ class ClipboardPaste(
         if (!active) return
         active = false
         // The speed first, so "ended" (null) is the last thing that happens.
-        if (alive()) bridge.nativeSetSpeedPercent(userSpeedPercent())
+        if (style.fast && alive()) bridge.nativeSetSpeedPercent(userSpeedPercent())
         onProgress(null)
     }
 }

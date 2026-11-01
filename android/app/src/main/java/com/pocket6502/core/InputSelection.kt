@@ -4,7 +4,7 @@ package com.pocket6502.core
  * Which input is in use, and every rule for changing it. Plain and immutable,
  * so the screen only calls these and saves the result (unit-tested).
  *
- * - [mode]: SPLIT, FULL, TOUCHSCREEN or CONTROLLER.
+ * - [mode]: SPLIT, FULL, TOUCHSCREEN, CONTROLLER or WORDS.
  * - [keysHidden]: FULL with its keys hidden by the keyboard button. Still
  *   FULL, so the game keeps its size and place.
  * - [returnMode]: FULL pulled down with the keyboard button from SPLIT,
@@ -35,6 +35,9 @@ class InputSelection private constructor(
     /** INPUT → CONTROLLER, or YES in the "Controller found" dialog. */
     fun chooseController(): InputSelection = of(InputMode.CONTROLLER, keysHidden, null)
 
+    /** INPUT → WORDS. */
+    fun chooseWords(): InputSelection = of(InputMode.WORDS, keysHidden, null)
+
     /**
      * A profile put to use, or opened in the editor: TOUCHSCREEN, unless the
      * profile is already in use (TOUCHSCREEN or CONTROLLER), which stays.
@@ -53,6 +56,7 @@ class InputSelection private constructor(
             mode != InputMode.FULL_KEYBOARD -> of(InputMode.FULL_KEYBOARD, keysHidden = false, returnMode = mode)
             back == InputMode.TOUCHSCREEN && profileAvailable -> of(InputMode.TOUCHSCREEN, keysHidden, null)
             back == InputMode.CONTROLLER -> of(InputMode.CONTROLLER, keysHidden, null)
+            back == InputMode.WORDS -> of(InputMode.WORDS, keysHidden, null)
             back != null -> of(InputMode.VIEWPORT_KEYBOARD, keysHidden, null)
             else -> of(mode, !keysHidden, null)
         }
