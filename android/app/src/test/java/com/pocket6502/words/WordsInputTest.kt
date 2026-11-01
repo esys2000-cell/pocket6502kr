@@ -74,12 +74,55 @@ class WordsInputTest {
         words.type("look")
         words.pick("look")
         words.holdKey(0)
-        words.toggleDigits()
+        words.nextLayer()
         words.forget("look")
         assertEquals(WordsLine(), words.line)
         assertNull(words.heldKey)
         assertEquals(WordsInput.Layer.LETTERS, words.layer)
         assertNull(words.send())
+    }
+
+    @Test
+    fun sendingSaysACommandWasSent() {
+        val words = words()
+        assertFalse(words.sentAny)
+        words.sendWords("look")
+        assertTrue(words.sentAny)
+    }
+
+    @Test
+    fun theLayerKeyGoesLettersDigitsSymbolsAndRound() {
+        val words = words()
+        assertEquals(WordsInput.Layer.LETTERS, words.layer)
+        words.nextLayer()
+        assertEquals(WordsInput.Layer.DIGITS, words.layer)
+        words.nextLayer()
+        assertEquals(WordsInput.Layer.SYMBOLS, words.layer)
+        words.nextLayer()
+        assertEquals(WordsInput.Layer.LETTERS, words.layer)
+    }
+
+    /** Types [text] exactly (letters held, digits and symbols from their layers). */
+    private fun WordsInput.typeExactly(text: String) = text.forEach(::pressExact)
+
+    @Test
+    fun symbolsTypeWhatBasicAndDosNeed() {
+        val words = words()
+        for (command in listOf("pr#6", "call -151", "10 print \"hi\";a$", "if x<>1 then ?\"no\":end", "2^8*(3+4)/2=0")) {
+            command.split(' ').forEach { part ->
+                words.typeExactly(part)
+                words.space()
+            }
+            assertEquals(command, words.send())
+        }
+    }
+
+    @Test
+    fun aSymbolIsNeverKeptAsAWordOfYours() {
+        val words = words()
+        words.typeExactly("pr#6")
+        words.send()
+        assertTrue(words.userWords.saved.isEmpty())
     }
 
     @Test

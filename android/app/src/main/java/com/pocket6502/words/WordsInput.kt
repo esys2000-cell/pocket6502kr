@@ -13,8 +13,15 @@ import androidx.compose.runtime.setValue
  */
 class WordsInput(startEnglish: WordList? = null) {
 
-    /** What the big keys of both strips show. */
-    enum class Layer { LETTERS, DIGITS }
+    /**
+     * What the big keys of both strips show. The strips' layer key goes on to [next]:
+     * letters → digits → symbols (BASIC's, DOS's) → letters.
+     */
+    enum class Layer {
+        LETTERS, DIGITS, SYMBOLS;
+
+        val next: Layer get() = entries[(ordinal + 1) % entries.size]
+    }
 
     /** The English list; null while it loads (nothing is predicted yet). */
     var english by mutableStateOf(startEnglish)
@@ -22,6 +29,10 @@ class WordsInput(startEnglish: WordList? = null) {
 
     /** Words on the Apple's screen now and lately, newest first ([seeScreen]). */
     var screenWords by mutableStateOf<List<String>>(emptyList())
+        private set
+
+    /** The Apple's text screen had words when last read (there are words to tap on it). */
+    var screenHasWords by mutableStateOf(false)
         private set
 
     /** Your own words, learnt from the commands you send. */
@@ -82,6 +93,7 @@ class WordsInput(startEnglish: WordList? = null) {
 
     /** The words on the Apple's screen now; kept for the next [RECENT] words seen. */
     fun seeScreen(words: List<String>) {
+        screenHasWords = words.isNotEmpty()
         if (words.isEmpty()) return
         val merged = (words + screenWords).distinct().take(RECENT)
         if (merged != screenWords) screenWords = merged
@@ -101,10 +113,11 @@ class WordsInput(startEnglish: WordList? = null) {
 
     fun releaseKey() { heldKey = null }
 
-    fun toggleDigits() {
+    /** The layer key: letters → digits → symbols → letters. */
+    fun nextLayer() {
         if (!running) return
         heldKey = null
-        layer = if (layer == Layer.LETTERS) Layer.DIGITS else Layer.LETTERS
+        layer = layer.next
     }
 
     /** A word tapped in the bar, on the wheel or on the Apple's screen. */
@@ -155,8 +168,13 @@ class WordsInput(startEnglish: WordList? = null) {
         val newWords = command.lowercase().split(' ').filter { UserWords.isWord(it) && it !in english }
         userWords = userWords.used(newWords)
         clear()
+        sentAny = true
         return command
     }
+
+    /** A command has been sent (in this run of the app). */
+    var sentAny by mutableStateOf(false)
+        private set
 
     /** RETURN done, or leaving WORDS: an empty line, letters on the keys. */
     fun clear() {

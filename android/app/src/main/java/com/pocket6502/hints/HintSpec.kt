@@ -11,7 +11,9 @@ enum class HintGesture {
     /** A hand pinches in the middle of the target. */
     PINCH,
     /** A hand drags from the target off to its left (a palette tile onto the left strip). */
-    DRAG_LEFT
+    DRAG_LEFT,
+    /** A hand flicks the target up and away, fading as it goes (a word of yours, forgotten). */
+    FLICK
 }
 
 /**

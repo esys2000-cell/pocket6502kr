@@ -7,7 +7,7 @@ object Keypad {
     /** The big key [c] is on (0–7), or -1 (a digit, punctuation). */
     fun groupOf(c: Char): Int = GROUPS.indexOfFirst { c.uppercaseChar() in it }
 
-    /** "take" → "6025": the big keys that spell [text]; null if a character is on none. */
+    /** "take" → "6031": the big keys that spell [text] (ABC 0 … WXYZ 7); null if a character is on none. */
     fun code(text: String): String? = buildString(text.length) {
         for (c in text) {
             val group = groupOf(c)

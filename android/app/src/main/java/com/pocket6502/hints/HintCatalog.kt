@@ -6,6 +6,70 @@ package com.pocket6502.hints
  * [hintTarget] tag on screen). Each screen's hints are in their own list.
  */
 object HintCatalog {
+    /** INPUT → WORDS, in the order they come up: each needs WORDS typing (the machine running). */
+    private val words = listOf(
+        HintSpec(
+            id = HintId.WORDS_KEYS,
+            target = HintTarget.LEFT_STRIP,
+            alsoTarget = HintTarget.RIGHT_STRIP,
+            title = "ONE TAP PER LETTER",
+            text = "Each big key stands for all of its letters. For LOOK, tap JKL MNO MNO JKL: " +
+                "the words that fit show in the bar under the picture.",
+            due = { it.wordsTyping && it.wordsLineEmpty }
+        ),
+        HintSpec(
+            id = HintId.WORDS_BAR_WORDS,
+            target = HintTarget.WORDS_SUGGESTION,
+            title = "TAP A WORD TO USE IT",
+            text = "These words fit your taps. The underlined word is what SPACE types, and it may finish " +
+                "the word for you. Tap any of these to use it instead.",
+            gesture = HintGesture.TAP,
+            due = { it.wordsTyping && !it.wordsLineEmpty }
+        ),
+        HintSpec(
+            id = HintId.WORDS_TAP_SCREEN,
+            target = HintTarget.VIEWPORT,
+            title = "TAP A WORD ON THE SCREEN",
+            text = "Tap any word the game printed to add it to your command. " +
+                "Handy for names and words no dictionary knows.",
+            gesture = HintGesture.TAP,
+            due = { it.wordsTyping && it.wordsOnScreen }
+        ),
+        HintSpec(
+            id = HintId.WORDS_SPELL,
+            target = HintTarget.WORDS_NEXT,
+            title = "NOT A WORD I KNOW",
+            text = "Spelling a letter at a time: NEXT changes the last letter to the next likeliest on that key. " +
+                "Send it and it's kept as one of your words.",
+            gesture = HintGesture.TAP,
+            due = { it.wordsTyping && it.wordsByLetter }
+        ),
+        HintSpec(
+            id = HintId.WORDS_HOLD_KEY,
+            target = HintTarget.LEFT_STRIP,
+            title = "HOLD FOR ONE EXACT LETTER",
+            text = "Hold a big key: its letters fill the strip. Tap one to type exactly that letter.",
+            due = { it.wordsTyping && it.wordsSent }
+        ),
+        HintSpec(
+            id = HintId.WORDS_WHEEL,
+            target = HintTarget.WORDS_WHEEL_BUTTON,
+            title = "MORE WORDS",
+            text = "The wheel shows more words that fit what you've typed. Tap one, or the button again to close it.",
+            gesture = HintGesture.TAP,
+            due = { it.wordsTyping && !it.wordsLineEmpty }
+        ),
+        HintSpec(
+            id = HintId.WORDS_YOUR_WORD,
+            target = HintTarget.WORDS_SAVED_WORD,
+            title = "YOUR OWN WORD",
+            text = "Dashed means it's one of yours: you sent it and it isn't in the dictionary, so it's kept " +
+                "for next time. Flick it away, in the bar or on the wheel, to forget it.",
+            gesture = HintGesture.FLICK,
+            due = { it.wordsTyping }
+        )
+    )
+
     private val game = listOf(
         HintSpec(
             id = HintId.NO_CONTROLLER,
@@ -124,7 +188,7 @@ object HintCatalog {
         )
     )
 
-    val ALL: List<HintSpec> = game + HintCatalogScreens.library + HintCatalogScreens.editor + HintCatalogScreens.romSetup + HintCatalogScreens.others
+    val ALL: List<HintSpec> = words + game + HintCatalogScreens.library + HintCatalogScreens.editor + HintCatalogScreens.romSetup + HintCatalogScreens.others
 
     fun spec(id: HintId): HintSpec = ALL.first { it.id == id }
 }

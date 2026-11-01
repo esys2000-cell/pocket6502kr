@@ -74,7 +74,16 @@ enum class HintId(val key: String) {
     // PROGRAMS ON DISK
     PROGRAMS_ADD_FROM_DISK("programs_add_from_disk"),
     PROGRAMS_FILE_ICONS("programs_file_icons"),
-    PROGRAMS_SAVE("programs_save")
+    PROGRAMS_SAVE("programs_save"),
+
+    // INPUT → WORDS
+    WORDS_KEYS("words_keys"),
+    WORDS_BAR_WORDS("words_bar_words"),
+    WORDS_TAP_SCREEN("words_tap_screen"),
+    WORDS_SPELL("words_spell"),
+    WORDS_HOLD_KEY("words_hold_key"),
+    WORDS_WHEEL("words_wheel"),
+    WORDS_YOUR_WORD("words_your_word")
 }
 
 /**
@@ -109,6 +118,14 @@ enum class HintTarget(val layer: HintLayer) {
     /** The Apple II picture. */
     VIEWPORT(HintLayer.GAME),
     CONTINUE_PANEL(HintLayer.GAME),
+    /** The bar's NEXT, while spelling letter by letter. */
+    WORDS_NEXT(HintLayer.GAME),
+    /** The bar's wheel button, while it shows. */
+    WORDS_WHEEL_BUTTON(HintLayer.GAME),
+    /** The first word to tap in the bar. */
+    WORDS_SUGGESTION(HintLayer.GAME),
+    /** The first word of yours (dashed) in the bar. */
+    WORDS_SAVED_WORD(HintLayer.GAME),
 
     // Disk library
     LIBRARY_AZ(HintLayer.LIBRARY),

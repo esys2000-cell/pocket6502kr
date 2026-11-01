@@ -35,6 +35,8 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pocket6502.hints.HintTarget
+import com.pocket6502.hints.hintTarget
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 
@@ -98,13 +100,14 @@ fun WordsBar(
 /** The bar's buttons: NEXT, the wheel button, and the words to tap. */
 @Composable
 private fun BarWords(words: WordsInput, byLetter: Boolean, onHaptic: () -> Unit) {
-    if (byLetter) BarButton("NEXT", Pocket6502Colors.Amber) { onHaptic(); words.next() }
+    if (byLetter) NextButton(Modifier.hintTarget(HintTarget.WORDS_NEXT)) { onHaptic(); words.next() }
     // More words than the bar shows, and the picture free: the wheel button opens the word wheel.
     if (words.wheelAvailable) {
         val open = words.wheelOpen
         Box(
             modifier = Modifier
                 .fillMaxHeight()
+                .hintTarget(HintTarget.WORDS_WHEEL_BUTTON)
                 .widthIn(min = 40.dp)
                 .clip(RoundedCornerShape(6.dp))
                 .background(if (open) Pocket6502Colors.ActiveFill else Color.Black)
@@ -112,6 +115,8 @@ private fun BarWords(words: WordsInput, byLetter: Boolean, onHaptic: () -> Unit)
             contentAlignment = Alignment.Center
         ) { WheelIcon(open) }
     }
+    // The first word of yours in the bar: where FLICK TO FORGET points.
+    val firstSaved = words.suggestions.firstOrNull(words::isSaved)
     words.suggestions.forEach { word ->
         WordChip(
             label = word.uppercase(),
@@ -124,27 +129,32 @@ private fun BarWords(words: WordsInput, byLetter: Boolean, onHaptic: () -> Unit)
             onTap = { onHaptic(); words.pick(word) },
             onForget = { onHaptic(); words.forget(word) },
             modifier = Modifier.fillMaxHeight()
+                .hintTarget(HintTarget.WORDS_SUGGESTION, enabled = word == words.suggestions.first())
+                .hintTarget(HintTarget.WORDS_SAVED_WORD, enabled = word == firstSaved)
         )
     }
 }
 
-/** One button in the bar: a word to tap, or NEXT. */
+/**
+ * NEXT, while spelling letter by letter: filled amber with dark text, so it reads as a
+ * button and not as a word to tap (words are outlined). ↻ comes from Android's font
+ * (the Apple font has none), as the Full keyboard's ◑ does.
+ */
 @Composable
-private fun BarButton(label: String, edge: Color, onClick: () -> Unit) {
+private fun NextButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxHeight()
             .widthIn(min = 52.dp)
             .clip(RoundedCornerShape(6.dp))
-            .background(Pocket6502Colors.DarkPanel)
-            .border(1.dp, edge, RoundedCornerShape(6.dp))
+            .background(Pocket6502Colors.Amber)
             .clickable(onClick = onClick)
             .padding(horizontal = 8.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
-            text = label,
-            color = Pocket6502Colors.PhosphorBright,
+            text = "NEXT ↻",
+            color = Color.Black,
             fontFamily = Pocket6502FontFamily,
             fontSize = 13.sp,
             maxLines = 1

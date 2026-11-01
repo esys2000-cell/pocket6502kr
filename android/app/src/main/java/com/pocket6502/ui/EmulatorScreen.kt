@@ -182,7 +182,12 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         writeProtected = emuState.diskActivity.drive1Protected || emuState.diskActivity.drive2Protected,
         playingDisk = emuState.emuRunning && emuState.currentDiskPath != null,
         running = emuState.emuRunning && emuState.runningGame != null,
-        viewportUnlocked = resizingViewport
+        viewportUnlocked = resizingViewport,
+        wordsTyping = inputMode == InputMode.WORDS && words.running,
+        wordsLineEmpty = words.line.isEmpty,
+        wordsByLetter = words.prediction?.byLetter == true,
+        wordsOnScreen = words.onPicture && words.screenHasWords,
+        wordsSent = words.sentAny
     )
     SideEffect { emulator.hints.report(hintSignals) }
     DisposableEffect(context) {

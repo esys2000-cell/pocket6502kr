@@ -50,6 +50,14 @@ private val LEFT_GROUPS = listOf(0, 1, 2, 3)
 private val RIGHT_GROUPS = listOf(4, 5, 6, 7)
 private const val LEFT_DIGITS = "12345."
 private const val RIGHT_DIGITS = "67890,"
+/**
+ * The symbols layer, for BASIC, DOS and the Monitor: strings, statements and
+ * comparisons on the left (" $ : ; ( ) < >), sums and DOS on the right
+ * (= + - * / ^ ? #). All are on every Apple II's keyboard. The rare ones
+ * (' ! & @ %) are left to the Full keyboard.
+ */
+private const val LEFT_SYMBOLS = "\"$:;()<>"
+private const val RIGHT_SYMBOLS = "=+-*/^?#"
 
 /**
  * INPUT → WORDS, left strip: ABC DEF GHI JKL, and under them ← and SPACE.
@@ -60,7 +68,7 @@ private const val RIGHT_DIGITS = "67890,"
  */
 @Composable
 fun WordsLeftStrip(words: WordsInput, width: Dp, onHaptic: () -> Unit) {
-    WordsStripFrame(LEFT_GROUPS, LEFT_DIGITS, words, width, onHaptic) {
+    WordsStripFrame(LEFT_GROUPS, LEFT_DIGITS, LEFT_SYMBOLS, words, width, onHaptic) {
         RepeatKey("←", onPress = {
             onHaptic()
             if (words.heldKey != null) words.releaseKey() else words.delete()
@@ -69,13 +77,21 @@ fun WordsLeftStrip(words: WordsInput, width: Dp, onHaptic: () -> Unit) {
     }
 }
 
-/** INPUT → WORDS, right strip: MNO PQRS TUV WXYZ, and under them 123 (digits) and [onReturn]. */
+/**
+ * INPUT → WORDS, right strip: MNO PQRS TUV WXYZ, and under them the layer key and
+ * [onReturn]. The layer key names the layer it goes to: 123 (digits), then #+= (symbols),
+ * then ABC (letters again).
+ */
 @Composable
 fun WordsRightStrip(words: WordsInput, width: Dp, onHaptic: () -> Unit, onReturn: () -> Unit) {
-    WordsStripFrame(RIGHT_GROUPS, RIGHT_DIGITS, words, width, onHaptic) {
+    WordsStripFrame(RIGHT_GROUPS, RIGHT_DIGITS, RIGHT_SYMBOLS, words, width, onHaptic) {
         WordKeyCell(
-            if (words.layer == WordsInput.Layer.DIGITS) "ABC" else "123",
-            onTap = { onHaptic(); words.toggleDigits() }
+            when (words.layer.next) {
+                WordsInput.Layer.LETTERS -> "ABC"
+                WordsInput.Layer.DIGITS -> "123"
+                WordsInput.Layer.SYMBOLS -> "#+="
+            },
+            onTap = { onHaptic(); words.nextLayer() }
         )
         WordKeyCell("RETURN", accent = true, onTap = { onHaptic(); onReturn() })
     }
@@ -86,6 +102,7 @@ fun WordsRightStrip(words: WordsInput, width: Dp, onHaptic: () -> Unit, onReturn
 private fun WordsStripFrame(
     groups: List<Int>,
     digits: String,
+    symbols: String,
     words: WordsInput,
     width: Dp,
     onHaptic: () -> Unit,
@@ -96,7 +113,7 @@ private fun WordsStripFrame(
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Box(Modifier.fillMaxWidth().weight(1f)) {
-            KeyArea(groups, digits, words, onHaptic)
+            KeyArea(groups, digits, symbols, words, onHaptic)
         }
         Row(
             modifier = Modifier.fillMaxWidth().height(64.dp),
@@ -175,15 +192,17 @@ private fun RowScope.RepeatKey(label: String, onPress: () -> Unit) {
     }
 }
 
-/** The 2-column key area: big keys, a held key's letters, or digits. */
+/** The 2-column key area: big keys, a held key's letters, digits or symbols. */
 @Composable
-private fun KeyArea(groups: List<Int>, digits: String, words: WordsInput, onHaptic: () -> Unit) {
+private fun KeyArea(groups: List<Int>, digits: String, symbols: String, words: WordsInput, onHaptic: () -> Unit) {
     val names = Keypad.GROUPS
     val held = words.heldKey?.takeIf { it in groups }
     val cells: List<Pair<String, KeyAction>> = when {
         held != null -> names[held].map { c -> c.toString() to KeyAction.Exact(c) }
         words.layer == WordsInput.Layer.DIGITS ->
             digits.map { c -> c.toString() to KeyAction.Exact(c) }
+        words.layer == WordsInput.Layer.SYMBOLS ->
+            symbols.map { c -> c.toString() to KeyAction.Exact(c) }
         else -> groups.map { g -> names[g] to KeyAction.Group(g) }
     }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -210,6 +229,10 @@ private sealed interface KeyAction {
     data class Exact(val char: Char) : KeyAction
 }
 
+/**
+ * One key. [lit]: a held key's letter (outlined bright, faint fill). [accent]: RETURN, the
+ * key that acts, filled green with dark text, so it never looks lit, as NEXT is filled amber.
+ */
 @Composable
 private fun RowScope.WordKeyCell(
     label: String,
@@ -221,6 +244,11 @@ private fun RowScope.WordKeyCell(
 ) {
     val shape = RoundedCornerShape(8.dp)
     val edge = if (accent || lit) Pocket6502Colors.Phosphor else Pocket6502Colors.BorderMuted
+    val fill = when {
+        accent -> Pocket6502Colors.Phosphor
+        lit -> Pocket6502Colors.Phosphor.copy(alpha = 0.18f)
+        else -> Pocket6502Colors.DarkPanel
+    }
     // The same cell is reused across layers (letters, digits): always call the current action.
     val tap by rememberUpdatedState(onTap)
     val hold by rememberUpdatedState(onHold)
@@ -229,7 +257,7 @@ private fun RowScope.WordKeyCell(
             .weight(1f)
             .fillMaxHeight()
             .clip(shape)
-            .background(if (lit) Pocket6502Colors.Phosphor.copy(alpha = 0.18f) else Pocket6502Colors.DarkPanel)
+            .background(fill)
             .border(2.dp, edge, shape)
             .pointerInput(onHold != null) {
                 detectTapGestures(
@@ -243,7 +271,11 @@ private fun RowScope.WordKeyCell(
             text = label,
             maxLines = 1,
             style = TextStyle(
-                color = if (accent || lit) Pocket6502Colors.PhosphorBright else Pocket6502Colors.Phosphor,
+                color = when {
+                    accent -> Color.Black
+                    lit -> Pocket6502Colors.PhosphorBright
+                    else -> Pocket6502Colors.Phosphor
+                },
                 fontFamily = Pocket6502FontFamily,
                 textAlign = TextAlign.Center
             ),

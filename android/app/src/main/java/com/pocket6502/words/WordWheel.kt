@@ -29,6 +29,8 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pocket6502.hints.HintTarget
+import com.pocket6502.hints.hintTarget
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import kotlin.math.cos
@@ -59,6 +61,8 @@ fun WordWheel(words: WordsInput, onHaptic: () -> Unit, modifier: Modifier = Modi
         val ry = maxHeight * 0.36f
         val cx = maxWidth / 2
         val cy = maxHeight / 2
+        // FLICK TO FORGET points at your first word in the bar; this one when the bar has none.
+        val flickTarget = ring.firstOrNull(words::isSaved)?.takeIf { it !in words.suggestions }
         ring.forEachIndexed { i, word ->
             // However many words fit: evenly round the ring, no empty places.
             val angle = Math.toRadians(i * 360.0 / ring.size - 90.0)
@@ -73,6 +77,7 @@ fun WordWheel(words: WordsInput, onHaptic: () -> Unit, modifier: Modifier = Modi
                 onTap = { onHaptic(); words.pick(word) },
                 onForget = { onHaptic(); words.forget(word) },
                 modifier = Modifier.centredAt(cx + rx * cos(angle).toFloat(), cy + ry * sin(angle).toFloat())
+                    .hintTarget(HintTarget.WORDS_SAVED_WORD, enabled = word == flickTarget)
             )
         }
         Box(
