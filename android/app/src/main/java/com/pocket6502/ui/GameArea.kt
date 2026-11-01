@@ -1,0 +1,324 @@
+package com.pocket6502.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.pocket6502.core.EmulatorUiState
+import com.pocket6502.core.EmulatorViewModel
+import com.pocket6502.core.InputMode
+import com.pocket6502.core.Pocket6502Constants
+import com.pocket6502.core.settings.PreferencesManager
+import com.pocket6502.core.usesProfile
+import com.pocket6502.custominput.CustomInputEditor
+import com.pocket6502.custominput.CustomInputProfile
+import com.pocket6502.custominput.CustomProfileDialog
+import com.pocket6502.custominput.CustomProfilesUiState
+import com.pocket6502.custominput.CustomProfilesViewModel
+import com.pocket6502.hints.HintTarget
+import com.pocket6502.hints.hintTarget
+import com.pocket6502.input.FullKeyboardOverlay
+import com.pocket6502.input.ViewportControlButton
+import com.pocket6502.input.ViewportLockControl
+import com.pocket6502.ui.components.EmulatorToolbar
+import com.pocket6502.ui.components.SlideOverlay
+import com.pocket6502.ui.components.ToolbarActions
+import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.words.WordsBar
+import com.pocket6502.words.WordsInput
+import com.pocket6502.words.WordsLeftStrip
+import com.pocket6502.words.WordsPicture
+import com.pocket6502.words.WordsRightStrip
+
+/** INPUT → WORDS: its bar's row under the picture. */
+private val WORDS_BAR_HEIGHT = 36.dp
+
+/**
+ * The game area: the side strips, the picture with the toolbar under it,
+ * the Full keyboard over them, and the profile editor in place of it all.
+ * Every screen opened from the toolbar is drawn after this, so it covers
+ * the game area, Full keyboard included.
+ */
+@Composable
+internal fun GameArea(
+    emulator: EmulatorViewModel,
+    emuState: EmulatorUiState,
+    play: PlayInput,
+    profiles: CustomProfilesViewModel,
+    profileUi: CustomProfilesUiState,
+    screenLayout: ScreenLayoutState,
+    surfaceState: EmulatorSurfaceState,
+    words: WordsInput,
+    saveStates: SaveStatesState,
+    toolbarActions: ToolbarActions,
+    drives: DriveSwap,
+    menuOpen: Boolean,
+    prefs: PreferencesManager,
+    onWordsReturn: () -> Unit
+) {
+    val input = play.selection
+    val inputMode = input.mode
+    val keys = emulator.keyInput
+    val editor = profileUi.editor
+    val editing = editor != null
+    BoxWithConstraints(
+        modifier = Modifier.fillMaxSize().background(Pocket6502Colors.Background)
+    ) {
+        val toolbarHeight = Pocket6502Constants.TOOLBAR_HEIGHT
+        // WORDS: its bar gets its own row under the picture, so it hides none of the game.
+        val wordsBarHeight = if (inputMode == InputMode.WORDS) WORDS_BAR_HEIGHT else 0.dp
+        // The Full keyboard's keys are up, over the picture: the biggest
+        // picture, at the bottom, no strips, no resizing. Full with its keys
+        // hidden is laid out like CONTROLLER (blank strips, the user's size).
+        val keysOverPicture = input.keysShowing
+        val layout = GameLayout(
+            screenWidth = maxWidth.value,
+            screenHeight = maxHeight.value,
+            toolbarHeight = (toolbarHeight + wordsBarHeight).value,
+            viewportScale = screenLayout.gameViewportScale,
+            keyboardOverPicture = keysOverPicture
+        )
+        val stripWidth = layout.stripWidth
+        val stripProfile = play.profile?.takeIf { inputMode == InputMode.TOUCHSCREEN }
+        // CONTROLLER, and FULL with its keys hidden: nothing to play on the strips, so they're black.
+        val stripsBlank = inputMode == InputMode.CONTROLLER || inputMode == InputMode.FULL_KEYBOARD
+
+        Box(modifier = Modifier.fillMaxSize()) {
+            if (!(inputMode.usesProfile && editing)) {
+                Row(modifier = Modifier.fillMaxSize()) {
+                    // Left strip (a hint points at it in CONTROLLER)
+                    Box(Modifier.hintTarget(HintTarget.LEFT_STRIP)) {
+                        if (inputMode == InputMode.WORDS) {
+                            WordsLeftStrip(words = words, width = stripWidth, onHaptic = emulator::keyHaptic)
+                        } else {
+                            GameSideStrip(left = true, customProfile = stripProfile, screenLayout = screenLayout, keys = keys, width = stripWidth, blank = stripsBlank)
+                        }
+                    }
+
+                    // Center viewport + toolbar. Under the Full keyboard's keys they sit
+                    // at the bottom so the toolbar is exactly where the keys stop (they're
+                    // padded by toolbarHeight); spare height goes above.
+                    Box(
+                        modifier = Modifier
+                            .width(layout.centerWidth)
+                            .fillMaxHeight()
+                            .background(Color.Black)
+                            .padding(vertical = layout.verticalPadding)
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .width(layout.gameWidth)
+                                .height(layout.gameHeight + wordsBarHeight + toolbarHeight)
+                                .align(if (keysOverPicture) Alignment.BottomCenter else Alignment.Center),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            GamePicture(
+                                emulator = emulator,
+                                emuState = emuState,
+                                inputMode = inputMode,
+                                screenLayout = screenLayout,
+                                surfaceState = surfaceState,
+                                words = words,
+                                saveStates = saveStates,
+                                resizable = screenLayout.gameViewportUnlocked && !keysOverPicture,
+                                height = layout.gameHeight
+                            )
+
+                            // WORDS: the command so far and the words to tap, on its own row.
+                            if (inputMode == InputMode.WORDS) {
+                                WordsBar(
+                                    words = words,
+                                    onHaptic = emulator::keyHaptic,
+                                    modifier = Modifier.height(wordsBarHeight)
+                                )
+                            }
+
+                            // Toolbar: shown in every mode, Full included (the
+                            // Full keyboard sits above it, so taps never overlap).
+                            EmulatorToolbar(
+                                emuState = emuState,
+                                inputMode = inputMode,
+                                fullKeyboardHidden = input.keysHidden,
+                                fullKeyboardReturns = input.pulledDown,
+                                customProfileLoaded = play.profileLoaded,
+                                customProfile = play.profile,
+                                gameViewportUnlocked = screenLayout.gameViewportUnlocked,
+                                toolbarHeight = toolbarHeight,
+                                quickSwap = drives.quickSwap,
+                                actions = toolbarActions,
+                                hintsEnabled = emulator.hints.enabled
+                            )
+                        }
+                    }
+
+                    // Right strip (a hint points at it in CONTROLLER)
+                    Box(Modifier.hintTarget(HintTarget.RIGHT_STRIP)) {
+                        if (inputMode == InputMode.WORDS) {
+                            WordsRightStrip(words = words, width = stripWidth,
+                                onHaptic = emulator::keyHaptic, onReturn = onWordsReturn)
+                        } else {
+                            GameSideStrip(left = false, customProfile = stripProfile, screenLayout = screenLayout, keys = keys, width = stripWidth, blank = stripsBlank)
+                        }
+                    }
+                }
+                FullKeyboard(emulator, emuState, prefs, visible = input.keysShowing, menuOpen = menuOpen, toolbarHeight = toolbarHeight)
+            }
+            SlideOverlay(visible = inputMode.usesProfile && editing) {
+                CustomInputEditor(
+                    profile = editor?.draft ?: play.profile ?: CustomInputProfile(),
+                    profileFamily = editor?.family ?: emuState.keyboardFamily,
+                    keyboardLayout = screenLayout.layoutFor(editor?.family),
+                    errorMessage = (profileUi.dialog as? CustomProfileDialog.Error)?.message.orEmpty(),
+                    saving = profileUi.saving,
+                    sideWidth = stripWidth,
+                    centerWidth = layout.centerWidth,
+                    onProfileChange = profiles::updateDraft,
+                    onSave = profiles::saveEditor,
+                    onCancel = profiles::requestEditorExit,
+                    modifier = Modifier.fillMaxSize(),
+                    controllers = emulator.controllerInput,
+                    startInControllerView = editor?.controllerView == true ||
+                        emulator.controllerInput.connected.isNotEmpty()
+                )
+            }
+        }
+    }
+}
+
+/**
+ * The game's picture, with what sits on it: CONTINUE on the start screen,
+ * WORDS' tap-a-word and wheel, the paste bar, and FIT / the padlock while
+ * the picture is being resized ([resizable], pinch to resize).
+ */
+@Composable
+private fun GamePicture(
+    emulator: EmulatorViewModel,
+    emuState: EmulatorUiState,
+    inputMode: InputMode,
+    screenLayout: ScreenLayoutState,
+    surfaceState: EmulatorSurfaceState,
+    words: WordsInput,
+    saveStates: SaveStatesState,
+    resizable: Boolean,
+    height: Dp
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(height)
+            .border(width = if (resizable) 2.dp else 0.dp, color = Pocket6502Colors.Warning)
+            .hintTarget(HintTarget.VIEWPORT)
+            .pointerInput(resizable) {
+                if (resizable) {
+                    detectTransformGestures { _, _, zoom, _ ->
+                        screenLayout.gameViewportScale = (screenLayout.gameViewportScale * zoom).coerceIn(Pocket6502Constants.VIEWPORT_SCALE_RANGE)
+                    }
+                }
+            }
+    ) {
+        EmulatorSurfaceView(surfaceState = surfaceState, modifier = Modifier.fillMaxSize())
+        // AUTOSAVE SESSION: CONTINUE, on the start screen. Nothing
+        // waits for it; starting anything hides it.
+        emuState.sessionOffer
+            ?.takeIf { !it.atOnce && !emuState.emuRunning && !emuState.showRomSetup }?.session
+            ?.let { session ->
+                ContinuePanel(
+                    session = session,
+                    onContinue = {
+                        emulator.consumeSessionOffer()
+                        saveStates.requestLaunch(session)
+                    },
+                    onHide = emulator::hideSessionOffer,
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(10.dp)
+                        .hintTarget(HintTarget.CONTINUE_PANEL)
+                )
+            }
+        // WORDS on the picture: tap a word in the game's text; the word wheel.
+        // Only while running, so the start screen's CONTINUE panel stays tappable,
+        // and not over the paste bar's cancel button.
+        if (inputMode == InputMode.WORDS && emuState.paste?.shown != true && emuState.emuRunning) {
+            WordsPicture(
+                words = words,
+                readScreen = emulator::readTextScreen,
+                onHaptic = emulator::keyHaptic
+            )
+        }
+        emuState.paste?.takeIf { it.shown }?.let { paste ->
+            PasteProgressBar(
+                paste = paste,
+                onCancel = emulator::cancelPaste,
+                modifier = Modifier.align(Alignment.BottomCenter)
+            )
+        }
+        if (resizable) ResizeControls(screenLayout)
+    }
+}
+
+/** While resizing: FIT (the biggest picture) and the open padlock that ends it. */
+@Composable
+private fun BoxScope.ResizeControls(screenLayout: ScreenLayoutState) {
+    Row(
+        modifier = Modifier.align(Alignment.TopEnd).padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        ViewportControlButton("FIT") { screenLayout.gameViewportScale = 1f }
+        ViewportLockControl(locked = false) { screenLayout.gameViewportUnlocked = false }
+    }
+}
+
+/**
+ * The Full keyboard: part of the game area, over the picture and above the
+ * toolbar (which stays usable). Hidden keys slide away; the game stays as
+ * it is in FULL. Its keys step aside while a toolbar menu is open.
+ */
+@Composable
+private fun FullKeyboard(
+    emulator: EmulatorViewModel,
+    emuState: EmulatorUiState,
+    prefs: PreferencesManager,
+    visible: Boolean,
+    menuOpen: Boolean,
+    toolbarHeight: Dp
+) {
+    val keys = emulator.keyInput
+    var opacityPercent by rememberSaveable { mutableStateOf(prefs.fullKeyboardOpacityPercent) }
+    SlideOverlay(visible = visible, modifier = Modifier.padding(bottom = toolbarHeight)) {
+        FullKeyboardOverlay(
+            keyboardFamily = emuState.keyboardFamily,
+            onKeyDown = keys::pressKey,
+            onKeyUp = keys::releaseKey,
+            // Goes up on every cancel: a gesture in progress is dropped.
+            cancellationKey = keys.cancellationEpoch,
+            ctrlActive = keys.ctrlActive,
+            shiftActive = keys.activeShiftKeys.isNotEmpty(),
+            capsActive = keys.capsLockActive,
+            opacityPercent = opacityPercent,
+            onOpacityChange = { opacityPercent = it },
+            onOpacityChangeFinished = { prefs.fullKeyboardOpacityPercent = opacityPercent },
+            menuOpen = menuOpen
+        )
+    }
+}
