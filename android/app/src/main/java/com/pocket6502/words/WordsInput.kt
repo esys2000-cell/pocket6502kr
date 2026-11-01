@@ -42,6 +42,20 @@ class WordsInput(startEnglish: WordList? = null) {
     var wheelOpen by mutableStateOf(false)
         private set
 
+    /**
+     * The machine is running. Only then do the keys and words type: before, nothing could
+     * be sent, so the strips and bar are dimmed and do nothing ([useMachine]).
+     */
+    var running by mutableStateOf(false)
+        private set
+
+    /**
+     * The picture is free for WORDS: the machine is running and nothing of the app's is
+     * on it (a paste's cancel button). Taps on screen words and the wheel work only then.
+     */
+    var onPicture by mutableStateOf(false)
+        private set
+
     private val predictor by derivedStateOf {
         english?.let { Predictor(Vocabulary(it, screenWords, userWords.saved, userWords.hidden)) }
     }
@@ -54,6 +68,9 @@ class WordsInput(startEnglish: WordList? = null) {
 
     /** The wheel's words (the bar's first); none while it is closed. */
     val wheelWords: List<String> get() = if (wheelOpen) prediction?.words.orEmpty() else emptyList()
+
+    /** The bar's wheel button shows: more words than the bar holds, and the picture free to show them. */
+    val wheelAvailable: Boolean get() = onPicture && (prediction?.words?.size ?: 0) > BAR_SIZE
 
     fun isSaved(word: String) = word in userWords.saved
 
@@ -80,11 +97,12 @@ class WordsInput(startEnglish: WordList? = null) {
         change(line.press(WordKey.Exact(char)))
     }
 
-    fun holdKey(group: Int) { heldKey = group }
+    fun holdKey(group: Int) { if (running) heldKey = group }
 
     fun releaseKey() { heldKey = null }
 
     fun toggleDigits() {
+        if (!running) return
         heldKey = null
         layer = if (layer == Layer.LETTERS) Layer.DIGITS else Layer.LETTERS
     }
@@ -106,18 +124,32 @@ class WordsInput(startEnglish: WordList? = null) {
         change(predictor.next(line, prediction?.spelled.orEmpty()))
     }
 
-    fun toggleWheel() { wheelOpen = !wheelOpen }
+    fun toggleWheel() { if (wheelAvailable) wheelOpen = !wheelOpen }
 
     fun closeWheel() { wheelOpen = false }
 
+    /**
+     * The machine started or stopped ([running]); [pictureFree]: nothing of the app's is
+     * over the picture. [WordsSession] keeps this up. Stopping clears the line (it was
+     * for the program that was running); an open wheel closes when the picture isn't free.
+     */
+    fun useMachine(running: Boolean, pictureFree: Boolean) {
+        if (this.running && !running) clear()
+        this.running = running
+        onPicture = running && pictureFree
+        if (!onPicture) wheelOpen = false
+    }
+
     /** Flicked away: no longer suggested, not even from the screen, until sent again. */
-    fun forget(word: String) { userWords = userWords.forget(word) }
+    fun forget(word: String) { if (running) userWords = userWords.forget(word) }
 
     /**
-     * RETURN: the whole command to type, or null while the list loads. The line empties,
-     * and its words the English list lacks count as uses of your own words.
+     * RETURN: the whole command to type, or null while the list loads or the machine
+     * isn't running. The line empties, and its words the English list lacks count as
+     * uses of your own words.
      */
     fun send(): String? {
+        if (!running) return null
         val english = english ?: return null
         val command = line.command(prediction?.spelled ?: return null)
         val newWords = command.lowercase().split(' ').filter { UserWords.isWord(it) && it !in english }
@@ -139,12 +171,13 @@ class WordsInput(startEnglish: WordList? = null) {
 
     /**
      * Every edit of the line comes here.
+     * - Nothing edits it while the list loads or the machine isn't running.
      * - Nothing can make it longer than [MAX_LENGTH] (shortening always works).
      * - The wheel helps with one word: it closes when a word goes in, the line empties,
      *   or the word is spelled letter by letter (no words).
      */
     private fun change(next: WordsLine) {
-        if (english == null) return
+        if (english == null || !running) return
         val before = line
         val lengthBefore = length
         line = next

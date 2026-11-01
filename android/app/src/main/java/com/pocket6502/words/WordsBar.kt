@@ -67,7 +67,12 @@ fun WordsBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        val shown = buildAnnotatedString {
+        val shown = if (!words.running) {
+            // Nothing can be typed or sent yet: say why.
+            buildAnnotatedString {
+                withStyle(SpanStyle(color = Pocket6502Colors.Phosphor)) { append("START THE MACHINE TO TYPE") }
+            }
+        } else buildAnnotatedString {
             withStyle(SpanStyle(color = Pocket6502Colors.PhosphorBright)) {
                 line.done.forEach { append(it.uppercase()); append(' ') }
             }
@@ -82,34 +87,44 @@ fun WordsBar(
             withStyle(SpanStyle(color = Pocket6502Colors.Phosphor)) { append("_") }
         }
         LineEnd(shown, Modifier.weight(1f).fillMaxHeight())
-        if (byLetter) BarButton("NEXT", Pocket6502Colors.Amber) { onHaptic(); words.next() }
-        // More words than the bar shows: the wheel button opens the word wheel.
-        if (prediction != null && prediction.words.size > WordsInput.BAR_SIZE) {
-            val open = words.wheelOpen
-            Box(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .widthIn(min = 40.dp)
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(if (open) Pocket6502Colors.ActiveFill else Color.Black)
-                    .clickable { onHaptic(); words.toggleWheel() },
-                contentAlignment = Alignment.Center
-            ) { WheelIcon(open) }
+        WordsOff(off = !words.running, modifier = Modifier.fillMaxHeight()) {
+            Row(Modifier.fillMaxHeight(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                BarWords(words, byLetter, onHaptic)
+            }
         }
-        words.suggestions.forEach { word ->
-            WordChip(
-                label = word.uppercase(),
-                saved = words.isSaved(word),
-                edge = Pocket6502Colors.Phosphor,
-                edgeWidth = 1.dp,
-                fontSize = 13.sp,
-                padding = PaddingValues(horizontal = 8.dp),
-                minWidth = 52.dp,
-                onTap = { onHaptic(); words.pick(word) },
-                onForget = { onHaptic(); words.forget(word) },
-                modifier = Modifier.fillMaxHeight()
-            )
-        }
+    }
+}
+
+/** The bar's buttons: NEXT, the wheel button, and the words to tap. */
+@Composable
+private fun BarWords(words: WordsInput, byLetter: Boolean, onHaptic: () -> Unit) {
+    if (byLetter) BarButton("NEXT", Pocket6502Colors.Amber) { onHaptic(); words.next() }
+    // More words than the bar shows, and the picture free: the wheel button opens the word wheel.
+    if (words.wheelAvailable) {
+        val open = words.wheelOpen
+        Box(
+            modifier = Modifier
+                .fillMaxHeight()
+                .widthIn(min = 40.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .background(if (open) Pocket6502Colors.ActiveFill else Color.Black)
+                .clickable { onHaptic(); words.toggleWheel() },
+            contentAlignment = Alignment.Center
+        ) { WheelIcon(open) }
+    }
+    words.suggestions.forEach { word ->
+        WordChip(
+            label = word.uppercase(),
+            saved = words.isSaved(word),
+            edge = Pocket6502Colors.Phosphor,
+            edgeWidth = 1.dp,
+            fontSize = 13.sp,
+            padding = PaddingValues(horizontal = 8.dp),
+            minWidth = 52.dp,
+            onTap = { onHaptic(); words.pick(word) },
+            onForget = { onHaptic(); words.forget(word) },
+            modifier = Modifier.fillMaxHeight()
+        )
     }
 }
 
@@ -138,23 +153,26 @@ private fun BarButton(label: String, edge: Color, onClick: () -> Unit) {
 }
 
 /**
- * One line of [text], its end always in view (that's where you type). When it is too
- * long for the space, the start is cut off and fades out at the left edge.
+ * One line of [text], from the left like any typing. When it is too long for the
+ * space, its end stays in view (that's where you type): the start is cut off and
+ * fades out at the left edge.
  */
 @Composable
 private fun LineEnd(text: AnnotatedString, modifier: Modifier) {
     val style = TextStyle(fontFamily = Pocket6502FontFamily, fontSize = 13.sp)
     val measurer = rememberTextMeasurer()
-    BoxWithConstraints(modifier.clipToBounds(), contentAlignment = Alignment.CenterEnd) {
+    BoxWithConstraints(modifier.clipToBounds()) {
         val overflows = measurer.measure(text, style, softWrap = false, maxLines = 1).size.width >
             constraints.maxWidth
+        val pinned = if (overflows) Alignment.End else Alignment.Start
         Text(
             text = text,
             style = style,
             softWrap = false,
             maxLines = 1,
             modifier = Modifier
-                .wrapContentWidth(Alignment.End, unbounded = true)
+                .align(if (overflows) Alignment.CenterEnd else Alignment.CenterStart)
+                .wrapContentWidth(pinned, unbounded = true)
                 .drawWithContent {
                     drawContent()
                     if (overflows) {

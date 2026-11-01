@@ -113,6 +113,8 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         words = words,
         active = play.mode == InputMode.WORDS,
         running = emuState.emuRunning,
+        // Not over the paste bar's cancel button.
+        pictureFree = emuState.paste?.shown != true,
         store = userWordsStore,
         assets = context.assets,
         readScreen = emulator::readTextScreen
@@ -120,11 +122,8 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
 
     /** WORDS, RETURN: the line typed into the Apple with RETURN (capitals as the keyboard would). */
     fun sendWordsCommand() {
-        if (!emuState.emuRunning) {
-            context.toast("Start the machine first.")
-            return
-        }
-        val command = words.send() ?: return   // the word list is still loading
+        // Null while the machine is off (the bar says so) or the word list is still loading.
+        val command = words.send() ?: return
         val uppercase = keyboardFamily == AppleKeyboardFamily.APPLE_II || emulator.keyInput.capsLockActive
         emulator.startPaste(PasteText.prepare(command + "\n", uppercase), PasteStyle.COMMAND)
     }

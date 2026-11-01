@@ -33,6 +33,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
@@ -80,7 +81,7 @@ fun WordsRightStrip(words: WordsInput, width: Dp, onHaptic: () -> Unit, onReturn
     }
 }
 
-/** One strip: its 4 big keys (2 × 2; or a held key's letters, or digits), then [bottom]. */
+/** One strip: its 4 big keys (2 × 2; or a held key's letters, or digits), then [bottom]. Dimmed until the machine runs. */
 @Composable
 private fun WordsStripFrame(
     groups: List<Int>,
@@ -89,7 +90,7 @@ private fun WordsStripFrame(
     width: Dp,
     onHaptic: () -> Unit,
     bottom: @Composable RowScope.() -> Unit
-) {
+) = WordsOff(off = !words.running) {
     Column(
         modifier = Modifier.width(width).fillMaxHeight().background(Color.Black).padding(6.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -102,6 +103,27 @@ private fun WordsStripFrame(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             content = bottom
         )
+    }
+}
+
+/** How much of WORDS shows while it's off. */
+private const val OFF_ALPHA = 0.35f
+
+/**
+ * WORDS while it can't type ([off]: the machine isn't running): [content] dimmed, and
+ * every touch on it taken, so no key reacts or buzzes.
+ */
+@Composable
+internal fun WordsOff(off: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Box(modifier) {
+        Box(Modifier.alpha(if (off) OFF_ALPHA else 1f)) { content() }
+        if (off) {
+            Box(
+                Modifier.matchParentSize().pointerInput(Unit) {
+                    awaitEachGesture { awaitFirstDown(requireUnconsumed = false).consume() }
+                }
+            )
+        }
     }
 }
 

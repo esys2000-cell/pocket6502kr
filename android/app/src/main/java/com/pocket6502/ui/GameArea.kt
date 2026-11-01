@@ -256,9 +256,8 @@ private fun GamePicture(
                 )
             }
         // WORDS on the picture: tap a word in the game's text; the word wheel.
-        // Only while running, so the start screen's CONTINUE panel stays tappable,
-        // and not over the paste bar's cancel button.
-        if (inputMode == InputMode.WORDS && emuState.paste?.shown != true && emuState.emuRunning) {
+        // Only while the picture is free for it (WordsInput.onPicture).
+        if (inputMode == InputMode.WORDS && words.onPicture) {
             WordsPicture(
                 words = words,
                 readScreen = emulator::readTextScreen,

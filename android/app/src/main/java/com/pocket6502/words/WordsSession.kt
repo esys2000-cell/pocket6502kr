@@ -17,7 +17,8 @@ private const val READ_SCREEN_EVERY_MS = 1000L
  * What [words] draws on, kept up while INPUT → WORDS is [active]:
  * - on first use, your saved words, then the English list (built off the main thread);
  * - your words saved again each time they change (a command sent, a word flicked away);
- * - while the machine is [running], the words on the Apple's screen, once a second.
+ * - while the machine is [running], the words on the Apple's screen, once a second;
+ * - whether it's running and the picture is free for WORDS ([WordsInput.useMachine]).
  * Leaving WORDS clears the line.
  */
 @Composable
@@ -25,10 +26,12 @@ fun WordsSession(
     words: WordsInput,
     active: Boolean,
     running: Boolean,
+    pictureFree: Boolean,
     store: UserWordsStore,
     assets: AssetManager,
     readScreen: suspend () -> AppleTextScreen?
 ) {
+    LaunchedEffect(words, running, pictureFree) { words.useMachine(running, pictureFree) }
     LaunchedEffect(words, active) {
         if (!active) {
             words.clear()

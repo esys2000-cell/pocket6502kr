@@ -9,7 +9,8 @@ import org.junit.Test
 
 class WordsInputTest {
 
-    private fun words() = WordsInput(English.list)
+    /** A running game, the picture free for WORDS. */
+    private fun words() = WordsInput(English.list).apply { useMachine(running = true, pictureFree = true) }
 
     private fun WordsInput.type(word: String) = keys(word).forEach { pressGroup((it as WordKey.Group).index) }
 
@@ -22,6 +23,7 @@ class WordsInputTest {
     @Test
     fun nothingHappensWhileTheListLoads() {
         val loading = WordsInput()
+        loading.useMachine(running = true, pictureFree = true)
         loading.pressGroup(0)
         assertEquals(WordsLine(), loading.line)
         assertNull(loading.prediction)
@@ -32,6 +34,7 @@ class WordsInputTest {
     fun predictsOnceTheListLoadsLater() {
         // As on the phone: made empty, the list arrives after (WordsSession).
         val words = WordsInput()
+        words.useMachine(running = true, pictureFree = true)
         words.useUserWords(UserWords())
         words.useEnglish(English.list)
         words.type("lan")
@@ -63,6 +66,49 @@ class WordsInputTest {
         words.type("a")
         assertTrue(words.wheelOpen)
         assertTrue(before != words.wheelWords)
+    }
+
+    @Test
+    fun nothingTypesBeforeTheMachineRuns() {
+        val words = WordsInput(English.list)
+        words.type("look")
+        words.pick("look")
+        words.holdKey(0)
+        words.toggleDigits()
+        words.forget("look")
+        assertEquals(WordsLine(), words.line)
+        assertNull(words.heldKey)
+        assertEquals(WordsInput.Layer.LETTERS, words.layer)
+        assertNull(words.send())
+    }
+
+    @Test
+    fun theMachineStoppingClearsTheLine() {
+        val words = words()
+        words.pick("look")
+        words.type("at")
+        words.useMachine(running = false, pictureFree = true)
+        assertEquals(WordsLine(), words.line)
+        assertFalse(words.running)
+    }
+
+    @Test
+    fun theWheelIsOnlyThereWhileThePictureIsFree() {
+        // Running under the paste bar: words type, but no wheel button, no wheel.
+        val words = WordsInput(English.list)
+        words.useMachine(running = true, pictureFree = false)
+        words.type("t")
+        assertFalse(words.wheelAvailable)
+        words.toggleWheel()
+        assertFalse(words.wheelOpen)
+        // The picture free: it opens; covered again, it closes.
+        words.useMachine(running = true, pictureFree = true)
+        assertTrue(words.wheelAvailable)
+        words.toggleWheel()
+        assertTrue(words.wheelOpen)
+        words.useMachine(running = true, pictureFree = false)
+        assertFalse(words.wheelOpen)
+        assertTrue(words.wheelWords.isEmpty())
     }
 
     @Test
