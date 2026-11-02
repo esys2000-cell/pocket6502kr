@@ -67,6 +67,9 @@ class HintKeysTest {
         )
 
         /** Keys of hints that were removed: never to be used again. Only ever added to. */
-        val RETIRED = emptySet<String>()
+        val RETIRED = setOf(
+            // 2026-11: WORDS got a key per letter, so no NEXT and no holding a big key
+            "words_spell", "words_hold_key"
+        )
     }
 }

@@ -80,8 +80,6 @@ enum class HintId(val key: String) {
     WORDS_KEYS("words_keys"),
     WORDS_BAR_WORDS("words_bar_words"),
     WORDS_TAP_SCREEN("words_tap_screen"),
-    WORDS_SPELL("words_spell"),
-    WORDS_HOLD_KEY("words_hold_key"),
     WORDS_WHEEL("words_wheel"),
     WORDS_YOUR_WORD("words_your_word")
 }

@@ -14,11 +14,11 @@ import androidx.compose.runtime.setValue
 class WordsInput(startEnglish: WordList? = null) {
 
     /**
-     * What the big keys of both strips show. The strips' layer key goes on to [next]:
-     * letters → digits → symbols (BASIC's, DOS's) → letters.
+     * What the keys of both strips show. The strips' layer key goes on to [next]:
+     * letters ↔ digits and symbols (BASIC's, DOS's).
      */
     enum class Layer {
-        LETTERS, DIGITS, SYMBOLS;
+        LETTERS, DIGITS;
 
         val next: Layer get() = entries[(ordinal + 1) % entries.size]
     }
@@ -113,7 +113,7 @@ class WordsInput(startEnglish: WordList? = null) {
 
     fun releaseKey() { heldKey = null }
 
-    /** The layer key: letters → digits → symbols → letters. */
+    /** The layer key: letters ↔ digits and symbols. */
     fun nextLayer() {
         if (!running) return
         heldKey = null

@@ -12,17 +12,17 @@ object HintCatalog {
             id = HintId.WORDS_KEYS,
             target = HintTarget.LEFT_STRIP,
             alsoTarget = HintTarget.RIGHT_STRIP,
-            title = "ONE TAP PER LETTER",
-            text = "Each big key stands for all of its letters. For LOOK, tap JKL MNO MNO JKL: " +
-                "the words that fit show in the bar under the picture.",
+            title = "TYPE A FEW LETTERS",
+            text = "A to M on the left, N to Z on the right. Type the start of a word: " +
+                "the words it starts show in the bar under the picture.",
             due = { it.wordsTyping && it.wordsLineEmpty }
         ),
         HintSpec(
             id = HintId.WORDS_BAR_WORDS,
             target = HintTarget.WORDS_SUGGESTION,
             title = "TAP A WORD TO USE IT",
-            text = "These words fit your taps. The underlined word is what SPACE types, and it may finish " +
-                "the word for you. Tap any of these to use it instead.",
+            text = "These words start with your letters. Tap one to finish the word; " +
+                "SPACE keeps just the letters you typed.",
             gesture = HintGesture.TAP,
             due = { it.wordsTyping && !it.wordsLineEmpty }
         ),
@@ -35,22 +35,8 @@ object HintCatalog {
             gesture = HintGesture.TAP,
             due = { it.wordsTyping && it.wordsOnScreen }
         ),
-        HintSpec(
-            id = HintId.WORDS_SPELL,
-            target = HintTarget.WORDS_NEXT,
-            title = "NOT A WORD I KNOW",
-            text = "Spelling a letter at a time: NEXT changes the last letter to the next likeliest on that key. " +
-                "Send it and it's kept as one of your words.",
-            gesture = HintGesture.TAP,
-            due = { it.wordsTyping && it.wordsByLetter }
-        ),
-        HintSpec(
-            id = HintId.WORDS_HOLD_KEY,
-            target = HintTarget.LEFT_STRIP,
-            title = "HOLD FOR ONE EXACT LETTER",
-            text = "Hold a big key: its letters fill the strip. Tap one to type exactly that letter.",
-            due = { it.wordsTyping && it.wordsSent }
-        ),
+        // Retired with the big keys (ABC DEF …): WORDS_SPELL (NEXT) and WORDS_HOLD_KEY. With
+        // a key per letter nothing is spelled by guessing and nothing is held.
         HintSpec(
             id = HintId.WORDS_WHEEL,
             target = HintTarget.WORDS_WHEEL_BUTTON,

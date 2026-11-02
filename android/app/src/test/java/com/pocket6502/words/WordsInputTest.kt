@@ -91,15 +91,23 @@ class WordsInputTest {
     }
 
     @Test
-    fun theLayerKeyGoesLettersDigitsSymbolsAndRound() {
+    fun theLayerKeyGoesLettersDigitsAndBack() {
         val words = words()
         assertEquals(WordsInput.Layer.LETTERS, words.layer)
         words.nextLayer()
         assertEquals(WordsInput.Layer.DIGITS, words.layer)
         words.nextLayer()
-        assertEquals(WordsInput.Layer.SYMBOLS, words.layer)
-        words.nextLayer()
         assertEquals(WordsInput.Layer.LETTERS, words.layer)
+    }
+
+    @Test
+    fun theDigitsLayerHoldsEveryDigitAndSymbolOnce() {
+        val keys = LEFT_DIGITS + RIGHT_DIGITS
+        assertEquals(30, keys.length)
+        assertEquals(keys.length, keys.toSet().size)
+        assertTrue(('0'..'9').all { it in keys })
+        // Every symbol the old symbols layer had, so nothing BASIC or DOS needs went away.
+        assertTrue("\"$:;()<>=+-*/^?#.,".all { it in keys })
     }
 
     /** Types [text] exactly (letters held, digits and symbols from their layers). */
@@ -123,6 +131,32 @@ class WordsInputTest {
         words.typeExactly("pr#6")
         words.send()
         assertTrue(words.userWords.saved.isEmpty())
+    }
+
+    @Test
+    fun theLettersLayerHasEveryLetterOnce() {
+        val letters = (LEFT_LETTERS + RIGHT_LETTERS).filter { it.isLetter() }
+        assertEquals(('A'..'Z').joinToString(""), letters)
+        assertTrue(LEFT_LETTERS.filter { it.isLetter() }.all { it <= 'M' })
+    }
+
+    @Test
+    fun exactLettersSuggestTheWordsTheyStartAndSpaceKeepsThem() {
+        val words = words()
+        words.typeExactly("LO")
+        assertTrue(words.suggestions.isNotEmpty())
+        assertTrue(words.suggestions.all { it.startsWith("lo") })
+        assertTrue("look" in words.suggestions)
+        words.space()
+        assertEquals("LO", words.send())
+    }
+
+    @Test
+    fun aSuggestionFinishesTheWord() {
+        val words = words()
+        words.typeExactly("EX")
+        words.pick(words.suggestions.first())
+        assertEquals(listOf("exit"), words.line.done)
     }
 
     @Test

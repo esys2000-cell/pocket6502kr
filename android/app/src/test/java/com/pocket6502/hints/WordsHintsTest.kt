@@ -33,8 +33,6 @@ class WordsHintsTest {
         seen += HintId.WORDS_BAR_WORDS
         assertEquals(HintId.WORDS_TAP_SCREEN, next(typing.copy(wordsOnScreen = true), seen = seen))
         seen += HintId.WORDS_TAP_SCREEN
-        assertEquals(HintId.WORDS_SPELL, next(typing.copy(wordsByLetter = true), strips + HintTarget.WORDS_NEXT, seen))
-        assertEquals(HintId.WORDS_HOLD_KEY, next(typing.copy(wordsSent = true, wordsLineEmpty = true), seen = seen))
         assertEquals(HintId.WORDS_WHEEL, next(typing, strips + HintTarget.WORDS_WHEEL_BUTTON, seen))
         assertEquals(HintId.WORDS_YOUR_WORD, next(typing.copy(wordsLineEmpty = true), strips + HintTarget.WORDS_SAVED_WORD, seen))
     }

@@ -45,51 +45,51 @@ import androidx.compose.ui.unit.sp
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 
-/** The big keys on each side: left ABC DEF / GHI JKL, right MNO PQRS / TUV WXYZ. */
-private val LEFT_GROUPS = listOf(0, 1, 2, 3)
-private val RIGHT_GROUPS = listOf(4, 5, 6, 7)
-private const val LEFT_DIGITS = "12345."
-private const val RIGHT_DIGITS = "67890,"
 /**
- * The symbols layer, for BASIC, DOS and the Monitor: strings, statements and
- * comparisons on the left (" $ : ; ( ) < >), sums and DOS on the right
- * (= + - * / ^ ? #). All are on every Apple II's keyboard. The rare ones
- * (' ! & @ %) are left to the Full keyboard.
+ * Every layer: one key per character, [COLUMNS] across, 5 rows.
+ *
+ * Letters: A–M on the left and N–Z on the right, then the commonest punctuation in
+ * the 2 cells left over.
  */
-private const val LEFT_SYMBOLS = "\"$:;()<>"
-private const val RIGHT_SYMBOLS = "=+-*/^?#"
+internal const val LEFT_LETTERS = "ABCDEFGHIJKLM.,"
+internal const val RIGHT_LETTERS = "NOPQRSTUVWXYZ'?"
+/**
+ * Digits and symbols, for BASIC, DOS and the Monitor. Left: a number pad as on a phone
+ * (1–9, then . 0 ,) and BASIC's string and statement marks ($ " :). Right: sums as on
+ * a calculator (+ - * / ^ =), then ( ) ; < > # ? ' !. All are on every Apple II's
+ * keyboard; the rarer ones (& @ % [ ] \ _) are left to the Full keyboard.
+ */
+internal const val LEFT_DIGITS = "123456789.0,$\":"
+internal const val RIGHT_DIGITS = "+-*/^=();<>#?'!"
+private const val COLUMNS = 3
 
 /**
- * INPUT → WORDS, left strip: ABC DEF GHI JKL, and under them ← and SPACE.
+ * INPUT → WORDS, left strip: A to M (and . ,), one key each, and under them ← and SPACE.
+ * On the digits layer: a number pad and $ " :.
  *
- * Tap a big key: any of its letters (the bar under the picture shows the words that fit).
- * Hold it: its letters take over this strip; tap one to type exactly that letter.
+ * Tap a letter: it's typed exactly, and the bar under the picture shows the words it starts.
  * Hold ←: deletes, then repeats.
  */
 @Composable
 fun WordsLeftStrip(words: WordsInput, width: Dp, onHaptic: () -> Unit) {
-    WordsStripFrame(LEFT_GROUPS, LEFT_DIGITS, LEFT_SYMBOLS, words, width, onHaptic) {
-        RepeatKey("←", onPress = {
-            onHaptic()
-            if (words.heldKey != null) words.releaseKey() else words.delete()
-        })
+    WordsStripFrame(LEFT_LETTERS, LEFT_DIGITS, words, width, onHaptic) {
+        RepeatKey("←", onPress = { onHaptic(); words.delete() })
         WordKeyCell("SPACE", onTap = { onHaptic(); words.space() })
     }
 }
 
 /**
- * INPUT → WORDS, right strip: MNO PQRS TUV WXYZ, and under them the layer key and
- * [onReturn]. The layer key names the layer it goes to: 123 (digits), then #+= (symbols),
- * then ABC (letters again).
+ * INPUT → WORDS, right strip: N to Z (and ' ?), and under them the layer key and
+ * [onReturn]. On the digits layer: sums, brackets, comparisons and the rest. The layer
+ * key names the layer it goes to: 123 (digits and symbols), or ABC (letters again).
  */
 @Composable
 fun WordsRightStrip(words: WordsInput, width: Dp, onHaptic: () -> Unit, onReturn: () -> Unit) {
-    WordsStripFrame(RIGHT_GROUPS, RIGHT_DIGITS, RIGHT_SYMBOLS, words, width, onHaptic) {
+    WordsStripFrame(RIGHT_LETTERS, RIGHT_DIGITS, words, width, onHaptic) {
         WordKeyCell(
             when (words.layer.next) {
                 WordsInput.Layer.LETTERS -> "ABC"
                 WordsInput.Layer.DIGITS -> "123"
-                WordsInput.Layer.SYMBOLS -> "#+="
             },
             onTap = { onHaptic(); words.nextLayer() }
         )
@@ -97,12 +97,11 @@ fun WordsRightStrip(words: WordsInput, width: Dp, onHaptic: () -> Unit, onReturn
     }
 }
 
-/** One strip: its 4 big keys (2 × 2; or a held key's letters, or digits), then [bottom]. Dimmed until the machine runs. */
+/** One strip: its keys (letters, or digits and symbols), then [bottom]. Dimmed until the machine runs. */
 @Composable
 private fun WordsStripFrame(
-    groups: List<Int>,
+    letters: String,
     digits: String,
-    symbols: String,
     words: WordsInput,
     width: Dp,
     onHaptic: () -> Unit,
@@ -113,7 +112,7 @@ private fun WordsStripFrame(
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Box(Modifier.fillMaxWidth().weight(1f)) {
-            KeyArea(groups, digits, symbols, words, onHaptic)
+            KeyArea(if (words.layer == WordsInput.Layer.LETTERS) letters else digits, words, onHaptic)
         }
         Row(
             modifier = Modifier.fillMaxWidth().height(64.dp),
@@ -192,41 +191,19 @@ private fun RowScope.RepeatKey(label: String, onPress: () -> Unit) {
     }
 }
 
-/** The 2-column key area: big keys, a held key's letters, digits or symbols. */
+/** The key area: [keys] in rows of [COLUMNS], every key typing exactly its character. */
 @Composable
-private fun KeyArea(groups: List<Int>, digits: String, symbols: String, words: WordsInput, onHaptic: () -> Unit) {
-    val names = Keypad.GROUPS
-    val held = words.heldKey?.takeIf { it in groups }
-    val cells: List<Pair<String, KeyAction>> = when {
-        held != null -> names[held].map { c -> c.toString() to KeyAction.Exact(c) }
-        words.layer == WordsInput.Layer.DIGITS ->
-            digits.map { c -> c.toString() to KeyAction.Exact(c) }
-        words.layer == WordsInput.Layer.SYMBOLS ->
-            symbols.map { c -> c.toString() to KeyAction.Exact(c) }
-        else -> groups.map { g -> names[g] to KeyAction.Group(g) }
-    }
+private fun KeyArea(keys: String, words: WordsInput, onHaptic: () -> Unit) {
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        cells.chunked(2).forEach { row ->
+        keys.chunked(COLUMNS).forEach { row ->
             Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                row.forEach { (label, action) ->
-                    when (action) {
-                        is KeyAction.Exact -> WordKeyCell(label, big = true, lit = held != null, onTap = {
-                            onHaptic(); words.pressExact(action.char)
-                        })
-                        is KeyAction.Group -> WordKeyCell(label, big = true,
-                            onTap = { onHaptic(); words.pressGroup(action.index) },
-                            onHold = { onHaptic(); words.holdKey(action.index) })
-                    }
+                row.forEach { c ->
+                    WordKeyCell(c.toString(), big = true, onTap = { onHaptic(); words.pressExact(c) })
                 }
-                if (row.size == 1) Spacer(Modifier.weight(1f))
+                repeat(COLUMNS - row.length) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
-}
-
-private sealed interface KeyAction {
-    data class Group(val index: Int) : KeyAction
-    data class Exact(val char: Char) : KeyAction
 }
 
 /**
