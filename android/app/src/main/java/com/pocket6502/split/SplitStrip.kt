@@ -3,6 +3,9 @@ package com.pocket6502.split
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.ui.Modifier
+import com.pocket6502.hints.HintTarget
+import com.pocket6502.hints.hintTarget
 import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.input.strips.KeyCell
 import com.pocket6502.input.strips.KeyLook
@@ -47,7 +50,11 @@ fun SplitStrip(
                 Key("←", KeyLook.CHARACTER)
                 Key("SPC", KeyLook.CHARACTER)
             } else {
-                KeyCell(split.layer.next.label, KeyTouch.Tap { onHaptic(); split.nextLayer() })
+                KeyCell(
+                    split.layer.next.label,
+                    KeyTouch.Tap { onHaptic(); split.nextLayer() },
+                    modifier = Modifier.hintTarget(HintTarget.LAYER_KEY)
+                )
                 Key("RET", KeyLook.ACCENT)
             }
         }

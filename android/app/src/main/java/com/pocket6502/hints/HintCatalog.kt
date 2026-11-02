@@ -53,6 +53,15 @@ object HintCatalog {
                 "for next time. Flick it away, in the bar or on the wheel, to forget it.",
             gesture = HintGesture.FLICK,
             due = { it.wordsTyping }
+        ),
+        HintSpec(
+            id = HintId.WORDS_LAYER_KEY,
+            target = HintTarget.LAYER_KEY,
+            title = "DIGITS AND SYMBOLS",
+            text = "This key changes what the strips show: 123 for digits and symbols, KEYS for the rarer " +
+                "symbols (and CAPS on a IIe), ABC for the letters again.",
+            gesture = HintGesture.TAP,
+            due = { it.wordsTyping }
         )
     )
 
@@ -90,9 +99,17 @@ object HintCatalog {
             target = HintTarget.LEFT_STRIP,
             alsoTarget = HintTarget.RIGHT_STRIP,
             title = "EVERY KEY, ON 3 LAYERS",
-            text = "Keys go straight to the Apple, and can be held. 123 has digits and symbols; " +
-                "KEYS has the arrows and the rest. Tap CTRL or ⇧, then a key, for one press; " +
-                "or hold them, as on a real keyboard.",
+            text = "Keys go straight to the Apple and can be held. Tap CTRL, then a key, for one " +
+                "Ctrl press, or hold CTRL as on a real keyboard.",
+            due = { it.splitMode }
+        ),
+        HintSpec(
+            id = HintId.SPLIT_LAYER_KEY,
+            target = HintTarget.LAYER_KEY,
+            title = "DIGITS, ARROWS AND MORE",
+            text = "This key changes what the strips show: 123 for digits and symbols, KEYS for the " +
+                "arrows and the rest, ABC for the letters again.",
+            gesture = HintGesture.TAP,
             due = { it.splitMode }
         ),
         HintSpec(

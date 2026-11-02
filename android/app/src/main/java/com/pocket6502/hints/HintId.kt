@@ -10,6 +10,7 @@ enum class HintId(val key: String) {
     NO_CONTROLLER("no_controller"),
     CONTROLLER_MODE("controller_mode"),
     SPLIT_KEYS("split_keys"),
+    SPLIT_LAYER_KEY("split_layer_key"),
     KEYBOARD_BUTTON("keyboard_button"),
     FULL_KEYS_HIDDEN("full_keys_hidden"),
     FULL_OPACITY("full_opacity"),
@@ -81,7 +82,8 @@ enum class HintId(val key: String) {
     WORDS_BAR_WORDS("words_bar_words"),
     WORDS_TAP_SCREEN("words_tap_screen"),
     WORDS_WHEEL("words_wheel"),
-    WORDS_YOUR_WORD("words_your_word")
+    WORDS_YOUR_WORD("words_your_word"),
+    WORDS_LAYER_KEY("words_layer_key")
 }
 
 /**
@@ -120,6 +122,8 @@ enum class HintTarget(val layer: HintLayer) {
     WORDS_SUGGESTION(HintLayer.GAME),
     /** The first word of yours (dashed) in the bar. */
     WORDS_SAVED_WORD(HintLayer.GAME),
+    /** The layer key (123 / KEYS / ABC) on the right strip, in WORDS and SPLIT. */
+    LAYER_KEY(HintLayer.GAME),
 
     // Disk library
     LIBRARY_AZ(HintLayer.LIBRARY),

@@ -156,7 +156,9 @@ fun RowScope.KeyCell(
     lamp: Boolean = false,
     lit: Boolean = false,
     /** Changes when input is cancelled: a touch in progress is dropped. */
-    cancellation: Int = 0
+    cancellation: Int = 0,
+    /** For the cell as a whole (e.g. a hint's target). */
+    modifier: Modifier = Modifier
 ) {
     val shape = RoundedCornerShape(8.dp)
     val scope = rememberCoroutineScope()
@@ -182,7 +184,7 @@ fun RowScope.KeyCell(
     // The same cell shows another key on another layer: always act as the current one.
     val current by rememberUpdatedState(touch)
     Box(
-        modifier = Modifier
+        modifier = modifier
             .weight(1f)
             .fillMaxHeight()
             // The whole cell takes the touch; only the drawn face sinks in.

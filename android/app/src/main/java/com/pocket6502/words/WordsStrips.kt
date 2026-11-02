@@ -12,6 +12,8 @@ import com.pocket6502.input.KeyActionRegistry
 import com.pocket6502.input.KeyDef
 import com.pocket6502.input.KeyInputHandler
 import com.pocket6502.input.PhysicalKeyTokens
+import com.pocket6502.hints.HintTarget
+import com.pocket6502.hints.hintTarget
 import com.pocket6502.input.strips.KeyCell
 import com.pocket6502.input.strips.KeyLook
 import com.pocket6502.input.strips.KeyTouch
@@ -71,7 +73,11 @@ fun WordsLeftStrip(words: WordsInput, keys: KeyInputHandler, width: Dp, onHaptic
 @Composable
 fun WordsRightStrip(words: WordsInput, keys: KeyInputHandler, width: Dp, onHaptic: () -> Unit, onReturn: () -> Unit) {
     WordsStrip(left = false, words, keys, width, onHaptic) {
-        KeyCell(words.layer.next.label, KeyTouch.Tap { onHaptic(); words.nextLayer() })
+        KeyCell(
+            words.layer.next.label,
+            KeyTouch.Tap { onHaptic(); words.nextLayer() },
+            modifier = Modifier.hintTarget(HintTarget.LAYER_KEY)
+        )
         KeyCell("RETURN", KeyTouch.Tap { onHaptic(); onReturn() }, look = KeyLook.ACCENT)
     }
 }

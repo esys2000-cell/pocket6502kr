@@ -35,6 +35,18 @@ class WordsHintsTest {
         seen += HintId.WORDS_TAP_SCREEN
         assertEquals(HintId.WORDS_WHEEL, next(typing, strips + HintTarget.WORDS_WHEEL_BUTTON, seen))
         assertEquals(HintId.WORDS_YOUR_WORD, next(typing.copy(wordsLineEmpty = true), strips + HintTarget.WORDS_SAVED_WORD, seen))
+        seen += HintId.WORDS_YOUR_WORD
+        assertEquals(HintId.WORDS_LAYER_KEY, next(typing, strips + HintTarget.LAYER_KEY, seen))
+    }
+
+    @Test
+    fun theLayerKeyComesAfterTheWordHints() {
+        // With the word hints still to come, they go first: the layer key is for later.
+        val seen = setOf(HintId.WORDS_KEYS)
+        assertEquals(
+            HintId.WORDS_BAR_WORDS,
+            next(typing, strips + HintTarget.WORDS_SUGGESTION + HintTarget.LAYER_KEY, seen)
+        )
     }
 
     @Test
