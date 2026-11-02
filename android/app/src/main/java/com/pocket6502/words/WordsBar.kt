@@ -26,6 +26,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -108,7 +110,8 @@ private fun BarWords(words: WordsInput, onHaptic: () -> Unit) {
                 .widthIn(min = 40.dp)
                 .clip(RoundedCornerShape(6.dp))
                 .background(if (open) Pocket6502Colors.ActiveFill else Color.Black)
-                .clickable { onHaptic(); words.toggleWheel() },
+                .clickable(onClickLabel = if (open) "Close the word wheel" else "Open the word wheel") { onHaptic(); words.toggleWheel() }
+                .semantics { contentDescription = "Word wheel" },
             contentAlignment = Alignment.Center
         ) { WheelIcon(open) }
     }

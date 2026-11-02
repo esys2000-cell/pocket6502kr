@@ -610,13 +610,10 @@ private fun InputMenuContent(
         value = if (inputMode == InputMode.TOUCHSCREEN) "ACTIVE" else "",
         enabled = customProfileLoaded
     ) { onTouchscreen() }
-    // Experiment: the word lists ship in the debug app only.
-    if (BuildConfig.DEBUG) {
-        CommandMenuItem(
-            label = "WORDS",
-            value = if (inputMode == InputMode.WORDS) "ACTIVE" else ""
-        ) { onWords() }
-    }
+    CommandMenuItem(
+        label = "WORDS",
+        value = if (inputMode == InputMode.WORDS) "ACTIVE" else ""
+    ) { onWords() }
     CommandMenuItem(
         label = "PROFILES",
         value = customProfile?.name ?: "NONE",

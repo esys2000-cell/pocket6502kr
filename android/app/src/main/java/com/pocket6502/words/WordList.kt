@@ -61,7 +61,7 @@ class WordList(words: List<Word>) {
             }.toList()
         )
 
-        /** The English list from the app's assets (debug app only for now); null if missing. */
+        /** The English list from the app's assets; null if missing. */
         fun load(assets: AssetManager): WordList? = runCatching {
             parse(assets.open(ASSET).bufferedReader().use { it.readText() })
         }.getOrNull()

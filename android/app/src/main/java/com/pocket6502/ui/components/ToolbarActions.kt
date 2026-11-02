@@ -63,7 +63,7 @@ class InputActions(
     val onController: () -> Unit,
     /** INPUT → TOUCHSCREEN: the active profile's touch controls (a controller works too). */
     val onTouchscreen: () -> Unit,
-    /** INPUT → WORDS (debug app): big keys and the game's words. */
+    /** INPUT → WORDS: a key per letter and the game's words. */
     val onWords: () -> Unit,
     val onProfiles: () -> Unit,
     val onPaste: () -> Unit,
