@@ -1,10 +1,10 @@
 package com.pocket6502.input.strips
 
+import android.os.SystemClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,6 +33,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.TextStyle
@@ -42,6 +45,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -70,6 +75,34 @@ enum class KeyLook {
     MACHINE,
     /** RETURN, the key that acts: filled green, dark text. */
     ACCENT
+}
+
+/** How far a pressed key's face sinks in. */
+private val PRESSED_INSET = 2.dp
+
+/** A key stays lit at least this long, so a quick tap shows (under the thumb, then after it). */
+private const val MIN_LIT_MS = 100L
+
+/** Whether a key shows pressed: on while touched, and for at least [MIN_LIT_MS]. */
+private class PressedLight(private val scope: CoroutineScope) {
+    var lit by mutableStateOf(false)
+        private set
+    private var since = 0L
+    private var dimming: Job? = null
+
+    fun on() {
+        dimming?.cancel()
+        since = SystemClock.uptimeMillis()
+        lit = true
+    }
+
+    fun off() {
+        val left = MIN_LIT_MS - (SystemClock.uptimeMillis() - since)
+        dimming = scope.launch {
+            if (left > 0) delay(left)
+            lit = false
+        }
+    }
 }
 
 /** Android's own key-repeat timings: the first repeat after this… */
@@ -126,39 +159,44 @@ fun RowScope.KeyCell(
     cancellation: Int = 0
 ) {
     val shape = RoundedCornerShape(8.dp)
-    var down by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val pressed = remember { PressedLight(scope) }
+    val down = pressed.lit
+    // Pressed, as TOUCHSCREEN's keys: the face sinks in, glows, and its outline and label brighten.
     val edge = when (look) {
-        KeyLook.ACCENT -> Pocket6502Colors.Phosphor
-        KeyLook.MACHINE -> Pocket6502Colors.Amber.copy(alpha = if (lit) 1f else 0.55f)
-        KeyLook.CHARACTER -> Pocket6502Colors.BorderMuted
+        KeyLook.ACCENT -> if (down) Pocket6502Colors.PhosphorBright else Pocket6502Colors.Phosphor
+        KeyLook.MACHINE -> Pocket6502Colors.Amber.copy(alpha = if (lit || down) 1f else 0.55f)
+        KeyLook.CHARACTER -> if (down) Pocket6502Colors.Phosphor else Pocket6502Colors.BorderMuted
     }
     val fill = when {
-        look == KeyLook.ACCENT -> Pocket6502Colors.Phosphor
-        look == KeyLook.MACHINE && lit -> Pocket6502Colors.Amber.copy(alpha = 0.18f)
-        down -> Pocket6502Colors.Phosphor.copy(alpha = 0.18f)
+        look == KeyLook.ACCENT -> if (down) Pocket6502Colors.PhosphorBright else Pocket6502Colors.Phosphor
+        look == KeyLook.MACHINE && (lit || down) -> Pocket6502Colors.Amber.copy(alpha = if (down) 0.30f else 0.18f)
+        down -> Pocket6502Colors.ActiveFill
         else -> Pocket6502Colors.DarkPanel
     }
     val text = when (look) {
         KeyLook.ACCENT -> Color.Black
         KeyLook.MACHINE -> Pocket6502Colors.Amber
-        KeyLook.CHARACTER -> Pocket6502Colors.Phosphor
+        KeyLook.CHARACTER -> if (down) Pocket6502Colors.PhosphorBright else Pocket6502Colors.Phosphor
     }
     // The same cell shows another key on another layer: always act as the current one.
     val current by rememberUpdatedState(touch)
-    val scope = rememberCoroutineScope()
     Box(
         modifier = Modifier
             .weight(1f)
             .fillMaxHeight()
-            .clip(shape)
-            .background(fill)
-            .border(2.dp, edge, shape)
+            // The whole cell takes the touch; only the drawn face sinks in.
             .pointerInput(touch::class, cancellation) {
                 when (touch) {
-                    is KeyTouch.Tap -> detectTapGestures(onTap = { (current as? KeyTouch.Tap)?.onTap?.invoke() })
+                    is KeyTouch.Tap -> awaitEachGesture {
+                        awaitFirstDown()
+                        pressed.on()
+                        val up = try { waitForUpOrCancellation() } finally { pressed.off() }
+                        if (up != null) (current as? KeyTouch.Tap)?.onTap?.invoke()
+                    }
                     is KeyTouch.Repeat -> awaitEachGesture {
                         awaitFirstDown()
-                        down = true
+                        pressed.on()
                         val press = { (current as? KeyTouch.Repeat)?.onPress?.invoke() }
                         press()
                         val repeating = scope.launch {
@@ -168,16 +206,27 @@ fun RowScope.KeyCell(
                                 delay(REPEAT_EVERY_MS)
                             }
                         }
-                        try { waitForUpOrCancellation() } finally { repeating.cancel(); down = false }
+                        try { waitForUpOrCancellation() } finally { repeating.cancel(); pressed.off() }
                     }
                     is KeyTouch.Press -> awaitEachGesture {
                         awaitFirstDown()
-                        down = true
+                        pressed.on()
                         val letGo = (current as? KeyTouch.Press)?.onPress?.invoke()
-                        try { waitForUpOrCancellation() } finally { letGo?.invoke(); down = false }
+                        try { waitForUpOrCancellation() } finally { letGo?.invoke(); pressed.off() }
                     }
                 }
-            },
+            }
+            .padding(if (down) PRESSED_INSET else 0.dp)
+            .clip(shape)
+            .background(fill)
+            .drawBehind {
+                if (down) {
+                    val corner = CornerRadius(8.dp.toPx())
+                    drawRoundRect(edge.copy(alpha = 0.10f), cornerRadius = corner, style = Stroke(10.dp.toPx()))
+                    drawRoundRect(edge.copy(alpha = 0.25f), cornerRadius = corner, style = Stroke(5.dp.toPx()))
+                }
+            }
+            .border(if (down) 3.dp else 2.dp, edge, shape),
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
