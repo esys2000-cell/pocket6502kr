@@ -104,9 +104,11 @@ class ScreenshotTour {
         // OFFER ON START so the AUTOSAVE SESSION page shows it ACTIVE.
         scene("21-game-menu", "30-autosave-session", "08-save-states") {
             launch { sessionOnStart = SessionOnStart.CONTINUE }
-            // Its crack screen waits for a key; then the title picture takes a while to load.
-            boot("Bard's Tale III", waitMs = 8_000)
-            pressReturn()
+            // Its crack screen (text) waits for a key, but not straight away: RETURN until
+            // it goes (2026-11-02 one RETURN at 8 s was missed). Then the title picture loads.
+            boot("Bard's Tale III", waitMs = 2_000)
+            waitForAppleText("Thief of Fate", timeoutMs = 30_000)
+            pressReturnUntilGone("Thief of Fate", timeoutMs = 20_000)
             settle(17_000)
             tap("GAME")
             shot("21-game-menu")

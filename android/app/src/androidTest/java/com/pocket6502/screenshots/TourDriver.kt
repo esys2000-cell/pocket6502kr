@@ -27,6 +27,7 @@ import com.pocket6502.disk.GameBookmarkManager
 import com.pocket6502.disk.library.LibraryStore
 import com.pocket6502.core.SaveStateDisks
 import com.pocket6502.ui.MainActivity
+import com.pocket6502.words.AppleTextScreen
 import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.util.concurrent.CountDownLatch
@@ -293,6 +294,40 @@ class TourDriver(val shotsDir: File) {
         settle(STEP_MS)
     }
 
+    /**
+     * The Apple's text screen, all 24 rows joined by newlines; null while it
+     * shows a picture (no text) or nothing is running.
+     */
+    private fun appleText(): String? {
+        val vm = onEmulator { it }
+        val screen = runBlocking { vm.readTextScreen() } ?: return null
+        return (0 until AppleTextScreen.ROWS).joinToString("\n") { screen.line(it) }
+    }
+
+    /** Waits until the Apple's text screen shows [text] (any case). */
+    fun waitForAppleText(text: String, timeoutMs: Long) {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            if (appleText()?.contains(text, ignoreCase = true) == true) return
+            settle(POLL_MS)
+        }
+        throw TourError("\"$text\" never showed on the Apple's screen")
+    }
+
+    /**
+     * Presses RETURN until the Apple's screen no longer shows [text]: a
+     * "press a key" screen that may not be reading keys yet when it first shows.
+     */
+    fun pressReturnUntilGone(text: String, timeoutMs: Long) {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            if (appleText()?.contains(text, ignoreCase = true) != true) return
+            pressReturn()
+            settle(RETURN_RETRY_MS)
+        }
+        throw TourError("\"$text\" stayed on the Apple's screen after RETURN")
+    }
+
     /** SPACE on the Apple II: Ultima V's intro skips to its menu. */
     fun pressSpace() {
         device.pressKeyCode(KeyEvent.KEYCODE_SPACE)
@@ -483,6 +518,8 @@ class TourDriver(val shotsDir: File) {
         private const val SHOT_SETTLE_MS = 700L
         private const val SAVE_LOAD_MS = 4_000L
         private const val SESSION_SAVE_TIMEOUT_MS = 15_000L
+        /** Between RETURNs on a "press a key" screen. */
+        private const val RETURN_RETRY_MS = 1_500L
         private const val JPEG_QUALITY = 92
     }
 }
