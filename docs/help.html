@@ -802,7 +802,7 @@ show them.</p>
 
 <table class="gesture-table">
   <tr><th>Menu item</th><th>What it does</th></tr>
-  <tr><td>SPLIT</td><td>The keyboard on the left and right strips</td></tr>
+  <tr><td>SPLIT</td><td>The Apple's keys on the left and right strips, one per key, on three layers; see <a href="#split">Split</a></td></tr>
   <tr><td>FULL</td><td>A large keyboard over the whole screen (the first time the app opens, with the keys hidden)</td></tr>
   <tr><td>CONTROLLER</td><td>Play with a game controller, using the buttons of the profile in use. The strips stay empty; see <a href="#controller">Controller</a></td></tr>
   <tr><td>TOUCHSCREEN</td><td>The profile's own controls on the strips. If you have no profile yet, this creates one; to use a ready-made one, see <a href="#builtin-profiles">Built-in game profiles</a></td></tr>
@@ -814,32 +814,40 @@ show them.</p>
 <div class="screenshot"><img src="screenshots/32-input-menu.jpg" alt="The INPUT menu open over Wavy Navy: SPLIT, FULL, CONTROLLER, TOUCHSCREEN marked ACTIVE, PROFILES with The Bard's Tale next to it, then HAPTICS marked OFF and PASTE marked CLIPBOARD"></div>
 <p class="caption">Above: the <strong>INPUT</strong> menu. TOUCHSCREEN is the mode in use, and PROFILES shows the profile in use.</p>
 
-<h3>Split</h3>
-<p>Each strip shows the whole Apple II keyboard. The left strip starts at the
-left end of the keyboard and the right strip at the right end, so together they
-look like one keyboard split in two. Scroll either strip to reach any key.</p>
+<h3 id="split">Split</h3>
+<p>The Apple's keys sit on the two strips beside the game, one key per button,
+in three <strong>layers</strong>. Every key goes straight to the Apple the
+moment you touch it, and stays down while your finger is on it, as on a real
+keyboard, so holding a key repeats it.</p>
 
-<div class="screenshot"><img src="screenshots/04-split-mode.jpg" alt="Split keyboard mode - keyboard on the left and right strips beside the Apple II display"></div>
-<p class="caption">Above: Split mode while playing <strong>Wavy Navy</strong>. The left strip starts at the left end of the keyboard, the right strip at the right end.</p>
+<div class="screenshot"><img src="screenshots/04-split-mode.jpg" alt="Split mode: the ABC layer, A to M on the left strip and N to Z on the right, beside the Apple II display"></div>
+<p class="caption">Above: Split mode while playing <strong>Wavy Navy</strong>, on the ABC layer.</p>
 
-<p>Each strip has a padlock in its top corner. It's <strong>locked</strong>
-(green) by default, so tapping types keys. To scroll or zoom a strip:</p>
-<ol>
-  <li>Tap its <strong>padlock</strong>. It turns amber and opens, and
-  <strong>FIT</strong> and <strong>RST</strong> appear. Keys don't type while unlocked</li>
-  <li>Move the keyboard:
-    <table class="gesture-table">
-      <tr><th>Gesture</th><th>Action</th></tr>
-      <tr><td>Pinch</td><td>Zoom in or out</td></tr>
-      <tr><td>Drag</td><td>Scroll the keyboard. A quick swipe keeps it moving</td></tr>
-    </table>
-  </li>
-  <li><strong>FIT</strong> sets the zoom back to normal; <strong>RST</strong> also
-  scrolls back to where that strip started</li>
-  <li>Tap the padlock again to lock it and type</li>
-</ol>
-<p>Each strip is unlocked, zoomed and scrolled on its own, and Pocket6502
-remembers how you left them.</p>
+<p>The key next to <strong>RETURN</strong>, bottom right, changes the layer.
+It's named for the layer it goes to: <strong>123</strong>, then
+<strong>KEYS</strong>, then <strong>ABC</strong> again.</p>
+<table class="gesture-table">
+  <tr><th>Layer</th><th>Left strip</th><th>Right strip</th></tr>
+  <tr><td>ABC</td><td>A to M, then <strong>CTRL</strong> and <strong>ESC</strong></td><td>N to Z, then <strong>⇧</strong> (SHIFT) and <strong>CAPS</strong>. On the II and II Plus: <span class="kbd">'</span> and <strong>REPT</strong></td></tr>
+  <tr><td>123</td><td>1 to 9 and 0 like a phone's number pad, with <span class="kbd">. , $ " :</span></td><td><span class="kbd">+ - * / ^ =</span>, then <span class="kbd">( ) ; &lt; &gt; # ? ' !</span></td></tr>
+  <tr><td>KEYS</td><td>TAB, <span class="kbd">^C</span>, <span class="kbd">^S</span>, OA, SA and DEL, then the arrow keys near your thumb</td><td><span class="kbd">&amp; @ % _ ` ~ [ ] \ { } |</span></td></tr>
+</table>
+<p>The bottom row stays the same on every layer: <strong>←</strong> and
+<strong>SPACE</strong> on the left, the layer key and <strong>RETURN</strong>
+on the right. A key the model doesn't have (TAB, DEL, OA, SA, ↑ and ↓ on the II
+and II Plus) is left blank. Keys light up while you touch them.</p>
+
+<h4>CTRL, ⇧ and REPT</h4>
+<ul>
+  <li><strong>Tap</strong> one, then another key: it stays down for that one
+  key, then lets go. CTRL then C sends <span class="kbd">^C</span>; on the IIe
+  with CAPS off, ⇧ then a letter types one capital. It's lit while it waits;
+  tap it again to cancel</li>
+  <li><strong>Hold</strong> it while you tap other keys, as on a real keyboard:
+  it lets go when you do</li>
+  <li><strong>REPT</strong> (II and II Plus) works the same way: tap it, then
+  hold the key you want to repeat</li>
+</ul>
 
 <h3>Full</h3>
 <p>A large keyboard fills the game area, with the Apple II display behind it at
@@ -929,8 +937,8 @@ and <strong>IIe Enhanced</strong> use the IIe keyboard.</p>
 <table class="gesture-table">
   <tr><th>Key</th><th>What to know</th></tr>
   <tr><td>CAPS</td><td>IIe only. It starts <strong>on</strong>, so letters are capitals. Turn it off for lowercase. The key lights up while it's on</td></tr>
-  <tr><td>SHIFT, CTRL</td><td>Hold them down while you tap another key, e.g. SHIFT+1 for <span class="kbd">!</span></td></tr>
-  <tr><td>Holding a key</td><td>On the IIe a key repeats if you hold it. On the II and II Plus, hold <strong>REPT</strong> as well to repeat</td></tr>
+  <tr><td>SHIFT, CTRL</td><td>Hold them down while you tap another key, e.g. SHIFT+1 for <span class="kbd">!</span>. In <a href="#split">Split</a> you can also tap one, then the key</td></tr>
+  <tr><td>Holding a key</td><td>On the IIe a key repeats if you hold it. On the II and II Plus, hold <strong>REPT</strong> as well to repeat (in Split, tap REPT, then hold the key)</td></tr>
   <tr><td>OA, SA</td><td>IIe only. The Open Apple and Solid Apple keys, which are also the joystick's two buttons</td></tr>
   <tr><td>Only on the IIe</td><td>TAB, DEL, CAPS, OA, SA, ↑ and ↓</td></tr>
   <tr><td>Only on the II</td><td>REPT</td></tr>
@@ -1521,7 +1529,7 @@ back, the game just carries on. If Android closed the app while you were away,
 or you swiped it away, the next time you open Pocket6502 a
 <strong>▶ CONTINUE</strong> panel waits at the bottom of the start screen.
 <a href="#power-off">SYS → POWER OFF</a> keeps the session the same way.</p>
-<div class="screenshot"><img src="screenshots/19-continue.jpg" alt="The start screen with the CONTINUE panel along the bottom of the display: a picture of the A2-FS1 compilation's menu, ▶ CONTINUE, its games (Apple Panic, Sabotage, Raster Blaster) scrolling as the name, APPLE IIE ENHANCED · 30 OCT 7:35 PM, D1: the disk's file name, and ✕ at the top right"></div>
+<div class="screenshot"><img src="screenshots/19-continue.jpg" alt="The start screen with the CONTINUE panel along the bottom of the display: a picture of the Autobahn compilation's boot menu, ▶ CONTINUE, its games (Autobahn, Burnout, Formula 1 Racer, Intlgranprix) scrolling as the name, APPLE IIE ENHANCED · 2 NOV 4:02 PM, D1: the disk's file name, and ✕ at the top right"></div>
 <p class="caption">Above: <strong>CONTINUE</strong> after the app was closed with a compilation disk running. A long name scrolls. The toolbar and keyboard still work around it.</p>
 <ul>
   <li>It shows the screen when you left, the game, the Apple model, the date
@@ -1857,8 +1865,8 @@ work.</p>
   few letters, or slide your finger along the A-Z strip.</li>
   <li><strong>Skip a compilation's menu:</strong> On its title page, tap
   ▶ START A PROGRAM and pick the game.</li>
-  <li><strong>Bigger keys:</strong> In Split mode, unlock a strip and pinch to zoom
-  in. Or use FULL for a large keyboard.</li>
+  <li><strong>Bigger keys:</strong> Split has one big key for each letter, with
+  digits and the rest a layer away. Or use FULL for the whole keyboard at once.</li>
   <li><strong>Old-monitor look:</strong> VIEW → SHADER → FULL CRT. Combine it with
   GREEN or AMBER in VIDEO for a classic monochrome screen.</li>
   <li><strong>Crisp text:</strong> VIEW → SHADER → SHARP keeps letters sharp at any
