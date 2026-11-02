@@ -117,6 +117,18 @@ class ScreenshotTour {
             tap("▶ LOAD")
             shot("08-save-states")
         },
+        // WORDS at BASIC's ] prompt: CATALOG typed and sent, then R U: the bar's words, then the wheel's.
+        scene("37-words", "38-word-wheel") {
+            launch { inputSelection = InputSelection.FIRST_LAUNCH.chooseWords() }
+            boot("Apple DOS 3.3", waitMs = 15_000)
+            "CATALOG".forEach { tap(it.toString(), settleMs = WORDS_KEY_MS) }
+            tap("RETURN", settleMs = 3_000)
+            tap("R", settleMs = WORDS_KEY_MS)
+            tap("U")
+            shot("37-words")
+            tapDesc("Word wheel")
+            shot("38-word-wheel")
+        },
         scene("15-haptics") {
             launch {
                 hapticsEnabled = true
@@ -330,6 +342,8 @@ class ScreenshotTour {
         const val PASTE_TIMEOUT_MS = 120_000L
         /** Long enough for the list to draw, short of the names' 1.2 s scroll delay. */
         const val MARQUEE_SAFE_SETTLE_MS = 300L
+        /** Between WORDS keys: long enough for the bar to follow. */
+        const val WORDS_KEY_MS = 300L
 
         /** Curly quotes, dashes and tabs on purpose: the preview counts what it changes. */
         val SHORT_PROGRAM = """
