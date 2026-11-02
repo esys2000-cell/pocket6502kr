@@ -45,10 +45,6 @@ class WordsInput(startEnglish: WordList? = null) {
     var layer by mutableStateOf(Layer.LETTERS)
         private set
 
-    /** The big key held down to spell one letter (its letters fill that strip), or null. */
-    var heldKey by mutableStateOf<Int?>(null)
-        private set
-
     /** The word wheel is open over the picture (its button is in the bar). */
     var wheelOpen by mutableStateOf(false)
         private set
@@ -71,17 +67,17 @@ class WordsInput(startEnglish: WordList? = null) {
         english?.let { Predictor(Vocabulary(it, screenWords, userWords.saved, userWords.hidden)) }
     }
 
-    /** What the line predicts; null while the list loads. */
-    val prediction by derivedStateOf { predictor?.predict(line, WHEEL_SIZE) }
+    /** The words the line may go on with, best first; null while the list loads. */
+    val predicted by derivedStateOf { predictor?.predict(line, WHEEL_SIZE) }
 
     /** The bar's words. */
-    val suggestions: List<String> get() = prediction?.words?.take(BAR_SIZE).orEmpty()
+    val suggestions: List<String> get() = predicted?.take(BAR_SIZE).orEmpty()
 
     /** The wheel's words (the bar's first); none while it is closed. */
-    val wheelWords: List<String> get() = if (wheelOpen) prediction?.words.orEmpty() else emptyList()
+    val wheelWords: List<String> get() = if (wheelOpen) predicted.orEmpty() else emptyList()
 
     /** The bar's wheel button shows: more words than the bar holds, and the picture free to show them. */
-    val wheelAvailable: Boolean get() = onPicture && (prediction?.words?.size ?: 0) > BAR_SIZE
+    val wheelAvailable: Boolean get() = onPicture && (predicted?.size ?: 0) > BAR_SIZE
 
     fun isSaved(word: String) = word in userWords.saved
 
@@ -101,41 +97,24 @@ class WordsInput(startEnglish: WordList? = null) {
 
     // --- Keys, bar, wheel, picture ---
 
-    fun pressGroup(index: Int) = change(line.press(WordKey.Group(index)))
-
-    /** A letter from a held big key, or a digit: typed exactly. */
-    fun pressExact(char: Char) {
-        heldKey = null
-        change(line.press(WordKey.Exact(char)))
-    }
-
-    fun holdKey(group: Int) { if (running) heldKey = group }
-
-    fun releaseKey() { heldKey = null }
+    /** A key: its letter, digit or symbol, typed exactly. */
+    fun press(char: Char) = change(line.press(char))
 
     /** The layer key: letters ↔ digits and symbols. */
     fun nextLayer() {
         if (!running) return
-        heldKey = null
         layer = layer.next
     }
 
     /** A word tapped in the bar, on the wheel or on the Apple's screen. */
     fun pick(word: String) = change(line.pick(word))
 
-    /** SPACE: the spelled word goes in. */
+    /** SPACE: the word as typed goes in. */
     fun space() {
-        val spelled = prediction?.spelled ?: return
-        if (spelled.isNotEmpty()) change(line.pick(spelled))
+        if (line.typing.isNotEmpty()) change(line.pick(line.typing))
     }
 
     fun delete() = change(line.delete())
-
-    /** NEXT (spelling letter by letter): the last letter becomes the next likeliest. */
-    fun next() {
-        val predictor = predictor ?: return
-        change(predictor.next(line, prediction?.spelled.orEmpty()))
-    }
 
     fun toggleWheel() { if (wheelAvailable) wheelOpen = !wheelOpen }
 
@@ -164,8 +143,8 @@ class WordsInput(startEnglish: WordList? = null) {
     fun send(): String? {
         if (!running) return null
         val english = english ?: return null
-        val command = line.command(prediction?.spelled ?: return null)
-        val newWords = command.lowercase().split(' ').filter { UserWords.isWord(it) && it !in english }
+        val command = line.command
+        val newWords = command.split(' ').filter { UserWords.isWord(it) && it !in english }
         userWords = userWords.used(newWords)
         clear()
         sentAny = true
@@ -180,19 +159,18 @@ class WordsInput(startEnglish: WordList? = null) {
     fun clear() {
         line = WordsLine()
         wheelOpen = false
-        heldKey = null
         layer = Layer.LETTERS
     }
 
     /** The line's length as the Apple would get it now (the bar shows it). */
-    val length: Int get() = line.command(prediction?.spelled.orEmpty()).length
+    val length: Int get() = line.command.length
 
     /**
      * Every edit of the line comes here.
      * - Nothing edits it while the list loads or the machine isn't running.
      * - Nothing can make it longer than [MAX_LENGTH] (shortening always works).
      * - The wheel helps with one word: it closes when a word goes in, the line empties,
-     *   or the word is spelled letter by letter (no words).
+     *   or no word starts with what's typed.
      */
     private fun change(next: WordsLine) {
         if (english == null || !running) return
@@ -203,7 +181,7 @@ class WordsInput(startEnglish: WordList? = null) {
             line = before
             return
         }
-        if (next.done != before.done || next.isEmpty || prediction?.byLetter == true) wheelOpen = false
+        if (next.done != before.done || next.isEmpty || predicted.isNullOrEmpty()) wheelOpen = false
     }
 
     companion object {

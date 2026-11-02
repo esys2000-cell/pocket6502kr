@@ -1,42 +1,32 @@
 package com.pocket6502.words
 
-/** One press while spelling a word: a big key (any of its letters) or one exact character. */
-sealed interface WordKey {
-    /** A big key: [Keypad.GROUPS]`[index]`, e.g. 0 = ABC. */
-    data class Group(val index: Int) : WordKey
-
-    /** One letter picked from a big key (held, or NEXT), or a digit / punctuation from 123. */
-    data class Exact(val char: Char) : WordKey
-}
-
 /**
- * The command being built: the words already in ([done]) and the presses of the word
- * being spelled ([typing]). [byLetter]: NEXT was pressed, so this word is spelled a
- * letter at a time, not from the word list, until it goes in. Immutable; nothing reaches
- * the Apple until RETURN sends the whole line ([command]).
+ * The command being built: the words already in ([done]) and the characters of the word
+ * being typed ([typing]). Lower case, as every word in WORDS is (the bar shows them in
+ * capitals; the paste decides the case the Apple gets). Immutable; nothing reaches the
+ * Apple until RETURN sends the whole line ([command]).
  */
 data class WordsLine(
     val done: List<String> = emptyList(),
-    val typing: List<WordKey> = emptyList(),
-    val byLetter: Boolean = false
+    val typing: String = ""
 ) {
     val isEmpty get() = done.isEmpty() && typing.isEmpty()
 
     /** The next word starts the command (verbs first) rather than following one (nouns). */
     val startsCommand get() = done.isEmpty()
 
-    fun press(key: WordKey) = copy(typing = typing + key)
+    fun press(char: Char) = copy(typing = typing + char.lowercaseChar())
 
-    /** [word] goes in, in place of what was being spelled. */
+    /** [word] goes in, in place of what was being typed. */
     fun pick(word: String) = WordsLine(done + word)
 
-    /** ←: the last press; with none, the last word is opened again to edit, letter by letter. */
+    /** ←: the last character; with none, the last word is opened again to edit. */
     fun delete(): WordsLine = when {
-        typing.isNotEmpty() -> copy(typing = typing.dropLast(1), byLetter = byLetter && typing.size > 1)
-        done.isNotEmpty() -> WordsLine(done.dropLast(1), done.last().map { WordKey.Exact(it) })
+        typing.isNotEmpty() -> copy(typing = typing.dropLast(1))
+        done.isNotEmpty() -> WordsLine(done.dropLast(1), done.last())
         else -> this
     }
 
-    /** The whole command, with [spelled] as the word being spelled. */
-    fun command(spelled: String): String = (done + spelled).filter { it.isNotEmpty() }.joinToString(" ")
+    /** The whole command, as the Apple will get it: the words, then what's being typed. */
+    val command: String get() = (done + typing).filter { it.isNotEmpty() }.joinToString(" ")
 }

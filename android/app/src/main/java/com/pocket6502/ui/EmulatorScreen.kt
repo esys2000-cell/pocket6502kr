@@ -185,7 +185,6 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         viewportUnlocked = resizingViewport,
         wordsTyping = inputMode == InputMode.WORDS && words.running,
         wordsLineEmpty = words.line.isEmpty,
-        wordsByLetter = words.prediction?.byLetter == true,
         wordsOnScreen = words.onPicture && words.screenHasWords,
         wordsSent = words.sentAny
     )

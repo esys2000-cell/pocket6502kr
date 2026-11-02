@@ -1,6 +1,5 @@
 package com.pocket6502.words
 
-import com.pocket6502.words.English.keys
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -12,7 +11,8 @@ class WordsInputTest {
     /** A running game, the picture free for WORDS. */
     private fun words() = WordsInput(English.list).apply { useMachine(running = true, pictureFree = true) }
 
-    private fun WordsInput.type(word: String) = keys(word).forEach { pressGroup((it as WordKey.Group).index) }
+    /** Taps the keys of [text], one character each. */
+    private fun WordsInput.type(text: String) = text.forEach(::press)
 
     /** Picks each word of [command] then RETURN. */
     private fun WordsInput.sendWords(command: String): String? {
@@ -24,9 +24,9 @@ class WordsInputTest {
     fun nothingHappensWhileTheListLoads() {
         val loading = WordsInput()
         loading.useMachine(running = true, pictureFree = true)
-        loading.pressGroup(0)
+        loading.press('A')
         assertEquals(WordsLine(), loading.line)
-        assertNull(loading.prediction)
+        assertNull(loading.predicted)
         assertNull(loading.send())
     }
 
@@ -38,18 +38,24 @@ class WordsInputTest {
         words.useUserWords(UserWords())
         words.useEnglish(English.list)
         words.type("lan")
-        assertTrue(words.prediction.toString(), "land" in words.suggestions)
+        assertTrue(words.predicted.toString(), "land" in words.suggestions)
     }
 
     @Test
-    fun spaceAndReturnTypeWhatTheBarShowsFirst() {
+    fun spaceAndReturnTypeExactlyWhatWasTapped() {
         val words = words()
         words.type("ex")
-        val first = words.suggestions.first()
         words.space()
-        assertEquals(listOf(first), words.line.done)
+        assertEquals(listOf("ex"), words.line.done)
         words.type("lan")
-        assertEquals("$first ${words.suggestions.first()}", words.send())
+        assertEquals("ex lan", words.send())
+        assertEquals(WordsLine(), words.line)
+    }
+
+    @Test
+    fun spaceWithNothingTypedDoesNothing() {
+        val words = words()
+        words.space()
         assertEquals(WordsLine(), words.line)
     }
 
@@ -73,11 +79,9 @@ class WordsInputTest {
         val words = WordsInput(English.list)
         words.type("look")
         words.pick("look")
-        words.holdKey(0)
         words.nextLayer()
         words.forget("look")
         assertEquals(WordsLine(), words.line)
-        assertNull(words.heldKey)
         assertEquals(WordsInput.Layer.LETTERS, words.layer)
         assertNull(words.send())
     }
@@ -110,15 +114,12 @@ class WordsInputTest {
         assertTrue("\"$:;()<>=+-*/^?#.,".all { it in keys })
     }
 
-    /** Types [text] exactly (letters held, digits and symbols from their layers). */
-    private fun WordsInput.typeExactly(text: String) = text.forEach(::pressExact)
-
     @Test
     fun symbolsTypeWhatBasicAndDosNeed() {
         val words = words()
         for (command in listOf("pr#6", "call -151", "10 print \"hi\";a$", "if x<>1 then ?\"no\":end", "2^8*(3+4)/2=0")) {
             command.split(' ').forEach { part ->
-                words.typeExactly(part)
+                words.type(part)
                 words.space()
             }
             assertEquals(command, words.send())
@@ -128,7 +129,7 @@ class WordsInputTest {
     @Test
     fun aSymbolIsNeverKeptAsAWordOfYours() {
         val words = words()
-        words.typeExactly("pr#6")
+        words.type("pr#6")
         words.send()
         assertTrue(words.userWords.saved.isEmpty())
     }
@@ -143,18 +144,27 @@ class WordsInputTest {
     @Test
     fun exactLettersSuggestTheWordsTheyStartAndSpaceKeepsThem() {
         val words = words()
-        words.typeExactly("LO")
+        words.type("LO")
         assertTrue(words.suggestions.isNotEmpty())
         assertTrue(words.suggestions.all { it.startsWith("lo") })
         assertTrue("look" in words.suggestions)
         words.space()
-        assertEquals("LO", words.send())
+        assertEquals("lo", words.send())
+    }
+
+    @Test
+    fun typedLettersAndPickedWordsAreOneCase() {
+        val words = words()
+        words.type("TAKE")
+        words.space()
+        words.pick("lamp")
+        assertEquals("take lamp", words.send())
     }
 
     @Test
     fun aSuggestionFinishesTheWord() {
         val words = words()
-        words.typeExactly("EX")
+        words.type("EX")
         words.pick(words.suggestions.first())
         assertEquals(listOf("exit"), words.line.done)
     }
@@ -200,11 +210,13 @@ class WordsInputTest {
     }
 
     @Test
-    fun theWheelClosesWhenSpellingLetterByLetterAndStaysClosed() {
+    fun theWheelClosesWhenNoWordFitsAndStaysClosed() {
         val words = words()
+        words.type("x")
         words.toggleWheel()
-        words.type("xyzzy")
-        assertTrue(words.prediction!!.byLetter)
+        assertTrue(words.wheelOpen)
+        words.type("yzzy")
+        assertTrue(words.suggestions.isEmpty())
         assertFalse(words.wheelOpen)
         repeat(4) { words.delete() }
         assertFalse(words.wheelOpen)

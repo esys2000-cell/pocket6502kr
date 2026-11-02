@@ -6,8 +6,6 @@ import java.io.File
 object English {
     val list: WordList by lazy { WordList.parse(File("src/debug/assets/word_lists/english.txt").readText()) }
 
-    /** The big keys for [word], as the player would press them. */
-    fun keys(word: String): List<WordKey> = word.map { WordKey.Group(Keypad.groupOf(it)) }
-
-    fun line(word: String, done: List<String> = emptyList()) = WordsLine(done, keys(word))
+    /** [word] typed key by key, after [done]. */
+    fun line(word: String, done: List<String> = emptyList()) = word.fold(WordsLine(done), WordsLine::press)
 }

@@ -198,7 +198,7 @@ private fun KeyArea(keys: String, words: WordsInput, onHaptic: () -> Unit) {
         keys.chunked(COLUMNS).forEach { row ->
             Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 row.forEach { c ->
-                    WordKeyCell(c.toString(), big = true, onTap = { onHaptic(); words.pressExact(c) })
+                    WordKeyCell(c.toString(), big = true, onTap = { onHaptic(); words.press(c) })
                 }
                 repeat(COLUMNS - row.length) { Spacer(Modifier.weight(1f)) }
             }
@@ -207,28 +207,20 @@ private fun KeyArea(keys: String, words: WordsInput, onHaptic: () -> Unit) {
 }
 
 /**
- * One key. [lit]: a held key's letter (outlined bright, faint fill). [accent]: RETURN, the
- * key that acts, filled green with dark text, so it never looks lit, as NEXT is filled amber.
+ * One key. [accent]: RETURN, the key that acts, filled green with dark text.
  */
 @Composable
 private fun RowScope.WordKeyCell(
     label: String,
     big: Boolean = false,
-    lit: Boolean = false,
     accent: Boolean = false,
-    onTap: () -> Unit,
-    onHold: (() -> Unit)? = null
+    onTap: () -> Unit
 ) {
     val shape = RoundedCornerShape(8.dp)
-    val edge = if (accent || lit) Pocket6502Colors.Phosphor else Pocket6502Colors.BorderMuted
-    val fill = when {
-        accent -> Pocket6502Colors.Phosphor
-        lit -> Pocket6502Colors.Phosphor.copy(alpha = 0.18f)
-        else -> Pocket6502Colors.DarkPanel
-    }
+    val edge = if (accent) Pocket6502Colors.Phosphor else Pocket6502Colors.BorderMuted
+    val fill = if (accent) Pocket6502Colors.Phosphor else Pocket6502Colors.DarkPanel
     // The same cell is reused across layers (letters, digits): always call the current action.
     val tap by rememberUpdatedState(onTap)
-    val hold by rememberUpdatedState(onHold)
     Box(
         modifier = Modifier
             .weight(1f)
@@ -236,23 +228,14 @@ private fun RowScope.WordKeyCell(
             .clip(shape)
             .background(fill)
             .border(2.dp, edge, shape)
-            .pointerInput(onHold != null) {
-                detectTapGestures(
-                    onTap = { tap() },
-                    onLongPress = if (onHold != null) { _ -> hold?.invoke() } else null
-                )
-            },
+            .pointerInput(Unit) { detectTapGestures(onTap = { tap() }) },
         contentAlignment = Alignment.Center
     ) {
         BasicText(
             text = label,
             maxLines = 1,
             style = TextStyle(
-                color = when {
-                    accent -> Color.Black
-                    lit -> Pocket6502Colors.PhosphorBright
-                    else -> Pocket6502Colors.Phosphor
-                },
+                color = if (accent) Color.Black else Pocket6502Colors.Phosphor,
                 fontFamily = Pocket6502FontFamily,
                 textAlign = TextAlign.Center
             ),

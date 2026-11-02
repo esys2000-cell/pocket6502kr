@@ -18,8 +18,9 @@ data class Word(val text: String, val kinds: String = "", val score: Double = 0.
 
 /**
  * The English word list (`assets/word_lists/english.txt`, built by
- * `tools/words/build_word_lists.py`), indexed by big-key code so a press looks only at
- * the words that fit: instant at 50,000 words. Immutable; build once, off the main thread.
+ * `tools/words/build_word_lists.py`), also kept in A–Z order so the words starting with
+ * what's typed are one range, found by binary search: instant at 50,000 words.
+ * Immutable; build once, off the main thread.
  */
 class WordList(words: List<Word>) {
 
@@ -28,31 +29,24 @@ class WordList(words: List<Word>) {
 
     private val known: Map<String, Word> = this.words.associateBy { it.text }
 
-    /** Each word's key code ([Keypad.code]); words on no key can't be typed, so are left out. */
-    private val codes: Array<String?> = Array(this.words.size) { Keypad.code(this.words[it].text) }
-
-    /** Indexes of the typeable words, sorted by code: one run of presses is one range. */
-    private val byCode: IntArray = this.words.indices.filter { codes[it] != null }
-        .sortedBy { codes[it] }.toIntArray()
-
-    /** Guesses a letter at a time for words not in the list. */
-    val letters = LetterModel(this.words)
+    /** The same words in A–Z order. */
+    private val byText: List<Word> = this.words.sortedBy { it.text }
 
     operator fun contains(text: String) = text in known
 
     operator fun get(text: String): Word? = known[text]
 
-    /** Every word whose key code starts with [prefix] (non-empty), in code order. */
-    fun withCode(prefix: String): Sequence<Word> {
+    /** Every word starting with [prefix] (non-empty, lower case), in A–Z order. */
+    fun startingWith(prefix: String): Sequence<Word> {
         var lo = 0
-        var hi = byCode.size
+        var hi = byText.size
         while (lo < hi) {
             val mid = (lo + hi) ushr 1
-            if (codes[byCode[mid]]!! < prefix) lo = mid + 1 else hi = mid
+            if (byText[mid].text < prefix) lo = mid + 1 else hi = mid
         }
-        return (lo until byCode.size).asSequence()
-            .takeWhile { codes[byCode[it]]!!.startsWith(prefix) }
-            .map { words[byCode[it]] }
+        return (lo until byText.size).asSequence()
+            .map { byText[it] }
+            .takeWhile { it.text.startsWith(prefix) }
     }
 
     companion object {

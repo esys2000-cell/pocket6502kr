@@ -18,13 +18,12 @@ class Vocabulary(
     /** The near words as words: English ones with their kinds and score, others plain. */
     val nearWords: List<Word> = near.map { english[it] ?: Word(it) }
 
-    /** The near words the English list lacks, with their key codes. */
-    private val extra: List<Pair<String, Word>> = nearWords.filter { it.text !in english }
-        .mapNotNull { w -> Keypad.code(w.text)?.let { it to w } }
+    /** The near words the English list lacks. */
+    private val extra: List<Word> = nearWords.filter { it.text !in english }
 
     fun isNear(text: String) = text in near
 
-    /** Every word whose key code starts with [prefix] (non-empty). */
-    fun withCode(prefix: String): Sequence<Word> =
-        english.withCode(prefix) + extra.asSequence().filter { it.first.startsWith(prefix) }.map { it.second }
+    /** Every word starting with [prefix] (non-empty, lower case). */
+    fun startingWith(prefix: String): Sequence<Word> =
+        english.startingWith(prefix) + extra.asSequence().filter { it.text.startsWith(prefix) }
 }

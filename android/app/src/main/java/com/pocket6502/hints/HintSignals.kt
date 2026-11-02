@@ -36,8 +36,6 @@ data class HintSignals(
     val wordsTyping: Boolean = false,
     /** WORDS: the line is empty. */
     val wordsLineEmpty: Boolean = false,
-    /** WORDS: no word fits, so the word is spelled letter by letter (NEXT shows). */
-    val wordsByLetter: Boolean = false,
     /** WORDS: the Apple's text screen has words to tap. */
     val wordsOnScreen: Boolean = false,
     /** WORDS: a command has been sent since the app started. */

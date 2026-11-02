@@ -45,9 +45,7 @@ private val LINE_FADE = 28.dp
 
 /**
  * INPUT → WORDS, on its own row under the picture (hides none of the game): the command
- * so far with the word being spelled underlined, and up to 3 words to tap. When no word
- * fits, the word is spelled a letter at a time (likeliest letter per key, amber) and NEXT
- * changes the last letter to the next likeliest on its key. The wheel button
+ * so far with the word being typed underlined, and up to 3 words to tap. The wheel button
  * ([WheelIcon]) opens the word wheel ([WordWheel]) with more. Your own words
  * ([UserWords]) have a dashed border: flick one away to forget it.
  * The caller sets the height.
@@ -59,8 +57,6 @@ fun WordsBar(
     modifier: Modifier = Modifier
 ) {
     val line = words.line
-    val prediction = words.prediction
-    val byLetter = prediction?.byLetter == true
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -79,28 +75,25 @@ fun WordsBar(
                 line.done.forEach { append(it.uppercase()); append(' ') }
             }
             if (line.typing.isNotEmpty()) {
-                // Still loading: a mark per press.
-                val word = prediction?.spelled ?: "?".repeat(line.typing.size)
                 withStyle(SpanStyle(
-                    color = if (byLetter) Pocket6502Colors.Amber else Pocket6502Colors.Phosphor,
+                    color = Pocket6502Colors.Phosphor,
                     textDecoration = TextDecoration.Underline
-                )) { append(word.uppercase()) }
+                )) { append(line.typing.uppercase()) }
             }
             withStyle(SpanStyle(color = Pocket6502Colors.Phosphor)) { append("_") }
         }
         LineEnd(shown, Modifier.weight(1f).fillMaxHeight())
         WordsOff(off = !words.running, modifier = Modifier.fillMaxHeight()) {
             Row(Modifier.fillMaxHeight(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                BarWords(words, byLetter, onHaptic)
+                BarWords(words, onHaptic)
             }
         }
     }
 }
 
-/** The bar's buttons: NEXT, the wheel button, and the words to tap. */
+/** The bar's buttons: the wheel button and the words to tap. */
 @Composable
-private fun BarWords(words: WordsInput, byLetter: Boolean, onHaptic: () -> Unit) {
-    if (byLetter) NextButton(Modifier.hintTarget(HintTarget.WORDS_NEXT)) { onHaptic(); words.next() }
+private fun BarWords(words: WordsInput, onHaptic: () -> Unit) {
     // More words than the bar shows, and the picture free: the wheel button opens the word wheel.
     if (words.wheelAvailable) {
         val open = words.wheelOpen
@@ -131,33 +124,6 @@ private fun BarWords(words: WordsInput, byLetter: Boolean, onHaptic: () -> Unit)
             modifier = Modifier.fillMaxHeight()
                 .hintTarget(HintTarget.WORDS_SUGGESTION, enabled = word == words.suggestions.first())
                 .hintTarget(HintTarget.WORDS_SAVED_WORD, enabled = word == firstSaved)
-        )
-    }
-}
-
-/**
- * NEXT, while spelling letter by letter: filled amber with dark text, so it reads as a
- * button and not as a word to tap (words are outlined). ↻ comes from Android's font
- * (the Apple font has none), as the Full keyboard's ◑ does.
- */
-@Composable
-private fun NextButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Box(
-        modifier = modifier
-            .fillMaxHeight()
-            .widthIn(min = 52.dp)
-            .clip(RoundedCornerShape(6.dp))
-            .background(Pocket6502Colors.Amber)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = "NEXT ↻",
-            color = Color.Black,
-            fontFamily = Pocket6502FontFamily,
-            fontSize = 13.sp,
-            maxLines = 1
         )
     }
 }

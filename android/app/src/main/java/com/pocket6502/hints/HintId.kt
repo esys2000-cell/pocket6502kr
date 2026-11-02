@@ -116,8 +116,6 @@ enum class HintTarget(val layer: HintLayer) {
     /** The Apple II picture. */
     VIEWPORT(HintLayer.GAME),
     CONTINUE_PANEL(HintLayer.GAME),
-    /** The bar's NEXT, while spelling letter by letter. */
-    WORDS_NEXT(HintLayer.GAME),
     /** The bar's wheel button, while it shows. */
     WORDS_WHEEL_BUTTON(HintLayer.GAME),
     /** The first word to tap in the bar. */
