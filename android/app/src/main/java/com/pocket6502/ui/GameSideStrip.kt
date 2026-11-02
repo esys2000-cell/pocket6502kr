@@ -15,9 +15,10 @@ import androidx.compose.ui.unit.Dp
 import com.pocket6502.custominput.CustomInputProfile
 import com.pocket6502.custominput.CustomInputStrip
 import com.pocket6502.custominput.CustomSide
+import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.input.KeyInputHandler
-import com.pocket6502.input.KeyboardViewportSide
-import com.pocket6502.input.ViewportKeyboard
+import com.pocket6502.split.SplitKeys
+import com.pocket6502.split.SplitStrip
 
 /** A toast: [long] stays about 3.5 s, else about 2 s. */
 fun Context.toast(text: String, long: Boolean = false) {
@@ -37,15 +38,17 @@ fun Context.clipboardText(): String? =
 /**
  * One side of the game picture: black when [blank] (CONTROLLER: the
  * controller plays), the custom controls when [customProfile] is set
- * (TOUCHSCREEN), else that side's half of the split keyboard.
+ * (TOUCHSCREEN), else that side's half of SPLIT's keys ([split]).
  */
 @Composable
 internal fun GameSideStrip(
     left: Boolean,
     customProfile: CustomInputProfile?,
-    screenLayout: ScreenLayoutState,
+    split: SplitKeys,
+    family: AppleKeyboardFamily,
     keys: KeyInputHandler,
     width: Dp,
+    onHaptic: () -> Unit,
     blank: Boolean = false
 ) {
     val modifier = Modifier.width(width).clipToBounds()
@@ -64,16 +67,13 @@ internal fun GameSideStrip(
             modifier = modifier
         )
     } else {
-        ViewportKeyboard(
-            side = if (left) KeyboardViewportSide.LEFT else KeyboardViewportSide.RIGHT,
-            layout = screenLayout.layout,
-            camera = if (left) screenLayout.leftCamera else screenLayout.rightCamera,
-            activeActions = keys.activeKeyboardActions,
-            onCameraChange = { if (left) screenLayout.leftCamera = it else screenLayout.rightCamera = it },
-            onKeyDown = keys::pressKey,
-            onKeyUp = keys::releaseKey,
-            cancellationKey = keys.cancellationEpoch,
-            modifier = modifier
+        SplitStrip(
+            left = left,
+            split = split,
+            family = family,
+            width = width,
+            cancellation = keys.cancellationEpoch,
+            onHaptic = onHaptic
         )
     }
 }

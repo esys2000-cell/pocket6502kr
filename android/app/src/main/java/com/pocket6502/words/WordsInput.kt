@@ -4,6 +4,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.pocket6502.input.strips.StripLayer
 
 /**
  * INPUT → WORDS, the state of one screen: the line being built and what it predicts, the
@@ -12,16 +13,6 @@ import androidx.compose.runtime.setValue
  * loading, saving and reading the screen are [WordsSession]'s.
  */
 class WordsInput(startEnglish: WordList? = null) {
-
-    /**
-     * What the keys of both strips show. The strips' layer key goes on to [next]:
-     * letters → digits and symbols (BASIC's, DOS's) → the rarer symbols and CAPS → letters.
-     */
-    enum class Layer {
-        LETTERS, DIGITS, KEYS;
-
-        val next: Layer get() = entries[(ordinal + 1) % entries.size]
-    }
 
     /** The English list; null while it loads (nothing is predicted yet). */
     var english by mutableStateOf(startEnglish)
@@ -42,7 +33,8 @@ class WordsInput(startEnglish: WordList? = null) {
     var line by mutableStateOf(WordsLine())
         private set
 
-    var layer by mutableStateOf(Layer.LETTERS)
+    /** What the keys of both strips show: letters, digits and symbols, or the rest and CAPS. */
+    var layer by mutableStateOf(StripLayer.LETTERS)
         private set
 
     /** The word wheel is open over the picture (its button is in the bar). */
@@ -159,7 +151,7 @@ class WordsInput(startEnglish: WordList? = null) {
     fun clear() {
         line = WordsLine()
         wheelOpen = false
-        layer = Layer.LETTERS
+        layer = StripLayer.LETTERS
     }
 
     /** The line's length as the Apple would get it now (the bar shows it). */

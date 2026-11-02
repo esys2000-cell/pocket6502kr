@@ -86,12 +86,13 @@ object HintCatalog {
             due = { it.touchscreenMode && it.controllerConnected }
         ),
         HintSpec(
-            id = HintId.SPLIT_PADLOCK,
-            target = HintTarget.SPLIT_PADLOCK,
-            title = "SCROLL OR ZOOM THE KEYS",
-            text = "Each strip holds the whole keyboard. Tap the padlock to unlock it, " +
-                "then drag to scroll or pinch to zoom. Lock it again to type.",
-            gesture = HintGesture.TAP,
+            id = HintId.SPLIT_KEYS,
+            target = HintTarget.LEFT_STRIP,
+            alsoTarget = HintTarget.RIGHT_STRIP,
+            title = "EVERY KEY, ON 3 LAYERS",
+            text = "Keys go straight to the Apple, and can be held. 123 has digits and symbols; " +
+                "KEYS has the arrows and the rest. Tap CTRL or ⇧, then a key, for one press; " +
+                "or hold them, as on a real keyboard.",
             due = { it.splitMode }
         ),
         HintSpec(

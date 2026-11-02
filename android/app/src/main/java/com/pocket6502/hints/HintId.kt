@@ -9,7 +9,7 @@ enum class HintId(val key: String) {
     // Game screen
     NO_CONTROLLER("no_controller"),
     CONTROLLER_MODE("controller_mode"),
-    SPLIT_PADLOCK("split_padlock"),
+    SPLIT_KEYS("split_keys"),
     KEYBOARD_BUTTON("keyboard_button"),
     FULL_KEYS_HIDDEN("full_keys_hidden"),
     FULL_OPACITY("full_opacity"),
@@ -100,8 +100,6 @@ enum class HintTarget(val layer: HintLayer) {
     // Game screen
     LEFT_STRIP(HintLayer.GAME),
     RIGHT_STRIP(HintLayer.GAME),
-    /** The left keyboard strip's padlock (Split). */
-    SPLIT_PADLOCK(HintLayer.GAME),
     /** The keyboard button by the drive lights. */
     KEYBOARD_BUTTON(HintLayer.GAME),
     VIEW_BUTTON(HintLayer.GAME),

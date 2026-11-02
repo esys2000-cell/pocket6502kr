@@ -1,5 +1,11 @@
 package com.pocket6502.words
 
+import com.pocket6502.input.strips.LEFT_DIGITS
+import com.pocket6502.input.strips.LEFT_LETTERS
+import com.pocket6502.input.strips.RIGHT_DIGITS
+import com.pocket6502.input.strips.RIGHT_LETTERS
+import com.pocket6502.input.strips.StripLayer
+
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -82,7 +88,7 @@ class WordsInputTest {
         words.nextLayer()
         words.forget("look")
         assertEquals(WordsLine(), words.line)
-        assertEquals(WordsInput.Layer.LETTERS, words.layer)
+        assertEquals(StripLayer.LETTERS, words.layer)
         assertNull(words.send())
     }
 
@@ -97,26 +103,26 @@ class WordsInputTest {
     @Test
     fun theLayerKeyGoesLettersDigitsKeysAndBack() {
         val words = words()
-        assertEquals(WordsInput.Layer.LETTERS, words.layer)
+        assertEquals(StripLayer.LETTERS, words.layer)
         words.nextLayer()
-        assertEquals(WordsInput.Layer.DIGITS, words.layer)
+        assertEquals(StripLayer.DIGITS, words.layer)
         words.nextLayer()
-        assertEquals(WordsInput.Layer.KEYS, words.layer)
+        assertEquals(StripLayer.KEYS, words.layer)
         words.nextLayer()
-        assertEquals(WordsInput.Layer.LETTERS, words.layer)
+        assertEquals(StripLayer.LETTERS, words.layer)
     }
 
     @Test
     fun everyCharacterTheAppleTypesIsOnALayer() {
-        val layers = WordsInput.Layer.entries.flatMap { stripKeys(it, left = true) + stripKeys(it, left = false) }
+        val layers = StripLayer.entries.flatMap { wordsKeys(it, left = true) + wordsKeys(it, left = false) }
         val missing = ('!'..'~').filter { it.toString() !in layers && !it.isLowerCase() }
         assertTrue("missing: $missing", missing.isEmpty())
     }
 
     @Test
     fun everyLayerIsFifteenValidKeysAStrip() {
-        for (layer in WordsInput.Layer.entries) for (left in listOf(true, false)) {
-            val keys = stripKeys(layer, left)
+        for (layer in StripLayer.entries) for (left in listOf(true, false)) {
+            val keys = wordsKeys(layer, left)
             assertEquals("$layer left=$left", 15, keys.size)
             assertTrue("$layer: $keys", keys.all { com.pocket6502.input.KeyActionRegistry.isValid(it) })
         }
@@ -124,7 +130,7 @@ class WordsInputTest {
 
     @Test
     fun capsIsOnTheKeysLayer() {
-        assertTrue("CAPS" in stripKeys(WordsInput.Layer.KEYS, left = true))
+        assertTrue("CAPS" in wordsKeys(StripLayer.KEYS, left = true))
     }
 
     @Test

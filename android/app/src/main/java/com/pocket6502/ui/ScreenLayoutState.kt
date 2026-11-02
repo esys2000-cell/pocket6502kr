@@ -13,15 +13,13 @@ import androidx.compose.ui.platform.LocalContext
 import com.pocket6502.core.Pocket6502Constants
 import com.pocket6502.core.settings.PreferencesManager
 import com.pocket6502.input.AppleKeyboardFamily
-import com.pocket6502.input.KeyboardCameraConfig
 import com.pocket6502.input.ViewportKeyboardLayout
 import com.pocket6502.input.ViewportKeyboardLayoutLoader
 import kotlinx.coroutines.delay
 
 /**
- * The on-screen keyboards beside the game and the game's own size: which
- * layout is in use for the machine's keyboard family, how each side's
- * keyboard is panned and zoomed, and the game viewport's scale. Each is
+ * The Apple keyboard layout for the machine's keyboard family (the TOUCHSCREEN
+ * editor's palette of keys is built from it), and the game viewport's scale,
  * saved shortly after it stops changing.
  */
 @Stable
@@ -30,13 +28,9 @@ class ScreenLayoutState internal constructor(
     val allLayouts: List<ViewportKeyboardLayout>,
     /** The layout in use for the current keyboard family. */
     val layout: ViewportKeyboardLayout,
-    leftCamera: MutableState<KeyboardCameraConfig>,
-    rightCamera: MutableState<KeyboardCameraConfig>,
     gameViewportScale: MutableState<Float>,
     gameViewportUnlocked: MutableState<Boolean>
 ) {
-    var leftCamera by leftCamera
-    var rightCamera by rightCamera
     var gameViewportScale by gameViewportScale
     /** Pinch-to-resize the game is on. */
     var gameViewportUnlocked by gameViewportUnlocked
@@ -66,31 +60,10 @@ fun rememberScreenLayoutState(prefs: PreferencesManager, keyboardFamily: AppleKe
         prefs.setViewportKeyboardLayoutId(keyboardFamily, layoutId)
     }
 
-    // The original Apple //e layout keeps the camera keys it always had.
-    fun cameraPrefix(side: String) = if (layoutId == "apple2e") side else "${layoutId}_$side"
-
-    // Cameras belong to a layout: a new layout reads its own. The game's
-    // size and the unlock stay as they are.
-    val leftCamera = remember(layoutId) { mutableStateOf(prefs.loadCamera(cameraPrefix("left"), 0f)) }
-    val rightCamera = remember(layoutId) { mutableStateOf(prefs.loadCamera(cameraPrefix("right"), 1f)) }
     val scale = remember { mutableStateOf(prefs.gameViewportScale) }
     val unlocked = remember { mutableStateOf(false) }
-    val state = remember(allLayouts, layout, leftCamera, rightCamera) {
-        ScreenLayoutState(allLayouts, layout, leftCamera, rightCamera, scale, unlocked)
-    }
-
-    // Saved after a short pause; not on the first value, which was just read.
-    var leftLoaded by remember(layoutId) { mutableStateOf(false) }
-    LaunchedEffect(layoutId, leftCamera.value) {
-        if (!leftLoaded) { leftLoaded = true; return@LaunchedEffect }
-        delay(Pocket6502Constants.DEBOUNCE_SAVE_MS)
-        prefs.saveCamera(cameraPrefix("left"), leftCamera.value)
-    }
-    var rightLoaded by remember(layoutId) { mutableStateOf(false) }
-    LaunchedEffect(layoutId, rightCamera.value) {
-        if (!rightLoaded) { rightLoaded = true; return@LaunchedEffect }
-        delay(Pocket6502Constants.DEBOUNCE_SAVE_MS)
-        prefs.saveCamera(cameraPrefix("right"), rightCamera.value)
+    val state = remember(allLayouts, layout) {
+        ScreenLayoutState(allLayouts, layout, scale, unlocked)
     }
     LaunchedEffect(scale.value) {
         delay(Pocket6502Constants.DEBOUNCE_SAVE_MS)

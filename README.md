@@ -60,7 +60,8 @@ com.pocket6502/
 ├── disk/        DiskSlotManager (working copies, two-step mount), DiskBrowserViewModel,
 │   │            DiskSetMatcher, QuickSwap, save-state bookmarks and disk export
 │   └── library/ Title cards: DiskCatalog, GameGrouper, GameLibrary, GamePage, pictures
-├── input/       KeyInputHandler, KeyboardLayout, ViewportKeyboard, paste, haptics
+├── input/       KeyInputHandler, KeyboardLayout, strips (key grid), paste, haptics
+├── split/       INPUT → SPLIT: layers of Apple keys beside the picture
 ├── ui/          MainActivity, EmulatorSurfaceView (AndroidExternalSurface + GL renderer),
 │   │            save states flow, disk library wiring, overlays
 │   ├── theme/   Colors, shapes, type scale, spacing tokens

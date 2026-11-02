@@ -107,4 +107,41 @@ class SettingsMigrationStepsTest {
 
         assertEquals(mapOf<String, Any>("input_mode" to "TOUCHSCREEN"), input.values)
     }
+
+    // --- Step 3: SPLIT's keyboard cameras retired ---
+
+    private fun putCamera(strip: String) {
+        input.putFloat("${strip}_scale", 1.4f)
+        input.putFloat("${strip}_horizontal_fraction", 0.3f)
+        input.putFloat("${strip}_vertical_position", 0.5f)
+        input.putBoolean("${strip}_locked", false)
+    }
+
+    @Test
+    fun step3RemovesEveryStripsCamera() {
+        for (strip in listOf("left", "right", "apple2plus_left", "apple2plus_right")) putCamera(strip)
+        input.putString("input_mode", "VIEWPORT_KEYBOARD")
+        input.putFloat("game_viewport_scale", 1.2f)
+
+        runStep(3)
+
+        assertEquals(mapOf<String, Any>("input_mode" to "VIEWPORT_KEYBOARD", "game_viewport_scale" to 1.2f), input.values)
+    }
+
+    @Test
+    fun step3DoesNothingOnEmptySettings() {
+        runStep(3)
+
+        assertTrue(input.values.isEmpty())
+    }
+
+    @Test
+    fun step3IsSafeTwice() {
+        putCamera("left")
+
+        runStep(3)
+        runStep(3)
+
+        assertTrue(input.values.isEmpty())
+    }
 }

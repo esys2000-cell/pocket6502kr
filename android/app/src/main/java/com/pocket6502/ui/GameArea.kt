@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -40,12 +41,11 @@ import com.pocket6502.custominput.CustomProfilesViewModel
 import com.pocket6502.hints.HintTarget
 import com.pocket6502.hints.hintTarget
 import com.pocket6502.input.FullKeyboardOverlay
-import com.pocket6502.input.ViewportControlButton
-import com.pocket6502.input.ViewportLockControl
 import com.pocket6502.ui.components.EmulatorToolbar
 import com.pocket6502.ui.components.SlideOverlay
 import com.pocket6502.ui.components.ToolbarActions
 import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.split.SplitKeys
 import com.pocket6502.words.WordsBar
 import com.pocket6502.words.WordsInput
 import com.pocket6502.words.WordsLeftStrip
@@ -81,6 +81,8 @@ internal fun GameArea(
     val input = play.selection
     val inputMode = input.mode
     val keys = emulator.keyInput
+    // SPLIT's layer and the keys waiting for the next, shared by both strips.
+    val split = remember(keys) { SplitKeys(keys) }
     val editor = profileUi.editor
     val editing = editor != null
     BoxWithConstraints(
@@ -113,7 +115,7 @@ internal fun GameArea(
                         if (inputMode == InputMode.WORDS) {
                             WordsLeftStrip(words = words, keys = keys, width = stripWidth, onHaptic = emulator::keyHaptic)
                         } else {
-                            GameSideStrip(left = true, customProfile = stripProfile, screenLayout = screenLayout, keys = keys, width = stripWidth, blank = stripsBlank)
+                            GameSideStrip(left = true, customProfile = stripProfile, split = split, family = emuState.keyboardFamily, keys = keys, width = stripWidth, onHaptic = emulator::keyHaptic, blank = stripsBlank)
                         }
                     }
 
@@ -180,7 +182,7 @@ internal fun GameArea(
                             WordsRightStrip(words = words, keys = keys, width = stripWidth,
                                 onHaptic = emulator::keyHaptic, onReturn = onWordsReturn)
                         } else {
-                            GameSideStrip(left = false, customProfile = stripProfile, screenLayout = screenLayout, keys = keys, width = stripWidth, blank = stripsBlank)
+                            GameSideStrip(left = false, customProfile = stripProfile, split = split, family = emuState.keyboardFamily, keys = keys, width = stripWidth, onHaptic = emulator::keyHaptic, blank = stripsBlank)
                         }
                     }
                 }

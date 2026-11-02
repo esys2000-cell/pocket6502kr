@@ -37,6 +37,18 @@ object SettingsMigrationSteps {
             for (key in listOf("input_mode", "full_return_mode")) {
                 if (input.getString(key) == "CUSTOM") input.putString(key, "TOUCHSCREEN")
             }
+        },
+        SettingsMigration(
+            version = 3,
+            description = "SPLIT's keyboard cameras retired (zoom, scroll, padlock of each strip)"
+        ) { stores ->
+            // SPLIT's strips became a grid of keys, with nothing to zoom or scroll.
+            val input = stores.file("input_system")
+            for (strip in listOf("left", "right", "apple2plus_left", "apple2plus_right")) {
+                for (part in listOf("_scale", "_horizontal_fraction", "_vertical_position", "_locked")) {
+                    input.remove(strip + part)
+                }
+            }
         }
     )
 }
