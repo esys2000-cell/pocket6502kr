@@ -17,7 +17,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
@@ -42,6 +44,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pocket6502.input.KeyActionRegistry
+import com.pocket6502.input.KeyDef
+import com.pocket6502.input.KeyInputHandler
+import com.pocket6502.input.PhysicalKeyTokens
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 
@@ -61,18 +67,39 @@ internal const val RIGHT_LETTERS = "NOPQRSTUVWXYZ'?"
  */
 internal const val LEFT_DIGITS = "123456789.0,$\":"
 internal const val RIGHT_DIGITS = "+-*/^=();<>#?'!"
+/**
+ * The rest of the Apple's keyboard: the rarer symbols and CAPS (IIe). On both strips the
+ * symbols take the lower rows, near the thumbs; the brackets sit where ( ) ; and < > #
+ * are on the digits layer. [NONE]: an empty cell.
+ */
+internal val LEFT_KEYS = listOf(NONE, NONE, NONE, NONE, NONE, NONE, "&", "@", "%", "_", "`", "~", NONE, NONE, "CAPS")
+internal val RIGHT_KEYS = listOf(NONE, NONE, NONE, NONE, NONE, NONE, "[", "]", "\\", "{", "}", "|", NONE, NONE, NONE)
+private const val NONE = "NONE"
 private const val COLUMNS = 3
 
 /**
+ * The keys of one strip on [layer], as [KeyActionRegistry] actions: a character is
+ * typed into the line; any other action (CAPS) is a key of the machine's.
+ */
+internal fun stripKeys(layer: WordsInput.Layer, left: Boolean): List<String> = when (layer) {
+    WordsInput.Layer.LETTERS -> (if (left) LEFT_LETTERS else RIGHT_LETTERS).map(Char::toString)
+    WordsInput.Layer.DIGITS -> (if (left) LEFT_DIGITS else RIGHT_DIGITS).map(Char::toString)
+    WordsInput.Layer.KEYS -> if (left) LEFT_KEYS else RIGHT_KEYS
+}
+
+/** A character typed into the line, not a key of the machine's. */
+private fun String.isCharacter() = length == 1 && this[0] in ' '..'~'
+
+/**
  * INPUT → WORDS, left strip: A to M (and . ,), one key each, and under them ← and SPACE.
- * On the digits layer: a number pad and $ " :.
+ * On the digits layer: a number pad and $ " :. On the keys layer: & @ % _ ` ~ and CAPS.
  *
  * Tap a letter: it's typed exactly, and the bar under the picture shows the words it starts.
  * Hold ←: deletes, then repeats.
  */
 @Composable
-fun WordsLeftStrip(words: WordsInput, width: Dp, onHaptic: () -> Unit) {
-    WordsStripFrame(LEFT_LETTERS, LEFT_DIGITS, words, width, onHaptic) {
+fun WordsLeftStrip(words: WordsInput, keys: KeyInputHandler, width: Dp, onHaptic: () -> Unit) {
+    WordsStripFrame(left = true, words, keys, width, onHaptic) {
         RepeatKey("←", onPress = { onHaptic(); words.delete() })
         WordKeyCell("SPACE", onTap = { onHaptic(); words.space() })
     }
@@ -80,16 +107,18 @@ fun WordsLeftStrip(words: WordsInput, width: Dp, onHaptic: () -> Unit) {
 
 /**
  * INPUT → WORDS, right strip: N to Z (and ' ?), and under them the layer key and
- * [onReturn]. On the digits layer: sums, brackets, comparisons and the rest. The layer
- * key names the layer it goes to: 123 (digits and symbols), or ABC (letters again).
+ * [onReturn]. On the digits layer: sums, brackets, comparisons and the rest; on the keys
+ * layer: [ ] \ { } |. The layer key names the layer it goes to: 123 (digits and
+ * symbols), KEYS, or ABC (letters again).
  */
 @Composable
-fun WordsRightStrip(words: WordsInput, width: Dp, onHaptic: () -> Unit, onReturn: () -> Unit) {
-    WordsStripFrame(RIGHT_LETTERS, RIGHT_DIGITS, words, width, onHaptic) {
+fun WordsRightStrip(words: WordsInput, keys: KeyInputHandler, width: Dp, onHaptic: () -> Unit, onReturn: () -> Unit) {
+    WordsStripFrame(left = false, words, keys, width, onHaptic) {
         WordKeyCell(
             when (words.layer.next) {
                 WordsInput.Layer.LETTERS -> "ABC"
                 WordsInput.Layer.DIGITS -> "123"
+                WordsInput.Layer.KEYS -> "KEYS"
             },
             onTap = { onHaptic(); words.nextLayer() }
         )
@@ -97,12 +126,12 @@ fun WordsRightStrip(words: WordsInput, width: Dp, onHaptic: () -> Unit, onReturn
     }
 }
 
-/** One strip: its keys (letters, or digits and symbols), then [bottom]. Dimmed until the machine runs. */
+/** One strip: its keys on the current layer, then [bottom]. Dimmed until the machine runs. */
 @Composable
 private fun WordsStripFrame(
-    letters: String,
-    digits: String,
+    left: Boolean,
     words: WordsInput,
+    keys: KeyInputHandler,
     width: Dp,
     onHaptic: () -> Unit,
     bottom: @Composable RowScope.() -> Unit
@@ -112,7 +141,7 @@ private fun WordsStripFrame(
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Box(Modifier.fillMaxWidth().weight(1f)) {
-            KeyArea(if (words.layer == WordsInput.Layer.LETTERS) letters else digits, words, onHaptic)
+            KeyArea(stripKeys(words.layer, left), words, keys, onHaptic)
         }
         Row(
             modifier = Modifier.fillMaxWidth().height(64.dp),
@@ -191,34 +220,71 @@ private fun RowScope.RepeatKey(label: String, onPress: () -> Unit) {
     }
 }
 
-/** The key area: [keys] in rows of [COLUMNS], every key typing exactly its character. */
+/**
+ * The key area: [actions] in rows of [COLUMNS]. A character is typed into the line; a
+ * machine key (CAPS) is pressed on the Apple's keyboard, as the Full keyboard's is, and
+ * lit while it's on. NONE, or a key this machine lacks (CAPS on a II+), is an empty cell.
+ */
 @Composable
-private fun KeyArea(keys: String, words: WordsInput, onHaptic: () -> Unit) {
+private fun KeyArea(actions: List<String>, words: WordsInput, keys: KeyInputHandler, onHaptic: () -> Unit) {
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        keys.chunked(COLUMNS).forEach { row ->
+        actions.chunked(COLUMNS).forEach { row ->
             Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                row.forEach { c ->
-                    WordKeyCell(c.toString(), big = true, onTap = { onHaptic(); words.press(c) })
+                row.forEach { action ->
+                    when {
+                        action == NONE || !keys.isSupported(action) -> Spacer(Modifier.weight(1f))
+                        action.isCharacter() ->
+                            WordKeyCell(action, big = true, onTap = { onHaptic(); words.press(action[0]) })
+                        else -> WordKeyCell(
+                            KeyActionRegistry.displayLabel(action),
+                            machine = true,
+                            lit = action in keys.activeKeyboardActions,
+                            onTap = {
+                                onHaptic()
+                                val key = KeyDef(id = action, text = action, action = action)
+                                val token = PhysicalKeyTokens.next()
+                                keys.pressKey(token, key, haptic = false)
+                                keys.releaseKey(token, key)
+                            }
+                        )
+                    }
                 }
-                repeat(COLUMNS - row.length) { Spacer(Modifier.weight(1f)) }
+                repeat(COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
 }
 
 /**
- * One key. [accent]: RETURN, the key that acts, filled green with dark text.
+ * One key. [accent]: RETURN, the key that acts, filled green with dark text. [machine]:
+ * a key of the Apple's keyboard, not a character for the line (CAPS): outlined amber,
+ * with a light that's on while [lit].
  */
 @Composable
 private fun RowScope.WordKeyCell(
     label: String,
     big: Boolean = false,
     accent: Boolean = false,
+    machine: Boolean = false,
+    lit: Boolean = false,
     onTap: () -> Unit
 ) {
     val shape = RoundedCornerShape(8.dp)
-    val edge = if (accent) Pocket6502Colors.Phosphor else Pocket6502Colors.BorderMuted
-    val fill = if (accent) Pocket6502Colors.Phosphor else Pocket6502Colors.DarkPanel
+    val edge = when {
+        accent -> Pocket6502Colors.Phosphor
+        machine -> Pocket6502Colors.Amber.copy(alpha = if (lit) 1f else 0.55f)
+        else -> Pocket6502Colors.BorderMuted
+    }
+    val fill = when {
+        accent -> Pocket6502Colors.Phosphor
+        machine && lit -> Pocket6502Colors.Amber.copy(alpha = 0.18f)
+        else -> Pocket6502Colors.DarkPanel
+    }
+    val text = when {
+        accent -> Color.Black
+        machine -> Pocket6502Colors.Amber
+        else -> Pocket6502Colors.Phosphor
+    }
     // The same cell is reused across layers (letters, digits): always call the current action.
     val tap by rememberUpdatedState(onTap)
     Box(
@@ -231,16 +297,22 @@ private fun RowScope.WordKeyCell(
             .pointerInput(Unit) { detectTapGestures(onTap = { tap() }) },
         contentAlignment = Alignment.Center
     ) {
-        BasicText(
-            text = label,
-            maxLines = 1,
-            style = TextStyle(
-                color = if (accent) Color.Black else Pocket6502Colors.Phosphor,
-                fontFamily = Pocket6502FontFamily,
-                textAlign = TextAlign.Center
-            ),
-            autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = if (big) 26.sp else 15.sp, stepSize = 1.sp),
-            modifier = Modifier.padding(4.dp)
-        )
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            if (machine) {
+                // The light, as a real IIe's CAPS LOCK stays down.
+                Box(
+                    Modifier.size(8.dp).clip(CircleShape)
+                        .background(if (lit) Pocket6502Colors.Amber else Color.Transparent)
+                        .border(1.5.dp, Pocket6502Colors.Amber, CircleShape)
+                )
+            }
+            BasicText(
+                text = label,
+                maxLines = 1,
+                style = TextStyle(color = text, fontFamily = Pocket6502FontFamily, textAlign = TextAlign.Center),
+                autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = if (big) 26.sp else 15.sp, stepSize = 1.sp),
+                modifier = Modifier.padding(4.dp)
+            )
+        }
     }
 }

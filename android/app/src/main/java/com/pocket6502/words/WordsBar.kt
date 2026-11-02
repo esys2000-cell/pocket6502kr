@@ -45,7 +45,9 @@ private val LINE_FADE = 28.dp
 
 /**
  * INPUT → WORDS, on its own row under the picture (hides none of the game): the command
- * so far with the word being typed underlined, and up to 3 words to tap. The wheel button
+ * so far with the word being typed underlined, in the case it will be sent ([capitals]:
+ * the Apple gets capitals, see [com.pocket6502.input.KeyInputHandler.typesCapitals]),
+ * and up to 3 words to tap. The wheel button
  * ([WheelIcon]) opens the word wheel ([WordWheel]) with more. Your own words
  * ([UserWords]) have a dashed border: flick one away to forget it.
  * The caller sets the height.
@@ -53,10 +55,12 @@ private val LINE_FADE = 28.dp
 @Composable
 fun WordsBar(
     words: WordsInput,
+    capitals: Boolean,
     onHaptic: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val line = words.line
+    fun sent(text: String) = if (capitals) text.uppercase() else text
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -72,13 +76,13 @@ fun WordsBar(
             }
         } else buildAnnotatedString {
             withStyle(SpanStyle(color = Pocket6502Colors.PhosphorBright)) {
-                line.done.forEach { append(it.uppercase()); append(' ') }
+                line.done.forEach { append(sent(it)); append(' ') }
             }
             if (line.typing.isNotEmpty()) {
                 withStyle(SpanStyle(
                     color = Pocket6502Colors.Phosphor,
                     textDecoration = TextDecoration.Underline
-                )) { append(line.typing.uppercase()) }
+                )) { append(sent(line.typing)) }
             }
             withStyle(SpanStyle(color = Pocket6502Colors.Phosphor)) { append("_") }
         }

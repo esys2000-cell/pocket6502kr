@@ -15,10 +15,10 @@ class WordsInput(startEnglish: WordList? = null) {
 
     /**
      * What the keys of both strips show. The strips' layer key goes on to [next]:
-     * letters ↔ digits and symbols (BASIC's, DOS's).
+     * letters → digits and symbols (BASIC's, DOS's) → the rarer symbols and CAPS → letters.
      */
     enum class Layer {
-        LETTERS, DIGITS;
+        LETTERS, DIGITS, KEYS;
 
         val next: Layer get() = entries[(ordinal + 1) % entries.size]
     }
@@ -100,7 +100,7 @@ class WordsInput(startEnglish: WordList? = null) {
     /** A key: its letter, digit or symbol, typed exactly. */
     fun press(char: Char) = change(line.press(char))
 
-    /** The layer key: letters ↔ digits and symbols. */
+    /** The layer key: letters → digits and symbols → the rarer symbols and CAPS → letters. */
     fun nextLayer() {
         if (!running) return
         layer = layer.next

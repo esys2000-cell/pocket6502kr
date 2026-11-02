@@ -95,13 +95,36 @@ class WordsInputTest {
     }
 
     @Test
-    fun theLayerKeyGoesLettersDigitsAndBack() {
+    fun theLayerKeyGoesLettersDigitsKeysAndBack() {
         val words = words()
         assertEquals(WordsInput.Layer.LETTERS, words.layer)
         words.nextLayer()
         assertEquals(WordsInput.Layer.DIGITS, words.layer)
         words.nextLayer()
+        assertEquals(WordsInput.Layer.KEYS, words.layer)
+        words.nextLayer()
         assertEquals(WordsInput.Layer.LETTERS, words.layer)
+    }
+
+    @Test
+    fun everyCharacterTheAppleTypesIsOnALayer() {
+        val layers = WordsInput.Layer.entries.flatMap { stripKeys(it, left = true) + stripKeys(it, left = false) }
+        val missing = ('!'..'~').filter { it.toString() !in layers && !it.isLowerCase() }
+        assertTrue("missing: $missing", missing.isEmpty())
+    }
+
+    @Test
+    fun everyLayerIsFifteenValidKeysAStrip() {
+        for (layer in WordsInput.Layer.entries) for (left in listOf(true, false)) {
+            val keys = stripKeys(layer, left)
+            assertEquals("$layer left=$left", 15, keys.size)
+            assertTrue("$layer: $keys", keys.all { com.pocket6502.input.KeyActionRegistry.isValid(it) })
+        }
+    }
+
+    @Test
+    fun capsIsOnTheKeysLayer() {
+        assertTrue("CAPS" in stripKeys(WordsInput.Layer.KEYS, left = true))
     }
 
     @Test

@@ -30,7 +30,6 @@ import com.pocket6502.custominput.CustomProfileDialog
 import com.pocket6502.custominput.CustomProfilesViewModel
 import com.pocket6502.disk.DiskBrowserViewModel
 import com.pocket6502.hints.HintSignals
-import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.input.PasteText
 import com.pocket6502.words.UserWordsStore
 import com.pocket6502.words.WordsInput
@@ -124,8 +123,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     fun sendWordsCommand() {
         // Null while the machine is off (the bar says so) or the word list is still loading.
         val command = words.send() ?: return
-        val uppercase = keyboardFamily == AppleKeyboardFamily.APPLE_II || emulator.keyInput.capsLockActive
-        emulator.startPaste(PasteText.prepare(command + "\n", uppercase), PasteStyle.COMMAND)
+        emulator.startPaste(PasteText.prepare(command + "\n", emulator.keyInput.typesCapitals), PasteStyle.COMMAND)
     }
 
     // --- Profile import/share ---

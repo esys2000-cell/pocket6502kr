@@ -48,6 +48,23 @@ class KeyInputHandlerTest {
     }
 
     @Test
+    fun textTypedForYouIsInCapitalsUnlessCapsLockIsOffOnTheIIe() {
+        assertTrue(input.typesCapitals)
+        press(1, "CAPS")
+        assertFalse(input.typesCapitals)
+        family = AppleKeyboardFamily.APPLE_II   // no lower case at all
+        assertTrue(input.typesCapitals)
+    }
+
+    @Test
+    fun capsIsOnlyOnTheIIe() {
+        assertTrue(input.isSupported("CAPS"))
+        family = AppleKeyboardFamily.APPLE_II
+        assertFalse(input.isSupported("CAPS"))
+        assertTrue(input.isSupported("A"))
+    }
+
+    @Test
     fun namedKeysSendTheirAppleCodes() {
         listOf(
             "←" to AppleKeyCodes.LEFT_ARROW,

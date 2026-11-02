@@ -9,7 +9,7 @@ enum class InputMode {
     TOUCHSCREEN,
     /** INPUT → CONTROLLER: the active profile's controller buttons; the strips are blank. */
     CONTROLLER,
-    /** INPUT → WORDS (debug app): 8 big keys, the game's words to tap, RETURN types the command. */
+    /** INPUT → WORDS (debug app): a key per letter, word prediction, RETURN types the command. */
     WORDS
 }
 

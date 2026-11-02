@@ -111,7 +111,7 @@ internal fun GameArea(
                     // Left strip (a hint points at it in CONTROLLER)
                     Box(Modifier.hintTarget(HintTarget.LEFT_STRIP)) {
                         if (inputMode == InputMode.WORDS) {
-                            WordsLeftStrip(words = words, width = stripWidth, onHaptic = emulator::keyHaptic)
+                            WordsLeftStrip(words = words, keys = keys, width = stripWidth, onHaptic = emulator::keyHaptic)
                         } else {
                             GameSideStrip(left = true, customProfile = stripProfile, screenLayout = screenLayout, keys = keys, width = stripWidth, blank = stripsBlank)
                         }
@@ -150,6 +150,7 @@ internal fun GameArea(
                             if (inputMode == InputMode.WORDS) {
                                 WordsBar(
                                     words = words,
+                                    capitals = keys.typesCapitals,
                                     onHaptic = emulator::keyHaptic,
                                     modifier = Modifier.height(wordsBarHeight)
                                 )
@@ -176,7 +177,7 @@ internal fun GameArea(
                     // Right strip (a hint points at it in CONTROLLER)
                     Box(Modifier.hintTarget(HintTarget.RIGHT_STRIP)) {
                         if (inputMode == InputMode.WORDS) {
-                            WordsRightStrip(words = words, width = stripWidth,
+                            WordsRightStrip(words = words, keys = keys, width = stripWidth,
                                 onHaptic = emulator::keyHaptic, onReturn = onWordsReturn)
                         } else {
                             GameSideStrip(left = false, customProfile = stripProfile, screenLayout = screenLayout, keys = keys, width = stripWidth, blank = stripsBlank)
