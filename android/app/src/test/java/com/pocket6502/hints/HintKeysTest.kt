@@ -60,10 +60,22 @@ class HintKeysTest {
             "editor_view_switch", "editor_drag_onto_strip", "editor_change_control", "editor_rename_key",
             "editor_key_modes", "editor_save", "editor_controller_button", "editor_controller_gear",
             "editor_controller_press", "touch_and_controller", "dialog_pick_file", "programs_tap_icon", "asimov_download", "toolbar_drag",
-            "rom_pick_folder", "rom_not_usable", "rom_help", "rom_rescan"
+            "rom_pick_folder", "rom_not_usable", "rom_help", "rom_rescan",
+            // 2026-11 (feat/voice-input): INPUT → WORDS
+            "words_keys", "words_tap_screen", "words_spell", "words_hold_key", "words_wheel",
+            "words_your_word", "words_bar_words",
+            // 2026-11 (SPLIT v2): SPLIT's strips became layers of keys
+            "split_keys", "split_layer_key",
+            // 2026-11: WORDS's layer key (123 / KEYS / ABC)
+            "words_layer_key"
         )
 
         /** Keys of hints that were removed: never to be used again. Only ever added to. */
-        val RETIRED = emptySet<String>()
+        val RETIRED = setOf(
+            // 2026-11: WORDS got a key per letter, so no NEXT and no holding a big key
+            "words_spell", "words_hold_key",
+            // 2026-11: SPLIT's strips have no camera, so nothing to unlock, scroll or zoom
+            "split_padlock"
+        )
     }
 }

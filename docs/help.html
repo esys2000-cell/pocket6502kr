@@ -136,8 +136,8 @@ buttons fit.</p>
   <tr><td>SYS</td><td>Reset, power off, speed, audio, Apple model and ROMs - see <a href="#system-settings">System Settings</a></td></tr>
   <tr><td>GAME</td><td>★ SAVE and ▶ LOAD - see <a href="#save-states">Save States</a>; ▣ SET AS PICTURE - see <a href="#pictures">Pictures</a>; AUTOSAVE SESSION - see <a href="#autosave-session">AUTOSAVE SESSION setting</a></td></tr>
   <tr><td>DISK</td><td>Opens your disk library - see <a href="#loading-disks">Loading Disks</a></td></tr>
-  <tr><td>INPUT</td><td>How you play (Split, Full, Controller, Touchscreen), profiles, haptics and paste - see <a href="#input-modes">Input Modes</a></td></tr>
-  <tr><td>Keyboard button</td><td>The keyboard picture next to the drive lights pulls the Full keyboard down from Split, Controller or Touchscreen and goes back again; in Full mode chosen from INPUT it hides and shows the keys - see <a href="#input-modes">Input Modes</a></td></tr>
+  <tr><td>INPUT</td><td>How you play (Split, Full, Controller, Touchscreen, Words), profiles, haptics and paste - see <a href="#input-modes">Input Modes</a></td></tr>
+  <tr><td>Keyboard button</td><td>The keyboard picture next to the drive lights pulls the Full keyboard down from Split, Controller, Touchscreen or Words and goes back again; in Full mode chosen from INPUT it hides and shows the keys - see <a href="#input-modes">Input Modes</a></td></tr>
   <tr><td>VIEW</td><td>Display size, video mode and screen effects - see <a href="#view-settings">View Settings</a></td></tr>
   <tr><td>HELP</td><td><strong>ABOUT</strong>: version, a link to this help page, source code, licences and notices. <strong>HINTS</strong> and <strong>RESET HINTS</strong> - see <a href="#hints">Hints</a></td></tr>
 </table>
@@ -234,7 +234,8 @@ points at both strips and says why they're empty.</p>
 <p>Where you'll meet them:</p>
 <ul>
   <li><strong>Playing</strong> - the strips in each <strong>INPUT</strong> mode
-  (and that a controller works alongside <strong>TOUCHSCREEN</strong>), the
+  (and that a controller works alongside <strong>TOUCHSCREEN</strong>), Words'
+  bar, word wheel, words on the screen and your own words, the
   keyboard button, resizing the picture, the drive lights (swapping disks, a
   write-protected disk), saving, picking up where you left off, the speed
   badge, and dragging the toolbar when some of its buttons are cut off</li>
@@ -802,44 +803,140 @@ show them.</p>
 
 <table class="gesture-table">
   <tr><th>Menu item</th><th>What it does</th></tr>
-  <tr><td>SPLIT</td><td>The keyboard on the left and right strips</td></tr>
+  <tr><td>SPLIT</td><td>The Apple's keys on the left and right strips, one per key, on three layers; see <a href="#split">Split</a></td></tr>
   <tr><td>FULL</td><td>A large keyboard over the whole screen (the first time the app opens, with the keys hidden)</td></tr>
   <tr><td>CONTROLLER</td><td>Play with a game controller, using the buttons of the profile in use. The strips stay empty; see <a href="#controller">Controller</a></td></tr>
   <tr><td>TOUCHSCREEN</td><td>The profile's own controls on the strips. If you have no profile yet, this creates one; to use a ready-made one, see <a href="#builtin-profiles">Built-in game profiles</a></td></tr>
+  <tr><td>WORDS</td><td>Type a whole command a word at a time, with words suggested as you type, then send it with RETURN; for adventures and BASIC. See <a href="#words">Words</a></td></tr>
   <tr><td>PROFILES</td><td>Opens the <a href="#profiles">profile manager</a>, where you choose, edit and share profiles. Shows the name of the profile in use</td></tr>
   <tr><td>HAPTICS</td><td>Makes the phone vibrate when you press on-screen controls. Off until you turn it on; see <a href="#haptics">Haptics</a></td></tr>
   <tr><td>PASTE</td><td>Types the text on your phone's clipboard into the Apple II, e.g. a BASIC program; see <a href="#paste">Pasting Text</a></td></tr>
 </table>
 
-<div class="screenshot"><img src="screenshots/32-input-menu.jpg" alt="The INPUT menu open over Wavy Navy: SPLIT, FULL, CONTROLLER, TOUCHSCREEN marked ACTIVE, PROFILES with The Bard's Tale next to it, then HAPTICS marked OFF and PASTE marked CLIPBOARD"></div>
+<div class="screenshot"><img src="screenshots/32-input-menu.jpg" alt="The INPUT menu open over Wavy Navy: SPLIT, FULL, CONTROLLER, TOUCHSCREEN marked ACTIVE, WORDS, PROFILES with The Bard's Tale next to it, then HAPTICS marked OFF; PASTE is further down"></div>
 <p class="caption">Above: the <strong>INPUT</strong> menu. TOUCHSCREEN is the mode in use, and PROFILES shows the profile in use.</p>
 
-<h3>Split</h3>
-<p>Each strip shows the whole Apple II keyboard. The left strip starts at the
-left end of the keyboard and the right strip at the right end, so together they
-look like one keyboard split in two. Scroll either strip to reach any key.</p>
+<h3 id="split">Split</h3>
+<p>The Apple's keys sit on the two strips beside the game, one key per button,
+in three <strong>layers</strong>. Every key goes straight to the Apple the
+moment you touch it, and stays down while your finger is on it, as on a real
+keyboard, so holding a key repeats it.</p>
 
-<div class="screenshot"><img src="screenshots/04-split-mode.jpg" alt="Split keyboard mode - keyboard on the left and right strips beside the Apple II display"></div>
-<p class="caption">Above: Split mode while playing <strong>Wavy Navy</strong>. The left strip starts at the left end of the keyboard, the right strip at the right end.</p>
+<div class="screenshot"><img src="screenshots/04-split-mode.jpg" alt="Split mode: the ABC layer, A to M on the left strip and N to Z on the right, beside the Apple II display"></div>
+<p class="caption">Above: Split mode while playing <strong>Wavy Navy</strong>, on the ABC layer.</p>
 
-<p>Each strip has a padlock in its top corner. It's <strong>locked</strong>
-(green) by default, so tapping types keys. To scroll or zoom a strip:</p>
-<ol>
-  <li>Tap its <strong>padlock</strong>. It turns amber and opens, and
-  <strong>FIT</strong> and <strong>RST</strong> appear. Keys don't type while unlocked</li>
-  <li>Move the keyboard:
-    <table class="gesture-table">
-      <tr><th>Gesture</th><th>Action</th></tr>
-      <tr><td>Pinch</td><td>Zoom in or out</td></tr>
-      <tr><td>Drag</td><td>Scroll the keyboard. A quick swipe keeps it moving</td></tr>
-    </table>
-  </li>
-  <li><strong>FIT</strong> sets the zoom back to normal; <strong>RST</strong> also
-  scrolls back to where that strip started</li>
-  <li>Tap the padlock again to lock it and type</li>
-</ol>
-<p>Each strip is unlocked, zoomed and scrolled on its own, and Pocket6502
-remembers how you left them.</p>
+<p>The key next to <strong>RETURN</strong>, bottom right, changes the layer.
+It's named for the layer it goes to: <strong>123</strong>, then
+<strong>KEYS</strong>, then <strong>ABC</strong> again.</p>
+<table class="gesture-table">
+  <tr><th>Layer</th><th>Left strip</th><th>Right strip</th></tr>
+  <tr><td>ABC</td><td>A to M, then <strong>CTRL</strong> and <strong>ESC</strong></td><td>N to Z, then <strong>⇧</strong> (SHIFT) and <strong>CAPS</strong>. On the II and II Plus: <span class="kbd">'</span> and <strong>REPT</strong></td></tr>
+  <tr><td>123</td><td>1 to 9 and 0 like a phone's number pad, with <span class="kbd">. , $ " :</span></td><td><span class="kbd">+ - * / ^ =</span>, then <span class="kbd">( ) ; &lt; &gt; # ? ' !</span></td></tr>
+  <tr><td>KEYS</td><td>TAB, <span class="kbd">^C</span>, <span class="kbd">^S</span>, OA, SA and DEL, then the arrow keys near your thumb</td><td><span class="kbd">&amp; @ % _ ` ~ [ ] \ { } |</span></td></tr>
+</table>
+<p>The bottom row stays the same on every layer: <strong>←</strong> and
+<strong>SPACE</strong> on the left, the layer key and <strong>RETURN</strong>
+on the right. A key the model doesn't have (TAB, DEL, OA, SA, ↑ and ↓ on the II
+and II Plus) is left blank. Keys light up while you touch them.</p>
+
+<h4>CTRL, ⇧ and REPT</h4>
+<ul>
+  <li><strong>Tap</strong> one, then another key: it stays down for that one
+  key, then lets go. CTRL then C sends <span class="kbd">^C</span>; on the IIe
+  with CAPS off, ⇧ then a letter types one capital. It's lit while it waits;
+  tap it again to cancel</li>
+  <li><strong>Hold</strong> it while you tap other keys, as on a real keyboard:
+  it lets go when you do</li>
+  <li><strong>REPT</strong> (II and II Plus) works the same way: tap it, then
+  hold the key you want to repeat</li>
+</ul>
+
+<h3 id="words">Words</h3>
+<p>For text adventures, BASIC and anything else you type commands into.
+You build the whole command first, a word at a time, with words suggested as
+you type; nothing goes to the Apple until you tap <strong>RETURN</strong>,
+which types the line in one go. Words starts as soon as a game is running;
+before that, its keys are dimmed and the bar says
+<strong>START THE MACHINE TO TYPE</strong>.</p>
+
+<div class="screenshot"><img src="screenshots/37-words.jpg" alt="Words mode with the DOS 3.3 CATALOG listing on screen: A to M with . and , on the left strip, N to Z with ' and ? on the right; under the picture the bar shows RU being typed, underlined, then the wheel button and the words RUN, RUB and RUNNING"></div>
+<p class="caption">Above: Words at BASIC's prompt. CATALOG was typed and sent;
+now <strong>RU</strong> is being typed, and the bar offers words that start
+with it.</p>
+
+<h4>The strips</h4>
+<p>Each letter has its own key: A to M on the left, N to Z on the right, with
+<span class="kbd">. ,</span> and <span class="kbd">' ?</span>. Under them,
+<strong>←</strong> and <strong>SPACE</strong> on the left, the layer key and
+<strong>RETURN</strong> on the right. The layer key works as in
+<a href="#split">Split</a>: <strong>123</strong> for digits and symbols,
+<strong>KEYS</strong> for the rarer symbols (and <strong>CAPS</strong> on a
+IIe), <strong>ABC</strong> for the letters again.</p>
+
+<h4>The bar</h4>
+<p>The bar sits on its own row under the picture, so it hides none of the
+game. On the left is your command so far, in the case the Apple will get it,
+with the word you're typing underlined. On the right are up to three words
+that start with what you've typed:</p>
+<ul>
+  <li><strong>Tap a word</strong> to finish the word you're typing with it</li>
+  <li><strong>SPACE</strong> keeps just the letters you typed, as a word</li>
+  <li><strong>←</strong> deletes a letter; hold it to keep deleting. With no
+  letters left, it opens the last word again so you can change it</li>
+  <li><strong>RETURN</strong> types the whole line into the Apple, then
+  empties the bar</li>
+</ul>
+<p>A long command keeps its end in view, where you're typing; its start fades
+out at the left. A line stops growing at 239 characters, the most the Apple's
+own line input takes.</p>
+
+<h4 id="word-wheel">The word wheel</h4>
+<p>When more words fit than the bar has room for, a <strong>wheel
+button</strong> (a ring of dots) shows at the left of the bar's words. Tap it
+and the <strong>word wheel</strong> opens over the picture: up to eight words
+in a ring, the best at the top, then clockwise. The bar's three are the
+wheel's first three.</p>
+
+<div class="screenshot"><img src="screenshots/38-word-wheel.jpg" alt="The word wheel open over the CATALOG listing: RUN at the top with a thicker border, then clockwise RUB, RUNNING, RULES, RUSSIAN, RU, RULE and RUSSIA in an oval ring, × in the middle, and the wheel button lit in the bar"></div>
+<p class="caption">Above: the word wheel for <strong>RU</strong>. Tap a word
+to use it; <strong>×</strong> in the middle, or anywhere outside the words,
+closes it.</p>
+<ul>
+  <li>It follows your typing: type another letter and its words change</li>
+  <li>It closes by itself once a word goes in, or when no word starts with
+  what you've typed</li>
+  <li>Tap the wheel button again to close it</li>
+</ul>
+
+<h4>Tapping words on the screen</h4>
+<p>Tap any word the game printed to put it into your command: handy for names
+and words no dictionary knows. A word is everything between spaces, so
+commands come whole (<span class="kbd">PR#6</span>,
+<span class="kbd">$300</span>), less the punctuation around them
+(<span class="kbd">LAMP.</span> gives LAMP). This works on text: a text screen,
+or the four lines of text under a game's picture. Words a game draws into its
+picture can't be read.</p>
+<p>Words on the screen are also suggested in the bar and on the wheel, ahead
+of most dictionary words, while they're on the screen and for a while
+after.</p>
+
+<h4>Your own words</h4>
+<p>A word you send that isn't in the dictionary (a game's name for a place, a
+spell, a character) is kept as one of <strong>your words</strong> and
+suggested next time, in every game. They have a <strong>dashed
+border</strong>. To forget one, flick it away, in the bar or on the wheel; it
+won't be suggested again, even when the game prints it, until you send it
+again. Words learns only from what you send, never from what a game
+prints.</p>
+
+<h4>How words are suggested</h4>
+<p>From about 50,000 English words, commonest first, then:</p>
+<ul>
+  <li>At the start of a command, verbs and directions come first (GET, LOOK,
+  NORTH); after the first word, nouns do</li>
+  <li>Small words like THE and A come last</li>
+  <li>The word you've typed in full comes first</li>
+</ul>
 
 <h3>Full</h3>
 <p>A large keyboard fills the game area, with the Apple II display behind it at
@@ -849,7 +946,7 @@ in the other modes. To leave Full mode, choose another mode from
 <p>The <strong>keyboard button</strong> next to the drive lights on the toolbar
 works in two ways:</p>
 <ul>
-  <li><strong>From Split, Controller or Touchscreen</strong> it pulls the Full
+  <li><strong>From Split, Controller, Touchscreen or Words</strong> it pulls the Full
   keyboard down for a moment, and tapping it again goes back to what you had.
   For example, in <strong>Ultima V</strong> with your custom
   controls: tap it, type what you want to say to someone, tap it again, and
@@ -929,8 +1026,8 @@ and <strong>IIe Enhanced</strong> use the IIe keyboard.</p>
 <table class="gesture-table">
   <tr><th>Key</th><th>What to know</th></tr>
   <tr><td>CAPS</td><td>IIe only. It starts <strong>on</strong>, so letters are capitals. Turn it off for lowercase. The key lights up while it's on</td></tr>
-  <tr><td>SHIFT, CTRL</td><td>Hold them down while you tap another key, e.g. SHIFT+1 for <span class="kbd">!</span></td></tr>
-  <tr><td>Holding a key</td><td>On the IIe a key repeats if you hold it. On the II and II Plus, hold <strong>REPT</strong> as well to repeat</td></tr>
+  <tr><td>SHIFT, CTRL</td><td>Hold them down while you tap another key, e.g. SHIFT+1 for <span class="kbd">!</span>. In <a href="#split">Split</a> you can also tap one, then the key</td></tr>
+  <tr><td>Holding a key</td><td>On the IIe a key repeats if you hold it. On the II and II Plus, hold <strong>REPT</strong> as well to repeat (in Split, tap REPT, then hold the key)</td></tr>
   <tr><td>OA, SA</td><td>IIe only. The Open Apple and Solid Apple keys, which are also the joystick's two buttons</td></tr>
   <tr><td>Only on the IIe</td><td>TAB, DEL, CAPS, OA, SA, ↑ and ↓</td></tr>
   <tr><td>Only on the II</td><td>REPT</td></tr>
@@ -1521,7 +1618,7 @@ back, the game just carries on. If Android closed the app while you were away,
 or you swiped it away, the next time you open Pocket6502 a
 <strong>▶ CONTINUE</strong> panel waits at the bottom of the start screen.
 <a href="#power-off">SYS → POWER OFF</a> keeps the session the same way.</p>
-<div class="screenshot"><img src="screenshots/19-continue.jpg" alt="The start screen with the CONTINUE panel along the bottom of the display: a picture of the A2-FS1 compilation's menu, ▶ CONTINUE, its games (Apple Panic, Sabotage, Raster Blaster) scrolling as the name, APPLE IIE ENHANCED · 30 OCT 7:35 PM, D1: the disk's file name, and ✕ at the top right"></div>
+<div class="screenshot"><img src="screenshots/19-continue.jpg" alt="The start screen with the CONTINUE panel along the bottom of the display: a picture of the Autobahn compilation's boot menu, ▶ CONTINUE, its games (Autobahn, Burnout, Formula 1 Racer, Intlgranprix) scrolling as the name, APPLE IIE ENHANCED · 2 NOV 4:02 PM, D1: the disk's file name, and ✕ at the top right"></div>
 <p class="caption">Above: <strong>CONTINUE</strong> after the app was closed with a compilation disk running. A long name scrolls. The toolbar and keyboard still work around it.</p>
 <ul>
   <li>It shows the screen when you left, the game, the Apple model, the date
@@ -1857,8 +1954,8 @@ work.</p>
   few letters, or slide your finger along the A-Z strip.</li>
   <li><strong>Skip a compilation's menu:</strong> On its title page, tap
   ▶ START A PROGRAM and pick the game.</li>
-  <li><strong>Bigger keys:</strong> In Split mode, unlock a strip and pinch to zoom
-  in. Or use FULL for a large keyboard.</li>
+  <li><strong>Bigger keys:</strong> Split has one big key for each letter, with
+  digits and the rest a layer away. Or use FULL for the whole keyboard at once.</li>
   <li><strong>Old-monitor look:</strong> VIEW → SHADER → FULL CRT. Combine it with
   GREEN or AMBER in VIDEO for a classic monochrome screen.</li>
   <li><strong>Crisp text:</strong> VIEW → SHADER → SHARP keeps letters sharp at any

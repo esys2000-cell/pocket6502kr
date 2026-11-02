@@ -50,7 +50,7 @@ class GameActions(
 )
 
 /**
- * INPUT: how to play (SPLIT, FULL, CONTROLLER, TOUCHSCREEN), profiles,
+ * INPUT: how to play (SPLIT, FULL, CONTROLLER, TOUCHSCREEN, WORDS), profiles,
  * haptics, paste. [onToggleFull] is the keyboard button by the drives: pulls
  * FULL down from SPLIT / CONTROLLER / TOUCHSCREEN and goes back, or in a FULL
  * chosen in INPUT hides/shows its keys.
@@ -63,6 +63,8 @@ class InputActions(
     val onController: () -> Unit,
     /** INPUT → TOUCHSCREEN: the active profile's touch controls (a controller works too). */
     val onTouchscreen: () -> Unit,
+    /** INPUT → WORDS: a key per letter and the game's words. */
+    val onWords: () -> Unit,
     val onProfiles: () -> Unit,
     val onPaste: () -> Unit,
     val onSetHapticsEnabled: (Boolean) -> Unit,

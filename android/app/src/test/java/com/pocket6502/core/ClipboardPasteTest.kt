@@ -49,6 +49,18 @@ class ClipboardPasteTest {
         assertFalse(paste.active)
     }
 
+    @Test fun `a command is typed unseen at the user's speed`() {
+        bridge.speedPercent = 100
+        bridge.pasteRemaining = 3
+        paste.start(ByteArray(5), charCount = 5, style = PasteStyle.COMMAND)
+        assertEquals(PasteUi(0, 5, PasteStyle.COMMAND), progress.first())
+        assertFalse(progress.first()!!.shown)
+        assertEquals("no speed-up", 100, bridge.speedPercent)
+        bridge.pasteRemaining = -1
+        assertTrue(ended.await(2, TimeUnit.SECONDS))
+        assertEquals(100, bridge.speedPercent)
+    }
+
     @Test fun `cancel tells the bridge and ends once`() {
         bridge.pasteRemaining = 5
         paste.start(ByteArray(5), charCount = 5)

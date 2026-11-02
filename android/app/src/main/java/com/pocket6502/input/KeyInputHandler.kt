@@ -43,6 +43,18 @@ class KeyInputHandler(
         private set
 
     /**
+     * Letters go to the Apple as capitals: always on an Apple II / II+ (no lower case),
+     * on a IIe while CAPS LOCK is on. A WORDS command follows this, as typing would, and
+     * the WORDS bar shows the line in that case before it's sent. (The paste dialog has
+     * its own UPPERCASE box.)
+     */
+    val typesCapitals: Boolean
+        get() = keyboardFamily() == AppleKeyboardFamily.APPLE_II || capsLockActive
+
+    /** This machine's keyboard has [action] (TAB, CAPS, ↑ … are IIe only). */
+    fun isSupported(action: String): Boolean = KeyActionRegistry.isSupported(action, keyboardFamily())
+
+    /**
      * Goes up by one on every [cancelAll]. Touch controls use it as a
      * pointerInput key, so a gesture in progress is dropped when input is
      * cancelled (e.g. the app goes to the background).

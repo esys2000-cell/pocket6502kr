@@ -24,6 +24,7 @@ import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.input.KeyInputHandler
 import com.pocket6502.input.PreparedPaste
 import com.pocket6502.input.TouchHaptics
+import com.pocket6502.words.AppleTextScreen
 import com.pocket6502.roms.RomRepository
 import com.pocket6502.roms.RomStatus
 import java.io.File
@@ -184,6 +185,12 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     fun testHaptic() {
         val h = _state.value.haptics
         touchHaptics.buzz(h.strengthPercent, h.lengthMs)
+    }
+
+    /** One on-screen key press outside the Apple keyboard (INPUT → WORDS), if haptics are on. */
+    fun keyHaptic() {
+        val h = _state.value.haptics
+        if (h.enabled) touchHaptics.buzz(h.strengthPercent, h.lengthMs)
     }
 
     /** True while a native machine exists and accepts calls. */
@@ -853,6 +860,12 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    /** WORDS: the Apple's text screen now, or null (nothing running, or graphics only). */
+    suspend fun readTextScreen(): AppleTextScreen? {
+        if (!nativeAlive) return null
+        return AppleTextScreen.from(machine.onControl { if (nativeAlive) nativeReadTextScreen() else null })
+    }
+
     // --- Disk operations ---
 
     /** [folderPath]: where the disk sits in the disk folder ("Games/x.dsk"), if known. */
@@ -1187,11 +1200,11 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     )
 
     /**
-     * Starts typing [paste] into the machine at the fastest set speed,
-     * restoring the user's speed when it ends. Returns false if the machine
-     * isn't running.
+     * Starts typing [paste] into the machine, as [style] says (shown or not,
+     * fast or at the user's speed). Returns false if the machine isn't running.
      */
-    fun startPaste(paste: PreparedPaste): Boolean = clipboardPaste.start(paste.keys, paste.charCount)
+    fun startPaste(paste: PreparedPaste, style: PasteStyle = PasteStyle.CLIPBOARD): Boolean =
+        clipboardPaste.start(paste.keys, paste.charCount, style)
 
     /** Stops a paste; characters already typed stay on the Apple's screen. */
     fun cancelPaste() = clipboardPaste.cancel()

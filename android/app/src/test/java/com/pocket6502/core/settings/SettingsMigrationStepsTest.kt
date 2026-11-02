@@ -80,7 +80,7 @@ class SettingsMigrationStepsTest {
 
     @Test
     fun step2LeavesOtherModesAlone() {
-        for (mode in listOf("FULL_KEYBOARD", "VIEWPORT_KEYBOARD", "CONTROLLER", "TOUCHSCREEN")) {
+        for (mode in listOf("FULL_KEYBOARD", "VIEWPORT_KEYBOARD", "SPLIT", "CONTROLLER", "TOUCHSCREEN")) {
             input.values.clear()
             input.putString("input_mode", mode)
             input.putString("full_return_mode", mode)
@@ -106,5 +106,97 @@ class SettingsMigrationStepsTest {
         runStep(2)
 
         assertEquals(mapOf<String, Any>("input_mode" to "TOUCHSCREEN"), input.values)
+    }
+
+    // --- Step 3: SPLIT's keyboard cameras retired ---
+
+    private fun putCamera(strip: String) {
+        input.putFloat("${strip}_scale", 1.4f)
+        input.putFloat("${strip}_horizontal_fraction", 0.3f)
+        input.putFloat("${strip}_vertical_position", 0.5f)
+        input.putBoolean("${strip}_locked", false)
+    }
+
+    @Test
+    fun step3RemovesEveryStripsCamera() {
+        for (strip in listOf("left", "right", "apple2plus_left", "apple2plus_right")) putCamera(strip)
+        input.putString("input_mode", "SPLIT")
+        input.putFloat("game_viewport_scale", 1.2f)
+
+        runStep(3)
+
+        assertEquals(mapOf<String, Any>("input_mode" to "SPLIT", "game_viewport_scale" to 1.2f), input.values)
+    }
+
+    @Test
+    fun step3DoesNothingOnEmptySettings() {
+        runStep(3)
+
+        assertTrue(input.values.isEmpty())
+    }
+
+    @Test
+    fun step3IsSafeTwice() {
+        putCamera("left")
+
+        runStep(3)
+        runStep(3)
+
+        assertTrue(input.values.isEmpty())
+    }
+
+    // --- Step 4: SPLIT's keyboard layout choice retired ---
+
+    @Test
+    fun step4RemovesBothFamiliesLayoutChoice() {
+        input.putString("viewport_keyboard_layout_id_apple_iie", "apple2e")
+        input.putString("viewport_keyboard_layout_id_apple_ii", "apple2plus")
+        input.putString("custom_active_profile_apple_iie", "mine")
+
+        runStep(4)
+        runStep(4)
+
+        assertEquals(mapOf<String, Any>("custom_active_profile_apple_iie" to "mine"), input.values)
+    }
+
+    @Test
+    fun step4DoesNothingOnEmptySettings() {
+        runStep(4)
+
+        assertTrue(input.values.isEmpty())
+    }
+    // --- Step 5: Input mode VIEWPORT_KEYBOARD → SPLIT ---
+
+    @Test
+    fun step5RenamesViewportKeyboardInBothKeys() {
+        input.putString("input_mode", "VIEWPORT_KEYBOARD")
+        input.putString("full_return_mode", "VIEWPORT_KEYBOARD")
+
+        runStep(5)
+
+        assertEquals(mapOf<String, Any>("input_mode" to "SPLIT", "full_return_mode" to "SPLIT"), input.values)
+    }
+
+    @Test
+    fun step5LeavesOtherModesAlone() {
+        for (mode in listOf("FULL_KEYBOARD", "SPLIT", "CONTROLLER", "TOUCHSCREEN", "WORDS")) {
+            input.values.clear()
+            input.putString("input_mode", mode)
+
+            runStep(5)
+
+            assertEquals(mapOf<String, Any>("input_mode" to mode), input.values)
+        }
+    }
+
+    @Test
+    fun step5DoesNothingOnEmptySettingsAndIsSafeTwice() {
+        runStep(5)
+        assertTrue(input.values.isEmpty())
+
+        input.putString("input_mode", "VIEWPORT_KEYBOARD")
+        runStep(5)
+        runStep(5)
+        assertEquals(mapOf<String, Any>("input_mode" to "SPLIT"), input.values)
     }
 }

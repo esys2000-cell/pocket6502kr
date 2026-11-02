@@ -6,6 +6,65 @@ package com.pocket6502.hints
  * [hintTarget] tag on screen). Each screen's hints are in their own list.
  */
 object HintCatalog {
+    /** INPUT → WORDS, in the order they come up: each needs WORDS typing (the machine running). */
+    private val words = listOf(
+        HintSpec(
+            id = HintId.WORDS_KEYS,
+            target = HintTarget.LEFT_STRIP,
+            alsoTarget = HintTarget.RIGHT_STRIP,
+            title = "TYPE A FEW LETTERS",
+            text = "A to M on the left, N to Z on the right. Type the start of a word: " +
+                "the words it starts show in the bar under the picture.",
+            due = { it.wordsTyping && it.wordsLineEmpty }
+        ),
+        HintSpec(
+            id = HintId.WORDS_BAR_WORDS,
+            target = HintTarget.WORDS_SUGGESTION,
+            title = "TAP A WORD TO USE IT",
+            text = "These words start with your letters. Tap one to finish the word; " +
+                "SPACE keeps just the letters you typed.",
+            gesture = HintGesture.TAP,
+            due = { it.wordsTyping && !it.wordsLineEmpty }
+        ),
+        HintSpec(
+            id = HintId.WORDS_TAP_SCREEN,
+            target = HintTarget.VIEWPORT,
+            title = "TAP A WORD ON THE SCREEN",
+            text = "Tap any word the game printed to add it to your command. " +
+                "Handy for names and words no dictionary knows.",
+            gesture = HintGesture.TAP,
+            due = { it.wordsTyping && it.wordsOnScreen }
+        ),
+        // Retired with the big keys (ABC DEF …): WORDS_SPELL (NEXT) and WORDS_HOLD_KEY. With
+        // a key per letter nothing is spelled by guessing and nothing is held.
+        HintSpec(
+            id = HintId.WORDS_WHEEL,
+            target = HintTarget.WORDS_WHEEL_BUTTON,
+            title = "MORE WORDS",
+            text = "The wheel shows more words that fit what you've typed. Tap one, or the button again to close it.",
+            gesture = HintGesture.TAP,
+            due = { it.wordsTyping && !it.wordsLineEmpty }
+        ),
+        HintSpec(
+            id = HintId.WORDS_YOUR_WORD,
+            target = HintTarget.WORDS_SAVED_WORD,
+            title = "YOUR OWN WORD",
+            text = "Dashed means it's one of yours: you sent it and it isn't in the dictionary, so it's kept " +
+                "for next time. Flick it away, in the bar or on the wheel, to forget it.",
+            gesture = HintGesture.FLICK,
+            due = { it.wordsTyping }
+        ),
+        HintSpec(
+            id = HintId.WORDS_LAYER_KEY,
+            target = HintTarget.LAYER_KEY,
+            title = "DIGITS AND SYMBOLS",
+            text = "This key changes what the strips show: 123 for digits and symbols, KEYS for the rarer " +
+                "symbols (and CAPS on a IIe), ABC for the letters again.",
+            gesture = HintGesture.TAP,
+            due = { it.wordsTyping }
+        )
+    )
+
     private val game = listOf(
         HintSpec(
             id = HintId.NO_CONTROLLER,
@@ -36,11 +95,20 @@ object HintCatalog {
             due = { it.touchscreenMode && it.controllerConnected }
         ),
         HintSpec(
-            id = HintId.SPLIT_PADLOCK,
-            target = HintTarget.SPLIT_PADLOCK,
-            title = "SCROLL OR ZOOM THE KEYS",
-            text = "Each strip holds the whole keyboard. Tap the padlock to unlock it, " +
-                "then drag to scroll or pinch to zoom. Lock it again to type.",
+            id = HintId.SPLIT_KEYS,
+            target = HintTarget.LEFT_STRIP,
+            alsoTarget = HintTarget.RIGHT_STRIP,
+            title = "EVERY KEY, ON 3 LAYERS",
+            text = "Keys go straight to the Apple and can be held. Tap CTRL, then a key, for one " +
+                "Ctrl press, or hold CTRL as on a real keyboard.",
+            due = { it.splitMode }
+        ),
+        HintSpec(
+            id = HintId.SPLIT_LAYER_KEY,
+            target = HintTarget.LAYER_KEY,
+            title = "DIGITS, ARROWS AND MORE",
+            text = "This key changes what the strips show: 123 for digits and symbols, KEYS for the " +
+                "arrows and the rest, ABC for the letters again.",
             gesture = HintGesture.TAP,
             due = { it.splitMode }
         ),
@@ -124,7 +192,7 @@ object HintCatalog {
         )
     )
 
-    val ALL: List<HintSpec> = game + HintCatalogScreens.library + HintCatalogScreens.editor + HintCatalogScreens.romSetup + HintCatalogScreens.others
+    val ALL: List<HintSpec> = words + game + HintCatalogScreens.library + HintCatalogScreens.editor + HintCatalogScreens.romSetup + HintCatalogScreens.others
 
     fun spec(id: HintId): HintSpec = ALL.first { it.id == id }
 }

@@ -68,7 +68,7 @@ class TourDriver(val shotsDir: File) {
             inputSelection = InputSelection.FIRST_LAUNCH.chooseSplit()
             videoShaderId = "off"
             speedPercent = Pocket6502Constants.DEFAULT_SPEED_PERCENT
-            // Leaving saves the session (scene 19 needs one) but no CONTINUE panel shows.
+            // Leaving saves the session (see leaveKeepingSession) but no CONTINUE panel shows.
             sessionOnStart = SessionOnStart.DONT_OFFER
             hapticsEnabled = false
             // No hint bubbles over the screenshots.
@@ -122,6 +122,28 @@ class TourDriver(val shotsDir: File) {
         failure?.let { Log.w(TAG, "closing the app failed", it) }
         Log.i(TAG, "closed the app in ${System.currentTimeMillis() - started} ms")
         settle(CLOSE_SETTLE_MS)
+    }
+
+    /**
+     * Leaves the app with Home, as the user does, and waits until the running
+     * game is saved as the last session (for CONTINUE). [close] can't be
+     * trusted with that: it ends the screen at once, and the session save
+     * queued when the app left the screen is dropped with it.
+     */
+    fun leaveKeepingSession() {
+        val sessions = GameBookmarkManager(context)
+        val before = sessions.getSession()?.id
+        device.pressHome()
+        val deadline = System.currentTimeMillis() + SESSION_SAVE_TIMEOUT_MS
+        while (System.currentTimeMillis() < deadline) {
+            val now = sessions.getSession()?.id
+            if (now != null && now != before) {
+                Log.i(TAG, "session saved on leaving")
+                return
+            }
+            Thread.sleep(POLL_MS)
+        }
+        throw TourError("leaving the app saved no session")
     }
 
     /**
@@ -268,6 +290,12 @@ class TourDriver(val shotsDir: File) {
     /** RETURN on the Apple II, like a hardware keyboard: past a crack screen's "press a key". */
     fun pressReturn() {
         device.pressKeyCode(KeyEvent.KEYCODE_ENTER)
+        settle(STEP_MS)
+    }
+
+    /** SPACE on the Apple II: Ultima V's intro skips to its menu. */
+    fun pressSpace() {
+        device.pressKeyCode(KeyEvent.KEYCODE_SPACE)
         settle(STEP_MS)
     }
 
@@ -454,6 +482,7 @@ class TourDriver(val shotsDir: File) {
         private const val STEP_MS = 800L
         private const val SHOT_SETTLE_MS = 700L
         private const val SAVE_LOAD_MS = 4_000L
+        private const val SESSION_SAVE_TIMEOUT_MS = 15_000L
         private const val JPEG_QUALITY = 92
     }
 }

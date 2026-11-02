@@ -9,7 +9,8 @@ enum class HintId(val key: String) {
     // Game screen
     NO_CONTROLLER("no_controller"),
     CONTROLLER_MODE("controller_mode"),
-    SPLIT_PADLOCK("split_padlock"),
+    SPLIT_KEYS("split_keys"),
+    SPLIT_LAYER_KEY("split_layer_key"),
     KEYBOARD_BUTTON("keyboard_button"),
     FULL_KEYS_HIDDEN("full_keys_hidden"),
     FULL_OPACITY("full_opacity"),
@@ -74,7 +75,15 @@ enum class HintId(val key: String) {
     // PROGRAMS ON DISK
     PROGRAMS_ADD_FROM_DISK("programs_add_from_disk"),
     PROGRAMS_FILE_ICONS("programs_file_icons"),
-    PROGRAMS_SAVE("programs_save")
+    PROGRAMS_SAVE("programs_save"),
+
+    // INPUT → WORDS
+    WORDS_KEYS("words_keys"),
+    WORDS_BAR_WORDS("words_bar_words"),
+    WORDS_TAP_SCREEN("words_tap_screen"),
+    WORDS_WHEEL("words_wheel"),
+    WORDS_YOUR_WORD("words_your_word"),
+    WORDS_LAYER_KEY("words_layer_key")
 }
 
 /**
@@ -93,8 +102,6 @@ enum class HintTarget(val layer: HintLayer) {
     // Game screen
     LEFT_STRIP(HintLayer.GAME),
     RIGHT_STRIP(HintLayer.GAME),
-    /** The left keyboard strip's padlock (Split). */
-    SPLIT_PADLOCK(HintLayer.GAME),
     /** The keyboard button by the drive lights. */
     KEYBOARD_BUTTON(HintLayer.GAME),
     VIEW_BUTTON(HintLayer.GAME),
@@ -109,6 +116,14 @@ enum class HintTarget(val layer: HintLayer) {
     /** The Apple II picture. */
     VIEWPORT(HintLayer.GAME),
     CONTINUE_PANEL(HintLayer.GAME),
+    /** The bar's wheel button, while it shows. */
+    WORDS_WHEEL_BUTTON(HintLayer.GAME),
+    /** The first word to tap in the bar. */
+    WORDS_SUGGESTION(HintLayer.GAME),
+    /** The first word of yours (dashed) in the bar. */
+    WORDS_SAVED_WORD(HintLayer.GAME),
+    /** The layer key (123 / KEYS / ABC) on the right strip, in WORDS and SPLIT. */
+    LAYER_KEY(HintLayer.GAME),
 
     // Disk library
     LIBRARY_AZ(HintLayer.LIBRARY),

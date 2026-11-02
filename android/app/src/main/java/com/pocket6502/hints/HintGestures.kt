@@ -84,6 +84,16 @@ internal fun HintGestureLayer(spec: HintSpec, target: HintRect, modifier: Modifi
             val to = (target.left - reach).coerceAtLeast(0f)
             Hand(R.drawable.hint_hand_tap, from + (to - from) * pulse, target.centerY)
         }
+        // From the target's middle up and to the right, fading out as a flicked word does.
+        HintGesture.FLICK -> {
+            val reach = with(LocalDensity.current) { FLICK_REACH.toPx() }
+            Hand(
+                R.drawable.hint_hand_tap,
+                target.centerX + reach * pulse,
+                (target.centerY - reach * pulse).coerceAtLeast(0f),
+                alpha = 1f - pulse
+            )
+        }
     }
 }
 
@@ -93,7 +103,7 @@ internal fun HintGestureLayer(spec: HintSpec, target: HintRect, modifier: Modifi
  * 340, 200 of 960), so the icon sits below and right of the point.
  */
 @Composable
-private fun Hand(icon: Int, x: Float, y: Float, scale: Float = 1f) {
+private fun Hand(icon: Int, x: Float, y: Float, scale: Float = 1f, alpha: Float = 1f) {
     val sizePx = with(LocalDensity.current) { HAND_SIZE.toPx() }
     Box(
         Modifier
@@ -102,6 +112,7 @@ private fun Hand(icon: Int, x: Float, y: Float, scale: Float = 1f) {
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
+                this.alpha = alpha
                 transformOrigin = TransformOrigin(TIP_X, TIP_Y)
             }
     ) {
@@ -121,10 +132,11 @@ private const val HAND_MAX_SCALE = 1.2f
 /**
  * Where [gesture]'s hand is drawn on [target] (host pixels), at its biggest,
  * for a bubble to keep clear of; null when there's no hand or it moves
- * over the whole target. TAP, PINCH and DRAG_LEFT start at the middle.
+ * over the whole target. TAP, PINCH, DRAG_LEFT and FLICK start at the middle.
  */
 internal fun handZone(gesture: HintGesture, target: HintRect, density: Float): HintRect? {
-    if (gesture != HintGesture.TAP && gesture != HintGesture.PINCH && gesture != HintGesture.DRAG_LEFT) return null
+    if (gesture != HintGesture.TAP && gesture != HintGesture.PINCH &&
+        gesture != HintGesture.DRAG_LEFT && gesture != HintGesture.FLICK) return null
     val s = HAND_SIZE.value * density * HAND_MAX_SCALE
     return HintRect(
         target.centerX - s * TIP_X,
@@ -135,5 +147,7 @@ internal fun handZone(gesture: HintGesture, target: HintRect, density: Float): H
 }
 /** How far past the target's left edge DRAG_LEFT's hand goes. */
 private val DRAG_REACH = 80.dp
+/** How far up and right FLICK's hand goes. */
+private val FLICK_REACH = 48.dp
 private const val TIP_X = 340f / 960f
 private const val TIP_Y = 200f / 960f

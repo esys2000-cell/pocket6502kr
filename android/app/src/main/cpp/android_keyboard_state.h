@@ -13,6 +13,25 @@ constexpr int kAndroidKeyCtrl = 0x103;
 
 class AndroidKeyboardState {
 public:
+    /**
+     * Debug trace: every change to the latch, so a lost key can be followed
+     * (who read it, who cleared it). Off unless set; one line per change, not
+     * per read, so a program polling the keyboard doesn't flood the log.
+     */
+    enum class TraceEvent {
+        Latched,        // key goes in the latch (typed or pasted)
+        Replaced,       // a key already read is replaced by a new one
+        Read,           // the program reads a waiting key ($C000) for the first time
+        Cleared,        // the program clears the strobe: the key is taken
+        KeptFromFlush,  // a clear before the pasted key was read: kept (not stray)
+        SeenEmpty,      // after a pasted key was taken, the program saw no new key yet
+        PasteStart,
+        PasteCancel
+    };
+    /** [key]: the key concerned; [pasteLeft]: characters still to paste. */
+    using Trace = void (*)(TraceEvent event, uint8_t key, size_t pasteLeft);
+    void setTrace(Trace trace) { trace_ = trace; }
+
     void keyDown(
         int64_t pressToken,
         int logicalKey,
@@ -43,9 +62,13 @@ public:
 
     // Clipboard paste. Characters are typed one at a time: the next one is
     // latched only after the program has read and cleared the previous one,
-    // so nothing is overwritten however slowly the program reads. After a
-    // RETURN there is a short pause (see pasteReturnGapCycles) so the line
-    // can be processed first. Typed keys are ignored while a paste runs.
+    // so nothing is overwritten however slowly the program reads, and then
+    // only once the program has read $C000 again and seen no new key, as it
+    // would with a person typing. (Zork's interpreter takes a key with the
+    // ROM's RDKEY, then reads $C000 again for it: a next key already there
+    // would replace it.) After a RETURN there is a short pause instead (see
+    // pasteReturnGapCycles) so the line can be processed first. Typed keys
+    // are ignored while a paste runs.
     void startPaste(const uint8_t *text, size_t length);
     void cancelPaste();
     bool pasteActive() const;
@@ -78,10 +101,19 @@ private:
     std::deque<uint8_t> paste_;
     /** The key in the latch is a pasted character. */
     bool pasteLatched_ = false;
+    /** A pasted key was taken; the next waits until $C000 is read once with none. */
+    bool pasteAwaitEmptyRead_ = false;
     /** A pasted RETURN was taken; waiting for the gap before the next one. */
     bool pasteHold_ = false;
     uint64_t pasteHoldUntil_ = 0;
 
+    void trace(TraceEvent event, uint8_t key) const
+    {
+        if (trace_)
+            trace_(event, key, paste_.size());
+    }
+
+    Trace trace_ = nullptr;
     std::queue<uint8_t> keys_;
     uint8_t keycode_ = 0;
     uint8_t lastCharacter_ = 0;

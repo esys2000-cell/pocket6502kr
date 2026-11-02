@@ -99,10 +99,12 @@ void AndroidKeyboardState::addCharacter(uint8_t key)
 {
     if (keyWasRead_ && !keys_.empty())
     {
+        trace(TraceEvent::Replaced, keys_.front());
         keys_.pop();
         keyWasRead_ = false;
     }
     keys_.push(key);
+    trace(TraceEvent::Latched, key);
     lastCharacter_ = key;
     lastCharacterValid_ = true;
 }
@@ -248,8 +250,20 @@ uint8_t AndroidKeyboardState::readData()
     if (!keys_.empty())
     {
         keycode_ = keys_.front();
+        if (!keyWasRead_)
+            trace(TraceEvent::Read, keycode_);
         keyWasRead_ = true;
         return keycode_ | 0x80;
+    }
+    if (pasteAwaitEmptyRead_)
+    {
+        // This read sees the key just taken, without its strobe, as on a real
+        // Apple; the next pasted key comes for the reads after it.
+        pasteAwaitEmptyRead_ = false;
+        trace(TraceEvent::SeenEmpty, keycode_);
+        const uint8_t seen = keycode_;
+        feedPaste();
+        return seen;
     }
     return keycode_;
 }
@@ -268,11 +282,15 @@ uint8_t AndroidKeyboardState::clearStrobe()
     // A program clearing the strobe without having read the key is flushing
     // stray keypresses. A pasted character was never "stray", so keep it.
     if (pasteLatched_ && !keyWasRead_)
+    {
+        trace(TraceEvent::KeptFromFlush, keys_.front());
         return keys_.front() | 0x80;
+    }
 
     keycode_ = keys_.front();
     keys_.pop();
     keyWasRead_ = false;
+    trace(TraceEvent::Cleared, keycode_);
 
     if (pasteLatched_)
     {
@@ -284,6 +302,11 @@ uint8_t AndroidKeyboardState::clearStrobe()
             pasteHoldUntil_ = 0;
             return keycode_ | 0x80;
         }
+        if (!paste_.empty())
+        {
+            pasteAwaitEmptyRead_ = true;
+            return keycode_ | 0x80;
+        }
     }
     // Also starts a paste that was waiting behind a typed key.
     feedPaste();
@@ -292,7 +315,7 @@ uint8_t AndroidKeyboardState::clearStrobe()
 
 void AndroidKeyboardState::feedPaste()
 {
-    if (paste_.empty() || pasteHold_ || !keys_.empty())
+    if (paste_.empty() || pasteHold_ || pasteAwaitEmptyRead_ || !keys_.empty())
         return;
     addCharacter(paste_.front());
     paste_.pop_front();
@@ -304,12 +327,16 @@ void AndroidKeyboardState::startPaste(const uint8_t *text, size_t length)
     cancelPaste();
     releaseAll();
     paste_.assign(text, text + length);
+    trace(TraceEvent::PasteStart, keys_.empty() ? 0 : keys_.front());
     feedPaste();
 }
 
 void AndroidKeyboardState::cancelPaste()
 {
+    if (pasteActive())
+        trace(TraceEvent::PasteCancel, 0);
     paste_.clear();
+    pasteAwaitEmptyRead_ = false;
     pasteHold_ = false;
     pasteHoldUntil_ = 0;
     // A latched pasted character stays: the program may already have seen it.
@@ -318,7 +345,7 @@ void AndroidKeyboardState::cancelPaste()
 
 bool AndroidKeyboardState::pasteActive() const
 {
-    return !paste_.empty() || pasteLatched_ || pasteHold_;
+    return !paste_.empty() || pasteLatched_ || pasteHold_ || pasteAwaitEmptyRead_;
 }
 
 size_t AndroidKeyboardState::pasteRemaining() const

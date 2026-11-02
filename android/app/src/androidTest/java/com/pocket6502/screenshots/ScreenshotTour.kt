@@ -83,8 +83,11 @@ class ScreenshotTour {
         },
         scene("12-shader-curved-ultima") {
             launch { videoShaderId = "curved_crt" }
-            // Origin's logo and the intro come first; the title with its menu after.
+            // Origin's logo, then the intro (still drawing at 45 s, 2026-11-02):
+            // SPACE skips it to the title's menu.
             boot("Ultima V", waitMs = 45_000)
+            pressSpace()
+            settle(5_000)
             shot("12-shader-curved-ultima")
         },
         scene("13-shader-curved-boulder-dash") {
@@ -113,6 +116,18 @@ class ScreenshotTour {
             tap("GAME")
             tap("▶ LOAD")
             shot("08-save-states")
+        },
+        // WORDS at BASIC's ] prompt: CATALOG typed and sent, then R U: the bar's words, then the wheel's.
+        scene("37-words", "38-word-wheel") {
+            launch { inputSelection = InputSelection.FIRST_LAUNCH.chooseWords() }
+            boot("Apple DOS 3.3", waitMs = 15_000)
+            "CATALOG".forEach { tap(it.toString(), settleMs = WORDS_KEY_MS) }
+            tap("RETURN", settleMs = 3_000)
+            tap("R", settleMs = WORDS_KEY_MS)
+            tap("U")
+            shot("37-words")
+            tapDesc("Word wheel")
+            shot("38-word-wheel")
         },
         scene("15-haptics") {
             launch {
@@ -198,7 +213,7 @@ class ScreenshotTour {
             tap("WRITE PROTECT")
             back()
         },
-        // Autobahn's compilation, playing now. Leaving saves it as the session 19 offers.
+        // Autobahn's compilation, playing now.
         scene("26-compilation-page", "27-programs-on-disk", "29-link-file", "28-start-which-program") {
             launch()
             boot("Autobahn", waitMs = 10_000)
@@ -217,7 +232,11 @@ class ScreenshotTour {
             shot("28-start-which-program")
             tap("CANCEL")
         },
+        // Its own session: Autobahn, left with Home, so CONTINUE has it whatever ran before.
         scene("19-continue") {
+            launch()
+            boot("Autobahn", waitMs = 10_000)
+            leaveKeepingSession()
             launch { sessionOnStart = SessionOnStart.CONTINUE }
             waitFor("▶ CONTINUE")
             shot("19-continue")
@@ -323,6 +342,8 @@ class ScreenshotTour {
         const val PASTE_TIMEOUT_MS = 120_000L
         /** Long enough for the list to draw, short of the names' 1.2 s scroll delay. */
         const val MARQUEE_SAFE_SETTLE_MS = 300L
+        /** Between WORDS keys: long enough for the bar to follow. */
+        const val WORDS_KEY_MS = 300L
 
         /** Curly quotes, dashes and tabs on purpose: the preview counts what it changes. */
         val SHORT_PROGRAM = """

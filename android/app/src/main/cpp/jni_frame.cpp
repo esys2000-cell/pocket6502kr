@@ -102,4 +102,48 @@ Java_com_pocket6502_core_EmulatorBridge_nativeSnapshotFrame(JNIEnv *env, jobject
     return result;
 }
 
+// INPUT → WORDS: the Apple's text screen, for tapping a word on the picture.
+// Returns [flags, columns, 24 × columns screen bytes] or null (no machine).
+// flags: 1 text mode, 2 mixed (4 text lines under graphics), 4 page 2.
+// The bytes are as stored (high-bit ASCII, inverse, flashing); Kotlin decodes.
+// Graphics-only screens give flags 0: there is no text to read (TEXT_INPUT_RESEARCH.md).
+JNIEXPORT jintArray JNICALL
+Java_com_pocket6502_core_EmulatorBridge_nativeReadTextScreen(JNIEnv *env, jobject) {
+    if (!gInitialized) return nullptr;
+    constexpr int kRows = 24;
+    // The start of each text row in the page ($400 page 1, $800 page 2).
+    static constexpr int kRowOffset[kRows] = {
+        0x000, 0x080, 0x100, 0x180, 0x200, 0x280, 0x300, 0x380,
+        0x028, 0x0A8, 0x128, 0x1A8, 0x228, 0x2A8, 0x328, 0x3A8,
+        0x050, 0x0D0, 0x150, 0x1D0, 0x250, 0x2D0, 0x350, 0x3D0,
+    };
+    std::vector<jint> out;
+    {
+        std::lock_guard<std::mutex> lock(gEmuMutex);
+        if (!gInitialized || !gFrame) return nullptr;
+        const uint32_t mode = GetVideo().GetVideoMode();
+        const bool col80 = (mode & VF_80COL) != 0;
+        const bool page2 = (mode & VF_PAGE2) != 0 && !col80;   // 80 columns: PAGE2 picks aux, not page 2
+        const int base = page2 ? 0x800 : 0x400;
+        const int columns = col80 ? 80 : 40;
+        const int flags = ((mode & VF_TEXT) ? 1 : 0) | ((mode & VF_MIXED) ? 2 : 0) | (page2 ? 4 : 0);
+        out.reserve(2 + kRows * columns);
+        out.push_back(flags);
+        out.push_back(columns);
+        for (int row = 0; row < kRows; row++) {
+            const WORD at = static_cast<WORD>(base + kRowOffset[row]);
+            const uint8_t *main = MemGetMainPtr(at);
+            const uint8_t *aux = col80 ? MemGetAuxPtr(at) : nullptr;
+            for (int x = 0; x < 40; x++) {
+                if (aux) out.push_back(aux[x]);   // 80 columns: aux holds the even columns
+                out.push_back(main[x]);
+            }
+        }
+    }
+    jintArray result = env->NewIntArray(static_cast<jsize>(out.size()));
+    if (!result) return nullptr;
+    env->SetIntArrayRegion(result, 0, static_cast<jsize>(out.size()), out.data());
+    return result;
+}
+
 } // extern "C"

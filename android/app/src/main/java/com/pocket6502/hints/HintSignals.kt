@@ -31,5 +31,13 @@ data class HintSignals(
     /** The Apple II is running. */
     val running: Boolean = false,
     /** VIEW → VIEWPORT is unlocked: the picture can be pinched. */
-    val viewportUnlocked: Boolean = false
+    val viewportUnlocked: Boolean = false,
+    /** INPUT → WORDS, with the machine running (before, WORDS is off). */
+    val wordsTyping: Boolean = false,
+    /** WORDS: the line is empty. */
+    val wordsLineEmpty: Boolean = false,
+    /** WORDS: the Apple's text screen has words to tap. */
+    val wordsOnScreen: Boolean = false,
+    /** WORDS: a command has been sent since the app started. */
+    val wordsSent: Boolean = false
 )

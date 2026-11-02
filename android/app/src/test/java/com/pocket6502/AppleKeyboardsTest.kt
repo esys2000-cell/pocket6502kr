@@ -3,39 +3,29 @@ package com.pocket6502
 import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.input.KeyActionRegistry
 import com.pocket6502.input.KeyDef
-import com.pocket6502.input.ViewportKeyboardLayoutLoader
+import com.pocket6502.input.AppleKeyboards
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class KeyboardLayoutTest {
+class AppleKeyboardsTest {
     @Test
-    fun viewportLayoutAcceptsReptAction() {
-        val layout = ViewportKeyboardLayoutLoader.parse(
-            """
-            {
-              "schemaVersion": 2,
-              "id": "apple2-test",
-              "name": "Apple II test",
-              "keyboardFamily": "APPLE_II",
-              "canvas": {
-                "width": 1,
-                "height": 1,
-                "keys": [{
-                  "id": "rept",
-                  "text": "REPT",
-                  "action": "REPT",
-                  "x": 0,
-                  "y": 0
-                }]
-              }
-            }
-            """.trimIndent()
+    fun eachAppleHasItsOwnKeysOnce() {
+        val iie = AppleKeyboards.keys(AppleKeyboardFamily.APPLE_IIE).map { it.action }
+        val ii = AppleKeyboards.keys(AppleKeyboardFamily.APPLE_II).map { it.action }
+        assertEquals(iie.distinct(), iie)
+        assertEquals(ii.distinct(), ii)
+        assertEquals(61, iie.size)
+        assertEquals(55, ii.size)
+        assertTrue("REPT" in ii && "REPT" !in iie)
+        for (key in listOf("TAB", "DEL", "CAPS", "OPEN_APPLE", "SOLID_APPLE", "↑", "↓")) {
+            assertTrue(key, key in iie && key !in ii)
+        }
+        assertEquals(
+            "SPACE",
+            AppleKeyboards.keys(AppleKeyboardFamily.APPLE_II).single { it.action == "SPC" }.text
         )
-
-        assertEquals("REPT", layout.keys.single().keyDef.action)
-        assertEquals(AppleKeyboardFamily.APPLE_II, layout.keyboardFamily)
     }
 
     @Test

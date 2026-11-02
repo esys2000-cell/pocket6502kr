@@ -53,6 +53,8 @@ interface EmulatorBridgeApi {
     fun nativeCopyFrameToBitmap(bitmap: Bitmap, force: Boolean): Int
     /** Non-consuming capture: [width, height, pixels...] of the last presented frame. */
     fun nativeSnapshotFrame(): IntArray?
+    /** WORDS: [flags, columns, 24 × columns screen bytes] of the text screen ([AppleTextScreen]). */
+    fun nativeReadTextScreen(): IntArray? = null
     fun nativeInsertDisk(path: String, drive: Int = 1): Int
     fun nativeEjectDisk(drive: Int = 1): Int
     fun nativeInsertHardDisk(path: String, drive: Int = 1): Int
@@ -125,6 +127,7 @@ object EmulatorBridge : EmulatorBridgeApi {
     external override fun nativeSetVideoMode(videoMode: Int): Int
     external override fun nativeCopyFrameToBitmap(bitmap: Bitmap, force: Boolean): Int
     external override fun nativeSnapshotFrame(): IntArray?
+    external override fun nativeReadTextScreen(): IntArray?
     external override fun nativeInsertDisk(path: String, drive: Int): Int
     external override fun nativeEjectDisk(drive: Int): Int
     external override fun nativeInsertHardDisk(path: String, drive: Int): Int

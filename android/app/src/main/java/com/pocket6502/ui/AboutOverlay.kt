@@ -143,6 +143,47 @@ fun AboutOverlay(onClose: () -> Unit) {
                 )
                 Spacer(Modifier.height(20.dp))
                 Text(
+                    "WORD LIST",
+                    color = Pocket6502Colors.Phosphor,
+                    fontSize = 13.sp,
+                    fontFamily = Pocket6502FontFamily,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "The English words in INPUT \u2192 WORDS, and how common each is, " +
+                        "are adapted from wordfreq by Robyn Speer: cut to the 50,000 " +
+                        "commonest, with verbs, nouns and directions marked. wordfreq's " +
+                        "data and this adapted list are under the Creative Commons " +
+                        "Attribution-ShareAlike 4.0 licence (CC BY-SA 4.0).",
+                    color = Pocket6502Colors.PhosphorMuted,
+                    fontSize = 11.sp,
+                    fontFamily = Pocket6502FontFamily
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "github.com/rspeer/wordfreq \u2197",
+                    color = Pocket6502Colors.PhosphorBright,
+                    fontSize = 12.sp,
+                    fontFamily = Pocket6502FontFamily,
+                    textDecoration = TextDecoration.Underline,
+                    modifier = Modifier.phosphorClickable {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/rspeer/wordfreq")))
+                    }
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "creativecommons.org/licenses/by-sa/4.0 \u2197",
+                    color = Pocket6502Colors.PhosphorBright,
+                    fontSize = 12.sp,
+                    fontFamily = Pocket6502FontFamily,
+                    textDecoration = TextDecoration.Underline,
+                    modifier = Modifier.phosphorClickable {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://creativecommons.org/licenses/by-sa/4.0/")))
+                    }
+                )
+                Spacer(Modifier.height(20.dp))
+                Text(
                     "SOURCE CODE",
                     color = Pocket6502Colors.Phosphor,
                     fontSize = 13.sp,

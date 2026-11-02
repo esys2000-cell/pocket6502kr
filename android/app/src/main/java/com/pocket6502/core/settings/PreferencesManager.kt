@@ -12,7 +12,6 @@ import com.pocket6502.core.ShaderCatalog
 import com.pocket6502.core.VideoMode
 import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.input.FullKeyboardOpacity
-import com.pocket6502.input.KeyboardCameraConfig
 import com.pocket6502.input.TouchHaptics
 
 /**
@@ -31,12 +30,10 @@ import com.pocket6502.input.TouchHaptics
  * | Shader | input_system | video_shader | OFF |
  * | Shader sliders | input_system | shader.<shader>.<setting> | each setting's own |
  * | Full keyboard opacity | input_system | full_keyboard_opacity_percent | [FullKeyboardOpacity.DEFAULT] |
- * | Input mode (INPUT: SPLIT / FULL / CONTROLLER / TOUCHSCREEN) | input_system | input_mode | FULL |
+ * | Input mode (INPUT: SPLIT / FULL / CONTROLLER / TOUCHSCREEN / WORDS) | input_system | input_mode | FULL |
  * | Full keyboard's keys hidden (keyboard button) | input_system | full_keyboard_hidden | on (hidden) |
  * | Keyboard pulled down: the input the button goes back to | input_system | full_return_mode | none |
  * | Viewport size | input_system | game_viewport_scale | 1 (100 %) |
- * | Viewport keyboard layout | input_system | viewport_keyboard_layout_id_<family> | none |
- * | Keyboard strip zoom/scroll | input_system | <strip>_scale, _horizontal_fraction, _vertical_position, _locked | 1, left 0 / right 1, 0.5, locked |
  * | Active custom profile | input_system | custom_active_profile_<family> | none |
  * | Haptics on | input_system | haptics_enabled | off |
  * | Haptic strength | input_system | haptic_strength_percent | [TouchHaptics.DEFAULT_STRENGTH_PERCENT] |
@@ -77,11 +74,6 @@ class PreferencesManager(context: Context) : MachineSettingsStore {
         const val FULL_KEYBOARD_HIDDEN = "full_keyboard_hidden"
         const val FULL_RETURN_MODE = "full_return_mode"
         const val VIEWPORT_SCALE = "game_viewport_scale"
-        const val VIEWPORT_LAYOUT_PREFIX = "viewport_keyboard_layout_id_"
-        const val CAMERA_SCALE = "_scale"
-        const val CAMERA_HORIZONTAL = "_horizontal_fraction"
-        const val CAMERA_VERTICAL = "_vertical_position"
-        const val CAMERA_LOCKED = "_locked"
         const val ACTIVE_PROFILE_PREFIX = "custom_active_profile_"
         const val HAPTICS_ENABLED = "haptics_enabled"
         const val HAPTIC_STRENGTH = "haptic_strength_percent"
@@ -197,30 +189,6 @@ class PreferencesManager(context: Context) : MachineSettingsStore {
     var gameViewportScale: Float
         get() = inputPrefs.getFloat(Keys.VIEWPORT_SCALE, 1f).coerceIn(Pocket6502Constants.VIEWPORT_SCALE_RANGE)
         set(value) = inputPrefs.save { putFloat(Keys.VIEWPORT_SCALE, value) }
-
-    fun viewportKeyboardLayoutId(family: AppleKeyboardFamily): String? =
-        inputPrefs.getString(Keys.family(Keys.VIEWPORT_LAYOUT_PREFIX, family), null)
-
-    fun setViewportKeyboardLayoutId(family: AppleKeyboardFamily, id: String) {
-        inputPrefs.save { putString(Keys.family(Keys.VIEWPORT_LAYOUT_PREFIX, family), id) }
-    }
-
-    /** Zoom and scroll of one keyboard strip; [prefix] names the strip (e.g. "left"). */
-    fun loadCamera(prefix: String, defaultHorizontalFraction: Float) = KeyboardCameraConfig(
-        scale = inputPrefs.getFloat(prefix + Keys.CAMERA_SCALE, 1f),
-        horizontalFraction = inputPrefs.getFloat(prefix + Keys.CAMERA_HORIZONTAL, defaultHorizontalFraction),
-        verticalFraction = inputPrefs.getFloat(prefix + Keys.CAMERA_VERTICAL, 0.5f),
-        locked = inputPrefs.getBoolean(prefix + Keys.CAMERA_LOCKED, true)
-    )
-
-    fun saveCamera(prefix: String, camera: KeyboardCameraConfig) {
-        inputPrefs.save {
-            putFloat(prefix + Keys.CAMERA_SCALE, camera.scale)
-            putFloat(prefix + Keys.CAMERA_HORIZONTAL, camera.horizontalFraction)
-            putFloat(prefix + Keys.CAMERA_VERTICAL, camera.verticalFraction)
-            putBoolean(prefix + Keys.CAMERA_LOCKED, camera.locked)
-        }
-    }
 
     /** The custom profile in use for [family], or null for none. */
     fun activeCustomProfileId(family: AppleKeyboardFamily): String? =
