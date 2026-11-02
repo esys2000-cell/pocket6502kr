@@ -18,9 +18,12 @@ enum class StripLayer(val label: String) {
     val next: StripLayer get() = entries[(ordinal + 1) % entries.size]
 }
 
-/** Letters: A–M on the left and N–Z on the right, then the commonest punctuation. */
-const val LEFT_LETTERS = "ABCDEFGHIJKLM.,"
-const val RIGHT_LETTERS = "NOPQRSTUVWXYZ'?"
+/**
+ * The letters, A–M on the left and N–Z on the right: 13 cells of each strip's 15. Each
+ * mode fills the last 2 (WORDS: punctuation; SPLIT: CTRL, ESC, ⇧, CAPS).
+ */
+const val LEFT_LETTERS = "ABCDEFGHIJKLM"
+const val RIGHT_LETTERS = "NOPQRSTUVWXYZ"
 
 /**
  * Digits and symbols, for BASIC, DOS and the Monitor. Left: a number pad as on a phone

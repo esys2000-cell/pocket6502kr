@@ -44,7 +44,7 @@ import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.input.KeyActionRegistry
 import com.pocket6502.ui.components.ConfirmDialog
 import com.pocket6502.ui.components.SlideOverlay
-import com.pocket6502.input.ViewportKeyboardLayout
+import com.pocket6502.input.AppleKeyboards
 import kotlin.math.roundToInt
 
 // The custom-controls editor screen: the strips being edited, with the palette (CustomInputPalette.kt) and a control's settings (CustomInputInspector.kt).
@@ -56,7 +56,6 @@ private const val DUPLICATE_NOTE_MS = 4000L
 fun CustomInputEditor(
     profile: CustomInputProfile,
     profileFamily: AppleKeyboardFamily,
-    keyboardLayout: ViewportKeyboardLayout,
     errorMessage: String,
     saving: Boolean,
     sideWidth: Dp,
@@ -437,7 +436,6 @@ fun CustomInputEditor(
                 CustomPalette(
                     profile = profile,
                     profileFamily = profileFamily,
-                    keyboardLayout = keyboardLayout,
                     status = if (controllerView) controller.error.ifBlank { status } else status,
                     hint = if (controllerView) {
                         controller.hint(controllerConnected = controllers.connected.isNotEmpty())
@@ -524,8 +522,7 @@ fun CustomInputEditor(
             } ?: return@let
             val action = control.action.orEmpty()
             val paletteLabel = KeyActionRegistry.shiftedLabel(action)
-                ?: keyboardLayout.keys
-                    .map { it.keyDef }
+                ?: AppleKeyboards.keys(profileFamily)
                     .firstOrNull { it.action == action }
                     ?.let { KeyActionRegistry.paletteLabel(it.action, it.text) }
                 ?: KeyActionRegistry.displayLabel(action)

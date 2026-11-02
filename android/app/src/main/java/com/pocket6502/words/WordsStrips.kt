@@ -26,6 +26,10 @@ import com.pocket6502.input.strips.StripLayer
 import com.pocket6502.input.strips.characters
 import com.pocket6502.input.strips.isCharacter
 
+/** WORDS's letters: A–M and N–Z, then the commonest punctuation. */
+private val LEFT_WORDS_LETTERS = characters(LEFT_LETTERS + ".,")
+private val RIGHT_WORDS_LETTERS = characters(RIGHT_LETTERS + "'?")
+
 /**
  * WORDS's KEYS layer: what a line needs and the other layers lack, the 12 rarer
  * characters and CAPS (IIe). On both strips the characters take the lower rows, near
@@ -39,7 +43,7 @@ private val RIGHT_KEYS = List(6) { NONE } + characters(RARE_CHARACTERS.drop(6)) 
  * key (CAPS) is pressed on the Apple's keyboard.
  */
 internal fun wordsKeys(layer: StripLayer, left: Boolean): List<String> = when (layer) {
-    StripLayer.LETTERS -> characters(if (left) LEFT_LETTERS else RIGHT_LETTERS)
+    StripLayer.LETTERS -> if (left) LEFT_WORDS_LETTERS else RIGHT_WORDS_LETTERS
     StripLayer.DIGITS -> characters(if (left) LEFT_DIGITS else RIGHT_DIGITS)
     StripLayer.KEYS -> if (left) LEFT_KEYS else RIGHT_KEYS
 }

@@ -68,7 +68,7 @@ internal fun GameArea(
     play: PlayInput,
     profiles: CustomProfilesViewModel,
     profileUi: CustomProfilesUiState,
-    screenLayout: ScreenLayoutState,
+    gameViewport: GameViewportState,
     surfaceState: EmulatorSurfaceState,
     words: WordsInput,
     saveStates: SaveStatesState,
@@ -99,7 +99,7 @@ internal fun GameArea(
             screenWidth = maxWidth.value,
             screenHeight = maxHeight.value,
             toolbarHeight = (toolbarHeight + wordsBarHeight).value,
-            viewportScale = screenLayout.gameViewportScale,
+            viewportScale = gameViewport.gameViewportScale,
             keyboardOverPicture = keysOverPicture
         )
         val stripWidth = layout.stripWidth
@@ -140,11 +140,11 @@ internal fun GameArea(
                                 emulator = emulator,
                                 emuState = emuState,
                                 inputMode = inputMode,
-                                screenLayout = screenLayout,
+                                gameViewport = gameViewport,
                                 surfaceState = surfaceState,
                                 words = words,
                                 saveStates = saveStates,
-                                resizable = screenLayout.gameViewportUnlocked && !keysOverPicture,
+                                resizable = gameViewport.gameViewportUnlocked && !keysOverPicture,
                                 height = layout.gameHeight
                             )
 
@@ -167,7 +167,7 @@ internal fun GameArea(
                                 fullKeyboardReturns = input.pulledDown,
                                 customProfileLoaded = play.profileLoaded,
                                 customProfile = play.profile,
-                                gameViewportUnlocked = screenLayout.gameViewportUnlocked,
+                                gameViewportUnlocked = gameViewport.gameViewportUnlocked,
                                 toolbarHeight = toolbarHeight,
                                 quickSwap = drives.quickSwap,
                                 actions = toolbarActions,
@@ -192,7 +192,6 @@ internal fun GameArea(
                 CustomInputEditor(
                     profile = editor?.draft ?: play.profile ?: CustomInputProfile(),
                     profileFamily = editor?.family ?: emuState.keyboardFamily,
-                    keyboardLayout = screenLayout.layoutFor(editor?.family),
                     errorMessage = (profileUi.dialog as? CustomProfileDialog.Error)?.message.orEmpty(),
                     saving = profileUi.saving,
                     sideWidth = stripWidth,
@@ -220,7 +219,7 @@ private fun GamePicture(
     emulator: EmulatorViewModel,
     emuState: EmulatorUiState,
     inputMode: InputMode,
-    screenLayout: ScreenLayoutState,
+    gameViewport: GameViewportState,
     surfaceState: EmulatorSurfaceState,
     words: WordsInput,
     saveStates: SaveStatesState,
@@ -236,7 +235,7 @@ private fun GamePicture(
             .pointerInput(resizable) {
                 if (resizable) {
                     detectTransformGestures { _, _, zoom, _ ->
-                        screenLayout.gameViewportScale = (screenLayout.gameViewportScale * zoom).coerceIn(Pocket6502Constants.VIEWPORT_SCALE_RANGE)
+                        gameViewport.gameViewportScale = (gameViewport.gameViewportScale * zoom).coerceIn(Pocket6502Constants.VIEWPORT_SCALE_RANGE)
                     }
                 }
             }
@@ -274,20 +273,20 @@ private fun GamePicture(
                 modifier = Modifier.align(Alignment.BottomCenter)
             )
         }
-        if (resizable) ResizeControls(screenLayout)
+        if (resizable) ResizeControls(gameViewport)
     }
 }
 
 /** While resizing: FIT (the biggest picture) and the open padlock that ends it. */
 @Composable
-private fun BoxScope.ResizeControls(screenLayout: ScreenLayoutState) {
+private fun BoxScope.ResizeControls(gameViewport: GameViewportState) {
     Row(
         modifier = Modifier.align(Alignment.TopEnd).padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(3.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        ViewportControlButton("FIT") { screenLayout.gameViewportScale = 1f }
-        ViewportLockControl(locked = false) { screenLayout.gameViewportUnlocked = false }
+        ViewportControlButton("FIT") { gameViewport.gameViewportScale = 1f }
+        ViewportLockControl(locked = false) { gameViewport.gameViewportUnlocked = false }
     }
 }
 

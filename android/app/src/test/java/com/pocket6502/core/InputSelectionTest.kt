@@ -8,7 +8,7 @@ import org.junit.Test
 
 class InputSelectionTest {
 
-    private val split = InputSelection.of(InputMode.VIEWPORT_KEYBOARD, keysHidden = false, returnMode = null)
+    private val split = InputSelection.of(InputMode.SPLIT, keysHidden = false, returnMode = null)
     private val touchscreen = InputSelection.of(InputMode.TOUCHSCREEN, keysHidden = false, returnMode = null)
 
     @Test
@@ -55,7 +55,7 @@ class InputSelectionTest {
     fun aDeletedProfileGoesBackToSplit() {
         val pulled = touchscreen.keyboardButton(profileAvailable = true)
         val back = pulled.keyboardButton(profileAvailable = false)
-        assertEquals(InputMode.VIEWPORT_KEYBOARD, back.mode)
+        assertEquals(InputMode.SPLIT, back.mode)
         assertNull(back.returnMode)
     }
 
@@ -107,16 +107,16 @@ class InputSelectionTest {
 
     @Test
     fun aFamilyChangeTurnsCustomIntoSplitInUseOrToGoBackTo() {
-        assertEquals(InputMode.VIEWPORT_KEYBOARD, touchscreen.familyChanged().mode)
+        assertEquals(InputMode.SPLIT, touchscreen.familyChanged().mode)
         val pulled = touchscreen.keyboardButton(profileAvailable = true).familyChanged()
         assertEquals(InputMode.FULL_KEYBOARD, pulled.mode)
-        assertEquals(InputMode.VIEWPORT_KEYBOARD, pulled.returnMode)
+        assertEquals(InputMode.SPLIT, pulled.returnMode)
         assertEquals(split, split.familyChanged())
     }
 
     @Test
     fun aMissingProfileOnlyAffectsCustom() {
-        assertEquals(InputMode.VIEWPORT_KEYBOARD, touchscreen.profileMissing().mode)
+        assertEquals(InputMode.SPLIT, touchscreen.profileMissing().mode)
         val full = touchscreen.chooseFull()
         assertEquals(full, full.profileMissing())
     }
@@ -146,9 +146,9 @@ class InputSelectionTest {
 
     @Test
     fun onlyFullGoesBackAndNeverToFull() {
-        assertNull(InputSelection.of(InputMode.TOUCHSCREEN, false, InputMode.VIEWPORT_KEYBOARD).returnMode)
+        assertNull(InputSelection.of(InputMode.TOUCHSCREEN, false, InputMode.SPLIT).returnMode)
         assertNull(InputSelection.of(InputMode.FULL_KEYBOARD, false, InputMode.FULL_KEYBOARD).returnMode)
-        assertNull(touchscreen.restored("TOUCHSCREEN", "VIEWPORT_KEYBOARD").returnMode)
+        assertNull(touchscreen.restored("TOUCHSCREEN", "SPLIT").returnMode)
     }
 
     @Test
@@ -164,12 +164,15 @@ class InputSelectionTest {
         val pulled = InputSelection.FIRST_LAUNCH.restored("FULL_KEYBOARD", "CUSTOM")
         assertEquals(InputMode.TOUCHSCREEN, pulled.returnMode)
         assertEquals(InputMode.TOUCHSCREEN, InputSelection.FIRST_LAUNCH.restored("CUSTOM", null).mode)
+        assertEquals(InputMode.SPLIT, InputSelection.FIRST_LAUNCH.restored("VIEWPORT_KEYBOARD", null).mode)
     }
 
     @Test
     fun settingsAreReadByTheCurrentNameOnly() {
         // Settings step 2 renames CUSTOM in the settings file before it's read.
         assertNull(InputSelection.parse("CUSTOM"))
+        // And step 5 renames VIEWPORT_KEYBOARD.
+        assertNull(InputSelection.parse("VIEWPORT_KEYBOARD"))
     }
 
     private val controller = InputSelection.of(InputMode.CONTROLLER, keysHidden = false, returnMode = null)

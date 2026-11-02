@@ -34,7 +34,6 @@ import com.pocket6502.input.TouchHaptics
  * | Full keyboard's keys hidden (keyboard button) | input_system | full_keyboard_hidden | on (hidden) |
  * | Keyboard pulled down: the input the button goes back to | input_system | full_return_mode | none |
  * | Viewport size | input_system | game_viewport_scale | 1 (100 %) |
- * | Viewport keyboard layout | input_system | viewport_keyboard_layout_id_<family> | none |
  * | Active custom profile | input_system | custom_active_profile_<family> | none |
  * | Haptics on | input_system | haptics_enabled | off |
  * | Haptic strength | input_system | haptic_strength_percent | [TouchHaptics.DEFAULT_STRENGTH_PERCENT] |
@@ -75,7 +74,6 @@ class PreferencesManager(context: Context) : MachineSettingsStore {
         const val FULL_KEYBOARD_HIDDEN = "full_keyboard_hidden"
         const val FULL_RETURN_MODE = "full_return_mode"
         const val VIEWPORT_SCALE = "game_viewport_scale"
-        const val VIEWPORT_LAYOUT_PREFIX = "viewport_keyboard_layout_id_"
         const val ACTIVE_PROFILE_PREFIX = "custom_active_profile_"
         const val HAPTICS_ENABLED = "haptics_enabled"
         const val HAPTIC_STRENGTH = "haptic_strength_percent"
@@ -191,13 +189,6 @@ class PreferencesManager(context: Context) : MachineSettingsStore {
     var gameViewportScale: Float
         get() = inputPrefs.getFloat(Keys.VIEWPORT_SCALE, 1f).coerceIn(Pocket6502Constants.VIEWPORT_SCALE_RANGE)
         set(value) = inputPrefs.save { putFloat(Keys.VIEWPORT_SCALE, value) }
-
-    fun viewportKeyboardLayoutId(family: AppleKeyboardFamily): String? =
-        inputPrefs.getString(Keys.family(Keys.VIEWPORT_LAYOUT_PREFIX, family), null)
-
-    fun setViewportKeyboardLayoutId(family: AppleKeyboardFamily, id: String) {
-        inputPrefs.save { putString(Keys.family(Keys.VIEWPORT_LAYOUT_PREFIX, family), id) }
-    }
 
     /** The custom profile in use for [family], or null for none. */
     fun activeCustomProfileId(family: AppleKeyboardFamily): String? =

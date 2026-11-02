@@ -59,7 +59,7 @@ import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.input.KeyActionRegistry
 import com.pocket6502.input.KeyDef
-import com.pocket6502.input.ViewportKeyboardLayout
+import com.pocket6502.input.AppleKeyboards
 import com.pocket6502.ui.theme.phosphorClickable
 import kotlin.math.abs
 
@@ -144,7 +144,6 @@ internal fun paletteKeysFor(
 internal fun CustomPalette(
     profile: CustomInputProfile,
     profileFamily: AppleKeyboardFamily,
-    keyboardLayout: ViewportKeyboardLayout,
     status: String,
     /** Gray help line under CANCEL/SAVE; an error ([status]) shows instead. */
     hint: String,
@@ -181,11 +180,8 @@ internal fun CustomPalette(
      */
     topSection: (@Composable () -> Unit)?
 ) {
-    val (regularKeys, specialKeys) = remember(keyboardLayout) {
-        val sortedKeys = keyboardLayout.keys
-            .map { it.keyDef }
-            .filter { it.action != "NONE" }
-            .distinctBy { it.action }
+    val (regularKeys, specialKeys) = remember(profileFamily) {
+        val sortedKeys = AppleKeyboards.keys(profileFamily)
             .sortedWith(
                 compareBy<KeyDef> {
                     KeyActionRegistry.paletteLabel(it.action, it.text).uppercase()

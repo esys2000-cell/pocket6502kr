@@ -594,7 +594,7 @@ private fun InputMenuContent(
     // then the active profile played with a controller or on the screen.
     CommandMenuItem(
         label = "SPLIT",
-        value = if (inputMode == InputMode.VIEWPORT_KEYBOARD) "ACTIVE" else ""
+        value = if (inputMode == InputMode.SPLIT) "ACTIVE" else ""
     ) { onSplit() }
     CommandMenuItem(
         label = "FULL",

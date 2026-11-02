@@ -49,6 +49,22 @@ object SettingsMigrationSteps {
                     input.remove(strip + part)
                 }
             }
+        },
+        SettingsMigration(
+            version = 4,
+            description = "SPLIT's keyboard layout choice retired (one keyboard per Apple model)"
+        ) { stores ->
+            val input = stores.file("input_system")
+            for (family in listOf("apple_ii", "apple_iie")) input.remove("viewport_keyboard_layout_id_$family")
+        },
+        SettingsMigration(
+            version = 5,
+            description = "Input mode VIEWPORT_KEYBOARD renamed SPLIT (input_mode, full_return_mode)"
+        ) { stores ->
+            val input = stores.file("input_system")
+            for (key in listOf("input_mode", "full_return_mode")) {
+                if (input.getString(key) == "VIEWPORT_KEYBOARD") input.putString(key, "SPLIT")
+            }
         }
     )
 }

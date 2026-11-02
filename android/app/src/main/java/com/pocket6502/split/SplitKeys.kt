@@ -11,9 +11,11 @@ import com.pocket6502.input.KeyDef
 import com.pocket6502.input.KeyInputHandler
 import com.pocket6502.input.PhysicalKeyTokens
 import com.pocket6502.input.strips.LEFT_DIGITS
+import com.pocket6502.input.strips.LEFT_LETTERS
 import com.pocket6502.input.strips.NONE
 import com.pocket6502.input.strips.RARE_CHARACTERS
 import com.pocket6502.input.strips.RIGHT_DIGITS
+import com.pocket6502.input.strips.RIGHT_LETTERS
 import com.pocket6502.input.strips.StripLayer
 import com.pocket6502.input.strips.characters
 
@@ -32,8 +34,8 @@ import com.pocket6502.input.strips.characters
 fun splitKeys(layer: StripLayer, left: Boolean, family: AppleKeyboardFamily): List<String> {
     val iie = family == AppleKeyboardFamily.APPLE_IIE
     val keys = when (layer) {
-        StripLayer.LETTERS -> if (left) characters("ABCDEFGHIJKLM") + listOf("CTRL", "ESC")
-            else characters("NOPQRSTUVWXYZ") + if (iie) listOf(SHIFT, "CAPS") else listOf("'", "REPT")
+        StripLayer.LETTERS -> if (left) characters(LEFT_LETTERS) + listOf("CTRL", "ESC")
+            else characters(RIGHT_LETTERS) + if (iie) listOf(SHIFT, "CAPS") else listOf("'", "REPT")
         StripLayer.DIGITS -> characters(if (left) LEFT_DIGITS else RIGHT_DIGITS)
         StripLayer.KEYS -> if (left) listOf(
             NONE, NONE, NONE,

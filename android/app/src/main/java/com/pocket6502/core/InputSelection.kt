@@ -24,7 +24,7 @@ class InputSelection private constructor(
     val pulledDown: Boolean get() = returnMode != null
 
     /** INPUT → SPLIT. */
-    fun chooseSplit(): InputSelection = of(InputMode.VIEWPORT_KEYBOARD, keysHidden, null)
+    fun chooseSplit(): InputSelection = of(InputMode.SPLIT, keysHidden, null)
 
     /** INPUT → FULL: the keys show, and the button hides and shows them. */
     fun chooseFull(): InputSelection = of(InputMode.FULL_KEYBOARD, keysHidden = false, returnMode = null)
@@ -57,7 +57,7 @@ class InputSelection private constructor(
             back == InputMode.TOUCHSCREEN && profileAvailable -> of(InputMode.TOUCHSCREEN, keysHidden, null)
             back == InputMode.CONTROLLER -> of(InputMode.CONTROLLER, keysHidden, null)
             back == InputMode.WORDS -> of(InputMode.WORDS, keysHidden, null)
-            back != null -> of(InputMode.VIEWPORT_KEYBOARD, keysHidden, null)
+            back != null -> of(InputMode.SPLIT, keysHidden, null)
             else -> of(mode, !keysHidden, null)
         }
     }
@@ -68,8 +68,8 @@ class InputSelection private constructor(
      * CONTROLLER stays: without a profile it plays the built-in buttons.
      */
     fun familyChanged(): InputSelection = when {
-        mode == InputMode.TOUCHSCREEN -> of(InputMode.VIEWPORT_KEYBOARD, keysHidden, null)
-        returnMode == InputMode.TOUCHSCREEN -> of(mode, keysHidden, InputMode.VIEWPORT_KEYBOARD)
+        mode == InputMode.TOUCHSCREEN -> of(InputMode.SPLIT, keysHidden, null)
+        returnMode == InputMode.TOUCHSCREEN -> of(mode, keysHidden, InputMode.SPLIT)
         else -> this
     }
 
@@ -78,7 +78,7 @@ class InputSelection private constructor(
      * yet). CONTROLLER stays: it plays the built-in buttons.
      */
     fun profileMissing(): InputSelection =
-        if (mode == InputMode.TOUCHSCREEN) of(InputMode.VIEWPORT_KEYBOARD, keysHidden, null) else this
+        if (mode == InputMode.TOUCHSCREEN) of(InputMode.SPLIT, keysHidden, null) else this
 
     /**
      * A save state's input ([SavedControls.inputMode] and
@@ -117,16 +117,21 @@ class InputSelection private constructor(
 
         /**
          * A mode's name as it's saved now. Settings saying CUSTOM (the old
-         * name for TOUCHSCREEN) are renamed by settings step 2 before this runs.
+         * name for TOUCHSCREEN) or VIEWPORT_KEYBOARD (SPLIT) are renamed by
+         * settings steps 2 and 5 before this runs.
          */
         fun parse(name: String?): InputMode? = InputMode.entries.firstOrNull { it.name == name }
 
         /**
          * A save state's mode name. TOUCHSCREEN was called CUSTOM until
-         * 2026-10-28, and save states are never rewritten (settings steps
-         * don't touch them), so the old name stays readable here for good.
+         * 2026-10-28, and SPLIT VIEWPORT_KEYBOARD until 2026-11-02. Save
+         * states are never rewritten (settings steps don't touch them), so
+         * the old names stay readable here for good.
          */
-        private fun parseSaveState(name: String?): InputMode? =
-            if (name == "CUSTOM") InputMode.TOUCHSCREEN else parse(name)
+        private fun parseSaveState(name: String?): InputMode? = when (name) {
+            "CUSTOM" -> InputMode.TOUCHSCREEN
+            "VIEWPORT_KEYBOARD" -> InputMode.SPLIT
+            else -> parse(name)
+        }
     }
 }
