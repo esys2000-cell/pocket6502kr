@@ -83,8 +83,11 @@ class ScreenshotTour {
         },
         scene("12-shader-curved-ultima") {
             launch { videoShaderId = "curved_crt" }
-            // Origin's logo and the intro come first; the title with its menu after.
+            // Origin's logo, then the intro (still drawing at 45 s, 2026-11-02):
+            // SPACE skips it to the title's menu.
             boot("Ultima V", waitMs = 45_000)
+            pressSpace()
+            settle(5_000)
             shot("12-shader-curved-ultima")
         },
         scene("13-shader-curved-boulder-dash") {
@@ -198,7 +201,7 @@ class ScreenshotTour {
             tap("WRITE PROTECT")
             back()
         },
-        // Autobahn's compilation, playing now. Leaving saves it as the session 19 offers.
+        // Autobahn's compilation, playing now.
         scene("26-compilation-page", "27-programs-on-disk", "29-link-file", "28-start-which-program") {
             launch()
             boot("Autobahn", waitMs = 10_000)
@@ -217,7 +220,11 @@ class ScreenshotTour {
             shot("28-start-which-program")
             tap("CANCEL")
         },
+        // Its own session: Autobahn, left with Home, so CONTINUE has it whatever ran before.
         scene("19-continue") {
+            launch()
+            boot("Autobahn", waitMs = 10_000)
+            leaveKeepingSession()
             launch { sessionOnStart = SessionOnStart.CONTINUE }
             waitFor("▶ CONTINUE")
             shot("19-continue")
