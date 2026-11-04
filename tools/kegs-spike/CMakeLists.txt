@@ -47,6 +47,9 @@ if(KEGS_SPIKE_TOOLS)
   add_executable(kegs_headless kegs_headless.c)
   target_link_libraries(kegs_headless kegs_core)
 
+  add_executable(kegs_relaunch kegs_relaunch.c)
+  target_link_libraries(kegs_relaunch kegs_core)
+
   # The shape the app would load: one shared library, nothing exported yet.
   add_library(kegs SHARED kegs_headless.c)
   target_compile_definitions(kegs PRIVATE main=kegs_headless_main)
