@@ -213,6 +213,10 @@ static int start_kegs(const char *dir, const char *rom) {
         set_error("KEGS didn't start (error %d)", ret);
         return -1;
     }
+    // The 16 Apple II colours (text, lo-res, hi-res) from the masks above,
+    // as KEGS's own drivers do after kegs_init. Without it they're all
+    // black and only super hi-res (its palette is in IIgs memory) shows.
+    video_set_palette();
     kegs_machine_started();
     pthread_mutex_lock(&s_frame_lock);
     s_w = g_mainwin_kimage.a2_width;
