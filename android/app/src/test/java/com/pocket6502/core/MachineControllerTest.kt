@@ -104,6 +104,38 @@ class MachineControllerTest {
     }
 
     @Test
+    fun anExtraReleaseDoesNotCancelTheNextHold() = runBlocking {
+        machine.start(config())
+        machine.hold()
+        machine.release()
+        machine.release() // one too many: ignored
+        assertFalse(machine.pauseWanted())
+        machine.hold()
+        assertTrue(machine.pauseWanted())
+        assertEquals(true, bridge.paused)
+        machine.release()
+        assertEquals(false, bridge.paused)
+    }
+
+    @Test
+    fun anUnpauseThatOvertakesAPauseStillWins() = runBlocking {
+        machine.start(config())
+        // Thread A pauses, and stops inside the native call...
+        val gate = java.util.concurrent.CountDownLatch(1)
+        bridge.pauseGate = gate
+        val a = Thread { machine.setPaused(PauseReason.UI, true) }.apply { start() }
+        assertTrue(bridge.atPauseGate.await(5, java.util.concurrent.TimeUnit.SECONDS))
+        // ...while thread B unpauses. B must not get its native call in first.
+        val b = Thread { machine.setPaused(PauseReason.UI, false) }.apply { start() }
+        Thread.sleep(100)
+        gate.countDown()
+        a.join(5_000)
+        b.join(5_000)
+        assertFalse(machine.pauseWanted())
+        assertEquals("the machine was left paused with no reason: ${bridge.calls}", false, bridge.paused)
+    }
+
+    @Test
     fun keysGoToTheGameInTheBackgroundButNotUnderAMenu() = runBlocking {
         assertFalse(machine.acceptsGameKeys())     // nothing runs
         machine.start(config())

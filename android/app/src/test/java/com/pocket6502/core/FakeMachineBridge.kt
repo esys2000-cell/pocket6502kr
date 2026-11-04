@@ -39,7 +39,20 @@ class FakeMachineBridge : EmulatorBridgeApi {
     }
     override fun nativeRun() { record("run"); running = true }
     override fun nativeStop() { record("stop"); running = false }
-    override fun nativeSetPaused(paused: Boolean) { record("paused=$paused"); this.paused = paused }
+    /** When set, the next nativeSetPaused(true) waits here until it's counted down. */
+    @Volatile var pauseGate: java.util.concurrent.CountDownLatch? = null
+    /** Counted down when a call has reached [pauseGate]. */
+    val atPauseGate = java.util.concurrent.CountDownLatch(1)
+    override fun nativeSetPaused(paused: Boolean) {
+        val gate = pauseGate
+        if (paused && gate != null) {
+            pauseGate = null
+            atPauseGate.countDown()
+            gate.await()
+        }
+        synchronized(calls) { record("paused=$paused") }
+        this.paused = paused
+    }
     override fun nativeReset() = record("reset")
     override fun nativeGetLastError(): String = lastError
     override fun nativeSetVideoMode(videoMode: Int): Int = 0.also { record("video") }

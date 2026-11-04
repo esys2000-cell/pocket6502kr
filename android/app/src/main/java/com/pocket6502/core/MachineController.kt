@@ -57,7 +57,10 @@ enum class ResetAction {
  * RESET means. Knows nothing of Android or the UI, so it can be tested with
  * a fake [bridge].
  *
- * Native calls run on [control], a single thread, so they never overlap.
+ * Lifecycle native calls (start, settings at start-up, stop, reset) run on
+ * [control], a single thread, so they never overlap. Pause changes and quick
+ * calls ([ifAlive]) are made on the caller's thread; the native side locks
+ * each call against the machine's frame and its teardown (jni_lifecycle.cpp).
  * Whole operations that start, stop or change the machine (boot, model
  * switch, save state, disk change) go through [exclusive], so they run one
  * at a time in the order asked.
@@ -100,11 +103,8 @@ class MachineController(
     fun pauseWanted(): Boolean =
         synchronized(pauseReasons) { pauseReasons.isNotEmpty() || pauseHolds > 0 }
 
-    fun setPaused(reason: PauseReason, paused: Boolean) {
-        synchronized(pauseReasons) {
-            if (paused) pauseReasons += reason else pauseReasons -= reason
-        }
-        applyPause()
+    fun setPaused(reason: PauseReason, paused: Boolean) = changePause {
+        if (paused) pauseReasons += reason else pauseReasons -= reason
     }
 
     /** True when keys should go to the machine: it runs and no menu, dialog or editor is open. */
@@ -123,18 +123,29 @@ class MachineController(
     }
 
     /** Keeps the machine paused until [release]. For a hold taken now and let go later, elsewhere. */
-    fun hold() {
-        synchronized(pauseReasons) { pauseHolds++ }
-        applyPause()
-    }
+    fun hold() = changePause { pauseHolds++ }
 
-    fun release() {
-        synchronized(pauseReasons) { pauseHolds-- }
-        applyPause()
-    }
+    /**
+     * Lets go of one [hold]. A release with no hold left does nothing, so a
+     * caller releasing twice can't make a later hold leave the machine running.
+     */
+    fun release() = changePause { if (pauseHolds > 0) pauseHolds-- }
 
-    private fun applyPause() {
-        if (alive) bridge.nativeSetPaused(pauseWanted())
+    /** Re-sends the pause state wanted now (start-up picks up changes made while booting). */
+    private fun applyPause() = changePause {}
+
+    /**
+     * Changes who wants the machine paused, and tells the machine, in one
+     * lock: whichever threads change it, the last native call made matches
+     * the latest state. Without that, a thread could work out "paused", be
+     * overtaken by one that unpauses, and then pause the machine with no
+     * reason left. The native call waits at most for the frame being run.
+     */
+    private inline fun changePause(change: () -> Unit) {
+        synchronized(pauseReasons) {
+            change()
+            if (alive) bridge.nativeSetPaused(pauseReasons.isNotEmpty() || pauseHolds > 0)
+        }
     }
 
     // --- Lifecycle ---
