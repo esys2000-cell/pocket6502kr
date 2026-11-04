@@ -42,11 +42,14 @@ if(KEGS_ANDROID_DRIVERS)
   target_compile_definitions(kegs_core INTERFACE KEGS_SPIKE_AUDIO_RING=1)
 endif()
 
-add_executable(kegs_headless kegs_headless.c)
-target_link_libraries(kegs_headless kegs_core)
+option(KEGS_SPIKE_TOOLS "Build kegs_headless and the bare libkegs.so" ON)
+if(KEGS_SPIKE_TOOLS)
+  add_executable(kegs_headless kegs_headless.c)
+  target_link_libraries(kegs_headless kegs_core)
 
-# The shape the app would load: one shared library, nothing exported yet.
-add_library(kegs SHARED kegs_headless.c)
-target_compile_definitions(kegs PRIVATE main=kegs_headless_main)
-target_compile_options(kegs PRIVATE -fvisibility=hidden)
-target_link_libraries(kegs kegs_core)
+  # The shape the app would load: one shared library, nothing exported yet.
+  add_library(kegs SHARED kegs_headless.c)
+  target_compile_definitions(kegs PRIVATE main=kegs_headless_main)
+  target_compile_options(kegs PRIVATE -fvisibility=hidden)
+  target_link_libraries(kegs kegs_core)
+endif()
