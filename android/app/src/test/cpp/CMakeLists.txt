@@ -8,10 +8,10 @@ enable_testing()
 
 add_executable(android_keyboard_state_test
     android_keyboard_state_test.cpp
-    ../../main/cpp/android_keyboard_state.cpp
+    ../../main/cpp/applewin/android_keyboard_state.cpp
 )
 target_include_directories(android_keyboard_state_test PRIVATE
-    ../../main/cpp
+    ../../main/cpp/applewin
 )
 
 add_test(
