@@ -974,6 +974,19 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             if (!diskSlots.setWriteProtected(drive, on)) return@launchMachineOp
             if (nativeAlive) {
                 val result = machine.onControl { nativeSetWriteProtect(drive, on) }
+                if (result == KegsBridge.ALWAYS_PROTECTED) {
+                    // A .zip/.gz on the IIgs runs from an unpacked copy, so
+                    // writes would never reach the user's file: stays protected.
+                    diskSlots.setWriteProtected(drive, true)
+                    showWriteProtect(drive, true)
+                    // The OK dialog: it pauses the game until it's read.
+                    report(
+                        "This disk is zipped. The IIgs emulator runs it using a temporary unzipped copy. " +
+                            "Any writes do not go back to the zip archive thus write-protection stays ON.\n" +
+                            "To save games on it, unzip it and put the unzipped disk in the drive."
+                    )
+                    return@launchMachineOp
+                }
                 // The next drive-light poll shows what the drive really has.
                 if (result != 0) Log.w(LOG_TAG, "write protect D$drive failed ($result)")
             }
