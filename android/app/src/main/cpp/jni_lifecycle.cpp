@@ -161,13 +161,13 @@ bool fileHasContent(const std::string &path) {
 extern "C" {
 
 JNIEXPORT jstring JNICALL
-Java_com_pocket6502_core_EmulatorBridge_nativeGetLastError(JNIEnv *env, jobject) {
+Java_com_pocket6502_core_AppleWinBridge_nativeGetLastError(JNIEnv *env, jobject) {
     std::lock_guard<std::mutex> lock(gLastErrorMutex);
     return env->NewStringUTF(gLastError.c_str());
 }
 
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_core_EmulatorBridge_nativeInit(
+Java_com_pocket6502_core_AppleWinBridge_nativeInit(
     JNIEnv *env,
     jobject,
     jstring diskPath,
@@ -306,7 +306,7 @@ Java_com_pocket6502_core_EmulatorBridge_nativeInit(
 }
 
 JNIEXPORT void JNICALL
-Java_com_pocket6502_core_EmulatorBridge_nativeRun(JNIEnv *, jobject) {
+Java_com_pocket6502_core_AppleWinBridge_nativeRun(JNIEnv *, jobject) {
     std::lock_guard<std::mutex> lifecycle(gLifecycleMutex);
     if (!gInitialized || gRunning) return;
     gRunning = true;
@@ -315,13 +315,13 @@ Java_com_pocket6502_core_EmulatorBridge_nativeRun(JNIEnv *, jobject) {
 }
 
 JNIEXPORT void JNICALL
-Java_com_pocket6502_core_EmulatorBridge_nativeStop(JNIEnv *, jobject) {
+Java_com_pocket6502_core_AppleWinBridge_nativeStop(JNIEnv *, jobject) {
     std::lock_guard<std::mutex> lifecycle(gLifecycleMutex);
     stopEmulatorLocked();
 }
 
 JNIEXPORT void JNICALL
-Java_com_pocket6502_core_EmulatorBridge_nativeSetPaused(JNIEnv *, jobject, jboolean paused) {
+Java_com_pocket6502_core_AppleWinBridge_nativeSetPaused(JNIEnv *, jobject, jboolean paused) {
     if (!gInitialized) return;
     std::lock_guard<std::mutex> lock(gEmuMutex);
     if (!gInitialized || !gFrame) return;
@@ -337,7 +337,7 @@ Java_com_pocket6502_core_EmulatorBridge_nativeSetPaused(JNIEnv *, jobject, jbool
 }
 
 JNIEXPORT void JNICALL
-Java_com_pocket6502_core_EmulatorBridge_nativeReset(JNIEnv *, jobject) {
+Java_com_pocket6502_core_AppleWinBridge_nativeReset(JNIEnv *, jobject) {
     if (!gInitialized) return;
     std::lock_guard<std::mutex> lock(gEmuMutex);
     if (!gInitialized || !gFrame) return;
@@ -352,7 +352,7 @@ Java_com_pocket6502_core_EmulatorBridge_nativeReset(JNIEnv *, jobject) {
 // START A PROGRAM's outcome for this boot: autostart::Result (0 nothing asked,
 // 1 waiting, 2 started, 3 gave up, 4 DOS didn't use it, 5 cancelled, 6 started without DOS).
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_core_EmulatorBridge_nativeGetAutoStartResult(JNIEnv *, jobject) {
+Java_com_pocket6502_core_AppleWinBridge_nativeGetAutoStartResult(JNIEnv *, jobject) {
     if (!gInitialized) return autostart::NONE;
     std::lock_guard<std::mutex> lock(gEmuMutex);
     return autostart::result();
@@ -366,17 +366,17 @@ constexpr int kMinSpeedPercent = 50;
 constexpr int kMaxSpeedPercent = (SPEED_MAX - 1) * 100 / SPEED_NORMAL;
 
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_core_EmulatorBridge_nativeGetMinSpeedPercent(JNIEnv *, jobject) {
+Java_com_pocket6502_core_AppleWinBridge_nativeGetMinSpeedPercent(JNIEnv *, jobject) {
     return kMinSpeedPercent;
 }
 
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_core_EmulatorBridge_nativeGetMaxSpeedPercent(JNIEnv *, jobject) {
+Java_com_pocket6502_core_AppleWinBridge_nativeGetMaxSpeedPercent(JNIEnv *, jobject) {
     return kMaxSpeedPercent;
 }
 
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_core_EmulatorBridge_nativeSetSpeedPercent(
+Java_com_pocket6502_core_AppleWinBridge_nativeSetSpeedPercent(
     JNIEnv *, jobject, jint percent
 ) {
     if (!gInitialized) return -1;

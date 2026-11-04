@@ -105,7 +105,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     private val touchHaptics = TouchHaptics(application)
 
     /** The native emulator. Only [machine] and [keyInput] talk to it. */
-    private val bridge: EmulatorBridgeApi = EmulatorBridge
+    private val bridge: EmulatorBridgeApi = AppleWinBridge
 
     private val _state = MutableStateFlow(
         EmulatorUiState(

@@ -91,7 +91,7 @@ interface EmulatorBridgeApi {
     fun neutralizeCustomInput()
 }
 
-object EmulatorBridge : EmulatorBridgeApi {
+object AppleWinBridge : EmulatorBridgeApi {
     init {
         System.loadLibrary("pocket6502")
     }

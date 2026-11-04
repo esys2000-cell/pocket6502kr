@@ -214,7 +214,7 @@ class DiskSlotManager(private val context: Context) {
     /**
      * Copies the working copy to the user's file if the game changed it.
      * Never call this while the emulator can write to the working copy: pause
-     * it and call [com.pocket6502.core.EmulatorBridge.nativeFlushDisks], or eject
+     * it and call [com.pocket6502.core.AppleWinBridge.nativeFlushDisks], or eject
      * or stop first.
      */
     fun writeBack(drive: Int): WriteBackResult {
