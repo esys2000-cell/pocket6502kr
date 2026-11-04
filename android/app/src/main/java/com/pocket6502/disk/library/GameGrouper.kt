@@ -1,5 +1,6 @@
 package com.pocket6502.disk.library
 
+import com.pocket6502.core.AppleModel
 import com.pocket6502.disk.DiskSetMatcher
 
 /** One disk row of a game: a file in the folder, or a catalog disk that isn't there. */
@@ -56,6 +57,13 @@ data class LibraryGame(
     /** Whether BOOT would ask without the user's pick. */
     val usualBootAsks: Boolean = false
 ) {
+    /**
+     * BOOT can start it in this build: any Apple II game, and a IIgs game
+     * where the IIgs is offered ([AppleModel.offered]). BOOT picks the
+     * machine ([AppleModel.forGame]).
+     */
+    val canStart: Boolean get() = !isIIgs || AppleModel.IIGS.offered
+
     val presentDisks: List<LibraryDisk> get() = disks.filter { it.present }
     val missingDisks: List<LibraryDisk> get() = disks.filter { !it.present }
     val fullTitle: String get() = if (subtitle != null) "$title: $subtitle" else title

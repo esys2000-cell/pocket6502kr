@@ -44,6 +44,9 @@ import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import androidx.compose.ui.graphics.ImageBitmap
 
+/** The IIgs card's coloured top edge. */
+private val IIGS_EDGE = 3.dp
+
 /** Background and text colour for a generated cover, worked out from the title. */
 private fun coverColors(title: String): Pair<Color, Color> {
     var h = 0
@@ -74,7 +77,7 @@ fun GameCard(
                 width = 1.dp,
                 color = when {
                     selected -> Pocket6502Colors.Phosphor
-                    game.isIIgs -> Pocket6502Colors.BorderMuted
+                    !game.canStart -> Pocket6502Colors.BorderMuted
                     else -> Pocket6502Colors.Divider
                 },
                 shape = shape
@@ -83,12 +86,18 @@ fun GameCard(
     ) {
         Box(modifier = Modifier.fillMaxWidth().aspectRatio(1.46f)) {
             Cover(game, picture, pictureStamp)
+            // A IIgs game: an edge in the IIgs colour, over the picture so
+            // every card stays the same height.
+            if (game.isIIgs && game.canStart) Box(
+                Modifier.align(Alignment.TopCenter).fillMaxWidth().height(IIGS_EDGE)
+                    .background(Pocket6502Colors.IIgsAccent)
+            )
         }
         // Badges sit on a strip under the picture, not on it, so nothing
         // covers the game's title (usually at the top of the screen).
         // Always there and the same height, so every card lines up.
+        // The machine is a badge of its own, on the left, so the count stays.
         val count = when {
-            game.isIIgs -> "IIgs"
             // "PROGRAMS": what's on the disk; the card itself is a title.
             game.contains.size > 1 -> "${game.contains.size} PROGRAMS"
             game.isHardDisk -> "HD"
@@ -104,12 +113,15 @@ fun GameCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (driveMark != null) Badge(driveMark, Pocket6502Colors.Amber)
+            if (game.isIIgs) {
+                if (driveMark != null) Spacer(Modifier.width(4.dp))
+                Badge("IIgs", if (game.canStart) Pocket6502Colors.IIgsAccent else Pocket6502Colors.IIgsBadge)
+            }
             Spacer(Modifier.weight(1f))
             if (count != null) {
                 Badge(
                     count,
                     when {
-                        game.isIIgs -> Pocket6502Colors.IIgsBadge
                         game.contains.size > 1 -> Pocket6502Colors.Amber
                         else -> Pocket6502Colors.Phosphor
                     }
@@ -122,7 +134,7 @@ fun GameCard(
             // (DISK_BROWSER_DESIGN.md section 3). The disk in a drive keeps scrolling.
             Text(
                 text = title,
-                color = if (game.isIIgs) Pocket6502Colors.PhosphorMuted else Pocket6502Colors.Phosphor,
+                color = if (game.canStart) Pocket6502Colors.Phosphor else Pocket6502Colors.PhosphorMuted,
                 fontFamily = Pocket6502FontFamily,
                 fontSize = 12.sp,
                 lineHeight = 14.sp,
@@ -135,7 +147,7 @@ fun GameCard(
             // the subtitle, else the IIgs note, else tags, else "5 of 8 disks".
             val info = when {
                 game.subtitle != null -> game.subtitle
-                game.isIIgs -> "Needs an Apple IIgs"
+                !game.canStart -> "Needs an Apple IIgs"
                 game.tags.isNotEmpty() -> game.tags.joinToString(" · ")
                 game.missingDisks.isNotEmpty() -> "${game.presentDisks.size} of ${game.disks.size} disks"
                 else -> ""
@@ -188,13 +200,13 @@ fun Cover(game: LibraryGame, picture: java.io.File?, pictureStamp: Long) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(if (game.isIIgs) Pocket6502Colors.IIgsCoverBg else bg)
+            .background(if (game.canStart) bg else Pocket6502Colors.IIgsCoverBg)
             .padding(8.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = name.uppercase(),
-            color = if (game.isIIgs) Pocket6502Colors.IIgsCoverText else fg,
+            color = if (game.canStart) fg else Pocket6502Colors.IIgsCoverText,
             fontFamily = Pocket6502FontFamily,
             fontSize = if (name.length > 24) 11.sp else 14.sp,
             lineHeight = if (name.length > 24) 13.sp else 17.sp,

@@ -65,7 +65,7 @@ fun DiskBrowserContent(
         emulator.bootDisk(
             uri, name, path.joinToString("/"), game.isHardDisk, keep,
             title = game.fullTitle, gameDisks = game.disks.map { it.fileName }.toSet(),
-            autoStart = start
+            isIIgsGame = game.isIIgs, autoStart = start
         )
         browser.close()
     }
@@ -116,7 +116,8 @@ fun DiskBrowserContent(
                     onEject = { drive -> emulator.ejectDrive(drive) },
                     onBoot = { game, uri, name, path -> boot(game, uri, name, path, null) },
                     // The original Apple II's ROM waits at the monitor: no START A PROGRAM there.
-                    onStartProgram = if (emuState.appleModel == AppleModel.II) null
+                    // Apple II games start on the II / IIe (AppleModel.forGame), even from the IIgs.
+                    onStartProgram = if (emuState.appleIIModel == AppleModel.II) null
                         else { game, uri, name, path, target -> boot(game, uri, name, path, target) },
                     onShowSaves = { game -> onShowSaves(game.presentDisks.map { it.fileName }.toSet()) },
                     onEditPrograms = { game -> editingPrograms = game },

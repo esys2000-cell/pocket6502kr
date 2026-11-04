@@ -28,6 +28,7 @@ import com.pocket6502.input.TouchHaptics
  * | Setting | File | Key | Default |
  * |---|---|---|---|
  * | Apple model | input_system | apple_model | [AppleModel.DEFAULT] |
+ * | Last II / IIe model (what Apple II games start on, from the IIgs) | input_system | apple_ii_model | the Apple model, if a II / IIe, else [AppleModel.DEFAULT] |
  * | Video mode | input_system | video_mode | [VideoMode.DEFAULT] |
  * | Shader | input_system | video_shader | OFF |
  * | Shader sliders | input_system | shader.<shader>.<setting> | each setting's own |
@@ -70,6 +71,7 @@ class PreferencesManager(context: Context) : MachineSettingsStore {
     private object Keys {
         // input_system
         const val APPLE_MODEL = "apple_model"
+        const val APPLE_II_MODEL = "apple_ii_model"
         const val VIDEO_MODE = "video_mode"
         const val VIDEO_SHADER = "video_shader"
         const val SHADER_SETTING_PREFIX = "shader."
@@ -117,6 +119,20 @@ class PreferencesManager(context: Context) : MachineSettingsStore {
     var appleModelId: Int
         get() = inputPrefs.getInt(Keys.APPLE_MODEL, AppleModel.DEFAULT.nativeId)
         set(value) = inputPrefs.save { putInt(Keys.APPLE_MODEL, value) }
+
+    /**
+     * The II / IIe last used ([AppleModel.isAppleII]): Apple II games start on
+     * it while the IIgs is the current machine ([AppleModel.forGame]). Before
+     * it was first saved, the Apple model, if that's a II / IIe.
+     */
+    var appleIIModel: AppleModel
+        get() = AppleModel.fromNativeId(inputPrefs.getInt(Keys.APPLE_II_MODEL, -1))?.takeIf { it.isAppleII }
+            ?: AppleModel.fromNativeId(appleModelId)?.takeIf { it.isAppleII }
+            ?: AppleModel.DEFAULT
+        set(value) {
+            require(value.isAppleII) { "$value isn't an Apple II model" }
+            inputPrefs.save { putInt(Keys.APPLE_II_MODEL, value.nativeId) }
+        }
 
     override var videoModeIndex: Int
         get() = inputPrefs.getInt(Keys.VIDEO_MODE, VideoMode.DEFAULT.nativeIndex)

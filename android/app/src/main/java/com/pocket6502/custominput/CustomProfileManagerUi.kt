@@ -36,7 +36,7 @@ import com.pocket6502.ui.components.FindBar
 import com.pocket6502.ui.components.rememberUniqueKeys
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
-import com.pocket6502.core.EmulatorViewModel
+import com.pocket6502.core.AppleModel
 import com.pocket6502.core.compatibilityDescription
 import com.pocket6502.core.keyboardFamiliesOf
 import com.pocket6502.core.profileLabel
@@ -292,7 +292,7 @@ fun ProfileFamilyTabs(
 }
 
 /** The PROFILES tabs: the IIgs's appears where the IIgs is offered (debug builds, for now). */
-private val PROFILE_FAMILIES = keyboardFamiliesOf(EmulatorViewModel.APPLE_MODEL_OPTIONS)
+private val PROFILE_FAMILIES = keyboardFamiliesOf(AppleModel.OFFERED)
 
 @Composable
 private fun ProfileFamilyTab(

@@ -7,8 +7,8 @@ import org.junit.Test
 /** What each model has, which the menus show or leave out. */
 class AppleModelFeaturesTest {
     @Test
-    fun theIigsHasNoMockingboardAndNoCrtModes() {
-        assertFalse("SYS → AUDIO leaves out MOCKINGBOARD", AppleModel.IIGS.hasMockingboard)
+    fun theIigsMenusLeaveOutMockingboardVolumeAndCrtModes() {
+        assertFalse("SYS → AUDIO leaves out MOCKINGBOARD: its volume doesn't reach KEGS", AppleModel.IIGS.hasMockingboard)
         assertFalse("VIEW leaves out VIDEO: KEGS ignores AppleWin's CRT modes", AppleModel.IIGS.hasVideoModes)
     }
 

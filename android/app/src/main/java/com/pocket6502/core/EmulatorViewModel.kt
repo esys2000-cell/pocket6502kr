@@ -68,6 +68,8 @@ data class EmulatorUiState(
     val speakerVolumePercent: Int = Pocket6502Constants.DEFAULT_VOLUME_PERCENT,
     val mockingboardVolumePercent: Int = Pocket6502Constants.DEFAULT_VOLUME_PERCENT,
     val appleModel: AppleModel = AppleModel.DEFAULT,
+    /** The II / IIe in use, or last used when the IIgs is: Apple II games start on it ([AppleModel.forGame]). */
+    val appleIIModel: AppleModel = AppleModel.DEFAULT,
     val videoMode: VideoMode = VideoMode.DEFAULT,
     val videoShader: ShaderSpec = ShaderCatalog.OFF,
     /** Slider percent per shader setting, keyed by [ShaderCatalog.settingKey]. */
@@ -125,6 +127,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             speakerVolumePercent = prefs.speakerVolumePercent,
             mockingboardVolumePercent = prefs.mockingboardVolumePercent,
             appleModel = AppleModel.fromNativeIdOrDefault(prefs.appleModelId),
+            appleIIModel = prefs.appleIIModel,
             videoMode = VideoMode.fromIndexOrDefault(prefs.videoModeIndex),
             videoShader = ShaderCatalog.byIdOrOff(prefs.videoShaderId),
             shaderSettingPercents = prefs.shaderSettingPercents(),
@@ -995,12 +998,22 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         keepDrives: Set<Int>,
         title: String?,
         gameDisks: Set<String>,
+        /** A IIgs game (the catalog says so): it starts on the IIgs, any other on a II / IIe. */
+        isIIgsGame: Boolean,
         /** START A PROGRAM: start this file instead of the disk's menu. */
         autoStart: AutoStart.Target? = null
     ) {
         launchMachineOp {
             val drive = if (hardDisk) DiskSlotManager.DRIVE_HD else DiskSlotManager.DRIVE_1
-            if (hardDisk) {
+            // The machine follows the game (AppleModel.forGame). Switching
+            // engines stops the old machine first, so the new disk isn't put in
+            // a drive that can't take it (an 800K disk in AppleWin's Disk II).
+            val model = AppleModel.forGame(isIIgsGame, _state.value.appleIIModel)
+            val switching = model != _state.value.appleModel
+            if (switching) {
+                if (!switchModelLocked(model, hardDisk)) return@launchMachineOp
+                if (nativeAlive) stopMachineLocked()
+            } else if (hardDisk) {
                 syncRomsForBoot(_state.value.appleModel.nativeId, hardDisk = true).warning?.let(::report)
             }
             if (!loadDiskFromUriLocked(uri, name, drive, folderPath)) return@launchMachineOp
@@ -1021,12 +1034,16 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             // restarts, so the machine comes up without the HDD card.
             // START A PROGRAM is armed when the machine is built, so it always restarts.
             // The IIgs's reset doesn't start the disks (MachineController.resetStartsDisks).
-            val restart = hardDisk || DiskSlotManager.DRIVE_HD in others || autoStart != null ||
+            // A new model is a new machine.
+            val restart = switching || hardDisk || DiskSlotManager.DRIVE_HD in others || autoStart != null ||
                 !machine.resetStartsDisks
             val game = RunningGame(title, name, folderPath, gameDisks)
             if (nativeAlive && !restart) {
                 machine.warmReset()
                 _state.update { it.copy(runningGame = game) }
+            } else if (switching) {
+                // switchModelLocked checked the new model's ROMs just now.
+                report(startMachineLocked(game, autoStart))
             } else {
                 bootDrivesLocked(game, autoStart)?.let(::report)
             }
@@ -1241,6 +1258,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
      */
     private fun useModel(model: AppleModel) {
         prefs.appleModelId = model.nativeId
+        if (model.isAppleII) prefs.appleIIModel = model
         settings.rejectedSpeedPresets(model).takeIf { it.isNotEmpty() }?.let { rejected ->
             Log.w(
                 LOG_TAG,
@@ -1250,6 +1268,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         }
         _state.update { it.copy(
             appleModel = model,
+            appleIIModel = if (model.isAppleII) model else it.appleIIModel,
             speedPresets = settings.speedPresets(model),
             speedPercent = settings.speedPercent(model)
         ) }
@@ -1262,19 +1281,28 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         launchMachineOp {
             if (requestedModelId != modelId) return@launchMachineOp
             if (modelId == _state.value.appleModel.nativeId) return@launchMachineOp
-            val hardDisk = diskSlots.currentHdPath != null
-            val romSync = syncRomsForBoot(modelId, hardDisk)
-            if (!romSync.canBoot) return@launchMachineOp
-            val missing = missingRoms(modelId, hardDisk)
-            if (missing.isNotEmpty()) {
-                showRomSetup(RomSetup.missingMessage("The requested model requires: ", missing))
-                return@launchMachineOp
-            }
-            useModel(AppleModel.fromNativeIdOrDefault(modelId))
-            // The ROMs were checked above, for the new model.
-            romSync.warning?.let(::report)
+            val model = AppleModel.fromNativeIdOrDefault(modelId)
+            if (!switchModelLocked(model, hardDisk = diskSlots.currentHdPath != null)) return@launchMachineOp
             if (nativeAlive) report(startMachineLocked(gameFromDrives()))
         }
+    }
+
+    /**
+     * Makes [model] the current one, once its ROMs are there; false, with ROM
+     * setup open, when they aren't. Doesn't restart the machine: the caller
+     * does. Call inside machine.exclusive.
+     */
+    private suspend fun switchModelLocked(model: AppleModel, hardDisk: Boolean): Boolean {
+        val romSync = syncRomsForBoot(model.nativeId, hardDisk)
+        if (!romSync.canBoot) return false
+        val missing = missingRoms(model.nativeId, hardDisk)
+        if (missing.isNotEmpty()) {
+            showRomSetup(RomSetup.missingMessage("The ${model.label} requires: ", missing))
+            return false
+        }
+        useModel(model)
+        romSync.warning?.let(::report)
+        return true
     }
 
     fun selectVideoMode(modeIndex: Int) {
@@ -1392,8 +1420,5 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     companion object {
         private const val LOG_TAG = "EmulatorViewModel"
-        /** The IIgs is in debug builds only until it's done (IIGS_DESIGN.md section 10). */
-        val APPLE_MODEL_OPTIONS: List<AppleModel> =
-            AppleModel.entries.filter { it != AppleModel.IIGS || BuildConfig.DEBUG }
     }
 }

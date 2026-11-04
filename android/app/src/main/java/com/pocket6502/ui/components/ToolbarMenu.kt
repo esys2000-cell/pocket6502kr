@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.pocket6502.core.EmulatorUiState
 import com.pocket6502.core.HapticsUi
 import com.pocket6502.input.TouchHaptics
-import com.pocket6502.core.EmulatorViewModel
+import com.pocket6502.core.AppleModel
 import com.pocket6502.core.InputMode
 import com.pocket6502.core.MachineSpeeds
 import com.pocket6502.core.SessionOnStart
@@ -556,7 +556,7 @@ private fun SystemMenuContent(
         }
         SystemMenuPage.MODEL -> {
             CommandMenuItem("<  SYSTEM") { onPageChange(SystemMenuPage.ROOT) }
-            EmulatorViewModel.APPLE_MODEL_OPTIONS.forEach { model ->
+            AppleModel.OFFERED.forEach { model ->
                 CommandMenuItem(
                     label = model.label,
                     value = if (model == emuState.appleModel) "ACTIVE" else ""
