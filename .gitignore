@@ -1,5 +1,7 @@
 # Upstream emulator is maintained in its own repository.
 AppleWin-audetto/
+# KEGS 1.38 (Apple IIgs), unpacked from kegs.sourceforge.net/kegs.1.38.zip.
+KEGS/
 
 # Project-internal docs (not for public repo): every .md in the root
 # except the README, and working review lists for the catalog.
