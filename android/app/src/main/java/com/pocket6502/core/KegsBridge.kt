@@ -92,6 +92,7 @@ internal object KegsNative {
     @JvmStatic external fun nativeGetLastError(): String
     @JvmStatic external fun nativeCopyFrameToBitmap(bitmap: Bitmap, force: Boolean): Int
     @JvmStatic external fun nativeSnapshotFrame(): IntArray?
+    @JvmStatic external fun nativeReadTextScreen(): IntArray?
     @JvmStatic external fun nativeKeyDown(pressToken: Long, appleKey: Int)
     @JvmStatic external fun nativeKeyUp(pressToken: Long)
     @JvmStatic external fun nativeReleaseAllKeys()
@@ -262,6 +263,8 @@ object KegsBridge : EmulatorBridgeApi {
     override fun nativeCopyFrameToBitmap(bitmap: Bitmap, force: Boolean): Int =
         KegsNative.nativeCopyFrameToBitmap(bitmap, force)
     override fun nativeSnapshotFrame(): IntArray? = KegsNative.nativeSnapshotFrame()
+    /** WORDS: the 40/80-column text screen, as AppleWin gives it; flags 0 under graphics or super hi-res. */
+    override fun nativeReadTextScreen(): IntArray? = KegsNative.nativeReadTextScreen()
 
     override fun nativeInsertDisk(path: String, drive: Int): Int = insert(drive - 1, path)
     override fun nativeEjectDisk(drive: Int): Int = eject(drive - 1)

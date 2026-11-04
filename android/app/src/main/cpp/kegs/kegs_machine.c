@@ -499,10 +499,45 @@ int kegs_machine_set_speed_percent(int percent) {
     }
     // ZipGS at whole MHz; KEGS takes the new speed at the next frame
     // (run_a2_one_vbl's setup_zip_speeds).
-    int mhz = (int)(2.8 * percent / 100 + 0.5);
+    int mhz = (int)(KEGS_STOCK_MHZ * percent / 100 + 0.5);
     g_zip_speed_mhz = mhz;
     g_limit_speed = 3;
-    return (int)(mhz * 100 / 2.8 + 0.5);
+    return (int)(mhz * 100 / KEGS_STOCK_MHZ + 0.5);
+}
+
+extern int g_cur_a2_stat;
+extern const int g_screen_index[];
+
+int kegs_machine_read_text_screen(int *out, int cap) {
+    if (cap < KEGS_TEXT_SCREEN_MAX) return 0;
+    word32 stat = (word32)g_cur_a2_stat;
+    int col80 = (stat & ALL_STAT_VID80) != 0;
+    // With 80STORE on, PAGE2 picks the aux bank, not page 2 (as KEGS's
+    // own drawing does, video_all_stat_to_filt_stat).
+    int page2 = (stat & ALL_STAT_PAGE2) && !(stat & ALL_STAT_ST80);
+    int flags = 0;
+    if (!(stat & ALL_STAT_SUPER_HIRES)) {
+        if (stat & ALL_STAT_TEXT) flags |= KEGS_TEXT_MODE;
+        if (stat & ALL_STAT_MIX_T_GR) flags |= KEGS_TEXT_MIXED;
+        if (flags && page2) flags |= KEGS_TEXT_PAGE2;
+    }
+    int columns = col80 ? 80 : 40;
+    int n = 0;
+    out[n++] = flags;
+    out[n++] = columns;
+    // The IIgs shows the text from banks E0 (main) and E1 (aux, the even
+    // columns at 80), whatever bank 0 has (shadowing copies it there).
+    const byte *main = g_slow_memory_ptr;
+    const byte *aux = g_slow_memory_ptr + 0x10000;
+    int base = page2 ? 0x800 : 0x400;
+    for (int row = 0; row < KEGS_TEXT_ROWS; row++) {
+        int at = base + g_screen_index[row];
+        for (int x = 0; x < 40; x++) {
+            if (col80) out[n++] = aux[at + x];
+            out[n++] = main[at + x];
+        }
+    }
+    return n;
 }
 
 int kegs_machine_write_start_config(const char *path, const char *disk, int slot,

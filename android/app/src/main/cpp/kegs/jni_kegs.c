@@ -593,6 +593,24 @@ Java_com_pocket6502_core_KegsNative_nativeDriveLight(JNIEnv *env, jclass cls, ji
     return out;
 }
 
+// INPUT -> WORDS: [flags, columns, 24 x columns bytes] (kegs_machine_read_text_screen),
+// or null with no machine.
+JNIEXPORT jintArray JNICALL
+Java_com_pocket6502_core_KegsNative_nativeReadTextScreen(JNIEnv *env, jclass cls) {
+    (void)cls;
+    if (!atomic_load(&s_machine)) return NULL;
+    int screen[KEGS_TEXT_SCREEN_MAX];
+    pthread_mutex_lock(&s_emu_lock);
+    int n = kegs_machine_read_text_screen(screen, KEGS_TEXT_SCREEN_MAX);
+    pthread_mutex_unlock(&s_emu_lock);
+    if (n <= 0) return NULL;
+    jint values[KEGS_TEXT_SCREEN_MAX];
+    for (int i = 0; i < n; i++) values[i] = (jint)screen[i];
+    jintArray out = (*env)->NewIntArray(env, n);
+    if (out) (*env)->SetIntArrayRegion(env, out, 0, n, values);
+    return out;
+}
+
 // ---- mouse (any thread; queued for the emulator thread) ----
 
 // Touchpad: move the pointer by [dx], [dy] (640x400 IIgs pixels) with the

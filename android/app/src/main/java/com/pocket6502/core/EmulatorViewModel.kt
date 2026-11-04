@@ -481,7 +481,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             audioMuted = current.audioMuted,
             autoStart = autoStart,
             drive1Protected = diskSlots.isWriteProtected(DiskSlotManager.DRIVE_1),
-            drive2Protected = diskSlots.isWriteProtected(DiskSlotManager.DRIVE_2)
+            drive2Protected = diskSlots.isWriteProtected(DiskSlotManager.DRIVE_2),
+            capsLock = keyInput.capsLockActive
         )
         when (val result = machine.start(config, afterInit)) {
             is StartResult.Failed -> {

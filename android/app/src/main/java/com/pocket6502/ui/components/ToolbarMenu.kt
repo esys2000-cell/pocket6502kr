@@ -283,6 +283,7 @@ fun EmulatorToolbar(
                     ViewMenuContent(
                         page = viewMenuPage,
                         videoMode = emuState.videoMode,
+                        hasVideoModes = emuState.appleModel.hasVideoModes,
                         videoShader = emuState.videoShader,
                         shaderSettingPercents = emuState.shaderSettingPercents,
                         gameViewportUnlocked = gameViewportUnlocked,
@@ -504,8 +505,12 @@ private fun SystemMenuContent(
             ) { onPageChange(SystemMenuPage.SPEED) }
             CommandMenuItem(
                 label = "AUDIO",
-                value = if (emuState.audioMuted) "MUTED"
-                else "S ${emuState.speakerVolumePercent}%  MB ${emuState.mockingboardVolumePercent}%",
+                value = when {
+                    emuState.audioMuted -> "MUTED"
+                    emuState.appleModel.hasMockingboard ->
+                        "S ${emuState.speakerVolumePercent}%  MB ${emuState.mockingboardVolumePercent}%"
+                    else -> "${emuState.speakerVolumePercent}%"
+                },
                 opensPage = true
             ) { onPageChange(SystemMenuPage.AUDIO) }
             CommandMenuItem(
@@ -541,11 +546,13 @@ private fun SystemMenuContent(
                 value = emuState.speakerVolumePercent,
                 onValueChange = onSelectSpeakerVolume
             )
-            CommandMenuSlider(
-                label = "MOCKINGBOARD",
-                value = emuState.mockingboardVolumePercent,
-                onValueChange = onSelectMockingboardVolume
-            )
+            if (emuState.appleModel.hasMockingboard) {
+                CommandMenuSlider(
+                    label = "MOCKINGBOARD",
+                    value = emuState.mockingboardVolumePercent,
+                    onValueChange = onSelectMockingboardVolume
+                )
+            }
         }
         SystemMenuPage.MODEL -> {
             CommandMenuItem("<  SYSTEM") { onPageChange(SystemMenuPage.ROOT) }
@@ -682,6 +689,8 @@ private fun HapticsMenuPage(
 private fun ViewMenuContent(
     page: ViewMenuPage,
     videoMode: VideoMode,
+    /** False on the IIgs, which has no CRT colour modes: VIDEO is left out. */
+    hasVideoModes: Boolean,
     videoShader: ShaderSpec,
     shaderSettingPercents: Map<String, Int>,
     gameViewportUnlocked: Boolean,
@@ -707,11 +716,13 @@ private fun ViewMenuContent(
                 enabled = viewportAdjustable
             ) { onViewportToggle() }
             CommandMenuItem("MAX VIEWPORT", enabled = viewportAdjustable) { onViewportMax() }
-            CommandMenuItem(
-                label = "VIDEO",
-                value = videoMode.label,
-                opensPage = true
-            ) { onPageChange(ViewMenuPage.VIDEO) }
+            if (hasVideoModes) {
+                CommandMenuItem(
+                    label = "VIDEO",
+                    value = videoMode.label,
+                    opensPage = true
+                ) { onPageChange(ViewMenuPage.VIDEO) }
+            }
             CommandMenuItem(
                 label = "SHADER",
                 value = videoShader.shortLabel,

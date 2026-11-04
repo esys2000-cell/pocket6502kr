@@ -82,7 +82,21 @@ void kegs_machine_set_startup_slot(int slot);
 // now running, or -2 outside KEGS_MIN..MAX. Emulator thread, or locked.
 #define KEGS_MIN_SPEED_PERCENT 37   // 1.024 MHz
 #define KEGS_MAX_SPEED_PERCENT 286  // 8 MHz
+#define KEGS_STOCK_MHZ 2.8          // 100%: a stock IIgs's fast speed
 int kegs_machine_set_speed_percent(int percent);
+
+// INPUT -> WORDS: the text screen, as AppleWin's nativeReadTextScreen gives
+// it (AppleTextScreen.from): [flags, columns, 24 x columns bytes as stored].
+// flags: KEGS_TEXT_MODE (all text), KEGS_TEXT_MIXED (4 lines under
+// graphics), KEGS_TEXT_PAGE2; 0 for graphics only and super hi-res, which
+// have no text to read. Returns how many ints it wrote, or 0 if [cap] is
+// under KEGS_TEXT_SCREEN_MAX. Emulator thread, or locked.
+#define KEGS_TEXT_MODE 1
+#define KEGS_TEXT_MIXED 2
+#define KEGS_TEXT_PAGE2 4
+#define KEGS_TEXT_ROWS 24
+#define KEGS_TEXT_SCREEN_MAX (2 + KEGS_TEXT_ROWS * 80)
+int kegs_machine_read_text_screen(int *out, int cap);
 
 // Write config.kegs for a start: the disk lines (same placement as
 // kegs_machine_new), plus the battery RAM lines (bram1/bram3) kept from the

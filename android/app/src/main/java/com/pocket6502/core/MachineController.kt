@@ -32,7 +32,13 @@ data class MachineConfig(
     val autoStart: AutoStart.Target? = null,
     /** WRITE PROTECT set by the user for the disks in D1 and D2 (inserting a disk reads it from the file instead). */
     val drive1Protected: Boolean = false,
-    val drive2Protected: Boolean = false
+    val drive2Protected: Boolean = false,
+    /**
+     * The app's CAPS LOCK ([com.pocket6502.input.KeyInputHandler.capsLockActive]),
+     * given to every new machine: a new IIgs starts with its CAPS LOCK key up,
+     * and programs that read the key ($C025) must see what the app shows.
+     */
+    val capsLock: Boolean = true
 )
 
 sealed class StartResult {
@@ -201,6 +207,7 @@ class MachineController(
             bridge.nativeSetSpeakerVolume(config.speakerVolumePercent).let { if (it < 0) failed += "speaker $it" }
             bridge.nativeSetMockingboardVolume(config.mockingboardVolumePercent).let { if (it < 0) failed += "Mockingboard $it" }
             bridge.nativeSetAudioMuted(config.audioMuted)
+            bridge.nativeSetCapsLock(config.capsLock)
             if (failed.isNotEmpty()) messages += "Settings failed: ${failed.joinToString()}"
 
             afterInit?.invoke(bridge)?.let(messages::addAll)

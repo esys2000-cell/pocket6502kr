@@ -28,6 +28,23 @@ static int s_fail;
     if (cond) { printf("ok    "); } else { printf("FAIL  "); s_fail++; } \
     printf(__VA_ARGS__); printf("\n"); } while (0)
 
+// [want] on any row of a kegs_machine_read_text_screen result, the bytes
+// decoded as AppleTextScreen.char does (normal text is high-bit ASCII).
+static int text_screen_has(const int *scr, const char *want) {
+    int columns = scr[1];
+    for (int r = 0; r < 24; r++) {
+        char line[81];
+        for (int x = 0; x < columns; x++) {
+            int b = scr[2 + r * columns + x] & 0xff;
+            int c = b >= 0x80 ? (b & 0x7f) : ((b & 0x3f) < 0x20 ? (b & 0x3f) + 0x40 : (b & 0x3f));
+            line[x] = (char)c;
+        }
+        line[columns] = 0;
+        if (strstr(line, want)) return 1;
+    }
+    return 0;
+}
+
 static void run(int frames) {
     for (int i = 0; i < frames; i++) kegs_machine_frame();
 }
@@ -426,6 +443,29 @@ int main(int argc, char **argv) {
               "Open Apple key is Command: $C061=%d (>=128), $C025=%#x (bit 7)", c061, c025);
     }
 
+    // CAPS LOCK as the app sets it at every start (MachineConfig.capsLock):
+    // the modifier register $C025 bit 2 follows it, on and off.
+    {
+        int caps[2] = { -1, -1 };
+        for (int on = 1; on >= 0; on--) {
+            kegs_machine_set_caps_lock(on);
+            run(10);
+            kegs_machine_type('\r');
+            run(30);
+            const char *prog = "HOME:PRINT PEEK(49189)\r";
+            kegs_machine_paste((const unsigned char *)prog, (int)strlen(prog));
+            run(120);
+            char t[24][41];
+            screen_text(t);
+            for (int r = 0; r < 24; r++) {
+                int v;
+                if (sscanf(t[r], "%d", &v) == 1) caps[on] = v;
+            }
+        }
+        CHECK(caps[1] >= 0 && (caps[1] & 0x04) && caps[0] >= 0 && !(caps[0] & 0x04),
+              "CAPS LOCK reaches the IIgs: $C025 %#x with it on, %#x off (bit 2)", caps[1], caps[0]);
+    }
+
     // The RESET key with CTRL (0x105), as the app sends it, breaks a program
     // that never ends: the screen was cleared, and only a reset brings ] back.
     {
@@ -473,6 +513,45 @@ int main(int argc, char **argv) {
               "speed: the loop took %d frames at 1 MHz, %d at 2.8 MHz, %d at 8 MHz",
               frames[0], frames[1], frames[2]);
         kegs_machine_set_speed_percent(100);
+    }
+
+    // WORDS (kegs_machine_read_text_screen): the text screen as the app
+    // reads it, at 40 and 80 columns; super hi-res has no text.
+    {
+        static int scr[KEGS_TEXT_SCREEN_MAX];
+        CHECK(kegs_machine_read_text_screen(scr, KEGS_TEXT_SCREEN_MAX - 1) == 0,
+              "text screen: too small a buffer is refused");
+        static const char hello[] = "HOME:PRINT \"LAMP BOX\"\r";
+        kegs_machine_paste((const unsigned char *)hello, (int)strlen(hello));
+        run(120);
+        int n = kegs_machine_read_text_screen(scr, KEGS_TEXT_SCREEN_MAX);
+        CHECK(n == 2 + 24 * 40 && scr[0] == KEGS_TEXT_MODE && scr[1] == 40 && text_screen_has(scr, "LAMP BOX"),
+              "text screen at 40 columns: flags %d, %d columns, LAMP BOX on it", scr[0], scr[1]);
+
+        static const char col80[] = "PR#3\rHOME:PRINT \"BRASS LANTERN\"\r";
+        kegs_machine_paste((const unsigned char *)col80, (int)strlen(col80));
+        run(180);
+        n = kegs_machine_read_text_screen(scr, KEGS_TEXT_SCREEN_MAX);
+        // Every other letter is in aux memory: the word reads whole only if both banks are.
+        CHECK(n == 2 + 24 * 80 && scr[1] == 80 && text_screen_has(scr, "BRASS LANTERN"),
+              "text screen at 80 columns (aux columns read too): BRASS LANTERN on it");
+
+        // NEWVIDEO ($C029) bit 7: super hi-res on, then back.
+        static const char shr[] = "POKE 49193,PEEK(49193)+128\r";
+        kegs_machine_paste((const unsigned char *)shr, (int)strlen(shr));
+        run(60);
+        kegs_machine_read_text_screen(scr, KEGS_TEXT_SCREEN_MAX);
+        int shr_flags = scr[0];
+        // Typed blind: the screen is super hi-res now.
+        static const char back[] = "POKE 49193,PEEK(49193)-128\r";
+        kegs_machine_paste((const unsigned char *)back, (int)strlen(back));
+        run(60);
+        kegs_machine_read_text_screen(scr, KEGS_TEXT_SCREEN_MAX);
+        CHECK(shr_flags == 0 && scr[0] == KEGS_TEXT_MODE,
+              "super hi-res has no text (flags %d), text again after (flags %d)", shr_flags, scr[0]);
+        static const char col40[] = "PR#0\r";
+        kegs_machine_paste((const unsigned char *)col40, (int)strlen(col40));
+        run(60);
     }
 
     // Battery RAM: the ROM set it up at boot and KEGS saved it by itself.
