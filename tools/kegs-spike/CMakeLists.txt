@@ -8,6 +8,8 @@ cmake_minimum_required(VERSION 3.22)
 project(kegs_spike C)
 
 set(KEGS_SRC "${CMAKE_CURRENT_LIST_DIR}/../../KEGS/src" CACHE PATH "KEGS 1.38 src directory")
+# Our Android glue for KEGS (shared with the app): kegs_machine, drivers.
+set(KEGS_GLUE "${CMAKE_CURRENT_LIST_DIR}/../../android/app/src/main/cpp/kegs")
 
 # OBJECTS from KEGS/src/Makefile (ldvars), plus compile_time.c. Left out:
 # xdriver, windriver, macsnd_driver, win32snd_driver, pulseaudio_driver.
@@ -37,15 +39,15 @@ if(KEGS_ANDROID_DRIVERS)
   list(FILTER KEGS_CORE_SOURCES EXCLUDE REGEX "/(sound_driver|scc_unixdriver)\\.c$")
   set_property(TARGET kegs_core PROPERTY SOURCES "${KEGS_CORE_SOURCES}")
   target_sources(kegs_core PRIVATE
-    "${CMAKE_CURRENT_LIST_DIR}/android_sound_driver.c"
-    "${CMAKE_CURRENT_LIST_DIR}/android_scc_stub.c")
+    "${KEGS_GLUE}/android_sound_driver.c"
+    "${KEGS_GLUE}/android_scc_stub.c")
   target_compile_definitions(kegs_core INTERFACE KEGS_SPIKE_AUDIO_RING=1)
 endif()
 
 # What the app adds on top of KEGS: frame step, new machine, key input,
 # battery RAM config (kegs_machine.h). Shared by the app and the PC tests.
-add_library(kegs_machine STATIC kegs_machine.c)
-target_include_directories(kegs_machine PUBLIC "${CMAKE_CURRENT_LIST_DIR}")
+add_library(kegs_machine STATIC "${KEGS_GLUE}/kegs_machine.c")
+target_include_directories(kegs_machine PUBLIC "${KEGS_GLUE}")
 target_link_libraries(kegs_machine PUBLIC kegs_core)
 set_target_properties(kegs_machine PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
