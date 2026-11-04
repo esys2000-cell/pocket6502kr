@@ -199,6 +199,10 @@ static int start_kegs(const char *dir, const char *rom) {
                      "-audio", "1", NULL };
     int ret = parse_argv(7, argv, 1);
     if (ret == 0) {
+        // No KEGS status lines (speed, disk tracks) under the picture: the
+        // frame is then the IIgs screen and its border only, 704x462.
+        extern int g_status_enable;
+        g_status_enable = 0;
         video_set_red_mask(0x0000ff);       // Android ARGB_8888: R, G, B, A in memory
         video_set_green_mask(0x00ff00);
         video_set_blue_mask(0xff0000);
