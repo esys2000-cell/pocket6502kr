@@ -35,6 +35,16 @@ adb shell "run-as %PKG% sh -c 'mkdir -p files && rm -f files/rom.bin files/disk.
 adb shell "run-as %PKG% sh -c 'cp /data/local/tmp/kegs-rom.bin files/rom.bin && cp /data/local/tmp/kegs-disk.gz files/disk.gz && chmod 600 files/rom.bin files/disk.gz && ls -l files'" || goto :failed
 adb shell rm -f /data/local/tmp/kegs-rom.bin /data/local/tmp/kegs-disk.gz
 
+rem Every disk image next to this file also goes to the phone's
+rem Download/KEGS folder, so the app's "Files" button has something to pick.
+echo Copying disk images to Download/KEGS on the phone (for the Files button)...
+adb shell mkdir -p /sdcard/Download/KEGS
+for %%F in (*.2mg *.po *.dsk *.do *.nib *.woz *.gz *.hdv *.shk *.sdk) do (
+    echo   %%F
+    adb push "%%F" "/sdcard/Download/KEGS/%%F" >nul
+)
+adb push APPLE2GS-ROM03.bin /sdcard/Download/KEGS/APPLE2GS-ROM03.bin >nul
+
 echo Starting KEGS spike...
 adb logcat -c
 adb shell am start -n %PKG%/.MainActivity >nul || goto :failed
