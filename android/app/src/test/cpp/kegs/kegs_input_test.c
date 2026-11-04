@@ -576,6 +576,34 @@ int main(int argc, char **argv) {
     if (getenv("KEGS_TEST_SHOW")) print_screen();
     CHECK(screen_contains("Check startup device!"), "Ctrl-Open Apple-Reset reboots: Check startup device! again");
 
+    // Slot 4: the built-in mouse port on a stock IIgs; Your Card is KEGS's
+    // Mockingboard (its C4xx), from the next power-on (not a reset).
+    {
+        extern word32 g_c02d_int_crom;      // bit n set: slot n is a card
+        const word32 slot4 = 1 << 4;
+        CHECK(kegs_machine_mockingboard() == 0 && !(g_c02d_int_crom & slot4),
+              "stock IIgs: slot 4 is the mouse port, no Mockingboard (c02d %02x)", g_c02d_int_crom);
+        CHECK(kegs_machine_set_mockingboard(1) == 0 && kegs_machine_mockingboard() == 1,
+              "MOCKINGBOARD ON sets slot 4 to Your Card in battery RAM");
+        kegs_machine_new(argv[1], NULL, 0, NULL, 0);
+        run(120);
+        CHECK(g_c02d_int_crom & slot4, "after a power-on slot 4 is the card: the Mockingboard (c02d %02x)", g_c02d_int_crom);
+        kegs_machine_set_mockingboard(0);
+        kegs_machine_new(argv[1], NULL, 0, NULL, 0);
+        run(120);
+        CHECK(kegs_machine_mockingboard() == 0 && !(g_c02d_int_crom & slot4),
+              "MOCKINGBOARD OFF: the mouse port again (c02d %02x)", g_c02d_int_crom);
+
+        extern double g_ay8913_ampl_factor[16];
+        double loudest = g_ay8913_ampl_factor[15];
+        int half = kegs_machine_set_mockingboard_volume(50);
+        double at_half = g_ay8913_ampl_factor[15];
+        int full = kegs_machine_set_mockingboard_volume(100);
+        CHECK(half == 50 && full == 100 && at_half > loudest * 0.49 && at_half < loudest * 0.51 &&
+              g_ay8913_ampl_factor[15] == loudest && kegs_machine_set_mockingboard_volume(101) == -2,
+              "Mockingboard volume scales the AY-3-8913 levels (50%%: %.3f of %.3f), and back", at_half, loudest);
+    }
+
     fprintf(real_stdout, "%s\n", s_fail ? "SOME CHECKS FAILED" : "all checks passed");
     return s_fail ? 1 : 0;
 }

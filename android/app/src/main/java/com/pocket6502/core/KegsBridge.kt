@@ -108,6 +108,9 @@ internal object KegsNative {
     @JvmStatic external fun nativeSetSpeedPercent(percent: Int): Int
     @JvmStatic external fun nativeSetAudioMuted(muted: Boolean)
     @JvmStatic external fun nativeSetSpeakerVolume(percent: Int): Int
+    @JvmStatic external fun nativeSetMockingboardVolume(percent: Int): Int
+    @JvmStatic external fun nativeGetMockingboard(): Int
+    @JvmStatic external fun nativeSetMockingboard(on: Boolean): Int
     @JvmStatic external fun nativeInsertDisk(slot: Int, drive: Int, path: String): Int
     @JvmStatic external fun nativeEjectDisk(slot: Int, drive: Int): Int
     @JvmStatic external fun nativeFlushDisks(): Int
@@ -255,8 +258,15 @@ object KegsBridge : EmulatorBridgeApi {
     override fun nativeGetMaxSpeedPercent(): Int = KegsNative.nativeGetMaxSpeedPercent()
     override fun nativeSetAudioMuted(muted: Boolean) = KegsNative.nativeSetAudioMuted(muted)
     override fun nativeSetSpeakerVolume(percent: Int): Int = KegsNative.nativeSetSpeakerVolume(percent)
-    /** No Mockingboard on the IIgs: nothing to set, so nothing fails. */
-    override fun nativeSetMockingboardVolume(percent: Int): Int = percent
+    /**
+     * KEGS's Mockingboard, when the Control Panel has slot 4 as Your Card.
+     * KEGS mixes it with the speaker and the Ensoniq, and the speaker volume
+     * scales that mix: on the IIgs SPEAKER is the overall volume.
+     */
+    override fun nativeSetMockingboardVolume(percent: Int): Int = KegsNative.nativeSetMockingboardVolume(percent)
+    /** Slot 4 in the IIgs's battery RAM; known once a IIgs has started. */
+    override fun nativeGetMockingboard(): Int = if (started) KegsNative.nativeGetMockingboard() else -1
+    override fun nativeSetMockingboard(on: Boolean): Int = if (started) KegsNative.nativeSetMockingboard(on) else -1
     /** The CRT modes are AppleWin's; the IIgs picture is shown as KEGS draws it (IIGS_DESIGN.md section 4). */
     override fun nativeSetVideoMode(videoMode: Int): Int = videoMode
 

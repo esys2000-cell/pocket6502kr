@@ -415,12 +415,18 @@ int kegs_machine_write_protected(int slot, int drive) {
     return dsk ? dsk->write_prot != 0 : 0;
 }
 
-// ---- startup slot (battery RAM) ----
-// Byte 40 of battery RAM is the Control Panel's Startup Slot (0 = scan).
-// The last 4 bytes are a checksum over bytes 0-250; byte 251 is 0xff once
-// the ROM has set battery RAM up (on a fresh one it does so in the first
-// frame). The checksum is the one GSport added to its clock.c
-// (clk_calculate_bram_checksum); KEGS 1.38 has none.
+// ---- battery RAM: startup slot, slot 4 ----
+// The Control Panel keeps its slot settings in battery RAM: byte 0x20 + n
+// is slot n (0 = built in, 1 = Your Card; checked for slot 4 by
+// kegs_input_test), byte 0x28 the Startup Slot (0 = scan). The last 4 bytes are a checksum over bytes 0-250; byte
+// 251 is 0xff once the ROM has set battery RAM up (on a fresh one it does
+// so in the first frame). The checksum is the one GSport added to its
+// clock.c (clk_calculate_bram_checksum); KEGS 1.38 has none.
+
+#define BRAM_SLOT4 0x24
+#define BRAM_STARTUP_SLOT 0x28
+#define BRAM_READY 251
+#define BRAM_YOUR_CARD 1
 
 extern byte *g_bram_ptr;
 
@@ -438,26 +444,65 @@ static void bram_checksum(void) {
     g_bram_ptr[255] = (sum >> 24) & 0xff;
 }
 
+static int bram_ready(void) {
+    return g_bram_ptr[BRAM_READY] == 0xff;
+}
+
+// Writes battery RAM byte [at], with its checksum; KEGS saves it to config.kegs.
+static void bram_set(int at, int val) {
+    g_bram_ptr[at] = (byte)val;
+    bram_checksum();
+    g_config_kegs_update_needed = 1;
+}
+
 int kegs_machine_startup_slot(void) {
-    return g_bram_ptr[251] == 0xff ? g_bram_ptr[40] : -1;
+    return bram_ready() ? g_bram_ptr[BRAM_STARTUP_SLOT] : -1;
 }
 
 void kegs_machine_set_startup_slot(int slot) {
     if (slot < 0 || slot > 7) return;
-    if (g_bram_ptr[251] != 0xff) {
+    if (!bram_ready()) {
         // Fresh battery RAM: let the ROM set it up first (one frame).
-        for (int i = 0; i < 4 && g_bram_ptr[251] != 0xff; i++) kegs_machine_frame();
-        if (g_bram_ptr[251] != 0xff) return;
-    } else if (g_bram_ptr[40] == slot) {
+        for (int i = 0; i < 4 && !bram_ready(); i++) kegs_machine_frame();
+        if (!bram_ready()) return;
+    } else if (g_bram_ptr[BRAM_STARTUP_SLOT] == slot) {
         return;
     }
-    g_bram_ptr[40] = (byte)slot;
-    bram_checksum();
-    g_config_kegs_update_needed = 1;    // KEGS saves it to config.kegs
+    bram_set(BRAM_STARTUP_SLOT, slot);
     // Boot again with it: the ROM reads the startup slot at reset.
     do_reset();
     clear_halt();
     g_a2_fatal_err = 0;
+}
+
+int kegs_machine_mockingboard(void) {
+    return bram_ready() ? g_bram_ptr[BRAM_SLOT4] == BRAM_YOUR_CARD : -1;
+}
+
+int kegs_machine_set_mockingboard(int on) {
+    if (!bram_ready()) return -1;
+    // Anything but Your Card is the built-in port (the mouse).
+    if ((g_bram_ptr[BRAM_SLOT4] == BRAM_YOUR_CARD) != (on != 0)) bram_set(BRAM_SLOT4, on ? BRAM_YOUR_CARD : 0);
+    return 0;
+}
+
+// ---- Mockingboard volume ----
+// KEGS works out each Mockingboard sample from g_ay8913_ampl_factor (the
+// AY-3-8913's 16 levels, sound.c), which nothing else uses: scaling that
+// table is the Mockingboard's volume, with KEGS left untouched.
+
+extern double g_ay8913_ampl_factor[16];
+static double s_ay8913_full[16];
+static int s_ay8913_saved;
+
+int kegs_machine_set_mockingboard_volume(int percent) {
+    if (percent < 0 || percent > 100) return -2;
+    if (!s_ay8913_saved) {
+        memcpy(s_ay8913_full, g_ay8913_ampl_factor, sizeof s_ay8913_full);
+        s_ay8913_saved = 1;
+    }
+    for (int i = 0; i < 16; i++) g_ay8913_ampl_factor[i] = s_ay8913_full[i] * percent / 100.0;
+    return percent;
 }
 
 void kegs_machine_eject(int slot, int drive) {

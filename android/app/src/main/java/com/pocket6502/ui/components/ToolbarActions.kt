@@ -37,6 +37,10 @@ class SystemActions(
     val onSetAudioMuted: (Boolean) -> Unit,
     val onSelectSpeakerVolume: (Int) -> Unit,
     val onSelectMockingboardVolume: (Int) -> Unit,
+    /** The IIgs's Mockingboard on or off (restarts it). */
+    val onSetMockingboard: (Boolean) -> Unit,
+    /** SYS → AUDIO opened: the IIgs's Control Panel may have switched the Mockingboard. */
+    val onShowAudio: () -> Unit,
     val onSelectModel: (Int) -> Unit,
     val onShowRoms: () -> Unit
 )

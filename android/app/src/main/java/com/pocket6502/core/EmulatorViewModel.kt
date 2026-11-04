@@ -67,6 +67,11 @@ data class EmulatorUiState(
     val audioMuted: Boolean = false,
     val speakerVolumePercent: Int = Pocket6502Constants.DEFAULT_VOLUME_PERCENT,
     val mockingboardVolumePercent: Int = Pocket6502Constants.DEFAULT_VOLUME_PERCENT,
+    /**
+     * A switched Mockingboard ([AppleModel.Mockingboard.CONTROL_PANEL]): on,
+     * off, or null when not known (no IIgs has run since the app started).
+     */
+    val mockingboardOn: Boolean? = null,
     val appleModel: AppleModel = AppleModel.DEFAULT,
     /** The II / IIe in use, or last used when the IIgs is: Apple II games start on it ([AppleModel.forGame]). */
     val appleIIModel: AppleModel = AppleModel.DEFAULT,
@@ -104,6 +109,13 @@ data class EmulatorUiState(
 ) {
     val keyboardFamily: AppleKeyboardFamily
         get() = appleModel.keyboardFamily
+
+    /** The Mockingboard is in slot 4 now: always on the II / IIe, on the IIgs when switched on. */
+    val hasMockingboard: Boolean
+        get() = when (appleModel.mockingboard) {
+            AppleModel.Mockingboard.ALWAYS -> true
+            AppleModel.Mockingboard.CONTROL_PANEL -> mockingboardOn == true
+        }
 }
 
 class EmulatorViewModel(application: Application) : AndroidViewModel(application) {
@@ -508,6 +520,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 ) }
                 polls.startDiskActivity()
                 if (autoStart != null) polls.watchAutoStart(autoStart)
+                fetchMockingboard()
                 return systemDiskWarnings + result.warnings
             }
         }
@@ -1377,6 +1390,49 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     fun selectSpeakerVolume(percent: Int) {
         if (percent == _state.value.speakerVolumePercent) return
         applySetting(settings.speakerVolume(percent)) { it.copy(speakerVolumePercent = percent) }
+    }
+
+    /**
+     * Reads whether the IIgs's Mockingboard is on (slot 4 in its battery
+     * RAM): after a start, and when SYS → AUDIO opens, since the IIgs's own
+     * Control Panel can change it too.
+     */
+    fun readMockingboard() {
+        viewModelScope.launch { fetchMockingboard() }
+    }
+
+    private suspend fun fetchMockingboard() {
+        if (_state.value.appleModel.mockingboard != AppleModel.Mockingboard.CONTROL_PANEL) return
+        val on = when (machine.onControl { nativeGetMockingboard() }) {
+            1 -> true
+            0 -> false
+            else -> null
+        }
+        _state.update { it.copy(mockingboardOn = on) }
+    }
+
+    /**
+     * SYS → AUDIO → MOCKINGBOARD on the IIgs: sets slot 4 to Your Card (the
+     * Mockingboard) or back to the mouse port, then restarts the IIgs, as
+     * the ROM reads slot 4 at power-on. Switched off, it just takes effect
+     * at the next start.
+     */
+    fun setMockingboard(on: Boolean) {
+        launchMachineOp {
+            if (_state.value.appleModel.mockingboard != AppleModel.Mockingboard.CONTROL_PANEL) return@launchMachineOp
+            if (_state.value.mockingboardOn == on) return@launchMachineOp
+            if (machine.onControl { nativeSetMockingboard(on) } < 0) {
+                report("Start the IIgs once, then switch the Mockingboard.")
+                return@launchMachineOp
+            }
+            _state.update { it.copy(mockingboardOn = on) }
+            if (nativeAlive) {
+                notices.tryEmit(Notice(
+                    if (on) "Mockingboard on: restarting the IIgs" else "Mockingboard off: restarting the IIgs"
+                ))
+                report(startMachineLocked(gameFromDrives()))
+            }
+        }
     }
 
     fun selectMockingboardVolume(percent: Int) {

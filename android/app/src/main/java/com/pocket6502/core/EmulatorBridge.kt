@@ -57,6 +57,14 @@ interface EmulatorBridgeApi {
     fun nativeSetAudioMuted(muted: Boolean)
     fun nativeSetSpeakerVolume(percent: Int): Int
     fun nativeSetMockingboardVolume(percent: Int): Int
+    /**
+     * A Mockingboard that can be switched ([AppleModel.Mockingboard.CONTROL_PANEL],
+     * the IIgs's slot 4): 1 on, 0 off, -1 not known (no IIgs has run yet)
+     * or nothing to switch (AppleWin's is always there).
+     */
+    fun nativeGetMockingboard(): Int = -1
+    /** Switches it, from the next power-on (not a reset). Returns 0, or < 0 if it can't be. */
+    fun nativeSetMockingboard(on: Boolean): Int = -1
     fun nativeSetVideoMode(videoMode: Int): Int
     /**
      * Copies the latest frame straight into [bitmap] (ARGB_8888, reused across frames).

@@ -73,6 +73,21 @@ int kegs_machine_startup_slot(void);
 // Fresh battery RAM is set up by the ROM first. Emulator thread.
 void kegs_machine_set_startup_slot(int slot);
 
+// The Control Panel's Slot 4, from battery RAM: 1 when it's Your Card,
+// where KEGS has a Mockingboard; 0 when it's the built-in mouse port; -1
+// until the ROM has set battery RAM up. Emulator thread, or locked.
+int kegs_machine_mockingboard(void);
+// Sets Slot 4 to Your Card (the Mockingboard) or the built-in mouse port,
+// as the Control Panel would. The ROM reads it at power-on only, so it
+// takes effect with the next kegs_machine_new, not a reset. Returns 0, or
+// -1 before battery RAM is set up. Emulator thread, or locked.
+int kegs_machine_set_mockingboard(int on);
+
+// The Mockingboard's volume, 0-100 percent of KEGS's own level; the
+// speaker and the Ensoniq are left alone. Returns the percent, or -2
+// outside 0-100. Any time (even before KEGS starts); emulator thread, or locked.
+int kegs_machine_set_mockingboard_volume(int percent);
+
 // The IIgs's speed as a percent of a stock IIgs (2.8 MHz), as the app's
 // speed menu offers it (MachineSpeeds.APPLE_IIGS). The IIgs has two speeds
 // of its own, so below 100 runs at 1.024 MHz (its slow speed) and 100 at

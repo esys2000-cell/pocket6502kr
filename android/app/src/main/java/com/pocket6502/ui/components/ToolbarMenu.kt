@@ -137,6 +137,8 @@ fun EmulatorToolbar(
                         onSetAudioMuted = actions.system.onSetAudioMuted,
                         onSelectSpeakerVolume = actions.system.onSelectSpeakerVolume,
                         onSelectMockingboardVolume = actions.system.onSelectMockingboardVolume,
+                        onSetMockingboard = { showSystemMenu = false; actions.system.onSetMockingboard(it) },
+                        onShowAudio = actions.system.onShowAudio,
                         onSelectModel = { showSystemMenu = false; actions.system.onSelectModel(it) },
                         onShowRoms = { showSystemMenu = false; actions.system.onShowRoms() }
                     )
@@ -490,6 +492,8 @@ private fun SystemMenuContent(
     onSetAudioMuted: (Boolean) -> Unit,
     onSelectSpeakerVolume: (Int) -> Unit,
     onSelectMockingboardVolume: (Int) -> Unit,
+    onSetMockingboard: (Boolean) -> Unit,
+    onShowAudio: () -> Unit,
     onSelectModel: (Int) -> Unit,
     onShowRoms: () -> Unit
 ) {
@@ -507,7 +511,7 @@ private fun SystemMenuContent(
                 label = "AUDIO",
                 value = when {
                     emuState.audioMuted -> "MUTED"
-                    emuState.appleModel.hasMockingboard ->
+                    emuState.hasMockingboard ->
                         "S ${emuState.speakerVolumePercent}%  MB ${emuState.mockingboardVolumePercent}%"
                     else -> "${emuState.speakerVolumePercent}%"
                 },
@@ -546,9 +550,26 @@ private fun SystemMenuContent(
                 value = emuState.speakerVolumePercent,
                 onValueChange = onSelectSpeakerVolume
             )
-            if (emuState.appleModel.hasMockingboard) {
-                CommandMenuSlider(
+            val switched = emuState.appleModel.mockingboard == AppleModel.Mockingboard.CONTROL_PANEL
+            if (switched) {
+                LaunchedEffect(Unit) { onShowAudio() }
+                // Slot 4: the IIgs's mouse port, or Your Card (the Mockingboard).
+                // Known once a IIgs has run; switching restarts it.
+                val on = emuState.mockingboardOn
+                CommandMenuItem(
                     label = "MOCKINGBOARD",
+                    value = when (on) {
+                        true -> "ON"
+                        false -> "OFF"
+                        null -> "START THE IIgs FIRST"
+                    },
+                    enabled = on != null
+                ) { onSetMockingboard(on != true) }
+            }
+            if (emuState.hasMockingboard) {
+                CommandMenuSlider(
+                    // Under the IIgs's ON / OFF row, which says MOCKINGBOARD.
+                    label = if (switched) "MB VOLUME" else "MOCKINGBOARD",
                     value = emuState.mockingboardVolumePercent,
                     onValueChange = onSelectMockingboardVolume
                 )

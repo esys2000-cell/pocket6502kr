@@ -517,6 +517,37 @@ Java_com_pocket6502_core_KegsNative_nativeSetSpeakerVolume(JNIEnv *env, jclass c
     return percent;
 }
 
+JNIEXPORT jint JNICALL
+Java_com_pocket6502_core_KegsNative_nativeSetMockingboardVolume(JNIEnv *env, jclass cls, jint percent) {
+    (void)env; (void)cls;
+    pthread_mutex_lock(&s_emu_lock);
+    int set = kegs_machine_set_mockingboard_volume(percent);
+    pthread_mutex_unlock(&s_emu_lock);
+    return set;
+}
+
+// Slot 4 (the Mockingboard) in battery RAM: 1 on, 0 off, -1 not known yet.
+JNIEXPORT jint JNICALL
+Java_com_pocket6502_core_KegsNative_nativeGetMockingboard(JNIEnv *env, jclass cls) {
+    (void)env; (void)cls;
+    if (!s_kegs_started) return -1;
+    pthread_mutex_lock(&s_emu_lock);
+    int on = kegs_machine_mockingboard();
+    pthread_mutex_unlock(&s_emu_lock);
+    return on;
+}
+
+// For the next machine: the ROM reads slot 4 at power-on. 0, or -1.
+JNIEXPORT jint JNICALL
+Java_com_pocket6502_core_KegsNative_nativeSetMockingboard(JNIEnv *env, jclass cls, jboolean on) {
+    (void)env; (void)cls;
+    if (!s_kegs_started) return -1;
+    pthread_mutex_lock(&s_emu_lock);
+    int ret = kegs_machine_set_mockingboard(on);
+    pthread_mutex_unlock(&s_emu_lock);
+    return ret;
+}
+
 // ---- disks (control thread) ----
 
 JNIEXPORT jint JNICALL

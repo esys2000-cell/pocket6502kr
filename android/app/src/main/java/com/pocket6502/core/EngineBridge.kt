@@ -65,6 +65,8 @@ object EngineBridge : EmulatorBridgeApi {
     override fun nativeSetAudioMuted(muted: Boolean) = current.nativeSetAudioMuted(muted)
     override fun nativeSetSpeakerVolume(percent: Int): Int = current.nativeSetSpeakerVolume(percent)
     override fun nativeSetMockingboardVolume(percent: Int): Int = current.nativeSetMockingboardVolume(percent)
+    override fun nativeGetMockingboard(): Int = current.nativeGetMockingboard()
+    override fun nativeSetMockingboard(on: Boolean): Int = current.nativeSetMockingboard(on)
     override fun nativeSetVideoMode(videoMode: Int): Int = current.nativeSetVideoMode(videoMode)
     override fun nativeCopyFrameToBitmap(bitmap: Bitmap, force: Boolean): Int =
         current.nativeCopyFrameToBitmap(bitmap, force)

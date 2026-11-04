@@ -9,8 +9,8 @@ enum class AppleModel(
     val keyboardFamily: AppleKeyboardFamily,
     /** SYS → SPEED's choices and the setting that keeps this machine's pick. */
     val speeds: MachineSpeeds = MachineSpeeds.APPLE_II,
-    /** A Mockingboard in slot 4: SYS → AUDIO has its volume. */
-    val hasMockingboard: Boolean = true,
+    /** How it has a Mockingboard in slot 4 (SYS → AUDIO). */
+    val mockingboard: Mockingboard = Mockingboard.ALWAYS,
     /** AppleWin's CRT colour modes ([VideoMode]): VIEW → VIDEO. The shaders work on every model. */
     val hasVideoModes: Boolean = true
 ) {
@@ -23,14 +23,25 @@ enum class AppleModel(
      * (IIGS_DESIGN.md). Its own keyboard family, so it has its own profiles,
      * and its own speeds (1 MHz, 2.8 MHz, 8 MHz). The picture is shown as
      * KEGS draws it: the CRT modes are AppleWin's NTSC colour, which super
-     * hi-res doesn't have (IIGS_DESIGN.md sections 4, 8). No Mockingboard
-     * volume: KEGS has a Mockingboard in slot 4 (when the IIgs Control Panel
-     * sets slot 4 to Your Card), but the app's volume doesn't reach it.
+     * hi-res doesn't have (IIGS_DESIGN.md sections 4, 8). KEGS has a
+     * Mockingboard, switched on in the Control Panel ([Mockingboard.CONTROL_PANEL]).
      */
     IIGS(
         4, "IIgs", AppleKeyboardFamily.APPLE_IIGS, MachineSpeeds.APPLE_IIGS,
-        hasMockingboard = false, hasVideoModes = false
+        mockingboard = Mockingboard.CONTROL_PANEL, hasVideoModes = false
     );
+
+    enum class Mockingboard {
+        /** Always in slot 4 (AppleWin): SYS → AUDIO has its volume. */
+        ALWAYS,
+        /**
+         * Slot 4 is the IIgs's built-in mouse port unless its Control Panel
+         * sets it to Your Card, KEGS's Mockingboard. SYS → AUDIO switches it
+         * (the IIgs restarts: the ROM reads slot 4 at power-on), and has its
+         * volume while it's on.
+         */
+        CONTROL_PANEL
+    }
 
     /** One of the Apple II models AppleWin runs (II, II Plus, IIe), not the IIgs. */
     val isAppleII: Boolean get() = this != IIGS
