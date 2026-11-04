@@ -27,7 +27,8 @@ class ScreenCoversTest {
             ScreenCovers(resizingViewport = true),
             ScreenCovers(error = true),
             ScreenCovers(pastePreview = true),
-            ScreenCovers(controllerPrompt = true)
+            ScreenCovers(controllerPrompt = true),
+            ScreenCovers(systemDiskQuestion = true)
         ).forEach { assertTrue(it.toString(), it.pausesGame) }
     }
 
@@ -47,6 +48,7 @@ class ScreenCoversTest {
             ScreenCovers(saveStates = true, saveStatesBusy = true),
             ScreenCovers(error = true),
             ScreenCovers(controllerPrompt = true),
+            ScreenCovers(systemDiskQuestion = true),
             ScreenCovers(profileManager = true, profileScreens = true)
         ).forEach { assertNull(it.toString(), it.hintFront) }
     }

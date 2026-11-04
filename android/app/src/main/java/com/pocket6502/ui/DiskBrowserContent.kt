@@ -3,6 +3,7 @@ package com.pocket6502.ui
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -16,6 +17,7 @@ import com.pocket6502.core.EmulatorViewModel
 import com.pocket6502.disk.DiskBrowserViewModel
 import com.pocket6502.disk.DiskLibrary
 import com.pocket6502.disk.DiskSlotManager
+import com.pocket6502.disk.SystemDiskRow
 import com.pocket6502.disk.library.GameLibraryPane
 import com.pocket6502.disk.library.LibraryActions
 import com.pocket6502.disk.library.LibraryGame
@@ -46,6 +48,9 @@ fun DiskBrowserContent(
         }
     }
     DisposableEffect(Unit) { onDispose { browser.released() } }
+    val onIigs = emuState.appleModel == AppleModel.IIGS
+    // The GS/OS row says MISSING if the chosen disk has gone since.
+    LaunchedEffect(onIigs) { if (onIigs) emulator.checkIigsSystemDisk() }
     // PROGRAMS ON DISK covers the whole browser (drive panel too), sliding down
     // from the top like the app's other screens.
     var editingPrograms by remember { mutableStateOf<LibraryGame?>(null) }
@@ -79,7 +84,7 @@ fun DiskBrowserContent(
         onSelectDocument = { doc ->
             if (choosingSystemDisk) {
                 emulator.chooseIigsSystemDisk(doc.uri, doc.name, browser.pathOf(doc.name))
-                browser.close()
+                browser.finishChoosing()
             } else {
                 emulator.loadDiskFromUri(doc.uri, doc.name, targetDrive, browser.pathOf(doc.name))
             }
@@ -121,8 +126,15 @@ fun DiskBrowserContent(
                 modifier = modifier
             )
         },
+        systemDisk = if (onIigs) SystemDiskRow(
+            diskName = emuState.iigsSystemDisk?.name,
+            missing = emuState.iigsSystemDiskMissing,
+            onChoose = { browser.openToChoose(DiskBrowserViewModel.Purpose.IIGS_SYSTEM_DISK) },
+            onClear = emulator::clearIigsSystemDisk
+        ) else null,
         choosingFor = if (choosingSystemDisk) "CHOOSE THE IIgs SYSTEM DISK\n\nA GS/OS disk, such as System 6.0.1. " +
-            "IIgs games that can't start by themselves start from it." else null
+            "IIgs games that can't start by themselves start from it." else null,
+        onCancelChoosing = browser::finishChoosing
     )
     SlideOverlay(target = editingPrograms) { game ->
         // Keyed so a second card's editor starts fresh.

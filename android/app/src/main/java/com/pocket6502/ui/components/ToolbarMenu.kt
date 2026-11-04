@@ -18,7 +18,6 @@ import androidx.compose.ui.unit.Constraints
 import kotlin.math.roundToInt
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.pocket6502.core.AppleModel
 import com.pocket6502.core.EmulatorUiState
 import com.pocket6502.core.HapticsUi
 import com.pocket6502.input.TouchHaptics
@@ -34,7 +33,7 @@ import com.pocket6502.hints.hintTarget
 import com.pocket6502.BuildConfig
 import com.pocket6502.ui.theme.Pocket6502Colors
 
-enum class SystemMenuPage { ROOT, SPEED, AUDIO, MODEL, IIGS_SYSTEM_DISK }
+enum class SystemMenuPage { ROOT, SPEED, AUDIO, MODEL }
 enum class ViewMenuPage { ROOT, VIDEO, SHADER, SHADER_SETTINGS }
 enum class InputMenuPage { ROOT, HAPTICS }
 
@@ -115,8 +114,6 @@ fun EmulatorToolbar(
                     showGameMenu = false
                     showHelpMenu = false
                     showSystemMenu = true
-                    // The menu shows the IIgs System disk: look whether it's still there.
-                    actions.system.onCheckIigsSystemDisk()
                     actions.onMenuOpen()
                 }
                 DropdownMenu(
@@ -140,9 +137,7 @@ fun EmulatorToolbar(
                         onSelectSpeakerVolume = actions.system.onSelectSpeakerVolume,
                         onSelectMockingboardVolume = actions.system.onSelectMockingboardVolume,
                         onSelectModel = { showSystemMenu = false; actions.system.onSelectModel(it) },
-                        onShowRoms = { showSystemMenu = false; actions.system.onShowRoms() },
-                        onChooseIigsSystemDisk = { showSystemMenu = false; actions.system.onChooseIigsSystemDisk() },
-                        onClearIigsSystemDisk = actions.system.onClearIigsSystemDisk
+                        onShowRoms = { showSystemMenu = false; actions.system.onShowRoms() }
                     )
                 }
             }
@@ -494,16 +489,8 @@ private fun SystemMenuContent(
     onSelectSpeakerVolume: (Int) -> Unit,
     onSelectMockingboardVolume: (Int) -> Unit,
     onSelectModel: (Int) -> Unit,
-    onShowRoms: () -> Unit,
-    onChooseIigsSystemDisk: () -> Unit,
-    onClearIigsSystemDisk: () -> Unit
+    onShowRoms: () -> Unit
 ) {
-    val systemDisk = emuState.iigsSystemDisk
-    val systemDiskValue = when {
-        systemDisk == null -> "NONE"
-        emuState.iigsSystemDiskMissing -> "MISSING"
-        else -> systemDisk.name
-    }
     when (page) {
         SystemMenuPage.ROOT -> {
             CommandMenuItem("RESET") { onReset() }
@@ -525,14 +512,6 @@ private fun SystemMenuContent(
                 value = emuState.appleModel.label,
                 opensPage = true
             ) { onPageChange(SystemMenuPage.MODEL) }
-            // Only in builds with the IIgs (IIGS_DESIGN.md section 7).
-            if (AppleModel.IIGS in EmulatorViewModel.APPLE_MODEL_OPTIONS) {
-                CommandMenuItem(
-                    label = "IIgs SYSTEM DISK",
-                    value = systemDiskValue,
-                    opensPage = true
-                ) { onPageChange(SystemMenuPage.IIGS_SYSTEM_DISK) }
-            }
             if (!BuildConfig.BUNDLED_ROMS) {
                 CommandMenuItem(
                     label = "ROMS",
@@ -575,12 +554,6 @@ private fun SystemMenuContent(
                     value = if (model == emuState.appleModel) "ACTIVE" else ""
                 ) { onSelectModel(model.nativeId) }
             }
-        }
-        SystemMenuPage.IIGS_SYSTEM_DISK -> {
-            CommandMenuItem("<  SYSTEM") { onPageChange(SystemMenuPage.ROOT) }
-            // A IIgs game that can't start itself starts from this disk.
-            CommandMenuItem(label = "CHOOSE DISK", value = systemDiskValue, opensPage = true) { onChooseIigsSystemDisk() }
-            CommandMenuItem("CLEAR", enabled = systemDisk != null) { onClearIigsSystemDisk() }
         }
     }
 }

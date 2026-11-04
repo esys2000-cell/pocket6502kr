@@ -10,8 +10,9 @@ import kotlinx.coroutines.withContext
 
 /**
  * The IIgs System disk (IIGS_DESIGN.md section 7): the GS/OS disk chosen in
- * SYS ▸ IIgs SYSTEM DISK, and the step before each IIgs start that puts it
- * in D1 (the game moved to D2) when the game in D1 can't start itself.
+ * the disk browser (its GS/OS row, or when a game asks for it), and the step
+ * before each IIgs start that puts it in D1 (the game moved to D2) when the
+ * game in D1 can't start itself.
  * What a disk is comes from [IigsSystemDisk]; the drives from [DiskSlotManager].
  */
 class IigsSystemDiskStarter(
@@ -24,10 +25,16 @@ class IigsSystemDiskStarter(
     val chosen: IigsSystemDisk.Ref? get() = prefs.iigsSystemDisk
 
     /**
-     * What [prepareStart] did. [message] is for the OK dialog and [notice]
-     * for a short notice; null when there's nothing to say.
+     * What [prepareStart] did, and what to tell the user: [question] asks
+     * them to choose the System disk (choosing it starts the game again with
+     * it, see [gameNeedsIt]), [message] is for the OK dialog, [notice] for a
+     * short notice. Null when there's nothing to say.
      */
-    sealed class Prepared(val message: String? = null, val notice: String? = null) {
+    sealed class Prepared(
+        val question: String? = null,
+        val message: String? = null,
+        val notice: String? = null
+    ) {
         /** Nothing to do: D1 is empty or starts itself. */
         data object Nothing : Prepared()
         /** The System disk is in D1 and the game in D2. */
@@ -37,17 +44,22 @@ class IigsSystemDiskStarter(
             notice = "Take the disk out of D2 to start with the IIgs System disk, then RESET."
         )
         data class NoneChosen(val game: String) : Prepared(
-            "$game can't start by itself: it needs GS/OS (the IIgs system disk).\n" +
-                "Choose a GS/OS disk in SYS ▸ IIgs SYSTEM DISK, then RESET."
+            question = "$game needs GS/OS to start. Choose your IIgs System disk " +
+                "(a GS/OS disk, such as System 6.0.1) and it starts with it."
         )
         data class Missing(val disk: String, val game: String) : Prepared(
-            "The IIgs System disk ($disk) isn't in the folder any more. " +
-                "It may have been renamed, moved or deleted, so $game started without it.\n" +
-                "Choose the System disk again in SYS ▸ IIgs SYSTEM DISK, then RESET."
+            question = "$game needs GS/OS to start, but the IIgs System disk ($disk) isn't in the " +
+                "folder any more: it may have been renamed, moved or deleted. Choose it again."
         )
         data class Failed(val disk: String, val game: String) : Prepared(
-            "Couldn't put the IIgs System disk ($disk) in D1, so $game started without it."
+            message = "Couldn't put the IIgs System disk ($disk) in D1, so $game started without it."
         )
+    }
+
+    /** The game in D1 can't start without the System disk (it isn't GS/OS itself). */
+    suspend fun gameNeedsIt(): Boolean = withContext(Dispatchers.IO) {
+        diskSlots.cachedDisk(DiskSlotManager.DRIVE_1)
+            ?.let { IigsSystemDisk.kindOf(it) == IigsSystemDisk.Kind.NEEDS_SYSTEM_DISK } == true
     }
 
     /**
@@ -58,9 +70,8 @@ class IigsSystemDiskStarter(
      * With no System disk chosen, that's said first: D2 doesn't matter yet.
      */
     suspend fun prepareStart(): Prepared = withContext(Dispatchers.IO) {
-        val game = diskSlots.cachedDisk(DiskSlotManager.DRIVE_1) ?: return@withContext Prepared.Nothing
-        if (IigsSystemDisk.kindOf(game) != IigsSystemDisk.Kind.NEEDS_SYSTEM_DISK) return@withContext Prepared.Nothing
-        val gameName = diskSlots.currentDiskPath ?: game.name
+        if (!gameNeedsIt()) return@withContext Prepared.Nothing
+        val gameName = diskSlots.currentDiskPath ?: "The game in D1"
         val ref = chosen ?: return@withContext Prepared.NoneChosen(gameName)
         if (diskSlots.hasDisk(DiskSlotManager.DRIVE_2)) return@withContext Prepared.DriveTwoTaken
         val uri = Uri.parse(ref.uri)
@@ -89,7 +100,7 @@ class IigsSystemDiskStarter(
     /** What [choose] found. */
     enum class Choice { CHOSEN, NOT_GSOS, UNAVAILABLE }
 
-    /** SYS ▸ IIgs SYSTEM DISK ▸ CHOOSE DISK picked [uri]: kept if it starts GS/OS. */
+    /** The disk browser picked [uri] as the System disk: kept if it starts GS/OS. */
     suspend fun choose(uri: Uri, name: String, folderPath: String?): Choice {
         val kind = withContext(Dispatchers.IO) { kindAt(uri, name) } ?: return Choice.UNAVAILABLE
         if (kind != IigsSystemDisk.Kind.SYSTEM_DISK) return Choice.NOT_GSOS

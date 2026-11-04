@@ -39,6 +39,7 @@ import com.pocket6502.custominput.ProfileNameAction
 import com.pocket6502.disk.DiskBrowserViewModel
 import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.roms.RomSetupOverlay
+import com.pocket6502.ui.components.ConfirmDialog
 import com.pocket6502.ui.components.SlideOverlay
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
@@ -194,6 +195,23 @@ internal fun ScreenOverlays(
     // long disk names wrap cleanly and the message goes away when read.
     if (emuState.errorMsg.isNotEmpty() && saveStates.pendingRollback == null) {
         MessageDialog(message = emuState.errorMsg, onDismiss = emulator::dismissError)
+    }
+    // A IIgs game needs GS/OS: choosing the System disk starts it again with
+    // it. One popup at a time: it waits for any OK above.
+    val systemDiskQuestion = emuState.iigsSystemDiskQuestion?.takeIf { emuState.errorMsg.isEmpty() }
+    systemDiskQuestion?.let { question ->
+        ConfirmDialog(
+            title = "IIgs SYSTEM DISK",
+            message = question,
+            confirmLabel = "CHOOSE DISK",
+            cancelLabel = "START WITHOUT",
+            titleColor = Pocket6502Colors.PhosphorBright,
+            onConfirm = {
+                emulator.dismissIigsSystemDiskQuestion()
+                diskBrowser.openToChoose(DiskBrowserViewModel.Purpose.IIGS_SYSTEM_DISK)
+            },
+            onDismiss = emulator::dismissIigsSystemDiskQuestion
+        )
     }
 }
 

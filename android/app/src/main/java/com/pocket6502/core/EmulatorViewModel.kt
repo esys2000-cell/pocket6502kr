@@ -92,10 +92,12 @@ data class EmulatorUiState(
      * runs. Disk swaps don't change it. See [RunningGame].
      */
     val runningGame: RunningGame? = null,
-    /** SYS → IIgs SYSTEM DISK: the GS/OS disk chosen, or null (IIGS_DESIGN.md section 7). */
+    /** The IIgs System disk chosen, or null (IIGS_DESIGN.md section 7). */
     val iigsSystemDisk: IigsSystemDisk.Ref? = null,
     /** The chosen System disk wasn't there when last looked for (renamed, moved or deleted). */
-    val iigsSystemDiskMissing: Boolean = false
+    val iigsSystemDiskMissing: Boolean = false,
+    /** A IIgs game needs the System disk: asks the user to choose it (CHOOSE DISK / START WITHOUT). */
+    val iigsSystemDiskQuestion: String? = null
 ) {
     val keyboardFamily: AppleKeyboardFamily
         get() = appleModel.keyboardFamily
@@ -107,7 +109,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     private val prefs = app.preferencesManager
     val diskSlots = app.diskSlotManager
     private val touchHaptics = TouchHaptics(application)
-    /** SYS ▸ IIgs SYSTEM DISK, and putting it in D1 when a IIgs game needs it. */
+    /** The IIgs System disk, and putting it in D1 when a IIgs game needs it. */
     private val systemDisk = IigsSystemDiskStarter(application, diskSlots, prefs)
 
     /** The native emulator. Only [machine] and [keyInput] talk to it. */
@@ -525,17 +527,30 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             }
             else -> Unit
         }
+        prepared.question?.let { q -> _state.update { it.copy(iigsSystemDiskQuestion = q) } }
         prepared.notice?.let { notices.tryEmit(Notice(it, long = true)) }
         return listOfNotNull(prepared.message)
     }
 
-    /** SYS ▸ IIgs SYSTEM DISK ▸ CHOOSE DISK picked [uri]: the System disk, if it starts GS/OS. */
+    /** The System disk question was answered (either way): the game goes on as it started. */
+    fun dismissIigsSystemDiskQuestion() {
+        _state.update { it.copy(iigsSystemDiskQuestion = null) }
+    }
+
+    /**
+     * The disk browser picked [uri] as the System disk: kept if it starts
+     * GS/OS. A IIgs game waiting for it (it needs GS/OS and started alone)
+     * then starts again, with it.
+     */
     fun chooseIigsSystemDisk(uri: Uri, name: String, folderPath: String?) {
-        viewModelScope.launch {
+        launchMachineOp {
             when (systemDisk.choose(uri, name, folderPath)) {
                 IigsSystemDiskStarter.Choice.CHOSEN -> {
                     _state.update { it.copy(iigsSystemDisk = systemDisk.chosen, iigsSystemDiskMissing = false) }
                     notices.tryEmit(Notice("IIgs System disk: $name"))
+                    if (nativeAlive && _state.value.appleModel == AppleModel.IIGS && systemDisk.gameNeedsIt()) {
+                        bootDrivesLocked(gameFromDrives())?.let(::report)
+                    }
                 }
                 IigsSystemDiskStarter.Choice.NOT_GSOS -> report(
                     "$name doesn't start GS/OS, so it can't be the IIgs System disk.\n" +
@@ -546,13 +561,13 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    /** SYS ▸ IIgs SYSTEM DISK ▸ CLEAR. */
+    /** The GS/OS row's eject: no System disk any more. */
     fun clearIigsSystemDisk() {
         systemDisk.clear()
         _state.update { it.copy(iigsSystemDisk = null, iigsSystemDiskMissing = false) }
     }
 
-    /** The SYS menu opened: say if the chosen System disk has gone since. */
+    /** The disk browser opened: say if the chosen System disk has gone since. */
     fun checkIigsSystemDisk() {
         val ref = systemDisk.chosen ?: return
         viewModelScope.launch {

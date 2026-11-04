@@ -62,6 +62,9 @@ class DiskBrowserViewModel(application: Application) : AndroidViewModel(applicat
 
     var purpose by mutableStateOf(Purpose.DRIVES); private set
 
+    /** [openToChoose] opened the browser itself, so [finishChoosing] closes it. */
+    private var closeAfterChoosing = false
+
     /** The drive a picked disk goes into: 1, 2 or [DiskSlotManager.DRIVE_HD]. */
     var targetDrive by mutableStateOf(DiskSlotManager.DRIVE_1)
 
@@ -93,10 +96,20 @@ class DiskBrowserViewModel(application: Application) : AndroidViewModel(applicat
         visible = true
     }
 
-    /** Opens the browser to choose a disk for [forWhat] instead of a drive. */
+    /**
+     * Chooses a disk for [forWhat] instead of a drive: from the drive panel
+     * (the browser is open) or from elsewhere (it opens).
+     * [finishChoosing] then goes back to where that started.
+     */
     fun openToChoose(forWhat: Purpose) {
-        open()
+        closeAfterChoosing = !visible
+        if (!visible) open()
         purpose = forWhat
+    }
+
+    /** A disk was chosen ([openToChoose]): back to the drives, or closed if it opened for this. */
+    fun finishChoosing() {
+        if (closeAfterChoosing) close() else purpose = Purpose.DRIVES
     }
 
     fun close() {

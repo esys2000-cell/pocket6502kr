@@ -165,6 +165,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         error = emuState.errorMsg.isNotEmpty(),
         pastePreview = emulator.pastePreview != null,
         controllerPrompt = emulator.controllerPrompt.showing,
+        systemDiskQuestion = emuState.iigsSystemDiskQuestion != null,
         resizingViewport = resizingViewport
     )
     LaunchedEffect(covers.pausesGame) { emulator.setPaused(PauseReason.UI, covers.pausesGame) }

@@ -53,13 +53,7 @@ internal fun gameToolbarActions(
                 releaseHeld()
                 emulator.selectAppleModel(modelId)
             },
-            onShowRoms = { emulator.showRomSetup() },
-            onChooseIigsSystemDisk = {
-                releaseHeld()
-                diskBrowser.openToChoose(DiskBrowserViewModel.Purpose.IIGS_SYSTEM_DISK)
-            },
-            onClearIigsSystemDisk = emulator::clearIigsSystemDisk,
-            onCheckIigsSystemDisk = emulator::checkIigsSystemDisk
+            onShowRoms = { emulator.showRomSetup() }
         ),
         game = GameActions(
             onSave = {

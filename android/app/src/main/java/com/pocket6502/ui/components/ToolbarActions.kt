@@ -38,12 +38,7 @@ class SystemActions(
     val onSelectSpeakerVolume: (Int) -> Unit,
     val onSelectMockingboardVolume: (Int) -> Unit,
     val onSelectModel: (Int) -> Unit,
-    val onShowRoms: () -> Unit,
-    /** IIgs SYSTEM DISK ▸ CHOOSE DISK: the disk browser, picking the System disk. */
-    val onChooseIigsSystemDisk: () -> Unit,
-    val onClearIigsSystemDisk: () -> Unit,
-    /** The SYS menu opened: look whether the chosen System disk is still there. */
-    val onCheckIigsSystemDisk: () -> Unit
+    val onShowRoms: () -> Unit
 )
 
 /** GAME: save and load states, set the card picture, what the last session does on start. */
