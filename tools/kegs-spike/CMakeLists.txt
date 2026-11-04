@@ -42,13 +42,30 @@ if(KEGS_ANDROID_DRIVERS)
   target_compile_definitions(kegs_core INTERFACE KEGS_SPIKE_AUDIO_RING=1)
 endif()
 
+# What the app adds on top of KEGS: frame step, new machine, key input,
+# battery RAM config (kegs_machine.h). Shared by the app and the PC tests.
+add_library(kegs_machine STATIC kegs_machine.c)
+target_include_directories(kegs_machine PUBLIC "${CMAKE_CURRENT_LIST_DIR}")
+target_link_libraries(kegs_machine PUBLIC kegs_core)
+set_target_properties(kegs_machine PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
 option(KEGS_SPIKE_TOOLS "Build kegs_headless and the bare libkegs.so" ON)
 if(KEGS_SPIKE_TOOLS)
   add_executable(kegs_headless kegs_headless.c)
   target_link_libraries(kegs_headless kegs_core)
 
   add_executable(kegs_relaunch kegs_relaunch.c)
-  target_link_libraries(kegs_relaunch kegs_core)
+  target_link_libraries(kegs_relaunch kegs_machine)
+
+  add_executable(kegs_input_test kegs_input_test.c)
+  target_link_libraries(kegs_input_test kegs_machine)
+  # Check the key table against the real NDK header when there is one.
+  file(GLOB NDK_KEYCODES_H
+    "$ENV{HOME}/android-sdk/ndk/*/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/android/keycodes.h")
+  if(NDK_KEYCODES_H)
+    list(GET NDK_KEYCODES_H -1 NDK_KEYCODES_H)
+    target_compile_definitions(kegs_input_test PRIVATE "NDK_KEYCODES_H=\"${NDK_KEYCODES_H}\"")
+  endif()
 
   # The shape the app would load: one shared library, nothing exported yet.
   add_library(kegs SHARED kegs_headless.c)

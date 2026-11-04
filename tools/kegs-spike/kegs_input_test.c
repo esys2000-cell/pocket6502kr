@@ -1,0 +1,267 @@
+// PC test for kegs_machine.c: keyboard input and battery RAM, on a real
+// KEGS boot.
+//
+// Usage: kegs_input_test <rom03> <scratch dir>
+// Build with -DNDK_KEYCODES_H='"<ndk>/.../android/keycodes.h"' to also check
+// the Android key table against the NDK header (CMake does this when it
+// finds an NDK).
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include "defc.h"
+#include "kegs_machine.h"
+#ifdef NDK_KEYCODES_H
+#include NDK_KEYCODES_H   // full path to the NDK's android/keycodes.h
+#define NDK_KEYCODES 1
+#endif
+
+extern byte *g_slow_memory_ptr;
+extern const int g_a2_key_to_ascii[][4];
+
+static int s_fail;
+#define CHECK(cond, ...) do { \
+    if (cond) { printf("ok    "); } else { printf("FAIL  "); s_fail++; } \
+    printf(__VA_ARGS__); printf("\n"); } while (0)
+
+static void run(int frames) {
+    for (int i = 0; i < frames; i++) kegs_machine_frame();
+}
+
+// 40-column text page 1 (bank E0) as 24 lines.
+static void screen_text(char out[24][41]) {
+    static const int rows[24] = {
+        0x400,0x480,0x500,0x580,0x600,0x680,0x700,0x780,
+        0x428,0x4a8,0x528,0x5a8,0x628,0x6a8,0x728,0x7a8,
+        0x450,0x4d0,0x550,0x5d0,0x650,0x6d0,0x750,0x7d0 };
+    for (int r = 0; r < 24; r++) {
+        for (int c = 0; c < 40; c++) {
+            int ch = g_slow_memory_ptr[rows[r] + c] & 0x7f;
+            if (g_slow_memory_ptr[rows[r] + c] == 0xff) ch = '_';   // flashing cursor
+            out[r][c] = (ch < 0x20) ? (char)(ch + 0x40) : (char)ch;
+        }
+        out[r][40] = 0;
+    }
+}
+
+// A line that starts with [want] followed by a space (the cursor may sit
+// further along the line).
+static int screen_has_line(const char *want) {
+    char t[24][41];
+    screen_text(t);
+    size_t n = strlen(want);
+    for (int r = 0; r < 24; r++) {
+        if (!strncmp(t[r], want, n) && t[r][n] == ' ') return 1;
+    }
+    return 0;
+}
+
+static int screen_contains(const char *want) {
+    char t[24][41];
+    screen_text(t);
+    for (int r = 0; r < 24; r++) if (strstr(t[r], want)) return 1;
+    return 0;
+}
+
+static void print_screen(void) {
+    char t[24][41];
+    screen_text(t);
+    FILE *o = fopen("/dev/stderr", "w");
+    for (int r = 0; r < 24; r++) fprintf(o, "      |%s|\n", t[r]);
+    fclose(o);
+}
+
+static int a2_for_char(int ch) {
+    for (int i = 0; i < 0x7f; i++) if (g_a2_key_to_ascii[i][1] == ch) return i;
+    return -1;
+}
+
+static void check_keymap(void) {
+    // Letters and digits: the IIgs key that types the same character.
+    for (int i = 0; i < 26; i++) {
+        int a2 = kegs_a2code_for_android_key(29 + i);
+        if (a2 != a2_for_char('a' + i)) {
+            CHECK(0, "Android key %d (%c) -> %02x, IIgs key for '%c' is %02x",
+                  29 + i, 'A' + i, a2, 'a' + i, a2_for_char('a' + i));
+        }
+    }
+    for (int i = 0; i < 10; i++) {
+        int a2 = kegs_a2code_for_android_key(7 + i);
+        if (a2 != a2_for_char('0' + i)) {
+            CHECK(0, "Android key %d (%d) -> %02x, IIgs key for '%d' is %02x",
+                  7 + i, i, a2, i, a2_for_char('0' + i));
+        }
+    }
+    static const struct { int android; int ch; } punct[] = {
+        { 55, ',' }, { 56, '.' }, { 61, '\t' }, { 62, ' ' }, { 66, '\r' },
+        { 68, '`' }, { 69, '-' }, { 70, '=' }, { 71, '[' }, { 72, ']' },
+        { 73, '\\' }, { 74, ';' }, { 75, '\'' }, { 76, '/' }, { 111, 0x1b },
+        { 67, 0x7f },
+    };
+    for (size_t i = 0; i < sizeof punct / sizeof punct[0]; i++) {
+        int a2 = kegs_a2code_for_android_key(punct[i].android);
+        if (a2 != a2_for_char(punct[i].ch)) {
+            CHECK(0, "Android key %d -> %02x, IIgs key for %02x is %02x",
+                  punct[i].android, a2, punct[i].ch, a2_for_char(punct[i].ch));
+        }
+    }
+    CHECK(1, "key table: letters, digits and punctuation type the same character");
+#ifdef NDK_KEYCODES
+    static const struct { int ndk, mine; const char *name; } k[] = {
+        { AKEYCODE_0, 7, "0" }, { AKEYCODE_9, 16, "9" }, { AKEYCODE_A, 29, "A" },
+        { AKEYCODE_Z, 54, "Z" }, { AKEYCODE_COMMA, 55, "COMMA" },
+        { AKEYCODE_PERIOD, 56, "PERIOD" }, { AKEYCODE_ALT_LEFT, 57, "ALT_LEFT" },
+        { AKEYCODE_ALT_RIGHT, 58, "ALT_RIGHT" }, { AKEYCODE_SHIFT_LEFT, 59, "SHIFT_LEFT" },
+        { AKEYCODE_SHIFT_RIGHT, 60, "SHIFT_RIGHT" }, { AKEYCODE_TAB, 61, "TAB" },
+        { AKEYCODE_SPACE, 62, "SPACE" }, { AKEYCODE_ENTER, 66, "ENTER" },
+        { AKEYCODE_DEL, 67, "DEL" }, { AKEYCODE_GRAVE, 68, "GRAVE" },
+        { AKEYCODE_MINUS, 69, "MINUS" }, { AKEYCODE_EQUALS, 70, "EQUALS" },
+        { AKEYCODE_LEFT_BRACKET, 71, "LEFT_BRACKET" }, { AKEYCODE_RIGHT_BRACKET, 72, "RIGHT_BRACKET" },
+        { AKEYCODE_BACKSLASH, 73, "BACKSLASH" }, { AKEYCODE_SEMICOLON, 74, "SEMICOLON" },
+        { AKEYCODE_APOSTROPHE, 75, "APOSTROPHE" }, { AKEYCODE_SLASH, 76, "SLASH" },
+        { AKEYCODE_PAGE_UP, 92, "PAGE_UP" }, { AKEYCODE_PAGE_DOWN, 93, "PAGE_DOWN" },
+        { AKEYCODE_ESCAPE, 111, "ESCAPE" }, { AKEYCODE_FORWARD_DEL, 112, "FORWARD_DEL" },
+        { AKEYCODE_CTRL_LEFT, 113, "CTRL_LEFT" }, { AKEYCODE_CTRL_RIGHT, 114, "CTRL_RIGHT" },
+        { AKEYCODE_CAPS_LOCK, 115, "CAPS_LOCK" }, { AKEYCODE_META_LEFT, 117, "META_LEFT" },
+        { AKEYCODE_META_RIGHT, 118, "META_RIGHT" }, { AKEYCODE_SYSRQ, 120, "SYSRQ" },
+        { AKEYCODE_MOVE_HOME, 122, "MOVE_HOME" }, { AKEYCODE_MOVE_END, 123, "MOVE_END" },
+        { AKEYCODE_INSERT, 124, "INSERT" }, { AKEYCODE_DPAD_UP, 19, "DPAD_UP" },
+        { AKEYCODE_DPAD_DOWN, 20, "DPAD_DOWN" }, { AKEYCODE_DPAD_LEFT, 21, "DPAD_LEFT" },
+        { AKEYCODE_DPAD_RIGHT, 22, "DPAD_RIGHT" }, { AKEYCODE_NUMPAD_0, 144, "NUMPAD_0" },
+        { AKEYCODE_NUMPAD_9, 153, "NUMPAD_9" }, { AKEYCODE_NUMPAD_DIVIDE, 154, "NUMPAD_DIVIDE" },
+        { AKEYCODE_NUMPAD_MULTIPLY, 155, "NUMPAD_MULTIPLY" }, { AKEYCODE_NUMPAD_SUBTRACT, 156, "NUMPAD_SUBTRACT" },
+        { AKEYCODE_NUMPAD_ADD, 157, "NUMPAD_ADD" }, { AKEYCODE_NUMPAD_DOT, 158, "NUMPAD_DOT" },
+        { AKEYCODE_NUMPAD_ENTER, 160, "NUMPAD_ENTER" }, { AKEYCODE_NUMPAD_EQUALS, 161, "NUMPAD_EQUALS" },
+    };
+    int bad = 0;
+    for (size_t i = 0; i < sizeof k / sizeof k[0]; i++) {
+        if (k[i].ndk != k[i].mine) {
+            printf("      AKEYCODE_%s is %d, table uses %d\n", k[i].name, k[i].ndk, k[i].mine);
+            bad++;
+        }
+    }
+    CHECK(bad == 0, "key table numbers match the NDK's android/keycodes.h (%d keys)",
+          (int)(sizeof k / sizeof k[0]));
+#endif
+}
+
+// Type with Android key events, like a USB keyboard: Shift around shifted chars.
+static void android_type(const int *keys, int n) {
+    for (int i = 0; i < n; i++) {
+        int k = keys[i], shift = 0;
+        if (k < 0) { shift = 1; k = -k; }
+        if (shift) kegs_machine_key(kegs_a2code_for_android_key(59), 0);
+        int a2 = kegs_a2code_for_android_key(k);
+        kegs_machine_key(a2, 0);
+        kegs_machine_key(a2, 1);
+        if (shift) kegs_machine_key(kegs_a2code_for_android_key(59), 1);
+    }
+}
+
+int main(int argc, char **argv) {
+    if (argc < 3) {
+        fprintf(stderr, "usage: %s <rom03> <scratch dir>\n", argv[0]);
+        return 2;
+    }
+    if (chdir(argv[2])) return 2;
+    setvbuf(stdout, NULL, _IONBF, 0);
+
+    check_keymap();
+
+    // Battery RAM lines survive kegs_machine_write_start_config.
+    FILE *f = fopen("config.kegs", "w");
+    fprintf(f, "s5d1 = /old/disk.po\nbram3[00] = 01 02 03\ng_limit_speed = 0\n");
+    fclose(f);
+    kegs_machine_write_start_config("config.kegs", NULL, 5);
+    char buf[512] = { 0 };
+    f = fopen("config.kegs", "r");
+    size_t got = fread(buf, 1, sizeof buf - 1, f);
+    buf[got] = 0;
+    fclose(f);
+    CHECK(!strcmp(buf, "bram3[00] = 01 02 03\n"),
+          "start config keeps only the bram lines (got \"%s\")", buf);
+    kegs_machine_write_start_config("config.kegs", NULL, 5);
+    unlink("config.kegs");   // fresh battery RAM for this test
+    // KEGS stops if config.kegs is missing: start with an empty one.
+    f = fopen("config.kegs", "w");
+    fclose(f);
+
+    char cfg[1024];
+    snprintf(cfg, sizeof cfg, "%s/config.kegs", argv[2]);
+    char *kargv[] = { "kegs", "-audio", "0", "-cfg", cfg, "-g_cfg_rom_path", argv[1], NULL };
+    // Writes stdout noise from KEGS to a file.
+    fflush(stdout);
+    FILE *real_stdout = fdopen(dup(1), "w");
+    setvbuf(real_stdout, NULL, _IONBF, 0);
+    freopen("kegs.log", "w", stdout);
+#undef CHECK
+#define CHECK(cond, ...) do { \
+    if (cond) { fprintf(real_stdout, "ok    "); } else { fprintf(real_stdout, "FAIL  "); s_fail++; } \
+    fprintf(real_stdout, __VA_ARGS__); fprintf(real_stdout, "\n"); } while (0)
+
+    if (parse_argv(7, kargv, 1)) return 3;
+    if (kegs_init(32, X_A2_WINDOW_WIDTH, X_A2_WINDOW_HEIGHT, 0)) return 4;
+    kegs_machine_started();
+
+    run(600);
+    CHECK(screen_contains("Check startup device!"), "no disk: IIgs says Check startup device!");
+
+    kegs_machine_ctrl_reset(0);
+    run(120);
+    if (getenv("KEGS_TEST_SHOW")) print_screen();
+    CHECK(screen_has_line("]") || screen_contains("]_ "), "Ctrl-Reset: BASIC prompt ]");
+
+    const char *line = "PRINT 6*7\r";
+    for (const char *p = line; *p; p++) kegs_machine_type(*p);
+    run(120);
+    CHECK(screen_has_line("42"), "typed PRINT 6*7 (soft keyboard characters): 42");
+
+    // PRINT 40+2 with Android key codes; '+' is Shift + '='.
+    static const int k[] = { 44, 46, 37, 42, 48, 62, 11, 7, -70, 9, 66 };
+    android_type(k, (int)(sizeof k / sizeof k[0]));
+    run(120);
+    int n42 = 0;
+    {
+        char t[24][41];
+        screen_text(t);
+        for (int r = 0; r < 24; r++) if (!strncmp(t[r], "42 ", 3)) n42++;
+    }
+    // No Caps Lock and no Shift on the letters: lower case, like a keyboard.
+    CHECK(n42 == 2 && screen_contains("print 40+2"),
+          "typed print 40+2 (Android key codes, Shift for +): 42 again");
+
+    kegs_machine_type('?');
+    kegs_machine_type('"');
+    kegs_machine_type('a');
+    kegs_machine_type('B');
+    kegs_machine_type('"');
+    kegs_machine_type('\n');
+    run(120);
+    CHECK(screen_has_line("aB"), "lower and upper case: ?\"aB\" prints aB");
+    if (s_fail) print_screen();
+
+    // Battery RAM: the ROM set it up at boot and KEGS saved it by itself.
+    f = fopen("config.kegs", "r");
+    int bram_lines = 0, nonzero = 0;
+    if (f) {
+        char l[512];
+        while (fgets(l, sizeof l, f)) {
+            if (!strncmp(l, "bram3[", 6)) {
+                bram_lines++;
+                char *eq = strchr(l, '=');
+                for (char *p = eq ? eq + 1 : l; *p; p++) if (*p > '0' && *p <= 'f' && *p != ' ') nonzero = 1;
+            }
+        }
+        fclose(f);
+    }
+    CHECK(bram_lines == 16 && nonzero, "KEGS saved battery RAM to config.kegs by itself (%d bram3 lines)", bram_lines);
+
+    kegs_machine_ctrl_reset(1);
+    run(600);
+    if (getenv("KEGS_TEST_SHOW")) print_screen();
+    CHECK(screen_contains("Check startup device!"), "Ctrl-Open Apple-Reset reboots: Check startup device! again");
+
+    fprintf(real_stdout, "%s\n", s_fail ? "SOME CHECKS FAILED" : "all checks passed");
+    return s_fail ? 1 : 0;
+}

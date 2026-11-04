@@ -15,33 +15,17 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
-#include "defc.h"   // includes iwm.h (MAX_C7_DISKS)
+#include "defc.h"
+#include "kegs_machine.h"
 
 extern Kimage g_mainwin_kimage;
 extern int g_rom_version;
-extern int g_config_control_panel;
 extern int g_halt_sim;
-extern int g_a2_fatal_err;
-extern word32 g_vbl_count;
-extern byte *g_slow_memory_ptr;
 extern char *g_cfg_rom_path;
+extern byte *g_slow_memory_ptr;
 extern Engine_reg engine;
 
-// run_16ms() without its sleep (same as the test APK's kegs_frame()).
-static int kegs_frame(void) {
-    int ret = 0;
-    if (g_config_control_panel) {
-        ret = cfg_control_panel_update();
-        if (!g_config_control_panel) return 0;
-    } else if (g_halt_sim) {
-        ret = debugger_run_16ms();
-    } else {
-        ret = run_a2_one_vbl();
-    }
-    video_update();
-    g_vbl_count++;
-    return ret | g_a2_fatal_err;
-}
+#define kegs_frame kegs_machine_frame
 
 static void write_config(const char *disk) {
     FILE *f = fopen("config.kegs", "w");
@@ -49,27 +33,13 @@ static void write_config(const char *disk) {
     fclose(f);
 }
 
-// A fresh machine without kegs_init(): what KEGS's own config menu does
-// when the ROM changes, plus clearing the 128K of bank E0/E1 RAM (never
-// reallocated) and putting the new disk in.
+// The app's new machine (kegs_machine.c), plus an experiment switch.
 static void new_machine(const char *rom, const char *disk) {
-    do_reset();                         // motors off before ejecting
-    for (int d = 0; d < 2; d++) {
-        iwm_eject_disk_by_num(5, d);
-        iwm_eject_disk_by_num(6, d);
-    }
-    for (int d = 0; d < MAX_C7_DISKS; d++) iwm_eject_disk_by_num(7, d);
-
-    cfg_file_update_ptr(&g_cfg_rom_path, rom, 1);   // load ROM, new RAM, reset
-    memset(g_slow_memory_ptr, 0, 128 * 1024);
+    kegs_machine_new(rom, disk, 5);
     if (getenv("KEGS_RL_BRAM_ZERO")) {   // experiment: battery RAM as on a fresh start
         clk_bram_zero();
         clk_setup_bram_version();
     }
-    insert_disk(5, 0, disk, 0, 0, -1, 0);
-    do_reset();
-    clear_halt();
-    g_a2_fatal_err = 0;
 }
 
 // FNV-1a over the Apple area (the status lines at the bottom show timing).
