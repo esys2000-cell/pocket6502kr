@@ -1,25 +1,28 @@
 # PC tests for the IIgs engine (libkegs.so's code, without JNI): the same
 # KEGS core and kegs_machine.c the app builds, with our Android drivers.
 #
-# Apple's ROMs aren't in the repo. Give their paths (and a boot disk for
-# kegs_relaunch, e.g. GS/OS System 6.0.1) when configuring; without them
-# the tests show as skipped:
+# Apple's ROMs aren't committed. Put them (and a boot disk for
+# kegs_relaunch, e.g. GS/OS System 6.0.1) in the repo's gitignored folders,
+# named as the app names them:
 #
-#   cmake -G Ninja -B build-tests -S android/app/src/test/cpp \
-#     -DKEGS_TEST_ROM03=.../AppleIIgs_ROM03.rom \
-#     -DKEGS_TEST_ROM01=.../AppleIIgs_ROM01.rom \
-#     -DKEGS_TEST_DISK=.../GSOS-System601.po
+#   roms/AppleIIgs_ROM03.rom   roms/AppleIIgs_ROM01.rom
+#   disks/GSOS-System601.po
+#
+# or give other paths with -DKEGS_TEST_ROM03= / -DKEGS_TEST_ROM01= /
+# -DKEGS_TEST_DISK=. A test whose files aren't there shows as skipped.
+#
+#   cmake -G Ninja -B build-tests -S android/app/src/test/cpp
 #   cmake --build build-tests && ctest --test-dir build-tests --output-on-failure
 
 enable_language(C)
 
-set(KEGS_TEST_ROM03 "" CACHE FILEPATH "IIgs ROM 03 (256 KB) for the KEGS tests")
-set(KEGS_TEST_ROM01 "" CACHE FILEPATH "IIgs ROM 01 (128 KB) for kegs_relaunch")
-set(KEGS_TEST_DISK "-" CACHE FILEPATH "Boot disk for kegs_relaunch (- for none)")
+get_filename_component(REPO_ROOT "${CMAKE_CURRENT_LIST_DIR}/../../../../../.." ABSOLUTE)
+set(KEGS_TEST_ROM03 "${REPO_ROOT}/roms/AppleIIgs_ROM03.rom" CACHE FILEPATH "IIgs ROM 03 (256 KB) for the KEGS tests")
+set(KEGS_TEST_ROM01 "${REPO_ROOT}/roms/AppleIIgs_ROM01.rom" CACHE FILEPATH "IIgs ROM 01 (128 KB) for kegs_relaunch")
+set(KEGS_TEST_DISK "${REPO_ROOT}/disks/GSOS-System601.po" CACHE FILEPATH "Boot disk for kegs_relaunch (- for none)")
 
 set(APP_KEGS "${CMAKE_CURRENT_LIST_DIR}/../../../main/cpp/kegs")
-set(KEGS_SRC "${CMAKE_CURRENT_LIST_DIR}/../../../../../../KEGS/src")
-get_filename_component(KEGS_SRC "${KEGS_SRC}" ABSOLUTE)
+set(KEGS_SRC "${REPO_ROOT}/KEGS/src")
 set(KEGS_ANDROID_DRIVERS ON)
 include("${APP_KEGS}/kegs_core.cmake")
 

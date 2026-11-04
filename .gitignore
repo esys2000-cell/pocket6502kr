@@ -14,6 +14,10 @@ KEGS/
 disks/
 *.apk
 
+# Apple's ROMs (copyrighted, never committed): the native tests look here
+# (android/app/src/test/cpp/kegs/CMakeLists.txt).
+roms/
+
 # Android/Gradle generated and machine-local files.
 android/.gradle/
 android/local.properties
