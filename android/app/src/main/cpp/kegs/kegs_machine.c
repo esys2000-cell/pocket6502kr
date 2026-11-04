@@ -16,6 +16,7 @@ extern word32 g_vbl_count;
 extern byte *g_slow_memory_ptr;
 extern char *g_cfg_rom_path;
 extern int g_status_enable;
+extern int g_config_kegs_update_needed;
 extern const int g_a2_key_to_ascii[][4];
 
 // ---- input queue ----
@@ -291,6 +292,76 @@ extern Iwm g_iwm;
 void kegs_machine_insert(int slot, int drive, const char *path) {
     kegs_machine_eject(slot, drive);
     insert_disk(slot, drive, path, 0, 0, -1, 0);
+}
+
+static Disk *disk_in(int slot, int drive) {
+    if (slot < 5 || slot > 7 || drive < 0) return NULL;
+    if (drive >= ((slot == 7) ? MAX_C7_DISKS : 2)) return NULL;
+    Disk *dsk = iwm_get_dsk_from_slot_drive(slot, drive);
+    return (dsk && (dsk->fd >= 0 || dsk->raw_data)) ? dsk : NULL;
+}
+
+int kegs_machine_has_disk(int slot, int drive) {
+    return disk_in(slot, drive) != NULL;
+}
+
+int kegs_machine_set_write_protect(int slot, int drive, int on) {
+    Disk *dsk = disk_in(slot, drive);
+    if (!dsk) return -3;
+    // 2: KEGS opened it read-only (a packed or read-only file): stays so.
+    if (dsk->write_prot == 2) return on ? 0 : -4;
+    dsk->write_prot = on ? 1 : 0;
+    return 0;
+}
+
+int kegs_machine_write_protected(int slot, int drive) {
+    Disk *dsk = disk_in(slot, drive);
+    return dsk ? dsk->write_prot != 0 : 0;
+}
+
+// ---- startup slot (battery RAM) ----
+// Byte 40 of battery RAM is the Control Panel's Startup Slot (0 = scan).
+// The last 4 bytes are a checksum over bytes 0-250; byte 251 is 0xff once
+// the ROM has set battery RAM up (on a fresh one it does so in the first
+// frame). The checksum is the one GSport added to its clock.c
+// (clk_calculate_bram_checksum); KEGS 1.38 has none.
+
+extern byte *g_bram_ptr;
+
+static void bram_checksum(void) {
+    int sum = 0;
+    for (int i = 250; i >= 0; i--) {
+        sum = (sum & 0xffff) << 1;
+        sum = (sum & 0xffff) + g_bram_ptr[i] + ((int)g_bram_ptr[i + 1] << 8) + (sum >> 16);
+    }
+    sum &= 0xffff;
+    sum += (sum ^ 0xaaaa) << 16;
+    g_bram_ptr[252] = sum & 0xff;
+    g_bram_ptr[253] = (sum >> 8) & 0xff;
+    g_bram_ptr[254] = (sum >> 16) & 0xff;
+    g_bram_ptr[255] = (sum >> 24) & 0xff;
+}
+
+int kegs_machine_startup_slot(void) {
+    return g_bram_ptr[251] == 0xff ? g_bram_ptr[40] : -1;
+}
+
+void kegs_machine_set_startup_slot(int slot) {
+    if (slot < 0 || slot > 7) return;
+    if (g_bram_ptr[251] != 0xff) {
+        // Fresh battery RAM: let the ROM set it up first (one frame).
+        for (int i = 0; i < 4 && g_bram_ptr[251] != 0xff; i++) kegs_machine_frame();
+        if (g_bram_ptr[251] != 0xff) return;
+    } else if (g_bram_ptr[40] == slot) {
+        return;
+    }
+    g_bram_ptr[40] = (byte)slot;
+    bram_checksum();
+    g_config_kegs_update_needed = 1;    // KEGS saves it to config.kegs
+    // Boot again with it: the ROM reads the startup slot at reset.
+    do_reset();
+    clear_halt();
+    g_a2_fatal_err = 0;
 }
 
 void kegs_machine_eject(int slot, int drive) {

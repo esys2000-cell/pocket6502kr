@@ -47,6 +47,22 @@ void kegs_machine_eject(int slot, int drive);
 void kegs_machine_eject_all(void);
 // Write every changed disk back to its image file.
 void kegs_machine_flush_all(void);
+// A disk is in [slot] drive [drive] (0-based).
+int kegs_machine_has_disk(int slot, int drive);
+// WRITE PROTECT the disk in [slot] drive [drive] (0-based), or not. 0 on
+// success, -3 if the drive is empty, -4 when [on] is 0 but KEGS opened the
+// file read-only (a .gz, or a file it can't write). Emulator thread.
+int kegs_machine_set_write_protect(int slot, int drive, int on);
+int kegs_machine_write_protected(int slot, int drive);
+
+// The Control Panel's Startup Slot (0 = scan, 5/6/7), from battery RAM;
+// -1 until the ROM has set battery RAM up.
+int kegs_machine_startup_slot(void);
+// Sets the Startup Slot, as the Control Panel would, and resets so the IIgs
+// boots from it. Call after kegs_machine_new and the inserts: with no
+// startup slot the ROM scans 7, then 5, and never tries 6 (5.25" disks).
+// Fresh battery RAM is set up by the ROM first. Emulator thread.
+void kegs_machine_set_startup_slot(int slot);
 
 // KEGS speed (g_limit_speed): 0 as fast as possible, 1 1 MHz, 2 2.8 MHz
 // (a stock IIgs), 3 8 MHz (KEGS's default, like a ZipGS).

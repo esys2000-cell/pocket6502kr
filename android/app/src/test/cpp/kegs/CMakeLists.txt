@@ -39,8 +39,17 @@ endif()
 add_executable(kegs_relaunch kegs_relaunch.c)
 target_link_libraries(kegs_relaunch kegs_machine)
 
+# 5.25" disks for kegs_disk_test: the ones that come with AppleWin (the
+# app builds from AppleWin-audetto/, so they're there).
+set(KEGS_TEST_DOS33 "${REPO_ROOT}/AppleWin-audetto/bin/DOS 3.3 System Master - 680-0210-A.dsk"
+  CACHE FILEPATH "DOS 3.3 140 KB disk for kegs_disk_test")
+set(KEGS_TEST_PRODOS "${REPO_ROOT}/AppleWin-audetto/bin/ProDOS_2_4_3.po"
+  CACHE FILEPATH "ProDOS 140 KB disk for kegs_disk_test")
+add_executable(kegs_disk_test kegs_disk_test.c)
+target_link_libraries(kegs_disk_test kegs_machine)
+
 # Each test gets its own scratch folder (config.kegs, kegs.log).
-foreach(t kegs_input kegs_relaunch)
+foreach(t kegs_input kegs_relaunch kegs_disk)
   file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/${t}_run")
 endforeach()
 
@@ -49,4 +58,7 @@ add_test(NAME kegs_input
 add_test(NAME kegs_relaunch
   COMMAND kegs_relaunch reset "${KEGS_TEST_ROM03}" "${KEGS_TEST_ROM01}" "${KEGS_TEST_DISK}" 8
   WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/kegs_relaunch_run")
-set_tests_properties(kegs_input kegs_relaunch PROPERTIES SKIP_RETURN_CODE 77)
+add_test(NAME kegs_disk
+  COMMAND kegs_disk_test "${KEGS_TEST_ROM03}" "${KEGS_TEST_ROM01}" "${KEGS_TEST_DOS33}"
+    "${KEGS_TEST_PRODOS}" "${CMAKE_CURRENT_BINARY_DIR}/kegs_disk_run" "${KEGS_TEST_DISK}")
+set_tests_properties(kegs_input kegs_relaunch kegs_disk PROPERTIES SKIP_RETURN_CODE 77)

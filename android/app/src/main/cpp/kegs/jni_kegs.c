@@ -257,21 +257,28 @@ Java_com_pocket6502_core_KegsNative_nativeInit(JNIEnv *env, jclass cls, jstring 
         pthread_mutex_lock(&s_emu_lock);
         // Switch the IIgs off and on: new ROM, fresh RAM, battery RAM kept.
         kegs_machine_new(rom, NULL, 0, NULL, 0);
+        int boot_slot = 0;              // 0: the ROM scans (no disk)
         for (int i = 0; i < n; i++) {
             jstring keep;
             const char *p = jstr(env, jpaths, i, &keep);
             if (p) {
                 kegs_machine_insert(slots[i], drives[i], p);
                 LOGI("slot %d drive %d: %s", slots[i], drives[i] + 1, p);
+                // The first disk (the app's D1, else D2, else HD) boots.
+                if (!boot_slot) boot_slot = slots[i];
                 (*env)->ReleaseStringUTFChars(env, keep, p);
             }
             if (keep) (*env)->DeleteLocalRef(env, keep);
         }
+        // Boot what's in the drives: without it a 5.25" disk never boots
+        // (the ROM's scan tries slot 7, then 5, not 6).
+        kegs_machine_set_startup_slot(boot_slot);
         pthread_mutex_unlock(&s_emu_lock);
         (*env)->ReleaseIntArrayElements(env, jslots, slots, JNI_ABORT);
         (*env)->ReleaseIntArrayElements(env, jdrives, drives, JNI_ABORT);
         atomic_store(&s_machine, 1);
-        LOGI("new machine: ROM %02d (%s)", g_rom_version, rom);
+        LOGI("new machine: ROM %02d (%s), startup slot %d", g_rom_version, rom,
+             kegs_machine_startup_slot());
     }
     (*env)->ReleaseStringUTFChars(env, jdir, dir);
     (*env)->ReleaseStringUTFChars(env, jrom, rom);
@@ -504,6 +511,30 @@ Java_com_pocket6502_core_KegsNative_nativeFlushDisks(JNIEnv *env, jclass cls) {
     kegs_machine_flush_all();
     pthread_mutex_unlock(&s_emu_lock);
     return 0;
+}
+
+// WRITE PROTECT for [slot] drive [drive] (0-based): 0, -3 (empty), -4
+// (KEGS opened it read-only, so it can't be turned off).
+JNIEXPORT jint JNICALL
+Java_com_pocket6502_core_KegsNative_nativeSetWriteProtect(JNIEnv *env, jclass cls, jint slot,
+        jint drive, jboolean on) {
+    (void)env; (void)cls;
+    if (!atomic_load(&s_machine)) return -1;
+    pthread_mutex_lock(&s_emu_lock);
+    int ret = kegs_machine_set_write_protect(slot, drive, on ? 1 : 0);
+    pthread_mutex_unlock(&s_emu_lock);
+    return ret;
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_pocket6502_core_KegsNative_nativeIsWriteProtected(JNIEnv *env, jclass cls, jint slot,
+        jint drive) {
+    (void)env; (void)cls;
+    if (!atomic_load(&s_machine)) return JNI_FALSE;
+    pthread_mutex_lock(&s_emu_lock);
+    int on = kegs_machine_write_protected(slot, drive);
+    pthread_mutex_unlock(&s_emu_lock);
+    return on ? JNI_TRUE : JNI_FALSE;
 }
 
 // ---- mouse (any thread; queued for the emulator thread) ----

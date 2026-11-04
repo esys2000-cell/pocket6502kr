@@ -77,6 +77,8 @@ internal object KegsNative {
     @JvmStatic external fun nativeInsertDisk(slot: Int, drive: Int, path: String): Int
     @JvmStatic external fun nativeEjectDisk(slot: Int, drive: Int): Int
     @JvmStatic external fun nativeFlushDisks(): Int
+    @JvmStatic external fun nativeSetWriteProtect(slot: Int, drive: Int, on: Boolean): Int
+    @JvmStatic external fun nativeIsWriteProtected(slot: Int, drive: Int): Boolean
     @JvmStatic external fun nativeMouseMove(dx: Int, dy: Int, down: Boolean)
     @JvmStatic external fun nativeMouseSync()
 }
@@ -102,9 +104,17 @@ object KegsBridge : EmulatorBridgeApi {
 
     /** Where each of the app's drives is in the running IIgs (D1, D2, HD1). */
     private val placed = arrayOfNulls<KegsPlace>(3)
+    /** The drive's disk is a .zip/.gz the IIgs runs unpacked ([KegsDiskUnpack]): always protected. */
+    private val packed = BooleanArray(3)
+    /** The unpacked copy KEGS has open for each drive; deleted when the disk comes out. */
+    private val unpacked = arrayOfNulls<File>(3)
     private val placedLock = Any()
 
     const val NOT_SUPPORTED = -1
+    /** nativeSetWriteProtect: the drive is empty. */
+    const val EMPTY_DRIVE = -3
+    /** nativeSetWriteProtect: a packed disk can't be unprotected (its saves have nowhere to go). */
+    const val ALWAYS_PROTECTED = -4
     private const val HD_INDEX = 2
 
     override fun nativeInit(
@@ -123,23 +133,47 @@ object KegsBridge : EmulatorBridgeApi {
         val rom = romDirectoryPath?.let(::findRom)
             ?: return fail("Missing required user-supplied ROM: ${RomCatalog.IIGS_ROM03} or ${RomCatalog.IIGS_ROM01}")
         val dir = dataDirectory ?: return fail("No folder for the IIgs's files")
-        val paths = listOf(diskPath, disk2Path, hdPath)
+        val given = listOf(diskPath, disk2Path, hdPath)
+        // What KEGS opens: a .zip/.gz unpacked first.
+        dropUnpacked(given.indices)
+        val paths = given.map { path ->
+            path?.let { mountable(it) ?: return NOT_SUPPORTED }
+        }
         val slots = paths.mapIndexed { i, path ->
             path?.let { if (i == HD_INDEX) KegsDiskPlacement.SLOT_HARD_DISK else slotOf(it) }
         }
         val places = KegsDiskPlacement.place(slots)
         val used = paths.indices.filter { paths[it] != null && places[it] != null }
         synchronized(placedLock) {
-            for (i in placed.indices) placed[i] = places[i]
+            for (i in placed.indices) {
+                placed[i] = places[i]
+                packed[i] = given[i]?.let(KegsDiskUnpack::isPacked) == true
+                unpacked[i] = if (packed[i]) paths[i]?.let(::File) else null
+            }
         }
         started = true
-        return KegsNative.nativeInit(
+        val result = KegsNative.nativeInit(
             dir,
             rom.absolutePath,
             used.map { paths[it]!! }.toTypedArray(),
             used.map { places[it]!!.slot }.toIntArray(),
             used.map { places[it]!!.drive }.toIntArray()
         )
+        if (result == 0) {
+            for (i in used) if (packed[i]) places[i]?.let { KegsNative.nativeSetWriteProtect(it.slot, it.drive, true) }
+        }
+        return result
+    }
+
+    /** [path] as KEGS can open it: a .zip/.gz unpacked next to it. Null (and the error set) if it can't be. */
+    private fun mountable(path: String): String? {
+        if (!KegsDiskUnpack.isPacked(path)) return path
+        return try {
+            KegsDiskUnpack.unpack(File(path)).absolutePath
+        } catch (e: java.io.IOException) {
+            bridgeError = "Can't open ${File(path).name} on the IIgs: ${e.message}"
+            null
+        }
     }
 
     /** ROM 03 if it's there, else ROM 01 (the catalog has checked them). */
@@ -161,7 +195,11 @@ object KegsBridge : EmulatorBridgeApi {
     override fun nativeStop() {
         // Before the first start libkegs.so isn't loaded and nothing runs.
         if (started) KegsNative.nativeStop()
-        synchronized(placedLock) { placed.fill(null) }
+        synchronized(placedLock) {
+            placed.fill(null)
+            packed.fill(false)
+        }
+        dropUnpacked(placed.indices)
     }
     override fun nativeSetPaused(paused: Boolean) = KegsNative.nativeSetPaused(paused)
     override fun nativeReset() = KegsNative.nativeReset()
@@ -196,28 +234,64 @@ object KegsBridge : EmulatorBridgeApi {
 
     private fun insert(index: Int, path: String): Int {
         if (index !in placed.indices) return NOT_SUPPORTED
+        val isPacked = KegsDiskUnpack.isPacked(path)
+        val mount = mountable(path) ?: return NOT_SUPPORTED
+        val old = synchronized(placedLock) { unpacked[index].also { unpacked[index] = if (isPacked) File(mount) else null } }
+        // A packed disk swapped for one with the same inner name reuses the file.
+        if (old != null && old.absolutePath != mount) old.delete()
         val place = synchronized(placedLock) {
             placed[index] = null
-            val wanted = if (index == HD_INDEX) KegsDiskPlacement.SLOT_HARD_DISK else slotOf(path)
+            packed[index] = false
+            val wanted = if (index == HD_INDEX) KegsDiskPlacement.SLOT_HARD_DISK else slotOf(mount)
             // Keep the other drives where they are; this one takes a free place in its slot.
             val taken = placed.filterNotNull().toSet()
             val free = (0 until 2).map { KegsPlace(wanted, it) }.firstOrNull { it !in taken }
             placed[index] = free
+            packed[index] = free != null && isPacked
             free
         } ?: return fail("No free IIgs drive for that disk")
-        return KegsNative.nativeInsertDisk(place.slot, place.drive, path)
+        val result = KegsNative.nativeInsertDisk(place.slot, place.drive, mount)
+        if (result == 0 && isPacked) KegsNative.nativeSetWriteProtect(place.slot, place.drive, true)
+        return result
     }
 
     private fun eject(index: Int): Int {
         if (index !in placed.indices) return NOT_SUPPORTED
         val place = synchronized(placedLock) {
+            packed[index] = false
             placed[index].also { placed[index] = null }
         } ?: return 0
-        return KegsNative.nativeEjectDisk(place.slot, place.drive)
+        return KegsNative.nativeEjectDisk(place.slot, place.drive).also { dropUnpacked(listOf(index)) }
     }
 
-    /** No drive lights yet. */
-    override fun nativeGetDiskActivity(): IntArray? = null
+    /** Deletes the unpacked copies of drives [indices] (KEGS has let go of them). */
+    private fun dropUnpacked(indices: Iterable<Int>) {
+        val files = synchronized(placedLock) { indices.mapNotNull { i -> unpacked[i].also { unpacked[i] = null } } }
+        files.forEach(File::delete)
+    }
+
+    /**
+     * WRITE PROTECT for D1 or D2, as the II has it. A packed disk stays
+     * protected ([ALWAYS_PROTECTED] when asked to turn it off).
+     */
+    override fun nativeSetWriteProtect(drive: Int, on: Boolean): Int {
+        val index = drive - 1
+        if (index != 0 && index != 1) return NOT_SUPPORTED
+        val (place, isPacked) = synchronized(placedLock) { placed[index] to packed[index] }
+        place ?: return EMPTY_DRIVE
+        if (isPacked && !on) return ALWAYS_PROTECTED
+        return KegsNative.nativeSetWriteProtect(place.slot, place.drive, on)
+    }
+
+    /**
+     * No drive lights yet (all off), but the WRITE PROTECT state, as
+     * AppleWin's [drive1, drive2, active, track, d1 protected, d2 protected].
+     */
+    override fun nativeGetDiskActivity(): IntArray? {
+        val places = synchronized(placedLock) { placed[0] to placed[1] }
+        fun protected(p: KegsPlace?) = if (p != null && KegsNative.nativeIsWriteProtected(p.slot, p.drive)) 1 else 0
+        return intArrayOf(0, 0, 0, 0, protected(places.first), protected(places.second))
+    }
     override fun nativeFlushDisks(): Int = KegsNative.nativeFlushDisks()
 
     override fun nativeSaveState(path: String): Int = fail(NO_SAVE_STATES)
