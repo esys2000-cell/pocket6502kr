@@ -70,6 +70,24 @@ echo Timing (every 5 s):
 findstr /C:"frames made" /C:"frames shown" kegs-logcat.txt
 goto :end
 
+:files
+echo On the phone in Download/KEGS:
+adb shell ls -l /sdcard/Download/KEGS
+call :scan
+goto :end
+
+rem Files pushed with adb are not in Android's media index until it is
+rem rescanned, and the picker's Downloads view only shows indexed files.
+rem Newer Android: scan_volume. Older: the per-file broadcast. Errors from
+rem the one this phone doesn't support are hidden.
+:scan
+echo Asking Android to index Download/KEGS...
+adb shell content call --uri content://media --method scan_volume --arg external_primary >nul 2>&1
+for %%F in (*.2mg *.po *.dsk *.do *.nib *.woz *.gz *.hdv *.shk *.sdk APPLE2GS-ROM03.bin) do (
+    adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file:///sdcard/Download/KEGS/%%F" >nul 2>&1
+)
+exit /b 0
+
 :failed
 echo.
 echo FAIL
