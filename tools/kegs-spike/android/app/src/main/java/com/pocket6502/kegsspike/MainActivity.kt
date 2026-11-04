@@ -17,6 +17,7 @@ import android.view.KeyCharacterMap
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.inputmethod.BaseInputConnection
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
@@ -350,13 +351,64 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
             canvas.drawBitmap(bmp, null, dst, paint)
         }
 
+        // Finger = mouse. Fingers are not precise, so like Android's own
+        // double-tap: a tap that starts near the last one (double-tap slop)
+        // soon after it lands on exactly the same Apple pixel, and wobble
+        // under the touch slop while the finger is down is ignored.
+        private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
+        private val doubleTapSlop = ViewConfiguration.get(context).scaledDoubleTapSlop
+        private val doubleTapMs = maxOf(ViewConfiguration.getDoubleTapTimeout().toLong(), 500L)
+        private var downScreenX = 0f
+        private var downScreenY = 0f
+        private var pressX = 0      // Apple frame pixel the press went to
+        private var pressY = 0
+        private var dragging = false
+        private var lastTapUpMs = 0L
+        private var lastTapScreenX = 0f
+        private var lastTapScreenY = 0f
+        private var lastTapX = 0
+        private var lastTapY = 0
+
         override fun onTouchEvent(e: MotionEvent): Boolean {
             val bmp = frame ?: return true
-            val down = e.actionMasked != MotionEvent.ACTION_UP && e.actionMasked != MotionEvent.ACTION_CANCEL
             if (dst.width() == 0) return true
             val x = ((e.x - dst.left) * bmp.width / dst.width()).toInt()
             val y = ((e.y - dst.top) * bmp.height / dst.height()).toInt()
-            nativeMouse(x, y, down)
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    downScreenX = e.x
+                    downScreenY = e.y
+                    dragging = false
+                    val nearLast = Math.hypot((e.x - lastTapScreenX).toDouble(), (e.y - lastTapScreenY).toDouble()) < doubleTapSlop
+                    if (nearLast && e.eventTime - lastTapUpMs < doubleTapMs) {
+                        pressX = lastTapX
+                        pressY = lastTapY
+                    } else {
+                        pressX = x
+                        pressY = y
+                    }
+                    nativeMouse(pressX, pressY, true)
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    if (!dragging && Math.hypot((e.x - downScreenX).toDouble(), (e.y - downScreenY).toDouble()) > touchSlop) {
+                        dragging = true
+                    }
+                    if (dragging) nativeMouse(x, y, true)
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    if (dragging) {
+                        nativeMouse(x, y, false)
+                        lastTapUpMs = 0L
+                    } else {
+                        nativeMouse(pressX, pressY, false)
+                        lastTapUpMs = e.eventTime
+                        lastTapScreenX = downScreenX
+                        lastTapScreenY = downScreenY
+                        lastTapX = pressX
+                        lastTapY = pressY
+                    }
+                }
+            }
             return true
         }
 
