@@ -75,7 +75,12 @@ fun DiskLibrary(
     onRefreshFolder: () -> Unit,
     onDismiss: () -> Unit,
     /** The game grid (null shows only the file list, as before). */
-    gameGrid: (@Composable (Modifier, onShowList: () -> Unit) -> Unit)? = null
+    gameGrid: (@Composable (Modifier, onShowList: () -> Unit) -> Unit)? = null,
+    /**
+     * Set when the browser is open to choose a disk for something other than
+     * a drive (SYS ▸ IIgs SYSTEM DISK): what to say in place of the drives.
+     */
+    choosingFor: String? = null
 ) {
     var downloadMode by remember { mutableStateOf(false) }
     var showAsimov by remember { mutableStateOf(false) }
@@ -152,33 +157,43 @@ fun DiskLibrary(
                         .weight(1f)
                         .verticalScroll(rememberScrollState())
                 ) {
-                    Text(
-                        text = "DRIVES",
-                        color = Pocket6502Colors.PhosphorBright,
-                        fontSize = 10.sp,
-                        fontFamily = Pocket6502FontFamily,
-                        fontWeight = FontWeight.Bold
-                    )
-                    // The target drive is for the plain list only. In the grid,
-                    // drives are chosen on the game page (D1 / D2 / HD buttons),
-                    // so the rows just show what's in each drive, with eject.
-                    if (!gridMode) {
-                        Spacer(modifier = Modifier.height(4.dp))
+                    if (choosingFor != null) {
                         Text(
-                            text = "TAP DRIVE TO SELECT TARGET",
-                            color = Pocket6502Colors.PhosphorMuted,
-                            fontSize = 9.sp,
-                            fontFamily = Pocket6502FontFamily
+                            text = choosingFor,
+                            color = Pocket6502Colors.PhosphorBright,
+                            fontSize = 12.sp,
+                            fontFamily = Pocket6502FontFamily,
+                            fontWeight = FontWeight.Bold
                         )
+                    } else {
+                        Text(
+                            text = "DRIVES",
+                            color = Pocket6502Colors.PhosphorBright,
+                            fontSize = 10.sp,
+                            fontFamily = Pocket6502FontFamily,
+                            fontWeight = FontWeight.Bold
+                        )
+                        // The target drive is for the plain list only. In the grid,
+                        // drives are chosen on the game page (D1 / D2 / HD buttons),
+                        // so the rows just show what's in each drive, with eject.
+                        if (!gridMode) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "TAP DRIVE TO SELECT TARGET",
+                                color = Pocket6502Colors.PhosphorMuted,
+                                fontSize = 9.sp,
+                                fontFamily = Pocket6502FontFamily
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        fun target(drive: Int): (() -> Unit)? = if (gridMode) null else { { onTargetDriveChange(drive) } }
+                        fun protect(drive: Int): ((Boolean) -> Unit)? = onWriteProtect?.let { set -> { on -> set(drive, on) } }
+                        DriveStatusRow("D1", currentDiskPath, !gridMode && targetDrive == 1, target(1), isWriteProtected(1), protect(1)) { onEjectDrive(1) }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        DriveStatusRow("D2", currentDisk2Path, !gridMode && targetDrive == 2, target(2), isWriteProtected(2), protect(2)) { onEjectDrive(2) }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        DriveStatusRow("HD", currentHdPath, !gridMode && targetDrive == 7, target(7)) { onEjectDrive(7) }
                     }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    fun target(drive: Int): (() -> Unit)? = if (gridMode) null else { { onTargetDriveChange(drive) } }
-                    fun protect(drive: Int): ((Boolean) -> Unit)? = onWriteProtect?.let { set -> { on -> set(drive, on) } }
-                    DriveStatusRow("D1", currentDiskPath, !gridMode && targetDrive == 1, target(1), isWriteProtected(1), protect(1)) { onEjectDrive(1) }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    DriveStatusRow("D2", currentDisk2Path, !gridMode && targetDrive == 2, target(2), isWriteProtected(2), protect(2)) { onEjectDrive(2) }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    DriveStatusRow("HD", currentHdPath, !gridMode && targetDrive == 7, target(7)) { onEjectDrive(7) }
                 }
                 Spacer(modifier = Modifier.height(12.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
 import com.pocket6502.core.AppleModel
+import com.pocket6502.core.IigsSystemDisk
 import com.pocket6502.core.InputSelection
 import com.pocket6502.core.MachineSettingsStore
 import com.pocket6502.core.Pocket6502Constants
@@ -47,6 +48,7 @@ import com.pocket6502.input.TouchHaptics
  * | Mockingboard volume | emulator_settings | mockingboard_volume_percent | [Pocket6502Constants.DEFAULT_VOLUME_PERCENT] |
  * | Last session on start (GAME → AUTOSAVE SESSION) | emulator_settings | session_on_start | [SessionOnStart.DEFAULT] |
  * | Disk folder | disk_library | disk_folder_uri | none |
+ * | IIgs System disk (SYS → IIgs SYSTEM DISK) | disk_library | iigs_system_disk_uri / _name / _path | none |
  * | ROM folder | rom_library | rom_folder_uri | none |
  *
  * Getters also tidy what they read (clamp to range, unknown → default), so a
@@ -91,6 +93,9 @@ class PreferencesManager(context: Context) : MachineSettingsStore {
 
         // disk_library
         const val DISK_FOLDER = "disk_folder_uri"
+        const val IIGS_SYSTEM_DISK_URI = "iigs_system_disk_uri"
+        const val IIGS_SYSTEM_DISK_NAME = "iigs_system_disk_name"
+        const val IIGS_SYSTEM_DISK_PATH = "iigs_system_disk_path"
 
         // rom_library
         const val ROM_FOLDER = "rom_folder_uri"
@@ -250,6 +255,28 @@ class PreferencesManager(context: Context) : MachineSettingsStore {
     var diskFolderUri: Uri?
         get() = diskPrefs.getString(Keys.DISK_FOLDER, null)?.let { Uri.parse(it) }
         set(value) = diskPrefs.save { putString(Keys.DISK_FOLDER, value?.toString()) }
+
+    /**
+     * SYS → IIgs SYSTEM DISK: the GS/OS disk the IIgs starts a game that
+     * can't start itself with (IIGS_DESIGN.md section 7). Null: none chosen.
+     * The file may since have gone; the start checks.
+     */
+    var iigsSystemDisk: IigsSystemDisk.Ref?
+        get() {
+            val uri = diskPrefs.getString(Keys.IIGS_SYSTEM_DISK_URI, null) ?: return null
+            val name = diskPrefs.getString(Keys.IIGS_SYSTEM_DISK_NAME, null) ?: return null
+            return IigsSystemDisk.Ref(uri, name, diskPrefs.getString(Keys.IIGS_SYSTEM_DISK_PATH, null))
+        }
+        set(value) = diskPrefs.save {
+            if (value == null) {
+                remove(Keys.IIGS_SYSTEM_DISK_URI); remove(Keys.IIGS_SYSTEM_DISK_NAME); remove(Keys.IIGS_SYSTEM_DISK_PATH)
+            } else {
+                putString(Keys.IIGS_SYSTEM_DISK_URI, value.uri)
+                putString(Keys.IIGS_SYSTEM_DISK_NAME, value.name)
+                if (value.folderPath == null) remove(Keys.IIGS_SYSTEM_DISK_PATH)
+                else putString(Keys.IIGS_SYSTEM_DISK_PATH, value.folderPath)
+            }
+        }
 
     /** The folder ROMs were last imported from, or null. */
     var romFolderUri: Uri?

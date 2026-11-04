@@ -91,7 +91,11 @@ data class EmulatorUiState(
      * The game last started by BOOT, RESET or a load; null when nothing
      * runs. Disk swaps don't change it. See [RunningGame].
      */
-    val runningGame: RunningGame? = null
+    val runningGame: RunningGame? = null,
+    /** SYS → IIgs SYSTEM DISK: the GS/OS disk chosen, or null (IIGS_DESIGN.md section 7). */
+    val iigsSystemDisk: IigsSystemDisk.Ref? = null,
+    /** The chosen System disk wasn't there when last looked for (renamed, moved or deleted). */
+    val iigsSystemDiskMissing: Boolean = false
 ) {
     val keyboardFamily: AppleKeyboardFamily
         get() = appleModel.keyboardFamily
@@ -103,6 +107,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     private val prefs = app.preferencesManager
     val diskSlots = app.diskSlotManager
     private val touchHaptics = TouchHaptics(application)
+    /** SYS ▸ IIgs SYSTEM DISK, and putting it in D1 when a IIgs game needs it. */
+    private val systemDisk = IigsSystemDiskStarter(application, diskSlots, prefs)
 
     /** The native emulator. Only [machine] and [keyInput] talk to it. */
     /** AppleWin or KEGS, whichever runs the machine started last (see [EngineBridge]). */
@@ -123,6 +129,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             romStatuses = RomRepository.statuses(application),
             romFolderUri = prefs.romFolderUri,
             sessionOnStart = prefs.sessionOnStart,
+            iigsSystemDisk = prefs.iigsSystemDisk,
             haptics = HapticsUi(
                 enabled = prefs.hapticsEnabled,
                 strengthPercent = prefs.hapticStrengthPercent,
@@ -445,6 +452,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         afterInit: (EmulatorBridgeApi.() -> List<String>)? = null
     ): List<String> {
         if (nativeAlive) stopMachineLocked()
+        // The IIgs: a game that can't start itself starts from the System disk.
+        val systemDiskWarnings = if (_state.value.appleModel == AppleModel.IIGS) prepareIigsStartLocked() else emptyList()
         val diskFile = diskSlots.cachedDisk(DiskSlotManager.DRIVE_1)
         val hdFile = diskSlots.cachedDisk(DiskSlotManager.DRIVE_HD)
         val modelId = _state.value.appleModel.nativeId
@@ -452,7 +461,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         if (missing.isNotEmpty()) {
             _state.update { it.copy(emuRunning = false) }
             showRomSetup(RomSetup.missingMessage("Missing required ROMs: ", missing))
-            return emptyList()
+            return systemDiskWarnings
         }
         val current = _state.value
         val config = MachineConfig(
@@ -482,7 +491,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                     _state.update { it.copy(emuRunning = false) }
                     report("Emulator initialization failed: $nativeErr")
                 }
-                return emptyList()
+                return systemDiskWarnings
             }
             is StartResult.Started -> {
                 // A game is running: the CONTINUE offer has had its chance
@@ -493,8 +502,62 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 ) }
                 polls.startDiskActivity()
                 if (autoStart != null) polls.watchAutoStart(autoStart)
-                return result.warnings
+                return systemDiskWarnings + result.warnings
             }
+        }
+    }
+
+    // --- IIgs System disk (IIGS_DESIGN.md section 7) ---
+
+    /**
+     * Before a IIgs start: a game that can't start itself gets the System
+     * disk in D1 ([IigsSystemDiskStarter]). Returns what to show in the OK dialog.
+     */
+    private suspend fun prepareIigsStartLocked(): List<String> {
+        val prepared = systemDisk.prepareStart()
+        // Only a start that used the System disk learns whether it's there.
+        when (prepared) {
+            is IigsSystemDiskStarter.Prepared.Missing -> _state.update { it.copy(iigsSystemDiskMissing = true) }
+            IigsSystemDiskStarter.Prepared.Moved -> {
+                _state.update { it.copy(iigsSystemDiskMissing = false) }
+                syncDiskPathState()
+                showKeptWriteProtect()
+            }
+            else -> Unit
+        }
+        prepared.notice?.let { notices.tryEmit(Notice(it, long = true)) }
+        return listOfNotNull(prepared.message)
+    }
+
+    /** SYS ▸ IIgs SYSTEM DISK ▸ CHOOSE DISK picked [uri]: the System disk, if it starts GS/OS. */
+    fun chooseIigsSystemDisk(uri: Uri, name: String, folderPath: String?) {
+        viewModelScope.launch {
+            when (systemDisk.choose(uri, name, folderPath)) {
+                IigsSystemDiskStarter.Choice.CHOSEN -> {
+                    _state.update { it.copy(iigsSystemDisk = systemDisk.chosen, iigsSystemDiskMissing = false) }
+                    notices.tryEmit(Notice("IIgs System disk: $name"))
+                }
+                IigsSystemDiskStarter.Choice.NOT_GSOS -> report(
+                    "$name doesn't start GS/OS, so it can't be the IIgs System disk.\n" +
+                        "Choose a GS/OS system disk, such as System 6.0.1."
+                )
+                IigsSystemDiskStarter.Choice.UNAVAILABLE -> report(diskUnavailableMessage(name))
+            }
+        }
+    }
+
+    /** SYS ▸ IIgs SYSTEM DISK ▸ CLEAR. */
+    fun clearIigsSystemDisk() {
+        systemDisk.clear()
+        _state.update { it.copy(iigsSystemDisk = null, iigsSystemDiskMissing = false) }
+    }
+
+    /** The SYS menu opened: say if the chosen System disk has gone since. */
+    fun checkIigsSystemDisk() {
+        val ref = systemDisk.chosen ?: return
+        viewModelScope.launch {
+            val missing = !systemDisk.chosenIsThere()
+            if (systemDisk.chosen == ref) _state.update { it.copy(iigsSystemDiskMissing = missing) }
         }
     }
 
@@ -942,7 +1005,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             // boot the floppy in slot 6 instead. Taking a hard disk out also
             // restarts, so the machine comes up without the HDD card.
             // START A PROGRAM is armed when the machine is built, so it always restarts.
-            val restart = hardDisk || DiskSlotManager.DRIVE_HD in others || autoStart != null
+            // The IIgs's reset doesn't start the disks (MachineController.resetStartsDisks).
+            val restart = hardDisk || DiskSlotManager.DRIVE_HD in others || autoStart != null ||
+                !machine.resetStartsDisks
             val game = RunningGame(title, name, folderPath, gameDisks)
             if (nativeAlive && !restart) {
                 machine.warmReset()

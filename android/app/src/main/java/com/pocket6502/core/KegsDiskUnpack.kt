@@ -32,13 +32,8 @@ object KegsDiskUnpack {
      * no disk inside or it's bigger than [MAX_BYTES].
      */
     fun unpack(packed: File): File {
-        val (innerName, open) = when (packed.extension.lowercase()) {
-            "gz" -> packed.nameWithoutExtension to { GZIPInputStream(packed.inputStream()) as InputStream }
-            "zip" -> zipEntry(packed) ?: throw IOException("No disk image inside ${packed.name}")
-            else -> throw IOException("${packed.name} isn't a .zip or .gz")
-        }
+        val (innerName, open) = opener(packed.name) { packed.inputStream() }
         val ext = innerName.substringAfterLast('.', "").lowercase()
-        if (ext !in DISKS) throw IOException("${packed.name} holds $innerName, not a disk image")
         val out = unpackedFile(packed, ext)
         val tmp = File(out.parentFile, out.name + ".tmp")
         try {
@@ -55,23 +50,48 @@ object KegsDiskUnpack {
         DISKS.forEach { unpackedFile(packed, it).delete() }
     }
 
+    /**
+     * The disk inside the packed file [packedName], in memory: its file name
+     * and bytes. [open] reads the packed file from the start (a zip is read
+     * twice). Throws [IOException] as [unpack] does.
+     */
+    fun read(packedName: String, open: () -> InputStream): Pair<String, ByteArray> {
+        val (innerName, openInner) = opener(packedName, open)
+        val out = java.io.ByteArrayOutputStream()
+        openInner().use { input -> copyCapped(input, out, packedName) }
+        return innerName to out.toByteArray()
+    }
+
+    /** The disk's name inside the packed file [packedName] and a way to read it. */
+    private fun opener(packedName: String, open: () -> InputStream): Pair<String, () -> InputStream> {
+        val (innerName, openInner) = when (packedName.substringAfterLast('.', "").lowercase()) {
+            // A .gz holds one file, named after it ("game.dsk.gz" holds "game.dsk").
+            "gz" -> packedName.substringBeforeLast('.') to { GZIPInputStream(open()) as InputStream }
+            "zip" -> zipEntry(packedName, open) ?: throw IOException("No disk image inside $packedName")
+            else -> throw IOException("$packedName isn't a .zip or .gz")
+        }
+        val ext = innerName.substringAfterLast('.', "").lowercase()
+        if (ext !in DISKS) throw IOException("$packedName holds $innerName, not a disk image")
+        return innerName to openInner
+    }
+
     private fun unpackedFile(packed: File, ext: String) = File(packed.parentFile, "${packed.name}.unpacked.$ext")
 
     /** The first disk image in the zip: its name and a way to read it. */
-    private fun zipEntry(zip: File): Pair<String, () -> InputStream>? {
-        val name = ZipInputStream(zip.inputStream()).use { z ->
+    private fun zipEntry(zipName: String, open: () -> InputStream): Pair<String, () -> InputStream>? {
+        val name = ZipInputStream(open()).use { z ->
             generateSequence { z.nextEntry }
                 .firstOrNull { !it.isDirectory && it.name.substringAfterLast('.', "").lowercase() in DISKS }
                 ?.name
         } ?: return null
         return name.substringAfterLast('/') to {
-            val z = ZipInputStream(zip.inputStream())
+            val z = ZipInputStream(open())
             while (true) {
                 val e = z.nextEntry ?: break
                 if (e.name == name) return@to z
             }
             z.close()
-            throw IOException("$name vanished from ${zip.name}")
+            throw IOException("$name vanished from $zipName")
         }
     }
 

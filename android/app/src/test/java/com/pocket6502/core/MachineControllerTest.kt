@@ -19,8 +19,8 @@ class MachineControllerTest {
     @After
     fun tearDown() = executor.shutdown()
 
-    private fun config(hd: String? = null) = MachineConfig(
-        diskPath = "d1.dsk", disk2Path = null, hdPath = hd, modelId = 0, romDirectory = null,
+    private fun config(hd: String? = null, model: AppleModel = AppleModel.II) = MachineConfig(
+        diskPath = "d1.dsk", disk2Path = null, hdPath = hd, modelId = model.nativeId, romDirectory = null,
         videoModeIndex = 0, speedPercent = 100, speakerVolumePercent = 50,
         mockingboardVolumePercent = 50, audioMuted = false
     )
@@ -187,6 +187,17 @@ class MachineControllerTest {
         assertEquals(ResetAction.RESTART, machine.resetAction(running = true, hardDiskInDrive = true))
         machine.start(config(hd = "total replay.hdv"))
         assertEquals(ResetAction.WARM_RESET, machine.resetAction(running = true, hardDiskInDrive = true))
+    }
+
+    /** KEGS's reset is the IIgs's Ctrl-Reset, which doesn't start the disks: restart instead. */
+    @Test
+    fun resetOfAIigsRestarts() = runBlocking {
+        machine.start(config(model = AppleModel.IIGS))
+        assertFalse(machine.resetStartsDisks)
+        assertEquals(ResetAction.RESTART, machine.resetAction(running = true, hardDiskInDrive = false))
+        machine.start(config())
+        assertTrue(machine.resetStartsDisks)
+        assertEquals(ResetAction.WARM_RESET, machine.resetAction(running = true, hardDiskInDrive = false))
     }
 
     @Test

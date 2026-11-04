@@ -35,10 +35,15 @@ fun DiskBrowserContent(
     onShowSaves: (diskNames: Set<String>) -> Unit
 ) {
     val targetDrive = browser.targetDrive
-    val filteredFiles = remember(browser.files, targetDrive) {
+    val choosingSystemDisk = browser.purpose == DiskBrowserViewModel.Purpose.IIGS_SYSTEM_DISK
+    val filteredFiles = remember(browser.files, targetDrive, choosingSystemDisk) {
         val hd = DiskSlotManager.HD_EXTENSIONS
-        if (targetDrive == DiskSlotManager.DRIVE_HD) browser.files.filter { it.extension in hd }
-        else browser.files.filter { it.extension !in hd }
+        when {
+            // Any disk can be the System disk (a GS/OS hard disk image too).
+            choosingSystemDisk -> browser.files
+            targetDrive == DiskSlotManager.DRIVE_HD -> browser.files.filter { it.extension in hd }
+            else -> browser.files.filter { it.extension !in hd }
+        }
     }
     DisposableEffect(Unit) { onDispose { browser.released() } }
     // PROGRAMS ON DISK covers the whole browser (drive panel too), sliding down
@@ -72,7 +77,12 @@ fun DiskBrowserContent(
         targetDrive = targetDrive,
         onTargetDriveChange = { browser.targetDrive = it },
         onSelectDocument = { doc ->
-            emulator.loadDiskFromUri(doc.uri, doc.name, targetDrive, browser.pathOf(doc.name))
+            if (choosingSystemDisk) {
+                emulator.chooseIigsSystemDisk(doc.uri, doc.name, browser.pathOf(doc.name))
+                browser.close()
+            } else {
+                emulator.loadDiskFromUri(doc.uri, doc.name, targetDrive, browser.pathOf(doc.name))
+            }
         },
         onNavigateInto = { folder -> browser.openSubfolder(folder.name, folder.documentId) },
         onNavigateBack = { browser.goBack() },
@@ -82,7 +92,8 @@ fun DiskBrowserContent(
         onSetFolder = onSetFolder,
         onRefreshFolder = { browser.downloadsAdded() },
         onDismiss = { browser.close() },
-        gameGrid = { modifier, onShowList ->
+        // Choosing the System disk: the plain list, without the game grid.
+        gameGrid = if (choosingSystemDisk) null else { modifier, onShowList ->
             GameLibraryPane(
                 library = browser.library,
                 canGoBack = browser.canGoBack,
@@ -109,7 +120,9 @@ fun DiskBrowserContent(
                 ),
                 modifier = modifier
             )
-        }
+        },
+        choosingFor = if (choosingSystemDisk) "CHOOSE THE IIgs SYSTEM DISK\n\nA GS/OS disk, such as System 6.0.1. " +
+            "IIgs games that can't start by themselves start from it." else null
     )
     SlideOverlay(target = editingPrograms) { game ->
         // Keyed so a second card's editor starts fresh.

@@ -92,6 +92,15 @@ class MachineController(
     @Volatile
     private var hdBootMapped = false
 
+    /**
+     * False on the IIgs: KEGS's reset is the IIgs's Ctrl-Reset, which goes
+     * back to what's running instead of starting the disks (AppleWin's
+     * reset starts them). So RESET and BOOT restart the IIgs instead.
+     */
+    @Volatile
+    var resetStartsDisks = true
+        private set
+
     // --- Pause ---
     // The machine runs only when no reason is left and nothing holds it
     // (holdingPause); a newly started machine picks up the current state
@@ -213,6 +222,7 @@ class MachineController(
         }
         alive = true
         hdBootMapped = config.hdPath != null
+        resetStartsDisks = config.modelId != AppleModel.IIGS.nativeId
         // Pick up any pause change made while the thread was starting.
         applyPause()
         return StartResult.Started(warnings)
@@ -232,9 +242,11 @@ class MachineController(
     /**
      * What RESET does. A hard disk put in after start-up has no boot code
      * mapped, so a reset would boot D1 instead: restart the machine then.
+     * The IIgs always restarts ([resetStartsDisks]).
      */
     fun resetAction(running: Boolean, hardDiskInDrive: Boolean): ResetAction = when {
         !running -> ResetAction.COLD_BOOT
+        !resetStartsDisks -> ResetAction.RESTART
         hardDiskInDrive && !hdBootMapped -> ResetAction.RESTART
         else -> ResetAction.WARM_RESET
     }

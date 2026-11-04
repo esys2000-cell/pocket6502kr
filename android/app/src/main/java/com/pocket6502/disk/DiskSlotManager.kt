@@ -202,6 +202,28 @@ class DiskSlotManager(private val context: Context) {
     }
 
     /**
+     * Moves the disk in [from] to the empty drive [to], working copy, WRITE
+     * PROTECT and all, so nothing it wrote is lost and it still writes back
+     * to the user's file. Only while the emulator isn't running. False if
+     * [from] is empty or [to] isn't.
+     */
+    fun moveDisk(from: Int, to: Int): Boolean = synchronized(lock) {
+        val slot = slots[from] ?: return@synchronized false
+        if (slots.containsKey(to)) return@synchronized false
+        val outFile = cacheFileForDrive(to, slot.fileName)
+        if (slot.cacheFile.exists() && !slot.cacheFile.renameTo(outFile)) {
+            slot.cacheFile.inputStream().use { input ->
+                writeFileAtomically(outFile) { output -> input.copyTo(output) }
+            }
+            slot.cacheFile.delete()
+        }
+        slots.remove(from)
+        slots[to] = Slot(slot.fileName, slot.sourceUri, outFile, slot.mountId, slot.syncedHash, slot.folderPath)
+            .also { it.writeProtect = slot.writeProtect }
+        true
+    }
+
+    /**
      * Copies the working copy to the user's file if the game changed it.
      * Never call this while the emulator can write to the working copy: pause
      * it and call [com.pocket6502.core.EmulatorBridgeApi.nativeFlushDisks], or eject

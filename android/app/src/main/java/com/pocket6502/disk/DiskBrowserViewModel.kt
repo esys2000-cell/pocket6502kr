@@ -53,6 +53,15 @@ class DiskBrowserViewModel(application: Application) : AndroidViewModel(applicat
     /** The browser is showing. */
     var visible by mutableStateOf(false); private set
 
+    /** What a tapped disk is for: a drive ([targetDrive]), or something else. */
+    enum class Purpose {
+        DRIVES,
+        /** SYS ▸ IIgs SYSTEM DISK ▸ CHOOSE DISK: the disk tapped becomes the System disk. */
+        IIGS_SYSTEM_DISK
+    }
+
+    var purpose by mutableStateOf(Purpose.DRIVES); private set
+
     /** The drive a picked disk goes into: 1, 2 or [DiskSlotManager.DRIVE_HD]. */
     var targetDrive by mutableStateOf(DiskSlotManager.DRIVE_1)
 
@@ -78,13 +87,21 @@ class DiskBrowserViewModel(application: Application) : AndroidViewModel(applicat
     /** Opens the browser, for [drive] if given. Re-reads the folder. */
     fun open(drive: Int? = null) {
         drive?.let { targetDrive = it }
+        purpose = Purpose.DRIVES
         show(currentFolder)
         library.browserOpened()
         visible = true
     }
 
+    /** Opens the browser to choose a disk for [forWhat] instead of a drive. */
+    fun openToChoose(forWhat: Purpose) {
+        open()
+        purpose = forWhat
+    }
+
     fun close() {
         visible = false
+        purpose = Purpose.DRIVES
     }
 
     /** The browser itself went away: the cards let go of the catalog. */

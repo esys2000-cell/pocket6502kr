@@ -1,5 +1,8 @@
 package com.pocket6502.disk.library
 
+import com.pocket6502.disk.ProdosVolume
+import com.pocket6502.disk.TwoImgHeader
+
 /**
  * The file names on a disk image, for PROGRAMS ON DISK suggestions
  * (DISK_BROWSER_DESIGN.md section 5): DOS 3.3 catalogs and ProDOS
@@ -60,14 +63,10 @@ object DiskDirectory {
         var data = bytes
         var prodosOrder = ext == "po"
         if (ext == "2mg" || ext == "2img") {
-            if (data.size < 64 || String(data, 0, 4, Charsets.US_ASCII) != "2IMG") return null
-            val format = le32(data, 12)
-            val offset = le32(data, 24)
-            val length = le32(data, 28).let { if (it == 0 && format == 1) le32(data, 20) * 512 else it }
-            if (offset <= 0 || offset + length > data.size || length <= 0) return null
-            data = data.copyOfRange(offset, offset + length)
-            prodosOrder = format == 1
-            if (format == 2) return null          // nibbles
+            val header = TwoImgHeader.parse(data) ?: return null
+            if (header.nibbles || header.offset.toLong() + header.length > data.size) return null
+            data = data.copyOfRange(header.offset, header.offset + header.length)
+            prodosOrder = header.prodosOrder
         } else if (ext !in setOf("dsk", "do", "po")) {
             return null
         }
@@ -230,36 +229,25 @@ object DiskDirectory {
             return d.copyOfRange((t * 16 + a) * SECTOR, (t * 16 + a + 1) * SECTOR) +
                 d.copyOfRange((t * 16 + c) * SECTOR, (t * 16 + c + 1) * SECTOR)
         }
-        val key = block(2) ?: return null
-        if ((key[4].toInt() and 0xF0) != 0xF0 || (key[4].toInt() and 0x0F) == 0) return null
+        val volume = ProdosVolume.open(::block) ?: return null
         val out = mutableListOf<Entry>()
-        val seen = HashSet<Int>()
-        fun walk(start: Int, prefix: String, depth: Int) {
-            var b = start
-            while (b != 0 && seen.add(b) && out.size < MAX_FILES) {
-                val blk = block(b) ?: return
-                for (i in 0 until 13) {
-                    val e = 4 + i * 39
-                    val st = (blk[e].toInt() and 0xF0) shr 4
-                    val len = blk[e].toInt() and 0x0F
-                    if (st == 0 || st >= 0xE || len == 0) continue
-                    val name = String(blk, e + 1, len, Charsets.US_ASCII)
-                    if (!name.all { it.isLetterOrDigit() || it == '.' }) return
-                    if (st == 0xD) {
-                        if (depth < 4) walk(le16(blk, e + 0x11), "$prefix$name/", depth + 1)
-                    } else {
-                        out += Entry(prefix + name, null, dos33 = false)
-                    }
+        fun walk(key: Int, prefix: String, depth: Int) {
+            for (e in volume.directory(key).entries) {
+                if (out.size >= MAX_FILES) return
+                // Garbage past the real entries: stop reading this directory.
+                if (!e.name.all { it.isLetterOrDigit() || it == '.' }) return
+                if (e.isDirectory) {
+                    if (depth < 4) walk(e.keyBlock, "$prefix${e.name}/", depth + 1)
+                } else {
+                    out += Entry(prefix + e.name, null, dos33 = false)
                 }
-                b = le16(blk, 2)
             }
         }
-        walk(2, "", 0)
+        walk(ProdosVolume.ROOT, "", 0)
         return out.takeIf { it.isNotEmpty() }
     }
 
     private fun le16(b: ByteArray, o: Int) = (b[o].toInt() and 0xFF) or ((b[o + 1].toInt() and 0xFF) shl 8)
-    private fun le32(b: ByteArray, o: Int) = le16(b, o) or (le16(b, o + 2) shl 16)
 
     // ---- Suggestions ----
 

@@ -61,6 +61,14 @@ class KegsDiskUnpackTest {
     }
 
     @Test
+    fun readGivesTheDiskInsideInMemory() {
+        val packed = zip("game.zip", listOf("dir/Game.po" to disk800k))
+        val (name, bytes) = KegsDiskUnpack.read(packed.name) { packed.inputStream() }
+        assertEquals("Game.po", name)
+        assertArrayEquals(disk800k, bytes)
+    }
+
+    @Test
     fun zipWithNoDiskInsideFails() {
         val packed = zip("docs.zip", listOf("readme.txt" to "hi".toByteArray()))
         try {
