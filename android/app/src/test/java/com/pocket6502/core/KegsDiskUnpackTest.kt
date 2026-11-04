@@ -51,6 +51,15 @@ class KegsDiskUnpackTest {
         assertArrayEquals(disk800k, out.readBytes())
     }
 
+    /** The bug: the app's working copy of a .gz is what KEGS gets, so its name must say what's inside. */
+    @Test
+    fun aGzWorkingCopyUnpacks() {
+        val name = "_d1_cache." + com.pocket6502.disk.DiskSlotManager.workingExtension("1942.2mg.gz")
+        val packed = temporaryFolder.newFile(name)
+        GZIPOutputStream(packed.outputStream()).use { it.write(disk800k) }
+        assertEquals("_d1_cache.2mg.gz.unpacked.2mg", KegsDiskUnpack.unpack(packed).name)
+    }
+
     @Test
     fun zipWithNoDiskInsideFails() {
         val packed = zip("docs.zip", listOf("readme.txt" to "hi".toByteArray()))

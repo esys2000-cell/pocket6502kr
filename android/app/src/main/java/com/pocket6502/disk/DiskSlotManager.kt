@@ -85,17 +85,7 @@ class DiskSlotManager(private val context: Context) {
     }
 
     fun cacheFileForDrive(drive: Int, fileName: String): File =
-        File(context.filesDir, "${prefixFor(drive)}_cache.${safeExtension(fileName)}")
-
-    /**
-     * The extension used in working-copy names. Only a supported one, so a
-     * file name can never point the copy outside app storage.
-     */
-    private fun safeExtension(fileName: String): String {
-        val extension = fileName.substringAfterLast('.', "").lowercase()
-        require(extension in SUPPORTED_EXTENSIONS) { "Unsupported disk type: $fileName" }
-        return extension
-    }
+        File(context.filesDir, "${prefixFor(drive)}_cache.${workingExtension(fileName)}")
 
     /**
      * Copies the user's file into the drive's working copy and makes it the
@@ -124,7 +114,7 @@ class DiskSlotManager(private val context: Context) {
      * the storage reports a size, and while copying in case it doesn't).
      */
     fun stageFromUri(uri: Uri, drive: Int, fileName: String): StagedDisk {
-        val staging = File(context.filesDir, "${prefixFor(drive)}_incoming.${safeExtension(fileName)}")
+        val staging = File(context.filesDir, "${prefixFor(drive)}_incoming.${workingExtension(fileName)}")
         val reported = reportedSize(uri)
         if (reported != null && reported > MAX_DISK_BYTES) throw DiskTooLargeException(fileName)
         val input = try {
@@ -304,7 +294,22 @@ class DiskSlotManager(private val context: Context) {
         const val RESCUE_DIR = "unsaved_disks"
 
         val SUPPORTED_EXTENSIONS = setOf("dsk", "do", "po", "nib", "woz", "2mg", "hdv", "zip", "gz")
+        val PACKED_EXTENSIONS = setOf("zip", "gz")
         val HD_EXTENSIONS = setOf("hdv")
+
+        /**
+         * The extension used in working-copy names. Only a supported one, so a
+         * file name can never point the copy outside app storage. A `.gz`
+         * keeps the disk's own extension before it ("dsk.gz"): both emulators
+         * tell what's inside a `.gz` only from that.
+         */
+        fun workingExtension(fileName: String): String {
+            val extension = fileName.substringAfterLast('.', "").lowercase()
+            require(extension in SUPPORTED_EXTENSIONS) { "Unsupported disk type: $fileName" }
+            if (extension != "gz") return extension
+            val inner = fileName.dropLast(3).substringAfterLast('.', "").lowercase()
+            return if (inner in SUPPORTED_EXTENSIONS - PACKED_EXTENSIONS) "$inner.gz" else extension
+        }
 
         /**
          * Largest disk file read in: the emulator's own limit is a 32 MB hard
