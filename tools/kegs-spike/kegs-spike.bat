@@ -40,6 +40,11 @@ adb logcat -c
 adb shell am start -n %PKG%/.MainActivity >nul || goto :failed
 echo.
 echo Started. Tap the screen when the demo says CLICK MOUSE.
+echo Buttons at the bottom: Keyboard (soft keyboard), Esc, Return, arrows,
+echo Open Apple / Option / Ctrl (held while pressed), Ctrl-Reset, Reboot
+echo (Ctrl-Open Apple-Reset), Power (switch the IIgs off and on), Files.
+echo A USB/Bluetooth keyboard or the gamepad (D-pad = arrows, A/B = Open
+echo Apple/Option) works too.
 echo Afterwards run:  kegs-spike.bat log
 goto :end
 

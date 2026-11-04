@@ -133,6 +133,7 @@ static void check_keymap(void) {
         { AKEYCODE_NUMPAD_MULTIPLY, 155, "NUMPAD_MULTIPLY" }, { AKEYCODE_NUMPAD_SUBTRACT, 156, "NUMPAD_SUBTRACT" },
         { AKEYCODE_NUMPAD_ADD, 157, "NUMPAD_ADD" }, { AKEYCODE_NUMPAD_DOT, 158, "NUMPAD_DOT" },
         { AKEYCODE_NUMPAD_ENTER, 160, "NUMPAD_ENTER" }, { AKEYCODE_NUMPAD_EQUALS, 161, "NUMPAD_EQUALS" },
+        { AKEYCODE_BUTTON_A, 96, "BUTTON_A" }, { AKEYCODE_BUTTON_B, 97, "BUTTON_B" },
     };
     int bad = 0;
     for (size_t i = 0; i < sizeof k / sizeof k[0]; i++) {
@@ -242,12 +243,13 @@ int main(int argc, char **argv) {
     if (s_fail) print_screen();
 
     // Battery RAM: the ROM set it up at boot and KEGS saved it by itself.
+    // ROM 01 uses the bram1 lines, ROM 03 the bram3 lines.
     f = fopen("config.kegs", "r");
     int bram_lines = 0, nonzero = 0;
     if (f) {
         char l[512];
         while (fgets(l, sizeof l, f)) {
-            if (!strncmp(l, "bram3[", 6)) {
+            if (!strncmp(l, "bram1[", 6) || !strncmp(l, "bram3[", 6)) {
                 bram_lines++;
                 char *eq = strchr(l, '=');
                 for (char *p = eq ? eq + 1 : l; *p; p++) if (*p > '0' && *p <= 'f' && *p != ' ') nonzero = 1;
@@ -255,7 +257,7 @@ int main(int argc, char **argv) {
         }
         fclose(f);
     }
-    CHECK(bram_lines == 16 && nonzero, "KEGS saved battery RAM to config.kegs by itself (%d bram3 lines)", bram_lines);
+    CHECK(bram_lines == 32 && nonzero, "KEGS saved battery RAM to config.kegs by itself (%d bram lines)", bram_lines);
 
     kegs_machine_ctrl_reset(1);
     run(600);

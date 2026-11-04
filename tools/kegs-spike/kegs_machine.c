@@ -198,6 +198,9 @@ int kegs_a2code_for_android_key(int k) {
         { 154, 0x4b }, { 155, 0x43 }, { 156, 0x4e }, { 157, 0x45 }, { 158, 0x41 }, // / * - + .
         { 160, 0x4c }, { 161, 0x51 },                                       // keypad Enter =
         { 120, 0x7f },                       // SysRq/Print Screen = Reset (with Ctrl)
+        // Gamepads (Retroid etc.): the IIgs joystick buttons are Open Apple
+        // and Option. The D-pad sends the arrow keys above.
+        { 96, 0x37 }, { 97, 0x3a },          // BUTTON_A, BUTTON_B
     };
     for (size_t i = 0; i < sizeof map / sizeof map[0]; i++) {
         if (map[i].android == k) return map[i].a2;

@@ -11,7 +11,8 @@
 // - Every 5 s both sides log their timing (tag KegsSpike).
 //
 // All KEGS calls stay on the emulator thread. The UI thread only touches
-// atomics and the ready buffer (under s_frame_lock).
+// atomics, the ready buffer (under s_frame_lock) and the key queue in
+// kegs_machine.c (under its own lock).
 
 #include <jni.h>
 #include <android/bitmap.h>
@@ -24,21 +25,22 @@
 #include <string.h>
 #include <time.h>
 #include "defc.h"
+#include "kegs_machine.h"
 
 #define TAG "KegsSpike"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, TAG, __VA_ARGS__)
 
 extern Kimage g_mainwin_kimage;
 extern int g_rom_version;
-extern int g_config_control_panel;
-extern int g_halt_sim;
-extern int g_a2_fatal_err;
-extern word32 g_vbl_count;
 int kegs_audio_read(short *out, int frames);   // android_sound_driver.c
 
 static AAudioStream *s_stream;
 static atomic_int s_mouse_x, s_mouse_y, s_mouse_down, s_mouse_dirty;
-static atomic_bool s_paused, s_stop;
+static atomic_bool s_paused, s_stop, s_new_machine;
+// ROM and disk for the next new machine (set by the UI thread).
+static pthread_mutex_t s_media_lock = PTHREAD_MUTEX_INITIALIZER;
+static char s_rom[1024], s_disk[1024];
+static int s_slot;
 
 // Latest finished frame, handed from the emulator thread to the UI.
 static pthread_mutex_t s_frame_lock = PTHREAD_MUTEX_INITIALIZER;
@@ -109,14 +111,14 @@ static void start_audio(void) {
 }
 
 // ---- start ----
+// [slot] 5 (3.5"), 6 (5.25") or 7 (hard disk).
 JNIEXPORT jint JNICALL
 Java_com_pocket6502_kegsspike_MainActivity_nativeStart(JNIEnv *env, jobject thiz,
-        jstring jdir, jstring jrom, jstring jdisk, jstring jslot) {
+        jstring jdir, jstring jrom, jstring jdisk, jint slot) {
     (void)thiz;
     const char *dir = (*env)->GetStringUTFChars(env, jdir, 0);
     const char *rom = (*env)->GetStringUTFChars(env, jrom, 0);
     const char *disk = (*env)->GetStringUTFChars(env, jdisk, 0);
-    const char *slot = (*env)->GetStringUTFChars(env, jslot, 0);
 
     // KEGS logs with printf: keep it in a file we can pull afterwards.
     char path[1024];
@@ -124,12 +126,10 @@ Java_com_pocket6502_kegsspike_MainActivity_nativeStart(JNIEnv *env, jobject thiz
     freopen(path, "w", stdout);
     setvbuf(stdout, NULL, _IOLBF, 0);
 
+    // config.kegs: this disk, plus the battery RAM KEGS saved last time
+    // (it rewrites the file by itself when the IIgs changes battery RAM).
     snprintf(path, sizeof path, "%s/config.kegs", dir);
-    FILE *cfg = fopen(path, "w");
-    if (cfg) {
-        fprintf(cfg, "%s = %s\n", slot, disk);
-        fclose(cfg);
-    }
+    kegs_machine_write_start_config(path, disk, slot);
 
     char *argv[] = { "kegs", "-cfg", path, "-g_cfg_rom_path", (char *)rom,
                      "-audio", "1", NULL };
@@ -143,18 +143,18 @@ Java_com_pocket6502_kegsspike_MainActivity_nativeStart(JNIEnv *env, jobject thiz
         ret = kegs_init(32, X_A2_WINDOW_WIDTH, X_A2_WINDOW_HEIGHT, 0);
     }
     if (ret == 0) {
+        kegs_machine_started();
         s_w = g_mainwin_kimage.a2_width;
         s_h = g_mainwin_kimage.a2_height;
         s_ready = calloc((size_t)s_w * s_h, 4);
     }
-    LOGI("start: ret %d, rom version %d, frame %dx%d, %s = %s", ret, g_rom_version,
+    LOGI("start: ret %d, rom version %d, frame %dx%d, s%dd1 = %s", ret, g_rom_version,
          s_w, s_h, slot, disk);
     if (ret == 0) start_audio();
 
     (*env)->ReleaseStringUTFChars(env, jdir, dir);
     (*env)->ReleaseStringUTFChars(env, jrom, rom);
     (*env)->ReleaseStringUTFChars(env, jdisk, disk);
-    (*env)->ReleaseStringUTFChars(env, jslot, slot);
     return ret;
 }
 
@@ -171,22 +171,6 @@ Java_com_pocket6502_kegsspike_MainActivity_nativeFrameHeight(JNIEnv *e, jobject 
 }
 
 // ---- emulator thread ----
-
-// run_16ms() from sim65816.c without the micro_sleep() and its time stats.
-static int kegs_frame(void) {
-    int ret = 0;
-    if (g_config_control_panel) {
-        ret = cfg_control_panel_update();
-        if (!g_config_control_panel) return 0;
-    } else if (g_halt_sim) {
-        ret = debugger_run_16ms();
-    } else {
-        ret = run_a2_one_vbl();
-    }
-    video_update();
-    g_vbl_count++;
-    return ret | g_a2_fatal_err;
-}
 
 static void publish_frame(void) {
     const Kimage *k = &g_mainwin_kimage;
@@ -216,12 +200,23 @@ Java_com_pocket6502_kegsspike_MainActivity_nativeRunLoop(JNIEnv *e, jobject t) {
             next = now_ns();
             continue;
         }
+        if (atomic_exchange(&s_new_machine, 0)) {
+            char rom[1024], disk[1024];
+            int slot;
+            pthread_mutex_lock(&s_media_lock);
+            memcpy(rom, s_rom, sizeof rom);
+            memcpy(disk, s_disk, sizeof disk);
+            slot = s_slot;
+            pthread_mutex_unlock(&s_media_lock);
+            kegs_machine_new(rom, disk, slot);
+            LOGI("new machine: rom version %d, s%dd1 = %s", g_rom_version, slot, disk);
+        }
         if (atomic_exchange(&s_mouse_dirty, 0)) {
             adb_update_mouse(&g_mainwin_kimage, atomic_load(&s_mouse_x),
                              atomic_load(&s_mouse_y), atomic_load(&s_mouse_down), 1);
         }
         int64_t t0 = now_ns();
-        int ret = kegs_frame();
+        int ret = kegs_machine_frame();
         publish_frame();
         int64_t t1 = now_ns();
 
@@ -317,4 +312,65 @@ Java_com_pocket6502_kegsspike_MainActivity_nativeSetPaused(JNIEnv *e, jobject t,
     if (!s_stream) return;
     if (paused) AAudioStream_requestPause(s_stream);
     else AAudioStream_requestStart(s_stream);
+}
+
+// ---- keyboard (UI thread; queued for the emulator thread) ----
+
+// Android key code down/up. Returns false if the IIgs has no such key, so
+// the app lets Android handle it (Back, volume ...).
+JNIEXPORT jboolean JNICALL
+Java_com_pocket6502_kegsspike_MainActivity_nativeAndroidKey(JNIEnv *e, jobject t,
+        jint keycode, jboolean up) {
+    (void)e; (void)t;
+    int a2 = kegs_a2code_for_android_key(keycode);
+    if (a2 < 0) return JNI_FALSE;
+    kegs_machine_key(a2, up);
+    return JNI_TRUE;
+}
+
+// Whether the IIgs has this Android key (nothing is pressed).
+JNIEXPORT jboolean JNICALL
+Java_com_pocket6502_kegsspike_MainActivity_nativeIsIigsKey(JNIEnv *e, jobject t, jint keycode) {
+    (void)e; (void)t;
+    return kegs_a2code_for_android_key(keycode) >= 0 ? JNI_TRUE : JNI_FALSE;
+}
+
+// An IIgs key (ADB code) down/up, for the on-screen buttons.
+JNIEXPORT void JNICALL
+Java_com_pocket6502_kegsspike_MainActivity_nativeKey(JNIEnv *e, jobject t,
+        jint a2code, jboolean up) {
+    (void)e; (void)t;
+    kegs_machine_key(a2code, up);
+}
+
+// Text from the soft keyboard, one character at a time.
+JNIEXPORT void JNICALL
+Java_com_pocket6502_kegsspike_MainActivity_nativeType(JNIEnv *e, jobject t, jint ch) {
+    (void)e; (void)t;
+    kegs_machine_type(ch);
+}
+
+JNIEXPORT void JNICALL
+Java_com_pocket6502_kegsspike_MainActivity_nativeCtrlReset(JNIEnv *e, jobject t,
+        jboolean reboot) {
+    (void)e; (void)t;
+    kegs_machine_ctrl_reset(reboot);
+}
+
+// Switch the IIgs off and on with [rom] and [disk] in [slot] (done on the
+// emulator thread before its next frame).
+JNIEXPORT void JNICALL
+Java_com_pocket6502_kegsspike_MainActivity_nativeNewMachine(JNIEnv *env, jobject t,
+        jstring jrom, jstring jdisk, jint slot) {
+    (void)t;
+    const char *rom = (*env)->GetStringUTFChars(env, jrom, 0);
+    const char *disk = (*env)->GetStringUTFChars(env, jdisk, 0);
+    pthread_mutex_lock(&s_media_lock);
+    snprintf(s_rom, sizeof s_rom, "%s", rom);
+    snprintf(s_disk, sizeof s_disk, "%s", disk);
+    s_slot = slot;
+    pthread_mutex_unlock(&s_media_lock);
+    (*env)->ReleaseStringUTFChars(env, jrom, rom);
+    (*env)->ReleaseStringUTFChars(env, jdisk, disk);
+    atomic_store(&s_new_machine, 1);
 }

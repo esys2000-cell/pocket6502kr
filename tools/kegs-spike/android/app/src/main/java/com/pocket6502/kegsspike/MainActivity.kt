@@ -10,10 +10,20 @@ import android.graphics.Rect
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
+import android.text.InputType
 import android.util.Log
 import android.view.Choreographer
+import android.view.KeyCharacterMap
+import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
+import android.view.inputmethod.BaseInputConnection
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputConnection
+import android.view.inputmethod.InputMethodManager
+import android.widget.Button
+import android.widget.HorizontalScrollView
+import android.widget.LinearLayout
 import android.widget.Toast
 import java.io.File
 
@@ -21,7 +31,13 @@ import java.io.File
  * Throwaway test: KEGS 1.38 on a phone. First run asks for a IIgs ROM and a
  * disk image (pick both at once), copies them into app storage, then
  * boots. Touch = mouse: the finger is the pointer, finger down = button.
- * Hold two fingers for 1.5 s to pick different files (restart the app after).
+ *
+ * Keys: a USB/Bluetooth keyboard works as the IIgs keyboard (Left Alt =
+ * Open Apple, Right Alt = Option). A gamepad's D-pad is the arrow keys and
+ * A/B are Open Apple/Option (the IIgs joystick buttons). The bar at the
+ * bottom has the soft keyboard and the keys a phone lacks; "Power" switches
+ * the IIgs off and on, "Files" picks a different ROM/disk and powers on.
+ * Battery RAM (Control Panel settings) is kept between runs.
  *
  * Timing: the native loop makes frames on its own steady 59.92 Hz clock;
  * this side shows the newest one on each display vsync (Choreographer),
@@ -29,7 +45,7 @@ import java.io.File
  */
 class MainActivity : Activity(), Choreographer.FrameCallback {
 
-    private external fun nativeStart(dir: String, rom: String, disk: String, slot: String): Int
+    private external fun nativeStart(dir: String, rom: String, disk: String, slot: Int): Int
     private external fun nativeFrameWidth(): Int
     private external fun nativeFrameHeight(): Int
     private external fun nativeRunLoop(): Int
@@ -38,6 +54,12 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     private external fun nativeFrameSeq(): Int
     private external fun nativeMouse(x: Int, y: Int, down: Boolean)
     private external fun nativeSetPaused(paused: Boolean)
+    private external fun nativeAndroidKey(keyCode: Int, up: Boolean): Boolean
+    private external fun nativeIsIigsKey(keyCode: Int): Boolean
+    private external fun nativeKey(a2code: Int, up: Boolean)
+    private external fun nativeType(ch: Int)
+    private external fun nativeCtrlReset(reboot: Boolean)
+    private external fun nativeNewMachine(rom: String, disk: String, slot: Int)
 
     private lateinit var screen: ScreenView
     private var emuThread: Thread? = null
@@ -60,7 +82,11 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         super.onCreate(savedInstanceState)
         System.loadLibrary("kegsspike")
         screen = ScreenView(this)
-        setContentView(screen)
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(screen, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        root.addView(buttonBar(), LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        setContentView(root)
         if (romFile().exists() && diskFile() != null) startEmulator() else pickFiles()
     }
 
@@ -82,6 +108,93 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         super.onDestroy()
         if (running) nativeStop()
     }
+
+    // ---- buttons ----
+
+    private fun buttonBar(): View {
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        fun add(label: String, setup: Button.() -> Unit) {
+            row.addView(Button(this).apply {
+                text = label
+                isAllCaps = false
+                textSize = 13f
+                minWidth = 0
+                minimumWidth = 0
+                isFocusable = false      // keys go to the screen, not the button
+                setup()
+            })
+        }
+        // A key that stays down while the button is held (arrows, Apple keys).
+        fun holdKey(label: String, a2code: Int) = add(label) {
+            setOnTouchListener { v, e ->
+                when (e.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> { v.isPressed = true; nativeKey(a2code, false) }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { v.isPressed = false; nativeKey(a2code, true) }
+                }
+                true
+            }
+        }
+        add("Keyboard") { setOnClickListener { toggleSoftKeyboard() } }
+        holdKey("Esc", A2_ESC)
+        holdKey("Return", A2_RETURN)
+        holdKey("←", A2_LEFT)
+        holdKey("→", A2_RIGHT)
+        holdKey("↑", A2_UP)
+        holdKey("↓", A2_DOWN)
+        holdKey("Open Apple", A2_COMMAND)
+        holdKey("Option", A2_OPTION)
+        holdKey("Ctrl", A2_CTRL)
+        add("Ctrl-Reset") { setOnClickListener { nativeCtrlReset(false) } }
+        add("Reboot") { setOnClickListener { nativeCtrlReset(true) } }   // Ctrl-Open Apple-Reset
+        add("Power") { setOnClickListener { powerCycle() } }
+        add("Files") { setOnClickListener { pickFiles() } }
+        return HorizontalScrollView(this).apply {
+            addView(row)
+            isFocusable = false
+        }
+    }
+
+    private fun toggleSoftKeyboard() {
+        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+        screen.requestFocus()
+        @Suppress("DEPRECATION")
+        imm.toggleSoftInput(InputMethodManager.SHOW_FORCED, 0)
+    }
+
+    private fun powerCycle() {
+        val disk = diskFile() ?: return
+        if (!running) return
+        nativeNewMachine(romFile().absolutePath, disk.absolutePath, slotFor(disk))
+        Toast.makeText(this, "Power off and on", Toast.LENGTH_SHORT).show()
+    }
+
+    // ---- keys ----
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (!running) return super.dispatchKeyEvent(event)
+        val down = event.action == KeyEvent.ACTION_DOWN
+        val up = event.action == KeyEvent.ACTION_UP
+        if (!down && !up) return super.dispatchKeyEvent(event)
+        // The soft keyboard's keys (Enter, Delete ...) come as key events from
+        // the virtual keyboard: type what they mean, press and release at once.
+        if (event.deviceId == KeyCharacterMap.VIRTUAL_KEYBOARD) {
+            if (!down) return true
+            val ch = event.unicodeChar
+            if (ch != 0) nativeType(ch)
+            else if (nativeAndroidKey(event.keyCode, false)) nativeAndroidKey(event.keyCode, true)
+            else return super.dispatchKeyEvent(event)
+            return true
+        }
+        // A real keyboard or gamepad: key down/up as they happen. The IIgs
+        // repeats held keys itself, so Android's repeats are dropped.
+        if (down && event.repeatCount > 0) {
+            return nativeIsIigsKey(event.keyCode) || super.dispatchKeyEvent(event)
+        }
+        if (nativeAndroidKey(event.keyCode, up)) return true
+        return super.dispatchKeyEvent(event)
+    }
+
+    // ---- frames ----
 
     override fun doFrame(frameTimeNanos: Long) {
         if (!resumed) return
@@ -112,11 +225,18 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         }
     }
 
+    // ---- files ----
+
     private fun romFile() = File(filesDir, "rom.bin")
     private fun diskFile(): File? = filesDir.listFiles()?.firstOrNull { it.name.startsWith("disk.") }
 
+    // 140K images go in the 5.25" drive (slot 6); everything else in the
+    // 3.5" drive (slot 5).
+    private fun slotFor(disk: File): Int =
+        if (disk.length() in 143_000L..144_000L || disk.extension in setOf("dsk", "do", "nib")) 6 else 5
+
     private fun pickFiles() {
-        Toast.makeText(this, "Pick a IIgs ROM and a disk image (both at once)", Toast.LENGTH_LONG).show()
+        Toast.makeText(this, "Pick a IIgs ROM and/or a disk image", Toast.LENGTH_LONG).show()
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "*/*"
@@ -142,7 +262,11 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
                 copy(uri, File(filesDir, "disk." + name.substringAfterLast('.', "po").lowercase()))
             }
         }
-        if (romFile().exists() && diskFile() != null) startEmulator() else pickFiles()
+        when {
+            !romFile().exists() || diskFile() == null -> pickFiles()
+            running -> powerCycle()
+            else -> startEmulator()
+        }
     }
 
     private fun nameAndSize(uri: Uri): Pair<String, Long> =
@@ -159,11 +283,8 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     private fun startEmulator() {
         if (emuThread != null) return
         val disk = diskFile()!!
-        // 140K images go in the 5.25" drive (slot 6); everything else in
-        // the 3.5" drive (slot 5).
-        val slot = if (disk.length() in 143_000L..144_000L || disk.extension in setOf("dsk", "do", "nib")) "s6d1" else "s5d1"
         emuThread = Thread({
-            val ret = nativeStart(filesDir.absolutePath, romFile().absolutePath, disk.absolutePath, slot)
+            val ret = nativeStart(filesDir.absolutePath, romFile().absolutePath, disk.absolutePath, slotFor(disk))
             if (ret != 0) {
                 runOnUiThread { Toast.makeText(this, "KEGS start failed: $ret (see kegs.log)", Toast.LENGTH_LONG).show() }
                 return@Thread
@@ -187,11 +308,17 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
         }
     }
 
+    // ---- screen: picture, mouse, soft keyboard text ----
+
     inner class ScreenView(context: Context) : View(context) {
         var frame: Bitmap? = null
         private val dst = Rect()
         private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
-        private var twoFingers = false
+
+        init {
+            isFocusable = true
+            isFocusableInTouchMode = true
+        }
 
         override fun onDraw(canvas: Canvas) {
             canvas.drawColor(0xff000000.toInt())
@@ -205,21 +332,49 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
 
         override fun onTouchEvent(e: MotionEvent): Boolean {
             val bmp = frame ?: return true
-            if (e.pointerCount == 2 && e.actionMasked == MotionEvent.ACTION_POINTER_DOWN) {
-                postDelayed({ if (twoFingers) pickFiles() }, 1500)
-            }
             val down = e.actionMasked != MotionEvent.ACTION_UP && e.actionMasked != MotionEvent.ACTION_CANCEL
-            twoFingers = e.pointerCount >= 2 && down
             if (dst.width() == 0) return true
             val x = ((e.x - dst.left) * bmp.width / dst.width()).toInt()
             val y = ((e.y - dst.top) * bmp.height / dst.height()).toInt()
             nativeMouse(x, y, down)
             return true
         }
+
+        override fun onCheckIsTextEditor() = true
+
+        // The soft keyboard: no suggestions or autocorrect, each committed
+        // character is typed on the IIgs; Delete is the IIgs Delete key.
+        override fun onCreateInputConnection(outAttrs: EditorInfo): InputConnection {
+            outAttrs.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD or
+                InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            outAttrs.imeOptions = EditorInfo.IME_FLAG_NO_EXTRACT_UI or EditorInfo.IME_FLAG_NO_FULLSCREEN or
+                EditorInfo.IME_ACTION_NONE
+            return object : BaseInputConnection(this, false) {
+                override fun commitText(text: CharSequence, newCursorPosition: Int): Boolean {
+                    text.forEach { nativeType(it.code) }
+                    return true
+                }
+
+                override fun deleteSurroundingText(beforeLength: Int, afterLength: Int): Boolean {
+                    repeat(maxOf(beforeLength, 1)) { nativeType(0x7f) }
+                    return true
+                }
+            }
+        }
     }
 
     private companion object {
         const val PICK = 1
         const val TAG = "KegsSpike"
+        // IIgs (ADB) key codes, as in kegs_machine.h.
+        const val A2_RETURN = 0x24
+        const val A2_ESC = 0x35
+        const val A2_CTRL = 0x36
+        const val A2_COMMAND = 0x37
+        const val A2_OPTION = 0x3a
+        const val A2_LEFT = 0x3b
+        const val A2_RIGHT = 0x3c
+        const val A2_DOWN = 0x3d
+        const val A2_UP = 0x3e
     }
 }
