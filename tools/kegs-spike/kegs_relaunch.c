@@ -62,6 +62,10 @@ static void new_machine(const char *rom, const char *disk) {
 
     cfg_file_update_ptr(&g_cfg_rom_path, rom, 1);   // load ROM, new RAM, reset
     memset(g_slow_memory_ptr, 0, 128 * 1024);
+    if (getenv("KEGS_RL_BRAM_ZERO")) {   // experiment: battery RAM as on a fresh start
+        clk_bram_zero();
+        clk_setup_bram_version();
+    }
     insert_disk(5, 0, disk, 0, 0, -1, 0);
     do_reset();
     clear_halt();
@@ -92,7 +96,66 @@ static long rss_kb(void) {
     return rss * (sysconf(_SC_PAGESIZE) / 1024);
 }
 
+// ---- dump mode: what carries over? ----
+// Writes every global of this executable (.data + .bss, linker symbols
+// __data_start.._end) plus both RAM areas, so two runs can be diffed by
+// symbol (tools/kegs-spike/kegs_state_diff.py).
+extern char __data_start[], _end[];
+extern byte *g_memory_ptr;
+extern word32 g_mem_size_total;
+
+static void dump_state(const char *path) {
+    FILE *f = fopen(path, "wb");
+    unsigned long long base = (unsigned long long)(size_t)__data_start;
+    unsigned long long len = (unsigned long long)(_end - __data_start);
+    fwrite(&base, 8, 1, f);
+    fwrite(&len, 8, 1, f);
+    fwrite(__data_start, 1, len, f);
+    unsigned long long n = g_mem_size_total;
+    fwrite(&n, 8, 1, f);
+    fwrite(g_memory_ptr, 1, n, f);
+    n = 128 * 1024;
+    fwrite(&n, 8, 1, f);
+    fwrite(g_slow_memory_ptr, 1, n, f);
+    fclose(f);
+}
+
+// kegs_relaunch dump <first rom or -> <rom> <disk> <out prefix> [frames]
+//   "-": fresh process, kegs_init() with <rom>.
+//   else: kegs_init() with <first rom>, run [frames], then new_machine(<rom>).
+// Dumps right after the machine is set up (<out>_setup.bin) and after
+// running [frames] more (<out>_run.bin).
+static int dump_main(int argc, char **argv) {
+    if (argc < 6) return 2;
+    const char *first = argv[2], *rom = argv[3], *disk = argv[4], *out = argv[5];
+    int frames = argc > 6 ? atoi(argv[6]) : 300;
+    int fresh = !strcmp(first, "-");
+
+    write_config(disk);
+    char *kargv[] = { "kegs", "-audio", "0", "-cfg", "config.kegs",
+                      "-g_cfg_rom_path", (char *)(fresh ? rom : first), NULL };
+    if (parse_argv(7, kargv, 1)) return 3;
+    video_set_red_mask(0x0000ff);
+    video_set_green_mask(0x00ff00);
+    video_set_blue_mask(0xff0000);
+    video_set_alpha_mask(0xff000000);
+    if (kegs_init(32, X_A2_WINDOW_WIDTH, X_A2_WINDOW_HEIGHT, 0)) return 4;
+    if (!fresh) {
+        for (int i = 0; i < frames; i++) kegs_frame();
+        new_machine(rom, disk);
+    }
+    char path[256];
+    snprintf(path, sizeof path, "%s_setup.bin", out);
+    dump_state(path);
+    for (int i = 0; i < frames; i++) kegs_frame();
+    snprintf(path, sizeof path, "%s_run.bin", out);
+    dump_state(path);
+    fprintf(stderr, "dumped %s: ROM %d, screen %016llx\n", out, g_rom_version, screen_hash());
+    return 0;
+}
+
 int main(int argc, char **argv) {
+    if (argc > 1 && !strcmp(argv[1], "dump")) return dump_main(argc, argv);
     if (argc < 5) {
         fprintf(stderr, "usage: %s reset|reinit <rom03> <rom01> <disk> [launches] [frames]\n", argv[0]);
         return 2;
