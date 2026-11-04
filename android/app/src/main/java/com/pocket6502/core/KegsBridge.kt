@@ -48,6 +48,35 @@ object KegsDiskPlacement {
 }
 
 /** libkegs.so's functions (cpp/kegs/jni_kegs.c). Loaded on first use, so only once a IIgs starts. */
+/** One IIgs drive's light, from `kegs_machine_drive_light`. */
+internal data class KegsDriveLight(val light: Int, val track: Int, val side: Int?, val selected: Boolean) {
+    companion object {
+        /** From [KegsNative.nativeDriveLight]'s [light, track, side (-1: one-sided), selected]; null for none. */
+        fun of(raw: IntArray?): KegsDriveLight? =
+            raw?.takeIf { it.size >= 4 }?.let {
+                KegsDriveLight(it[0], it[1], it[2].takeIf { s -> s >= 0 }, it[3] != 0)
+            }
+    }
+}
+
+internal object KegsDriveLights {
+    /**
+     * [EmulatorBridgeApi.nativeGetDiskActivity] for the IIgs from the app's
+     * D1 / D2 (null: no disk there). The active drive is the one the IIgs
+     * has selected, lit or not, so the track and side stay where its head
+     * is; D1 when it has neither selected.
+     */
+    fun snapshot(d1: KegsDriveLight?, d2: KegsDriveLight?, d1Protected: Boolean, d2Protected: Boolean): IntArray {
+        val active = if (d2?.selected == true && d1?.selected != true) 2 else 1
+        val head = if (active == 1) d1 else d2
+        return intArrayOf(
+            d1?.light ?: 0, d2?.light ?: 0, active, head?.track ?: 0,
+            if (d1Protected) 1 else 0, if (d2Protected) 1 else 0,
+            head?.side ?: -1
+        )
+    }
+}
+
 internal object KegsNative {
     init {
         System.loadLibrary("kegs")
@@ -67,7 +96,11 @@ internal object KegsNative {
     @JvmStatic external fun nativeKeyUp(pressToken: Long)
     @JvmStatic external fun nativeReleaseAllKeys()
     @JvmStatic external fun nativeSetCapsLock(enabled: Boolean)
+    @JvmStatic external fun nativePasteText(keys: ByteArray): Int
+    @JvmStatic external fun nativeCancelPaste()
+    @JvmStatic external fun nativeGetPasteRemaining(): Int
     @JvmStatic external fun nativeSetPaddleButtons(buttonMask: Int)
+    @JvmStatic external fun nativeSetAppleKeys(keyMask: Int)
     @JvmStatic external fun nativeSetPaddleAxes(x: Float, y: Float)
     @JvmStatic external fun nativeGetMinSpeedPercent(): Int
     @JvmStatic external fun nativeGetMaxSpeedPercent(): Int
@@ -79,6 +112,7 @@ internal object KegsNative {
     @JvmStatic external fun nativeFlushDisks(): Int
     @JvmStatic external fun nativeSetWriteProtect(slot: Int, drive: Int, on: Boolean): Int
     @JvmStatic external fun nativeIsWriteProtected(slot: Int, drive: Int): Boolean
+    @JvmStatic external fun nativeDriveLight(slot: Int, drive: Int): IntArray?
     @JvmStatic external fun nativeMouseMove(dx: Int, dy: Int, down: Boolean)
     @JvmStatic external fun nativeMouseSync()
 }
@@ -86,7 +120,7 @@ internal object KegsNative {
 /**
  * The Apple IIgs engine (KEGS) behind [EmulatorBridgeApi]. Picked by
  * [EngineBridge] for [AppleModel.IIGS]. What the IIgs can't do yet (save
- * states, START A PROGRAM, WORDS, paste) fails with a reason, as the
+ * states, START A PROGRAM, WORDS reading the screen) fails with a reason, as the
  * interface allows; see IIGS_DESIGN.md section 8.
  */
 object KegsBridge : EmulatorBridgeApi {
@@ -208,7 +242,11 @@ object KegsBridge : EmulatorBridgeApi {
     override fun nativeKeyUp(pressToken: Long) = KegsNative.nativeKeyUp(pressToken)
     override fun nativeReleaseAllKeys() = KegsNative.nativeReleaseAllKeys()
     override fun nativeSetCapsLock(enabled: Boolean) = KegsNative.nativeSetCapsLock(enabled)
+    override fun nativePasteText(keys: ByteArray): Int = KegsNative.nativePasteText(keys)
+    override fun nativeCancelPaste() = KegsNative.nativeCancelPaste()
+    override fun nativeGetPasteRemaining(): Int = KegsNative.nativeGetPasteRemaining()
     override fun nativeSetPaddleButtons(buttonMask: Int) = KegsNative.nativeSetPaddleButtons(buttonMask)
+    override fun nativeSetAppleKeys(keyMask: Int) = KegsNative.nativeSetAppleKeys(keyMask)
     override fun nativeSetPaddleAxes(x: Float, y: Float) = KegsNative.nativeSetPaddleAxes(x, y)
 
     override fun nativeSetSpeedPercent(percent: Int): Int = KegsNative.nativeSetSpeedPercent(percent)
@@ -288,9 +326,10 @@ object KegsBridge : EmulatorBridgeApi {
      * AppleWin's [drive1, drive2, active, track, d1 protected, d2 protected].
      */
     override fun nativeGetDiskActivity(): IntArray? {
-        val places = synchronized(placedLock) { placed[0] to placed[1] }
-        fun protected(p: KegsPlace?) = if (p != null && KegsNative.nativeIsWriteProtected(p.slot, p.drive)) 1 else 0
-        return intArrayOf(0, 0, 0, 0, protected(places.first), protected(places.second))
+        val (d1, d2) = synchronized(placedLock) { placed[0] to placed[1] }
+        fun light(p: KegsPlace?) = p?.let { KegsDriveLight.of(KegsNative.nativeDriveLight(it.slot, it.drive)) }
+        fun protected(p: KegsPlace?) = p != null && KegsNative.nativeIsWriteProtected(p.slot, p.drive)
+        return KegsDriveLights.snapshot(light(d1), light(d2), protected(d1), protected(d2))
     }
     override fun nativeFlushDisks(): Int = KegsNative.nativeFlushDisks()
 
@@ -301,6 +340,7 @@ object KegsBridge : EmulatorBridgeApi {
         nativeReleaseAllKeys()
         nativeSetPaddleAxes(0f, 0f)
         nativeSetPaddleButtons(0)
+        nativeSetAppleKeys(0)
         nativeMouseMove(0, 0, false)
     }
 

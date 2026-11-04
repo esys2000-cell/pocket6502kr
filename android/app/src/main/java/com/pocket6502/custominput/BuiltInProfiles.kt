@@ -42,6 +42,7 @@ object BuiltInProfiles {
     fun gamepadId(family: AppleKeyboardFamily): String = when (family) {
         AppleKeyboardFamily.APPLE_IIE -> "game-controller"
         AppleKeyboardFamily.APPLE_II -> "game-controller-ii"
+        AppleKeyboardFamily.APPLE_IIGS -> "game-controller-gs"
     }
 
     /** True for either family's Gamepad profile: listed first among the built-ins. */

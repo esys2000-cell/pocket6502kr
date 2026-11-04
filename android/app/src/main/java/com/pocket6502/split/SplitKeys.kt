@@ -27,18 +27,17 @@ import com.pocket6502.input.strips.characters
  *   Z ⇧ CAPS on the right. ⇧ types a capital with CAPS LOCK off. A II / II+ has no
  *   lower case: ' instead of ⇧, REPT instead of CAPS. (. , ? ' are on DIGITS.)
  * - DIGITS: as WORDS.
- * - KEYS, left: TAB ^C ^S (break and pause have their own keys), OA SA DEL, then the
- *   arrows as an upside-down T, nearest the thumb. Right: the 12 rarer characters, in
- *   the lower rows.
+ * - KEYS, left: RESET (with CTRL from the letters), TAB ^C ^S (break and pause have
+ *   their own keys), OA SA DEL, then the arrows as an upside-down T, nearest the
+ *   thumb. Right: the 12 rarer characters, in the lower rows.
  */
 fun splitKeys(layer: StripLayer, left: Boolean, family: AppleKeyboardFamily): List<String> {
-    val iie = family == AppleKeyboardFamily.APPLE_IIE
     val keys = when (layer) {
         StripLayer.LETTERS -> if (left) characters(LEFT_LETTERS) + listOf("CTRL", "ESC")
-            else characters(RIGHT_LETTERS) + if (iie) listOf(SHIFT, "CAPS") else listOf("'", "REPT")
+            else characters(RIGHT_LETTERS) + if (family.hasLowerCase) listOf(SHIFT, "CAPS") else listOf("'", "REPT")
         StripLayer.DIGITS -> characters(if (left) LEFT_DIGITS else RIGHT_DIGITS)
         StripLayer.KEYS -> if (left) listOf(
-            NONE, NONE, NONE,
+            NONE, NONE, "RESET",
             "TAB", KeyActionRegistry.ctrlAction('C'), KeyActionRegistry.ctrlAction('S'),
             "OPEN_APPLE", "SOLID_APPLE", "DEL",
             NONE, "↑", NONE,
@@ -51,13 +50,13 @@ fun splitKeys(layer: StripLayer, left: Boolean, family: AppleKeyboardFamily): Li
 /** SPLIT's ⇧. */
 const val SHIFT = "LSHIFT"
 
-/** How a SPLIT key is labelled: the Apple's names, short enough for a cell. */
-fun splitLabel(action: String): String = when (action) {
+/** How a SPLIT key is labelled on [family]'s keyboard: the Apple's names, short enough for a cell. */
+fun splitLabel(action: String, family: AppleKeyboardFamily): String = when (action) {
     "SPC" -> "SPACE"
     "RET" -> "RETURN"
     SHIFT -> "⇧"
     "OPEN_APPLE" -> "OA"
-    "SOLID_APPLE" -> "SA"
+    "SOLID_APPLE" -> family.solidAppleLabel
     else -> KeyActionRegistry.displayLabel(action)
 }
 

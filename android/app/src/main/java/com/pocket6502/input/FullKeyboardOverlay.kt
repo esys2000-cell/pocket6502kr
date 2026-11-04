@@ -53,9 +53,9 @@ fun FullKeyboardOverlay(
     val latestOnKeyDown by rememberUpdatedState(onKeyDown)
     val latestOnKeyUp by rememberUpdatedState(onKeyUp)
 
-    val keyboardRows = if (keyboardFamily == AppleKeyboardFamily.APPLE_II) {
+    val keyboardRows = if (!keyboardFamily.hasLowerCase) {
         listOf(
-            listOf("ESC", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=", "REPT"),
+            listOf("ESC", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=", "REPT", "RESET"),
             listOf("Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P", "[", "]", "\\"),
             listOf("CTL", "A", "S", "D", "F", "G", "H", "J", "K", "L", ";", "'", "RET"),
             listOf("SHF", "Z", "X", "C", "V", "B", "N", "M", ",", ".", "/", "SHF"),
@@ -63,7 +63,7 @@ fun FullKeyboardOverlay(
         )
     } else {
         listOf(
-            listOf("ESC", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=", "DEL"),
+            listOf("ESC", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=", "DEL", "RESET"),
             listOf("TAB", "Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P", "[", "]", "\\"),
             listOf("CTL", "A", "S", "D", "F", "G", "H", "J", "K", "L", ";", "'", "RET"),
             listOf("SHF", "Z", "X", "C", "V", "B", "N", "M", ",", ".", "/", "SHF"),
@@ -85,7 +85,8 @@ fun FullKeyboardOverlay(
             "SPACE" -> "SPC"
             else -> label
         }
-        return KeyDef(id = label, text = label, action = action)
+        val text = if (action == "SOLID_APPLE") keyboardFamily.solidAppleLabel else label
+        return KeyDef(id = label, text = text, action = action)
     }
 
     Box(
@@ -193,9 +194,9 @@ fun FullKeyboardOverlay(
                                 }
                             } else {
                                 Text(
-                                    text = if (label == "SPACE") "␣" else label,
+                                    text = if (label == "SPACE") "␣" else keyDef.text,
                                     color = labelColor,
-                                    fontSize = if (label.length > 2) 11.sp else 14.sp,
+                                    fontSize = if (keyDef.text.length > 2) 11.sp else 14.sp,
                                     fontWeight = FontWeight.Bold,
                                     fontFamily = Pocket6502FontFamily
                                 )

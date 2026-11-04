@@ -23,6 +23,7 @@ import com.pocket6502.core.HapticsUi
 import com.pocket6502.input.TouchHaptics
 import com.pocket6502.core.EmulatorViewModel
 import com.pocket6502.core.InputMode
+import com.pocket6502.core.MachineSpeeds
 import com.pocket6502.core.SessionOnStart
 import com.pocket6502.core.VideoMode
 import com.pocket6502.core.ShaderCatalog
@@ -336,9 +337,9 @@ fun EmulatorToolbar(
 
         Spacer(modifier = Modifier.width(8.dp))
         // The paste bar already explains the temporary top speed.
-        if (emuState.speedPercent != 100 && emuState.paste == null) {
+        if (emuState.speedPercent != MachineSpeeds.STOCK_PERCENT && emuState.paste == null) {
             Box(Modifier.fillMaxHeight().hintTarget(HintTarget.SPEED_BADGE)) {
-                SpeedBadge(label = formatSpeed(emuState.speedPercent))
+                SpeedBadge(label = emuState.appleModel.speeds.label(emuState.speedPercent))
             }
             Spacer(modifier = Modifier.width(6.dp))
         }
@@ -498,7 +499,7 @@ private fun SystemMenuContent(
             CommandMenuItem("POWER OFF", enabled = emuState.emuRunning) { onPowerOff() }
             CommandMenuItem(
                 label = "SPEED",
-                value = formatSpeed(emuState.speedPercent),
+                value = emuState.appleModel.speeds.label(emuState.speedPercent),
                 opensPage = true
             ) { onPageChange(SystemMenuPage.SPEED) }
             CommandMenuItem(
@@ -524,7 +525,7 @@ private fun SystemMenuContent(
             CommandMenuItem("<  SYSTEM") { onPageChange(SystemMenuPage.ROOT) }
             emuState.speedPresets.forEach { percent ->
                 CommandMenuItem(
-                    label = formatSpeed(percent),
+                    label = emuState.appleModel.speeds.label(percent),
                     value = if (percent == emuState.speedPercent) "ACTIVE" else ""
                 ) { onSelectSpeed(percent) }
             }
@@ -757,10 +758,4 @@ private fun ViewMenuContent(
             }
         }
     }
-}
-
-internal fun formatSpeed(percent: Int): String {
-    val value = percent / 100f
-    return if (value == value.toLong().toFloat()) "${value.toLong()}X"
-    else "${"%.1f".format(value)}X"
 }

@@ -1,5 +1,6 @@
 // Keys, paste and the paddles / joystick buttons.
 #include "jni_internal.h"
+#include "autostart.h"
 
 using namespace pocket6502;
 
@@ -12,6 +13,13 @@ Java_com_pocket6502_core_AppleWinBridge_nativeKeyDown(
     if (!gInitialized) return;
     std::lock_guard<std::mutex> lock(gEmuMutex);
     if (!gInitialized) return;
+    if (keyCode == kAndroidKeyCtrlReset) {
+        // CTRL + RESET: the Apple's soft reset (memory kept), not the
+        // toolbar RESET's power cycle. A START A PROGRAM still waiting stops.
+        autostart::cancel();
+        CtrlReset();
+        return;
+    }
     AndroidKeyDown(static_cast<int64_t>(pressToken), keyCode);
 }
 
@@ -80,6 +88,16 @@ Java_com_pocket6502_core_AppleWinBridge_nativeSetPaddleButtons(
     std::lock_guard<std::mutex> lock(gEmuMutex);
     if (!gInitialized || !gPaddleInputEnabled) return;
     setPaddleButtonsLocked(buttonMask & 0x3);
+}
+
+JNIEXPORT void JNICALL
+Java_com_pocket6502_core_AppleWinBridge_nativeSetAppleKeys(
+    JNIEnv *, jobject, jint keyMask
+) {
+    if (!gInitialized || !gPaddleInputEnabled) return;
+    std::lock_guard<std::mutex> lock(gEmuMutex);
+    if (!gInitialized || !gPaddleInputEnabled) return;
+    setAppleKeysLocked(keyMask & 0x3);
 }
 
 JNIEXPORT void JNICALL

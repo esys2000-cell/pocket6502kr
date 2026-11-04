@@ -151,6 +151,8 @@ static void check_keymap(void) {
     APPLE(0x101, 0, 0x38, 0, 0);
     APPLE(0x103, 0, 0x36, 0, 0);
     APPLE(0x100, 0, -1, 0, 0);           // REPT: none
+    APPLE(0x104, 0, -1, 0, 0);           // RESET alone: none
+    APPLE(0x105, 0, 0x7f, 0, 1);         // CTRL + RESET: Reset with Ctrl
     APPLE(0x7F, 0, 0x33, 0, 0);
 #undef APPLE
     CHECK(bad_apple == 0, "Pocket6502 key codes map to IIgs keys");
@@ -307,6 +309,53 @@ int main(int argc, char **argv) {
     CHECK(screen_has_line("aB"), "lower and upper case: ?\"aB\" prints aB");
     if (s_fail) print_screen();
 
+    // Paste (INPUT -> PASTE, WORDS RETURN): a program and RUN, typed one
+    // character at a time as the IIgs takes them. Keys pressed meanwhile
+    // are ignored; when it's all taken, no paste is running.
+    {
+        const char *text = "HOME\r10 PRINT 11*11\r20 PRINT \"DONE\"\rRUN\r";
+        int len = (int)strlen(text);
+        CHECK(kegs_machine_paste_remaining() == -1, "no paste: remaining is -1");
+        CHECK(kegs_machine_paste((const unsigned char *)text, len) == len, "paste starts");
+        int left = kegs_machine_paste_remaining();
+        CHECK(left == len, "paste: %d of %d characters left before any frame", left, len);
+        kegs_machine_apple_key_down(9000, 'Z');  // ignored while pasting
+        kegs_machine_apple_key_up(9000);
+        run(240);
+        CHECK(screen_has_line("121") && screen_has_line("DONE") && !screen_contains("Z"),
+              "pasted program ran: 121, DONE, no stray Z");
+        CHECK(kegs_machine_paste_remaining() == -1, "paste ended once all was taken");
+        if (s_fail) print_screen();
+
+        // Cancel: the rest of a long paste is never typed.
+        static char longer[3000];
+        for (int i = 0; i < (int)sizeof longer - 1; i++) longer[i] = 'X';
+        longer[sizeof longer - 1] = 0;
+        kegs_machine_paste((const unsigned char *)"HOME\r", 5);
+        run(30);
+        kegs_machine_paste((const unsigned char *)longer, (int)strlen(longer));
+        run(2);
+        int before_cancel = kegs_machine_paste_remaining();
+        kegs_machine_cancel_paste();
+        CHECK(kegs_machine_paste_remaining() == -1, "cancelled paste: remaining is -1");
+        int xs[2] = { 0, 0 };
+        for (int pass = 0; pass < 2; pass++) {
+            run(pass ? 60 : 1);
+            char t[24][41];
+            screen_text(t);
+            for (int r = 0; r < 24; r++) for (int c = 0; c < 40; c++) xs[pass] += t[r][c] == 'X';
+        }
+        // One character may have been on offer when it was cancelled.
+        CHECK(before_cancel > 0 && xs[0] > 0 && xs[1] - xs[0] <= 1,
+              "cancel stops the paste (%d left at cancel; %d X, then %d)",
+              before_cancel, xs[0], xs[1]);
+        // Clear the half-typed line for the tests below.
+        kegs_machine_ctrl_reset(0);
+        run(60);
+        kegs_machine_type('\r');
+        run(30);
+    }
+
     // Pocket6502's key codes (KegsBridge.nativeKeyDown): characters already
     // shifted, and a Shift key (0x101) held around one, released first.
     {
@@ -355,6 +404,76 @@ int main(int argc, char **argv) {
         kegs_machine_set_paddle_buttons(0);
     }
 #endif
+
+    // Open Apple held as a key is the Command key: $C061 and the modifier
+    // register $C025 (bit 7) both see it; let go, neither does.
+    {
+        const char *prog = "PRINT PEEK(49249);\",\";PEEK(49189)";
+        for (const char *p = prog; *p; p++) kegs_machine_type(*p);
+        run(30);
+        kegs_machine_set_apple_keys(1);          // held only for the Return
+        kegs_machine_type('\r');
+        run(90);
+        kegs_machine_set_apple_keys(0);
+        char t[24][41];
+        screen_text(t);
+        int c061 = -1, c025 = -1;
+        for (int r = 0; r < 24; r++) {
+            int a, m;
+            if (sscanf(t[r], "%d,%d", &a, &m) == 2) { c061 = a; c025 = m; }
+        }
+        CHECK(c061 >= 128 && (c025 & 0x80),
+              "Open Apple key is Command: $C061=%d (>=128), $C025=%#x (bit 7)", c061, c025);
+    }
+
+    // The RESET key with CTRL (0x105), as the app sends it, breaks a program
+    // that never ends: the screen was cleared, and only a reset brings ] back.
+    {
+        for (const char *p = "HOME:FOR I=0 TO 1:I=0:NEXT\r"; *p; p++) kegs_machine_type(*p);
+        run(60);
+        int prompt_before = screen_has_line("]") || screen_contains("]_ ");
+        long long reset = 5000;
+        kegs_machine_apple_key_down(reset, 0x105);
+        kegs_machine_apple_key_up(reset);
+        run(120);
+        CHECK(!prompt_before && (screen_has_line("]") || screen_contains("]_ ")),
+              "CTRL + RESET key breaks a running program: BASIC prompt ] (none before: %d)",
+              !prompt_before);
+    }
+
+    // Speed (SYS -> SPEED, percent of a stock IIgs): the same BASIC loop
+    // takes fewer frames as the speed goes 1 MHz -> 2.8 MHz -> 8 MHz.
+    {
+        CHECK(kegs_machine_set_speed_percent(36) == -2 && kegs_machine_set_speed_percent(287) == -2,
+              "speed: outside 37..286 is refused");
+        static const int percents[3] = { 37, 100, 286 };
+        int frames[3];
+        for (int s = 0; s < 3; s++) {
+            int running = kegs_machine_set_speed_percent(percents[s]);
+            CHECK(running == percents[s], "speed %d%% runs as %d%%", percents[s], running);
+            // Typed as a paste, which waits for the IIgs to take each key:
+            // this line through kegs_machine_type in one go lost keys.
+            static const char loop[] = "HOME:FOR I=1 TO 6000:NEXT:PRINT \"END\"\r";
+            kegs_machine_paste((const unsigned char *)loop, (int)strlen(loop));
+            // The last run's END stays until HOME clears it: count from the
+            // typing to the new END only.
+            int cleared = !screen_has_line("END");
+            frames[s] = 0;
+            while (frames[s] < 3000) {
+                kegs_machine_frame();
+                frames[s]++;
+                int end = screen_has_line("END");
+                if (!end) cleared = 1;
+                else if (cleared) break;
+            }
+        }
+        // Measured 359 / 129 / 45 frames: the real 2.8x and 2.86x. The
+        // margin leaves room for typing time and frame rounding.
+        CHECK(frames[0] > frames[1] * 2 && frames[1] > frames[2] * 3 / 2,
+              "speed: the loop took %d frames at 1 MHz, %d at 2.8 MHz, %d at 8 MHz",
+              frames[0], frames[1], frames[2]);
+        kegs_machine_set_speed_percent(100);
+    }
 
     // Battery RAM: the ROM set it up at boot and KEGS saved it by itself.
     // ROM 01 uses the bram1 lines, ROM 03 the bram3 lines.

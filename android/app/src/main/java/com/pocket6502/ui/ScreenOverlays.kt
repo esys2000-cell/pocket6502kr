@@ -37,7 +37,6 @@ import com.pocket6502.custominput.CustomProfilesUiState
 import com.pocket6502.custominput.CustomProfilesViewModel
 import com.pocket6502.custominput.ProfileNameAction
 import com.pocket6502.disk.DiskBrowserViewModel
-import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.roms.RomSetupOverlay
 import com.pocket6502.ui.components.ConfirmDialog
 import com.pocket6502.ui.components.SlideOverlay
@@ -180,7 +179,7 @@ internal fun ScreenOverlays(
     emulator.pastePreview?.let { text ->
         PasteDialog(
             clipboardText = text,
-            uppercaseByDefault = emuState.keyboardFamily == AppleKeyboardFamily.APPLE_II,
+            uppercaseByDefault = !emuState.keyboardFamily.hasLowerCase,
             onPaste = { prepared ->
                 emulator.pastePreview = null
                 if (!emulator.startPaste(prepared)) {

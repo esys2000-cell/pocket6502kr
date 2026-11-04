@@ -69,6 +69,7 @@ class FakeMachineBridge : EmulatorBridgeApi {
     override fun nativeReleaseAllKeys() = Unit
     override fun nativeSetCapsLock(enabled: Boolean) = Unit
     override fun nativeSetPaddleButtons(buttonMask: Int) = Unit
+    override fun nativeSetAppleKeys(keyMask: Int) = Unit
     override fun nativeSetPaddleAxes(x: Float, y: Float) = Unit
     override fun nativeGetMinSpeedPercent(): Int = 50
     override fun nativeGetMaxSpeedPercent(): Int = 390

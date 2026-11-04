@@ -119,7 +119,7 @@ internal fun paletteKeysFor(
     family: AppleKeyboardFamily
 ): List<KeyDef> = when (mode) {
     PaletteKeyMode.NORMAL -> {
-        val needsBacktick = family == AppleKeyboardFamily.APPLE_IIE && regularKeys.none { it.action == "`" }
+        val needsBacktick = family.hasLowerCase && regularKeys.none { it.action == "`" }
         if (needsBacktick) regularKeys + KeyDef(id = "char-${'`'.code}", text = "`", action = "`")
         else regularKeys
     }

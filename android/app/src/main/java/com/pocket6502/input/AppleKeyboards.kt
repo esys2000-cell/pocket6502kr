@@ -2,12 +2,13 @@ package com.pocket6502.input
 
 /**
  * The keys on the Apple's own keyboard, as [KeyDef]s: what the TOUCHSCREEN editor
- * offers to place. One keyboard, the IIe's, row by row; a II / II+ has the keys of it
- * that [KeyActionRegistry] says it supports (no TAB, DEL, CAPS, OA, SA, ↑ ↓), and REPT.
+ * offers to place. One keyboard, the IIe's, row by row; each family has the keys of it
+ * that [KeyActionRegistry] says it supports (a II / II+: no TAB, DEL, CAPS, OA, SA, ↑ ↓,
+ * but REPT), named as on its keyboard (the IIgs's Solid Apple is OPTION).
  */
 object AppleKeyboards {
     private val ROWS = listOf(
-        listOf("ESC") + characters("1234567890-=") + listOf("DEL", "REPT"),
+        listOf("ESC") + characters("1234567890-=") + listOf("DEL", "REPT", "RESET"),
         listOf("TAB") + characters("QWERTYUIOP[]\\"),
         listOf("CTRL") + characters("ASDFGHJKL;'") + listOf("RET"),
         listOf("LSHIFT") + characters("ZXCVBNM,./") + listOf("RSHIFT"),
@@ -15,18 +16,18 @@ object AppleKeyboards {
     )
 
     /** What a key says on the Apple's keyboard, where it isn't its action. */
-    private val CAPS_TEXT = mapOf(
-        "LSHIFT" to "SHIFT",
-        "RSHIFT" to "SHIFT",
-        "OPEN_APPLE" to "OA",
-        "SOLID_APPLE" to "SA",
-        "SPC" to "SPACE"
-    )
+    private fun capsText(action: String, family: AppleKeyboardFamily): String = when (action) {
+        "LSHIFT", "RSHIFT" -> "SHIFT"
+        "OPEN_APPLE" -> "OA"
+        "SOLID_APPLE" -> family.solidAppleLabel
+        "SPC" -> "SPACE"
+        else -> action
+    }
 
     /** The keys of [family]'s keyboard, row by row. */
     fun keys(family: AppleKeyboardFamily): List<KeyDef> = ROWS.flatten()
         .filter { KeyActionRegistry.isSupported(it, family) }
-        .map { KeyDef(id = it, text = CAPS_TEXT[it] ?: it, action = it) }
+        .map { KeyDef(id = it, text = capsText(it, family), action = it) }
 
     private fun characters(keys: String) = keys.map(Char::toString)
 }

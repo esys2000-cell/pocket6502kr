@@ -9,7 +9,8 @@ import android.graphics.Bitmap
  * switching stops the other one first, so only one ever runs.
  *
  * Calls before the first start go to AppleWin, as before the IIgs existed.
- * [KegsBridge] (and libkegs.so) is only touched once a IIgs starts.
+ * [KegsBridge] (and libkegs.so) is only touched once the IIgs is chosen: to
+ * start it, or for its speed limits ([speedLimitsFor]).
  */
 object EngineBridge : EmulatorBridgeApi {
     @Volatile
@@ -51,6 +52,7 @@ object EngineBridge : EmulatorBridgeApi {
     override fun nativeReleaseAllKeys() = current.nativeReleaseAllKeys()
     override fun nativeSetCapsLock(enabled: Boolean) = current.nativeSetCapsLock(enabled)
     override fun nativeSetPaddleButtons(buttonMask: Int) = current.nativeSetPaddleButtons(buttonMask)
+    override fun nativeSetAppleKeys(keyMask: Int) = current.nativeSetAppleKeys(keyMask)
     override fun nativeSetPaddleAxes(x: Float, y: Float) = current.nativeSetPaddleAxes(x, y)
     override fun nativeRun() = current.nativeRun()
     override fun nativeStop() = current.nativeStop()
@@ -59,6 +61,7 @@ object EngineBridge : EmulatorBridgeApi {
     override fun nativeSetSpeedPercent(percent: Int): Int = current.nativeSetSpeedPercent(percent)
     override fun nativeGetMinSpeedPercent(): Int = current.nativeGetMinSpeedPercent()
     override fun nativeGetMaxSpeedPercent(): Int = current.nativeGetMaxSpeedPercent()
+    override fun speedLimitsFor(modelId: Int): IntRange = engineFor(modelId).speedLimitsFor(modelId)
     override fun nativeSetAudioMuted(muted: Boolean) = current.nativeSetAudioMuted(muted)
     override fun nativeSetSpeakerVolume(percent: Int): Int = current.nativeSetSpeakerVolume(percent)
     override fun nativeSetMockingboardVolume(percent: Int): Int = current.nativeSetMockingboardVolume(percent)

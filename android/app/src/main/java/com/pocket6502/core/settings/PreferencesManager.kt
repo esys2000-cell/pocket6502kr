@@ -7,6 +7,7 @@ import com.pocket6502.core.AppleModel
 import com.pocket6502.core.IigsSystemDisk
 import com.pocket6502.core.InputSelection
 import com.pocket6502.core.MachineSettingsStore
+import com.pocket6502.core.MachineSpeeds
 import com.pocket6502.core.Pocket6502Constants
 import com.pocket6502.core.SessionOnStart
 import com.pocket6502.core.ShaderCatalog
@@ -42,7 +43,8 @@ import com.pocket6502.input.TouchHaptics
  * | Controllers already asked about (each is asked about once) | input_system | controllers_asked | none |
  * | HELP → HINTS on | input_system | hints_enabled | on |
  * | Hints already shown ([com.pocket6502.hints.HintId.key]) | input_system | hints_seen | none |
- * | Speed | emulator_settings | speed_percent | [Pocket6502Constants.DEFAULT_SPEED_PERCENT] |
+ * | Speed, II / IIe | emulator_settings | speed_percent ([MachineSpeeds.APPLE_II]) | [MachineSpeeds.STOCK_PERCENT] |
+ * | Speed, IIgs | emulator_settings | speed_percent_iigs ([MachineSpeeds.APPLE_IIGS]) | [MachineSpeeds.STOCK_PERCENT] |
  * | Mute | emulator_settings | audio_muted | off |
  * | Speaker volume | emulator_settings | speaker_volume_percent | [Pocket6502Constants.DEFAULT_VOLUME_PERCENT] |
  * | Mockingboard volume | emulator_settings | mockingboard_volume_percent | [Pocket6502Constants.DEFAULT_VOLUME_PERCENT] |
@@ -84,8 +86,7 @@ class PreferencesManager(context: Context) : MachineSettingsStore {
         const val HINTS_ENABLED = "hints_enabled"
         const val HINTS_SEEN = "hints_seen"
 
-        // emulator_settings
-        const val SPEED = "speed_percent"
+        // emulator_settings (the speeds' keys are MachineSpeeds.settingKey)
         const val AUDIO_MUTED = "audio_muted"
         const val SPEAKER_VOLUME = "speaker_volume_percent"
         const val MOCKINGBOARD_VOLUME = "mockingboard_volume_percent"
@@ -223,11 +224,12 @@ class PreferencesManager(context: Context) : MachineSettingsStore {
 
     // --- Speed and sound ---
 
-    override var speedPercent: Int
-        get() = systemPrefs.getInt(Keys.SPEED, Pocket6502Constants.DEFAULT_SPEED_PERCENT).let { stored ->
-            if (stored in Pocket6502Constants.SPEED_PRESETS) stored else Pocket6502Constants.DEFAULT_SPEED_PERCENT
-        }
-        set(value) = systemPrefs.save { putInt(Keys.SPEED, value) }
+    /** Each machine's pick under its own key ([MachineSpeeds.settingKey]); the II/IIe's is the old `speed_percent`. */
+    override fun speedPercent(speeds: MachineSpeeds): Int =
+        speeds.validOrStock(systemPrefs.getInt(speeds.settingKey, MachineSpeeds.STOCK_PERCENT))
+
+    override fun setSpeedPercent(speeds: MachineSpeeds, percent: Int) =
+        systemPrefs.save { putInt(speeds.settingKey, percent) }
 
     override var audioMuted: Boolean
         get() = systemPrefs.getBoolean(Keys.AUDIO_MUTED, false)

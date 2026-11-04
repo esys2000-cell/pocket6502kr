@@ -119,7 +119,13 @@ std::mutex gEmuMutex;
 std::mutex gPaddleInputMutex;
 std::mutex gLifecycleMutex;
 
-void setPaddleButtonsLocked(int buttonMask) {
+// The IIe wires Open / Solid Apple and fire buttons 0 / 1 to the same inputs:
+// each is down while a fire button or its Apple key holds it.
+static int gFireButtons = 0;
+static int gAppleKeys = 0;
+
+static void applyAppleButtonsLocked() {
+    const int buttonMask = gFireButtons | gAppleKeys;
     if (buttonMask & 0x1) {
         Paddle::setButtonPressed(Paddle::ourOpenApple);
     } else {
@@ -132,12 +138,24 @@ void setPaddleButtonsLocked(int buttonMask) {
     }
 }
 
+void setPaddleButtonsLocked(int buttonMask) {
+    gFireButtons = buttonMask & 0x3;
+    applyAppleButtonsLocked();
+}
+
+void setAppleKeysLocked(int keyMask) {
+    gAppleKeys = keyMask & 0x3;
+    applyAppleButtonsLocked();
+}
+
 void neutralizePaddleInput() {
     std::lock_guard<std::mutex> inputLock(gPaddleInputMutex);
     if (const auto paddle = std::atomic_load_explicit(
             &gPaddle, std::memory_order_acquire)) {
         paddle->neutralize();
     }
+    gFireButtons = 0;
+    gAppleKeys = 0;
     Paddle::setButtonReleased(Paddle::ourOpenApple);
     Paddle::setButtonReleased(Paddle::ourSolidApple);
 }

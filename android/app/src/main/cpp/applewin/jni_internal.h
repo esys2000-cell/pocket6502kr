@@ -292,6 +292,7 @@ extern std::mutex gPaddleInputMutex;
 // gEmuMutex, never while holding it.
 extern std::mutex gLifecycleMutex;
 void setPaddleButtonsLocked(int buttonMask);
+void setAppleKeysLocked(int keyMask);
 void neutralizePaddleInput();
 std::string jstringToString(JNIEnv *env, jstring value);
 bool fileHasContent(const std::string &path);

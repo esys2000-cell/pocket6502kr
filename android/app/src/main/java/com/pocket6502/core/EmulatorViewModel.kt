@@ -60,8 +60,9 @@ data class EmulatorUiState(
     val emuRunning: Boolean = false,
     val nativeReady: Boolean = false,
     val errorMsg: String = "",
-    val speedPercent: Int = Pocket6502Constants.DEFAULT_SPEED_PERCENT,
-    /** Speed menu choices the core can run (see MachineSettings.speedPresets). */
+    /** The current model's speed: percent of its stock speed ([MachineSpeeds]). */
+    val speedPercent: Int = MachineSpeeds.STOCK_PERCENT,
+    /** The current model's speed menu choices its engine can run (see MachineSettings.speedPresets). */
     val speedPresets: List<Int> = emptyList(),
     val audioMuted: Boolean = false,
     val speakerVolumePercent: Int = Pocket6502Constants.DEFAULT_VOLUME_PERCENT,
@@ -120,7 +121,6 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     private val _state = MutableStateFlow(
         EmulatorUiState(
-            speedPercent = prefs.speedPercent,
             audioMuted = prefs.audioMuted,
             speakerVolumePercent = prefs.speakerVolumePercent,
             mockingboardVolumePercent = prefs.mockingboardVolumePercent,
@@ -649,10 +649,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             return
         }
 
-        bookmark.appleModelId?.let { modelId ->
-            _state.update { it.copy(appleModel = AppleModel.fromNativeIdOrDefault(modelId)) }
-            prefs.appleModelId = modelId
-        }
+        bookmark.appleModelId?.let { modelId -> useModel(AppleModel.fromNativeIdOrDefault(modelId)) }
+        // A speed the model doesn't offer (a bookmark from another machine) keeps the model's own.
+        val bookmarkSpeed = bookmark.speedPercent?.takeIf { it in _state.value.speedPresets }
         val statePath = bookmark.saveStatePath
         val bootWarnings = bootDrivesLocked(gameFromBookmark(bookmark)) {
             val messages = mutableListOf<String>()
@@ -664,7 +663,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 }
             }
             bookmark.videoModeIndex?.let { nativeSetVideoMode(it) }
-            bookmark.speedPercent?.let { nativeSetSpeedPercent(it) }
+            bookmarkSpeed?.let { nativeSetSpeedPercent(it) }
             bookmark.speakerVolume?.let { nativeSetSpeakerVolume(it) }
             bookmark.mockingboardVolume?.let { nativeSetMockingboardVolume(it) }
             bookmark.audioMuted?.let { nativeSetAudioMuted(it) }
@@ -682,7 +681,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 videoMode = bookmark.videoModeIndex?.let { idx -> VideoMode.fromIndexOrDefault(idx) } ?: it.videoMode,
                 // Older saves, and ids from a newer version, keep the current shader.
                 videoShader = ShaderCatalog.byId(bookmark.videoShaderId) ?: it.videoShader,
-                speedPercent = bookmark.speedPercent ?: it.speedPercent,
+                speedPercent = bookmarkSpeed ?: it.speedPercent,
                 speakerVolumePercent = bookmark.speakerVolume ?: it.speakerVolumePercent,
                 mockingboardVolumePercent = bookmark.mockingboardVolume ?: it.mockingboardVolumePercent,
                 audioMuted = bookmark.audioMuted ?: it.audioMuted
@@ -1232,9 +1231,27 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     // --- Settings ---
 
-    fun setAppleModelForRestore(modelId: Int) {
-        _state.update { it.copy(appleModel = AppleModel.fromNativeIdOrDefault(modelId)) }
-        prefs.appleModelId = modelId
+    fun setAppleModelForRestore(modelId: Int) = useModel(AppleModel.fromNativeIdOrDefault(modelId))
+
+    /**
+     * [model] is the machine from now on: kept, and SYS → SPEED shows its
+     * speeds with the pick it keeps (each machine has its own, [MachineSpeeds]).
+     * Every change of model goes through here.
+     */
+    private fun useModel(model: AppleModel) {
+        prefs.appleModelId = model.nativeId
+        settings.rejectedSpeedPresets(model).takeIf { it.isNotEmpty() }?.let { rejected ->
+            Log.w(
+                LOG_TAG,
+                "${model.label} speed presets $rejected are outside its engine's " +
+                    "${machine.speedLimits(model)}; left out of the menu"
+            )
+        }
+        _state.update { it.copy(
+            appleModel = model,
+            speedPresets = settings.speedPresets(model),
+            speedPercent = settings.speedPercent(model)
+        ) }
     }
 
     fun selectAppleModel(modelId: Int) {
@@ -1252,8 +1269,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 showRomSetup(RomSetup.missingMessage("The requested model requires: ", missing))
                 return@launchMachineOp
             }
-            _state.update { it.copy(appleModel = AppleModel.fromNativeIdOrDefault(modelId)) }
-            prefs.appleModelId = modelId
+            useModel(AppleModel.fromNativeIdOrDefault(modelId))
             // The ROMs were checked above, for the new model.
             romSync.warning?.let(::report)
             if (nativeAlive) report(startMachineLocked(gameFromDrives()))
@@ -1292,7 +1308,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     fun selectSpeed(percent: Int) {
         if (percent == _state.value.speedPercent) return
-        applySetting(settings.speed(percent)) { it.copy(speedPercent = percent) }
+        applySetting(settings.speed(_state.value.appleModel, percent)) { it.copy(speedPercent = percent) }
     }
 
     /** Shows [change]: the new value, or why the machine refused it. */
@@ -1309,7 +1325,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         bridge = bridge,
         scope = viewModelScope + Dispatchers.Default,
         alive = { nativeAlive },
-        fastestSpeedPercent = { settings.fastestSpeedPercent },
+        fastestSpeedPercent = { settings.fastestSpeedPercent(_state.value.appleModel) },
         userSpeedPercent = { _state.value.speedPercent },
         onProgress = { progress -> _state.update { it.copy(paste = progress) } }
     )
@@ -1360,13 +1376,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     // blocks in file order, so everything this touches (roms,
     // bookmarkManager, ...) must already be declared above it.
     init {
-        _state.update { it.copy(speedPresets = settings.speedPresets) }
-        settings.rejectedSpeedPresets.takeIf { it.isNotEmpty() }?.let { rejected ->
-            Log.w(
-                LOG_TAG,
-                "speed presets $rejected are outside the core's ${machine.speedLimits}; left out of the menu"
-            )
-        }
+        // The kept model's speeds and its speed pick (the state above starts at normal speed).
+        useModel(_state.value.appleModel)
         val missing = missingRoms(_state.value.appleModel.nativeId, hardDisk = false)
         if (missing.isNotEmpty()) {
             _state.update { it.copy(

@@ -135,14 +135,14 @@ class KeyInputHandlerTest {
         assertTrue(input.activeShiftKeys.isEmpty())
     }
 
-    // --- Fire buttons ------------------------------------------------------
+    // --- Fire buttons and Apple keys --------------------------------------
 
     @Test
     fun fireButtonStaysDownUntilEveryHolderLetsGo() {
-        // Two things hold button 0, e.g. a strip key and a B0 button.
-        press(1, "OPEN_APPLE")
+        // Two things hold button 0, e.g. a B0 button and a controller.
+        input.setPaddleButtonMaskSource(1, "controller", true)
         input.setPaddleButtonMaskSource(1, "b0-button", true)
-        release(1, "OPEN_APPLE")
+        input.setPaddleButtonMaskSource(1, "controller", false)
         assertEquals(listOf(Call.PaddleButtons(1)), bridge.calls)
 
         input.setPaddleButtonMaskSource(1, "b0-button", false)
@@ -153,6 +153,48 @@ class KeyInputHandlerTest {
     fun bothFireButtonsCanBeHeldAtOnce() {
         input.setPaddleButtonMaskSource(0b11, "b0+b1", true)
         assertEquals(listOf(Call.PaddleButtons(0b11)), bridge.calls)
+    }
+
+    @Test
+    fun appleKeysAreKeysNotFireButtons() {
+        // The engine decides what they are: the IIe's fire buttons, the IIgs's
+        // Command and Option. A fire button held meanwhile stays apart.
+        press(1, "OPEN_APPLE")
+        input.setPaddleButtonMaskSource(1, "b0-button", true)
+        press(2, "SOLID_APPLE")
+        release(1, "OPEN_APPLE")
+        assertEquals(
+            listOf(
+                Call.AppleKeys(0b01),
+                Call.PaddleButtons(1),
+                Call.AppleKeys(0b11),
+                Call.AppleKeys(0b10)
+            ),
+            bridge.calls
+        )
+    }
+
+    // --- RESET -------------------------------------------------------------
+
+    @Test
+    fun resetAloneIsJustTheResetKey() {
+        press(1, "RESET")
+        assertEquals(listOf(Call.KeyDown(1, AppleKeyCodes.RESET)), bridge.calls)
+    }
+
+    @Test
+    fun ctrlAndResetIsACtrlReset() {
+        press(1, "CTRL")
+        press(2, "RESET")
+        assertEquals(Call.KeyDown(2, AppleKeyCodes.CTRL_RESET), bridge.calls.last())
+    }
+
+    @Test
+    fun ctrlPrintScreenIsACtrlResetAndPrintScreenAloneIsAndroids() {
+        val printScreen = android.view.KeyEvent.KEYCODE_SYSRQ
+        assertFalse(input.physicalKeyDown(printScreen, 0, false, false))
+        assertTrue(input.physicalKeyDown(printScreen, 0, true, false))
+        assertEquals(AppleKeyCodes.CTRL_RESET, (bridge.calls.single() as Call.KeyDown).appleKey)
     }
 
     // --- Joystick ----------------------------------------------------------
@@ -216,7 +258,7 @@ class KeyInputHandlerTest {
         input.physicalKeyDown(android.view.KeyEvent.KEYCODE_ALT_LEFT, 0, false, false)
         press(1, "OPEN_APPLE")
         input.physicalKeyUp(android.view.KeyEvent.KEYCODE_ALT_LEFT)
-        assertEquals(listOf(Call.PaddleButtons(1)), bridge.calls)
+        assertEquals(listOf(Call.AppleKeys(1)), bridge.calls)
     }
 
     @Test
@@ -287,7 +329,8 @@ class KeyInputHandlerTest {
                 Call.KeyUp(1),
                 Call.ReleaseAll,
                 Call.PaddleAxes(0f, 0f),
-                Call.PaddleButtons(0)
+                Call.PaddleButtons(0),
+                Call.AppleKeys(0)
             ),
             bridge.calls
         )

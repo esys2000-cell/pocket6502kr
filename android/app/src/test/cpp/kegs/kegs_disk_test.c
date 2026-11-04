@@ -145,13 +145,18 @@ int main(int argc, char **argv) {
         kegs_machine_new(rom03, NULL, 0, NULL, 0);
         kegs_machine_insert(5, 0, gsos);
         kegs_machine_set_startup_slot(5);
-        int shr = 0;
+        int shr = 0, lit35 = 0, sides = 0;
         for (int i = 0; i < 900 && !shr; i++) {
             run(1);
             shr = (g_cur_a2_stat & ALL_STAT_SUPER_HIRES) != 0;
+            KegsDriveLight d = kegs_machine_drive_light(5, 0);
+            lit35 |= d.light == 1;
+            if (d.light) sides |= 1 << d.side;
         }
         CHECK(shr && kegs_machine_startup_slot() == 5,
               "GS/OS 3.5\" disk in slot 5 boots (super hi-res) with startup slot 5");
+        CHECK(lit35, "GS/OS boot lights the 3.5\" drive (reading)");
+        CHECK(sides == 3, "GS/OS boot reads both sides of the 3.5\" disk (sides seen %#x)", sides);
     } else {
         fprintf(s_out, "skip  GS/OS 3.5\" boot (no GS/OS disk)\n");
     }
@@ -176,12 +181,31 @@ int main(int argc, char **argv) {
         CHECK(found, "startup slot 6 saved to config.kegs (bram3 byte 0x28)");
     }
 
-    // Writes reach the image: DOS 3.3 SAVE.
+    // Writes reach the image: DOS 3.3 SAVE. The drive light shows reading
+    // and writing on drive 1 only, and goes off when the motor stops.
     unsigned long long before = file_hash(dos);
     type("10 PRINT 42\r");
     run(30);
-    type("SAVE TESTX\r");
-    run(900);
+    {
+        CHECK(kegs_machine_drive_light(6, 0).light == 0, "drive light off at the prompt");
+        type("SAVE TESTX\r");
+        int seen_read = 0, seen_write = 0, other = 0, max_track = 0;
+        for (int i = 0; i < 900; i++) {
+            run(1);
+            KegsDriveLight d = kegs_machine_drive_light(6, 0);
+            seen_read |= d.light == 1;
+            seen_write |= d.light == 2;
+            if (d.light && d.track > max_track) max_track = d.track;
+            other |= kegs_machine_drive_light(6, 1).light | kegs_machine_drive_light(5, 0).light;
+        }
+        CHECK(seen_read && seen_write && !other,
+              "SAVE lights drive 1: read %d, write %d; other drives dark %d", seen_read, seen_write, !other);
+        // DOS 3.3 keeps its catalog on track 17.
+        CHECK(max_track >= 17 && max_track < 35, "drive light's track reaches the catalog (T%d)", max_track);
+        KegsDriveLight after = kegs_machine_drive_light(6, 0);
+        CHECK(after.light == 0 && after.selected && after.side == -1,
+              "drive light off after the SAVE, drive 1 still selected, 5.25\" has no side");
+    }
     kegs_machine_flush_all();
     CHECK(file_hash(dos) != before, "DOS 3.3 SAVE changed the disk image");
 

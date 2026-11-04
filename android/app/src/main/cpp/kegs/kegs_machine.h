@@ -54,6 +54,15 @@ int kegs_machine_has_disk(int slot, int drive);
 // file read-only (a .gz, or a file it can't write). Emulator thread.
 int kegs_machine_set_write_protect(int slot, int drive, int on);
 int kegs_machine_write_protected(int slot, int drive);
+// The drive light of [slot] (5: 3.5", 6: 5.25") drive [drive] (0-based),
+// as KEGS's own status line shows it. Emulator thread, or with it locked.
+typedef struct {
+    int light;      // 0 off, 1 reading, 2 writing (the app's DiskStatusCodes)
+    int track;      // where the head is: 5.25" 0-34, 3.5" 0-79 (per side)
+    int side;       // 3.5": the head's side, 0 or 1; 5.25" (one side): -1
+    int selected;   // the IWM has this drive selected (lit or not)
+} KegsDriveLight;
+KegsDriveLight kegs_machine_drive_light(int slot, int drive);
 
 // The Control Panel's Startup Slot (0 = scan, 5/6/7), from battery RAM;
 // -1 until the ROM has set battery RAM up.
@@ -64,9 +73,16 @@ int kegs_machine_startup_slot(void);
 // Fresh battery RAM is set up by the ROM first. Emulator thread.
 void kegs_machine_set_startup_slot(int slot);
 
-// KEGS speed (g_limit_speed): 0 as fast as possible, 1 1 MHz, 2 2.8 MHz
-// (a stock IIgs), 3 8 MHz (KEGS's default, like a ZipGS).
-void kegs_machine_set_speed(int limit);
+// The IIgs's speed as a percent of a stock IIgs (2.8 MHz), as the app's
+// speed menu offers it (MachineSpeeds.APPLE_IIGS). The IIgs has two speeds
+// of its own, so below 100 runs at 1.024 MHz (its slow speed) and 100 at
+// 2.8 MHz; above 100 is an accelerator card (KEGS's ZipGS) at the nearest
+// whole MHz, up to KEGS_MAX_SPEED_PERCENT (8 MHz). The program still picks
+// slow or fast itself ($C036); this is the top speed. Returns the percent
+// now running, or -2 outside KEGS_MIN..MAX. Emulator thread, or locked.
+#define KEGS_MIN_SPEED_PERCENT 37   // 1.024 MHz
+#define KEGS_MAX_SPEED_PERCENT 286  // 8 MHz
+int kegs_machine_set_speed_percent(int percent);
 
 // Write config.kegs for a start: the disk lines (same placement as
 // kegs_machine_new), plus the battery RAM lines (bram1/bram3) kept from the
@@ -89,6 +105,19 @@ void kegs_machine_type(int ch);
 
 // Ctrl-Reset (with Open Apple too when [reboot]: Ctrl-Open Apple-Reset).
 void kegs_machine_ctrl_reset(int reboot);
+
+// ---- paste (emulator thread, or with it locked) ----
+// Types [keys] ([len] Apple key codes, RETURN as 0x0D) as a paste: the
+// program gets the next character only after it takes the last one, as
+// AppleWin's paste. Replaces a running paste. Returns [len], or -1 (out of
+// memory). Key presses (kegs_machine_apple_key_down) are ignored until it
+// ends, so typing can't mix into it.
+int kegs_machine_paste(const unsigned char *keys, int len);
+// Stops the paste; what the program has taken stays typed.
+void kegs_machine_cancel_paste(void);
+// Characters the program hasn't taken yet (one on offer now included), or
+// -1 when no paste is running.
+int kegs_machine_paste_remaining(void);
 
 // ---- touchpad mouse ----
 
@@ -114,8 +143,16 @@ int kegs_a2code_for_android_key(int android_keycode);
 
 // ---- Pocket6502 key codes (EmulatorBridgeApi.nativeKeyDown) ----
 // The app sends Apple II key codes: ASCII as typed (Shift and Ctrl already
-// applied), the arrows as 0x08/0x15/0x0B/0x0A, and 0x101/0x102 (Shift),
-// 0x103 (Ctrl), 0x100 (REPT) for held modifiers.
+// applied), the arrows as 0x08/0x15/0x0B/0x0A, and these for keys that type
+// nothing (KeyInputHandler.kt AppleKeyCodes; AppleWin's kAndroidKey*).
+enum {
+    APPLE_KEY_REPT = 0x100,         // held: the IIgs repeats by itself
+    APPLE_KEY_LEFT_SHIFT = 0x101,
+    APPLE_KEY_RIGHT_SHIFT = 0x102,
+    APPLE_KEY_CTRL = 0x103,
+    APPLE_KEY_RESET = 0x104,        // alone: does nothing, as on the IIgs
+    APPLE_KEY_CTRL_RESET = 0x105    // CTRL + RESET
+};
 
 // Pocket6502 key code -> IIgs key code, or -1 if there is none. Sets
 // [*shift] / [*ctrl] when the key needs Shift / Ctrl held to type it.
@@ -132,6 +169,9 @@ void kegs_machine_apple_key_up(long long token);
 void kegs_machine_release_all_keys(void);
 // Caps Lock locked down (on) or up (off), like the IIgs's locking key.
 void kegs_machine_set_caps_lock(int on);
+// Open Apple (bit 0) and Solid Apple (bit 1) held as the Command and Option
+// keys (any thread). Apart from the joystick buttons below.
+void kegs_machine_set_apple_keys(int mask);
 
 // ---- joystick (any thread; read by our joystick_update) ----
 // [x], [y] in -1..1 (0 = centre); buttons bit 0 = button 0, bit 1 = button 1.

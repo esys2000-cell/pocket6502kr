@@ -36,9 +36,6 @@ extern Kimage g_mainwin_kimage;
 extern int g_rom_version;
 int kegs_audio_read(short *out, int frames);   // android_sound_driver.c
 
-// The app's speed range (percent of a stock IIgs); see nativeSetSpeedPercent.
-#define MIN_SPEED_PERCENT 50
-#define MAX_SPEED_PERCENT 300
 
 static pthread_mutex_t s_emu_lock = PTHREAD_MUTEX_INITIALIZER;
 static int s_kegs_started;           // kegs_init done (once per process)
@@ -212,6 +209,7 @@ static int start_kegs(const char *dir, const char *rom) {
 
 static void release_input(void) {
     kegs_machine_release_all_keys();
+    kegs_machine_set_apple_keys(0);
     kegs_machine_set_paddle_axes(0, 0);
     kegs_machine_set_paddle_buttons(0);
     kegs_machine_pad(0, 0, 0);          // mouse button up
@@ -223,6 +221,7 @@ static void stop_machine(void) {
     atomic_store(&s_machine, 0);
     release_input();
     pthread_mutex_lock(&s_emu_lock);
+    kegs_machine_cancel_paste();
     do_reset();                         // motors off, then write disks back
     kegs_machine_eject_all();
     pthread_mutex_unlock(&s_emu_lock);
@@ -318,6 +317,9 @@ Java_com_pocket6502_core_KegsNative_nativeReset(JNIEnv *env, jclass cls) {
     (void)env; (void)cls;
     if (!atomic_load(&s_machine)) return;
     release_input();
+    pthread_mutex_lock(&s_emu_lock);
+    kegs_machine_cancel_paste();
+    pthread_mutex_unlock(&s_emu_lock);
     kegs_machine_ctrl_reset(0);
 }
 
@@ -421,10 +423,52 @@ Java_com_pocket6502_core_KegsNative_nativeSetCapsLock(JNIEnv *env, jclass cls, j
     kegs_machine_set_caps_lock(on);
 }
 
+// ---- paste (EmulatorBridgeApi.nativePasteText; paced in kegs_machine.c) ----
+
+// [keys]: Apple key codes, RETURN as 0x0D (PasteText). Returns their
+// number, or -1 when no IIgs is running.
+JNIEXPORT jint JNICALL
+Java_com_pocket6502_core_KegsNative_nativePasteText(JNIEnv *env, jclass cls, jbyteArray jkeys) {
+    (void)cls;
+    if (!jkeys || !atomic_load(&s_machine)) return -1;
+    jsize n = (*env)->GetArrayLength(env, jkeys);
+    jbyte *keys = (*env)->GetByteArrayElements(env, jkeys, NULL);
+    if (!keys) return -1;
+    pthread_mutex_lock(&s_emu_lock);
+    int ret = atomic_load(&s_machine) ? kegs_machine_paste((const unsigned char *)keys, n) : -1;
+    pthread_mutex_unlock(&s_emu_lock);
+    (*env)->ReleaseByteArrayElements(env, jkeys, keys, JNI_ABORT);
+    return ret;
+}
+
+JNIEXPORT void JNICALL
+Java_com_pocket6502_core_KegsNative_nativeCancelPaste(JNIEnv *env, jclass cls) {
+    (void)env; (void)cls;
+    pthread_mutex_lock(&s_emu_lock);
+    kegs_machine_cancel_paste();
+    pthread_mutex_unlock(&s_emu_lock);
+}
+
+JNIEXPORT jint JNICALL
+Java_com_pocket6502_core_KegsNative_nativeGetPasteRemaining(JNIEnv *env, jclass cls) {
+    (void)env; (void)cls;
+    if (!atomic_load(&s_machine)) return -1;
+    pthread_mutex_lock(&s_emu_lock);
+    int left = kegs_machine_paste_remaining();
+    pthread_mutex_unlock(&s_emu_lock);
+    return left;
+}
+
 JNIEXPORT void JNICALL
 Java_com_pocket6502_core_KegsNative_nativeSetPaddleButtons(JNIEnv *env, jclass cls, jint mask) {
     (void)env; (void)cls;
     kegs_machine_set_paddle_buttons(atomic_load(&s_paused) ? 0 : mask);
+}
+
+JNIEXPORT void JNICALL
+Java_com_pocket6502_core_KegsNative_nativeSetAppleKeys(JNIEnv *env, jclass cls, jint mask) {
+    (void)env; (void)cls;
+    kegs_machine_set_apple_keys(atomic_load(&s_paused) ? 0 : mask);
 }
 
 JNIEXPORT void JNICALL
@@ -439,28 +483,24 @@ Java_com_pocket6502_core_KegsNative_nativeSetPaddleAxes(JNIEnv *env, jclass cls,
 JNIEXPORT jint JNICALL
 Java_com_pocket6502_core_KegsNative_nativeGetMinSpeedPercent(JNIEnv *env, jclass cls) {
     (void)env; (void)cls;
-    return MIN_SPEED_PERCENT;
+    return KEGS_MIN_SPEED_PERCENT;
 }
 
 JNIEXPORT jint JNICALL
 Java_com_pocket6502_core_KegsNative_nativeGetMaxSpeedPercent(JNIEnv *env, jclass cls) {
     (void)env; (void)cls;
-    return MAX_SPEED_PERCENT;
+    return KEGS_MAX_SPEED_PERCENT;
 }
 
-// KEGS has fixed speeds, not a percent: below 100% runs at 1 MHz, 100% at
-// a stock IIgs's 2.8 MHz, above at 8 MHz (KEGS's own default, like a
-// ZipGS). Returns [percent], or <0 if it isn't a speed. Any positive
-// percent is taken: the app asks the speed range once, possibly from the
-// AppleWin engine, whose range differs.
+// Percent of a stock IIgs; see kegs_machine_set_speed_percent. Returns the
+// percent now running, or -2 outside the range above.
 JNIEXPORT jint JNICALL
 Java_com_pocket6502_core_KegsNative_nativeSetSpeedPercent(JNIEnv *env, jclass cls, jint percent) {
     (void)env; (void)cls;
-    if (percent <= 0) return -2;
     pthread_mutex_lock(&s_emu_lock);
-    kegs_machine_set_speed(percent < 100 ? 1 : percent == 100 ? 2 : 3);
+    int running = kegs_machine_set_speed_percent(percent);
     pthread_mutex_unlock(&s_emu_lock);
-    return percent;
+    return running;
 }
 
 JNIEXPORT void JNICALL
@@ -535,6 +575,22 @@ Java_com_pocket6502_core_KegsNative_nativeIsWriteProtected(JNIEnv *env, jclass c
     int on = kegs_machine_write_protected(slot, drive);
     pthread_mutex_unlock(&s_emu_lock);
     return on ? JNI_TRUE : JNI_FALSE;
+}
+
+// The drive pill: [light, track, side, selected] of [slot] drive [drive]
+// (0-based; kegs_machine_drive_light), or null with no machine.
+JNIEXPORT jintArray JNICALL
+Java_com_pocket6502_core_KegsNative_nativeDriveLight(JNIEnv *env, jclass cls, jint slot,
+        jint drive) {
+    (void)cls;
+    if (!atomic_load(&s_machine)) return NULL;
+    pthread_mutex_lock(&s_emu_lock);
+    KegsDriveLight d = kegs_machine_drive_light(slot, drive);
+    pthread_mutex_unlock(&s_emu_lock);
+    jint values[4] = { d.light, d.track, d.side, d.selected };
+    jintArray out = (*env)->NewIntArray(env, 4);
+    if (out) (*env)->SetIntArrayRegion(env, out, 0, 4, values);
+    return out;
 }
 
 // ---- mouse (any thread; queued for the emulator thread) ----

@@ -30,15 +30,30 @@ interface EmulatorBridgeApi {
     fun nativeReleaseAllKeys()
     fun nativeSetCapsLock(enabled: Boolean)
     fun nativeSetPaddleButtons(buttonMask: Int)
+    /**
+     * Open Apple (bit 0) and Solid Apple (bit 1) held as keys, apart from the
+     * fire buttons in [nativeSetPaddleButtons]. The IIe wires both to the same
+     * button inputs; the IIgs has them as its Command and Option keys.
+     */
+    fun nativeSetAppleKeys(keyMask: Int)
     fun nativeSetPaddleAxes(x: Float, y: Float)
     fun nativeRun()
     fun nativeStop()
     fun nativeSetPaused(paused: Boolean)
     fun nativeReset()
+    /**
+     * Percent of the machine's stock speed (see [MachineSpeeds]). Returns
+     * the percent now running, or < 0 if refused.
+     */
     fun nativeSetSpeedPercent(percent: Int): Int
     /** Slowest and fastest set speed the core accepts (fixed; no machine needed). */
     fun nativeGetMinSpeedPercent(): Int
     fun nativeGetMaxSpeedPercent(): Int
+    /**
+     * The set speeds the engine that runs [modelId] accepts. One engine: its
+     * own; [EngineBridge] asks the engine of that model, running or not.
+     */
+    fun speedLimitsFor(modelId: Int): IntRange = nativeGetMinSpeedPercent()..nativeGetMaxSpeedPercent()
     fun nativeSetAudioMuted(muted: Boolean)
     fun nativeSetSpeakerVolume(percent: Int): Int
     fun nativeSetMockingboardVolume(percent: Int): Int
@@ -60,6 +75,12 @@ interface EmulatorBridgeApi {
     fun nativeInsertHardDisk(path: String, drive: Int = 1): Int
     fun nativeEjectHardDisk(drive: Int = 1): Int
     fun nativeGetLastError(): String
+    /**
+     * The drive pill: [D1 status, D2 status, active drive (1/2), its track,
+     * D1 protected, D2 protected, its side] (DiskStatusCodes; protected 0/1;
+     * side 0/1 on a two-sided 3.5" drive, -1 or absent for a 5.25" one), or
+     * null when nothing is running.
+     */
     fun nativeGetDiskActivity(): IntArray?
     /**
      * Write-protects (or unprotects) the floppy in drive 1 or 2 until it's
@@ -120,6 +141,7 @@ object AppleWinBridge : EmulatorBridgeApi {
     external override fun nativeReleaseAllKeys()
     external override fun nativeSetCapsLock(enabled: Boolean)
     external override fun nativeSetPaddleButtons(buttonMask: Int)
+    external override fun nativeSetAppleKeys(keyMask: Int)
     external override fun nativeSetPaddleAxes(x: Float, y: Float)
     external override fun nativeRun()
     external override fun nativeStop()
@@ -156,5 +178,6 @@ object AppleWinBridge : EmulatorBridgeApi {
         nativeReleaseAllKeys()
         nativeSetPaddleAxes(0f, 0f)
         nativeSetPaddleButtons(0)
+        nativeSetAppleKeys(0)
     }
 }

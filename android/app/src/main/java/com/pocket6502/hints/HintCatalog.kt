@@ -172,7 +172,7 @@ object HintCatalog {
             id = HintId.SPEED_BADGE,
             target = HintTarget.SPEED_BADGE,
             title = "NOT NORMAL SPEED",
-            text = "The badge shows the game isn't running at normal speed. SYS → SPEED sets it back to 100%."
+            text = "The badge shows the game isn't running at normal speed. SYS → SPEED sets it back to 1X (2.8 MHz on the IIgs)."
         ),
         HintSpec(
             id = HintId.TOOLBAR_DRAG,

@@ -13,7 +13,9 @@ data class DiskActivityUi(
     val track: Int,
     /** Write-protected (only ever true for a drive with a disk in it). */
     val drive1Protected: Boolean = false,
-    val drive2Protected: Boolean = false
+    val drive2Protected: Boolean = false,
+    /** The active drive's head side on a two-sided 3.5" drive (0/1); null for a 5.25" one. */
+    val side: Int? = null
 ) {
     fun isProtected(drive: Int): Boolean = if (drive == 2) drive2Protected else drive1Protected
 
@@ -50,7 +52,8 @@ class MachinePolls(
                         DiskActivityUi(
                             snap[0], snap[1], snap[2], snap[3],
                             drive1Protected = snap.getOrElse(4) { 0 } != 0,
-                            drive2Protected = snap.getOrElse(5) { 0 } != 0
+                            drive2Protected = snap.getOrElse(5) { 0 } != 0,
+                            side = snap.getOrElse(6) { -1 }.takeIf { it >= 0 }
                         )
                     )
                 }

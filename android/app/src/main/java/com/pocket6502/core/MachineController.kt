@@ -72,12 +72,11 @@ class MachineController(
     private val ops = Mutex()
 
     /**
-     * The set speeds the core accepts. The core owns them (jni_bridge.cpp,
-     * from AppleWin's SPEED_MAX); they never change, so they're asked once.
+     * The set speeds [model]'s engine accepts. The engines own them
+     * (jni_lifecycle.cpp from AppleWin's SPEED_MAX; kegs_machine.h); they
+     * never change, and asking needs no machine running.
      */
-    val speedLimits: IntRange by lazy {
-        bridge.nativeGetMinSpeedPercent()..bridge.nativeGetMaxSpeedPercent()
-    }
+    fun speedLimits(model: AppleModel): IntRange = bridge.speedLimitsFor(model.nativeId)
 
     /** A machine is running and safe to call. */
     @Volatile

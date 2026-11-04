@@ -5,7 +5,9 @@ import com.pocket6502.input.AppleKeyboardFamily
 enum class AppleModel(
     val nativeId: Int,
     val label: String,
-    val keyboardFamily: AppleKeyboardFamily
+    val keyboardFamily: AppleKeyboardFamily,
+    /** SYS → SPEED's choices and the setting that keeps this machine's pick. */
+    val speeds: MachineSpeeds = MachineSpeeds.APPLE_II
 ) {
     II(0, "II", AppleKeyboardFamily.APPLE_II),
     II_PLUS(1, "II Plus", AppleKeyboardFamily.APPLE_II),
@@ -13,9 +15,10 @@ enum class AppleModel(
     IIE_ENHANCED(3, "IIe Enhanced", AppleKeyboardFamily.APPLE_IIE),
     /**
      * Runs on KEGS, not AppleWin ([EngineBridge]). Debug builds only for now
-     * (IIGS_DESIGN.md). Uses the IIe keyboard until the IIgs has its own.
+     * (IIGS_DESIGN.md). Its own keyboard family, so it has its own profiles,
+     * and its own speeds (1 MHz, 2.8 MHz, 8 MHz).
      */
-    IIGS(4, "IIgs", AppleKeyboardFamily.APPLE_IIE);
+    IIGS(4, "IIgs", AppleKeyboardFamily.APPLE_IIGS, MachineSpeeds.APPLE_IIGS);
 
     companion object {
         fun fromNativeId(id: Int): AppleModel? = entries.find { it.nativeId == id }

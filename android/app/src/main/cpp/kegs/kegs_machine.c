@@ -1,6 +1,7 @@
 // See kegs_machine.h.
 
 #include <pthread.h>
+#include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -83,6 +84,81 @@ void kegs_machine_type(int ch) {
     push(a2code, 1);
     if (ctrl) push(KEGS_A2_CTRL, 1);
     if (shift) push(KEGS_A2_SHIFT, 1);
+}
+
+// ---- paste ----
+// KEGS's own paste buffer (adb.c, adb_paste_add_buf) hands the program one
+// character at a time: the next only after the program takes the last one
+// ($C010), as AppleWin's paste does. It holds 32 KB and a paste may be 64
+// KB, so the text stays here and goes to KEGS a chunk at a time, each time
+// KEGS's buffer has run dry. All under the caller's lock on the emulator
+// (the JNI's s_emu_lock), like the frame that feeds it.
+
+extern int g_kbd_paste_rd_pos, g_kbd_paste_wr_pos;
+extern int g_kbd_chars_buffered;
+extern int g_kbd_buf[];
+
+#define PASTE_CHUNK 4096
+static unsigned char *s_paste;
+static int s_paste_len, s_paste_pos;
+// A paste runs (until the program takes its last character). Atomic: the
+// key functions read it from any thread.
+static atomic_bool s_paste_active;
+
+static int paste_latched(void) {
+    return g_kbd_chars_buffered > 0 && (g_kbd_buf[0] & 0x80);
+}
+
+static int paste_left(void) {
+    return (s_paste_len - s_paste_pos) + (g_kbd_paste_wr_pos - g_kbd_paste_rd_pos) +
+           (paste_latched() ? 1 : 0);
+}
+
+static void paste_end(void) {
+    free(s_paste);
+    s_paste = NULL;
+    s_paste_len = s_paste_pos = 0;
+    atomic_store(&s_paste_active, 0);
+}
+
+// Once a frame: top KEGS's buffer up; end the paste when the program has
+// taken the last character.
+static void paste_feed(void) {
+    if (!atomic_load(&s_paste_active)) return;
+    // KEGS resets its buffer to 0 once the program has taken all of it.
+    if (s_paste_pos < s_paste_len && g_kbd_paste_wr_pos == 0) {
+        int end = s_paste_pos + PASTE_CHUNK;
+        if (end > s_paste_len) end = s_paste_len;
+        while (s_paste_pos < end && adb_paste_add_buf(s_paste[s_paste_pos]) == 0) s_paste_pos++;
+    }
+    if (paste_left() <= 0) paste_end();
+}
+
+int kegs_machine_paste(const unsigned char *keys, int len) {
+    kegs_machine_cancel_paste();
+    if (len <= 0) return 0;
+    s_paste = malloc((size_t)len);
+    if (!s_paste) return -1;
+    memcpy(s_paste, keys, (size_t)len);
+    s_paste_len = len;
+    s_paste_pos = 0;
+    atomic_store(&s_paste_active, 1);
+    paste_feed();
+    return len;
+}
+
+void kegs_machine_cancel_paste(void) {
+    if (!atomic_load(&s_paste_active)) return;
+    // What KEGS has buffered goes too; a character already on offer stays.
+    g_kbd_paste_rd_pos = 0;
+    g_kbd_paste_wr_pos = 0;
+    paste_end();
+}
+
+int kegs_machine_paste_remaining(void) {
+    if (!atomic_load(&s_paste_active)) return -1;
+    int left = paste_left();
+    return left > 0 ? left : -1;
 }
 
 void kegs_machine_ctrl_reset(int reboot) {
@@ -249,6 +325,7 @@ void kegs_machine_pointer(int *a2_x, int *a2_y, int *gsos_x, int *gsos_y) {
 int kegs_machine_frame(void) {
     int ret = 0;
     apply_input();
+    paste_feed();
     if (g_config_control_panel) {
         ret = cfg_control_panel_update();
         if (!g_config_control_panel) return 0;
@@ -270,6 +347,7 @@ void kegs_machine_new(const char *rom, const char *disk, int slot,
     pthread_mutex_lock(&s_pad_lock);    // and touchpad moves
     s_pad_head = s_pad_tail = s_pad_down = s_pad_last_down = 0;
     pthread_mutex_unlock(&s_pad_lock);
+    kegs_machine_cancel_paste();        // and the old machine's paste
 
     do_reset();                         // motors off before ejecting
     kegs_machine_eject_all();
@@ -303,6 +381,24 @@ static Disk *disk_in(int slot, int drive) {
 
 int kegs_machine_has_disk(int slot, int drive) {
     return disk_in(slot, drive) != NULL;
+}
+
+KegsDriveLight kegs_machine_drive_light(int slot, int drive) {
+    KegsDriveLight out = { 0, 0, -1, 0 };
+    if ((slot != 5 && slot != 6) || drive < 0 || drive > 1) return out;
+    Disk *dsk = (slot == 5) ? &g_iwm.drive35[drive] : &g_iwm.drive525[drive];
+    // 5.25": quarter tracks, 2 bits under the 16-bit fraction; 3.5": the
+    // side in the low bit (as KEGS's status line shows them).
+    if (slot == 5) {
+        out.track = (int)(dsk->cur_frac_track >> 17);
+        out.side = (int)((dsk->cur_frac_track >> 16) & 1);
+    } else {
+        out.track = (int)(dsk->cur_frac_track >> 18);
+    }
+    word32 state = g_iwm.state;
+    out.selected = iwm_get_dsk(state) == dsk;
+    if (out.selected && (state & IWM_STATE_MOTOR_ON)) out.light = (state & IWM_STATE_Q7) ? 2 : 1;
+    return out;
 }
 
 int kegs_machine_set_write_protect(int slot, int drive, int on) {
@@ -389,8 +485,24 @@ void kegs_machine_flush_all(void) {
     for (int d = 0; d < MAX_C7_DISKS; d++) iwm_flush_disk_to_unix(&g_iwm.smartport[d]);
 }
 
-void kegs_machine_set_speed(int limit) {
-    if (limit >= 0 && limit <= 3) g_limit_speed = limit;
+extern int g_zip_speed_mhz;
+
+int kegs_machine_set_speed_percent(int percent) {
+    if (percent < KEGS_MIN_SPEED_PERCENT || percent > KEGS_MAX_SPEED_PERCENT) return -2;
+    if (percent < 100) {
+        g_limit_speed = 1;                      // 1.024 MHz
+        return KEGS_MIN_SPEED_PERCENT;
+    }
+    if (percent == 100) {
+        g_limit_speed = 2;                      // 2.8 MHz
+        return 100;
+    }
+    // ZipGS at whole MHz; KEGS takes the new speed at the next frame
+    // (run_a2_one_vbl's setup_zip_speeds).
+    int mhz = (int)(2.8 * percent / 100 + 0.5);
+    g_zip_speed_mhz = mhz;
+    g_limit_speed = 3;
+    return (int)(mhz * 100 / 2.8 + 0.5);
 }
 
 int kegs_machine_write_start_config(const char *path, const char *disk, int slot,
@@ -467,9 +579,11 @@ int kegs_a2code_for_apple_key(int k, int ctrl_held, int *shift, int *ctrl) {
     *shift = 0;
     *ctrl = 0;
     switch (k) {
-    case 0x101: case 0x102: return KEGS_A2_SHIFT;
-    case 0x103: return KEGS_A2_CTRL;
-    case 0x100: return -1;                      // REPT: the IIgs repeats by itself
+    case APPLE_KEY_LEFT_SHIFT: case APPLE_KEY_RIGHT_SHIFT: return KEGS_A2_SHIFT;
+    case APPLE_KEY_CTRL: return KEGS_A2_CTRL;
+    case APPLE_KEY_REPT: return -1;             // the IIgs repeats by itself
+    case APPLE_KEY_RESET: return -1;            // alone: nothing, as on the IIgs
+    case APPLE_KEY_CTRL_RESET: *ctrl = 1; return KEGS_A2_RESET;
     case 0x0D: return KEGS_A2_RETURN;
     case 0x1B: return KEGS_A2_ESC;
     case 0x09: return 0x30;                     // Tab
@@ -519,6 +633,8 @@ static void hold(HeldKey h, int delta) {
 }
 
 void kegs_machine_apple_key_down(long long token, int apple_key) {
+    // Typing while a paste runs would mix into the pasted text (as AppleWin).
+    if (atomic_load(&s_paste_active)) return;
     pthread_mutex_lock(&s_held_lock);
     int shift, ctrl;
     int a2 = kegs_a2code_for_apple_key(apple_key, s_ctrl_count > 0, &shift, &ctrl);
@@ -553,6 +669,21 @@ void kegs_machine_apple_key_up(long long token) {
 void kegs_machine_release_all_keys(void) {
     pthread_mutex_lock(&s_held_lock);
     while (s_held_count > 0) release_at(s_held_count - 1);
+    pthread_mutex_unlock(&s_held_lock);
+}
+
+// Open Apple and Solid Apple held as keys: the IIgs's Command and Option.
+static int s_apple_keys;
+
+void kegs_machine_set_apple_keys(int mask) {
+    static const int a2code[2] = { KEGS_A2_COMMAND, KEGS_A2_OPTION };
+    pthread_mutex_lock(&s_held_lock);
+    mask &= 3;
+    for (int i = 0; i < 2; i++) {
+        int bit = 1 << i;
+        if ((mask ^ s_apple_keys) & bit) push(a2code[i], !(mask & bit));
+    }
+    s_apple_keys = mask;
     pthread_mutex_unlock(&s_held_lock);
 }
 

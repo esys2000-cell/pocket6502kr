@@ -19,7 +19,7 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import com.pocket6502.core.EmulatorViewModel
 import com.pocket6502.core.InputSelection
-import com.pocket6502.core.Pocket6502Constants
+import com.pocket6502.core.MachineSpeeds
 import com.pocket6502.core.SessionOnStart
 import com.pocket6502.core.settings.PreferencesManager
 import com.pocket6502.disk.DiskSlotManager
@@ -68,7 +68,8 @@ class TourDriver(val shotsDir: File) {
         prefs.apply {
             inputSelection = InputSelection.FIRST_LAUNCH.chooseSplit()
             videoShaderId = "off"
-            speedPercent = Pocket6502Constants.DEFAULT_SPEED_PERCENT
+            setSpeedPercent(MachineSpeeds.APPLE_II, MachineSpeeds.STOCK_PERCENT)
+            setSpeedPercent(MachineSpeeds.APPLE_IIGS, MachineSpeeds.STOCK_PERCENT)
             // Leaving saves the session (see leaveKeepingSession) but no CONTINUE panel shows.
             sessionOnStart = SessionOnStart.DONT_OFFER
             hapticsEnabled = false

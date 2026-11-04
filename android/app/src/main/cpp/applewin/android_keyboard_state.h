@@ -10,6 +10,9 @@ constexpr int kAndroidKeyRept = 0x100;
 constexpr int kAndroidKeyLeftShift = 0x101;
 constexpr int kAndroidKeyRightShift = 0x102;
 constexpr int kAndroidKeyCtrl = 0x103;
+// The RESET key: alone it does nothing; with CTRL it is a Ctrl-Reset.
+constexpr int kAndroidKeyReset = 0x104;
+constexpr int kAndroidKeyCtrlReset = 0x105;
 
 class AndroidKeyboardState {
 public:

@@ -32,7 +32,7 @@ fun SplitStrip(
     fun RowScope.Key(action: String, look: KeyLook, big: Boolean = false) {
         val lamp = SplitKeys.holdsForNext(action) || action == "CAPS"
         KeyCell(
-            splitLabel(action),
+            splitLabel(action, family),
             KeyTouch.Press { split.press(action) },
             look = look,
             big = big,
