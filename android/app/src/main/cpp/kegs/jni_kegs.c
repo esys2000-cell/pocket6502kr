@@ -73,13 +73,19 @@ static word32 *s_ready;
 static int s_w, s_h;
 static unsigned s_ready_seq, s_taken_seq;   // under s_frame_lock
 
+// KEGS leaves the alpha byte 0 in its picture (video_set_alpha_mask only
+// reaches its scaled window output), so each pixel is made opaque here:
+// transparent pixels make SET AS PICTURE's JPEG black.
+#define OPAQUE 0xff000000u
+
 static void publish_frame(void) {
     const Kimage *k = &g_mainwin_kimage;
     pthread_mutex_lock(&s_frame_lock);
     if (s_ready) {
         for (int y = 0; y < s_h; y++) {
-            memcpy(s_ready + (size_t)y * s_w, k->wptr + (size_t)y * k->a2_width_full,
-                   (size_t)s_w * 4);
+            const word32 *src = k->wptr + (size_t)y * k->a2_width_full;
+            word32 *dst = s_ready + (size_t)y * s_w;
+            for (int x = 0; x < s_w; x++) dst[x] = src[x] | OPAQUE;
         }
         s_ready_seq++;
     }
