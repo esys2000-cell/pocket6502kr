@@ -12,6 +12,7 @@ echo Waiting for the phone (plug it in / allow USB debugging; Ctrl+C to give up)
 adb wait-for-device
 
 if /i "%1"=="log" goto :log
+if /i "%1"=="files" goto :files
 
 for %%F in (kegs-spike-debug.apk APPLE2GS-ROM03.bin XMAS_DEMO.gz) do (
     if not exist %%F (
@@ -44,6 +45,7 @@ for %%F in (*.2mg *.po *.dsk *.do *.nib *.woz *.gz *.hdv *.shk *.sdk) do (
     adb push "%%F" "/sdcard/Download/KEGS/%%F" >nul
 )
 adb push APPLE2GS-ROM03.bin /sdcard/Download/KEGS/APPLE2GS-ROM03.bin >nul
+call :scan
 
 echo Starting KEGS spike...
 adb logcat -c
