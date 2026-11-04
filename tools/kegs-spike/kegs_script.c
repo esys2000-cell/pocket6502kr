@@ -111,6 +111,31 @@ int main(int argc, char **argv) {
             kegs_machine_key(a2, 0);
             kegs_machine_key(a2, 1);
             run(10);
+        } else if (!strcmp(c, "pad") && i + 2 < argc) {
+            // touchpad drag by DX,DY (640x400 pixels) over 10 frames, like the app
+            int dx = atoi(argv[i + 1]), dy = atoi(argv[i + 2]);
+            i += 2;
+            kegs_machine_pad_sync();
+            for (int k = 0; k < 10; k++) {
+                kegs_machine_pad(dx * (k + 1) / 10 - dx * k / 10, dy * (k + 1) / 10 - dy * k / 10, 0);
+                kegs_machine_pad_frame();
+                run(1);
+            }
+            for (int k = 0; k < 10; k++) { kegs_machine_pad_frame(); run(1); }
+        } else if (!strcmp(c, "padnosync") && i + 2 < argc) {
+            // same, without the finger-down sync (the old behaviour)
+            int dx = atoi(argv[i + 1]), dy = atoi(argv[i + 2]);
+            i += 2;
+            for (int k = 0; k < 10; k++) {
+                kegs_machine_pad(dx * (k + 1) / 10 - dx * k / 10, dy * (k + 1) / 10 - dy * k / 10, 0);
+                kegs_machine_pad_frame();
+                run(1);
+            }
+            for (int k = 0; k < 10; k++) { kegs_machine_pad_frame(); run(1); }
+        } else if (!strcmp(c, "where")) {
+            int ax, ay, gx, gy;
+            kegs_machine_pointer(&ax, &ay, &gx, &gy);
+            printf("pointer: kegs %d,%d  gsos %d,%d\n", ax, ay, gx, gy);
         } else if (!strcmp(c, "shot") && i + 1 < argc) {
             shot(argv[++i]);
         } else if (!strcmp(c, "new") && i + 5 < argc) {

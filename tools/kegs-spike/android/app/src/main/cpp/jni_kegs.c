@@ -36,6 +36,7 @@ int kegs_audio_read(short *out, int frames);   // android_sound_driver.c
 
 static AAudioStream *s_stream;
 static atomic_int s_mouse_x, s_mouse_y, s_mouse_down, s_mouse_dirty;
+
 static atomic_bool s_paused, s_stop, s_new_machine;
 // ROM and disk for the next new machine (set by the UI thread).
 static pthread_mutex_t s_media_lock = PTHREAD_MUTEX_INITIALIZER;
@@ -221,6 +222,7 @@ Java_com_pocket6502_kegsspike_MainActivity_nativeRunLoop(JNIEnv *e, jobject t) {
             adb_update_mouse(&g_mainwin_kimage, atomic_load(&s_mouse_x),
                              atomic_load(&s_mouse_y), atomic_load(&s_mouse_down), 1);
         }
+        kegs_machine_pad_frame();
         int64_t t0 = now_ns();
         int ret = kegs_machine_frame();
         publish_frame();
@@ -308,6 +310,19 @@ Java_com_pocket6502_kegsspike_MainActivity_nativeMouse(JNIEnv *e, jobject t,
     atomic_store(&s_mouse_y, y - BASE_MARGIN_TOP);
     atomic_store(&s_mouse_down, down ? 1 : 0);
     atomic_store(&s_mouse_dirty, 1);
+}
+
+JNIEXPORT void JNICALL
+Java_com_pocket6502_kegsspike_MainActivity_nativeMouseMove(JNIEnv *e, jobject t,
+        jint dx, jint dy, jboolean down) {
+    (void)e; (void)t;
+    kegs_machine_pad(dx, dy, down ? 1 : 0);
+}
+
+JNIEXPORT void JNICALL
+Java_com_pocket6502_kegsspike_MainActivity_nativeMouseSync(JNIEnv *e, jobject t) {
+    (void)e; (void)t;
+    kegs_machine_pad_sync();
 }
 
 JNIEXPORT void JNICALL

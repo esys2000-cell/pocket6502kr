@@ -104,6 +104,121 @@ void kegs_machine_started(void) {
     g_adb_swap_command_option = 0;
 }
 
+// ---- touchpad mouse ----
+
+// Relative moves and button changes, in order. Each frame takes all moves
+// up to and including one button change, so a click (down then up) always
+// spans two frames and is never merged away.
+#define PAD_QUEUE 256
+typedef struct { int dx, dy, down, move; } PadEvent;
+static PadEvent s_pad[PAD_QUEUE];
+static int s_pad_head, s_pad_tail, s_pad_down, s_pad_last_down;
+static pthread_mutex_t s_pad_lock = PTHREAD_MUTEX_INITIALIZER;
+static volatile int s_pad_sync_wanted;
+
+void kegs_machine_pad(int dx, int dy, int down) {
+    pthread_mutex_lock(&s_pad_lock);
+    int next = (s_pad_tail + 1) % PAD_QUEUE;
+    int last = (s_pad_tail + PAD_QUEUE - 1) % PAD_QUEUE;
+    int move = down == s_pad_last_down;
+    if (move && s_pad_tail != s_pad_head && s_pad[last].move) {
+        s_pad[last].dx += dx;          // another move: merge it
+        s_pad[last].dy += dy;
+    } else if (next != s_pad_head) {
+        s_pad[s_pad_tail] = (PadEvent){ dx, dy, down, move };
+        s_pad_tail = next;
+        s_pad_last_down = down;
+    }
+    pthread_mutex_unlock(&s_pad_lock);
+}
+
+void kegs_machine_pad_sync(void) {
+    pthread_mutex_lock(&s_pad_lock);
+    s_pad_sync_wanted = 1;
+    pthread_mutex_unlock(&s_pad_lock);
+}
+
+// KEGS mouse state (adb.c). The FIFO entry layout is copied from adb.c's
+// Mouse_fifo; KEGS 1.38 is vendored, so it can't change under us.
+extern byte *g_memory_ptr;
+extern word32 g_mem_size_total;
+extern int g_mouse_raw_x, g_mouse_raw_y, g_mouse_a2_x, g_mouse_a2_y, g_mouse_fifo_pos;
+extern int g_num_lines_prev_superhires, g_num_lines_prev_superhires640;
+typedef struct { dword64 dfcyc; int x, y, buttons; } PadMouseFifo;
+extern PadMouseFifo g_mouse_fifo[];
+
+// On the GS/OS desktop (Event Manager running) KEGS writes its own idea of
+// the pointer position into the Event Manager on every mouse read, so the
+// two must agree before a touchpad move, or the pointer jumps to KEGS's
+// position (top-left after boot). Take the position from the Event
+// Manager (the same $E1/0190-0193 KEGS writes, see adb_read_c024) and make
+// it KEGS's. Only while the mouse is idle: with moves still in KEGS's FIFO
+// its position is in flux.
+static void pad_sync(void) {
+    word32 tool_start = (g_slow_memory_ptr[0x103ca] << 16) |
+                        (g_slow_memory_ptr[0x103c9] << 8) | g_slow_memory_ptr[0x103c8];
+    if (tool_start < 0x20000 || tool_start >= g_mem_size_total - 28) return;
+    int em_active = g_memory_ptr[tool_start + 6*4] | (g_memory_ptr[tool_start + 6*4 + 1] << 8);
+    if (!em_active) return;                 // no desktop: games only see moves
+    if (g_mouse_fifo_pos != 0 || g_mouse_fifo[0].x != g_mouse_a2_x ||
+        g_mouse_fifo[0].y != g_mouse_a2_y) return;   // still moving
+    int x = (int16_t)(g_slow_memory_ptr[0x10190] | (g_slow_memory_ptr[0x10192] << 8));
+    int y = (int16_t)(g_slow_memory_ptr[0x10191] | (g_slow_memory_ptr[0x10193] << 8));
+    if (x == g_mouse_a2_x && y == g_mouse_a2_y) return;   // already agree
+    int mode320 = g_num_lines_prev_superhires == 200 && g_num_lines_prev_superhires640 == 0 &&
+                  (g_slow_memory_ptr[0x19d00] & 0x80) == 0;
+    // KEGS halves the 640x400 position (x too in 320 mode); undo that.
+    int rx = mode320 ? x * 2 : x, ry = y * 2;
+    if (rx < 0 || rx > 639 || ry < 0 || ry > 399) return;   // not a sane position
+    g_mouse_a2_x = g_mouse_fifo[0].x = x;
+    g_mouse_a2_y = g_mouse_fifo[0].y = y;
+    g_mouse_raw_x = rx;
+    g_mouse_raw_y = ry;
+}
+
+static void pad_apply(void) {
+    int dx = 0, dy = 0, down, have = 0, sync;
+    pthread_mutex_lock(&s_pad_lock);
+    sync = s_pad_sync_wanted;
+    s_pad_sync_wanted = 0;
+    pthread_mutex_unlock(&s_pad_lock);
+    if (sync) pad_sync();
+    pthread_mutex_lock(&s_pad_lock);
+    down = s_pad_down;
+    while (s_pad_head != s_pad_tail) {
+        PadEvent ev = s_pad[s_pad_head];
+        dx += ev.dx;
+        dy += ev.dy;
+        int changed = ev.down != down;
+        down = ev.down;
+        have = 1;
+        s_pad_head = (s_pad_head + 1) % PAD_QUEUE;
+        if (changed) break;
+    }
+    s_pad_down = down;
+    pthread_mutex_unlock(&s_pad_lock);
+    if (have) {
+        // Keep the touchpad's position on the 640x400 screen, so swiping
+        // past an edge doesn't build up distance the pointer must undo.
+        int x = g_mouse_raw_x + dx, y = g_mouse_raw_y + dy;
+        x = x < 0 ? 0 : x > 639 ? 639 : x;
+        y = y < 0 ? 0 : y > 399 ? 399 : y;
+        adb_update_mouse(&g_mainwin_kimage, x - g_mouse_raw_x, y - g_mouse_raw_y,
+                         down, 0x1000 | 1);
+    }
+}
+
+void kegs_machine_pad_frame(void) {
+    pad_apply();
+}
+
+void kegs_machine_pointer(int *a2_x, int *a2_y, int *gsos_x, int *gsos_y) {
+    *a2_x = g_mouse_a2_x;
+    *a2_y = g_mouse_a2_y;
+    *gsos_x = (int16_t)(g_slow_memory_ptr[0x10190] | (g_slow_memory_ptr[0x10192] << 8));
+    *gsos_y = (int16_t)(g_slow_memory_ptr[0x10191] | (g_slow_memory_ptr[0x10193] << 8));
+}
+
 int kegs_machine_frame(void) {
     int ret = 0;
     apply_input();
@@ -125,6 +240,9 @@ void kegs_machine_new(const char *rom, const char *disk, int slot,
     pthread_mutex_lock(&s_lock);        // keys from the old machine: drop
     s_head = s_tail = 0;
     pthread_mutex_unlock(&s_lock);
+    pthread_mutex_lock(&s_pad_lock);    // and touchpad moves
+    s_pad_head = s_pad_tail = s_pad_down = s_pad_last_down = 0;
+    pthread_mutex_unlock(&s_pad_lock);
 
     do_reset();                         // motors off before ejecting
     for (int d = 0; d < 2; d++) {

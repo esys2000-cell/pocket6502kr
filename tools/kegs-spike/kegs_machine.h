@@ -45,6 +45,24 @@ void kegs_machine_type(int ch);
 // Ctrl-Reset (with Open Apple too when [reboot]: Ctrl-Open Apple-Reset).
 void kegs_machine_ctrl_reset(int reboot);
 
+// ---- touchpad mouse ----
+
+// Touchpad move by dx,dy (640x400 pixels) with the button [down]. Any thread.
+void kegs_machine_pad(int dx, int dy, int down);
+
+// Finger touched the pad: before the next move, take the pointer position
+// from GS/OS (when its desktop is running) so the pointer doesn't jump.
+// Any thread.
+void kegs_machine_pad_sync(void);
+
+// Apply queued touchpad input to KEGS. Emulator thread, once per frame,
+// before kegs_machine_frame().
+void kegs_machine_pad_frame(void);
+
+// For tests: KEGS's pointer position and GS/OS's (Event Manager), both in
+// the IIgs's own coordinates. Emulator thread.
+void kegs_machine_pointer(int *a2_x, int *a2_y, int *gsos_x, int *gsos_y);
+
 // Android key code (AKEYCODE_*) -> IIgs key code, or -1 if the IIgs has no
 // such key. US layout. Pure function.
 int kegs_a2code_for_android_key(int android_keycode);
