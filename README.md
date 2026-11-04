@@ -41,7 +41,8 @@ Requires:
 - Android Studio or Gradle CLI
 - Android NDK r29+
 - CMake 3.22+
-- AppleWin-audetto source at `AppleWin-audetto/` (git submodule)
+- AppleWin-audetto source at `AppleWin-audetto/` and KEGS 1.38 at `KEGS/`
+  (not in this repository; exact versions under [Source code](#source-code))
 
 ```bash
 ./gradlew assembleExternalAsimovDebug    # External ROMs + Asimov library
@@ -100,6 +101,26 @@ This project is licensed under the **GNU General Public License v3.0**.
 The Apple II, II Plus and IIe emulation is derived from [AppleWin](https://github.com/audetto/AppleWin), which is GPLv2 "or any later version". The Apple IIgs emulation is [KEGS](https://kegs.sourceforge.net/) by Kent Dickey, which is GPLv3; the app as a whole is therefore GPLv3.
 
 See [LICENSE](LICENSE) for the full text.
+
+## Source code
+
+The complete source code of every Pocket6502 release (what GPLv3 calls the
+Corresponding Source) is this repository at that release's tag, plus the
+two emulators below at the exact versions listed. Our changes to them are
+files in this repository that replace or wrap theirs; the emulators'
+own files are used unmodified.
+
+| Part | Version | Where |
+|---|---|---|
+| Pocket6502 (app, Android glue, build scripts) | the release's git tag | this repository |
+| AppleWin (audetto's Linux port) | commit `94f73487a719552a0b9145966d23338b25b09d05` | [github.com/audetto/AppleWin](https://github.com/audetto/AppleWin), checked out as `AppleWin-audetto/` |
+| KEGS | 1.38, `kegs.1.38.zip`, sha256 `d54c04cef80cc2d0dbd605210130047c03c5c2a89edc13745b74d16aa97d97ff` | [kegs.sourceforge.net](https://kegs.sourceforge.net/), unpacked as `KEGS/`; a copy of the zip is attached to each release that includes the Apple IIgs |
+
+To build: clone this repository, check out AppleWin at the commit above
+into `AppleWin-audetto/`, unzip KEGS into `KEGS/` (so `KEGS/src` exists),
+then build as described under [Build](#build).
+
+When AppleWin or KEGS is updated, this table is updated in the same commit.
 
 ## Privacy
 

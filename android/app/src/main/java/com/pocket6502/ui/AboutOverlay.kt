@@ -194,14 +194,15 @@ fun AboutOverlay(onClose: () -> Unit) {
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "The complete source code for this application is available at:",
+                    "The complete source code for this application, and the exact " +
+                        "AppleWin and KEGS versions it is built from, is available at:",
                     color = Pocket6502Colors.PhosphorMuted,
                     fontSize = 11.sp,
                     fontFamily = Pocket6502FontFamily
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "gitlab.com/rainbowdev-studio/pocket6502 \u2197",
+                    "gitlab.com/rainbowdev-studio/pocket6502#source-code \u2197",
                     color = Pocket6502Colors.PhosphorBright,
                     fontSize = 12.sp,
                     fontFamily = Pocket6502FontFamily,
@@ -209,7 +210,7 @@ fun AboutOverlay(onClose: () -> Unit) {
                     modifier = Modifier.phosphorClickable {
                         val intent = Intent(
                             Intent.ACTION_VIEW,
-                            Uri.parse("https://gitlab.com/rainbowdev-studio/pocket6502")
+                            Uri.parse("https://gitlab.com/rainbowdev-studio/pocket6502#source-code")
                         )
                         context.startActivity(intent)
                     }
