@@ -39,8 +39,8 @@ static atomic_int s_mouse_x, s_mouse_y, s_mouse_down, s_mouse_dirty;
 static atomic_bool s_paused, s_stop, s_new_machine;
 // ROM and disk for the next new machine (set by the UI thread).
 static pthread_mutex_t s_media_lock = PTHREAD_MUTEX_INITIALIZER;
-static char s_rom[1024], s_disk[1024];
-static int s_slot;
+static char s_rom[1024], s_disk[1024], s_disk2[1024];
+static int s_slot, s_slot2;
 
 // Latest finished frame, handed from the emulator thread to the UI.
 static pthread_mutex_t s_frame_lock = PTHREAD_MUTEX_INITIALIZER;
@@ -111,14 +111,16 @@ static void start_audio(void) {
 }
 
 // ---- start ----
-// [slot] 5 (3.5"), 6 (5.25") or 7 (hard disk).
+// [slot] 5 (3.5"), 6 (5.25") or 7 (hard disk). [jdisk2] ("" for none) goes
+// in [slot2]: drive 2 if that is the same slot, else drive 1 there.
 JNIEXPORT jint JNICALL
 Java_com_pocket6502_kegsspike_MainActivity_nativeStart(JNIEnv *env, jobject thiz,
-        jstring jdir, jstring jrom, jstring jdisk, jint slot) {
+        jstring jdir, jstring jrom, jstring jdisk, jint slot, jstring jdisk2, jint slot2) {
     (void)thiz;
     const char *dir = (*env)->GetStringUTFChars(env, jdir, 0);
     const char *rom = (*env)->GetStringUTFChars(env, jrom, 0);
     const char *disk = (*env)->GetStringUTFChars(env, jdisk, 0);
+    const char *disk2 = (*env)->GetStringUTFChars(env, jdisk2, 0);
 
     // KEGS logs with printf: keep it in a file we can pull afterwards.
     char path[1024];
@@ -126,10 +128,10 @@ Java_com_pocket6502_kegsspike_MainActivity_nativeStart(JNIEnv *env, jobject thiz
     freopen(path, "w", stdout);
     setvbuf(stdout, NULL, _IOLBF, 0);
 
-    // config.kegs: this disk, plus the battery RAM KEGS saved last time
+    // config.kegs: these disks, plus the battery RAM KEGS saved last time
     // (it rewrites the file by itself when the IIgs changes battery RAM).
     snprintf(path, sizeof path, "%s/config.kegs", dir);
-    kegs_machine_write_start_config(path, disk, slot);
+    kegs_machine_write_start_config(path, disk, slot, disk2[0] ? disk2 : NULL, slot2);
 
     char *argv[] = { "kegs", "-cfg", path, "-g_cfg_rom_path", (char *)rom,
                      "-audio", "1", NULL };
@@ -148,13 +150,14 @@ Java_com_pocket6502_kegsspike_MainActivity_nativeStart(JNIEnv *env, jobject thiz
         s_h = g_mainwin_kimage.a2_height;
         s_ready = calloc((size_t)s_w * s_h, 4);
     }
-    LOGI("start: ret %d, rom version %d, frame %dx%d, s%dd1 = %s", ret, g_rom_version,
-         s_w, s_h, slot, disk);
+    LOGI("start: ret %d, rom version %d, frame %dx%d, slot %d: %s, slot %d: %s", ret,
+         g_rom_version, s_w, s_h, slot, disk, slot2, disk2);
     if (ret == 0) start_audio();
 
     (*env)->ReleaseStringUTFChars(env, jdir, dir);
     (*env)->ReleaseStringUTFChars(env, jrom, rom);
     (*env)->ReleaseStringUTFChars(env, jdisk, disk);
+    (*env)->ReleaseStringUTFChars(env, jdisk2, disk2);
     return ret;
 }
 
@@ -201,15 +204,18 @@ Java_com_pocket6502_kegsspike_MainActivity_nativeRunLoop(JNIEnv *e, jobject t) {
             continue;
         }
         if (atomic_exchange(&s_new_machine, 0)) {
-            char rom[1024], disk[1024];
-            int slot;
+            char rom[1024], disk[1024], disk2[1024];
+            int slot, slot2;
             pthread_mutex_lock(&s_media_lock);
             memcpy(rom, s_rom, sizeof rom);
             memcpy(disk, s_disk, sizeof disk);
+            memcpy(disk2, s_disk2, sizeof disk2);
             slot = s_slot;
+            slot2 = s_slot2;
             pthread_mutex_unlock(&s_media_lock);
-            kegs_machine_new(rom, disk, slot);
-            LOGI("new machine: rom version %d, s%dd1 = %s", g_rom_version, slot, disk);
+            kegs_machine_new(rom, disk, slot, disk2[0] ? disk2 : NULL, slot2);
+            LOGI("new machine: rom version %d, slot %d: %s, slot %d: %s", g_rom_version,
+                 slot, disk, slot2, disk2);
         }
         if (atomic_exchange(&s_mouse_dirty, 0)) {
             adb_update_mouse(&g_mainwin_kimage, atomic_load(&s_mouse_x),
@@ -357,20 +363,24 @@ Java_com_pocket6502_kegsspike_MainActivity_nativeCtrlReset(JNIEnv *e, jobject t,
     kegs_machine_ctrl_reset(reboot);
 }
 
-// Switch the IIgs off and on with [rom] and [disk] in [slot] (done on the
-// emulator thread before its next frame).
+// Switch the IIgs off and on with [rom], [disk] in [slot] and [disk2] (""
+// for none) in [slot2] (done on the emulator thread before its next frame).
 JNIEXPORT void JNICALL
 Java_com_pocket6502_kegsspike_MainActivity_nativeNewMachine(JNIEnv *env, jobject t,
-        jstring jrom, jstring jdisk, jint slot) {
+        jstring jrom, jstring jdisk, jint slot, jstring jdisk2, jint slot2) {
     (void)t;
     const char *rom = (*env)->GetStringUTFChars(env, jrom, 0);
     const char *disk = (*env)->GetStringUTFChars(env, jdisk, 0);
+    const char *disk2 = (*env)->GetStringUTFChars(env, jdisk2, 0);
     pthread_mutex_lock(&s_media_lock);
     snprintf(s_rom, sizeof s_rom, "%s", rom);
     snprintf(s_disk, sizeof s_disk, "%s", disk);
+    snprintf(s_disk2, sizeof s_disk2, "%s", disk2);
     s_slot = slot;
+    s_slot2 = slot2;
     pthread_mutex_unlock(&s_media_lock);
     (*env)->ReleaseStringUTFChars(env, jrom, rom);
     (*env)->ReleaseStringUTFChars(env, jdisk, disk);
+    (*env)->ReleaseStringUTFChars(env, jdisk2, disk2);
     atomic_store(&s_new_machine, 1);
 }

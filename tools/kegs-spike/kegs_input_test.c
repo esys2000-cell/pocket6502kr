@@ -174,7 +174,7 @@ int main(int argc, char **argv) {
     FILE *f = fopen("config.kegs", "w");
     fprintf(f, "s5d1 = /old/disk.po\nbram3[00] = 01 02 03\ng_limit_speed = 0\n");
     fclose(f);
-    kegs_machine_write_start_config("config.kegs", NULL, 5);
+    kegs_machine_write_start_config("config.kegs", NULL, 5, NULL, 0);
     char buf[512] = { 0 };
     f = fopen("config.kegs", "r");
     size_t got = fread(buf, 1, sizeof buf - 1, f);
@@ -182,7 +182,7 @@ int main(int argc, char **argv) {
     fclose(f);
     CHECK(!strcmp(buf, "bram3[00] = 01 02 03\n"),
           "start config keeps only the bram lines (got \"%s\")", buf);
-    kegs_machine_write_start_config("config.kegs", NULL, 5);
+    kegs_machine_write_start_config("config.kegs", NULL, 5, NULL, 0);
     unlink("config.kegs");   // fresh battery RAM for this test
     // KEGS stops if config.kegs is missing: start with an empty one.
     f = fopen("config.kegs", "w");

@@ -35,7 +35,7 @@ static void write_config(const char *disk) {
 
 // The app's new machine (kegs_machine.c), plus an experiment switch.
 static void new_machine(const char *rom, const char *disk) {
-    kegs_machine_new(rom, disk, 5);
+    kegs_machine_new(rom, disk, 5, NULL, 0);
     if (getenv("KEGS_RL_BRAM_ZERO")) {   // experiment: battery RAM as on a fresh start
         clk_bram_zero();
         clk_setup_bram_version();

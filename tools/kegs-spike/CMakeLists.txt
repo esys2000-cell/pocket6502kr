@@ -59,6 +59,9 @@ if(KEGS_SPIKE_TOOLS)
 
   add_executable(kegs_input_test kegs_input_test.c)
   target_link_libraries(kegs_input_test kegs_machine)
+
+  add_executable(kegs_script kegs_script.c)
+  target_link_libraries(kegs_script kegs_machine)
   # Check the key table against the real NDK header when there is one.
   file(GLOB NDK_KEYCODES_H
     "$ENV{HOME}/android-sdk/ndk/*/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/android/keycodes.h")

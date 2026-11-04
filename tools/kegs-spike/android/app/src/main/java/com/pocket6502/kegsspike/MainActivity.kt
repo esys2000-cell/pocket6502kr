@@ -45,7 +45,7 @@ import java.io.File
  */
 class MainActivity : Activity(), Choreographer.FrameCallback {
 
-    private external fun nativeStart(dir: String, rom: String, disk: String, slot: Int): Int
+    private external fun nativeStart(dir: String, rom: String, disk: String, slot: Int, disk2: String, slot2: Int): Int
     private external fun nativeFrameWidth(): Int
     private external fun nativeFrameHeight(): Int
     private external fun nativeRunLoop(): Int
@@ -59,7 +59,7 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     private external fun nativeKey(a2code: Int, up: Boolean)
     private external fun nativeType(ch: Int)
     private external fun nativeCtrlReset(reboot: Boolean)
-    private external fun nativeNewMachine(rom: String, disk: String, slot: Int)
+    private external fun nativeNewMachine(rom: String, disk: String, slot: Int, disk2: String, slot2: Int)
 
     private lateinit var screen: ScreenView
     private var emuThread: Thread? = null
@@ -164,7 +164,9 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     private fun powerCycle() {
         val disk = diskFile() ?: return
         if (!running) return
-        nativeNewMachine(romFile().absolutePath, disk.absolutePath, slotFor(disk))
+        val disk2 = disk2File()
+        nativeNewMachine(romFile().absolutePath, disk.absolutePath, slotFor(disk),
+            disk2?.absolutePath ?: "", disk2?.let { slotFor(it) } ?: 0)
         Toast.makeText(this, "Power off and on", Toast.LENGTH_SHORT).show()
     }
 
@@ -228,7 +230,14 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     // ---- files ----
 
     private fun romFile() = File(filesDir, "rom.bin")
+    // disk.* boots (drive 1); disk2.* goes in the next drive, for a game disk
+    // next to a system disk.
     private fun diskFile(): File? = filesDir.listFiles()?.firstOrNull { it.name.startsWith("disk.") }
+    private fun disk2File(): File? = filesDir.listFiles()?.firstOrNull { it.name.startsWith("disk2.") }
+
+    // A disk with an operating system on it: GS/OS / ProDOS system disks.
+    private fun isSystemDisk(name: String) =
+        Regex("sys|gs.?os|prodos|finder", RegexOption.IGNORE_CASE).containsMatchIn(name)
 
     // 140K images go in the 5.25" drive (slot 6); everything else in the
     // 3.5" drive (slot 5).
@@ -253,14 +262,23 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
             data.clipData?.let { c -> for (i in 0 until c.itemCount) add(c.getItemAt(i).uri) }
             data.data?.let { add(it) }
         }.distinct()
+        // ROMs by size. Disks: one picked = it boots, nothing else. Two picked
+        // = the system disk (by name) boots and the other goes in drive 2.
+        val disks = mutableListOf<Pair<Uri, String>>()
         for (uri in uris) {
             val (name, size) = nameAndSize(uri)
-            if (size == 131072L || size == 262144L) {
-                copy(uri, romFile())
-            } else {
-                diskFile()?.delete()
-                copy(uri, File(filesDir, "disk." + name.substringAfterLast('.', "po").lowercase()))
+            if (size == 131072L || size == 262144L) copy(uri, romFile()) else disks += uri to name
+        }
+        if (disks.isNotEmpty()) {
+            filesDir.listFiles()?.filter { it.name.startsWith("disk.") || it.name.startsWith("disk2.") }
+                ?.forEach { it.delete() }
+            val ordered = disks.sortedByDescending { isSystemDisk(it.second) }
+            ordered.take(2).forEachIndexed { i, (uri, name) ->
+                val ext = name.substringAfterLast('.', "po").lowercase()
+                copy(uri, File(filesDir, (if (i == 0) "disk." else "disk2.") + ext))
             }
+            val shown = ordered.take(2).mapIndexed { i, d -> "Drive ${i + 1}: ${d.second}" }
+            Toast.makeText(this, shown.joinToString("\n"), Toast.LENGTH_LONG).show()
         }
         when {
             !romFile().exists() || diskFile() == null -> pickFiles()
@@ -283,8 +301,10 @@ class MainActivity : Activity(), Choreographer.FrameCallback {
     private fun startEmulator() {
         if (emuThread != null) return
         val disk = diskFile()!!
+        val disk2 = disk2File()
         emuThread = Thread({
-            val ret = nativeStart(filesDir.absolutePath, romFile().absolutePath, disk.absolutePath, slotFor(disk))
+            val ret = nativeStart(filesDir.absolutePath, romFile().absolutePath, disk.absolutePath, slotFor(disk),
+                disk2?.absolutePath ?: "", disk2?.let { slotFor(it) } ?: 0)
             if (ret != 0) {
                 runOnUiThread { Toast.makeText(this, "KEGS start failed: $ret (see kegs.log)", Toast.LENGTH_LONG).show() }
                 return@Thread

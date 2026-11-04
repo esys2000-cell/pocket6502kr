@@ -17,13 +17,18 @@ void kegs_machine_started(void);
 
 // Start a new machine in the running KEGS, like switching a real IIgs off
 // and on: eject all disks, load [rom], fresh RAM, insert [disk] (may be
-// NULL) in [slot] drive 1, reset. Battery RAM is kept. Emulator thread.
-void kegs_machine_new(const char *rom, const char *disk, int slot);
+// NULL) in [slot] drive 1 and [disk2] (may be NULL) in [slot2]: drive 2 if
+// that is the same slot, else drive 1 there. Reset. Battery RAM is kept.
+// Emulator thread.
+void kegs_machine_new(const char *rom, const char *disk, int slot,
+                      const char *disk2, int slot2);
 
-// Write config.kegs for a start: the disk line, plus the battery RAM lines
-// (bram1/bram3) kept from the old file so Control Panel settings survive.
-// [disk] may be NULL. Returns 0 on success.
-int kegs_machine_write_start_config(const char *path, const char *disk, int slot);
+// Write config.kegs for a start: the disk lines (same placement as
+// kegs_machine_new), plus the battery RAM lines (bram1/bram3) kept from the
+// old file so Control Panel settings survive. [disk], [disk2] may be NULL.
+// Returns 0 on success.
+int kegs_machine_write_start_config(const char *path, const char *disk, int slot,
+                                    const char *disk2, int slot2);
 
 // ---- input (any thread) ----
 

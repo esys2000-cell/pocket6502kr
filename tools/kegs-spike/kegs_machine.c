@@ -120,7 +120,8 @@ int kegs_machine_frame(void) {
     return ret | g_a2_fatal_err;
 }
 
-void kegs_machine_new(const char *rom, const char *disk, int slot) {
+void kegs_machine_new(const char *rom, const char *disk, int slot,
+                      const char *disk2, int slot2) {
     pthread_mutex_lock(&s_lock);        // keys from the old machine: drop
     s_head = s_tail = 0;
     pthread_mutex_unlock(&s_lock);
@@ -137,12 +138,14 @@ void kegs_machine_new(const char *rom, const char *disk, int slot) {
     cfg_file_update_ptr(&g_cfg_rom_path, rom, 1);
     memset(g_slow_memory_ptr, 0, 128 * 1024);
     if (disk) insert_disk(slot, 0, disk, 0, 0, -1, 0);
+    if (disk2) insert_disk(slot2, (disk && slot2 == slot) ? 1 : 0, disk2, 0, 0, -1, 0);
     do_reset();
     clear_halt();
     g_a2_fatal_err = 0;
 }
 
-int kegs_machine_write_start_config(const char *path, const char *disk, int slot) {
+int kegs_machine_write_start_config(const char *path, const char *disk, int slot,
+                                    const char *disk2, int slot2) {
     // Keep the battery RAM lines KEGS wrote last time.
     char *bram = NULL;
     size_t bram_len = 0;
@@ -162,6 +165,7 @@ int kegs_machine_write_start_config(const char *path, const char *disk, int slot
         return 1;
     }
     if (disk) fprintf(f, "s%dd1 = %s\n", slot, disk);
+    if (disk2) fprintf(f, "s%dd%d = %s\n", slot2, (disk && slot2 == slot) ? 2 : 1, disk2);
     if (bram) fputs(bram, f);
     fclose(f);
     free(bram);
