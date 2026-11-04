@@ -134,9 +134,11 @@ fun AboutOverlay(onClose: () -> Unit) {
                 Spacer(Modifier.height(10.dp))
                 Text(
                     "This application is licensed under the GNU General Public " +
-                        "License version 2 (GPLv2), as it incorporates modified AppleWin " +
-                        "emulation software. You may redistribute and/or modify it under " +
-                        "the terms of the GPL as published by the Free Software Foundation.",
+                        "License version 3 (GPLv3). It incorporates modified AppleWin " +
+                        "emulation software (GPL version 2 or later) and KEGS, the " +
+                        "Apple IIgs emulator by Kent Dickey (GPLv3). You may redistribute " +
+                        "and/or modify it under the terms of the GPL as published by the " +
+                        "Free Software Foundation.",
                     color = Pocket6502Colors.PhosphorMuted,
                     fontSize = 11.sp,
                     fontFamily = Pocket6502FontFamily

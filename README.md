@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>A native Android Apple II emulator</strong><br>
-  Built on <a href="https://github.com/audetto/AppleWin">AppleWin-audetto</a> · GPLv2
+  Built on <a href="https://github.com/audetto/AppleWin">AppleWin-audetto</a> and <a href="https://kegs.sourceforge.net/">KEGS</a> · GPLv3
 </p>
 
 ---
@@ -95,9 +95,9 @@ settings are kept (Gradle's `connectedAndroidTest` uninstalls the app and wipes 
 
 ## License
 
-This project is licensed under the **GNU General Public License v2.0**.
+This project is licensed under the **GNU General Public License v3.0**.
 
-The emulation core is derived from [AppleWin](https://github.com/audetto/AppleWin) which is also GPLv2.
+The Apple II, II Plus and IIe emulation is derived from [AppleWin](https://github.com/audetto/AppleWin), which is GPLv2 "or any later version". The Apple IIgs emulation is [KEGS](https://kegs.sourceforge.net/) by Kent Dickey, which is GPLv3; the app as a whole is therefore GPLv3.
 
 See [LICENSE](LICENSE) for the full text.
 
