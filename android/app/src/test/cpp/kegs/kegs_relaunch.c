@@ -1,15 +1,20 @@
-// Spike: can one process start KEGS machine after machine?
+// Can one process start KEGS machine after machine?
 //
 // Pocket6502 starts a fresh machine for every game launch, but KEGS keeps
 // all its state in globals and kegs_init() is written to run once. This
-// boots a disk, then "launches" again and again in the same process, and
-// checks each boot against the first one with the same ROM (screen hash
-// at the same frame) and that memory use stays flat.
+// starts KEGS as the app does (kegs_machine_start), boots a disk, then
+// "launches" again and again in the same process, alternating ROM 03 and
+// ROM 01. Launches 0-1 are warm-up (each ROM's first boot sets up battery
+// RAM); every boot after must match launches 2-3 (screen hash at the same
+// frame), and memory use should stay flat.
 //
-// Usage: kegs_relaunch <mode> <rom03> <rom01> <disk> [launches] [frames]
+// Usage: kegs_relaunch <mode> <rom03> <rom01> <disk or -> [launches] [frames]
 //   mode reset:  eject all, reload ROM, fresh RAM, insert disk, do_reset()
-//   mode reinit: call kegs_init() again with a new config.kegs
+//                (kegs_machine_new, what the app does; run by ctest)
+//   mode reinit: call kegs_init() again with a new config.kegs (spike
+//                experiment, kept for comparison)
 // Run from a scratch directory (it writes config.kegs there).
+// Exits 77 (ctest: skipped) when the ROMs or the disk aren't there.
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -26,10 +31,11 @@ extern byte *g_slow_memory_ptr;
 extern Engine_reg engine;
 
 #define kegs_frame kegs_machine_frame
+#define SKIP 77   // ctest SKIP_RETURN_CODE
 
 static void write_config(const char *disk) {
     FILE *f = fopen("config.kegs", "w");
-    fprintf(f, "s5d1 = %s\n", disk);
+    if (disk) fprintf(f, "s5d1 = %s\n", disk);
     fclose(f);
 }
 
@@ -132,19 +138,20 @@ int main(int argc, char **argv) {
     }
     const char *mode = argv[1];
     const char *roms[2] = { argv[2], argv[3] };
-    const char *disk = argv[4];
+    const char *disk = strcmp(argv[4], "-") ? argv[4] : NULL;
     int launches = argc > 5 ? atoi(argv[5]) : 12;
     int frames = argc > 6 ? atoi(argv[6]) : 900;
     int reinit = !strcmp(mode, "reinit");
-
-    write_config(disk);
-    char *kargv[] = { "kegs", "-audio", "0", "-cfg", "config.kegs",
-                      "-g_cfg_rom_path", (char *)roms[0], NULL };
-    if (parse_argv(7, kargv, 1)) return 3;
-    video_set_red_mask(0x0000ff);
-    video_set_green_mask(0x00ff00);
-    video_set_blue_mask(0xff0000);
-    video_set_alpha_mask(0xff000000);
+    if (launches < 5) {
+        fprintf(stderr, "launches: at least 5 (2 warm-up, 2 reference, then checked)\n");
+        return 2;
+    }
+    if (access(roms[0], R_OK) || access(roms[1], R_OK) || (disk && access(disk, R_OK))) {
+        // Apple's ROMs and the disk aren't in the repo: ctest shows a skip.
+        printf("skipped: needs both IIgs ROMs and the disk (KEGS_TEST_ROM03, "
+               "KEGS_TEST_ROM01, KEGS_TEST_DISK)\n");
+        return SKIP;
+    }
 
     unsigned long long first[2] = { 0, 0 };
     long rss_first = 0;
@@ -153,7 +160,11 @@ int main(int argc, char **argv) {
     for (int n = 0; n < launches; n++) {
         int r = n % 2;   // alternate ROM 03 and ROM 01
         if (n == 0) {
-            if (kegs_init(32, X_A2_WINDOW_WIDTH, X_A2_WINDOW_HEIGHT, 0)) return 4;
+            // The app's start (jni_kegs.c): start KEGS, then a new machine.
+            // No config.kegs: fresh battery RAM, so launches 0-1 always warm up.
+            unlink("config.kegs");
+            if (kegs_machine_start("config.kegs", roms[0])) return 4;
+            new_machine(roms[0], disk);
         } else if (reinit) {
             write_config(disk);
             cfg_file_update_ptr(&g_cfg_rom_path, roms[r], 0);
@@ -169,15 +180,20 @@ int main(int argc, char **argv) {
         for (int i = 0; i < frames && !ret; i++) ret = kegs_frame();
         unsigned long long h = screen_hash();
         long rss = rss_kb();
-        if (n == 0) rss_first = rss;
-        if (n < 2) first[r] = h;
+        // Launches 0 and 1 are warm-up: each ROM's first boot on empty
+        // battery RAM sets it up (as on a real IIgs), so it runs a little
+        // differently. Every boot after that must match launches 2 and 3.
+        int warmup = n < 2, reference = n >= 2 && n < 4;
+        if (n == 2) rss_first = rss;
+        if (reference) first[r] = h;
         int same = (h == first[r]);
-        if (!same || ret || g_halt_sim) bad++;
+        if (ret || g_halt_sim || (!warmup && !same)) bad++;
         fprintf(stderr, "launch %2d: ROM %d, ret %d, halt %d, pc %06x, screen %016llx %s, rss %ld KB (%+ld)\n",
                 n, g_rom_version, ret, g_halt_sim, engine.kpc, h,
-                n < 2 ? "(reference)" : same ? "same" : "DIFFERENT", rss, rss - rss_first);
+                warmup ? "(warm-up)" : reference ? "(reference)" : same ? "same" : "DIFFERENT",
+                rss, warmup ? 0 : rss - rss_first);
 
-        if (n < 2 || n == launches - 1 || n == launches - 2) {
+        if (n < 4 || n == launches - 1 || n == launches - 2) {
             char name[64];
             snprintf(name, sizeof name, "%s_%02d.ppm", mode, n);
             FILE *f = fopen(name, "wb");

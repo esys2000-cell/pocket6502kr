@@ -19,3 +19,6 @@ add_test(
     COMMAND android_keyboard_state_test
 )
 
+# The IIgs engine's tests (KEGS); see kegs/CMakeLists.txt for the ROM paths.
+add_subdirectory(kegs)
+

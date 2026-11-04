@@ -15,6 +15,7 @@ extern int g_limit_speed;
 extern word32 g_vbl_count;
 extern byte *g_slow_memory_ptr;
 extern char *g_cfg_rom_path;
+extern int g_status_enable;
 extern const int g_a2_key_to_ascii[][4];
 
 // ---- input queue ----
@@ -108,6 +109,25 @@ void kegs_machine_started(void) {
     // KEGS's "native joystick 1" path: android_joystick_driver.c.
     g_joystick_native_type1 = 1;
     g_joystick_type = 2;
+}
+
+int kegs_machine_start(const char *cfg_path, const char *rom) {
+    if (kegs_machine_write_start_config(cfg_path, NULL, 0, NULL, 0)) return 1;
+    char *argv[] = { "kegs", "-cfg", (char *)cfg_path, "-g_cfg_rom_path", (char *)rom,
+                     "-audio", "1", NULL };
+    if (parse_argv(7, argv, 1)) return 2;
+    g_status_enable = 0;
+    video_set_red_mask(0x0000ff);
+    video_set_green_mask(0x00ff00);
+    video_set_blue_mask(0xff0000);
+    video_set_alpha_mask(0xff000000);
+    if (kegs_init(32, X_A2_WINDOW_WIDTH, X_A2_WINDOW_HEIGHT, 0)) return 3;
+    // KEGS's own drivers (xdriver.c, windriver.c) do this after kegs_init:
+    // the 16 Apple II colours from the masks above. Super hi-res has its
+    // palette in IIgs memory, so GS/OS shows without it; text doesn't.
+    video_set_palette();
+    kegs_machine_started();
+    return 0;
 }
 
 // ---- touchpad mouse ----

@@ -21,10 +21,13 @@ if(KEGS_SPIKE_TOOLS)
   add_executable(kegs_headless kegs_headless.c)
   target_link_libraries(kegs_headless kegs_core)
 
-  add_executable(kegs_relaunch kegs_relaunch.c)
+  # The PC tests moved to the app (android/app/src/test/cpp/kegs, run by
+  # ctest there); built here too for the spike's experiments.
+  set(APP_KEGS_TESTS "${CMAKE_CURRENT_LIST_DIR}/../../android/app/src/test/cpp/kegs")
+  add_executable(kegs_relaunch "${APP_KEGS_TESTS}/kegs_relaunch.c")
   target_link_libraries(kegs_relaunch kegs_machine)
 
-  add_executable(kegs_input_test kegs_input_test.c)
+  add_executable(kegs_input_test "${APP_KEGS_TESTS}/kegs_input_test.c")
   target_link_libraries(kegs_input_test kegs_machine)
 
   add_executable(kegs_script kegs_script.c)

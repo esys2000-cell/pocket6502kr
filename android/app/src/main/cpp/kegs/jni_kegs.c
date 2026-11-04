@@ -188,36 +188,18 @@ static int start_kegs(const char *dir, const char *rom) {
     snprintf(path, sizeof path, "%s/kegs.log", dir);
     if (freopen(path, "w", stdout)) setvbuf(stdout, NULL, _IOLBF, 0);
 
-    // config.kegs: no disks (they're put in below), plus the battery RAM
-    // KEGS saved last time (it rewrites the file when the IIgs changes it).
+    // config.kegs keeps the battery RAM KEGS saved last time (it rewrites
+    // the file when the IIgs changes it); the disks are put in below.
     snprintf(path, sizeof path, "%s/config.kegs", dir);
-    if (kegs_machine_write_start_config(path, NULL, 0, NULL, 0)) {
+    int ret = kegs_machine_start(path, rom);
+    if (ret == 1) {
         set_error("Can't write %s", path);
         return -1;
-    }
-    char *argv[] = { "kegs", "-cfg", path, "-g_cfg_rom_path", (char *)rom,
-                     "-audio", "1", NULL };
-    int ret = parse_argv(7, argv, 1);
-    if (ret == 0) {
-        // No KEGS status lines (speed, disk tracks) under the picture: the
-        // frame is then the IIgs screen and its border only, 704x462.
-        extern int g_status_enable;
-        g_status_enable = 0;
-        video_set_red_mask(0x0000ff);       // Android ARGB_8888: R, G, B, A in memory
-        video_set_green_mask(0x00ff00);
-        video_set_blue_mask(0xff0000);
-        video_set_alpha_mask(0xff000000);
-        ret = kegs_init(32, X_A2_WINDOW_WIDTH, X_A2_WINDOW_HEIGHT, 0);
     }
     if (ret != 0) {
         set_error("KEGS didn't start (error %d)", ret);
         return -1;
     }
-    // The 16 Apple II colours (text, lo-res, hi-res) from the masks above,
-    // as KEGS's own drivers do after kegs_init. Without it they're all
-    // black and only super hi-res (its palette is in IIgs memory) shows.
-    video_set_palette();
-    kegs_machine_started();
     pthread_mutex_lock(&s_frame_lock);
     s_w = g_mainwin_kimage.a2_width;
     s_h = g_mainwin_kimage.a2_height;

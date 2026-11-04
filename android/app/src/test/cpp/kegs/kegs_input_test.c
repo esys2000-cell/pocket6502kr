@@ -1,7 +1,8 @@
-// PC test for kegs_machine.c: keyboard input and battery RAM, on a real
-// KEGS boot.
+// PC test for kegs_machine.c: the app's start (kegs_machine_start), the
+// picture, keyboard input and battery RAM, on a real KEGS boot.
 //
 // Usage: kegs_input_test <rom03> <scratch dir>
+// Run by ctest (android/app/src/test/cpp); skipped when the ROM isn't there.
 // Build with -DNDK_KEYCODES_H='"<ndk>/.../android/keycodes.h"' to also check
 // the Android key table against the NDK header (CMake does this when it
 // finds an NDK).
@@ -18,9 +19,11 @@
 #endif
 
 extern byte *g_slow_memory_ptr;
+extern Kimage g_mainwin_kimage;
 extern const int g_a2_key_to_ascii[][4];
 
 static int s_fail;
+#define SKIP 77   // ctest SKIP_RETURN_CODE
 #define CHECK(cond, ...) do { \
     if (cond) { printf("ok    "); } else { printf("FAIL  "); s_fail++; } \
     printf(__VA_ARGS__); printf("\n"); } while (0)
@@ -70,6 +73,26 @@ static void print_screen(void) {
     FILE *o = fopen("/dev/stderr", "w");
     for (int r = 0; r < 24; r++) fprintf(o, "      |%s|\n", t[r]);
     fclose(o);
+}
+
+// What KEGS drew (the frame the app shows): how many colours (up to 16
+// counted) and how many pixels aren't black.
+static int frame_colours(long *lit) {
+    const Kimage *k = &g_mainwin_kimage;
+    word32 seen[16];
+    int n = 0;
+    *lit = 0;
+    for (int y = 0; y < k->a2_height; y++) {
+        const word32 *row = k->wptr + (size_t)y * k->a2_width_full;
+        for (int x = 0; x < k->a2_width; x++) {
+            word32 p = row[x] & 0xffffff;
+            if (p) (*lit)++;
+            int i = 0;
+            while (i < n && seen[i] != p) i++;
+            if (i == n && n < 16) seen[n++] = p;
+        }
+    }
+    return n;
 }
 
 static int a2_for_char(int ch) {
@@ -189,6 +212,11 @@ int main(int argc, char **argv) {
         fprintf(stderr, "usage: %s <rom03> <scratch dir>\n", argv[0]);
         return 2;
     }
+    if (access(argv[1], R_OK)) {
+        // Apple's ROM isn't in the repo: ctest shows this test as skipped.
+        printf("skipped: no IIgs ROM at \"%s\" (set KEGS_TEST_ROM03)\n", argv[1]);
+        return SKIP;
+    }
     if (chdir(argv[2])) return 2;
     setvbuf(stdout, NULL, _IONBF, 0);
 
@@ -214,7 +242,6 @@ int main(int argc, char **argv) {
 
     char cfg[1024];
     snprintf(cfg, sizeof cfg, "%s/config.kegs", argv[2]);
-    char *kargv[] = { "kegs", "-audio", "0", "-cfg", cfg, "-g_cfg_rom_path", argv[1], NULL };
     // Writes stdout noise from KEGS to a file.
     fflush(stdout);
     FILE *real_stdout = fdopen(dup(1), "w");
@@ -225,12 +252,26 @@ int main(int argc, char **argv) {
     if (cond) { fprintf(real_stdout, "ok    "); } else { fprintf(real_stdout, "FAIL  "); s_fail++; } \
     fprintf(real_stdout, __VA_ARGS__); fprintf(real_stdout, "\n"); } while (0)
 
-    if (parse_argv(7, kargv, 1)) return 3;
-    if (kegs_init(32, X_A2_WINDOW_WIDTH, X_A2_WINDOW_HEIGHT, 0)) return 4;
-    kegs_machine_started();
+    // The app's start (jni_kegs.c): kegs_machine_start, then a new machine.
+    int start = kegs_machine_start(cfg, argv[1]);
+    CHECK(start == 0, "kegs_machine_start (returned %d)", start);
+    if (start) return 4;
+    kegs_machine_new(argv[1], NULL, 0, NULL, 0);
+    CHECK(g_mainwin_kimage.a2_width == X_A2_WINDOW_WIDTH &&
+          g_mainwin_kimage.a2_height == X_A2_WINDOW_HEIGHT,
+          "frame is %dx%d, the screen and border only (no status lines)",
+          g_mainwin_kimage.a2_width, g_mainwin_kimage.a2_height);
 
     run(600);
     CHECK(screen_contains("Check startup device!"), "no disk: IIgs says Check startup device!");
+    // The text must reach the picture, not only text memory: without the
+    // Apple II colours (video_set_palette) the whole frame was black.
+    {
+        long lit;
+        int colours = frame_colours(&lit);
+        CHECK(colours >= 2 && lit > 100000,
+              "text screen is drawn: %d colours, %ld lit pixels", colours, lit);
+    }
 
     kegs_machine_ctrl_reset(0);
     run(120);

@@ -13,7 +13,21 @@ int kegs_machine_frame(void);
 // Call once after kegs_init(): settings this app needs. KEGS swaps Command
 // and Option on Linux/Windows for PC keyboards; our key table already puts
 // Open Apple (Command) on Left Alt, so the swap is turned off. Emulator thread.
+// (kegs_machine_start does this; only the KEGS test app calls it itself.)
 void kegs_machine_started(void);
+
+// Start KEGS, once per process, the way Pocket6502 does on the phone (the
+// PC tests call this too, so they test the same start):
+// - config.kegs at [cfg_path], written with no disks and the battery RAM
+//   kept (kegs_machine_write_start_config); KEGS rewrites it later
+// - ROM [rom], sound on (android_sound_driver.c buffers it)
+// - no status lines: the frame is the 704x462 screen and border
+//   (X_A2_WINDOW_WIDTH x X_A2_WINDOW_HEIGHT)
+// - pixels R, G, B, A in memory (Android's ARGB_8888 bitmap)
+// - the Apple II colours set up (text, lo-res and hi-res are black without)
+// Then start a machine with kegs_machine_new. Emulator thread. Returns 0,
+// or 1 (can't write config.kegs), 2 (bad arguments), 3 (kegs_init failed).
+int kegs_machine_start(const char *cfg_path, const char *rom);
 
 // Start a new machine in the running KEGS, like switching a real IIgs off
 // and on: eject all disks, load [rom], fresh RAM, insert [disk] (may be
