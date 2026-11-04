@@ -3,7 +3,7 @@ project(pocket6502-android C CXX)
 
 # Two emulation engines, each its own shared library:
 #   applewin/  libpocket6502.so  Apple II, II Plus, IIe (AppleWin-audetto)
-#   kegs/      libkegs.so        Apple IIgs (KEGS)   [added with the IIgs]
+#   kegs/      libkegs.so        Apple IIgs (KEGS)
 # Only one runs at a time (see IIGS_DESIGN.md).
 #
 # This file must stay the top-level CMakeLists: AppleWin's own CMake copies
@@ -13,3 +13,4 @@ project(pocket6502-android C CXX)
 add_link_options("-Wl,-z,max-page-size=16384")
 
 add_subdirectory(applewin)
+add_subdirectory(kegs)

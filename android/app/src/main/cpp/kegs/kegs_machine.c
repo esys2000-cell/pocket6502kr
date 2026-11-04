@@ -11,6 +11,7 @@ extern Kimage g_mainwin_kimage;
 extern int g_config_control_panel;
 extern int g_halt_sim;
 extern int g_a2_fatal_err;
+extern int g_limit_speed;
 extern word32 g_vbl_count;
 extern byte *g_slow_memory_ptr;
 extern char *g_cfg_rom_path;
@@ -99,9 +100,14 @@ void kegs_machine_ctrl_reset(int reboot) {
 // ---- frames and machines ----
 
 extern int g_adb_swap_command_option;
+extern int g_joystick_type, g_joystick_native_type1;
 
 void kegs_machine_started(void) {
     g_adb_swap_command_option = 0;
+    // The joystick is the app's (kegs_machine_set_paddle_*), read through
+    // KEGS's "native joystick 1" path: android_joystick_driver.c.
+    g_joystick_native_type1 = 1;
+    g_joystick_type = 2;
 }
 
 // ---- touchpad mouse ----
@@ -245,11 +251,7 @@ void kegs_machine_new(const char *rom, const char *disk, int slot,
     pthread_mutex_unlock(&s_pad_lock);
 
     do_reset();                         // motors off before ejecting
-    for (int d = 0; d < 2; d++) {
-        iwm_eject_disk_by_num(5, d);
-        iwm_eject_disk_by_num(6, d);
-    }
-    for (int d = 0; d < MAX_C7_DISKS; d++) iwm_eject_disk_by_num(7, d);
+    kegs_machine_eject_all();
 
     // What KEGS's own menu does when the ROM changes: load it, allocate
     // fresh RAM, reset. Bank E0/E1 RAM is never reallocated: clear it.
@@ -260,6 +262,44 @@ void kegs_machine_new(const char *rom, const char *disk, int slot,
     do_reset();
     clear_halt();
     g_a2_fatal_err = 0;
+}
+
+// ---- disks ----
+
+extern Iwm g_iwm;
+
+void kegs_machine_insert(int slot, int drive, const char *path) {
+    kegs_machine_eject(slot, drive);
+    insert_disk(slot, drive, path, 0, 0, -1, 0);
+}
+
+void kegs_machine_eject(int slot, int drive) {
+    // KEGS halts into its debugger when a disk is ejected with the motor
+    // on ("Try eject dsk ... but motor_on"); a person can do that on a
+    // real IIgs, so carry on.
+    int halted = g_halt_sim;
+    iwm_eject_disk_by_num(slot, drive);
+    if (!halted && g_halt_sim) clear_halt();
+}
+
+void kegs_machine_eject_all(void) {
+    for (int d = 0; d < 2; d++) {
+        kegs_machine_eject(5, d);
+        kegs_machine_eject(6, d);
+    }
+    for (int d = 0; d < MAX_C7_DISKS; d++) kegs_machine_eject(7, d);
+}
+
+void kegs_machine_flush_all(void) {
+    for (int d = 0; d < 2; d++) {
+        iwm_flush_disk_to_unix(&g_iwm.drive525[d]);
+        iwm_flush_disk_to_unix(&g_iwm.drive35[d]);
+    }
+    for (int d = 0; d < MAX_C7_DISKS; d++) iwm_flush_disk_to_unix(&g_iwm.smartport[d]);
+}
+
+void kegs_machine_set_speed(int limit) {
+    if (limit >= 0 && limit <= 3) g_limit_speed = limit;
 }
 
 int kegs_machine_write_start_config(const char *path, const char *disk, int slot,
@@ -328,4 +368,129 @@ int kegs_a2code_for_android_key(int k) {
         if (map[i].android == k) return map[i].a2;
     }
     return -1;
+}
+
+// ---- Pocket6502 key codes ----
+
+int kegs_a2code_for_apple_key(int k, int ctrl_held, int *shift, int *ctrl) {
+    *shift = 0;
+    *ctrl = 0;
+    switch (k) {
+    case 0x101: case 0x102: return KEGS_A2_SHIFT;
+    case 0x103: return KEGS_A2_CTRL;
+    case 0x100: return -1;                      // REPT: the IIgs repeats by itself
+    case 0x0D: return KEGS_A2_RETURN;
+    case 0x1B: return KEGS_A2_ESC;
+    case 0x09: return 0x30;                     // Tab
+    case 0x7F: return 0x33;                     // Delete
+    case 0x20: return 0x31;                     // Space
+    case 0x15: if (!ctrl_held) return KEGS_A2_RIGHT; break;
+    case 0x0B: if (!ctrl_held) return KEGS_A2_UP; break;
+    case 0x0A: if (!ctrl_held) return KEGS_A2_DOWN; break;
+    case 0x08: if (!ctrl_held) return KEGS_A2_LEFT; break;
+    }
+    if (k < 0 || k > 0x7f) return -1;
+    if (k >= 1 && k <= 0x1f) {                  // Ctrl-letter etc. (before the
+        for (int i = 0; i < 0x7f; i++) {        // table's arrows, also 0x08...)
+            if (g_a2_key_to_ascii[i][0] == i && g_a2_key_to_ascii[i][3] == k) {
+                *ctrl = 1;
+                return i;
+            }
+        }
+    }
+    for (int i = 0; i < 0x7f; i++) {
+        if (g_a2_key_to_ascii[i][0] != i) continue;
+        if (g_a2_key_to_ascii[i][1] == k) return i;
+        if (g_a2_key_to_ascii[i][2] == k) { *shift = 1; return i; }
+    }
+    return -1;
+}
+
+// Keys held through kegs_machine_apple_key_down, by token. A Shift or Ctrl
+// is down while any held key needs it (a modifier key, or a key that adds
+// it), so releases can come in any order.
+#define MAX_HELD 32
+typedef struct { long long token; int a2code, shift, ctrl; } HeldKey;
+static HeldKey s_held[MAX_HELD];
+static int s_held_count, s_shift_count, s_ctrl_count;
+static pthread_mutex_t s_held_lock = PTHREAD_MUTEX_INITIALIZER;
+
+static void mod_change(int *count, int a2code, int delta) {
+    int before = *count;
+    *count += delta;
+    if (before == 0 && *count > 0) push(a2code, 0);
+    if (before > 0 && *count == 0) push(a2code, 1);
+}
+
+static void hold(HeldKey h, int delta) {
+    if (h.shift) mod_change(&s_shift_count, KEGS_A2_SHIFT, delta);
+    if (h.ctrl) mod_change(&s_ctrl_count, KEGS_A2_CTRL, delta);
+}
+
+void kegs_machine_apple_key_down(long long token, int apple_key) {
+    pthread_mutex_lock(&s_held_lock);
+    int shift, ctrl;
+    int a2 = kegs_a2code_for_apple_key(apple_key, s_ctrl_count > 0, &shift, &ctrl);
+    if (a2 >= 0 && s_held_count < MAX_HELD) {
+        int is_shift = a2 == KEGS_A2_SHIFT, is_ctrl = a2 == KEGS_A2_CTRL;
+        HeldKey h = { token, a2, shift || is_shift, ctrl || is_ctrl };
+        s_held[s_held_count++] = h;
+        hold(h, 1);                             // modifiers first
+        if (!is_shift && !is_ctrl) push(a2, 0);
+    }
+    pthread_mutex_unlock(&s_held_lock);
+}
+
+static void release_at(int i) {
+    HeldKey h = s_held[i];
+    s_held[i] = s_held[--s_held_count];
+    if (h.a2code != KEGS_A2_SHIFT && h.a2code != KEGS_A2_CTRL) push(h.a2code, 1);
+    hold(h, -1);
+}
+
+void kegs_machine_apple_key_up(long long token) {
+    pthread_mutex_lock(&s_held_lock);
+    for (int i = 0; i < s_held_count; i++) {
+        if (s_held[i].token == token) {
+            release_at(i);
+            break;
+        }
+    }
+    pthread_mutex_unlock(&s_held_lock);
+}
+
+void kegs_machine_release_all_keys(void) {
+    pthread_mutex_lock(&s_held_lock);
+    while (s_held_count > 0) release_at(s_held_count - 1);
+    pthread_mutex_unlock(&s_held_lock);
+}
+
+void kegs_machine_set_caps_lock(int on) {
+    push(0x39, !on);
+}
+
+// ---- joystick ----
+// Read on the emulator thread by joystick_update() (android_joystick_driver.c).
+
+static volatile int s_paddle_x, s_paddle_y, s_paddle_buttons;
+
+static int axis(float v) {
+    if (!(v >= -1.0f)) v = -1.0f;               // also NaN
+    if (v > 1.0f) v = 1.0f;
+    return (int)(v * 32767.0f);
+}
+
+void kegs_machine_set_paddle_axes(float x, float y) {
+    s_paddle_x = axis(x);
+    s_paddle_y = axis(y);
+}
+
+void kegs_machine_set_paddle_buttons(int mask) {
+    s_paddle_buttons = mask & 3;
+}
+
+void kegs_machine_joystick(int *x, int *y, int *buttons) {
+    *x = s_paddle_x;
+    *y = s_paddle_y;
+    *buttons = s_paddle_buttons;
 }

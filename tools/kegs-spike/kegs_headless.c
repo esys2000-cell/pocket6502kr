@@ -21,7 +21,7 @@ extern word32 g_cur_a2_stat;
 extern Engine_reg engine;
 extern int g_halt_sim;
 
-#ifdef KEGS_SPIKE_AUDIO_RING
+#ifdef KEGS_ANDROID_DRIVERS
 int kegs_audio_read(short *out, int frames);   // android_sound_driver.c
 static long s_audio_frames, s_audio_loud;
 #endif
@@ -68,7 +68,7 @@ int main(int argc, char **argv) {
             fprintf(stderr, "run_16ms returned %d at frame %d\n", ret, i);
             break;
         }
-#ifdef KEGS_SPIKE_AUDIO_RING
+#ifdef KEGS_ANDROID_DRIVERS
         static short pcm[4096 * 2];
         int got;
         while ((got = kegs_audio_read(pcm, 4096)) > 0) {
@@ -77,7 +77,7 @@ int main(int argc, char **argv) {
         }
 #endif
     }
-#ifdef KEGS_SPIKE_AUDIO_RING
+#ifdef KEGS_ANDROID_DRIVERS
     fprintf(stderr, "audio: %ld frames out of the ring, %ld reads had sound\n",
             s_audio_frames, s_audio_loud);
 #endif

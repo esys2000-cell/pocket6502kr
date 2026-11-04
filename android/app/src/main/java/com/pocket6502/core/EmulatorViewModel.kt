@@ -105,7 +105,10 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     private val touchHaptics = TouchHaptics(application)
 
     /** The native emulator. Only [machine] and [keyInput] talk to it. */
-    private val bridge: EmulatorBridgeApi = AppleWinBridge
+    /** AppleWin or KEGS, whichever runs the machine started last (see [EngineBridge]). */
+    private val bridge: EmulatorBridgeApi = EngineBridge.also {
+        KegsBridge.dataDirectory = java.io.File(application.filesDir, "kegs").absolutePath
+    }
 
     private val _state = MutableStateFlow(
         EmulatorUiState(
@@ -440,7 +443,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             disk2Path = diskSlots.cachedDisk(DiskSlotManager.DRIVE_2)?.absolutePath,
             hdPath = hdFile?.absolutePath,
             modelId = modelId,
-            romDirectory = if (BuildConfig.BUNDLED_ROMS) null else RomRepository.cacheDir(context).absolutePath,
+            // The IIgs ROM is never bundled: KEGS always reads it from the ROM folder.
+            romDirectory = if (BuildConfig.BUNDLED_ROMS && modelId != AppleModel.IIGS.nativeId) null
+                else RomRepository.cacheDir(context).absolutePath,
             videoModeIndex = current.videoMode.nativeIndex,
             speedPercent = current.speedPercent,
             speakerVolumePercent = current.speakerVolumePercent,
@@ -1265,6 +1270,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     companion object {
         private const val LOG_TAG = "EmulatorViewModel"
-        val APPLE_MODEL_OPTIONS: List<AppleModel> = AppleModel.entries
+        /** The IIgs is in debug builds only until it's done (IIGS_DESIGN.md section 10). */
+        val APPLE_MODEL_OPTIONS: List<AppleModel> =
+            AppleModel.entries.filter { it != AppleModel.IIGS || BuildConfig.DEBUG }
     }
 }

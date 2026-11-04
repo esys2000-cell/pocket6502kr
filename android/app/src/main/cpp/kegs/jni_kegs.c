@@ -1,0 +1,516 @@
+// JNI for the Apple IIgs engine (KEGS): com.pocket6502.core.KegsNative,
+// wrapped by KegsBridge (EmulatorBridgeApi). See IIGS_DESIGN.md section 3.
+//
+// Threads, like the AppleWin side (applewin/jni_lifecycle.cpp):
+// - nativeInit / nativeStop / disk calls come from the app's control thread.
+// - nativeRun starts the emulator thread: one KEGS frame per 1/VBL_RATE s
+//   (59.92 Hz) on its own clock, as in the spike (tools/kegs-spike).
+// - The render thread takes finished frames (nativeCopyFrameToBitmap).
+// - Input (keys, joystick, mouse) goes through kegs_machine.c's queues and
+//   can come from any thread.
+// KEGS itself isn't thread-safe: every call into it holds s_emu_lock (the
+// emulator thread holds it for each frame).
+//
+// KEGS can be initialised only once per process (kegs_init); a later
+// machine is a new one in the running KEGS (kegs_machine_new).
+
+#include <jni.h>
+#include <android/bitmap.h>
+#include <android/log.h>
+#include <aaudio/AAudio.h>
+#include <pthread.h>
+#include <stdatomic.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <time.h>
+#include "defc.h"
+#include "kegs_machine.h"
+
+#define TAG "Pocket6502Kegs"
+#define LOGI(...) __android_log_print(ANDROID_LOG_INFO, TAG, __VA_ARGS__)
+#define LOGW(...) __android_log_print(ANDROID_LOG_WARN, TAG, __VA_ARGS__)
+
+extern Kimage g_mainwin_kimage;
+extern int g_rom_version;
+int kegs_audio_read(short *out, int frames);   // android_sound_driver.c
+
+// The app's speed range (percent of a stock IIgs); see nativeSetSpeedPercent.
+#define MIN_SPEED_PERCENT 50
+#define MAX_SPEED_PERCENT 300
+
+static pthread_mutex_t s_emu_lock = PTHREAD_MUTEX_INITIALIZER;
+static int s_kegs_started;           // kegs_init done (once per process)
+static atomic_bool s_machine;        // a machine is set up (init .. stop)
+static atomic_bool s_running, s_stop, s_paused;
+static pthread_t s_thread;
+
+static pthread_mutex_t s_error_lock = PTHREAD_MUTEX_INITIALIZER;
+static char s_error[512];
+
+static void set_error(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
+static void set_error(const char *fmt, ...) {
+    va_list ap;
+    va_start(ap, fmt);
+    pthread_mutex_lock(&s_error_lock);
+    vsnprintf(s_error, sizeof s_error, fmt, ap);
+    pthread_mutex_unlock(&s_error_lock);
+    va_end(ap);
+    LOGW("%s", s_error);
+}
+
+static int64_t now_ns(void) {
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return (int64_t)t.tv_sec * 1000000000LL + t.tv_nsec;
+}
+
+// ---- frames: emulator thread -> render thread ----
+// KEGS draws into g_mainwin_kimage; each finished frame is copied to
+// s_ready. The pixels are R, G, B, A in memory (KEGS's colour masks are set
+// for that), which is Android's ARGB_8888 bitmap layout.
+
+static pthread_mutex_t s_frame_lock = PTHREAD_MUTEX_INITIALIZER;
+static word32 *s_ready;
+static int s_w, s_h;
+static unsigned s_ready_seq, s_taken_seq;   // under s_frame_lock
+
+static void publish_frame(void) {
+    const Kimage *k = &g_mainwin_kimage;
+    pthread_mutex_lock(&s_frame_lock);
+    if (s_ready) {
+        for (int y = 0; y < s_h; y++) {
+            memcpy(s_ready + (size_t)y * s_w, k->wptr + (size_t)y * k->a2_width_full,
+                   (size_t)s_w * 4);
+        }
+        s_ready_seq++;
+    }
+    pthread_mutex_unlock(&s_frame_lock);
+}
+
+// ---- sound ----
+// One AAudio stream, opened with the first machine and kept; paused while
+// no machine runs or the machine is paused.
+
+static AAudioStream *s_stream;
+static atomic_int s_volume = 100;     // percent
+static atomic_bool s_muted;
+
+static aaudio_data_callback_result_t audio_cb(AAudioStream *st, void *user,
+                                              void *data, int32_t frames) {
+    (void)st; (void)user;
+    short *out = data;
+    int got = kegs_audio_read(out, frames);
+    if (got < frames) memset(out + got * 2, 0, (size_t)(frames - got) * 4);
+    int vol = atomic_load(&s_muted) ? 0 : atomic_load(&s_volume);
+    if (vol < 100) {
+        for (int i = 0; i < got * 2; i++) out[i] = (short)(out[i] * vol / 100);
+    }
+    return AAUDIO_CALLBACK_RESULT_CONTINUE;
+}
+
+static void open_audio(void) {
+    if (s_stream) return;
+    AAudioStreamBuilder *b;
+    if (AAudio_createStreamBuilder(&b) != AAUDIO_OK) return;
+    AAudioStreamBuilder_setFormat(b, AAUDIO_FORMAT_PCM_I16);
+    AAudioStreamBuilder_setChannelCount(b, 2);
+    AAudioStreamBuilder_setSampleRate(b, 48000);
+    AAudioStreamBuilder_setPerformanceMode(b, AAUDIO_PERFORMANCE_MODE_LOW_LATENCY);
+    AAudioStreamBuilder_setDataCallback(b, audio_cb, NULL);
+    if (AAudioStreamBuilder_openStream(b, &s_stream) != AAUDIO_OK) s_stream = NULL;
+    AAudioStreamBuilder_delete(b);
+}
+
+// Plays only while a machine runs unpaused.
+static void update_audio(void) {
+    if (!s_stream) return;
+    if (atomic_load(&s_running) && !atomic_load(&s_paused)) {
+        AAudioStream_requestStart(s_stream);
+    } else {
+        AAudioStream_requestPause(s_stream);
+    }
+}
+
+// ---- emulator thread ----
+
+static void *emu_thread(void *arg) {
+    (void)arg;
+    const int64_t period = (int64_t)(1e9 / VBL_RATE);   // 16.69 ms
+    int64_t next = now_ns();
+    while (!atomic_load(&s_stop)) {
+        if (atomic_load(&s_paused)) {
+            struct timespec ts = { 0, 20000000 };
+            nanosleep(&ts, NULL);
+            next = now_ns();
+            continue;
+        }
+        pthread_mutex_lock(&s_emu_lock);
+        kegs_machine_pad_frame();
+        int ret = kegs_machine_frame();
+        publish_frame();
+        pthread_mutex_unlock(&s_emu_lock);
+        if (ret) {
+            // KEGS hit a fatal error; the picture stays as it was.
+            set_error("The IIgs stopped (KEGS error %d)", ret);
+            break;
+        }
+        next += period;
+        int64_t now = now_ns();
+        if (now > next) {
+            // Far behind (app was in the background, heavy load): don't burst.
+            if (now - next > 250000000LL) next = now;
+        } else {
+            struct timespec ts = { (time_t)(next / 1000000000LL), (long)(next % 1000000000LL) };
+            clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &ts, NULL);
+        }
+    }
+    return NULL;
+}
+
+static void stop_thread(void) {
+    if (!atomic_load(&s_running)) return;
+    atomic_store(&s_stop, 1);
+    pthread_join(s_thread, NULL);
+    atomic_store(&s_running, 0);
+    update_audio();
+}
+
+// ---- lifecycle (control thread) ----
+
+// First machine: start KEGS with [rom]; config.kegs and kegs.log live in
+// [dir]. Returns 0 on success.
+static int start_kegs(const char *dir, const char *rom) {
+    char path[1024];
+    mkdir(dir, 0700);
+    // KEGS logs with printf: keep it in a file that can be pulled with adb.
+    snprintf(path, sizeof path, "%s/kegs.log", dir);
+    if (freopen(path, "w", stdout)) setvbuf(stdout, NULL, _IOLBF, 0);
+
+    // config.kegs: no disks (they're put in below), plus the battery RAM
+    // KEGS saved last time (it rewrites the file when the IIgs changes it).
+    snprintf(path, sizeof path, "%s/config.kegs", dir);
+    if (kegs_machine_write_start_config(path, NULL, 0, NULL, 0)) {
+        set_error("Can't write %s", path);
+        return -1;
+    }
+    char *argv[] = { "kegs", "-cfg", path, "-g_cfg_rom_path", (char *)rom,
+                     "-audio", "1", NULL };
+    int ret = parse_argv(7, argv, 1);
+    if (ret == 0) {
+        video_set_red_mask(0x0000ff);       // Android ARGB_8888: R, G, B, A in memory
+        video_set_green_mask(0x00ff00);
+        video_set_blue_mask(0xff0000);
+        video_set_alpha_mask(0xff000000);
+        ret = kegs_init(32, X_A2_WINDOW_WIDTH, X_A2_WINDOW_HEIGHT, 0);
+    }
+    if (ret != 0) {
+        set_error("KEGS didn't start (error %d)", ret);
+        return -1;
+    }
+    kegs_machine_started();
+    pthread_mutex_lock(&s_frame_lock);
+    s_w = g_mainwin_kimage.a2_width;
+    s_h = g_mainwin_kimage.a2_height;
+    s_ready = calloc((size_t)s_w * s_h, 4);
+    pthread_mutex_unlock(&s_frame_lock);
+    open_audio();
+    LOGI("KEGS started: frame %dx%d, audio %s", s_w, s_h, s_stream ? "on" : "off");
+    return 0;
+}
+
+static void release_input(void) {
+    kegs_machine_release_all_keys();
+    kegs_machine_set_paddle_axes(0, 0);
+    kegs_machine_set_paddle_buttons(0);
+}
+
+static void stop_machine(void) {
+    stop_thread();
+    if (!atomic_load(&s_machine)) return;
+    atomic_store(&s_machine, 0);
+    release_input();
+    pthread_mutex_lock(&s_emu_lock);
+    do_reset();                         // motors off, then write disks back
+    kegs_machine_eject_all();
+    pthread_mutex_unlock(&s_emu_lock);
+    pthread_mutex_lock(&s_frame_lock);
+    s_taken_seq = s_ready_seq;          // nothing to show until the next machine
+    pthread_mutex_unlock(&s_frame_lock);
+}
+
+static const char *jstr(JNIEnv *env, jobjectArray arr, int i, jstring *keep) {
+    *keep = (jstring)(*env)->GetObjectArrayElement(env, arr, i);
+    return *keep ? (*env)->GetStringUTFChars(env, *keep, NULL) : NULL;
+}
+
+// Starts a IIgs with [rom], its files in [dir]. [paths][i] goes in slot
+// [slots][i] drive [drives][i] (0-based); KegsBridge works out where.
+JNIEXPORT jint JNICALL
+Java_com_pocket6502_core_KegsNative_nativeInit(JNIEnv *env, jclass cls, jstring jdir,
+        jstring jrom, jobjectArray jpaths, jintArray jslots, jintArray jdrives) {
+    (void)cls;
+    stop_machine();
+    const char *dir = (*env)->GetStringUTFChars(env, jdir, NULL);
+    const char *rom = (*env)->GetStringUTFChars(env, jrom, NULL);
+    int ret = 0;
+    if (!s_kegs_started) {
+        ret = start_kegs(dir, rom);
+        if (ret == 0) s_kegs_started = 1;
+    }
+    if (ret == 0) {
+        int n = (*env)->GetArrayLength(env, jpaths);
+        jint *slots = (*env)->GetIntArrayElements(env, jslots, NULL);
+        jint *drives = (*env)->GetIntArrayElements(env, jdrives, NULL);
+        pthread_mutex_lock(&s_emu_lock);
+        // Switch the IIgs off and on: new ROM, fresh RAM, battery RAM kept.
+        kegs_machine_new(rom, NULL, 0, NULL, 0);
+        for (int i = 0; i < n; i++) {
+            jstring keep;
+            const char *p = jstr(env, jpaths, i, &keep);
+            if (p) {
+                kegs_machine_insert(slots[i], drives[i], p);
+                LOGI("slot %d drive %d: %s", slots[i], drives[i] + 1, p);
+                (*env)->ReleaseStringUTFChars(env, keep, p);
+            }
+            if (keep) (*env)->DeleteLocalRef(env, keep);
+        }
+        pthread_mutex_unlock(&s_emu_lock);
+        (*env)->ReleaseIntArrayElements(env, jslots, slots, JNI_ABORT);
+        (*env)->ReleaseIntArrayElements(env, jdrives, drives, JNI_ABORT);
+        atomic_store(&s_machine, 1);
+        LOGI("new machine: ROM %02d (%s)", g_rom_version, rom);
+    }
+    (*env)->ReleaseStringUTFChars(env, jdir, dir);
+    (*env)->ReleaseStringUTFChars(env, jrom, rom);
+    return ret;
+}
+
+JNIEXPORT void JNICALL
+Java_com_pocket6502_core_KegsNative_nativeRun(JNIEnv *env, jclass cls) {
+    (void)env; (void)cls;
+    if (!atomic_load(&s_machine) || atomic_load(&s_running)) return;
+    atomic_store(&s_stop, 0);
+    if (pthread_create(&s_thread, NULL, emu_thread, NULL) != 0) {
+        set_error("Can't start the emulator thread");
+        return;
+    }
+    atomic_store(&s_running, 1);
+    update_audio();
+}
+
+JNIEXPORT void JNICALL
+Java_com_pocket6502_core_KegsNative_nativeStop(JNIEnv *env, jclass cls) {
+    (void)env; (void)cls;
+    stop_machine();
+}
+
+JNIEXPORT void JNICALL
+Java_com_pocket6502_core_KegsNative_nativeSetPaused(JNIEnv *env, jclass cls, jboolean paused) {
+    (void)env; (void)cls;
+    if (paused) release_input();
+    atomic_store(&s_paused, paused ? 1 : 0);
+    update_audio();
+}
+
+// RESET: Ctrl-Reset, as on the IIgs keyboard.
+JNIEXPORT void JNICALL
+Java_com_pocket6502_core_KegsNative_nativeReset(JNIEnv *env, jclass cls) {
+    (void)env; (void)cls;
+    if (!atomic_load(&s_machine)) return;
+    release_input();
+    kegs_machine_ctrl_reset(0);
+}
+
+JNIEXPORT jstring JNICALL
+Java_com_pocket6502_core_KegsNative_nativeGetLastError(JNIEnv *env, jclass cls) {
+    (void)cls;
+    pthread_mutex_lock(&s_error_lock);
+    jstring s = (*env)->NewStringUTF(env, s_error);
+    pthread_mutex_unlock(&s_error_lock);
+    return s;
+}
+
+// ---- frames (render thread) ----
+
+// As AppleWinBridge: (w << 16) | h when copied, 0 when there's nothing new
+// (or no machine), -((w << 16) | h) when [bitmap] is the wrong size.
+JNIEXPORT jint JNICALL
+Java_com_pocket6502_core_KegsNative_nativeCopyFrameToBitmap(JNIEnv *env, jclass cls,
+        jobject bitmap, jboolean force) {
+    (void)cls;
+    if (!bitmap || !atomic_load(&s_machine)) return 0;
+    AndroidBitmapInfo info;
+    if (AndroidBitmap_getInfo(env, bitmap, &info) != 0) return 0;
+    pthread_mutex_lock(&s_frame_lock);
+    jint dims = (jint)((s_w << 16) | (s_h & 0xffff));
+    jint result = 0;
+    if (!s_ready || s_ready_seq == 0) {
+        result = 0;
+    } else if ((int)info.width != s_w || (int)info.height != s_h ||
+               info.format != ANDROID_BITMAP_FORMAT_RGBA_8888) {
+        result = -dims;
+    } else if (force || s_ready_seq != s_taken_seq) {
+        void *pixels;
+        if (AndroidBitmap_lockPixels(env, bitmap, &pixels) == 0) {
+            for (int y = 0; y < s_h; y++) {
+                memcpy((char *)pixels + (size_t)y * info.stride, s_ready + (size_t)y * s_w,
+                       (size_t)s_w * 4);
+            }
+            AndroidBitmap_unlockPixels(env, bitmap);
+            s_taken_seq = s_ready_seq;
+            result = dims;
+        }
+    }
+    pthread_mutex_unlock(&s_frame_lock);
+    return result;
+}
+
+// [width, height, pixels...] of the latest frame, pixels as Android color
+// ints (0xAARRGGBB, for Bitmap.setPixels).
+JNIEXPORT jintArray JNICALL
+Java_com_pocket6502_core_KegsNative_nativeSnapshotFrame(JNIEnv *env, jclass cls) {
+    (void)cls;
+    if (!atomic_load(&s_machine)) return NULL;
+    pthread_mutex_lock(&s_frame_lock);
+    jintArray result = NULL;
+    if (s_ready && s_ready_seq != 0) {
+        size_t n = (size_t)s_w * s_h;
+        jint *px = malloc(n * sizeof(jint));
+        if (px) {
+            for (size_t i = 0; i < n; i++) {
+                word32 v = s_ready[i];                       // 0xAABBGGRR
+                px[i] = (jint)((v & 0xff00ff00u) | ((v & 0xff) << 16) | ((v >> 16) & 0xff));
+            }
+            result = (*env)->NewIntArray(env, (jsize)(n + 2));
+            if (result) {
+                jint dims[2] = { s_w, s_h };
+                (*env)->SetIntArrayRegion(env, result, 0, 2, dims);
+                (*env)->SetIntArrayRegion(env, result, 2, (jsize)n, px);
+            }
+            free(px);
+        }
+    }
+    pthread_mutex_unlock(&s_frame_lock);
+    return result;
+}
+
+// ---- input (any thread) ----
+
+JNIEXPORT void JNICALL
+Java_com_pocket6502_core_KegsNative_nativeKeyDown(JNIEnv *env, jclass cls, jlong token,
+        jint apple_key) {
+    (void)env; (void)cls;
+    kegs_machine_apple_key_down(token, apple_key);
+}
+
+JNIEXPORT void JNICALL
+Java_com_pocket6502_core_KegsNative_nativeKeyUp(JNIEnv *env, jclass cls, jlong token) {
+    (void)env; (void)cls;
+    kegs_machine_apple_key_up(token);
+}
+
+JNIEXPORT void JNICALL
+Java_com_pocket6502_core_KegsNative_nativeReleaseAllKeys(JNIEnv *env, jclass cls) {
+    (void)env; (void)cls;
+    kegs_machine_release_all_keys();
+}
+
+JNIEXPORT void JNICALL
+Java_com_pocket6502_core_KegsNative_nativeSetCapsLock(JNIEnv *env, jclass cls, jboolean on) {
+    (void)env; (void)cls;
+    kegs_machine_set_caps_lock(on);
+}
+
+JNIEXPORT void JNICALL
+Java_com_pocket6502_core_KegsNative_nativeSetPaddleButtons(JNIEnv *env, jclass cls, jint mask) {
+    (void)env; (void)cls;
+    kegs_machine_set_paddle_buttons(atomic_load(&s_paused) ? 0 : mask);
+}
+
+JNIEXPORT void JNICALL
+Java_com_pocket6502_core_KegsNative_nativeSetPaddleAxes(JNIEnv *env, jclass cls, jfloat x,
+        jfloat y) {
+    (void)env; (void)cls;
+    kegs_machine_set_paddle_axes(x, y);
+}
+
+// ---- settings ----
+
+JNIEXPORT jint JNICALL
+Java_com_pocket6502_core_KegsNative_nativeGetMinSpeedPercent(JNIEnv *env, jclass cls) {
+    (void)env; (void)cls;
+    return MIN_SPEED_PERCENT;
+}
+
+JNIEXPORT jint JNICALL
+Java_com_pocket6502_core_KegsNative_nativeGetMaxSpeedPercent(JNIEnv *env, jclass cls) {
+    (void)env; (void)cls;
+    return MAX_SPEED_PERCENT;
+}
+
+// KEGS has fixed speeds, not a percent: below 100% runs at 1 MHz, 100% at
+// a stock IIgs's 2.8 MHz, above at 8 MHz (KEGS's own default, like a
+// ZipGS). Returns [percent], or <0 if it isn't a speed. Any positive
+// percent is taken: the app asks the speed range once, possibly from the
+// AppleWin engine, whose range differs.
+JNIEXPORT jint JNICALL
+Java_com_pocket6502_core_KegsNative_nativeSetSpeedPercent(JNIEnv *env, jclass cls, jint percent) {
+    (void)env; (void)cls;
+    if (percent <= 0) return -2;
+    pthread_mutex_lock(&s_emu_lock);
+    kegs_machine_set_speed(percent < 100 ? 1 : percent == 100 ? 2 : 3);
+    pthread_mutex_unlock(&s_emu_lock);
+    return percent;
+}
+
+JNIEXPORT void JNICALL
+Java_com_pocket6502_core_KegsNative_nativeSetAudioMuted(JNIEnv *env, jclass cls, jboolean muted) {
+    (void)env; (void)cls;
+    atomic_store(&s_muted, muted ? 1 : 0);
+}
+
+JNIEXPORT jint JNICALL
+Java_com_pocket6502_core_KegsNative_nativeSetSpeakerVolume(JNIEnv *env, jclass cls, jint percent) {
+    (void)env; (void)cls;
+    if (percent < 0 || percent > 100) return -2;
+    atomic_store(&s_volume, percent);
+    return percent;
+}
+
+// ---- disks (control thread) ----
+
+JNIEXPORT jint JNICALL
+Java_com_pocket6502_core_KegsNative_nativeInsertDisk(JNIEnv *env, jclass cls, jint slot,
+        jint drive, jstring jpath) {
+    (void)cls;
+    if (!atomic_load(&s_machine)) return -1;
+    const char *path = (*env)->GetStringUTFChars(env, jpath, NULL);
+    pthread_mutex_lock(&s_emu_lock);
+    kegs_machine_insert(slot, drive, path);
+    pthread_mutex_unlock(&s_emu_lock);
+    LOGI("insert: slot %d drive %d: %s", slot, drive + 1, path);
+    (*env)->ReleaseStringUTFChars(env, jpath, path);
+    return 0;
+}
+
+JNIEXPORT jint JNICALL
+Java_com_pocket6502_core_KegsNative_nativeEjectDisk(JNIEnv *env, jclass cls, jint slot, jint drive) {
+    (void)env; (void)cls;
+    if (!atomic_load(&s_machine)) return -1;
+    pthread_mutex_lock(&s_emu_lock);
+    kegs_machine_eject(slot, drive);
+    pthread_mutex_unlock(&s_emu_lock);
+    return 0;
+}
+
+JNIEXPORT jint JNICALL
+Java_com_pocket6502_core_KegsNative_nativeFlushDisks(JNIEnv *env, jclass cls) {
+    (void)env; (void)cls;
+    if (!atomic_load(&s_machine)) return -1;
+    pthread_mutex_lock(&s_emu_lock);
+    kegs_machine_flush_all();
+    pthread_mutex_unlock(&s_emu_lock);
+    return 0;
+}

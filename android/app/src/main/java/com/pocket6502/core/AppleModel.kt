@@ -10,7 +10,12 @@ enum class AppleModel(
     II(0, "II", AppleKeyboardFamily.APPLE_II),
     II_PLUS(1, "II Plus", AppleKeyboardFamily.APPLE_II),
     IIE_ORIGINAL(2, "IIe Original", AppleKeyboardFamily.APPLE_IIE),
-    IIE_ENHANCED(3, "IIe Enhanced", AppleKeyboardFamily.APPLE_IIE);
+    IIE_ENHANCED(3, "IIe Enhanced", AppleKeyboardFamily.APPLE_IIE),
+    /**
+     * Runs on KEGS, not AppleWin ([EngineBridge]). Debug builds only for now
+     * (IIGS_DESIGN.md). Uses the IIe keyboard until the IIgs has its own.
+     */
+    IIGS(4, "IIgs", AppleKeyboardFamily.APPLE_IIE);
 
     companion object {
         fun fromNativeId(id: Int): AppleModel? = entries.find { it.nativeId == id }

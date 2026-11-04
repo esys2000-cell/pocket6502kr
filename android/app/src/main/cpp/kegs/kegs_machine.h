@@ -1,4 +1,4 @@
-// What the KEGS test app needs on top of the KEGS core, kept out of the
+// What Pocket6502 (and the KEGS test app) need on top of the KEGS core, kept out of the
 // JNI file so the PC tests (kegs_input_test, kegs_relaunch) run the same
 // code. All functions marked "emulator thread" must be called from the one
 // thread that runs KEGS; the input functions can be called from any thread.
@@ -22,6 +22,21 @@ void kegs_machine_started(void);
 // Emulator thread.
 void kegs_machine_new(const char *rom, const char *disk, int slot,
                       const char *disk2, int slot2);
+
+// ---- disks (emulator thread, or with it stopped) ----
+
+// Put [path] in [slot] (5: 3.5", 6: 5.25", 7: hard disk) drive [drive]
+// (0-based), ejecting what was there.
+void kegs_machine_insert(int slot, int drive, const char *path);
+// Eject (writing back any changes). Also when the drive's motor is on.
+void kegs_machine_eject(int slot, int drive);
+void kegs_machine_eject_all(void);
+// Write every changed disk back to its image file.
+void kegs_machine_flush_all(void);
+
+// KEGS speed (g_limit_speed): 0 as fast as possible, 1 1 MHz, 2 2.8 MHz
+// (a stock IIgs), 3 8 MHz (KEGS's default, like a ZipGS).
+void kegs_machine_set_speed(int limit);
 
 // Write config.kegs for a start: the disk lines (same placement as
 // kegs_machine_new), plus the battery RAM lines (bram1/bram3) kept from the
@@ -66,6 +81,34 @@ void kegs_machine_pointer(int *a2_x, int *a2_y, int *gsos_x, int *gsos_y);
 // Android key code (AKEYCODE_*) -> IIgs key code, or -1 if the IIgs has no
 // such key. US layout. Pure function.
 int kegs_a2code_for_android_key(int android_keycode);
+
+// ---- Pocket6502 key codes (EmulatorBridgeApi.nativeKeyDown) ----
+// The app sends Apple II key codes: ASCII as typed (Shift and Ctrl already
+// applied), the arrows as 0x08/0x15/0x0B/0x0A, and 0x101/0x102 (Shift),
+// 0x103 (Ctrl), 0x100 (REPT) for held modifiers.
+
+// Pocket6502 key code -> IIgs key code, or -1 if there is none. Sets
+// [*shift] / [*ctrl] when the key needs Shift / Ctrl held to type it.
+// [ctrl_held]: a Ctrl key is held, so 0x08 is Ctrl-H, not Left Arrow
+// (the II can't tell them apart; the IIgs can). Pure function.
+int kegs_a2code_for_apple_key(int apple_key, int ctrl_held, int *shift, int *ctrl);
+
+// A Pocket6502 key press/release, by press token (any thread). The
+// release lets go of exactly what the press pressed, including any Shift
+// or Ctrl it added; a Shift/Ctrl held by a modifier key stays down.
+void kegs_machine_apple_key_down(long long token, int apple_key);
+void kegs_machine_apple_key_up(long long token);
+// Lets go of every key pressed through kegs_machine_apple_key_down.
+void kegs_machine_release_all_keys(void);
+// Caps Lock locked down (on) or up (off), like the IIgs's locking key.
+void kegs_machine_set_caps_lock(int on);
+
+// ---- joystick (any thread; read by our joystick_update) ----
+// [x], [y] in -1..1 (0 = centre); buttons bit 0 = button 0, bit 1 = button 1.
+void kegs_machine_set_paddle_axes(float x, float y);
+void kegs_machine_set_paddle_buttons(int mask);
+// The values above, for joystick_update(). Emulator thread.
+void kegs_machine_joystick(int *x, int *y, int *buttons);
 
 // IIgs key codes used by the app's buttons.
 enum {

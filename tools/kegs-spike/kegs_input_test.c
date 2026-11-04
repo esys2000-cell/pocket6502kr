@@ -107,6 +107,30 @@ static void check_keymap(void) {
         }
     }
     CHECK(1, "key table: letters, digits and punctuation type the same character");
+
+    // Pocket6502 key codes -> IIgs keys.
+    int sh, ct, bad_apple = 0;
+#define APPLE(code, held, want, wsh, wct) do { \
+        int got = kegs_a2code_for_apple_key(code, held, &sh, &ct); \
+        if (got != (want) || sh != (wsh) || ct != (wct)) { \
+            printf("      apple key %#x (ctrl held %d) -> %#x shift %d ctrl %d\n", code, held, got, sh, ct); \
+            bad_apple++; } } while (0)
+    APPLE('a', 0, a2_for_char('a'), 0, 0);
+    APPLE('A', 0, a2_for_char('a'), 1, 0);
+    APPLE('+', 0, a2_for_char('='), 1, 0);
+    APPLE(0x0D, 0, 0x24, 0, 0);
+    APPLE(0x08, 0, 0x3b, 0, 0);          // Left Arrow
+    APPLE(0x08, 1, a2_for_char('h'), 0, 1);   // Ctrl-H with Ctrl held
+    APPLE(0x15, 0, 0x3c, 0, 0);
+    APPLE(0x0B, 0, 0x3e, 0, 0);
+    APPLE(0x0A, 0, 0x3d, 0, 0);
+    APPLE(0x03, 0, a2_for_char('c'), 0, 1);   // Ctrl-C
+    APPLE(0x101, 0, 0x38, 0, 0);
+    APPLE(0x103, 0, 0x36, 0, 0);
+    APPLE(0x100, 0, -1, 0, 0);           // REPT: none
+    APPLE(0x7F, 0, 0x33, 0, 0);
+#undef APPLE
+    CHECK(bad_apple == 0, "Pocket6502 key codes map to IIgs keys");
 #ifdef NDK_KEYCODES
     static const struct { int ndk, mine; const char *name; } k[] = {
         { AKEYCODE_0, 7, "0" }, { AKEYCODE_9, 16, "9" }, { AKEYCODE_A, 29, "A" },
@@ -241,6 +265,55 @@ int main(int argc, char **argv) {
     run(120);
     CHECK(screen_has_line("aB"), "lower and upper case: ?\"aB\" prints aB");
     if (s_fail) print_screen();
+
+    // Pocket6502's key codes (KegsBridge.nativeKeyDown): characters already
+    // shifted, and a Shift key (0x101) held around one, released first.
+    {
+        long long token = 1000;
+        const char *codes = "PRINT 5*9";
+        for (const char *p = codes; *p; p++) {
+            long long t = token++;
+            kegs_machine_apple_key_down(t, *p);
+            kegs_machine_apple_key_up(t);
+        }
+        long long shift = token++, ret = token++;
+        kegs_machine_apple_key_down(shift, 0x101);
+        kegs_machine_apple_key_down(ret, 0x0D);
+        kegs_machine_apple_key_up(shift);
+        kegs_machine_apple_key_up(ret);
+        run(120);
+        CHECK(screen_has_line("45"), "Pocket6502 key codes: PRINT 5*9 + Shift-Return prints 45");
+        // Left Arrow (0x08) without Ctrl is the arrow; release all lets go.
+        long long left = token++;
+        kegs_machine_apple_key_down(left, 0x08);
+        kegs_machine_release_all_keys();
+        run(10);
+        CHECK(1, "release all after a held arrow");
+    }
+
+    // Joystick: the app's axes and buttons, read the way programs do. Only
+    // with our joystick driver (android_joystick_driver.c).
+#ifdef KEGS_ANDROID_DRIVERS
+    {
+        kegs_machine_set_paddle_axes(-1.0f, 1.0f);
+        kegs_machine_set_paddle_buttons(1);
+        const char *prog = "PRINT PDL(0);\",\";PDL(1);\",\";PEEK(49249)\r";
+        for (const char *p = prog; *p; p++) kegs_machine_type(*p);
+        run(120);
+        if (getenv("KEGS_TEST_SHOW")) print_screen();
+        char t[24][41];
+        screen_text(t);
+        int px = -1, py = -1, b = -1;
+        for (int r = 0; r < 24; r++) {
+            int x, y, v;
+            if (sscanf(t[r], "%d,%d,%d", &x, &y, &v) == 3) { px = x; py = y; b = v; }
+        }
+        CHECK(px >= 0 && px < 10 && py > 240, "joystick: left/down reads PDL(0)=%d (~0), PDL(1)=%d (~255)", px, py);
+        CHECK(b >= 128, "joystick: button 0 down reads $C061 >= 128 (got %d)", b);
+        kegs_machine_set_paddle_axes(0, 0);
+        kegs_machine_set_paddle_buttons(0);
+    }
+#endif
 
     // Battery RAM: the ROM set it up at boot and KEGS saved it by itself.
     // ROM 01 uses the bram1 lines, ROM 03 the bram3 lines.
