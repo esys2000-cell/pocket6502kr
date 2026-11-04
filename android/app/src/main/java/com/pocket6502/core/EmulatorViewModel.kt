@@ -196,6 +196,23 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         if (h.enabled) touchHaptics.buzz(h.strengthPercent, h.lengthMs)
     }
 
+    // --- IIgs mouse (touchpad on the picture, IigsTouchpad) ---
+
+    /** The running machine has a mouse (the IIgs). */
+    val machineHasMouse: Boolean get() = machine.alive && bridge.hasMouse
+
+    /** Touchpad move / button. Presses only while game input is on; a release always goes through. */
+    fun mouseMove(dx: Int, dy: Int, down: Boolean) {
+        if (!machine.alive) return
+        if (down && !machine.acceptsGameKeys()) return
+        bridge.nativeMouseMove(dx, dy, down)
+    }
+
+    fun mouseSync() {
+        if (machine.acceptsGameKeys()) bridge.nativeMouseSync()
+    }
+
+
     /** True while a native machine exists and accepts calls. */
     val nativeAlive: Boolean get() = machine.alive
 

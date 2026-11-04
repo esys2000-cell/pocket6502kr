@@ -1,0 +1,89 @@
+package com.pocket6502.ui
+
+import android.os.Handler
+import android.os.Looper
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.changedToUp
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalViewConfiguration
+import com.pocket6502.core.EmulatorViewModel
+import com.pocket6502.core.KegsBridge
+import com.pocket6502.input.IigsTouchpad
+import com.pocket6502.input.TouchpadTimers
+import kotlin.coroutines.cancellation.CancellationException
+
+/**
+ * The IIgs picture as a touchpad for its mouse ([IigsTouchpad]). One finger;
+ * the picture is drawn fit-centred in this box, so a finger's move is scaled
+ * by the frame's size over the drawn picture's.
+ */
+@Composable
+fun IigsTouchpadLayer(emulator: EmulatorViewModel, modifier: Modifier = Modifier) {
+    val density = LocalDensity.current.density
+    val touchSlop = LocalViewConfiguration.current.touchSlop
+    val pad = remember(emulator, density, touchSlop) {
+        val handler = Handler(Looper.getMainLooper())
+        IigsTouchpad(
+            mouse = emulator::mouseMove,
+            sync = emulator::mouseSync,
+            buzz = emulator::keyHaptic,        // touch and hold pressed the button; follows key haptics
+            timers = TouchpadTimers { delayMs, block ->
+                val run = Runnable(block)
+                handler.postDelayed(run, delayMs)
+                return@TouchpadTimers { handler.removeCallbacks(run) }
+            },
+            touchSlopPx = touchSlop,
+            density = density
+        )
+    }
+    DisposableEffect(pad) { onDispose { pad.cancel() } }
+    Box(
+        modifier
+            .onSizeChanged { size ->
+                if (size.width > 0 && size.height > 0) {
+                    pad.frameScale = maxOf(
+                        KegsBridge.FRAME_WIDTH.toFloat() / size.width,
+                        KegsBridge.FRAME_HEIGHT.toFloat() / size.height
+                    )
+                }
+            }
+            .pointerInput(pad) {
+                awaitEachGesture {
+                    val first = awaitFirstDown(requireUnconsumed = false)
+                    first.consume()
+                    pad.down(first.position.x, first.position.y, first.uptimeMillis)
+                    try {
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == first.id }
+                            if (change == null) {
+                                pad.cancel()
+                                break
+                            }
+                            if (change.changedToUp()) {
+                                change.consume()
+                                pad.up(change.uptimeMillis)
+                                break
+                            }
+                            if (change.positionChanged()) {
+                                change.consume()
+                                pad.move(change.position.x, change.position.y, change.uptimeMillis)
+                            }
+                        }
+                    } catch (e: CancellationException) {
+                        pad.cancel()
+                        throw e
+                    }
+                }
+            }
+    )
+}

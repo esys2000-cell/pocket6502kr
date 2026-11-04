@@ -228,6 +228,7 @@ static void release_input(void) {
     kegs_machine_release_all_keys();
     kegs_machine_set_paddle_axes(0, 0);
     kegs_machine_set_paddle_buttons(0);
+    kegs_machine_pad(0, 0, 0);          // mouse button up
 }
 
 static void stop_machine(void) {
@@ -517,4 +518,25 @@ Java_com_pocket6502_core_KegsNative_nativeFlushDisks(JNIEnv *env, jclass cls) {
     kegs_machine_flush_all();
     pthread_mutex_unlock(&s_emu_lock);
     return 0;
+}
+
+// ---- mouse (any thread; queued for the emulator thread) ----
+
+// Touchpad: move the pointer by [dx], [dy] (640x400 IIgs pixels) with the
+// button [down]. A button change with no move is a click edge.
+JNIEXPORT void JNICALL
+Java_com_pocket6502_core_KegsNative_nativeMouseMove(JNIEnv *env, jclass cls, jint dx, jint dy,
+        jboolean down) {
+    (void)env; (void)cls;
+    if (!atomic_load(&s_machine) || atomic_load(&s_paused)) return;
+    kegs_machine_pad(dx, dy, down ? 1 : 0);
+}
+
+// A finger touched the pad: take the pointer position from GS/OS first, so
+// it doesn't jump (kegs_machine_pad_sync).
+JNIEXPORT void JNICALL
+Java_com_pocket6502_core_KegsNative_nativeMouseSync(JNIEnv *env, jclass cls) {
+    (void)env; (void)cls;
+    if (!atomic_load(&s_machine)) return;
+    kegs_machine_pad_sync();
 }

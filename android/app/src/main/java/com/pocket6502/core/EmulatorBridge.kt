@@ -89,6 +89,13 @@ interface EmulatorBridgeApi {
     /** START A PROGRAM's outcome for the running boot: an [AutoStart.Result] code. */
     fun nativeGetAutoStartResult(): Int = AutoStart.Result.NONE.code
     fun neutralizeCustomInput()
+
+    /** The machine has a mouse (the IIgs); [nativeMouseMove] and [nativeMouseSync] do nothing otherwise. */
+    val hasMouse: Boolean get() = false
+    /** Touchpad: moves the pointer by [dx], [dy] (IIgs 640×400 pixels) with the button [down]. */
+    fun nativeMouseMove(dx: Int, dy: Int, down: Boolean) = Unit
+    /** A finger touched the touchpad: the pointer starts from where the machine shows it. */
+    fun nativeMouseSync() = Unit
 }
 
 object AppleWinBridge : EmulatorBridgeApi {

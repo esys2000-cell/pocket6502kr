@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.pocket6502.core.AppleModel
 import com.pocket6502.core.EmulatorUiState
 import com.pocket6502.core.EmulatorViewModel
 import com.pocket6502.core.InputMode
@@ -241,6 +242,10 @@ private fun GamePicture(
             }
     ) {
         EmulatorSurfaceView(surfaceState = surfaceState, modifier = Modifier.fillMaxSize())
+        // IIgs: the picture is the mouse's touchpad (not while pinch-resizing).
+        if (emuState.emuRunning && emuState.appleModel == AppleModel.IIGS && !resizable) {
+            IigsTouchpadLayer(emulator, Modifier.fillMaxSize())
+        }
         // AUTOSAVE SESSION: CONTINUE, on the start screen. Nothing
         // waits for it; starting anything hides it.
         emuState.sessionOffer

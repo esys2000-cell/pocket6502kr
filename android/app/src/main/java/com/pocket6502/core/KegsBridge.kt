@@ -77,6 +77,8 @@ internal object KegsNative {
     @JvmStatic external fun nativeInsertDisk(slot: Int, drive: Int, path: String): Int
     @JvmStatic external fun nativeEjectDisk(slot: Int, drive: Int): Int
     @JvmStatic external fun nativeFlushDisks(): Int
+    @JvmStatic external fun nativeMouseMove(dx: Int, dy: Int, down: Boolean)
+    @JvmStatic external fun nativeMouseSync()
 }
 
 /**
@@ -225,7 +227,17 @@ object KegsBridge : EmulatorBridgeApi {
         nativeReleaseAllKeys()
         nativeSetPaddleAxes(0f, 0f)
         nativeSetPaddleButtons(0)
+        nativeMouseMove(0, 0, false)
     }
+
+    override val hasMouse: Boolean get() = true
+    override fun nativeMouseMove(dx: Int, dy: Int, down: Boolean) = KegsNative.nativeMouseMove(dx, dy, down)
+    override fun nativeMouseSync() = KegsNative.nativeMouseSync()
+
+    /** KEGS's frame width: the 640-pixel screen plus its border (X_A2_WINDOW_WIDTH). */
+    const val FRAME_WIDTH = 704
+    /** KEGS's frame height with its status lines off (X_A2_WINDOW_HEIGHT). */
+    const val FRAME_HEIGHT = 462
 
     private const val NO_SAVE_STATES = "Save states aren't available on the Apple IIgs yet"
 }
