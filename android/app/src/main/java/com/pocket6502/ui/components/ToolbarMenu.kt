@@ -481,6 +481,17 @@ private fun FixedRowsAroundList(
 /** One disk row, so the list never disappears on a very short screen. */
 private val MIN_LIST_HEIGHT = 48.dp
 
+// The IIgs's Mockingboard (KEGS's, in slot 4). On a IIgs every interrupt
+// goes through the ROM first, and some Apple II games' Mockingboard music
+// doesn't expect it (KEGS/doc/README.a2.compatibility.txt). On a real IIgs
+// too, so switching it on warns rather than anything being fixed.
+internal const val MOCKINGBOARD_IIGS_WARNING =
+    "The IIgs restarts with a Mockingboard in slot 4, in place of its mouse port.\n\n" +
+        "Some Apple II games play their music through it the way an Apple II does, " +
+        "which a IIgs doesn't allow, as on a real IIgs: Ultima IV shows garbage and stops, " +
+        "Ultima V hangs. If a game does, switch the Mockingboard off, or play it on the IIe, " +
+        "which has one always."
+
 @Composable
 private fun SystemMenuContent(
     page: SystemMenuPage,
@@ -556,6 +567,8 @@ private fun SystemMenuContent(
                 // Slot 4: the IIgs's mouse port, or Your Card (the Mockingboard).
                 // Known once a IIgs has run; switching restarts it.
                 val on = emuState.mockingboardOn
+                // Switching it on asks first: some games fail with it (below).
+                var confirmOn by remember { mutableStateOf(false) }
                 CommandMenuItem(
                     label = "MOCKINGBOARD",
                     value = when (on) {
@@ -564,7 +577,16 @@ private fun SystemMenuContent(
                         null -> "START THE IIgs FIRST"
                     },
                     enabled = on != null
-                ) { onSetMockingboard(on != true) }
+                ) { if (on == true) onSetMockingboard(false) else confirmOn = true }
+                if (confirmOn) {
+                    ConfirmDialog(
+                        title = "MOCKINGBOARD ON?",
+                        message = MOCKINGBOARD_IIGS_WARNING,
+                        confirmLabel = "SWITCH ON",
+                        onConfirm = { confirmOn = false; onSetMockingboard(true) },
+                        onDismiss = { confirmOn = false }
+                    )
+                }
             }
             if (emuState.hasMockingboard) {
                 CommandMenuSlider(
