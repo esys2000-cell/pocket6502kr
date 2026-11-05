@@ -1,18 +1,23 @@
 // Does a IIgs save state bring the whole machine back? (KEGS_SAVE_STATES.md
 // section 6.)
 //
-// The original: start as the app does, Ctrl-Reset into BASIC, type a
-// program and RUN it, save mid-run, then play a script of keys for the
-// next frames, hashing each frame. The copy: a new process (this program
-// again, "load" mode) starts a fresh machine, loads the save and plays
-// the same script. Every frame must match: a missed field shows as the
-// first frame that differs, and the two dumps (kegs_dump.c) say where.
+// Each scenario has an original and a copy, each a process of its own.
+// The original starts as the app does, gets somewhere, saves, then plays
+// a script of input for the next frames, hashing each frame. The copy
+// starts a fresh machine, loads the save and plays the same script. Every
+// frame must match: a missed field shows as the first frame that differs,
+// and the two dumps (kegs_dump.c) say where.
+//
+// basic:   Ctrl-Reset into BASIC, a program running; keys, low-res.
+// desktop: GS/OS 6.0.1 booted to the Finder (the disk the app would copy
+//          into the save); the mouse moves and opens a menu.
 //
 // Also: a save that is damaged, cut short, from another ROM or another
 // RAM size is refused with a reason, and leaves the machine as it was.
 //
-// Usage: kegs_state_test <rom03> <scratch dir>
-// Exits 77 (ctest: skipped) without the ROM.
+// Usage: kegs_state_test <rom03> <scratch dir> [GS/OS 6.0.1 disk]
+// Exits 77 (ctest: skipped) without the ROM; without the disk, desktop
+// is skipped.
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -80,16 +85,39 @@ static int start(const char *rom) {
     return 0;
 }
 
-// The frames after the save: the program runs on, Ctrl-C stops it, BASIC
-// prints, then a low-res picture and a mode switch back to text. Writes
-// each frame's hash to [path].
+// The frames after the save, writing each frame's hash to [path].
+//
+// basic: the program runs on, Ctrl-C stops it, BASIC prints, then a
+// low-res picture and a mode switch back to text.
+static void basic_input(int i) {
+    if (i == 60) kegs_machine_type(3);    // Ctrl-C
+    if (i == 80) type("PRINT I*2\r");
+    if (i == 120) type("GR:COLOR=9:VLIN 0,39 AT 20\r");
+    if (i == 180) type("TEXT:LIST\r");
+}
+
+// desktop: the pointer wanders, goes to the menu bar, holds the button
+// down on Edit (its menu opens) and moves down it, lets go, wanders on.
+// Moves are touchpad pixels (640x400), as the app's pad gives them.
+static void desktop_input(int i) {
+    if (i == 5) kegs_machine_pad_sync();
+    if (i >= 10 && i < 60) kegs_machine_pad(6, 3, 0);
+    if (i >= 60 && i < 100) kegs_machine_pad(-8, -10, 0);   // to the top-left corner
+    if (i >= 100 && i < 105) kegs_machine_pad(17, 3, 0);    // onto Edit
+    if (i >= 110 && i < 160) kegs_machine_pad(0, 0, 1);
+    if (i >= 120 && i < 150) kegs_machine_pad(0, 2, 1);     // down its menu
+    if (i == 160) kegs_machine_pad(0, 0, 0);
+    if (i >= 170 && i < 230) kegs_machine_pad(4, 4, 0);
+    kegs_machine_pad_frame();
+}
+
+static int s_desktop;        // which scenario this process runs
+
 static void play_script(const char *path) {
     FILE *f = fopen(path, "w");
     for (int i = 0; i < SCRIPT_FRAMES; i++) {
-        if (i == 60) kegs_machine_type(3);    // Ctrl-C
-        if (i == 80) type("PRINT I*2\r");
-        if (i == 120) type("GR:COLOR=9:VLIN 0,39 AT 20\r");
-        if (i == 180) type("TEXT:LIST\r");
+        if (s_desktop) desktop_input(i);
+        else basic_input(i);
         kegs_machine_frame();
         fprintf(f, "%016llx\n", screen_hash());
     }
@@ -103,13 +131,64 @@ static long file_size(const char *path) {
     return stat(path, &st) ? -1 : (long)st.st_size;
 }
 
-static int original(const char *rom) {
-    if (start(rom)) return 4;
+static int copy_file(const char *from, const char *to) {
+    FILE *a = fopen(from, "rb"), *b = fopen(to, "wb");
+    int ok = a && b;
+    char buf[64 * 1024];
+    size_t n;
+    while (ok && (n = fread(buf, 1, sizeof buf, a)) > 0) ok = fwrite(buf, 1, n, b) == n;
+    if (a) fclose(a);
+    if (b && fclose(b)) ok = 0;
+    return ok ? 0 : -1;
+}
+
+// Gets the original where its scenario saves.
+static int basic_setup(void) {
     run(600);                                   // no disk: Check startup device!
     kegs_machine_ctrl_reset(0);
     run(120);                                   // BASIC
     type("10 I = I + 1: PRINT I;\" \";: GOTO 10\rRUN\r");
     run(120);
+    return 0;
+}
+
+#define DESK_DISK "desk.po"     // the disk the original runs on
+#define SAVED_DISK "saved.po"   // its copy at the save, as SaveStateDisks keeps
+#define BOOT_FRAMES 6000        // at 8 MHz; GS/OS takes about 1000
+
+extern int g_cur_a2_stat;
+
+// GS/OS from 3.5" drive 1 at 8 MHz, until the Finder sits still with the
+// drive off; then the stock 2.8 MHz for a second before the save, and the
+// disk copied as the app does (flushed first).
+static int desktop_setup(const char *rom, const char *gsos) {
+    if (copy_file(gsos, DESK_DISK)) return 6;
+    kegs_machine_set_startup_slot(5);
+    kegs_machine_new(rom, DESK_DISK, 5, NULL, 0);
+    kegs_machine_set_speed_percent(KEGS_MAX_SPEED_PERCENT);
+    unsigned long long last = 0;
+    int still = 0, frame = 0;
+    for (; frame < BOOT_FRAMES && still < 300; frame++) {
+        kegs_machine_frame();
+        unsigned long long h = screen_hash();
+        int shr = (g_cur_a2_stat & ALL_STAT_SUPER_HIRES) != 0;
+        int idle = kegs_machine_drive_light(5, 0).light == 0;
+        still = (shr && idle && h == last) ? still + 1 : 0;
+        last = h;
+    }
+    CHECK(still >= 300, "GS/OS reached a still desktop (%d frames at 8 MHz)", frame);
+    if (still < 300) return 1;
+    kegs_machine_set_speed_percent(100);
+    run(60);
+    kegs_machine_flush_all();
+    if (copy_file(DESK_DISK, SAVED_DISK)) return 6;
+    return 0;
+}
+
+static int original(const char *rom, const char *gsos) {
+    if (start(rom)) return 4;
+    int ret = s_desktop ? desktop_setup(rom, gsos) : basic_setup();
+    if (ret) return ret;
 
     struct timespec t0, t1;
     clock_gettime(CLOCK_MONOTONIC, &t0);
@@ -171,6 +250,18 @@ static void not_a_save(byte *p, size_t *len) { (void)len; memcpy(p, "PNG\r\n", 5
 
 static int copy(const char *rom) {
     if (start(rom)) return 4;
+    if (s_desktop) {
+        // As launchBookmarkLocked: a fresh machine with the save's disk
+        // copy in the drive, and the load before its first frame.
+        kegs_machine_set_startup_slot(5);
+        kegs_machine_new(rom, SAVED_DISK, 5, NULL, 0);
+        int loaded = kegs_state_load(STATE);
+        CHECK(loaded == 0, "load in a new process (%s)", loaded ? kegs_state_error() : "no error");
+        if (loaded) return 1;
+        play_script("copy.txt");
+        kegs_dump_state("copy.bin");
+        return 0;
+    }
     run(30);                                    // a fresh machine, already running
 
     FILE *f = fopen(STATE, "rb");
@@ -222,10 +313,11 @@ static int compare(void) {
     return differs;
 }
 
-static int spawn(const char *self, const char *mode, const char *rom) {
+static int spawn(const char *self, const char *mode, const char *scenario, const char *rom,
+                 const char *gsos) {
     pid_t pid = fork();
     if (pid == 0) {
-        execl(self, self, mode, rom, (char *)NULL);
+        execl(self, self, mode, scenario, rom, gsos, (char *)NULL);
         _exit(127);
     }
     int status = 0;
@@ -233,38 +325,57 @@ static int spawn(const char *self, const char *mode, const char *rom) {
     return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
 }
 
+// One scenario, in its own folder under the scratch dir. Each run is a
+// process of its own: the copy starts from nothing, as the app does after
+// Android closes it.
+static void scenario(const char *self, const char *name, const char *rom, const char *gsos) {
+    fprintf(s_out, "-- %s\n", name);
+    mkdir(name, 0777);
+    if (chdir(name)) {
+        CHECK(0, "%s: scratch folder", name);
+        return;
+    }
+    int ret = spawn(self, "original", name, rom, gsos);
+    CHECK(ret == 0, "the original ran and saved (exit %d)", ret);
+    if (ret == 0) {
+        ret = spawn(self, "copy", name, rom, gsos);
+        CHECK(ret == 0, "the copy loaded and ran (exit %d)", ret);
+    }
+    if (ret == 0) compare();
+    if (chdir("..")) s_fail++;
+}
+
 int main(int argc, char **argv) {
     s_out = fdopen(dup(1), "w");
     setvbuf(s_out, NULL, _IONBF, 0);
 
-    // The two runs: "kegs_state_test original|copy <rom>", in the scratch dir.
-    if (argc == 3 && (!strcmp(argv[1], "original") || !strcmp(argv[1], "copy"))) {
-        freopen(!strcmp(argv[1], "original") ? "original.log" : "copy.log", "w", stdout);
-        int ret = !strcmp(argv[1], "original") ? original(argv[2]) : copy(argv[2]);
+    // The two runs: "kegs_state_test original|copy <scenario> <rom> <gsos>",
+    // in the scenario's folder.
+    if (argc == 5 && (!strcmp(argv[1], "original") || !strcmp(argv[1], "copy"))) {
+        int orig = !strcmp(argv[1], "original");
+        s_desktop = !strcmp(argv[2], "desktop");
+        freopen(orig ? "original.log" : "copy.log", "w", stdout);
+        int ret = orig ? original(argv[3], argv[4]) : copy(argv[3]);
         return ret ? ret : (s_fail ? 1 : 0);
     }
-    if (argc != 3) {
-        fprintf(stderr, "usage: %s <rom03> <scratch dir>\n", argv[0]);
+    if (argc != 3 && argc != 4) {
+        fprintf(stderr, "usage: %s <rom03> <scratch dir> [GS/OS 6.0.1 disk]\n", argv[0]);
         return 2;
     }
     if (access(argv[1], R_OK)) {
         printf("skipped: no IIgs ROM at \"%s\" (set KEGS_TEST_ROM03)\n", argv[1]);
         return SKIP;
     }
-    char self[1024], rom[1024];
+    char self[1024], rom[1024], gsos[1024] = "";
     ssize_t n = readlink("/proc/self/exe", self, sizeof self - 1);
-    if (n <= 0 || !realpath(argv[1], rom) || chdir(argv[2])) return 2;
+    if (n <= 0 || !realpath(argv[1], rom)) return 2;
+    if (argc == 4 && !realpath(argv[3], gsos)) gsos[0] = 0;
+    if (chdir(argv[2])) return 2;
     self[n] = 0;
 
-    // Each run is a process of its own: the copy starts from nothing, as
-    // the app does after Android closes it.
-    int ret = spawn(self, "original", rom);
-    CHECK(ret == 0, "the original ran and saved (exit %d)", ret);
-    if (ret) return 1;
-    ret = spawn(self, "copy", rom);
-    CHECK(ret == 0, "the copy loaded and ran (exit %d)", ret);
-    if (ret) return 1;
-    compare();
+    scenario(self, "basic", rom, "-");
+    if (gsos[0]) scenario(self, "desktop", rom, gsos);
+    else fprintf(s_out, "skip  desktop: no GS/OS disk (set KEGS_TEST_DISK)\n");
     fprintf(s_out, s_fail ? "%d FAILED\n" : "all passed\n", s_fail);
     return s_fail ? 1 : 0;
 }

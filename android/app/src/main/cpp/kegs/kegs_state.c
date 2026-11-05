@@ -31,7 +31,7 @@
 #define MAGIC "KEGSSAVE"
 #define ROM_BYTES (256 * 1024)      // g_rom_fc_ff_ptr (engine_c.c), zeroed before a ROM is read
 #define SLOW_RAM_BYTES (128 * 1024) // banks E0 and E1
-#define MAX_FIELDS 32
+#define MAX_FIELDS 48
 #define MAX_SECTIONS 16
 // sim65816.c's MAX_EVENTS. KEGS can't queue more, so a save can't hold more.
 #define MAX_SAVED_EVENTS 64
@@ -51,6 +51,14 @@ typedef struct {
 } Field;
 
 #define FIELD(var) { &(var), (word32)sizeof(var) }
+
+// A section's fields function ends with this: copies its list out, and
+// won't compile if the list is longer than MAX_FIELDS.
+#define RETURN_FIELDS(out, all) do { \
+        _Static_assert(sizeof(all) / sizeof((all)[0]) <= MAX_FIELDS, "raise MAX_FIELDS"); \
+        memcpy((out), (all), sizeof(all)); \
+        return (int)(sizeof(all) / sizeof((all)[0])); \
+    } while (0)
 
 typedef struct {
     char tag[5];
@@ -75,8 +83,7 @@ static int cpu_fields(Field *f) {
         FIELD(engine.yreg), FIELD(engine.stack), FIELD(engine.dbank), FIELD(engine.direct),
         FIELD(engine.psr), FIELD(g_wait_pending), FIELD(g_stp_pending), FIELD(g_irq_pending),
     };
-    memcpy(f, all, sizeof all);
-    return (int)(sizeof all / sizeof all[0]);
+    RETURN_FIELDS(f, all);
 }
 
 // time: the cycle counter, the frame counter (ADB key repeat, the clock
@@ -109,8 +116,7 @@ static int time_fields(Field *f) {
         FIELD(g_scan_int_events), FIELD(g_25sec_cntr), FIELD(g_1sec_cntr),
         FIELD(s_num_events), FIELD(s_events),
     };
-    memcpy(f, all, sizeof all);
-    return (int)(sizeof all / sizeof all[0]);
+    RETURN_FIELDS(f, all);
 }
 
 static void time_before_save(void) {
@@ -166,8 +172,7 @@ static int soft_fields(Field *f) {
         FIELD(g_zipgs_unlock), FIELD(g_zipgs_reg_c059), FIELD(g_zipgs_reg_c05a),
         FIELD(g_zipgs_reg_c05b), FIELD(g_zipgs_reg_c05c), FIELD(g_em_emubyte_cnt),
     };
-    memcpy(f, all, sizeof all);
-    return (int)(sizeof all / sizeof all[0]);
+    RETURN_FIELDS(f, all);
 }
 
 static void soft_after_load(void) {
@@ -190,8 +195,7 @@ extern byte g_cur_border_colors[270];
 
 static int video_fields(Field *f) {
     Field all[] = { FIELD(g_cur_a2_stat), FIELD(g_flash_count), FIELD(g_vbl_border_color) };
-    memcpy(f, all, sizeof all);
-    return (int)(sizeof all / sizeof all[0]);
+    RETURN_FIELDS(f, all);
 }
 
 static void video_after_load(void) {
@@ -205,6 +209,57 @@ static void video_after_load(void) {
     g_full_refresh_needed = (word32)-1;
 }
 
+// adb: the ADB microcontroller (keyboard and mouse): its modes, RAM, a
+// command half sent, the data waiting, keys typed and not yet read, and
+// the mouse (position, button, the moves queued). Not saved: which keys
+// are held now (g_key_down, g_virtual_key_up, g_c025_val's modifiers),
+// the paste buffer, and the host pointer: those are the phone's, and a
+// key saved held would stay down after the load.
+
+extern word32 g_adb_repeat_delay, g_adb_repeat_rate, g_adb_repeat_info, g_adb_char_set,
+    g_adb_layout_lang, g_adb_interrupt_byte, g_adb_cmd, g_adb_cmd_data[16], g_adb_data[16],
+    g_c027_val, g_adb_mode, g_adb_repeat_vbl;
+extern int g_adb_state, g_adb_cmd_len, g_adb_cmd_so_far, g_adb_data_pending;
+extern byte adb_memory[256];
+extern int g_mouse_a2_x, g_mouse_a2_y, g_mouse_a2_button, g_mouse_fifo_pos, g_mouse_raw_x,
+    g_mouse_raw_y, g_adb_mouse_valid_data, g_adb_mouse_coord;
+extern int g_kbd_read_no_update, g_kbd_chars_buffered, g_kbd_buf[8];
+extern int g_kbd_dev_addr, g_mouse_dev_addr, g_kbd_ctl_addr, g_mouse_ctl_addr;
+extern int g_kbd_reg0_pos, g_kbd_reg0_data[16], g_kbd_reg3_16bit;
+
+// adb.c's Mouse_fifo, ADB_MOUSE_FIFO of them (KEGS 1.38 is vendored).
+typedef struct { dword64 dfcyc; int x, y, buttons; } AdbMouseFifo;
+extern AdbMouseFifo g_mouse_fifo[8];
+
+static int adb_fields(Field *f) {
+    Field all[] = {
+        FIELD(g_adb_repeat_delay), FIELD(g_adb_repeat_rate), FIELD(g_adb_repeat_info),
+        FIELD(g_adb_char_set), FIELD(g_adb_layout_lang), FIELD(g_adb_interrupt_byte),
+        FIELD(g_adb_state), FIELD(g_adb_cmd), FIELD(g_adb_cmd_len), FIELD(g_adb_cmd_so_far),
+        FIELD(g_adb_cmd_data), FIELD(g_adb_data), FIELD(g_adb_data_pending), FIELD(g_c027_val),
+        FIELD(adb_memory), FIELD(g_adb_mode), FIELD(g_mouse_a2_x), FIELD(g_mouse_a2_y),
+        FIELD(g_mouse_a2_button), FIELD(g_mouse_fifo_pos), FIELD(g_mouse_fifo),
+        FIELD(g_mouse_raw_x), FIELD(g_mouse_raw_y), FIELD(g_adb_mouse_valid_data),
+        FIELD(g_adb_mouse_coord), FIELD(g_kbd_read_no_update), FIELD(g_kbd_chars_buffered),
+        FIELD(g_kbd_buf), FIELD(g_adb_repeat_vbl), FIELD(g_kbd_dev_addr),
+        FIELD(g_mouse_dev_addr), FIELD(g_kbd_ctl_addr), FIELD(g_mouse_ctl_addr),
+        FIELD(g_kbd_reg0_pos), FIELD(g_kbd_reg0_data), FIELD(g_kbd_reg3_16bit),
+    };
+    RETURN_FIELDS(f, all);
+}
+
+// clk: the clock chip, part way through a read or write ($C033/$C034 are
+// in soft). Not the time: after a load the IIgs reads the time now, as a
+// real one would after being off. Battery RAM isn't saved either: it's
+// the machine's settings (startup slot, slot 4, ...), which the app keeps.
+
+extern int g_clk_mode, g_clk_read, g_clk_reg1;
+
+static int clk_fields(Field *f) {
+    Field all[] = { FIELD(g_clk_mode), FIELD(g_clk_read), FIELD(g_clk_reg1) };
+    RETURN_FIELDS(f, all);
+}
+
 // In the order a load applies them: the clock before what's timed by it,
 // the RAM and switches before the memory map and the picture built from
 // them.
@@ -214,6 +269,8 @@ static const Section s_sections[] = {
     { "ram ", 1, ram_fields, NULL, NULL },
     { "soft", 1, soft_fields, NULL, soft_after_load },
     { "vid ", 1, video_fields, NULL, video_after_load },
+    { "adb ", 1, adb_fields, NULL, NULL },
+    { "clk ", 1, clk_fields, NULL, NULL },
 };
 #define NUM_SECTIONS ((int)(sizeof s_sections / sizeof s_sections[0]))
 
