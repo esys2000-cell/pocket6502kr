@@ -124,25 +124,34 @@ static void open_audio(void) {
 }
 
 // Once a second on the emulator thread: how the sound went (see
-// KegsAudioStats) and how late frames ran. Every second for the first 10
-// after a machine starts (a game's start-up music), then only when the
-// sound ran short or overflowed. For the stutter in IIGS_DESIGN.md
+// KegsAudioStats) and how late frames ran. Every second for the first 30
+// after a machine starts (a boot's loading, then a game's start-up music),
+// then only when something went wrong. For the stutter in IIGS_DESIGN.md
 // section 12: short reads with late frames point at the emulator thread;
-// short reads without them, at the clocks drifting.
-#define AUDIO_LOG_ALWAYS_SECONDS 10
+// short reads without them, at the clocks drifting; xruns, at the audio
+// layer below the app; dropouts with none of those, at the sound KEGS made.
+#define AUDIO_LOG_ALWAYS_SECONDS 30
 static int s_audio_log_seconds;     // since the machine started
 static int s_late_frames;           // frames that ended after their slot
 static int64_t s_slowest_frame_ns;
 
+static int32_t s_last_xruns;        // the stream's glitch count at the last log
+
 static void log_audio_second(void) {
     KegsAudioStats a;
     kegs_audio_take_stats(&a);
+    // The audio layer's own glitches (missed deadlines below the app).
+    int32_t xruns_now = s_stream ? AAudioStream_getXRunCount(s_stream) : 0;
+    int32_t xruns = xruns_now - s_last_xruns;
+    s_last_xruns = xruns_now;
     int always = s_audio_log_seconds++ < AUDIO_LOG_ALWAYS_SECONDS;
-    if (always || a.short_reads || a.dropped) {
+    if (always || a.short_reads || a.dropped || xruns > 0 || a.dropouts) {
         LOGI("audio %ds: %u reads, %u short (%u frames silent), %u dropped, "
-             "fill %u (min %u), %d late frames, slowest %.1f ms",
+             "fill %u (min %u), %d late frames, slowest %.1f ms, %d xruns; "
+             "KEGS: %u sound + %u silent frames, %u gaps; heard: %u quiet reads, %u dropouts",
              s_audio_log_seconds, a.reads, a.short_reads, a.missing, a.dropped,
-             a.fill, a.min_fill, s_late_frames, s_slowest_frame_ns / 1e6);
+             a.fill, a.min_fill, s_late_frames, s_slowest_frame_ns / 1e6, xruns,
+             a.sound_frames, a.silent_frames, a.silent_gaps, a.quiet_reads, a.dropouts);
     }
     s_late_frames = 0;
     s_slowest_frame_ns = 0;
@@ -339,6 +348,7 @@ Java_com_pocket6502_core_KegsNative_nativeRun(JNIEnv *env, jclass cls) {
     s_audio_log_seconds = 0;
     s_late_frames = 0;
     s_slowest_frame_ns = 0;
+    s_last_xruns = s_stream ? AAudioStream_getXRunCount(s_stream) : 0;
     if (pthread_create(&s_thread, NULL, emu_thread, NULL) != 0) {
         set_error("Can't start the emulator thread");
         return;

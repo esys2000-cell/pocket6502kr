@@ -63,6 +63,10 @@ set(KEGS_TEST_PRODOS "${REPO_ROOT}/AppleWin-audetto/bin/ProDOS_2_4_3.po"
 add_executable(kegs_disk_test kegs_disk_test.c kegs_test_util.c)
 target_link_libraries(kegs_disk_test kegs_machine)
 
+# Not a test: records a IIgs game's sound to a WAV (kegs_sound_record.c).
+add_executable(kegs_sound_record kegs_sound_record.c kegs_test_util.c)
+target_link_libraries(kegs_sound_record kegs_machine)
+
 # Each test gets its own scratch folder (config.kegs, kegs.log).
 foreach(t kegs_input kegs_relaunch kegs_disk kegs_state)
   file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/${t}_run")
