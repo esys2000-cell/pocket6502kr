@@ -136,11 +136,15 @@ int main(int argc, char **argv) {
         }
         if (i >= doc_from * 60 && i <= doc_to * 60) {
             // KEGS_REC_DOCRAM=path: the Ensoniq's 64 KB of sound RAM, once,
-            // at the first frame logged.
+            // at the first frame logged; with a %d in it, every frame logged
+            // (the %d is the frame).
             static int dumped;
             const char *ram = getenv("KEGS_REC_DOCRAM");
-            if (ram && !dumped++) {
-                FILE *r = fopen(ram, "wb");
+            int every = ram && strstr(ram, "%d");
+            if (ram && (every || !dumped++)) {
+                char name[512];
+                snprintf(name, sizeof name, ram, i);
+                FILE *r = fopen(name, "wb");
                 if (r) { fwrite(doc_ram, 1, 0x10000, r); fclose(r); }
             }
             fprintf(g_test_out, "%7.3f", i / 60.0);
