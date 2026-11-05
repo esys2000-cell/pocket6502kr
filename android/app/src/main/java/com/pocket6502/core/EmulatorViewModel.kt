@@ -33,11 +33,8 @@ import java.util.concurrent.Executors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.asCoroutineDispatcher
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.withContext
@@ -133,7 +130,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         KegsBridge.dataDirectory = java.io.File(application.filesDir, "kegs").absolutePath
     }
 
-    private val _state = MutableStateFlow(
+    /** What the screen is told (see [UiFeedback]). */
+    private val ui = UiFeedback(
         EmulatorUiState(
             audioMuted = prefs.audioMuted,
             speakerVolumePercent = prefs.speakerVolumePercent,
@@ -156,7 +154,13 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             )
         )
     )
-    val state: StateFlow<EmulatorUiState> = _state.asStateFlow()
+    val state: StateFlow<EmulatorUiState> = ui.state
+
+    /** Toasts over the game (see [UiFeedback.notices]). */
+    val notices: SharedFlow<Notice> = ui.notices
+
+    /** Disks that couldn't be opened (see [UiFeedback.diskUnavailable]). */
+    val diskUnavailable: SharedFlow<String> = ui.diskUnavailable
 
     /**
      * Every key press, fire button and joystick move goes through here (touch
@@ -166,9 +170,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
      */
     val keyInput = KeyInputHandler(
         bridge = bridge,
-        keyboardFamily = { _state.value.keyboardFamily },
+        keyboardFamily = { ui.current.keyboardFamily },
         touchHaptic = {
-            val h = _state.value.haptics
+            val h = ui.current.haptics
             if (h.enabled) touchHaptics.buzz(h.strengthPercent, h.lengthMs)
         }
     )
@@ -191,32 +195,32 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     // --- Haptics ---
 
     fun setHapticsEnabled(enabled: Boolean) {
-        _state.update { it.copy(haptics = it.haptics.copy(enabled = enabled)) }
+        ui.update { it.copy(haptics = it.haptics.copy(enabled = enabled)) }
         prefs.hapticsEnabled = enabled
         if (enabled) testHaptic()
     }
 
     fun setHapticStrength(percent: Int) {
         val value = percent.coerceIn(Pocket6502Constants.PERCENT_RANGE)
-        _state.update { it.copy(haptics = it.haptics.copy(strengthPercent = value)) }
+        ui.update { it.copy(haptics = it.haptics.copy(strengthPercent = value)) }
         prefs.hapticStrengthPercent = value
     }
 
     fun setHapticLength(ms: Int) {
         val value = ms.coerceIn(TouchHaptics.MIN_LENGTH_MS, TouchHaptics.MAX_LENGTH_MS)
-        _state.update { it.copy(haptics = it.haptics.copy(lengthMs = value)) }
+        ui.update { it.copy(haptics = it.haptics.copy(lengthMs = value)) }
         prefs.hapticLengthMs = value
     }
 
     /** One buzz with the current settings, e.g. when a slider is let go. */
     fun testHaptic() {
-        val h = _state.value.haptics
+        val h = ui.current.haptics
         touchHaptics.buzz(h.strengthPercent, h.lengthMs)
     }
 
     /** One on-screen key press outside the Apple keyboard (INPUT → WORDS), if haptics are on. */
     fun keyHaptic() {
-        val h = _state.value.haptics
+        val h = ui.current.haptics
         if (h.enabled) touchHaptics.buzz(h.strengthPercent, h.lengthMs)
     }
 
@@ -265,8 +269,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         bridge = bridge,
         scope = viewModelScope + Dispatchers.Default,
         alive = { nativeAlive },
-        onDiskActivity = { activity -> _state.update { it.copy(diskActivity = activity) } },
-        onNotice = { text -> notices.tryEmit(Notice(text, long = true)) }
+        onDiskActivity = { activity -> ui.update { it.copy(diskActivity = activity) } },
+        onNotice = { text -> ui.notice(text, long = true) }
     )
 
     /** A boot is queued or running: further RESET taps while not running are ignored. */
@@ -318,36 +322,34 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     fun missingRoms(modelId: Int, hardDisk: Boolean): List<RomStatus> = roms.missingFor(modelId, hardDisk)
 
     fun refreshRomStatuses() {
-        _state.update { it.copy(
+        ui.update { it.copy(
             romStatuses = RomRepository.statuses(context)
         ) }
     }
 
     fun dismissRomSetup() {
-        _state.update { it.copy(showRomSetup = false) }
+        ui.update { it.copy(showRomSetup = false) }
     }
 
-    fun dismissError() {
-        _state.update { it.copy(errorMsg = "") }
-    }
+    fun dismissError() = ui.dismissReport()
 
     fun showRomSetup(message: String? = null) {
         refreshRomStatuses()
-        _state.update { it.copy(
+        ui.update { it.copy(
             showRomSetup = true,
             romSetupMessage = message
         ) }
     }
 
     fun importRomFolder(uri: Uri) {
-        _state.update { it.copy(romSetupBusy = true, romSetupMessage = null) }
+        ui.update { it.copy(romSetupBusy = true, romSetupMessage = null) }
         // In machine.exclusive so it never rewrites ROM files while a boot reads them.
         launchMachineOp {
             runCatching {
                 RomRepository.importFolder(context, uri)
             }.onSuccess { result ->
                 prefs.romFolderUri = uri
-                _state.update { it.copy(
+                ui.update { it.copy(
                     romFolderUri = uri,
                     romStatuses = result.statuses,
                     romSetupMessage = null,
@@ -355,7 +357,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 ) }
             }.onFailure { failure ->
                 refreshRomStatuses()
-                _state.update { it.copy(
+                ui.update { it.copy(
                     romSetupMessage = "ROM import failed: ${failure.message}",
                     romSetupBusy = false
                 ) }
@@ -368,13 +370,13 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
      * the outcome; whether booting [modelId] can go ahead (see [RomSetup.beforeBoot]).
      */
     private suspend fun syncRomsForBoot(modelId: Int, hardDisk: Boolean): RomSetup.BootCheck {
-        val folder = _state.value.romFolderUri
+        val folder = ui.current.romFolderUri
         val reimport: (suspend () -> List<RomStatus>)? =
             folder?.let { f -> suspend { RomRepository.importFolder(context, f).statuses } }
         val rescanning = reimport != null && !BuildConfig.BUNDLED_ROMS
-        if (rescanning) _state.update { it.copy(romSetupBusy = true) }
+        if (rescanning) ui.update { it.copy(romSetupBusy = true) }
         val check = roms.beforeBoot(modelId, hardDisk, reimport)
-        _state.update { s -> s.copy(
+        ui.update { s -> s.copy(
             romStatuses = check.statuses ?: s.romStatuses,
             romSetupMessage = when {
                 check.showSetup != null -> check.showSetup
@@ -387,22 +389,6 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         return check
     }
 
-    /**
-     * Adds [messages] to the OK dialog. Messages are only ever added (a line
-     * already showing isn't repeated); only OK ([dismissError]) clears them,
-     * so one step can't wipe what an earlier one reported.
-     */
-    private fun report(messages: List<String>) {
-        val lines = messages.flatMap { it.lines() }.filter { it.isNotBlank() }
-        if (lines.isEmpty()) return
-        _state.update { s ->
-            val showing = s.errorMsg.lines().filter { it.isNotBlank() }
-            s.copy(errorMsg = (showing + lines.filter { it !in showing }).joinToString("\n"))
-        }
-    }
-
-    private fun report(message: String) = report(listOf(message))
-
     // --- Boot & lifecycle ---
     // All of these run inside machine.exclusive, so only one start/stop is
     // ever in flight. MachineController runs the native calls on the control thread.
@@ -413,7 +399,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     /** Stops the running machine, if any. Call inside machine.exclusive. */
     private suspend fun stopMachineLocked() {
         polls.stop()
-        _state.update { it.copy(nativeReady = false, emuRunning = false, runningGame = null) }
+        ui.update { it.copy(nativeReady = false, emuRunning = false, runningGame = null) }
         machine.stop()
         // The poll's last word was "idle": show what the disks keep instead.
         showKeptWriteProtect()
@@ -433,7 +419,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     private fun gameFromDrives(): RunningGame? = RunningGame.fromDrives(
         hdDisk = diskSlots.currentHdPath, hdPath = diskSlots.folderPath(DiskSlotManager.DRIVE_HD),
         d1Disk = diskSlots.currentDiskPath, d1Path = diskSlots.folderPath(DiskSlotManager.DRIVE_1),
-        current = _state.value.runningGame
+        current = ui.current.runningGame
     )
 
     /** The game a save was made from; older saves fall back to their disks. */
@@ -457,7 +443,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
      */
     private suspend fun withRomsLocked(start: suspend () -> List<String>): List<String>? {
         val hardDisk = diskSlots.cachedDisk(DiskSlotManager.DRIVE_HD) != null
-        val romSync = syncRomsForBoot(_state.value.appleModel.nativeId, hardDisk)
+        val romSync = syncRomsForBoot(ui.current.appleModel.nativeId, hardDisk)
         if (!romSync.canBoot) return null
         return listOfNotNull(romSync.warning) + start()
     }
@@ -476,7 +462,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     ): List<String> {
         // The System disk step reads and moves the drives' disks: no machine may have them open.
         if (nativeAlive) stopMachineLocked()
-        val systemDiskWarnings = if (_state.value.appleModel == AppleModel.IIGS) {
+        val systemDiskWarnings = if (ui.current.appleModel == AppleModel.IIGS) {
             prepareIigsStartLocked()
         } else emptyList()
         return systemDiskWarnings + startMachineLocked(game, autoStart, afterInit)
@@ -498,14 +484,14 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         if (nativeAlive) stopMachineLocked()
         val diskFile = diskSlots.cachedDisk(DiskSlotManager.DRIVE_1)
         val hdFile = diskSlots.cachedDisk(DiskSlotManager.DRIVE_HD)
-        val modelId = _state.value.appleModel.nativeId
+        val modelId = ui.current.appleModel.nativeId
         val missing = missingRoms(modelId, hardDisk = hdFile != null)
         if (missing.isNotEmpty()) {
-            _state.update { it.copy(emuRunning = false) }
+            ui.update { it.copy(emuRunning = false) }
             showRomSetup(RomSetup.missingMessage("Missing required ROMs: ", missing))
             return emptyList()
         }
-        val current = _state.value
+        val current = ui.current
         val config = MachineConfig(
             diskPath = diskFile?.absolutePath,
             disk2Path = diskSlots.cachedDisk(DiskSlotManager.DRIVE_2)?.absolutePath,
@@ -528,18 +514,18 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             is StartResult.Failed -> {
                 val nativeErr = result.error
                 if (nativeErr.startsWith("Missing required user-supplied ROM:")) {
-                    _state.update { it.copy(emuRunning = false) }
+                    ui.update { it.copy(emuRunning = false) }
                     showRomSetup(nativeErr)
                 } else {
-                    _state.update { it.copy(emuRunning = false) }
-                    report("Emulator initialization failed: $nativeErr")
+                    ui.update { it.copy(emuRunning = false) }
+                    ui.report("Emulator initialization failed: $nativeErr")
                 }
                 return emptyList()
             }
             is StartResult.Started -> {
                 // A game is running: the CONTINUE offer has had its chance
                 // (the session is still in ▶ LOAD as AUTOSAVE SESSION).
-                _state.update { it.copy(
+                ui.update { it.copy(
                     nativeReady = true, emuRunning = true, runningGame = game,
                     sessionOffer = null
                 ) }
@@ -561,22 +547,22 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         val prepared = systemDisk.prepareStart()
         // Only a start that used the System disk learns whether it's there.
         when (prepared) {
-            is IigsSystemDiskStarter.Prepared.Missing -> _state.update { it.copy(iigsSystemDiskMissing = true) }
+            is IigsSystemDiskStarter.Prepared.Missing -> ui.update { it.copy(iigsSystemDiskMissing = true) }
             IigsSystemDiskStarter.Prepared.Moved -> {
-                _state.update { it.copy(iigsSystemDiskMissing = false) }
+                ui.update { it.copy(iigsSystemDiskMissing = false) }
                 syncDiskPathState()
                 showKeptWriteProtect()
             }
             else -> Unit
         }
-        prepared.question?.let { q -> _state.update { it.copy(iigsSystemDiskQuestion = q) } }
-        prepared.notice?.let { notices.tryEmit(Notice(it, long = true)) }
+        prepared.question?.let { q -> ui.update { it.copy(iigsSystemDiskQuestion = q) } }
+        prepared.notice?.let { ui.notice(it, long = true) }
         return listOfNotNull(prepared.message)
     }
 
     /** The System disk question was answered (either way): the game goes on as it started. */
     fun dismissIigsSystemDiskQuestion() {
-        _state.update { it.copy(iigsSystemDiskQuestion = null) }
+        ui.update { it.copy(iigsSystemDiskQuestion = null) }
     }
 
     /**
@@ -588,17 +574,17 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         launchMachineOp {
             when (systemDisk.choose(uri, name, folderPath)) {
                 IigsSystemDiskStarter.Choice.CHOSEN -> {
-                    _state.update { it.copy(iigsSystemDisk = systemDisk.chosen, iigsSystemDiskMissing = false) }
-                    notices.tryEmit(Notice("IIgs System disk: $name"))
-                    if (nativeAlive && _state.value.appleModel == AppleModel.IIGS && systemDisk.gameNeedsIt()) {
-                        bootDrivesLocked(gameFromDrives())?.let(::report)
+                    ui.update { it.copy(iigsSystemDisk = systemDisk.chosen, iigsSystemDiskMissing = false) }
+                    ui.notice("IIgs System disk: $name")
+                    if (nativeAlive && ui.current.appleModel == AppleModel.IIGS && systemDisk.gameNeedsIt()) {
+                        bootDrivesLocked(gameFromDrives())?.let(ui::report)
                     }
                 }
-                IigsSystemDiskStarter.Choice.NOT_GSOS -> report(
+                IigsSystemDiskStarter.Choice.NOT_GSOS -> ui.report(
                     "$name doesn't start GS/OS, so it can't be the IIgs System disk.\n" +
                         "Choose a GS/OS system disk, such as System 6.0.1."
                 )
-                IigsSystemDiskStarter.Choice.UNAVAILABLE -> report(diskUnavailableMessage(name))
+                IigsSystemDiskStarter.Choice.UNAVAILABLE -> ui.report(diskUnavailableMessage(name))
             }
         }
     }
@@ -606,7 +592,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     /** The GS/OS row's eject: no System disk any more. */
     fun clearIigsSystemDisk() {
         systemDisk.clear()
-        _state.update { it.copy(iigsSystemDisk = null, iigsSystemDiskMissing = false) }
+        ui.update { it.copy(iigsSystemDisk = null, iigsSystemDiskMissing = false) }
     }
 
     /** The disk browser opened: say if the chosen System disk has gone since. */
@@ -614,18 +600,18 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         val ref = systemDisk.chosen ?: return
         viewModelScope.launch {
             val missing = !systemDisk.chosenIsThere()
-            if (systemDisk.chosen == ref) _state.update { it.copy(iigsSystemDiskMissing = missing) }
+            if (systemDisk.chosen == ref) ui.update { it.copy(iigsSystemDiskMissing = missing) }
         }
     }
 
     fun resetOrBoot() {
         val action = machine.resetAction(
-            running = _state.value.emuRunning,
+            running = ui.current.emuRunning,
             hardDiskInDrive = diskSlots.hasDisk(DiskSlotManager.DRIVE_HD)
         )
         if (action == ResetAction.WARM_RESET) {
             // RESET starts what's in the drives: that becomes the running game.
-            _state.update { it.copy(runningGame = gameFromDrives()) }
+            ui.update { it.copy(runningGame = gameFromDrives()) }
             viewModelScope.launch { machine.warmReset() }
             return
         }
@@ -636,8 +622,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         launchMachineOp {
             try {
                 // Something else (a bookmark load) may have booted meanwhile.
-                if (!restart && _state.value.emuRunning) return@launchMachineOp
-                bootDrivesLocked(gameFromDrives())?.let(::report)
+                if (!restart && ui.current.emuRunning) return@launchMachineOp
+                bootDrivesLocked(gameFromDrives())?.let(ui::report)
             } finally {
                 bootQueued = false
             }
@@ -687,13 +673,13 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         }
         syncDiskPathState()
         if (mountError != null) {
-            report(warnings + mountError)
+            ui.report(warnings + mountError)
             return
         }
 
         bookmark.appleModelId?.let { modelId -> useModel(AppleModel.fromNativeIdOrDefault(modelId)) }
         // A speed the model doesn't offer (a bookmark from another machine) keeps the model's own.
-        val bookmarkSpeed = bookmark.speedPercent?.takeIf { it in _state.value.speedPresets }
+        val bookmarkSpeed = bookmark.speedPercent?.takeIf { it in ui.current.speedPresets }
         val statePath = bookmark.saveStatePath
         val game = gameFromBookmark(bookmark)
         val applyBookmark: EmulatorBridgeApi.() -> List<String> = {
@@ -721,12 +707,12 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         // The ROMs stopped the boot (the ROM screen says why): still show
         // what happened to the disks.
         if (bootWarnings == null) {
-            report(warnings)
+            ui.report(warnings)
             return
         }
         warnings += bootWarnings
         if (nativeAlive) {
-            _state.update { it.copy(
+            ui.update { it.copy(
                 videoMode = bookmark.videoModeIndex?.let { idx -> VideoMode.fromIndexOrDefault(idx) } ?: it.videoMode,
                 // Older saves, and ids from a newer version, keep the current shader.
                 videoShader = ShaderCatalog.byId(bookmark.videoShaderId) ?: it.videoShader,
@@ -737,7 +723,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             ) }
             withContext(Dispatchers.IO) { bookmarkManager.updateLastPlayed(bookmark.id) }
         }
-        report(warnings)
+        ui.report(warnings)
     }
 
     private fun loadStateErrorText(code: Int): String = when (code) {
@@ -813,7 +799,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
      * some games run from memory with no disk in any drive).
      */
     private fun anyDiskMounted(): Boolean {
-        val s = _state.value
+        val s = ui.current
         return !s.currentDiskPath.isNullOrEmpty() || s.currentHdPath != null || s.currentDisk2Path != null ||
             s.runningGame != null
     }
@@ -829,7 +815,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         controls: SavedControls,
         hidden: Boolean
     ): SaveStateCapture.Result {
-        val s = _state.value
+        val s = ui.current
         val saveStatePath = saveStateCapture.saveStatePathFor(id)
         // Flush so the working disk files match the machine state captured
         // with them, then save the state and grab the picture.
@@ -925,14 +911,14 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         launchMachineOp {
             if (!nativeAlive) return@launchMachineOp
             if (prefs.sessionOnStart.saves) saveSessionLocked(controls)
-            report(stopMachineAndWriteBackLocked())
+            ui.report(stopMachineAndWriteBackLocked())
             offerSessionIfAny(OfferOccasion.POWERED_OFF)
         }
     }
 
     /** The CONTINUE panel's ✕: hides it. The session stays in ▶ LOAD as AUTOSAVE SESSION. */
     fun hideSessionOffer() {
-        _state.update { it.copy(sessionOffer = null) }
+        ui.update { it.copy(sessionOffer = null) }
     }
 
     /**
@@ -940,9 +926,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
      * saved where it is: it's in ▶ LOAD as AUTOSAVE SESSION, to resume or delete.
      */
     fun setSessionOnStart(mode: SessionOnStart) {
-        if (mode == _state.value.sessionOnStart) return
+        if (mode == ui.current.sessionOnStart) return
         prefs.sessionOnStart = mode
-        _state.update { it.copy(
+        ui.update { it.copy(
             sessionOnStart = mode,
             // Only CONTINUE shows the panel; switching away hides it.
             sessionOffer = it.sessionOffer?.takeIf { _ -> mode == SessionOnStart.CONTINUE }?.copy(atOnce = false)
@@ -964,7 +950,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     /** CONTINUE was tapped (or the session resumes at once): the offer is done with; the caller loads it. */
     fun consumeSessionOffer() {
-        _state.update { it.copy(sessionOffer = null) }
+        ui.update { it.copy(sessionOffer = null) }
     }
 
     /** Why the last session is being offered: RESUME AT ONCE only applies when the app starts. */
@@ -984,8 +970,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             val session = withContext(Dispatchers.IO) { bookmarkManager.getSession() }
             // Only with nothing running: never over a game that's already going.
-            if (session != null && !nativeAlive && !_state.value.emuRunning) {
-                _state.update { it.copy(sessionOffer = SessionOffer(session, atOnce = atOnce)) }
+            if (session != null && !nativeAlive && !ui.current.emuRunning) {
+                ui.update { it.copy(sessionOffer = SessionOffer(session, atOnce = atOnce)) }
             }
         }
     }
@@ -1021,7 +1007,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         launchMachineOp {
             // Hard disks need the HDD firmware ROM: pick up a newly added one.
             if (targetDrive == DiskSlotManager.DRIVE_HD) {
-                syncRomsForBoot(_state.value.appleModel.nativeId, hardDisk = true).warning?.let(::report)
+                syncRomsForBoot(ui.current.appleModel.nativeId, hardDisk = true).warning?.let(ui::report)
             }
             loadDiskFromUriLocked(uri, name, targetDrive, folderPath)
         }
@@ -1053,13 +1039,13 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             // The machine follows the game (AppleModel.forGame). Switching
             // engines stops the old machine first, so the new disk isn't put in
             // a drive that can't take it (an 800K disk in AppleWin's Disk II).
-            val model = AppleModel.forGame(isIIgsGame, _state.value.appleIIModel)
-            val switching = model != _state.value.appleModel
+            val model = AppleModel.forGame(isIIgsGame, ui.current.appleIIModel)
+            val switching = model != ui.current.appleModel
             if (switching) {
                 if (!switchModelLocked(model, hardDisk)) return@launchMachineOp
                 if (nativeAlive) stopMachineLocked()
             } else if (hardDisk) {
-                syncRomsForBoot(_state.value.appleModel.nativeId, hardDisk = true).warning?.let(::report)
+                syncRomsForBoot(ui.current.appleModel.nativeId, hardDisk = true).warning?.let(ui::report)
             }
             if (!loadDiskFromUriLocked(uri, name, drive, folderPath)) return@launchMachineOp
             if (!diskSlots.hasDisk(drive)) return@launchMachineOp
@@ -1085,12 +1071,12 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             val game = RunningGame(title, name, folderPath, gameDisks)
             if (nativeAlive && !restart) {
                 machine.warmReset()
-                _state.update { it.copy(runningGame = game) }
+                ui.update { it.copy(runningGame = game) }
             } else if (switching) {
                 // switchModelLocked checked the new model's ROMs just now.
-                report(bootLocked(game, autoStart))
+                ui.report(bootLocked(game, autoStart))
             } else {
-                bootDrivesLocked(game, autoStart)?.let(::report)
+                bootDrivesLocked(game, autoStart)?.let(ui::report)
             }
         }
     }
@@ -1122,7 +1108,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                     diskSlots.setWriteProtected(drive, true)
                     showWriteProtect(drive, true)
                     // The OK dialog: it pauses the game until it's read.
-                    report(
+                    ui.report(
                         "This disk is zipped. The IIgs emulator runs it using a temporary unzipped copy. " +
                             "Any writes do not go back to the zip archive thus write-protection stays ON.\n" +
                             "To save games on it, unzip it and put the unzipped disk in the drive."
@@ -1138,7 +1124,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     /** Shows [drive]'s WRITE PROTECT now rather than at the next drive-light poll. */
     private fun showWriteProtect(drive: Int, on: Boolean) {
-        _state.update { state ->
+        ui.update { state ->
             val activity = state.diskActivity
             state.copy(
                 diskActivity = if (drive == DiskSlotManager.DRIVE_1) activity.copy(drive1Protected = on)
@@ -1153,7 +1139,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
      */
     private fun showKeptWriteProtect() {
         if (nativeAlive) return
-        _state.update { it.copy(diskActivity = it.diskActivity.copy(
+        ui.update { it.copy(diskActivity = it.diskActivity.copy(
             drive1Protected = diskSlots.isWriteProtected(DiskSlotManager.DRIVE_1),
             drive2Protected = diskSlots.isWriteProtected(DiskSlotManager.DRIVE_2)
         )) }
@@ -1167,12 +1153,12 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     private suspend fun loadDiskFromUriLocked(uri: Uri, name: String?, targetDrive: Int, folderPath: String?): Boolean {
         val fileName = name ?: uri.lastPathSegment?.substringAfterLast('/') ?: "disk.dsk"
         if (!diskSlots.isSupportedExtension(fileName)) {
-            report("Unsupported: $fileName")
+            ui.report("Unsupported: $fileName")
             return false
         }
         val isHardDisk = targetDrive == DiskSlotManager.DRIVE_HD
         if (isHardDisk) {
-            val missing = missingRoms(_state.value.appleModel.nativeId, hardDisk = true)
+            val missing = missingRoms(ui.current.appleModel.nativeId, hardDisk = true)
             if (missing.isNotEmpty()) {
                 showRomSetup(RomSetup.missingMessage("Hard-disk support requires: ", missing))
                 return false
@@ -1183,16 +1169,16 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             withContext(Dispatchers.IO) { diskSlots.stageFromUri(uri, targetDrive, fileName) }
         } catch (e: DiskSlotManager.DiskUnavailableException) {
             Log.w(LOG_TAG, "can't open $fileName", e)
-            report(diskUnavailableMessage(fileName))
-            diskUnavailable.tryEmit(fileName)
+            ui.report(diskUnavailableMessage(fileName))
+            ui.diskUnavailable(fileName)
             return false
         } catch (e: DiskSlotManager.DiskTooLargeException) {
             val limitMb = DiskSlotManager.MAX_DISK_BYTES / (1024 * 1024)
-            report("$fileName is too large to be an Apple II disk (over $limitMb MB).")
+            ui.report("$fileName is too large to be an Apple II disk (over $limitMb MB).")
             return false
         } catch (e: Exception) {
             Log.w(LOG_TAG, "can't read $fileName", e)
-            report("Couldn't read $fileName: ${e.message}")
+            ui.report("Couldn't read $fileName: ${e.message}")
             return false
         }
         val running = nativeAlive
@@ -1210,7 +1196,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             diskSlots.discardStaged(staged)
             if (diskSlots.hasDisk(targetDrive)) diskSlots.ejectDisk(targetDrive)
             syncDiskPathState()
-            report(messages + "File error: ${e.message}")
+            ui.report(messages + "File error: ${e.message}")
             return false
         }
         if (running) {
@@ -1230,7 +1216,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             }
         }
         syncDiskPathState()
-        report(messages)
+        ui.report(messages)
         return diskSlots.hasDisk(targetDrive)
     }
 
@@ -1238,18 +1224,6 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     private fun diskUnavailableMessage(fileName: String) =
         "$fileName isn't in the folder any more. It may have been renamed, moved or deleted.\n" +
             "Nothing was changed. Tap UPDATE in the disk library to refresh it."
-
-    /**
-     * File names of disks that couldn't be opened: the disk library shows
-     * "Folder changed. UPDATE" when one is emitted.
-     */
-    val diskUnavailable = MutableSharedFlow<String>(extraBufferCapacity = 1)
-
-    /** Short notes shown over the game (a toast that goes by itself): START A PROGRAM's progress. */
-    val notices = MutableSharedFlow<Notice>(extraBufferCapacity = 4)
-
-    /** A toast: [long] stays about 3.5 s, else about 2 s. */
-    data class Notice(val text: String, val long: Boolean = false)
 
     fun ejectDrive(drive: Int) {
         launchMachineOp {
@@ -1281,11 +1255,11 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     }
 
     private fun reportWriteBack(results: List<DiskSlotManager.WriteBackResult>) {
-        report(writeBackMessages(results))
+        ui.report(writeBackMessages(results))
     }
 
     private fun syncDiskPathState() {
-        _state.update { it.copy(
+        ui.update { it.copy(
             currentDiskPath = diskSlots.currentDiskPath,
             currentDisk2Path = diskSlots.currentDisk2Path,
             currentHdPath = diskSlots.currentHdPath
@@ -1313,7 +1287,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                     "${machine.speedLimits(model)}; left out of the menu"
             )
         }
-        _state.update { it.copy(
+        ui.update { it.copy(
             appleModel = model,
             appleIIModel = if (model.isAppleII) model else it.appleIIModel,
             speedPresets = settings.speedPresets(model),
@@ -1327,10 +1301,10 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         requestedModelId = modelId
         launchMachineOp {
             if (requestedModelId != modelId) return@launchMachineOp
-            if (modelId == _state.value.appleModel.nativeId) return@launchMachineOp
+            if (modelId == ui.current.appleModel.nativeId) return@launchMachineOp
             val model = AppleModel.fromNativeIdOrDefault(modelId)
             if (!switchModelLocked(model, hardDisk = diskSlots.currentHdPath != null)) return@launchMachineOp
-            if (nativeAlive) report(bootLocked(gameFromDrives()))
+            if (nativeAlive) ui.report(bootLocked(gameFromDrives()))
         }
     }
 
@@ -1348,29 +1322,29 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             return false
         }
         useModel(model)
-        romSync.warning?.let(::report)
+        romSync.warning?.let(ui::report)
         return true
     }
 
     fun selectVideoMode(modeIndex: Int) {
-        if (modeIndex == _state.value.videoMode.nativeIndex) return
-        _state.update { it.copy(videoMode = VideoMode.fromIndexOrDefault(modeIndex)) }
+        if (modeIndex == ui.current.videoMode.nativeIndex) return
+        ui.update { it.copy(videoMode = VideoMode.fromIndexOrDefault(modeIndex)) }
         val change = settings.videoMode(modeIndex)
-        if (change is MachineSettings.Change.Failed) report(change.message)
+        if (change is MachineSettings.Change.Failed) ui.report(change.message)
     }
 
     fun selectVideoShader(id: String) {
         val spec = ShaderCatalog.byIdOrOff(id)
-        if (spec == _state.value.videoShader) return
-        _state.update { it.copy(videoShader = spec) }
+        if (spec == ui.current.videoShader) return
+        ui.update { it.copy(videoShader = spec) }
         prefs.videoShaderId = spec.id
     }
 
     /** Saved while dragging, so it survives the app closing mid-adjustment. */
     fun setShaderSettingPercent(key: String, percent: Int) {
         val value = percent.coerceIn(Pocket6502Constants.PERCENT_RANGE)
-        if (_state.value.shaderSettingPercents[key] == value) return
-        _state.update { it.copy(shaderSettingPercents = it.shaderSettingPercents + (key to value)) }
+        if (ui.current.shaderSettingPercents[key] == value) return
+        ui.update { it.copy(shaderSettingPercents = it.shaderSettingPercents + (key to value)) }
         prefs.setShaderSettingPercent(key, value)
     }
 
@@ -1383,15 +1357,15 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun selectSpeed(percent: Int) {
-        if (percent == _state.value.speedPercent) return
-        applySetting(settings.speed(_state.value.appleModel, percent)) { it.copy(speedPercent = percent) }
+        if (percent == ui.current.speedPercent) return
+        applySetting(settings.speed(ui.current.appleModel, percent)) { it.copy(speedPercent = percent) }
     }
 
     /** Shows [change]: the new value, or why the machine refused it. */
     private fun applySetting(change: MachineSettings.Change, saved: (EmulatorUiState) -> EmulatorUiState) {
         when (change) {
-            is MachineSettings.Change.Failed -> report(change.message)
-            MachineSettings.Change.Saved -> _state.update(saved)
+            is MachineSettings.Change.Failed -> ui.report(change.message)
+            MachineSettings.Change.Saved -> ui.update(saved)
         }
     }
 
@@ -1401,9 +1375,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         bridge = bridge,
         scope = viewModelScope + Dispatchers.Default,
         alive = { nativeAlive },
-        fastestSpeedPercent = { settings.fastestSpeedPercent(_state.value.appleModel) },
-        userSpeedPercent = { _state.value.speedPercent },
-        onProgress = { progress -> _state.update { it.copy(paste = progress) } }
+        fastestSpeedPercent = { settings.fastestSpeedPercent(ui.current.appleModel) },
+        userSpeedPercent = { ui.current.speedPercent },
+        onProgress = { progress -> ui.update { it.copy(paste = progress) } }
     )
 
     /**
@@ -1417,12 +1391,12 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     fun cancelPaste() = clipboardPaste.cancel()
 
     fun setAudioMuted(muted: Boolean) {
-        _state.update { it.copy(audioMuted = muted) }
+        ui.update { it.copy(audioMuted = muted) }
         settings.audioMuted(muted)
     }
 
     fun selectSpeakerVolume(percent: Int) {
-        if (percent == _state.value.speakerVolumePercent) return
+        if (percent == ui.current.speakerVolumePercent) return
         applySetting(settings.speakerVolume(percent)) { it.copy(speakerVolumePercent = percent) }
     }
 
@@ -1436,13 +1410,13 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     }
 
     private suspend fun fetchMockingboard() {
-        if (_state.value.appleModel.mockingboard != AppleModel.Mockingboard.CONTROL_PANEL) return
+        if (ui.current.appleModel.mockingboard != AppleModel.Mockingboard.CONTROL_PANEL) return
         val on = when (machine.onControl { nativeGetMockingboard() }) {
             1 -> true
             0 -> false
             else -> null
         }
-        _state.update { it.copy(mockingboardOn = on) }
+        ui.update { it.copy(mockingboardOn = on) }
     }
 
     /**
@@ -1453,24 +1427,22 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
      */
     fun setMockingboard(on: Boolean) {
         launchMachineOp {
-            if (_state.value.appleModel.mockingboard != AppleModel.Mockingboard.CONTROL_PANEL) return@launchMachineOp
-            if (_state.value.mockingboardOn == on) return@launchMachineOp
+            if (ui.current.appleModel.mockingboard != AppleModel.Mockingboard.CONTROL_PANEL) return@launchMachineOp
+            if (ui.current.mockingboardOn == on) return@launchMachineOp
             if (machine.onControl { nativeSetMockingboard(on) } < 0) {
-                report("Start the IIgs once, then switch the Mockingboard.")
+                ui.report("Start the IIgs once, then switch the Mockingboard.")
                 return@launchMachineOp
             }
-            _state.update { it.copy(mockingboardOn = on) }
+            ui.update { it.copy(mockingboardOn = on) }
             if (nativeAlive) {
-                notices.tryEmit(Notice(
-                    if (on) "Mockingboard on: restarting the IIgs" else "Mockingboard off: restarting the IIgs"
-                ))
-                report(bootLocked(gameFromDrives()))
+                ui.notice(if (on) "Mockingboard on: restarting the IIgs" else "Mockingboard off: restarting the IIgs")
+                ui.report(bootLocked(gameFromDrives()))
             }
         }
     }
 
     fun selectMockingboardVolume(percent: Int) {
-        if (percent == _state.value.mockingboardVolumePercent) return
+        if (percent == ui.current.mockingboardVolumePercent) return
         applySetting(settings.mockingboardVolume(percent)) { it.copy(mockingboardVolumePercent = percent) }
     }
 
@@ -1478,7 +1450,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         super.onCleared()
         polls.stop()
         machine.abandon()
-        _state.update { it.copy(romSetupBusy = false, nativeReady = false, emuRunning = false) }
+        ui.update { it.copy(romSetupBusy = false, nativeReady = false, emuRunning = false) }
         // Queued on the control thread, so it runs after any native start
         // that was already in flight when the scope was cancelled. Always
         // stop: a cancelled boot may have created a machine without marking
@@ -1496,10 +1468,10 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     // bookmarkManager, ...) must already be declared above it.
     init {
         // The kept model's speeds and its speed pick (the state above starts at normal speed).
-        useModel(_state.value.appleModel)
-        val missing = missingRoms(_state.value.appleModel.nativeId, hardDisk = false)
+        useModel(ui.current.appleModel)
+        val missing = missingRoms(ui.current.appleModel.nativeId, hardDisk = false)
         if (missing.isNotEmpty()) {
-            _state.update { it.copy(
+            ui.update { it.copy(
                 romSetupMessage = "ROM setup is required before this model can boot.",
                 showRomSetup = true
             ) }
