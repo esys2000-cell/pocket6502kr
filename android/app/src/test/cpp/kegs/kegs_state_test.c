@@ -482,6 +482,9 @@ static void other_rom(byte *p, size_t *len) { (void)len; p[20] = 1; }
 static void other_crc(byte *p, size_t *len) { (void)len; p[24] ^= 1; }
 static void other_ram(byte *p, size_t *len) { (void)len; p[30] ^= 0x10; }
 static void not_a_save(byte *p, size_t *len) { (void)len; memcpy(p, "PNG\r\n", 5); }
+// The header says one section more than the file has (sections isn't
+// covered by body_crc): the last read runs off the end of the file.
+static void extra_section(byte *p, size_t *len) { (void)len; p[32] += 1; }
 
 static int check_refusals(void) {
     long len = test_file_size(STATE);
@@ -500,6 +503,7 @@ static int check_refusals(void) {
     refused(good, (size_t)len, "from another ROM 03", "another ROM", other_crc);
     refused(good, (size_t)len, "another RAM size", "KB of RAM", other_ram);
     refused(good, (size_t)len, "not a save state", "isn't an Apple IIgs save", not_a_save);
+    refused(good, (size_t)len, "a section more than the file has", "damaged", extra_section);
     free(good);
     return 0;
 }

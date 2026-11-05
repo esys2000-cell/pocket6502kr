@@ -689,15 +689,19 @@ static int check_header(const Header *h) {
 }
 
 // Unpacks the section at [p] (of [left] bytes) if it's one this code
-// knows (else u->section is NULL): *used is how far it reaches.
+// knows (else u->section is NULL): *used is how far it reaches. All three
+// outputs are set before anything can fail, so the caller may always read
+// them (and free u->data).
 static int unpack_section(const byte *p, size_t left, Saved *u, size_t *used) {
+    *used = 0;
+    u->section = NULL;
+    u->data = NULL;
     SectionHeader sh;
     if (left < sizeof sh) return damaged();
     memcpy(&sh, p, sizeof sh);
     if (sh.packed_size > left - sizeof sh) return damaged();
     *used = sizeof sh + sh.packed_size;
     u->section = section_for(sh.tag);
-    u->data = NULL;
     if (!u->section) return 0;                  // a newer app's: not ours to load
     if (sh.version != u->section->version) {
         return fail("This save state is from another version of the app.");
@@ -749,11 +753,18 @@ int kegs_state_load(const char *path) {
         size_t used;
         ret = unpack_section(file + at, len - at, &u, &used);
         at += used;
-        if (!u.section) continue;
+        if (ret != 0) {
+            free(u.data);
+            break;
+        }
+        if (!u.section) continue;                           // a newer app's section
         Saved *slot = &found[u.section - s_sections];
-        if (ret == 0 && slot->section) ret = damaged();    // the same section twice
-        if (ret == 0) *slot = u;
-        else free(u.data);
+        if (slot->section) {                                // the same section twice
+            free(u.data);
+            ret = damaged();
+            break;
+        }
+        *slot = u;
     }
     if (ret == 0 && at != len) ret = damaged();
     free(file);
