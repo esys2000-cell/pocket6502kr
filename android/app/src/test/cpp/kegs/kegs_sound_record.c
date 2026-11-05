@@ -13,6 +13,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include "kegs_globals.h"
 #include "kegs_machine.h"
 #include "android_sound_driver.h"
@@ -105,10 +106,44 @@ int main(int argc, char **argv) {
     unsigned total = 0;
     static short buf[2 * 4096];
     int frames = (int)(seconds * VBL_RATE);
+    // KEGS_REC_KEYS="40:SP,45:1,50:RET": keys typed at those seconds (to
+    // start a game whose music plays only once it's started).
+    const char *keys = getenv("KEGS_REC_KEYS");
     for (int i = 1; i <= frames; i++) {
+        for (const char *k = keys; k && *k; ) {
+            int at = atoi(k);
+            const char *c = strchr(k, ':');
+            if (!c) break;
+            c++;
+            int ch = !strncmp(c, "SP", 2) ? ' ' : !strncmp(c, "RET", 3) ? '\r' :
+                     !strncmp(c, "ESC", 3) ? 27 : *c;
+            if (i == at * 60) {
+                kegs_machine_type(ch);
+                fprintf(g_test_out, "%3ds: typed %d\n", at, ch);
+            }
+            const char *next = strchr(c, ',');
+            k = next ? next + 1 : NULL;
+        }
         if (test_frame()) {
             fprintf(g_test_out, "KEGS stopped at frame %d\n", i);
             break;
+        }
+        // KEGS_REC_DOC="74:75": each frame between those seconds, the
+        // Ensoniq oscillators that run (ctl bit 0 clear): which, how.
+        static double doc_from = -1, doc_to = -1;
+        if (doc_from < 0 && getenv("KEGS_REC_DOC")) {
+            sscanf(getenv("KEGS_REC_DOC"), "%lf:%lf", &doc_from, &doc_to);
+        }
+        if (i >= doc_from * 60 && i <= doc_to * 60) {
+            fprintf(g_test_out, "%7.3f", i / 60.0);
+            for (int o = 0; o < g_doc_num_osc_en && o < 32; o++) {
+                const Doc_reg *d = &g_doc_regs[o];
+                if (d->ctl & 1) continue;
+                fprintf(g_test_out, "  #%d ctl %02x freq %04x vol %02x size %02x wave %02x",
+                        o, d->ctl & 0xff, d->freq & 0xffff, d->vol & 0xff,
+                        d->wavesize & 0xff, (d->waveptr >> 8) & 0xff);
+            }
+            fprintf(g_test_out, "\n");
         }
         int n;
         while ((n = kegs_audio_read(buf, 4096)) > 0) {
@@ -134,6 +169,29 @@ int main(int argc, char **argv) {
     fseek(wav, 0, SEEK_SET);
     wav_header(wav, total);
     fclose(wav);
+    if (getenv("KEGS_TEST_SHOW")) {
+        test_print_screen();
+        int running = 0;
+        for (int i = 0; i < g_doc_num_osc_en && i < 32; i++) running += !(g_doc_regs[i].ctl & 1);
+        fprintf(g_test_out, "Ensoniq: volume %d, %d oscillators on, %d running\n",
+                g_doc_vol, g_doc_num_osc_en, running);
+    }
+    const char *ppm = getenv("KEGS_TEST_PPM");      // the last frame, as a picture
+    if (ppm) {
+        int w = g_mainwin_kimage.a2_width, h = g_mainwin_kimage.a2_height;
+        uint32_t *px = malloc((size_t)w * h * 4);
+        kegs_machine_copy_frame(px, w, h);
+        FILE *p = fopen(ppm, "wb");
+        if (p && px) {
+            fprintf(p, "P6\n%d %d\n255\n", w, h);
+            for (int i = 0; i < w * h; i++) {
+                unsigned char rgb[3] = { px[i] & 0xff, (px[i] >> 8) & 0xff, (px[i] >> 16) & 0xff };
+                fwrite(rgb, 1, 3, p);
+            }
+        }
+        if (p) fclose(p);
+        free(px);
+    }
     fprintf(g_test_out, "%u frames (%.1f s) to %s\n", total, total / (double)RATE, out);
     return 0;
 }
