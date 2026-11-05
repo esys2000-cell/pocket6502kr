@@ -12,7 +12,9 @@ enum class AppleModel(
     /** How it has a Mockingboard in slot 4 (SYS → AUDIO). */
     val mockingboard: Mockingboard = Mockingboard.ALWAYS,
     /** AppleWin's CRT colour modes ([VideoMode]): VIEW → VIDEO. The shaders work on every model. */
-    val hasVideoModes: Boolean = true
+    val hasVideoModes: Boolean = true,
+    /** A border round the screen, in the colour the program sets: VIEW → BORDER shows or hides it. */
+    val hasBorder: Boolean = false
 ) {
     II(0, "II", AppleKeyboardFamily.APPLE_II),
     II_PLUS(1, "II Plus", AppleKeyboardFamily.APPLE_II),
@@ -25,10 +27,11 @@ enum class AppleModel(
      * KEGS draws it: the CRT modes are AppleWin's NTSC colour, which super
      * hi-res doesn't have (IIGS_DESIGN.md sections 4, 8). KEGS has a
      * Mockingboard, switched on in the Control Panel ([Mockingboard.CONTROL_PANEL]).
+     * KEGS draws a border round the screen ([hasBorder]); VIEW → BORDER hides it.
      */
     IIGS(
         4, "IIgs", AppleKeyboardFamily.APPLE_IIGS, MachineSpeeds.APPLE_IIGS,
-        mockingboard = Mockingboard.CONTROL_PANEL, hasVideoModes = false
+        mockingboard = Mockingboard.CONTROL_PANEL, hasVideoModes = false, hasBorder = true
     );
 
     enum class Mockingboard {

@@ -21,6 +21,7 @@ class MachineSettingsUiTest {
         override var speakerVolumePercent = 50
         override var mockingboardVolumePercent = 50
         override var videoModeIndex = 0
+        override var showBorder = true
         override var appleModelId = AppleModel.DEFAULT.nativeId
         override var appleIIModel = AppleModel.DEFAULT
         override var videoShaderId = ShaderCatalog.OFF.id

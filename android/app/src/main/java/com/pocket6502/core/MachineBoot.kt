@@ -172,7 +172,8 @@ class MachineBoot(
             autoStart = autoStart,
             drive1Protected = drives.isWriteProtected(DiskSlotManager.DRIVE_1),
             drive2Protected = drives.isWriteProtected(DiskSlotManager.DRIVE_2),
-            capsLock = capsLock()
+            capsLock = capsLock(),
+            showBorder = current.showBorder
         )
         when (val result = machine.start(config, afterInit)) {
             is StartResult.Failed -> {

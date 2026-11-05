@@ -69,6 +69,8 @@ data class EmulatorUiState(
     /** The II / IIe in use, or last used when the IIgs is: Apple II games start on it ([AppleModel.forGame]). */
     val appleIIModel: AppleModel = AppleModel.DEFAULT,
     val videoMode: VideoMode = VideoMode.DEFAULT,
+    /** VIEW → BORDER, on a model with one ([AppleModel.hasBorder]). */
+    val showBorder: Boolean = true,
     val videoShader: ShaderSpec = ShaderCatalog.OFF,
     /** Slider percent per shader setting, keyed by [ShaderCatalog.settingKey]. */
     val shaderSettingPercents: Map<String, Int> = emptyMap(),
@@ -143,6 +145,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             appleModel = AppleModel.fromNativeIdOrDefault(prefs.appleModelId),
             appleIIModel = prefs.appleIIModel,
             videoMode = VideoMode.fromIndexOrDefault(prefs.videoModeIndex),
+            showBorder = prefs.showBorder,
             videoShader = ShaderCatalog.byIdOrOff(prefs.videoShaderId),
             shaderSettingPercents = prefs.shaderSettingPercents(),
             romStatuses = appRoms.statuses(),
@@ -221,8 +224,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     /** True while a native machine exists and accepts calls. */
     val nativeAlive: Boolean get() = machine.alive
 
-    /** The frames [model] draws: the picture's shape ([com.pocket6502.ui.GameLayout]). */
-    fun frameSize(model: AppleModel): FrameSize = machine.frameSize(model)
+    /** The frames [model] draws with VIEW → BORDER at [showBorder]: the picture's shape ([com.pocket6502.ui.GameLayout]). */
+    fun frameSize(model: AppleModel, showBorder: Boolean): FrameSize = machine.frameSize(model, showBorder)
 
     /**
      * Native start/stop/save/load run here, off the main thread, one at a time.

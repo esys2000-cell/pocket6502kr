@@ -19,6 +19,7 @@ class MachineSettingsTest {
         override var speakerVolumePercent = 50
         override var mockingboardVolumePercent = 50
         override var videoModeIndex = 0
+        override var showBorder = true
         override var appleModelId = AppleModel.DEFAULT.nativeId
         override var appleIIModel = AppleModel.DEFAULT
         override var videoShaderId = ShaderCatalog.OFF.id
@@ -36,6 +37,7 @@ class MachineSettingsTest {
             if (percent > 400) -1 else percent.also { applied += "speed $it" }
         override fun nativeSetVideoMode(videoMode: Int): Int = if (videoMode > 3) -2 else 0
         override fun nativeSetAudioMuted(muted: Boolean) { applied += "muted $muted" }
+        override fun nativeSetShowBorder(show: Boolean) { applied += "border $show" }
         override fun speedLimitsFor(modelId: Int): IntRange =
             if (modelId == AppleModel.IIGS.nativeId) 37..286 else 50..390
     }
@@ -109,6 +111,23 @@ class MachineSettingsTest {
         startMachine()
         settings.audioMuted(false)
         assertEquals(listOf("muted false"), bridge.applied)
+    }
+
+    @Test
+    fun theBorderIsStoredAndAppliedAtOnce() {
+        settings.showBorder(false)
+        assertFalse(store.showBorder)
+        assertTrue("nothing runs: not sent", bridge.applied.isEmpty())
+        startMachine()
+        settings.showBorder(true)
+        assertEquals(listOf("border true"), bridge.applied)
+        assertTrue(store.showBorder)
+    }
+
+    @Test
+    fun aNewMachineStartsWithTheBorderAsSet() = runBlocking {
+        machine.start(MachineConfig(null, null, null, 0, null, 0, 100, 50, 50, false, showBorder = false))
+        assertTrue(bridge.applied.toString(), "border false" in bridge.applied)
     }
 
     /** A core whose top set speed is 2x: the 300 % preset must drop out. */

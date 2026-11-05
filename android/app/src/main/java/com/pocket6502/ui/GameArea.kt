@@ -102,7 +102,7 @@ internal fun GameArea(
             toolbarHeight = (toolbarHeight + wordsBarHeight).value,
             viewportScale = gameViewport.gameViewportScale,
             keyboardOverPicture = keysOverPicture,
-            aspect = emulator.frameSize(emuState.appleModel).aspect
+            aspect = emulator.frameSize(emuState.appleModel, emuState.showBorder).aspect
         )
         val stripWidth = layout.stripWidth
         val stripProfile = play.profile?.takeIf { inputMode == InputMode.TOUCHSCREEN }
@@ -245,7 +245,7 @@ private fun GamePicture(
         EmulatorSurfaceView(surfaceState = surfaceState, modifier = Modifier.fillMaxSize())
         // IIgs: the picture is the mouse's touchpad (not while pinch-resizing).
         if (emuState.emuRunning && emuState.appleModel == AppleModel.IIGS && !resizable) {
-            IigsTouchpadLayer(emulator, Modifier.fillMaxSize())
+            IigsTouchpadLayer(emulator, emulator.frameSize(AppleModel.IIGS, emuState.showBorder), Modifier.fillMaxSize())
         }
         // AUTOSAVE SESSION: CONTINUE, on the start screen. Nothing
         // waits for it; starting anything hides it.

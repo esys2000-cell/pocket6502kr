@@ -63,7 +63,9 @@ object EngineBridge : EmulatorBridgeApi {
     override fun nativeGetMinSpeedPercent(): Int = current.nativeGetMinSpeedPercent()
     override fun nativeGetMaxSpeedPercent(): Int = current.nativeGetMaxSpeedPercent()
     override fun speedLimitsFor(modelId: Int): IntRange = engineFor(modelId).speedLimitsFor(modelId)
-    override fun frameSizeFor(modelId: Int): FrameSize = engineFor(modelId).frameSizeFor(modelId)
+    override fun frameSizeFor(modelId: Int, showBorder: Boolean): FrameSize =
+        engineFor(modelId).frameSizeFor(modelId, showBorder)
+    override fun nativeSetShowBorder(show: Boolean) = current.nativeSetShowBorder(show)
     override fun nativeSetAudioMuted(muted: Boolean) = current.nativeSetAudioMuted(muted)
     override fun nativeSetSpeakerVolume(percent: Int): Int = current.nativeSetSpeakerVolume(percent)
     override fun nativeSetMockingboardVolume(percent: Int): Int = current.nativeSetMockingboardVolume(percent)

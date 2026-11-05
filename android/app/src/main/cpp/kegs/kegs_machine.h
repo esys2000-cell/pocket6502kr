@@ -12,14 +12,21 @@
 // input first. Emulator thread. Returns KEGS's error code (0 = fine).
 int kegs_machine_frame(void);
 
-// The picture KEGS drew, [w] x [h] (the kimage's a2_width x a2_height),
-// into [dst], every pixel opaque. Lines in the Apple II modes (text,
-// lo-res, hi-res) are moved KEGS_APPLE_II_SHIFT pixels right: KEGS draws
-// their 560 pixels at its 32-pixel left border, leaving 112 on the right
-// (video.c), where a real IIgs shows even borders. Super hi-res lines,
-// 640 wide, are as drawn. Emulator thread.
+// The frame the app shows, [w] x [h]: with [border], KEGS's whole picture
+// (the kimage's a2_width x a2_height, X_A2_WINDOW_WIDTH x X_A2_WINDOW_HEIGHT);
+// without it, only the 640x400 screen inside (A2_WINDOW_WIDTH x
+// A2_WINDOW_HEIGHT), so it fills the app's picture.
+void kegs_machine_frame_size(int border, int *w, int *h);
+
+// That frame, from the picture KEGS drew, into [dst], every pixel opaque.
+// Lines in the Apple II modes (text, lo-res, hi-res) are moved
+// KEGS_APPLE_II_SHIFT pixels right: KEGS draws their 560 pixels at its
+// 32-pixel left border, leaving 112 on the right (video.c), where a real
+// IIgs shows even borders; the 40 pixels each side of them are the
+// border's colour, with or without [border]. Super hi-res lines, 640 wide,
+// are as drawn. Under KEGS's lock (the emulator thread, or while it waits).
 #define KEGS_APPLE_II_SHIFT 40
-void kegs_machine_copy_frame(uint32_t *dst, int w, int h);
+void kegs_machine_copy_frame(uint32_t *dst, int border);
 
 // Call once after kegs_init(): settings this app needs. KEGS swaps Command
 // and Option on Linux/Windows for PC keyboards; our key table already puts

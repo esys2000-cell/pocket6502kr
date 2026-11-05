@@ -9,6 +9,8 @@ interface MachineSettingsStore {
     var speakerVolumePercent: Int
     var mockingboardVolumePercent: Int
     var videoModeIndex: Int
+    /** VIEW → BORDER: the IIgs's border shown (true, the default) or hidden. */
+    var showBorder: Boolean
     /** The machine last chosen ([AppleModel.nativeId]). */
     var appleModelId: Int
     /** The II / IIe last used: Apple II games start on it while the IIgs is current. */
@@ -75,6 +77,12 @@ class MachineSettings(
     fun audioMuted(muted: Boolean) {
         store.audioMuted = muted
         machine.ifAlive { nativeSetAudioMuted(muted) }
+    }
+
+    /** VIEW → BORDER: kept, and the running machine's frames change at once. */
+    fun showBorder(show: Boolean) {
+        store.showBorder = show
+        machine.ifAlive { nativeSetShowBorder(show) }
     }
 
     private inline fun apply(failure: String, noinline call: EmulatorBridgeApi.() -> Int, save: () -> Unit): Change {

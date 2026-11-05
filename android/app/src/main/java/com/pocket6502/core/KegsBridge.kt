@@ -98,6 +98,7 @@ internal object KegsNative {
     @JvmStatic external fun nativeKeyUp(pressToken: Long)
     @JvmStatic external fun nativeReleaseAllKeys()
     @JvmStatic external fun nativeSetCapsLock(enabled: Boolean)
+    @JvmStatic external fun nativeSetShowBorder(show: Boolean)
     @JvmStatic external fun nativePasteText(keys: ByteArray): Int
     @JvmStatic external fun nativeCancelPaste()
     @JvmStatic external fun nativeGetPasteRemaining(): Int
@@ -376,22 +377,46 @@ object KegsBridge : EmulatorBridgeApi {
     const val FRAME_WIDTH = 704
     /** KEGS's frame height with its status lines off (X_A2_WINDOW_HEIGHT). */
     const val FRAME_HEIGHT = 462
-    override fun frameSizeFor(modelId: Int): FrameSize = FrameSize(FRAME_WIDTH, FRAME_HEIGHT)
+    /** The screen inside the border (A2_WINDOW_WIDTH × A2_WINDOW_HEIGHT): the frame with it hidden. */
+    private const val SCREEN_WIDTH = 640
+    private const val SCREEN_HEIGHT = 400
+    /** Where the screen starts in the frame with its border (BASE_MARGIN_LEFT, BASE_MARGIN_TOP). */
+    private const val BORDER_LEFT = 32
+    private const val BORDER_TOP = 32
+
+    override fun frameSizeFor(modelId: Int, showBorder: Boolean): FrameSize =
+        if (showBorder) FrameSize(FRAME_WIDTH, FRAME_HEIGHT) else FrameSize(SCREEN_WIDTH, SCREEN_HEIGHT)
+
+    /** VIEW → BORDER as last given to KEGS (it keeps it for the next IIgs too). */
+    @Volatile
+    private var showBorder = true
+
+    override fun nativeSetShowBorder(show: Boolean) {
+        showBorder = show
+        KegsNative.nativeSetShowBorder(show)
+    }
 
     /**
      * Where the text screen is in the frame the app shows: 560 pixels wide,
-     * moved to the middle (kegs_machine_copy_frame, KEGS_APPLE_II_SHIFT),
-     * and 400 rows under KEGS's 32-row top border (BASE_MARGIN_TOP).
+     * moved to the middle of the 640-pixel screen (kegs_machine_copy_frame,
+     * KEGS_APPLE_II_SHIFT), its 400 rows filling the screen's height; under
+     * and right of the border when it's shown.
      */
-    private const val TEXT_LEFT = 72
+    private const val TEXT_INSET = 40
     private const val TEXT_WIDTH = 560
-    private const val TEXT_TOP = 32
-    private const val TEXT_HEIGHT = 400
-    override val screenArea = ScreenArea(
-        left = TEXT_LEFT.toFloat() / FRAME_WIDTH,
-        top = TEXT_TOP.toFloat() / FRAME_HEIGHT,
-        right = (TEXT_LEFT + TEXT_WIDTH).toFloat() / FRAME_WIDTH,
-        bottom = (TEXT_TOP + TEXT_HEIGHT).toFloat() / FRAME_HEIGHT
-    )
+    override val screenArea: ScreenArea get() = screenAreaFor(showBorder)
+
+    /** [screenArea] with the border shown or hidden. */
+    fun screenAreaFor(showBorder: Boolean): ScreenArea {
+        val frame = frameSizeFor(AppleModel.IIGS.nativeId, showBorder)
+        val left = TEXT_INSET + if (showBorder) BORDER_LEFT else 0
+        val top = if (showBorder) BORDER_TOP else 0
+        return ScreenArea(
+            left = left.toFloat() / frame.width,
+            top = top.toFloat() / frame.height,
+            right = (left + TEXT_WIDTH).toFloat() / frame.width,
+            bottom = (top + SCREEN_HEIGHT).toFloat() / frame.height
+        )
+    }
 
 }

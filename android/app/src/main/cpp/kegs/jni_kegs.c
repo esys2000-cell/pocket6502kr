@@ -66,18 +66,20 @@ static int64_t now_ns(void) {
 // for that), which is Android's ARGB_8888 bitmap layout.
 
 static pthread_mutex_t s_frame_lock = PTHREAD_MUTEX_INITIALIZER;
-static word32 *s_ready;
-static int s_w, s_h;
+static word32 *s_ready;             // room for the frame with its border, the larger
+static int s_w, s_h;                // the frame now (kegs_machine_frame_size)
+static int s_border = 1;            // VIEW > BORDER; under s_frame_lock
 static unsigned s_ready_seq, s_taken_seq;   // under s_frame_lock
 
 // KEGS leaves the alpha byte 0 in its picture (video_set_alpha_mask only
 // reaches its scaled window output), so kegs_machine_copy_frame makes each
 // pixel opaque: transparent pixels make SET AS PICTURE's JPEG black. It
-// also centres the Apple II modes (kegs_machine.h).
+// also centres the Apple II modes, and leaves the border out if it's
+// hidden (kegs_machine.h). Under s_emu_lock.
 static void publish_frame(void) {
     pthread_mutex_lock(&s_frame_lock);
     if (s_ready) {
-        kegs_machine_copy_frame(s_ready, s_w, s_h);
+        kegs_machine_copy_frame(s_ready, s_border);
         s_ready_seq++;
     }
     pthread_mutex_unlock(&s_frame_lock);
@@ -250,9 +252,8 @@ static int start_kegs(const char *dir, const char *rom) {
         return -1;
     }
     pthread_mutex_lock(&s_frame_lock);
-    s_w = g_mainwin_kimage.a2_width;
-    s_h = g_mainwin_kimage.a2_height;
-    s_ready = calloc((size_t)s_w * s_h, 4);
+    s_ready = calloc((size_t)g_mainwin_kimage.a2_width * g_mainwin_kimage.a2_height, 4);
+    kegs_machine_frame_size(s_border, &s_w, &s_h);
     pthread_mutex_unlock(&s_frame_lock);
     open_audio();
     LOGI("KEGS started: frame %dx%d, audio %s", s_w, s_h, s_stream ? "on" : "off");
@@ -481,6 +482,27 @@ JNIEXPORT void JNICALL
 Java_com_pocket6502_core_KegsNative_nativeSetCapsLock(JNIEnv *env, jclass cls, jboolean on) {
     (void)env; (void)cls;
     kegs_machine_set_caps_lock(on);
+}
+
+// VIEW > BORDER: the frames from now on have KEGS's border, or are only the
+// screen. The frame waiting is made again at the new size, so a paused
+// machine shows the change too (the renderer takes the new size from
+// nativeCopyFrameToBitmap). Before the first machine: kept for it.
+JNIEXPORT void JNICALL
+Java_com_pocket6502_core_KegsNative_nativeSetShowBorder(JNIEnv *env, jclass cls, jboolean on) {
+    (void)env; (void)cls;
+    pthread_mutex_lock(&s_emu_lock);    // KEGS's picture holds still
+    pthread_mutex_lock(&s_frame_lock);
+    s_border = on ? 1 : 0;
+    if (s_ready) {
+        kegs_machine_frame_size(s_border, &s_w, &s_h);
+        if (s_ready_seq != 0) {
+            kegs_machine_copy_frame(s_ready, s_border);
+            s_ready_seq++;
+        }
+    }
+    pthread_mutex_unlock(&s_frame_lock);
+    pthread_mutex_unlock(&s_emu_lock);
 }
 
 // ---- paste (EmulatorBridgeApi.nativePasteText; paced in kegs_machine.c) ----

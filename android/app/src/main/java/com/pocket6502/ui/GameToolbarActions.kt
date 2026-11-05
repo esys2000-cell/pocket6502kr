@@ -116,6 +116,7 @@ internal fun gameToolbarActions(
             onViewportToggle = { gameViewport.gameViewportUnlocked = !gameViewport.gameViewportUnlocked },
             onViewportMax = { gameViewport.gameViewportScale = 1f },
             onSelectVideoMode = emulator.machineSettings::selectVideoMode,
+            onSetShowBorder = emulator.machineSettings::setShowBorder,
             onSelectVideoShader = emulator.machineSettings::selectVideoShader,
             onShaderSettingChange = emulator.machineSettings::setShaderSettingPercent,
             onResetShaderSettings = emulator.machineSettings::resetShaderSettings

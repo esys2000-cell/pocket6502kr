@@ -76,6 +76,12 @@ class MachineSettingsUi(
         settings.audioMuted(muted)
     }
 
+    fun setShowBorder(show: Boolean) {
+        if (show == ui.current.showBorder) return
+        ui.update { it.copy(showBorder = show) }
+        settings.showBorder(show)
+    }
+
     fun selectSpeakerVolume(percent: Int) {
         if (percent == ui.current.speakerVolumePercent) return
         show(settings.speakerVolume(percent)) { it.copy(speakerVolumePercent = percent) }

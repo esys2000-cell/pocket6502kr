@@ -286,6 +286,8 @@ fun EmulatorToolbar(
                         page = viewMenuPage,
                         videoMode = emuState.videoMode,
                         hasVideoModes = emuState.appleModel.hasVideoModes,
+                        hasBorder = emuState.appleModel.hasBorder,
+                        showBorder = emuState.showBorder,
                         videoShader = emuState.videoShader,
                         shaderSettingPercents = emuState.shaderSettingPercents,
                         gameViewportUnlocked = gameViewportUnlocked,
@@ -294,6 +296,7 @@ fun EmulatorToolbar(
                         onViewportToggle = { showViewMenu = false; actions.view.onViewportToggle() },
                         onViewportMax = { showViewMenu = false; actions.view.onViewportMax() },
                         onSelectVideoMode = { showViewMenu = false; viewMenuPage = ViewMenuPage.ROOT; actions.view.onSelectVideoMode(it) },
+                        onSetShowBorder = actions.view.onSetShowBorder,
                         onSelectVideoShader = actions.view.onSelectVideoShader,
                         onShaderSettingChange = actions.view.onShaderSettingChange,
                         onResetShaderSettings = actions.view.onResetShaderSettings
@@ -735,6 +738,9 @@ private fun ViewMenuContent(
     videoMode: VideoMode,
     /** False on the IIgs, which has no CRT colour modes: VIDEO is left out. */
     hasVideoModes: Boolean,
+    /** True on the IIgs ([com.pocket6502.core.AppleModel.hasBorder]): BORDER is offered. */
+    hasBorder: Boolean,
+    showBorder: Boolean,
     videoShader: ShaderSpec,
     shaderSettingPercents: Map<String, Int>,
     gameViewportUnlocked: Boolean,
@@ -744,6 +750,7 @@ private fun ViewMenuContent(
     onViewportToggle: () -> Unit,
     onViewportMax: () -> Unit,
     onSelectVideoMode: (Int) -> Unit,
+    onSetShowBorder: (Boolean) -> Unit,
     onSelectVideoShader: (String) -> Unit,
     onShaderSettingChange: (key: String, percent: Int) -> Unit,
     onResetShaderSettings: (shaderId: String) -> Unit
@@ -766,6 +773,13 @@ private fun ViewMenuContent(
                     value = videoMode.label,
                     opensPage = true
                 ) { onPageChange(ViewMenuPage.VIDEO) }
+            }
+            // A toggle: the menu stays open, so the change is seen behind it.
+            if (hasBorder) {
+                CommandMenuItem(
+                    label = "BORDER",
+                    value = if (showBorder) "SHOW" else "HIDE"
+                ) { onSetShowBorder(!showBorder) }
             }
             CommandMenuItem(
                 label = "SHADER",

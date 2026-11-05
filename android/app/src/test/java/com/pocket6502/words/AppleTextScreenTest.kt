@@ -77,11 +77,20 @@ class AppleTextScreenTest {
     }
 
     /** The IIgs's picture: the 560 × 400 screen at (72, 32) of a 704 × 462 frame. */
-    private val iigs = KegsBridge.screenArea
+    private val iigs = KegsBridge.screenAreaFor(showBorder = true)
 
     @Test
     fun theIigsScreenIsTheCentredTextAreaOfKegsFrame() {
         assertEquals(ScreenArea(72f / 704, 32f / 462, 632f / 704, 432f / 462), iigs)
+    }
+
+    @Test
+    fun withTheBorderHiddenTheTextFillsTheHeightCentredIn640() {
+        val noBorder = KegsBridge.screenAreaFor(showBorder = false)
+        assertEquals(ScreenArea(40f / 640, 0f, 600f / 640, 1f), noBorder)
+        val text = AppleTextScreen.from(screen(1, 3, "YOU SEE A BRASS LANTERN HERE."), noBorder)!!
+        // Column c at x 40 + 14c in the 640 × 400 frame; row r at y 16r.
+        assertEquals("here", text.wordAt((40f + 14 * 25 + 7) / 640, (16f * 3 + 8) / 400))
     }
 
     @Test

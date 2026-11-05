@@ -77,11 +77,12 @@ class InputActions(
     val onTestHaptic: () -> Unit
 )
 
-/** VIEW: game area size, video mode, shader. */
+/** VIEW: game area size, video mode, the IIgs's border, shader. */
 class ViewActions(
     val onViewportToggle: () -> Unit,
     val onViewportMax: () -> Unit,
     val onSelectVideoMode: (Int) -> Unit,
+    val onSetShowBorder: (Boolean) -> Unit,
     val onSelectVideoShader: (String) -> Unit,
     val onShaderSettingChange: (key: String, percent: Int) -> Unit,
     val onResetShaderSettings: (shaderId: String) -> Unit

@@ -198,9 +198,10 @@ int main(int argc, char **argv) {
     }
     const char *ppm = getenv("KEGS_TEST_PPM");      // the last frame, as a picture
     if (ppm) {
-        int w = g_mainwin_kimage.a2_width, h = g_mainwin_kimage.a2_height;
+        int w, h;
+        kegs_machine_frame_size(1, &w, &h);
         uint32_t *px = malloc((size_t)w * h * 4);
-        kegs_machine_copy_frame(px, w, h);
+        kegs_machine_copy_frame(px, 1);
         FILE *p = fopen(ppm, "wb");
         if (p && px) {
             fprintf(p, "P6\n%d %d\n255\n", w, h);

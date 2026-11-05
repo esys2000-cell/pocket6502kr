@@ -55,8 +55,18 @@ interface EmulatorBridgeApi {
      * own; [EngineBridge] asks the engine of that model, running or not.
      */
     fun speedLimitsFor(modelId: Int): IntRange = nativeGetMinSpeedPercent()..nativeGetMaxSpeedPercent()
-    /** The frames the engine that runs [modelId] draws; like [speedLimitsFor], running or not. */
-    fun frameSizeFor(modelId: Int): FrameSize = FrameSize.APPLE_II
+    /**
+     * The frames the engine that runs [modelId] draws; like [speedLimitsFor],
+     * running or not. [showBorder] is VIEW → BORDER ([nativeSetShowBorder]):
+     * smaller frames without it, on an engine that has one.
+     */
+    fun frameSizeFor(modelId: Int, showBorder: Boolean): FrameSize = FrameSize.APPLE_II
+    /**
+     * VIEW → BORDER: frames from now on show the screen's border, or only
+     * the screen. The IIgs has one ([AppleModel.hasBorder]); AppleWin's
+     * frame is the screen alone, so it ignores this.
+     */
+    fun nativeSetShowBorder(show: Boolean) = Unit
     fun nativeSetAudioMuted(muted: Boolean)
     fun nativeSetSpeakerVolume(percent: Int): Int
     fun nativeSetMockingboardVolume(percent: Int): Int

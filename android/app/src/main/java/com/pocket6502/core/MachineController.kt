@@ -38,7 +38,9 @@ data class MachineConfig(
      * given to every new machine: a new IIgs starts with its CAPS LOCK key up,
      * and programs that read the key ($C025) must see what the app shows.
      */
-    val capsLock: Boolean = true
+    val capsLock: Boolean = true,
+    /** VIEW → BORDER ([EmulatorBridgeApi.nativeSetShowBorder]). */
+    val showBorder: Boolean = true
 )
 
 sealed class StartResult {
@@ -84,8 +86,9 @@ class MachineController(
      */
     fun speedLimits(model: AppleModel): IntRange = bridge.speedLimitsFor(model.nativeId)
 
-    /** The frames [model]'s engine draws (the picture's shape); fixed, like [speedLimits]. */
-    fun frameSize(model: AppleModel): FrameSize = bridge.frameSizeFor(model.nativeId)
+    /** The frames [model]'s engine draws (the picture's shape), with or without its border; no machine needed, like [speedLimits]. */
+    fun frameSize(model: AppleModel, showBorder: Boolean): FrameSize =
+        bridge.frameSizeFor(model.nativeId, showBorder)
 
     /** A machine is running and safe to call. */
     @Volatile
@@ -211,6 +214,7 @@ class MachineController(
             bridge.nativeSetMockingboardVolume(config.mockingboardVolumePercent).let { if (it < 0) failed += "Mockingboard $it" }
             bridge.nativeSetAudioMuted(config.audioMuted)
             bridge.nativeSetCapsLock(config.capsLock)
+            bridge.nativeSetShowBorder(config.showBorder)
             if (failed.isNotEmpty()) messages += "Settings failed: ${failed.joinToString()}"
 
             afterInit?.invoke(bridge)?.let(messages::addAll)

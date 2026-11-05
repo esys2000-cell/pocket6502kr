@@ -62,16 +62,18 @@ static int a2_for_char(int ch) {
     return -1;
 }
 
-// Where the picture is in the frame the app shows (kegs_machine_copy_frame):
-// the first and last column, over the 400 picture rows, that isn't the
-// border's colour (each row's first pixel).
-static void picture_columns(int *first, int *last) {
-    int w = g_mainwin_kimage.a2_width, h = g_mainwin_kimage.a2_height;
+// Where the picture is in the frame the app shows (kegs_machine_copy_frame),
+// with or without the border: the first and last column, over the 400
+// picture rows, that isn't the border's colour (each row's first pixel).
+static void picture_columns(int border, int *first, int *last) {
+    int w, h;
+    kegs_machine_frame_size(border, &w, &h);
     uint32_t *frame = malloc((size_t)w * h * 4);
-    kegs_machine_copy_frame(frame, w, h);
+    kegs_machine_copy_frame(frame, border);
     *first = w;
     *last = -1;
-    for (int y = BASE_MARGIN_TOP; y < BASE_MARGIN_TOP + A2_WINDOW_HEIGHT; y++) {
+    int top = border ? BASE_MARGIN_TOP : 0;
+    for (int y = top; y < top + A2_WINDOW_HEIGHT; y++) {
         const uint32_t *row = frame + (size_t)y * w;
         for (int x = 0; x < w; x++) {
             if (row[x] == row[0]) continue;
@@ -263,15 +265,21 @@ int main(int argc, char **argv) {
         for (const char *p = white; *p; p++) kegs_machine_type(*p);
         test_run(120);
         int first, last;
-        picture_columns(&first, &last);
+        picture_columns(1, &first, &last);
         CHECK(first == 72 && last == 72 + 560 - 1,
               "Apple II modes centred: picture at columns %d-%d (want 72-631)", first, last);
+        picture_columns(0, &first, &last);
+        CHECK(first == 40 && last == 40 + 560 - 1,
+              "border hidden, Apple II modes centred: columns %d-%d (want 40-599)", first, last);
         const char *shr = "POKE 49193,PEEK(49193)+128\r";
         for (const char *p = shr; *p; p++) kegs_machine_type(*p);
         test_run(120);
-        picture_columns(&first, &last);
+        picture_columns(1, &first, &last);
         CHECK(first == 32 && last == 32 + 640 - 1,
               "super hi-res as drawn: picture at columns %d-%d (want 32-671)", first, last);
+        int w, h;
+        kegs_machine_frame_size(0, &w, &h);
+        CHECK(w == 640 && h == 400, "border hidden: frame %dx%d (want 640x400)", w, h);
         const char *back = "POKE 49193,PEEK(49193)-128:POKE 49204,B\r";
         for (const char *p = back; *p; p++) kegs_machine_type(*p);
         test_run(120);

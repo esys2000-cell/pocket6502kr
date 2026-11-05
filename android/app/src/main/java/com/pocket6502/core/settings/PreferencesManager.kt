@@ -73,6 +73,7 @@ class PreferencesManager(context: Context) : MachineSettingsStore {
         const val APPLE_MODEL = "apple_model"
         const val APPLE_II_MODEL = "apple_ii_model"
         const val VIDEO_MODE = "video_mode"
+        const val SHOW_BORDER = "show_border"
         const val VIDEO_SHADER = "video_shader"
         const val SHADER_SETTING_PREFIX = "shader."
         const val FULL_KEYBOARD_OPACITY = "full_keyboard_opacity_percent"
@@ -137,6 +138,10 @@ class PreferencesManager(context: Context) : MachineSettingsStore {
     override var videoModeIndex: Int
         get() = inputPrefs.getInt(Keys.VIDEO_MODE, VideoMode.DEFAULT.nativeIndex)
         set(value) = inputPrefs.save { putInt(Keys.VIDEO_MODE, value) }
+
+    override var showBorder: Boolean
+        get() = inputPrefs.getBoolean(Keys.SHOW_BORDER, true)
+        set(value) = inputPrefs.save { putBoolean(Keys.SHOW_BORDER, value) }
 
     /** Shader catalogue id; unknown ids (e.g. from a newer version) read as OFF. */
     override var videoShaderId: String

@@ -342,25 +342,33 @@ int kegs_machine_frame(void) {
     return ret | g_a2_fatal_err;
 }
 
-void kegs_machine_copy_frame(uint32_t *dst, int w, int h) {
+void kegs_machine_frame_size(int border, int *w, int *h) {
+    *w = border ? g_mainwin_kimage.a2_width : A2_WINDOW_WIDTH;
+    *h = border ? g_mainwin_kimage.a2_height : A2_WINDOW_HEIGHT;
+}
+
+void kegs_machine_copy_frame(uint32_t *dst, int border) {
     const Kimage *k = &g_mainwin_kimage;
-    const int shift = KEGS_APPLE_II_SHIFT;
+    int w, h;
+    kegs_machine_frame_size(border, &w, &h);
+    // Without the border, the frame starts where the screen does.
+    const int left = border ? 0 : BASE_MARGIN_LEFT;
+    const int top = border ? 0 : BASE_MARGIN_TOP;
     for (int y = 0; y < h; y++) {
-        const word32 *src = k->wptr + (size_t)y * k->a2_width_full;
+        const word32 *src = k->wptr + (size_t)(y + top) * k->a2_width_full;
         uint32_t *out = dst + (size_t)y * w;
         // The 400 picture rows are 2 per Apple line; the top and bottom
         // borders are one colour across, so they stay as drawn. KEGS sets
         // a line's stat to -1 (super hi-res bit on) until it's drawn.
-        int row = y - BASE_MARGIN_TOP;
+        int row = y + top - BASE_MARGIN_TOP;
         int apple_ii = row >= 0 && row < A2_WINDOW_HEIGHT &&
                        !(g_a2_filt_stat[row / 2] & ALL_STAT_SUPER_HIRES);
-        if (apple_ii && w > shift) {
-            // The left border widens by [shift] (its own colour); the
-            // right one, 112 wide in these modes, loses as much.
-            for (int x = 0; x < shift; x++) out[x] = src[0] | 0xff000000u;
-            for (int x = shift; x < w; x++) out[x] = src[x - shift] | 0xff000000u;
-        } else {
-            for (int x = 0; x < w; x++) out[x] = src[x] | 0xff000000u;
+        // The left border widens by the shift (its own colour, src[0]);
+        // the right one, 112 wide in these modes, loses as much.
+        const int shift = apple_ii ? KEGS_APPLE_II_SHIFT : 0;
+        for (int x = 0; x < w; x++) {
+            int from = x + left - shift;
+            out[x] = src[from > 0 ? from : 0] | 0xff000000u;
         }
     }
 }
