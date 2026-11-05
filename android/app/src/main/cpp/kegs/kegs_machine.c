@@ -523,10 +523,21 @@ void kegs_machine_eject_all(void) {
     for (int d = 0; d < MAX_C7_DISKS; d++) kegs_machine_eject(7, d);
 }
 
+// A flush part way through a write breaks it: KEGS turns the track back
+// into sectors with one half written (the program gets I/O ERROR), and a
+// track it can't read it turns into WOZ. So the IIgs runs on to the end of
+// the write first: DOS writes a sector in under a frame, and writes are
+// under way at the end of 1 frame in 100 (kegs_state_test). A write still
+// going after a second (a disk being formatted) leaves its own drive to
+// KEGS, which writes it back when the motor stops.
+#define FLUSH_WAIT_FRAMES 60
+
 void kegs_machine_flush_all(void) {
+    for (int i = 0; i < FLUSH_WAIT_FRAMES && g_iwm.num_active_writes; i++) kegs_machine_frame();
+    Disk *writing = g_iwm.num_active_writes ? iwm_get_dsk(g_iwm.state) : NULL;
     for (int d = 0; d < 2; d++) {
-        iwm_flush_disk_to_unix(&g_iwm.drive525[d]);
-        iwm_flush_disk_to_unix(&g_iwm.drive35[d]);
+        if (&g_iwm.drive525[d] != writing) iwm_flush_disk_to_unix(&g_iwm.drive525[d]);
+        if (&g_iwm.drive35[d] != writing) iwm_flush_disk_to_unix(&g_iwm.drive35[d]);
     }
     for (int d = 0; d < MAX_C7_DISKS; d++) iwm_flush_disk_to_unix(&g_iwm.smartport[d]);
 }

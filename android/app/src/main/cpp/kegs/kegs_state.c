@@ -3,9 +3,13 @@
 // The file (little-endian, as the phone and the PC both are):
 //
 //   "KEGSSAVE"  u32 format  char kegs_version[8]
-//   u32 rom_version  u32 rom_crc  u32 ram_size  u32 sections
+//   u32 rom_version  u32 rom_crc  u32 ram_size  u32 sections  u32 body_crc
 //   then each section: char tag[4]  u32 version  u32 size  u32 packed_size
 //                      and packed_size bytes of zlib holding size bytes.
+//
+// body_crc is the CRC-32 of everything after the header: zlib checks
+// each section's data, this the section headers too (a damaged tag would
+// otherwise pass as a newer app's section and be skipped).
 //
 // A section is a list of fields (KEGS globals), stored one after another
 // as they are in memory. Its version changes whenever its fields do; a
@@ -27,7 +31,7 @@
 #include "defc.h"
 #include "kegs_state.h"
 
-#define FORMAT 1
+#define FORMAT 2
 #define MAGIC "KEGSSAVE"
 #define ROM_BYTES (256 * 1024)      // g_rom_fc_ff_ptr (engine_c.c), zeroed before a ROM is read
 #define SLOW_RAM_BYTES (128 * 1024) // banks E0 and E1
@@ -260,6 +264,88 @@ static int clk_fields(Field *f) {
     RETURN_FIELDS(f, all);
 }
 
+// iwm: the disk controller (its switches, the motor and its timer, a write
+// under way) and each 3.5" and 5.25" drive's head: the track it's on,
+// where on the track, the stepper phases, when it last read. Not the
+// disks: the app flushes them and keeps copies, and the load starts a
+// machine with those copies in the same drives, so KEGS has made the same
+// tracks from them. The slot 7 drives have no head to put back.
+
+extern Iwm g_iwm;
+extern int g_iwm_motor_on, g_fast_disk_emul, g_slow_525_emul_wr, g_cnt_enable2_handshake,
+    g_config_iwm_vbl_count;
+extern dword64 g_dfcyc_end_emul_wr, g_iwm_last_phase_dfcyc;
+extern word32 g_iwm_dynapro_last_vbl_count;
+
+#define NUM_HEADS 4             // drive525[0..1], drive35[0..1]
+#define NO_TRACK 0xffffffffu
+
+typedef struct {
+    dword64 dfcyc_last_read;
+    dword64 dfcyc_last_phases;
+    word32 cur_frac_track;
+    word32 cur_fbit_pos;
+    word32 qtr_track;           // cur_trk_ptr as an index in trks, or NO_TRACK
+    word32 track_bits;          // that track's length, to check it's the same disk
+    word32 num_tracks;
+    int32_t last_phases;
+} SavedHead;
+
+static SavedHead s_heads[NUM_HEADS];
+
+static Disk *head_disk(int i) {
+    return (i < 2) ? &g_iwm.drive525[i] : &g_iwm.drive35[i - 2];
+}
+
+static int iwm_fields(Field *f) {
+    Field all[] = {
+        FIELD(g_iwm.dfcyc_last_fastemul_read), FIELD(g_iwm.state),
+        FIELD(g_iwm.motor_off_vbl_count), FIELD(g_iwm.forced_sync_bit),
+        FIELD(g_iwm.last_rd_bit), FIELD(g_iwm.write_val), FIELD(g_iwm.wr_last_bit),
+        FIELD(g_iwm.wr_qtr_track), FIELD(g_iwm.wr_num_bits), FIELD(g_iwm.wr_prior_num_bits),
+        FIELD(g_iwm.wr_delta), FIELD(g_iwm.num_active_writes), FIELD(g_iwm_motor_on),
+        FIELD(g_fast_disk_emul), FIELD(g_slow_525_emul_wr), FIELD(g_dfcyc_end_emul_wr),
+        FIELD(g_cnt_enable2_handshake), FIELD(g_config_iwm_vbl_count),
+        FIELD(g_iwm_last_phase_dfcyc), FIELD(g_iwm_dynapro_last_vbl_count), FIELD(s_heads),
+    };
+    RETURN_FIELDS(f, all);
+}
+
+static void iwm_before_save(void) {
+    memset(s_heads, 0, sizeof s_heads);
+    for (int i = 0; i < NUM_HEADS; i++) {
+        const Disk *d = head_disk(i);
+        SavedHead *h = &s_heads[i];
+        h->dfcyc_last_read = d->dfcyc_last_read;
+        h->dfcyc_last_phases = d->dfcyc_last_phases;
+        h->cur_frac_track = d->cur_frac_track;
+        h->cur_fbit_pos = d->cur_fbit_pos;
+        h->qtr_track = d->cur_trk_ptr ? (word32)(d->cur_trk_ptr - d->trks) : NO_TRACK;
+        h->track_bits = d->cur_track_bits;
+        h->num_tracks = (word32)d->num_tracks;
+        h->last_phases = d->last_phases;
+    }
+}
+
+static void iwm_after_load(void) {
+    for (int i = 0; i < NUM_HEADS; i++) {
+        Disk *d = head_disk(i);
+        const SavedHead *h = &s_heads[i];
+        // Another disk (or none) than at the save: its head stays where
+        // the fresh machine has it; the program sees a disk swapped.
+        if ((word32)d->num_tracks != h->num_tracks) continue;
+        if (h->qtr_track != NO_TRACK) {
+            if (h->qtr_track >= 160 || d->trks[h->qtr_track].track_bits != h->track_bits) continue;
+            iwm_move_to_qtr_track(d, h->qtr_track);
+        }
+        d->dfcyc_last_read = h->dfcyc_last_read;
+        d->dfcyc_last_phases = h->dfcyc_last_phases;
+        d->cur_frac_track = h->cur_frac_track;
+        d->cur_fbit_pos = h->cur_fbit_pos;
+        d->last_phases = h->last_phases;
+    }
+}
+
 // In the order a load applies them: the clock before what's timed by it,
 // the RAM and switches before the memory map and the picture built from
 // them.
@@ -271,6 +357,7 @@ static const Section s_sections[] = {
     { "vid ", 1, video_fields, NULL, video_after_load },
     { "adb ", 1, adb_fields, NULL, NULL },
     { "clk ", 1, clk_fields, NULL, NULL },
+    { "iwm ", 1, iwm_fields, iwm_before_save, iwm_after_load },
 };
 #define NUM_SECTIONS ((int)(sizeof s_sections / sizeof s_sections[0]))
 
@@ -300,6 +387,7 @@ typedef struct {
     word32 rom_crc;
     word32 ram_size;
     word32 sections;
+    word32 body_crc;
 } Header;
 
 typedef struct {
@@ -420,7 +508,11 @@ int kegs_state_save(const char *path) {
         if (s_sections[i].before_save) s_sections[i].before_save();
         ret = put_section(&out, &s_sections[i]);
     }
-    if (ret == 0) ret = write_file(path, &out);
+    if (ret == 0) {
+        Header *done = (Header *)out.data;
+        done->body_crc = (word32)crc32(0, out.data + sizeof h, (uInt)(out.len - sizeof h));
+        ret = write_file(path, &out);
+    }
     free(out.data);
     return ret;
 }
@@ -524,6 +616,9 @@ int kegs_state_load(const char *path) {
     if (ret == 0) {
         memcpy(&h, file, sizeof h);
         ret = check_header(&h);
+    }
+    if (ret == 0 && h.body_crc != (word32)crc32(0, file + sizeof h, (uInt)(len - sizeof h))) {
+        ret = fail("The save state is damaged.");
     }
     size_t at = sizeof h;
     for (word32 i = 0; ret == 0 && i < h.sections; i++) {

@@ -45,7 +45,9 @@ void kegs_machine_insert(int slot, int drive, const char *path);
 // Eject (writing back any changes). Also when the drive's motor is on.
 void kegs_machine_eject(int slot, int drive);
 void kegs_machine_eject_all(void);
-// Write every changed disk back to its image file.
+// Write every changed disk back to its image file. If the IIgs is part way
+// through writing to a disk, it first runs on (up to a second) until that
+// write ends. Emulator thread, or with it stopped.
 void kegs_machine_flush_all(void);
 // A disk is in [slot] drive [drive] (0-based).
 int kegs_machine_has_disk(int slot, int drive);

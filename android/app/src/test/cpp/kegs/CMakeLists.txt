@@ -67,5 +67,5 @@ add_test(NAME kegs_disk
     "${KEGS_TEST_PRODOS}" "${CMAKE_CURRENT_BINARY_DIR}/kegs_disk_run" "${KEGS_TEST_DISK}")
 add_test(NAME kegs_state
   COMMAND kegs_state_test "${KEGS_TEST_ROM03}" "${CMAKE_CURRENT_BINARY_DIR}/kegs_state_run"
-    "${KEGS_TEST_DISK}")
+    "${KEGS_TEST_DISK}" "${KEGS_TEST_DOS33}")
 set_tests_properties(kegs_input kegs_relaunch kegs_disk kegs_state PROPERTIES SKIP_RETURN_CODE 77)

@@ -11,13 +11,19 @@
 // basic:   Ctrl-Reset into BASIC, a program running; keys, low-res.
 // desktop: GS/OS 6.0.1 booted to the Finder (the disk the app would copy
 //          into the save); the mouse moves and opens a menu.
+// load35:  GS/OS saved while it boots from the 3.5" drive, motor on; it
+//          must finish booting to the Finder.
+// load525: DOS 3.3 saved while it boots from the 5.25" drive, motor on;
+//          it must finish booting to its prompt.
+// write525: DOS 3.3 saved while it writes a BASIC program to the disk, a
+//          sector part written; the program must load back from the disk.
 //
 // Also: a save that is damaged, cut short, from another ROM or another
 // RAM size is refused with a reason, and leaves the machine as it was.
 //
-// Usage: kegs_state_test <rom03> <scratch dir> [GS/OS 6.0.1 disk]
-// Exits 77 (ctest: skipped) without the ROM; without the disk, desktop
-// is skipped.
+// Usage: kegs_state_test <rom03> <scratch dir> [GS/OS 6.0.1 disk] [DOS 3.3 disk]
+// Exits 77 (ctest: skipped) without the ROM; a scenario whose disk isn't
+// there is skipped.
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -99,6 +105,12 @@ static void basic_input(int i) {
 // desktop: the pointer wanders, goes to the menu bar, holds the button
 // down on Edit (its menu opens) and moves down it, lets go, wanders on.
 // Moves are touchpad pixels (640x400), as the app's pad gives them.
+// write525: once the SAVE is done, the program is wiped, loaded back from
+// the disk and listed.
+static void write525_input(int i) {
+    if (i == 300) type("NEW\rLOAD T\rLIST\r");
+}
+
 static void desktop_input(int i) {
     if (i == 5) kegs_machine_pad_sync();
     if (i >= 10 && i < 60) kegs_machine_pad(6, 3, 0);
@@ -111,13 +123,21 @@ static void desktop_input(int i) {
     kegs_machine_pad_frame();
 }
 
-static int s_desktop;        // which scenario this process runs
+enum { BASIC, DESKTOP, LOAD35, LOAD525, WRITE525 };
+static const char *const s_names[] = { "basic", "desktop", "load35", "load525", "write525" };
+static int s_kind;           // which scenario this process runs
+
+// The loading scenarios run the script at 8 MHz, long enough to finish.
+static int script_frames(void) {
+    return (s_kind == LOAD35) ? 1500 : (s_kind >= LOAD525) ? 600 : SCRIPT_FRAMES;
+}
 
 static void play_script(const char *path) {
     FILE *f = fopen(path, "w");
-    for (int i = 0; i < SCRIPT_FRAMES; i++) {
-        if (s_desktop) desktop_input(i);
-        else basic_input(i);
+    for (int i = 0; i < script_frames(); i++) {
+        if (s_kind == DESKTOP) desktop_input(i);
+        else if (s_kind == BASIC) basic_input(i);
+        else if (s_kind == WRITE525) write525_input(i);
         kegs_machine_frame();
         fprintf(f, "%016llx\n", screen_hash());
     }
@@ -152,19 +172,80 @@ static int basic_setup(void) {
     return 0;
 }
 
-#define DESK_DISK "desk.po"     // the disk the original runs on
-#define SAVED_DISK "saved.po"   // its copy at the save, as SaveStateDisks keeps
 #define BOOT_FRAMES 6000        // at 8 MHz; GS/OS takes about 1000
 
 extern int g_cur_a2_stat;
+
+// The disk a scenario runs on: the original's ("desk"), and its copy
+// taken at the save ("saved"), as SaveStateDisks keeps it. The name keeps
+// the image's extension: KEGS reads .dsk as DOS order.
+static int disk_slot(void) {
+    return (s_kind >= LOAD525) ? 6 : (s_kind == BASIC) ? 0 : 5;
+}
+
+static const char *disk_name(int saved) {
+    if (s_kind >= LOAD525) return saved ? "saved.dsk" : "desk.dsk";
+    return saved ? "saved.po" : "desk.po";
+}
+
+static int script_speed(void) {
+    return (s_kind == LOAD35) ? KEGS_MAX_SPEED_PERCENT : 100;
+}
+
+// Starts the original from its disk, as BOOT does.
+static int boot_from(const char *rom, const char *disk) {
+    if (copy_file(disk, disk_name(0))) return 6;
+    kegs_machine_set_startup_slot(disk_slot());
+    kegs_machine_new(rom, disk_name(0), disk_slot(), NULL, 0);
+    return 0;
+}
+
+// Runs until at least [frames] in with the drive's light on: part way
+// through loading.
+static int run_to_loading(int frames, int limit) {
+    int slot = disk_slot(), frame = 0;
+    for (; frame < limit; frame++) {
+        if (frame >= frames && kegs_machine_drive_light(slot, 0).light) break;
+        kegs_machine_frame();
+    }
+    int lit = kegs_machine_drive_light(slot, 0).light != 0;
+    CHECK(lit, "saved while loading: drive light on, %d frames after power on", frame);
+    return lit ? 0 : 1;
+}
+
+static int load35_setup(const char *rom, const char *gsos) {
+    if (boot_from(rom, gsos)) return 6;
+    kegs_machine_set_speed_percent(KEGS_MAX_SPEED_PERCENT);
+    return run_to_loading(400, 900);
+}
+
+extern Iwm g_iwm;
+
+// DOS 3.3 booted, a program typed and SAVEd; the save is asked for at the
+// end of a frame with the IWM writing (DOS writes a sector in under a
+// frame). The app's flush before the save runs on to the end of the write
+// (kegs_machine_flush_all): flushed mid-write, SAVE got I/O ERROR.
+static int write525_setup(const char *rom, const char *dos) {
+    if (boot_from(rom, dos)) return 6;
+    run(600);
+    type("10 PRINT \"SAVED MID-WRITE\"\rSAVE T\r");
+    int frame = 0;
+    for (; frame < 600 && !g_iwm.num_active_writes; frame++) kegs_machine_frame();
+    CHECK(g_iwm.num_active_writes > 0, "saved mid-write: a write under way, %d frames after SAVE",
+          frame);
+    return g_iwm.num_active_writes > 0 ? 0 : 1;
+}
+
+static int load525_setup(const char *rom, const char *dos) {
+    if (boot_from(rom, dos)) return 6;
+    return run_to_loading(70, 400);
+}
 
 // GS/OS from 3.5" drive 1 at 8 MHz, until the Finder sits still with the
 // drive off; then the stock 2.8 MHz for a second before the save, and the
 // disk copied as the app does (flushed first).
 static int desktop_setup(const char *rom, const char *gsos) {
-    if (copy_file(gsos, DESK_DISK)) return 6;
-    kegs_machine_set_startup_slot(5);
-    kegs_machine_new(rom, DESK_DISK, 5, NULL, 0);
+    if (boot_from(rom, gsos)) return 6;
     kegs_machine_set_speed_percent(KEGS_MAX_SPEED_PERCENT);
     unsigned long long last = 0;
     int still = 0, frame = 0;
@@ -180,15 +261,22 @@ static int desktop_setup(const char *rom, const char *gsos) {
     if (still < 300) return 1;
     kegs_machine_set_speed_percent(100);
     run(60);
-    kegs_machine_flush_all();
-    if (copy_file(DESK_DISK, SAVED_DISK)) return 6;
     return 0;
 }
 
-static int original(const char *rom, const char *gsos) {
+static int original(const char *rom, const char *disk) {
     if (start(rom)) return 4;
-    int ret = s_desktop ? desktop_setup(rom, gsos) : basic_setup();
+    int ret = (s_kind == DESKTOP) ? desktop_setup(rom, disk)
+            : (s_kind == LOAD35) ? load35_setup(rom, disk)
+            : (s_kind == LOAD525) ? load525_setup(rom, disk)
+            : (s_kind == WRITE525) ? write525_setup(rom, disk) : basic_setup();
     if (ret) return ret;
+    kegs_machine_set_speed_percent(script_speed());
+    if (disk_slot()) {
+        // As captureGameLocked: the disks flushed, then copied.
+        kegs_machine_flush_all();
+        if (copy_file(disk_name(0), disk_name(1))) return 6;
+    }
 
     struct timespec t0, t1;
     clock_gettime(CLOCK_MONOTONIC, &t0);
@@ -240,26 +328,61 @@ static void refused(const byte *good, size_t len, const char *what, const char *
 }
 
 // The header (kegs_state.c): magic[8] format kegs[8] rom_version rom_crc
-// ram_size sections, then the sections.
+// ram_size sections body_crc (40 bytes), then the sections, each starting
+// with its 4-letter tag.
 static void cut_short(byte *p, size_t *len) { (void)p; *len -= 1000; }
 static void damage(byte *p, size_t *len) { p[*len / 2] ^= 0x55; }
+static void damage_tag(byte *p, size_t *len) { (void)len; p[40] ^= 0x20; }
 static void other_rom(byte *p, size_t *len) { (void)len; p[20] = 1; }
 static void other_crc(byte *p, size_t *len) { (void)len; p[24] ^= 1; }
 static void other_ram(byte *p, size_t *len) { (void)len; p[30] ^= 0x10; }
 static void not_a_save(byte *p, size_t *len) { (void)len; memcpy(p, "PNG\r\n", 5); }
 
+// Text page 1 as the screen shows it (bank E0, shadowed).
+static int screen_contains(const char *want) {
+    static const int rows[24] = {
+        0x400,0x480,0x500,0x580,0x600,0x680,0x700,0x780,
+        0x428,0x4a8,0x528,0x5a8,0x628,0x6a8,0x728,0x7a8,
+        0x450,0x4d0,0x550,0x5d0,0x650,0x6d0,0x750,0x7d0 };
+    for (int r = 0; r < 24; r++) {
+        char line[41];
+        for (int c = 0; c < 40; c++) {
+            int ch = g_slow_memory_ptr[rows[r] + c] & 0x7f;
+            line[c] = (ch < 0x20) ? (char)(ch + 0x40) : (char)ch;
+        }
+        line[40] = 0;
+        if (strstr(line, want)) return 1;
+    }
+    return 0;
+}
+
+// After the script: a save taken while loading finished loading.
+static void check_loaded(void) {
+    if (s_kind == LOAD35) {
+        CHECK((g_cur_a2_stat & ALL_STAT_SUPER_HIRES) && !kegs_machine_drive_light(5, 0).light,
+              "GS/OS finished booting after the load (super hi-res, drive off)");
+    } else if (s_kind == LOAD525) {
+        CHECK(screen_contains("DOS VERSION 3.3"), "DOS 3.3 finished booting after the load");
+    } else if (s_kind == WRITE525) {
+        CHECK(screen_contains("10  PRINT \"SAVED MID-WRITE\"") && !screen_contains("ERROR"),
+              "the program SAVEd across the load loads back from the disk");
+    }
+}
+
 static int copy(const char *rom) {
     if (start(rom)) return 4;
-    if (s_desktop) {
+    if (disk_slot()) {
         // As launchBookmarkLocked: a fresh machine with the save's disk
         // copy in the drive, and the load before its first frame.
-        kegs_machine_set_startup_slot(5);
-        kegs_machine_new(rom, SAVED_DISK, 5, NULL, 0);
+        kegs_machine_set_startup_slot(disk_slot());
+        kegs_machine_new(rom, disk_name(1), disk_slot(), NULL, 0);
+        kegs_machine_set_speed_percent(script_speed());
         int loaded = kegs_state_load(STATE);
         CHECK(loaded == 0, "load in a new process (%s)", loaded ? kegs_state_error() : "no error");
         if (loaded) return 1;
         play_script("copy.txt");
         kegs_dump_state("copy.bin");
+        check_loaded();
         return 0;
     }
     run(30);                                    // a fresh machine, already running
@@ -271,6 +394,7 @@ static int copy(const char *rom) {
     fclose(f);
     refused(good, (size_t)len, "cut short", "damaged", cut_short);
     refused(good, (size_t)len, "damaged in the RAM", "damaged", damage);
+    refused(good, (size_t)len, "damaged in a section's tag", "damaged", damage_tag);
     refused(good, (size_t)len, "from ROM 01", "ROM 01", other_rom);
     refused(good, (size_t)len, "from another ROM 03", "another ROM", other_crc);
     refused(good, (size_t)len, "another RAM size", "KB of RAM", other_ram);
@@ -300,7 +424,7 @@ static int compare(void) {
     }
     fclose(a);
     fclose(b);
-    CHECK(frame == SCRIPT_FRAMES, "both runs played %d frames", frame);
+    CHECK(frame == script_frames(), "both runs played %d frames", frame);
     // The script changes the screen, so a frozen or black machine can't pass.
     CHECK(distinct > 20, "the screen changed %d times in the script", distinct);
     CHECK(differs < 0, "every frame after the load matches the original%s",
@@ -308,16 +432,16 @@ static int compare(void) {
     if (differs >= 0) {
         fprintf(s_out, "      first different frame: %d of %d\n"
                        "      tools/kegs-spike/kegs_state_diff.py <this binary> original.bin copy.bin\n",
-                differs, SCRIPT_FRAMES);
+                differs, script_frames());
     }
     return differs;
 }
 
 static int spawn(const char *self, const char *mode, const char *scenario, const char *rom,
-                 const char *gsos) {
+                 const char *disk) {
     pid_t pid = fork();
     if (pid == 0) {
-        execl(self, self, mode, scenario, rom, gsos, (char *)NULL);
+        execl(self, self, mode, scenario, rom, disk, (char *)NULL);
         _exit(127);
     }
     int status = 0;
@@ -325,20 +449,33 @@ static int spawn(const char *self, const char *mode, const char *scenario, const
     return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
 }
 
+static int kind_named(const char *name) {
+    for (int k = 0; k < (int)(sizeof s_names / sizeof s_names[0]); k++) {
+        if (!strcmp(name, s_names[k])) return k;
+    }
+    return -1;
+}
+
 // One scenario, in its own folder under the scratch dir. Each run is a
 // process of its own: the copy starts from nothing, as the app does after
 // Android closes it.
-static void scenario(const char *self, const char *name, const char *rom, const char *gsos) {
+static void scenario(const char *self, int kind, const char *rom, const char *disk) {
+    const char *name = s_names[kind];
+    s_kind = kind;
+    if (!disk[0]) {
+        fprintf(s_out, "skip  %s: its disk isn't there (see kegs/CMakeLists.txt)\n", name);
+        return;
+    }
     fprintf(s_out, "-- %s\n", name);
     mkdir(name, 0777);
     if (chdir(name)) {
         CHECK(0, "%s: scratch folder", name);
         return;
     }
-    int ret = spawn(self, "original", name, rom, gsos);
+    int ret = spawn(self, "original", name, rom, disk);
     CHECK(ret == 0, "the original ran and saved (exit %d)", ret);
     if (ret == 0) {
-        ret = spawn(self, "copy", name, rom, gsos);
+        ret = spawn(self, "copy", name, rom, disk);
         CHECK(ret == 0, "the copy loaded and ran (exit %d)", ret);
     }
     if (ret == 0) compare();
@@ -349,33 +486,38 @@ int main(int argc, char **argv) {
     s_out = fdopen(dup(1), "w");
     setvbuf(s_out, NULL, _IONBF, 0);
 
-    // The two runs: "kegs_state_test original|copy <scenario> <rom> <gsos>",
+    // The two runs: "kegs_state_test original|copy <scenario> <rom> <disk>",
     // in the scenario's folder.
     if (argc == 5 && (!strcmp(argv[1], "original") || !strcmp(argv[1], "copy"))) {
         int orig = !strcmp(argv[1], "original");
-        s_desktop = !strcmp(argv[2], "desktop");
+        s_kind = kind_named(argv[2]);
+        if (s_kind < 0) return 2;
         freopen(orig ? "original.log" : "copy.log", "w", stdout);
         int ret = orig ? original(argv[3], argv[4]) : copy(argv[3]);
         return ret ? ret : (s_fail ? 1 : 0);
     }
-    if (argc != 3 && argc != 4) {
-        fprintf(stderr, "usage: %s <rom03> <scratch dir> [GS/OS 6.0.1 disk]\n", argv[0]);
+    if (argc < 3 || argc > 5) {
+        fprintf(stderr, "usage: %s <rom03> <scratch dir> [GS/OS 6.0.1 disk] [DOS 3.3 disk]\n",
+                argv[0]);
         return 2;
     }
     if (access(argv[1], R_OK)) {
         printf("skipped: no IIgs ROM at \"%s\" (set KEGS_TEST_ROM03)\n", argv[1]);
         return SKIP;
     }
-    char self[1024], rom[1024], gsos[1024] = "";
+    char self[1024], rom[1024], gsos[1024] = "", dos[1024] = "";
     ssize_t n = readlink("/proc/self/exe", self, sizeof self - 1);
     if (n <= 0 || !realpath(argv[1], rom)) return 2;
-    if (argc == 4 && !realpath(argv[3], gsos)) gsos[0] = 0;
+    if (argc >= 4 && !realpath(argv[3], gsos)) gsos[0] = 0;
+    if (argc >= 5 && !realpath(argv[4], dos)) dos[0] = 0;
     if (chdir(argv[2])) return 2;
     self[n] = 0;
 
-    scenario(self, "basic", rom, "-");
-    if (gsos[0]) scenario(self, "desktop", rom, gsos);
-    else fprintf(s_out, "skip  desktop: no GS/OS disk (set KEGS_TEST_DISK)\n");
+    scenario(self, BASIC, rom, "-");
+    scenario(self, DESKTOP, rom, gsos);
+    scenario(self, LOAD35, rom, gsos);
+    scenario(self, LOAD525, rom, dos);
+    scenario(self, WRITE525, rom, dos);
     fprintf(s_out, s_fail ? "%d FAILED\n" : "all passed\n", s_fail);
     return s_fail ? 1 : 0;
 }
