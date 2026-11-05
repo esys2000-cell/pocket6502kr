@@ -260,12 +260,12 @@ class MachineBoot(
     }
 
     /**
-     * RESET that needs a boot: [restart] a running machine that can't reset
-     * into its drives, or start one. A start skips if something else (a save
-     * state) started a machine meanwhile.
+     * RESET that needs a boot ([action] is RESTART or COLD_BOOT): a restart
+     * replaces the running machine; a cold boot is skipped if something else
+     * (a save state) started a machine while it waited its turn.
      */
-    suspend fun bootForReset(restart: Boolean) {
-        if (!restart && ui.current.emuRunning) return
+    suspend fun bootForReset(action: ResetAction) {
+        if (action == ResetAction.COLD_BOOT && ui.current.emuRunning) return
         bootDrives(gameFromDrives())?.let(ui::report)
     }
 

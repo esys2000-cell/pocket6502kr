@@ -493,7 +493,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         bootQueued = true
         launchMachineOp {
             try {
-                boot.bootForReset(restart = action == ResetAction.RESTART)
+                boot.bootForReset(action)
             } finally {
                 bootQueued = false
             }

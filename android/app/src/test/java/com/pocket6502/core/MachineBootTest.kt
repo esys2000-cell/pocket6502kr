@@ -136,14 +136,14 @@ class MachineBootTest {
     fun resetStartsWhatIsInTheDrives() = runBlocking {
         assertEquals(ResetAction.COLD_BOOT, boot.resetAction())
         drives.insert(DRIVE_1, "Karateka.dsk")
-        boot.bootForReset(restart = false)
+        boot.bootForReset(ResetAction.COLD_BOOT)
         assertEquals(ResetAction.WARM_RESET, boot.resetAction())
         drives.insert(DRIVE_1, "Lode Runner.dsk")
         boot.warmReset()
         assertEquals("Lode Runner.dsk", ui.current.runningGame?.bootDisk)
         // A start already made by something else isn't made again.
         bridge.calls.clear()
-        boot.bootForReset(restart = false)
+        boot.bootForReset(ResetAction.COLD_BOOT)
         assertTrue(bridge.calls.isEmpty())
     }
 
