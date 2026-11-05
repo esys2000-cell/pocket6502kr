@@ -34,6 +34,7 @@
 #include <unistd.h>
 #include <zlib.h>
 #include "kegs_globals.h"
+#include "kegs_machine.h"
 #include "kegs_state.h"
 
 #define FORMAT 2
@@ -194,7 +195,9 @@ static int ram_fields(Field *f) {
 // soft: the $C0xx switches and registers, KEGS's own list
 // (moremem.c's g_emustate_intlist) and the rest it keeps in moremem.c.
 // The memory map (page_info_rd_wr, 1 MB of pointers) is rebuilt from
-// them, as reset does.
+// them, as reset does. $C02D says whether slot 4 is the Mockingboard; the
+// battery RAM's Slot 4 setting is made to agree with it after a load
+// (kegs_machine_mockingboard_from_slots), as the clk section explains.
 
 static int soft_fields(Field *f) {
     Field all[] = {
@@ -210,6 +213,7 @@ static int soft_fields(Field *f) {
 
 static void soft_after_load(void) {
     setup_pageinfo();
+    kegs_machine_mockingboard_from_slots();
 }
 
 // video: the display mode and the flash timer. The rest of video.c is
@@ -260,6 +264,9 @@ static int adb_fields(Field *f) {
 // in soft). Not the time: after a load the IIgs reads the time now, as a
 // real one would after being off. Battery RAM isn't saved either: it's
 // the machine's settings (startup slot, slot 4, ...), which the app keeps.
+// Except Slot 4: the saved machine has (or hasn't) a Mockingboard in its
+// $C02D, so the setting follows that after a load (soft_after_load);
+// otherwise SYS > AUDIO and the next power-on would disagree with the game.
 
 static int clk_fields(Field *f) {
     Field all[] = { FIELD(g_clk_mode), FIELD(g_clk_read), FIELD(g_clk_reg1) };

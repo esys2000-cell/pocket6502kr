@@ -456,6 +456,13 @@ int kegs_machine_set_mockingboard(int on) {
     return 0;
 }
 
+// $C02D bit 4: slot 4 is the card in it, not the built-in port (moremem.c).
+#define C02D_SLOT4 0x10
+
+void kegs_machine_mockingboard_from_slots(void) {
+    kegs_machine_set_mockingboard((g_c02d_int_crom & C02D_SLOT4) != 0);
+}
+
 // ---- Mockingboard volume ----
 // KEGS works out each Mockingboard sample from g_ay8913_ampl_factor (the
 // AY-3-8913's 16 levels, sound.c), which nothing else uses: scaling that

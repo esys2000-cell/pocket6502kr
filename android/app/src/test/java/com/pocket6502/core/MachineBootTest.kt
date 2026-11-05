@@ -133,6 +133,16 @@ class MachineBootTest {
     }
 
     @Test
+    fun theSettingsAreReadBackOnlyAfterASaveStateLoads() = runBlocking {
+        // A load can change what the machine has (the IIgs Mockingboard):
+        // SYS > AUDIO reads it in onStarted, so that must come after afterInit.
+        var startsAtLoad = -1
+        boot.start(null, afterInit = { startsAtLoad = rig.starts; emptyList() })
+        assertEquals("onStarted hadn't run when the state loaded", 0, startsAtLoad)
+        assertEquals(1, rig.starts)
+    }
+
+    @Test
     fun choosingAModelRestartsOnlyARunningMachine() = runBlocking {
         boot.chooseModel(AppleModel.II)
         assertEquals(listOf(AppleModel.II), models)

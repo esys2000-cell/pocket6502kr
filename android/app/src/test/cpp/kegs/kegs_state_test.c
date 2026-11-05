@@ -50,6 +50,7 @@ typedef struct {
     const char *ext;            // the disk's (KEGS reads .dsk as DOS order)
     int with_gsos;              // GS/OS in drive 1, as the app starts a game that needs it
     int mockingboard;
+    int copy_flips_mockingboard; // the copy's machine starts with the other Mockingboard setting
     int (*setup)(void);         // gets the original where it saves: 0, or an exit code
     void (*input)(int frame);   // the script's input, before each of its frames
     int frames;                 // the script's
@@ -93,12 +94,16 @@ static int start(void) {
 // battery RAM, read at power on, so set before a new machine (as SYS >
 // AUDIO > MOCKINGBOARD does); the disks as BOOT puts them in.
 static void scenario_machine(int saved) {
-    if (s_sc->mockingboard) {
+    int flipped = saved && s_sc->copy_flips_mockingboard;
+    int mockingboard = s_sc->mockingboard != flipped;
+    if (mockingboard || flipped) {
+        // The ROM sets battery RAM up in its first frames; the app's
+        // config.kegs keeps it from then on.
         test_run(30);
-        kegs_machine_set_mockingboard(1);
+        kegs_machine_set_mockingboard(mockingboard);
     }
     if (!s_sc->slot) {
-        if (s_sc->mockingboard) kegs_machine_new(s_rom, NULL, 0, NULL, 0);
+        if (mockingboard || flipped) kegs_machine_new(s_rom, NULL, 0, NULL, 0);
         return;
     }
     char disk[32];
@@ -311,6 +316,17 @@ static void sound_input(int i) {
     if (i == 190) test_type("POKE 50177,8:POKE 50176,7:POKE 50176,4:POKE 50177,0:POKE 50176,6\r");
 }
 
+// A save loaded into a machine with the other Mockingboard setting: the
+// game keeps the Mockingboard it was saved with (the frames match), and
+// the setting (SYS > AUDIO, the next power-on) follows it.
+static void mockingboard_follows_save(void) {
+    extern word32 g_c02d_int_crom;
+    extern byte *g_bram_ptr;
+    CHECK(kegs_machine_mockingboard() == s_sc->mockingboard,
+          "after the load the Mockingboard setting is the save's (%s; $C02D %02x, battery RAM slot 4 %02x)",
+          s_sc->mockingboard ? "on" : "off", g_c02d_int_crom, g_bram_ptr[0x24]);
+}
+
 // ---- game: a IIgs program from a game disk, from the Finder ----
 
 #define GAME_BOOT_FRAMES 1600   // at 8 MHz: the Finder, the game's disk open
@@ -370,6 +386,11 @@ static const Scenario s_scenarios[] = {
     { .name = "sound", .mockingboard = 1, .setup = sound_setup, .input = sound_input,
       .frames = SCRIPT_FRAMES, .speed = 100, .compare_sound = 1, .expect_sound = 1,
       .load_into_running = 1 },
+    { .name = "sound-into-off", .mockingboard = 1, .copy_flips_mockingboard = 1, .setup = sound_setup,
+      .input = sound_input, .frames = SCRIPT_FRAMES, .speed = 100, .compare_sound = 1, .expect_sound = 1,
+      .after = mockingboard_follows_save },
+    { .name = "basic-into-on", .copy_flips_mockingboard = 1, .setup = basic_setup, .input = basic_input,
+      .frames = SCRIPT_FRAMES, .speed = 100, .compare_sound = 1, .after = mockingboard_follows_save },
     { .name = "hd", .disk = GSOS_DISK, .slot = 7, .ext = ".po", .setup = hd_setup,
       .frames = LOAD_FRAMES, .speed = KEGS_MAX_SPEED_PERCENT, .compare_sound = 1,
       .after = gsos_booted },

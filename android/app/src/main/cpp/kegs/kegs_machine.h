@@ -90,6 +90,12 @@ int kegs_machine_mockingboard(void);
 // takes effect with the next kegs_machine_new, not a reset. Returns 0, or
 // -1 before battery RAM is set up. Emulator thread, or locked.
 int kegs_machine_set_mockingboard(int on);
+// Makes Slot 4 in battery RAM what the running machine uses ($C02D's slot
+// 4 bit, which the ROM copied from it at power-on): after a save state
+// loads, the setting is the one the saved machine started with, so the
+// Control Panel, SYS > AUDIO and the next power-on all agree with the game.
+// Emulator thread, or locked.
+void kegs_machine_mockingboard_from_slots(void);
 
 // The Mockingboard's volume, 0-100 percent of KEGS's own level; the
 // speaker and the Ensoniq are left alone. Returns the percent, or -2
