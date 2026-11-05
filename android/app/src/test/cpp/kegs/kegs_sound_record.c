@@ -135,6 +135,14 @@ int main(int argc, char **argv) {
             sscanf(getenv("KEGS_REC_DOC"), "%lf:%lf", &doc_from, &doc_to);
         }
         if (i >= doc_from * 60 && i <= doc_to * 60) {
+            // KEGS_REC_DOCRAM=path: the Ensoniq's 64 KB of sound RAM, once,
+            // at the first frame logged.
+            static int dumped;
+            const char *ram = getenv("KEGS_REC_DOCRAM");
+            if (ram && !dumped++) {
+                FILE *r = fopen(ram, "wb");
+                if (r) { fwrite(doc_ram, 1, 0x10000, r); fclose(r); }
+            }
             fprintf(g_test_out, "%7.3f", i / 60.0);
             for (int o = 0; o < g_doc_num_osc_en && o < 32; o++) {
                 const Doc_reg *d = &g_doc_regs[o];
@@ -142,6 +150,12 @@ int main(int argc, char **argv) {
                 fprintf(g_test_out, "  #%d ctl %02x freq %04x vol %02x size %02x wave %02x",
                         o, d->ctl & 0xff, d->freq & 0xffff, d->vol & 0xff,
                         d->wavesize & 0xff, (d->waveptr >> 8) & 0xff);
+                if (getenv("KEGS_REC_DOC_POS") && o == 0) {
+                    fprintf(g_test_out, " [running %d at %u of %u, %d samples left, done to %.0f]",
+                            d->running, (d->cur_acc & d->cur_mask) >> 14,
+                            (d->cur_end - d->cur_start) >> 14, d->samps_left,
+                            d->complete_dsamp);
+                }
             }
             fprintf(g_test_out, "\n");
         }
