@@ -374,9 +374,15 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     // --- Save states (see [GameSaves]) ---
 
-    val bookmarkManager: GameBookmarkManager by lazy {
+    private val bookmarkManager: GameBookmarkManager by lazy {
         GameBookmarkManager(getApplication())
     }
+
+    /** The save states in ▶ LOAD (null until [refreshSaves] first reads them), newest first. */
+    val savedGames: StateFlow<List<GameBookmark>?> get() = bookmarkManager.saves
+
+    /** The last session (AUTOSAVE SESSION), if one is kept. */
+    val lastSession: StateFlow<GameBookmark?> get() = bookmarkManager.session
 
     /** Save states' own files (see [SaveFiles]). */
     private val saveFiles = AppSaveFiles(bookmarkManager)
@@ -394,7 +400,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         capture = SaveStateCapture(drives, saveFiles),
         stateDisks = SaveStateDisks(drives, saveFiles),
         useModel = machineSettings::useModel,
-        sessionMode = { prefs.sessionOnStart }
+        sessionSetting = object : SessionSetting {
+            override var mode by prefs::sessionOnStart
+        }
     )
 
     /** See [GameSaves.prepareLaunch]. The caller keeps the emulator paused until the launch or its cancel. */
@@ -466,26 +474,13 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    /** The CONTINUE panel's ✕: hides it. The session stays in ▶ LOAD as AUTOSAVE SESSION. */
-    fun hideSessionOffer() {
-        ui.update { it.copy(sessionOffer = null) }
-    }
+    /** See [GameSaves.closeSessionOffer]: the ✕, or CONTINUE taken (the caller loads the session). */
+    fun closeSessionOffer() = saves.closeSessionOffer()
 
-    /**
-     * GAME → AUTOSAVE SESSION. Takes effect at once. OFF leaves a session already
-     * saved where it is: it's in ▶ LOAD as AUTOSAVE SESSION, to resume or delete.
-     */
-    fun setSessionOnStart(mode: SessionOnStart) {
-        if (mode == ui.current.sessionOnStart) return
-        prefs.sessionOnStart = mode
-        ui.update { it.copy(
-            sessionOnStart = mode,
-            // Only CONTINUE shows the panel; switching away hides it.
-            sessionOffer = it.sessionOffer?.takeIf { _ -> mode == SessionOnStart.CONTINUE }?.copy(atOnce = false)
-        ) }
-    }
+    /** GAME → AUTOSAVE SESSION (see [GameSaves.setSessionOnStart]). */
+    fun setSessionOnStart(mode: SessionOnStart) = saves.setSessionOnStart(mode)
 
-    /** Reads the save list into bookmarkManager.saves (off the main thread). */
+    /** Reads the save list into [savedGames] (off the main thread). */
     fun refreshSaves() {
         viewModelScope.launch(Dispatchers.IO) { bookmarkManager.refreshSaves() }
     }
@@ -496,11 +491,6 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     /** Deletes several save states at once (the list's SELECT → DELETE). */
     fun deleteSaves(ids: Set<String>) {
         viewModelScope.launch(Dispatchers.IO) { bookmarkManager.deleteMany(ids) }
-    }
-
-    /** CONTINUE was tapped (or the session resumes at once): the offer is done with; the caller loads it. */
-    fun consumeSessionOffer() {
-        ui.update { it.copy(sessionOffer = null) }
     }
 
     private fun offerSessionIfAny(occasion: OfferOccasion) {

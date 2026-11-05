@@ -254,10 +254,10 @@ private fun GamePicture(
                 ContinuePanel(
                     session = session,
                     onContinue = {
-                        emulator.consumeSessionOffer()
+                        emulator.closeSessionOffer()
                         saveStates.requestLaunch(session)
                     },
-                    onHide = emulator::hideSessionOffer,
+                    onHide = emulator::closeSessionOffer,
                     modifier = Modifier.align(Alignment.BottomCenter).padding(10.dp)
                         .hintTarget(HintTarget.CONTINUE_PANEL)
                 )

@@ -44,10 +44,14 @@ class GameSavesTest {
 
     private val files by lazy { FakeSaveFiles(tmp.root).apply { copies += "hash-Gate.2mg" } }
 
-    private var mode = SessionOnStart.CONTINUE
+    private val setting = object : SessionSetting { override var mode = SessionOnStart.CONTINUE }
+    /** GAME → AUTOSAVE SESSION as the screen shows it. */
+    private var mode: SessionOnStart
+        get() = ui.current.sessionOnStart
+        set(value) { ui.update { it.copy(sessionOnStart = value) } }
     private val saves by lazy { GameSaves(
         machine, boot, rig.disks, ui, display, list, SaveStateCapture(drives, files), SaveStateDisks(drives, files),
-        useModel = rig.useModel, sessionMode = { mode }, io = Dispatchers.Unconfined
+        useModel = rig.useModel, sessionSetting = setting, io = Dispatchers.Unconfined
     ) }
     private val controls = SavedControls("p1", "TOUCHSCREEN", 1f)
 
@@ -189,5 +193,29 @@ class GameSavesTest {
         saves.offerSession(OfferOccasion.APP_START)
         assertEquals(0, list.lookedUp)
         assertNull(ui.current.sessionOffer)
+    }
+
+    @Test
+    fun aNewAutosaveSettingIsKeptAndOnlyContinueKeepsThePanel() = runBlocking {
+        list.session = saveState()
+        mode = SessionOnStart.RESUME_AT_ONCE
+        saves.offerSession(OfferOccasion.APP_START)
+        assertTrue(ui.current.sessionOffer!!.atOnce)
+        saves.setSessionOnStart(SessionOnStart.CONTINUE)
+        assertEquals(SessionOnStart.CONTINUE, setting.mode)
+        assertFalse("switching to CONTINUE shows the panel, not a resume", ui.current.sessionOffer!!.atOnce)
+        saves.setSessionOnStart(SessionOnStart.OFF)
+        assertEquals(SessionOnStart.OFF, setting.mode)
+        assertNull(ui.current.sessionOffer)
+        assertTrue("OFF leaves the session in the list", list.session != null)
+    }
+
+    @Test
+    fun closingTheOfferLeavesTheSession() = runBlocking {
+        list.session = saveState()
+        saves.offerSession(OfferOccasion.POWERED_OFF)
+        saves.closeSessionOffer()
+        assertNull(ui.current.sessionOffer)
+        assertTrue(list.session != null)
     }
 }

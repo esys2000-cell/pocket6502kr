@@ -20,6 +20,11 @@ interface SaveList {
     fun deleteSession()
 }
 
+/** Where GAME → AUTOSAVE SESSION is kept (the app's settings; a variable in tests). */
+interface SessionSetting {
+    var mode: SessionOnStart
+}
+
 /** Why the last session is being offered: RESUME AT ONCE only applies when the app starts. */
 enum class OfferOccasion {
     /** The app was opened: AUTOSAVE SESSION's setting applies as it is. */
@@ -45,8 +50,8 @@ class GameSaves(
     private val stateDisks: SaveStateDisks,
     /** Makes a model the current one (kept, with its speeds). */
     private val useModel: (AppleModel) -> Unit,
-    /** GAME → AUTOSAVE SESSION, as kept now (a change made a moment ago counts). */
-    private val sessionMode: () -> SessionOnStart,
+    /** Where GAME → AUTOSAVE SESSION is kept. */
+    private val sessionSetting: SessionSetting,
     private val io: CoroutineDispatcher = Dispatchers.IO
 ) {
     sealed class BookmarkResult(val message: String) {
@@ -62,7 +67,7 @@ class GameSaves(
     var sessionControls = SavedControls(null, null, null)
 
     /** AUTOSAVE SESSION saves the game when the app leaves or the machine is switched off. */
-    val savesSessions: Boolean get() = sessionMode().saves
+    val savesSessions: Boolean get() = ui.current.sessionOnStart.saves
 
     /**
      * Saves the current game's disks, then checks whether loading [bookmark]
@@ -205,7 +210,7 @@ class GameSaves(
      * it only reads the save list.
      */
     suspend fun offerSession(occasion: OfferOccasion) {
-        val mode = sessionMode()
+        val mode = ui.current.sessionOnStart
         if (!mode.offers) return
         val atOnce = mode == SessionOnStart.RESUME_AT_ONCE && occasion == OfferOccasion.APP_START
         val session = withContext(io) { list.session() }
@@ -213,6 +218,29 @@ class GameSaves(
         if (session != null && !machine.alive && !ui.current.emuRunning) {
             ui.update { it.copy(sessionOffer = SessionOffer(session, atOnce = atOnce)) }
         }
+    }
+
+    /**
+     * GAME → AUTOSAVE SESSION. Takes effect at once. OFF leaves a session already
+     * saved where it is: it's in ▶ LOAD as AUTOSAVE SESSION, to resume or delete.
+     */
+    fun setSessionOnStart(mode: SessionOnStart) {
+        if (mode == ui.current.sessionOnStart) return
+        sessionSetting.mode = mode
+        ui.update { it.copy(
+            sessionOnStart = mode,
+            // Only CONTINUE shows the panel; switching away hides it.
+            sessionOffer = it.sessionOffer?.takeIf { _ -> mode == SessionOnStart.CONTINUE }?.copy(atOnce = false)
+        ) }
+    }
+
+    /**
+     * The CONTINUE panel's ✕, or CONTINUE tapped (the caller loads the
+     * session): the offer is done with. The session stays in ▶ LOAD as
+     * AUTOSAVE SESSION.
+     */
+    fun closeSessionOffer() {
+        ui.update { it.copy(sessionOffer = null) }
     }
 
     /**
