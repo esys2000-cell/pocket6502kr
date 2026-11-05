@@ -270,6 +270,20 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     /** Speed, sound and video mode: applied to the machine and kept (see [MachineSettings]). */
     private val settings = MachineSettings(machine, prefs)
 
+    /** Disks in and out, WRITE PROTECT, write-back (see [DiskOperations]). */
+    private val disks = DiskOperations(
+        machine = machine,
+        drives = drives,
+        ui = ui,
+        display = driveDisplay,
+        hardDiskRoms = {
+            val missing = missingRoms(ui.current.appleModel.nativeId, hardDisk = true)
+            if (missing.isNotEmpty()) showRomSetup(RomSetup.missingMessage("Hard-disk support requires: ", missing))
+            missing.isEmpty()
+        },
+        log = AppLog.android("DiskOperations")
+    )
+
     /** Drive lights and START A PROGRAM's progress (see [MachinePolls]). */
     private val polls = MachinePolls(
         bridge = bridge,
@@ -589,7 +603,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                     "$name doesn't start GS/OS, so it can't be the IIgs System disk.\n" +
                         "Choose a GS/OS system disk, such as System 6.0.1."
                 )
-                IigsSystemDiskStarter.Choice.UNAVAILABLE -> ui.report(diskUnavailableMessage(name))
+                IigsSystemDiskStarter.Choice.UNAVAILABLE -> ui.report(DiskOperations.unavailableMessage(name))
             }
         }
     }
@@ -646,8 +660,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         machine.exclusive {
             // Write back first, so the comparison sees what the user's files
             // really contain, including saves made in the current session.
-            if (nativeAlive) machine.onControl { nativeFlushDisks() }
-            reportWriteBack(withContext(Dispatchers.IO) { diskSlots.writeBackAll() })
+            disks.writeBackAll()
             withContext(Dispatchers.IO) { saveStateDisks.check(bookmark) }
         }
 
@@ -1005,7 +1018,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         return AppleTextScreen.from(machine.onControl { if (nativeAlive) nativeReadTextScreen() else null })
     }
 
-    // --- Disk operations ---
+    // --- Disk operations (see [DiskOperations]) ---
 
     /** [folderPath]: where the disk sits in the disk folder ("Games/x.dsk"), if known. */
     fun loadDiskFromUri(uri: Uri, name: String?, targetDrive: Int, folderPath: String? = null) {
@@ -1014,7 +1027,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             if (targetDrive == DiskSlotManager.DRIVE_HD) {
                 syncRomsForBoot(ui.current.appleModel.nativeId, hardDisk = true).warning?.let(ui::report)
             }
-            loadDiskFromUriLocked(uri, name, targetDrive, folderPath)
+            disks.insert(uri.toString(), name, targetDrive, folderPath)
         }
     }
 
@@ -1052,17 +1065,10 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             } else if (hardDisk) {
                 syncRomsForBoot(ui.current.appleModel.nativeId, hardDisk = true).warning?.let(ui::report)
             }
-            if (!loadDiskFromUriLocked(uri, name, drive, folderPath)) return@launchMachineOp
-            if (!diskSlots.hasDisk(drive)) return@launchMachineOp
+            if (!disks.insert(uri.toString(), name, drive, folderPath)) return@launchMachineOp
             val others = listOf(DiskSlotManager.DRIVE_1, DiskSlotManager.DRIVE_2, DiskSlotManager.DRIVE_HD)
-                .filter { it != drive && it !in keepDrives && diskSlots.hasDisk(it) }
-            for (other in others) {
-                if (nativeAlive) nativeEject(other)
-                val result = withContext(Dispatchers.IO) { diskSlots.writeBack(other) }
-                diskSlots.ejectDisk(other)
-                driveDisplay.disksChanged()
-                reportWriteBack(listOf(result))
-            }
+                .filter { it != drive && it !in keepDrives && drives.hasDisk(it) }
+            for (other in others) disks.eject(other)
             // A reset is enough for a floppy. A hard disk needs a full restart:
             // the HDD card added to a running machine has no slot 7 ROM mapped
             // (AppleWin maps card ROMs at start-up only), so a reset would
@@ -1086,136 +1092,13 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    private suspend fun nativeEject(drive: Int) = machine.onControl {
-        if (drive == DiskSlotManager.DRIVE_HD) {
-            nativeEjectHardDisk(1)
-        } else {
-            nativeEjectDisk(drive)
-        }
-    }
-
-    /**
-     * Write-protects (or unprotects) the floppy in drive 1 or 2 until it's
-     * ejected or swapped. Works with or without a game running: it's kept with
-     * the disk and applied whenever the machine starts. While running it takes
-     * effect at once: the next write fails as on a real Apple II with the
-     * notch covered.
-     */
+    /** See [DiskOperations.setWriteProtect]. */
     fun setWriteProtect(drive: Int, on: Boolean) {
-        if (drive != DiskSlotManager.DRIVE_1 && drive != DiskSlotManager.DRIVE_2) return
-        launchMachineOp {
-            if (!diskSlots.setWriteProtected(drive, on)) return@launchMachineOp
-            if (nativeAlive) {
-                val result = machine.onControl { nativeSetWriteProtect(drive, on) }
-                if (result == KegsBridge.ALWAYS_PROTECTED) {
-                    // A .zip/.gz on the IIgs runs from an unpacked copy, so
-                    // writes would never reach the user's file: stays protected.
-                    diskSlots.setWriteProtected(drive, true)
-                    driveDisplay.showWriteProtect(drive, true)
-                    // The OK dialog: it pauses the game until it's read.
-                    ui.report(
-                        "This disk is zipped. The IIgs emulator runs it using a temporary unzipped copy. " +
-                            "Any writes do not go back to the zip archive thus write-protection stays ON.\n" +
-                            "To save games on it, unzip it and put the unzipped disk in the drive."
-                    )
-                    return@launchMachineOp
-                }
-                // The next drive-light poll shows what the drive really has.
-                if (result != 0) Log.w(LOG_TAG, "write protect D$drive failed ($result)")
-            }
-            driveDisplay.showWriteProtect(drive, on)
-        }
+        launchMachineOp { disks.setWriteProtect(drive, on) }
     }
-
-    /**
-     * Puts the disk at [uri] in [targetDrive]. The new disk is read first: if
-     * it can't be (renamed, moved or deleted outside the app), the drive keeps
-     * its disk and a running game carries on. Returns true if it was mounted.
-     */
-    private suspend fun loadDiskFromUriLocked(uri: Uri, name: String?, targetDrive: Int, folderPath: String?): Boolean {
-        val fileName = name ?: uri.lastPathSegment?.substringAfterLast('/') ?: "disk.dsk"
-        if (!diskSlots.isSupportedExtension(fileName)) {
-            ui.report("Unsupported: $fileName")
-            return false
-        }
-        val isHardDisk = targetDrive == DiskSlotManager.DRIVE_HD
-        if (isHardDisk) {
-            val missing = missingRoms(ui.current.appleModel.nativeId, hardDisk = true)
-            if (missing.isNotEmpty()) {
-                showRomSetup(RomSetup.missingMessage("Hard-disk support requires: ", missing))
-                return false
-            }
-        }
-        // Read the new disk before touching the drive.
-        val staged = try {
-            withContext(Dispatchers.IO) { diskSlots.stageFromUri(uri, targetDrive, fileName) }
-        } catch (e: DiskSlotManager.DiskUnavailableException) {
-            Log.w(LOG_TAG, "can't open $fileName", e)
-            ui.report(diskUnavailableMessage(fileName))
-            ui.diskUnavailable(fileName)
-            return false
-        } catch (e: DiskSlotManager.DiskTooLargeException) {
-            val limitMb = DiskSlotManager.MAX_DISK_BYTES / (1024 * 1024)
-            ui.report("$fileName is too large to be an Apple II disk (over $limitMb MB).")
-            return false
-        } catch (e: Exception) {
-            Log.w(LOG_TAG, "can't read $fileName", e)
-            ui.report("Couldn't read $fileName: ${e.message}")
-            return false
-        }
-        val running = nativeAlive
-        val messages = mutableListOf<String>()
-        // Swapping disks: take the old one out and save what the game wrote
-        // to it before its working copy is replaced.
-        if (diskSlots.hasDisk(targetDrive)) {
-            if (running) nativeEject(targetDrive)
-            messages += writeBackMessages(listOf(withContext(Dispatchers.IO) { diskSlots.writeBack(targetDrive) }))
-        }
-        val outFile = try {
-            withContext(Dispatchers.IO) { diskSlots.mountStaged(staged, targetDrive, fileName, uri, folderPath) }
-        } catch (e: Exception) {
-            // Only app storage is involved here (e.g. it's full).
-            diskSlots.discardStaged(staged)
-            if (diskSlots.hasDisk(targetDrive)) diskSlots.ejectDisk(targetDrive)
-            driveDisplay.disksChanged()
-            ui.report(messages + "File error: ${e.message}")
-            return false
-        }
-        if (running) {
-            val result = machine.onControl {
-                if (isHardDisk) {
-                    nativeInsertHardDisk(outFile.absolutePath, 1)
-                } else {
-                    nativeInsertDisk(outFile.absolutePath, targetDrive)
-                }
-            }
-            if (result != 0) {
-                diskSlots.ejectDisk(targetDrive)
-                // The engine says why (AppleWin's image error, KEGS's "no free drive").
-                val why = bridge.nativeGetLastError().ifEmpty { "error $result" }
-                messages += if (isHardDisk) "Couldn't put $fileName in the hard disk drive: $why."
-                else "Couldn't put $fileName in the drive: $why."
-            }
-        }
-        driveDisplay.disksChanged()
-        ui.report(messages)
-        return diskSlots.hasDisk(targetDrive)
-    }
-
-    // One line break: MessageDialog shows each line as its own paragraph.
-    private fun diskUnavailableMessage(fileName: String) =
-        "$fileName isn't in the folder any more. It may have been renamed, moved or deleted.\n" +
-            "Nothing was changed. Tap UPDATE in the disk library to refresh it."
 
     fun ejectDrive(drive: Int) {
-        launchMachineOp {
-            if (nativeAlive) nativeEject(drive)
-            // Ejecting closed the image, so the working copy is complete.
-            val result = withContext(Dispatchers.IO) { diskSlots.writeBack(drive) }
-            diskSlots.ejectDisk(drive)
-            driveDisplay.disksChanged()
-            reportWriteBack(listOf(result))
-        }
+        launchMachineOp { disks.eject(drive) }
     }
 
     /**
@@ -1228,16 +1111,11 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         machine.hold()
         launchMachineOp {
             try {
-                if (nativeAlive) machine.onControl { nativeFlushDisks() }
-                reportWriteBack(withContext(Dispatchers.IO) { diskSlots.writeBackAll() })
+                disks.writeBackAll()
             } finally {
                 machine.release()
             }
         }
-    }
-
-    private fun reportWriteBack(results: List<DiskSlotManager.WriteBackResult>) {
-        ui.report(writeBackMessages(results))
     }
 
     // --- Settings ---

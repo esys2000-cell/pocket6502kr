@@ -1,0 +1,157 @@
+package com.pocket6502.core
+
+import com.pocket6502.disk.DiskSlotManager
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/** Whether the current model can take a hard disk now; when it can't, ROM setup opens to say why. */
+fun interface HardDiskRoms {
+    fun ready(): Boolean
+}
+
+/**
+ * Putting disks in and taking them out, WRITE PROTECT, and saving what the
+ * machine wrote back to the user's files. Every function runs inside
+ * [MachineController.exclusive] (the caller holds it), so a disk never
+ * changes under a boot or a save state.
+ */
+class DiskOperations(
+    private val machine: MachineController,
+    private val drives: Drives,
+    private val ui: UiFeedback,
+    private val display: DriveDisplay,
+    private val hardDiskRoms: HardDiskRoms,
+    private val log: AppLog,
+    private val io: CoroutineDispatcher = Dispatchers.IO
+) {
+    /**
+     * Puts the disk at [uri] in [drive]. The new disk is read first: if it
+     * can't be (renamed, moved or deleted outside the app), the drive keeps
+     * its disk and a running game carries on. Returns true if it went in.
+     * [folderPath]: where the disk sits in the disk folder ("Games/x.dsk"), if known.
+     */
+    suspend fun insert(uri: String, name: String?, drive: Int, folderPath: String?): Boolean {
+        val fileName = name ?: drives.fileNameOf(uri) ?: "disk.dsk"
+        if (!drives.isSupported(fileName)) {
+            ui.report("Unsupported: $fileName")
+            return false
+        }
+        val isHardDisk = drive == DiskSlotManager.DRIVE_HD
+        if (isHardDisk && !hardDiskRoms.ready()) return false
+        // Read the new disk before touching the drive.
+        val staged = try {
+            withContext(io) { drives.stage(uri, drive, fileName) }
+        } catch (e: DiskSlotManager.DiskUnavailableException) {
+            log.warn("can't open $fileName", e)
+            ui.report(unavailableMessage(fileName))
+            ui.diskUnavailable(fileName)
+            return false
+        } catch (e: DiskSlotManager.DiskTooLargeException) {
+            val limitMb = DiskSlotManager.MAX_DISK_BYTES / (1024 * 1024)
+            ui.report("$fileName is too large to be an Apple II disk (over $limitMb MB).")
+            return false
+        } catch (e: Exception) {
+            log.warn("can't read $fileName", e)
+            ui.report("Couldn't read $fileName: ${e.message}")
+            return false
+        }
+        val messages = mutableListOf<String>()
+        // Swapping disks: take the old one out and save what the game wrote
+        // to it before its working copy is replaced.
+        if (drives.hasDisk(drive)) {
+            ejectFromMachine(drive)
+            messages += writeBackMessages(listOf(withContext(io) { drives.writeBack(drive) }))
+        }
+        val workingCopy = try {
+            withContext(io) { staged.mount(folderPath) }
+        } catch (e: Exception) {
+            // Only app storage is involved here (e.g. it's full).
+            staged.discard()
+            if (drives.hasDisk(drive)) drives.eject(drive)
+            display.disksChanged()
+            ui.report(messages + "File error: ${e.message}")
+            return false
+        }
+        if (machine.alive) {
+            // The engine says why it refused (AppleWin's image error, KEGS's "no free drive").
+            val refusal = machine.onControl {
+                val result = if (isHardDisk) nativeInsertHardDisk(workingCopy.absolutePath, 1)
+                else nativeInsertDisk(workingCopy.absolutePath, drive)
+                if (result == 0) null else nativeGetLastError().ifEmpty { "error $result" }
+            }
+            if (refusal != null) {
+                drives.eject(drive)
+                messages += if (isHardDisk) "Couldn't put $fileName in the hard disk drive: $refusal."
+                else "Couldn't put $fileName in the drive: $refusal."
+            }
+        }
+        display.disksChanged()
+        ui.report(messages)
+        return drives.hasDisk(drive)
+    }
+
+    /** Takes [drive]'s disk out, saving what the machine wrote to it first. */
+    suspend fun eject(drive: Int) {
+        ejectFromMachine(drive)
+        // Ejecting closed the image, so the working copy is complete.
+        val result = withContext(io) { drives.writeBack(drive) }
+        drives.eject(drive)
+        display.disksChanged()
+        ui.report(writeBackMessages(listOf(result)))
+    }
+
+    /**
+     * Write-protects (or unprotects) the floppy in drive 1 or 2 until it's
+     * ejected or swapped. Works with or without a game running: it's kept with
+     * the disk and applied whenever the machine starts. While running it takes
+     * effect at once: the next write fails as on a real Apple II with the
+     * notch covered.
+     */
+    suspend fun setWriteProtect(drive: Int, on: Boolean) {
+        if (drive != DiskSlotManager.DRIVE_1 && drive != DiskSlotManager.DRIVE_2) return
+        if (!drives.setWriteProtected(drive, on)) return
+        if (machine.alive) {
+            val result = machine.onControl { nativeSetWriteProtect(drive, on) }
+            if (result == KegsBridge.ALWAYS_PROTECTED) {
+                // A .zip/.gz on the IIgs runs from an unpacked copy, so
+                // writes would never reach the user's file: stays protected.
+                drives.setWriteProtected(drive, true)
+                display.showWriteProtect(drive, true)
+                // The OK dialog: it pauses the game until it's read.
+                ui.report(
+                    "This disk is zipped. The IIgs emulator runs it using a temporary unzipped copy. " +
+                        "Any writes do not go back to the zip archive thus write-protection stays ON.\n" +
+                        "To save games on it, unzip it and put the unzipped disk in the drive."
+                )
+                return
+            }
+            // The next drive-light poll shows what the drive really has.
+            if (result != 0) log.warn("write protect D$drive failed ($result)")
+        }
+        display.showWriteProtect(drive, on)
+    }
+
+    /**
+     * Saves every changed disk to the user's files, the machine carrying on
+     * (it flushes its writes first), and says what couldn't be saved.
+     */
+    suspend fun writeBackAll() {
+        if (machine.alive) machine.onControl { nativeFlushDisks() }
+        ui.report(writeBackMessages(withContext(io) { drives.writeBackAll() }))
+    }
+
+    private suspend fun ejectFromMachine(drive: Int) {
+        if (!machine.alive) return
+        machine.onControl {
+            if (drive == DiskSlotManager.DRIVE_HD) nativeEjectHardDisk(1) else nativeEjectDisk(drive)
+        }
+    }
+
+    companion object {
+        // One line break: MessageDialog shows each line as its own paragraph.
+        fun unavailableMessage(fileName: String) =
+            "$fileName isn't in the folder any more. It may have been renamed, moved or deleted.\n" +
+                "Nothing was changed. Tap UPDATE in the disk library to refresh it."
+    }
+}

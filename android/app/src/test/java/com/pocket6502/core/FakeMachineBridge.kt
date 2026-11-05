@@ -61,7 +61,9 @@ class FakeMachineBridge : EmulatorBridgeApi {
     override fun nativeSetMockingboardVolume(percent: Int): Int = percent.also { record("mockingboard") }
     override fun nativeSetAudioMuted(muted: Boolean) = record("muted")
     override fun nativeLoadState(path: String): Int = 0.also { record("loadState") }
-    override fun nativeSetWriteProtect(drive: Int, on: Boolean): Int = 0.also { record("protect $drive $on") }
+    /** What nativeSetWriteProtect returns. */
+    var writeProtectResult = 0
+    override fun nativeSetWriteProtect(drive: Int, on: Boolean): Int = writeProtectResult.also { record("protect $drive $on") }
 
     // Not part of the machine's life.
     override fun nativeKeyDown(pressToken: Long, appleKey: Int) = Unit
@@ -75,12 +77,14 @@ class FakeMachineBridge : EmulatorBridgeApi {
     override fun nativeGetMaxSpeedPercent(): Int = 390
     override fun nativeCopyFrameToBitmap(bitmap: Bitmap, force: Boolean): Int = 0
     override fun nativeSnapshotFrame(): IntArray? = null
-    override fun nativeInsertDisk(path: String, drive: Int): Int = 0
-    override fun nativeEjectDisk(drive: Int): Int = 0
-    override fun nativeInsertHardDisk(path: String, drive: Int): Int = 0
-    override fun nativeEjectHardDisk(drive: Int): Int = 0
+    /** What nativeInsertDisk / nativeInsertHardDisk return (0 = in). */
+    var insertResult = 0
+    override fun nativeInsertDisk(path: String, drive: Int): Int = insertResult.also { record("insert $drive") }
+    override fun nativeEjectDisk(drive: Int): Int = 0.also { record("eject $drive") }
+    override fun nativeInsertHardDisk(path: String, drive: Int): Int = insertResult.also { record("insert hd") }
+    override fun nativeEjectHardDisk(drive: Int): Int = 0.also { record("eject hd") }
     override fun nativeGetDiskActivity(): IntArray? = null
-    override fun nativeFlushDisks(): Int = 0
+    override fun nativeFlushDisks(): Int = 0.also { record("flush") }
     override fun nativeSaveState(path: String): Int = 0
     override fun neutralizeCustomInput() = Unit
 
