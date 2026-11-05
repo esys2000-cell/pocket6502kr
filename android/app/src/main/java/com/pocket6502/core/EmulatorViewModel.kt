@@ -269,17 +269,24 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     /** Speed, sound and video mode: applied to the machine and kept (see [MachineSettings]). */
     private val settings = MachineSettings(machine, prefs)
 
+    /** The ROM side of a boot: the ROM screen below, around [RomSetup]. */
+    private val bootRoms = object : BootRoms {
+        override suspend fun beforeBoot(modelId: Int, hardDisk: Boolean) = syncRomsForBoot(modelId, hardDisk)
+        override fun missing(modelId: Int, hardDisk: Boolean) = missingRoms(modelId, hardDisk)
+        override fun showSetup(message: String) = showRomSetup(message)
+        // The IIgs ROM is never bundled: KEGS always reads it from the ROM folder.
+        override fun directoryFor(modelId: Int): String? =
+            if (BuildConfig.BUNDLED_ROMS && modelId != AppleModel.IIGS.nativeId) null
+            else RomRepository.cacheDir(context).absolutePath
+    }
+
     /** Disks in and out, WRITE PROTECT, write-back (see [DiskOperations]). */
     private val disks = DiskOperations(
         machine = machine,
         drives = drives,
         ui = ui,
         display = driveDisplay,
-        hardDiskRoms = {
-            val missing = missingRoms(ui.current.appleModel.nativeId, hardDisk = true)
-            if (missing.isNotEmpty()) showRomSetup(RomSetup.missingMessage("Hard-disk support requires: ", missing))
-            missing.isEmpty()
-        },
+        roms = bootRoms,
         log = AppLog.android("DiskOperations")
     )
 
@@ -292,17 +299,6 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         onNotice = { text -> ui.notice(text, long = true) },
         log = AppLog.android("MachinePolls")
     )
-
-    /** The ROM side of a boot: the ROM screen below, around [RomSetup]. */
-    private val bootRoms = object : BootRoms {
-        override suspend fun beforeBoot(modelId: Int, hardDisk: Boolean) = syncRomsForBoot(modelId, hardDisk)
-        override fun missing(modelId: Int, hardDisk: Boolean) = missingRoms(modelId, hardDisk)
-        override fun showSetup(message: String) = showRomSetup(message)
-        // The IIgs ROM is never bundled: KEGS always reads it from the ROM folder.
-        override fun directoryFor(modelId: Int): String? =
-            if (BuildConfig.BUNDLED_ROMS && modelId != AppleModel.IIGS.nativeId) null
-            else RomRepository.cacheDir(context).absolutePath
-    }
 
     /** Boot, RESET, model switch, BOOT a game (see [MachineBoot]). */
     private val boot = MachineBoot(

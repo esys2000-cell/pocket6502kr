@@ -5,11 +5,6 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Whether the current model can take a hard disk now; when it can't, ROM setup opens to say why. */
-fun interface HardDiskRoms {
-    fun ready(): Boolean
-}
-
 /**
  * Putting disks in and taking them out, WRITE PROTECT, and saving what the
  * machine wrote back to the user's files. Every function runs inside
@@ -21,7 +16,8 @@ class DiskOperations(
     private val drives: Drives,
     private val ui: UiFeedback,
     private val display: DriveDisplay,
-    private val hardDiskRoms: HardDiskRoms,
+    /** A hard disk needs its firmware ROM. */
+    private val roms: BootRoms,
     private val log: AppLog,
     private val io: CoroutineDispatcher = Dispatchers.IO
 ) {
@@ -38,7 +34,13 @@ class DiskOperations(
             return false
         }
         val isHardDisk = drive == DiskSlotManager.DRIVE_HD
-        if (isHardDisk && !hardDiskRoms.ready()) return false
+        if (isHardDisk) {
+            val missing = roms.missing(ui.current.appleModel.nativeId, hardDisk = true)
+            if (missing.isNotEmpty()) {
+                roms.showSetup(RomSetup.missingMessage("Hard-disk support requires: ", missing))
+                return false
+            }
+        }
         // Read the new disk before touching the drive.
         val staged = try {
             withContext(io) { drives.stage(uri, drive, fileName) }

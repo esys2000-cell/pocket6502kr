@@ -3,24 +3,9 @@ package com.pocket6502.core
 import com.pocket6502.disk.DiskSlotManager
 import com.pocket6502.disk.GameBookmark
 import com.pocket6502.disk.RunningGame
-import com.pocket6502.roms.RomStatus
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-
-/** The ROM side of a boot ([RomSetup] and the ROM screen in the app; a fake in tests). */
-interface BootRoms {
-    /**
-     * Re-imports the ROMs from the user's ROM folder and shows the outcome;
-     * whether booting [modelId] can go ahead (see [RomSetup.beforeBoot]).
-     */
-    suspend fun beforeBoot(modelId: Int, hardDisk: Boolean): RomSetup.BootCheck
-    fun missing(modelId: Int, hardDisk: Boolean): List<RomStatus>
-    /** Opens the ROM screen with [message]. */
-    fun showSetup(message: String)
-    /** Where the engine reads [modelId]'s ROMs; null when they're built into the app. */
-    fun directoryFor(modelId: Int): String?
-}
 
 /** Before a IIgs start: the System disk goes in D1 when the game needs it ([IigsSystemDiskStarter.prepareStart]). */
 fun interface SystemDiskStep {

@@ -3,11 +3,7 @@ package com.pocket6502.core
 import com.pocket6502.disk.DiskSlotManager.Companion.DRIVE_1
 import com.pocket6502.disk.GameBookmark
 import com.pocket6502.disk.RunningGame
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.asCoroutineDispatcher
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -18,36 +14,18 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
-import java.util.concurrent.Executors
 
 class GameSavesTest {
     @get:Rule
     val tmp = TemporaryFolder()
 
-    private val executor = Executors.newSingleThreadExecutor { Thread(it, "EmulatorControl") }
-    private val bridge = FakeMachineBridge()
-    private val machine = MachineController(bridge, executor.asCoroutineDispatcher())
-    private val drives = FakeDrives()
-    private val ui = UiFeedback(EmulatorUiState(speedPresets = listOf(100, 200)))
-    private val display = DriveDisplay(drives, ui) { machine.alive }
-    private val pollScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val polls = MachinePolls(bridge, pollScope, { false }, {}, {}, AppLog.NONE)
-    private val disks = DiskOperations(machine, drives, ui, display, { true }, AppLog.NONE, Dispatchers.Unconfined)
-    private var romsAllowBoot = true
-    private val roms = object : BootRoms {
-        override suspend fun beforeBoot(modelId: Int, hardDisk: Boolean) = RomSetup.BootCheck(romsAllowBoot)
-        override fun missing(modelId: Int, hardDisk: Boolean) = emptyList<com.pocket6502.roms.RomStatus>()
-        override fun showSetup(message: String) = Unit
-        override fun directoryFor(modelId: Int): String? = null
-    }
-    private val models = mutableListOf<AppleModel>()
-    private val useModel: (AppleModel) -> Unit = { model -> models += model; ui.update { it.copy(appleModel = model) } }
-    private var systemDiskSteps = 0
-    private val boot = MachineBoot(
-        machine, drives, disks, ui, display, polls, roms,
-        systemDisk = { systemDiskSteps++; IigsSystemDiskStarter.Prepared.Nothing },
-        useModel = useModel, capsLock = { true }, onStarted = {}, io = Dispatchers.Unconfined
-    )
+    private val rig = MachineRig()
+    private val bridge = rig.bridge
+    private val machine = rig.machine
+    private val drives = rig.drives
+    private val ui = rig.ui
+    private val display = rig.display
+    private val boot = rig.boot
 
     /** The save list in memory. */
     private val list = object : SaveList {
@@ -96,16 +74,13 @@ class GameSavesTest {
 
     private var mode = SessionOnStart.CONTINUE
     private val saves = GameSaves(
-        machine, boot, disks, ui, display, list, SaveStateCapture(store), SaveStateDisks(stateDrives),
-        useModel = useModel, sessionMode = { mode }, io = Dispatchers.Unconfined
+        machine, boot, rig.disks, ui, display, list, SaveStateCapture(store), SaveStateDisks(stateDrives),
+        useModel = rig.useModel, sessionMode = { mode }, io = Dispatchers.Unconfined
     )
     private val controls = SavedControls("p1", "TOUCHSCREEN", 1f)
 
     @After
-    fun tearDown() {
-        pollScope.cancel()
-        executor.shutdown()
-    }
+    fun tearDown() = rig.close()
 
     private fun runGame(name: String = "Karateka.dsk") = runBlocking {
         drives.insert(DRIVE_1, name, "Games/$name")
@@ -115,7 +90,7 @@ class GameSavesTest {
     }
 
     private fun saveState(model: AppleModel = AppleModel.IIGS) = GameBookmark(
-        id = "b1", diskUri = "content://games/Gate.2mg".also { drives.userFiles += it }, diskName = "Gate.2mg",
+        id = "b1", diskUri = rig.userFile("Gate.2mg"), diskName = "Gate.2mg",
         diskHash = "hash-Gate.2mg",
         appleModelId = model.nativeId, speedPercent = 200, videoModeIndex = 2,
         saveStatePath = File(tmp.root, "b1.state").path, bootDisk = "Gate.2mg"
@@ -158,10 +133,10 @@ class GameSavesTest {
     fun aSaveStateStartsItsDrivesOnItsModelWithItsSettings() = runBlocking {
         saves.launch(saveState(), allowRollback = false, confirmedMissing = emptyList())
         assertTrue(machine.alive)
-        assertEquals(listOf(AppleModel.IIGS), models)
+        assertEquals(listOf(AppleModel.IIGS), rig.models)
         assertEquals("Gate.2mg", drives.fileName(DRIVE_1))
         // Started with its drives as saved: no System disk step.
-        assertEquals(0, systemDiskSteps)
+        assertEquals(0, rig.systemDiskSteps)
         assertTrue("loadState" in bridge.calls)
         assertEquals(200, ui.current.speedPercent)
         assertEquals(RunningGame(null, "Gate.2mg", null), ui.current.runningGame)
@@ -183,7 +158,7 @@ class GameSavesTest {
 
     @Test
     fun theRomsStoppingTheLoadLeaveNoMachine() = runBlocking {
-        romsAllowBoot = false
+        rig.roms.canBoot = false
         saves.launch(saveState(), allowRollback = false, confirmedMissing = emptyList())
         assertFalse(machine.alive)
         assertTrue(list.played.isEmpty())

@@ -11,6 +11,20 @@ interface RomSource {
     fun statuses(): List<RomStatus>
 }
 
+/** The ROM side of a boot ([RomSetup] and the ROM screen in the app; a fake in tests). */
+interface BootRoms {
+    /**
+     * Re-imports the ROMs from the user's ROM folder and shows the outcome;
+     * whether booting [modelId] can go ahead (see [RomSetup.beforeBoot]).
+     */
+    suspend fun beforeBoot(modelId: Int, hardDisk: Boolean): RomSetup.BootCheck
+    fun missing(modelId: Int, hardDisk: Boolean): List<RomStatus>
+    /** Opens the ROM screen with [message]. */
+    fun showSetup(message: String)
+    /** Where the engine reads [modelId]'s ROMs; null when they're built into the app. */
+    fun directoryFor(modelId: Int): String?
+}
+
 /**
  * What a boot does about ROMs: re-imports from the user's ROM folder, and
  * decides whether the boot can go ahead. If the folder can't be read, the

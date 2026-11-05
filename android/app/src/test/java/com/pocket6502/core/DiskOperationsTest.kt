@@ -4,30 +4,23 @@ import com.pocket6502.disk.DiskSlotManager
 import com.pocket6502.disk.DiskSlotManager.Companion.DRIVE_1
 import com.pocket6502.disk.DiskSlotManager.Companion.DRIVE_2
 import com.pocket6502.disk.DiskSlotManager.Companion.DRIVE_HD
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.util.concurrent.Executors
 
 class DiskOperationsTest {
-    private val executor = Executors.newSingleThreadExecutor { Thread(it, "EmulatorControl") }
-    private val bridge = FakeMachineBridge()
-    private val machine = MachineController(bridge, executor.asCoroutineDispatcher())
-    private val drives = FakeDrives()
-    private val ui = UiFeedback(EmulatorUiState())
-    private var hardDiskReady = true
-    private val disks = DiskOperations(
-        machine, drives, ui, DriveDisplay(drives, ui) { machine.alive },
-        hardDiskRoms = { hardDiskReady }, log = AppLog.NONE, io = Dispatchers.Unconfined
-    )
+    private val rig = MachineRig()
+    private val bridge = rig.bridge
+    private val machine = rig.machine
+    private val drives = rig.drives
+    private val ui = rig.ui
+    private val disks = rig.disks
 
     @After
-    fun tearDown() = executor.shutdown()
+    fun tearDown() = rig.close()
 
     private fun startMachine() = runBlocking {
         machine.start(MachineConfig(
@@ -38,7 +31,7 @@ class DiskOperationsTest {
         bridge.calls.clear()
     }
 
-    private fun userFile(name: String) = "content://games/$name".also { drives.userFiles += it }
+    private fun userFile(name: String) = rig.userFile(name)
 
     @Test
     fun aSwapReadsTheNewDiskBeforeTakingTheOldOneOut() = runBlocking {
@@ -71,9 +64,10 @@ class DiskOperationsTest {
 
     @Test
     fun aHardDiskWaitsForItsRoms() = runBlocking {
-        hardDiskReady = false
+        val rom = rig.roms.missingOne()
         assertFalse(disks.insert(userFile("Total Replay.hdv"), null, DRIVE_HD, null))
         assertTrue(drives.log.isEmpty())
+        assertEquals(listOf("Hard-disk support requires: ${rom.spec.canonicalName}"), rig.roms.setups)
     }
 
     @Test
