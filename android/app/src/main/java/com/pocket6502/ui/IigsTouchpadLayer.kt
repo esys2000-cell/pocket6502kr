@@ -35,7 +35,7 @@ fun IigsTouchpadLayer(emulator: EmulatorViewModel, modifier: Modifier = Modifier
         IigsTouchpad(
             mouse = emulator::mouseMove,
             sync = emulator::mouseSync,
-            buzz = emulator::keyHaptic,        // touch and hold pressed the button; follows key haptics
+            buzz = emulator.haptics::keyPressed,        // touch and hold pressed the button; follows key haptics
             timers = TouchpadTimers { delayMs, block ->
                 val run = Runnable(block)
                 handler.postDelayed(run, delayMs)

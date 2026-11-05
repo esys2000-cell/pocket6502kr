@@ -107,10 +107,10 @@ internal fun gameToolbarActions(
                 val text = context.clipboardText()
                 if (text == null) context.toast("The clipboard has no text to paste.") else showPastePreview(text)
             },
-            onSetHapticsEnabled = emulator::setHapticsEnabled,
-            onSetHapticStrength = emulator::setHapticStrength,
-            onSetHapticLength = emulator::setHapticLength,
-            onTestHaptic = emulator::testHaptic
+            onSetHapticsEnabled = emulator.haptics::setEnabled,
+            onSetHapticStrength = emulator.haptics::setStrength,
+            onSetHapticLength = emulator.haptics::setLength,
+            onTestHaptic = emulator.haptics::test
         ),
         view = ViewActions(
             onViewportToggle = { gameViewport.gameViewportUnlocked = !gameViewport.gameViewportUnlocked },

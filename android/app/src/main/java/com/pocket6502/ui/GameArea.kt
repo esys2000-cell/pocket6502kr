@@ -114,9 +114,9 @@ internal fun GameArea(
                     // Left strip (a hint points at it in CONTROLLER)
                     Box(Modifier.hintTarget(HintTarget.LEFT_STRIP)) {
                         if (inputMode == InputMode.WORDS) {
-                            WordsLeftStrip(words = words, keys = keys, width = stripWidth, onHaptic = emulator::keyHaptic)
+                            WordsLeftStrip(words = words, keys = keys, width = stripWidth, onHaptic = emulator.haptics::keyPressed)
                         } else {
-                            GameSideStrip(left = true, customProfile = stripProfile, split = split, family = emuState.keyboardFamily, keys = keys, width = stripWidth, onHaptic = emulator::keyHaptic, blank = stripsBlank)
+                            GameSideStrip(left = true, customProfile = stripProfile, split = split, family = emuState.keyboardFamily, keys = keys, width = stripWidth, onHaptic = emulator.haptics::keyPressed, blank = stripsBlank)
                         }
                     }
 
@@ -154,7 +154,7 @@ internal fun GameArea(
                                 WordsBar(
                                     words = words,
                                     capitals = keys.typesCapitals,
-                                    onHaptic = emulator::keyHaptic,
+                                    onHaptic = emulator.haptics::keyPressed,
                                     modifier = Modifier.height(wordsBarHeight)
                                 )
                             }
@@ -181,9 +181,9 @@ internal fun GameArea(
                     Box(Modifier.hintTarget(HintTarget.RIGHT_STRIP)) {
                         if (inputMode == InputMode.WORDS) {
                             WordsRightStrip(words = words, keys = keys, width = stripWidth,
-                                onHaptic = emulator::keyHaptic, onReturn = onWordsReturn)
+                                onHaptic = emulator.haptics::keyPressed, onReturn = onWordsReturn)
                         } else {
-                            GameSideStrip(left = false, customProfile = stripProfile, split = split, family = emuState.keyboardFamily, keys = keys, width = stripWidth, onHaptic = emulator::keyHaptic, blank = stripsBlank)
+                            GameSideStrip(left = false, customProfile = stripProfile, split = split, family = emuState.keyboardFamily, keys = keys, width = stripWidth, onHaptic = emulator.haptics::keyPressed, blank = stripsBlank)
                         }
                     }
                 }
@@ -268,7 +268,7 @@ private fun GamePicture(
             WordsPicture(
                 words = words,
                 readScreen = emulator::readTextScreen,
-                onHaptic = emulator::keyHaptic
+                onHaptic = emulator.haptics::keyPressed
             )
         }
         emuState.paste?.takeIf { it.shown }?.let { paste ->

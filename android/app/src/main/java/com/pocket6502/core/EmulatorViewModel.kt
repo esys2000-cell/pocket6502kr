@@ -129,7 +129,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     private val app = application as Pocket6502Application
     private val prefs = app.preferencesManager
     private val diskSlots = app.diskSlotManager
-    private val touchHaptics = TouchHaptics(application)
+    private val hapticsStore = AppHapticsStore(prefs)
+    private val buzzer: Buzzer = TouchHaptics(application)
 
     /** The native emulator. Only [machine] and [keyInput] talk to it. */
     /** AppleWin or KEGS, whichever runs the machine started last (see [EngineBridge]). */
@@ -152,16 +153,13 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             romFolderUri = prefs.romFolderUri,
             sessionOnStart = prefs.sessionOnStart,
             iigsSystemDisk = prefs.iigsSystemDisk,
-            haptics = HapticsUi(
-                enabled = prefs.hapticsEnabled,
-                strengthPercent = prefs.hapticStrengthPercent,
-                lengthMs = prefs.hapticLengthMs,
-                available = touchHaptics.available,
-                strengthAdjustable = touchHaptics.strengthAdjustable
-            )
+            haptics = HapticsSettings.shown(hapticsStore, buzzer)
         )
     )
     val state: StateFlow<EmulatorUiState> = ui.state
+
+    /** SYS → HAPTICS (see [HapticsSettings]). */
+    val haptics = HapticsSettings(ui, hapticsStore, buzzer)
 
     /** The drives as boot, disk and save code see them (see [Drives]). */
     private val drives: Drives = AppDrives(diskSlots)
@@ -189,10 +187,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     val keyInput = KeyInputHandler(
         bridge = bridge,
         keyboardFamily = { ui.current.keyboardFamily },
-        touchHaptic = {
-            val h = ui.current.haptics
-            if (h.enabled) touchHaptics.buzz(h.strengthPercent, h.lengthMs)
-        }
+        touchHaptic = haptics::keyPressed
     )
 
     /** Game controllers, through [keyInput]; the screen sets their map ([ControllerInput.setMap]). */
@@ -209,38 +204,6 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         override var enabled by prefs::hintsEnabled
         override var seen by prefs::hintsSeen
     })
-
-    // --- Haptics ---
-
-    fun setHapticsEnabled(enabled: Boolean) {
-        ui.update { it.copy(haptics = it.haptics.copy(enabled = enabled)) }
-        prefs.hapticsEnabled = enabled
-        if (enabled) testHaptic()
-    }
-
-    fun setHapticStrength(percent: Int) {
-        val value = percent.coerceIn(Pocket6502Constants.PERCENT_RANGE)
-        ui.update { it.copy(haptics = it.haptics.copy(strengthPercent = value)) }
-        prefs.hapticStrengthPercent = value
-    }
-
-    fun setHapticLength(ms: Int) {
-        val value = ms.coerceIn(TouchHaptics.MIN_LENGTH_MS, TouchHaptics.MAX_LENGTH_MS)
-        ui.update { it.copy(haptics = it.haptics.copy(lengthMs = value)) }
-        prefs.hapticLengthMs = value
-    }
-
-    /** One buzz with the current settings, e.g. when a slider is let go. */
-    fun testHaptic() {
-        val h = ui.current.haptics
-        touchHaptics.buzz(h.strengthPercent, h.lengthMs)
-    }
-
-    /** One on-screen key press outside the Apple keyboard (INPUT → WORDS), if haptics are on. */
-    fun keyHaptic() {
-        val h = ui.current.haptics
-        if (h.enabled) touchHaptics.buzz(h.strengthPercent, h.lengthMs)
-    }
 
     // --- IIgs mouse (touchpad on the picture, IigsTouchpad) ---
 
