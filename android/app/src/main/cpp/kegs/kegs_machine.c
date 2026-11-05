@@ -16,6 +16,11 @@
 // before the key it modifies is pressed.
 
 #define QUEUE_SIZE 256
+// Kept free for releases. A press (or wait) that would leave fewer free
+// slots than this is dropped, so the release of every key already let in
+// still fits and no key is left held in the IIgs. The most keys down at
+// once: MAX_HELD touch keys (32), Shift, Ctrl, Command, Option, Caps Lock.
+#define RELEASE_ROOM 40
 #define EV_UP 0x100
 #define EV_WAIT 0x200                // do nothing for one frame
 static pthread_mutex_t s_lock = PTHREAD_MUTEX_INITIALIZER;
@@ -24,16 +29,37 @@ static int s_head, s_tail;
 
 static void push_ev(int ev) {
     pthread_mutex_lock(&s_lock);
-    int next = (s_tail + 1) % QUEUE_SIZE;
-    if (next != s_head) {               // full: drop (only on silly bursts)
+    int used = (s_tail - s_head + QUEUE_SIZE) % QUEUE_SIZE;
+    int free_slots = QUEUE_SIZE - 1 - used;
+    int is_release = (ev & EV_UP) != 0;
+    if (free_slots > (is_release ? 0 : RELEASE_ROOM)) {
         s_queue[s_tail] = (short)ev;
-        s_tail = next;
+        s_tail = (s_tail + 1) % QUEUE_SIZE;
     }
     pthread_mutex_unlock(&s_lock);
 }
 
+// A sequence that lets go of everything it presses (a typed character,
+// Ctrl-Reset): all of it goes in, or none, leaving RELEASE_ROOM free.
+static void push_all(const int *evs, int n) {
+    pthread_mutex_lock(&s_lock);
+    int used = (s_tail - s_head + QUEUE_SIZE) % QUEUE_SIZE;
+    int free_slots = QUEUE_SIZE - 1 - used;
+    if (free_slots - n >= RELEASE_ROOM) {
+        for (int i = 0; i < n; i++) {
+            s_queue[s_tail] = (short)evs[i];
+            s_tail = (s_tail + 1) % QUEUE_SIZE;
+        }
+    }
+    pthread_mutex_unlock(&s_lock);
+}
+
+static int ev(int a2code, int is_up) {
+    return (a2code & 0x7f) | (is_up ? EV_UP : 0);
+}
+
 static void push(int a2code, int is_up) {
-    push_ev((a2code & 0x7f) | (is_up ? EV_UP : 0));
+    push_ev(ev(a2code, is_up));
 }
 
 static void apply_input(void) {
@@ -67,12 +93,14 @@ void kegs_machine_type(int ch) {
         }
     }
     if (a2code < 0) return;
-    if (shift) push(KEGS_A2_SHIFT, 0);
-    if (ctrl) push(KEGS_A2_CTRL, 0);
-    push(a2code, 0);
-    push(a2code, 1);
-    if (ctrl) push(KEGS_A2_CTRL, 1);
-    if (shift) push(KEGS_A2_SHIFT, 1);
+    int evs[6], n = 0;
+    if (shift) evs[n++] = ev(KEGS_A2_SHIFT, 0);
+    if (ctrl) evs[n++] = ev(KEGS_A2_CTRL, 0);
+    evs[n++] = ev(a2code, 0);
+    evs[n++] = ev(a2code, 1);
+    if (ctrl) evs[n++] = ev(KEGS_A2_CTRL, 1);
+    if (shift) evs[n++] = ev(KEGS_A2_SHIFT, 1);
+    push_all(evs, n);
 }
 
 // ---- paste ----
@@ -147,17 +175,19 @@ int kegs_machine_paste_remaining(void) {
 }
 
 void kegs_machine_ctrl_reset(int reboot) {
-    push(KEGS_A2_CTRL, 0);
-    if (reboot) push(KEGS_A2_COMMAND, 0);
-    push(KEGS_A2_RESET, 0);
-    push(KEGS_A2_RESET, 1);
+    int evs[40], n = 0;
+    evs[n++] = ev(KEGS_A2_CTRL, 0);
+    if (reboot) evs[n++] = ev(KEGS_A2_COMMAND, 0);
+    evs[n++] = ev(KEGS_A2_RESET, 0);
+    evs[n++] = ev(KEGS_A2_RESET, 1);
     // The ROM's reset code looks at Open Apple after Reset is let go;
     // hold it for half a second, as a person would.
     if (reboot) {
-        for (int i = 0; i < 30; i++) push_ev(EV_WAIT);
-        push(KEGS_A2_COMMAND, 1);
+        for (int i = 0; i < 30; i++) evs[n++] = EV_WAIT;
+        evs[n++] = ev(KEGS_A2_COMMAND, 1);
     }
-    push(KEGS_A2_CTRL, 1);
+    evs[n++] = ev(KEGS_A2_CTRL, 1);
+    push_all(evs, n);
 }
 
 // ---- frames and machines ----

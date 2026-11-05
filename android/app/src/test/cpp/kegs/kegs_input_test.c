@@ -380,6 +380,20 @@ int main(int argc, char **argv) {
               "Open Apple key is Command: $C061=%d (>=128), $C025=%#x (bit 7)", c061, c025);
     }
 
+    // A flood of presses between frames (the queue holds 255) still leaves
+    // room for the releases: Open Apple and Shift held, 300 more Shift
+    // presses, then both let go. Once the queue plays out, neither is down.
+    {
+        extern word32 g_c025_val;
+        kegs_machine_set_apple_keys(1);
+        for (int i = 0; i < 300; i++) kegs_machine_key(KEGS_A2_SHIFT, 0);
+        kegs_machine_set_apple_keys(0);
+        kegs_machine_key(KEGS_A2_SHIFT, 1);
+        test_run(320);
+        CHECK(!(g_c025_val & 0x80) && !(g_c025_val & 0x01),
+              "full key queue: releases still get in, nothing left held ($C025=%#x)", g_c025_val);
+    }
+
     // CAPS LOCK as the app sets it at every start (MachineConfig.capsLock):
     // the modifier register $C025 bit 2 follows it, on and off.
     {
