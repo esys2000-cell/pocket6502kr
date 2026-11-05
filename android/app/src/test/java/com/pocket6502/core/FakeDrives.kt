@@ -35,6 +35,7 @@ class FakeDrives : Drives {
     override fun setWriteProtected(drive: Int, on: Boolean): Boolean {
         val disk = disks[drive] ?: return false
         disk.protected = on
+        log += "protect $drive $on"
         return true
     }
     override fun isSupported(fileName: String) = !fileName.endsWith(".txt")
@@ -59,6 +60,26 @@ class FakeDrives : Drives {
         disks.remove(drive)
         workingCopies.remove(drive)
         log += "eject $drive"
+    }
+
+    /** User files' content hashes, by URI (a file not here can't be read). */
+    val userHashes = mutableMapOf<String, String>()
+
+    override fun sourceUri(drive: Int) = disks[drive]?.uri
+    override fun hashOf(uri: String) = userHashes[uri]
+
+    override fun mount(uri: String, drive: Int, fileName: String, folderPath: String?) {
+        if (uri !in userFiles && uri !in userHashes) error("gone")
+        disks[drive] = Disk(fileName, uri, folderPath)
+        log += "uri $drive $fileName"
+    }
+
+    override fun mountCopy(
+        copy: File, drive: Int, fileName: String, sourceUri: String?, sourceHash: String?, folderPath: String?
+    ) {
+        if (failMount) error("disk full")
+        disks[drive] = Disk(fileName, sourceUri.orEmpty(), folderPath)
+        log += "copy $drive $fileName reach=$sourceUri"
     }
 
     override fun move(from: Int, to: Int): Boolean {

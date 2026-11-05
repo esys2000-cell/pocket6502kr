@@ -1,7 +1,6 @@
 package com.pocket6502.core
 
 import android.graphics.Bitmap
-import com.pocket6502.disk.DiskSlotManager
 import com.pocket6502.disk.GameBookmark
 import com.pocket6502.disk.GameBookmarkManager
 import java.io.File
@@ -34,26 +33,14 @@ fun writeScreenThumbnail(frame: IntArray?, path: String): Boolean {
     }
 }
 
-/** [SaveStateStore] on the app's drives and save list. */
-class AppSaveStateStore(
-    private val slots: DiskSlotManager,
-    private val saves: GameBookmarkManager
-) : SaveStateStore {
+/** [SaveFiles] in the app's save list folders. */
+class AppSaveFiles(private val saves: GameBookmarkManager) : SaveFiles {
     override fun saveStatePathFor(id: String) = saves.saveStatePathFor(id)
     override fun thumbnailPathFor(id: String) = saves.thumbnailPathFor(id)
-    override fun cachedDisk(drive: Int): File? = slots.cachedDisk(drive)
-    override fun storeDiskSnapshot(disk: File): String = saves.storeDiskSnapshot(disk)
-    override fun pruneDiskSnapshots() { saves.pruneDiskSnapshots() }
-    override fun sourceUri(drive: Int): String? = slots.lastLoadedUri(drive)?.toString()
-    override fun fileName(drive: Int): String? = when (drive) {
-        DiskSlotManager.DRIVE_1 -> slots.currentDiskPath
-        DiskSlotManager.DRIVE_2 -> slots.currentDisk2Path
-        DiskSlotManager.DRIVE_HD -> slots.currentHdPath
-        else -> null
-    }
-    override fun folderPath(drive: Int): String? = slots.folderPath(drive)
-    override fun isWriteProtected(drive: Int): Boolean = slots.isWriteProtected(drive)
     override fun writeThumbnail(frame: IntArray?, path: String) { writeScreenThumbnail(frame, path) }
+    override fun diskCopy(hash: String): File? = saves.diskSnapshotFile(hash).takeIf { it.exists() }
+    override fun storeDiskCopy(disk: File): String = saves.storeDiskSnapshot(disk)
+    override fun pruneDiskCopies() { saves.pruneDiskSnapshots() }
 }
 
 /** [SaveList] on the app's save list. */

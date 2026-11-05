@@ -4,34 +4,11 @@ import com.pocket6502.disk.DiskSlotManager
 import com.pocket6502.disk.GameBookmark
 
 /**
- * What loading a save state needs from the drives and the save's disk
- * copies. [DiskSlotManagerDrives] in the app; a fake in tests. URIs are the
- * strings a save stores, so the rules below need no Android.
- */
-interface SaveStateDrives {
-    /** Hash of the user's file at [uri]; null if it can't be read (gone, no access). */
-    fun hashOf(uri: String): String?
-    /** True if the save's own copy of the disk with [hash] is still there. */
-    fun hasSnapshot(hash: String): Boolean
-    fun isSupported(fileName: String): Boolean
-    /** File name from an older save's URI that has no name stored. */
-    fun fileNameOf(uri: String): String?
-    fun eject(drive: Int)
-    /** Puts the save's copy in [drive]; it writes back to [reachableUri] if there is one. */
-    fun mountFromSnapshot(hash: String, drive: Int, fileName: String, reachableUri: String?, userHash: String?, folderPath: String?)
-    fun mountFromUri(uri: String, drive: Int, fileName: String, folderPath: String?)
-    /** Sets the user's WRITE PROTECT on the disk just put in [drive]. */
-    fun setWriteProtected(drive: Int, on: Boolean)
-    /** Saves [drive] to the user's file; a message if that went wrong. */
-    fun writeBack(drive: Int): String?
-}
-
-/**
  * The disk side of loading a save state: which disks it has, whether
  * loading would roll back a file the user changed since, and putting
  * exactly its disks in the drives.
  */
-class SaveStateDisks(private val drives: SaveStateDrives) {
+class SaveStateDisks(private val drives: Drives, private val files: SaveFiles) {
 
     sealed class Check {
         data object Ready : Check()
@@ -68,14 +45,15 @@ class SaveStateDisks(private val drives: SaveStateDrives) {
         }
     }
 
-    private fun hasSnapshot(disk: Disk) = disk.hash != null && drives.hasSnapshot(disk.hash)
+    /** The save's own copy of [disk], if it has one and it's still there. */
+    private fun copyOf(disk: Disk): java.io.File? = disk.hash?.let(files::diskCopy)
 
     /** Would loading [bookmark] roll back or lose track of any of the user's files? */
     fun check(bookmark: GameBookmark): Check {
         val changed = mutableListOf<String>()
         val missing = mutableListOf<String>()
         for (disk in disks(bookmark)) {
-            if (hasSnapshot(disk)) {
+            if (copyOf(disk) != null) {
                 val userHash = disk.uri?.let(drives::hashOf)
                 when {
                     userHash == null -> missing += disk.fileName
@@ -110,7 +88,8 @@ class SaveStateDisks(private val drives: SaveStateDrives) {
                 continue
             }
             if (!drives.isSupported(disk.fileName)) return "Unsupported: ${disk.fileName}"
-            if (hasSnapshot(disk)) {
+            val copy = copyOf(disk)
+            if (copy != null) {
                 val snapshotHash = disk.hash!!
                 val userHash = disk.uri?.let(drives::hashOf)
                 if (userHash != null && userHash != snapshotHash && !allowRollback) {
@@ -118,7 +97,7 @@ class SaveStateDisks(private val drives: SaveStateDrives) {
                 }
                 val reachableUri = if (userHash != null) disk.uri else null
                 try {
-                    drives.mountFromSnapshot(snapshotHash, drive, disk.fileName, reachableUri, userHash, disk.folderPath)
+                    drives.mountCopy(copy, drive, disk.fileName, reachableUri, userHash, disk.folderPath)
                 } catch (e: Exception) {
                     return "Could not load the saved disk ${disk.fileName}: ${e.message}"
                 }
@@ -132,12 +111,12 @@ class SaveStateDisks(private val drives: SaveStateDrives) {
                     }
                 } else if (userHash != snapshotHash) {
                     // Confirmed roll back: put the user's file back to the save's disk now.
-                    drives.writeBack(drive)?.let { warnings += it }
+                    writeBackMessage(drives.writeBack(drive))?.let { warnings += it }
                 }
             } else {
                 val uri = disk.uri ?: return "Disk file not found: ${disk.fileName}"
                 try {
-                    drives.mountFromUri(uri, drive, disk.fileName, disk.folderPath)
+                    drives.mount(uri, drive, disk.fileName, disk.folderPath)
                 } catch (_: Exception) {
                     drives.eject(drive)
                     return "Disk file not found: ${disk.fileName}"

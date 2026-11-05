@@ -42,41 +42,13 @@ class GameSavesTest {
         override fun deleteSession() { session = null }
     }
 
-    /** Saves' files in [tmp]; disk copies named after their working copies. */
-    private val store = object : SaveStateStore {
-        override fun saveStatePathFor(id: String) = File(tmp.root, "$id.state").path
-        override fun thumbnailPathFor(id: String) = File(tmp.root, "$id.jpg").path
-        override fun cachedDisk(drive: Int) = drives.workingCopy(drive)
-        override fun storeDiskSnapshot(disk: File) = "hash-${disk.name}"
-        override fun pruneDiskSnapshots() = Unit
-        override fun sourceUri(drive: Int) = drives.disks[drive]?.uri
-        override fun fileName(drive: Int) = drives.fileName(drive)
-        override fun folderPath(drive: Int) = drives.folderPath(drive)
-        override fun isWriteProtected(drive: Int) = drives.isWriteProtected(drive)
-        override fun writeThumbnail(frame: IntArray?, path: String) = Unit
-    }
-
-    /** A save's disks go back into [drives]; every save has its disk copies. */
-    private val stateDrives = object : SaveStateDrives {
-        override fun hashOf(uri: String) = if (uri in drives.userFiles) "hash-${uri.substringAfterLast('/')}" else null
-        override fun hasSnapshot(hash: String) = true
-        override fun isSupported(fileName: String) = true
-        override fun fileNameOf(uri: String) = uri.substringAfterLast('/')
-        override fun eject(drive: Int) = drives.eject(drive)
-        override fun mountFromSnapshot(
-            hash: String, drive: Int, fileName: String, reachableUri: String?, userHash: String?, folderPath: String?
-        ) = drives.insert(drive, fileName, folderPath)
-        override fun mountFromUri(uri: String, drive: Int, fileName: String, folderPath: String?) =
-            drives.insert(drive, fileName, folderPath)
-        override fun writeBack(drive: Int): String? = null
-        override fun setWriteProtected(drive: Int, on: Boolean) { drives.setWriteProtected(drive, on) }
-    }
+    private val files by lazy { FakeSaveFiles(tmp.root).apply { copies += "hash-Gate.2mg" } }
 
     private var mode = SessionOnStart.CONTINUE
-    private val saves = GameSaves(
-        machine, boot, rig.disks, ui, display, list, SaveStateCapture(store), SaveStateDisks(stateDrives),
+    private val saves by lazy { GameSaves(
+        machine, boot, rig.disks, ui, display, list, SaveStateCapture(drives, files), SaveStateDisks(drives, files),
         useModel = rig.useModel, sessionMode = { mode }, io = Dispatchers.Unconfined
-    )
+    ) }
     private val controls = SavedControls("p1", "TOUCHSCREEN", 1f)
 
     @After
@@ -90,7 +62,7 @@ class GameSavesTest {
     }
 
     private fun saveState(model: AppleModel = AppleModel.IIGS) = GameBookmark(
-        id = "b1", diskUri = rig.userFile("Gate.2mg"), diskName = "Gate.2mg",
+        id = "b1", diskUri = rig.userFile("Gate.2mg").also { drives.userHashes[it] = "hash-Gate.2mg" }, diskName = "Gate.2mg",
         diskHash = "hash-Gate.2mg",
         appleModelId = model.nativeId, speedPercent = 200, videoModeIndex = 2,
         saveStatePath = File(tmp.root, "b1.state").path, bootDisk = "Gate.2mg"

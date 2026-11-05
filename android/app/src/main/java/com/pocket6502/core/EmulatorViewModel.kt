@@ -509,6 +509,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         GameBookmarkManager(getApplication())
     }
 
+    /** Save states' own files (see [SaveFiles]). */
+    private val saveFiles = AppSaveFiles(bookmarkManager)
+
     private val diskExporter by lazy { SaveStateDiskExporter(getApplication(), bookmarkManager) }
 
     /** Loading and saving states, and the last session (see [GameSaves]). */
@@ -519,8 +522,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         ui = ui,
         display = driveDisplay,
         list = AppSaveList(bookmarkManager),
-        capture = SaveStateCapture(AppSaveStateStore(diskSlots, bookmarkManager)),
-        stateDisks = SaveStateDisks(DiskSlotManagerDrives(diskSlots, bookmarkManager)),
+        capture = SaveStateCapture(drives, saveFiles),
+        stateDisks = SaveStateDisks(drives, saveFiles),
         useModel = ::useModel,
         sessionMode = { prefs.sessionOnStart }
     )

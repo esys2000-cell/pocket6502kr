@@ -42,6 +42,17 @@ interface Drives {
     }
 
     fun eject(drive: Int)
+    /** The user's file the disk in [drive] came from (and writes back to); null for a save's private copy. */
+    fun sourceUri(drive: Int): String?
+    /** Hash of the user's file at [uri]; null if it can't be read (gone, no access). */
+    fun hashOf(uri: String): String?
+    /** Puts the user's file at [uri] in [drive] (throws if it can't be read). */
+    fun mount(uri: String, drive: Int, fileName: String, folderPath: String?)
+    /**
+     * Puts [copy] (a save's disk copy) in [drive]. It writes back to
+     * [sourceUri], whose content hashes to [sourceHash], if there is one.
+     */
+    fun mountCopy(copy: File, drive: Int, fileName: String, sourceUri: String?, sourceHash: String?, folderPath: String?)
     /**
      * Moves the disk in [from] to the empty drive [to], working copy, WRITE
      * PROTECT and all. Only with no machine running. False if [from] is
@@ -52,6 +63,18 @@ interface Drives {
     fun writeBack(drive: Int): DiskSlotManager.WriteBackResult
     fun writeBackAll(): List<DiskSlotManager.WriteBackResult>
 }
+
+/** What the user is told when a disk's changes didn't reach their file; null when all is well. */
+fun writeBackMessage(result: DiskSlotManager.WriteBackResult): String? = when (result) {
+    is DiskSlotManager.WriteBackResult.Rescued ->
+        "Couldn't save changes to ${result.fileName} (${result.reason}). A copy was kept in app storage."
+    is DiskSlotManager.WriteBackResult.Failed ->
+        "Couldn't save changes to ${result.fileName}: ${result.reason}"
+    else -> null
+}
+
+fun writeBackMessages(results: List<DiskSlotManager.WriteBackResult>): List<String> =
+    results.mapNotNull(::writeBackMessage)
 
 /** [Drives] on the app's [DiskSlotManager]. */
 class AppDrives(private val slots: DiskSlotManager) : Drives {
@@ -79,6 +102,16 @@ class AppDrives(private val slots: DiskSlotManager) : Drives {
     }
 
     override fun eject(drive: Int) { slots.ejectDisk(drive) }
+    override fun sourceUri(drive: Int) = slots.lastLoadedUri(drive)?.toString()
+    override fun hashOf(uri: String) = slots.hashOfUri(Uri.parse(uri))
+    override fun mount(uri: String, drive: Int, fileName: String, folderPath: String?) {
+        slots.mountFromUri(Uri.parse(uri), drive, fileName, folderPath)
+    }
+    override fun mountCopy(
+        copy: File, drive: Int, fileName: String, sourceUri: String?, sourceHash: String?, folderPath: String?
+    ) {
+        slots.mountFromSnapshot(copy, drive, fileName, sourceUri?.let(Uri::parse), sourceHash, folderPath)
+    }
     override fun move(from: Int, to: Int) = slots.moveDisk(from, to)
     override fun writeBack(drive: Int) = slots.writeBack(drive)
     override fun writeBackAll() = slots.writeBackAll()
