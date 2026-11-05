@@ -447,12 +447,13 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     private suspend fun bootDrivesLocked(
         game: RunningGame?,
         autoStart: AutoStart.Target? = null,
+        keepDrives: Boolean = false,
         afterInit: (EmulatorBridgeApi.() -> List<String>)? = null
     ): List<String>? {
         val hardDisk = diskSlots.cachedDisk(DiskSlotManager.DRIVE_HD) != null
         val romSync = syncRomsForBoot(_state.value.appleModel.nativeId, hardDisk)
         if (!romSync.canBoot) return null
-        return listOfNotNull(romSync.warning) + startMachineLocked(game, autoStart, afterInit)
+        return listOfNotNull(romSync.warning) + startMachineLocked(game, autoStart, keepDrives, afterInit)
     }
 
     /**
@@ -466,11 +467,19 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         game: RunningGame?,
         /** START A PROGRAM: the file to start instead of the disk's menu, this boot only. */
         autoStart: AutoStart.Target? = null,
+        /**
+         * The drives are a save state's: start with them as they are. (A IIgs
+         * save loads into the drives it was saved with, the System disk
+         * already in D1 if the game needed it.)
+         */
+        keepDrives: Boolean = false,
         afterInit: (EmulatorBridgeApi.() -> List<String>)? = null
     ): List<String> {
         if (nativeAlive) stopMachineLocked()
         // The IIgs: a game that can't start itself starts from the System disk.
-        val systemDiskWarnings = if (_state.value.appleModel == AppleModel.IIGS) prepareIigsStartLocked() else emptyList()
+        val systemDiskWarnings = if (_state.value.appleModel == AppleModel.IIGS && !keepDrives) {
+            prepareIigsStartLocked()
+        } else emptyList()
         val diskFile = diskSlots.cachedDisk(DiskSlotManager.DRIVE_1)
         val hdFile = diskSlots.cachedDisk(DiskSlotManager.DRIVE_HD)
         val modelId = _state.value.appleModel.nativeId
@@ -670,7 +679,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         // A speed the model doesn't offer (a bookmark from another machine) keeps the model's own.
         val bookmarkSpeed = bookmark.speedPercent?.takeIf { it in _state.value.speedPresets }
         val statePath = bookmark.saveStatePath
-        val bootWarnings = bootDrivesLocked(gameFromBookmark(bookmark)) {
+        val bootWarnings = bootDrivesLocked(gameFromBookmark(bookmark), keepDrives = statePath != null) {
             val messages = mutableListOf<String>()
             if (statePath != null) {
                 val result = nativeLoadState(statePath)

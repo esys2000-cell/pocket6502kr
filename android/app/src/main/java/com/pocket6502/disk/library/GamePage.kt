@@ -244,8 +244,7 @@ fun GamePage(
                             } else {
                                 Cta("▶ BOOT ANOTHER DISK", filled = true) { dialog = PageDialog.ChooseDisk() }
                             }
-                            // KEGS has no save states (IIGS_DESIGN.md section 8).
-                            if (!game.isIIgs) Box(Modifier.hintTarget(HintTarget.PAGE_LOAD_SAVE)) {
+                            Box(Modifier.hintTarget(HintTarget.PAGE_LOAD_SAVE)) {
                                 Cta("★ LOAD SAVE", filled = false) { actions.onShowSaves(game) }
                             }
                         }

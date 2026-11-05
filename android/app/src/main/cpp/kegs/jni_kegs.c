@@ -27,6 +27,7 @@
 #include <time.h>
 #include "defc.h"
 #include "kegs_machine.h"
+#include "kegs_state.h"
 
 #define TAG "Pocket6502Kegs"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, TAG, __VA_ARGS__)
@@ -588,6 +589,46 @@ Java_com_pocket6502_core_KegsNative_nativeFlushDisks(JNIEnv *env, jclass cls) {
     kegs_machine_flush_all();
     pthread_mutex_unlock(&s_emu_lock);
     return 0;
+}
+
+// ---- save states (control thread; KEGS_SAVE_STATES.md) ----
+
+// As AppleWin's (jni_disks.cpp): 0; -1 no machine; -2 no file (a load);
+// -3 with the reason in nativeGetLastError. A failed save leaves no file
+// at [path]; a refused load leaves the machine as it was.
+JNIEXPORT jint JNICALL
+Java_com_pocket6502_core_KegsNative_nativeSaveState(JNIEnv *env, jclass cls, jstring jpath) {
+    (void)cls;
+    if (!atomic_load(&s_machine)) return -1;
+    const char *path = (*env)->GetStringUTFChars(env, jpath, NULL);
+    if (!path) return -1;
+    pthread_mutex_lock(&s_emu_lock);
+    int ret = kegs_state_save(path);
+    if (ret) set_error("%s", kegs_state_error());
+    pthread_mutex_unlock(&s_emu_lock);
+    (*env)->ReleaseStringUTFChars(env, jpath, path);
+    return ret ? -3 : 0;
+}
+
+JNIEXPORT jint JNICALL
+Java_com_pocket6502_core_KegsNative_nativeLoadState(JNIEnv *env, jclass cls, jstring jpath) {
+    (void)cls;
+    if (!atomic_load(&s_machine)) return -1;
+    const char *path = (*env)->GetStringUTFChars(env, jpath, NULL);
+    if (!path) return -1;
+    struct stat st;
+    if (stat(path, &st) != 0) {
+        (*env)->ReleaseStringUTFChars(env, jpath, path);
+        return -2;
+    }
+    release_input();
+    pthread_mutex_lock(&s_emu_lock);
+    kegs_machine_cancel_paste();
+    int ret = kegs_state_load(path);
+    if (ret) set_error("%s", kegs_state_error());
+    pthread_mutex_unlock(&s_emu_lock);
+    (*env)->ReleaseStringUTFChars(env, jpath, path);
+    return ret ? -3 : 0;
 }
 
 // WRITE PROTECT for [slot] drive [drive] (0-based): 0, -3 (empty), -4

@@ -114,6 +114,8 @@ internal object KegsNative {
     @JvmStatic external fun nativeInsertDisk(slot: Int, drive: Int, path: String): Int
     @JvmStatic external fun nativeEjectDisk(slot: Int, drive: Int): Int
     @JvmStatic external fun nativeFlushDisks(): Int
+    @JvmStatic external fun nativeSaveState(path: String): Int
+    @JvmStatic external fun nativeLoadState(path: String): Int
     @JvmStatic external fun nativeSetWriteProtect(slot: Int, drive: Int, on: Boolean): Int
     @JvmStatic external fun nativeIsWriteProtected(slot: Int, drive: Int): Boolean
     @JvmStatic external fun nativeDriveLight(slot: Int, drive: Int): IntArray?
@@ -123,9 +125,9 @@ internal object KegsNative {
 
 /**
  * The Apple IIgs engine (KEGS) behind [EmulatorBridgeApi]. Picked by
- * [EngineBridge] for [AppleModel.IIGS]. What the IIgs can't do yet (save
- * states, START A PROGRAM, WORDS reading the screen) fails with a reason, as the
- * interface allows; see IIGS_DESIGN.md section 8.
+ * [EngineBridge] for [AppleModel.IIGS]. What the IIgs can't do yet (START A
+ * PROGRAM, WORDS reading the screen) fails with a reason, as the interface
+ * allows; see IIGS_DESIGN.md section 8.
  */
 object KegsBridge : EmulatorBridgeApi {
     /** The app's KEGS folder (config.kegs with battery RAM, kegs.log). Set before the first start. */
@@ -347,8 +349,15 @@ object KegsBridge : EmulatorBridgeApi {
     }
     override fun nativeFlushDisks(): Int = KegsNative.nativeFlushDisks()
 
-    override fun nativeSaveState(path: String): Int = fail(NO_SAVE_STATES)
-    override fun nativeLoadState(path: String): Int = fail(NO_SAVE_STATES)
+    // KEGS_SAVE_STATES.md. The reason for a failure is KEGS's (nativeGetLastError).
+    override fun nativeSaveState(path: String): Int {
+        bridgeError = null
+        return KegsNative.nativeSaveState(path)
+    }
+    override fun nativeLoadState(path: String): Int {
+        bridgeError = null
+        return KegsNative.nativeLoadState(path)
+    }
 
     override fun neutralizeCustomInput() {
         nativeReleaseAllKeys()
@@ -367,5 +376,4 @@ object KegsBridge : EmulatorBridgeApi {
     /** KEGS's frame height with its status lines off (X_A2_WINDOW_HEIGHT). */
     const val FRAME_HEIGHT = 462
 
-    private const val NO_SAVE_STATES = "Save states aren't available on the Apple IIgs yet"
 }
