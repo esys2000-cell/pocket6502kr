@@ -7,4 +7,17 @@
 // into [out]; returns how many it had. The rest of [out] is left alone.
 int kegs_audio_read(short *out, int frames);
 
+// How the sound went since the last call (each call starts the next count).
+// For finding why sound stutters (IIGS_DESIGN.md section 12): a short read
+// is a callback the ring couldn't fill, played partly as silence.
+typedef struct {
+    unsigned reads;         // audio callbacks
+    unsigned short_reads;   // of those, ones the ring ran short for
+    unsigned missing;       // frames played as silence in them
+    unsigned dropped;       // frames KEGS made that didn't fit (ring full)
+    unsigned min_fill;      // fewest frames waiting at a callback
+    unsigned fill;          // frames waiting now
+} KegsAudioStats;
+void kegs_audio_take_stats(KegsAudioStats *s);
+
 #endif

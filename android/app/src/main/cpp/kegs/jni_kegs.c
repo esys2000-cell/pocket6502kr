@@ -115,6 +115,37 @@ static void open_audio(void) {
     AAudioStreamBuilder_setDataCallback(b, audio_cb, NULL);
     if (AAudioStreamBuilder_openStream(b, &s_stream) != AAUDIO_OK) s_stream = NULL;
     AAudioStreamBuilder_delete(b);
+    if (s_stream) {
+        LOGI("audio: %d Hz, burst %d frames, buffer %d of %d frames",
+             AAudioStream_getSampleRate(s_stream), AAudioStream_getFramesPerBurst(s_stream),
+             AAudioStream_getBufferSizeInFrames(s_stream),
+             AAudioStream_getBufferCapacityInFrames(s_stream));
+    }
+}
+
+// Once a second on the emulator thread: how the sound went (see
+// KegsAudioStats) and how late frames ran. Every second for the first 10
+// after a machine starts (a game's start-up music), then only when the
+// sound ran short or overflowed. For the stutter in IIGS_DESIGN.md
+// section 12: short reads with late frames point at the emulator thread;
+// short reads without them, at the clocks drifting.
+#define AUDIO_LOG_ALWAYS_SECONDS 10
+static int s_audio_log_seconds;     // since the machine started
+static int s_late_frames;           // frames that ended after their slot
+static int64_t s_slowest_frame_ns;
+
+static void log_audio_second(void) {
+    KegsAudioStats a;
+    kegs_audio_take_stats(&a);
+    int always = s_audio_log_seconds++ < AUDIO_LOG_ALWAYS_SECONDS;
+    if (always || a.short_reads || a.dropped) {
+        LOGI("audio %ds: %u reads, %u short (%u frames silent), %u dropped, "
+             "fill %u (min %u), %d late frames, slowest %.1f ms",
+             s_audio_log_seconds, a.reads, a.short_reads, a.missing, a.dropped,
+             a.fill, a.min_fill, s_late_frames, s_slowest_frame_ns / 1e6);
+    }
+    s_late_frames = 0;
+    s_slowest_frame_ns = 0;
 }
 
 // Plays only while a machine runs unpaused.
@@ -142,6 +173,7 @@ static void *emu_thread(void *arg) {
     (void)arg;
     const int64_t period = (int64_t)(1e9 / VBL_RATE);   // 16.69 ms
     int64_t next = now_ns();
+    int frames_this_second = 0;
     while (!atomic_load(&s_stop)) {
         if (atomic_load(&s_paused)) {
             struct timespec ts = { 0, 20000000 };
@@ -149,6 +181,7 @@ static void *emu_thread(void *arg) {
             next = now_ns();
             continue;
         }
+        int64_t started = now_ns();
         pthread_mutex_lock(&s_emu_lock);
         int ret = run_frame();
         pthread_mutex_unlock(&s_emu_lock);
@@ -159,7 +192,13 @@ static void *emu_thread(void *arg) {
         }
         next += period;
         int64_t now = now_ns();
+        if (now - started > s_slowest_frame_ns) s_slowest_frame_ns = now - started;
+        if (++frames_this_second >= (int)VBL_RATE) {
+            frames_this_second = 0;
+            log_audio_second();
+        }
         if (now > next) {
+            s_late_frames++;
             // Far behind (app was in the background, heavy load): don't burst.
             if (now - next > 250000000LL) next = now;
         } else {
@@ -293,6 +332,13 @@ Java_com_pocket6502_core_KegsNative_nativeRun(JNIEnv *env, jclass cls) {
     (void)env; (void)cls;
     if (!atomic_load(&s_machine) || atomic_load(&s_running)) return;
     atomic_store(&s_stop, 0);
+    // A fresh audio log (log_audio_second) for this run; the thread isn't
+    // running yet, so no lock is needed.
+    KegsAudioStats discard;
+    kegs_audio_take_stats(&discard);
+    s_audio_log_seconds = 0;
+    s_late_frames = 0;
+    s_slowest_frame_ns = 0;
     if (pthread_create(&s_thread, NULL, emu_thread, NULL) != 0) {
         set_error("Can't start the emulator thread");
         return;

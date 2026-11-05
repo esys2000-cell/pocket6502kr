@@ -433,8 +433,29 @@ static int original(void) {
     fprintf(g_test_out, "      %ld KB for %u KB of RAM, %.0f ms\n", test_file_size(STATE) / 1024,
             (g_mem_size_total + 128 * 1024) / 1024, ms);
 
+    // The audio counters (checked below) count from here: the frames before
+    // never drained the ring, so it filled and dropped.
+    {
+        KegsAudioStats before;
+        kegs_audio_take_stats(&before);
+    }
     play_script("original.txt");
     kegs_dump_state("original.bin");
+    {
+        // The counters the app logs (jni_kegs.c log_audio_second), after a
+        // script that drained the ring every frame, in 4096-frame reads
+        // until each came back short: so some reads were short, none of
+        // what KEGS made was dropped, and the ring is empty.
+        KegsAudioStats a;
+        kegs_audio_take_stats(&a);
+        CHECK(a.reads > (unsigned)s_sc->frames && a.short_reads >= (unsigned)s_sc->frames &&
+              a.dropped == 0 && a.fill == 0 && a.min_fill == 0,
+              "audio counters: %u reads, %u short, %u dropped, fill %u",
+              a.reads, a.short_reads, a.dropped, a.fill);
+        kegs_audio_take_stats(&a);
+        CHECK(a.reads == 0 && a.short_reads == 0 && a.missing == 0,
+              "audio counters start again after each take");
+    }
     return 0;
 }
 
