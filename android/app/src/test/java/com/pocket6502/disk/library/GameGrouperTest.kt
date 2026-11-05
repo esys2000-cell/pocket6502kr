@@ -265,6 +265,23 @@ class GameGrouperTest {
         assertEquals(comp.contains, build(compDisk.fileName).single().contains)
     }
 
+    /** A disk the catalog doesn't know is a IIgs game when it was found to be a IIgs disk. */
+    @Test
+    fun anUnknownIigsDiskMakesAIigsCard() {
+        val names = listOf("Mystery GS Game.po", "Homebrew.dsk")
+        val games = GameGrouper.build(names, catalog, iigsDisks = setOf("mystery gs game.po"))
+        assertTrue(games.single { it.title.startsWith("Mystery") }.isIIgs)
+        assertFalse(games.single { it.title.startsWith("Homebrew") }.isIIgs)
+    }
+
+    /** The catalog wins: a catalogued Apple II game stays one whatever its disk looks like. */
+    @Test
+    fun theCatalogWinsOverTheDisk() {
+        val apple2 = catalog.disk("ULTIMA_V_PROGRAM.DSK")!!
+        val game = GameGrouper.build(listOf(apple2.fileName), catalog, iigsDisks = setOf(apple2.fileName.lowercase())).single()
+        assertFalse(game.isIIgs)
+    }
+
     @Test
     fun renameAndNewGame() {
         val g = build("Karateka.dsk").single()

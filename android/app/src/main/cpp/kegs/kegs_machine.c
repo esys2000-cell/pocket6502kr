@@ -418,10 +418,11 @@ int kegs_machine_write_protected(int slot, int drive) {
 // ---- battery RAM: startup slot, slot 4 ----
 // The Control Panel keeps its slot settings in battery RAM: byte 0x20 + n
 // is slot n (0 = built in, 1 = Your Card; checked for slot 4 by
-// kegs_input_test), byte 0x28 the Startup Slot (0 = scan). The last 4 bytes are a checksum over bytes 0-250; byte
-// 251 is 0xff once the ROM has set battery RAM up (on a fresh one it does
-// so in the first frame). The checksum is the one GSport added to its
-// clock.c (clk_calculate_bram_checksum); KEGS 1.38 has none.
+// kegs_input_test), byte 0x28 the Startup Slot (0 = scan). The last 4
+// bytes are a checksum over bytes 0-250; byte 251 is 0xff once the ROM has
+// set battery RAM up (on a fresh one it does so in the first frame). The
+// checksum is the one GSport added to its clock.c
+// (clk_calculate_bram_checksum); KEGS 1.38 has none.
 
 #define BRAM_SLOT4 0x24
 #define BRAM_STARTUP_SLOT 0x28

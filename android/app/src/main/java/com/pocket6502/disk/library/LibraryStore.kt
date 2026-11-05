@@ -6,6 +6,7 @@ import org.json.JSONObject
 import java.io.File
 import java.security.MessageDigest
 import com.pocket6502.core.AutoStart
+import com.pocket6502.core.IigsDisk
 
 /**
  * What the app keeps per disk folder, in app storage (never in the folder):
@@ -27,8 +28,38 @@ class LibraryStore(context: Context) {
         val builtAt: Long,
         /** The folder's tree URI and path, so other folders can find its disks. */
         val treeUri: String = "",
-        val path: List<String> = emptyList()
-    )
+        val path: List<String> = emptyList(),
+        /** Disk file name → its size in bytes, when the listing gave one. */
+        val sizes: Map<String, Long> = emptyMap(),
+        /**
+         * Disk file name → the IIgs file check's result ([com.pocket6502.core.IigsDisk.hasIigsFiles]),
+         * done when its card was opened or booted; kept while the file's size stays the same.
+         */
+        val iigsChecks: Map<String, IigsCheck> = emptyMap()
+    ) {
+        /** -1 when the listing gave no size (a disk added by a download). */
+        fun sizeOf(name: String): Long = sizes[name] ?: -1L
+
+        /** File names (lower case) that are IIgs disks: 3.5" by size, or by the file check. */
+        fun iigsDisks(): Set<String> = files.mapNotNullTo(HashSet()) { (name, _) ->
+            val size = sizeOf(name)
+            val byCheck = iigsChecks[name]?.takeIf { it.size == size }?.iigs == true
+            name.lowercase().takeIf { IigsDisk.isThreeAndAHalf(name, size) || byCheck }
+        }
+
+        /** True when [name] needs the file check: not 3.5" by size, and not checked at this size. */
+        fun needsIigsCheck(name: String): Boolean {
+            val size = sizeOf(name)
+            return !IigsDisk.isThreeAndAHalf(name, size) && iigsChecks[name]?.size != size
+        }
+
+        /** The checks still true of [newSizes] (an UPDATE): a file's check goes when its size changes. */
+        fun checksStillValid(newSizes: Map<String, Long>): Map<String, IigsCheck> =
+            iigsChecks.filter { (name, c) -> (newSizes[name] ?: -1L) == c.size }
+    }
+
+    /** One disk's IIgs file check: its size when checked, and the answer. */
+    data class IigsCheck(val size: Long, val iigs: Boolean)
 
     private fun key(folderKey: String): String {
         val digest = MessageDigest.getInstance("SHA-256").digest(folderKey.toByteArray())
@@ -50,26 +81,47 @@ class LibraryStore(context: Context) {
             }
         }
         val meta = json.optJSONObject("meta")
+        val sizes = HashMap<String, Long>()
+        json.optJSONArray("files")?.let { a ->
+            for (i in 0 until a.length()) {
+                val o = a.getJSONObject(i)
+                if (o.has("s")) sizes[o.getString("n")] = o.getLong("s")
+            }
+        }
+        val checks = HashMap<String, IigsCheck>()
+        json.optJSONObject("iigsChecks")?.let { o ->
+            for (name in o.keys()) {
+                val c = o.optJSONObject(name) ?: continue
+                checks[name] = IigsCheck(c.optLong("s", -1), c.optBoolean("iigs"))
+            }
+        }
         Snapshot(
             pairs("files"), pairs("folders"), json.optLong("folderModified"), json.optLong("builtAt"),
             treeUri = meta?.optString("tree").orEmpty(),
-            path = meta?.optString("path").orEmpty().split('/').filter { it.isNotEmpty() }
+            path = meta?.optString("path").orEmpty().split('/').filter { it.isNotEmpty() },
+            sizes = sizes,
+            iigsChecks = checks
         )
     }.getOrNull()
 
     fun saveSnapshot(folderKey: String, snapshot: Snapshot) {
-        fun array(items: List<Pair<String, String>>) = JSONArray().apply {
-            items.forEach { (n, id) -> put(JSONObject().put("n", n).put("id", id)) }
+        fun array(items: List<Pair<String, String>>, sizes: Map<String, Long> = emptyMap()) = JSONArray().apply {
+            items.forEach { (n, id) ->
+                put(JSONObject().put("n", n).put("id", id).apply { sizes[n]?.let { put("s", it) } })
+            }
         }
         val json = JSONObject()
             .put("meta", JSONObject()
                 .put("key", folderKey)
                 .put("tree", snapshot.treeUri)
                 .put("path", snapshot.path.joinToString("/")))
-            .put("files", array(snapshot.files))
+            .put("files", array(snapshot.files, snapshot.sizes))
             .put("folders", array(snapshot.folders))
             .put("folderModified", snapshot.folderModified)
             .put("builtAt", snapshot.builtAt)
+            .put("iigsChecks", JSONObject().apply {
+                snapshot.iigsChecks.forEach { (n, c) -> put(n, JSONObject().put("s", c.size).put("iigs", c.iigs)) }
+            })
         writeAtomically(snapshotFile(folderKey), json.toString())
     }
 

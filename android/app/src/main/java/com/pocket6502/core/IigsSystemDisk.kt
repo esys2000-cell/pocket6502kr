@@ -1,12 +1,8 @@
 package com.pocket6502.core
 
 import com.pocket6502.disk.ProdosVolume
-import com.pocket6502.disk.TwoImgHeader
 import java.io.File
-import java.io.FilterInputStream
 import java.io.RandomAccessFile
-import java.nio.ByteBuffer
-import java.nio.channels.Channels
 import java.nio.channels.FileChannel
 
 /**
@@ -46,22 +42,15 @@ object IigsSystemDisk {
      * blocks are read; a packed disk is unpacked in memory.
      */
     fun kindOf(fileName: String, channel: FileChannel): Kind = guard {
-        if (KegsDiskUnpack.isPacked(fileName)) {
-            // From the start each time (a zip is read twice); the caller closes the channel.
-            val (inner, bytes) = KegsDiskUnpack.read(fileName) {
-                object : FilterInputStream(Channels.newInputStream(channel.position(0))) {
-                    override fun close() {}
-                }
-            }
-            kindOf(inner, bytesReader(bytes))
-        } else {
-            kindOf(fileName, channelReader(channel))
-        }
+        ProdosImage.read(fileName, channel, ::kindOf)
     }
 
     /** What the disk named [fileName] is, from its bytes [read] at any offset. */
-    internal fun kindOf(fileName: String, read: (offset: Long, length: Int) -> ByteArray?): Kind {
-        val volume = volumeOf(fileName, read) ?: return Kind.OTHER
+    internal fun kindOf(fileName: String, read: (offset: Long, length: Int) -> ByteArray?): Kind =
+        kindOf(ProdosImage.volumeOf(fileName, read))
+
+    private fun kindOf(volume: ProdosVolume?): Kind {
+        volume ?: return Kind.OTHER
         val top = volume.directory()
         if (!top.complete) return Kind.OTHER
         if (top.file("PRODOS") == null) {
@@ -69,42 +58,6 @@ object IigsSystemDisk {
         }
         val system = top.directory("SYSTEM") ?: return Kind.OTHER
         return if (volume.directory(system.keyBlock).file("START.GS.OS") != null) Kind.SYSTEM_DISK else Kind.OTHER
-    }
-
-    /**
-     * The ProDOS volume in the image, or null. A `.2mg` says where its
-     * blocks are; `.po` / `.hdv` are blocks; so is a `.dsk` / `.do` bigger
-     * than a 5.25" disk (a 5.25" one is never moved, so its sector order
-     * doesn't matter here).
-     */
-    private fun volumeOf(fileName: String, read: (Long, Int) -> ByteArray?): ProdosVolume? {
-        val (start, length) = when (fileName.substringAfterLast('.', "").lowercase()) {
-            "2mg", "2img" -> {
-                val header = read(0, TwoImgHeader.SIZE)?.let(TwoImgHeader::parse) ?: return null
-                if (!header.prodosOrder) return null
-                header.offset.toLong() to header.length.toLong()
-            }
-            "po", "hdv", "dsk", "do" -> 0L to Long.MAX_VALUE     // to the end of the file
-            else -> return null
-        }
-        return ProdosVolume.open { n ->
-            val o = n.toLong() * ProdosVolume.BLOCK
-            if (n < 0 || o + ProdosVolume.BLOCK > length) null else read(start + o, ProdosVolume.BLOCK)
-        }
-    }
-
-    private fun bytesReader(data: ByteArray): (Long, Int) -> ByteArray? = { offset, length ->
-        if (offset < 0 || offset + length > data.size) null
-        else data.copyOfRange(offset.toInt(), offset.toInt() + length)
-    }
-
-    private fun channelReader(channel: FileChannel): (Long, Int) -> ByteArray? = read@{ offset, length ->
-        if (offset < 0 || offset + length > channel.size()) return@read null
-        val buffer = ByteBuffer.allocate(length)
-        while (buffer.hasRemaining()) {
-            if (channel.read(buffer, offset + buffer.position()) < 0) return@read null
-        }
-        buffer.array()
     }
 
     /** A disk that can't be read (gone, a broken archive) is [Kind.OTHER]. */

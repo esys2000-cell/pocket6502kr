@@ -5,6 +5,8 @@ import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.pocket6502.core.AppleModel
+import com.pocket6502.core.IigsDisk
 import com.pocket6502.disk.DiskSlotManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -230,23 +232,28 @@ class GameLibrary(private val context: Context, private val scope: CoroutineScop
                 FolderLister.lastModified(context, target.treeUri, target.documentId)
             }
             val disks = entries.filter { !it.isDirectory && isDisk(it.name) }
+            val sizes = disks.associate { it.name to it.size }
+            val before = withContext(Dispatchers.IO) { store.snapshot(target.key) }
             val snapshot = LibraryStore.Snapshot(
                 files = disks.map { it.name to it.documentId },
                 folders = entries.filter { it.isDirectory }.map { it.name to it.documentId },
                 folderModified = modified,
                 builtAt = System.currentTimeMillis(),
                 treeUri = target.treeUri.toString(),
-                path = target.path
+                path = target.path,
+                sizes = sizes,
+                iigsChecks = before?.checksStillValid(sizes).orEmpty()
             )
             progress = 0 to disks.size
             val cat = catalog()
+            val iigs = iigsDisks(snapshot)
             // Cards appear as they're ready: group in slices, growing the shown list.
             val names = disks.map { it.name }
             val slice = 400
             var done = 0
             while (done < names.size && folder == target) {
                 done = minOf(names.size, done + slice)
-                val partial = withContext(Dispatchers.Default) { GameGrouper.build(names.take(done), cat, edits) }
+                val partial = withContext(Dispatchers.Default) { GameGrouper.build(names.take(done), cat, edits, iigs) }
                 applyFiles(target, snapshot, partial)
                 progress = done to names.size
             }
@@ -418,9 +425,54 @@ class GameLibrary(private val context: Context, private val scope: CoroutineScop
     private suspend fun applySnapshot(target: Folder, snapshot: LibraryStore.Snapshot) {
         val cat = catalog()
         val built = withContext(Dispatchers.Default) {
-            GameGrouper.build(snapshot.files.map { it.first }, cat, edits)
+            GameGrouper.build(snapshot.files.map { it.first }, cat, edits, iigsDisks(snapshot))
         }
         applyFiles(target, snapshot, built)
+    }
+
+    /**
+     * The folder's IIgs disks the catalog doesn't know ([IigsDisk]). None
+     * where the IIgs isn't offered: those builds treat every disk as before.
+     */
+    private fun iigsDisks(snapshot: LibraryStore.Snapshot): Set<String> =
+        if (AppleModel.IIGS.offered) snapshot.iigsDisks() else emptySet()
+
+    /**
+     * Is [game] a IIgs game? For a card the catalog doesn't know, first runs
+     * [IigsDisk.hasIigsFiles] on each of its disks not checked yet (only
+     * directory blocks are read), remembers the answers in the folder's
+     * snapshot, and rebuilds the cards when one turned out to be a IIgs disk.
+     * Called when the card's page opens and before BOOT.
+     */
+    suspend fun iigsGame(game: LibraryGame): Boolean {
+        if (game.inCatalog || game.isIIgs || !AppleModel.IIGS.offered) return game.isIIgs
+        val target = folder ?: return false
+        val names = game.presentDisks.map { it.fileName }
+        val found = withContext(Dispatchers.IO) {
+            saveLock.withLock {
+                val snapshot = store.snapshot(target.key) ?: return@withLock null
+                val unchecked = names.filter(snapshot::needsIigsCheck)
+                if (unchecked.isEmpty()) return@withLock null
+                val checks = unchecked.associateWith { name ->
+                    LibraryStore.IigsCheck(snapshot.sizeOf(name), hasIigsFiles(name))
+                }
+                val updated = snapshot.copy(iigsChecks = snapshot.iigsChecks + checks)
+                store.saveSnapshot(target.key, updated)
+                updated.takeIf { checks.values.any { it.iigs } }
+            }
+        } ?: return false
+        if (folder == target) applySnapshot(target, found)
+        return true
+    }
+
+    /** [IigsDisk.hasIigsFiles] of the folder's disk [fileName], read in place; false when it can't be opened. */
+    private fun hasIigsFiles(fileName: String): Boolean {
+        val uri = fileUri(fileName) ?: return false
+        val fd = runCatching { context.contentResolver.openFileDescriptor(uri, "r") }.getOrNull() ?: return false
+        // The stream owns the descriptor: closing it closes the descriptor.
+        return android.os.ParcelFileDescriptor.AutoCloseInputStream(fd).channel.use { channel ->
+            IigsDisk.hasIigsFiles(fileName, channel)
+        }
     }
 
     private fun applyFiles(target: Folder, snapshot: LibraryStore.Snapshot, built: List<LibraryGame>) {

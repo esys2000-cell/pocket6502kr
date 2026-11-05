@@ -213,7 +213,17 @@ object GameGrouper {
     /** A home-made card whose id still comes from a file name. */
     fun needsPin(id: String) = id.startsWith(LOCAL_PREFIX) && !id.startsWith(CARD_PREFIX)
 
-    fun build(fileNames: List<String>, catalog: DiskCatalog, edits: LibraryEdits = LibraryEdits()): List<LibraryGame> {
+    /**
+     * The folder's cards. [iigsDisks]: file names (lower case) found to be
+     * IIgs disks ([com.pocket6502.core.IigsDisk]); a card the catalog
+     * doesn't know is a IIgs game when one of its disks is.
+     */
+    fun build(
+        fileNames: List<String>,
+        catalog: DiskCatalog,
+        edits: LibraryEdits = LibraryEdits(),
+        iigsDisks: Set<String> = emptySet()
+    ): List<LibraryGame> {
         val names = fileNames.distinct()
         val gameOf = HashMap<String, String>(names.size * 2)
 
@@ -248,7 +258,7 @@ object GameGrouper {
         }
 
         return names.groupBy { gameOf.getValue(it) }
-            .map { (id, files) -> gameFor(id, files, catalog, edits) }
+            .map { (id, files) -> gameFor(id, files, catalog, edits, iigsDisks) }
             .sortedWith(compareBy({ sortKey(it.title) }, { it.id }))
     }
 
@@ -257,7 +267,13 @@ object GameGrouper {
         return if (t.startsWith("the ")) t.removePrefix("the ") else t
     }
 
-    private fun gameFor(id: String, files: List<String>, catalog: DiskCatalog, edits: LibraryEdits): LibraryGame {
+    private fun gameFor(
+        id: String,
+        files: List<String>,
+        catalog: DiskCatalog,
+        edits: LibraryEdits,
+        iigsDisks: Set<String>
+    ): LibraryGame {
         val game = catalog.game(id)
         val matcherBase = files.map(DiskSetMatcher::title).minByOrNull { it.size }.orEmpty()
 
@@ -326,7 +342,8 @@ object GameGrouper {
             tags = files.flatMap(DiskNames::tags).distinct().take(3),
             disks = ordered,
             contains = edits.programs[id] ?: game?.contains.orEmpty(),
-            isIIgs = game?.isIIgs == true,
+            // The catalog wins; else the disks say (IigsDisk).
+            isIIgs = game?.isIIgs ?: files.any { it.lowercase() in iigsDisks },
             inCatalog = game != null,
             bootDisk = bootDisk,
             bootSure = bootSure,

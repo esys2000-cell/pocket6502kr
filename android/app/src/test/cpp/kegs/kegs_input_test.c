@@ -596,6 +596,13 @@ int main(int argc, char **argv) {
 
         extern double g_ay8913_ampl_factor[16];
         double loudest = g_ay8913_ampl_factor[15];
+        // MB VOLUME scales this KEGS table (kegs_machine.c). Guard what it
+        // relies on, so a KEGS upgrade that changes the table fails here
+        // rather than in someone's ears: level 0 silent, 15 full, rising.
+        int rising = 1;
+        for (int i = 1; i < 16; i++) rising &= g_ay8913_ampl_factor[i] > g_ay8913_ampl_factor[i - 1];
+        CHECK(g_ay8913_ampl_factor[0] == 0.0 && loudest == 1.0 && rising,
+              "KEGS's AY-3-8913 table is as MB VOLUME expects (0 .. 1.0, rising)");
         int half = kegs_machine_set_mockingboard_volume(50);
         double at_half = g_ay8913_ampl_factor[15];
         int full = kegs_machine_set_mockingboard_volume(100);

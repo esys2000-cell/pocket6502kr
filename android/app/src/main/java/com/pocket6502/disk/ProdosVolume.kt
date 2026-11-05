@@ -13,8 +13,11 @@ class ProdosVolume private constructor(
     val totalBlocks: Int
 ) {
 
-    /** One directory entry; [keyBlock] is a subdirectory's first block. */
-    class Entry(val name: String, val storageType: Int, val keyBlock: Int) {
+    /**
+     * One directory entry; [keyBlock] is a subdirectory's first block,
+     * [fileType] ProDOS's file type ($B3 a IIgs program, S16).
+     */
+    class Entry(val name: String, val storageType: Int, val keyBlock: Int, val fileType: Int = 0) {
         val isFile get() = storageType in 1..3
         val isDirectory get() = storageType == 0xD
     }
@@ -39,7 +42,10 @@ class ProdosVolume private constructor(
                 val len = blk[e].toInt() and 0x0F
                 // 0xE / 0xF: the directory's own header, not an entry.
                 if (type == 0 || type >= 0xE || len == 0) continue
-                out += Entry(String(blk, e + 1, len, Charsets.US_ASCII), type, le16(blk, e + 0x11))
+                out += Entry(
+                    String(blk, e + 1, len, Charsets.US_ASCII), type, le16(blk, e + 0x11),
+                    fileType = blk[e + 0x10].toInt() and 0xFF
+                )
             }
             b = le16(blk, 2)
         }

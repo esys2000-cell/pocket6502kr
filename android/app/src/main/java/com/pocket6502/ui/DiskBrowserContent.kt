@@ -8,7 +8,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import com.pocket6502.hints.HintCover
 import com.pocket6502.core.AppleModel
 import com.pocket6502.core.AutoStart
@@ -54,6 +56,7 @@ fun DiskBrowserContent(
     // PROGRAMS ON DISK covers the whole browser (drive panel too), sliding down
     // from the top like the app's other screens.
     var editingPrograms by remember { mutableStateOf<LibraryGame?>(null) }
+    val scope = rememberCoroutineScope()
     fun boot(game: LibraryGame, uri: android.net.Uri, name: String, path: List<String>, start: AutoStart.Target?) {
         // Keep only drives holding disks of this same game.
         val names = game.presentDisks.map { it.fileName }.toSet()
@@ -62,12 +65,17 @@ fun DiskBrowserContent(
             if (emuState.currentDisk2Path in names) add(DiskSlotManager.DRIVE_2)
             if (emuState.currentHdPath in names) add(DiskSlotManager.DRIVE_HD)
         }
-        emulator.bootDisk(
-            uri, name, path.joinToString("/"), game.isHardDisk, keep,
-            title = game.fullTitle, gameDisks = game.disks.map { it.fileName }.toSet(),
-            isIIgsGame = game.isIIgs, autoStart = start
-        )
-        browser.close()
+        scope.launch {
+            // A card the catalog doesn't know may be a IIgs game (IigsDisk):
+            // usually already checked when its page opened.
+            val iigs = browser.library.iigsGame(game)
+            emulator.bootDisk(
+                uri, name, path.joinToString("/"), game.isHardDisk, keep,
+                title = game.fullTitle, gameDisks = game.disks.map { it.fileName }.toSet(),
+                isIIgsGame = iigs, autoStart = start
+            )
+            browser.close()
+        }
     }
     Box {
     DiskLibrary(

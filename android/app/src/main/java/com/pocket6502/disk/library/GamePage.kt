@@ -99,6 +99,10 @@ fun GamePage(
         actions.onBoot(game, target.uri, target.name, target.path)
     }
 
+    // A card the catalog doesn't know: is it a IIgs game? (IigsDisk; the
+    // answer is remembered, and the cards rebuilt when it is.)
+    LaunchedEffect(game.id) { library.iigsGame(game) }
+
     // ★ BOOT on a row: the disk BOOT starts from now on. The ★ moving to
     // that row is the confirmation.
     fun makeBoot(disk: LibraryDisk) {
