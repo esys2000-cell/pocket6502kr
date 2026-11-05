@@ -42,6 +42,12 @@ interface Drives {
     }
 
     fun eject(drive: Int)
+    /**
+     * Moves the disk in [from] to the empty drive [to], working copy, WRITE
+     * PROTECT and all. Only with no machine running. False if [from] is
+     * empty or [to] isn't.
+     */
+    fun move(from: Int, to: Int): Boolean
     /** Saves what the machine wrote to [drive]'s disk to the user's file. */
     fun writeBack(drive: Int): DiskSlotManager.WriteBackResult
     fun writeBackAll(): List<DiskSlotManager.WriteBackResult>
@@ -73,6 +79,7 @@ class AppDrives(private val slots: DiskSlotManager) : Drives {
     }
 
     override fun eject(drive: Int) { slots.ejectDisk(drive) }
+    override fun move(from: Int, to: Int) = slots.moveDisk(from, to)
     override fun writeBack(drive: Int) = slots.writeBack(drive)
     override fun writeBackAll() = slots.writeBackAll()
 }

@@ -120,8 +120,6 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     private val prefs = app.preferencesManager
     val diskSlots = app.diskSlotManager
     private val touchHaptics = TouchHaptics(application)
-    /** The IIgs System disk, and putting it in D1 when a IIgs game needs it. */
-    private val systemDisk = IigsSystemDiskStarter(application, diskSlots, prefs)
 
     /** The native emulator. Only [machine] and [keyInput] talk to it. */
     /** AppleWin or KEGS, whichever runs the machine started last (see [EngineBridge]). */
@@ -157,6 +155,11 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     /** The drives as boot, disk and save code see them (see [Drives]). */
     private val drives: Drives = AppDrives(diskSlots)
+
+    /** The IIgs System disk, and putting it in D1 when a IIgs game needs it. */
+    private val systemDisk = IigsSystemDiskStarter(
+        drives, AppSystemDiskStore(application, prefs), AppLog.android("IigsSystemDisk")
+    )
 
     /** What the drive bar shows between drive-light polls (see [DriveDisplay]). */
     private val driveDisplay = DriveDisplay(drives, ui, running = { nativeAlive })
@@ -309,7 +312,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         display = driveDisplay,
         polls = polls,
         roms = bootRoms,
-        systemDisk = { systemDisk.prepareStart() },
+        systemDisk = systemDisk,
         useModel = ::useModel,
         capsLock = { keyInput.capsLockActive },
         onStarted = ::fetchMockingboard
@@ -450,7 +453,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
      */
     fun chooseIigsSystemDisk(uri: Uri, name: String, folderPath: String?) {
         launchMachineOp {
-            when (systemDisk.choose(uri, name, folderPath)) {
+            when (systemDisk.choose(uri.toString(), name, folderPath)) {
                 IigsSystemDiskStarter.Choice.CHOSEN -> {
                     ui.update { it.copy(iigsSystemDisk = systemDisk.chosen, iigsSystemDiskMissing = false) }
                     ui.notice("IIgs System disk: $name")

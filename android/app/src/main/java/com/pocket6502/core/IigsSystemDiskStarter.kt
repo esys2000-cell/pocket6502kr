@@ -1,28 +1,39 @@
 package com.pocket6502.core
 
-import android.content.Context
-import android.net.Uri
-import android.util.Log
-import com.pocket6502.core.settings.PreferencesManager
 import com.pocket6502.disk.DiskSlotManager
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+
+/**
+ * Where the IIgs System disk choice lives and how the user's files are read
+ * in place ([AppSystemDiskStore] in the app; a fake in tests).
+ */
+interface SystemDiskStore {
+    /** The System disk chosen, kept in the settings; null if none. */
+    var chosen: IigsSystemDisk.Ref?
+    /** What the user's file at [uri] is, read in place (no copy); null when it can't be opened. */
+    fun kindOf(uri: String, name: String): IigsSystemDisk.Kind?
+    /** The user's file at [uri] can still be opened. */
+    fun canOpen(uri: String): Boolean
+}
 
 /**
  * The IIgs System disk (IIGS_DESIGN.md section 7): the GS/OS disk chosen in
  * the disk browser (its GS/OS row, or when a game asks for it), and the step
  * before each IIgs start that puts it in D1 (the game moved to D2) when the
  * game in D1 can't start itself.
- * What a disk is comes from [IigsSystemDisk]; the drives from [DiskSlotManager].
+ * What a disk is comes from [IigsSystemDisk]; the drives from [Drives].
  */
 class IigsSystemDiskStarter(
-    private val context: Context,
-    private val diskSlots: DiskSlotManager,
-    private val prefs: PreferencesManager
-) {
+    private val drives: Drives,
+    private val store: SystemDiskStore,
+    private val log: AppLog,
+    private val io: CoroutineDispatcher = Dispatchers.IO
+) : SystemDiskStep {
 
     /** The System disk chosen, or null. */
-    val chosen: IigsSystemDisk.Ref? get() = prefs.iigsSystemDisk
+    val chosen: IigsSystemDisk.Ref? get() = store.chosen
 
     /**
      * What [prepareStart] did, and what to tell the user: [question] asks
@@ -57,8 +68,8 @@ class IigsSystemDiskStarter(
     }
 
     /** The game in D1 can't start without the System disk (it isn't GS/OS itself). */
-    suspend fun gameNeedsIt(): Boolean = withContext(Dispatchers.IO) {
-        diskSlots.cachedDisk(DiskSlotManager.DRIVE_1)
+    suspend fun gameNeedsIt(): Boolean = withContext(io) {
+        drives.workingCopy(DiskSlotManager.DRIVE_1)
             ?.let { IigsSystemDisk.kindOf(it) == IigsSystemDisk.Kind.NEEDS_SYSTEM_DISK } == true
     }
 
@@ -69,30 +80,29 @@ class IigsSystemDiskStarter(
      * drives stay as they are and the game starts alone, as it would have.
      * With no System disk chosen, that's said first: D2 doesn't matter yet.
      */
-    suspend fun prepareStart(): Prepared = withContext(Dispatchers.IO) {
+    override suspend fun prepareStart(): Prepared = withContext(io) {
         if (!gameNeedsIt()) return@withContext Prepared.Nothing
-        val gameName = diskSlots.currentDiskPath ?: "The game in D1"
+        val gameName = drives.fileName(DiskSlotManager.DRIVE_1) ?: "The game in D1"
         val ref = chosen ?: return@withContext Prepared.NoneChosen(gameName)
-        if (diskSlots.hasDisk(DiskSlotManager.DRIVE_2)) return@withContext Prepared.DriveTwoTaken
-        val uri = Uri.parse(ref.uri)
+        if (drives.hasDisk(DiskSlotManager.DRIVE_2)) return@withContext Prepared.DriveTwoTaken
         // Read the System disk before touching the drives.
         val staged = try {
-            diskSlots.stageFromUri(uri, DiskSlotManager.DRIVE_1, ref.name)
+            drives.stage(ref.uri, DiskSlotManager.DRIVE_1, ref.name)
         } catch (e: Exception) {
-            Log.w(TAG, "System disk ${ref.name} unavailable", e)
+            log.warn("System disk ${ref.name} unavailable", e)
             return@withContext Prepared.Missing(ref.name, gameName)
         }
-        if (!diskSlots.moveDisk(DiskSlotManager.DRIVE_1, DiskSlotManager.DRIVE_2)) {
-            diskSlots.discardStaged(staged)
+        if (!drives.move(DiskSlotManager.DRIVE_1, DiskSlotManager.DRIVE_2)) {
+            staged.discard()
             return@withContext Prepared.Failed(ref.name, gameName)
         }
         try {
-            diskSlots.mountStaged(staged, DiskSlotManager.DRIVE_1, ref.name, uri, ref.folderPath)
+            staged.mount(ref.folderPath)
             Prepared.Moved
         } catch (e: Exception) {
-            Log.w(TAG, "can't mount the System disk", e)
-            diskSlots.discardStaged(staged)
-            diskSlots.moveDisk(DiskSlotManager.DRIVE_2, DiskSlotManager.DRIVE_1)
+            log.warn("can't mount the System disk", e)
+            staged.discard()
+            drives.move(DiskSlotManager.DRIVE_2, DiskSlotManager.DRIVE_1)
             Prepared.Failed(ref.name, gameName)
         }
     }
@@ -101,40 +111,20 @@ class IigsSystemDiskStarter(
     enum class Choice { CHOSEN, NOT_GSOS, UNAVAILABLE }
 
     /** The disk browser picked [uri] as the System disk: kept if it starts GS/OS. */
-    suspend fun choose(uri: Uri, name: String, folderPath: String?): Choice {
-        val kind = withContext(Dispatchers.IO) { kindAt(uri, name) } ?: return Choice.UNAVAILABLE
+    suspend fun choose(uri: String, name: String, folderPath: String?): Choice {
+        val kind = withContext(io) { store.kindOf(uri, name) } ?: return Choice.UNAVAILABLE
         if (kind != IigsSystemDisk.Kind.SYSTEM_DISK) return Choice.NOT_GSOS
-        prefs.iigsSystemDisk = IigsSystemDisk.Ref(uri.toString(), name, folderPath)
+        store.chosen = IigsSystemDisk.Ref(uri, name, folderPath)
         return Choice.CHOSEN
     }
 
     fun clear() {
-        prefs.iigsSystemDisk = null
+        store.chosen = null
     }
 
     /** Whether the chosen System disk can still be opened (false if none is chosen). */
     suspend fun chosenIsThere(): Boolean {
         val ref = chosen ?: return false
-        return withContext(Dispatchers.IO) {
-            runCatching { context.contentResolver.openFileDescriptor(Uri.parse(ref.uri), "r")?.use { true } }
-                .getOrNull() == true
-        }
-    }
-
-    /** What the user's file at [uri] is, read in place (no copy); null when it can't be opened. */
-    private fun kindAt(uri: Uri, name: String): IigsSystemDisk.Kind? {
-        val fd = try {
-            context.contentResolver.openFileDescriptor(uri, "r")
-        } catch (e: Exception) {
-            null
-        } ?: return null
-        // The stream owns the descriptor: closing it closes the descriptor.
-        return android.os.ParcelFileDescriptor.AutoCloseInputStream(fd).channel.use { channel ->
-            IigsSystemDisk.kindOf(name, channel)
-        }
-    }
-
-    private companion object {
-        const val TAG = "IigsSystemDisk"
+        return withContext(io) { store.canOpen(ref.uri) }
     }
 }

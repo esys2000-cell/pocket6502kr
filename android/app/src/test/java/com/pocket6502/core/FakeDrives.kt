@@ -11,6 +11,8 @@ class FakeDrives : Drives {
     class Disk(val name: String, val uri: String, val folderPath: String?, var protected: Boolean = false)
 
     val disks = mutableMapOf<Int, Disk>()
+    /** Real files standing in for a drive's working copy (e.g. a disk image a test built). */
+    val workingCopies = mutableMapOf<Int, File>()
     /** User files that can be read, by URI; anything else is gone from the folder. */
     val userFiles = mutableSetOf<String>()
     /** URIs too large to be a disk. */
@@ -27,7 +29,8 @@ class FakeDrives : Drives {
     override fun fileName(drive: Int) = disks[drive]?.name
     override fun folderPath(drive: Int) = disks[drive]?.folderPath
     override fun hasDisk(drive: Int) = drive in disks
-    override fun workingCopy(drive: Int) = disks[drive]?.let { File("/work/d$drive/${it.name}") }
+    override fun workingCopy(drive: Int) =
+        disks[drive]?.let { workingCopies[drive] ?: File("/work/d$drive/${it.name}") }
     override fun isWriteProtected(drive: Int) = disks[drive]?.protected == true
     override fun setWriteProtected(drive: Int, on: Boolean): Boolean {
         val disk = disks[drive] ?: return false
@@ -54,7 +57,17 @@ class FakeDrives : Drives {
 
     override fun eject(drive: Int) {
         disks.remove(drive)
+        workingCopies.remove(drive)
         log += "eject $drive"
+    }
+
+    override fun move(from: Int, to: Int): Boolean {
+        if (to in disks) return false
+        val disk = disks.remove(from) ?: return false
+        disks[to] = disk
+        workingCopies.remove(from)?.let { workingCopies[to] = it }
+        log += "move $from $to"
+        return true
     }
 
     override fun writeBack(drive: Int): DiskSlotManager.WriteBackResult {

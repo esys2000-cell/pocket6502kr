@@ -1,6 +1,7 @@
 package com.pocket6502.core
 
 import com.pocket6502.core.IigsSystemDisk.Kind
+import com.pocket6502.core.ProdosTestImages.prodos
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -17,30 +18,6 @@ import java.util.zip.ZipOutputStream
 class IigsSystemDiskTest {
     @get:Rule
     val temporaryFolder = TemporaryFolder()
-
-    /**
-     * A ProDOS disk of [blocks] blocks whose top directory holds [files]
-     * (and SYSTEM/START.GS.OS when [gsos]).
-     */
-    private fun prodos(blocks: Int, files: List<String>, gsos: Boolean = false): ByteArray {
-        val d = ByteArray(blocks * 512)
-        fun entry(block: Int, index: Int, type: Int, name: String, key: Int = 0) {
-            val e = block * 512 + 4 + index * 39
-            d[e] = ((type shl 4) or name.length).toByte()
-            name.forEachIndexed { i, c -> d[e + 1 + i] = c.code.toByte() }
-            d[e + 0x11] = (key and 0xFF).toByte(); d[e + 0x12] = (key shr 8).toByte()
-        }
-        // Block 2: the volume header (entry 0), then files.
-        entry(2, 0, 0xF, "VOL")
-        d[2 * 512 + 0x29] = (blocks and 0xFF).toByte(); d[2 * 512 + 0x2A] = (blocks shr 8).toByte()
-        files.forEachIndexed { i, name -> entry(2, i + 1, 1, name) }
-        if (gsos) {
-            entry(2, files.size + 1, 0xD, "SYSTEM", key = 6)
-            entry(6, 0, 0xE, "SYSTEM")
-            entry(6, 1, 2, "START.GS.OS")
-        }
-        return d
-    }
 
     private fun twoImg(data: ByteArray, format: Int = 1): ByteArray {
         val h = ByteArray(64)
