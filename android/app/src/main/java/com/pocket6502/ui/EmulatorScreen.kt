@@ -116,7 +116,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         pictureFree = emuState.paste?.shown != true,
         store = userWordsStore,
         assets = context.assets,
-        readScreen = emulator::readTextScreen
+        readScreen = emulator.screen::readText
     )
 
     /** WORDS, RETURN: the line typed into the Apple with RETURN (capitals as the keyboard would). */

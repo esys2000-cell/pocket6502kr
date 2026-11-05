@@ -267,7 +267,7 @@ private fun GamePicture(
         if (inputMode == InputMode.WORDS && words.onPicture) {
             WordsPicture(
                 words = words,
-                readScreen = emulator::readTextScreen,
+                readScreen = emulator.screen::readText,
                 onHaptic = emulator.haptics::keyPressed
             )
         }

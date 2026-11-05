@@ -84,7 +84,7 @@ internal fun gameToolbarActions(
                         "This disk isn't in your disk folder"
                     } else {
                         diskBrowser.library.setPicture(tree, path) { file ->
-                            emulator.saveScreenPicture(file.path)
+                            emulator.screen.savePicture(file.path)
                         }
                     }
                     context.toast(message)

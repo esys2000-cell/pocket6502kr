@@ -497,29 +497,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { saves.offerSession(occasion) }
     }
 
-    /**
-     * SET AS PICTURE: saves the screen as it is now, as a 280×192 JPEG at
-     * [path]. False if nothing is running or the picture couldn't be saved.
-     */
-    suspend fun saveScreenPicture(path: String): Boolean {
-        if (!nativeAlive) return false
-        val frame = machine.onControl {
-            if (nativeAlive) nativeSnapshotFrame() else null
-        } ?: return false
-        return withContext(Dispatchers.IO) {
-            val file = File(path)
-            file.parentFile?.mkdirs()
-            val tmp = File(path + ".tmp")
-            writeScreenThumbnail(frame, tmp.path)
-            tmp.exists() && tmp.length() > 0 && (tmp.renameTo(file) || run { file.delete(); tmp.renameTo(file) })
-        }
-    }
-
-    /** WORDS: the Apple's text screen now, or null (nothing running, or graphics only). */
-    suspend fun readTextScreen(): AppleTextScreen? {
-        if (!nativeAlive) return null
-        return AppleTextScreen.from(machine.onControl { if (nativeAlive) nativeReadTextScreen() else null })
-    }
+    /** SET AS PICTURE and WORDS read the screen (see [MachineScreen]). */
+    val screen = MachineScreen(machine, writePicture = ::writeScreenThumbnail)
 
     // --- Disk operations (see [DiskOperations]) ---
 

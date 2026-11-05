@@ -89,7 +89,11 @@ class FakeMachineBridge : EmulatorBridgeApi {
     override fun nativeGetMinSpeedPercent(): Int = 50
     override fun nativeGetMaxSpeedPercent(): Int = 390
     override fun nativeCopyFrameToBitmap(bitmap: Bitmap, force: Boolean): Int = 0
-    override fun nativeSnapshotFrame(): IntArray? = null
+    /** What the screen shows: a native screen grab ([width, height, pixels…]) and the text screen's codes. */
+    var frame: IntArray? = null
+    var textScreen: IntArray? = null
+    override fun nativeSnapshotFrame(): IntArray? = frame
+    override fun nativeReadTextScreen(): IntArray? = textScreen
     /** What nativeInsertDisk / nativeInsertHardDisk return (0 = in). */
     var insertResult = 0
     override fun nativeInsertDisk(path: String, drive: Int): Int = insertResult.also { record("insert $drive") }
