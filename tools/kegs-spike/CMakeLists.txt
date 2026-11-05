@@ -24,7 +24,7 @@ if(KEGS_SPIKE_TOOLS)
   # The PC tests moved to the app (android/app/src/test/cpp/kegs, run by
   # ctest there); built here too for the spike's experiments.
   set(APP_KEGS_TESTS "${CMAKE_CURRENT_LIST_DIR}/../../android/app/src/test/cpp/kegs")
-  add_executable(kegs_relaunch "${APP_KEGS_TESTS}/kegs_relaunch.c")
+  add_executable(kegs_relaunch "${APP_KEGS_TESTS}/kegs_relaunch.c" "${APP_KEGS_TESTS}/kegs_dump.c")
   target_link_libraries(kegs_relaunch kegs_machine)
 
   add_executable(kegs_input_test "${APP_KEGS_TESTS}/kegs_input_test.c")
@@ -32,6 +32,8 @@ if(KEGS_SPIKE_TOOLS)
 
   add_executable(kegs_script kegs_script.c)
   target_link_libraries(kegs_script kegs_machine)
+  target_link_options(kegs_script PRIVATE
+    "-Wl,--wrap=mockingboard_read,--wrap=mockingboard_write")
   # Check the key table against the real NDK header when there is one.
   file(GLOB NDK_KEYCODES_H
     "$ENV{HOME}/android-sdk/ndk/*/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/android/keycodes.h")
