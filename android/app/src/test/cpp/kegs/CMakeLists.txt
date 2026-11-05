@@ -36,8 +36,12 @@ if(NDK_KEYCODES_H)
   target_compile_definitions(kegs_input_test PRIVATE "NDK_KEYCODES_H=\"${NDK_KEYCODES_H}\"")
 endif()
 
-add_executable(kegs_relaunch kegs_relaunch.c)
+add_executable(kegs_relaunch kegs_relaunch.c kegs_dump.c)
 target_link_libraries(kegs_relaunch kegs_machine)
+
+# Save states: save, then load in a new process and compare frame by frame.
+add_executable(kegs_state_test kegs_state_test.c kegs_dump.c)
+target_link_libraries(kegs_state_test kegs_machine)
 
 # 5.25" disks for kegs_disk_test: the ones that come with AppleWin (the
 # app builds from AppleWin-audetto/, so they're there).
@@ -49,7 +53,7 @@ add_executable(kegs_disk_test kegs_disk_test.c)
 target_link_libraries(kegs_disk_test kegs_machine)
 
 # Each test gets its own scratch folder (config.kegs, kegs.log).
-foreach(t kegs_input kegs_relaunch kegs_disk)
+foreach(t kegs_input kegs_relaunch kegs_disk kegs_state)
   file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/${t}_run")
 endforeach()
 
@@ -61,4 +65,6 @@ add_test(NAME kegs_relaunch
 add_test(NAME kegs_disk
   COMMAND kegs_disk_test "${KEGS_TEST_ROM03}" "${KEGS_TEST_ROM01}" "${KEGS_TEST_DOS33}"
     "${KEGS_TEST_PRODOS}" "${CMAKE_CURRENT_BINARY_DIR}/kegs_disk_run" "${KEGS_TEST_DISK}")
-set_tests_properties(kegs_input kegs_relaunch kegs_disk PROPERTIES SKIP_RETURN_CODE 77)
+add_test(NAME kegs_state
+  COMMAND kegs_state_test "${KEGS_TEST_ROM03}" "${CMAKE_CURRENT_BINARY_DIR}/kegs_state_run")
+set_tests_properties(kegs_input kegs_relaunch kegs_disk kegs_state PROPERTIES SKIP_RETURN_CODE 77)

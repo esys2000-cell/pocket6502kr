@@ -21,6 +21,7 @@
 #include <string.h>
 #include <unistd.h>
 #include "defc.h"
+#include "kegs_dump.h"
 #include "kegs_machine.h"
 
 extern Kimage g_mainwin_kimage;
@@ -73,28 +74,9 @@ static long rss_kb(void) {
 }
 
 // ---- dump mode: what carries over? ----
-// Writes every global of this executable (.data + .bss, linker symbols
-// __data_start.._end) plus both RAM areas, so two runs can be diffed by
-// symbol (tools/kegs-spike/kegs_state_diff.py).
-extern char __data_start[], _end[];
-extern byte *g_memory_ptr;
-extern word32 g_mem_size_total;
-
-static void dump_state(const char *path) {
-    FILE *f = fopen(path, "wb");
-    unsigned long long base = (unsigned long long)(size_t)__data_start;
-    unsigned long long len = (unsigned long long)(_end - __data_start);
-    fwrite(&base, 8, 1, f);
-    fwrite(&len, 8, 1, f);
-    fwrite(__data_start, 1, len, f);
-    unsigned long long n = g_mem_size_total;
-    fwrite(&n, 8, 1, f);
-    fwrite(g_memory_ptr, 1, n, f);
-    n = 128 * 1024;
-    fwrite(&n, 8, 1, f);
-    fwrite(g_slow_memory_ptr, 1, n, f);
-    fclose(f);
-}
+// kegs_dump_state (kegs_dump.c): every global and both RAM areas, so two
+// runs can be diffed by symbol (tools/kegs-spike/kegs_state_diff.py).
+#define dump_state kegs_dump_state
 
 // kegs_relaunch dump <first rom or -> <rom> <disk> <out prefix> [frames]
 //   "-": fresh process, kegs_init() with <rom>.
