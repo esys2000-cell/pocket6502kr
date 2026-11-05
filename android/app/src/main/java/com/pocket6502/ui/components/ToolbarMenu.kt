@@ -486,11 +486,12 @@ private val MIN_LIST_HEIGHT = 48.dp
 // doesn't expect it (KEGS/doc/README.a2.compatibility.txt). On a real IIgs
 // too, so switching it on warns rather than anything being fixed.
 internal const val MOCKINGBOARD_IIGS_WARNING =
-    "The IIgs restarts with a Mockingboard in slot 4, in place of its mouse port.\n\n" +
-        "Some Apple II games play their music through it the way an Apple II does, " +
-        "which a IIgs doesn't allow, as on a real IIgs: Ultima IV shows garbage and stops, " +
-        "Ultima V hangs. If a game does, switch the Mockingboard off, or play it on the IIe, " +
-        "which has one always."
+    "The IIgs restarts with a Mockingboard in slot 4, in place of its mouse port. " +
+        "IIgs programs can still use the mouse, but Apple II programs that need one " +
+        "through slot 4 won't find it.\n\n" +
+        "Some Apple II games don't work with a Mockingboard on a IIgs, for example " +
+        "Ultima IV and V. Real IIgs machines have the same problem. If a game crashes " +
+        "or hangs, switch the Mockingboard off, or play the game on the IIe instead."
 
 @Composable
 private fun SystemMenuContent(
