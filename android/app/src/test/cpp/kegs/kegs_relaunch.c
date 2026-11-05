@@ -20,16 +20,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
-#include "defc.h"
 #include "kegs_dump.h"
+#include "kegs_globals.h"
 #include "kegs_machine.h"
-
-extern Kimage g_mainwin_kimage;
-extern int g_rom_version;
-extern int g_halt_sim;
-extern char *g_cfg_rom_path;
-extern byte *g_slow_memory_ptr;
-extern Engine_reg engine;
 
 #define kegs_frame kegs_machine_frame
 #define SKIP 77   // ctest SKIP_RETURN_CODE

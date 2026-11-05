@@ -2,23 +2,12 @@
 
 #include <pthread.h>
 #include <stdatomic.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "defc.h"
+#include "kegs_globals.h"
 #include "kegs_machine.h"
-
-extern Kimage g_mainwin_kimage;
-extern int g_config_control_panel;
-extern int g_halt_sim;
-extern int g_a2_fatal_err;
-extern int g_limit_speed;
-extern word32 g_vbl_count;
-extern byte *g_slow_memory_ptr;
-extern char *g_cfg_rom_path;
-extern int g_status_enable;
-extern int g_config_kegs_update_needed;
-extern const int g_a2_key_to_ascii[][4];
 
 // ---- input queue ----
 // The UI thread adds key events, the emulator thread takes them at the
@@ -93,10 +82,6 @@ void kegs_machine_type(int ch) {
 // KB, so the text stays here and goes to KEGS a chunk at a time, each time
 // KEGS's buffer has run dry. All under the caller's lock on the emulator
 // (the JNI's s_emu_lock), like the frame that feeds it.
-
-extern int g_kbd_paste_rd_pos, g_kbd_paste_wr_pos;
-extern int g_kbd_chars_buffered;
-extern int g_kbd_buf[];
 
 #define PASTE_CHUNK 4096
 static unsigned char *s_paste;
@@ -177,9 +162,6 @@ void kegs_machine_ctrl_reset(int reboot) {
 
 // ---- frames and machines ----
 
-extern int g_adb_swap_command_option;
-extern int g_joystick_type, g_joystick_native_type1;
-
 void kegs_machine_started(void) {
     g_adb_swap_command_option = 0;
     // The joystick is the app's (kegs_machine_set_paddle_*), read through
@@ -240,15 +222,6 @@ void kegs_machine_pad_sync(void) {
     s_pad_sync_wanted = 1;
     pthread_mutex_unlock(&s_pad_lock);
 }
-
-// KEGS mouse state (adb.c). The FIFO entry layout is copied from adb.c's
-// Mouse_fifo; KEGS 1.38 is vendored, so it can't change under us.
-extern byte *g_memory_ptr;
-extern word32 g_mem_size_total;
-extern int g_mouse_raw_x, g_mouse_raw_y, g_mouse_a2_x, g_mouse_a2_y, g_mouse_fifo_pos;
-extern int g_num_lines_prev_superhires, g_num_lines_prev_superhires640;
-typedef struct { dword64 dfcyc; int x, y, buttons; } PadMouseFifo;
-extern PadMouseFifo g_mouse_fifo[];
 
 // On the GS/OS desktop (Event Manager running) KEGS writes its own idea of
 // the pointer position into the Event Manager on every mouse read, so the
@@ -365,8 +338,6 @@ void kegs_machine_new(const char *rom, const char *disk, int slot,
 
 // ---- disks ----
 
-extern Iwm g_iwm;
-
 void kegs_machine_insert(int slot, int drive, const char *path) {
     kegs_machine_eject(slot, drive);
     insert_disk(slot, drive, path, 0, 0, -1, 0);
@@ -429,8 +400,6 @@ int kegs_machine_write_protected(int slot, int drive) {
 #define BRAM_READY 251
 #define BRAM_YOUR_CARD 1
 
-extern byte *g_bram_ptr;
-
 static void bram_checksum(void) {
     int sum = 0;
     for (int i = 250; i >= 0; i--) {
@@ -492,7 +461,6 @@ int kegs_machine_set_mockingboard(int on) {
 // AY-3-8913's 16 levels, sound.c), which nothing else uses: scaling that
 // table is the Mockingboard's volume, with KEGS left untouched.
 
-extern double g_ay8913_ampl_factor[16];
 static double s_ay8913_full[16];
 static int s_ay8913_saved;
 
@@ -525,15 +493,20 @@ void kegs_machine_eject_all(void) {
 
 // A flush part way through a write breaks it: KEGS turns the track back
 // into sectors with one half written (the program gets I/O ERROR), and a
-// track it can't read it turns into WOZ. So the IIgs runs on to the end of
-// the write first: DOS writes a sector in under a frame, and writes are
-// under way at the end of 1 frame in 100 (kegs_state_test). A write still
-// going after a second (a disk being formatted) leaves its own drive to
-// KEGS, which writes it back when the motor stops.
-#define FLUSH_WAIT_FRAMES 60
+// track it can't read it turns into WOZ. DOS writes a sector in under a
+// frame, and writes are under way at the end of 1 frame in 100
+// (kegs_state_test).
+#define WRITE_WAIT_FRAMES 60
+
+int kegs_machine_finish_disk_write(int (*run_frame)(void)) {
+    for (int i = 0; i < WRITE_WAIT_FRAMES && g_iwm.num_active_writes; i++) {
+        int ret = run_frame();
+        if (ret) return ret;
+    }
+    return 0;
+}
 
 void kegs_machine_flush_all(void) {
-    for (int i = 0; i < FLUSH_WAIT_FRAMES && g_iwm.num_active_writes; i++) kegs_machine_frame();
     Disk *writing = g_iwm.num_active_writes ? iwm_get_dsk(g_iwm.state) : NULL;
     for (int d = 0; d < 2; d++) {
         if (&g_iwm.drive525[d] != writing) iwm_flush_disk_to_unix(&g_iwm.drive525[d]);
@@ -541,8 +514,6 @@ void kegs_machine_flush_all(void) {
     }
     for (int d = 0; d < MAX_C7_DISKS; d++) iwm_flush_disk_to_unix(&g_iwm.smartport[d]);
 }
-
-extern int g_zip_speed_mhz;
 
 int kegs_machine_set_speed_percent(int percent) {
     if (percent < KEGS_MIN_SPEED_PERCENT || percent > KEGS_MAX_SPEED_PERCENT) return -2;
@@ -561,9 +532,6 @@ int kegs_machine_set_speed_percent(int percent) {
     g_limit_speed = 3;
     return (int)(mhz * 100 / KEGS_STOCK_MHZ + 0.5);
 }
-
-extern int g_cur_a2_stat;
-extern const int g_screen_index[];
 
 int kegs_machine_read_text_screen(int *out, int cap) {
     if (cap < KEGS_TEXT_SCREEN_MAX) return 0;
@@ -784,27 +752,30 @@ void kegs_machine_set_caps_lock(int on) {
 }
 
 // ---- joystick ----
-// Read on the emulator thread by joystick_update() (android_joystick_driver.c).
+// Read on the emulator thread by joystick_update() (android_joystick_driver.c),
+// set from any thread. Both axes are one word, so a read never sees a new
+// x with the old y.
 
-static volatile int s_paddle_x, s_paddle_y, s_paddle_buttons;
+static atomic_uint s_paddle_xy;         // x in the low 16 bits, y in the high
+static atomic_int s_paddle_buttons;
 
-static int axis(float v) {
+static uint16_t axis(float v) {
     if (!(v >= -1.0f)) v = -1.0f;               // also NaN
     if (v > 1.0f) v = 1.0f;
-    return (int)(v * 32767.0f);
+    return (uint16_t)(int16_t)(v * 32767.0f);
 }
 
 void kegs_machine_set_paddle_axes(float x, float y) {
-    s_paddle_x = axis(x);
-    s_paddle_y = axis(y);
+    atomic_store(&s_paddle_xy, (unsigned)axis(x) | ((unsigned)axis(y) << 16));
 }
 
 void kegs_machine_set_paddle_buttons(int mask) {
-    s_paddle_buttons = mask & 3;
+    atomic_store(&s_paddle_buttons, mask & 3);
 }
 
 void kegs_machine_joystick(int *x, int *y, int *buttons) {
-    *x = s_paddle_x;
-    *y = s_paddle_y;
-    *buttons = s_paddle_buttons;
+    unsigned xy = atomic_load(&s_paddle_xy);
+    *x = (int16_t)(xy & 0xffff);
+    *y = (int16_t)(xy >> 16);
+    *buttons = atomic_load(&s_paddle_buttons);
 }

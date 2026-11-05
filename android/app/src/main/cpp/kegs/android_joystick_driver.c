@@ -2,13 +2,8 @@
 // Pocket6502 sets (touch stick, gamepad) through kegs_machine_set_paddle_*.
 // KEGS reads it as "native joystick 1" (kegs_machine_started sets that).
 
-#include "defc.h"
+#include "kegs_globals.h"
 #include "kegs_machine.h"
-
-extern int g_paddle_buttons;
-extern int g_paddle_val[];
-extern int g_joystick_native_type1;
-extern int g_joystick_native_type2;
 
 void joystick_init(void) {
     g_joystick_native_type1 = 1;

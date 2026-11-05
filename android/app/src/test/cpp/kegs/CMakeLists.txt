@@ -27,7 +27,7 @@ set(KEGS_SRC "${REPO_ROOT}/KEGS/src")
 set(KEGS_ANDROID_DRIVERS ON)
 include("${APP_KEGS}/kegs_core.cmake")
 
-add_executable(kegs_input_test kegs_input_test.c)
+add_executable(kegs_input_test kegs_input_test.c kegs_test_util.c)
 target_link_libraries(kegs_input_test kegs_machine)
 # Check the key table against the real NDK header when there is one.
 file(GLOB NDK_KEYCODES_H
@@ -37,11 +37,21 @@ if(NDK_KEYCODES_H)
   target_compile_definitions(kegs_input_test PRIVATE "NDK_KEYCODES_H=\"${NDK_KEYCODES_H}\"")
 endif()
 
+# kegs_globals.h's declarations against KEGS's definitions, by symbol size.
+add_executable(kegs_globals_test kegs_globals_test.c)
+target_link_libraries(kegs_globals_test kegs_machine)
+find_program(KEGS_NM NAMES nm llvm-nm REQUIRED)
+add_custom_command(TARGET kegs_globals_test POST_BUILD
+  COMMAND "${KEGS_NM}" -S --defined-only "$<TARGET_FILE:kegs_globals_test>"
+    > "${CMAKE_CURRENT_BINARY_DIR}/kegs_globals_test.nm")
+add_test(NAME kegs_globals
+  COMMAND kegs_globals_test "${CMAKE_CURRENT_BINARY_DIR}/kegs_globals_test.nm")
+
 add_executable(kegs_relaunch kegs_relaunch.c kegs_dump.c)
 target_link_libraries(kegs_relaunch kegs_machine)
 
 # Save states: save, then load in a new process and compare frame by frame.
-add_executable(kegs_state_test kegs_state_test.c kegs_dump.c)
+add_executable(kegs_state_test kegs_state_test.c kegs_dump.c kegs_test_util.c)
 target_link_libraries(kegs_state_test kegs_machine)
 
 # 5.25" disks for kegs_disk_test: the ones that come with AppleWin (the
@@ -50,7 +60,7 @@ set(KEGS_TEST_DOS33 "${REPO_ROOT}/AppleWin-audetto/bin/DOS 3.3 System Master - 6
   CACHE FILEPATH "DOS 3.3 140 KB disk for kegs_disk_test")
 set(KEGS_TEST_PRODOS "${REPO_ROOT}/AppleWin-audetto/bin/ProDOS_2_4_3.po"
   CACHE FILEPATH "ProDOS 140 KB disk for kegs_disk_test")
-add_executable(kegs_disk_test kegs_disk_test.c)
+add_executable(kegs_disk_test kegs_disk_test.c kegs_test_util.c)
 target_link_libraries(kegs_disk_test kegs_machine)
 
 # Each test gets its own scratch folder (config.kegs, kegs.log).

@@ -45,9 +45,15 @@ void kegs_machine_insert(int slot, int drive, const char *path);
 // Eject (writing back any changes). Also when the drive's motor is on.
 void kegs_machine_eject(int slot, int drive);
 void kegs_machine_eject_all(void);
-// Write every changed disk back to its image file. If the IIgs is part way
-// through writing to a disk, it first runs on (up to a second) until that
-// write ends. Emulator thread, or with it stopped.
+// Runs the IIgs on, a frame at a time with [run_frame] (the caller's own
+// frame: input, KEGS, the picture), until a disk write under way ends:
+// a flush part way through one breaks it. Up to a second (a disk being
+// formatted writes on), or until [run_frame] fails (its value is
+// returned). Emulator thread, or with it stopped.
+int kegs_machine_finish_disk_write(int (*run_frame)(void));
+// Write every changed disk back to its image file, except one still being
+// written: KEGS writes that back when its motor stops. After
+// kegs_machine_finish_disk_write. Emulator thread, or with it stopped.
 void kegs_machine_flush_all(void);
 // A disk is in [slot] drive [drive] (0-based).
 int kegs_machine_has_disk(int slot, int drive);

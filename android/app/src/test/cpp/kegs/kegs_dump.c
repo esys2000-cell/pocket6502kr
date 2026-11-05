@@ -1,13 +1,10 @@
 // See kegs_dump.h.
 
 #include <stdio.h>
-#include "defc.h"
 #include "kegs_dump.h"
+#include "kegs_globals.h"
 
-extern char __data_start[], _end[];
-extern byte *g_memory_ptr;
-extern byte *g_slow_memory_ptr;
-extern word32 g_mem_size_total;
+extern char __data_start[], _end[];        // the linker's
 
 void kegs_dump_state(const char *path) {
     FILE *f = fopen(path, "wb");

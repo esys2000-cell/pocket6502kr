@@ -25,18 +25,14 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <time.h>
-#include "defc.h"
+#include "android_sound_driver.h"
+#include "kegs_globals.h"
 #include "kegs_machine.h"
 #include "kegs_state.h"
 
 #define TAG "Pocket6502Kegs"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, TAG, __VA_ARGS__)
 #define LOGW(...) __android_log_print(ANDROID_LOG_WARN, TAG, __VA_ARGS__)
-
-extern Kimage g_mainwin_kimage;
-extern int g_rom_version;
-int kegs_audio_read(short *out, int frames);   // android_sound_driver.c
-
 
 static pthread_mutex_t s_emu_lock = PTHREAD_MUTEX_INITIALIZER;
 static int s_kegs_started;           // kegs_init done (once per process)
@@ -139,6 +135,15 @@ static void update_audio(void) {
 
 // ---- emulator thread ----
 
+// One frame as the app runs it: the touchpad's moves, KEGS, the picture.
+// Under s_emu_lock.
+static int run_frame(void) {
+    kegs_machine_pad_frame();
+    int ret = kegs_machine_frame();
+    publish_frame();
+    return ret;
+}
+
 static void *emu_thread(void *arg) {
     (void)arg;
     const int64_t period = (int64_t)(1e9 / VBL_RATE);   // 16.69 ms
@@ -151,9 +156,7 @@ static void *emu_thread(void *arg) {
             continue;
         }
         pthread_mutex_lock(&s_emu_lock);
-        kegs_machine_pad_frame();
-        int ret = kegs_machine_frame();
-        publish_frame();
+        int ret = run_frame();
         pthread_mutex_unlock(&s_emu_lock);
         if (ret) {
             // KEGS hit a fatal error; the picture stays as it was.
@@ -586,6 +589,9 @@ Java_com_pocket6502_core_KegsNative_nativeFlushDisks(JNIEnv *env, jclass cls) {
     (void)env; (void)cls;
     if (!atomic_load(&s_machine)) return -1;
     pthread_mutex_lock(&s_emu_lock);
+    // Its frames run here, not paced: the emulator thread waits on the lock.
+    int ret = kegs_machine_finish_disk_write(run_frame);
+    if (ret) set_error("The IIgs stopped (KEGS error %d)", ret);
     kegs_machine_flush_all();
     pthread_mutex_unlock(&s_emu_lock);
     return 0;
@@ -593,33 +599,34 @@ Java_com_pocket6502_core_KegsNative_nativeFlushDisks(JNIEnv *env, jclass cls) {
 
 // ---- save states (control thread; KEGS_SAVE_STATES.md) ----
 
-// As AppleWin's (jni_disks.cpp): 0; -1 no machine; -2 no file (a load);
-// -3 with the reason in nativeGetLastError. A failed save leaves no file
-// at [path]; a refused load leaves the machine as it was.
+// SaveStateResult (EmulatorBridge.kt). A failed save leaves no file at
+// [path]; a refused load leaves the machine as it was.
+enum { STATE_OK = 0, STATE_NOT_RUNNING = -1, STATE_NO_FILE = -2, STATE_REFUSED = -3 };
+
 JNIEXPORT jint JNICALL
 Java_com_pocket6502_core_KegsNative_nativeSaveState(JNIEnv *env, jclass cls, jstring jpath) {
     (void)cls;
-    if (!atomic_load(&s_machine)) return -1;
+    if (!atomic_load(&s_machine)) return STATE_NOT_RUNNING;
     const char *path = (*env)->GetStringUTFChars(env, jpath, NULL);
-    if (!path) return -1;
+    if (!path) return STATE_NO_FILE;
     pthread_mutex_lock(&s_emu_lock);
     int ret = kegs_state_save(path);
     if (ret) set_error("%s", kegs_state_error());
     pthread_mutex_unlock(&s_emu_lock);
     (*env)->ReleaseStringUTFChars(env, jpath, path);
-    return ret ? -3 : 0;
+    return ret ? STATE_REFUSED : STATE_OK;
 }
 
 JNIEXPORT jint JNICALL
 Java_com_pocket6502_core_KegsNative_nativeLoadState(JNIEnv *env, jclass cls, jstring jpath) {
     (void)cls;
-    if (!atomic_load(&s_machine)) return -1;
+    if (!atomic_load(&s_machine)) return STATE_NOT_RUNNING;
     const char *path = (*env)->GetStringUTFChars(env, jpath, NULL);
-    if (!path) return -1;
+    if (!path) return STATE_NO_FILE;
     struct stat st;
     if (stat(path, &st) != 0) {
         (*env)->ReleaseStringUTFChars(env, jpath, path);
-        return -2;
+        return STATE_NO_FILE;
     }
     release_input();
     pthread_mutex_lock(&s_emu_lock);
@@ -628,7 +635,7 @@ Java_com_pocket6502_core_KegsNative_nativeLoadState(JNIEnv *env, jclass cls, jst
     if (ret) set_error("%s", kegs_state_error());
     pthread_mutex_unlock(&s_emu_lock);
     (*env)->ReleaseStringUTFChars(env, jpath, path);
-    return ret ? -3 : 0;
+    return ret ? STATE_REFUSED : STATE_OK;
 }
 
 // WRITE PROTECT for [slot] drive [drive] (0-based): 0, -3 (empty), -4

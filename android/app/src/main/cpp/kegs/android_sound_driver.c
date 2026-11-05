@@ -10,11 +10,8 @@
 
 #include <stdatomic.h>
 #include <string.h>
-#include "defc.h"
-#include "sound.h"
-
-extern int g_audio_enable;
-extern word32 *g_sound_shm_addr;
+#include "kegs_globals.h"
+#include "android_sound_driver.h"
 
 int g_preferred_rate = 48000;
 
@@ -59,8 +56,6 @@ void snddrv_send_sound(int real_samps, int size) {
     }
 }
 
-// Audio thread: copies up to [frames] stereo frames (L, R int16 pairs)
-// into [out]; returns how many it had. The rest of [out] is left alone.
 int kegs_audio_read(short *out, int frames) {
     unsigned r = atomic_load_explicit(&s_read, memory_order_relaxed);
     unsigned w = atomic_load_explicit(&s_write, memory_order_acquire);

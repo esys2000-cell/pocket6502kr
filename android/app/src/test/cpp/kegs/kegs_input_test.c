@@ -11,22 +11,14 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
-#include "defc.h"
+#include "kegs_globals.h"
 #include "kegs_machine.h"
+#include "kegs_test_util.h"
 #ifdef NDK_KEYCODES_H
 #include NDK_KEYCODES_H   // full path to the NDK's android/keycodes.h
 #define NDK_KEYCODES 1
 #endif
 
-extern byte *g_slow_memory_ptr;
-extern Kimage g_mainwin_kimage;
-extern const int g_a2_key_to_ascii[][4];
-
-static int s_fail;
-#define SKIP 77   // ctest SKIP_RETURN_CODE
-#define CHECK(cond, ...) do { \
-    if (cond) { printf("ok    "); } else { printf("FAIL  "); s_fail++; } \
-    printf(__VA_ARGS__); printf("\n"); } while (0)
 
 // [want] on any row of a kegs_machine_read_text_screen result, the bytes
 // decoded as AppleTextScreen.char does (normal text is high-bit ASCII).
@@ -43,53 +35,6 @@ static int text_screen_has(const int *scr, const char *want) {
         if (strstr(line, want)) return 1;
     }
     return 0;
-}
-
-static void run(int frames) {
-    for (int i = 0; i < frames; i++) kegs_machine_frame();
-}
-
-// 40-column text page 1 (bank E0) as 24 lines.
-static void screen_text(char out[24][41]) {
-    static const int rows[24] = {
-        0x400,0x480,0x500,0x580,0x600,0x680,0x700,0x780,
-        0x428,0x4a8,0x528,0x5a8,0x628,0x6a8,0x728,0x7a8,
-        0x450,0x4d0,0x550,0x5d0,0x650,0x6d0,0x750,0x7d0 };
-    for (int r = 0; r < 24; r++) {
-        for (int c = 0; c < 40; c++) {
-            int ch = g_slow_memory_ptr[rows[r] + c] & 0x7f;
-            if (g_slow_memory_ptr[rows[r] + c] == 0xff) ch = '_';   // flashing cursor
-            out[r][c] = (ch < 0x20) ? (char)(ch + 0x40) : (char)ch;
-        }
-        out[r][40] = 0;
-    }
-}
-
-// A line that starts with [want] followed by a space (the cursor may sit
-// further along the line).
-static int screen_has_line(const char *want) {
-    char t[24][41];
-    screen_text(t);
-    size_t n = strlen(want);
-    for (int r = 0; r < 24; r++) {
-        if (!strncmp(t[r], want, n) && t[r][n] == ' ') return 1;
-    }
-    return 0;
-}
-
-static int screen_contains(const char *want) {
-    char t[24][41];
-    screen_text(t);
-    for (int r = 0; r < 24; r++) if (strstr(t[r], want)) return 1;
-    return 0;
-}
-
-static void print_screen(void) {
-    char t[24][41];
-    screen_text(t);
-    FILE *o = fopen("/dev/stderr", "w");
-    for (int r = 0; r < 24; r++) fprintf(o, "      |%s|\n", t[r]);
-    fclose(o);
 }
 
 // What KEGS drew (the frame the app shows): how many colours (up to 16
@@ -153,7 +98,7 @@ static void check_keymap(void) {
 #define APPLE(code, held, want, wsh, wct) do { \
         int got = kegs_a2code_for_apple_key(code, held, &sh, &ct); \
         if (got != (want) || sh != (wsh) || ct != (wct)) { \
-            printf("      apple key %#x (ctrl held %d) -> %#x shift %d ctrl %d\n", code, held, got, sh, ct); \
+            fprintf(g_test_out, "      apple key %#x (ctrl held %d) -> %#x shift %d ctrl %d\n", code, held, got, sh, ct); \
             bad_apple++; } } while (0)
     APPLE('a', 0, a2_for_char('a'), 0, 0);
     APPLE('A', 0, a2_for_char('a'), 1, 0);
@@ -204,7 +149,7 @@ static void check_keymap(void) {
     int bad = 0;
     for (size_t i = 0; i < sizeof k / sizeof k[0]; i++) {
         if (k[i].ndk != k[i].mine) {
-            printf("      AKEYCODE_%s is %d, table uses %d\n", k[i].name, k[i].ndk, k[i].mine);
+            fprintf(g_test_out, "      AKEYCODE_%s is %d, table uses %d\n", k[i].name, k[i].ndk, k[i].mine);
             bad++;
         }
     }
@@ -234,10 +179,10 @@ int main(int argc, char **argv) {
     if (access(argv[1], R_OK)) {
         // Apple's ROM isn't in the repo: ctest shows this test as skipped.
         printf("skipped: no IIgs ROM at \"%s\" (set KEGS_TEST_ROM03)\n", argv[1]);
-        return SKIP;
+        return TEST_SKIP;
     }
     if (chdir(argv[2])) return 2;
-    setvbuf(stdout, NULL, _IONBF, 0);
+    test_init();
 
     check_keymap();
 
@@ -261,15 +206,7 @@ int main(int argc, char **argv) {
 
     char cfg[1024];
     snprintf(cfg, sizeof cfg, "%s/config.kegs", argv[2]);
-    // Writes stdout noise from KEGS to a file.
-    fflush(stdout);
-    FILE *real_stdout = fdopen(dup(1), "w");
-    setvbuf(real_stdout, NULL, _IONBF, 0);
-    freopen("kegs.log", "w", stdout);
-#undef CHECK
-#define CHECK(cond, ...) do { \
-    if (cond) { fprintf(real_stdout, "ok    "); } else { fprintf(real_stdout, "FAIL  "); s_fail++; } \
-    fprintf(real_stdout, __VA_ARGS__); fprintf(real_stdout, "\n"); } while (0)
+    test_log_to("kegs.log");                // KEGS's printf noise
 
     // The app's start (jni_kegs.c): kegs_machine_start, then a new machine.
     int start = kegs_machine_start(cfg, argv[1]);
@@ -281,8 +218,8 @@ int main(int argc, char **argv) {
           "frame is %dx%d, the screen and border only (no status lines)",
           g_mainwin_kimage.a2_width, g_mainwin_kimage.a2_height);
 
-    run(600);
-    CHECK(screen_contains("Check startup device!"), "no disk: IIgs says Check startup device!");
+    test_run(600);
+    CHECK(test_screen_contains("Check startup device!"), "no disk: IIgs says Check startup device!");
     // The text must reach the picture, not only text memory: without the
     // Apple II colours (video_set_palette) the whole frame was black.
     {
@@ -293,27 +230,27 @@ int main(int argc, char **argv) {
     }
 
     kegs_machine_ctrl_reset(0);
-    run(120);
-    if (getenv("KEGS_TEST_SHOW")) print_screen();
-    CHECK(screen_has_line("]") || screen_contains("]_ "), "Ctrl-Reset: BASIC prompt ]");
+    test_run(120);
+    if (getenv("KEGS_TEST_SHOW")) test_print_screen();
+    CHECK(test_screen_has_line("]") || test_screen_contains("]_ "), "Ctrl-Reset: BASIC prompt ]");
 
     const char *line = "PRINT 6*7\r";
     for (const char *p = line; *p; p++) kegs_machine_type(*p);
-    run(120);
-    CHECK(screen_has_line("42"), "typed PRINT 6*7 (soft keyboard characters): 42");
+    test_run(120);
+    CHECK(test_screen_has_line("42"), "typed PRINT 6*7 (soft keyboard characters): 42");
 
     // PRINT 40+2 with Android key codes; '+' is Shift + '='.
     static const int k[] = { 44, 46, 37, 42, 48, 62, 11, 7, -70, 9, 66 };
     android_type(k, (int)(sizeof k / sizeof k[0]));
-    run(120);
+    test_run(120);
     int n42 = 0;
     {
         char t[24][41];
-        screen_text(t);
+        test_screen_text(t);
         for (int r = 0; r < 24; r++) if (!strncmp(t[r], "42 ", 3)) n42++;
     }
     // No Caps Lock and no Shift on the letters: lower case, like a keyboard.
-    CHECK(n42 == 2 && screen_contains("print 40+2"),
+    CHECK(n42 == 2 && test_screen_contains("print 40+2"),
           "typed print 40+2 (Android key codes, Shift for +): 42 again");
 
     kegs_machine_type('?');
@@ -322,9 +259,9 @@ int main(int argc, char **argv) {
     kegs_machine_type('B');
     kegs_machine_type('"');
     kegs_machine_type('\n');
-    run(120);
-    CHECK(screen_has_line("aB"), "lower and upper case: ?\"aB\" prints aB");
-    if (s_fail) print_screen();
+    test_run(120);
+    CHECK(test_screen_has_line("aB"), "lower and upper case: ?\"aB\" prints aB");
+    if (g_test_failures) test_print_screen();
 
     // Paste (INPUT -> PASTE, WORDS RETURN): a program and RUN, typed one
     // character at a time as the IIgs takes them. Keys pressed meanwhile
@@ -338,28 +275,28 @@ int main(int argc, char **argv) {
         CHECK(left == len, "paste: %d of %d characters left before any frame", left, len);
         kegs_machine_apple_key_down(9000, 'Z');  // ignored while pasting
         kegs_machine_apple_key_up(9000);
-        run(240);
-        CHECK(screen_has_line("121") && screen_has_line("DONE") && !screen_contains("Z"),
+        test_run(240);
+        CHECK(test_screen_has_line("121") && test_screen_has_line("DONE") && !test_screen_contains("Z"),
               "pasted program ran: 121, DONE, no stray Z");
         CHECK(kegs_machine_paste_remaining() == -1, "paste ended once all was taken");
-        if (s_fail) print_screen();
+        if (g_test_failures) test_print_screen();
 
         // Cancel: the rest of a long paste is never typed.
         static char longer[3000];
         for (int i = 0; i < (int)sizeof longer - 1; i++) longer[i] = 'X';
         longer[sizeof longer - 1] = 0;
         kegs_machine_paste((const unsigned char *)"HOME\r", 5);
-        run(30);
+        test_run(30);
         kegs_machine_paste((const unsigned char *)longer, (int)strlen(longer));
-        run(2);
+        test_run(2);
         int before_cancel = kegs_machine_paste_remaining();
         kegs_machine_cancel_paste();
         CHECK(kegs_machine_paste_remaining() == -1, "cancelled paste: remaining is -1");
         int xs[2] = { 0, 0 };
         for (int pass = 0; pass < 2; pass++) {
-            run(pass ? 60 : 1);
+            test_run(pass ? 60 : 1);
             char t[24][41];
-            screen_text(t);
+            test_screen_text(t);
             for (int r = 0; r < 24; r++) for (int c = 0; c < 40; c++) xs[pass] += t[r][c] == 'X';
         }
         // One character may have been on offer when it was cancelled.
@@ -368,9 +305,9 @@ int main(int argc, char **argv) {
               before_cancel, xs[0], xs[1]);
         // Clear the half-typed line for the tests below.
         kegs_machine_ctrl_reset(0);
-        run(60);
+        test_run(60);
         kegs_machine_type('\r');
-        run(30);
+        test_run(30);
     }
 
     // Pocket6502's key codes (KegsBridge.nativeKeyDown): characters already
@@ -388,13 +325,13 @@ int main(int argc, char **argv) {
         kegs_machine_apple_key_down(ret, 0x0D);
         kegs_machine_apple_key_up(shift);
         kegs_machine_apple_key_up(ret);
-        run(120);
-        CHECK(screen_has_line("45"), "Pocket6502 key codes: PRINT 5*9 + Shift-Return prints 45");
+        test_run(120);
+        CHECK(test_screen_has_line("45"), "Pocket6502 key codes: PRINT 5*9 + Shift-Return prints 45");
         // Left Arrow (0x08) without Ctrl is the arrow; release all lets go.
         long long left = token++;
         kegs_machine_apple_key_down(left, 0x08);
         kegs_machine_release_all_keys();
-        run(10);
+        test_run(10);
         CHECK(1, "release all after a held arrow");
     }
 
@@ -406,10 +343,10 @@ int main(int argc, char **argv) {
         kegs_machine_set_paddle_buttons(1);
         const char *prog = "PRINT PDL(0);\",\";PDL(1);\",\";PEEK(49249)\r";
         for (const char *p = prog; *p; p++) kegs_machine_type(*p);
-        run(120);
-        if (getenv("KEGS_TEST_SHOW")) print_screen();
+        test_run(120);
+        if (getenv("KEGS_TEST_SHOW")) test_print_screen();
         char t[24][41];
-        screen_text(t);
+        test_screen_text(t);
         int px = -1, py = -1, b = -1;
         for (int r = 0; r < 24; r++) {
             int x, y, v;
@@ -427,13 +364,13 @@ int main(int argc, char **argv) {
     {
         const char *prog = "PRINT PEEK(49249);\",\";PEEK(49189)";
         for (const char *p = prog; *p; p++) kegs_machine_type(*p);
-        run(30);
+        test_run(30);
         kegs_machine_set_apple_keys(1);          // held only for the Return
         kegs_machine_type('\r');
-        run(90);
+        test_run(90);
         kegs_machine_set_apple_keys(0);
         char t[24][41];
-        screen_text(t);
+        test_screen_text(t);
         int c061 = -1, c025 = -1;
         for (int r = 0; r < 24; r++) {
             int a, m;
@@ -449,14 +386,14 @@ int main(int argc, char **argv) {
         int caps[2] = { -1, -1 };
         for (int on = 1; on >= 0; on--) {
             kegs_machine_set_caps_lock(on);
-            run(10);
+            test_run(10);
             kegs_machine_type('\r');
-            run(30);
+            test_run(30);
             const char *prog = "HOME:PRINT PEEK(49189)\r";
             kegs_machine_paste((const unsigned char *)prog, (int)strlen(prog));
-            run(120);
+            test_run(120);
             char t[24][41];
-            screen_text(t);
+            test_screen_text(t);
             for (int r = 0; r < 24; r++) {
                 int v;
                 if (sscanf(t[r], "%d", &v) == 1) caps[on] = v;
@@ -470,13 +407,13 @@ int main(int argc, char **argv) {
     // that never ends: the screen was cleared, and only a reset brings ] back.
     {
         for (const char *p = "HOME:FOR I=0 TO 1:I=0:NEXT\r"; *p; p++) kegs_machine_type(*p);
-        run(60);
-        int prompt_before = screen_has_line("]") || screen_contains("]_ ");
+        test_run(60);
+        int prompt_before = test_screen_has_line("]") || test_screen_contains("]_ ");
         long long reset = 5000;
         kegs_machine_apple_key_down(reset, 0x105);
         kegs_machine_apple_key_up(reset);
-        run(120);
-        CHECK(!prompt_before && (screen_has_line("]") || screen_contains("]_ ")),
+        test_run(120);
+        CHECK(!prompt_before && (test_screen_has_line("]") || test_screen_contains("]_ ")),
               "CTRL + RESET key breaks a running program: BASIC prompt ] (none before: %d)",
               !prompt_before);
     }
@@ -497,12 +434,12 @@ int main(int argc, char **argv) {
             kegs_machine_paste((const unsigned char *)loop, (int)strlen(loop));
             // The last run's END stays until HOME clears it: count from the
             // typing to the new END only.
-            int cleared = !screen_has_line("END");
+            int cleared = !test_screen_has_line("END");
             frames[s] = 0;
             while (frames[s] < 3000) {
-                kegs_machine_frame();
+                test_frame();
                 frames[s]++;
-                int end = screen_has_line("END");
+                int end = test_screen_has_line("END");
                 if (!end) cleared = 1;
                 else if (cleared) break;
             }
@@ -523,14 +460,14 @@ int main(int argc, char **argv) {
               "text screen: too small a buffer is refused");
         static const char hello[] = "HOME:PRINT \"LAMP BOX\"\r";
         kegs_machine_paste((const unsigned char *)hello, (int)strlen(hello));
-        run(120);
+        test_run(120);
         int n = kegs_machine_read_text_screen(scr, KEGS_TEXT_SCREEN_MAX);
         CHECK(n == 2 + 24 * 40 && scr[0] == KEGS_TEXT_MODE && scr[1] == 40 && text_screen_has(scr, "LAMP BOX"),
               "text screen at 40 columns: flags %d, %d columns, LAMP BOX on it", scr[0], scr[1]);
 
         static const char col80[] = "PR#3\rHOME:PRINT \"BRASS LANTERN\"\r";
         kegs_machine_paste((const unsigned char *)col80, (int)strlen(col80));
-        run(180);
+        test_run(180);
         n = kegs_machine_read_text_screen(scr, KEGS_TEXT_SCREEN_MAX);
         // Every other letter is in aux memory: the word reads whole only if both banks are.
         CHECK(n == 2 + 24 * 80 && scr[1] == 80 && text_screen_has(scr, "BRASS LANTERN"),
@@ -539,19 +476,19 @@ int main(int argc, char **argv) {
         // NEWVIDEO ($C029) bit 7: super hi-res on, then back.
         static const char shr[] = "POKE 49193,PEEK(49193)+128\r";
         kegs_machine_paste((const unsigned char *)shr, (int)strlen(shr));
-        run(60);
+        test_run(60);
         kegs_machine_read_text_screen(scr, KEGS_TEXT_SCREEN_MAX);
         int shr_flags = scr[0];
         // Typed blind: the screen is super hi-res now.
         static const char back[] = "POKE 49193,PEEK(49193)-128\r";
         kegs_machine_paste((const unsigned char *)back, (int)strlen(back));
-        run(60);
+        test_run(60);
         kegs_machine_read_text_screen(scr, KEGS_TEXT_SCREEN_MAX);
         CHECK(shr_flags == 0 && scr[0] == KEGS_TEXT_MODE,
               "super hi-res has no text (flags %d), text again after (flags %d)", shr_flags, scr[0]);
         static const char col40[] = "PR#0\r";
         kegs_machine_paste((const unsigned char *)col40, (int)strlen(col40));
-        run(60);
+        test_run(60);
     }
 
     // Battery RAM: the ROM set it up at boot and KEGS saved it by itself.
@@ -572,9 +509,9 @@ int main(int argc, char **argv) {
     CHECK(bram_lines == 32 && nonzero, "KEGS saved battery RAM to config.kegs by itself (%d bram lines)", bram_lines);
 
     kegs_machine_ctrl_reset(1);
-    run(600);
-    if (getenv("KEGS_TEST_SHOW")) print_screen();
-    CHECK(screen_contains("Check startup device!"), "Ctrl-Open Apple-Reset reboots: Check startup device! again");
+    test_run(600);
+    if (getenv("KEGS_TEST_SHOW")) test_print_screen();
+    CHECK(test_screen_contains("Check startup device!"), "Ctrl-Open Apple-Reset reboots: Check startup device! again");
 
     // Slot 4: the built-in mouse port on a stock IIgs; Your Card is KEGS's
     // Mockingboard (its C4xx), from the next power-on (not a reset).
@@ -586,11 +523,11 @@ int main(int argc, char **argv) {
         CHECK(kegs_machine_set_mockingboard(1) == 0 && kegs_machine_mockingboard() == 1,
               "MOCKINGBOARD ON sets slot 4 to Your Card in battery RAM");
         kegs_machine_new(argv[1], NULL, 0, NULL, 0);
-        run(120);
+        test_run(120);
         CHECK(g_c02d_int_crom & slot4, "after a power-on slot 4 is the card: the Mockingboard (c02d %02x)", g_c02d_int_crom);
         kegs_machine_set_mockingboard(0);
         kegs_machine_new(argv[1], NULL, 0, NULL, 0);
-        run(120);
+        test_run(120);
         CHECK(kegs_machine_mockingboard() == 0 && !(g_c02d_int_crom & slot4),
               "MOCKINGBOARD OFF: the mouse port again (c02d %02x)", g_c02d_int_crom);
 
@@ -611,6 +548,6 @@ int main(int argc, char **argv) {
               "Mockingboard volume scales the AY-3-8913 levels (50%%: %.3f of %.3f), and back", at_half, loudest);
     }
 
-    fprintf(real_stdout, "%s\n", s_fail ? "SOME CHECKS FAILED" : "all checks passed");
-    return s_fail ? 1 : 0;
+    fprintf(g_test_out, "%s\n", g_test_failures ? "SOME CHECKS FAILED" : "all checks passed");
+    return g_test_failures ? 1 : 0;
 }

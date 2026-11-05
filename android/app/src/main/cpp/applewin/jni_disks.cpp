@@ -228,15 +228,17 @@ Java_com_pocket6502_core_AppleWinBridge_nativeSetWriteProtect(JNIEnv *, jobject,
 // with the machine locked, and any reported problem becomes an error code
 // with the message in nativeGetLastError().
 //
-// Returns 0 on success, -1 not running, -2 bad path, -3 AppleWin error,
-// -4 the file could not be written.
+// They return a SaveStateResult (EmulatorBridge.kt).
+enum SaveStateResult { STATE_OK = 0, STATE_NOT_RUNNING = -1, STATE_NO_FILE = -2,
+                       STATE_REFUSED = -3, STATE_NOT_WRITTEN = -4 };
+
 JNIEXPORT jint JNICALL
 Java_com_pocket6502_core_AppleWinBridge_nativeSaveState(JNIEnv *env, jobject, jstring jPath) {
     const std::string path = jstringToString(env, jPath);
-    if (path.empty()) return -2;
+    if (path.empty()) return STATE_NO_FILE;
     std::lock_guard<std::mutex> lifecycle(gLifecycleMutex);
     std::lock_guard<std::mutex> lock(gEmuMutex);
-    if (!gInitialized || !gFrame) return -1;
+    if (!gInitialized || !gFrame) return STATE_NOT_RUNNING;
     setLastError("");
 
     // Write to a temporary file first: a failed save never leaves a
@@ -257,31 +259,30 @@ Java_com_pocket6502_core_AppleWinBridge_nativeSaveState(JNIEnv *env, jobject, js
         LOGE("SaveState failed: %s", message.c_str());
         std::remove(temporary.c_str());
         setLastError(message);
-        return -3;
+        return STATE_REFUSED;
     }
     if (!fileHasContent(temporary) || std::rename(temporary.c_str(), path.c_str()) != 0) {
         LOGE("SaveState: could not write %s (errno=%d)", path.c_str(), errno);
         std::remove(temporary.c_str());
         setLastError("The save state file could not be written");
-        return -4;
+        return STATE_NOT_WRITTEN;
     }
-    return 0;
+    return STATE_OK;
 }
 
-// Returns 0 on success, -1 not running, -2 bad path or file missing,
-// -3 AppleWin rejected the state. After -3 AppleWin may have power-cycled
-// the machine to undo a partly loaded state.
+// After STATE_REFUSED AppleWin may have power-cycled the machine to undo a
+// partly loaded state.
 JNIEXPORT jint JNICALL
 Java_com_pocket6502_core_AppleWinBridge_nativeLoadState(JNIEnv *env, jobject, jstring jPath) {
     const std::string path = jstringToString(env, jPath);
-    if (path.empty()) return -2;
+    if (path.empty()) return STATE_NO_FILE;
     std::lock_guard<std::mutex> lifecycle(gLifecycleMutex);
     std::lock_guard<std::mutex> lock(gEmuMutex);
-    if (!gInitialized || !gFrame) return -1;
+    if (!gInitialized || !gFrame) return STATE_NOT_RUNNING;
     setLastError("");
     if (!fileHasContent(path)) {
         setLastError("The save state file is missing or empty");
-        return -2;
+        return STATE_NO_FILE;
     }
 
     // A loaded state is another moment of another boot.
@@ -299,9 +300,9 @@ Java_com_pocket6502_core_AppleWinBridge_nativeLoadState(JNIEnv *env, jobject, js
     if (!message.empty()) {
         LOGE("LoadState failed: %s", message.c_str());
         setLastError(message);
-        return -3;
+        return STATE_REFUSED;
     }
-    return 0;
+    return STATE_OK;
 }
 
 } // extern "C"

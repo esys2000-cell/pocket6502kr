@@ -17,6 +17,11 @@
 // have keeps the fresh machine's values (an older save); one this code
 // doesn't know is skipped (a newer app's).
 //
+// A load changes nothing until all of the file is good: it unpacks every
+// section and checks its values (the counts and indexes KEGS uses as they
+// are), then puts all the fields back, then lets each section rebuild what
+// KEGS derives from them.
+//
 // Times are saved as they are. KEGS stamps everything with one cycle
 // counter (g_cur_dfcyc): the events, the VBL, each disk's last read. All of
 // it comes back together, so it stays consistent with no conversion.
@@ -28,26 +33,35 @@
 #include <string.h>
 #include <unistd.h>
 #include <zlib.h>
-#include "defc.h"
-#include "sound.h"
-#include "scc.h"
+#include "kegs_globals.h"
 #include "kegs_state.h"
 
 #define FORMAT 2
 #define MAGIC "KEGSSAVE"
 #define ROM_BYTES (256 * 1024)      // g_rom_fc_ff_ptr (engine_c.c), zeroed before a ROM is read
 #define SLOW_RAM_BYTES (128 * 1024) // banks E0 and E1
-#define MAX_FIELDS 48
+#define MAX_FIELDS 64
 #define MAX_SECTIONS 16
-// sim65816.c's MAX_EVENTS. KEGS can't queue more, so a save can't hold more.
-#define MAX_SAVED_EVENTS 64
 
-extern const char g_kegs_version_str[];
-extern int g_rom_version;
-extern byte *g_rom_fc_ff_ptr;
-extern byte *g_memory_ptr;
-extern byte *g_slow_memory_ptr;
-extern word32 g_mem_size_total;
+// ---- errors ----
+
+static char s_error[256];
+
+static int fail(const char *fmt, ...) {
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(s_error, sizeof s_error, fmt, ap);
+    va_end(ap);
+    return -1;
+}
+
+static int damaged(void) {
+    return fail("The save state is damaged.");
+}
+
+const char *kegs_state_error(void) {
+    return s_error;
+}
 
 // ---- what's saved ----
 
@@ -66,22 +80,47 @@ typedef struct {
         return (int)(sizeof(all) / sizeof((all)[0])); \
     } while (0)
 
-typedef struct {
+typedef struct Saved Saved;
+
+typedef struct Section {
     char tag[5];
     word32 version;
-    int (*fields)(Field *out);   // its fields, where they are now
-    void (*before_save)(void);   // puts state that isn't plain globals into fields
-    void (*after_load)(void);    // rebuilds what KEGS derives from the fields
+    int (*fields)(Field *out);      // its fields, where they are now
+    void (*before_save)(void);      // puts state that isn't plain globals into fields
+    int (*check)(const Saved *s);   // refuses values KEGS would go wrong with (fail())
+    void (*after_load)(void);       // rebuilds what KEGS derives from the fields
 } Section;
+
+// A section's values from a file: unpacked, not yet applied.
+struct Saved {
+    const Section *section;
+    Field fields[MAX_FIELDS];
+    int num_fields;
+    byte *data;                     // the fields' values, one after another
+};
+
+// The file's value for [var] (4 bytes, in one of [s]'s fields), for a check.
+// Won't compile for [var] of another size.
+#define SAVED_INT(s, var) \
+    ((void)sizeof(char[sizeof(var) == 4 ? 1 : -1]), saved_int((s), &(var)))
+
+static int32_t saved_int(const Saved *s, const void *var) {
+    const byte *at = s->data;
+    for (int i = 0; i < s->num_fields; i++) {
+        const byte *start = s->fields[i].addr;
+        if ((const byte *)var >= start && (const byte *)var + 4 <= start + s->fields[i].size) {
+            int32_t v;
+            memcpy(&v, at + ((const byte *)var - start), sizeof v);
+            return v;
+        }
+        at += s->fields[i].size;
+    }
+    abort();                        // not a field of the section: a bug here
+}
 
 // cpu: the 65816's registers, and whether it's stopped (WAI, STP) or an
 // interrupt is waiting. engine.fplus_ptr isn't saved: run_a2_one_vbl
 // picks it each time round its loop from the speed switches.
-
-extern Engine_reg engine;
-extern int g_wait_pending;
-extern int g_stp_pending;
-extern int g_irq_pending;
 
 static int cpu_fields(Field *f) {
     Field all[] = {
@@ -97,16 +136,6 @@ static int cpu_fields(Field *f) {
 // lines, sound, serial, Mockingboard), and the counters behind the 1 s and
 // 1/4 s interrupts. The queue is a linked list: saved as an array.
 
-extern dword64 g_cur_dfcyc;
-extern word32 g_vbl_count;
-extern dword64 g_last_vbl_dfcyc;
-extern dword64 g_dfcyc_scan_int;
-extern int g_scan_int_events;
-extern int g_25sec_cntr;
-extern int g_1sec_cntr;
-extern Event g_event_start;
-extern Event g_event_free;
-
 typedef struct {
     dword64 dfcyc;
     word32 type;
@@ -114,7 +143,7 @@ typedef struct {
 } SavedEvent;
 
 static word32 s_num_events;
-static SavedEvent s_events[MAX_SAVED_EVENTS];
+static SavedEvent s_events[KEGS_MAX_EVENTS];
 
 static int time_fields(Field *f) {
     Field all[] = {
@@ -128,11 +157,15 @@ static int time_fields(Field *f) {
 static void time_before_save(void) {
     memset(s_events, 0, sizeof s_events);
     s_num_events = 0;
-    for (Event *e = g_event_start.next; e && s_num_events < MAX_SAVED_EVENTS; e = e->next) {
+    for (Event *e = g_event_start.next; e && s_num_events < KEGS_MAX_EVENTS; e = e->next) {
         s_events[s_num_events].dfcyc = e->dfcyc;
         s_events[s_num_events].type = (word32)e->type;
         s_num_events++;
     }
+}
+
+static int time_check(const Saved *s) {
+    return (word32)SAVED_INT(s, s_num_events) > KEGS_MAX_EVENTS ? damaged() : 0;
 }
 
 static void time_after_load(void) {
@@ -144,7 +177,7 @@ static void time_after_load(void) {
         e->next = g_event_free.next;
         g_event_free.next = e;
     }
-    for (word32 i = 0; i < s_num_events && i < MAX_SAVED_EVENTS; i++) {
+    for (word32 i = 0; i < s_num_events; i++) {
         add_event_entry(s_events[i].dfcyc, (int)s_events[i].type);
     }
 }
@@ -162,12 +195,6 @@ static int ram_fields(Field *f) {
 // (moremem.c's g_emustate_intlist) and the rest it keeps in moremem.c.
 // The memory map (page_info_rd_wr, 1 MB of pointers) is rebuilt from
 // them, as reset does.
-
-extern word32 g_c023_val, g_c029_val_some, g_c02b_val, g_c02d_int_crom, g_c033_data,
-    g_c034_val, g_c035_shadow_reg, g_c036_val_speed, g_c041_val, g_c046_val,
-    g_c05x_annuncs, g_c068_statereg, g_c06c_latched_cyc, g_c06d_val, g_c06f_val,
-    g_zipgs_unlock, g_zipgs_reg_c059, g_zipgs_reg_c05a, g_zipgs_reg_c05b, g_zipgs_reg_c05c;
-extern int g_em_emubyte_cnt;
 
 static int soft_fields(Field *f) {
     Field all[] = {
@@ -188,16 +215,6 @@ static void soft_after_load(void) {
 // video: the display mode and the flash timer. The rest of video.c is
 // what it has drawn and what it remembers drawing; after a load all of
 // it is thrown away, as KEGS does starting up and leaving its menu.
-
-extern int g_cur_a2_stat;
-extern int g_flash_count;
-extern int g_vbl_border_color;
-extern word32 g_full_refresh_needed;
-extern word32 g_slow_mem_changed[SLOW_MEM_CH_SIZE];
-extern word32 g_a2_filt_stat[200];
-extern word32 g_saved_line_palettes[2][200][8];
-extern word32 g_superhires_scan_save[2][256];
-extern byte g_cur_border_colors[270];
 
 static int video_fields(Field *f) {
     Field all[] = { FIELD(g_cur_a2_stat), FIELD(g_flash_count), FIELD(g_vbl_border_color) };
@@ -222,21 +239,6 @@ static void video_after_load(void) {
 // the paste buffer, and the host pointer: those are the phone's, and a
 // key saved held would stay down after the load.
 
-extern word32 g_adb_repeat_delay, g_adb_repeat_rate, g_adb_repeat_info, g_adb_char_set,
-    g_adb_layout_lang, g_adb_interrupt_byte, g_adb_cmd, g_adb_cmd_data[16], g_adb_data[16],
-    g_c027_val, g_adb_mode, g_adb_repeat_vbl;
-extern int g_adb_state, g_adb_cmd_len, g_adb_cmd_so_far, g_adb_data_pending;
-extern byte adb_memory[256];
-extern int g_mouse_a2_x, g_mouse_a2_y, g_mouse_a2_button, g_mouse_fifo_pos, g_mouse_raw_x,
-    g_mouse_raw_y, g_adb_mouse_valid_data, g_adb_mouse_coord;
-extern int g_kbd_read_no_update, g_kbd_chars_buffered, g_kbd_buf[8];
-extern int g_kbd_dev_addr, g_mouse_dev_addr, g_kbd_ctl_addr, g_mouse_ctl_addr;
-extern int g_kbd_reg0_pos, g_kbd_reg0_data[16], g_kbd_reg3_16bit;
-
-// adb.c's Mouse_fifo, ADB_MOUSE_FIFO of them (KEGS 1.38 is vendored).
-typedef struct { dword64 dfcyc; int x, y, buttons; } AdbMouseFifo;
-extern AdbMouseFifo g_mouse_fifo[8];
-
 static int adb_fields(Field *f) {
     Field all[] = {
         FIELD(g_adb_repeat_delay), FIELD(g_adb_repeat_rate), FIELD(g_adb_repeat_info),
@@ -259,8 +261,6 @@ static int adb_fields(Field *f) {
 // real one would after being off. Battery RAM isn't saved either: it's
 // the machine's settings (startup slot, slot 4, ...), which the app keeps.
 
-extern int g_clk_mode, g_clk_read, g_clk_reg1;
-
 static int clk_fields(Field *f) {
     Field all[] = { FIELD(g_clk_mode), FIELD(g_clk_read), FIELD(g_clk_reg1) };
     RETURN_FIELDS(f, all);
@@ -272,12 +272,6 @@ static int clk_fields(Field *f) {
 // disks: the app flushes them and keeps copies, and the load starts a
 // machine with those copies in the same drives, so KEGS has made the same
 // tracks from them. The slot 7 drives have no head to put back.
-
-extern Iwm g_iwm;
-extern int g_iwm_motor_on, g_fast_disk_emul, g_slow_525_emul_wr, g_cnt_enable2_handshake,
-    g_config_iwm_vbl_count;
-extern dword64 g_dfcyc_end_emul_wr, g_iwm_last_phase_dfcyc;
-extern word32 g_iwm_dynapro_last_vbl_count;
 
 #define NUM_HEADS 4             // drive525[0..1], drive35[0..1]
 #define NO_TRACK 0xffffffffu
@@ -329,6 +323,19 @@ static void iwm_before_save(void) {
     }
 }
 
+// KEGS keeps up to one write per quarter track either side (wr_*[5]); a
+// head is on one of its drive's tracks (a 5.25" or 3.5" drive has
+// MAX_TRACKS of them, with a disk in or not).
+static int iwm_check(const Saved *s) {
+    word32 writes = (word32)SAVED_INT(s, g_iwm.num_active_writes);
+    if (writes > sizeof g_iwm.wr_qtr_track / sizeof g_iwm.wr_qtr_track[0]) return damaged();
+    for (int i = 0; i < NUM_HEADS; i++) {
+        word32 track = (word32)SAVED_INT(s, s_heads[i].qtr_track);
+        if (track != NO_TRACK && track >= MAX_TRACKS) return damaged();
+    }
+    return 0;
+}
+
 static void iwm_after_load(void) {
     for (int i = 0; i < NUM_HEADS; i++) {
         Disk *d = head_disk(i);
@@ -337,7 +344,7 @@ static void iwm_after_load(void) {
         // the fresh machine has it; the program sees a disk swapped.
         if ((word32)d->num_tracks != h->num_tracks) continue;
         if (h->qtr_track != NO_TRACK) {
-            if (h->qtr_track >= 160 || d->trks[h->qtr_track].track_bits != h->track_bits) continue;
+            if (d->trks[h->qtr_track].track_bits != h->track_bits) continue;
             iwm_move_to_qtr_track(d, h->qtr_track);
         }
         d->dfcyc_last_read = h->dfcyc_last_read;
@@ -348,25 +355,20 @@ static void iwm_after_load(void) {
     }
 }
 
-// sound: the Ensoniq (its registers, oscillators and 64 KB of RAM), the
+// snd: the Ensoniq (its registers, oscillators and 64 KB of RAM), the
 // Mockingboard (both 6522s and AY-8913s, and its timer), the speaker, and
 // where the sound has got to (g_last_sound_play_dsamp, a sample count from
-// g_cur_dfcyc, saved with it). Also the samples KEGS has made and holds
-// until it has 1/60 s to hand over (g_queued_samps, or a count of silent
-// ones): without them a load drops a few ms. Not saved: the output rate
-// and the volume tables, the phone's.
-
-extern byte doc_ram[0x10000 + 16];
-extern word32 g_doc_sound_ctl, g_doc_saved_val, doc_reg_e0, g_c03ef_doc_ptr, g_last_mock_vbl_count;
-extern int g_doc_num_osc_en, g_doc_vol, g_doc_saved_ctl, g_num_osc_interrupting;
-extern double g_drecip_osc_en_plus_2, g_last_sound_play_dsamp, g_doc_dsamps_extra;
-extern Doc_reg g_doc_regs[32];
-extern Mockingboard g_mockingboard;
-extern dword64 g_mockingboard_last_int_dusec, g_mockingboard_event_int_dusec,
-    g_c030_dsamp_last_toggle;
-extern int g_c030_state, g_c030_val, g_engine_doc_int;
-extern int g_queued_samps, g_queued_nonsamps, g_sound_shm_pos;
-extern word32 *g_sound_shm_addr;
+// g_cur_dfcyc, saved with it). Also the samples KEGS has made and not yet
+// handed to the sound driver (it hands them over 1/60 s at a time):
+// without them a load drops a few ms. Not saved: the output rate and the
+// volume tables, the phone's.
+//
+// KEGS's driver protocol (sound.c sound_play): KEGS writes samples into
+// the ring g_sound_shm_addr at g_sound_shm_pos and tells the driver
+// (snddrv_send_sound) "the next n are sound" or "the next n are silence",
+// in order. What it hasn't told yet is g_queued_samps of sound or
+// g_queued_nonsamps of silence (never both: one is sent before the other
+// starts), just before g_sound_shm_pos.
 
 #define MAX_HELD_SAMPLES 4096   // KEGS hands over at 1/60 s: 800 at 48 kHz
 
@@ -387,144 +389,115 @@ static int sound_fields(Field *f) {
     RETURN_FIELDS(f, all);
 }
 
-// The held samples end at g_sound_shm_pos in KEGS's ring.
+// Where in the ring the driver has been told up to: the samples KEGS
+// holds start there.
+static int sound_told_pos(void) {
+    int pos = (g_sound_shm_pos - g_queued_samps - g_queued_nonsamps) % SOUND_SHM_SAMP_SIZE;
+    return pos < 0 ? pos + SOUND_SHM_SAMP_SIZE : pos;
+}
+
 static void sound_before_save(void) {
     memset(s_held, 0, sizeof s_held);
-    s_held_count = 0;
     s_held_silent = g_queued_nonsamps;
-    if (!g_sound_shm_addr) return;
-    int n = g_queued_samps < MAX_HELD_SAMPLES ? g_queued_samps : MAX_HELD_SAMPLES;
-    int pos = g_sound_shm_pos - n;
-    if (pos < 0) pos += SOUND_SHM_SAMP_SIZE;
-    for (int i = 0; i < n; i++) s_held[i] = g_sound_shm_addr[(pos + i) % SOUND_SHM_SAMP_SIZE];
-    s_held_count = n;
-}
-
-// The fresh machine's own held samples are dropped (the driver hasn't
-// taken them: it reads from where they start), and the saved ones put
-// there in their place.
-static void sound_after_load(void) {
-    g_queued_nonsamps = s_held_silent;
-    if (!g_sound_shm_addr) {
-        g_queued_samps = 0;
-        return;
+    s_held_count = g_sound_shm_addr ? g_queued_samps : 0;
+    if (s_held_count > MAX_HELD_SAMPLES) s_held_count = MAX_HELD_SAMPLES;   // KEGS holds 1/60 s
+    int pos = sound_told_pos();
+    for (int i = 0; i < s_held_count; i++) {
+        s_held[i] = g_sound_shm_addr[(pos + i) % SOUND_SHM_SAMP_SIZE];
     }
-    int n = s_held_count < 0 ? 0 : s_held_count > MAX_HELD_SAMPLES ? MAX_HELD_SAMPLES : s_held_count;
-    int pos = g_sound_shm_pos - g_queued_samps;
-    if (pos < 0) pos += SOUND_SHM_SAMP_SIZE;
-    for (int i = 0; i < n; i++) g_sound_shm_addr[(pos + i) % SOUND_SHM_SAMP_SIZE] = s_held[i];
-    g_sound_shm_pos = (pos + n) % SOUND_SHM_SAMP_SIZE;
-    g_queued_samps = n;
 }
 
-// more: the serial chip (SCC), the slot 4 RAM card (KEGS's Slinky, 1 MB),
-// and the paddles' timers. The SCC: each port's registers, the bytes in
-// and out and its timing; not its connection (sockets, the modem's
-// state): a phone has no serial port, and a socket can't be saved. The
-// paddles' positions are the phone's (touch, a controller), as the keys.
+static int sound_check(const Saved *s) {
+    int32_t count = SAVED_INT(s, s_held_count), silent = SAVED_INT(s, s_held_silent);
+    if (count < 0 || count > MAX_HELD_SAMPLES || silent < 0 || silent >= SOUND_SHM_SAMP_SIZE ||
+        (count && silent)) {
+        return damaged();
+    }
+    return 0;
+}
 
-extern Scc g_scc[2];
-extern word32 g_slinky_addr;
-extern byte g_slinky_ram[0x100000];
-extern dword64 g_paddle_trig_dfcyc, g_paddle_dfcyc[4];
+// The fresh machine's held samples go (the driver hasn't been told of
+// them); the saved ones take their place, from where the driver has been
+// told up to.
+static void sound_after_load(void) {
+    int pos = sound_told_pos();
+    if (!g_sound_shm_addr) s_held_count = 0;
+    for (int i = 0; i < s_held_count; i++) {
+        g_sound_shm_addr[(pos + i) % SOUND_SHM_SAMP_SIZE] = s_held[i];
+    }
+    g_sound_shm_pos = (pos + s_held_count + s_held_silent) % SOUND_SHM_SAMP_SIZE;
+    g_queued_samps = s_held_count;
+    g_queued_nonsamps = s_held_silent;
+}
 
-typedef struct {
-    byte dcd, reg_ptr, br_is_zero, tx_buf_empty;
-    word32 mode;
-    byte reg[16];
-    int32_t rx_queue_depth;
-    byte rx_queue[4];
-    int32_t in_rdptr, in_wrptr;
-    byte in_buf[SCC_INBUF_SIZE];
-    int32_t out_rdptr, out_wrptr;
-    byte out_buf[SCC_OUTBUF_SIZE];
-    int32_t wantint_rx, wantint_tx, wantint_zerocnt;
-    double br_dcycs, tx_dcycs, rx_dcycs;
-    int32_t br_event_pending, rx_event_pending, tx_event_pending;
-    int32_t char_size, baud_rate;
-    dword64 out_char_dfcyc;
-} SavedScc;
+// scc: the serial chip, each port's registers, the bytes in and out and
+// its timing. Not its connection (the first members of Scc: sockets, the
+// modem's state): a phone has no serial port, and a socket can't be saved.
 
-static SavedScc s_scc[2];
+#define SCC_PORT(i) \
+    FIELD(g_scc[i].dcd), FIELD(g_scc[i].reg_ptr), FIELD(g_scc[i].br_is_zero), \
+    FIELD(g_scc[i].tx_buf_empty), FIELD(g_scc[i].mode), FIELD(g_scc[i].reg), \
+    FIELD(g_scc[i].rx_queue_depth), FIELD(g_scc[i].rx_queue), FIELD(g_scc[i].in_rdptr), \
+    FIELD(g_scc[i].in_wrptr), FIELD(g_scc[i].in_buf), FIELD(g_scc[i].out_rdptr), \
+    FIELD(g_scc[i].out_wrptr), FIELD(g_scc[i].out_buf), FIELD(g_scc[i].wantint_rx), \
+    FIELD(g_scc[i].wantint_tx), FIELD(g_scc[i].wantint_zerocnt), FIELD(g_scc[i].br_dcycs), \
+    FIELD(g_scc[i].tx_dcycs), FIELD(g_scc[i].rx_dcycs), FIELD(g_scc[i].br_event_pending), \
+    FIELD(g_scc[i].rx_event_pending), FIELD(g_scc[i].tx_event_pending), \
+    FIELD(g_scc[i].char_size), FIELD(g_scc[i].baud_rate), FIELD(g_scc[i].out_char_dfcyc)
 
-// The fields both have, between [from] and [to] (SCC_COPY(to, from)).
-#define SCC_COPY(to, from) do { \
-        memcpy((to).reg, (from).reg, sizeof (to).reg); \
-        memcpy((to).rx_queue, (from).rx_queue, sizeof (to).rx_queue); \
-        memcpy((to).in_buf, (from).in_buf, sizeof (to).in_buf); \
-        memcpy((to).out_buf, (from).out_buf, sizeof (to).out_buf); \
-        (to).dcd = (from).dcd; (to).reg_ptr = (from).reg_ptr; \
-        (to).br_is_zero = (from).br_is_zero; (to).tx_buf_empty = (from).tx_buf_empty; \
-        (to).mode = (from).mode; (to).rx_queue_depth = (from).rx_queue_depth; \
-        (to).in_rdptr = (from).in_rdptr; (to).in_wrptr = (from).in_wrptr; \
-        (to).out_rdptr = (from).out_rdptr; (to).out_wrptr = (from).out_wrptr; \
-        (to).wantint_rx = (from).wantint_rx; (to).wantint_tx = (from).wantint_tx; \
-        (to).wantint_zerocnt = (from).wantint_zerocnt; (to).br_dcycs = (from).br_dcycs; \
-        (to).tx_dcycs = (from).tx_dcycs; (to).rx_dcycs = (from).rx_dcycs; \
-        (to).br_event_pending = (from).br_event_pending; \
-        (to).rx_event_pending = (from).rx_event_pending; \
-        (to).tx_event_pending = (from).tx_event_pending; \
-        (to).char_size = (from).char_size; (to).baud_rate = (from).baud_rate; \
-        (to).out_char_dfcyc = (from).out_char_dfcyc; \
-    } while (0)
-
-static int more_fields(Field *f) {
-    Field all[] = {
-        FIELD(s_scc), FIELD(g_slinky_addr), FIELD(g_slinky_ram), FIELD(g_paddle_trig_dfcyc),
-        FIELD(g_paddle_dfcyc),
-    };
+static int scc_fields(Field *f) {
+    Field all[] = { SCC_PORT(0), SCC_PORT(1) };
     RETURN_FIELDS(f, all);
 }
 
-static void more_before_save(void) {
-    memset(s_scc, 0, sizeof s_scc);
-    for (int i = 0; i < 2; i++) SCC_COPY(s_scc[i], g_scc[i]);
+// KEGS indexes its buffers with these as they are.
+static int scc_check(const Saved *s) {
+    for (int i = 0; i < 2; i++) {
+        const Scc *p = &g_scc[i];
+        if ((word32)SAVED_INT(s, p->in_rdptr) >= SCC_INBUF_SIZE ||
+            (word32)SAVED_INT(s, p->in_wrptr) >= SCC_INBUF_SIZE ||
+            (word32)SAVED_INT(s, p->out_rdptr) >= SCC_OUTBUF_SIZE ||
+            (word32)SAVED_INT(s, p->out_wrptr) >= SCC_OUTBUF_SIZE ||
+            (word32)SAVED_INT(s, p->rx_queue_depth) > sizeof p->rx_queue) {
+            return damaged();
+        }
+    }
+    return 0;
 }
 
-static void more_after_load(void) {
-    for (int i = 0; i < 2; i++) {
-        SCC_COPY(g_scc[i], s_scc[i]);
-        // KEGS's ring indexes: keep them in its buffers whatever the file says.
-        g_scc[i].in_rdptr &= SCC_INBUF_SIZE - 1;
-        g_scc[i].in_wrptr &= SCC_INBUF_SIZE - 1;
-        g_scc[i].out_rdptr &= SCC_OUTBUF_SIZE - 1;
-        g_scc[i].out_wrptr &= SCC_OUTBUF_SIZE - 1;
-        if (g_scc[i].rx_queue_depth < 0 || g_scc[i].rx_queue_depth > 4) g_scc[i].rx_queue_depth = 0;
-    }
+// slnk: the slot 4 RAM card (KEGS's Slinky, 1 MB) and where it's at.
+
+static int slinky_fields(Field *f) {
+    Field all[] = { FIELD(g_slinky_addr), FIELD(g_slinky_ram) };
+    RETURN_FIELDS(f, all);
+}
+
+// padl: the paddles' timers. Not their positions: those are the phone's
+// (touch, a controller), as the keys are.
+
+static int paddle_fields(Field *f) {
+    Field all[] = { FIELD(g_paddle_trig_dfcyc), FIELD(g_paddle_dfcyc) };
+    RETURN_FIELDS(f, all);
 }
 
 // In the order a load applies them: the clock before what's timed by it,
 // the RAM and switches before the memory map and the picture built from
 // them.
 static const Section s_sections[] = {
-    { "cpu ", 1, cpu_fields, NULL, NULL },
-    { "time", 1, time_fields, time_before_save, time_after_load },
-    { "ram ", 1, ram_fields, NULL, NULL },
-    { "soft", 1, soft_fields, NULL, soft_after_load },
-    { "vid ", 1, video_fields, NULL, video_after_load },
-    { "adb ", 1, adb_fields, NULL, NULL },
-    { "clk ", 1, clk_fields, NULL, NULL },
-    { "iwm ", 1, iwm_fields, iwm_before_save, iwm_after_load },
-    { "snd ", 1, sound_fields, sound_before_save, sound_after_load },
-    { "more", 1, more_fields, more_before_save, more_after_load },
+    { "cpu ", 1, cpu_fields, NULL, NULL, NULL },
+    { "time", 1, time_fields, time_before_save, time_check, time_after_load },
+    { "ram ", 1, ram_fields, NULL, NULL, NULL },
+    { "soft", 1, soft_fields, NULL, NULL, soft_after_load },
+    { "vid ", 1, video_fields, NULL, NULL, video_after_load },
+    { "adb ", 1, adb_fields, NULL, NULL, NULL },
+    { "clk ", 1, clk_fields, NULL, NULL, NULL },
+    { "iwm ", 1, iwm_fields, iwm_before_save, iwm_check, iwm_after_load },
+    { "snd ", 1, sound_fields, sound_before_save, sound_check, sound_after_load },
+    { "scc ", 1, scc_fields, NULL, scc_check, NULL },
+    { "slnk", 1, slinky_fields, NULL, NULL, NULL },
+    { "padl", 1, paddle_fields, NULL, NULL, NULL },
 };
 #define NUM_SECTIONS ((int)(sizeof s_sections / sizeof s_sections[0]))
-
-// ---- errors ----
-
-static char s_error[256];
-
-static int fail(const char *fmt, ...) {
-    va_list ap;
-    va_start(ap, fmt);
-    vsnprintf(s_error, sizeof s_error, fmt, ap);
-    va_end(ap);
-    return -1;
-}
-
-const char *kegs_state_error(void) {
-    return s_error;
-}
 
 // ---- the file ----
 
@@ -666,12 +639,6 @@ int kegs_state_save(const char *path) {
     return ret;
 }
 
-// A section from the file, unpacked and checked, not yet applied.
-typedef struct {
-    const Section *section;
-    byte *data;
-} Unpacked;
-
 static const Section *section_for(const char tag[4]) {
     for (int i = 0; i < NUM_SECTIONS; i++) {
         if (!memcmp(s_sections[i].tag, tag, 4)) return &s_sections[i];
@@ -710,17 +677,17 @@ static int check_header(const Header *h) {
         return fail("This save state is from a IIgs with %u KB of RAM; this one has %u KB.",
                     h->ram_size / 1024, now.ram_size / 1024);
     }
-    if (h->sections > MAX_SECTIONS) return fail("The save state is damaged.");
+    if (h->sections > MAX_SECTIONS) return damaged();
     return 0;
 }
 
 // Unpacks the section at [p] (of [left] bytes) if it's one this code
-// knows: *used is how far it reaches.
-static int unpack_section(const byte *p, size_t left, Unpacked *u, size_t *used) {
+// knows (else u->section is NULL): *used is how far it reaches.
+static int unpack_section(const byte *p, size_t left, Saved *u, size_t *used) {
     SectionHeader sh;
-    if (left < sizeof sh) return fail("The save state is damaged.");
+    if (left < sizeof sh) return damaged();
     memcpy(&sh, p, sizeof sh);
-    if (sh.packed_size > left - sizeof sh) return fail("The save state is damaged.");
+    if (sh.packed_size > left - sizeof sh) return damaged();
     *used = sizeof sh + sh.packed_size;
     u->section = section_for(sh.tag);
     u->data = NULL;
@@ -728,8 +695,8 @@ static int unpack_section(const byte *p, size_t left, Unpacked *u, size_t *used)
     if (sh.version != u->section->version) {
         return fail("This save state is from another version of the app.");
     }
-    Field f[MAX_FIELDS];
-    if (sh.size != fields_size(f, u->section->fields(f))) return fail("The save state is damaged.");
+    u->num_fields = u->section->fields(u->fields);
+    if (sh.size != fields_size(u->fields, u->num_fields)) return damaged();
     u->data = malloc(sh.size ? sh.size : 1);
     if (!u->data) return fail("Not enough memory to load the save state.");
     uLongf size = sh.size;
@@ -737,18 +704,16 @@ static int unpack_section(const byte *p, size_t left, Unpacked *u, size_t *used)
     if (uncompress(u->data, &size, p + sizeof sh, sh.packed_size) != Z_OK || size != sh.size) {
         free(u->data);
         u->data = NULL;
-        return fail("The save state is damaged.");
+        return damaged();
     }
-    return 0;
+    return u->section->check ? u->section->check(u) : 0;
 }
 
-static void apply(const Unpacked *u) {
-    Field f[MAX_FIELDS];
-    int n = u->section->fields(f);
+static void apply(const Saved *u) {
     const byte *p = u->data;
-    for (int i = 0; i < n; i++) {
-        memcpy(f[i].addr, p, f[i].size);
-        p += f[i].size;
+    for (int i = 0; i < u->num_fields; i++) {
+        memcpy(u->fields[i].addr, p, u->fields[i].size);
+        p += u->fields[i].size;
     }
 }
 
@@ -758,42 +723,42 @@ int kegs_state_load(const char *path) {
     size_t len;
     if (read_file(path, &file, &len)) return -1;
 
+    // Each section this code knows, unpacked and checked, at its index in
+    // s_sections; nothing changes until all of the file is good.
     Header h;
-    Unpacked found[MAX_SECTIONS];
-    int count = 0;
-    int ret = (len < sizeof h) ? fail("The save state is damaged.") : 0;
+    Saved found[NUM_SECTIONS];
+    memset(found, 0, sizeof found);
+    int ret = (len < sizeof h) ? damaged() : 0;
     if (ret == 0) {
         memcpy(&h, file, sizeof h);
         ret = check_header(&h);
     }
     if (ret == 0 && h.body_crc != (word32)crc32(0, file + sizeof h, (uInt)(len - sizeof h))) {
-        ret = fail("The save state is damaged.");
+        ret = damaged();
     }
     size_t at = sizeof h;
     for (word32 i = 0; ret == 0 && i < h.sections; i++) {
+        Saved u;
         size_t used;
-        ret = unpack_section(file + at, len - at, &found[count], &used);
+        ret = unpack_section(file + at, len - at, &u, &used);
         at += used;
-        if (ret == 0 && found[count].section) count++;
+        if (!u.section) continue;
+        Saved *slot = &found[u.section - s_sections];
+        if (ret == 0 && slot->section) ret = damaged();    // the same section twice
+        if (ret == 0) *slot = u;
+        else free(u.data);
     }
-    if (ret == 0 && at != len) ret = fail("The save state is damaged.");
+    if (ret == 0 && at != len) ret = damaged();
     free(file);
 
-    // All of it is good: now the machine changes, in s_sections' order.
     if (ret == 0) {
         for (int s = 0; s < NUM_SECTIONS; s++) {
-            for (int i = 0; i < count; i++) {
-                if (found[i].section == &s_sections[s]) apply(&found[i]);
-            }
+            if (found[s].section) apply(&found[s]);
         }
         for (int s = 0; s < NUM_SECTIONS; s++) {
-            for (int i = 0; i < count; i++) {
-                if (found[i].section == &s_sections[s] && s_sections[s].after_load) {
-                    s_sections[s].after_load();
-                }
-            }
+            if (found[s].section && s_sections[s].after_load) s_sections[s].after_load();
         }
     }
-    for (int i = 0; i < count; i++) free(found[i].data);
+    for (int s = 0; s < NUM_SECTIONS; s++) free(found[s].data);
     return ret;
 }
