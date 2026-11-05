@@ -30,6 +30,7 @@
 #include <zlib.h>
 #include "defc.h"
 #include "sound.h"
+#include "scc.h"
 #include "kegs_state.h"
 
 #define FORMAT 2
@@ -416,6 +417,82 @@ static void sound_after_load(void) {
     g_queued_samps = n;
 }
 
+// more: the serial chip (SCC), the slot 4 RAM card (KEGS's Slinky, 1 MB),
+// and the paddles' timers. The SCC: each port's registers, the bytes in
+// and out and its timing; not its connection (sockets, the modem's
+// state): a phone has no serial port, and a socket can't be saved. The
+// paddles' positions are the phone's (touch, a controller), as the keys.
+
+extern Scc g_scc[2];
+extern word32 g_slinky_addr;
+extern byte g_slinky_ram[0x100000];
+extern dword64 g_paddle_trig_dfcyc, g_paddle_dfcyc[4];
+
+typedef struct {
+    byte dcd, reg_ptr, br_is_zero, tx_buf_empty;
+    word32 mode;
+    byte reg[16];
+    int32_t rx_queue_depth;
+    byte rx_queue[4];
+    int32_t in_rdptr, in_wrptr;
+    byte in_buf[SCC_INBUF_SIZE];
+    int32_t out_rdptr, out_wrptr;
+    byte out_buf[SCC_OUTBUF_SIZE];
+    int32_t wantint_rx, wantint_tx, wantint_zerocnt;
+    double br_dcycs, tx_dcycs, rx_dcycs;
+    int32_t br_event_pending, rx_event_pending, tx_event_pending;
+    int32_t char_size, baud_rate;
+    dword64 out_char_dfcyc;
+} SavedScc;
+
+static SavedScc s_scc[2];
+
+// The fields both have, between [from] and [to] (SCC_COPY(to, from)).
+#define SCC_COPY(to, from) do { \
+        memcpy((to).reg, (from).reg, sizeof (to).reg); \
+        memcpy((to).rx_queue, (from).rx_queue, sizeof (to).rx_queue); \
+        memcpy((to).in_buf, (from).in_buf, sizeof (to).in_buf); \
+        memcpy((to).out_buf, (from).out_buf, sizeof (to).out_buf); \
+        (to).dcd = (from).dcd; (to).reg_ptr = (from).reg_ptr; \
+        (to).br_is_zero = (from).br_is_zero; (to).tx_buf_empty = (from).tx_buf_empty; \
+        (to).mode = (from).mode; (to).rx_queue_depth = (from).rx_queue_depth; \
+        (to).in_rdptr = (from).in_rdptr; (to).in_wrptr = (from).in_wrptr; \
+        (to).out_rdptr = (from).out_rdptr; (to).out_wrptr = (from).out_wrptr; \
+        (to).wantint_rx = (from).wantint_rx; (to).wantint_tx = (from).wantint_tx; \
+        (to).wantint_zerocnt = (from).wantint_zerocnt; (to).br_dcycs = (from).br_dcycs; \
+        (to).tx_dcycs = (from).tx_dcycs; (to).rx_dcycs = (from).rx_dcycs; \
+        (to).br_event_pending = (from).br_event_pending; \
+        (to).rx_event_pending = (from).rx_event_pending; \
+        (to).tx_event_pending = (from).tx_event_pending; \
+        (to).char_size = (from).char_size; (to).baud_rate = (from).baud_rate; \
+        (to).out_char_dfcyc = (from).out_char_dfcyc; \
+    } while (0)
+
+static int more_fields(Field *f) {
+    Field all[] = {
+        FIELD(s_scc), FIELD(g_slinky_addr), FIELD(g_slinky_ram), FIELD(g_paddle_trig_dfcyc),
+        FIELD(g_paddle_dfcyc),
+    };
+    RETURN_FIELDS(f, all);
+}
+
+static void more_before_save(void) {
+    memset(s_scc, 0, sizeof s_scc);
+    for (int i = 0; i < 2; i++) SCC_COPY(s_scc[i], g_scc[i]);
+}
+
+static void more_after_load(void) {
+    for (int i = 0; i < 2; i++) {
+        SCC_COPY(g_scc[i], s_scc[i]);
+        // KEGS's ring indexes: keep them in its buffers whatever the file says.
+        g_scc[i].in_rdptr &= SCC_INBUF_SIZE - 1;
+        g_scc[i].in_wrptr &= SCC_INBUF_SIZE - 1;
+        g_scc[i].out_rdptr &= SCC_OUTBUF_SIZE - 1;
+        g_scc[i].out_wrptr &= SCC_OUTBUF_SIZE - 1;
+        if (g_scc[i].rx_queue_depth < 0 || g_scc[i].rx_queue_depth > 4) g_scc[i].rx_queue_depth = 0;
+    }
+}
+
 // In the order a load applies them: the clock before what's timed by it,
 // the RAM and switches before the memory map and the picture built from
 // them.
@@ -429,6 +506,7 @@ static const Section s_sections[] = {
     { "clk ", 1, clk_fields, NULL, NULL },
     { "iwm ", 1, iwm_fields, iwm_before_save, iwm_after_load },
     { "snd ", 1, sound_fields, sound_before_save, sound_after_load },
+    { "more", 1, more_fields, more_before_save, more_after_load },
 };
 #define NUM_SECTIONS ((int)(sizeof s_sections / sizeof s_sections[0]))
 

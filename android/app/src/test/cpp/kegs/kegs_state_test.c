@@ -17,6 +17,11 @@
 //          it must finish booting to its prompt.
 // write525: DOS 3.3 saved while it writes a BASIC program to the disk, a
 //          sector part written; the program must load back from the disk.
+// hd:      GS/OS saved while it boots from slot 7 (KEGS's hard disk); it
+//          must finish booting to the Finder.
+// game:    a IIgs program from a game disk (1942: GS/OS in drive 1, as the
+//          app starts a game that needs it, the game in drive 2), started
+//          from the Finder by double-click; super hi-res, its own palettes.
 // sound:   a BASIC program plays an Ensoniq oscillator and a Mockingboard
 //          tone and clicks the speaker; the sound after the load, sample
 //          for sample, as well as the picture.
@@ -29,6 +34,7 @@
 // RAM size is refused with a reason, and leaves the machine as it was.
 //
 // Usage: kegs_state_test <rom03> <scratch dir> [GS/OS 6.0.1 disk] [DOS 3.3 disk]
+//                        [IIgs game disk]
 // Exits 77 (ctest: skipped) without the ROM; a scenario whose disk isn't
 // there is skipped.
 
@@ -138,15 +144,15 @@ static void desktop_input(int i) {
     kegs_machine_pad_frame();
 }
 
-enum { BASIC, DESKTOP, LOAD35, LOAD525, WRITE525, SOUND };
+enum { BASIC, DESKTOP, LOAD35, LOAD525, WRITE525, SOUND, HD, GAME };
 static const char *const s_names[] = {
-    "basic", "desktop", "load35", "load525", "write525", "sound" };
+    "basic", "desktop", "load35", "load525", "write525", "sound", "hd", "game" };
 static int s_kind;           // which scenario this process runs
 
 // The loading scenarios run the script at 8 MHz, long enough to finish.
 static int script_frames(void) {
-    return (s_kind == LOAD35) ? 1500 : (s_kind == LOAD525 || s_kind == WRITE525) ? 600
-         : SCRIPT_FRAMES;
+    return (s_kind == LOAD35 || s_kind == HD) ? 1500
+         : (s_kind == LOAD525 || s_kind == WRITE525 || s_kind == GAME) ? 600 : SCRIPT_FRAMES;
 }
 
 int kegs_audio_read(short *out, int frames);   // android_sound_driver.c
@@ -216,6 +222,8 @@ static int basic_setup(void) {
 }
 
 #define BOOT_FRAMES 6000        // at 8 MHz; GS/OS takes about 1000
+#define GAME_BOOT_FRAMES 1600   // at 8 MHz: the Finder, the game's disk open
+#define GAME_START_FRAMES 1200  // at 8 MHz: 1942 loads, super hi-res   // at 8 MHz, to the game's title
 
 extern int g_cur_a2_stat;
 
@@ -224,23 +232,37 @@ extern int g_cur_a2_stat;
 // the image's extension: KEGS reads .dsk as DOS order.
 static int disk_slot(void) {
     return (s_kind == LOAD525 || s_kind == WRITE525) ? 6
-         : (s_kind == BASIC || s_kind == SOUND) ? 0 : 5;
+         : (s_kind == BASIC || s_kind == SOUND) ? 0 : (s_kind == HD) ? 7 : 5;
 }
 
 static const char *disk_name(int saved) {
     if (s_kind == LOAD525 || s_kind == WRITE525) return saved ? "saved.dsk" : "desk.dsk";
+    if (s_kind == GAME) return saved ? "saved.2mg" : "desk.2mg";
     return saved ? "saved.po" : "desk.po";
 }
 
 static int script_speed(void) {
-    return (s_kind == LOAD35) ? KEGS_MAX_SPEED_PERCENT : 100;
+    return (s_kind == LOAD35 || s_kind == HD) ? KEGS_MAX_SPEED_PERCENT : 100;
 }
 
 // Starts the original from its disk, as BOOT does.
+// game's second disk: GS/OS in drive 1 (and its copy at the save).
+static const char *system_name(int saved) {
+    return saved ? "saved-sys.po" : "desk-sys.po";
+}
+
+static char s_gsos[1024];     // game: the GS/OS disk to start it with
+
+static void new_machine(const char *rom, int saved) {
+    kegs_machine_set_startup_slot(disk_slot());
+    if (s_kind == GAME) kegs_machine_new(rom, system_name(saved), 5, disk_name(saved), 5);
+    else kegs_machine_new(rom, disk_name(saved), disk_slot(), NULL, 0);
+}
+
 static int boot_from(const char *rom, const char *disk) {
     if (copy_file(disk, disk_name(0))) return 6;
-    kegs_machine_set_startup_slot(disk_slot());
-    kegs_machine_new(rom, disk_name(0), disk_slot(), NULL, 0);
+    if (s_kind == GAME && copy_file(s_gsos, system_name(0))) return 6;
+    new_machine(rom, 0);
     return 0;
 }
 
@@ -324,6 +346,43 @@ static int sound_setup(const char *rom) {
     return 0;
 }
 
+// Slot 7 has no drive light: saved at a set frame, part way through the
+// boot (it takes about 900 at 8 MHz).
+static int hd_setup(const char *rom, const char *gsos) {
+    if (boot_from(rom, gsos)) return 6;
+    kegs_machine_set_speed_percent(KEGS_MAX_SPEED_PERCENT);
+    run(300);
+    return 0;
+}
+
+// KEGS's pointer (adb.c) to x,y in the Apple area of the frame, in ten
+// moves, then two clicks.
+static void game_double_click(int x, int y) {
+    int x0 = 0, y0 = 0;
+    for (int i = 1; i <= 10; i++) {
+        adb_update_mouse(&g_mainwin_kimage, x0 + (x - x0) * i / 10, y0 + (y - y0) * i / 10, 0, 1);
+        run(1);
+    }
+    run(5);
+    for (int c = 0; c < 2; c++) {
+        adb_update_mouse(&g_mainwin_kimage, x, y, 1, 1);
+        run(3);
+        adb_update_mouse(&g_mainwin_kimage, x, y, 0, 1);
+        run(3);
+    }
+}
+
+static int game_setup(const char *rom, const char *game) {
+    if (boot_from(rom, game)) return 6;
+    kegs_machine_set_speed_percent(KEGS_MAX_SPEED_PERCENT);
+    run(GAME_BOOT_FRAMES);
+    // The Finder opens the game's disk: double-click 1942's program icon
+    // (the blue one, at that frame pixel), as kegs_script does.
+    game_double_click(365 - BASE_MARGIN_LEFT, 272 - BASE_MARGIN_TOP);
+    run(GAME_START_FRAMES);
+    return 0;
+}
+
 static int load525_setup(const char *rom, const char *dos) {
     if (boot_from(rom, dos)) return 6;
     return run_to_loading(70, 400);
@@ -358,13 +417,16 @@ static int original(const char *rom, const char *disk) {
             : (s_kind == LOAD35) ? load35_setup(rom, disk)
             : (s_kind == LOAD525) ? load525_setup(rom, disk)
             : (s_kind == WRITE525) ? write525_setup(rom, disk)
-            : (s_kind == SOUND) ? sound_setup(rom) : basic_setup();
+            : (s_kind == SOUND) ? sound_setup(rom)
+            : (s_kind == HD) ? hd_setup(rom, disk)
+            : (s_kind == GAME) ? game_setup(rom, disk) : basic_setup();
     if (ret) return ret;
     kegs_machine_set_speed_percent(script_speed());
     if (disk_slot()) {
         // As captureGameLocked: the disks flushed, then copied.
         kegs_machine_flush_all();
         if (copy_file(disk_name(0), disk_name(1))) return 6;
+        if (s_kind == GAME && copy_file(system_name(0), system_name(1))) return 6;
     }
 
     struct timespec t0, t1;
@@ -447,7 +509,7 @@ static int screen_contains(const char *want) {
 
 // After the script: a save taken while loading finished loading.
 static void check_loaded(void) {
-    if (s_kind == LOAD35) {
+    if (s_kind == LOAD35 || s_kind == HD) {
         CHECK((g_cur_a2_stat & ALL_STAT_SUPER_HIRES) && !kegs_machine_drive_light(5, 0).light,
               "GS/OS finished booting after the load (super hi-res, drive off)");
     } else if (s_kind == LOAD525) {
@@ -463,8 +525,7 @@ static int copy(const char *rom) {
     if (disk_slot()) {
         // As launchBookmarkLocked: a fresh machine with the save's disk
         // copy in the drive, and the load before its first frame.
-        kegs_machine_set_startup_slot(disk_slot());
-        kegs_machine_new(rom, disk_name(1), disk_slot(), NULL, 0);
+        new_machine(rom, 1);
         kegs_machine_set_speed_percent(script_speed());
         int loaded = kegs_state_load(STATE);
         CHECK(loaded == 0, "load in a new process (%s)", loaded ? kegs_state_error() : "no error");
@@ -600,24 +661,31 @@ int main(int argc, char **argv) {
         int orig = !strcmp(argv[1], "original");
         s_kind = kind_named(argv[2]);
         if (s_kind < 0) return 2;
+        // game's disk argument: "<game>|<GS/OS>".
+        char *bar = strchr(argv[4], '|');
+        if (bar) {
+            *bar = 0;
+            snprintf(s_gsos, sizeof s_gsos, "%s", bar + 1);
+        }
         freopen(orig ? "original.log" : "copy.log", "w", stdout);
         int ret = orig ? original(argv[3], argv[4]) : copy(argv[3]);
         return ret ? ret : (s_fail ? 1 : 0);
     }
-    if (argc < 3 || argc > 5) {
-        fprintf(stderr, "usage: %s <rom03> <scratch dir> [GS/OS 6.0.1 disk] [DOS 3.3 disk]\n",
-                argv[0]);
+    if (argc < 3 || argc > 6) {
+        fprintf(stderr, "usage: %s <rom03> <scratch dir> [GS/OS 6.0.1 disk] [DOS 3.3 disk] "
+                "[IIgs game disk]\n", argv[0]);
         return 2;
     }
     if (access(argv[1], R_OK)) {
         printf("skipped: no IIgs ROM at \"%s\" (set KEGS_TEST_ROM03)\n", argv[1]);
         return SKIP;
     }
-    char self[1024], rom[1024], gsos[1024] = "", dos[1024] = "";
+    char self[1024], rom[1024], gsos[1024] = "", dos[1024] = "", game[1024] = "";
     ssize_t n = readlink("/proc/self/exe", self, sizeof self - 1);
     if (n <= 0 || !realpath(argv[1], rom)) return 2;
     if (argc >= 4 && !realpath(argv[3], gsos)) gsos[0] = 0;
     if (argc >= 5 && !realpath(argv[4], dos)) dos[0] = 0;
+    if (argc >= 6 && !realpath(argv[5], game)) game[0] = 0;
     if (chdir(argv[2])) return 2;
     self[n] = 0;
 
@@ -627,6 +695,10 @@ int main(int argc, char **argv) {
     scenario(self, LOAD525, rom, dos);
     scenario(self, WRITE525, rom, dos);
     scenario(self, SOUND, rom, "-");
+    scenario(self, HD, rom, gsos);
+    char game_and_gsos[2100] = "";
+    if (game[0] && gsos[0]) snprintf(game_and_gsos, sizeof game_and_gsos, "%s|%s", game, gsos);
+    scenario(self, GAME, rom, game_and_gsos);
     fprintf(s_out, s_fail ? "%d FAILED\n" : "all passed\n", s_fail);
     return s_fail ? 1 : 0;
 }

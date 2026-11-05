@@ -6,7 +6,7 @@
 # named as the app names them:
 #
 #   roms/AppleIIgs_ROM03.rom   roms/AppleIIgs_ROM01.rom
-#   disks/GSOS-System601.po
+#   disks/GSOS-System601.po   disks/1942.2mg (a IIgs game, for kegs_state_test)
 #
 # or give other paths with -DKEGS_TEST_ROM03= / -DKEGS_TEST_ROM01= /
 # -DKEGS_TEST_DISK=. A test whose files aren't there shows as skipped.
@@ -20,6 +20,7 @@ get_filename_component(REPO_ROOT "${CMAKE_CURRENT_LIST_DIR}/../../../../../.." A
 set(KEGS_TEST_ROM03 "${REPO_ROOT}/roms/AppleIIgs_ROM03.rom" CACHE FILEPATH "IIgs ROM 03 (256 KB) for the KEGS tests")
 set(KEGS_TEST_ROM01 "${REPO_ROOT}/roms/AppleIIgs_ROM01.rom" CACHE FILEPATH "IIgs ROM 01 (128 KB) for kegs_relaunch")
 set(KEGS_TEST_DISK "${REPO_ROOT}/disks/GSOS-System601.po" CACHE FILEPATH "Boot disk for kegs_relaunch (- for none)")
+set(KEGS_TEST_GAME "${REPO_ROOT}/disks/1942.2mg" CACHE FILEPATH "A IIgs game with Ensoniq music (3.5\") for kegs_state_test")
 
 set(APP_KEGS "${CMAKE_CURRENT_LIST_DIR}/../../../main/cpp/kegs")
 set(KEGS_SRC "${REPO_ROOT}/KEGS/src")
@@ -67,5 +68,5 @@ add_test(NAME kegs_disk
     "${KEGS_TEST_PRODOS}" "${CMAKE_CURRENT_BINARY_DIR}/kegs_disk_run" "${KEGS_TEST_DISK}")
 add_test(NAME kegs_state
   COMMAND kegs_state_test "${KEGS_TEST_ROM03}" "${CMAKE_CURRENT_BINARY_DIR}/kegs_state_run"
-    "${KEGS_TEST_DISK}" "${KEGS_TEST_DOS33}")
+    "${KEGS_TEST_DISK}" "${KEGS_TEST_DOS33}" "${KEGS_TEST_GAME}")
 set_tests_properties(kegs_input kegs_relaunch kegs_disk kegs_state PROPERTIES SKIP_RETURN_CODE 77)
