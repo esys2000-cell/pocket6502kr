@@ -17,6 +17,13 @@
 //          it must finish booting to its prompt.
 // write525: DOS 3.3 saved while it writes a BASIC program to the disk, a
 //          sector part written; the program must load back from the disk.
+// sound:   a BASIC program plays an Ensoniq oscillator and a Mockingboard
+//          tone and clicks the speaker; the sound after the load, sample
+//          for sample, as well as the picture.
+//
+// Each frame's line in original.txt / copy.txt: the picture's hash, the
+// hash of the sound made during it (what the app's audio would play), and
+// 1 if that was a sound rather than silence.
 //
 // Also: a save that is damaged, cut short, from another ROM or another
 // RAM size is refused with a reason, and leaves the machine as it was.
@@ -111,6 +118,14 @@ static void write525_input(int i) {
     if (i == 300) type("NEW\rLOAD T\rLIST\r");
 }
 
+// sound: the speaker loop stops (Ctrl-C), then the Ensoniq's volume
+// changes and the Mockingboard's tone goes off.
+static void sound_input(int i) {
+    if (i == 100) kegs_machine_type(3);
+    if (i == 140) type("POKE 49214,64:POKE 49213,60\r");
+    if (i == 190) type("POKE 50177,8:POKE 50176,7:POKE 50176,4:POKE 50177,0:POKE 50176,6\r");
+}
+
 static void desktop_input(int i) {
     if (i == 5) kegs_machine_pad_sync();
     if (i >= 10 && i < 60) kegs_machine_pad(6, 3, 0);
@@ -123,23 +138,51 @@ static void desktop_input(int i) {
     kegs_machine_pad_frame();
 }
 
-enum { BASIC, DESKTOP, LOAD35, LOAD525, WRITE525 };
-static const char *const s_names[] = { "basic", "desktop", "load35", "load525", "write525" };
+enum { BASIC, DESKTOP, LOAD35, LOAD525, WRITE525, SOUND };
+static const char *const s_names[] = {
+    "basic", "desktop", "load35", "load525", "write525", "sound" };
 static int s_kind;           // which scenario this process runs
 
 // The loading scenarios run the script at 8 MHz, long enough to finish.
 static int script_frames(void) {
-    return (s_kind == LOAD35) ? 1500 : (s_kind >= LOAD525) ? 600 : SCRIPT_FRAMES;
+    return (s_kind == LOAD35) ? 1500 : (s_kind == LOAD525 || s_kind == WRITE525) ? 600
+         : SCRIPT_FRAMES;
+}
+
+int kegs_audio_read(short *out, int frames);   // android_sound_driver.c
+
+// The sound made since the last call, as the app's audio reads it: its
+// hash, and whether it's more than one level (a tone, not silence).
+static unsigned long long sound_hash(int *heard) {
+    static short buf[2 * 4096];
+    unsigned long long h = 1469598103934665603ULL;
+    int n, first = 1;
+    short level = 0;
+    *heard = 0;
+    while ((n = kegs_audio_read(buf, 4096)) > 0) {
+        for (int i = 0; i < 2 * n; i++) {
+            h ^= (unsigned short)buf[i];
+            h *= 1099511628211ULL;
+            if (first) level = buf[i];
+            else if (buf[i] != level) *heard = 1;
+            first = 0;
+        }
+    }
+    return h;
 }
 
 static void play_script(const char *path) {
     FILE *f = fopen(path, "w");
+    int heard;
+    sound_hash(&heard);      // what was made before: not the script's
     for (int i = 0; i < script_frames(); i++) {
         if (s_kind == DESKTOP) desktop_input(i);
         else if (s_kind == BASIC) basic_input(i);
         else if (s_kind == WRITE525) write525_input(i);
+        else if (s_kind == SOUND) sound_input(i);
         kegs_machine_frame();
-        fprintf(f, "%016llx\n", screen_hash());
+        unsigned long long sh = sound_hash(&heard);
+        fprintf(f, "%016llx %016llx %d\n", screen_hash(), sh, heard);
     }
     fclose(f);
 }
@@ -180,11 +223,12 @@ extern int g_cur_a2_stat;
 // taken at the save ("saved"), as SaveStateDisks keeps it. The name keeps
 // the image's extension: KEGS reads .dsk as DOS order.
 static int disk_slot(void) {
-    return (s_kind >= LOAD525) ? 6 : (s_kind == BASIC) ? 0 : 5;
+    return (s_kind == LOAD525 || s_kind == WRITE525) ? 6
+         : (s_kind == BASIC || s_kind == SOUND) ? 0 : 5;
 }
 
 static const char *disk_name(int saved) {
-    if (s_kind >= LOAD525) return saved ? "saved.dsk" : "desk.dsk";
+    if (s_kind == LOAD525 || s_kind == WRITE525) return saved ? "saved.dsk" : "desk.dsk";
     return saved ? "saved.po" : "desk.po";
 }
 
@@ -236,6 +280,50 @@ static int write525_setup(const char *rom, const char *dos) {
     return g_iwm.num_active_writes > 0 ? 0 : 1;
 }
 
+// sound's program. The Ensoniq: a square wave in its RAM (bytes of 64 and
+// 192: 0 would stop it), then oscillator 0's frequency, volume, wave and
+// size, running. The Mockingboard (slot 4, pair 0's 6522 at $C400): both
+// ports out, the AY reset, then tone A on at full volume. Then the
+// speaker, as fast as BASIC clicks it.
+static const char *const s_sound_program[] = {
+    "10 POKE 49212,111:POKE 49214,0:POKE 49215,0\r",
+    "20 FOR I=0 TO 255:POKE 49213,64+128*(I>127):NEXT\r",
+    "30 POKE 49212,15\r",
+    "40 DATA 0,0,32,4,64,200,128,0,192,0,160,0\r",
+    "50 FOR I=1 TO 6:READ A,V:POKE 49214,A:POKE 49213,V:NEXT\r",
+    "60 POKE 50178,255:POKE 50179,255:POKE 50176,0:POKE 50176,4\r",
+    "70 DATA 0,100,1,0,7,62,8,15\r",
+    "80 FOR I=1 TO 4:READ R,V:POKE 50177,R:POKE 50176,7:POKE 50176,4"
+        ":POKE 50177,V:POKE 50176,6:POKE 50176,4:NEXT\r",
+    "90 X=PEEK(49200):GOTO 90\r",
+};
+
+// The Mockingboard is in battery RAM, read at power on: set, then a new
+// machine, as SYS > AUDIO > MOCKINGBOARD does.
+static void mockingboard_machine(const char *rom) {
+    run(30);
+    kegs_machine_set_mockingboard(1);
+    kegs_machine_new(rom, NULL, 0, NULL, 0);
+}
+
+static int sound_setup(const char *rom) {
+    mockingboard_machine(rom);
+    CHECK(kegs_machine_mockingboard() == 1, "Mockingboard in slot 4");
+    run(600);
+    kegs_machine_ctrl_reset(0);
+    run(120);
+    // Pasted, as INPUT > PASTE does: typed all at once, BASIC drops keys.
+    for (size_t i = 0; i < sizeof s_sound_program / sizeof s_sound_program[0]; i++) {
+        const char *line = s_sound_program[i];
+        kegs_machine_paste((const unsigned char *)line, (int)strlen(line));
+        for (int f = 0; f < 600 && kegs_machine_paste_remaining(); f++) kegs_machine_frame();
+        run(10);
+    }
+    type("RUN\r");
+    run(240);
+    return 0;
+}
+
 static int load525_setup(const char *rom, const char *dos) {
     if (boot_from(rom, dos)) return 6;
     return run_to_loading(70, 400);
@@ -269,7 +357,8 @@ static int original(const char *rom, const char *disk) {
     int ret = (s_kind == DESKTOP) ? desktop_setup(rom, disk)
             : (s_kind == LOAD35) ? load35_setup(rom, disk)
             : (s_kind == LOAD525) ? load525_setup(rom, disk)
-            : (s_kind == WRITE525) ? write525_setup(rom, disk) : basic_setup();
+            : (s_kind == WRITE525) ? write525_setup(rom, disk)
+            : (s_kind == SOUND) ? sound_setup(rom) : basic_setup();
     if (ret) return ret;
     kegs_machine_set_speed_percent(script_speed());
     if (disk_slot()) {
@@ -385,6 +474,15 @@ static int copy(const char *rom) {
         check_loaded();
         return 0;
     }
+    if (s_kind == SOUND) {
+        mockingboard_machine(rom);
+        int loaded = kegs_state_load(STATE);
+        CHECK(loaded == 0, "load in a new process (%s)", loaded ? kegs_state_error() : "no error");
+        if (loaded) return 1;
+        play_script("copy.txt");
+        kegs_dump_state("copy.bin");
+        return 0;
+    }
     run(30);                                    // a fresh machine, already running
 
     FILE *f = fopen(STATE, "rb");
@@ -414,9 +512,16 @@ static int copy(const char *rom) {
 static int compare(void) {
     FILE *a = fopen("original.txt", "r"), *b = fopen("copy.txt", "r");
     if (!a || !b) return -1;
-    char la[32], lb[32], first[32] = "";
-    int frame = 0, differs = -1, distinct = 0;
+    char la[64], lb[64], first[64] = "";
+    int frame = 0, differs = -1, distinct = 0, heard = 0;
     while (fgets(la, sizeof la, a) && fgets(lb, sizeof lb, b)) {
+        heard += la[strlen(la) - 2] == '1';
+        // write525: the picture only. The track DOS wrote is laid out a
+        // little differently in memory than the same track made again from
+        // the disk image, so later reads come some microseconds apart: the
+        // silence is handed over in other chunks. (Tried: with the
+        // original's disk put in again before the save, all of it matches.)
+        if (s_kind == WRITE525) la[16] = lb[16] = 0;
         if (differs < 0 && strcmp(la, lb)) differs = frame;
         if (strcmp(la, first)) distinct++;
         strcpy(first, la);
@@ -426,7 +531,10 @@ static int compare(void) {
     fclose(b);
     CHECK(frame == script_frames(), "both runs played %d frames", frame);
     // The script changes the screen, so a frozen or black machine can't pass.
-    CHECK(distinct > 20, "the screen changed %d times in the script", distinct);
+    CHECK(distinct > 20, "the screen or sound changed %d times in the script", distinct);
+    if (s_kind == SOUND) {
+        CHECK(heard > script_frames() / 2, "sound in %d of %d frames", heard, script_frames());
+    }
     CHECK(differs < 0, "every frame after the load matches the original%s",
           differs < 0 ? "" : " (see below)");
     if (differs >= 0) {
@@ -518,6 +626,7 @@ int main(int argc, char **argv) {
     scenario(self, LOAD35, rom, gsos);
     scenario(self, LOAD525, rom, dos);
     scenario(self, WRITE525, rom, dos);
+    scenario(self, SOUND, rom, "-");
     fprintf(s_out, s_fail ? "%d FAILED\n" : "all passed\n", s_fail);
     return s_fail ? 1 : 0;
 }

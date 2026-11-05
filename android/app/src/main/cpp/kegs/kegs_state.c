@@ -29,6 +29,7 @@
 #include <unistd.h>
 #include <zlib.h>
 #include "defc.h"
+#include "sound.h"
 #include "kegs_state.h"
 
 #define FORMAT 2
@@ -346,6 +347,75 @@ static void iwm_after_load(void) {
     }
 }
 
+// sound: the Ensoniq (its registers, oscillators and 64 KB of RAM), the
+// Mockingboard (both 6522s and AY-8913s, and its timer), the speaker, and
+// where the sound has got to (g_last_sound_play_dsamp, a sample count from
+// g_cur_dfcyc, saved with it). Also the samples KEGS has made and holds
+// until it has 1/60 s to hand over (g_queued_samps, or a count of silent
+// ones): without them a load drops a few ms. Not saved: the output rate
+// and the volume tables, the phone's.
+
+extern byte doc_ram[0x10000 + 16];
+extern word32 g_doc_sound_ctl, g_doc_saved_val, doc_reg_e0, g_c03ef_doc_ptr, g_last_mock_vbl_count;
+extern int g_doc_num_osc_en, g_doc_vol, g_doc_saved_ctl, g_num_osc_interrupting;
+extern double g_drecip_osc_en_plus_2, g_last_sound_play_dsamp, g_doc_dsamps_extra;
+extern Doc_reg g_doc_regs[32];
+extern Mockingboard g_mockingboard;
+extern dword64 g_mockingboard_last_int_dusec, g_mockingboard_event_int_dusec,
+    g_c030_dsamp_last_toggle;
+extern int g_c030_state, g_c030_val, g_engine_doc_int;
+extern int g_queued_samps, g_queued_nonsamps, g_sound_shm_pos;
+extern word32 *g_sound_shm_addr;
+
+#define MAX_HELD_SAMPLES 4096   // KEGS hands over at 1/60 s: 800 at 48 kHz
+
+static int32_t s_held_count, s_held_silent;
+static word32 s_held[MAX_HELD_SAMPLES];
+
+static int sound_fields(Field *f) {
+    Field all[] = {
+        FIELD(doc_ram), FIELD(g_doc_sound_ctl), FIELD(g_doc_saved_val), FIELD(doc_reg_e0),
+        FIELD(g_c03ef_doc_ptr), FIELD(g_doc_num_osc_en), FIELD(g_drecip_osc_en_plus_2),
+        FIELD(g_doc_vol), FIELD(g_doc_saved_ctl), FIELD(g_num_osc_interrupting),
+        FIELD(g_doc_regs), FIELD(g_engine_doc_int), FIELD(g_mockingboard),
+        FIELD(g_mockingboard_last_int_dusec), FIELD(g_mockingboard_event_int_dusec),
+        FIELD(g_last_mock_vbl_count), FIELD(g_c030_state), FIELD(g_c030_val),
+        FIELD(g_c030_dsamp_last_toggle), FIELD(g_last_sound_play_dsamp),
+        FIELD(g_doc_dsamps_extra), FIELD(s_held_count), FIELD(s_held_silent), FIELD(s_held),
+    };
+    RETURN_FIELDS(f, all);
+}
+
+// The held samples end at g_sound_shm_pos in KEGS's ring.
+static void sound_before_save(void) {
+    memset(s_held, 0, sizeof s_held);
+    s_held_count = 0;
+    s_held_silent = g_queued_nonsamps;
+    if (!g_sound_shm_addr) return;
+    int n = g_queued_samps < MAX_HELD_SAMPLES ? g_queued_samps : MAX_HELD_SAMPLES;
+    int pos = g_sound_shm_pos - n;
+    if (pos < 0) pos += SOUND_SHM_SAMP_SIZE;
+    for (int i = 0; i < n; i++) s_held[i] = g_sound_shm_addr[(pos + i) % SOUND_SHM_SAMP_SIZE];
+    s_held_count = n;
+}
+
+// The fresh machine's own held samples are dropped (the driver hasn't
+// taken them: it reads from where they start), and the saved ones put
+// there in their place.
+static void sound_after_load(void) {
+    g_queued_nonsamps = s_held_silent;
+    if (!g_sound_shm_addr) {
+        g_queued_samps = 0;
+        return;
+    }
+    int n = s_held_count < 0 ? 0 : s_held_count > MAX_HELD_SAMPLES ? MAX_HELD_SAMPLES : s_held_count;
+    int pos = g_sound_shm_pos - g_queued_samps;
+    if (pos < 0) pos += SOUND_SHM_SAMP_SIZE;
+    for (int i = 0; i < n; i++) g_sound_shm_addr[(pos + i) % SOUND_SHM_SAMP_SIZE] = s_held[i];
+    g_sound_shm_pos = (pos + n) % SOUND_SHM_SAMP_SIZE;
+    g_queued_samps = n;
+}
+
 // In the order a load applies them: the clock before what's timed by it,
 // the RAM and switches before the memory map and the picture built from
 // them.
@@ -358,6 +428,7 @@ static const Section s_sections[] = {
     { "adb ", 1, adb_fields, NULL, NULL },
     { "clk ", 1, clk_fields, NULL, NULL },
     { "iwm ", 1, iwm_fields, iwm_before_save, iwm_after_load },
+    { "snd ", 1, sound_fields, sound_before_save, sound_after_load },
 };
 #define NUM_SECTIONS ((int)(sizeof s_sections / sizeof s_sections[0]))
 
