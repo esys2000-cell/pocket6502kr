@@ -62,6 +62,26 @@ static int a2_for_char(int ch) {
     return -1;
 }
 
+// Where the picture is in the frame the app shows (kegs_machine_copy_frame):
+// the first and last column, over the 400 picture rows, that isn't the
+// border's colour (each row's first pixel).
+static void picture_columns(int *first, int *last) {
+    int w = g_mainwin_kimage.a2_width, h = g_mainwin_kimage.a2_height;
+    uint32_t *frame = malloc((size_t)w * h * 4);
+    kegs_machine_copy_frame(frame, w, h);
+    *first = w;
+    *last = -1;
+    for (int y = BASE_MARGIN_TOP; y < BASE_MARGIN_TOP + A2_WINDOW_HEIGHT; y++) {
+        const uint32_t *row = frame + (size_t)y * w;
+        for (int x = 0; x < w; x++) {
+            if (row[x] == row[0]) continue;
+            if (x < *first) *first = x;
+            if (x > *last) *last = x;
+        }
+    }
+    free(frame);
+}
+
 static void check_keymap(void) {
     // Letters and digits: the IIgs key that types the same character.
     for (int i = 0; i < 26; i++) {
@@ -233,6 +253,29 @@ int main(int argc, char **argv) {
     test_run(120);
     if (getenv("KEGS_TEST_SHOW")) test_print_screen();
     CHECK(test_screen_has_line("]") || test_screen_contains("]_ "), "Ctrl-Reset: BASIC prompt ]");
+
+    // Where the picture sits in the frame the app shows, with a white
+    // border ($C034's low nibble) so the black screen stands out from it.
+    // The 560-pixel text screen is moved to the middle of the 704-pixel
+    // frame (KEGS draws it at 32); super hi-res, 640 wide, stays at 32.
+    {
+        const char *white = "B=PEEK(49204):POKE 49204,INT(B/16)*16+15\r";
+        for (const char *p = white; *p; p++) kegs_machine_type(*p);
+        test_run(120);
+        int first, last;
+        picture_columns(&first, &last);
+        CHECK(first == 72 && last == 72 + 560 - 1,
+              "Apple II modes centred: picture at columns %d-%d (want 72-631)", first, last);
+        const char *shr = "POKE 49193,PEEK(49193)+128\r";
+        for (const char *p = shr; *p; p++) kegs_machine_type(*p);
+        test_run(120);
+        picture_columns(&first, &last);
+        CHECK(first == 32 && last == 32 + 640 - 1,
+              "super hi-res as drawn: picture at columns %d-%d (want 32-671)", first, last);
+        const char *back = "POKE 49193,PEEK(49193)-128:POKE 49204,B\r";
+        for (const char *p = back; *p; p++) kegs_machine_type(*p);
+        test_run(120);
+    }
 
     const char *line = "PRINT 6*7\r";
     for (const char *p = line; *p; p++) kegs_machine_type(*p);

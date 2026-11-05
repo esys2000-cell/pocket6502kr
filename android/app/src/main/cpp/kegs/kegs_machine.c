@@ -342,6 +342,29 @@ int kegs_machine_frame(void) {
     return ret | g_a2_fatal_err;
 }
 
+void kegs_machine_copy_frame(uint32_t *dst, int w, int h) {
+    const Kimage *k = &g_mainwin_kimage;
+    const int shift = KEGS_APPLE_II_SHIFT;
+    for (int y = 0; y < h; y++) {
+        const word32 *src = k->wptr + (size_t)y * k->a2_width_full;
+        uint32_t *out = dst + (size_t)y * w;
+        // The 400 picture rows are 2 per Apple line; the top and bottom
+        // borders are one colour across, so they stay as drawn. KEGS sets
+        // a line's stat to -1 (super hi-res bit on) until it's drawn.
+        int row = y - BASE_MARGIN_TOP;
+        int apple_ii = row >= 0 && row < A2_WINDOW_HEIGHT &&
+                       !(g_a2_filt_stat[row / 2] & ALL_STAT_SUPER_HIRES);
+        if (apple_ii && w > shift) {
+            // The left border widens by [shift] (its own colour); the
+            // right one, 112 wide in these modes, loses as much.
+            for (int x = 0; x < shift; x++) out[x] = src[0] | 0xff000000u;
+            for (int x = shift; x < w; x++) out[x] = src[x - shift] | 0xff000000u;
+        } else {
+            for (int x = 0; x < w; x++) out[x] = src[x] | 0xff000000u;
+        }
+    }
+}
+
 void kegs_machine_new(const char *rom, const char *disk, int slot,
                       const char *disk2, int slot2) {
     pthread_mutex_lock(&s_lock);        // keys from the old machine: drop
