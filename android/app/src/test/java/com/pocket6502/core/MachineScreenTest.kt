@@ -1,5 +1,6 @@
 package com.pocket6502.core
 
+import com.pocket6502.words.ScreenArea
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -48,5 +49,20 @@ class MachineScreenTest {
         failWrite = true
         assertFalse(screen.savePicture(pic.path))
         assertEquals("the old picture stays", "2x1", pic.readText())
+    }
+
+    @Test
+    fun theTextScreenKnowsWhereTheEngineShowsIt() = runBlocking {
+        running()
+        val raw = IntArray(2 + 24 * 40) { 0xA0 }
+        raw[0] = 1
+        raw[1] = 40
+        "LAMP".forEachIndexed { x, c -> raw[2 + x] = c.code or 0x80 }
+        rig.bridge.textScreen = raw
+        // The fake's engine shows the screen in the right half of its picture.
+        rig.bridge.screenArea = ScreenArea(0.5f, 0f, 1f, 1f)
+        val text = screen.readText()!!
+        assertNull("left half is border", text.wordAt(0.01f, 0.01f))
+        assertEquals("lamp", text.wordAt(0.51f, 0.01f))
     }
 }

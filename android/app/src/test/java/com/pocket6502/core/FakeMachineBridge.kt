@@ -1,6 +1,7 @@
 package com.pocket6502.core
 
 import android.graphics.Bitmap
+import com.pocket6502.words.ScreenArea
 
 /**
  * A pretend emulator for MachineController tests: records the lifecycle calls
@@ -94,6 +95,8 @@ class FakeMachineBridge : EmulatorBridgeApi {
     var textScreen: IntArray? = null
     override fun nativeSnapshotFrame(): IntArray? = frame
     override fun nativeReadTextScreen(): IntArray? = textScreen
+    /** Where the fake engine shows the Apple's screen in its picture. */
+    override var screenArea: ScreenArea = ScreenArea.WHOLE
     /** What nativeInsertDisk / nativeInsertHardDisk return (0 = in). */
     var insertResult = 0
     override fun nativeInsertDisk(path: String, drive: Int): Int = insertResult.also { record("insert $drive") }

@@ -1,6 +1,7 @@
 package com.pocket6502.core
 
 import android.graphics.Bitmap
+import com.pocket6502.words.ScreenArea
 
 /**
  * The bridge the app talks to: forwards every call to the engine of the
@@ -72,6 +73,7 @@ object EngineBridge : EmulatorBridgeApi {
         current.nativeCopyFrameToBitmap(bitmap, force)
     override fun nativeSnapshotFrame(): IntArray? = current.nativeSnapshotFrame()
     override fun nativeReadTextScreen(): IntArray? = current.nativeReadTextScreen()
+    override val screenArea: ScreenArea get() = current.screenArea
     override fun nativeInsertDisk(path: String, drive: Int): Int = current.nativeInsertDisk(path, drive)
     override fun nativeEjectDisk(drive: Int): Int = current.nativeEjectDisk(drive)
     override fun nativeInsertHardDisk(path: String, drive: Int): Int = current.nativeInsertHardDisk(path, drive)

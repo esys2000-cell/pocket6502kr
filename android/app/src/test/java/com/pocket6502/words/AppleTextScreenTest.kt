@@ -1,5 +1,6 @@
 package com.pocket6502.words
 
+import com.pocket6502.core.KegsBridge
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -73,5 +74,37 @@ class AppleTextScreenTest {
     fun allTheWordsOnTheScreen() {
         val text = AppleTextScreen.from(screen(1, 3, "YOU SEE A BRASS LANTERN. A LANTERN!"))!!
         assertEquals(listOf("you", "see", "brass", "lantern"), text.words())
+    }
+
+    /** The IIgs's picture: the 560 × 400 screen at (72, 32) of a 704 × 462 frame. */
+    private val iigs = KegsBridge.screenArea
+
+    @Test
+    fun theIigsScreenIsTheCentredTextAreaOfKegsFrame() {
+        assertEquals(ScreenArea(72f / 704, 32f / 462, 632f / 704, 432f / 462), iigs)
+    }
+
+    @Test
+    fun aTapOnTheIigsPictureFindsTheWordInsideItsBorder() {
+        val text = AppleTextScreen.from(screen(1, 3, "YOU SEE A BRASS LANTERN HERE."), iigs)!!
+        // A frame pixel x, y as a tap on the picture.
+        fun at(px: Float, py: Float) = text.wordAt(px / 704, py / 462)
+        // Column c is at frame x 72 + 14c .. 72 + 14c + 13; row r at y 32 + 16r.
+        val row3 = 32f + 16 * 3 + 8
+        assertEquals("you", at(72f + 14 * 0 + 7, row3))
+        assertEquals("lantern", at(72f + 14 * 18 + 7, row3))
+        assertEquals("here", at(72f + 14 * 25 + 7, row3))
+        // Read across the whole frame (as before), the border's 32 rows push
+        // that tap down to row 4, under the text: no word at all.
+        val whole = AppleTextScreen.from(screen(1, 3, "YOU SEE A BRASS LANTERN HERE."))!!
+        assertNull(whole.wordAt((72f + 14 * 25 + 7) / 704, row3 / 462))
+    }
+
+    @Test
+    fun aTapOnTheIigsBorderIsNoWord() {
+        val text = AppleTextScreen.from(screen(1, 0, "LAMP"), iigs)!!
+        assertEquals("lamp", text.wordAt(80f / 704, 40f / 462))
+        assertNull(text.wordAt(60f / 704, 40f / 462))     // left border, beside LAMP
+        assertNull(text.wordAt(80f / 704, 20f / 462))     // top border, above LAMP
     }
 }

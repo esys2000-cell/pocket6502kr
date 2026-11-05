@@ -2,6 +2,7 @@ package com.pocket6502.core
 
 import android.graphics.Bitmap
 import com.pocket6502.roms.RomCatalog
+import com.pocket6502.words.ScreenArea
 import java.io.File
 
 /**
@@ -375,5 +376,21 @@ object KegsBridge : EmulatorBridgeApi {
     const val FRAME_WIDTH = 704
     /** KEGS's frame height with its status lines off (X_A2_WINDOW_HEIGHT). */
     const val FRAME_HEIGHT = 462
+
+    /**
+     * Where the text screen is in the frame the app shows: 560 pixels wide,
+     * moved to the middle (kegs_machine_copy_frame, KEGS_APPLE_II_SHIFT),
+     * and 400 rows under KEGS's 32-row top border (BASE_MARGIN_TOP).
+     */
+    private const val TEXT_LEFT = 72
+    private const val TEXT_WIDTH = 560
+    private const val TEXT_TOP = 32
+    private const val TEXT_HEIGHT = 400
+    override val screenArea = ScreenArea(
+        left = TEXT_LEFT.toFloat() / FRAME_WIDTH,
+        top = TEXT_TOP.toFloat() / FRAME_HEIGHT,
+        right = (TEXT_LEFT + TEXT_WIDTH).toFloat() / FRAME_WIDTH,
+        bottom = (TEXT_TOP + TEXT_HEIGHT).toFloat() / FRAME_HEIGHT
+    )
 
 }

@@ -34,5 +34,7 @@ class MachineScreen(
 
     /** The Apple's text screen now, or null (nothing running, or graphics only). */
     suspend fun readText(): AppleTextScreen? =
-        AppleTextScreen.from(machine.onControl { if (machine.alive) nativeReadTextScreen() else null })
+        machine.onControl {
+            if (machine.alive) nativeReadTextScreen()?.let { AppleTextScreen.from(it, screenArea) } else null
+        }
 }

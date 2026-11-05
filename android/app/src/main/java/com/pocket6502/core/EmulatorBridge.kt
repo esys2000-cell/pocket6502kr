@@ -1,6 +1,7 @@
 package com.pocket6502.core
 
 import android.graphics.Bitmap
+import com.pocket6502.words.ScreenArea
 
 interface EmulatorBridgeApi {
     fun nativeInit(
@@ -78,6 +79,8 @@ interface EmulatorBridgeApi {
     fun nativeSnapshotFrame(): IntArray?
     /** WORDS: [flags, columns, 24 × columns screen bytes] of the text screen ([AppleTextScreen]). */
     fun nativeReadTextScreen(): IntArray? = null
+    /** Where the Apple's screen sits in this engine's frame (WORDS maps taps with it). */
+    val screenArea: ScreenArea get() = ScreenArea.WHOLE
     fun nativeInsertDisk(path: String, drive: Int = 1): Int
     fun nativeEjectDisk(drive: Int = 1): Int
     fun nativeInsertHardDisk(path: String, drive: Int = 1): Int
