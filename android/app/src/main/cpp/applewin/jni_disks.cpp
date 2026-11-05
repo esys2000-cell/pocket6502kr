@@ -10,12 +10,42 @@ extern "C" {
 // between two frames. (They used to stop and restart that thread, which
 // could race with nativeStop.) A disk swap never restarts the machine:
 // multi-disk games expect the running machine to see the new media.
+// AppleWin's reason a disk image was refused, in words for the user
+// (ImageError_e, DiskImage.h).
+static const char *imageErrorText(ImageError_e err) {
+    switch (err) {
+        case eIMAGE_ERROR_BAD_SIZE:
+            return "its size isn't a 5.25\" disk's";
+        case eIMAGE_ERROR_UNSUPPORTED:
+        case eIMAGE_ERROR_BAD_FILE:
+        case eIMAGE_ERROR_BAD_POINTER:
+            return "it isn't a 5.25\" disk image the Apple II can read";
+        case eIMAGE_ERROR_UNSUPPORTED_HDV:
+            return "it's a hard disk image: it goes in the HD drive";
+        case eIMAGE_ERROR_GZ:
+        case eIMAGE_ERROR_ZIP:
+        case eIMAGE_ERROR_UNABLE_TO_OPEN_GZ:
+        case eIMAGE_ERROR_UNABLE_TO_OPEN_ZIP:
+            return "the archive couldn't be unpacked";
+        case eIMAGE_ERROR_REJECTED_MULTI_ZIP:
+            return "the .zip holds more than one disk";
+        case eIMAGE_ERROR_UNABLE_TO_OPEN:
+        case eIMAGE_ERROR_FAILED_TO_GET_PATHNAME:
+            return "the file couldn't be opened";
+        default:
+            return "the Apple II couldn't use it";
+    }
+}
+
+// Returns 0, -1 not running, -2 no disk card, -3 the image was refused
+// (why: nativeGetLastError()).
 JNIEXPORT jint JNICALL
 Java_com_pocket6502_core_AppleWinBridge_nativeInsertDisk(JNIEnv *env, jobject, jstring path, jint drive) {
     const std::string diskPath = jstringToString(env, path);
     std::lock_guard<std::mutex> lifecycle(gLifecycleMutex);
     std::lock_guard<std::mutex> lock(gEmuMutex);
     if (!gInitialized) return -1;
+    setLastError("");
     LOGI("Hot-swapping disk (drive %d): %s", drive, diskPath.c_str());
     // A disk swap ends START A PROGRAM: it was for the disk that booted.
     autostart::cancel();
@@ -32,6 +62,7 @@ Java_com_pocket6502_core_AppleWinBridge_nativeInsertDisk(JNIEnv *env, jobject, j
         driveNum, diskPath, IMAGE_USE_FILES_WRITE_PROTECT_STATUS, IMAGE_DONT_CREATE);
     if (err != eIMAGE_ERROR_NONE) {
         LOGE("InsertDisk error: %d", err);
+        setLastError(imageErrorText(err));
         return -3;
     }
     return 0;

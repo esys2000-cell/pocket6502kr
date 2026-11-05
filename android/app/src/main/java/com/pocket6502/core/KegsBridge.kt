@@ -284,7 +284,8 @@ object KegsBridge : EmulatorBridgeApi {
         if (drive == 1) eject(HD_INDEX) else NOT_SUPPORTED
 
     private fun insert(index: Int, path: String): Int {
-        if (index !in placed.indices) return NOT_SUPPORTED
+        bridgeError = null   // a failure below says its own reason
+        if (index !in placed.indices) return fail("The IIgs has no drive $index")
         val isPacked = KegsDiskUnpack.isPacked(path)
         val mount = mountable(path) ?: return NOT_SUPPORTED
         val old = synchronized(placedLock) { unpacked[index].also { unpacked[index] = if (isPacked) File(mount) else null } }

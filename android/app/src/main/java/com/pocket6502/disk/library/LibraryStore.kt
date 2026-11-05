@@ -32,8 +32,9 @@ class LibraryStore(context: Context) {
         /** Disk file name → its size in bytes, when the listing gave one. */
         val sizes: Map<String, Long> = emptyMap(),
         /**
-         * Disk file name → the IIgs file check's result ([com.pocket6502.core.IigsDisk.hasIigsFiles]),
-         * done when its card was opened or booted; kept while the file's size stays the same.
+         * Disk file name → whether it's a IIgs disk, found by opening it
+         * ([GameLibrary.iigsGame]: 3.5" by its size, else by its files) when
+         * its card was opened or booted; kept while the file's size stays the same.
          */
         val iigsChecks: Map<String, IigsCheck> = emptyMap()
     ) {
@@ -56,6 +57,21 @@ class LibraryStore(context: Context) {
         /** The checks still true of [newSizes] (an UPDATE): a file's check goes when its size changes. */
         fun checksStillValid(newSizes: Map<String, Long>): Map<String, IigsCheck> =
             iigsChecks.filter { (name, c) -> (newSizes[name] ?: -1L) == c.size }
+
+        /** True when a disk has no size: a folder built before sizes were kept, or a download. */
+        val missesSizes: Boolean get() = files.any { (name, _) -> name !in sizes }
+
+        /**
+         * This with the sizes [listed] (a listing of the folder) gives for its
+         * disks that have none; null when it gives none. Files aren't added or
+         * dropped: that's UPDATE's.
+         */
+        fun withListedSizes(listed: Map<String, Long>): Snapshot? {
+            val found = files.mapNotNull { (name, _) ->
+                if (name in sizes) null else listed[name]?.takeIf { it > 0 }?.let { name to it }
+            }
+            return if (found.isEmpty()) null else copy(sizes = sizes + found)
+        }
     }
 
     /** One disk's IIgs file check: its size when checked, and the answer. */

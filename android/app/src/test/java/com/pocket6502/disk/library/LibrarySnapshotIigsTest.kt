@@ -52,4 +52,33 @@ class LibrarySnapshotIigsTest {
         val checked = s.copy(iigsChecks = mapOf("Downloaded.po" to IigsCheck(-1L, iigs = true)))
         assertEquals(setOf("downloaded.po"), checked.iigsDisks())
     }
+
+    /**
+     * A folder built before sizes were kept (the bug of 2026-11-05: its IIgs
+     * disks had no badge, and BOOT put them in the IIe): one listing gives
+     * them, and its 3.5" disks are IIgs disks from then on.
+     */
+    @Test
+    fun anOlderFolderGetsItsSizesFromAListing() {
+        val old = snapshot(mapOf("1942.2mg" to -1L, "Arkanoid.po" to -1L, "Karateka.dsk" to 143_360L))
+        assertTrue(old.missesSizes)
+        assertEquals(emptySet<String>(), old.iigsDisks())
+
+        val listed = mapOf("1942.2mg" to 819_264L, "Arkanoid.po" to 819_200L, "Karateka.dsk" to 999L, "New.dsk" to 143_360L)
+        val filled = old.withListedSizes(listed)!!
+        assertFalse(filled.missesSizes)
+        assertEquals(setOf("1942.2mg", "arkanoid.po"), filled.iigsDisks())
+        // A size it had stays; a file it didn't list isn't added (that's UPDATE's).
+        assertEquals(143_360L, filled.sizeOf("Karateka.dsk"))
+        assertEquals(old.files, filled.files)
+    }
+
+    @Test
+    fun aListingWithNothingNewChangesNothing() {
+        val s = snapshot(mapOf("A.po" to -1L))
+        assertEquals(null, s.withListedSizes(emptyMap()))
+        // The storage gave no size (0): still unknown.
+        assertEquals(null, s.withListedSizes(mapOf("A.po" to 0L)))
+        assertEquals(null, snapshot(mapOf("A.po" to 819_200L)).withListedSizes(mapOf("A.po" to 1L)))
+    }
 }

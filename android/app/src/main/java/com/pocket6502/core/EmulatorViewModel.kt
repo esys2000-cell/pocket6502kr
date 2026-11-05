@@ -1191,8 +1191,10 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             }
             if (result != 0) {
                 diskSlots.ejectDisk(targetDrive)
-                messages += if (isHardDisk) "HD insert failed (code $result)"
-                else "Disk insert failed (code $result)"
+                // The engine says why (AppleWin's image error, KEGS's "no free drive").
+                val why = bridge.nativeGetLastError().ifEmpty { "error $result" }
+                messages += if (isHardDisk) "Couldn't put $fileName in the hard disk drive: $why."
+                else "Couldn't put $fileName in the drive: $why."
             }
         }
         syncDiskPathState()

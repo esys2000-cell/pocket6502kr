@@ -210,7 +210,27 @@ class GameLibrary(private val context: Context, private val scope: CoroutineScop
             ) {
                 folderChanged = true
             }
+            if (snapshot.missesSizes) fillMissingSizes(newFolder)
         }
+    }
+
+    /**
+     * Gives the disks of [target]'s saved list that have no size theirs, from
+     * one listing of the folder (BUILD's), and rebuilds the cards: 3.5" IIgs
+     * disks get their badge without an UPDATE. Only where the IIgs is
+     * offered, the one use of the sizes ([iigsDisks]).
+     */
+    private suspend fun fillMissingSizes(target: Folder) {
+        if (!AppleModel.IIGS.offered) return
+        val listed = withContext(Dispatchers.IO) {
+            FolderLister.list(context, target.treeUri, target.documentId)
+        }?.filter { !it.isDirectory }?.associate { it.name to it.size } ?: return
+        val updated = withContext(Dispatchers.IO) {
+            saveLock.withLock {
+                store.snapshot(target.key)?.withListedSizes(listed)?.also { store.saveSnapshot(target.key, it) }
+            }
+        } ?: return
+        if (folder == target) applySnapshot(target, updated)
     }
 
     /** BUILD, UPDATE and REFRESH: list the folder and make its cards. */
@@ -453,25 +473,34 @@ class GameLibrary(private val context: Context, private val scope: CoroutineScop
                 val snapshot = store.snapshot(target.key) ?: return@withLock null
                 val unchecked = names.filter(snapshot::needsIigsCheck)
                 if (unchecked.isEmpty()) return@withLock null
-                val checks = unchecked.associateWith { name ->
-                    LibraryStore.IigsCheck(snapshot.sizeOf(name), hasIigsFiles(name))
-                }
-                val updated = snapshot.copy(iigsChecks = snapshot.iigsChecks + checks)
+                val looked = unchecked.mapNotNull { name -> lookAt(name)?.let { name to it } }.toMap()
+                if (looked.isEmpty()) return@withLock null
+                val updated = snapshot.copy(
+                    // statSize is -1 when the storage doesn't say: no size kept then.
+                    sizes = snapshot.sizes + looked.mapValues { it.value.size }.filterValues { it > 0 },
+                    iigsChecks = snapshot.iigsChecks + looked
+                )
                 store.saveSnapshot(target.key, updated)
-                updated.takeIf { checks.values.any { it.iigs } }
+                updated.takeIf { looked.values.any { it.iigs } }
             }
         } ?: return false
         if (folder == target) applySnapshot(target, found)
         return true
     }
 
-    /** [IigsDisk.hasIigsFiles] of the folder's disk [fileName], read in place; false when it can't be opened. */
-    private fun hasIigsFiles(fileName: String): Boolean {
-        val uri = fileUri(fileName) ?: return false
-        val fd = runCatching { context.contentResolver.openFileDescriptor(uri, "r") }.getOrNull() ?: return false
+    /**
+     * Opens the folder's disk [fileName] once: its size (a disk listed without
+     * one, from a download or an older folder), and whether it's a IIgs disk:
+     * 3.5" by that size, else by its files ([IigsDisk]). Null when it can't be opened.
+     */
+    private fun lookAt(fileName: String): LibraryStore.IigsCheck? {
+        val uri = fileUri(fileName) ?: return null
+        val fd = runCatching { context.contentResolver.openFileDescriptor(uri, "r") }.getOrNull() ?: return null
         // The stream owns the descriptor: closing it closes the descriptor.
-        return android.os.ParcelFileDescriptor.AutoCloseInputStream(fd).channel.use { channel ->
-            IigsDisk.hasIigsFiles(fileName, channel)
+        return android.os.ParcelFileDescriptor.AutoCloseInputStream(fd).use { stream ->
+            val size = fd.statSize
+            val iigs = IigsDisk.isThreeAndAHalf(fileName, size) || IigsDisk.hasIigsFiles(fileName, stream.channel)
+            LibraryStore.IigsCheck(size, iigs)
         }
     }
 
