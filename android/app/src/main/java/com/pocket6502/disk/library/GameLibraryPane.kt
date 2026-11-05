@@ -212,15 +212,15 @@ fun GameLibraryPane(
                 // Card ids come from saved edits too: never let a repeat crash the grid.
                 items(shown.size, key = { gameKeys[it] }) { index ->
                     val game = shown[index]
-                    val mark = when {
-                        currentDiskPath != null && game.presentDisks.any { it.fileName == currentDiskPath } -> "IN D1"
-                        currentDisk2Path != null && game.presentDisks.any { it.fileName == currentDisk2Path } -> "IN D2"
-                        currentHdPath != null && game.presentDisks.any { it.fileName == currentHdPath } -> "IN HD"
+                    val drive = when {
+                        currentDiskPath != null && game.presentDisks.any { it.fileName == currentDiskPath } -> "D1"
+                        currentDisk2Path != null && game.presentDisks.any { it.fileName == currentDisk2Path } -> "D2"
+                        currentHdPath != null && game.presentDisks.any { it.fileName == currentHdPath } -> "HD"
                         else -> null
                     }
                     GameCard(
                         game = game,
-                        driveMark = mark,
+                        inDrive = drive,
                         picture = library.pictureFile(game),
                         pictureStamp = library.pictureStamp(game),
                         onClick = { onCardTap(game) { openGameId = it } }
