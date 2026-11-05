@@ -1,0 +1,306 @@
+package com.pocket6502.core
+
+import com.pocket6502.disk.DiskSlotManager
+import com.pocket6502.disk.GameBookmark
+import com.pocket6502.disk.RunningGame
+import com.pocket6502.roms.RomStatus
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/** The ROM side of a boot ([RomSetup] and the ROM screen in the app; a fake in tests). */
+interface BootRoms {
+    /**
+     * Re-imports the ROMs from the user's ROM folder and shows the outcome;
+     * whether booting [modelId] can go ahead (see [RomSetup.beforeBoot]).
+     */
+    suspend fun beforeBoot(modelId: Int, hardDisk: Boolean): RomSetup.BootCheck
+    fun missing(modelId: Int, hardDisk: Boolean): List<RomStatus>
+    /** Opens the ROM screen with [message]. */
+    fun showSetup(message: String)
+    /** Where the engine reads [modelId]'s ROMs; null when they're built into the app. */
+    fun directoryFor(modelId: Int): String?
+}
+
+/** Before a IIgs start: the System disk goes in D1 when the game needs it ([IigsSystemDiskStarter.prepareStart]). */
+fun interface SystemDiskStep {
+    suspend fun prepareStart(): IigsSystemDiskStarter.Prepared
+}
+
+/** BOOT on a game card: what to start and how ([MachineBoot.bootGame]). */
+data class GameBoot(
+    val uri: String,
+    val name: String,
+    val folderPath: String?,
+    val hardDisk: Boolean,
+    /** Drives whose disks belong to this game and stay in. */
+    val keepDrives: Set<Int>,
+    val title: String?,
+    val gameDisks: Set<String>,
+    /** A IIgs game (the catalog says so): it starts on the IIgs, any other on a II / IIe. */
+    val isIIgsGame: Boolean,
+    /** START A PROGRAM: start this file instead of the disk's menu. */
+    val autoStart: AutoStart.Target? = null
+)
+
+/**
+ * Starting and stopping the machine: cold boot, RESET, switching model,
+ * BOOT on a game card, and the IIgs System disk step before a IIgs start.
+ * Every function but [warmReset] runs inside [MachineController.exclusive]
+ * (the caller holds it), so only one start or stop is ever in flight.
+ */
+class MachineBoot(
+    private val machine: MachineController,
+    private val drives: Drives,
+    private val disks: DiskOperations,
+    private val ui: UiFeedback,
+    private val display: DriveDisplay,
+    private val polls: MachinePolls,
+    private val roms: BootRoms,
+    private val systemDisk: SystemDiskStep,
+    /** Makes a model the current one (kept, with its speeds). */
+    private val useModel: (AppleModel) -> Unit,
+    /** The app's CAPS LOCK, given to every new machine. */
+    private val capsLock: () -> Boolean,
+    /** A machine has just started (the settings read it back, e.g. the IIgs Mockingboard). */
+    private val onStarted: suspend () -> Unit,
+    private val io: CoroutineDispatcher = Dispatchers.IO
+) {
+    /** Stops the running machine, if any. */
+    suspend fun stop() {
+        polls.stop()
+        ui.update { it.copy(nativeReady = false, emuRunning = false, runningGame = null) }
+        machine.stop()
+        // The poll's last word was "idle": show what the disks keep instead.
+        display.showKeptWriteProtect()
+    }
+
+    /**
+     * Stops the machine and writes the disks back to the user's files: with
+     * every image closed, the working copies are complete. Returns what to
+     * tell the user about the write-back.
+     */
+    suspend fun stopAndWriteBack(): List<String> {
+        stop()
+        return writeBackMessages(withContext(io) { drives.writeBackAll() })
+    }
+
+    /** What a cold boot or RESET starts (see [RunningGame.fromDrives]). */
+    fun gameFromDrives(): RunningGame? = RunningGame.fromDrives(
+        hdDisk = drives.fileName(DiskSlotManager.DRIVE_HD), hdPath = drives.folderPath(DiskSlotManager.DRIVE_HD),
+        d1Disk = drives.fileName(DiskSlotManager.DRIVE_1), d1Path = drives.folderPath(DiskSlotManager.DRIVE_1),
+        current = ui.current.runningGame
+    )
+
+    /** The game a save was made from; older saves fall back to their disks. */
+    fun gameFromBookmark(b: GameBookmark): RunningGame? = RunningGame.fromBookmark(b, ::gameFromDrives)
+
+    /** Picks up a hard-disk ROM newly added to the ROM folder; what it found is shown. */
+    suspend fun refreshHardDiskRoms() {
+        roms.beforeBoot(ui.current.appleModel.nativeId, hardDisk = true).warning?.let(ui::report)
+    }
+
+    /**
+     * Checks the ROMs for the machine and its drives ([BootRoms.beforeBoot]),
+     * then runs [start]. Its warnings after the ROMs', or null when the ROMs
+     * stop it.
+     */
+    suspend fun withRoms(start: suspend () -> List<String>): List<String>? {
+        val hardDisk = drives.workingCopy(DiskSlotManager.DRIVE_HD) != null
+        val romSync = roms.beforeBoot(ui.current.appleModel.nativeId, hardDisk)
+        if (!romSync.canBoot) return null
+        return listOfNotNull(romSync.warning) + start()
+    }
+
+    /** [withRoms], then [boot]: the warnings to show, or null when the ROMs stopped it. */
+    suspend fun bootDrives(
+        game: RunningGame?,
+        autoStart: AutoStart.Target? = null,
+        afterInit: (EmulatorBridgeApi.() -> List<String>)? = null
+    ): List<String>? = withRoms { boot(game, autoStart, afterInit) }
+
+    /**
+     * Powers on with the disks the user put in the drives, replacing any
+     * running machine. On the IIgs a game that can't start itself gets the
+     * System disk in D1 first ([SystemDiskStep]). Not for a save state: that
+     * starts with the drives it was saved with ([start]).
+     */
+    suspend fun boot(
+        game: RunningGame?,
+        autoStart: AutoStart.Target? = null,
+        afterInit: (EmulatorBridgeApi.() -> List<String>)? = null
+    ): List<String> {
+        // The System disk step reads and moves the drives' disks: no machine may have them open.
+        if (machine.alive) stop()
+        val systemDiskWarnings = if (ui.current.appleModel == AppleModel.IIGS) prepareIigsStart() else emptyList()
+        return systemDiskWarnings + start(game, autoStart, afterInit)
+    }
+
+    /**
+     * Starts a machine with the disks in the drives as they are, replacing
+     * any running one. [afterInit] runs on the control thread after settings
+     * are applied and before the first frame (e.g. to load a save state); it
+     * returns warnings.
+     */
+    suspend fun start(
+        /** What this start runs (work it out before: stopping clears it). */
+        game: RunningGame?,
+        /** START A PROGRAM: the file to start instead of the disk's menu, this boot only. */
+        autoStart: AutoStart.Target? = null,
+        afterInit: (EmulatorBridgeApi.() -> List<String>)? = null
+    ): List<String> {
+        if (machine.alive) stop()
+        val hdFile = drives.workingCopy(DiskSlotManager.DRIVE_HD)
+        val modelId = ui.current.appleModel.nativeId
+        val missing = roms.missing(modelId, hardDisk = hdFile != null)
+        if (missing.isNotEmpty()) {
+            ui.update { it.copy(emuRunning = false) }
+            roms.showSetup(RomSetup.missingMessage("Missing required ROMs: ", missing))
+            return emptyList()
+        }
+        val current = ui.current
+        val config = MachineConfig(
+            diskPath = drives.workingCopy(DiskSlotManager.DRIVE_1)?.absolutePath,
+            disk2Path = drives.workingCopy(DiskSlotManager.DRIVE_2)?.absolutePath,
+            hdPath = hdFile?.absolutePath,
+            modelId = modelId,
+            romDirectory = roms.directoryFor(modelId),
+            videoModeIndex = current.videoMode.nativeIndex,
+            speedPercent = current.speedPercent,
+            speakerVolumePercent = current.speakerVolumePercent,
+            mockingboardVolumePercent = current.mockingboardVolumePercent,
+            audioMuted = current.audioMuted,
+            autoStart = autoStart,
+            drive1Protected = drives.isWriteProtected(DiskSlotManager.DRIVE_1),
+            drive2Protected = drives.isWriteProtected(DiskSlotManager.DRIVE_2),
+            capsLock = capsLock()
+        )
+        when (val result = machine.start(config, afterInit)) {
+            is StartResult.Failed -> {
+                ui.update { it.copy(emuRunning = false) }
+                val nativeErr = result.error
+                if (nativeErr.startsWith("Missing required user-supplied ROM:")) roms.showSetup(nativeErr)
+                else ui.report("Emulator initialization failed: $nativeErr")
+                return emptyList()
+            }
+            is StartResult.Started -> {
+                // A game is running: the CONTINUE offer has had its chance
+                // (the session is still in ▶ LOAD as AUTOSAVE SESSION).
+                ui.update { it.copy(
+                    nativeReady = true, emuRunning = true, runningGame = game,
+                    sessionOffer = null
+                ) }
+                polls.startDiskActivity()
+                if (autoStart != null) polls.watchAutoStart(autoStart)
+                onStarted()
+                return result.warnings
+            }
+        }
+    }
+
+    /**
+     * Makes [model] the current one, once its ROMs are there; false, with ROM
+     * setup open, when they aren't. Doesn't restart the machine: the caller does.
+     */
+    suspend fun switchModel(model: AppleModel, hardDisk: Boolean): Boolean {
+        val romSync = roms.beforeBoot(model.nativeId, hardDisk)
+        if (!romSync.canBoot) return false
+        val missing = roms.missing(model.nativeId, hardDisk)
+        if (missing.isNotEmpty()) {
+            roms.showSetup(RomSetup.missingMessage("The ${model.label} requires: ", missing))
+            return false
+        }
+        useModel(model)
+        romSync.warning?.let(ui::report)
+        return true
+    }
+
+    /**
+     * BOOT a game: puts the disk in D1 (or the hard disk), takes out disks of
+     * other games from the other drives (those not in [GameBoot.keepDrives]),
+     * then restarts the machine, or starts it if it isn't running. A hard
+     * disk left in slot 7 would boot instead of D1, so it's taken out too.
+     * The card's title and disk file names become the running game, so saves
+     * are named after it whatever is swapped in.
+     */
+    suspend fun bootGame(request: GameBoot) {
+        val drive = if (request.hardDisk) DiskSlotManager.DRIVE_HD else DiskSlotManager.DRIVE_1
+        // The machine follows the game (AppleModel.forGame). Switching
+        // engines stops the old machine first, so the new disk isn't put in
+        // a drive that can't take it (an 800K disk in AppleWin's Disk II).
+        val model = AppleModel.forGame(request.isIIgsGame, ui.current.appleIIModel)
+        val switching = model != ui.current.appleModel
+        if (switching) {
+            if (!switchModel(model, request.hardDisk)) return
+            if (machine.alive) stop()
+        } else if (request.hardDisk) {
+            refreshHardDiskRoms()
+        }
+        if (!disks.insert(request.uri, request.name, drive, request.folderPath)) return
+        val others = listOf(DiskSlotManager.DRIVE_1, DiskSlotManager.DRIVE_2, DiskSlotManager.DRIVE_HD)
+            .filter { it != drive && it !in request.keepDrives && drives.hasDisk(it) }
+        for (other in others) disks.eject(other)
+        // A reset is enough for a floppy. A hard disk needs a full restart:
+        // the HDD card added to a running machine has no slot 7 ROM mapped
+        // (AppleWin maps card ROMs at start-up only), so a reset would
+        // boot the floppy in slot 6 instead. Taking a hard disk out also
+        // restarts, so the machine comes up without the HDD card.
+        // START A PROGRAM is armed when the machine is built, so it always restarts.
+        // The IIgs's reset doesn't start the disks (MachineController.resetStartsDisks).
+        // A new model is a new machine.
+        val restart = switching || request.hardDisk || DiskSlotManager.DRIVE_HD in others ||
+            request.autoStart != null || !machine.resetStartsDisks
+        val game = RunningGame(request.title, request.name, request.folderPath, request.gameDisks)
+        if (machine.alive && !restart) {
+            machine.warmReset()
+            ui.update { it.copy(runningGame = game) }
+        } else if (switching) {
+            // switchModel checked the new model's ROMs just now.
+            ui.report(boot(game, request.autoStart))
+        } else {
+            bootDrives(game, request.autoStart)?.let(ui::report)
+        }
+    }
+
+    /** What RESET does now (see [MachineController.resetAction]). */
+    fun resetAction(): ResetAction = machine.resetAction(
+        running = ui.current.emuRunning,
+        hardDiskInDrive = drives.hasDisk(DiskSlotManager.DRIVE_HD)
+    )
+
+    /** RESET on a running machine. It starts what's in the drives: that becomes the running game. */
+    suspend fun warmReset() {
+        ui.update { it.copy(runningGame = gameFromDrives()) }
+        machine.warmReset()
+    }
+
+    /**
+     * RESET that needs a boot: [restart] a running machine that can't reset
+     * into its drives, or start one. A start skips if something else (a save
+     * state) started a machine meanwhile.
+     */
+    suspend fun bootForReset(restart: Boolean) {
+        if (!restart && ui.current.emuRunning) return
+        bootDrives(gameFromDrives())?.let(ui::report)
+    }
+
+    /**
+     * Before a IIgs start: a game that can't start itself gets the System
+     * disk in D1 ([IigsSystemDiskStarter]). Returns what to show in the OK dialog.
+     */
+    private suspend fun prepareIigsStart(): List<String> {
+        val prepared = systemDisk.prepareStart()
+        // Only a start that used the System disk learns whether it's there.
+        when (prepared) {
+            is IigsSystemDiskStarter.Prepared.Missing -> ui.update { it.copy(iigsSystemDiskMissing = true) }
+            IigsSystemDiskStarter.Prepared.Moved -> {
+                ui.update { it.copy(iigsSystemDiskMissing = false) }
+                display.disksChanged()
+            }
+            else -> Unit
+        }
+        prepared.question?.let { q -> ui.update { it.copy(iigsSystemDiskQuestion = q) } }
+        prepared.notice?.let { ui.notice(it, long = true) }
+        return listOfNotNull(prepared.message)
+    }
+}

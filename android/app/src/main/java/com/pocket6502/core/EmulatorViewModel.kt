@@ -290,7 +290,34 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         scope = viewModelScope + Dispatchers.Default,
         alive = { nativeAlive },
         onDiskActivity = { activity -> ui.update { it.copy(diskActivity = activity) } },
-        onNotice = { text -> ui.notice(text, long = true) }
+        onNotice = { text -> ui.notice(text, long = true) },
+        log = AppLog.android("MachinePolls")
+    )
+
+    /** The ROM side of a boot: the ROM screen below, around [RomSetup]. */
+    private val bootRoms = object : BootRoms {
+        override suspend fun beforeBoot(modelId: Int, hardDisk: Boolean) = syncRomsForBoot(modelId, hardDisk)
+        override fun missing(modelId: Int, hardDisk: Boolean) = missingRoms(modelId, hardDisk)
+        override fun showSetup(message: String) = showRomSetup(message)
+        // The IIgs ROM is never bundled: KEGS always reads it from the ROM folder.
+        override fun directoryFor(modelId: Int): String? =
+            if (BuildConfig.BUNDLED_ROMS && modelId != AppleModel.IIGS.nativeId) null
+            else RomRepository.cacheDir(context).absolutePath
+    }
+
+    /** Boot, RESET, model switch, BOOT a game (see [MachineBoot]). */
+    private val boot = MachineBoot(
+        machine = machine,
+        drives = drives,
+        disks = disks,
+        ui = ui,
+        display = driveDisplay,
+        polls = polls,
+        roms = bootRoms,
+        systemDisk = { systemDisk.prepareStart() },
+        useModel = ::useModel,
+        capsLock = { keyInput.capsLockActive },
+        onStarted = ::fetchMockingboard
     )
 
     /** A boot is queued or running: further RESET taps while not running are ignored. */
@@ -409,175 +436,12 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         return check
     }
 
-    // --- Boot & lifecycle ---
-    // All of these run inside machine.exclusive, so only one start/stop is
-    // ever in flight. MachineController runs the native calls on the control thread.
+    // --- Boot & lifecycle (see [MachineBoot]) ---
 
     private fun launchMachineOp(block: suspend () -> Unit): Job =
         viewModelScope.launch { machine.exclusive { block() } }
 
-    /** Stops the running machine, if any. Call inside machine.exclusive. */
-    private suspend fun stopMachineLocked() {
-        polls.stop()
-        ui.update { it.copy(nativeReady = false, emuRunning = false, runningGame = null) }
-        machine.stop()
-        // The poll's last word was "idle": show what the disks keep instead.
-        driveDisplay.showKeptWriteProtect()
-    }
-
-    /**
-     * Stops the machine and writes the disks back to the user's files: with
-     * every image closed, the working copies are complete. Returns what to
-     * tell the user about the write-back. Call inside machine.exclusive.
-     */
-    private suspend fun stopMachineAndWriteBackLocked(): List<String> {
-        stopMachineLocked()
-        return writeBackMessages(withContext(Dispatchers.IO) { diskSlots.writeBackAll() })
-    }
-
-    /** What a cold boot or RESET starts (see [RunningGame.fromDrives]). */
-    private fun gameFromDrives(): RunningGame? = RunningGame.fromDrives(
-        hdDisk = diskSlots.currentHdPath, hdPath = diskSlots.folderPath(DiskSlotManager.DRIVE_HD),
-        d1Disk = diskSlots.currentDiskPath, d1Path = diskSlots.folderPath(DiskSlotManager.DRIVE_1),
-        current = ui.current.runningGame
-    )
-
-    /** The game a save was made from; older saves fall back to their disks. */
-    private fun gameFromBookmark(b: GameBookmark): RunningGame? = RunningGame.fromBookmark(b, ::gameFromDrives)
-
-    /**
-     * Checks the ROMs (see [syncRomsForBoot]), then boots the drives
-     * ([bootLocked]). Returns the warnings to show, or null when the ROMs
-     * stopped the boot. Call inside machine.exclusive.
-     */
-    private suspend fun bootDrivesLocked(
-        game: RunningGame?,
-        autoStart: AutoStart.Target? = null,
-        afterInit: (EmulatorBridgeApi.() -> List<String>)? = null
-    ): List<String>? = withRomsLocked { bootLocked(game, autoStart, afterInit) }
-
-    /**
-     * Checks the ROMs for the machine and its drives (see [syncRomsForBoot]),
-     * then runs [start]. Its warnings after the ROMs', or null when the ROMs
-     * stop it.
-     */
-    private suspend fun withRomsLocked(start: suspend () -> List<String>): List<String>? {
-        val hardDisk = diskSlots.cachedDisk(DiskSlotManager.DRIVE_HD) != null
-        val romSync = syncRomsForBoot(ui.current.appleModel.nativeId, hardDisk)
-        if (!romSync.canBoot) return null
-        return listOfNotNull(romSync.warning) + start()
-    }
-
-    /**
-     * Powers on with the disks the user put in the drives, replacing any
-     * running machine. On the IIgs a game that can't start itself gets the
-     * System disk in D1 first ([prepareIigsStartLocked]). Not for a save
-     * state: that starts with the drives it was saved with
-     * ([startMachineLocked]). Call inside machine.exclusive.
-     */
-    private suspend fun bootLocked(
-        game: RunningGame?,
-        autoStart: AutoStart.Target? = null,
-        afterInit: (EmulatorBridgeApi.() -> List<String>)? = null
-    ): List<String> {
-        // The System disk step reads and moves the drives' disks: no machine may have them open.
-        if (nativeAlive) stopMachineLocked()
-        val systemDiskWarnings = if (ui.current.appleModel == AppleModel.IIGS) {
-            prepareIigsStartLocked()
-        } else emptyList()
-        return systemDiskWarnings + startMachineLocked(game, autoStart, afterInit)
-    }
-
-    /**
-     * Starts a machine with the disks in the drives as they are, replacing
-     * any running one. [afterInit] runs on the control thread after settings
-     * are applied and before the first frame (e.g. to load a save state); it
-     * returns warnings. Call inside machine.exclusive.
-     */
-    private suspend fun startMachineLocked(
-        /** What this start runs (work it out before: stopping clears it). */
-        game: RunningGame?,
-        /** START A PROGRAM: the file to start instead of the disk's menu, this boot only. */
-        autoStart: AutoStart.Target? = null,
-        afterInit: (EmulatorBridgeApi.() -> List<String>)? = null
-    ): List<String> {
-        if (nativeAlive) stopMachineLocked()
-        val diskFile = diskSlots.cachedDisk(DiskSlotManager.DRIVE_1)
-        val hdFile = diskSlots.cachedDisk(DiskSlotManager.DRIVE_HD)
-        val modelId = ui.current.appleModel.nativeId
-        val missing = missingRoms(modelId, hardDisk = hdFile != null)
-        if (missing.isNotEmpty()) {
-            ui.update { it.copy(emuRunning = false) }
-            showRomSetup(RomSetup.missingMessage("Missing required ROMs: ", missing))
-            return emptyList()
-        }
-        val current = ui.current
-        val config = MachineConfig(
-            diskPath = diskFile?.absolutePath,
-            disk2Path = diskSlots.cachedDisk(DiskSlotManager.DRIVE_2)?.absolutePath,
-            hdPath = hdFile?.absolutePath,
-            modelId = modelId,
-            // The IIgs ROM is never bundled: KEGS always reads it from the ROM folder.
-            romDirectory = if (BuildConfig.BUNDLED_ROMS && modelId != AppleModel.IIGS.nativeId) null
-                else RomRepository.cacheDir(context).absolutePath,
-            videoModeIndex = current.videoMode.nativeIndex,
-            speedPercent = current.speedPercent,
-            speakerVolumePercent = current.speakerVolumePercent,
-            mockingboardVolumePercent = current.mockingboardVolumePercent,
-            audioMuted = current.audioMuted,
-            autoStart = autoStart,
-            drive1Protected = diskSlots.isWriteProtected(DiskSlotManager.DRIVE_1),
-            drive2Protected = diskSlots.isWriteProtected(DiskSlotManager.DRIVE_2),
-            capsLock = keyInput.capsLockActive
-        )
-        when (val result = machine.start(config, afterInit)) {
-            is StartResult.Failed -> {
-                val nativeErr = result.error
-                if (nativeErr.startsWith("Missing required user-supplied ROM:")) {
-                    ui.update { it.copy(emuRunning = false) }
-                    showRomSetup(nativeErr)
-                } else {
-                    ui.update { it.copy(emuRunning = false) }
-                    ui.report("Emulator initialization failed: $nativeErr")
-                }
-                return emptyList()
-            }
-            is StartResult.Started -> {
-                // A game is running: the CONTINUE offer has had its chance
-                // (the session is still in ▶ LOAD as AUTOSAVE SESSION).
-                ui.update { it.copy(
-                    nativeReady = true, emuRunning = true, runningGame = game,
-                    sessionOffer = null
-                ) }
-                polls.startDiskActivity()
-                if (autoStart != null) polls.watchAutoStart(autoStart)
-                fetchMockingboard()
-                return result.warnings
-            }
-        }
-    }
-
     // --- IIgs System disk (IIGS_DESIGN.md section 7) ---
-
-    /**
-     * Before a IIgs start: a game that can't start itself gets the System
-     * disk in D1 ([IigsSystemDiskStarter]). Returns what to show in the OK dialog.
-     */
-    private suspend fun prepareIigsStartLocked(): List<String> {
-        val prepared = systemDisk.prepareStart()
-        // Only a start that used the System disk learns whether it's there.
-        when (prepared) {
-            is IigsSystemDiskStarter.Prepared.Missing -> ui.update { it.copy(iigsSystemDiskMissing = true) }
-            IigsSystemDiskStarter.Prepared.Moved -> {
-                ui.update { it.copy(iigsSystemDiskMissing = false) }
-                driveDisplay.disksChanged()
-            }
-            else -> Unit
-        }
-        prepared.question?.let { q -> ui.update { it.copy(iigsSystemDiskQuestion = q) } }
-        prepared.notice?.let { ui.notice(it, long = true) }
-        return listOfNotNull(prepared.message)
-    }
 
     /** The System disk question was answered (either way): the game goes on as it started. */
     fun dismissIigsSystemDiskQuestion() {
@@ -596,7 +460,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                     ui.update { it.copy(iigsSystemDisk = systemDisk.chosen, iigsSystemDiskMissing = false) }
                     ui.notice("IIgs System disk: $name")
                     if (nativeAlive && ui.current.appleModel == AppleModel.IIGS && systemDisk.gameNeedsIt()) {
-                        bootDrivesLocked(gameFromDrives())?.let(ui::report)
+                        boot.bootDrives(boot.gameFromDrives())?.let(ui::report)
                     }
                 }
                 IigsSystemDiskStarter.Choice.NOT_GSOS -> ui.report(
@@ -624,25 +488,17 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun resetOrBoot() {
-        val action = machine.resetAction(
-            running = ui.current.emuRunning,
-            hardDiskInDrive = diskSlots.hasDisk(DiskSlotManager.DRIVE_HD)
-        )
+        val action = boot.resetAction()
         if (action == ResetAction.WARM_RESET) {
-            // RESET starts what's in the drives: that becomes the running game.
-            ui.update { it.copy(runningGame = gameFromDrives()) }
-            viewModelScope.launch { machine.warmReset() }
+            viewModelScope.launch { boot.warmReset() }
             return
         }
         // A fast double tap must not boot twice.
         if (bootQueued) return
         bootQueued = true
-        val restart = action == ResetAction.RESTART
         launchMachineOp {
             try {
-                // Something else (a bookmark load) may have booted meanwhile.
-                if (!restart && ui.current.emuRunning) return@launchMachineOp
-                bootDrivesLocked(gameFromDrives())?.let(ui::report)
+                boot.bootForReset(restart = action == ResetAction.RESTART)
             } finally {
                 bootQueued = false
             }
@@ -684,7 +540,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         confirmedMissing: List<String>
     ) {
         val warnings = mutableListOf<String>()
-        warnings += stopMachineAndWriteBackLocked()
+        warnings += boot.stopAndWriteBack()
 
         val mountError = withContext(Dispatchers.IO) {
             saveStateDisks.mount(bookmark, allowRollback, confirmedMissing, warnings)
@@ -699,7 +555,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         // A speed the model doesn't offer (a bookmark from another machine) keeps the model's own.
         val bookmarkSpeed = bookmark.speedPercent?.takeIf { it in ui.current.speedPresets }
         val statePath = bookmark.saveStatePath
-        val game = gameFromBookmark(bookmark)
+        val game = boot.gameFromBookmark(bookmark)
         val applyBookmark: EmulatorBridgeApi.() -> List<String> = {
             val messages = mutableListOf<String>()
             if (statePath != null) {
@@ -718,9 +574,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         }
         // A save state starts in the drives it was saved with (a IIgs game's
         // System disk already in D1); a bookmark of disks alone boots them.
-        val bootWarnings = withRomsLocked {
-            if (statePath != null) startMachineLocked(game, afterInit = applyBookmark)
-            else bootLocked(game, afterInit = applyBookmark)
+        val bootWarnings = boot.withRoms {
+            if (statePath != null) boot.start(game, afterInit = applyBookmark)
+            else boot.boot(game, afterInit = applyBookmark)
         }
         // The ROMs stopped the boot (the ROM screen says why): still show
         // what happened to the disks.
@@ -929,7 +785,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         launchMachineOp {
             if (!nativeAlive) return@launchMachineOp
             if (prefs.sessionOnStart.saves) saveSessionLocked(controls)
-            ui.report(stopMachineAndWriteBackLocked())
+            ui.report(boot.stopAndWriteBack())
             offerSessionIfAny(OfferOccasion.POWERED_OFF)
         }
     }
@@ -1024,72 +880,14 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     fun loadDiskFromUri(uri: Uri, name: String?, targetDrive: Int, folderPath: String? = null) {
         launchMachineOp {
             // Hard disks need the HDD firmware ROM: pick up a newly added one.
-            if (targetDrive == DiskSlotManager.DRIVE_HD) {
-                syncRomsForBoot(ui.current.appleModel.nativeId, hardDisk = true).warning?.let(ui::report)
-            }
+            if (targetDrive == DiskSlotManager.DRIVE_HD) boot.refreshHardDiskRoms()
             disks.insert(uri.toString(), name, targetDrive, folderPath)
         }
     }
 
-    /**
-     * BOOT a game: puts the disk in D1 (or the hard disk), takes out disks of
-     * other games from the other drives (those not in [keepDrives]), then
-     * restarts the machine, or starts it if it isn't running. A hard disk
-     * left in slot 7 would boot instead of D1, so it's taken out too.
-     * [title] and [gameDisks] (the card's title and disk file names) become
-     * the running game, so saves are named after it whatever is swapped in.
-     */
-    fun bootDisk(
-        uri: Uri,
-        name: String,
-        folderPath: String?,
-        hardDisk: Boolean,
-        keepDrives: Set<Int>,
-        title: String?,
-        gameDisks: Set<String>,
-        /** A IIgs game (the catalog says so): it starts on the IIgs, any other on a II / IIe. */
-        isIIgsGame: Boolean,
-        /** START A PROGRAM: start this file instead of the disk's menu. */
-        autoStart: AutoStart.Target? = null
-    ) {
-        launchMachineOp {
-            val drive = if (hardDisk) DiskSlotManager.DRIVE_HD else DiskSlotManager.DRIVE_1
-            // The machine follows the game (AppleModel.forGame). Switching
-            // engines stops the old machine first, so the new disk isn't put in
-            // a drive that can't take it (an 800K disk in AppleWin's Disk II).
-            val model = AppleModel.forGame(isIIgsGame, ui.current.appleIIModel)
-            val switching = model != ui.current.appleModel
-            if (switching) {
-                if (!switchModelLocked(model, hardDisk)) return@launchMachineOp
-                if (nativeAlive) stopMachineLocked()
-            } else if (hardDisk) {
-                syncRomsForBoot(ui.current.appleModel.nativeId, hardDisk = true).warning?.let(ui::report)
-            }
-            if (!disks.insert(uri.toString(), name, drive, folderPath)) return@launchMachineOp
-            val others = listOf(DiskSlotManager.DRIVE_1, DiskSlotManager.DRIVE_2, DiskSlotManager.DRIVE_HD)
-                .filter { it != drive && it !in keepDrives && drives.hasDisk(it) }
-            for (other in others) disks.eject(other)
-            // A reset is enough for a floppy. A hard disk needs a full restart:
-            // the HDD card added to a running machine has no slot 7 ROM mapped
-            // (AppleWin maps card ROMs at start-up only), so a reset would
-            // boot the floppy in slot 6 instead. Taking a hard disk out also
-            // restarts, so the machine comes up without the HDD card.
-            // START A PROGRAM is armed when the machine is built, so it always restarts.
-            // The IIgs's reset doesn't start the disks (MachineController.resetStartsDisks).
-            // A new model is a new machine.
-            val restart = switching || hardDisk || DiskSlotManager.DRIVE_HD in others || autoStart != null ||
-                !machine.resetStartsDisks
-            val game = RunningGame(title, name, folderPath, gameDisks)
-            if (nativeAlive && !restart) {
-                machine.warmReset()
-                ui.update { it.copy(runningGame = game) }
-            } else if (switching) {
-                // switchModelLocked checked the new model's ROMs just now.
-                ui.report(bootLocked(game, autoStart))
-            } else {
-                bootDrivesLocked(game, autoStart)?.let(ui::report)
-            }
-        }
+    /** BOOT on a game card (see [MachineBoot.bootGame]). */
+    fun bootDisk(request: GameBoot) {
+        launchMachineOp { boot.bootGame(request) }
     }
 
     /** See [DiskOperations.setWriteProtect]. */
@@ -1153,27 +951,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             if (requestedModelId != modelId) return@launchMachineOp
             if (modelId == ui.current.appleModel.nativeId) return@launchMachineOp
             val model = AppleModel.fromNativeIdOrDefault(modelId)
-            if (!switchModelLocked(model, hardDisk = diskSlots.currentHdPath != null)) return@launchMachineOp
-            if (nativeAlive) ui.report(bootLocked(gameFromDrives()))
+            if (!boot.switchModel(model, hardDisk = drives.hasDisk(DiskSlotManager.DRIVE_HD))) return@launchMachineOp
+            if (nativeAlive) ui.report(boot.boot(boot.gameFromDrives()))
         }
-    }
-
-    /**
-     * Makes [model] the current one, once its ROMs are there; false, with ROM
-     * setup open, when they aren't. Doesn't restart the machine: the caller
-     * does. Call inside machine.exclusive.
-     */
-    private suspend fun switchModelLocked(model: AppleModel, hardDisk: Boolean): Boolean {
-        val romSync = syncRomsForBoot(model.nativeId, hardDisk)
-        if (!romSync.canBoot) return false
-        val missing = missingRoms(model.nativeId, hardDisk)
-        if (missing.isNotEmpty()) {
-            showRomSetup(RomSetup.missingMessage("The ${model.label} requires: ", missing))
-            return false
-        }
-        useModel(model)
-        romSync.warning?.let(ui::report)
-        return true
     }
 
     fun selectVideoMode(modeIndex: Int) {
@@ -1286,7 +1066,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             ui.update { it.copy(mockingboardOn = on) }
             if (nativeAlive) {
                 ui.notice(if (on) "Mockingboard on: restarting the IIgs" else "Mockingboard off: restarting the IIgs")
-                ui.report(bootLocked(gameFromDrives()))
+                ui.report(boot.boot(boot.gameFromDrives()))
             }
         }
     }

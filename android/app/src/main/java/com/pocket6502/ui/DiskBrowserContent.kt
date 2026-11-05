@@ -16,6 +16,7 @@ import com.pocket6502.core.AppleModel
 import com.pocket6502.core.AutoStart
 import com.pocket6502.core.EmulatorUiState
 import com.pocket6502.core.EmulatorViewModel
+import com.pocket6502.core.GameBoot
 import com.pocket6502.disk.DiskBrowserViewModel
 import com.pocket6502.disk.DiskLibrary
 import com.pocket6502.disk.DiskSlotManager
@@ -69,11 +70,12 @@ fun DiskBrowserContent(
             // A card the catalog doesn't know may be a IIgs game (IigsDisk):
             // usually already checked when its page opened.
             val iigs = browser.library.iigsGame(game)
-            emulator.bootDisk(
-                uri, name, path.joinToString("/"), game.isHardDisk, keep,
+            emulator.bootDisk(GameBoot(
+                uri = uri.toString(), name = name, folderPath = path.joinToString("/"),
+                hardDisk = game.isHardDisk, keepDrives = keep,
                 title = game.fullTitle, gameDisks = game.disks.map { it.fileName }.toSet(),
                 isIIgsGame = iigs, autoStart = start
-            )
+            ))
             browser.close()
         }
     }

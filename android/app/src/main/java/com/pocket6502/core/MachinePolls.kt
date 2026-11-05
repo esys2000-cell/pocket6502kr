@@ -1,6 +1,5 @@
 package com.pocket6502.core
 
-import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -36,7 +35,8 @@ class MachinePolls(
     private val alive: () -> Boolean,
     private val onDiskActivity: (DiskActivityUi) -> Unit,
     /** A toast over the game. */
-    private val onNotice: (text: String) -> Unit
+    private val onNotice: (text: String) -> Unit,
+    private val log: AppLog
 ) {
     private var diskActivityJob: Job? = null
     private var autoStartJob: Job? = null
@@ -75,7 +75,7 @@ class MachinePolls(
             while (alive()) {
                 val result = AutoStart.Result.of(bridge.nativeGetAutoStartResult())
                 if (result != AutoStart.Result.WAITING) {
-                    Log.i(LOG_TAG, "start a program ${target.file}: $result")
+                    log.info("start a program ${target.file}: $result")
                     break
                 }
                 delay(AUTO_START_POLL_MS)
@@ -91,7 +91,6 @@ class MachinePolls(
     }
 
     private companion object {
-        const val LOG_TAG = "MachinePolls"
         const val AUTO_START_POLL_MS = 250L
     }
 }
