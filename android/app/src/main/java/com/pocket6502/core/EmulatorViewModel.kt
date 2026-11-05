@@ -131,11 +131,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     private val buzzer: Buzzer = TouchHaptics(application)
     private val appRoms = AppRoms(application, prefs)
 
-    /** The native emulator. Only [machine] and [keyInput] talk to it. */
-    /** AppleWin or KEGS, whichever runs the machine started last (see [EngineBridge]). */
-    private val bridge: EmulatorBridgeApi = EngineBridge.also {
-        KegsBridge.dataDirectory = java.io.File(application.filesDir, "kegs").absolutePath
-    }
+    /** The native emulator: AppleWin or KEGS, whichever runs the machine started last (see [EngineBridge]). Only [machine] and [keyInput] talk to it. */
+    private val bridge: EmulatorBridgeApi = EngineBridge
 
     /** What the screen is told (see [UiFeedback]). */
     private val ui = UiFeedback(
@@ -374,9 +371,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     // --- Save states (see [GameSaves]) ---
 
-    private val bookmarkManager: GameBookmarkManager by lazy {
-        GameBookmarkManager(getApplication())
-    }
+    private val bookmarkManager = GameBookmarkManager(application)
 
     /** The save states in ▶ LOAD (null until [refreshSaves] first reads them), newest first. */
     val savedGames: StateFlow<List<GameBookmark>?> get() = bookmarkManager.saves
