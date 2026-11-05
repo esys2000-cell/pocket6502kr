@@ -13,6 +13,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.pocket6502.Pocket6502Application
 import com.pocket6502.disk.DiskSlotManager
+import com.pocket6502.disk.DiskSnapshots
+import com.pocket6502.disk.DocumentDiskFolder
 import com.pocket6502.disk.GameBookmark
 import com.pocket6502.disk.GameBookmarkManager
 import com.pocket6502.disk.QuickSwapMenu
@@ -385,7 +387,10 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     /** Save states' own files (see [SaveFiles]). */
     private val saveFiles = AppSaveFiles(bookmarkManager)
 
-    private val diskExporter by lazy { SaveStateDiskExporter(getApplication(), bookmarkManager) }
+    private val diskExporter = SaveStateDiskExporter(
+        openFolder = { DocumentDiskFolder.open(getApplication(), prefs.diskFolderUri) },
+        snapshots = DiskSnapshots { bookmarkManager.diskSnapshotFile(it) }
+    )
 
     /** Loading and saving states, and the last session (see [GameSaves]). */
     private val saves = GameSaves(
@@ -418,7 +423,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     /** EXPORT DISKS, step 1: what would be written and what would be replaced. */
     suspend fun checkDiskExport(bookmark: GameBookmark): SaveStateDiskExporter.Check =
-        withContext(Dispatchers.IO) { diskExporter.check(prefs.diskFolderUri, bookmark) }
+        withContext(Dispatchers.IO) { diskExporter.check(bookmark) }
 
     /**
      * EXPORT DISKS, step 2: write the save state's disks into the disk folder.
@@ -426,7 +431,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
      */
     suspend fun exportDisks(items: List<SaveStateDiskExporter.Item>): SaveStateDiskExporter.Result =
         machine.exclusive {
-            withContext(Dispatchers.IO) { diskExporter.export(prefs.diskFolderUri, items) }
+            withContext(Dispatchers.IO) { diskExporter.export(items) }
         }
 
     /**
