@@ -60,7 +60,10 @@ class FakeMachineBridge : EmulatorBridgeApi {
     override fun nativeSetSpeakerVolume(percent: Int): Int = percent.also { record("speaker") }
     override fun nativeSetMockingboardVolume(percent: Int): Int = percent.also { record("mockingboard") }
     override fun nativeSetAudioMuted(muted: Boolean) = record("muted")
-    override fun nativeLoadState(path: String): Int = 0.also { record("loadState") }
+    /** What nativeLoadState / nativeSaveState return. */
+    var loadStateResult = 0
+    var saveStateResult = 0
+    override fun nativeLoadState(path: String): Int = loadStateResult.also { record("loadState") }
     /** What nativeSetWriteProtect returns. */
     var writeProtectResult = 0
     override fun nativeSetWriteProtect(drive: Int, on: Boolean): Int = writeProtectResult.also { record("protect $drive $on") }
@@ -85,7 +88,7 @@ class FakeMachineBridge : EmulatorBridgeApi {
     override fun nativeEjectHardDisk(drive: Int): Int = 0.also { record("eject hd") }
     override fun nativeGetDiskActivity(): IntArray? = null
     override fun nativeFlushDisks(): Int = 0.also { record("flush") }
-    override fun nativeSaveState(path: String): Int = 0
+    override fun nativeSaveState(path: String): Int = saveStateResult.also { record("saveState") }
     override fun neutralizeCustomInput() = Unit
 
     // Clipboard paste: [pasteRemaining] is what nativeGetPasteRemaining returns.

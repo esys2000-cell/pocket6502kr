@@ -2,6 +2,7 @@ package com.pocket6502.ui
 
 import android.content.Context
 import com.pocket6502.core.EmulatorViewModel
+import com.pocket6502.core.GameSaves
 import com.pocket6502.core.InputMode
 import com.pocket6502.custominput.CustomProfilesViewModel
 import com.pocket6502.disk.DiskBrowserViewModel
@@ -65,7 +66,7 @@ internal fun gameToolbarActions(
                 val controls = play.savedControls(gameViewport.gameViewportScale)
                 scope.launch {
                     val result = emulator.bookmarkCurrentGame(controls)
-                    context.toast(result.message, long = result is EmulatorViewModel.BookmarkResult.Error)
+                    context.toast(result.message, long = result is GameSaves.BookmarkResult.Error)
                 }
             },
             onLoad = { saveStates.showAll() },

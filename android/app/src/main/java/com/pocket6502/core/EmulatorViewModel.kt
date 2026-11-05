@@ -28,7 +28,6 @@ import com.pocket6502.words.AppleTextScreen
 import com.pocket6502.roms.RomRepository
 import com.pocket6502.roms.RomStatus
 import java.io.File
-import java.util.UUID
 import java.util.concurrent.Executors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -505,106 +504,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    // --- Bookmark launch ---
-
-    /**
-     * Saves the current game's disks, then checks whether loading [bookmark]
-     * would roll back any of the user's disk files. The caller must keep the
-     * emulator paused until the bookmark is launched or the launch is cancelled.
-     */
-    suspend fun prepareBookmarkLaunch(bookmark: GameBookmark): SaveStateDisks.Check =
-        machine.exclusive {
-            // Write back first, so the comparison sees what the user's files
-            // really contain, including saves made in the current session.
-            disks.writeBackAll()
-            withContext(Dispatchers.IO) { saveStateDisks.check(bookmark) }
-        }
-
-    /**
-     * Loads [bookmark]: disks and machine state together. Only call this after
-     * [prepareBookmarkLaunch]; pass [allowRollback] = true once the user has
-     * confirmed rolling back disks that changed since the bookmark, and
-     * [confirmedMissing] with the missing disk names the user already saw.
-     */
-    fun launchBookmark(
-        bookmark: GameBookmark,
-        allowRollback: Boolean,
-        confirmedMissing: List<String> = emptyList()
-    ) {
-        launchMachineOp { launchBookmarkLocked(bookmark, allowRollback, confirmedMissing) }
-    }
-
-    private suspend fun launchBookmarkLocked(
-        bookmark: GameBookmark,
-        allowRollback: Boolean,
-        confirmedMissing: List<String>
-    ) {
-        val warnings = mutableListOf<String>()
-        warnings += boot.stopAndWriteBack()
-
-        val mountError = withContext(Dispatchers.IO) {
-            saveStateDisks.mount(bookmark, allowRollback, confirmedMissing, warnings)
-        }
-        driveDisplay.disksChanged()
-        if (mountError != null) {
-            ui.report(warnings + mountError)
-            return
-        }
-
-        bookmark.appleModelId?.let { modelId -> useModel(AppleModel.fromNativeIdOrDefault(modelId)) }
-        // A speed the model doesn't offer (a bookmark from another machine) keeps the model's own.
-        val bookmarkSpeed = bookmark.speedPercent?.takeIf { it in ui.current.speedPresets }
-        val statePath = bookmark.saveStatePath
-        val game = boot.gameFromBookmark(bookmark)
-        val applyBookmark: EmulatorBridgeApi.() -> List<String> = {
-            val messages = mutableListOf<String>()
-            if (statePath != null) {
-                val result = nativeLoadState(statePath)
-                if (result != SaveStateResult.OK) {
-                    messages += "The save state could not be loaded, so the disk started " +
-                        "from the beginning. (${loadStateErrorText(result)})"
-                }
-            }
-            bookmark.videoModeIndex?.let { nativeSetVideoMode(it) }
-            bookmarkSpeed?.let { nativeSetSpeedPercent(it) }
-            bookmark.speakerVolume?.let { nativeSetSpeakerVolume(it) }
-            bookmark.mockingboardVolume?.let { nativeSetMockingboardVolume(it) }
-            bookmark.audioMuted?.let { nativeSetAudioMuted(it) }
-            messages
-        }
-        // A save state starts in the drives it was saved with (a IIgs game's
-        // System disk already in D1); a bookmark of disks alone boots them.
-        val bootWarnings = boot.withRoms {
-            if (statePath != null) boot.start(game, afterInit = applyBookmark)
-            else boot.boot(game, afterInit = applyBookmark)
-        }
-        // The ROMs stopped the boot (the ROM screen says why): still show
-        // what happened to the disks.
-        if (bootWarnings == null) {
-            ui.report(warnings)
-            return
-        }
-        warnings += bootWarnings
-        if (nativeAlive) {
-            ui.update { it.copy(
-                videoMode = bookmark.videoModeIndex?.let { idx -> VideoMode.fromIndexOrDefault(idx) } ?: it.videoMode,
-                // Older saves, and ids from a newer version, keep the current shader.
-                videoShader = ShaderCatalog.byId(bookmark.videoShaderId) ?: it.videoShader,
-                speedPercent = bookmarkSpeed ?: it.speedPercent,
-                speakerVolumePercent = bookmark.speakerVolume ?: it.speakerVolumePercent,
-                mockingboardVolumePercent = bookmark.mockingboardVolume ?: it.mockingboardVolumePercent,
-                audioMuted = bookmark.audioMuted ?: it.audioMuted
-            ) }
-            withContext(Dispatchers.IO) { bookmarkManager.updateLastPlayed(bookmark.id) }
-        }
-        ui.report(warnings)
-    }
-
-    private fun loadStateErrorText(code: Int): String = when (code) {
-        SaveStateResult.NO_FILE -> "the save state file is missing"
-        SaveStateResult.REFUSED -> bridge.nativeGetLastError().ifEmpty { "the file is damaged" }
-        else -> "error $code"
-    }
+    // --- Save states (see [GameSaves]) ---
 
     val bookmarkManager: GameBookmarkManager by lazy {
         GameBookmarkManager(getApplication())
@@ -612,11 +512,32 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     private val diskExporter by lazy { SaveStateDiskExporter(getApplication(), bookmarkManager) }
 
-    /** Saving a state after the machine state is written (see [SaveStateCapture]). */
-    private val saveStateCapture by lazy { SaveStateCapture(AppSaveStateStore(diskSlots, bookmarkManager)) }
+    /** Loading and saving states, and the last session (see [GameSaves]). */
+    private val saves = GameSaves(
+        machine = machine,
+        boot = boot,
+        disks = disks,
+        ui = ui,
+        display = driveDisplay,
+        list = AppSaveList(bookmarkManager),
+        capture = SaveStateCapture(AppSaveStateStore(diskSlots, bookmarkManager)),
+        stateDisks = SaveStateDisks(DiskSlotManagerDrives(diskSlots, bookmarkManager)),
+        useModel = ::useModel,
+        sessionMode = { prefs.sessionOnStart }
+    )
 
-    /** The disk side of loading a save state (see [SaveStateDisks]). */
-    private val saveStateDisks by lazy { SaveStateDisks(DiskSlotManagerDrives(diskSlots, bookmarkManager)) }
+    /** See [GameSaves.prepareLaunch]. The caller keeps the emulator paused until the launch or its cancel. */
+    suspend fun prepareBookmarkLaunch(bookmark: GameBookmark): SaveStateDisks.Check =
+        machine.exclusive { saves.prepareLaunch(bookmark) }
+
+    /** See [GameSaves.launch]. Only after [prepareBookmarkLaunch]. */
+    fun launchBookmark(
+        bookmark: GameBookmark,
+        allowRollback: Boolean,
+        confirmedMissing: List<String> = emptyList()
+    ) {
+        launchMachineOp { saves.launch(bookmark, allowRollback, confirmedMissing) }
+    }
 
     /** EXPORT DISKS, step 1: what would be written and what would be replaced. */
     suspend fun checkDiskExport(bookmark: GameBookmark): SaveStateDiskExporter.Check =
@@ -631,162 +552,46 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             withContext(Dispatchers.IO) { diskExporter.export(prefs.diskFolderUri, items) }
         }
 
-    sealed class BookmarkResult(val message: String) {
-        class Created(message: String) : BookmarkResult(message)
-        class Error(message: String) : BookmarkResult(message)
-    }
-
     /**
-     * Saves the running game as a bookmark: machine state, thumbnail and a
-     * copy of each disk. Runs off the main thread with the emulator held
-     * paused, and reports any failure instead of saving a broken bookmark.
+     * Saves the running game as a bookmark (see [GameSaves.saveGame]), with
+     * the emulator held paused from the moment of the tap.
      */
-    suspend fun bookmarkCurrentGame(controls: SavedControls): BookmarkResult = machine.holdingPause {
+    suspend fun bookmarkCurrentGame(controls: SavedControls): GameSaves.BookmarkResult = machine.holdingPause {
         // Hold the pause first, so the state saved is the moment of the tap
         // even if another operation is still finishing.
-        machine.exclusive { bookmarkCurrentGameLocked(controls) }
-    }
-
-    private suspend fun bookmarkCurrentGameLocked(controls: SavedControls): BookmarkResult {
-        if (!nativeAlive) return BookmarkResult.Error("Emulator not running")
-        // D1 can be empty: hard-disk games boot from HD with no floppy.
-        if (!anyDiskMounted()) return BookmarkResult.Error("No disk loaded")
-        val allBookmarks = withContext(Dispatchers.IO) { bookmarkManager.getAll() }
-        if (allBookmarks.size >= Pocket6502Constants.MAX_BOOKMARKS) {
-            return BookmarkResult.Error(
-                "Save state limit reached (${Pocket6502Constants.MAX_BOOKMARKS} max). Delete old states to save new ones."
-            )
-        }
-        val captured = captureGameLocked(UUID.randomUUID().toString(), controls, hidden = false)
-        return when (captured) {
-            is SaveStateCapture.Result.Failed -> BookmarkResult.Error(captured.message)
-            is SaveStateCapture.Result.Saved -> {
-                withContext(Dispatchers.IO) { bookmarkManager.save(captured.bookmark) }
-                BookmarkResult.Created("★ State saved!")
-            }
-        }
-    }
-
-    /**
-     * True when there's something to name a save after: a disk in a drive,
-     * or a known running game (which may have been ejected after loading:
-     * some games run from memory with no disk in any drive).
-     */
-    private fun anyDiskMounted(): Boolean {
-        val s = ui.current
-        return !s.currentDiskPath.isNullOrEmpty() || s.currentHdPath != null || s.currentDisk2Path != null ||
-            s.runningGame != null
-    }
-
-    /**
-     * Writes the running game's machine state, picture and disk copies under
-     * [id] and returns the bookmark describing them, without adding it to the
-     * list. On failure nothing is left behind. Call inside machine.exclusive and
-     * keeps the machine paused.
-     */
-    private suspend fun captureGameLocked(
-        id: String,
-        controls: SavedControls,
-        hidden: Boolean
-    ): SaveStateCapture.Result {
-        val s = ui.current
-        val saveStatePath = saveStateCapture.saveStatePathFor(id)
-        // Flush so the working disk files match the machine state captured
-        // with them, then save the state and grab the picture.
-        val (saveResult, frame) = machine.onControl {
-            nativeFlushDisks()
-            val result = nativeSaveState(saveStatePath)
-            result to nativeSnapshotFrame()
-        }
-        if (saveResult != SaveStateResult.OK) {
-            val reason = bridge.nativeGetLastError().ifEmpty { "error $saveResult" }
-            File(saveStatePath).delete()
-            return SaveStateCapture.Result.Failed("Couldn't save the state: $reason")
-        }
-        val settings = SavedSettings(
-            appleModelId = s.appleModel.nativeId,
-            videoModeIndex = s.videoMode.nativeIndex,
-            videoShaderId = s.videoShader.id,
-            speedPercent = s.speedPercent,
-            speakerVolume = s.speakerVolumePercent,
-            mockingboardVolume = s.mockingboardVolumePercent,
-            audioMuted = s.audioMuted
-        )
-        return withContext(Dispatchers.IO) {
-            saveStateCapture.finish(
-                id, frame, s.runningGame, settings, controls, hidden
-            )
-        }
+        machine.exclusive { saves.saveGame(controls) }
     }
 
     // --- Resume where you left off ---
 
-    /**
-     * The controls in use, kept up to date by the screen, so a session saved
-     * when the app leaves the screen restores them too.
-     */
-    @Volatile
-    private var sessionControls = SavedControls(null, null, null)
-
     fun setSessionControls(controls: SavedControls) {
-        sessionControls = controls
+        saves.sessionControls = controls
     }
 
     /**
-     * Saves the running game as the last session, for CONTINUE (or AUTOSAVE
-     * SESSION in ▶ LOAD) after the app was closed; with no disk in any
-     * drive, deletes it instead. Nothing when AUTOSAVE SESSION is OFF.
-     * Called when the app leaves the screen. Queued behind the disk saving
-     * that leaving already started, with the machine held paused.
+     * Saves the running game as the last session ([GameSaves.saveSession])
+     * when the app leaves the screen. Queued behind the disk saving that
+     * leaving already started, with the machine held paused.
      */
     fun saveSessionForBackground() {
-        // AUTOSAVE SESSION: OFF saves nothing. Read from the settings, not the screen
-        // state, so a change made just now counts.
-        if (!prefs.sessionOnStart.saves) return
-        val controls = sessionControls
+        if (!saves.savesSessions) return
+        val controls = saves.sessionControls
         // Take the hold now, not when the operation gets its turn.
         machine.hold()
         launchMachineOp {
             try {
-                if (nativeAlive) saveSessionLocked(controls)
+                saves.saveSession(controls)
             } finally {
                 machine.release()
             }
         }
     }
 
-    /**
-     * Saves the running game as the last session, or deletes the session when
-     * no drive has a disk. A failed save is silent: the user isn't looking
-     * (the app is leaving, or the machine is switching off), and the previous
-     * session, if any, is still intact. Call inside machine.exclusive, with a
-     * machine running; the caller checks AUTOSAVE SESSION.
-     */
-    private suspend fun saveSessionLocked(controls: SavedControls) {
-        if (!anyDiskMounted()) {
-            withContext(Dispatchers.IO) { bookmarkManager.deleteSession() }
-            return
-        }
-        val captured = captureGameLocked(bookmarkManager.newSessionId(), controls, hidden = true)
-        if (captured is SaveStateCapture.Result.Saved) {
-            withContext(Dispatchers.IO) { bookmarkManager.replaceSession(captured.bookmark) }
-        }
-    }
-
-    /**
-     * SYS → POWER OFF: switches the Apple II off, back to the start screen,
-     * leaving the disks in the drives. The game is kept as the session first
-     * (as when leaving the app, if AUTOSAVE SESSION saves), and the disks are
-     * written back to the user's files, so they can be swapped with nothing
-     * running. BOOT starts it again; CONTINUE brings the game back.
-     */
+    /** SYS → POWER OFF ([GameSaves.powerOff]): BOOT starts it again; CONTINUE brings the game back. */
     fun powerOff() {
-        val controls = sessionControls
+        val controls = saves.sessionControls
         launchMachineOp {
-            if (!nativeAlive) return@launchMachineOp
-            if (prefs.sessionOnStart.saves) saveSessionLocked(controls)
-            ui.report(boot.stopAndWriteBack())
-            offerSessionIfAny(OfferOccasion.POWERED_OFF)
+            if (saves.powerOff(controls)) offerSessionIfAny(OfferOccasion.POWERED_OFF)
         }
     }
 
@@ -827,27 +632,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         ui.update { it.copy(sessionOffer = null) }
     }
 
-    /** Why the last session is being offered: RESUME AT ONCE only applies when the app starts. */
-    private enum class OfferOccasion {
-        /** The app was opened: AUTOSAVE SESSION's setting applies as it is. */
-        APP_START,
-        /** POWER OFF: the user stopped the game on purpose, so it's offered, never resumed. */
-        POWERED_OFF
-    }
-
     private fun offerSessionIfAny(occasion: OfferOccasion) {
-        // The setting first: OFF and SAVE ONLY never look for a session,
-        // so an old one left behind can't be offered.
-        val mode = prefs.sessionOnStart
-        if (!mode.offers) return
-        val atOnce = mode == SessionOnStart.RESUME_AT_ONCE && occasion == OfferOccasion.APP_START
-        viewModelScope.launch {
-            val session = withContext(Dispatchers.IO) { bookmarkManager.getSession() }
-            // Only with nothing running: never over a game that's already going.
-            if (session != null && !nativeAlive && !ui.current.emuRunning) {
-                ui.update { it.copy(sessionOffer = SessionOffer(session, atOnce = atOnce)) }
-            }
-        }
+        viewModelScope.launch { saves.offerSession(occasion) }
     }
 
     /**

@@ -2,6 +2,7 @@ package com.pocket6502.core
 
 import android.graphics.Bitmap
 import com.pocket6502.disk.DiskSlotManager
+import com.pocket6502.disk.GameBookmark
 import com.pocket6502.disk.GameBookmarkManager
 import java.io.File
 import java.io.FileOutputStream
@@ -53,4 +54,15 @@ class AppSaveStateStore(
     override fun folderPath(drive: Int): String? = slots.folderPath(drive)
     override fun isWriteProtected(drive: Int): Boolean = slots.isWriteProtected(drive)
     override fun writeThumbnail(frame: IntArray?, path: String) { writeScreenThumbnail(frame, path) }
+}
+
+/** [SaveList] on the app's save list. */
+class AppSaveList(private val saves: GameBookmarkManager) : SaveList {
+    override fun count() = saves.getAll().size
+    override fun save(bookmark: GameBookmark) { saves.save(bookmark) }
+    override fun markPlayed(id: String) { saves.updateLastPlayed(id) }
+    override fun newSessionId() = saves.newSessionId()
+    override fun session() = saves.getSession()
+    override fun replaceSession(session: GameBookmark) { saves.replaceSession(session) }
+    override fun deleteSession() { saves.deleteSession() }
 }
