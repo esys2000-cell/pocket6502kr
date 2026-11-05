@@ -133,6 +133,20 @@ class MachineBootTest {
     }
 
     @Test
+    fun choosingAModelRestartsOnlyARunningMachine() = runBlocking {
+        boot.chooseModel(AppleModel.II)
+        assertEquals(listOf(AppleModel.II), models)
+        assertEquals("nothing was running", 0, rig.starts)
+        boot.bootDrives(null)
+        boot.chooseModel(AppleModel.II)
+        assertEquals("already the model: nothing to do", 1, rig.starts)
+        boot.chooseModel(AppleModel.IIGS)
+        assertEquals(listOf(AppleModel.II, AppleModel.IIGS), models)
+        assertEquals(2, rig.starts)
+        assertTrue(machine.alive)
+    }
+
+    @Test
     fun resetStartsWhatIsInTheDrives() = runBlocking {
         assertEquals(ResetAction.COLD_BOOT, boot.resetAction())
         drives.insert(DRIVE_1, "Karateka.dsk")

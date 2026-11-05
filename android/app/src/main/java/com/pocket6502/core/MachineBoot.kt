@@ -121,6 +121,20 @@ class MachineBoot(
         return systemDiskWarnings + start(game, autoStart, afterInit)
     }
 
+    /** Powers on again with the disks in the drives (a setting the ROM reads at power-on changed). */
+    suspend fun restart(): List<String> = boot(gameFromDrives())
+
+    /**
+     * SYS → MODEL: [model] becomes the current one and the running machine,
+     * if any, restarts as it. Nothing happens if it's already current, or
+     * its ROMs aren't there (ROM setup opens). What to tell the user.
+     */
+    suspend fun chooseModel(model: AppleModel): List<String> {
+        if (model == ui.current.appleModel) return emptyList()
+        if (!switchModel(model, hardDisk = drives.hasDisk(DiskSlotManager.DRIVE_HD))) return emptyList()
+        return if (machine.alive) restart() else emptyList()
+    }
+
     /**
      * Starts a machine with the disks in the drives as they are, replacing
      * any running one. [afterInit] runs on the control thread after settings

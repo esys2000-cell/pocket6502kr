@@ -6,7 +6,6 @@ import com.pocket6502.custominput.ControllerPrompt
 import com.pocket6502.hints.HintController
 import com.pocket6502.hints.HintStore
 import android.net.Uri
-import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -245,6 +244,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     /** Speed, sound and video mode: applied to the machine and kept (see [MachineSettings]). */
     private val settings = MachineSettings(machine, prefs)
 
+    /** SYS → MODEL, SPEED, AUDIO and VIDEO (see [MachineSettingsUi]). */
+    val machineSettings = MachineSettingsUi(ui, machine, settings, prefs, AppLog.android(LOG_TAG))
+
     /** SYS → ROMS and the ROM side of every boot (see [RomScreen]). */
     private val roms = RomScreen(ui, appRoms, appRoms, exclusive = { block -> launchMachineOp(block) })
 
@@ -278,9 +280,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         polls = polls,
         roms = roms,
         systemDisk = systemDisk,
-        useModel = ::useModel,
+        useModel = machineSettings::useModel,
         capsLock = { keyInput.capsLockActive },
-        onStarted = ::fetchMockingboard
+        onStarted = machineSettings::readMockingboard
     )
 
     /** A boot is queued or running: further RESET taps while not running are ignored. */
@@ -421,7 +423,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         list = AppSaveList(bookmarkManager),
         capture = SaveStateCapture(drives, saveFiles),
         stateDisks = SaveStateDisks(drives, saveFiles),
-        useModel = ::useModel,
+        useModel = machineSettings::useModel,
         sessionMode = { prefs.sessionOnStart }
     )
 
@@ -601,32 +603,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    // --- Settings ---
+    // --- Settings (see [machineSettings]) ---
 
-    fun setAppleModelForRestore(modelId: Int) = useModel(AppleModel.fromNativeIdOrDefault(modelId))
-
-    /**
-     * [model] is the machine from now on: kept, and SYS → SPEED shows its
-     * speeds with the pick it keeps (each machine has its own, [MachineSpeeds]).
-     * Every change of model goes through here.
-     */
-    private fun useModel(model: AppleModel) {
-        prefs.appleModelId = model.nativeId
-        if (model.isAppleII) prefs.appleIIModel = model
-        settings.rejectedSpeedPresets(model).takeIf { it.isNotEmpty() }?.let { rejected ->
-            Log.w(
-                LOG_TAG,
-                "${model.label} speed presets $rejected are outside its engine's " +
-                    "${machine.speedLimits(model)}; left out of the menu"
-            )
-        }
-        ui.update { it.copy(
-            appleModel = model,
-            appleIIModel = if (model.isAppleII) model else it.appleIIModel,
-            speedPresets = settings.speedPresets(model),
-            speedPercent = settings.speedPercent(model)
-        ) }
-    }
+    fun setAppleModelForRestore(modelId: Int) = machineSettings.useModel(AppleModel.fromNativeIdOrDefault(modelId))
 
     fun selectAppleModel(modelId: Int) {
         // Taps queue up in order; only the latest pick is applied, so a quick
@@ -634,53 +613,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         requestedModelId = modelId
         launchMachineOp {
             if (requestedModelId != modelId) return@launchMachineOp
-            if (modelId == ui.current.appleModel.nativeId) return@launchMachineOp
-            val model = AppleModel.fromNativeIdOrDefault(modelId)
-            if (!boot.switchModel(model, hardDisk = drives.hasDisk(DiskSlotManager.DRIVE_HD))) return@launchMachineOp
-            if (nativeAlive) ui.report(boot.boot(boot.gameFromDrives()))
-        }
-    }
-
-    fun selectVideoMode(modeIndex: Int) {
-        if (modeIndex == ui.current.videoMode.nativeIndex) return
-        ui.update { it.copy(videoMode = VideoMode.fromIndexOrDefault(modeIndex)) }
-        val change = settings.videoMode(modeIndex)
-        if (change is MachineSettings.Change.Failed) ui.report(change.message)
-    }
-
-    fun selectVideoShader(id: String) {
-        val spec = ShaderCatalog.byIdOrOff(id)
-        if (spec == ui.current.videoShader) return
-        ui.update { it.copy(videoShader = spec) }
-        prefs.videoShaderId = spec.id
-    }
-
-    /** Saved while dragging, so it survives the app closing mid-adjustment. */
-    fun setShaderSettingPercent(key: String, percent: Int) {
-        val value = percent.coerceIn(Pocket6502Constants.PERCENT_RANGE)
-        if (ui.current.shaderSettingPercents[key] == value) return
-        ui.update { it.copy(shaderSettingPercents = it.shaderSettingPercents + (key to value)) }
-        prefs.setShaderSettingPercent(key, value)
-    }
-
-    /** Puts every setting of [shaderId] back to its default. */
-    fun resetShaderSettings(shaderId: String) {
-        val spec = ShaderCatalog.byId(shaderId) ?: return
-        for (setting in spec.settings) {
-            setShaderSettingPercent(ShaderCatalog.settingKey(spec, setting), setting.defaultPercent)
-        }
-    }
-
-    fun selectSpeed(percent: Int) {
-        if (percent == ui.current.speedPercent) return
-        applySetting(settings.speed(ui.current.appleModel, percent)) { it.copy(speedPercent = percent) }
-    }
-
-    /** Shows [change]: the new value, or why the machine refused it. */
-    private fun applySetting(change: MachineSettings.Change, saved: (EmulatorUiState) -> EmulatorUiState) {
-        when (change) {
-            is MachineSettings.Change.Failed -> ui.report(change.message)
-            MachineSettings.Change.Saved -> ui.update(saved)
+            ui.report(boot.chooseModel(AppleModel.fromNativeIdOrDefault(modelId)))
         }
     }
 
@@ -705,60 +638,16 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     /** Stops a paste; characters already typed stay on the Apple's screen. */
     fun cancelPaste() = clipboardPaste.cancel()
 
-    fun setAudioMuted(muted: Boolean) {
-        ui.update { it.copy(audioMuted = muted) }
-        settings.audioMuted(muted)
-    }
-
-    fun selectSpeakerVolume(percent: Int) {
-        if (percent == ui.current.speakerVolumePercent) return
-        applySetting(settings.speakerVolume(percent)) { it.copy(speakerVolumePercent = percent) }
-    }
-
-    /**
-     * Reads whether the IIgs's Mockingboard is on (slot 4 in its battery
-     * RAM): after a start, and when SYS → AUDIO opens, since the IIgs's own
-     * Control Panel can change it too.
-     */
+    /** SYS → AUDIO opened: the IIgs's Control Panel may have changed the Mockingboard. */
     fun readMockingboard() {
-        viewModelScope.launch { fetchMockingboard() }
+        viewModelScope.launch { machineSettings.readMockingboard() }
     }
 
-    private suspend fun fetchMockingboard() {
-        if (ui.current.appleModel.mockingboard != AppleModel.Mockingboard.CONTROL_PANEL) return
-        val on = when (machine.onControl { nativeGetMockingboard() }) {
-            1 -> true
-            0 -> false
-            else -> null
-        }
-        ui.update { it.copy(mockingboardOn = on) }
-    }
-
-    /**
-     * SYS → AUDIO → MOCKINGBOARD on the IIgs: sets slot 4 to Your Card (the
-     * Mockingboard) or back to the mouse port, then restarts the IIgs, as
-     * the ROM reads slot 4 at power-on. Switched off, it just takes effect
-     * at the next start.
-     */
+    /** SYS → AUDIO → MOCKINGBOARD on the IIgs; the IIgs restarts to take it. */
     fun setMockingboard(on: Boolean) {
         launchMachineOp {
-            if (ui.current.appleModel.mockingboard != AppleModel.Mockingboard.CONTROL_PANEL) return@launchMachineOp
-            if (ui.current.mockingboardOn == on) return@launchMachineOp
-            if (machine.onControl { nativeSetMockingboard(on) } < 0) {
-                ui.report("Start the IIgs once, then switch the Mockingboard.")
-                return@launchMachineOp
-            }
-            ui.update { it.copy(mockingboardOn = on) }
-            if (nativeAlive) {
-                ui.notice(if (on) "Mockingboard on: restarting the IIgs" else "Mockingboard off: restarting the IIgs")
-                ui.report(boot.boot(boot.gameFromDrives()))
-            }
+            if (machineSettings.setMockingboard(on)) ui.report(boot.restart())
         }
-    }
-
-    fun selectMockingboardVolume(percent: Int) {
-        if (percent == ui.current.mockingboardVolumePercent) return
-        applySetting(settings.mockingboardVolume(percent)) { it.copy(mockingboardVolumePercent = percent) }
     }
 
     override fun onCleared() {
@@ -783,7 +672,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     // bookmarkManager, ...) must already be declared above it.
     init {
         // The kept model's speeds and its speed pick (the state above starts at normal speed).
-        useModel(ui.current.appleModel)
+        machineSettings.useModel(ui.current.appleModel)
         // The drives outlive the ViewModel (they're the app's): show what they hold.
         driveDisplay.disksChanged()
         roms.showIfMissing(ui.current.appleModel.nativeId)

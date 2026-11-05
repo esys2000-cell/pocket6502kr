@@ -46,10 +46,10 @@ internal fun gameToolbarActions(
                 releaseHeld()
                 emulator.powerOff()
             },
-            onSelectSpeed = emulator::selectSpeed,
-            onSetAudioMuted = emulator::setAudioMuted,
-            onSelectSpeakerVolume = emulator::selectSpeakerVolume,
-            onSelectMockingboardVolume = emulator::selectMockingboardVolume,
+            onSelectSpeed = emulator.machineSettings::selectSpeed,
+            onSetAudioMuted = emulator.machineSettings::setAudioMuted,
+            onSelectSpeakerVolume = emulator.machineSettings::selectSpeakerVolume,
+            onSelectMockingboardVolume = emulator.machineSettings::selectMockingboardVolume,
             onSetMockingboard = { on ->
                 releaseHeld()
                 emulator.setMockingboard(on)
@@ -115,10 +115,10 @@ internal fun gameToolbarActions(
         view = ViewActions(
             onViewportToggle = { gameViewport.gameViewportUnlocked = !gameViewport.gameViewportUnlocked },
             onViewportMax = { gameViewport.gameViewportScale = 1f },
-            onSelectVideoMode = emulator::selectVideoMode,
-            onSelectVideoShader = emulator::selectVideoShader,
-            onShaderSettingChange = emulator::setShaderSettingPercent,
-            onResetShaderSettings = emulator::resetShaderSettings
+            onSelectVideoMode = emulator.machineSettings::selectVideoMode,
+            onSelectVideoShader = emulator.machineSettings::selectVideoShader,
+            onShaderSettingChange = emulator.machineSettings::setShaderSettingPercent,
+            onResetShaderSettings = emulator.machineSettings::resetShaderSettings
         ),
         drives = DriveActions(
             onDriveTap = drives::tap,

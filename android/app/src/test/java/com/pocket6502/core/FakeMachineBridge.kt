@@ -59,6 +59,16 @@ class FakeMachineBridge : EmulatorBridgeApi {
     override fun nativeSetSpeedPercent(percent: Int): Int = percent.also { record("speed"); speedPercent = it }
     override fun nativeSetSpeakerVolume(percent: Int): Int = percent.also { record("speaker") }
     override fun nativeSetMockingboardVolume(percent: Int): Int = percent.also { record("mockingboard") }
+
+    /** Slot 4 in the IIgs battery RAM: 1 Mockingboard, 0 mouse port, -1 no IIgs to ask. */
+    var mockingboard = -1
+    override fun nativeGetMockingboard(): Int = mockingboard
+    override fun nativeSetMockingboard(on: Boolean): Int {
+        if (mockingboard < 0) return -1
+        mockingboard = if (on) 1 else 0
+        record("set mockingboard $on")
+        return 0
+    }
     override fun nativeSetAudioMuted(muted: Boolean) = record("muted")
     /** What nativeLoadState / nativeSaveState return. */
     var loadStateResult = 0

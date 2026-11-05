@@ -116,7 +116,7 @@ class PreferencesManager(context: Context) : MachineSettingsStore {
 
     // --- Machine and video ---
 
-    var appleModelId: Int
+    override var appleModelId: Int
         get() = inputPrefs.getInt(Keys.APPLE_MODEL, AppleModel.DEFAULT.nativeId)
         set(value) = inputPrefs.save { putInt(Keys.APPLE_MODEL, value) }
 
@@ -125,7 +125,7 @@ class PreferencesManager(context: Context) : MachineSettingsStore {
      * it while the IIgs is the current machine ([AppleModel.forGame]). Before
      * it was first saved, the Apple model, if that's a II / IIe.
      */
-    var appleIIModel: AppleModel
+    override var appleIIModel: AppleModel
         get() = AppleModel.fromNativeId(inputPrefs.getInt(Keys.APPLE_II_MODEL, -1))?.takeIf { it.isAppleII }
             ?: AppleModel.fromNativeId(appleModelId)?.takeIf { it.isAppleII }
             ?: AppleModel.DEFAULT
@@ -139,7 +139,7 @@ class PreferencesManager(context: Context) : MachineSettingsStore {
         set(value) = inputPrefs.save { putInt(Keys.VIDEO_MODE, value) }
 
     /** Shader catalogue id; unknown ids (e.g. from a newer version) read as OFF. */
-    var videoShaderId: String
+    override var videoShaderId: String
         get() = ShaderCatalog.byIdOrOff(inputPrefs.getString(Keys.VIDEO_SHADER, null)).id
         set(value) = inputPrefs.save { putString(Keys.VIDEO_SHADER, value) }
 
@@ -155,7 +155,7 @@ class PreferencesManager(context: Context) : MachineSettingsStore {
         }
     }
 
-    fun setShaderSettingPercent(key: String, percent: Int) {
+    override fun setShaderSettingPercent(key: String, percent: Int) {
         inputPrefs.save {
             putInt(Keys.SHADER_SETTING_PREFIX + key, percent.coerceIn(Pocket6502Constants.PERCENT_RANGE))
         }

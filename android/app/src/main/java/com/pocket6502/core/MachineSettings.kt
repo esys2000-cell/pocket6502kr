@@ -9,6 +9,13 @@ interface MachineSettingsStore {
     var speakerVolumePercent: Int
     var mockingboardVolumePercent: Int
     var videoModeIndex: Int
+    /** The machine last chosen ([AppleModel.nativeId]). */
+    var appleModelId: Int
+    /** The II / IIe last used: Apple II games start on it while the IIgs is current. */
+    var appleIIModel: AppleModel
+    var videoShaderId: String
+    /** A shader setting's slider value, keyed by [ShaderCatalog.settingKey]. */
+    fun setShaderSettingPercent(key: String, percent: Int)
 }
 
 /**
