@@ -55,6 +55,8 @@ interface EmulatorBridgeApi {
      * own; [EngineBridge] asks the engine of that model, running or not.
      */
     fun speedLimitsFor(modelId: Int): IntRange = nativeGetMinSpeedPercent()..nativeGetMaxSpeedPercent()
+    /** The frames the engine that runs [modelId] draws; like [speedLimitsFor], running or not. */
+    fun frameSizeFor(modelId: Int): FrameSize = FrameSize.APPLE_II
     fun nativeSetAudioMuted(muted: Boolean)
     fun nativeSetSpeakerVolume(percent: Int): Int
     fun nativeSetMockingboardVolume(percent: Int): Int

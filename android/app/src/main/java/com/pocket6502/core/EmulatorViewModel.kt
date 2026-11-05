@@ -221,6 +221,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     /** True while a native machine exists and accepts calls. */
     val nativeAlive: Boolean get() = machine.alive
 
+    /** The frames [model] draws: the picture's shape ([com.pocket6502.ui.GameLayout]). */
+    fun frameSize(model: AppleModel): FrameSize = machine.frameSize(model)
+
     /**
      * Native start/stop/save/load run here, off the main thread, one at a time.
      * Even if an operation is cancelled mid-way, onCleared() queues its stop

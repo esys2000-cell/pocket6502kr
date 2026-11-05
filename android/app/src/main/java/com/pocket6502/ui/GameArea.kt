@@ -101,7 +101,8 @@ internal fun GameArea(
             screenHeight = maxHeight.value,
             toolbarHeight = (toolbarHeight + wordsBarHeight).value,
             viewportScale = gameViewport.gameViewportScale,
-            keyboardOverPicture = keysOverPicture
+            keyboardOverPicture = keysOverPicture,
+            aspect = emulator.frameSize(emuState.appleModel).aspect
         )
         val stripWidth = layout.stripWidth
         val stripProfile = play.profile?.takeIf { inputMode == InputMode.TOUCHSCREEN }

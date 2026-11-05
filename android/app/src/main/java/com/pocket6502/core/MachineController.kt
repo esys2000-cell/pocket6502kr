@@ -84,6 +84,9 @@ class MachineController(
      */
     fun speedLimits(model: AppleModel): IntRange = bridge.speedLimitsFor(model.nativeId)
 
+    /** The frames [model]'s engine draws (the picture's shape); fixed, like [speedLimits]. */
+    fun frameSize(model: AppleModel): FrameSize = bridge.frameSizeFor(model.nativeId)
+
     /** A machine is running and safe to call. */
     @Volatile
     var alive = false

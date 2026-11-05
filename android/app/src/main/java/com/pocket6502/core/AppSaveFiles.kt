@@ -8,8 +8,9 @@ import java.io.FileOutputStream
 
 /**
  * Writes a native screen grab ([width, height, pixels…]) as a save-slot
- * picture: a JPEG scaled to [Pocket6502Constants.SAVE_THUMB_WIDTH] ×
- * [Pocket6502Constants.SAVE_THUMB_HEIGHT]. Returns false if nothing was written.
+ * picture: a JPEG [Pocket6502Constants.SAVE_THUMB_HEIGHT] high, as wide as
+ * the frame's shape makes it (280 for the Apple II; the IIgs's is wider,
+ * not squashed). Returns false if nothing was written.
  */
 fun writeScreenThumbnail(frame: IntArray?, path: String): Boolean {
     if (frame == null || frame.size < 2) return false
@@ -19,9 +20,8 @@ fun writeScreenThumbnail(frame: IntArray?, path: String): Boolean {
     return try {
         val full = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         full.setPixels(frame, 2, w, 0, 0, w, h)
-        val thumb = Bitmap.createScaledBitmap(
-            full, Pocket6502Constants.SAVE_THUMB_WIDTH, Pocket6502Constants.SAVE_THUMB_HEIGHT, true
-        )
+        val thumbHeight = Pocket6502Constants.SAVE_THUMB_HEIGHT
+        val thumb = Bitmap.createScaledBitmap(full, thumbnailWidth(w, h), thumbHeight, true)
         full.recycle()
         FileOutputStream(path).use {
             thumb.compress(Bitmap.CompressFormat.JPEG, Pocket6502Constants.SAVE_THUMB_JPEG_QUALITY, it)
@@ -32,6 +32,10 @@ fun writeScreenThumbnail(frame: IntArray?, path: String): Boolean {
         false
     }
 }
+
+/** A save picture's width for a [width] × [height] frame: its shape at [Pocket6502Constants.SAVE_THUMB_HEIGHT] high. */
+internal fun thumbnailWidth(width: Int, height: Int): Int =
+    Math.round(width.toFloat() * Pocket6502Constants.SAVE_THUMB_HEIGHT / height)
 
 /** [SaveFiles] in the app's save list folders. */
 class AppSaveFiles(private val saves: GameBookmarkManager) : SaveFiles {

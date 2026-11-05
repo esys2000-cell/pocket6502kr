@@ -153,7 +153,7 @@ int main(int argc, char **argv) {
                 if (d->ctl & 1) continue;
                 fprintf(g_test_out, "  #%d ctl %02x freq %04x vol %02x size %02x wave %02x",
                         o, d->ctl & 0xff, d->freq & 0xffff, d->vol & 0xff,
-                        d->wavesize & 0xff, (d->waveptr >> 8) & 0xff);
+                        d->wavesize & 0xff, d->waveptr & 0xff);
                 if (getenv("KEGS_REC_DOC_POS") && o == 0) {
                     fprintf(g_test_out, " [running %d at %u of %u, %d samples left, done to %.0f]",
                             d->running, (d->cur_acc & d->cur_mask) >> 14,

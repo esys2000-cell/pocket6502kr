@@ -2,7 +2,6 @@ package com.pocket6502.ui
 
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.pocket6502.core.Pocket6502Constants
 
 /**
  * Where the game screen's parts go, in dp, for a screen of [screenWidth] ×
@@ -20,9 +19,10 @@ class GameLayout(
     screenHeight: Float,
     toolbarHeight: Float,
     viewportScale: Float,
-    val keyboardOverPicture: Boolean
+    val keyboardOverPicture: Boolean,
+    /** The picture's width over its height: the running machine's frame ([com.pocket6502.core.FrameSize]). */
+    private val aspect: Float
 ) {
-    private val aspect = Pocket6502Constants.VIEWPORT_WIDTH.toFloat() / Pocket6502Constants.VIEWPORT_HEIGHT
 
     /** The largest picture that fits beside nothing and above the toolbar. */
     private val maxGameHeight = minOf(screenHeight - toolbarHeight, screenWidth / aspect)

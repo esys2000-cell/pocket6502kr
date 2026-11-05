@@ -22,8 +22,7 @@ object Pocket6502Constants {
     val PERCENT_RANGE = 0..100
 
     // --- Save states ---
-    /** Save-slot picture: half the 560×384 screen. */
-    const val SAVE_THUMB_WIDTH = 280
+    /** Save-slot picture: half the 560×384 screen high; its width follows the frame (writeScreenThumbnail). */
     const val SAVE_THUMB_HEIGHT = 192
     const val SAVE_THUMB_JPEG_QUALITY = 85
 

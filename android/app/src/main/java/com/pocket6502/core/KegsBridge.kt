@@ -376,6 +376,7 @@ object KegsBridge : EmulatorBridgeApi {
     const val FRAME_WIDTH = 704
     /** KEGS's frame height with its status lines off (X_A2_WINDOW_HEIGHT). */
     const val FRAME_HEIGHT = 462
+    override fun frameSizeFor(modelId: Int): FrameSize = FrameSize(FRAME_WIDTH, FRAME_HEIGHT)
 
     /**
      * Where the text screen is in the frame the app shows: 560 pixels wide,
