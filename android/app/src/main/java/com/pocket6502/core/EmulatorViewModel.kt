@@ -338,50 +338,20 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     private fun launchMachineOp(block: suspend () -> Unit): Job =
         viewModelScope.launch { machine.exclusive { block() } }
 
-    // --- IIgs System disk (IIGS_DESIGN.md section 7) ---
+    // --- IIgs System disk (see [SystemDiskScreen]) ---
 
-    /** The System disk question was answered (either way): the game goes on as it started. */
-    fun dismissIigsSystemDiskQuestion() {
-        ui.update { it.copy(iigsSystemDiskQuestion = null) }
-    }
+    private val systemDiskScreen = SystemDiskScreen(ui, systemDisk, machine, boot)
 
-    /**
-     * The disk browser picked [uri] as the System disk: kept if it starts
-     * GS/OS. A IIgs game waiting for it (it needs GS/OS and started alone)
-     * then starts again, with it.
-     */
+    fun dismissIigsSystemDiskQuestion() = systemDiskScreen.dismissQuestion()
+
     fun chooseIigsSystemDisk(uri: Uri, name: String, folderPath: String?) {
-        launchMachineOp {
-            when (systemDisk.choose(uri.toString(), name, folderPath)) {
-                IigsSystemDiskStarter.Choice.CHOSEN -> {
-                    ui.update { it.copy(iigsSystemDisk = systemDisk.chosen, iigsSystemDiskMissing = false) }
-                    ui.notice("IIgs System disk: $name")
-                    if (nativeAlive && ui.current.appleModel == AppleModel.IIGS && systemDisk.gameNeedsIt()) {
-                        boot.bootDrives(boot.gameFromDrives())?.let(ui::report)
-                    }
-                }
-                IigsSystemDiskStarter.Choice.NOT_GSOS -> ui.report(
-                    "$name doesn't start GS/OS, so it can't be the IIgs System disk.\n" +
-                        "Choose a GS/OS system disk, such as System 6.0.1."
-                )
-                IigsSystemDiskStarter.Choice.UNAVAILABLE -> ui.report(DiskOperations.unavailableMessage(name))
-            }
-        }
+        launchMachineOp { systemDiskScreen.choose(uri.toString(), name, folderPath) }
     }
 
-    /** The GS/OS row's eject: no System disk any more. */
-    fun clearIigsSystemDisk() {
-        systemDisk.clear()
-        ui.update { it.copy(iigsSystemDisk = null, iigsSystemDiskMissing = false) }
-    }
+    fun clearIigsSystemDisk() = systemDiskScreen.clear()
 
-    /** The disk browser opened: say if the chosen System disk has gone since. */
     fun checkIigsSystemDisk() {
-        val ref = systemDisk.chosen ?: return
-        viewModelScope.launch {
-            val missing = !systemDisk.chosenIsThere()
-            if (systemDisk.chosen == ref) ui.update { it.copy(iigsSystemDiskMissing = missing) }
-        }
+        viewModelScope.launch { systemDiskScreen.checkStillThere() }
     }
 
     fun resetOrBoot() {
