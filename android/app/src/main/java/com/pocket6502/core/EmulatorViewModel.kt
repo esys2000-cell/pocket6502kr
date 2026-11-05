@@ -156,6 +156,12 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     )
     val state: StateFlow<EmulatorUiState> = ui.state
 
+    /** The drives as boot, disk and save code see them (see [Drives]). */
+    private val drives: Drives = AppDrives(diskSlots)
+
+    /** What the drive bar shows between drive-light polls (see [DriveDisplay]). */
+    private val driveDisplay = DriveDisplay(drives, ui, running = { nativeAlive })
+
     /** Toasts over the game (see [UiFeedback.notices]). */
     val notices: SharedFlow<Notice> = ui.notices
 
@@ -402,7 +408,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         ui.update { it.copy(nativeReady = false, emuRunning = false, runningGame = null) }
         machine.stop()
         // The poll's last word was "idle": show what the disks keep instead.
-        showKeptWriteProtect()
+        driveDisplay.showKeptWriteProtect()
     }
 
     /**
@@ -550,8 +556,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             is IigsSystemDiskStarter.Prepared.Missing -> ui.update { it.copy(iigsSystemDiskMissing = true) }
             IigsSystemDiskStarter.Prepared.Moved -> {
                 ui.update { it.copy(iigsSystemDiskMissing = false) }
-                syncDiskPathState()
-                showKeptWriteProtect()
+                driveDisplay.disksChanged()
             }
             else -> Unit
         }
@@ -671,7 +676,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         val mountError = withContext(Dispatchers.IO) {
             saveStateDisks.mount(bookmark, allowRollback, confirmedMissing, warnings)
         }
-        syncDiskPathState()
+        driveDisplay.disksChanged()
         if (mountError != null) {
             ui.report(warnings + mountError)
             return
@@ -1055,7 +1060,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 if (nativeAlive) nativeEject(other)
                 val result = withContext(Dispatchers.IO) { diskSlots.writeBack(other) }
                 diskSlots.ejectDisk(other)
-                syncDiskPathState()
+                driveDisplay.disksChanged()
                 reportWriteBack(listOf(result))
             }
             // A reset is enough for a floppy. A hard disk needs a full restart:
@@ -1106,7 +1111,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                     // A .zip/.gz on the IIgs runs from an unpacked copy, so
                     // writes would never reach the user's file: stays protected.
                     diskSlots.setWriteProtected(drive, true)
-                    showWriteProtect(drive, true)
+                    driveDisplay.showWriteProtect(drive, true)
                     // The OK dialog: it pauses the game until it's read.
                     ui.report(
                         "This disk is zipped. The IIgs emulator runs it using a temporary unzipped copy. " +
@@ -1118,31 +1123,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 // The next drive-light poll shows what the drive really has.
                 if (result != 0) Log.w(LOG_TAG, "write protect D$drive failed ($result)")
             }
-            showWriteProtect(drive, on)
+            driveDisplay.showWriteProtect(drive, on)
         }
-    }
-
-    /** Shows [drive]'s WRITE PROTECT now rather than at the next drive-light poll. */
-    private fun showWriteProtect(drive: Int, on: Boolean) {
-        ui.update { state ->
-            val activity = state.diskActivity
-            state.copy(
-                diskActivity = if (drive == DiskSlotManager.DRIVE_1) activity.copy(drive1Protected = on)
-                else activity.copy(drive2Protected = on)
-            )
-        }
-    }
-
-    /**
-     * No machine running, so no drive-light poll: the drives show the
-     * WRITE PROTECT kept with their disks.
-     */
-    private fun showKeptWriteProtect() {
-        if (nativeAlive) return
-        ui.update { it.copy(diskActivity = it.diskActivity.copy(
-            drive1Protected = diskSlots.isWriteProtected(DiskSlotManager.DRIVE_1),
-            drive2Protected = diskSlots.isWriteProtected(DiskSlotManager.DRIVE_2)
-        )) }
     }
 
     /**
@@ -1195,7 +1177,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             // Only app storage is involved here (e.g. it's full).
             diskSlots.discardStaged(staged)
             if (diskSlots.hasDisk(targetDrive)) diskSlots.ejectDisk(targetDrive)
-            syncDiskPathState()
+            driveDisplay.disksChanged()
             ui.report(messages + "File error: ${e.message}")
             return false
         }
@@ -1215,7 +1197,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 else "Couldn't put $fileName in the drive: $why."
             }
         }
-        syncDiskPathState()
+        driveDisplay.disksChanged()
         ui.report(messages)
         return diskSlots.hasDisk(targetDrive)
     }
@@ -1231,7 +1213,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             // Ejecting closed the image, so the working copy is complete.
             val result = withContext(Dispatchers.IO) { diskSlots.writeBack(drive) }
             diskSlots.ejectDisk(drive)
-            syncDiskPathState()
+            driveDisplay.disksChanged()
             reportWriteBack(listOf(result))
         }
     }
@@ -1256,16 +1238,6 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     private fun reportWriteBack(results: List<DiskSlotManager.WriteBackResult>) {
         ui.report(writeBackMessages(results))
-    }
-
-    private fun syncDiskPathState() {
-        ui.update { it.copy(
-            currentDiskPath = diskSlots.currentDiskPath,
-            currentDisk2Path = diskSlots.currentDisk2Path,
-            currentHdPath = diskSlots.currentHdPath
-        ) }
-        // A disk put in or taken out: a new disk starts without WRITE PROTECT.
-        showKeptWriteProtect()
     }
 
     // --- Settings ---
