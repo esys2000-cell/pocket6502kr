@@ -135,14 +135,14 @@ internal fun ScreenOverlays(
             runCatching {
                 context.contentResolver.takePersistableUriPermission(treeUri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            emulator.importRomFolder(treeUri)
+            emulator.importRomFolder(treeUri.toString())
         }
     }
     SlideOverlay(visible = emuState.showRomSetup) {
         RomSetupOverlay(
             statuses = emuState.romStatuses,
             bundledRomsAvailable = BuildConfig.BUNDLED_ROMS,
-            folderLabel = emuState.romFolderUri?.lastPathSegment?.let { segment ->
+            folderLabel = emuState.romFolder?.let { Uri.parse(it).lastPathSegment }?.let { segment ->
                 segment.substringAfter(':', segment)
             }?.ifEmpty { null },
             busy = emuState.romSetupBusy,
@@ -153,7 +153,7 @@ internal fun ScreenOverlays(
                 romFolderPicker.launch(null)
             },
             onRescan = {
-                val selected = emuState.romFolderUri
+                val selected = emuState.romFolder
                 if (selected == null) {
                     emulator.showRomSetup("Select a ROM folder first.")
                 } else {

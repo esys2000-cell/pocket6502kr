@@ -12,7 +12,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.pocket6502.BuildConfig
 import com.pocket6502.Pocket6502Application
 import com.pocket6502.disk.DiskSlotManager
 import com.pocket6502.disk.GameBookmark
@@ -25,7 +24,6 @@ import com.pocket6502.input.KeyInputHandler
 import com.pocket6502.input.PreparedPaste
 import com.pocket6502.input.TouchHaptics
 import com.pocket6502.words.AppleTextScreen
-import com.pocket6502.roms.RomRepository
 import com.pocket6502.roms.RomStatus
 import java.io.File
 import java.util.concurrent.Executors
@@ -85,7 +83,8 @@ data class EmulatorUiState(
     val showRomSetup: Boolean = false,
     val romSetupBusy: Boolean = false,
     val romSetupMessage: String? = null,
-    val romFolderUri: Uri? = null,
+    /** The ROM folder the user chose (a document tree URI), or null. */
+    val romFolder: String? = null,
     val haptics: HapticsUi = HapticsUi(),
     /** Set while clipboard text is being typed into the machine. */
     val paste: PasteUi? = null,
@@ -131,6 +130,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     private val diskSlots = app.diskSlotManager
     private val hapticsStore = AppHapticsStore(prefs)
     private val buzzer: Buzzer = TouchHaptics(application)
+    private val appRoms = AppRoms(application, prefs)
 
     /** The native emulator. Only [machine] and [keyInput] talk to it. */
     /** AppleWin or KEGS, whichever runs the machine started last (see [EngineBridge]). */
@@ -149,8 +149,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             videoMode = VideoMode.fromIndexOrDefault(prefs.videoModeIndex),
             videoShader = ShaderCatalog.byIdOrOff(prefs.videoShaderId),
             shaderSettingPercents = prefs.shaderSettingPercents(),
-            romStatuses = RomRepository.statuses(application),
-            romFolderUri = prefs.romFolderUri,
+            romStatuses = appRoms.statuses(),
+            romFolder = appRoms.folder,
             sessionOnStart = prefs.sessionOnStart,
             iigsSystemDisk = prefs.iigsSystemDisk,
             haptics = HapticsSettings.shown(hapticsStore, buzzer)
@@ -245,16 +245,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     /** Speed, sound and video mode: applied to the machine and kept (see [MachineSettings]). */
     private val settings = MachineSettings(machine, prefs)
 
-    /** The ROM side of a boot: the ROM screen below, around [RomSetup]. */
-    private val bootRoms = object : BootRoms {
-        override suspend fun beforeBoot(modelId: Int, hardDisk: Boolean) = syncRomsForBoot(modelId, hardDisk)
-        override fun missing(modelId: Int, hardDisk: Boolean) = missingRoms(modelId, hardDisk)
-        override fun showSetup(message: String) = showRomSetup(message)
-        // The IIgs ROM is never bundled: KEGS always reads it from the ROM folder.
-        override fun directoryFor(modelId: Int): String? =
-            if (BuildConfig.BUNDLED_ROMS && modelId != AppleModel.IIGS.nativeId) null
-            else RomRepository.cacheDir(context).absolutePath
-    }
+    /** SYS → ROMS and the ROM side of every boot (see [RomScreen]). */
+    private val roms = RomScreen(ui, appRoms, appRoms, exclusive = { block -> launchMachineOp(block) })
 
     /** Disks in and out, WRITE PROTECT, write-back (see [DiskOperations]). */
     private val disks = DiskOperations(
@@ -262,7 +254,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         drives = drives,
         ui = ui,
         display = driveDisplay,
-        roms = bootRoms,
+        roms = roms,
         log = AppLog.android("DiskOperations")
     )
 
@@ -284,7 +276,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         ui = ui,
         display = driveDisplay,
         polls = polls,
-        roms = bootRoms,
+        roms = roms,
         systemDisk = systemDisk,
         useModel = ::useModel,
         capsLock = { keyInput.capsLockActive },
@@ -328,84 +320,16 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     /** The open D1 / D2 quick-swap menu, if any. */
     var quickSwap by mutableStateOf<QuickSwapMenu?>(null)
 
-    // --- ROM management ---
+    // --- ROM screen (see [RomScreen]) ---
 
-    /** What a boot does about ROMs (see [RomSetup]). */
-    private val roms = RomSetup(object : RomSource {
-        override val bundled = BuildConfig.BUNDLED_ROMS
-        override fun missingFor(modelId: Int, hardDisk: Boolean) = RomRepository.missingFor(context, modelId, hardDisk)
-        override fun statuses() = RomRepository.statuses(context)
-    })
+    fun showRomSetup(message: String? = null) = roms.show(message)
 
-    fun missingRoms(modelId: Int, hardDisk: Boolean): List<RomStatus> = roms.missingFor(modelId, hardDisk)
+    fun dismissRomSetup() = roms.dismiss()
 
-    fun refreshRomStatuses() {
-        ui.update { it.copy(
-            romStatuses = RomRepository.statuses(context)
-        ) }
-    }
-
-    fun dismissRomSetup() {
-        ui.update { it.copy(showRomSetup = false) }
-    }
+    /** The ROM folder chosen, or SYS → ROMS → RESCAN: [folder] is its document tree URI. */
+    fun importRomFolder(folder: String) = roms.importFolder(folder)
 
     fun dismissError() = ui.dismissReport()
-
-    fun showRomSetup(message: String? = null) {
-        refreshRomStatuses()
-        ui.update { it.copy(
-            showRomSetup = true,
-            romSetupMessage = message
-        ) }
-    }
-
-    fun importRomFolder(uri: Uri) {
-        ui.update { it.copy(romSetupBusy = true, romSetupMessage = null) }
-        // In machine.exclusive so it never rewrites ROM files while a boot reads them.
-        launchMachineOp {
-            runCatching {
-                RomRepository.importFolder(context, uri)
-            }.onSuccess { result ->
-                prefs.romFolderUri = uri
-                ui.update { it.copy(
-                    romFolderUri = uri,
-                    romStatuses = result.statuses,
-                    romSetupMessage = null,
-                    romSetupBusy = false
-                ) }
-            }.onFailure { failure ->
-                refreshRomStatuses()
-                ui.update { it.copy(
-                    romSetupMessage = "ROM import failed: ${failure.message}",
-                    romSetupBusy = false
-                ) }
-            }
-        }
-    }
-
-    /**
-     * Re-imports the ROMs from the user's ROM folder before a boot and shows
-     * the outcome; whether booting [modelId] can go ahead (see [RomSetup.beforeBoot]).
-     */
-    private suspend fun syncRomsForBoot(modelId: Int, hardDisk: Boolean): RomSetup.BootCheck {
-        val folder = ui.current.romFolderUri
-        val reimport: (suspend () -> List<RomStatus>)? =
-            folder?.let { f -> suspend { RomRepository.importFolder(context, f).statuses } }
-        val rescanning = reimport != null && !BuildConfig.BUNDLED_ROMS
-        if (rescanning) ui.update { it.copy(romSetupBusy = true) }
-        val check = roms.beforeBoot(modelId, hardDisk, reimport)
-        ui.update { s -> s.copy(
-            romStatuses = check.statuses ?: s.romStatuses,
-            romSetupMessage = when {
-                check.showSetup != null -> check.showSetup
-                check.clearMessage -> null
-                else -> s.romSetupMessage
-            },
-            showRomSetup = s.showRomSetup || check.showSetup != null,
-            romSetupBusy = if (rescanning) false else s.romSetupBusy
-        ) }
-        return check
-    }
 
     // --- Boot & lifecycle (see [MachineBoot]) ---
 
@@ -862,13 +786,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         useModel(ui.current.appleModel)
         // The drives outlive the ViewModel (they're the app's): show what they hold.
         driveDisplay.disksChanged()
-        val missing = missingRoms(ui.current.appleModel.nativeId, hardDisk = false)
-        if (missing.isNotEmpty()) {
-            ui.update { it.copy(
-                romSetupMessage = "ROM setup is required before this model can boot.",
-                showRomSetup = true
-            ) }
-        }
+        roms.showIfMissing(ui.current.appleModel.nativeId)
         // A new ViewModel means the app was closed: offer the last session.
         offerSessionIfAny(OfferOccasion.APP_START)
     }
