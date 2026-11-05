@@ -101,13 +101,14 @@ interface EmulatorBridgeApi {
      */
     fun nativeFlushDisks(): Int
     /**
-     * Saves the machine state to [path]. Returns 0 on success; on failure the
+     * Saves the machine state to [path]: a [SaveStateResult]. On failure the
      * reason is in [nativeGetLastError] and no file is left at [path].
      */
     fun nativeSaveState(path: String): Int
     /**
-     * Loads a machine state. Returns 0 on success; on failure the reason is in
-     * [nativeGetLastError] (the machine may have been power-cycled).
+     * Loads a machine state: a [SaveStateResult]. On failure the reason is in
+     * [nativeGetLastError] (AppleWin may have power-cycled the machine; the
+     * IIgs is left as it was).
      */
     fun nativeLoadState(path: String): Int
     /** Starts typing [keys] (Apple key codes) into the machine. Returns the count, or <0. */
@@ -125,6 +126,22 @@ interface EmulatorBridgeApi {
     fun nativeMouseMove(dx: Int, dy: Int, down: Boolean) = Unit
     /** A finger touched the touchpad: the pointer starts from where the machine shows it. */
     fun nativeMouseSync() = Unit
+}
+
+/**
+ * What [EmulatorBridgeApi.nativeSaveState] and [EmulatorBridgeApi.nativeLoadState]
+ * return, from both engines (jni_disks.cpp and jni_kegs.c name the same
+ * values: SaveStateResult there).
+ */
+object SaveStateResult {
+    const val OK = 0
+    const val NOT_RUNNING = -1
+    /** The path is empty, or (a load) there's no file there. */
+    const val NO_FILE = -2
+    /** The engine refused: the reason is in nativeGetLastError. */
+    const val REFUSED = -3
+    /** A save the file system wouldn't take (AppleWin). */
+    const val NOT_WRITTEN = -4
 }
 
 object AppleWinBridge : EmulatorBridgeApi {

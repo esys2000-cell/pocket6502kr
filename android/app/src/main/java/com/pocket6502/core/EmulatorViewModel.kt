@@ -440,46 +440,62 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     private fun gameFromBookmark(b: GameBookmark): RunningGame? = RunningGame.fromBookmark(b, ::gameFromDrives)
 
     /**
-     * Checks the ROMs (see [syncRomsForBoot]), then starts a machine with the
-     * disks in the drives. Returns the warnings to show, or null when the ROMs
+     * Checks the ROMs (see [syncRomsForBoot]), then boots the drives
+     * ([bootLocked]). Returns the warnings to show, or null when the ROMs
      * stopped the boot. Call inside machine.exclusive.
      */
     private suspend fun bootDrivesLocked(
         game: RunningGame?,
         autoStart: AutoStart.Target? = null,
-        keepDrives: Boolean = false,
         afterInit: (EmulatorBridgeApi.() -> List<String>)? = null
-    ): List<String>? {
+    ): List<String>? = withRomsLocked { bootLocked(game, autoStart, afterInit) }
+
+    /**
+     * Checks the ROMs for the machine and its drives (see [syncRomsForBoot]),
+     * then runs [start]. Its warnings after the ROMs', or null when the ROMs
+     * stop it.
+     */
+    private suspend fun withRomsLocked(start: suspend () -> List<String>): List<String>? {
         val hardDisk = diskSlots.cachedDisk(DiskSlotManager.DRIVE_HD) != null
         val romSync = syncRomsForBoot(_state.value.appleModel.nativeId, hardDisk)
         if (!romSync.canBoot) return null
-        return listOfNotNull(romSync.warning) + startMachineLocked(game, autoStart, keepDrives, afterInit)
+        return listOfNotNull(romSync.warning) + start()
     }
 
     /**
-     * Starts a machine with the disks in the drives, replacing any running one.
-     * [afterInit] runs on the control thread after settings are applied and
-     * before the first frame (e.g. to load a save state); it returns warnings.
-     * Call inside machine.exclusive.
+     * Powers on with the disks the user put in the drives, replacing any
+     * running machine. On the IIgs a game that can't start itself gets the
+     * System disk in D1 first ([prepareIigsStartLocked]). Not for a save
+     * state: that starts with the drives it was saved with
+     * ([startMachineLocked]). Call inside machine.exclusive.
+     */
+    private suspend fun bootLocked(
+        game: RunningGame?,
+        autoStart: AutoStart.Target? = null,
+        afterInit: (EmulatorBridgeApi.() -> List<String>)? = null
+    ): List<String> {
+        // The System disk step reads and moves the drives' disks: no machine may have them open.
+        if (nativeAlive) stopMachineLocked()
+        val systemDiskWarnings = if (_state.value.appleModel == AppleModel.IIGS) {
+            prepareIigsStartLocked()
+        } else emptyList()
+        return systemDiskWarnings + startMachineLocked(game, autoStart, afterInit)
+    }
+
+    /**
+     * Starts a machine with the disks in the drives as they are, replacing
+     * any running one. [afterInit] runs on the control thread after settings
+     * are applied and before the first frame (e.g. to load a save state); it
+     * returns warnings. Call inside machine.exclusive.
      */
     private suspend fun startMachineLocked(
         /** What this start runs (work it out before: stopping clears it). */
         game: RunningGame?,
         /** START A PROGRAM: the file to start instead of the disk's menu, this boot only. */
         autoStart: AutoStart.Target? = null,
-        /**
-         * The drives are a save state's: start with them as they are. (A IIgs
-         * save loads into the drives it was saved with, the System disk
-         * already in D1 if the game needed it.)
-         */
-        keepDrives: Boolean = false,
         afterInit: (EmulatorBridgeApi.() -> List<String>)? = null
     ): List<String> {
         if (nativeAlive) stopMachineLocked()
-        // The IIgs: a game that can't start itself starts from the System disk.
-        val systemDiskWarnings = if (_state.value.appleModel == AppleModel.IIGS && !keepDrives) {
-            prepareIigsStartLocked()
-        } else emptyList()
         val diskFile = diskSlots.cachedDisk(DiskSlotManager.DRIVE_1)
         val hdFile = diskSlots.cachedDisk(DiskSlotManager.DRIVE_HD)
         val modelId = _state.value.appleModel.nativeId
@@ -487,7 +503,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         if (missing.isNotEmpty()) {
             _state.update { it.copy(emuRunning = false) }
             showRomSetup(RomSetup.missingMessage("Missing required ROMs: ", missing))
-            return systemDiskWarnings
+            return emptyList()
         }
         val current = _state.value
         val config = MachineConfig(
@@ -518,7 +534,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                     _state.update { it.copy(emuRunning = false) }
                     report("Emulator initialization failed: $nativeErr")
                 }
-                return systemDiskWarnings
+                return emptyList()
             }
             is StartResult.Started -> {
                 // A game is running: the CONTINUE offer has had its chance
@@ -530,7 +546,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 polls.startDiskActivity()
                 if (autoStart != null) polls.watchAutoStart(autoStart)
                 fetchMockingboard()
-                return systemDiskWarnings + result.warnings
+                return result.warnings
             }
         }
     }
@@ -679,11 +695,12 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         // A speed the model doesn't offer (a bookmark from another machine) keeps the model's own.
         val bookmarkSpeed = bookmark.speedPercent?.takeIf { it in _state.value.speedPresets }
         val statePath = bookmark.saveStatePath
-        val bootWarnings = bootDrivesLocked(gameFromBookmark(bookmark), keepDrives = statePath != null) {
+        val game = gameFromBookmark(bookmark)
+        val applyBookmark: EmulatorBridgeApi.() -> List<String> = {
             val messages = mutableListOf<String>()
             if (statePath != null) {
                 val result = nativeLoadState(statePath)
-                if (result != 0) {
+                if (result != SaveStateResult.OK) {
                     messages += "The save state could not be loaded, so the disk started " +
                         "from the beginning. (${loadStateErrorText(result)})"
                 }
@@ -694,6 +711,12 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             bookmark.mockingboardVolume?.let { nativeSetMockingboardVolume(it) }
             bookmark.audioMuted?.let { nativeSetAudioMuted(it) }
             messages
+        }
+        // A save state starts in the drives it was saved with (a IIgs game's
+        // System disk already in D1); a bookmark of disks alone boots them.
+        val bootWarnings = withRomsLocked {
+            if (statePath != null) startMachineLocked(game, afterInit = applyBookmark)
+            else bootLocked(game, afterInit = applyBookmark)
         }
         // The ROMs stopped the boot (the ROM screen says why): still show
         // what happened to the disks.
@@ -718,8 +741,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     }
 
     private fun loadStateErrorText(code: Int): String = when (code) {
-        -2 -> "the save state file is missing"
-        -3 -> bridge.nativeGetLastError().ifEmpty { "the file is damaged" }
+        SaveStateResult.NO_FILE -> "the save state file is missing"
+        SaveStateResult.REFUSED -> bridge.nativeGetLastError().ifEmpty { "the file is damaged" }
         else -> "error $code"
     }
 
@@ -815,7 +838,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             val result = nativeSaveState(saveStatePath)
             result to nativeSnapshotFrame()
         }
-        if (saveResult != 0) {
+        if (saveResult != SaveStateResult.OK) {
             val reason = bridge.nativeGetLastError().ifEmpty { "error $saveResult" }
             File(saveStatePath).delete()
             return SaveStateCapture.Result.Failed("Couldn't save the state: $reason")
@@ -1065,7 +1088,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 _state.update { it.copy(runningGame = game) }
             } else if (switching) {
                 // switchModelLocked checked the new model's ROMs just now.
-                report(startMachineLocked(game, autoStart))
+                report(bootLocked(game, autoStart))
             } else {
                 bootDrivesLocked(game, autoStart)?.let(::report)
             }
@@ -1307,7 +1330,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             if (modelId == _state.value.appleModel.nativeId) return@launchMachineOp
             val model = AppleModel.fromNativeIdOrDefault(modelId)
             if (!switchModelLocked(model, hardDisk = diskSlots.currentHdPath != null)) return@launchMachineOp
-            if (nativeAlive) report(startMachineLocked(gameFromDrives()))
+            if (nativeAlive) report(bootLocked(gameFromDrives()))
         }
     }
 
@@ -1441,7 +1464,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 notices.tryEmit(Notice(
                     if (on) "Mockingboard on: restarting the IIgs" else "Mockingboard off: restarting the IIgs"
                 ))
-                report(startMachineLocked(gameFromDrives()))
+                report(bootLocked(gameFromDrives()))
             }
         }
     }
