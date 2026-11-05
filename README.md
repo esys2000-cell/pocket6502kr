@@ -21,7 +21,7 @@ Thank you for trying out this emulator.
 
 ## Some highlights
 
-- **Full Apple II emulation** - Apple II, II+, IIe, and Enhanced IIe
+- **Full Apple II emulation** - Apple II, II+, IIe, and Enhanced IIe, plus the Apple IIgs (KEGS)
 - **Disk library with title cards** - your disks grouped into one card per game, with clean names, boot disks and missing disks from a built-in list of the Asimov archive; search, A-Z jump, and pictures you take from the game screen
 - **Save states** - save and resume your exact progress at any point, with full settings capture (model, speed, audio, video mode, viewport, input layout)
 - **Resume after Android closes the app** - picks up the last session where you left it
@@ -55,27 +55,36 @@ Requires:
 
 ```
 com.pocket6502/
-├── core/        EmulatorBridge, EmulatorViewModel, MachineController (start/stop/reset/pause),
-│   │            MachineSettings, SaveStateCapture/SaveStateDisks, RomSetup
+├── core/        EmulatorViewModel (wiring only) and the classes that own each job:
+│   │            MachineController (the one control thread), MachineBoot, DiskOperations,
+│   │            GameSaves, MachineSettingsUi, RomScreen, HapticsSettings, UiFeedback;
+│   │            ports (Drives, SaveFiles, RomFiles, ...) with App* adapters over Android;
+│   │            EngineBridge, which picks AppleWinBridge or KegsBridge by model
 │   └── settings/ PreferencesManager (every saved setting), numbered settings migrations
 ├── disk/        DiskSlotManager (working copies, two-step mount), DiskBrowserViewModel,
-│   │            DiskSetMatcher, QuickSwap, save-state bookmarks and disk export
+│   │            DiskSetMatcher, QuickSwap, save-state bookmarks, EXPORT DISKS
 │   └── library/ Title cards: DiskCatalog, GameGrouper, GameLibrary, GamePage, pictures
-├── input/       KeyInputHandler, AppleKeyboards, strips (key grid), paste, haptics
+├── input/       KeyInputHandler, AppleKeyboards, strips (key grid), paste, haptics,
+│                IIgs touchpad
+├── words/       INPUT → WORDS: words from the text screen, word bar and wheel, predictor
 ├── split/       INPUT → SPLIT: layers of Apple keys beside the picture
+├── hints/       First-use hints: catalog, rules, placement, bubbles
 ├── ui/          MainActivity, EmulatorSurfaceView (AndroidExternalSurface + GL renderer),
 │   │            save states flow, disk library wiring, overlays
 │   ├── theme/   Colors, shapes, type scale, spacing tokens
-│   └── components/  Toolbar (ToolbarActions), SlideOverlay, ConfirmDialog
+│   └── components/  Toolbar (ToolbarActions), SlideOverlay, ConfirmDialog, FindBar
 ├── custominput/ Profile editor (editor, palette, canvas, inspector), runtime controls,
 │                built-in profiles, D-pad/joystick math
 └── roms/        ROM repository, catalog, setup UI
 
-Kotlin/Compose UI ←→ EmulatorBridgeApi (interface + JNI object)
-        ↕
-   jni_*.cpp (C++ JNI layer: lifecycle, input, audio, frame, disks; shared jni_internal.h)
-        ↕
-   AppleWin-audetto core (CMake static library)
+Kotlin/Compose UI ←→ EmulatorViewModel ←→ EmulatorBridgeApi (EngineBridge)
+                                              ↙                 ↘
+              AppleWinBridge (II, II+, IIe)              KegsBridge (IIgs)
+                     ↕                                         ↕
+   libpocket6502.so: jni_*.cpp (lifecycle,         libkegs.so: jni_kegs.c, Android sound
+   input, audio, frame, disks) over AppleWin-      and joystick drivers, save states
+   audetto                                         (kegs_state.c) over KEGS 1.38;
+                                                   loaded only when the IIgs is chosen
 ```
 
 The disk catalog (`app/src/main/assets/disk_catalog.json`) is built from a crawl of the
@@ -86,7 +95,17 @@ It holds only names, disk labels and boot disks: no disk images or artwork.
 
 ```bash
 ./gradlew :app:testExternalAsimovDebugUnitTest      # JVM unit tests
+
+# Native tests (keyboard state, and the IIgs engine: input, disks, relaunch, save states).
+# Needs KEGS/; the IIgs tests also need your own ROMs and disks (listed in
+# app/src/test/cpp/kegs/CMakeLists.txt) and show as skipped without them.
+cmake -S app/src/test/cpp -B build/native-tests -G Ninja
+cmake --build build/native-tests
+ctest --test-dir build/native-tests --output-on-failure
 ```
+
+Most rules live in plain Kotlin classes behind small interfaces, so the JVM tests use
+in-memory fakes rather than Android or the emulator.
 
 The on-device smoke test (`app/src/androidTest/.../LaunchSmokeTest.kt`) starts the app,
 rebuilds the screen and checks the render thread pauses and resumes. Build both APKs with
