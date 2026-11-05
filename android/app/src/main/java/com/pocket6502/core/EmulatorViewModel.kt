@@ -78,6 +78,8 @@ data class EmulatorUiState(
     val currentDiskPath: String? = null,
     val currentDisk2Path: String? = null,
     val currentHdPath: String? = null,
+    /** Where each drive's disk sits in the disk folder ("Games/x.dsk"), by drive, when known. */
+    val driveFolderPaths: Map<Int, String> = emptyMap(),
     val diskActivity: DiskActivityUi = DiskActivityUi.IDLE,
     val romStatuses: List<RomStatus> = emptyList(),
     val showRomSetup: Boolean = false,
@@ -106,6 +108,14 @@ data class EmulatorUiState(
     val keyboardFamily: AppleKeyboardFamily
         get() = appleModel.keyboardFamily
 
+    /** The name of the disk in [drive] ([DiskSlotManager.DRIVE_1] …), or null when it's empty. */
+    fun diskIn(drive: Int): String? = when (drive) {
+        DiskSlotManager.DRIVE_1 -> currentDiskPath
+        DiskSlotManager.DRIVE_2 -> currentDisk2Path
+        DiskSlotManager.DRIVE_HD -> currentHdPath
+        else -> null
+    }
+
     /** The Mockingboard is in slot 4 now: always on the II / IIe, on the IIgs when switched on. */
     val hasMockingboard: Boolean
         get() = when (appleModel.mockingboard) {
@@ -118,7 +128,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     private val app = application as Pocket6502Application
     private val prefs = app.preferencesManager
-    val diskSlots = app.diskSlotManager
+    private val diskSlots = app.diskSlotManager
     private val touchHaptics = TouchHaptics(application)
 
     /** The native emulator. Only [machine] and [keyInput] talk to it. */
@@ -887,6 +897,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     init {
         // The kept model's speeds and its speed pick (the state above starts at normal speed).
         useModel(ui.current.appleModel)
+        // The drives outlive the ViewModel (they're the app's): show what they hold.
+        driveDisplay.disksChanged()
         val missing = missingRoms(ui.current.appleModel.nativeId, hardDisk = false)
         if (missing.isNotEmpty()) {
             ui.update { it.copy(

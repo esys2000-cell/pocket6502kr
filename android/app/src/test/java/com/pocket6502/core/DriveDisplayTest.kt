@@ -17,12 +17,13 @@ class DriveDisplayTest {
 
     @Test
     fun showsTheDiskInEachDrive() {
-        drives.insert(DRIVE_1, "Karateka.dsk")
+        drives.insert(DRIVE_1, "Karateka.dsk", "Games/Karateka.dsk")
         drives.insert(DRIVE_HD, "Total Replay.hdv")
         display.disksChanged()
         assertEquals("Karateka.dsk", ui.current.currentDiskPath)
         assertNull(ui.current.currentDisk2Path)
-        assertEquals("Total Replay.hdv", ui.current.currentHdPath)
+        assertEquals("Total Replay.hdv", ui.current.diskIn(DRIVE_HD))
+        assertEquals(mapOf(DRIVE_1 to "Games/Karateka.dsk"), ui.current.driveFolderPaths)
     }
 
     @Test
