@@ -22,9 +22,7 @@ import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.input.KeyInputHandler
 import com.pocket6502.input.PreparedPaste
 import com.pocket6502.input.TouchHaptics
-import com.pocket6502.words.AppleTextScreen
 import com.pocket6502.roms.RomStatus
-import java.io.File
 import java.util.concurrent.Executors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
