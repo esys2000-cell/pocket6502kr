@@ -129,7 +129,7 @@ static void open_audio(void) {
 // then only when something went wrong. For the stutter in IIGS_DESIGN.md
 // section 12: short reads with late frames point at the emulator thread;
 // short reads without them, at the clocks drifting; xruns, at the audio
-// layer below the app; dropouts with none of those, at the sound KEGS made.
+// layer below the app.
 #define AUDIO_LOG_ALWAYS_SECONDS 30
 static int s_audio_log_seconds;     // since the machine started
 static int s_late_frames;           // frames that ended after their slot
@@ -145,13 +145,13 @@ static void log_audio_second(void) {
     int32_t xruns = xruns_now - s_last_xruns;
     s_last_xruns = xruns_now;
     int always = s_audio_log_seconds++ < AUDIO_LOG_ALWAYS_SECONDS;
-    if (always || a.short_reads || a.dropped || xruns > 0 || a.dropouts) {
+    if (always || a.short_reads || a.dropped || xruns > 0) {
         LOGI("audio %ds: %u reads, %u short (%u frames silent), %u dropped, "
              "fill %u (min %u), %d late frames, slowest %.1f ms, %d xruns; "
-             "KEGS: %u sound + %u silent frames, %u gaps; heard: %u quiet reads, %u dropouts",
+             "KEGS: %u sound + %u silent frames, %u gaps",
              s_audio_log_seconds, a.reads, a.short_reads, a.missing, a.dropped,
              a.fill, a.min_fill, s_late_frames, s_slowest_frame_ns / 1e6, xruns,
-             a.sound_frames, a.silent_frames, a.silent_gaps, a.quiet_reads, a.dropouts);
+             a.sound_frames, a.silent_frames, a.silent_gaps);
     }
     s_late_frames = 0;
     s_slowest_frame_ns = 0;

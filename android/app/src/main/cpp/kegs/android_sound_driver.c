@@ -73,28 +73,6 @@ void snddrv_send_sound(int real_samps, int size) {
     }
 }
 
-// Dropouts (KegsAudioStats): kept by the audio callback, the one reader.
-// QUIET_SPAN is in left + right sample units (±65536): about -48 dB.
-#define QUIET_SPAN 256
-#define DROPOUT_MIN_FRAMES (48000 / 100)    // 10 ms
-#define DROPOUT_MAX_FRAMES (48000 / 5)      // 200 ms: longer is a rest, not a hole
-static atomic_uint s_quiet_reads, s_dropouts;
-static int s_heard_sound;                   // sound since the start or the last quiet stretch
-static unsigned s_quiet_run;                // frames in the quiet stretch now
-
-static void note_level(int audible, int frames) {
-    if (!audible) {
-        atomic_fetch_add_explicit(&s_quiet_reads, 1, memory_order_relaxed);
-        s_quiet_run += (unsigned)frames;
-        return;
-    }
-    if (s_heard_sound && s_quiet_run >= DROPOUT_MIN_FRAMES && s_quiet_run <= DROPOUT_MAX_FRAMES) {
-        atomic_fetch_add_explicit(&s_dropouts, 1, memory_order_relaxed);
-    }
-    s_heard_sound = 1;
-    s_quiet_run = 0;
-}
-
 int kegs_audio_read(short *out, int frames) {
     unsigned r = atomic_load_explicit(&s_read, memory_order_relaxed);
     unsigned w = atomic_load_explicit(&s_write, memory_order_acquire);
@@ -109,16 +87,11 @@ int kegs_audio_read(short *out, int frames) {
         atomic_fetch_add_explicit(&s_missing, (unsigned)(frames - have), memory_order_relaxed);
     }
     if (have > frames) have = frames;
-    int lo = 32767, hi = -32768;
     for (int i = 0; i < have; i++) {
         word32 f = s_ring[(r + i) & (RING_FRAMES - 1)];
         memcpy(&out[i * 2], &f, sizeof f);   // KEGS packs L,R as native int16s
-        int v = out[i * 2] + out[i * 2 + 1];
-        if (v < lo) lo = v;
-        if (v > hi) hi = v;
     }
     atomic_store_explicit(&s_read, r + have, memory_order_release);
-    note_level(have > 0 && hi - lo >= QUIET_SPAN, have);
     return have;
 }
 
@@ -133,6 +106,4 @@ void kegs_audio_take_stats(KegsAudioStats *s) {
     s->sound_frames = atomic_exchange(&s_sound_frames, 0);
     s->silent_frames = atomic_exchange(&s_silent_frames, 0);
     s->silent_gaps = atomic_exchange(&s_silent_gaps, 0);
-    s->quiet_reads = atomic_exchange(&s_quiet_reads, 0);
-    s->dropouts = atomic_exchange(&s_dropouts, 0);
 }

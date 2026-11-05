@@ -20,10 +20,6 @@ typedef struct {
     unsigned sound_frames;  // frames KEGS made with something playing
     unsigned silent_frames; // frames KEGS sent as silence (nothing playing)
     unsigned silent_gaps;   // times KEGS went from sound to silence
-    unsigned quiet_reads;   // callbacks with no audible sound (left + right
-                            // samples span under QUIET_SPAN: flat or silent)
-    unsigned dropouts;      // quiet stretches of 10-200 ms between sound: a
-                            // short hole in the music, what a stutter sounds like
 } KegsAudioStats;
 void kegs_audio_take_stats(KegsAudioStats *s);
 

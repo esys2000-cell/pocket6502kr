@@ -9,7 +9,9 @@
 // DISK boots from SLOT (5, a 3.5" disk, by default; 7 for a hard disk,
 // 6 for a 5.25" disk). Prints, per second, KEGS's sound and silence (as
 // the app logs them) and the dropouts heard in 96-frame windows, the
-// phone's burst, by the app's rule (android_sound_driver.c note_level).
+// phone's burst: quiet stretches of 10-200 ms between sound. (The app had
+// this rule too until 2026-11-05; games with rests in their music, like
+// Arkanoid's, trip it, so only this tool keeps it.)
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -21,7 +23,7 @@
 
 #define RATE 48000
 #define BURST 96                            // the phone's ("burst 96 frames")
-#define QUIET_SPAN 256                      // as android_sound_driver.c
+#define QUIET_SPAN 256                      // left + right span under this: quiet (about -48 dB)
 #define DROPOUT_MIN_FRAMES (RATE / 100)     // 10 ms
 #define DROPOUT_MAX_FRAMES (RATE / 5)       // 200 ms
 
