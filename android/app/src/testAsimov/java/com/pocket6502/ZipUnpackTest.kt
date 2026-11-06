@@ -23,25 +23,40 @@ class ZipUnpackTest {
                 "A Question of Scruples (4am crack) - Disk A (Program Disk).dsk",
                 "A Question of Scruples (4am crack) - Disk B (Questions Disk).dsk"
             ),
-            ZipUnpack.diskNames(scruplesEntries)
+            ZipUnpack.disks(ZipUnpack.fileNames(scruplesEntries))
+        )
+    }
+
+    @Test
+    fun theFilesAreEveryEntryButFoldersWithoutTheZipsFolders() {
+        assertEquals(
+            listOf(
+                "A Question of Scruples (4am crack) - Disk A (Program Disk).dsk",
+                "A Question of Scruples (4am crack) - Disk B (Questions Disk).dsk",
+                "A Question of Scruples (4am crack).txt"
+            ),
+            ZipUnpack.fileNames(scruplesEntries)
         )
     }
 
     @Test
     fun everyDiskTypeCountsAndOtherFilesDont() {
         val names = listOf("a.DSK", "b.do", "c.po", "d.nib", "e.woz", "f.2mg", "g.2img", "readme.txt", "cover.png", "h.hdv")
-        assertEquals(listOf("a.DSK", "b.do", "c.po", "d.nib", "e.woz", "f.2mg", "g.2img"), ZipUnpack.diskNames(names))
+        assertEquals(listOf("a.DSK", "b.do", "c.po", "d.nib", "e.woz", "f.2mg", "g.2img"), ZipUnpack.disks(names))
     }
 
     @Test
     fun aZipWithNoDiskHasNothingToUnpack() {
-        assertTrue(ZipUnpack.diskNames(listOf("docs/", "docs/manual.pdf", "readme.txt")).isEmpty())
+        // Asimov's gs/games/Alien_Mind_(Apple_IIGS).zip: the soundtrack, no disk.
+        val files = ZipUnpack.fileNames(listOf("Alien Mind/", "Alien Mind/01 Alien Mind.mp3"))
+        assertEquals(listOf("01 Alien Mind.mp3"), files)
+        assertTrue(ZipUnpack.disks(files).isEmpty())
     }
 
     @Test
     fun aNameThatComesTwiceIsSavedOnceAndHiddenFilesAreLeftOut() {
-        val names = listOf("side1/game.dsk", "side2/GAME.dsk", "__MACOSX/._game.dsk", "game2.dsk")
-        assertEquals(listOf("game.dsk", "game2.dsk"), ZipUnpack.diskNames(names))
+        val names = listOf("side1/game.dsk", "side2/GAME.dsk", "__MACOSX/._game.dsk", ".DS_Store", "game2.dsk")
+        assertEquals(listOf("game.dsk", "game2.dsk"), ZipUnpack.fileNames(names))
     }
 
     @Test

@@ -227,13 +227,14 @@ class AsimovViewModel(private val context: Context) {
                     }
                 }
 
-                val disks = if (ZipUnpack.isZip(entry.name)) {
-                    withContext(Dispatchers.IO) { zipDiskNames(temporaryFile) }
-                } else emptyList()
+                val isZip = ZipUnpack.isZip(entry.name)
+                // Null for any other file, and for a zip that can't be read.
+                val zipFiles = if (isZip) withContext(Dispatchers.IO) { zipFileNames(temporaryFile) } else null
+                val disks = zipFiles?.let(ZipUnpack::disks).orEmpty()
                 if (disks.isEmpty()) {
                     // Any other file, or a zip with no disk in it: saved as it is.
                     var overwrite = replace
-                    if (ZipUnpack.isZip(entry.name)) {
+                    if (isZip) {
                         // Zips skip the check before downloading (what's saved isn't
                         // known until it's here), so a zip saved whole is checked now.
                         val inFolder = withContext(Dispatchers.IO) { folderFiles(targetFolder) }
@@ -249,7 +250,9 @@ class AsimovViewModel(private val context: Context) {
                     withContext(Dispatchers.IO) {
                         saveWhole(entry, targetFolder, temporaryFile, overwrite) { outputDocument = it }
                     }
-                    downloadStates[key] = DownloadState.Complete()
+                    downloadStates[key] = DownloadState.Complete(
+                        zipFiles?.let(SavedDownload::ZipWithoutDisks) ?: SavedDownload.AsItIs
+                    )
                 } else {
                     downloadStates[key] = DownloadState.Unpacking
                     val inFolder = withContext(Dispatchers.IO) { folderFiles(targetFolder) }
@@ -262,7 +265,7 @@ class AsimovViewModel(private val context: Context) {
                     val unpacked = withContext(Dispatchers.IO) {
                         unpack(temporaryFile, disks, targetFolder, inFolder, skipClashes = choice == ClashChoice.SKIP)
                     }
-                    downloadStates[key] = DownloadState.Complete(unpacked)
+                    downloadStates[key] = DownloadState.Complete(SavedDownload.Unpacked(unpacked))
                 }
                 onRefreshFolder()
             } catch (e: CancellationException) {
@@ -311,10 +314,10 @@ class AsimovViewModel(private val context: Context) {
             folder.listFiles().filter { it.isFile }.mapNotNull { f -> f.name?.let { it to f } }.toMap()
         }.getOrDefault(emptyMap())
 
-    /** The disks in a downloaded zip (empty if it has none or can't be read). */
-    private fun zipDiskNames(zipFile: File): List<String> = runCatching {
-        openZip(zipFile).use { zip -> ZipUnpack.diskNames(zip.entries().toList().map { it.name }) }
-    }.getOrDefault(emptyList())
+    /** The files in a downloaded zip ([ZipUnpack.fileNames]); null if it can't be read. */
+    private fun zipFileNames(zipFile: File): List<String>? = runCatching {
+        openZip(zipFile).use { zip -> ZipUnpack.fileNames(zip.entries().toList().map { it.name }) }
+    }.getOrNull()
 
     /** Old zips often store names in the DOS code page, which UTF-8 can't read. */
     private fun openZip(file: File): ZipFile =

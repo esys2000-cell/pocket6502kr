@@ -23,15 +23,49 @@ class AsimovDownloadTextTest {
         assertNull(AsimovDownloadText.label(null, now))
         assertNull(AsimovDownloadText.label(DownloadState.Complete(), now))
         assertFalse(DownloadState.Complete().active)
+        assertNull(AsimovDownloadText.savedLines(SavedDownload.AsItIs, "game.dsk"))
     }
 
     @Test
     fun anUnpackedZipSaysHowManyDisks() {
         assertEquals("UNPACKING", AsimovDownloadText.label(DownloadState.Unpacking, now))
         assertTrue(DownloadState.Unpacking.active)
-        val two = DownloadState.Complete(listOf(UnpackedDisk("a.dsk"), UnpackedDisk("b.dsk", kept = true)))
-        assertEquals("2 DISKS", AsimovDownloadText.label(two, now))
-        assertEquals("1 DISK", AsimovDownloadText.label(DownloadState.Complete(listOf(UnpackedDisk("a.dsk"))), now))
+        val two = SavedDownload.Unpacked(listOf(UnpackedDisk("game_d1.dsk"), UnpackedDisk("game_d2.dsk", kept = true)))
+        assertEquals("2 DISKS", AsimovDownloadText.label(DownloadState.Complete(two), now))
+        val one = SavedDownload.Unpacked(listOf(UnpackedDisk("a.dsk")))
+        assertEquals("1 DISK", AsimovDownloadText.label(DownloadState.Complete(one), now))
+        assertEquals(
+            SavedLines("Unpacked into your folder:", listOf("d1.dsk", "d2.dsk (kept yours)")),
+            AsimovDownloadText.savedLines(two, "game.zip")
+        )
+    }
+
+    @Test
+    fun aZipWithNoDisksSaysSoAndWhatItHolds() {
+        val music = SavedDownload.ZipWithoutDisks(listOf("01 Alien Mind.mp3"))
+        assertEquals("NO DISKS", AsimovDownloadText.label(DownloadState.Complete(music), now))
+        assertEquals(
+            SavedLines("No disks inside. Saved as it is; it holds:", listOf("01 Alien Mind.mp3")),
+            AsimovDownloadText.savedLines(music, "Alien_Mind_(Apple_IIGS).zip")
+        )
+        assertEquals(
+            SavedLines("No disks inside. Saved as it is", emptyList()),
+            AsimovDownloadText.savedLines(SavedDownload.ZipWithoutDisks(emptyList()), "empty.zip")
+        )
+    }
+
+    @Test
+    fun aLongListIsCutWithACountButNeverToSayOneMore() {
+        val five = SavedDownload.ZipWithoutDisks((1..5).map { "track$it.mp3" })
+        assertEquals(
+            SavedLines("No disks inside. Saved as it is; it holds:", (1..5).map { "track$it.mp3" }),
+            AsimovDownloadText.savedLines(five, "music.zip")
+        )
+        val seven = SavedDownload.ZipWithoutDisks((1..7).map { "track$it.mp3" })
+        assertEquals(
+            SavedLines("No disks inside. Saved as it is; it holds:", (1..4).map { "track$it.mp3" }, more = 3),
+            AsimovDownloadText.savedLines(seven, "music.zip")
+        )
     }
 
     @Test
