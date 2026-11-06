@@ -32,6 +32,7 @@ import com.pocket6502.disk.DiskBrowserViewModel
 import com.pocket6502.hints.HintSignals
 import com.pocket6502.input.PasteText
 import com.pocket6502.words.UserWordsStore
+import com.pocket6502.words.WordListSettings
 import com.pocket6502.words.WordsInput
 import com.pocket6502.words.WordsSession
 
@@ -71,9 +72,14 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
 
     // Keyboard layouts, their cameras and the game's size (see GameViewportState).
     val gameViewport = rememberGameViewportState(prefs)
-    val play = rememberPlayInput(prefs, emulator, profiles, keyboardFamily)
-    // Keep the session save's copy of the controls current.
-    SideEffect { emulator.setSessionControls(play.savedControls(gameViewport.gameViewportScale)) }
+    // WORDS's state, and the word lists chosen for each keyboard family (kept in save states too).
+    val words = remember { WordsInput() }
+    val wordLists = remember(words) { WordListSettings(prefs, words) }
+    val play = rememberPlayInput(prefs, emulator, profiles, wordLists, keyboardFamily)
+    // Keep the session save's copy of the controls current. Read here, not in the SideEffect,
+    // so a change to any of them (a word list switched in the bar) composes this again.
+    val sessionControls = play.savedControls(gameViewport.gameViewportScale)
+    SideEffect { emulator.setSessionControls(sessionControls) }
 
     // rememberSaveable: kept if Android rebuilds the screen or kills the app
     // in the background (configChanges in the manifest covers the common cases).
@@ -105,11 +111,12 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    // --- WORDS: big keys, English words and the screen's; RETURN types the command ---
-    val words = remember { WordsInput() }
+    // --- WORDS: big keys, the word lists' words and the screen's; RETURN types the command ---
     val userWordsStore = remember { UserWordsStore.inAppFiles(context.filesDir) }
     WordsSession(
         words = words,
+        lists = wordLists,
+        family = keyboardFamily,
         active = play.mode == InputMode.WORDS,
         running = emuState.emuRunning,
         // Not over the paste bar's cancel button.
@@ -121,7 +128,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
 
     /** WORDS, RETURN: the line typed into the Apple with RETURN (capitals as the keyboard would). */
     fun sendWordsCommand() {
-        // Null while the machine is off (the bar says so) or the word list is still loading.
+        // Null while the machine is off (the bar says so) or a word list is still loading.
         val command = words.send() ?: return
         emulator.startPaste(PasteText.prepare(command + "\n", emulator.keyInput.typesCapitals), PasteStyle.COMMAND)
     }

@@ -31,6 +31,8 @@ import com.pocket6502.custominput.EditorReturnTarget
 import com.pocket6502.custominput.ProfileNameAction
 import com.pocket6502.disk.GameBookmark
 import com.pocket6502.input.AppleKeyboardFamily
+import com.pocket6502.words.WordListChoice
+import com.pocket6502.words.WordListSettings
 
 /**
  * How the game is played: the input in use ([InputSelection], every change
@@ -48,6 +50,7 @@ class PlayInput internal constructor(
     private val profilesState: State<CustomProfilesUiState>,
     private val emulatorFamily: () -> AppleKeyboardFamily,
     private val profiles: CustomProfilesViewModel,
+    private val wordLists: WordListSettings,
     private val emulator: EmulatorViewModel
 ) {
     /** The input in use, with whether FULL's keys are hidden and where a pulled-down keyboard goes back to. */
@@ -84,8 +87,9 @@ class PlayInput internal constructor(
         }
 
     /** What a save state (or the session save) keeps of the controls. */
-    fun savedControls(viewportScale: Float) =
-        SavedControls(profileState.activeProfileId, mode.name, viewportScale, selection.returnMode?.name)
+    fun savedControls(viewportScale: Float) = SavedControls(
+        profileState.activeProfileId, mode.name, viewportScale, selection.returnMode?.name, wordLists.choice.serialize()
+    )
 
     private fun releaseHeld() = emulator.keyInput.cancelAll()
 
@@ -152,8 +156,9 @@ class PlayInput internal constructor(
     }
 
     /**
-     * A save state being loaded: its machine, input and profile come back.
-     * The machine first, so the profile is looked up for the right keyboard.
+     * A save state being loaded: its machine, input, profile and WORDS's word
+     * lists come back. The machine first, so the profile and lists are put
+     * back for the right keyboard.
      */
     fun restore(bookmark: GameBookmark) {
         val restoredModel = bookmark.appleModelId?.let { AppleModel.fromNativeIdOrDefault(it) }
@@ -168,6 +173,7 @@ class PlayInput internal constructor(
         if (restored.usesProfile && bookmark.profileId != null) {
             profiles.activateProfileById(restoredFamily, bookmark.profileId)
         }
+        bookmark.wordLists?.let { wordLists.restore(WordListChoice.parse(it), restoredFamily) }
         selection = restored
     }
 
@@ -201,6 +207,7 @@ fun rememberPlayInput(
     prefs: PreferencesManager,
     emulator: EmulatorViewModel,
     profiles: CustomProfilesViewModel,
+    wordLists: WordListSettings,
     family: AppleKeyboardFamily
 ): PlayInput {
     val selection = rememberSaveable(stateSaver = InputSelectionSaver) { mutableStateOf(prefs.inputSelection) }
@@ -208,7 +215,7 @@ fun rememberPlayInput(
     val profilesState = profiles.state.collectAsState()
     val currentFamily by rememberUpdatedState(family)
     val play = remember {
-        PlayInput(selection, restoring, profilesState, { currentFamily }, profiles, emulator)
+        PlayInput(selection, restoring, profilesState, { currentFamily }, profiles, wordLists, emulator)
     }
 
     LaunchedEffect(play.selection) { prefs.inputSelection = play.selection }

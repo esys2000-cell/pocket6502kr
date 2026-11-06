@@ -14,8 +14,16 @@ import org.junit.Test
 
 class WordsInputTest {
 
+    /** Everything loaded, as [WordsSession] leaves it: your words and the [lists] that are on. */
+    private fun loaded(lists: WordListChoice = WordListChoice.DEFAULT) = WordsInput().apply {
+        useUserWords(UserWords())
+        useLists(lists)
+        lists.on.forEach { useList(it, TestWordLists[it]) }
+    }
+
     /** A running game, the picture free for WORDS. */
-    private fun words() = WordsInput(English.list).apply { useMachine(running = true, pictureFree = true) }
+    private fun words(lists: WordListChoice = WordListChoice.DEFAULT) =
+        loaded(lists).apply { useMachine(running = true, pictureFree = true) }
 
     /** Taps the keys of [text], one character each. */
     private fun WordsInput.type(text: String) = text.forEach(::press)
@@ -42,9 +50,67 @@ class WordsInputTest {
         val words = WordsInput()
         words.useMachine(running = true, pictureFree = true)
         words.useUserWords(UserWords())
-        words.useEnglish(English.list)
+        assertEquals(setOf(BuiltInWordList.ENGLISH), words.missingLists)
+        words.useList(BuiltInWordList.ENGLISH, TestWordLists.english)
+        assertTrue(words.missingLists.isEmpty())
         words.type("lan")
         assertTrue(words.predicted.toString(), "land" in words.suggestions)
+    }
+
+    @Test
+    fun nothingIsPredictedUntilEveryListThatsOnHasLoaded() {
+        val words = WordsInput()
+        words.useMachine(running = true, pictureFree = true)
+        words.useUserWords(UserWords())
+        words.useLists(WordListChoice(setOf(BuiltInWordList.ENGLISH, BuiltInWordList.DOS33)))
+        words.useList(BuiltInWordList.ENGLISH, TestWordLists.english)
+        assertEquals(setOf(BuiltInWordList.DOS33), words.missingLists)
+        assertNull(words.predicted)
+        words.useList(BuiltInWordList.DOS33, TestWordLists[BuiltInWordList.DOS33])
+        words.type("ca")
+        assertEquals("catalog", words.suggestions.first())
+    }
+
+    @Test
+    fun aListSwitchedOffIsLetGoAndALateLoadOfItIsDropped() {
+        val words = loaded(WordListChoice(setOf(BuiltInWordList.ENGLISH, BuiltInWordList.DOS33)))
+        words.useLists(WordListChoice.DEFAULT)
+        words.useList(BuiltInWordList.DOS33, TestWordLists[BuiltInWordList.DOS33])
+        words.useLists(WordListChoice(setOf(BuiltInWordList.ENGLISH, BuiltInWordList.DOS33)))
+        assertEquals("loaded again when switched back on", setOf(BuiltInWordList.DOS33), words.missingLists)
+    }
+
+    @Test
+    fun withNoListsOnTheScreensWordsAreStillSuggested() {
+        val words = words(WordListChoice(emptySet()))
+        assertTrue(words.missingLists.isEmpty())
+        words.seeScreen(listOf("lamp"))
+        words.type("la")
+        assertEquals(listOf("lamp"), words.suggestions)
+    }
+
+    @Test
+    fun yourWordsAreLearntAgainstTheListsThatAreOn() {
+        // With only DOS 3.3 on, English words are new; DOS's aren't.
+        val dosOnly = words(WordListChoice(setOf(BuiltInWordList.DOS33)))
+        dosOnly.sendWords("take lamp")
+        assertEquals(setOf("take", "lamp"), dosOnly.userWords!!.saved)
+        dosOnly.sendWords("catalog")
+        assertFalse(dosOnly.isSaved("catalog"))
+        // With English on as well, neither is.
+        val both = words(WordListChoice(setOf(BuiltInWordList.ENGLISH, BuiltInWordList.DOS33)))
+        both.sendWords("take catalog")
+        assertTrue(both.userWords!!.saved.isEmpty())
+    }
+
+    @Test
+    fun nothingTypesBeforeYourWordsLoad() {
+        val words = WordsInput()
+        words.useMachine(running = true, pictureFree = true)
+        words.useList(BuiltInWordList.ENGLISH, TestWordLists.english)
+        words.type("look")
+        assertEquals(WordsLine(), words.line)
+        assertNull(words.send())
     }
 
     @Test
@@ -82,7 +148,7 @@ class WordsInputTest {
 
     @Test
     fun nothingTypesBeforeTheMachineRuns() {
-        val words = WordsInput(English.list)
+        val words = loaded()
         words.type("look")
         words.pick("look")
         words.nextLayer()
@@ -160,7 +226,7 @@ class WordsInputTest {
         val words = words()
         words.type("pr#6")
         words.send()
-        assertTrue(words.userWords.saved.isEmpty())
+        assertTrue(words.userWords!!.saved.isEmpty())
     }
 
     @Test
@@ -211,7 +277,7 @@ class WordsInputTest {
     @Test
     fun theWheelIsOnlyThereWhileThePictureIsFree() {
         // Running under the paste bar: words type, but no wheel button, no wheel.
-        val words = WordsInput(English.list)
+        val words = loaded()
         words.useMachine(running = true, pictureFree = false)
         words.type("t")
         assertFalse(words.wheelAvailable)

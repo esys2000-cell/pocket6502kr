@@ -15,6 +15,8 @@ import com.pocket6502.core.VideoMode
 import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.input.FullKeyboardOpacity
 import com.pocket6502.input.TouchHaptics
+import com.pocket6502.words.WordListChoice
+import com.pocket6502.words.WordListsStore
 
 /**
  * Every user setting the app saves, in one place. Nothing else reads or
@@ -38,6 +40,7 @@ import com.pocket6502.input.TouchHaptics
  * | Keyboard pulled down: the input the button goes back to | input_system | full_return_mode | none |
  * | Viewport size | input_system | game_viewport_scale | 1 (100 %) |
  * | Active custom profile | input_system | custom_active_profile_<family> | none |
+ * | WORDS's word lists on ([com.pocket6502.words.WordListChoice]) | input_system | words_lists_<family> | English only |
  * | Haptics on | input_system | haptics_enabled | off |
  * | Haptic strength | input_system | haptic_strength_percent | [TouchHaptics.DEFAULT_STRENGTH_PERCENT] |
  * | Haptic length | input_system | haptic_length_ms | [TouchHaptics.DEFAULT_LENGTH_MS] |
@@ -57,7 +60,7 @@ import com.pocket6502.input.TouchHaptics
  * Getters also tidy what they read (clamp to range, unknown → default), so a
  * bad saved value never breaks the app.
  */
-class PreferencesManager(context: Context) : MachineSettingsStore {
+class PreferencesManager(context: Context) : MachineSettingsStore, WordListsStore {
 
     /** Settings file names. Changing one loses everything saved in it. */
     private object Files {
@@ -82,6 +85,7 @@ class PreferencesManager(context: Context) : MachineSettingsStore {
         const val FULL_RETURN_MODE = "full_return_mode"
         const val VIEWPORT_SCALE = "game_viewport_scale"
         const val ACTIVE_PROFILE_PREFIX = "custom_active_profile_"
+        const val WORD_LISTS_PREFIX = "words_lists_"
         const val HAPTICS_ENABLED = "haptics_enabled"
         const val HAPTIC_STRENGTH = "haptic_strength_percent"
         const val HAPTIC_LENGTH = "haptic_length_ms"
@@ -225,6 +229,12 @@ class PreferencesManager(context: Context) : MachineSettingsStore {
         val key = Keys.family(Keys.ACTIVE_PROFILE_PREFIX, family)
         inputPrefs.save { if (profileId == null) remove(key) else putString(key, profileId) }
     }
+
+    override fun wordLists(family: AppleKeyboardFamily): WordListChoice? =
+        inputPrefs.getString(Keys.family(Keys.WORD_LISTS_PREFIX, family), null)?.let(WordListChoice::parse)
+
+    override fun setWordLists(family: AppleKeyboardFamily, choice: WordListChoice) =
+        inputPrefs.save { putString(Keys.family(Keys.WORD_LISTS_PREFIX, family), choice.serialize()) }
 
     // --- Haptics (touch controls) ---
 

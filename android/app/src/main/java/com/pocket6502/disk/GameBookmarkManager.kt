@@ -49,6 +49,12 @@ data class GameBookmark(
      * saves made before this was recorded.
      */
     val fullReturnMode: String? = null,
+    /**
+     * WORDS's word lists on when the state was saved, as
+     * [com.pocket6502.words.WordListChoice.serialize] gives them. Null for saves
+     * made before this was recorded.
+     */
+    val wordLists: String? = null,
     val appleModelId: Int? = null,
     val videoModeIndex: Int? = null,
     /** Shader catalogue id. Null for saves made before shaders existed. */
@@ -402,6 +408,7 @@ class GameBookmarkManager(private val context: Context) {
         put("profileId", b.profileId ?: JSONObject.NULL)
         put("inputMode", b.inputMode ?: JSONObject.NULL)
         put("fullReturnMode", b.fullReturnMode ?: JSONObject.NULL)
+        b.wordLists?.let { put("wordLists", it) }
         put("appleModelId", b.appleModelId ?: JSONObject.NULL)
         put("videoModeIndex", b.videoModeIndex ?: JSONObject.NULL)
         put("videoShaderId", b.videoShaderId ?: JSONObject.NULL)
@@ -441,6 +448,7 @@ class GameBookmarkManager(private val context: Context) {
         profileId = if (json.has("profileId") && !json.isNull("profileId")) json.getString("profileId") else null,
         inputMode = if (json.has("inputMode") && !json.isNull("inputMode")) json.getString("inputMode") else null,
         fullReturnMode = json.optStringOrNull("fullReturnMode"),
+        wordLists = json.optStringOrNull("wordLists"),
         appleModelId = if (json.has("appleModelId") && !json.isNull("appleModelId")) json.getInt("appleModelId") else null,
         videoModeIndex = if (json.has("videoModeIndex") && !json.isNull("videoModeIndex")) json.getInt("videoModeIndex") else null,
         videoShaderId = json.optStringOrNull("videoShaderId"),

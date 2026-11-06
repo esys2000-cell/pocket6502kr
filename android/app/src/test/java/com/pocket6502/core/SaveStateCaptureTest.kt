@@ -78,6 +78,15 @@ class SaveStateCaptureTest {
     }
 
     @Test
+    fun aSaveRecordsWordsListsThatWereOn() {
+        inDrive(DiskSlotManager.DRIVE_1, tmp.newFile("Zork I.dsk"))
+        stateWritten("z")
+        val words = SavedControls("p1", "WORDS", 1f, wordLists = "english,dos33")
+        val b = (capture.finish("z", null, null, settings, words, hidden = false) as SaveStateCapture.Result.Saved).bookmark
+        assertEquals("english,dos33", b.wordLists)
+    }
+
+    @Test
     fun aGameRunningFromMemoryWithNoDiskCanStillBeSaved() {
         // Start Bandits, eject the disk, then save (what RESUME? showed).
         stateWritten("b")

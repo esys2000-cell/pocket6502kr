@@ -22,7 +22,9 @@ data class SavedControls(
     val inputMode: String?,
     val viewportScale: Float?,
     /** FULL pulled down with the keyboard button: the input it goes back to. */
-    val fullReturnMode: String? = null
+    val fullReturnMode: String? = null,
+    /** WORDS's word lists on ([com.pocket6502.words.WordListChoice.serialize]). */
+    val wordLists: String? = null
 )
 
 /**
@@ -95,6 +97,7 @@ class SaveStateCapture(private val drives: Drives, private val files: SaveFiles)
                 profileId = controls.profileId,
                 inputMode = controls.inputMode,
                 fullReturnMode = controls.fullReturnMode,
+                wordLists = controls.wordLists,
                 appleModelId = settings.appleModelId,
                 videoModeIndex = settings.videoModeIndex,
                 videoShaderId = settings.videoShaderId,
