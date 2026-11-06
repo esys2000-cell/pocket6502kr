@@ -43,7 +43,7 @@ class AsimovDownloadTextTest {
     @Test
     fun aZipWithNoDisksSaysSoAndWhatItHolds() {
         val music = SavedDownload.ZipWithoutDisks(listOf("01 Alien Mind.mp3"))
-        assertEquals("NO DISKS", AsimovDownloadText.label(DownloadState.Complete(music), now))
+        assertEquals("ZIP KEPT", AsimovDownloadText.label(DownloadState.Complete(music), now))
         assertEquals(
             SavedLines("No disks inside. Saved as it is; it holds:", listOf("01 Alien Mind.mp3")),
             AsimovDownloadText.savedLines(music, "Alien_Mind_(Apple_IIGS).zip")
@@ -51,6 +51,19 @@ class AsimovDownloadTextTest {
         assertEquals(
             SavedLines("No disks inside. Saved as it is", emptyList()),
             AsimovDownloadText.savedLines(SavedDownload.ZipWithoutDisks(emptyList()), "empty.zip")
+        )
+    }
+
+    @Test
+    fun aShrinkItArchiveIsNamedAsOneTheAppCantOpen() {
+        // Asimov's gs/games/adventure/Shipwrecked.zip.
+        val shipwrecked = SavedDownload.ZipWithoutDisks(listOf("Shipwrecked.SHK", "readme.txt"))
+        assertEquals(
+            SavedLines(
+                "No disks the app can use. Saved as it is; it holds:",
+                listOf("Shipwrecked.SHK (ShrinkIt: can't be opened)", "readme.txt")
+            ),
+            AsimovDownloadText.savedLines(shipwrecked, "Shipwrecked.zip")
         )
     }
 

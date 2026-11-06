@@ -1,5 +1,7 @@
 package com.pocket6502
 
+import com.pocket6502.disk.DiskFormats
+
 /**
  * A `.zip` from Asimov is unpacked: the disks in it are saved into the
  * folder as their own files, and the zip itself isn't kept. AppleWin can
@@ -10,9 +12,6 @@ package com.pocket6502
  * No Android code, so it's unit tested.
  */
 object ZipUnpack {
-    /** Entries saved as disks; anything else (notes, pictures, folders) is left out. */
-    val DISK_EXTENSIONS = setOf("dsk", "do", "po", "nib", "woz", "2mg", "2img")
-
     /** Largest entry unpacked (a 32 MB 2mg hard disk fits; a zip bomb doesn't). */
     const val MAX_DISK_BYTES = 40L * 1024 * 1024
 
@@ -33,9 +32,12 @@ object ZipUnpack {
             .toList()
     }
 
-    /** The ones of a zip's [files] ([fileNames]) that are saved as disks. */
-    fun disks(files: List<String>): List<String> =
-        files.filter { it.substringAfterLast('.', "").lowercase() in DISK_EXTENSIONS }
+    /**
+     * The ones of a zip's [files] ([fileNames]) saved as disks: disk images
+     * ([DiskFormats.IMAGES]). Anything else (notes, music, a `.gz`, a
+     * ShrinkIt archive) is left out.
+     */
+    fun disks(files: List<String>): List<String> = files.filter(DiskFormats::isImage)
 
     /** The disks already in the folder ([inFolder]: its file names), ignoring case. */
     fun clashes(disks: List<String>, inFolder: Collection<String>): List<String> {
@@ -68,8 +70,9 @@ sealed interface SavedDownload {
     data class Unpacked(val disks: List<UnpackedDisk>) : SavedDownload
 
     /**
-     * A zip with no disk in it (a soundtrack, a manual), saved whole under
-     * its own name. [files]: what it holds instead ([ZipUnpack.fileNames]).
+     * A zip with no disk image in it (a soundtrack, a manual, a ShrinkIt
+     * archive), saved whole under its own name. [files]: what it holds
+     * instead ([ZipUnpack.fileNames]).
      */
     data class ZipWithoutDisks(val files: List<String>) : SavedDownload
 }

@@ -41,8 +41,14 @@ class ZipUnpackTest {
 
     @Test
     fun everyDiskTypeCountsAndOtherFilesDont() {
-        val names = listOf("a.DSK", "b.do", "c.po", "d.nib", "e.woz", "f.2mg", "g.2img", "readme.txt", "cover.png", "h.hdv")
-        assertEquals(listOf("a.DSK", "b.do", "c.po", "d.nib", "e.woz", "f.2mg", "g.2img"), ZipUnpack.disks(names))
+        val names = listOf("a.DSK", "b.do", "c.po", "d.nib", "e.woz", "f.2mg", "g.2img", "h.hdv", "readme.txt", "cover.png", "i.2mg.gz", "j.shk")
+        assertEquals(listOf("a.DSK", "b.do", "c.po", "d.nib", "e.woz", "f.2mg", "g.2img", "h.hdv"), ZipUnpack.disks(names))
+    }
+
+    @Test
+    fun aHardDiskIsUnpackedSoTheCatalogFindsIt() {
+        // Asimov's gs/games/collections/ActionGames.zip; the IIgs catalog lists "Action Games.hdv".
+        assertEquals(listOf("Action Games.hdv"), ZipUnpack.disks(ZipUnpack.fileNames(listOf("Action Games.hdv"))))
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.pocket6502.core
 
+import com.pocket6502.disk.DiskFormats
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -21,10 +22,7 @@ object KegsDiskUnpack {
     /** A 32 MB hard disk plus headers, as [com.pocket6502.disk.DiskSlotManager.MAX_DISK_BYTES]. */
     const val MAX_BYTES = 40L * 1024 * 1024
 
-    val PACKED = setOf("zip", "gz")
-    val DISKS = setOf("dsk", "do", "po", "nib", "woz", "2mg", "2img", "hdv")
-
-    fun isPacked(path: String) = File(path).extension.lowercase() in PACKED
+    fun isPacked(path: String) = File(path).extension.lowercase() in DiskFormats.PACKED
 
     /**
      * Unpacks [packed] next to itself as `<name>.unpacked.<ext>` (ext of the
@@ -47,7 +45,7 @@ object KegsDiskUnpack {
 
     /** Deletes what [unpack] made for [packed] (any inner format). */
     fun deleteUnpacked(packed: File) {
-        DISKS.forEach { unpackedFile(packed, it).delete() }
+        DiskFormats.IMAGES.forEach { unpackedFile(packed, it).delete() }
     }
 
     /**
@@ -70,8 +68,7 @@ object KegsDiskUnpack {
             "zip" -> zipEntry(packedName, open) ?: throw IOException("No disk image inside $packedName")
             else -> throw IOException("$packedName isn't a .zip or .gz")
         }
-        val ext = innerName.substringAfterLast('.', "").lowercase()
-        if (ext !in DISKS) throw IOException("$packedName holds $innerName, not a disk image")
+        if (!DiskFormats.isImage(innerName)) throw IOException("$packedName holds $innerName, not a disk image")
         return innerName to openInner
     }
 
@@ -81,7 +78,7 @@ object KegsDiskUnpack {
     private fun zipEntry(zipName: String, open: () -> InputStream): Pair<String, () -> InputStream>? {
         val name = ZipInputStream(open()).use { z ->
             generateSequence { z.nextEntry }
-                .firstOrNull { !it.isDirectory && it.name.substringAfterLast('.', "").lowercase() in DISKS }
+                .firstOrNull { !it.isDirectory && DiskFormats.isImage(it.name) }
                 ?.name
         } ?: return null
         return name.substringAfterLast('/') to {

@@ -1,5 +1,6 @@
 package com.pocket6502
 
+import com.pocket6502.disk.DiskFormats
 import java.net.ConnectException
 import java.net.NoRouteToHostException
 import java.net.SocketTimeoutException
@@ -58,7 +59,7 @@ object AsimovDownloadText {
         is DownloadState.Complete -> when (val saved = state.saved) {
             SavedDownload.AsItIs -> null
             is SavedDownload.Unpacked -> if (saved.disks.size == 1) "1 DISK" else "${saved.disks.size} DISKS"
-            is SavedDownload.ZipWithoutDisks -> "NO DISKS"
+            is SavedDownload.ZipWithoutDisks -> "ZIP KEPT"
         }
         DownloadState.Starting -> "STARTING"
         DownloadState.Queued -> "QUEUED"
@@ -92,10 +93,11 @@ object AsimovDownloadText {
             // Never "and 1 more": that line could have been the file.
             val listed = if (saved.files.size <= MAX_LISTED_FILES + 1) saved.files
                 else saved.files.take(MAX_LISTED_FILES)
+            // A ShrinkIt archive often holds disks, just none the app can open.
+            val none = if (saved.files.any(DiskFormats::isShrinkIt)) "No disks the app can use" else "No disks inside"
             SavedLines(
-                if (saved.files.isEmpty()) "No disks inside. Saved as it is"
-                else "No disks inside. Saved as it is; it holds:",
-                listed,
+                if (saved.files.isEmpty()) "$none. Saved as it is" else "$none. Saved as it is; it holds:",
+                listed.map { if (DiskFormats.isShrinkIt(it)) "$it (ShrinkIt: can't be opened)" else it },
                 more = saved.files.size - listed.size
             )
         }
