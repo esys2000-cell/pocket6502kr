@@ -115,17 +115,12 @@ class DiskOperations(
         if (!drives.setWriteProtected(drive, on)) return
         if (machine.alive) {
             val result = machine.onControl { nativeSetWriteProtect(drive, on) }
-            if (result == KegsBridge.ALWAYS_PROTECTED) {
-                // A .zip/.gz on the IIgs runs from an unpacked copy, so
-                // writes would never reach the user's file: stays protected.
+            val stays = alwaysProtectedMessage(result)
+            if (stays != null) {
                 drives.setWriteProtected(drive, true)
                 display.showWriteProtect(drive, true)
                 // The OK dialog: it pauses the game until it's read.
-                ui.report(
-                    "This disk is zipped. The IIgs emulator runs it using a temporary unzipped copy. " +
-                        "Any writes do not go back to the zip archive thus write-protection stays ON.\n" +
-                        "To save games on it, unzip it and put the unzipped disk in the drive."
-                )
+                ui.report(stays)
                 return
             }
             // The next drive-light poll shows what the drive really has.
@@ -152,6 +147,22 @@ class DiskOperations(
 
     companion object {
         // One line break: MessageDialog shows each line as its own paragraph.
+
+        /** Why the IIgs keeps a disk write-protected ([KegsBridge]'s codes); null for any other result. */
+        fun alwaysProtectedMessage(result: Int): String? = when (result) {
+            // A .zip/.gz runs from an unpacked copy: writes would never reach the user's file.
+            KegsBridge.PACKED_DISK ->
+                "This disk is zipped. The IIgs emulator runs it using a temporary unzipped copy. " +
+                    "Any writes do not go back to the zip archive thus write-protection stays ON.\n" +
+                    "To save games on it, unzip it and put the unzipped disk in the drive."
+            KegsBridge.NIB_READ_ONLY ->
+                "The IIgs emulator can only read .nib disks, thus write-protection stays ON.\n" +
+                    "To save games on it, play it on a II, II Plus or IIe, or use a .dsk or .woz copy of it."
+            KegsBridge.READ_ONLY_FILE ->
+                "The IIgs emulator can't write to this disk's file, thus write-protection stays ON."
+            else -> null
+        }
+
         fun unavailableMessage(fileName: String) =
             "$fileName isn't in the folder any more. It may have been renamed, moved or deleted.\n" +
                 "Nothing was changed. Tap UPDATE in the disk library to refresh it."

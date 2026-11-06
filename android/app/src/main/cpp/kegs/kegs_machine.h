@@ -75,9 +75,14 @@ int kegs_machine_finish_disk_write(int (*run_frame)(void));
 void kegs_machine_flush_all(void);
 // A disk is in [slot] drive [drive] (0-based).
 int kegs_machine_has_disk(int slot, int drive);
+// kegs_machine_set_write_protect's failures, as KegsBridge's EMPTY_DRIVE,
+// READ_ONLY_FILE and NIB_READ_ONLY (keep the two sides the same).
+#define KEGS_WP_EMPTY_DRIVE    (-3)
+#define KEGS_WP_READ_ONLY_FILE (-4)   // KEGS opened the file read-only: one it can't write
+#define KEGS_WP_NIB_READ_ONLY  (-5)   // a .nib: KEGS only reads them
 // WRITE PROTECT the disk in [slot] drive [drive] (0-based), or not. 0 on
-// success, -3 if the drive is empty, -4 when [on] is 0 but KEGS opened the
-// file read-only (a .gz, or a file it can't write). Emulator thread.
+// success; a KEGS_WP_ code when the drive is empty, or [on] is 0 but KEGS
+// opened the file read-only. Emulator thread.
 int kegs_machine_set_write_protect(int slot, int drive, int on);
 int kegs_machine_write_protected(int slot, int drive);
 // The drive light of [slot] (5: 3.5", 6: 5.25") drive [drive] (0-based),

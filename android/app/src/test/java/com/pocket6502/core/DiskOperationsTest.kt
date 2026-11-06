@@ -96,11 +96,34 @@ class DiskOperationsTest {
         startMachine()
         drives.insert(DRIVE_1, "Game.2mg.zip")
         drives.setWriteProtected(DRIVE_1, true)
-        bridge.writeProtectResult = KegsBridge.ALWAYS_PROTECTED
+        bridge.writeProtectResult = KegsBridge.PACKED_DISK
         disks.setWriteProtect(DRIVE_1, false)
         assertTrue(drives.isWriteProtected(DRIVE_1))
         assertTrue(ui.current.diskActivity.drive1Protected)
         assertTrue(ui.current.errorMsg.startsWith("This disk is zipped."))
+    }
+
+    @Test
+    fun aNibOnTheIigsStaysWriteProtectedAndSaysWhyNotThatItIsZipped() = runBlocking {
+        startMachine()
+        drives.insert(DRIVE_1, "Game.nib")
+        drives.setWriteProtected(DRIVE_1, true)
+        bridge.writeProtectResult = KegsBridge.NIB_READ_ONLY
+        disks.setWriteProtect(DRIVE_1, false)
+        assertTrue(drives.isWriteProtected(DRIVE_1))
+        assertTrue(ui.current.diskActivity.drive1Protected)
+        assertTrue(ui.current.errorMsg.startsWith("The IIgs emulator can only read .nib disks"))
+    }
+
+    @Test
+    fun aFileTheIigsCantWriteStaysWriteProtected() = runBlocking {
+        startMachine()
+        drives.insert(DRIVE_2, "Game.dsk")
+        drives.setWriteProtected(DRIVE_2, true)
+        bridge.writeProtectResult = KegsBridge.READ_ONLY_FILE
+        disks.setWriteProtect(DRIVE_2, false)
+        assertTrue(drives.isWriteProtected(DRIVE_2))
+        assertTrue(ui.current.errorMsg.startsWith("The IIgs emulator can't write to this disk's file"))
     }
 
     @Test

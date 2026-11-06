@@ -153,10 +153,16 @@ object KegsBridge : EmulatorBridgeApi {
     private val placedLock = Any()
 
     const val NOT_SUPPORTED = -1
-    /** nativeSetWriteProtect: the drive is empty. */
+    /** nativeSetWriteProtect: the drive is empty (KEGS_WP_EMPTY_DRIVE). */
     const val EMPTY_DRIVE = -3
-    /** nativeSetWriteProtect: a packed disk can't be unprotected (its saves have nowhere to go). */
-    const val ALWAYS_PROTECTED = -4
+    // nativeSetWriteProtect, a disk that can't be unprotected. The first two
+    // are kegs_machine.h's KEGS_WP_ codes: keep the two sides the same.
+    /** KEGS opened the file read-only: one it can't write. */
+    const val READ_ONLY_FILE = -4
+    /** A `.nib`: KEGS only reads them. */
+    const val NIB_READ_ONLY = -5
+    /** A packed disk ([KegsDiskUnpack]): its saves would have nowhere to go. */
+    const val PACKED_DISK = -6
     private const val HD_INDEX = 2
 
     override fun nativeInit(
@@ -330,15 +336,16 @@ object KegsBridge : EmulatorBridgeApi {
     }
 
     /**
-     * WRITE PROTECT for D1 or D2, as the II has it. A packed disk stays
-     * protected ([ALWAYS_PROTECTED] when asked to turn it off).
+     * WRITE PROTECT for D1 or D2, as the II has it. A packed disk, a `.nib`
+     * and a file KEGS can't write stay protected ([PACKED_DISK],
+     * [NIB_READ_ONLY], [READ_ONLY_FILE] when asked to turn it off).
      */
     override fun nativeSetWriteProtect(drive: Int, on: Boolean): Int {
         val index = drive - 1
         if (index != 0 && index != 1) return NOT_SUPPORTED
         val (place, isPacked) = synchronized(placedLock) { placed[index] to packed[index] }
         place ?: return EMPTY_DRIVE
-        if (isPacked && !on) return ALWAYS_PROTECTED
+        if (isPacked && !on) return PACKED_DISK
         return KegsNative.nativeSetWriteProtect(place.slot, place.drive, on)
     }
 

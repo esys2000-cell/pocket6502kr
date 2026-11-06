@@ -435,9 +435,12 @@ KegsDriveLight kegs_machine_drive_light(int slot, int drive) {
 
 int kegs_machine_set_write_protect(int slot, int drive, int on) {
     Disk *dsk = disk_in(slot, drive);
-    if (!dsk) return -3;
-    // 2: KEGS opened it read-only (a packed or read-only file): stays so.
-    if (dsk->write_prot == 2) return on ? 0 : -4;
+    if (!dsk) return KEGS_WP_EMPTY_DRIVE;
+    // 2: KEGS opened it read-only (a .nib, or a file it can't write): stays so.
+    if (dsk->write_prot == 2) {
+        if (on) return 0;
+        return dsk->image_type == DSK_TYPE_NIB ? KEGS_WP_NIB_READ_ONLY : KEGS_WP_READ_ONLY_FILE;
+    }
     dsk->write_prot = on ? 1 : 0;
     return 0;
 }
