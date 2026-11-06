@@ -154,6 +154,18 @@ class MachineBootTest {
     }
 
     @Test
+    fun aMissingChosenRomChangesNothingWhenTheModelWouldSwitch() = runBlocking {
+        drives.insert(DRIVE_1, "Karateka.dsk")
+        boot.bootDrives(boot.gameFromDrives())
+        roms.iigsRoms = setOf(IigsRom.ROM_03)
+        boot.bootGame(game("Alien Mind.2mg", iigs = true, rom = IigsRom.ROM_01))
+        assertTrue("no model switch", models.isEmpty())
+        assertTrue("the Apple II game still runs", machine.alive)
+        assertEquals("Karateka.dsk", drives.fileName(DRIVE_1))
+        assertEquals(listOf("This game runs on IIgs ROM 01. Missing: AppleIIgs_ROM01.rom"), roms.setups)
+    }
+
+    @Test
     fun aRestartKeepsTheRomTheGameRunsOn() = runBlocking {
         boot.bootGame(game("Alien Mind.2mg", iigs = true, rom = IigsRom.ROM_01))
         bridge.initIigsRom = null

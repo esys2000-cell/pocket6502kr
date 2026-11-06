@@ -157,12 +157,8 @@ class MachineBoot(
         val iigs = ui.current.appleModel == AppleModel.IIGS
         // The game's own ROM (its card's choice, or the one it was saved on), else either.
         val chosenRom = game?.iigsRom.takeIf { iigs }
-        val missing = roms.missing(modelId, hardDisk = hdFile != null, iigsRom = chosenRom)
-        if (missing.isNotEmpty()) {
+        if (!hasRoms(ui.current.appleModel, hardDisk = hdFile != null, chosenRom, "Missing required ROMs: ")) {
             ui.update { it.copy(emuRunning = false) }
-            val prefix = if (chosenRom != null) "This game runs on IIgs ROM ${chosenRom.label}. Missing: "
-                else "Missing required ROMs: "
-            roms.showSetup(RomSetup.missingMessage(prefix, missing))
             return emptyList()
         }
         val iigsRom = if (iigs) chosenRom ?: IigsRom.auto(roms.iigsRoms()) else null
@@ -210,20 +206,30 @@ class MachineBoot(
     }
 
     /**
-     * Makes [model] the current one, once its ROMs are there; false, with ROM
-     * setup open, when they aren't. Doesn't restart the machine: the caller does.
+     * Makes [model] the current one, once its ROMs are there ([iigsRom]: the
+     * one the game being booted needs); false, with ROM setup open, when they
+     * aren't. Doesn't restart the machine: the caller does.
      */
-    suspend fun switchModel(model: AppleModel, hardDisk: Boolean): Boolean {
+    suspend fun switchModel(model: AppleModel, hardDisk: Boolean, iigsRom: IigsRom? = null): Boolean {
         val romSync = roms.beforeBoot(model.nativeId, hardDisk)
         if (!romSync.canBoot) return false
-        val missing = roms.missing(model.nativeId, hardDisk)
-        if (missing.isNotEmpty()) {
-            roms.showSetup(RomSetup.missingMessage("The ${model.label} requires: ", missing))
-            return false
-        }
+        if (!hasRoms(model, hardDisk, iigsRom, "The ${model.label} requires: ")) return false
         useModel(model)
         romSync.warning?.let(ui::report)
         return true
+    }
+
+    /**
+     * Whether [model]'s ROMs are there to start it ([iigsRom]: the one IIgs
+     * ROM the game needs; null: either). If not, ROM setup opens with
+     * [prefix] and what's missing, or says which ROM the game runs on.
+     */
+    private fun hasRoms(model: AppleModel, hardDisk: Boolean, iigsRom: IigsRom?, prefix: String): Boolean {
+        val missing = roms.missing(model.nativeId, hardDisk, iigsRom)
+        if (missing.isEmpty()) return true
+        val why = if (iigsRom != null) "This game runs on IIgs ROM ${iigsRom.label}. Missing: " else prefix
+        roms.showSetup(RomSetup.missingMessage(why, missing))
+        return false
     }
 
     /**
@@ -242,7 +248,8 @@ class MachineBoot(
         val model = AppleModel.forGame(request.isIIgsGame, ui.current.appleIIModel)
         val switching = model != ui.current.appleModel
         if (switching) {
-            if (!switchModel(model, request.hardDisk)) return
+            // The game's own IIgs ROM is checked with the model's: a missing one changes nothing.
+            if (!switchModel(model, request.hardDisk, request.iigsRom.takeIf { model == AppleModel.IIGS })) return
             if (machine.alive) stop()
         } else if (request.hardDisk) {
             refreshHardDiskRoms()
