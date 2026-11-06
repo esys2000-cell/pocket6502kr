@@ -104,4 +104,17 @@ class RomScreenTest {
         assertEquals("/data/roms", screen.directoryFor(AppleModel.IIGS.nativeId))
         assertTrue(screen.missing(3, hardDisk = true).isEmpty())
     }
+
+    /** The screen lists a model's ROMs only while it's on offer; shared ones always. */
+    @Test
+    fun theScreenListsTheRomsOfModelsOnOffer() {
+        fun status(vararg models: Int) =
+            RomStatus(RomSpec("for ${models.joinToString()}", 1, "x", models = models.toSet()), RomValidationState.VALID)
+        val shared = status()
+        val iie = status(AppleModel.IIE_ENHANCED.nativeId)
+        val unknown = status(99)
+        val iigs = status(AppleModel.IIGS.nativeId)
+        val listed = RomScreen.listed(listOf(shared, iie, unknown, iigs))
+        assertEquals(listOf(shared, iie) + listOfNotNull(iigs.takeIf { AppleModel.IIGS.offered }), listed)
+    }
 }

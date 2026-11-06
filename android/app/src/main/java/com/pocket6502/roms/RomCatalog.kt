@@ -128,8 +128,8 @@ object RomCatalog {
     /** The model ids a ROM is for include the IIgs. */
     fun isIigs(spec: RomSpec): Boolean = IIGS_MODEL_ID in spec.models
 
-    fun statuses(cacheDir: File, includeIigs: Boolean = true): List<RomStatus> =
-        specs.filter { includeIigs || !isIigs(it) }.map { spec ->
+    fun statuses(cacheDir: File): List<RomStatus> =
+        specs.map { spec ->
             RomStatus(spec, validate(File(cacheDir, spec.canonicalName), spec))
         }
 

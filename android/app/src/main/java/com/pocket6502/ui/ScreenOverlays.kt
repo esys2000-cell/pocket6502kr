@@ -29,6 +29,7 @@ import androidx.compose.ui.window.Dialog
 import com.pocket6502.BuildConfig
 import com.pocket6502.core.EmulatorUiState
 import com.pocket6502.core.EmulatorViewModel
+import com.pocket6502.core.RomScreen
 import com.pocket6502.custominput.ControllerFoundDialog
 import com.pocket6502.custominput.CustomProfileDestination
 import com.pocket6502.custominput.CustomProfileDialogs
@@ -140,7 +141,7 @@ internal fun ScreenOverlays(
     }
     SlideOverlay(visible = emuState.showRomSetup) {
         RomSetupOverlay(
-            statuses = emuState.romStatuses,
+            statuses = RomScreen.listed(emuState.romStatuses),
             bundledRomsAvailable = BuildConfig.BUNDLED_ROMS,
             folderLabel = emuState.romFolder?.let { Uri.parse(it).lastPathSegment }?.let { segment ->
                 segment.substringAfter(':', segment)

@@ -24,9 +24,6 @@ object RomRepository {
     /** No ROM is bigger than this (the IIgs ROM 03, 256 KB); a larger file isn't copied in full. */
     internal const val MAX_ROM_BYTES = 256L * 1024
 
-    /** The IIgs is in debug builds only for now (IIGS_DESIGN.md section 10): its ROMs too. */
-    private val showIigsRoms = com.pocket6502.BuildConfig.DEBUG
-
     /** Copies up to [maxBytes]; false (stopping early) if [input] has more. */
     internal fun copyAtMost(input: java.io.InputStream, output: java.io.OutputStream, maxBytes: Long): Boolean {
         val buffer = ByteArray(8 * 1024)
@@ -43,8 +40,9 @@ object RomRepository {
     fun cacheDir(context: Context): File =
         File(context.filesDir, "roms").apply { mkdirs() }
 
+    /** Every ROM's state, the IIgs's too (the ROM screen picks what it lists: RomScreen.listed). */
     fun statuses(context: Context): List<RomStatus> =
-        RomCatalog.statuses(cacheDir(context), includeIigs = showIigsRoms)
+        RomCatalog.statuses(cacheDir(context))
 
     fun missingFor(
         context: Context,
@@ -140,7 +138,7 @@ object RomRepository {
             RomImportResult(
                 imported = imported,
                 issues = issues,
-                statuses = RomCatalog.statuses(destination, includeIigs = showIigsRoms)
+                statuses = RomCatalog.statuses(destination)
             )
         }
 }

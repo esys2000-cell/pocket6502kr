@@ -83,10 +83,10 @@ class RomCatalogIigsTest {
     }
 
     @Test
-    fun statusesCanLeaveTheIigsRomsOut() {
-        val names = RomCatalog.statuses(temporaryFolder.root, includeIigs = false).map { it.spec.canonicalName }
-        assertTrue(names.none { it in iigsNames })
-        assertEquals(RomCatalog.specs.size - 2, names.size)
+    fun statusesListEveryRomTheIigsOnesToo() {
+        val names = RomCatalog.statuses(temporaryFolder.root).map { it.spec.canonicalName }
+        assertTrue(iigsNames.all { it in names })
+        assertEquals(RomCatalog.specs.size, names.size)
     }
 
     @Test
