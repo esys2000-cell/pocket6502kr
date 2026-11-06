@@ -118,9 +118,13 @@ fun WordsBar(
 private fun ListsButton(lists: WordListChoice, onHaptic: () -> Unit, onToggleList: (BuiltInWordList) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxHeight()) {
-        BarIconButton(open, name = "Word lists", action = "Open the word lists", onClick = { onHaptic(); open = true }) {
-            BookIcon(lit = lists.on.isNotEmpty())
-        }
+        BarIconButton(
+            open,
+            name = "Word lists",
+            action = "Open the word lists",
+            onClick = { onHaptic(); open = true },
+            modifier = Modifier.hintTarget(HintTarget.WORDS_LISTS_BUTTON)
+        ) { BookIcon(lit = lists.on.isNotEmpty()) }
         DropdownMenu(
             expanded = open,
             onDismissRequest = { open = false },

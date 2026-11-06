@@ -91,7 +91,8 @@ enum class HintId(val key: String) {
     WORDS_TAP_SCREEN("words_tap_screen"),
     WORDS_WHEEL("words_wheel"),
     WORDS_YOUR_WORD("words_your_word"),
-    WORDS_LAYER_KEY("words_layer_key")
+    WORDS_LAYER_KEY("words_layer_key"),
+    WORDS_LISTS("words_lists")
 }
 
 /**
@@ -136,6 +137,8 @@ enum class HintTarget(val layer: HintLayer) {
     WORDS_SUGGESTION(HintLayer.GAME),
     /** The first word of yours (dashed) in the bar. */
     WORDS_SAVED_WORD(HintLayer.GAME),
+    /** The bar's book: the word lists. */
+    WORDS_LISTS_BUTTON(HintLayer.GAME),
     /** The layer key (123 / KEYS / ABC) on the right strip, in WORDS and SPLIT. */
     LAYER_KEY(HintLayer.GAME),
 

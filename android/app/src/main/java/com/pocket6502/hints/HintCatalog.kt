@@ -49,8 +49,8 @@ object HintCatalog {
             id = HintId.WORDS_YOUR_WORD,
             target = HintTarget.WORDS_SAVED_WORD,
             title = "YOUR OWN WORD",
-            text = "Dashed means it's one of yours: you sent it and it isn't in the dictionary, so it's kept " +
-                "for next time. Flick it away, in the bar or on the wheel, to forget it.",
+            text = "Dashed means it's one of yours: you sent it and none of the word lists that are on has it, " +
+                "so it's kept for next time. Flick it away, in the bar or on the wheel, to forget it.",
             gesture = HintGesture.FLICK,
             due = { it.wordsTyping }
         ),
@@ -60,6 +60,15 @@ object HintCatalog {
             title = "DIGITS AND SYMBOLS",
             text = "This key changes what the strips show: 123 for digits and symbols, KEYS for the rarer " +
                 "symbols (and CAPS on a IIe), ABC for the letters again.",
+            gesture = HintGesture.TAP,
+            due = { it.wordsTyping }
+        ),
+        HintSpec(
+            id = HintId.WORDS_LISTS,
+            target = HintTarget.WORDS_LISTS_BUTTON,
+            title = "WORD LISTS",
+            text = "Tap the book to choose which word lists WORDS suggests from: English, Applesoft BASIC, " +
+                "Integer BASIC, DOS 3.3 and ProDOS. With DOS 3.3 on, CATALOG comes before CAT.",
             gesture = HintGesture.TAP,
             due = { it.wordsTyping }
         )

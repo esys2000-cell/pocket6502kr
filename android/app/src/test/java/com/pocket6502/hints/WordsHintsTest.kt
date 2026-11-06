@@ -37,6 +37,16 @@ class WordsHintsTest {
         assertEquals(HintId.WORDS_YOUR_WORD, next(typing.copy(wordsLineEmpty = true), strips + HintTarget.WORDS_SAVED_WORD, seen))
         seen += HintId.WORDS_YOUR_WORD
         assertEquals(HintId.WORDS_LAYER_KEY, next(typing, strips + HintTarget.LAYER_KEY, seen))
+        seen += HintId.WORDS_LAYER_KEY
+        assertEquals(HintId.WORDS_LISTS, next(typing, strips + HintTarget.WORDS_LISTS_BUTTON, seen))
+    }
+
+    @Test
+    fun theWordListsComeLastThoughTheBookIsAlwaysThere() {
+        // The book shows whenever WORDS does: typing and the layer key are taught first.
+        val book = strips + HintTarget.WORDS_LISTS_BUTTON
+        assertEquals(HintId.WORDS_KEYS, next(typing.copy(wordsLineEmpty = true), book))
+        assertEquals(HintId.WORDS_LAYER_KEY, next(typing, book + HintTarget.LAYER_KEY, setOf(HintId.WORDS_KEYS)))
     }
 
     @Test
