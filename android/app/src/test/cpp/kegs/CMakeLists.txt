@@ -67,6 +67,11 @@ target_link_libraries(kegs_disk_test kegs_machine)
 add_executable(kegs_sound_record kegs_sound_record.c kegs_test_util.c)
 target_link_libraries(kegs_sound_record kegs_machine)
 
+# Not a test: boots a disk and reports what it reached (kegs_boot_probe.c),
+# for tools/asimov/appleiigs/rom_test.py.
+add_executable(kegs_boot_probe kegs_boot_probe.c kegs_test_util.c)
+target_link_libraries(kegs_boot_probe kegs_machine)
+
 # Each test gets its own scratch folder (config.kegs, kegs.log).
 foreach(t kegs_input kegs_relaunch kegs_disk kegs_state)
   file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/${t}_run")
