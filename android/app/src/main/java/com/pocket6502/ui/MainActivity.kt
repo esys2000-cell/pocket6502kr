@@ -78,6 +78,7 @@ class MainActivity : ComponentActivity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (!hasFocus && emulatorVm.nativeAlive) emulatorVm.keyInput.cancelAll()
+        emulatorVm.capturedMouse.windowFocusChanged(hasFocus)
     }
 
     /** Android captured the mouse for the picture, or let it go (also when the app loses focus). */

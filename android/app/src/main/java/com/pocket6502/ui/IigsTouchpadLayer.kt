@@ -51,6 +51,9 @@ fun IigsTouchpadLayer(touch: TouchMouse, mouse: CapturedMouse, modifier: Modifie
         }
     }
     LaunchedEffect(captureView, mouse) {
+        mouse.requests.collect { if (!captureView.capture()) mouse.captureFailed() }
+    }
+    LaunchedEffect(captureView, mouse) {
         mouse.releases.collect { captureView.releasePointerCapture() }
     }
     Box(
@@ -75,10 +78,7 @@ fun IigsTouchpadLayer(touch: TouchMouse, mouse: CapturedMouse, modifier: Modifie
                     first.consume()
                     if (first.type == PointerType.Mouse) {
                         // A mouse click captures the mouse for the IIgs; the click itself isn't one.
-                        if (mouse.click(currentEvent.buttons.toButtonState())) {
-                            val captured = captureView.capture()
-                            if (!captured) mouse.captureFailed()
-                        }
+                        mouse.click(currentEvent.buttons.toButtonState())
                         return@awaitEachGesture
                     }
                     followTouchpad(pad, first)

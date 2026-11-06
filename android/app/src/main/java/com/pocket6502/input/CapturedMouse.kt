@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 
 /**
- * A real mouse (USB or Bluetooth) given to the machine: clicking the picture
+ * A real mouse (USB or Bluetooth) given to the machine: clicking the Apple's screen
  * captures it (Android's pointer capture), so its moves and buttons go to the
  * machine's mouse and Android's arrow is gone, as on a PC emulator.
  *
@@ -17,10 +17,15 @@ import kotlinx.coroutines.flow.asSharedFlow
  * focus. The machine's buttons are its first [machineButtons] mouse buttons
  * in Android's order (primary, secondary, tertiary).
  *
+ * Android ignores a capture asked for by a window without focus, and says
+ * nothing. A click can come before its window's focus does (split screen,
+ * desktop windows: the click is what moves the focus), so such a click asks
+ * once the focus arrives.
+ *
  * Plain Kotlin: the screen does the Android calls, on the main thread. It
- * asks [click] before requesting capture, sends what Android reports
- * ([captureChanged], [motion]), and releases the capture whenever
- * [releases] emits.
+ * sends mouse clicks ([click]) and what Android reports ([windowFocusChanged],
+ * [captureChanged], [motion]), requests the capture whenever [requests] emits
+ * and releases it whenever [releases] emits.
  */
 class CapturedMouse(
     /** The running machine's mouse buttons; 0 when it has no mouse. */
@@ -40,10 +45,18 @@ class CapturedMouse(
 
     val captured: Boolean get() = ui.captured
 
+    private val _requests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** The screen requests Android's pointer capture when this emits. */
+    val requests: SharedFlow<Unit> = _requests.asSharedFlow()
+
     private val _releases = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     /** The screen releases Android's pointer capture when this emits. */
     val releases: SharedFlow<Unit> = _releases.asSharedFlow()
+
+    private var windowFocused = false
+    private var awaitingFocus = false  // a click came before the window's focus
 
     private var held = 0          // Android buttons held that the machine has
     private var clickHeld = 0     // buttons the capturing click held: not presses until let go
@@ -52,23 +65,45 @@ class CapturedMouse(
     private var restY = 0f
 
     /**
-     * A mouse clicked the picture with [buttons] held (MotionEvent's bits):
-     * whether to request the capture. That click is the capture, not a
-     * click on the machine.
+     * A mouse clicked the Apple's screen with [buttons] held (MotionEvent's
+     * bits): the capture is requested, now or once the window has focus.
+     * That click is the capture, not a click on the machine.
      */
-    fun click(buttons: Int): Boolean {
-        if (captured || machineButtons() <= 0 || !gameInput()) return false
+    fun click(buttons: Int) {
+        if (!canCapture()) return
         clickHeld = buttons
-        return true
+        if (windowFocused) _requests.tryEmit(Unit) else awaitingFocus = true
     }
 
-    /** The screen couldn't take the capture [click] asked for. */
+    /**
+     * The app's window got focus, or lost it. A click waiting for it asks
+     * now if the machine still takes it; losing the focus drops the click.
+     */
+    fun windowFocusChanged(hasFocus: Boolean) {
+        windowFocused = hasFocus
+        if (!awaitingFocus) return
+        if (hasFocus && canCapture()) {
+            awaitingFocus = false
+            _requests.tryEmit(Unit)
+        } else {
+            dropWaitingClick()
+        }
+    }
+
+    private fun canCapture() = !captured && machineButtons() > 0 && gameInput()
+
+    private fun dropWaitingClick() {
+        awaitingFocus = false
+        clickHeld = 0
+    }
+
+    /** The screen couldn't take the capture [requests] asked for. */
     fun captureFailed() {
         clickHeld = 0
         notice("The mouse couldn't be captured. Touch the Apple's screen to move the pointer.")
     }
 
-    /** A mouse (not captured) came over the picture, or left it. */
+    /** A mouse (not captured) came over the Apple's screen, or left it. */
     fun over(onPicture: Boolean) = show(ui.copy(over = onPicture))
 
     /** Android says the pointer is captured, or isn't any more. */
@@ -123,8 +158,12 @@ class CapturedMouse(
         return true
     }
 
-    /** A finger touched the screen, a menu or dialog opened, or the picture went. */
+    /**
+     * A finger touched the screen, a menu or dialog opened, or the Apple's
+     * screen went: the mouse is freed, and a click waiting for focus is dropped.
+     */
     fun free() {
+        if (awaitingFocus) dropWaitingClick()
         if (captured) _releases.tryEmit(Unit)
     }
 
@@ -141,5 +180,5 @@ class CapturedMouse(
     }
 }
 
-/** A real mouse as the screen shows it: [over] the picture (not captured), [captured] for the machine. */
+/** A real mouse as the screen shows it: [over] the Apple's screen (not captured), [captured] for the machine. */
 data class MouseUi(val over: Boolean = false, val captured: Boolean = false)

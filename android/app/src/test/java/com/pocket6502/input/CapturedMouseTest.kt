@@ -3,6 +3,7 @@ package com.pocket6502.input
 import android.view.KeyEvent
 import android.view.MotionEvent
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
@@ -18,35 +19,70 @@ class CapturedMouseTest {
     private var syncs = 0
     private var gameInput = true
 
-    private fun mouse(buttons: Int = 1) = CapturedMouse(
+    /** A mouse in a window that has focus, unless [focused] is false. */
+    private fun mouse(buttons: Int = 1, focused: Boolean = true) = CapturedMouse(
         machineButtons = { buttons },
         gameInput = { gameInput },
         move = { dx, dy, down -> sent += Triple(dx, dy, down) },
         sync = { syncs++ },
         shown = { shown += it },
         notice = { notices += it }
-    )
+    ).apply { if (focused) windowFocusChanged(true) }
 
     private val left = MotionEvent.BUTTON_PRIMARY
     private val right = MotionEvent.BUTTON_SECONDARY
     private val middle = MotionEvent.BUTTON_TERTIARY
 
-    /** Whether [m] asked for the capture to be released while [action] ran. */
-    private fun releaseAsked(m: CapturedMouse, action: () -> Unit): Boolean = runBlocking {
-        var asked = false
-        val listening = launch(start = CoroutineStart.UNDISPATCHED) { m.releases.collect { asked = true } }
+    /** Whether [flow] emitted while [action] ran. */
+    private fun emitted(flow: SharedFlow<Unit>, action: () -> Unit): Boolean = runBlocking {
+        var seen = false
+        val listening = launch(start = CoroutineStart.UNDISPATCHED) { flow.collect { seen = true } }
         action()
         yield()
         listening.cancel()
-        asked
+        seen
     }
+
+    private fun captureAsked(m: CapturedMouse, action: () -> Unit) = emitted(m.requests, action)
+
+    private fun releaseAsked(m: CapturedMouse, action: () -> Unit) = emitted(m.releases, action)
 
     @Test
     fun aClickCapturesOnlyAMachineWithAMouseWhileTheGameTakesInput() {
-        assertTrue(mouse(1).click(left))
-        assertFalse(mouse(0).click(left))
+        assertTrue(mouse(1).let { m -> captureAsked(m) { m.click(left) } })
+        assertFalse(mouse(0).let { m -> captureAsked(m) { m.click(left) } })
         gameInput = false
-        assertFalse(mouse(1).click(left))
+        assertFalse(mouse(1).let { m -> captureAsked(m) { m.click(left) } })
+    }
+
+    /** Split screen: the click moves the focus, and Android ignores a capture asked for before it. */
+    @Test
+    fun aClickBeforeTheWindowsFocusAsksOnceTheFocusArrives() {
+        val m = mouse(1, focused = false)
+        assertFalse(captureAsked(m) { m.click(left) })
+        assertTrue(captureAsked(m) { m.windowFocusChanged(true) })
+        assertFalse(captureAsked(m) { m.windowFocusChanged(true) })
+    }
+
+    @Test
+    fun aClickWaitingForFocusIsDroppedWhenTheFocusGoesElsewhere() {
+        val m = mouse(1, focused = false)
+        m.click(left)
+        assertFalse(captureAsked(m) { m.windowFocusChanged(false) })
+        assertFalse(captureAsked(m) { m.windowFocusChanged(true) })
+    }
+
+    @Test
+    fun aClickWaitingForFocusIsDroppedByATouchOrWhenTheGameStopsTakingInput() {
+        val touched = mouse(1, focused = false)
+        touched.click(left)
+        touched.free()
+        assertFalse(captureAsked(touched) { touched.windowFocusChanged(true) })
+
+        val menu = mouse(1, focused = false)
+        menu.click(left)
+        gameInput = false
+        assertFalse(captureAsked(menu) { menu.windowFocusChanged(true) })
     }
 
     @Test
@@ -57,18 +93,18 @@ class CapturedMouseTest {
         assertEquals(1, syncs)
         assertEquals(MouseUi(captured = true), shown.last())
         assertEquals(listOf("Mouse captured. Right-click or F12 frees it."), notices)
-        assertFalse(m.click(left))
+        assertFalse(captureAsked(m) { m.click(left) })
     }
 
     /** No focus for the capture (the 2026-11-06 log): said, and the next click tries again. */
     @Test
     fun aFailedCaptureSaysSoAndCanBeTriedAgain() {
         val m = mouse(1)
-        assertTrue(m.click(left))
+        assertTrue(captureAsked(m) { m.click(left) })
         m.captureFailed()
         assertFalse(m.captured)
         assertEquals(listOf("The mouse couldn't be captured. Touch the Apple's screen to move the pointer."), notices)
-        assertTrue(m.click(left))
+        assertTrue(captureAsked(m) { m.click(left) })
     }
 
     @Test
