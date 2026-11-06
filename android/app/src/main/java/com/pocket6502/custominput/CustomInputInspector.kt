@@ -49,8 +49,8 @@ private const val LOCKED_BLINK_MS = 120
 
 @Composable
 internal fun JoystickSettingsPanel(
-    control: CustomControl,
-    onControlChange: (CustomControl) -> Unit,
+    shape: JoystickShape,
+    onShapeChange: (JoystickShape) -> Unit,
     onDone: () -> Unit,
     modifier: Modifier
 ) {
@@ -63,7 +63,7 @@ internal fun JoystickSettingsPanel(
     ) {
         SettingsPanelHeader("JOYSTICK SETTINGS", onDone)
         Spacer(Modifier.height(4.dp))
-        JoystickTuning(control.shape) { onControlChange(control.withShape(it)) }
+        JoystickTuning(shape, onShapeChange)
         Spacer(Modifier.weight(1f))
     }
 }
@@ -78,21 +78,21 @@ internal fun JoystickTuning(shape: JoystickShape, onChange: (JoystickShape) -> U
         TuningSlider(
             title = "DEAD ZONE",
             value = shape.deadZone,
-            range = CustomControl.Ranges.DEAD_ZONE,
+            range = JoystickShape.DEAD_ZONE,
             shown = "${(shape.deadZone * 100).toInt()}%",
             onChange = { onChange(shape.copy(deadZone = it)) }
         )
         TuningSlider(
             title = "SENSITIVITY",
             value = shape.sensitivity,
-            range = CustomControl.Ranges.SENSITIVITY,
+            range = JoystickShape.SENSITIVITY,
             shown = "×${"%.1f".format(shape.sensitivity)}",
             onChange = { onChange(shape.copy(sensitivity = it)) }
         )
         TuningSlider(
             title = "FEEL",
             value = shape.responseCurve,
-            range = CustomControl.Ranges.RESPONSE_CURVE,
+            range = JoystickShape.RESPONSE_CURVE,
             shown = when {
                 shape.responseCurve < 0.65f -> "SNAPPY"
                 shape.responseCurve > 1.5f -> "PRECISE"
@@ -107,12 +107,11 @@ internal fun JoystickTuning(shape: JoystickShape, onChange: (JoystickShape) -> U
 /** A strip touchpad's sensitivity and acceleration (the picture's own touchpad has none). */
 @Composable
 internal fun TouchpadSettingsPanel(
-    control: CustomControl,
-    onControlChange: (CustomControl) -> Unit,
+    feel: TouchpadFeel,
+    onFeelChange: (TouchpadFeel) -> Unit,
     onDone: () -> Unit,
     modifier: Modifier
 ) {
-    val feel = control.touchpadFeel
     Column(
         modifier = modifier
             .background(Color.Black)
@@ -127,7 +126,7 @@ internal fun TouchpadSettingsPanel(
             value = feel.sensitivity,
             range = TouchpadFeel.SENSITIVITY,
             shown = "×${"%.1f".format(feel.sensitivity)}",
-            onChange = { onControlChange(control.copy(touchpadFeel = feel.copy(sensitivity = it))) }
+            onChange = { onFeelChange(feel.copy(sensitivity = it)) }
         )
         TuningSlider(
             title = "ACCELERATION",
@@ -136,7 +135,7 @@ internal fun TouchpadSettingsPanel(
             steps = ((TouchpadFeel.ACCELERATION.endInclusive - TouchpadFeel.ACCELERATION.start) /
                 TouchpadFeel.ACCELERATION_STEP).roundToInt() - 1,
             shown = if (feel.acceleration <= TouchpadFeel.ACCELERATION.start) "OFF" else "×${"%.1f".format(feel.acceleration)}",
-            onChange = { onControlChange(control.copy(touchpadFeel = feel.copy(acceleration = it))) }
+            onChange = { onFeelChange(feel.copy(acceleration = it)) }
         )
         Text(
             "Sensitivity: how far the pointer moves for a slow finger. " +
@@ -225,12 +224,12 @@ private fun TuningSlider(
  */
 @Composable
 internal fun DpadSettingsPanel(
-    control: CustomControl,
-    onControlChange: (CustomControl) -> Unit,
+    dpad: ControlSettings.Dpad,
+    onDpadChange: (ControlSettings.Dpad) -> Unit,
     onDone: () -> Unit,
     modifier: Modifier
 ) {
-    val centreKey = control.dpadAssignments[DpadSector.CENTRE]
+    val centreKey = dpad.assignments[DpadSector.CENTRE]
     Column(
         modifier = modifier
             .background(Color.Black)
@@ -275,26 +274,26 @@ internal fun DpadSettingsPanel(
         }
         DpadSettingSwitch(
             title = "PRESS ON LIFT",
-            detail = if (control.centreOnLift) {
+            detail = if (dpad.centreOnLift) {
                 "Letting go presses the centre key once. Great for games with a stop key."
             } else {
                 "Letting go does not press the centre key."
             },
-            checked = control.centreOnLift,
+            checked = dpad.centreOnLift,
             enabled = centreKey != null,
-            onToggle = { onControlChange(control.copy(centreOnLift = it)) },
+            onToggle = { onDpadChange(dpad.copy(centreOnLift = it)) },
             onLockedTap = { blinkWarning++ }
         )
         DpadSettingSwitch(
             title = "PRESS WHEN SLIDING IN",
-            detail = if (control.centreOnSlide) {
+            detail = if (dpad.centreOnSlide) {
                 "Sliding into the middle presses the centre key."
             } else {
                 "Sliding into the middle does not press the centre key."
             },
-            checked = control.centreOnSlide,
+            checked = dpad.centreOnSlide,
             enabled = centreKey != null,
-            onToggle = { onControlChange(control.copy(centreOnSlide = it)) },
+            onToggle = { onDpadChange(dpad.copy(centreOnSlide = it)) },
             onLockedTap = { blinkWarning++ }
         )
         Text(

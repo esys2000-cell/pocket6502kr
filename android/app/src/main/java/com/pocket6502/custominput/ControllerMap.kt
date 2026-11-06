@@ -56,8 +56,8 @@ data class PadDirectionalMap(
     val mode: PadDirectionalMode = PadDirectionalMode.NONE,
     val keys: Map<DpadSector, String> = emptyMap(),
     val deadZone: Float = DEFAULT_STICK_DEAD_ZONE,
-    val sensitivity: Float = CustomControl.Defaults.SENSITIVITY,
-    val responseCurve: Float = CustomControl.Defaults.RESPONSE_CURVE
+    val sensitivity: Float = JoystickShape.DEFAULT.sensitivity,
+    val responseCurve: Float = JoystickShape.DEFAULT.responseCurve
 ) {
     /** A stick as the joystick: how it responds. */
     val shape: JoystickShape get() = JoystickShape(deadZone, sensitivity, responseCurve)

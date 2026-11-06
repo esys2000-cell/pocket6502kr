@@ -232,7 +232,7 @@ internal fun CustomEditStrip(
                                         minOf(keyWidth, keyHeight) * 0.6f
                                     )
                                     val onPencil =
-                                        touchedControl.type == CustomControlType.KEY &&
+                                        touchedControl.settings is ControlSettings.Key &&
                                             latestSelectedControlId == touchedControl.id &&
                                             down.position.x >= keyLeft + keyWidth - zone &&
                                             down.position.y <= keyTop + zone
@@ -473,17 +473,11 @@ internal fun CustomEditStrip(
                         )
                 ) {
                     EditControlVisual(
-                        control = control,
+                        settings = control.settings,
                         selected = selectedControlId == control.id && !moveActive,
                         flashing = flash?.first == control.id,
                         flashSector = flash?.takeIf { it.first == control.id }?.second,
-                        onClearDpadSector = { sector ->
-                            latestOnUpdateControl(
-                                control.copy(
-                                    dpadAssignments = control.dpadAssignments + (sector to null)
-                                )
-                            )
-                        },
+                        onSettingsChange = { latestOnUpdateControl(control.copy(settings = it)) },
                         onSettingsGear = {
                             onControlSettings(control.id)
                         }
@@ -492,9 +486,9 @@ internal fun CustomEditStrip(
                 // D-pad and touchpad ⚙: in the corner, outside the clip above
                 // (inside the D-pad's circle, the corner would be cut off).
                 // Green once its settings are changed from the defaults.
-                val cornerSettings = when (control.type) {
-                    CustomControlType.DPAD -> "D-pad settings" to control.hasCustomCentre
-                    CustomControlType.TOUCHPAD -> "Touchpad settings" to (control.touchpadFeel != TouchpadFeel.DEFAULT)
+                val cornerSettings = when (val settings = control.settings) {
+                    is ControlSettings.Dpad -> "D-pad settings" to settings.hasCustomCentre
+                    is ControlSettings.Touchpad -> "Touchpad settings" to (settings.feel != TouchpadFeel.DEFAULT)
                     else -> null
                 }
                 cornerSettings?.let { (description, changed) ->
@@ -583,24 +577,22 @@ internal fun CustomEditStrip(
 
 @Composable
 private fun EditControlVisual(
-    control: CustomControl,
+    settings: ControlSettings,
     selected: Boolean = false,
     flashing: Boolean = false,
     flashSector: DpadSector? = null,
-    onClearDpadSector: (DpadSector) -> Unit,
+    onSettingsChange: (ControlSettings) -> Unit,
     onSettingsGear: () -> Unit = {}
 ) {
-    when (control.type) {
-        CustomControlType.KEY -> Box(Modifier.fillMaxSize()) {
+    when (settings) {
+        is ControlSettings.Key -> Box(Modifier.fillMaxSize()) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(Pocket6502Colors.PanelRaised, RoundedCornerShape(5.dp))
             ) {
                 KeyLabel(
-                    text = control.text.ifBlank {
-                        KeyActionRegistry.displayLabel(control.action.orEmpty())
-                    },
+                    text = settings.text.ifBlank { KeyActionRegistry.displayLabel(settings.action) },
                     color = Pocket6502Colors.Phosphor
                 )
             }
@@ -616,7 +608,7 @@ private fun EditControlVisual(
                 Box(Modifier.fillMaxSize().background(Pocket6502Colors.Phosphor.copy(alpha = 0.45f)))
             }
         }
-        CustomControlType.JOYSTICK -> {
+        is ControlSettings.Joystick -> {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -640,26 +632,27 @@ private fun EditControlVisual(
                 )
             }
         }
-        CustomControlType.PADDLE_BUTTON ->
-            ControlFace(
-                fireLabel(control.buttonIndex ?: 0),
-                circle = true
-            )
-        CustomControlType.TOUCHPAD -> ControlFace(TOUCHPAD_LABEL)
-        CustomControlType.MOUSE_BUTTON -> ControlFace(MOUSE_BUTTON_LABEL)
-        CustomControlType.DPAD -> {
+        is ControlSettings.PaddleButton -> ControlFace(fireLabel(settings.index), circle = true)
+        is ControlSettings.Touchpad -> ControlFace(TOUCHPAD_LABEL)
+        ControlSettings.MouseButton -> ControlFace(MOUSE_BUTTON_LABEL)
+        is ControlSettings.Dpad -> {
             // Tapping an assigned slice clears it. Same slices as in the game.
             // The ⚙ is drawn by the caller, outside this circular clip.
+            val latestSettings by rememberUpdatedState(settings)
+            val latestOnSettingsChange by rememberUpdatedState(onSettingsChange)
             DpadFace(
-                keys = control.dpadAssignments,
+                keys = settings.assignments,
                 activeSector = null,
                 editing = true,
                 flashSector = if (flashing) flashSector else null,
-                customCentre = control.hasCustomCentre,
-                modifier = Modifier.pointerInput(control.dpadAssignments) {
+                customCentre = settings.hasCustomCentre,
+                modifier = Modifier.pointerInput(Unit) {
                     detectTapGestures { position ->
                         val sector = dpadSector(position, size.width, size.height, previous = null)
-                        if (control.dpadAssignments[sector] != null) onClearDpadSector(sector)
+                        val dpad = latestSettings
+                        if (dpad.assignments[sector] != null) {
+                            latestOnSettingsChange(dpad.copy(assignments = dpad.assignments + (sector to null)))
+                        }
                     }
                 }
             )
@@ -669,11 +662,11 @@ private fun EditControlVisual(
 
 internal fun keyUsage(profile: CustomInputProfile, action: String): String {
     fun used(side: CustomSide) = profile.controls.any { control ->
-        control.side == side && (
-            (control.type == CustomControlType.KEY && control.action == action) ||
-                (control.type == CustomControlType.DPAD &&
-                    action in control.dpadAssignments.values)
-            )
+        control.side == side && when (val settings = control.settings) {
+            is ControlSettings.Key -> settings.action == action
+            is ControlSettings.Dpad -> action in settings.assignments.values
+            else -> false
+        }
     }
     return sideArrow(used(CustomSide.LEFT), used(CustomSide.RIGHT))
 }
@@ -704,9 +697,8 @@ internal fun stripUsage(profile: CustomInputProfile, template: PaletteTemplate):
 internal fun placedControl(profile: CustomInputProfile, template: PaletteTemplate): CustomControl? =
     profile.controls.firstOrNull {
         when (template) {
-            PaletteTemplate.Joystick -> it.type == CustomControlType.JOYSTICK
-            is PaletteTemplate.Fire ->
-                it.type == CustomControlType.PADDLE_BUTTON && it.buttonIndex == template.index
+            PaletteTemplate.Joystick -> it.settings is ControlSettings.Joystick
+            is PaletteTemplate.Fire -> it.settings == template.settings
             PaletteTemplate.Dpad, is PaletteTemplate.Key,
             PaletteTemplate.Touchpad, PaletteTemplate.MouseButton -> false
         }

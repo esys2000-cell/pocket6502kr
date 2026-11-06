@@ -137,11 +137,9 @@ class BuiltInProfilesTest {
 
     private fun key(id: String, action: String) = CustomControl(
         id = id,
-        type = CustomControlType.KEY,
         side = CustomSide.LEFT,
         bounds = LogicalBounds(1f, 1f, 4f, 3f),
-        text = action,
-        action = action
+        settings = ControlSettings.Key(action, text = action)
     )
 
     private fun bundledFiles(): List<File> {

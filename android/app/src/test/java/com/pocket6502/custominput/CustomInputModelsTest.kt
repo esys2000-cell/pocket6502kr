@@ -16,18 +16,19 @@ class CustomInputModelsTest {
             controls = listOf(
                 CustomControl(
                     id = "left-dpad",
-                    type = CustomControlType.DPAD,
                     side = CustomSide.LEFT,
                     bounds = LogicalBounds(1f, 2f, 9f, 9f),
-                    dpadAssignments = DpadSector.entries.associateWith { sector ->
-                        if (sector == DpadSector.CENTRE) "SPC" else null
-                    }
+                    settings = ControlSettings.Dpad(
+                        DpadSector.entries.associateWith { sector ->
+                            if (sector == DpadSector.CENTRE) "SPC" else null
+                        }
+                    )
                 ),
                 CustomControl(
                     id = "right-stick",
-                    type = CustomControlType.JOYSTICK,
                     side = CustomSide.RIGHT,
-                    bounds = LogicalBounds(1f, 2f, 9f, 9f)
+                    bounds = LogicalBounds(1f, 2f, 9f, 9f),
+                    settings = ControlSettings.Joystick()
                 ),
                 button("dual-fire", CustomSide.RIGHT, 2)
             )
@@ -137,10 +138,9 @@ class CustomInputModelsTest {
                 key("left-a", CustomSide.LEFT, "A"),
                 CustomControl(
                     id = "left-dpad",
-                    type = CustomControlType.DPAD,
                     side = CustomSide.LEFT,
                     bounds = LogicalBounds(1f, 8f, 9f, 9f),
-                    dpadAssignments = mapOf(DpadSector.NORTH to "A")
+                    settings = ControlSettings.Dpad(mapOf(DpadSector.NORTH to "A"))
                 )
             )
         )
@@ -152,9 +152,9 @@ class CustomInputModelsTest {
     fun sameKeyMayAppearTwiceOnOneStripWithDifferentLabels() {
         val profile = CustomInputProfile(
             controls = listOf(
-                key("left-fire", CustomSide.LEFT, "SPC").copy(text = "FIRE"),
-                key("left-pause", CustomSide.LEFT, "SPC")
-                    .copy(text = "PAUSE", bounds = LogicalBounds(1f, 10f, 4f, 3f))
+                key("left-fire", CustomSide.LEFT, "SPC", text = "FIRE"),
+                key("left-pause", CustomSide.LEFT, "SPC", text = "PAUSE")
+                    .copy(bounds = LogicalBounds(1f, 10f, 4f, 3f))
             )
         )
 
@@ -171,13 +171,14 @@ class CustomInputModelsTest {
             controls = listOf(
                 CustomControl(
                     id = "left-dpad",
-                    type = CustomControlType.DPAD,
                     side = CustomSide.LEFT,
                     bounds = LogicalBounds(1f, 8f, 9f, 9f),
-                    dpadAssignments = DpadSector.entries.associateWith { sector ->
-                        if (sector == DpadSector.NORTH_WEST || sector == DpadSector.NORTH_EAST) "W"
-                        else null
-                    }
+                    settings = ControlSettings.Dpad(
+                        DpadSector.entries.associateWith { sector ->
+                            if (sector == DpadSector.NORTH_WEST || sector == DpadSector.NORTH_EAST) "W"
+                            else null
+                        }
+                    )
                 )
             )
         )
@@ -307,13 +308,13 @@ class CustomInputModelsTest {
     fun importShortensOverlongLabels() {
         val profile = CustomInputProfile(
             controls = listOf(
-                key("look", CustomSide.LEFT, "L").copy(text = "LOOKAROUND\nHERE\nEXTRA")
+                key("look", CustomSide.LEFT, "L", text = "LOOKAROUND\nHERE\nEXTRA")
             )
         )
         val parsed = CustomInputProfileStore.parse(
             CustomInputProfileStore.encode(profile).toString()
         )
-        assertEquals("LOOKAROU\nHERE", parsed.controls.single().text)
+        assertEquals(ControlSettings.Key("L", "LOOKAROU\nHERE"), parsed.controls.single().settings)
         assertTrue(CustomInputValidator.validate(parsed).isEmpty())
     }
 
@@ -360,16 +361,15 @@ class CustomInputModelsTest {
     fun ctrlKeyRoundTripsAndBlankLabelGetsCaret() {
         val profile = CustomInputProfile(
             controls = listOf(
-                key("save", CustomSide.LEFT, "\u0013").copy(text = ""),
+                key("save", CustomSide.LEFT, "\u0013", text = ""),
                 key("bang", CustomSide.RIGHT, "!")
             )
         )
         val parsed = CustomInputProfileStore.parse(
             CustomInputProfileStore.encode(profile).toString()
         )
-        assertEquals("\u0013", parsed.controls[0].action)
-        assertEquals("^S", parsed.controls[0].text)
-        assertEquals("!", parsed.controls[1].action)
+        assertEquals(ControlSettings.Key("\u0013", "^S"), parsed.controls[0].settings)
+        assertEquals(ControlSettings.Key("!", "!"), parsed.controls[1].settings)
         assertTrue(CustomInputValidator.validate(parsed, AppleKeyboardFamily.APPLE_II).isEmpty())
         assertTrue(CustomInputValidator.validate(parsed, AppleKeyboardFamily.APPLE_IIE).isEmpty())
     }
@@ -391,8 +391,7 @@ class CustomInputModelsTest {
     @Test
     fun dpadWithAChangedCentreExportsAsVersionTwo() {
         listOf(false to true, true to false, false to false).forEach { (lift, slide) ->
-            val pad = dpad("left-pad", CustomSide.LEFT, 20f)
-                .copy(centreOnLift = lift, centreOnSlide = slide)
+            val pad = dpad("left-pad", CustomSide.LEFT, 20f, ControlSettings.Dpad(centreOnLift = lift, centreOnSlide = slide))
             val exported = CustomInputProfileStore.encodeExport(
                 AppleKeyboardFamily.APPLE_IIE,
                 CustomInputProfile(controls = listOf(pad))
@@ -401,8 +400,7 @@ class CustomInputModelsTest {
             // An older app would ignore the settings, so it must refuse the file.
             assertEquals("lift=$lift slide=$slide", 2, exported.getJSONObject("profile").getInt("schemaVersion"))
             val (_, imported) = CustomInputProfileStore.parseExport(exported.toString())
-            assertEquals(lift, imported.controls.single().centreOnLift)
-            assertEquals(slide, imported.controls.single().centreOnSlide)
+            assertEquals(pad.settings, imported.controls.single().settings)
         }
     }
 
@@ -416,8 +414,7 @@ class CustomInputModelsTest {
 
         val loaded = CustomInputProfileStore.parse(json.toString()).controls.single()
 
-        assertTrue(loaded.centreOnLift)
-        assertEquals(false, loaded.hasCustomCentre)
+        assertEquals(ControlSettings.Key("S", "S"), loaded.settings)
     }
 
     @Test
@@ -457,26 +454,23 @@ class CustomInputModelsTest {
     }
 
     @Test
-    fun aNewTouchpadMovesLikeThePicture() {
-        assertEquals(TouchpadFeel.DEFAULT, touchpad("pad", CustomSide.LEFT, LogicalBounds(0f, 0f, 12f, 32f)).touchpadFeel)
+    fun aTouchpadFromThePaletteMovesLikeThePicture() {
+        assertEquals(ControlSettings.Touchpad(TouchpadFeel.DEFAULT), PaletteTemplate.Touchpad.settings)
     }
 
     @Test
     fun touchpadFeelIsSavedWithTheProfile() {
-        val pad = touchpad("pad", CustomSide.LEFT, LogicalBounds(0f, 0f, 12f, 32f))
-            .copy(touchpadFeel = TouchpadFeel(sensitivity = 1.8f, acceleration = 1f))
+        val pad = touchpad("pad", CustomSide.LEFT, LogicalBounds(0f, 0f, 12f, 32f), TouchpadFeel(sensitivity = 1.8f, acceleration = 1f))
         val profile = CustomInputProfile(controls = listOf(pad))
 
         val reloaded = CustomInputProfileStore.parse(CustomInputProfileStore.encode(profile).toString())
 
-        assertEquals(TouchpadFeel(1.8f, 1f), reloaded.controls.single().touchpadFeel)
-        assertEquals(CustomControl.Defaults.SENSITIVITY, reloaded.controls.single().sensitivity)
+        assertEquals(pad.settings, reloaded.controls.single().settings)
     }
 
     @Test
     fun touchpadFeelOutsideItsRangeIsRefused() {
-        val pad = touchpad("pad", CustomSide.LEFT, LogicalBounds(0f, 0f, 12f, 32f))
-        val tooFast = pad.copy(touchpadFeel = TouchpadFeel(acceleration = 6f))
+        val tooFast = touchpad("pad", CustomSide.LEFT, LogicalBounds(0f, 0f, 12f, 32f), TouchpadFeel(acceleration = 6f))
 
         assertEquals(
             listOf("Touchpad acceleration must be between 1.0 and 5.0"),
@@ -494,41 +488,33 @@ class CustomInputModelsTest {
         )
     }
 
-    private fun touchpad(id: String, side: CustomSide, bounds: LogicalBounds) =
-        CustomControl(id = id, type = CustomControlType.TOUCHPAD, side = side, bounds = bounds)
+    private fun touchpad(id: String, side: CustomSide, bounds: LogicalBounds, feel: TouchpadFeel = TouchpadFeel.DEFAULT) =
+        CustomControl(id = id, side = side, bounds = bounds, settings = ControlSettings.Touchpad(feel))
 
     private fun mouseButton(id: String, side: CustomSide, bounds: LogicalBounds) =
-        CustomControl(id = id, type = CustomControlType.MOUSE_BUTTON, side = side, bounds = bounds)
+        CustomControl(id = id, side = side, bounds = bounds, settings = ControlSettings.MouseButton)
 
-    private fun key(id: String, side: CustomSide, action: String) = CustomControl(
+    private fun key(id: String, side: CustomSide, action: String, text: String = action) = CustomControl(
         id = id,
-        type = CustomControlType.KEY,
         side = side,
         bounds = LogicalBounds(1f, 1f, 4f, 3f),
-        text = action,
-        action = action
+        settings = ControlSettings.Key(action, text)
     )
 
-    private fun dpad(id: String, side: CustomSide, y: Float) = CustomControl(
-        id = id,
-        type = CustomControlType.DPAD,
-        side = side,
-        bounds = LogicalBounds(1f, y, 9f, 9f),
-        dpadAssignments = DpadSector.entries.associateWith { null }
-    )
+    private fun dpad(id: String, side: CustomSide, y: Float, settings: ControlSettings.Dpad = ControlSettings.Dpad()) =
+        CustomControl(id = id, side = side, bounds = LogicalBounds(1f, y, 9f, 9f), settings = settings)
 
     private fun joystick(id: String, side: CustomSide) = CustomControl(
         id = id,
-        type = CustomControlType.JOYSTICK,
         side = side,
-        bounds = LogicalBounds(1f, 1f, 9f, 9f)
+        bounds = LogicalBounds(1f, 1f, 9f, 9f),
+        settings = ControlSettings.Joystick()
     )
 
     private fun button(id: String, side: CustomSide, index: Int) = CustomControl(
         id = id,
-        type = CustomControlType.PADDLE_BUTTON,
         side = side,
         bounds = LogicalBounds(1f, 1f, 4f, 4f),
-        buttonIndex = index
+        settings = ControlSettings.PaddleButton(index)
     )
 }

@@ -14,6 +14,16 @@ fun interface TouchpadTimers {
  * picture's touchpad uses [DEFAULT]; a strip touchpad's ⚙ sets its own.
  */
 data class TouchpadFeel(val sensitivity: Float = 1f, val acceleration: Float = 3f) {
+    /** Each setting out of its range, said of [name] ("Touchpad"). */
+    fun rangeProblems(name: String): List<String> = buildList {
+        if (!sensitivity.isFinite() || sensitivity !in SENSITIVITY) {
+            add("$name sensitivity must be between ${SENSITIVITY.start} and ${SENSITIVITY.endInclusive}")
+        }
+        if (!acceleration.isFinite() || acceleration !in ACCELERATION) {
+            add("$name acceleration must be between ${ACCELERATION.start} and ${ACCELERATION.endInclusive}")
+        }
+    }
+
     companion object {
         val DEFAULT = TouchpadFeel()
         val SENSITIVITY = 0.5f..3f

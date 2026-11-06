@@ -108,16 +108,7 @@ internal object ControllerMapValidator {
             if (directional.keys.values.any { !isValidAction(it, family) }) {
                 add("$name contains an unsupported key action")
             }
-            val ranges = CustomControl.Ranges
-            if (!directional.deadZone.isFinite() || directional.deadZone !in ranges.DEAD_ZONE) {
-                add("$name dead zone must be between ${ranges.DEAD_ZONE.start} and ${ranges.DEAD_ZONE.endInclusive}")
-            }
-            if (!directional.sensitivity.isFinite() || directional.sensitivity !in ranges.SENSITIVITY) {
-                add("$name sensitivity must be between ${ranges.SENSITIVITY.start} and ${ranges.SENSITIVITY.endInclusive}")
-            }
-            if (!directional.responseCurve.isFinite() || directional.responseCurve !in ranges.RESPONSE_CURVE) {
-                add("$name response curve must be between ${ranges.RESPONSE_CURVE.start} and ${ranges.RESPONSE_CURVE.endInclusive}")
-            }
+            addAll(directional.shape.rangeProblems(name))
         }
         // The Apple joystick has one X and one Y, so only one input can drive it.
         if (directionals.count { it.second.mode == PadDirectionalMode.JOYSTICK } > 1) {

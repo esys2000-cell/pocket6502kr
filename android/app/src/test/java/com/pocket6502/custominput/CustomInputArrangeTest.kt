@@ -23,7 +23,10 @@ class CustomInputArrangeTest {
             .sortedBy { it.bounds.y * 100 + it.bounds.x }
 
         // Alphabetical: A B M Z
-        assertEquals(listOf("A", "B", "M", "Z"), arranged.map { it.action })
+        assertEquals(
+            listOf("A", "B", "M", "Z").map { ControlSettings.Key(it, text = it) },
+            arranged.map { it.settings }
+        )
         arranged.forEach {
             assertEquals(4f, it.bounds.width)
             assertEquals(4f, it.bounds.height)
@@ -53,13 +56,17 @@ class CustomInputArrangeTest {
         val key = left.first { it.type == CustomControlType.KEY }
         val paddles = left
             .filter { it.type == CustomControlType.PADDLE_BUTTON }
-            .sortedBy { it.buttonIndex }
+            .sortedBy { it.bounds.x }
 
         assertEquals(4f, key.bounds.width)
         assertEquals(0f, key.bounds.x)
         assertEquals(0f, key.bounds.y)
 
-        assertEquals(listOf(0, 1), paddles.map { it.buttonIndex })
+        assertEquals(
+            "B0 before B1",
+            listOf(ControlSettings.PaddleButton(0), ControlSettings.PaddleButton(1)),
+            paddles.map { it.settings }
+        )
         paddles.forEach {
             assertEquals(4f, it.bounds.width)
             assertEquals(4f, it.bounds.height)
@@ -149,8 +156,8 @@ class CustomInputArrangeTest {
     @Test
     fun mouseControlsKeepTheirSizeAndStackUnderTheKeys() {
         val pad = CustomControl(
-            id = "left-pad", type = CustomControlType.TOUCHPAD, side = CustomSide.LEFT,
-            bounds = LogicalBounds(0f, 10f, 12f, 20f)
+            id = "left-pad", side = CustomSide.LEFT,
+            bounds = LogicalBounds(0f, 10f, 12f, 20f), settings = ControlSettings.Touchpad()
         )
         val profile = CustomInputProfile(controls = listOf(pad, key("left-a", CustomSide.LEFT, "A")))
 
@@ -163,33 +170,29 @@ class CustomInputArrangeTest {
 
     private fun key(id: String, side: CustomSide, action: String) = CustomControl(
         id = id,
-        type = CustomControlType.KEY,
         side = side,
         bounds = LogicalBounds(1f, 1f, 4f, 3f),
-        text = action,
-        action = action
+        settings = ControlSettings.Key(action, text = action)
     )
 
     private fun dpad(id: String, side: CustomSide) = CustomControl(
         id = id,
-        type = CustomControlType.DPAD,
         side = side,
         bounds = LogicalBounds(1f, 1f, 9f, 9f),
-        dpadAssignments = DpadSector.entries.associateWith { null }
+        settings = ControlSettings.Dpad()
     )
 
     private fun joystick(id: String, side: CustomSide) = CustomControl(
         id = id,
-        type = CustomControlType.JOYSTICK,
         side = side,
-        bounds = LogicalBounds(1f, 1f, 9f, 9f)
+        bounds = LogicalBounds(1f, 1f, 9f, 9f),
+        settings = ControlSettings.Joystick()
     )
 
     private fun button(id: String, side: CustomSide, index: Int) = CustomControl(
         id = id,
-        type = CustomControlType.PADDLE_BUTTON,
         side = side,
         bounds = LogicalBounds(1f, 1f, 4f, 4f),
-        buttonIndex = index
+        settings = ControlSettings.PaddleButton(index)
     )
 }

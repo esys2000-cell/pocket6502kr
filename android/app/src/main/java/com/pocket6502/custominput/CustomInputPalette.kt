@@ -71,35 +71,36 @@ internal const val MOUSE_BUTTON_LABEL = "MOUSE\nBUTTON"
 
 internal sealed interface PaletteTemplate {
     val title: String
-    /** The kind of control it places on a strip. */
-    val type: CustomControlType
+    /** The control it places on a strip, as it starts. */
+    val settings: ControlSettings
+    val type: CustomControlType get() = settings.type
 
     data class Key(val keyDef: KeyDef) : PaletteTemplate {
         override val title =
             KeyActionRegistry.paletteLabel(keyDef.action, keyDef.text)
-        override val type get() = CustomControlType.KEY
+        override val settings get() = ControlSettings.Key(keyDef.action, title)
     }
 
     data object Dpad : PaletteTemplate {
         override val title = "D-PAD"
-        override val type get() = CustomControlType.DPAD
+        override val settings get() = ControlSettings.Dpad()
     }
     data object Joystick : PaletteTemplate {
         override val title = "JOYSTICK"
-        override val type get() = CustomControlType.JOYSTICK
+        override val settings get() = ControlSettings.Joystick()
     }
     /** Fire button 0, 1, or both (2). */
     data class Fire(val index: Int) : PaletteTemplate {
         override val title get() = fireLabel(index)
-        override val type get() = CustomControlType.PADDLE_BUTTON
+        override val settings get() = ControlSettings.PaddleButton(index)
     }
     data object Touchpad : PaletteTemplate {
         override val title = TOUCHPAD_LABEL
-        override val type get() = CustomControlType.TOUCHPAD
+        override val settings get() = ControlSettings.Touchpad()
     }
     data object MouseButton : PaletteTemplate {
         override val title = MOUSE_BUTTON_LABEL.replace('\n', ' ')
-        override val type get() = CustomControlType.MOUSE_BUTTON
+        override val settings get() = ControlSettings.MouseButton
     }
 
     companion object {
