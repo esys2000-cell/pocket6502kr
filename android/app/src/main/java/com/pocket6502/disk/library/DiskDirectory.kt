@@ -1,5 +1,6 @@
 package com.pocket6502.disk.library
 
+import com.pocket6502.disk.DiskFormats
 import com.pocket6502.disk.ProdosVolume
 import com.pocket6502.disk.TwoImgHeader
 
@@ -25,7 +26,7 @@ object DiskDirectory {
 
     /** True for the extensions [files] can read (5.25" disks; never `.hdv`). */
     fun canRead(fileName: String): Boolean =
-        fileName.substringAfterLast('.', "").lowercase() in setOf("dsk", "do", "po", "2mg", "2img") + DiskImageDecoder.EXTENSIONS
+        DiskFormats.extension(fileName) in DiskFormats.SECTORS + DiskFormats.TWO_IMG + DiskImageDecoder.EXTENSIONS
 
     /**
      * One directory entry: [name] as the catalog has it (ProDOS paths as
@@ -53,7 +54,7 @@ object DiskDirectory {
      * when it isn't a 5.25" disk this can read.
      */
     private fun floppy(fileName: String, bytes: ByteArray): Pair<ByteArray, Boolean>? {
-        val ext = fileName.substringAfterLast('.', "").lowercase()
+        val ext = DiskFormats.extension(fileName)
         if (ext in DiskImageDecoder.EXTENSIONS) {
             // .nib / .woz decoded to sectors, .zip / .gz unpacked: then read as any other disk.
             val (name, data) = DiskImageDecoder.unpack(fileName, bytes) ?: return null
@@ -62,12 +63,12 @@ object DiskDirectory {
         }
         var data = bytes
         var prodosOrder = ext == "po"
-        if (ext == "2mg" || ext == "2img") {
+        if (ext in DiskFormats.TWO_IMG) {
             val header = TwoImgHeader.parse(data) ?: return null
             if (header.nibbles || header.offset.toLong() + header.length > data.size) return null
             data = data.copyOfRange(header.offset, header.offset + header.length)
             prodosOrder = header.prodosOrder
-        } else if (ext !in setOf("dsk", "do", "po")) {
+        } else if (ext !in DiskFormats.SECTORS) {
             return null
         }
         if (data.size != FLOPPY) return null       // a hard disk: typing only

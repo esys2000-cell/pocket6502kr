@@ -38,8 +38,8 @@ object QuickSwap {
 
         val floppies = FolderLister.list(context, rootUri, folderId).orEmpty()
             .filter { file ->
-                !file.isDirectory && file.extension in DiskSlotManager.SUPPORTED_EXTENSIONS &&
-                    file.extension !in DiskSlotManager.HD_EXTENSIONS
+                !file.isDirectory && file.extension in DiskFormats.DISKS &&
+                    file.extension !in DiskFormats.HARD_DISKS
             }
             .associate { it.name to it.uri }
         if (currentName !in floppies) return null

@@ -272,10 +272,7 @@ class DiskSlotManager(private val context: Context) {
         null
     }
 
-    fun isSupportedExtension(fileName: String): Boolean {
-        val ext = fileName.substringAfterLast('.', "").lowercase()
-        return ext in SUPPORTED_EXTENSIONS
-    }
+    fun isSupportedExtension(fileName: String): Boolean = DiskFormats.isDisk(fileName)
 
     // --- internals ---
 
@@ -315,10 +312,6 @@ class DiskSlotManager(private val context: Context) {
 
         const val RESCUE_DIR = "unsaved_disks"
 
-        val SUPPORTED_EXTENSIONS = setOf("dsk", "do", "po", "nib", "woz", "2mg", "2img", "hdv", "zip", "gz")
-        val PACKED_EXTENSIONS = setOf("zip", "gz")
-        val HD_EXTENSIONS = setOf("hdv")
-
         /**
          * The extension used in working-copy names. Only a supported one, so a
          * file name can never point the copy outside app storage. A `.gz`
@@ -326,11 +319,11 @@ class DiskSlotManager(private val context: Context) {
          * tell what's inside a `.gz` only from that.
          */
         fun workingExtension(fileName: String): String {
-            val extension = fileName.substringAfterLast('.', "").lowercase()
-            require(extension in SUPPORTED_EXTENSIONS) { "Unsupported disk type: $fileName" }
+            val extension = DiskFormats.extension(fileName)
+            require(extension in DiskFormats.DISKS) { "Unsupported disk type: $fileName" }
             if (extension != "gz") return extension
-            val inner = fileName.dropLast(3).substringAfterLast('.', "").lowercase()
-            return if (inner in SUPPORTED_EXTENSIONS - PACKED_EXTENSIONS) "$inner.gz" else extension
+            val inner = DiskFormats.extension(fileName.dropLast(3))
+            return if (inner in DiskFormats.IMAGES) "$inner.gz" else extension
         }
 
         /**

@@ -1,5 +1,6 @@
 package com.pocket6502.core
 
+import com.pocket6502.disk.DiskFormats
 import com.pocket6502.disk.ProdosVolume
 import java.nio.channels.FileChannel
 
@@ -20,7 +21,8 @@ object IigsDisk {
     /** ProDOS file type of a GS/OS program (S16). */
     const val TYPE_S16 = 0xB3
 
-    private val SIZED_EXTENSIONS = setOf("po", "2mg", "2img", "dsk", "do", "woz")
+    /** Images whose size says what they are: not a `.hdv` (a hard disk at any size), nor a packed or `.nib` (5.25" only) one. */
+    private val SIZED_EXTENSIONS = DiskFormats.SECTORS + DiskFormats.TWO_IMG + "woz"
 
     /**
      * True for a 3.5" disk, from its name and size alone: an unpacked image
@@ -29,7 +31,7 @@ object IigsDisk {
      */
     fun isThreeAndAHalf(fileName: String, sizeBytes: Long): Boolean =
         sizeBytes > 0 &&
-            fileName.substringAfterLast('.', "").lowercase() in SIZED_EXTENSIONS &&
+            DiskFormats.extension(fileName) in SIZED_EXTENSIONS &&
             KegsDiskPlacement.slotFor(sizeBytes) == KegsDiskPlacement.SLOT_35
 
     /**

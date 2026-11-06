@@ -3,7 +3,7 @@ package com.pocket6502.disk.library
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
-import com.pocket6502.disk.DiskSlotManager
+import com.pocket6502.disk.DiskFormats
 import java.io.File
 import java.security.MessageDigest
 
@@ -52,7 +52,7 @@ object GamePictures {
         val store = LibraryStore(context)
         val names = store.snapshot(folder.key)?.files?.map { it.first }
             ?: FolderLister.list(context, treeUri, folderId)
-                ?.filter { !it.isDirectory && it.extension in DiskSlotManager.SUPPORTED_EXTENSIONS }
+                ?.filter { !it.isDirectory && it.extension in DiskFormats.DISKS }
                 ?.map { it.name }
             ?: return Lookup.Problem("Can't read your disk folder")
         if (fileName !in names) return Lookup.Problem("This disk isn't in your disk folder")

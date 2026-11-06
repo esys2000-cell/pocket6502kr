@@ -18,6 +18,7 @@ import com.pocket6502.core.EmulatorUiState
 import com.pocket6502.core.EmulatorViewModel
 import com.pocket6502.core.GameBoot
 import com.pocket6502.disk.DiskBrowserViewModel
+import com.pocket6502.disk.DiskFormats
 import com.pocket6502.disk.DiskLibrary
 import com.pocket6502.disk.DiskSlotManager
 import com.pocket6502.disk.SystemDiskRow
@@ -43,7 +44,7 @@ fun DiskBrowserContent(
     val targetDrive = browser.targetDrive
     val choosingSystemDisk = browser.purpose == DiskBrowserViewModel.Purpose.IIGS_SYSTEM_DISK
     val filteredFiles = remember(browser.files, targetDrive, choosingSystemDisk) {
-        val hd = DiskSlotManager.HD_EXTENSIONS
+        val hd = DiskFormats.HARD_DISKS
         when {
             // Any disk can be the System disk (a GS/OS hard disk image too).
             choosingSystemDisk -> browser.files

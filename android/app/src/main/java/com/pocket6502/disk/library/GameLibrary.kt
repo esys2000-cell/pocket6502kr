@@ -8,7 +8,7 @@ import androidx.compose.runtime.setValue
 import com.pocket6502.core.AppleModel
 import com.pocket6502.core.IigsDisk
 import com.pocket6502.core.KegsDiskUnpack
-import com.pocket6502.disk.DiskSlotManager
+import com.pocket6502.disk.DiskFormats
 import com.pocket6502.disk.TwoImgHeader
 import com.pocket6502.roms.IigsRom
 import kotlinx.coroutines.CoroutineScope
@@ -592,5 +592,5 @@ class GameLibrary(private val context: Context, private val scope: CoroutineScop
     }
 
     private fun isDisk(name: String): Boolean =
-        name.substringAfterLast('.', "").lowercase() in DiskSlotManager.SUPPORTED_EXTENSIONS
+        DiskFormats.isDisk(name)
 }

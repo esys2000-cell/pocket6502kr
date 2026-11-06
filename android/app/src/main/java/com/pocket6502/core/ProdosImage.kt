@@ -1,5 +1,6 @@
 package com.pocket6502.core
 
+import com.pocket6502.disk.DiskFormats
 import com.pocket6502.disk.ProdosVolume
 import com.pocket6502.disk.TwoImgHeader
 import java.io.FilterInputStream
@@ -38,13 +39,13 @@ internal object ProdosImage {
      * doesn't matter to the IIgs checks).
      */
     fun volumeOf(fileName: String, read: (offset: Long, length: Int) -> ByteArray?): ProdosVolume? {
-        val (start, length) = when (fileName.substringAfterLast('.', "").lowercase()) {
-            "2mg", "2img" -> {
+        val (start, length) = when (DiskFormats.extension(fileName)) {
+            in DiskFormats.TWO_IMG -> {
                 val header = read(0, TwoImgHeader.SIZE)?.let(TwoImgHeader::parse) ?: return null
                 if (!header.prodosOrder) return null
                 header.offset.toLong() to header.length.toLong()
             }
-            "po", "hdv", "dsk", "do" -> 0L to Long.MAX_VALUE     // to the end of the file
+            in DiskFormats.SECTORS + DiskFormats.HARD_DISKS -> 0L to Long.MAX_VALUE     // to the end of the file
             else -> return null
         }
         return ProdosVolume.open { n ->

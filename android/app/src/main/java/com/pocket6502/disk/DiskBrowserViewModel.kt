@@ -190,7 +190,7 @@ class DiskBrowserViewModel(application: Application) : AndroidViewModel(applicat
             return
         }
         listJob = viewModelScope.launch {
-            val extensions = DiskSlotManager.SUPPORTED_EXTENSIONS
+            val extensions = DiskFormats.DISKS
             val (dirs, disks) = withContext(Dispatchers.IO) {
                 val entries = FolderLister.list(context, tree, folderId).orEmpty()
                 entries.filter { it.isDirectory }.sortedBy { it.name.lowercase() } to
