@@ -27,7 +27,11 @@ data class GameBoot(
     val isIIgsGame: Boolean,
     /** START A PROGRAM: start this file instead of the disk's menu. */
     val autoStart: AutoStart.Target? = null,
-    /** A IIgs game's ROM, chosen on its card; null: AUTO ([IigsRom.auto]). */
+    /**
+     * The ROM this IIgs game must start on: chosen on its card, or the one
+     * its release only runs on (the catalog's mark, from the game card);
+     * null: AUTO, either ([IigsRom.auto]).
+     */
     val iigsRom: IigsRom? = null
 )
 

@@ -262,7 +262,9 @@ fun GamePage(
                             modifier = Modifier.padding(top = 2.dp))
                     }
                     if (game.isIIgs && game.canStart) {
-                        IigsRomChoice(chosen = game.iigsRom, available = iigsRoms) { library.setIigsRom(game, it) }
+                        IigsRomChoice(chosen = game.iigsRom, needs = bootRow?.rom, available = iigsRoms) {
+                            library.setIigsRom(game, it)
+                        }
                     }
                 }
                 }
@@ -392,13 +394,14 @@ private fun Notice(text: String) {
 }
 
 /**
- * ROM on a IIgs game's page: AUTO (no choice: ROM 03 if it's there, else
- * 01), or the one ROM BOOT always starts the game on. Says which ROM AUTO
- * will use, and when the chosen one isn't in the ROM folder (BOOT will open
- * SYS → ROMS then).
+ * ROM on a IIgs game's page: AUTO (no choice), or the one ROM BOOT always
+ * starts the game on. AUTO is the ROM the boot disk's release [needs] (the
+ * catalog's: it only runs on that one), else ROM 03 if it's there, else 01.
+ * Says which ROM AUTO will use, and when the one BOOT needs isn't in the
+ * ROM folder (BOOT will open SYS → ROMS then).
  */
 @Composable
-private fun IigsRomChoice(chosen: IigsRom?, available: Set<IigsRom>, onChoose: (IigsRom?) -> Unit) {
+private fun IigsRomChoice(chosen: IigsRom?, needs: IigsRom?, available: Set<IigsRom>, onChoose: (IigsRom?) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
         modifier = Modifier.padding(top = 4.dp)) {
         Text("ROM", color = Pocket6502Colors.PhosphorMuted, fontFamily = Pocket6502FontFamily, fontSize = 11.sp)
@@ -409,6 +412,11 @@ private fun IigsRomChoice(chosen: IigsRom?, available: Set<IigsRom>, onChoose: (
     when {
         chosen != null && chosen !in available ->
             Notice("ROM ${chosen.label} isn't in your ROM folder (${chosen.fileName}). Add it in SYS → ROMS, or choose AUTO.")
+        chosen == null && needs != null && needs !in available ->
+            Notice("This game only runs on ROM ${needs.label}, which isn't in your ROM folder (${needs.fileName}). Add it in SYS → ROMS.")
+        chosen == null && needs != null ->
+            Text("AUTO starts it on ROM ${needs.label}: it only runs on that one", color = Pocket6502Colors.PhosphorMuted,
+                fontFamily = Pocket6502FontFamily, fontSize = 10.sp)
         chosen == null && auto != null ->
             Text("AUTO starts it on ROM ${auto.label}", color = Pocket6502Colors.PhosphorMuted,
                 fontFamily = Pocket6502FontFamily, fontSize = 10.sp)

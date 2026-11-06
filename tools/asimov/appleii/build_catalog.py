@@ -30,6 +30,8 @@ HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE.parent))  # the name rules both machines' catalogs share
 
 import mecc  # noqa: E402
+from game_ids import slug, same_key  # noqa: E402
+from iigs_in_appleii import is_iigs  # noqa: E402
 from matcher import title, same_game, is_work_of, work_prefix  # noqa: E402
 from names import display_title, disk_label, pretty_folder, LABEL_WORDS  # noqa: E402
 
@@ -76,23 +78,6 @@ def area_of(folder):
 
 def is_disk(name):
     return name.lower().endswith(DISK_EXTS)
-
-
-def slug(text):
-    text = text.lower().replace("'", "").replace("&", " and ").replace("][", " ii ")
-    return re.sub(r"[^a-z0-9]+", "-", text).strip("-")
-
-
-ROMAN_NUM = {"ii": "2", "iii": "3", "iv": "4", "v": "5", "vi": "6", "vii": "7", "viii": "8", "ix": "9"}
-
-
-def same_key(name):
-    """Spelling-blind key: 'Beach-Head II' == 'Beachhead 2' == 'The Beachhead II'."""
-    words = re.findall(r"[a-z0-9]+|\]\[", name.lower().replace("'", ""))
-    words = [ROMAN_NUM.get(w, "2" if w == "][" else w) for w in words]
-    if len(words) > 1 and words[0] == "the":
-        words = words[1:]
-    return "".join(words)
 
 
 def folder_kind(rel, overrides):
@@ -700,11 +685,6 @@ def build(crawl, overrides):
                 keys = [k for k, g in joined.items() if any(d.lower() in want for d in g)]
                 for k in keys[1:]:
                     joined[keys[0]].extend(joined.pop(k))
-            for key, g in list(joined.items()):
-                gs_part = [d for d in g if is_iigs(rel, d, overrides)]
-                if gs_part and len(gs_part) < len(g):
-                    joined[key] = [d for d in g if d not in gs_part]
-                    joined[(key, "iigs")] = gs_part
             for key, g in joined.items():
                 sets = attach_works(force_sets(sets_of(g), overrides.get("sets", [])))
                 if key == "__folder__":
@@ -724,11 +704,7 @@ def build(crawl, overrides):
             # be a work disk; now that's in its crack's set, it can sort later)
             o_title = next((titles_o[m.lower()] for m in members if m.lower() in titles_o), None)
             name = o_title or name
-            gs = all(is_iigs(rel, m, overrides) for m in members)
-            if any(is_iigs(rel, m, overrides) for m in members) and not gs:
-                stats["IIgs and IIe disks in one group (check)"] += 1
-            gid = by_key.setdefault(same_key(name) + ("|iigs" if gs else ""),
-                                    slug(name) + ("-iigs" if gs else "")) \
+            gid = by_key.setdefault(same_key(name), slug(name)) \
                 if kind["kind"] != "compilation" or (comp and comp.get("game")) else slug(name)
             joined_to_game = False
             if comp and comp.get("game"):
@@ -742,7 +718,7 @@ def build(crawl, overrides):
                 base, n = gid, 2
                 while gid in games:
                     gid, n = f"{base}-{n}", n + 1
-            if not curated and kind["kind"] not in ("compilation", "mecc") and not gs:
+            if not curated and kind["kind"] not in ("compilation", "mecc"):
                 # the same game in another folder (san inc packs...): use its id
                 hit = next(((aliases[a], m) for m in members for a in [squash(loose_title(m).split())] if a in aliases), None)
                 if hit:
@@ -756,20 +732,15 @@ def build(crawl, overrides):
             elif kind["kind"] == "mecc" and game_area[gid] != "games" and gid not in hand_titled:
                 # MECC's product name over a loose disk's ('Eerievillelibrary')
                 game["title"] = name
-            if gs:
-                game["machine"] = "IIgs"
-                stats["IIgs games"] += 1 if len(game) == 2 else 0
             if curated or o_title:
                 game["title"] = name
-                # Not from IIgs games (the 8-bit version is another game), and
-                # not short file names: 'pool-1' of Pool of Radiance isn't Pool.
-                if not gs:
-                    # a split-off sequel's file name is the first game's ('spy_vs_spy2')
-                    for m in (members if name not in split_titles else []):
-                        a = squash(loose_title(m).split())
-                        if len(a) >= 5 or re.search(r"\d", a):
-                            aliases.setdefault(a, gid)
-                    aliases.setdefault(squash(title(name + ".dsk")), gid)
+                # Not short file names: 'pool-1' of Pool of Radiance isn't Pool.
+                # A split-off sequel's file name is the first game's ('spy_vs_spy2').
+                for m in (members if name not in split_titles else []):
+                    a = squash(loose_title(m).split())
+                    if len(a) >= 5 or re.search(r"\d", a):
+                        aliases.setdefault(a, gid)
+                aliases.setdefault(squash(title(name + ".dsk")), gid)
             if comp:
                 if comp.get("title"):
                     game["title"] = comp["title"]
@@ -845,19 +816,13 @@ def build(crawl, overrides):
     # compilations: spell their games like the catalog does
     known = {}
     for gid, g in games.items():
-        if "_parts" not in g and "contains" not in g and g.get("machine") != "IIgs":
+        if "_parts" not in g and "contains" not in g:
             known.setdefault(squash(title(g["title"] + ".dsk")), g["title"])
     for g in games.values():
         if "_parts" in g:
             g["contains"] = resolve_parts(g.pop("_parts"), known)
             g["title"] = ", ".join(g["contains"])
     return games, disks, review, stats
-
-
-def is_iigs(rel, f, overrides):
-    """Apple IIgs only: the emulator can't run it, so it gets its own game, marked."""
-    return rel == "collections/san_inc_gs" or bool(re.search(r"(?i)\bgs\s+prodos\b|\bprodos\s+gs\b", f)) \
-        or f.lower() in overrides.get("iigs", [])
 
 
 def comp_title(f):
@@ -932,6 +897,8 @@ if __name__ == "__main__":
     crawl = {}
     for area in AREAS:
         crawl.update(json.loads((HERE / f"asimov_{area}.json").read_text()))
+    # IIgs disks are the IIgs catalog's (iigs_in_appleii.py).
+    crawl = {folder: [f for f in files if not is_iigs(folder, f)] for folder, files in crawl.items()}
     overrides = json.loads((HERE / "overrides.json").read_text())
     for f in overrides.get("sets", []):
         overrides["boot"].setdefault(f["files"][0].lower(), f.get("boot", f["files"][0]))

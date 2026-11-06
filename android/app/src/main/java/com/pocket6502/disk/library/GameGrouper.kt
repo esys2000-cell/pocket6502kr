@@ -15,7 +15,9 @@ data class LibraryDisk(
     /** A 4am work disk, docs or spare copy: never boots, never listed as missing. */
     val extra: Boolean = false,
     /** The name of its release ("4am crack"), when the game has several. */
-    val release: String? = null
+    val release: String? = null,
+    /** The IIgs ROM its release only runs on (the catalog's [DiskCatalog.Disk.rom]); null: either. */
+    val rom: IigsRom? = null
 )
 
 /** The disks of one release of a game, for a heading on the game page. */
@@ -66,6 +68,14 @@ data class LibraryGame(
      * machine ([AppleModel.forGame]).
      */
     val canStart: Boolean get() = !isIIgs || AppleModel.IIGS.offered
+
+    /**
+     * The IIgs ROM BOOT starts [fileName] (one of its disks) on: the one the
+     * user chose, else the one that disk's release only runs on (the
+     * catalog's); null: AUTO, whichever is there ([IigsRom.auto]).
+     */
+    fun iigsRomFor(fileName: String): IigsRom? =
+        iigsRom ?: disks.firstOrNull { it.fileName.equals(fileName, ignoreCase = true) }?.rom
 
     val presentDisks: List<LibraryDisk> get() = disks.filter { it.present }
     val missingDisks: List<LibraryDisk> get() = disks.filter { !it.present }
@@ -289,7 +299,7 @@ object GameGrouper {
             val entry = standIn ?: catalog.disk(name)?.takeIf { it.gameId == id }
             if (entry != null) {
                 LibraryDisk(name, entry.label, entry.set, entry.boot && !entry.extra, present = true,
-                    extra = entry.extra, release = game?.releaseName(entry.set))
+                    extra = entry.extra, release = game?.releaseName(entry.set), rom = entry.rom)
             } else {
                 LibraryDisk(name, DiskNames.diskLabel(name, matcherBase), null, boot = false, present = true)
             }
@@ -306,7 +316,10 @@ object GameGrouper {
         val missing = if (game == null || presentSets.isEmpty()) emptyList() else {
             catalog.disksByGame[id].orEmpty()
                 .filter { it.set in presentSets && it.fileName !in covered && !it.extra }
-                .map { LibraryDisk(it.fileName, it.label, it.set, it.boot, present = false, release = game.releaseName(it.set)) }
+                .map {
+                    LibraryDisk(it.fileName, it.label, it.set, it.boot, present = false,
+                        release = game.releaseName(it.set), rom = it.rom)
+                }
         }
 
         val ordered = (present + missing).sortedWith(

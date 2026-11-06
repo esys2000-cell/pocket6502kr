@@ -311,7 +311,6 @@
     "mecc_worldgeograph_v1.2_programdisk_cracked.po": "Program", "mecc_worldgeograph_v1.2_informationdisk.po": "Information"
   },
   "boot": {"dthlrdsa.nib": null},
-  "iigs": ["lemmings.po", "lemmings1.po", "lemmings2.po", "lemmings3.po"],
   "titles": {
     "lemmings1.po": "LemminGS",
     "lemmings.po": "LemminGS",

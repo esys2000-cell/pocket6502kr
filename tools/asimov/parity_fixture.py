@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Writes the matcher parity fixture: what the Python rules say about every
-disk name in the catalog, for the Kotlin copy to be checked against
+disk name in both catalogs (Apple II and IIgs), for the Kotlin copy to be checked against
 (MatcherParityTest). The two must agree: the catalog is built with these
 rules, and the app uses the Kotlin ones for disks the catalog doesn't know.
 
@@ -23,13 +23,16 @@ import matcher  # noqa: E402
 import names  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(HERE))
-CATALOG = os.path.join(ROOT, "android/app/src/main/assets/disk_catalog.json")
+CATALOGS = [os.path.join(ROOT, "android/app/src/main/assets", a) for a in ("disk_catalog.json", "iigs_catalog.json")]
 FIXTURE = os.path.join(ROOT, "android/app/src/test/resources/matcher_parity.json")
 
 
 def build():
-    with open(CATALOG, encoding="utf-8") as f:
-        disk_names = sorted(json.load(f)["disks"])
+    disk_names = []
+    for catalog in CATALOGS:
+        with open(catalog, encoding="utf-8") as f:
+            disk_names += json.load(f)["disks"]
+    disk_names = sorted(disk_names)
     titles = [matcher.title(n) for n in disk_names]
     by_first = defaultdict(list)
     for i, t in enumerate(titles):

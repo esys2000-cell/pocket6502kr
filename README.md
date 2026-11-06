@@ -87,9 +87,11 @@ Kotlin/Compose UI ←→ EmulatorViewModel ←→ EmulatorBridgeApi (EngineBridg
                                                    loaded only when the IIgs is chosen
 ```
 
-The disk catalog (`app/src/main/assets/disk_catalog.json`) is built from a crawl of the
-Asimov archive by `tools/asimov/appleii/build_catalog.py` and checked with `check_catalog.py`.
-It holds only names, disk labels and boot disks: no disk images or artwork.
+The disk catalog is two assets read as one: `app/src/main/assets/disk_catalog.json` (Apple II
+games, built by `tools/asimov/appleii/build_catalog.py`) and `iigs_catalog.json` (IIgs games,
+by `tools/asimov/appleiigs/build_catalog.py`, with the ROM each needs from `rom_test.py`), each
+built from a crawl of the Asimov archive and checked with its `check_catalog.py`.
+They hold only names, disk labels, boot disks and ROM marks: no disk images or artwork.
 
 ## Tests
 

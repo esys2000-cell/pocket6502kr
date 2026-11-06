@@ -12,7 +12,7 @@ import java.io.File
 class GameGrouperTest {
 
     private val catalog: DiskCatalog by lazy {
-        DiskCatalog.parse(File("src/main/assets/${DiskCatalog.ASSET}").readText())
+        DiskCatalog.of { File("src/main/assets/$it").readText() }
     }
 
     private fun build(vararg names: String, edits: LibraryEdits = LibraryEdits()) =
@@ -23,6 +23,39 @@ class GameGrouperTest {
         assertTrue(catalog.games.size > 2000)
         assertTrue(catalog.disks.size > 5000)
         assertEquals("ultima-v-warriors-of-destiny", catalog.disk("ULTIMA_V_PROGRAM.DSK")?.gameId)
+    }
+
+    /**
+     * The IIgs catalog is read with the Apple II one: its games are IIgs
+     * games, and the IIgs disks Asimov files with the Apple II games (San
+     * Inc's packs) are in it, as releases of the same game.
+     */
+    @Test
+    fun bothCatalogsLoadAsOne() {
+        val alienMind = catalog.disk("Alien Mind Dk1.2mg")!!.gameId
+        assertTrue(catalog.game(alienMind)!!.isIIgs)
+        assertEquals(alienMind, catalog.disk("alien mind GS PRODOS (san inc pack).po")?.gameId)
+        assertTrue(catalog.games.values.count { it.isIIgs } > 300)
+        // A zip of one disk is listed under its own name too: the app runs it unzipped.
+        assertEquals(catalog.disk("Arkanoid.2mg")?.gameId, catalog.disk("Arkanoid.zip")?.gameId)
+    }
+
+    /** Two catalogs that both list a disk are a build mistake, not a merge. */
+    @Test(expected = IllegalArgumentException::class)
+    fun overlappingCatalogsFail() {
+        val one = DiskCatalog(mapOf("g" to DiskCatalog.Game("g", "G")), mapOf("g.dsk" to DiskCatalog.Disk("g.dsk", "g")))
+        one + DiskCatalog(emptyMap(), mapOf("g.dsk" to DiskCatalog.Disk("g.dsk", "h")))
+    }
+
+    /** A release that only runs on ROM 01 boots on it under AUTO; the user's choice still wins. */
+    @Test
+    fun aRomOneOnlyReleaseBootsOnRomOne() {
+        val game = build("Alien Mind Dk1.2mg", "Alien Mind Dk2.2mg").single()
+        assertEquals(IigsRom.ROM_01, game.iigsRomFor("Alien Mind Dk1.2mg"))
+        val chosen = build("Alien Mind Dk1.2mg", edits = LibraryEdits(roms = mapOf(game.id to IigsRom.ROM_03))).single()
+        assertEquals(IigsRom.ROM_03, chosen.iigsRomFor("Alien Mind Dk1.2mg"))
+        // Another release of the same game, with no mark: AUTO.
+        assertNull(build("alien mind GS PRODOS (san inc pack).po").single().iigsRomFor("alien mind GS PRODOS (san inc pack).po"))
     }
 
     /** "and" is where a compilation splits, never a title of its own. */

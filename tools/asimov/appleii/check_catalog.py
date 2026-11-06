@@ -139,14 +139,15 @@ for f, want in [("spyhunter_and_mario.dsk", ["Spy Hunter", "Mario"]),
 if G.get(disk("head_on.dsk").get("game"), {}).get("contains"):
     fails.append("head_on.dsk is one game, not a compilation")
 
-# IIgs disks are their own games, marked, never merged with the IIe version
+# IIgs disks are the IIgs catalog's (iigs_in_appleii.py); the 8-bit games of the same name stay
 for f in ["marble madness PRODOS GS (san inc pack).po", "pirates GS PRODOS (san inc pack).po", "LemminGS1.po"]:
-    if G.get(disk(f).get("game"), {}).get("machine") != "IIgs":
-        fails.append(f"{f}: not marked IIgs")
-apart("marble madness PRODOS GS (san inc pack).po", "Marble Madness - Side A (Hardcore Computist Crack).DSK")
-apart("LemminGS1.po", "lemmings PRODOS (san inc pack).po")
-if G.get(disk("Marble Madness - Side A (Hardcore Computist Crack).DSK").get("game"), {}).get("machine"):
-    fails.append("8-bit Marble Madness marked IIgs")
+    if f.lower() in D:
+        fails.append(f"{f}: a IIgs disk in the Apple II catalog")
+for f in ["Marble Madness - Side A (Hardcore Computist Crack).DSK", "lemmings PRODOS (san inc pack).po"]:
+    if f.lower() not in D:
+        fails.append(f"{f}: 8-bit disk missing")
+if any("machine" in g for g in G.values()):
+    fails.append("a game marked with a machine: the Apple II catalog holds Apple II games only")
 
 # Releases (2026-10-23): every release is a set with a name from its tags
 def release(f):
@@ -166,10 +167,9 @@ title("ultima4 PRODOS (san inc pack).po", "Ultima IV: Quest of the Avatar")
 title("ultima5 PRODOS (san inc pack).po", "Ultima V: Warriors of Destiny")
 apart("Snooper Troops 1 PRODOS (4am pack).po", "Snooper Troops 2 PRODOS (4am pack).po")
 apart("genius 2 PRODOS (san inc pack).po", "genius 3 PRODOS (san inc pack).po")
-# 'pool-1' of Pool of Radiance isn't the San Inc 'pool'; IIgs LemminGS isn't 8-bit Lemmings
+# 'pool-1' of Pool of Radiance isn't the San Inc 'pool' (and IIgs LemminGS is the IIgs catalog's: above)
 apart("pool-1.dsk", "pool (san inc crack).dsk")
 title("pool-1.dsk", "Pool of Radiance")
-apart("lemmings PRODOS (san inc pack).po", "lemmings1.po")
 # ][ is II: sequels apart
 apart("jawbreaker.dsk", "Jawbreaker ][ (compatiboot).dsk")
 apart("Pegasus ][ (Bobby The Kid crack).dsk", "pegasus_1.dsk")
