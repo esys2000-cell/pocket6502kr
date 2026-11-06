@@ -65,7 +65,7 @@ class CapturedMouse(
     /** The screen couldn't take the capture [click] asked for. */
     fun captureFailed() {
         clickHeld = 0
-        notice("The mouse couldn't be captured. Touch the picture to move the pointer.")
+        notice("The mouse couldn't be captured. Touch the Apple's screen to move the pointer.")
     }
 
     /** A mouse (not captured) came over the picture, or left it. */

@@ -67,7 +67,7 @@ class CapturedMouseTest {
         assertTrue(m.click(left))
         m.captureFailed()
         assertFalse(m.captured)
-        assertEquals(listOf("The mouse couldn't be captured. Touch the picture to move the pointer."), notices)
+        assertEquals(listOf("The mouse couldn't be captured. Touch the Apple's screen to move the pointer."), notices)
         assertTrue(m.click(left))
     }
 

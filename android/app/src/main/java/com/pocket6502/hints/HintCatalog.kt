@@ -14,7 +14,7 @@ object HintCatalog {
             alsoTarget = HintTarget.RIGHT_STRIP,
             title = "TYPE A FEW LETTERS",
             text = "A to M on the left, N to Z on the right. Type the start of a word: " +
-                "the words it starts show in the bar under the picture.",
+                "the words it starts show in the bar under the Apple's screen.",
             due = { it.wordsTyping && it.wordsLineEmpty }
         ),
         HintSpec(
@@ -125,7 +125,7 @@ object HintCatalog {
             id = HintId.VIEWPORT_RESIZE,
             target = HintTarget.VIEWPORT,
             title = "PINCH TO RESIZE",
-            text = "Pinch the picture to make it smaller or bigger. FIT makes it as big as it goes; " +
+            text = "Pinch the Apple's screen to make it smaller or bigger. FIT makes it as big as it goes; " +
                 "the padlock locks it again.",
             gesture = HintGesture.PINCH,
             due = { it.viewportUnlocked }
@@ -149,8 +149,8 @@ object HintCatalog {
         HintSpec(
             id = HintId.FULL_KEYS_HIDDEN,
             target = HintTarget.VIEW_BUTTON,
-            title = "RESIZE THE PICTURE",
-            text = "With the keyboard hidden, VIEW → VIEWPORT lets you pinch the picture to any size.",
+            title = "RESIZE THE APPLE'S SCREEN",
+            text = "With the keyboard hidden, VIEW → VIEWPORT lets you pinch the Apple's screen to any size.",
             due = { it.fullKeysHidden && !it.viewportUnlocked }
         ),
         HintSpec(
@@ -186,7 +186,7 @@ object HintCatalog {
         HintSpec(
             id = HintId.IIGS_TOUCHPAD,
             target = HintTarget.IIGS_TOUCHPAD,
-            title = "THE PICTURE IS A TOUCHPAD",
+            title = "THE APPLE'S SCREEN IS A TOUCHPAD",
             text = "Drag to move the IIgs pointer from where it is, like a laptop's touchpad. " +
                 "Tap to click, tap twice to double-click, touch and hold to press. " +
                 "Tap, then touch again and drag, to drag. " +
@@ -197,7 +197,7 @@ object HintCatalog {
             id = HintId.STRIP_TOUCHPAD,
             target = HintTarget.STRIP_TOUCHPAD,
             title = "A TOUCHPAD ON THE STRIP",
-            text = "Same as the picture: drag to move the pointer, tap to click, tap twice to double-click. " +
+            text = "Same as the Apple's screen: drag to move the pointer, tap to click, tap twice to double-click. " +
                 "A MOUSE BUTTON stays pressed while your finger is on it: hold it and drag here to drag.",
             gesture = HintGesture.TAP
         ),
@@ -212,7 +212,7 @@ object HintCatalog {
             id = HintId.MOUSE_ON_PICTURE,
             target = HintTarget.VIEWPORT,
             title = "USE THE MOUSE",
-            text = "Click the picture to give your mouse to the IIgs. " +
+            text = "Click the Apple's screen to give your mouse to the IIgs. " +
                 "Right-click or press F12 to get it back.",
             gesture = HintGesture.TAP,
             due = { it.mouseOnPicture }
