@@ -30,7 +30,10 @@ enum class RomValidationState {
 }
 
 object RomCatalog {
-    /** [com.pocket6502.core.AppleModel.IIGS]'s id; it runs on KEGS, which needs none of AppleWin's ROMs. */
+    /**
+     * [com.pocket6502.core.AppleModel.IIGS]'s id; it runs on KEGS, which needs none of AppleWin's ROMs.
+     * A copy, as `roms` can't depend on `core` (`core` depends on `roms`); a test keeps them equal.
+     */
     private const val IIGS_MODEL_ID = 4
     private const val IIGS_GROUP = "iigs"
 

@@ -1,5 +1,6 @@
 package com.pocket6502.roms
 
+import com.pocket6502.core.AppleModel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -87,6 +88,13 @@ class RomCatalogIigsTest {
         val names = RomCatalog.statuses(temporaryFolder.root).map { it.spec.canonicalName }
         assertTrue(iigsNames.all { it in names })
         assertEquals(RomCatalog.specs.size, names.size)
+    }
+
+    /** RomCatalog can't see AppleModel (core depends on roms): its copy of the IIgs's id must agree. */
+    @Test
+    fun theCatalogsIigsIdIsAppleModelsIigs() {
+        assertTrue(IigsRom.entries.all { AppleModel.IIGS.nativeId in spec(it).models })
+        assertEquals(iigsNames, RomCatalog.requiredFor(AppleModel.IIGS.nativeId, hardDisk = false).map { it.canonicalName }.toSet())
     }
 
     @Test
