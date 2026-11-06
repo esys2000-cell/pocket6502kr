@@ -429,6 +429,7 @@ internal fun CustomEditStrip(
             label = "movePulseAlpha"
         )
 
+        val hintedTouchpadId = profile.controls.firstOrNull { it.settings is ControlSettings.Touchpad }?.id
         profile.controls.filter { it.side == side }.forEach { control ->
             key(control.id) {
             val excluded = moveActive && (control.id !in moveGroupIds)
@@ -501,6 +502,7 @@ internal fun CustomEditStrip(
                             .size(22.dp)
                             .background(Pocket6502Colors.ButtonActive, CircleShape)
                             .border(1.dp, Pocket6502Colors.Phosphor, CircleShape)
+                            .hintTarget(HintTarget.EDITOR_TOUCHPAD_GEAR, enabled = control.id == hintedTouchpadId)
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null,

@@ -185,6 +185,14 @@ object HintCatalog {
             gesture = HintGesture.TAP
         ),
         HintSpec(
+            id = HintId.STRIP_TOUCHPAD,
+            target = HintTarget.STRIP_TOUCHPAD,
+            title = "A TOUCHPAD ON THE STRIP",
+            text = "Same as the picture: drag to move the pointer, tap to click, tap twice to double-click. " +
+                "A MOUSE BUTTON stays pressed while your finger is on it: hold it and drag here to drag.",
+            gesture = HintGesture.TAP
+        ),
+        HintSpec(
             id = HintId.IIGS_KEYS,
             target = HintTarget.IIGS_RESET_KEY,
             title = "CTRL-RESET AND OPTION",

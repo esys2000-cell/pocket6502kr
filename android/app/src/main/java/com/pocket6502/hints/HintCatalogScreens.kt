@@ -144,6 +144,14 @@ internal object HintCatalogScreens {
             text = "⇧ SHIFT and CTRL give keys that work in one tap, such as ⇧1 or ^S."
         ),
         HintSpec(
+            id = HintId.EDITOR_TOUCHPAD_GEAR,
+            target = HintTarget.EDITOR_TOUCHPAD_GEAR,
+            title = "TOUCHPAD SETTINGS",
+            text = "Tap ⚙ for SENSITIVITY (how far the pointer goes for your finger) and ACCELERATION " +
+                "(how much further a fast swipe throws it). Green once changed.",
+            gesture = HintGesture.TAP
+        ),
+        HintSpec(
             id = HintId.EDITOR_ARRANGE,
             target = HintTarget.EDITOR_ARRANGE,
             title = "TIDY THE CONTROLS",
@@ -194,6 +202,13 @@ internal object HintCatalogScreens {
             text = "MISSING: no file of this name in your folder. WRONG SIZE / WRONG HASH: " +
                 "the file is there, but it isn't the right ROM.",
             warning = true
+        ),
+        HintSpec(
+            id = HintId.ROM_IIGS_TWO,
+            target = HintTarget.ROM_IIGS_ROW,
+            title = "TWO IIGS ROMS",
+            text = "Either one runs the IIgs; with both, AUTO starts on 03, the newer. Keep 01 too: " +
+                "some older games only start on it (choose 01 on the game's page)."
         ),
         HintSpec(
             id = HintId.ROM_HELP,

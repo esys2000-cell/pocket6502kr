@@ -74,6 +74,7 @@ fun RomSetupOverlay(
     // The "why it's red" hint: the first ROM, in screen order, that can't be used.
     val firstUnusable = if (bundledRomsAvailable) null else statusGroups.flatMap { it.second }
         .firstOrNull { it.state != RomValidationState.VALID }?.spec?.canonicalName
+    val firstIigs = statusGroups.flatMap { it.second }.firstOrNull { RomCatalog.isIigs(it.spec) }?.spec?.canonicalName
 
     Box(
         modifier = Modifier
@@ -235,6 +236,7 @@ fun RomSetupOverlay(
                         modifier = Modifier
                             .fillMaxWidth()
                             .hintTarget(HintTarget.ROM_UNUSABLE_ROW, enabled = status.spec.canonicalName == firstUnusable)
+                            .hintTarget(HintTarget.ROM_IIGS_ROW, enabled = status.spec.canonicalName == firstIigs)
                             .background(Pocket6502Colors.Panel, RoundedCornerShape(5.dp))
                             .border(
                                 1.dp,

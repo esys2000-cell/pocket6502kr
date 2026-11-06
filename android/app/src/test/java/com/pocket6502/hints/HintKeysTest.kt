@@ -71,7 +71,9 @@ class HintKeysTest {
             // 2026-11 (feat/iigs-kegs): a real mouse over the IIgs picture
             "mouse_on_picture",
             // 2026-11 (feat/iigs-kegs): the IIgs touchpad, keys and ROM row; a zip kept whole
-            "iigs_touchpad", "iigs_keys", "page_iigs_rom", "asimov_zip_kept"
+            "iigs_touchpad", "iigs_keys", "page_iigs_rom", "asimov_zip_kept",
+            // 2026-11 (feat/iigs-kegs): strip touchpads, their ⚙, the two IIgs ROMs
+            "strip_touchpad", "editor_touchpad_gear", "rom_iigs_two"
         )
 
         /** Keys of hints that were removed: never to be used again. Only ever added to. */

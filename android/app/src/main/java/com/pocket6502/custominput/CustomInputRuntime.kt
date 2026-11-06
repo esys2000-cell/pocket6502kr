@@ -37,6 +37,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pocket6502.hints.HintTarget
+import com.pocket6502.hints.hintTarget
 import com.pocket6502.input.KeyActionRegistry
 import com.pocket6502.input.JoystickResponse
 import com.pocket6502.input.KeyDef
@@ -90,6 +92,7 @@ fun CustomInputStrip(
         val contentHeightPx = profile.heightUnits * unitPx
         val originX = (widthPx - contentWidthPx) / 2f
         val originY = (heightPx - contentHeightPx) / 2f
+        val hintedTouchpadId = profile.controls.firstOrNull { it.settings is ControlSettings.Touchpad }?.id
         profile.controls.filter { it.side == side }.forEach { control ->
             val left = originX + control.bounds.x * unitPx
             val top = originY + control.bounds.y * unitPx
@@ -139,7 +142,7 @@ fun CustomInputStrip(
                     touch = touchMouse,
                     feel = settings.feel,
                     cancellationKey = cancellationKey,
-                    modifier = controlModifier
+                    modifier = controlModifier.hintTarget(HintTarget.STRIP_TOUCHPAD, enabled = control.id == hintedTouchpadId)
                 )
                 ControlSettings.MouseButton -> RuntimeMouseButton(
                     touch = touchMouse,
