@@ -25,10 +25,11 @@ import androidx.compose.ui.input.pointer.isTertiaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.viewinterop.AndroidView
 import com.pocket6502.core.EmulatorViewModel
 import com.pocket6502.core.FrameSize
 import com.pocket6502.hints.HintTarget
@@ -64,24 +65,25 @@ fun IigsTouchpadLayer(emulator: EmulatorViewModel, frame: FrameSize, modifier: M
         )
     }
     DisposableEffect(pad) { onDispose { pad.cancel() } }
-    // A captured mouse: its events go to the machine, and the capture ends
-    // when CapturedMouse says so or the picture goes.
+    // A captured mouse: its events go to the machine through a view of its
+    // own (CapturedMouseView: Android sends them to the focused view only),
+    // and the capture ends when CapturedMouse says so or the picture goes.
     val mouse = emulator.capturedMouse
-    val view = LocalView.current
-    DisposableEffect(view, mouse) {
-        view.setOnCapturedPointerListener { _, event ->
+    val context = LocalContext.current
+    val captureView = remember(context) { CapturedMouseView(context) }
+    DisposableEffect(captureView, mouse) {
+        captureView.onCapturedEvent = { event ->
             mouse.motion(event.relativeMove(MotionEvent::getX, MotionEvent::getHistoricalX),
                 event.relativeMove(MotionEvent::getY, MotionEvent::getHistoricalY), event.buttonState)
-            true
         }
         onDispose {
-            view.setOnCapturedPointerListener(null)
-            view.releasePointerCapture()
+            captureView.onCapturedEvent = null
+            captureView.releasePointerCapture()
             mouse.over(false)
         }
     }
-    LaunchedEffect(view, mouse) {
-        mouse.releases.collect { view.releasePointerCapture() }
+    LaunchedEffect(captureView, mouse) {
+        mouse.releases.collect { captureView.releasePointerCapture() }
     }
     // The box's size and the frame's: either changes the scale.
     var boxSize by remember { mutableStateOf(IntSize.Zero) }
@@ -117,8 +119,8 @@ fun IigsTouchpadLayer(emulator: EmulatorViewModel, frame: FrameSize, modifier: M
                     if (first.type == PointerType.Mouse) {
                         // A mouse click captures the mouse for the IIgs; the click itself isn't one.
                         if (mouse.click(currentEvent.buttons.toButtonState())) {
-                            view.requestFocus()
-                            view.requestPointerCapture()
+                            val captured = captureView.capture()
+                            if (!captured) mouse.captureFailed()
                         }
                         return@awaitEachGesture
                     }
@@ -147,7 +149,11 @@ fun IigsTouchpadLayer(emulator: EmulatorViewModel, frame: FrameSize, modifier: M
                     }
                 }
             }
-    )
+    ) {
+        // A plain View refuses touches and clicks (its onTouchEvent is false),
+        // so they still reach the Box's gestures: it only gets the captured mouse.
+        AndroidView(factory = { captureView }, modifier = Modifier.matchParentSize())
+    }
 }
 
 /**

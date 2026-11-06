@@ -62,6 +62,12 @@ class CapturedMouse(
         return true
     }
 
+    /** The screen couldn't take the capture [click] asked for. */
+    fun captureFailed() {
+        clickHeld = 0
+        notice("The mouse couldn't be captured. Touch the picture to move the pointer.")
+    }
+
     /** A mouse (not captured) came over the picture, or left it. */
     fun over(onPicture: Boolean) = show(ui.copy(over = onPicture))
 

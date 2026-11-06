@@ -60,6 +60,17 @@ class CapturedMouseTest {
         assertFalse(m.click(left))
     }
 
+    /** No focus for the capture (the 2026-11-06 log): said, and the next click tries again. */
+    @Test
+    fun aFailedCaptureSaysSoAndCanBeTriedAgain() {
+        val m = mouse(1)
+        assertTrue(m.click(left))
+        m.captureFailed()
+        assertFalse(m.captured)
+        assertEquals(listOf("The mouse couldn't be captured. Touch the picture to move the pointer."), notices)
+        assertTrue(m.click(left))
+    }
+
     @Test
     fun theWordsNameTheFirstButtonTheMachineLacks() {
         assertEquals("Right-click or F12 frees it.", CapturedMouse.freeWords(1))
