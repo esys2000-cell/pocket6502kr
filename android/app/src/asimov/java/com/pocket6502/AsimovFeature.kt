@@ -300,6 +300,10 @@ object AsimovFeature {
                             val hintUrl = displayedEntries.firstOrNull {
                                 !it.isDirectory && downloadStates[it.url] == null
                             }?.url
+                            // The ZIP KEPT hint: the first zip kept whole.
+                            val zipKeptUrl = displayedEntries.firstOrNull {
+                                (downloadStates[it.url] as? DownloadState.Complete)?.saved is SavedDownload.ZipWithoutDisks
+                            }?.url
                             items(displayedEntries) { entry ->
                                 val state = downloadStates[entry.url]
 
@@ -335,6 +339,7 @@ object AsimovFeature {
                                         state = state,
                                         nowMs = nowMs,
                                         hintHere = entry.url == hintUrl,
+                                        zipKeptHintHere = entry.url == zipKeptUrl,
                                         onDownload = {
                                             downloadFolder?.let { folder ->
                                                 viewModel.requestDownload(entry, folder, onRefreshFolder)
@@ -426,6 +431,8 @@ object AsimovFeature {
         nowMs: Long,
         /** This row's ⬇ is where the download hint points. */
         hintHere: Boolean,
+        /** This row's ZIP KEPT is where that hint points. */
+        zipKeptHintHere: Boolean,
         onDownload: () -> Unit
     ) {
         val isDone = state is DownloadState.Complete
@@ -553,7 +560,8 @@ object AsimovFeature {
                     fontFamily = Pocket6502FontFamily,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
-                    softWrap = false
+                    softWrap = false,
+                    modifier = Modifier.hintTarget(HintTarget.ASIMOV_ZIP_KEPT, enabled = zipKeptHintHere)
                 )
             }
         }

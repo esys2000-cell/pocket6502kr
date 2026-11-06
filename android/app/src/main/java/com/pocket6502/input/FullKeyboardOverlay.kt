@@ -130,6 +130,10 @@ fun FullKeyboardOverlay(
                         Box(
                             modifier = Modifier
                                 .weight(weight)
+                                .hintTarget(
+                                    HintTarget.IIGS_RESET_KEY,
+                                    enabled = label == "RESET" && keyboardFamily == AppleKeyboardFamily.APPLE_IIGS
+                                )
                                 .height(48.dp)
                                 .clip(RoundedCornerShape(6.dp))
                                 .background(bg)

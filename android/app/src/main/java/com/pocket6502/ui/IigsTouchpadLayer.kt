@@ -31,6 +31,8 @@ import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.unit.IntSize
 import com.pocket6502.core.EmulatorViewModel
 import com.pocket6502.core.FrameSize
+import com.pocket6502.hints.HintTarget
+import com.pocket6502.hints.hintTarget
 import com.pocket6502.input.CapturedMouse
 import com.pocket6502.input.IigsTouchpad
 import com.pocket6502.input.TouchpadTimers
@@ -94,6 +96,7 @@ fun IigsTouchpadLayer(emulator: EmulatorViewModel, frame: FrameSize, modifier: M
     Box(
         modifier
             .onSizeChanged { boxSize = it }
+            .hintTarget(HintTarget.IIGS_TOUCHPAD)
             // A real mouse over the picture, for the "use the mouse" hint.
             .pointerInput(mouse) {
                 awaitPointerEventScope {

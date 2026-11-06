@@ -403,7 +403,7 @@ private fun Notice(text: String) {
 @Composable
 private fun IigsRomChoice(chosen: IigsRom?, needs: IigsRom?, available: Set<IigsRom>, onChoose: (IigsRom?) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
-        modifier = Modifier.padding(top = 4.dp)) {
+        modifier = Modifier.padding(top = 4.dp).hintTarget(HintTarget.PAGE_IIGS_ROM)) {
         Text("ROM", color = Pocket6502Colors.PhosphorMuted, fontFamily = Pocket6502FontFamily, fontSize = 11.sp)
         SmallButton("AUTO", active = chosen == null) { onChoose(null) }
         for (rom in IigsRom.entries) SmallButton(rom.label, active = chosen == rom) { onChoose(rom) }

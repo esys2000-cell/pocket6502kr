@@ -175,6 +175,22 @@ object HintCatalog {
             text = "The badge shows the game isn't running at normal speed. SYS → SPEED sets it back."
         ),
         HintSpec(
+            id = HintId.IIGS_TOUCHPAD,
+            target = HintTarget.IIGS_TOUCHPAD,
+            title = "THE PICTURE IS A TOUCHPAD",
+            text = "Drag to move the IIgs pointer from where it is, like a laptop's touchpad. " +
+                "Tap to click, tap twice to double-click, touch and hold to press. " +
+                "Tap, then touch again and drag, to drag.",
+            gesture = HintGesture.TAP
+        ),
+        HintSpec(
+            id = HintId.IIGS_KEYS,
+            target = HintTarget.IIGS_RESET_KEY,
+            title = "CTRL-RESET AND OPTION",
+            text = "CTL, then RESET, is the IIgs's Ctrl-Reset: it stops a program. The toolbar's RESET " +
+                "restarts the IIgs instead. OA is the Apple key and OPTION the Option key."
+        ),
+        HintSpec(
             id = HintId.MOUSE_ON_PICTURE,
             target = HintTarget.VIEWPORT,
             title = "USE THE MOUSE",

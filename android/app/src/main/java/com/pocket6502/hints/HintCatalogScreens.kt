@@ -12,6 +12,13 @@ internal object HintCatalogScreens {
             gesture = HintGesture.TAP
         ),
         HintSpec(
+            id = HintId.ASIMOV_ZIP_KEPT,
+            target = HintTarget.ASIMOV_ZIP_KEPT,
+            title = "ZIP KEPT",
+            text = "This zip has no disks the app can use (music, documents, or disks in another format), " +
+                "so it's saved in your folder as it is. Its files are listed under its name."
+        ),
+        HintSpec(
             id = HintId.LIBRARY_BUILDING,
             target = HintTarget.LIBRARY_BUILDING,
             title = "MAKING YOUR CARDS",
@@ -68,6 +75,13 @@ internal object HintCatalogScreens {
             target = HintTarget.PAGE_LOAD_SAVE,
             title = "THIS GAME'S SAVES",
             text = "★ LOAD SAVE lists only this game's save states; loading one goes straight to the game."
+        ),
+        HintSpec(
+            id = HintId.PAGE_IIGS_ROM,
+            target = HintTarget.PAGE_IIGS_ROM,
+            title = "SOME GAMES NEED ROM 01",
+            text = "AUTO picks the ROM. If this game won't start, choose 01 (or 03): BOOT then always " +
+                "starts it on that ROM."
         ),
         HintSpec(
             id = HintId.PAGE_NO_PICTURE,
