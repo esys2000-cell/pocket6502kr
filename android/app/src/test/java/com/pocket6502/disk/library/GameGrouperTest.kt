@@ -4,6 +4,7 @@ import com.pocket6502.disk.DiskSetMatcher
 import com.pocket6502.roms.IigsRom
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -56,6 +57,15 @@ class GameGrouperTest {
         assertEquals(IigsRom.ROM_03, chosen.iigsRomFor("Alien Mind Dk1.2mg"))
         // Another release of the same game, with no mark: AUTO.
         assertNull(build("alien mind GS PRODOS (san inc pack).po").single().iigsRomFor("alien mind GS PRODOS (san inc pack).po"))
+    }
+
+    /** A disk damaged on Asimov says why on its row (the game page shows it); a sound one says nothing. */
+    @Test
+    fun aDiskDamagedOnAsimovSaysSo() {
+        fun row(name: String) = build(name).single().disks.single { it.fileName == name }
+        assertTrue(row("DOTW (Defender Of The World ).2mg").broken!!.contains("damaged on Asimov"))
+        assertNotNull(row("GSInvaders.2mg.zip").broken)
+        assertNull(row("Arkanoid.2mg").broken)
     }
 
     /** "and" is where a compilation splits, never a title of its own. */

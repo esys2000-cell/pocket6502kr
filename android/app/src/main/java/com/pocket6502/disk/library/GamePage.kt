@@ -261,6 +261,8 @@ fun GamePage(
                             fontFamily = Pocket6502FontFamily, fontSize = 10.sp, lineHeight = 12.sp,
                             modifier = Modifier.padding(top = 2.dp))
                     }
+                    // The disk BOOT starts is damaged where it came from (the catalog says so).
+                    bootRow?.broken?.let { Box(Modifier.padding(top = 4.dp)) { Notice(it) } }
                     if (game.isIIgs && game.canStart) {
                         IigsRomChoice(chosen = game.iigsRom, needs = bootRow?.rom, available = iigsRoms) {
                             library.setIigsRom(game, it)
