@@ -57,6 +57,9 @@ import com.pocket6502.ui.theme.Pocket6502FontFamily
 /** How far the start of a line too long for the bar fades out. */
 private val LINE_FADE = 28.dp
 
+/** The widest a word in the bar gets, so the line always keeps its room: a longer one fades out. */
+private val BAR_WORD_MAX_WIDTH = 120.dp
+
 /**
  * INPUT → WORDS, on its own row under the picture (hides none of the game): the command
  * so far with the word being typed underlined, in the case it will be sent ([capitals]:
@@ -213,7 +216,8 @@ private fun BarWords(words: WordsInput, onHaptic: () -> Unit) {
             onForget = { onHaptic(); words.forget(word) },
             modifier = Modifier.fillMaxHeight()
                 .hintTarget(HintTarget.WORDS_SUGGESTION, enabled = word == words.suggestions.first())
-                .hintTarget(HintTarget.WORDS_SAVED_WORD, enabled = word == firstSaved)
+                .hintTarget(HintTarget.WORDS_SAVED_WORD, enabled = word == firstSaved),
+            maxWidth = BAR_WORD_MAX_WIDTH
         )
     }
 }

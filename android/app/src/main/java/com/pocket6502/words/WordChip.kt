@@ -19,13 +19,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -35,11 +39,15 @@ import com.pocket6502.ui.theme.Pocket6502FontFamily
 /** Drag a saved word at least this far (dp) and let go: it is forgotten. */
 private const val FLICK_DP = 36f
 
+/** How far the end of a word too long for its chip fades out. */
+private val END_FADE = 16.dp
+
 /**
  * A word to tap, in the bar or on the wheel. A word of yours ([saved]: dashed border)
  * follows the finger and fades; let go [FLICK_DP] or more away (any direction) and it
  * is forgotten ([onForget]).
  * Other words are only tapped.
+ * A word wider than [maxWidth] is cut, its end fading out; a tap still gives the whole word.
  */
 @Composable
 fun WordChip(
@@ -52,7 +60,8 @@ fun WordChip(
     minWidth: Dp,
     onTap: () -> Unit,
     onForget: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    maxWidth: Dp = Dp.Unspecified
 ) {
     val shape = RoundedCornerShape(if (minWidth > 56.dp) 8.dp else 6.dp)
     val tap by rememberUpdatedState(onTap)
@@ -65,7 +74,7 @@ fun WordChip(
                 translationY = drag.y
                 alpha = (1f - drag.getDistance() / (FLICK_DP.dp.toPx() * 2.5f)).coerceIn(0.25f, 1f)
             }
-            .widthIn(min = minWidth)
+            .widthIn(min = minWidth, max = maxWidth)
             .clip(shape)
             .background(Pocket6502Colors.DarkPanel)
             .drawBehind {
@@ -108,6 +117,27 @@ fun WordChip(
             .padding(padding),
         contentAlignment = Alignment.Center
     ) {
-        Text(label, color = Pocket6502Colors.PhosphorBright, fontFamily = Pocket6502FontFamily, fontSize = fontSize, maxLines = 1)
+        var cut by remember(label) { mutableStateOf(false) }
+        Text(
+            label,
+            color = Pocket6502Colors.PhosphorBright,
+            fontFamily = Pocket6502FontFamily,
+            fontSize = fontSize,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Clip,
+            onTextLayout = { cut = it.hasVisualOverflow },
+            modifier = Modifier.drawWithContent {
+                drawContent()
+                if (cut) {
+                    val fade = END_FADE.toPx()
+                    drawRect(
+                        Brush.horizontalGradient(listOf(Color.Transparent, Pocket6502Colors.DarkPanel), size.width - fade, size.width),
+                        topLeft = Offset(size.width - fade, 0f),
+                        size = Size(fade, size.height)
+                    )
+                }
+            }
+        )
     }
 }
