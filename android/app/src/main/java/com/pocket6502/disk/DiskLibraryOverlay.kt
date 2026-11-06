@@ -118,7 +118,7 @@ fun DiskLibrary(
     fun badgeColor(ext: String): Color = when (ext) {
         "hdv" -> Pocket6502Colors.DiskHdv
         "woz" -> Pocket6502Colors.DiskWoz
-        "2mg" -> Pocket6502Colors.Disk2mg
+        "2mg", "2img" -> Pocket6502Colors.Disk2mg
         "nib" -> Pocket6502Colors.DiskNib
         "zip", "gz" -> Pocket6502Colors.DiskZip
         else -> Pocket6502Colors.DiskOther

@@ -315,7 +315,7 @@ class DiskSlotManager(private val context: Context) {
 
         const val RESCUE_DIR = "unsaved_disks"
 
-        val SUPPORTED_EXTENSIONS = setOf("dsk", "do", "po", "nib", "woz", "2mg", "hdv", "zip", "gz")
+        val SUPPORTED_EXTENSIONS = setOf("dsk", "do", "po", "nib", "woz", "2mg", "2img", "hdv", "zip", "gz")
         val PACKED_EXTENSIONS = setOf("zip", "gz")
         val HD_EXTENSIONS = setOf("hdv")
 
