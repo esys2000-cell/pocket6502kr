@@ -301,7 +301,7 @@ class TourDriver(val shotsDir: File) {
      */
     private fun appleText(): String? {
         val vm = onEmulator { it }
-        val screen = runBlocking { vm.readTextScreen() } ?: return null
+        val screen = runBlocking { vm.screen.readText() } ?: return null
         return (0 until AppleTextScreen.ROWS).joinToString("\n") { screen.line(it) }
     }
 
