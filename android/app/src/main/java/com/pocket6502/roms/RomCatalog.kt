@@ -30,8 +30,6 @@ enum class RomValidationState {
 }
 
 object RomCatalog {
-    const val IIGS_ROM01 = "AppleIIgs_ROM01.rom"
-    const val IIGS_ROM03 = "AppleIIgs_ROM03.rom"
     /** [com.pocket6502.core.AppleModel.IIGS]'s id; it runs on KEGS, which needs none of AppleWin's ROMs. */
     private const val IIGS_MODEL_ID = 4
     private const val IIGS_GROUP = "iigs"
@@ -93,14 +91,14 @@ object RomCatalog {
         ),
         // Apple IIgs ROMs, as KEGS loads them (the 128 KB ROM 01 and the 256 KB ROM 03).
         RomSpec(
-            canonicalName = IIGS_ROM03,
+            canonicalName = IigsRom.ROM_03.fileName,
             size = 262_144,
             sha256 = "01398a51b3aa16c40bb3d5df43494316cc12eebb87871712cecc396e1beb2df8",
             models = setOf(IIGS_MODEL_ID),
             anyOfGroup = IIGS_GROUP
         ),
         RomSpec(
-            canonicalName = IIGS_ROM01,
+            canonicalName = IigsRom.ROM_01.fileName,
             size = 131_072,
             sha256 = "34cd454c6201bfd26839d6ace2ff6b1231e09d6279e49b4890311756dc3825fb",
             models = setOf(IIGS_MODEL_ID),
@@ -114,13 +112,17 @@ object RomCatalog {
         ?.lowercase()
         ?.let(byLowercaseName::get)
 
-    fun requiredFor(modelId: Int, hardDisk: Boolean): List<RomSpec> =
+    /**
+     * The ROMs [modelId] needs to start. On the IIgs either ROM will do,
+     * unless [iigsRom] says which (a game card's choice): then only that one.
+     */
+    fun requiredFor(modelId: Int, hardDisk: Boolean, iigsRom: IigsRom? = null): List<RomSpec> =
         specs.filter { spec ->
-            modelId in spec.models ||
-                modelId != IIGS_MODEL_ID && (
-                    spec.requiredForFloppy ||
-                        hardDisk && spec.requiredForHardDisk
-                    )
+            when {
+                modelId == IIGS_MODEL_ID ->
+                    isIigs(spec) && (iigsRom == null || spec.canonicalName == iigsRom.fileName)
+                else -> modelId in spec.models || spec.requiredForFloppy || hardDisk && spec.requiredForHardDisk
+            }
         }
 
     /** The model ids a ROM is for include the IIgs. */
@@ -132,8 +134,8 @@ object RomCatalog {
         }
 
     /** The required ROMs that aren't valid; a group counts as there when one of it is valid. */
-    fun missingFor(cacheDir: File, modelId: Int, hardDisk: Boolean): List<RomStatus> =
-        missingAmong(requiredFor(modelId, hardDisk).map { spec ->
+    fun missingFor(cacheDir: File, modelId: Int, hardDisk: Boolean, iigsRom: IigsRom? = null): List<RomStatus> =
+        missingAmong(requiredFor(modelId, hardDisk, iigsRom).map { spec ->
             RomStatus(spec, validate(File(cacheDir, spec.canonicalName), spec))
         })
 

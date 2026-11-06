@@ -1,6 +1,7 @@
 package com.pocket6502.core
 
 import android.graphics.Bitmap
+import com.pocket6502.roms.IigsRom
 import com.pocket6502.words.ScreenArea
 
 interface EmulatorBridgeApi {
@@ -24,7 +25,9 @@ interface EmulatorBridgeApi {
          */
         startDirectAddress: Int = 0,
         startDirectData: ByteArray? = null,
-        startDirectTsList: ByteArray? = null
+        startDirectTsList: ByteArray? = null,
+        /** The ROM a IIgs starts on (null: [IigsRom.auto]); the Apple II has none to choose. */
+        iigsRom: IigsRom? = null
     ): Int
     fun nativeKeyDown(pressToken: Long, appleKey: Int)
     fun nativeKeyUp(pressToken: Long)
@@ -164,7 +167,26 @@ object AppleWinBridge : EmulatorBridgeApi {
         System.loadLibrary("pocket6502")
     }
 
-    external override fun nativeInit(
+    override fun nativeInit(
+        diskPath: String?,
+        disk2Path: String?,
+        hdPath: String?,
+        appleModel: Int,
+        romDirectoryPath: String?,
+        startFileName: String?,
+        startCommand: Int,
+        startDirectAddress: Int,
+        startDirectData: ByteArray?,
+        startDirectTsList: ByteArray?,
+        iigsRom: IigsRom?
+    ): Int = initAppleWin(
+        diskPath, disk2Path, hdPath, appleModel, romDirectoryPath,
+        startFileName, startCommand, startDirectAddress, startDirectData, startDirectTsList
+    )
+
+    /** AppleWin's start (`nativeInit` in its JNI): [nativeInit] without the IIgs's ROM choice. */
+    @JvmName("nativeInit")
+    private external fun initAppleWin(
         diskPath: String?,
         disk2Path: String?,
         hdPath: String?,

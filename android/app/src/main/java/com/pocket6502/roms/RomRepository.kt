@@ -49,9 +49,10 @@ object RomRepository {
     fun missingFor(
         context: Context,
         modelId: Int,
-        hardDisk: Boolean
+        hardDisk: Boolean,
+        iigsRom: IigsRom? = null
     ): List<RomStatus> =
-        RomCatalog.missingFor(cacheDir(context), modelId, hardDisk)
+        RomCatalog.missingFor(cacheDir(context), modelId, hardDisk, iigsRom)
 
     /**
      * Makes the ROM cache match the user's ROM folder. Never wipes ROMs it

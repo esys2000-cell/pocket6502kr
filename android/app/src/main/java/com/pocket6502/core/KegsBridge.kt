@@ -1,7 +1,7 @@
 package com.pocket6502.core
 
 import android.graphics.Bitmap
-import com.pocket6502.roms.RomCatalog
+import com.pocket6502.roms.IigsRom
 import com.pocket6502.words.ScreenArea
 import java.io.File
 
@@ -169,11 +169,13 @@ object KegsBridge : EmulatorBridgeApi {
         startCommand: Int,
         startDirectAddress: Int,
         startDirectData: ByteArray?,
-        startDirectTsList: ByteArray?
+        startDirectTsList: ByteArray?,
+        iigsRom: IigsRom?
     ): Int {
         bridgeError = null
-        val rom = romDirectoryPath?.let(::findRom)
-            ?: return fail("Missing required user-supplied ROM: ${RomCatalog.IIGS_ROM03} or ${RomCatalog.IIGS_ROM01}")
+        val rom = romDirectoryPath?.let { romFile(it, iigsRom) }
+            ?: return fail("Missing required user-supplied ROM: " +
+                (iigsRom?.fileName ?: IigsRom.entries.joinToString(" or ") { it.fileName }))
         val dir = dataDirectory ?: return fail("No folder for the IIgs's files")
         val given = listOf(diskPath, disk2Path, hdPath)
         // What KEGS opens: a .zip/.gz unpacked first.
@@ -218,11 +220,12 @@ object KegsBridge : EmulatorBridgeApi {
         }
     }
 
-    /** ROM 03 if it's there, else ROM 01 (the catalog has checked them). */
-    private fun findRom(directory: String): File? =
-        listOf(RomCatalog.IIGS_ROM03, RomCatalog.IIGS_ROM01)
-            .map { File(directory, it) }
-            .firstOrNull { it.isFile }
+    /** [chosen]'s file in [directory], or AUTO's when nothing chose; null when it isn't there. */
+    private fun romFile(directory: String, chosen: IigsRom?): File? {
+        fun file(rom: IigsRom) = File(directory, rom.fileName)
+        val rom = chosen ?: IigsRom.auto(IigsRom.entries.filterTo(HashSet()) { file(it).isFile }) ?: return null
+        return file(rom).takeIf { it.isFile }
+    }
 
     private fun slotOf(path: String) = KegsDiskPlacement.slotFor(File(path).length())
 

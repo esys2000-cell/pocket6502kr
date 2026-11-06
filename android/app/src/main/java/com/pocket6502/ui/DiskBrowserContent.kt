@@ -25,6 +25,7 @@ import com.pocket6502.disk.library.GameLibraryPane
 import com.pocket6502.disk.library.LibraryActions
 import com.pocket6502.disk.library.LibraryGame
 import com.pocket6502.disk.library.ProgramsOnDiskScreen
+import com.pocket6502.roms.IigsRom
 import com.pocket6502.ui.components.SlideOverlay
 
 /**
@@ -74,7 +75,7 @@ fun DiskBrowserContent(
                 uri = uri.toString(), name = name, folderPath = path.joinToString("/"),
                 hardDisk = game.isHardDisk, keepDrives = keep,
                 title = game.fullTitle, gameDisks = game.disks.map { it.fileName }.toSet(),
-                isIIgsGame = iigs, autoStart = start
+                isIIgsGame = iigs, autoStart = start, iigsRom = game.iigsRom
             ))
             browser.close()
         }
@@ -117,6 +118,7 @@ fun DiskBrowserContent(
                 currentHdPath = emuState.currentHdPath,
                 machineRunning = emuState.emuRunning,
                 runningGame = emuState.runningGame,
+                iigsRoms = remember(emuState.romStatuses) { IigsRom.availableIn(emuState.romStatuses) },
                 actions = LibraryActions(
                     onOpenSubfolder = { sub -> browser.openSubfolder(sub.name, sub.documentId) },
                     onBack = { browser.goBack() },

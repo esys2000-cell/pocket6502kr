@@ -1,6 +1,7 @@
 package com.pocket6502.disk.library
 
 import com.pocket6502.disk.DiskSetMatcher
+import com.pocket6502.roms.IigsRom
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -272,6 +273,27 @@ class GameGrouperTest {
         val games = GameGrouper.build(names, catalog, iigsDisks = setOf("mystery gs game.po"))
         assertTrue(games.single { it.title.startsWith("Mystery") }.isIIgs)
         assertFalse(games.single { it.title.startsWith("Homebrew") }.isIIgs)
+    }
+
+    /** ROM on a IIgs game's page shows on its card; an Apple II card never has one. */
+    @Test
+    fun aIigsCardShowsItsChosenRom() {
+        val names = listOf("Mystery GS Game.po", "Homebrew.dsk")
+        val ids = GameGrouper.build(names, catalog, iigsDisks = setOf("mystery gs game.po")).map { it.id }
+        val edits = LibraryEdits(roms = ids.associateWith { IigsRom.ROM_01 })
+        val games = GameGrouper.build(names, catalog, edits, iigsDisks = setOf("mystery gs game.po"))
+        assertEquals(IigsRom.ROM_01, games.single { it.isIIgs }.iigsRom)
+        assertNull(games.single { !it.isIIgs }.iigsRom)
+    }
+
+    /** A ROM chosen before the card had a saved id moves to the saved id. */
+    @Test
+    fun pinCarriesTheRomChoice() {
+        val names = listOf("Mystery GS Game.po")
+        val card = GameGrouper.build(names, catalog, iigsDisks = setOf("mystery gs game.po")).single()
+        val (pinned, cardId) = LibraryEdits(roms = mapOf(card.id to IigsRom.ROM_01)).pin(card, ::id)
+        assertEquals(mapOf(cardId to IigsRom.ROM_01), pinned.roms)
+        assertEquals(IigsRom.ROM_01, GameGrouper.build(names, catalog, pinned, iigsDisks = setOf("mystery gs game.po")).single().iigsRom)
     }
 
     /** The catalog wins: a catalogued Apple II game stays one whatever its disk looks like. */

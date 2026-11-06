@@ -1,5 +1,6 @@
 package com.pocket6502.core
 
+import com.pocket6502.roms.IigsRom
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -40,7 +41,9 @@ data class MachineConfig(
      */
     val capsLock: Boolean = true,
     /** VIEW → BORDER ([EmulatorBridgeApi.nativeSetShowBorder]). */
-    val showBorder: Boolean = true
+    val showBorder: Boolean = true,
+    /** The ROM the IIgs starts on (already chosen: [IigsRom.auto] when no game did); null on the Apple II. */
+    val iigsRom: IigsRom? = null
 )
 
 sealed class StartResult {
@@ -200,7 +203,8 @@ class MachineController(
                 startCommand = config.autoStart?.command ?: 0,
                 startDirectAddress = direct?.address ?: 0,
                 startDirectData = direct?.data,
-                startDirectTsList = direct?.tsList
+                startDirectTsList = direct?.tsList,
+                iigsRom = config.iigsRom
             )
         }
         if (result != 0) return StartResult.Failed(bridge.nativeGetLastError())

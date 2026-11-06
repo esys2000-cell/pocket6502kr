@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import com.pocket6502.BuildConfig
 import com.pocket6502.core.settings.PreferencesManager
+import com.pocket6502.roms.IigsRom
 import com.pocket6502.roms.RomRepository
 import com.pocket6502.roms.RomStatus
 
@@ -26,7 +27,8 @@ interface RomFiles {
 /** [RomSource] and [RomFiles] on [RomRepository] and the app's settings. */
 class AppRoms(private val context: Context, private val prefs: PreferencesManager) : RomSource, RomFiles {
     override val bundled = BuildConfig.BUNDLED_ROMS
-    override fun missingFor(modelId: Int, hardDisk: Boolean) = RomRepository.missingFor(context, modelId, hardDisk)
+    override fun missingFor(modelId: Int, hardDisk: Boolean, iigsRom: IigsRom?) =
+        RomRepository.missingFor(context, modelId, hardDisk, iigsRom)
     override fun statuses() = RomRepository.statuses(context)
 
     override var folder: String?

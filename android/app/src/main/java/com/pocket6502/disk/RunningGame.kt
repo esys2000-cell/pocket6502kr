@@ -1,5 +1,7 @@
 package com.pocket6502.disk
 
+import com.pocket6502.roms.IigsRom
+
 /**
  * The game that's running: the one last started by BOOT, RESET or loading a
  * save, as opposed to whatever disk is in D1 right now. Swapping disks with
@@ -9,12 +11,18 @@ package com.pocket6502.disk
  * [title] is the card title when the game was booted from a card; without one
  * the name comes from [bootDisk]. [disks] are the file names of the game's
  * disks (its card), so its own disks can be told from another game's.
+ *
+ * [iigsRom] is the IIgs ROM it runs on. Booted from a card, it's the card's
+ * choice (null: AUTO); once the machine has started, it's the ROM it started
+ * on. RESET keeps it, and a save records it, so the game comes back on the
+ * ROM it was saved with.
  */
 data class RunningGame(
     val title: String?,
     val bootDisk: String,
     val bootPath: String?,
-    val disks: Set<String> = emptySet()
+    val disks: Set<String> = emptySet(),
+    val iigsRom: IigsRom? = null
 ) {
     val displayName: String
         get() = title ?: displayName(bootDisk)
@@ -32,6 +40,8 @@ data class RunningGame(
          * What a cold boot or RESET starts: the hard disk if there is one (slot
          * 7 boots first), else D1. Keeps [current] (and its card title) when
          * that disk is one of its own; null when there's nothing to boot.
+         * Another game's disk keeps [current]'s IIgs ROM: the machine
+         * starting again from its drives stays on the ROM it's on.
          */
         fun fromDrives(
             hdDisk: String?, hdPath: String?,
@@ -40,13 +50,14 @@ data class RunningGame(
         ): RunningGame? {
             val (name, path) = if (hdDisk != null) hdDisk to hdPath else (d1Disk ?: return null) to d1Path
             current?.takeIf { it.owns(name) }?.let { return it }
-            return RunningGame(title = null, bootDisk = name, bootPath = path)
+            return RunningGame(title = null, bootDisk = name, bootPath = path, iigsRom = current?.iigsRom)
         }
 
         /** The game a save was made from; older saves (no boot disk recorded) use [fallback]. */
         fun fromBookmark(bookmark: GameBookmark, fallback: () -> RunningGame?): RunningGame? {
             val boot = bookmark.bootDisk ?: return fallback()
-            return RunningGame(bookmark.gameTitle, boot, bookmark.bootPath, bookmark.gameDisks.orEmpty().toSet())
+            return RunningGame(bookmark.gameTitle, boot, bookmark.bootPath, bookmark.gameDisks.orEmpty().toSet(),
+                IigsRom.fromLabel(bookmark.iigsRom))
         }
     }
 }

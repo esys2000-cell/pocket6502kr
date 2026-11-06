@@ -110,7 +110,8 @@ class SaveStateCapture(private val drives: Drives, private val files: SaveFiles)
                 gameTitle = game?.title,
                 bootDisk = game?.bootDisk,
                 bootPath = game?.bootPath,
-                gameDisks = game?.disks?.toList()?.sorted()
+                gameDisks = game?.disks?.toList()?.sorted(),
+                iigsRom = game?.iigsRom?.label
             )
         )
     }

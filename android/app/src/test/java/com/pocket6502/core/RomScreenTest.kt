@@ -18,7 +18,8 @@ class RomScreenTest {
     private val roms = object : RomSource, RomFiles {
         var have = false
         override var bundled = false
-        override fun missingFor(modelId: Int, hardDisk: Boolean) = if (have) emptyList() else listOf(missing)
+        override fun missingFor(modelId: Int, hardDisk: Boolean, iigsRom: com.pocket6502.roms.IigsRom?) =
+            if (have) emptyList() else listOf(missing)
         override fun statuses() = listOf(if (have) valid else missing)
 
         override var folder: String? = null

@@ -1,5 +1,6 @@
 package com.pocket6502.core
 
+import com.pocket6502.roms.IigsRom
 import com.pocket6502.roms.RomStatus
 
 /**
@@ -20,7 +21,10 @@ class RomScreen(
 ) : BootRoms {
     private val setup = RomSetup(source)
 
-    override fun missing(modelId: Int, hardDisk: Boolean): List<RomStatus> = setup.missingFor(modelId, hardDisk)
+    override fun missing(modelId: Int, hardDisk: Boolean, iigsRom: IigsRom?): List<RomStatus> =
+        setup.missingFor(modelId, hardDisk, iigsRom)
+
+    override fun iigsRoms(): Set<IigsRom> = IigsRom.availableIn(source.statuses())
 
     // The IIgs ROM is never bundled: KEGS always reads it from the ROM folder.
     override fun directoryFor(modelId: Int): String? =

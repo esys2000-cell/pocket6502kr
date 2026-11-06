@@ -47,7 +47,8 @@ class FakeInputBridge : EmulatorBridgeApi {
         startCommand: Int,
         startDirectAddress: Int,
         startDirectData: ByteArray?,
-        startDirectTsList: ByteArray?
+        startDirectTsList: ByteArray?,
+        iigsRom: com.pocket6502.roms.IigsRom?
     ): Int = 0
     override fun nativeRun() = Unit
     override fun nativeStop() = Unit

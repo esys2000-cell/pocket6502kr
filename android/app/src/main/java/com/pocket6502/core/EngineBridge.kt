@@ -1,6 +1,7 @@
 package com.pocket6502.core
 
 import android.graphics.Bitmap
+import com.pocket6502.roms.IigsRom
 import com.pocket6502.words.ScreenArea
 
 /**
@@ -42,10 +43,11 @@ object EngineBridge : EmulatorBridgeApi {
         startCommand: Int,
         startDirectAddress: Int,
         startDirectData: ByteArray?,
-        startDirectTsList: ByteArray?
+        startDirectTsList: ByteArray?,
+        iigsRom: IigsRom?
     ): Int = select(appleModel).nativeInit(
         diskPath, disk2Path, hdPath, appleModel, romDirectoryPath,
-        startFileName, startCommand, startDirectAddress, startDirectData, startDirectTsList
+        startFileName, startCommand, startDirectAddress, startDirectData, startDirectTsList, iigsRom
     )
 
     override fun nativeKeyDown(pressToken: Long, appleKey: Int) = current.nativeKeyDown(pressToken, appleKey)

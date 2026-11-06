@@ -1,5 +1,6 @@
 package com.pocket6502.core
 
+import com.pocket6502.roms.IigsRom
 import com.pocket6502.roms.RomFolderEmptyException
 import com.pocket6502.roms.RomStatus
 
@@ -7,7 +8,8 @@ import com.pocket6502.roms.RomStatus
 interface RomSource {
     /** ROMs built into the app (store builds): there's nothing to set up. */
     val bundled: Boolean
-    fun missingFor(modelId: Int, hardDisk: Boolean): List<RomStatus>
+    /** The ROMs [modelId] needs that aren't there; [iigsRom]: the one IIgs ROM this start needs. */
+    fun missingFor(modelId: Int, hardDisk: Boolean, iigsRom: IigsRom? = null): List<RomStatus>
     fun statuses(): List<RomStatus>
 }
 
@@ -18,7 +20,13 @@ interface BootRoms {
      * whether booting [modelId] can go ahead (see [RomSetup.beforeBoot]).
      */
     suspend fun beforeBoot(modelId: Int, hardDisk: Boolean): RomSetup.BootCheck
-    fun missing(modelId: Int, hardDisk: Boolean): List<RomStatus>
+    /**
+     * The ROMs [modelId] needs that aren't there. On the IIgs, either ROM
+     * will do unless [iigsRom] says which one this start needs.
+     */
+    fun missing(modelId: Int, hardDisk: Boolean, iigsRom: IigsRom? = null): List<RomStatus>
+    /** The IIgs ROMs there are, for choosing one when nothing did ([IigsRom.auto]). */
+    fun iigsRoms(): Set<IigsRom>
     /** Opens the ROM screen with [message]. */
     fun showSetup(message: String)
     /** Where the engine reads [modelId]'s ROMs; null when they're built into the app. */
@@ -46,8 +54,8 @@ class RomSetup(private val source: RomSource) {
         val showSetup: String? = null
     )
 
-    fun missingFor(modelId: Int, hardDisk: Boolean): List<RomStatus> =
-        if (source.bundled) emptyList() else source.missingFor(modelId, hardDisk)
+    fun missingFor(modelId: Int, hardDisk: Boolean, iigsRom: IigsRom? = null): List<RomStatus> =
+        if (source.bundled) emptyList() else source.missingFor(modelId, hardDisk, iigsRom)
 
     /**
      * [reimport] reads the user's ROM folder again (null when no folder was

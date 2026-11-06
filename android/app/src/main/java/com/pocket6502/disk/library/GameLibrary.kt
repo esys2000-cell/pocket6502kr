@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import com.pocket6502.core.AppleModel
 import com.pocket6502.core.IigsDisk
 import com.pocket6502.disk.DiskSlotManager
+import com.pocket6502.roms.IigsRom
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -356,6 +357,16 @@ class GameLibrary(private val context: Context, private val scope: CoroutineScop
             val (e, id) = pinned(e0, game, key)
             if (pick == null) e.copy(boots = e.boots - id)
             else e.copy(boots = e.boots + (id to pick.lowercase()))
+        }
+    }
+
+    /** ROM on a IIgs game's page: the ROM BOOT starts [game] on from now on; null: AUTO (no edit). */
+    fun setIigsRom(game: LibraryGame, rom: IigsRom?) {
+        val key = folder?.key ?: return
+        if (!game.isIIgs) return
+        edit { e0 ->
+            val (e, id) = pinned(e0, game, key)
+            e.copy(roms = if (rom == null) e.roms - id else e.roms + (id to rom))
         }
     }
 

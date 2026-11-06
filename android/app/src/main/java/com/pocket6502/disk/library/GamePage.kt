@@ -19,6 +19,7 @@ import com.pocket6502.hints.HintTarget
 import com.pocket6502.hints.hintTarget
 import com.pocket6502.core.AutoStart
 import com.pocket6502.disk.RunningGame
+import com.pocket6502.roms.IigsRom
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
@@ -69,6 +70,8 @@ fun GamePage(
     currentHdPath: String?,
     machineRunning: Boolean,
     runningGame: RunningGame?,
+    /** The IIgs ROMs in the ROM folder: what AUTO picks, and which choice can't start. */
+    iigsRoms: Set<IigsRom>,
     actions: LibraryActions,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
@@ -258,6 +261,9 @@ fun GamePage(
                             fontFamily = Pocket6502FontFamily, fontSize = 10.sp, lineHeight = 12.sp,
                             modifier = Modifier.padding(top = 2.dp))
                     }
+                    if (game.isIIgs && game.canStart) {
+                        IigsRomChoice(chosen = game.iigsRom, available = iigsRoms) { library.setIigsRom(game, it) }
+                    }
                 }
                 }
             }
@@ -383,6 +389,30 @@ private fun Notice(text: String) {
             .border(1.dp, Pocket6502Colors.Amber.copy(alpha = 0.4f), RoundedCornerShape(5.dp))
             .padding(horizontal = 8.dp, vertical = 4.dp)
     )
+}
+
+/**
+ * ROM on a IIgs game's page: AUTO (no choice: ROM 03 if it's there, else
+ * 01), or the one ROM BOOT always starts the game on. Says which ROM AUTO
+ * will use, and when the chosen one isn't in the ROM folder (BOOT will open
+ * SYS → ROMS then).
+ */
+@Composable
+private fun IigsRomChoice(chosen: IigsRom?, available: Set<IigsRom>, onChoose: (IigsRom?) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier.padding(top = 4.dp)) {
+        Text("ROM", color = Pocket6502Colors.PhosphorMuted, fontFamily = Pocket6502FontFamily, fontSize = 11.sp)
+        SmallButton("AUTO", active = chosen == null) { onChoose(null) }
+        for (rom in IigsRom.entries) SmallButton(rom.label, active = chosen == rom) { onChoose(rom) }
+    }
+    val auto = IigsRom.auto(available)
+    when {
+        chosen != null && chosen !in available ->
+            Notice("ROM ${chosen.label} isn't in your ROM folder (${chosen.fileName}). Add it in SYS → ROMS, or choose AUTO.")
+        chosen == null && auto != null ->
+            Text("AUTO starts it on ROM ${auto.label}", color = Pocket6502Colors.PhosphorMuted,
+                fontFamily = Pocket6502FontFamily, fontSize = 10.sp)
+    }
 }
 
 @Composable

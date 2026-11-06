@@ -16,7 +16,7 @@ disks/
 
 # Apple's ROMs (copyrighted, never committed): the native tests look here
 # (android/app/src/test/cpp/kegs/CMakeLists.txt).
-roms/
+/roms/
 
 # Android/Gradle generated and machine-local files.
 android/.gradle/

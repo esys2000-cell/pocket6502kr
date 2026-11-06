@@ -3,6 +3,7 @@ package com.pocket6502.core
 import com.pocket6502.disk.DiskSlotManager.Companion.DRIVE_1
 import com.pocket6502.disk.GameBookmark
 import com.pocket6502.disk.RunningGame
+import com.pocket6502.roms.IigsRom
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -87,6 +88,16 @@ class GameSavesTest {
         assertEquals("Karateka.dsk", saved.diskName)
         assertEquals("hash-Karateka.dsk", saved.diskHash)
         assertFalse(saved.hidden)
+        assertNull("an Apple II save has no IIgs ROM", saved.iigsRom)
+    }
+
+    @Test
+    fun aIigsSaveRecordsTheRomItRunsOn() = runBlocking {
+        ui.update { it.copy(appleModel = AppleModel.IIGS) }
+        rig.roms.iigsRoms = setOf(IigsRom.ROM_01)
+        runGame("Gate.2mg")
+        saves.saveGame(controls)
+        assertEquals(IigsRom.ROM_01.label, list.saved.single().iigsRom)
     }
 
     @Test
@@ -115,9 +126,18 @@ class GameSavesTest {
         assertEquals(0, rig.systemDiskSteps)
         assertTrue("loadState" in bridge.calls)
         assertEquals(200, ui.current.speedPercent)
-        assertEquals(RunningGame(null, "Gate.2mg", null), ui.current.runningGame)
+        // A save from before the ROM was recorded starts on AUTO's, and keeps it.
+        assertEquals(RunningGame(null, "Gate.2mg", null, iigsRom = IigsRom.ROM_03), ui.current.runningGame)
         assertEquals(listOf("b1"), list.played)
         assertEquals("", ui.current.errorMsg)
+    }
+
+    /** KEGS refuses a save state from another ROM: it must start on the ROM it was saved on. */
+    @Test
+    fun aSaveStateStartsOnTheIigsRomItWasMadeOn() = runBlocking {
+        saves.launch(saveState().copy(iigsRom = IigsRom.ROM_01.label), allowRollback = false, confirmedMissing = emptyList())
+        assertEquals(IigsRom.ROM_01, bridge.initIigsRom)
+        assertEquals(IigsRom.ROM_01, ui.current.runningGame?.iigsRom)
     }
 
     @Test

@@ -1,6 +1,7 @@
 package com.pocket6502.core
 
 import android.graphics.Bitmap
+import com.pocket6502.roms.IigsRom
 import com.pocket6502.words.ScreenArea
 
 /**
@@ -25,10 +26,13 @@ class FakeMachineBridge : EmulatorBridgeApi {
     var initStartCommand = 0
     var initDirectAddress = 0
     var initDirectData: ByteArray? = null
+    /** The IIgs ROM the last machine was started on. */
+    var initIigsRom: IigsRom? = null
     override fun nativeInit(
         diskPath: String?, disk2Path: String?, hdPath: String?, appleModel: Int, romDirectoryPath: String?,
         startFileName: String?, startCommand: Int,
-        startDirectAddress: Int, startDirectData: ByteArray?, startDirectTsList: ByteArray?
+        startDirectAddress: Int, startDirectData: ByteArray?, startDirectTsList: ByteArray?,
+        iigsRom: IigsRom?
     ): Int {
         record("init")
         initHdPath = hdPath
@@ -36,6 +40,7 @@ class FakeMachineBridge : EmulatorBridgeApi {
         initStartCommand = startCommand
         initDirectAddress = startDirectAddress
         initDirectData = startDirectData
+        initIigsRom = iigsRom
         return initResult
     }
     override fun nativeRun() { record("run"); running = true }

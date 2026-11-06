@@ -2,6 +2,7 @@ package com.pocket6502.disk.library
 
 import com.pocket6502.core.AppleModel
 import com.pocket6502.disk.DiskSetMatcher
+import com.pocket6502.roms.IigsRom
 
 /** One disk row of a game: a file in the folder, or a catalog disk that isn't there. */
 data class LibraryDisk(
@@ -55,7 +56,9 @@ data class LibraryGame(
     /** The disk BOOT would start without the user's pick (null: none, e.g. the boot disk is missing). */
     val usualBootDisk: String? = bootDisk,
     /** Whether BOOT would ask without the user's pick. */
-    val usualBootAsks: Boolean = false
+    val usualBootAsks: Boolean = false,
+    /** The IIgs ROM the user chose for this IIgs game; null: AUTO, and always for an Apple II game. */
+    val iigsRom: IigsRom? = null
 ) {
     /**
      * BOOT can start it in this build: any Apple II game, and a IIgs game
@@ -141,7 +144,9 @@ data class LibraryEdits(
      * Game id → the disk (file name, lower case) the user picked when BOOT
      * asked which disk; BOOT starts it from then on without asking.
      */
-    val boots: Map<String, String> = emptyMap()
+    val boots: Map<String, String> = emptyMap(),
+    /** Game id → the IIgs ROM the user chose for it (ROM on its page); none: AUTO. */
+    val roms: Map<String, IigsRom> = emptyMap()
 ) {
     fun isMoved(fileName: String): Boolean = fileName.lowercase() in moves
 
@@ -179,13 +184,15 @@ data class LibraryEdits(
         val listed = programs[game.id]
         val started = starts[game.id]
         val booted = boots[game.id]
+        val rom = roms[game.id]
         return copy(
             cards = cards + own.associateWith { id },
             moves = moves.mapValues { (_, to) -> if (to == game.id) id else to },
             renames = if (renamed == null) renames else renames - game.id + (id to renamed),
             programs = if (listed == null) programs else programs - game.id + (id to listed),
             starts = if (started == null) starts else starts - game.id + (id to started),
-            boots = if (booted == null) boots else boots - game.id + (id to booted)
+            boots = if (booted == null) boots else boots - game.id + (id to booted),
+            roms = if (rom == null) roms else roms - game.id + (id to rom)
         ) to id
     }
 }
@@ -335,6 +342,8 @@ object GameGrouper {
 
         val rawTitle = edits.renames[id] ?: game?.title ?: bestTitle(files)
         val (title, subtitle) = DiskNames.splitSubtitle(rawTitle)
+        // The catalog wins; else the disks say (IigsDisk).
+        val isIIgs = game?.isIIgs ?: files.any { it.lowercase() in iigsDisks }
         return LibraryGame(
             id = id,
             title = title,
@@ -342,8 +351,7 @@ object GameGrouper {
             tags = files.flatMap(DiskNames::tags).distinct().take(3),
             disks = ordered,
             contains = edits.programs[id] ?: game?.contains.orEmpty(),
-            // The catalog wins; else the disks say (IigsDisk).
-            isIIgs = game?.isIIgs ?: files.any { it.lowercase() in iigsDisks },
+            isIIgs = isIIgs,
             inCatalog = game != null,
             bootDisk = bootDisk,
             bootSure = bootSure,
@@ -351,7 +359,8 @@ object GameGrouper {
             isHardDisk = files.any { it.substringAfterLast('.', "").lowercase() == "hdv" },
             bootChosen = chosen != null,
             usualBootDisk = usualDisk,
-            usualBootAsks = usualAsks
+            usualBootAsks = usualAsks,
+            iigsRom = edits.roms[id]?.takeIf { isIIgs }
         )
     }
 

@@ -3,6 +3,7 @@ package com.pocket6502.core
 import com.pocket6502.disk.DiskSlotManager
 import com.pocket6502.disk.GameBookmark
 import com.pocket6502.disk.RunningGame
+import com.pocket6502.roms.IigsRom
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -25,7 +26,9 @@ data class GameBoot(
     /** A IIgs game (the catalog says so): it starts on the IIgs, any other on a II / IIe. */
     val isIIgsGame: Boolean,
     /** START A PROGRAM: start this file instead of the disk's menu. */
-    val autoStart: AutoStart.Target? = null
+    val autoStart: AutoStart.Target? = null,
+    /** A IIgs game's ROM, chosen on its card; null: AUTO ([IigsRom.auto]). */
+    val iigsRom: IigsRom? = null
 )
 
 /**
@@ -151,12 +154,18 @@ class MachineBoot(
         if (machine.alive) stop()
         val hdFile = drives.workingCopy(DiskSlotManager.DRIVE_HD)
         val modelId = ui.current.appleModel.nativeId
-        val missing = roms.missing(modelId, hardDisk = hdFile != null)
+        val iigs = ui.current.appleModel == AppleModel.IIGS
+        // The game's own ROM (its card's choice, or the one it was saved on), else either.
+        val chosenRom = game?.iigsRom.takeIf { iigs }
+        val missing = roms.missing(modelId, hardDisk = hdFile != null, iigsRom = chosenRom)
         if (missing.isNotEmpty()) {
             ui.update { it.copy(emuRunning = false) }
-            roms.showSetup(RomSetup.missingMessage("Missing required ROMs: ", missing))
+            val prefix = if (chosenRom != null) "This game runs on IIgs ROM ${chosenRom.label}. Missing: "
+                else "Missing required ROMs: "
+            roms.showSetup(RomSetup.missingMessage(prefix, missing))
             return emptyList()
         }
+        val iigsRom = if (iigs) chosenRom ?: IigsRom.auto(roms.iigsRoms()) else null
         val current = ui.current
         val config = MachineConfig(
             diskPath = drives.workingCopy(DiskSlotManager.DRIVE_1)?.absolutePath,
@@ -173,7 +182,8 @@ class MachineBoot(
             drive1Protected = drives.isWriteProtected(DiskSlotManager.DRIVE_1),
             drive2Protected = drives.isWriteProtected(DiskSlotManager.DRIVE_2),
             capsLock = capsLock(),
-            showBorder = current.showBorder
+            showBorder = current.showBorder,
+            iigsRom = iigsRom
         )
         when (val result = machine.start(config, afterInit)) {
             is StartResult.Failed -> {
@@ -186,8 +196,9 @@ class MachineBoot(
             is StartResult.Started -> {
                 // A game is running: the CONTINUE offer has had its chance
                 // (the session is still in ▶ LOAD as AUTOSAVE SESSION).
+                // It keeps the ROM it started on, for RESET and its saves.
                 ui.update { it.copy(
-                    nativeReady = true, emuRunning = true, runningGame = game,
+                    nativeReady = true, emuRunning = true, runningGame = game?.copy(iigsRom = iigsRom),
                     sessionOffer = null
                 ) }
                 polls.startDiskActivity()
@@ -250,7 +261,7 @@ class MachineBoot(
         // A new model is a new machine.
         val restart = switching || request.hardDisk || DiskSlotManager.DRIVE_HD in others ||
             request.autoStart != null || !machine.resetStartsDisks
-        val game = RunningGame(request.title, request.name, request.folderPath, request.gameDisks)
+        val game = RunningGame(request.title, request.name, request.folderPath, request.gameDisks, request.iigsRom)
         if (machine.alive && !restart) {
             machine.warmReset()
             ui.update { it.copy(runningGame = game) }

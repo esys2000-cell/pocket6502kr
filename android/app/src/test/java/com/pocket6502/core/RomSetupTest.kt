@@ -20,7 +20,8 @@ class RomSetupTest {
     private class FakeSource(var have: Boolean, override val bundled: Boolean = false) : RomSource {
         val status get() = RomStatus(RomSpec("Apple2e.rom", 16_384, "x"),
             if (have) RomValidationState.VALID else RomValidationState.MISSING)
-        override fun missingFor(modelId: Int, hardDisk: Boolean) = if (have) emptyList() else listOf(status)
+        override fun missingFor(modelId: Int, hardDisk: Boolean, iigsRom: com.pocket6502.roms.IigsRom?) =
+            if (have) emptyList() else listOf(status)
         override fun statuses() = listOf(status)
     }
 

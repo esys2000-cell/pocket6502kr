@@ -1,6 +1,7 @@
 package com.pocket6502.roms
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -11,31 +12,49 @@ class RomCatalogIigsTest {
     val temporaryFolder = TemporaryFolder()
 
     private val iigs = 4
+    private val iigsNames = IigsRom.entries.map { it.fileName }.toSet()
+    private fun spec(rom: IigsRom) = spec(rom.fileName)
     private fun spec(name: String) = requireNotNull(RomCatalog.find(name))
 
     @Test
     fun iigsNeedsOnlyItsOwnRomsNotAppleWinsDiskFirmware() {
         val names = RomCatalog.requiredFor(modelId = iigs, hardDisk = true).map(RomSpec::canonicalName)
-        assertEquals(setOf(RomCatalog.IIGS_ROM03, RomCatalog.IIGS_ROM01), names.toSet())
+        assertEquals(iigsNames, names.toSet())
+    }
+
+    @Test
+    fun aChosenIigsRomIsTheOnlyOneNeeded() {
+        for (rom in IigsRom.entries) {
+            val names = RomCatalog.requiredFor(iigs, hardDisk = false, iigsRom = rom).map(RomSpec::canonicalName)
+            assertEquals(listOf(rom.fileName), names)
+        }
     }
 
     @Test
     fun appleWinModelsDontNeedTheIigsRoms() {
         for (model in 0..3) {
             val names = RomCatalog.requiredFor(model, hardDisk = true).map(RomSpec::canonicalName)
-            assertTrue(RomCatalog.IIGS_ROM03 !in names && RomCatalog.IIGS_ROM01 !in names)
+            assertTrue(names.none { it in iigsNames })
+            assertTrue("model $model needs its own ROM", names.any { iigs !in spec(it).models && model in spec(it).models })
+        }
+    }
+
+    @Test
+    fun appleWinModelsIgnoreAnIigsRomChoice() {
+        for (model in 0..3) {
+            assertEquals(RomCatalog.requiredFor(model, true), RomCatalog.requiredFor(model, true, IigsRom.ROM_01))
         }
     }
 
     @Test
     fun withNoIigsRomBothAreReportedMissing() {
         val missing = RomCatalog.missingFor(temporaryFolder.root, iigs, hardDisk = false)
-        assertEquals(setOf(RomCatalog.IIGS_ROM03, RomCatalog.IIGS_ROM01), missing.map { it.spec.canonicalName }.toSet())
+        assertEquals(iigsNames, missing.map { it.spec.canonicalName }.toSet())
     }
 
     @Test
     fun eitherIigsRomIsEnough() {
-        for ((valid, other) in listOf(RomCatalog.IIGS_ROM01 to RomCatalog.IIGS_ROM03, RomCatalog.IIGS_ROM03 to RomCatalog.IIGS_ROM01)) {
+        for ((valid, other) in listOf(IigsRom.ROM_01 to IigsRom.ROM_03, IigsRom.ROM_03 to IigsRom.ROM_01)) {
             val checked = listOf(
                 RomStatus(spec(valid), RomValidationState.VALID),
                 RomStatus(spec(other), RomValidationState.MISSING)
@@ -47,8 +66,8 @@ class RomCatalogIigsTest {
     @Test
     fun aWrongIigsRomDoesntCountAsThere() {
         val checked = listOf(
-            RomStatus(spec(RomCatalog.IIGS_ROM03), RomValidationState.INVALID_HASH),
-            RomStatus(spec(RomCatalog.IIGS_ROM01), RomValidationState.MISSING)
+            RomStatus(spec(IigsRom.ROM_03), RomValidationState.INVALID_HASH),
+            RomStatus(spec(IigsRom.ROM_01), RomValidationState.MISSING)
         )
         assertEquals(2, RomCatalog.missingAmong(checked).size)
     }
@@ -57,7 +76,7 @@ class RomCatalogIigsTest {
     fun ungroupedRomsAreStillEachRequired() {
         val disk2 = spec("DISK2.rom")
         val checked = listOf(
-            RomStatus(spec(RomCatalog.IIGS_ROM03), RomValidationState.VALID),
+            RomStatus(spec(IigsRom.ROM_03), RomValidationState.VALID),
             RomStatus(disk2, RomValidationState.MISSING)
         )
         assertEquals(listOf(disk2), RomCatalog.missingAmong(checked).map { it.spec })
@@ -66,7 +85,31 @@ class RomCatalogIigsTest {
     @Test
     fun statusesCanLeaveTheIigsRomsOut() {
         val names = RomCatalog.statuses(temporaryFolder.root, includeIigs = false).map { it.spec.canonicalName }
-        assertTrue(RomCatalog.IIGS_ROM03 !in names && RomCatalog.IIGS_ROM01 !in names)
+        assertTrue(names.none { it in iigsNames })
         assertEquals(RomCatalog.specs.size - 2, names.size)
+    }
+
+    @Test
+    fun autoPrefersRom03ThenRom01() {
+        assertEquals(IigsRom.ROM_03, IigsRom.auto(setOf(IigsRom.ROM_01, IigsRom.ROM_03)))
+        assertEquals(IigsRom.ROM_01, IigsRom.auto(setOf(IigsRom.ROM_01)))
+        assertNull(IigsRom.auto(emptySet()))
+    }
+
+    @Test
+    fun onlyValidIigsRomsAreAvailable() {
+        val statuses = listOf(
+            RomStatus(spec(IigsRom.ROM_03), RomValidationState.INVALID_HASH),
+            RomStatus(spec(IigsRom.ROM_01), RomValidationState.VALID),
+            RomStatus(spec("DISK2.rom"), RomValidationState.VALID)
+        )
+        assertEquals(setOf(IigsRom.ROM_01), IigsRom.availableIn(statuses))
+    }
+
+    @Test
+    fun aSavedChoiceReadsBackAndAnUnknownOneIsAuto() {
+        for (rom in IigsRom.entries) assertEquals(rom, IigsRom.fromLabel(rom.label))
+        assertNull(IigsRom.fromLabel("02"))
+        assertNull(IigsRom.fromLabel(null))
     }
 }

@@ -1,5 +1,6 @@
 package com.pocket6502.core
 
+import com.pocket6502.roms.IigsRom
 import com.pocket6502.roms.RomCatalog
 import com.pocket6502.roms.RomStatus
 import com.pocket6502.roms.RomValidationState
@@ -15,13 +16,24 @@ class FakeBootRoms : BootRoms {
     var canBoot = true
     var warning: String? = null
     var missing = emptyList<RomStatus>()
+    /** The IIgs ROMs in the ROM folder. */
+    var iigsRoms: Set<IigsRom> = IigsRom.entries.toSet()
+    /** Each [missing] check's IIgs ROM (null: either). */
+    val romsAsked = mutableListOf<IigsRom?>()
     val setups = mutableListOf<String>()
 
     /** Makes one ROM missing. */
     fun missingOne(): RomStatus = RomStatus(RomCatalog.specs.first(), RomValidationState.MISSING).also { missing = listOf(it) }
 
     override suspend fun beforeBoot(modelId: Int, hardDisk: Boolean) = RomSetup.BootCheck(canBoot, warning)
-    override fun missing(modelId: Int, hardDisk: Boolean) = missing
+    override fun missing(modelId: Int, hardDisk: Boolean, iigsRom: IigsRom?): List<RomStatus> {
+        romsAsked += iigsRom
+        // A chosen IIgs ROM that isn't in the folder is missing, as RomCatalog says.
+        val chosenMissing = iigsRom?.takeIf { it !in iigsRoms }
+            ?.let { RomStatus(RomCatalog.find(it.fileName)!!, RomValidationState.MISSING) }
+        return missing + listOfNotNull(chosenMissing)
+    }
+    override fun iigsRoms() = iigsRoms
     override fun showSetup(message: String) { setups += message }
     override fun directoryFor(modelId: Int): String? = null
 }

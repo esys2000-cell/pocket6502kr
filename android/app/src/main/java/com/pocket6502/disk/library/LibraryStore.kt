@@ -7,6 +7,7 @@ import java.io.File
 import java.security.MessageDigest
 import com.pocket6502.core.AutoStart
 import com.pocket6502.core.IigsDisk
+import com.pocket6502.roms.IigsRom
 
 /**
  * What the app keeps per disk folder, in app storage (never in the folder):
@@ -167,7 +168,8 @@ class LibraryStore(context: Context) {
         /**
          * The library edits file's format. 0 = no number (0.6.0 and before),
          * the same keys as 1 minus `titles`; 2 adds `starts` (START A PROGRAM). `boots` (the disk
-         * BOOT starts, picked by the user) came later without a new number: older apps ignore it. Raise it, and convert in
+         * BOOT starts, picked by the user) and `roms` (a IIgs game's ROM, "03" or "01") came later
+         * without a new number: older apps ignore them. Raise it, and convert in
          * [editsFromJson], whenever a key's meaning changes; a new key that
          * older apps can ignore doesn't need it.
          */
@@ -208,7 +210,9 @@ class LibraryStore(context: Context) {
             }
             return LibraryEdits(moves = map("moves"), asDisk = map("asDisk"), renames = map("renames"),
                 cards = map("cards"), programs = lists("titles"), starts = starts(),
-                boots = map("boots").mapValues { it.value.lowercase() }.filterValues { it.isNotEmpty() })
+                boots = map("boots").mapValues { it.value.lowercase() }.filterValues { it.isNotEmpty() },
+                // A ROM a newer version knows and this one doesn't: AUTO here.
+                roms = map("roms").mapNotNull { (id, label) -> IigsRom.fromLabel(label)?.let { id to it } }.toMap())
         }
 
         fun editsToJson(edits: LibraryEdits): String {
@@ -220,6 +224,7 @@ class LibraryStore(context: Context) {
                 .put("renames", obj(edits.renames))
                 .put("cards", obj(edits.cards))
                 .put("boots", obj(edits.boots))
+                .put("roms", obj(edits.roms.mapValues { it.value.label }))
                 .put("titles", JSONObject().apply { edits.programs.forEach { (k, v) -> put(k, JSONArray(v)) } })
                 .put("starts", JSONObject().apply {
                     edits.starts.forEach { (id, byTitle) ->

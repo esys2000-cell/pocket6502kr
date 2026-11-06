@@ -3,6 +3,7 @@ package com.pocket6502.core
 import com.pocket6502.disk.DiskSlotManager.Companion.DRIVE_1
 import com.pocket6502.disk.DiskSlotManager.Companion.DRIVE_2
 import com.pocket6502.disk.DiskSlotManager.Companion.DRIVE_HD
+import com.pocket6502.roms.IigsRom
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -24,8 +25,10 @@ class MachineBootTest {
     @After
     fun tearDown() = rig.close()
 
-    private fun game(name: String, keep: Set<Int> = emptySet(), hardDisk: Boolean = false, iigs: Boolean = false) =
-        GameBoot(rig.userFile(name), name, "Games/$name", hardDisk, keep, name.substringBefore('.'), setOf(name), iigs)
+    private fun game(name: String, keep: Set<Int> = emptySet(), hardDisk: Boolean = false, iigs: Boolean = false,
+                     rom: IigsRom? = null) =
+        GameBoot(rig.userFile(name), name, "Games/$name", hardDisk, keep, name.substringBefore('.'), setOf(name), iigs,
+            iigsRom = rom)
 
     @Test
     fun aColdBootStartsTheDrivesWithTheKeptWriteProtect() = runBlocking {
@@ -122,6 +125,49 @@ class MachineBootTest {
         assertEquals(listOf(AppleModel.IIGS), models)
         assertTrue(machine.alive)
         assertEquals(AppleModel.IIGS.nativeId, ui.current.appleModel.nativeId)
+    }
+
+    @Test
+    fun aIigsGameStartsOnTheRomItsCardChose() = runBlocking {
+        boot.bootGame(game("Alien Mind.2mg", iigs = true, rom = IigsRom.ROM_01))
+        assertEquals(IigsRom.ROM_01, roms.romsAsked.last())
+        assertEquals(IigsRom.ROM_01, bridge.initIigsRom)
+        assertEquals(IigsRom.ROM_01, ui.current.runningGame?.iigsRom)
+    }
+
+    @Test
+    fun aIigsGameWithNoChoiceStartsOnAutosRomAndKeepsIt() = runBlocking {
+        roms.iigsRoms = setOf(IigsRom.ROM_01)
+        boot.bootGame(game("Gate.2mg", iigs = true))
+        assertNull("AUTO: either ROM will do", roms.romsAsked.last())
+        assertEquals(IigsRom.ROM_01, bridge.initIigsRom)
+        // Its saves and RESET use the ROM it started on, whatever is added later.
+        assertEquals(IigsRom.ROM_01, ui.current.runningGame?.iigsRom)
+    }
+
+    @Test
+    fun aChosenRomThatIsntThereOpensRomSetupSayingSo() = runBlocking {
+        roms.iigsRoms = setOf(IigsRom.ROM_03)
+        boot.bootGame(game("Alien Mind.2mg", iigs = true, rom = IigsRom.ROM_01))
+        assertFalse(machine.alive)
+        assertEquals(listOf("This game runs on IIgs ROM 01. Missing: AppleIIgs_ROM01.rom"), roms.setups)
+    }
+
+    @Test
+    fun aRestartKeepsTheRomTheGameRunsOn() = runBlocking {
+        boot.bootGame(game("Alien Mind.2mg", iigs = true, rom = IigsRom.ROM_01))
+        bridge.initIigsRom = null
+        boot.restart()
+        assertEquals(IigsRom.ROM_01, bridge.initIigsRom)
+        assertEquals(IigsRom.ROM_01, ui.current.runningGame?.iigsRom)
+    }
+
+    @Test
+    fun anAppleIIStartHasNoIigsRom() = runBlocking {
+        boot.bootGame(game("Karateka.dsk", rom = IigsRom.ROM_01))
+        assertNull(roms.romsAsked.last())
+        assertNull(bridge.initIigsRom)
+        assertNull(ui.current.runningGame?.iigsRom)
     }
 
     @Test
