@@ -120,8 +120,9 @@ class ScreenshotTour {
             tap("▶ LOAD")
             shot("08-save-states")
         },
-        // WORDS at BASIC's ] prompt: CATALOG typed and sent, then R U: the bar's words, then the wheel's.
-        scene("37-words", "38-word-wheel") {
+        // WORDS at BASIC's ] prompt: CATALOG typed and sent, then R U: the bar's words, then the
+        // wheel's, then the book's word lists with DOS 3.3 switched on beside English.
+        scene("37-words", "38-word-wheel", "39-word-lists") {
             launch { inputSelection = InputSelection.FIRST_LAUNCH.chooseWords() }
             boot("Apple DOS 3.3", waitMs = 15_000)
             "CATALOG".forEach { tap(it.toString(), settleMs = WORDS_KEY_MS) }
@@ -131,6 +132,10 @@ class ScreenshotTour {
             shot("37-words")
             tapDesc("Word wheel")
             shot("38-word-wheel")
+            tapDesc("Word wheel")
+            tapDesc("Word lists")
+            tap("DOS 3.3")
+            shot("39-word-lists")
         },
         scene("15-haptics") {
             launch {

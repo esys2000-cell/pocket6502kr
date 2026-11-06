@@ -27,7 +27,9 @@ import com.pocket6502.disk.GameBookmarkManager
 import com.pocket6502.disk.library.LibraryStore
 import com.pocket6502.core.SaveStateDisks
 import com.pocket6502.ui.MainActivity
+import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.words.AppleTextScreen
+import com.pocket6502.words.WordListChoice
 import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.util.concurrent.CountDownLatch
@@ -73,6 +75,8 @@ class TourDriver(val shotsDir: File) {
             // Leaving saves the session (see leaveKeepingSession) but no CONTINUE panel shows.
             sessionOnStart = SessionOnStart.DONT_OFFER
             hapticsEnabled = false
+            // WORDS's lists as a new install has them (English only), whatever the phone had.
+            AppleKeyboardFamily.entries.forEach { setWordLists(it, WordListChoice.DEFAULT) }
             // No hint bubbles over the screenshots.
             hintsEnabled = false
             settings()

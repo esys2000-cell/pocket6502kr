@@ -199,6 +199,12 @@ another disk.</p>
   without it). It goes when the disk is taken out or
   swapped, and when you start a game from the disk library (its disk goes in
   afresh)</li>
+  <li>On the IIgs, a zipped disk (<em>.zip</em>, <em>.gz</em>) and a
+  <em>.nib</em> always stay write-protected: the IIgs runs a zipped disk from
+  an unzipped copy, so its saves would never reach your file, and it can only
+  read <em>.nib</em> disks. Switching it off says which. To save games, unzip
+  the disk; play a <em>.nib</em> on a II, II Plus or IIe, or use a
+  <em>.dsk</em> or <em>.woz</em> copy</li>
   <li><strong>OPEN DISK BROWSER</strong> at the bottom opens the disk library
   for that drive</li>
 </ul>
@@ -235,7 +241,7 @@ points at both strips and says why they're empty.</p>
 <ul>
   <li><strong>Playing</strong> - the strips in each <strong>INPUT</strong> mode
   (and that a controller works alongside <strong>TOUCHSCREEN</strong>), Words'
-  bar, word wheel, words on the screen and your own words, the
+  bar, word wheel, words on the screen, your own words and word lists, the
   keyboard button, resizing the picture, the drive lights (swapping disks, a
   write-protected disk), saving, picking up where you left off, the speed
   badge, and dragging the toolbar when some of its buttons are cut off</li>
@@ -866,7 +872,7 @@ which types the line in one go. Words starts as soon as a game is running;
 before that, its keys are dimmed and the bar says
 <strong>START THE MACHINE TO TYPE</strong>.</p>
 
-<div class="screenshot"><img src="screenshots/37-words.jpg" alt="Words mode with the DOS 3.3 CATALOG listing on screen: A to M with . and , on the left strip, N to Z with ' and ? on the right; under the picture the bar shows RU being typed, underlined, then the wheel button and the words RUN, RUB and RUNNING"></div>
+<div class="screenshot"><img src="screenshots/37-words.jpg" alt="Words mode with the DOS 3.3 CATALOG listing on screen: A to M with . and , on the left strip, N to Z with ' and ? on the right; under the picture the bar shows the book at its left, RU being typed, underlined, then the wheel button and the words RUN, RUB and RUNNING"></div>
 <p class="caption">Above: Words at BASIC's prompt. CATALOG was typed and sent;
 now <strong>RU</strong> is being typed, and the bar offers words that start
 with it.</p>
@@ -882,9 +888,10 @@ IIe), <strong>ABC</strong> for the letters again.</p>
 
 <h4>The bar</h4>
 <p>The bar sits on its own row under the picture, so it hides none of the
-game. On the left is your command so far, in the case the Apple will get it,
-with the word you're typing underlined. On the right are up to three words
-that start with what you've typed:</p>
+game. At its far left is the <strong>book</strong>, which picks the
+<a href="#word-lists">word lists</a>. Next to it is your command so far, in
+the case the Apple will get it, with the word you're typing underlined. On
+the right are up to three words that start with what you've typed:</p>
 <ul>
   <li><strong>Tap a word</strong> to finish the word you're typing with it</li>
   <li><strong>SPACE</strong> keeps just the letters you typed, as a word</li>
@@ -895,7 +902,33 @@ that start with what you've typed:</p>
 </ul>
 <p>A long command keeps its end in view, where you're typing; its start fades
 out at the left. A line stops growing at 239 characters, the most the Apple's
-own line input takes.</p>
+own line input takes. A long word in the bar is cut with its end fading out,
+so your command always keeps its room; tapping it still gives the whole word.
+While the machine is off, the bar shows only the book and
+<strong>START THE MACHINE TO TYPE</strong>.</p>
+
+<h4 id="word-lists">Word lists</h4>
+<p>Words suggests from the word lists that are on. Tap the
+<strong>book</strong> at the left of the bar to see them all and switch each
+one <strong>ON</strong> or <strong>OFF</strong>; the menu stays open while
+you switch.</p>
+<ul>
+  <li><strong>ENGLISH</strong>: about 50,000 words, for text adventures. On
+  until you switch it off</li>
+  <li><strong>APPLESOFT BASIC</strong>, <strong>INTEGER BASIC</strong>,
+  <strong>DOS 3.3</strong> and <strong>PRODOS</strong>: their commands, such
+  as CATALOG, BRUN, PR#6 and CALL -151 (and C600G, the Monitor's command to
+  start the disk in slot 6). While one is on, its commands come before English
+  words: with DOS 3.3 on, CATALOG comes before CAT</li>
+  <li>Any list can be off, English too, if you only want BASIC or DOS. With
+  every list off, the book dims, and only the words on the screen and your own
+  words are suggested</li>
+  <li>The lists you pick are kept for each kind of Apple (II and II Plus, IIe,
+  IIgs), and a save state keeps them: loading it puts them back</li>
+</ul>
+<div class="screenshot"><img src="screenshots/39-word-lists.jpg" alt="The book's menu open over the CATALOG listing: ENGLISH ON, APPLESOFT BASIC OFF, INTEGER BASIC OFF, DOS 3.3 ON and PRODOS OFF, with the book lit at the left of the bar"></div>
+<p class="caption">Above: the word lists, with DOS 3.3 switched on beside
+English.</p>
 
 <h4 id="word-wheel">The word wheel</h4>
 <p>When more words fit than the bar has room for, a <strong>wheel
@@ -904,7 +937,7 @@ and the <strong>word wheel</strong> opens over the picture: up to eight words
 in a ring, the best at the top, then clockwise. The bar's three are the
 wheel's first three.</p>
 
-<div class="screenshot"><img src="screenshots/38-word-wheel.jpg" alt="The word wheel open over the CATALOG listing: RUN at the top with a thicker border, then clockwise RUB, RUNNING, RULES, RUSSIAN, RU, RULE and RUSSIA in an oval ring, × in the middle, and the wheel button lit in the bar"></div>
+<div class="screenshot"><img src="screenshots/38-word-wheel.jpg" alt="The word wheel open over the CATALOG listing: RUN at the top with a thicker border, then clockwise RUB, RUNNING, RULES, RUSSIAN, RU, RULE and RUSSIA in an oval ring, × in the middle, and the wheel button lit in the bar, with the book at its left"></div>
 <p class="caption">Above: the word wheel for <strong>RU</strong>. Tap a word
 to use it; <strong>×</strong> in the middle, or anywhere outside the words,
 closes it.</p>
@@ -924,12 +957,13 @@ commands come whole (<span class="kbd">PR#6</span>,
 or the four lines of text under a game's picture. Words a game draws into its
 picture can't be read.</p>
 <p>Words on the screen are also suggested in the bar and on the wheel, ahead
-of most dictionary words, while they're on the screen and for a while
+of most English words, while they're on the screen and for a while
 after.</p>
 
 <h4>Your own words</h4>
-<p>A word you send that isn't in the dictionary (a game's name for a place, a
-spell, a character) is kept as one of <strong>your words</strong> and
+<p>A word you send that none of the <a href="#word-lists">word lists</a> that
+are on has (a game's name for a place, a spell, a character) is kept as one of
+<strong>your words</strong> and
 suggested next time, in every game. They have a <strong>dashed
 border</strong>. To forget one, flick it away, in the bar or on the wheel; it
 won't be suggested again, even when the game prints it, until you send it
@@ -937,8 +971,11 @@ again. Words learns only from what you send, never from what a game
 prints.</p>
 
 <h4>How words are suggested</h4>
-<p>From about 50,000 English words, commonest first, then:</p>
+<p>From the <a href="#word-lists">word lists</a> that are on, commonest
+first, then:</p>
 <ul>
+  <li>The commands of BASIC, DOS 3.3 or ProDOS, while their list is on, come
+  before English words</li>
   <li>At the start of a command, verbs and directions come first (GET, LOOK,
   NORTH); after the first word, nouns do</li>
   <li>Small words like THE and A come last</li>
