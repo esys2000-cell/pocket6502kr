@@ -28,12 +28,14 @@ enum class AppleKeyboardFamily(
     /** Lower case, CAPS LOCK and the ` key (the IIe and later); a II types capitals only. */
     val hasLowerCase: Boolean,
     /** What SOLID_APPLE is called on this keyboard. */
-    val solidAppleLabel: String
+    val solidAppleLabel: String,
+    /** The machine has a mouse, so its profiles may place touchpads and mouse buttons. */
+    val hasMouse: Boolean = false
 ) {
     APPLE_II(hasLowerCase = false, solidAppleLabel = "SA"),
     APPLE_IIE(hasLowerCase = true, solidAppleLabel = "SA"),
     /** The IIe's keys for now; Solid Apple is the IIgs's Option key. */
-    APPLE_IIGS(hasLowerCase = true, solidAppleLabel = "OPTION")
+    APPLE_IIGS(hasLowerCase = true, solidAppleLabel = "OPTION", hasMouse = true)
 }
 
 /** The IIe's keys that the II lacks are on the IIgs too. */

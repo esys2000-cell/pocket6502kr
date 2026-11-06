@@ -301,12 +301,7 @@ fun CustomInputEditor(
             } else {
                 position.x - sideWidthPx - centerWidthPx
             }
-            val (width, height) = when (template) {
-                is PaletteTemplate.Key -> 4f to 3.5f
-                PaletteTemplate.Dpad -> 9f to 9f
-                PaletteTemplate.Joystick -> 9f to 9f
-                is PaletteTemplate.Fire -> 4f to 4f
-            }
+            val (width, height) = template.type.dropSize
             val unitPx = minOf(
                 sideWidthPx / currentProfile.widthUnits,
                 rootHeightPx / currentProfile.heightUnits
@@ -321,35 +316,16 @@ fun CustomInputEditor(
             val y = (
                 (position.y - originY) / unitPx - height / 2f
                 ).coerceIn(0f, currentProfile.heightUnits - height)
+            val placed = CustomControl(
+                type = template.type,
+                side = side,
+                bounds = LogicalBounds(x, y, width, height).snapped(currentProfile.snapUnits)
+            )
             val control = when (template) {
-                is PaletteTemplate.Key -> CustomControl(
-                    type = CustomControlType.KEY,
-                    side = side,
-                    bounds = LogicalBounds(x, y, width, height)
-                        .snapped(currentProfile.snapUnits),
-                    text = template.title,
-                    action = template.keyDef.action
-                )
-                PaletteTemplate.Dpad -> CustomControl(
-                    type = CustomControlType.DPAD,
-                    side = side,
-                    bounds = LogicalBounds(x, y, width, height)
-                        .snapped(currentProfile.snapUnits),
-                    dpadAssignments = DpadSector.entries.associateWith { null }
-                )
-                PaletteTemplate.Joystick -> CustomControl(
-                    type = CustomControlType.JOYSTICK,
-                    side = side,
-                    bounds = LogicalBounds(x, y, width, height)
-                        .snapped(currentProfile.snapUnits)
-                )
-                is PaletteTemplate.Fire -> CustomControl(
-                    type = CustomControlType.PADDLE_BUTTON,
-                    side = side,
-                    bounds = LogicalBounds(x, y, width, height)
-                        .snapped(currentProfile.snapUnits),
-                    buttonIndex = template.index
-                )
+                is PaletteTemplate.Key -> placed.copy(text = template.title, action = template.keyDef.action)
+                PaletteTemplate.Dpad -> placed.copy(dpadAssignments = DpadSector.entries.associateWith { null })
+                is PaletteTemplate.Fire -> placed.copy(buttonIndex = template.index)
+                PaletteTemplate.Joystick, PaletteTemplate.Touchpad, PaletteTemplate.MouseButton -> placed
             }
             val candidate = currentProfile.copy(controls = currentProfile.controls + control)
             val errors = CustomInputValidator.validate(candidate, profileFamily)
@@ -428,6 +404,9 @@ fun CustomInputEditor(
             val settingsDpad = profile.controls.firstOrNull {
                 it.id == settingsControlId && it.type == CustomControlType.DPAD
             }
+            val settingsTouchpad = profile.controls.firstOrNull {
+                it.id == settingsControlId && it.type == CustomControlType.TOUCHPAD
+            }
             Box(
                 modifier = Modifier
                     .width(centerWidth)
@@ -445,6 +424,7 @@ fun CustomInputEditor(
                         ) {
                             CustomControlType.KEY -> "TAP $PENCIL_TOKEN TO RENAME THE KEY"
                             CustomControlType.DPAD -> "TAP A D-PAD KEY TO REMOVE IT · ⚙ CENTRE SETTINGS"
+                            CustomControlType.TOUCHPAD -> "⚙ SENSITIVITY AND ACCELERATION"
                             else -> ""
                         }
                     },
@@ -506,6 +486,16 @@ fun CustomInputEditor(
                     HintCover {
                     DpadSettingsPanel(
                         control = dpad,
+                        onControlChange = { updateControl(it) },
+                        onDone = { settingsControlId = null },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    }
+                }
+                SlideOverlay(target = settingsTouchpad) { touchpad ->
+                    HintCover {
+                    TouchpadSettingsPanel(
+                        control = touchpad,
                         onControlChange = { updateControl(it) },
                         onDone = { settingsControlId = null },
                         modifier = Modifier.fillMaxSize()

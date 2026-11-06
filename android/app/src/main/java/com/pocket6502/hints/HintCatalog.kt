@@ -180,7 +180,8 @@ object HintCatalog {
             title = "THE PICTURE IS A TOUCHPAD",
             text = "Drag to move the IIgs pointer from where it is, like a laptop's touchpad. " +
                 "Tap to click, tap twice to double-click, touch and hold to press. " +
-                "Tap, then touch again and drag, to drag.",
+                "Tap, then touch again and drag, to drag. " +
+                "Finger in the way? The Mouse profile (INPUT → TOUCHSCREEN) puts a touchpad and button on the strips.",
             gesture = HintGesture.TAP
         ),
         HintSpec(

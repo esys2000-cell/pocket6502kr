@@ -8,12 +8,28 @@ fun interface TouchpadTimers {
 }
 
 /**
+ * How a touchpad's pointer follows a finger: [sensitivity], pointer distance
+ * per finger distance (scaled to the picture) before acceleration, and
+ * [acceleration], the most a fast swipe is multiplied by (1 = off). The
+ * picture's touchpad uses [DEFAULT]; a strip touchpad's ⚙ sets its own.
+ */
+data class TouchpadFeel(val sensitivity: Float = 1f, val acceleration: Float = 3f) {
+    companion object {
+        val DEFAULT = TouchpadFeel()
+        val SENSITIVITY = 0.5f..3f
+        val ACCELERATION = 1f..5f
+        /** The ⚙ slider's acceleration stops: OFF, ×1.5, ×2 … ×5. */
+        const val ACCELERATION_STEP = 0.5f
+    }
+}
+
+/**
  * The picture as a laptop touchpad for the IIgs mouse (IIGS_DESIGN.md
  * section 6; the spike's ScreenView.padTouch):
  *
  * | Gesture | IIgs |
  * |---|---|
- * | Drag | Pointer moves from where it is; fast swipes go up to 3× further |
+ * | Drag | Pointer moves from where it is; fast swipes go further, up to [feel]'s acceleration |
  * | Tap | Click (the release waits [TAP_MS] in case a drag follows) |
  * | Tap twice | Double-click |
  * | Tap, then touch again and drag | Drag with the button down |
@@ -33,6 +49,8 @@ class IigsTouchpad(
 ) {
     /** Frame pixels per screen pixel: the frame's width over the picture's width on screen. */
     var frameScale: Float = 1f
+
+    var feel: TouchpadFeel = TouchpadFeel.DEFAULT
 
     private var held = false               // button down from a tap, tap-drag or hold
     private var releasePending = false     // a tap's release is waiting
@@ -82,11 +100,11 @@ class IigsTouchpad(
         val dx = x - lastX
         val dy = y - lastY
         val dt = maxOf(1L, timeMs - lastMs)
-        // Speed in dp per ms: slow is 1:1 with the picture, fast up to 3×.
+        // Speed in dp per ms: slow is 1:1, fast up to the feel's acceleration.
         val speed = hypot(dx, dy) / density / dt
-        val gain = (1f + (speed - 0.3f) * 1.5f).coerceIn(1f, MAX_GAIN)
-        restX += dx * frameScale * gain
-        restY += dy * frameScale * gain
+        val gain = (1f + (speed - ACCELERATION_FROM) * ACCELERATION_RATE).coerceIn(1f, feel.acceleration)
+        restX += dx * frameScale * feel.sensitivity * gain
+        restY += dy * frameScale * feel.sensitivity * gain
         val ix = restX.toInt()
         val iy = restY.toInt()
         restX -= ix; restY -= iy
@@ -144,6 +162,13 @@ class IigsTouchpad(
         /** A touch shorter than this, without moving, is a tap (~3× Android's tap timeout, as in the spike). */
         const val TAP_MS = 300L
         const val LONG_PRESS_MS = 400L
-        const val MAX_GAIN = 3f
+
+        // How acceleration builds, on every touchpad (not a setting; the
+        // cap is the feel's acceleration).
+
+        /** Finger speed (dp per ms) above which moves accelerate; slower is 1:1. */
+        const val ACCELERATION_FROM = 0.3f
+        /** How fast the gain grows per dp/ms above [ACCELERATION_FROM]. */
+        const val ACCELERATION_RATE = 1.5f
     }
 }

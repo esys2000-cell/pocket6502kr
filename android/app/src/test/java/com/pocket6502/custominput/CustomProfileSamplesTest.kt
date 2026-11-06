@@ -16,9 +16,12 @@ class CustomProfileSamplesTest {
             "Missing test sample $name"
         }.readText()
 
-    private fun loadProfile(name: String): CustomInputProfile {
+    private fun loadProfile(
+        name: String,
+        family: AppleKeyboardFamily = AppleKeyboardFamily.APPLE_IIE
+    ): CustomInputProfile {
         val profile = CustomInputProfileStore.parse(sample(name))
-        val errors = CustomInputValidator.validate(profile, AppleKeyboardFamily.APPLE_IIE)
+        val errors = CustomInputValidator.validate(profile, family)
         assertTrue("$name: $errors", errors.isEmpty())
         return profile
     }
@@ -95,15 +98,27 @@ class CustomProfileSamplesTest {
     }
 
     @Test
+    fun v3MouseControlsLoad() {
+        val byId = loadProfile("profile-v3-mouse.json", AppleKeyboardFamily.APPLE_IIGS)
+            .controls.associateBy { it.id }
+
+        assertEquals(CustomControlType.TOUCHPAD, byId.getValue("left-pad").type)
+        assertEquals(LogicalBounds(0f, 4f, 12f, 28f), byId.getValue("left-pad").bounds)
+        assertEquals(CustomControlType.MOUSE_BUTTON, byId.getValue("right-click").type)
+        assertEquals("ESC", byId.getValue("left-esc").action)
+    }
+
+    @Test
     fun samplesSurviveASaveAndReload() {
         listOf(
-            "profile-v1-keys.json",
-            "profile-v1-dpad.json",
-            "profile-v1-duplicates.json",
-            "profile-v2-dpad-centre.json"
+            "profile-v1-keys.json" to AppleKeyboardFamily.APPLE_IIE,
+            "profile-v1-dpad.json" to AppleKeyboardFamily.APPLE_IIE,
+            "profile-v1-duplicates.json" to AppleKeyboardFamily.APPLE_IIE,
+            "profile-v2-dpad-centre.json" to AppleKeyboardFamily.APPLE_IIE,
+            "profile-v3-mouse.json" to AppleKeyboardFamily.APPLE_IIGS
         )
-            .forEach { name ->
-                val profile = loadProfile(name)
+            .forEach { (name, family) ->
+                val profile = loadProfile(name, family)
                 val reloaded = CustomInputProfileStore.parse(
                     CustomInputProfileStore.encode(profile).toString()
                 )

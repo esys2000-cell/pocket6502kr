@@ -41,6 +41,10 @@ import com.pocket6502.input.KeyActionRegistry
 import com.pocket6502.input.JoystickResponse
 import com.pocket6502.input.KeyDef
 import com.pocket6502.input.PhysicalKeyTokens
+import com.pocket6502.input.TouchMouse
+import com.pocket6502.input.TouchpadFeel
+import com.pocket6502.input.followTouchpad
+import com.pocket6502.input.rememberIigsTouchpad
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import kotlin.math.abs
@@ -64,6 +68,8 @@ fun CustomInputStrip(
     onPaddleButtonChange: (buttonMask: Int, source: String, pressed: Boolean) -> Unit,
     onPaddleAxesChange: (source: String, x: Float, y: Float) -> Unit,
     onPaddleAxesRelease: (source: String) -> Unit,
+    /** The machine's mouse, for touchpads and mouse buttons (only on machines with one). */
+    touchMouse: TouchMouse,
     cancellationKey: Int,
     modifier: Modifier = Modifier
 ) {
@@ -127,6 +133,17 @@ fun CustomInputStrip(
                     cancellationKey = cancellationKey,
                     modifier = controlModifier
                 )
+                CustomControlType.TOUCHPAD -> RuntimeTouchpad(
+                    touch = touchMouse,
+                    feel = control.touchpadFeel,
+                    cancellationKey = cancellationKey,
+                    modifier = controlModifier
+                )
+                CustomControlType.MOUSE_BUTTON -> RuntimeMouseButton(
+                    touch = touchMouse,
+                    cancellationKey = cancellationKey,
+                    modifier = controlModifier
+                )
             }
         }
     }
@@ -167,48 +184,112 @@ private fun RuntimeKey(
             },
         contentAlignment = Alignment.Center
     ) {
-        Canvas(Modifier.fillMaxSize()) {
-            val inset = if (pressed) 5.dp.toPx() else 3.dp.toPx()
-            val topLeft = Offset(inset, inset)
-            val faceSize = Size(
-                (size.width - inset * 2f).coerceAtLeast(0f),
-                (size.height - inset * 2f).coerceAtLeast(0f)
-            )
-            val corner = CornerRadius(7.dp.toPx())
+        KeyFace(control.text.ifBlank { KeyActionRegistry.displayLabel(action) }, pressed)
+    }
+}
+
+/** A key's face, lit while [pressed]: keys, touchpads and mouse buttons on the strips. */
+@Composable
+private fun KeyFace(label: String, pressed: Boolean) {
+    Canvas(Modifier.fillMaxSize()) {
+        val inset = if (pressed) 5.dp.toPx() else 3.dp.toPx()
+        val topLeft = Offset(inset, inset)
+        val faceSize = Size(
+            (size.width - inset * 2f).coerceAtLeast(0f),
+            (size.height - inset * 2f).coerceAtLeast(0f)
+        )
+        val corner = CornerRadius(7.dp.toPx())
+        drawRoundRect(
+            color = if (pressed) PhosphorPressedFill else PhosphorBlack,
+            topLeft = topLeft,
+            size = faceSize,
+            cornerRadius = corner
+        )
+        if (pressed) {
             drawRoundRect(
-                color = if (pressed) PhosphorPressedFill else PhosphorBlack,
-                topLeft = topLeft,
-                size = faceSize,
-                cornerRadius = corner
-            )
-            if (pressed) {
-                drawRoundRect(
-                    color = PhosphorGreen.copy(alpha = 0.10f),
-                    topLeft = topLeft,
-                    size = faceSize,
-                    cornerRadius = corner,
-                    style = Stroke(10.dp.toPx())
-                )
-                drawRoundRect(
-                    color = PhosphorGreen.copy(alpha = 0.25f),
-                    topLeft = topLeft,
-                    size = faceSize,
-                    cornerRadius = corner,
-                    style = Stroke(5.dp.toPx())
-                )
-            }
-            drawRoundRect(
-                color = if (pressed) PhosphorGreen else PhosphorDim,
+                color = PhosphorGreen.copy(alpha = 0.10f),
                 topLeft = topLeft,
                 size = faceSize,
                 cornerRadius = corner,
-                style = Stroke(if (pressed) 2.dp.toPx() else 1.dp.toPx())
+                style = Stroke(10.dp.toPx())
+            )
+            drawRoundRect(
+                color = PhosphorGreen.copy(alpha = 0.25f),
+                topLeft = topLeft,
+                size = faceSize,
+                cornerRadius = corner,
+                style = Stroke(5.dp.toPx())
             )
         }
-        KeyLabel(
-            text = control.text.ifBlank { KeyActionRegistry.displayLabel(action) },
-            color = if (pressed) Pocket6502Colors.PhosphorBright else PhosphorGreen.copy(alpha = 0.82f)
+        drawRoundRect(
+            color = if (pressed) PhosphorGreen else PhosphorDim,
+            topLeft = topLeft,
+            size = faceSize,
+            cornerRadius = corner,
+            style = Stroke(if (pressed) 2.dp.toPx() else 1.dp.toPx())
         )
+    }
+    KeyLabel(
+        text = label,
+        color = if (pressed) Pocket6502Colors.PhosphorBright else PhosphorGreen.copy(alpha = 0.82f)
+    )
+}
+
+/** The picture's touchpad gestures (IigsTouchpad) on a strip, moving with its own [feel]; lit while a finger is on it. */
+@Composable
+private fun RuntimeTouchpad(touch: TouchMouse, feel: TouchpadFeel, cancellationKey: Int, modifier: Modifier) {
+    val pad = rememberIigsTouchpad(touch, feel)
+    var touched by remember { mutableStateOf(false) }
+    Box(
+        modifier = modifier
+            .pointerInput(pad, cancellationKey) {
+                awaitEachGesture {
+                    val first = awaitFirstDown(requireUnconsumed = false)
+                    first.consume()
+                    touched = true
+                    try {
+                        followTouchpad(pad, first)
+                    } finally {
+                        touched = false
+                    }
+                }
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        KeyFace(TOUCHPAD_LABEL, touched)
+    }
+}
+
+/** The mouse's button, down while a finger is on it (with a buzz); a hand of its own on the mouse. */
+@Composable
+private fun RuntimeMouseButton(touch: TouchMouse, cancellationKey: Int, modifier: Modifier) {
+    val hand = remember(touch.mouse) { touch.mouse.hand() }
+    val latestBuzz by rememberUpdatedState(touch.buzz)
+    var pressed by remember { mutableStateOf(false) }
+    Box(
+        modifier = modifier
+            .pointerInput(hand, cancellationKey) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    pressed = true
+                    hand.sync()
+                    hand.move(0, 0, true)
+                    latestBuzz()
+                    try {
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            if (event.changes.none { it.pressed }) break
+                            event.changes.forEach(PointerInputChange::consume)
+                        }
+                    } finally {
+                        pressed = false
+                        hand.move(0, 0, false)
+                    }
+                }
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        KeyFace(MOUSE_BUTTON_LABEL, pressed)
     }
 }
 

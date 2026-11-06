@@ -17,6 +17,7 @@ import com.pocket6502.custominput.CustomInputStrip
 import com.pocket6502.custominput.CustomSide
 import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.input.KeyInputHandler
+import com.pocket6502.input.TouchMouse
 import com.pocket6502.split.SplitKeys
 import com.pocket6502.split.SplitStrip
 
@@ -47,6 +48,7 @@ internal fun GameSideStrip(
     split: SplitKeys,
     family: AppleKeyboardFamily,
     keys: KeyInputHandler,
+    touchMouse: TouchMouse,
     width: Dp,
     onHaptic: () -> Unit,
     blank: Boolean = false
@@ -63,6 +65,7 @@ internal fun GameSideStrip(
             onPaddleButtonChange = keys::setPaddleButtonMaskSource,
             onPaddleAxesChange = keys::setPaddleAxesSource,
             onPaddleAxesRelease = keys::releasePaddleAxesSource,
+            touchMouse = touchMouse,
             cancellationKey = keys.cancellationEpoch,
             modifier = modifier
         )

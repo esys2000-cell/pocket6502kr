@@ -1,0 +1,29 @@
+{
+  "format": "pocket6502-custom-profile",
+  "exportVersion": 1,
+  "keyboardFamily": "APPLE_IIGS",
+  "profile": {
+    "schemaVersion": 3,
+    "id": "game-mouse-gs",
+    "name": "Mouse",
+    "canvas": {
+      "widthUnits": 12,
+      "heightUnits": 32,
+      "snapUnits": 0.25
+    },
+    "controls": [
+      {
+        "id": "touchpad",
+        "type": "touchpad",
+        "side": "left",
+        "bounds": { "x": 0, "y": 0, "width": 12, "height": 32 }
+      },
+      {
+        "id": "mouse-button",
+        "type": "mouse_button",
+        "side": "right",
+        "bounds": { "x": 0, "y": 0, "width": 12, "height": 32 }
+      }
+    ]
+  }
+}

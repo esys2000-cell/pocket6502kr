@@ -2,6 +2,7 @@ package com.pocket6502.custominput
 
 import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.input.KeyActionRegistry
+import com.pocket6502.input.TouchpadFeel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -418,6 +419,86 @@ class CustomInputModelsTest {
         assertTrue(loaded.centreOnLift)
         assertEquals(false, loaded.hasCustomCentre)
     }
+
+    @Test
+    fun mouseControlsExportAsVersionThree() {
+        val profile = CustomInputProfile(controls = listOf(touchpad("pad", CustomSide.LEFT, LogicalBounds(0f, 0f, 12f, 32f))))
+        val exported = CustomInputProfileStore.encodeExport(AppleKeyboardFamily.APPLE_IIGS, profile)
+
+        // An older app can't read the type, so it must say "please update" instead.
+        assertEquals(3, exported.getJSONObject("profile").getInt("schemaVersion"))
+        val (_, imported) = CustomInputProfileStore.parseExport(exported.toString())
+        assertEquals(profile.controls, imported.controls)
+    }
+
+    @Test
+    fun mouseControlsNeedAMachineWithAMouse() {
+        val profile = CustomInputProfile(controls = listOf(mouseButton("click", CustomSide.RIGHT, LogicalBounds(0f, 0f, 4f, 4f))))
+
+        assertTrue(CustomInputValidator.validate(profile, AppleKeyboardFamily.APPLE_IIGS).isEmpty())
+        assertEquals(
+            listOf("This machine has no mouse"),
+            CustomInputValidator.validate(profile, AppleKeyboardFamily.APPLE_IIE)
+        )
+    }
+
+    @Test
+    fun mouseControlsTakeAnyShapeAndMayRepeat() {
+        val profile = CustomInputProfile(
+            controls = listOf(
+                touchpad("tall", CustomSide.LEFT, LogicalBounds(0f, 0f, 12f, 32f)),
+                touchpad("wide", CustomSide.RIGHT, LogicalBounds(0f, 0f, 12f, 3f)),
+                mouseButton("narrow", CustomSide.RIGHT, LogicalBounds(0f, 4f, 2f, 20f)),
+                mouseButton("small", CustomSide.RIGHT, LogicalBounds(4f, 4f, 2f, 2f))
+            )
+        )
+
+        assertTrue(CustomInputValidator.validate(profile, AppleKeyboardFamily.APPLE_IIGS).isEmpty())
+    }
+
+    @Test
+    fun aNewTouchpadMovesLikeThePicture() {
+        assertEquals(TouchpadFeel.DEFAULT, touchpad("pad", CustomSide.LEFT, LogicalBounds(0f, 0f, 12f, 32f)).touchpadFeel)
+    }
+
+    @Test
+    fun touchpadFeelIsSavedWithTheProfile() {
+        val pad = touchpad("pad", CustomSide.LEFT, LogicalBounds(0f, 0f, 12f, 32f))
+            .copy(touchpadFeel = TouchpadFeel(sensitivity = 1.8f, acceleration = 1f))
+        val profile = CustomInputProfile(controls = listOf(pad))
+
+        val reloaded = CustomInputProfileStore.parse(CustomInputProfileStore.encode(profile).toString())
+
+        assertEquals(TouchpadFeel(1.8f, 1f), reloaded.controls.single().touchpadFeel)
+        assertEquals(CustomControl.Defaults.SENSITIVITY, reloaded.controls.single().sensitivity)
+    }
+
+    @Test
+    fun touchpadFeelOutsideItsRangeIsRefused() {
+        val pad = touchpad("pad", CustomSide.LEFT, LogicalBounds(0f, 0f, 12f, 32f))
+        val tooFast = pad.copy(touchpadFeel = TouchpadFeel(acceleration = 6f))
+
+        assertEquals(
+            listOf("Touchpad acceleration must be between 1.0 and 5.0"),
+            CustomInputValidator.validate(CustomInputProfile(controls = listOf(tooFast)), AppleKeyboardFamily.APPLE_IIGS)
+        )
+    }
+
+    @Test
+    fun roundControlsMustStaySquare() {
+        val stretched = joystick("stick", CustomSide.LEFT).copy(bounds = LogicalBounds(1f, 1f, 9f, 6f))
+
+        assertEquals(
+            listOf("JOYSTICK must be square"),
+            CustomInputValidator.validate(CustomInputProfile(controls = listOf(stretched)))
+        )
+    }
+
+    private fun touchpad(id: String, side: CustomSide, bounds: LogicalBounds) =
+        CustomControl(id = id, type = CustomControlType.TOUCHPAD, side = side, bounds = bounds)
+
+    private fun mouseButton(id: String, side: CustomSide, bounds: LogicalBounds) =
+        CustomControl(id = id, type = CustomControlType.MOUSE_BUTTON, side = side, bounds = bounds)
 
     private fun key(id: String, side: CustomSide, action: String) = CustomControl(
         id = id,

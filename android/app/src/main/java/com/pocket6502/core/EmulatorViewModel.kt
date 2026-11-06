@@ -22,6 +22,7 @@ import com.pocket6502.disk.RunningGame
 import com.pocket6502.disk.SaveStateDiskExporter
 import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.input.CapturedMouse
+import com.pocket6502.input.MachineMouse
 import com.pocket6502.input.MouseUi
 import com.pocket6502.input.KeyInputHandler
 import com.pocket6502.input.PreparedPaste
@@ -209,16 +210,16 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         override var seen by prefs::hintsSeen
     })
 
-    // --- IIgs mouse (touchpad on the picture, IigsTouchpad; a real mouse, CapturedMouse) ---
+    // --- IIgs mouse (touchpads, IigsTouchpad; mouse buttons; a real mouse, CapturedMouse) ---
 
-    /** Touchpad move / button. Presses only while game input is on; a release always goes through. */
-    fun mouseMove(dx: Int, dy: Int, down: Boolean) {
+    /** Move / button. Presses only while game input is on; a release always goes through. */
+    private fun mouseMove(dx: Int, dy: Int, down: Boolean) {
         if (!machine.alive) return
         if (down && !machine.acceptsGameKeys()) return
         bridge.nativeMouseMove(dx, dy, down)
     }
 
-    fun mouseSync() {
+    private fun mouseSync() {
         if (machine.acceptsGameKeys()) bridge.nativeMouseSync()
     }
 
@@ -246,12 +247,17 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
      */
     private val machine = MachineController(bridge, controlDispatcher)
 
+    /** The machine's mouse, one button shared by every touchpad, mouse button and the captured mouse. */
+    val machineMouse = MachineMouse(send = ::mouseMove, sync = ::mouseSync)
+
+    private val capturedMouseHand = machineMouse.hand()
+
     /** A USB or Bluetooth mouse, captured by clicking the picture (see [CapturedMouse]). */
     val capturedMouse = CapturedMouse(
         machineButtons = { if (machine.alive) bridge.mouseButtons else 0 },
         gameInput = machine::acceptsGameKeys,
-        move = ::mouseMove,
-        sync = ::mouseSync,
+        move = capturedMouseHand::move,
+        sync = capturedMouseHand::sync,
         shown = { mouse -> ui.update { it.copy(mouse = mouse) } },
         notice = { text -> ui.notice(text, long = true) }
     )

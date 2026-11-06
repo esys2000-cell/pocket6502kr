@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.sp
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.input.KeyActionRegistry
+import com.pocket6502.input.TouchpadFeel
 import com.pocket6502.hints.HintTarget
 import com.pocket6502.hints.hintTarget
 import kotlin.math.roundToInt
@@ -69,6 +70,8 @@ import kotlin.math.roundToInt
 private const val MOVE_PULSE_MS = 600
 /** MOVE: how fast controls outside the group fade. */
 private const val MOVE_DIM_MS = 150
+/** Pinch: fingers closer than this in a direction don't resize that way. */
+private val PINCH_MIN_SPREAD = 12.dp
 @Composable
 internal fun CustomEditStrip(
     side: CustomSide,
@@ -268,45 +271,23 @@ internal fun CustomEditStrip(
                                     it.id == resizeControlId && it.side == side
                                 } ?: continue
                                 val current = resizeBounds ?: resizeControl.bounds
-                                val zoom = event.calculateZoom()
-                                if (!zoom.isFinite() || zoom == 1f) continue
-                                event.changes.forEach(PointerInputChange::consume)
-                                val minSize =
-                                    if (resizeControl.type == CustomControlType.KEY) 2f else 3f
-                                val maxSize =
-                                    if (resizeControl.type == CustomControlType.KEY) 10f else 11f
-                                val factor = zoom.coerceIn(0.8f, 1.2f)
-                                val width =
-                                    (current.width * factor).coerceIn(minSize, maxSize)
-                                val height = if (
-                                    resizeControl.type in setOf(
-                                        CustomControlType.DPAD,
-                                        CustomControlType.JOYSTICK,
-                                        CustomControlType.PADDLE_BUTTON
-                                    )
-                                ) {
-                                    width
-                                } else {
-                                    (current.height * factor).coerceIn(minSize, 8f)
-                                }
-                                val centreX = current.x + current.width / 2f
-                                val centreY = current.y + current.height / 2f
-                                resizeBounds = LogicalBounds(
-                                    x = (centreX - width / 2f).coerceIn(
-                                        0f,
-                                        latestProfile.widthUnits - width
+                                val fingers = event.changes.filter { it.pressed && it.previousPressed }
+                                val next = current.pinched(
+                                    type = resizeControl.type,
+                                    zoom = event.calculateZoom(),
+                                    stretch = pinchStretch(
+                                        before = fingers.map { it.previousPosition },
+                                        after = fingers.map { it.position },
+                                        minSpreadPx = PINCH_MIN_SPREAD.toPx()
                                     ),
-                                    y = (centreY - height / 2f).coerceIn(
-                                        0f,
-                                        latestProfile.heightUnits - height
-                                    ),
-                                    width = width,
-                                    height = height
+                                    canvasWidth = latestProfile.widthUnits,
+                                    canvasHeight = latestProfile.heightUnits
                                 )
+                                if (next == current) continue
+                                event.changes.forEach(PointerInputChange::consume)
+                                resizeBounds = next
                                 latestOnUpdateControl(
-                                    resizeControl.copy(
-                                        bounds = resizeBounds.snapped(latestProfile.snapUnits)
-                                    )
+                                    resizeControl.copy(bounds = next.snapped(latestProfile.snapUnits))
                                 )
                                 continue
                             }
@@ -469,12 +450,7 @@ internal fun CustomEditStrip(
             }
             val controlWidth = control.bounds.width * unitPx
             val controlHeight = control.bounds.height * unitPx
-            val controlShape = when (control.type) {
-                CustomControlType.JOYSTICK,
-                CustomControlType.DPAD,
-                CustomControlType.PADDLE_BUTTON -> CircleShape
-                else -> RoundedCornerShape(6.dp)
-            }
+            val controlShape = if (control.type.round) CircleShape else RoundedCornerShape(6.dp)
             Box(
                 modifier = Modifier
                     .offset { IntOffset(left.roundToInt(), displayTop.roundToInt()) }
@@ -513,13 +489,19 @@ internal fun CustomEditStrip(
                         }
                     )
                 }
-                // D-pad ⚙: in the square's corner, outside the circular clip
-                // above (inside it, the corner would be cut off).
-                if (control.type == CustomControlType.DPAD) {
+                // D-pad and touchpad ⚙: in the corner, outside the clip above
+                // (inside the D-pad's circle, the corner would be cut off).
+                // Green once its settings are changed from the defaults.
+                val cornerSettings = when (control.type) {
+                    CustomControlType.DPAD -> "D-pad settings" to control.hasCustomCentre
+                    CustomControlType.TOUCHPAD -> "Touchpad settings" to (control.touchpadFeel != TouchpadFeel.DEFAULT)
+                    else -> null
+                }
+                cornerSettings?.let { (description, changed) ->
                     Icon(
                         imageVector = Icons.Default.Settings,
-                        contentDescription = "D-pad settings",
-                        tint = if (control.hasCustomCentre) Pocket6502Colors.Phosphor else Color.White,
+                        contentDescription = description,
+                        tint = if (changed) Pocket6502Colors.Phosphor else Color.White,
                         modifier = Modifier
                             .align(Alignment.TopEnd)
                             .size(22.dp)
@@ -663,6 +645,8 @@ private fun EditControlVisual(
                 fireLabel(control.buttonIndex ?: 0),
                 circle = true
             )
+        CustomControlType.TOUCHPAD -> ControlFace(TOUCHPAD_LABEL)
+        CustomControlType.MOUSE_BUTTON -> ControlFace(MOUSE_BUTTON_LABEL)
         CustomControlType.DPAD -> {
             // Tapping an assigned slice clears it. Same slices as in the game.
             // The ⚙ is drawn by the caller, outside this circular clip.
@@ -702,15 +686,20 @@ internal fun sideArrow(left: Boolean, right: Boolean): String = when {
     else -> ""
 }
 
-/** A palette tile's arrow on the strips: keys anywhere, one-of-a-kind controls where they are. */
-internal fun stripUsage(profile: CustomInputProfile, template: PaletteTemplate): String =
-    if (template is PaletteTemplate.Key) keyUsage(profile, template.keyDef.action)
-    else primitiveUsage(profile, template)
+/** A palette tile's arrow on the strips: which strips have its key, its kind of mouse control, or the one-of-a-kind control. */
+internal fun stripUsage(profile: CustomInputProfile, template: PaletteTemplate): String = when (template) {
+    is PaletteTemplate.Key -> keyUsage(profile, template.keyDef.action)
+    PaletteTemplate.Touchpad, PaletteTemplate.MouseButton -> {
+        fun used(side: CustomSide) = profile.controls.any { it.side == side && it.type == template.type }
+        sideArrow(used(CustomSide.LEFT), used(CustomSide.RIGHT))
+    }
+    else -> primitiveUsage(profile, template)
+}
 
 /**
  * The strip control made from [template], for the one-of-a-kind ones (the
  * joystick and each fire button); null if it isn't on a strip, or if it
- * can be there more than once (keys, D-pads).
+ * can be there more than once (keys, D-pads, touchpads, mouse buttons).
  */
 internal fun placedControl(profile: CustomInputProfile, template: PaletteTemplate): CustomControl? =
     profile.controls.firstOrNull {
@@ -718,7 +707,8 @@ internal fun placedControl(profile: CustomInputProfile, template: PaletteTemplat
             PaletteTemplate.Joystick -> it.type == CustomControlType.JOYSTICK
             is PaletteTemplate.Fire ->
                 it.type == CustomControlType.PADDLE_BUTTON && it.buttonIndex == template.index
-            PaletteTemplate.Dpad, is PaletteTemplate.Key -> false
+            PaletteTemplate.Dpad, is PaletteTemplate.Key,
+            PaletteTemplate.Touchpad, PaletteTemplate.MouseButton -> false
         }
     }
 

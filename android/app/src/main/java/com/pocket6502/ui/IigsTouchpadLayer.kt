@@ -1,7 +1,5 @@
 package com.pocket6502.ui
 
-import android.os.Handler
-import android.os.Looper
 import android.view.MotionEvent
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -9,66 +7,36 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerButtons
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerType
-import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.isTertiaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChanged
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalViewConfiguration
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.viewinterop.AndroidView
-import com.pocket6502.core.EmulatorViewModel
-import com.pocket6502.core.FrameSize
 import com.pocket6502.hints.HintTarget
 import com.pocket6502.hints.hintTarget
 import com.pocket6502.input.CapturedMouse
 import com.pocket6502.input.IigsTouchpad
-import com.pocket6502.input.TouchpadTimers
-import kotlin.coroutines.cancellation.CancellationException
+import com.pocket6502.input.TouchMouse
+import com.pocket6502.input.followTouchpad
+import com.pocket6502.input.rememberIigsTouchpad
 
 /**
- * The IIgs picture as a touchpad for its mouse ([IigsTouchpad]). One finger;
- * the picture is drawn fit-centred in this box, so a finger's move is scaled
- * by the [frame]'s size (with or without its border) over the drawn picture's.
- * A real mouse clicked on it is captured for the IIgs ([CapturedMouse]).
+ * The IIgs picture as a touchpad for its mouse ([IigsTouchpad]). One finger,
+ * moving the pointer at [touch]'s scale. A real mouse clicked on it is
+ * captured for the IIgs ([mouse]).
  */
 @Composable
-fun IigsTouchpadLayer(emulator: EmulatorViewModel, frame: FrameSize, modifier: Modifier = Modifier) {
-    val density = LocalDensity.current.density
-    val touchSlop = LocalViewConfiguration.current.touchSlop
-    val pad = remember(emulator, density, touchSlop) {
-        val handler = Handler(Looper.getMainLooper())
-        IigsTouchpad(
-            mouse = emulator::mouseMove,
-            sync = emulator::mouseSync,
-            buzz = emulator.haptics::keyPressed,        // touch and hold pressed the button; follows key haptics
-            timers = TouchpadTimers { delayMs, block ->
-                val run = Runnable(block)
-                handler.postDelayed(run, delayMs)
-                return@TouchpadTimers { handler.removeCallbacks(run) }
-            },
-            touchSlopPx = touchSlop,
-            density = density
-        )
-    }
-    DisposableEffect(pad) { onDispose { pad.cancel() } }
+fun IigsTouchpadLayer(touch: TouchMouse, mouse: CapturedMouse, modifier: Modifier = Modifier) {
+    val pad = rememberIigsTouchpad(touch)
     // A captured mouse: its events go to the machine through a view of its
     // own (CapturedMouseView: Android sends them to the focused view only),
     // and the capture ends when CapturedMouse says so or the picture goes.
-    val mouse = emulator.capturedMouse
     val context = LocalContext.current
     val captureView = remember(context) { CapturedMouseView(context) }
     DisposableEffect(captureView, mouse) {
@@ -85,19 +53,8 @@ fun IigsTouchpadLayer(emulator: EmulatorViewModel, frame: FrameSize, modifier: M
     LaunchedEffect(captureView, mouse) {
         mouse.releases.collect { captureView.releasePointerCapture() }
     }
-    // The box's size and the frame's: either changes the scale.
-    var boxSize by remember { mutableStateOf(IntSize.Zero) }
-    SideEffect {
-        if (boxSize.width > 0 && boxSize.height > 0) {
-            pad.frameScale = maxOf(
-                frame.width.toFloat() / boxSize.width,
-                frame.height.toFloat() / boxSize.height
-            )
-        }
-    }
     Box(
         modifier
-            .onSizeChanged { boxSize = it }
             .hintTarget(HintTarget.IIGS_TOUCHPAD)
             // A real mouse over the picture, for the "use the mouse" hint.
             .pointerInput(mouse) {
@@ -124,29 +81,7 @@ fun IigsTouchpadLayer(emulator: EmulatorViewModel, frame: FrameSize, modifier: M
                         }
                         return@awaitEachGesture
                     }
-                    pad.down(first.position.x, first.position.y, first.uptimeMillis)
-                    try {
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            val change = event.changes.firstOrNull { it.id == first.id }
-                            if (change == null) {
-                                pad.cancel()
-                                break
-                            }
-                            if (change.changedToUp()) {
-                                change.consume()
-                                pad.up(change.uptimeMillis)
-                                break
-                            }
-                            if (change.positionChanged()) {
-                                change.consume()
-                                pad.move(change.position.x, change.position.y, change.uptimeMillis)
-                            }
-                        }
-                    } catch (e: CancellationException) {
-                        pad.cancel()
-                        throw e
-                    }
+                    followTouchpad(pad, first)
                 }
             }
     ) {

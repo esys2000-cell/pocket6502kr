@@ -89,6 +89,24 @@ class IigsTouchpadTest {
     }
 
     @Test
+    fun sensitivityScalesEveryMove() {
+        pad.feel = TouchpadFeel(sensitivity = 2f)
+        pad.down(0f, 0f, 0)
+        pad.move(20f, 0f, 10)
+        pad.move(30f, 0f, 1000)         // slow: no acceleration
+        assertEquals(listOf(Ev(20, 0, false)), events)
+    }
+
+    @Test
+    fun accelerationIsTheMostAFastSwipeIsMultipliedBy() {
+        pad.feel = TouchpadFeel(acceleration = 1f)
+        pad.down(0f, 0f, 0)
+        pad.move(20f, 0f, 10)
+        pad.move(120f, 0f, 20)          // 10 px/ms, but acceleration is off
+        assertEquals(listOf(Ev(100, 0, false)), events)
+    }
+
+    @Test
     fun tapThenDragHoldsTheButton() {
         pad.down(0f, 0f, 0); pad.up(50)
         at(100)

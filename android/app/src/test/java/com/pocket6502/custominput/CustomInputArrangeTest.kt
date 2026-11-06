@@ -146,6 +146,21 @@ class CustomInputArrangeTest {
         assertEquals(ArrangeResult.Applied(profile), result)
     }
 
+    @Test
+    fun mouseControlsKeepTheirSizeAndStackUnderTheKeys() {
+        val pad = CustomControl(
+            id = "left-pad", type = CustomControlType.TOUCHPAD, side = CustomSide.LEFT,
+            bounds = LogicalBounds(0f, 10f, 12f, 20f)
+        )
+        val profile = CustomInputProfile(controls = listOf(pad, key("left-a", CustomSide.LEFT, "A")))
+
+        val arranged = (arrangeSide(profile, CustomSide.LEFT) as ArrangeResult.Applied).profile
+        val byId = arranged.controls.associateBy { it.id }
+
+        assertEquals(LogicalBounds(0f, 0f, 4f, 4f), byId.getValue("left-a").bounds)
+        assertEquals("its shape is the user's", LogicalBounds(0f, 4f, 12f, 20f), byId.getValue("left-pad").bounds)
+    }
+
     private fun key(id: String, side: CustomSide, action: String) = CustomControl(
         id = id,
         type = CustomControlType.KEY,

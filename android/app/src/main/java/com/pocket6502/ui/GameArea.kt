@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.pocket6502.core.AppleModel
@@ -42,6 +43,7 @@ import com.pocket6502.custominput.CustomProfilesViewModel
 import com.pocket6502.hints.HintTarget
 import com.pocket6502.hints.hintTarget
 import com.pocket6502.input.FullKeyboardOverlay
+import com.pocket6502.input.TouchMouse
 import com.pocket6502.ui.components.EmulatorToolbar
 import com.pocket6502.ui.components.SlideOverlay
 import com.pocket6502.ui.components.ToolbarActions
@@ -96,15 +98,22 @@ internal fun GameArea(
         // picture, at the bottom, no strips, no resizing. Full with its keys
         // hidden is laid out like CONTROLLER (blank strips, the user's size).
         val keysOverPicture = input.keysShowing
+        val frame = emulator.frameSize(emuState.appleModel, emuState.showBorder)
         val layout = GameLayout(
             screenWidth = maxWidth.value,
             screenHeight = maxHeight.value,
             toolbarHeight = (toolbarHeight + wordsBarHeight).value,
             viewportScale = gameViewport.gameViewportScale,
             keyboardOverPicture = keysOverPicture,
-            aspect = emulator.frameSize(emuState.appleModel, emuState.showBorder).aspect
+            aspect = frame.aspect
         )
         val stripWidth = layout.stripWidth
+        // The mouse's touch surfaces (the IIgs picture, strip touchpads and buttons) move at the picture's scale.
+        val touchMouse = TouchMouse(
+            mouse = emulator.machineMouse,
+            frameScale = with(LocalDensity.current) { frame.scaleIn(layout.gameWidth.toPx(), layout.gameHeight.toPx()) },
+            buzz = emulator.haptics::keyPressed
+        )
         val stripProfile = play.profile?.takeIf { inputMode == InputMode.TOUCHSCREEN }
         // CONTROLLER, and FULL with its keys hidden: nothing to play on the strips, so they're black.
         val stripsBlank = inputMode == InputMode.CONTROLLER || inputMode == InputMode.FULL_KEYBOARD
@@ -117,7 +126,7 @@ internal fun GameArea(
                         if (inputMode == InputMode.WORDS) {
                             WordsLeftStrip(words = words, keys = keys, width = stripWidth, onHaptic = emulator.haptics::keyPressed)
                         } else {
-                            GameSideStrip(left = true, customProfile = stripProfile, split = split, family = emuState.keyboardFamily, keys = keys, width = stripWidth, onHaptic = emulator.haptics::keyPressed, blank = stripsBlank)
+                            GameSideStrip(left = true, customProfile = stripProfile, split = split, family = emuState.keyboardFamily, keys = keys, touchMouse = touchMouse, width = stripWidth, onHaptic = emulator.haptics::keyPressed, blank = stripsBlank)
                         }
                     }
 
@@ -146,6 +155,7 @@ internal fun GameArea(
                                 surfaceState = surfaceState,
                                 words = words,
                                 saveStates = saveStates,
+                                touchMouse = touchMouse,
                                 resizable = gameViewport.gameViewportUnlocked && !keysOverPicture,
                                 height = layout.gameHeight
                             )
@@ -184,7 +194,7 @@ internal fun GameArea(
                             WordsRightStrip(words = words, keys = keys, width = stripWidth,
                                 onHaptic = emulator.haptics::keyPressed, onReturn = onWordsReturn)
                         } else {
-                            GameSideStrip(left = false, customProfile = stripProfile, split = split, family = emuState.keyboardFamily, keys = keys, width = stripWidth, onHaptic = emulator.haptics::keyPressed, blank = stripsBlank)
+                            GameSideStrip(left = false, customProfile = stripProfile, split = split, family = emuState.keyboardFamily, keys = keys, touchMouse = touchMouse, width = stripWidth, onHaptic = emulator.haptics::keyPressed, blank = stripsBlank)
                         }
                     }
                 }
@@ -225,6 +235,7 @@ private fun GamePicture(
     surfaceState: EmulatorSurfaceState,
     words: WordsInput,
     saveStates: SaveStatesState,
+    touchMouse: TouchMouse,
     resizable: Boolean,
     height: Dp
 ) {
@@ -245,7 +256,7 @@ private fun GamePicture(
         EmulatorSurfaceView(surfaceState = surfaceState, modifier = Modifier.fillMaxSize())
         // IIgs: the picture is the mouse's touchpad (not while pinch-resizing).
         if (emuState.emuRunning && emuState.appleModel == AppleModel.IIGS && !resizable) {
-            IigsTouchpadLayer(emulator, emulator.frameSize(AppleModel.IIGS, emuState.showBorder), Modifier.fillMaxSize())
+            IigsTouchpadLayer(touchMouse, emulator.capturedMouse, Modifier.fillMaxSize())
         }
         // AUTOSAVE SESSION: CONTINUE, on the start screen. Nothing
         // waits for it; starting anything hides it.

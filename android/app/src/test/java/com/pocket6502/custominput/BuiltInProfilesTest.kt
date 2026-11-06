@@ -76,7 +76,8 @@ class BuiltInProfilesTest {
         "game-zaxxon-ii",
         "game-controller",
         "game-controller-ii",
-        "game-controller-gs"
+        "game-controller-gs",
+        "game-mouse-gs"
     )
 
     /** The Gamepad built-ins carry exactly the app's default controller map. */
