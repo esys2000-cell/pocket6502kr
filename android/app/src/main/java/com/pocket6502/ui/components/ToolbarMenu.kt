@@ -344,9 +344,15 @@ fun EmulatorToolbar(
         Spacer(modifier = Modifier.width(8.dp))
         // The paste bar already explains the temporary top speed.
         if (emuState.speedPercent != MachineSpeeds.STOCK_PERCENT && emuState.paste == null) {
+            val speed = emuState.appleModel.speeds.label(emuState.speedPercent)
             Box(Modifier.fillMaxHeight().hintTarget(HintTarget.SPEED_BADGE)) {
-                SpeedBadge(label = emuState.appleModel.speeds.label(emuState.speedPercent))
+                ToolbarBadge(label = speed, contentDescription = "Speed $speed")
             }
+            Spacer(modifier = Modifier.width(6.dp))
+        }
+        // A real mouse captured for the machine: Android's arrow is gone, this says why.
+        if (emuState.mouse.captured) {
+            ToolbarBadge(label = "MOUSE", contentDescription = "Mouse captured for the game")
             Spacer(modifier = Modifier.width(6.dp))
         }
         // Next to the drives: in SPLIT, CONTROLLER or TOUCHSCREEN it pulls FULL down, and then

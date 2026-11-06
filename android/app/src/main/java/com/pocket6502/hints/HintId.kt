@@ -18,6 +18,7 @@ enum class HintId(val key: String) {
     WRITE_PROTECT("write_protect"),
     QUICK_SWAP("quick_swap"),
     SPEED_BADGE("speed_badge"),
+    MOUSE_ON_PICTURE("mouse_on_picture"),
     TOOLBAR_DRAG("toolbar_drag"),
     SAVE_REMINDER("save_reminder"),
     CONTINUE_PANEL("continue_panel"),

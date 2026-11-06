@@ -372,7 +372,8 @@ object KegsBridge : EmulatorBridgeApi {
         nativeMouseMove(0, 0, false)
     }
 
-    override val hasMouse: Boolean get() = true
+    /** The IIgs mouse has one button. */
+    override val mouseButtons: Int get() = 1
     override fun nativeMouseMove(dx: Int, dy: Int, down: Boolean) = KegsNative.nativeMouseMove(dx, dy, down)
     override fun nativeMouseSync() = KegsNative.nativeMouseSync()
 

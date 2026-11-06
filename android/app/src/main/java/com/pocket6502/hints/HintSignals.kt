@@ -39,5 +39,7 @@ data class HintSignals(
     /** WORDS: the Apple's text screen has words to tap. */
     val wordsOnScreen: Boolean = false,
     /** WORDS: a command has been sent since the app started. */
-    val wordsSent: Boolean = false
+    val wordsSent: Boolean = false,
+    /** A real mouse is over the picture of a machine with a mouse, not captured. */
+    val mouseOnPicture: Boolean = false
 )

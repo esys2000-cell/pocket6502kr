@@ -21,6 +21,8 @@ import com.pocket6502.disk.QuickSwapMenu
 import com.pocket6502.disk.RunningGame
 import com.pocket6502.disk.SaveStateDiskExporter
 import com.pocket6502.input.AppleKeyboardFamily
+import com.pocket6502.input.CapturedMouse
+import com.pocket6502.input.MouseUi
 import com.pocket6502.input.KeyInputHandler
 import com.pocket6502.input.PreparedPaste
 import com.pocket6502.input.TouchHaptics
@@ -99,6 +101,8 @@ data class EmulatorUiState(
      * runs. Disk swaps don't change it. See [RunningGame].
      */
     val runningGame: RunningGame? = null,
+    /** A real mouse over the picture or captured for the machine (see [CapturedMouse]). */
+    val mouse: MouseUi = MouseUi(),
     /** The IIgs System disk chosen, or null (IIGS_DESIGN.md section 7). */
     val iigsSystemDisk: IigsSystemDisk.Ref? = null,
     /** The chosen System disk wasn't there when last looked for (renamed, moved or deleted). */
@@ -205,10 +209,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         override var seen by prefs::hintsSeen
     })
 
-    // --- IIgs mouse (touchpad on the picture, IigsTouchpad) ---
-
-    /** The running machine has a mouse (the IIgs). */
-    val machineHasMouse: Boolean get() = machine.alive && bridge.hasMouse
+    // --- IIgs mouse (touchpad on the picture, IigsTouchpad; a real mouse, CapturedMouse) ---
 
     /** Touchpad move / button. Presses only while game input is on; a release always goes through. */
     fun mouseMove(dx: Int, dy: Int, down: Boolean) {
@@ -244,6 +245,16 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
      * disk mount/eject/write-back) runs inside machine.exclusive, one at a time.
      */
     private val machine = MachineController(bridge, controlDispatcher)
+
+    /** A USB or Bluetooth mouse, captured by clicking the picture (see [CapturedMouse]). */
+    val capturedMouse = CapturedMouse(
+        machineButtons = { if (machine.alive) bridge.mouseButtons else 0 },
+        gameInput = machine::acceptsGameKeys,
+        move = ::mouseMove,
+        sync = ::mouseSync,
+        shown = { mouse -> ui.update { it.copy(mouse = mouse) } },
+        notice = { text -> ui.notice(text, long = true) }
+    )
 
     /** Speed, sound and video mode: applied to the machine and kept (see [MachineSettings]). */
     private val settings = MachineSettings(machine, prefs)
@@ -301,8 +312,12 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     fun setPaused(reason: PauseReason, paused: Boolean) {
         // A menu or dialog over the game ends a paste (going to the
-        // background doesn't: it carries on when the app comes back).
-        if (paused && reason != PauseReason.BACKGROUND) cancelPaste()
+        // background doesn't: it carries on when the app comes back), and
+        // gives a captured mouse back to it.
+        if (paused && reason != PauseReason.BACKGROUND) {
+            cancelPaste()
+            capturedMouse.free()
+        }
         machine.setPaused(reason, paused)
     }
 

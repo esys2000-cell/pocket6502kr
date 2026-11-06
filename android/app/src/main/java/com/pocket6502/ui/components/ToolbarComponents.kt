@@ -390,18 +390,18 @@ private fun DriveLight(label: String, color: Color, writeProtected: Boolean, onT
 }
 
 /**
- * Shows the speed, e.g. "2X", when it isn't normal, so a speed left on from
- * an earlier session or restored by a save state doesn't go unnoticed.
- * Display only.
+ * A toolbar badge for something not normal that shouldn't go unnoticed: the
+ * speed ("2X", left on from an earlier session or restored by a save state)
+ * or a captured mouse ("MOUSE"). Display only.
  */
 @Composable
-internal fun SpeedBadge(label: String) {
+internal fun ToolbarBadge(label: String, contentDescription: String) {
     Box(
         modifier = Modifier
             .fillMaxHeight()
             .background(Pocket6502Colors.Amber, RoundedCornerShape(6.dp))
             .padding(horizontal = 6.dp)
-            .semantics { contentDescription = "Speed $label" },
+            .semantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center
     ) {
         Text(

@@ -175,6 +175,15 @@ object HintCatalog {
             text = "The badge shows the game isn't running at normal speed. SYS → SPEED sets it back."
         ),
         HintSpec(
+            id = HintId.MOUSE_ON_PICTURE,
+            target = HintTarget.VIEWPORT,
+            title = "USE THE MOUSE",
+            text = "Click the picture to give your mouse to the IIgs. " +
+                "Right-click or press F12 to get it back.",
+            gesture = HintGesture.TAP,
+            due = { it.mouseOnPicture }
+        ),
+        HintSpec(
             id = HintId.TOOLBAR_DRAG,
             target = HintTarget.TOOLBAR_COMMANDS,
             title = "MORE BUTTONS",

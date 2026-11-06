@@ -185,7 +185,8 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         wordsTyping = inputMode == InputMode.WORDS && words.running,
         wordsLineEmpty = words.line.isEmpty,
         wordsOnScreen = words.onPicture && words.screenHasWords,
-        wordsSent = words.sentAny
+        wordsSent = words.sentAny,
+        mouseOnPicture = emuState.mouse.over && !emuState.mouse.captured
     )
     SideEffect { emulator.hints.report(hintSignals) }
     DisposableEffect(context) {

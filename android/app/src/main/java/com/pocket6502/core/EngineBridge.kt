@@ -94,7 +94,7 @@ object EngineBridge : EmulatorBridgeApi {
     override fun nativeGetPasteRemaining(): Int = current.nativeGetPasteRemaining()
     override fun nativeGetAutoStartResult(): Int = current.nativeGetAutoStartResult()
     override fun neutralizeCustomInput() = current.neutralizeCustomInput()
-    override val hasMouse: Boolean get() = current.hasMouse
+    override val mouseButtons: Int get() = current.mouseButtons
     override fun nativeMouseMove(dx: Int, dy: Int, down: Boolean) = current.nativeMouseMove(dx, dy, down)
     override fun nativeMouseSync() = current.nativeMouseSync()
 }

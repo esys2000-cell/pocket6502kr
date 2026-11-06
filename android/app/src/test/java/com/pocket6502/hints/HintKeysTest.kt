@@ -67,7 +67,9 @@ class HintKeysTest {
             // 2026-11 (SPLIT v2): SPLIT's strips became layers of keys
             "split_keys", "split_layer_key",
             // 2026-11: WORDS's layer key (123 / KEYS / ABC)
-            "words_layer_key"
+            "words_layer_key",
+            // 2026-11 (feat/iigs-kegs): a real mouse over the IIgs picture
+            "mouse_on_picture"
         )
 
         /** Keys of hints that were removed: never to be used again. Only ever added to. */

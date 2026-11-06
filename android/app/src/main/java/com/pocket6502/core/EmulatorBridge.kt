@@ -138,8 +138,12 @@ interface EmulatorBridgeApi {
     fun nativeGetAutoStartResult(): Int = AutoStart.Result.NONE.code
     fun neutralizeCustomInput()
 
-    /** The machine has a mouse (the IIgs); [nativeMouseMove] and [nativeMouseSync] do nothing otherwise. */
-    val hasMouse: Boolean get() = false
+    /**
+     * The machine's mouse buttons: 0 when it has no mouse ([nativeMouseMove]
+     * and [nativeMouseSync] then do nothing), 1 for the IIgs. [nativeMouseMove]
+     * carries one button; a machine with two would widen it to a mask.
+     */
+    val mouseButtons: Int get() = 0
     /** Touchpad: moves the pointer by [dx], [dy] (IIgs 640×400 pixels) with the button [down]. */
     fun nativeMouseMove(dx: Int, dy: Int, down: Boolean) = Unit
     /** A finger touched the touchpad: the pointer starts from where the machine shows it. */
