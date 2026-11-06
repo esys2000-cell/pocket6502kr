@@ -127,6 +127,15 @@ fun GamePage(
             rows to game.contains.filter { it !in started }
         }
     }
+
+    // A boot disk whose .2mg header is written backwards can't start: said
+    // under BOOT before it's tried. Read from the file itself, so a fixed
+    // copy clears it at once (2026-11-06).
+    val bootBackwards by produceState(false, bootRow?.fileName, bootTarget?.elsewhere) {
+        val name = bootRow?.fileName
+        value = name != null && bootTarget?.elsewhere == null &&
+            withContext(Dispatchers.IO) { library.headerBackwards(name) }
+    }
     val startRows = startState.first
     fun startRow(row: StartPrograms.Row) {
         val disk = game.presentDisks.firstOrNull { it.fileName.equals(row.start.disk, ignoreCase = true) } ?: return
@@ -260,6 +269,9 @@ fun GamePage(
                             color = Pocket6502Colors.Amber,
                             fontFamily = Pocket6502FontFamily, fontSize = 10.sp, lineHeight = 12.sp,
                             modifier = Modifier.padding(top = 2.dp))
+                    }
+                    if (bootBackwards) Box(Modifier.padding(top = 4.dp)) {
+                        Notice("This disk is damaged where it came from (its .2mg header is written backwards), so it won't start. Download it again later: a fixed copy starts.")
                     }
                     if (game.isIIgs && game.canStart) {
                         IigsRomChoice(chosen = game.iigsRom, needs = bootRow?.rom, available = iigsRoms) {

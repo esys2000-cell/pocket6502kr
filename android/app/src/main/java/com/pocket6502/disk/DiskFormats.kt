@@ -13,6 +13,9 @@ object DiskFormats {
      */
     val IMAGES = setOf("dsk", "do", "po", "nib", "woz", "2mg", "2img", "hdv")
 
+    /** Disk images with a 2IMG header ([TwoImgHeader]). */
+    val TWO_IMG = setOf("2mg", "2img")
+
     /** Packed disks the app unpacks itself. */
     val PACKED = setOf("zip", "gz")
 
@@ -27,6 +30,8 @@ object DiskFormats {
     fun extension(fileName: String): String = fileName.substringAfterLast('.', "").lowercase()
 
     fun isImage(fileName: String): Boolean = extension(fileName) in IMAGES
+
+    fun isTwoImg(fileName: String): Boolean = extension(fileName) in TWO_IMG
 
     fun isShrinkIt(fileName: String): Boolean = extension(fileName) in SHRINKIT
 }

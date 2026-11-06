@@ -7,7 +7,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.pocket6502.core.AppleModel
 import com.pocket6502.core.IigsDisk
+import com.pocket6502.core.KegsDiskUnpack
 import com.pocket6502.disk.DiskSlotManager
+import com.pocket6502.disk.TwoImgHeader
 import com.pocket6502.roms.IigsRom
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -513,6 +515,22 @@ class GameLibrary(private val context: Context, private val scope: CoroutineScop
             val iigs = IigsDisk.isThreeAndAHalf(fileName, size) || IigsDisk.hasIigsFiles(fileName, stream.channel)
             LibraryStore.IigsCheck(size, iigs)
         }
+    }
+
+    /**
+     * The folder's disk [fileName] is a `.2mg` whose header is written
+     * backwards ([TwoImgHeader.isBackwards]), so no emulator starts it; its
+     * game page says so under BOOT. Reads only the first bytes, of the disk
+     * inside a `.zip` / `.gz` too. Slow: call off the main thread.
+     */
+    fun headerBackwards(fileName: String): Boolean {
+        val uri = fileUri(fileName) ?: return false
+        return runCatching {
+            val (name, start) = KegsDiskUnpack.start(fileName, TwoImgHeader.MAGIC_SIZE) {
+                context.contentResolver.openInputStream(uri) ?: throw java.io.IOException("Can't open $fileName")
+            }
+            TwoImgHeader.isBackwards(name, start)
+        }.getOrDefault(false)
     }
 
     private fun applyFiles(target: Folder, snapshot: LibraryStore.Snapshot, built: List<LibraryGame>) {

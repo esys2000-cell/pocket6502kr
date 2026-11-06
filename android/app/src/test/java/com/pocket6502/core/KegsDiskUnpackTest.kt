@@ -69,6 +69,36 @@ class KegsDiskUnpackTest {
     }
 
     @Test
+    fun startGivesTheFirstBytesOfThePackedDiskOrOfAPlainFile() {
+        val zipped = zip("game.zip", listOf("readme.txt" to "hi".toByteArray(), "dir/Game.2mg" to disk800k))
+        val (zName, zStart) = KegsDiskUnpack.start(zipped.name, 4) { zipped.inputStream() }
+        assertEquals("Game.2mg", zName)
+        assertArrayEquals(disk800k.copyOf(4), zStart)
+
+        val gz = temporaryFolder.newFile("System.po.gz")
+        GZIPOutputStream(gz.outputStream()).use { it.write(disk800k) }
+        assertEquals("System.po", KegsDiskUnpack.start(gz.name, 4) { gz.inputStream() }.first)
+
+        val plain = temporaryFolder.newFile("Game.2mg").apply { writeBytes(disk800k) }
+        val (pName, pStart) = KegsDiskUnpack.start(plain.name, 4) { plain.inputStream() }
+        assertEquals("Game.2mg", pName)
+        assertArrayEquals(disk800k.copyOf(4), pStart)
+    }
+
+    /** No cap is hit and nothing past the first bytes is unpacked: a shorter file gives what it has. */
+    @Test
+    fun startOfAShortFileIsWhatItHas() {
+        val tiny = temporaryFolder.newFile("Tiny.2mg").apply { writeBytes(byteArrayOf(1, 2)) }
+        assertArrayEquals(byteArrayOf(1, 2), KegsDiskUnpack.start(tiny.name, 4) { tiny.inputStream() }.second)
+    }
+
+    @Test(expected = IOException::class)
+    fun startOfAZipWithNoDiskFails() {
+        val packed = zip("docs.zip", listOf("readme.txt" to "hi".toByteArray()))
+        KegsDiskUnpack.start(packed.name, 4) { packed.inputStream() }
+    }
+
+    @Test
     fun zipWithNoDiskInsideFails() {
         val packed = zip("docs.zip", listOf("readme.txt" to "hi".toByteArray()))
         try {

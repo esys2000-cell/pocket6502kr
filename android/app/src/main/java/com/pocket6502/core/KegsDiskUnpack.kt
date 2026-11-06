@@ -60,6 +60,30 @@ object KegsDiskUnpack {
         return innerName to out.toByteArray()
     }
 
+    /**
+     * The first [count] bytes (fewer when it's shorter) of the disk named
+     * [fileName], with the disk's own name: for a `.zip` / `.gz` the disk
+     * inside, read only that far; any other file as it is. [open] reads
+     * the file from the start. Throws [IOException] when a packed file
+     * holds no disk.
+     */
+    fun start(fileName: String, count: Int, open: () -> InputStream): Pair<String, ByteArray> {
+        val (name, openDisk) = if (isPacked(fileName)) opener(fileName, open) else fileName to open
+        return name to openDisk().use { readUpTo(it, count) }
+    }
+
+    /** Up to [count] bytes from [input] (InputStream.readNBytes is API 33; minSdk is 26). */
+    private fun readUpTo(input: InputStream, count: Int): ByteArray {
+        val buf = ByteArray(count)
+        var got = 0
+        while (got < count) {
+            val n = input.read(buf, got, count - got)
+            if (n < 0) break
+            got += n
+        }
+        return buf.copyOf(got)
+    }
+
     /** The disk's name inside the packed file [packedName] and a way to read it. */
     private fun opener(packedName: String, open: () -> InputStream): Pair<String, () -> InputStream> {
         val (innerName, openInner) = when (packedName.substringAfterLast('.', "").lowercase()) {
