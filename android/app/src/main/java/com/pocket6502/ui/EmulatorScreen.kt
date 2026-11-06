@@ -232,7 +232,8 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         drives = drives,
         menuOpen = menu.isOpen,
         prefs = prefs,
-        onWordsReturn = ::sendWordsCommand
+        onWordsReturn = ::sendWordsCommand,
+        onToggleWordList = wordLists::toggle
     )
     ScreenOverlays(
         emulator = emulator,

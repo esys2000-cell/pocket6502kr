@@ -49,6 +49,7 @@ import com.pocket6502.ui.components.SlideOverlay
 import com.pocket6502.ui.components.ToolbarActions
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.split.SplitKeys
+import com.pocket6502.words.BuiltInWordList
 import com.pocket6502.words.WordsBar
 import com.pocket6502.words.WordsInput
 import com.pocket6502.words.WordsLeftStrip
@@ -79,7 +80,9 @@ internal fun GameArea(
     drives: DriveSwap,
     menuOpen: Boolean,
     prefs: PreferencesManager,
-    onWordsReturn: () -> Unit
+    onWordsReturn: () -> Unit,
+    /** The WORDS bar's book: a word list on or off. */
+    onToggleWordList: (BuiltInWordList) -> Unit
 ) {
     val input = play.selection
     val inputMode = input.mode
@@ -166,6 +169,7 @@ internal fun GameArea(
                                     words = words,
                                     capitals = keys.typesCapitals,
                                     onHaptic = emulator.haptics::keyPressed,
+                                    onToggleList = onToggleWordList,
                                     modifier = Modifier.height(wordsBarHeight)
                                 )
                             }
