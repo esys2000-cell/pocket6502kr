@@ -120,7 +120,7 @@ object ControllerMapEdit {
 
     /** A stick's dead zone, sensitivity or feel changed. */
     fun tune(map: ControllerMap, which: PadDirectional, shape: JoystickShape): ControllerMap =
-        map.with(which, map[which].withShape(shape))
+        map.with(which, map[which].copy(shape = shape))
 
     /** What a slot shows: B0, ESC, JOYSTICK, KEYBOARD, or "–" for nothing. */
     fun slotText(map: ControllerMap, slot: ControllerSlot): String {

@@ -42,13 +42,15 @@ internal object ControllerMapJson {
                 sector to source.getString(name)
             }
         }.orEmpty()
-        val defaults = PadDirectionalMap()
+        val defaults = PadDirectionalMap.STICK_SHAPE
         return PadDirectionalMap(
             mode = mode,
             keys = keys,
-            deadZone = json.optDouble("deadZone", defaults.deadZone.toDouble()).toFloat(),
-            sensitivity = json.optDouble("sensitivity", defaults.sensitivity.toDouble()).toFloat(),
-            responseCurve = json.optDouble("responseCurve", defaults.responseCurve.toDouble()).toFloat()
+            shape = JoystickShape(
+                deadZone = json.optDouble("deadZone", defaults.deadZone.toDouble()).toFloat(),
+                sensitivity = json.optDouble("sensitivity", defaults.sensitivity.toDouble()).toFloat(),
+                responseCurve = json.optDouble("responseCurve", defaults.responseCurve.toDouble()).toFloat()
+            )
         )
     }
 
@@ -78,9 +80,9 @@ internal object ControllerMapJson {
             })
         }
         if (stick && map.mode == PadDirectionalMode.JOYSTICK) {
-            put("deadZone", map.deadZone.toDouble())
-            put("sensitivity", map.sensitivity.toDouble())
-            put("responseCurve", map.responseCurve.toDouble())
+            put("deadZone", map.shape.deadZone.toDouble())
+            put("sensitivity", map.shape.sensitivity.toDouble())
+            put("responseCurve", map.shape.responseCurve.toDouble())
         }
     }
 }

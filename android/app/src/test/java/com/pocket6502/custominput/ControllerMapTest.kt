@@ -21,7 +21,7 @@ class ControllerMapTest {
         assertEquals(PadButtonAction.Key("CTRL"), map.buttons[PadButton.L1])
         assertEquals("J", map.dpad.keys[DpadSector.WEST])
         assertEquals(PadDirectionalMode.JOYSTICK, map.leftStick.mode)
-        assertEquals(0.2f, map.leftStick.deadZone, 0.0001f)
+        assertEquals(0.2f, map.leftStick.shape.deadZone, 0.0001f)
         assertEquals(PadDirectionalMode.NONE, map.rightStick.mode)
     }
 
@@ -86,7 +86,7 @@ class ControllerMapTest {
         val profile = CustomInputProfile(
             controller = ControllerMap(
                 buttons = mapOf(PadButton.A to PadButtonAction.Fire(3)),
-                leftStick = PadDirectionalMap(mode = PadDirectionalMode.JOYSTICK, deadZone = 0.9f)
+                leftStick = PadDirectionalMap(mode = PadDirectionalMode.JOYSTICK, shape = JoystickShape(deadZone = 0.9f))
             )
         )
         val errors = CustomInputValidator.validate(profile, AppleKeyboardFamily.APPLE_IIE)
