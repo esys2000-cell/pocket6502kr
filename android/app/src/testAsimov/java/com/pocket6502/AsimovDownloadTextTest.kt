@@ -45,11 +45,11 @@ class AsimovDownloadTextTest {
         val music = SavedDownload.ZipWithoutDisks(listOf("01 Alien Mind.mp3"))
         assertEquals("ZIP KEPT", AsimovDownloadText.label(DownloadState.Complete(music), now))
         assertEquals(
-            SavedLines("No disks inside. Saved as it is; it holds:", listOf("01 Alien Mind.mp3")),
+            SavedLines("No useable disks inside. Contents:", listOf("01 Alien Mind.mp3")),
             AsimovDownloadText.savedLines(music, "Alien_Mind_(Apple_IIGS).zip")
         )
         assertEquals(
-            SavedLines("No disks inside. Saved as it is", emptyList()),
+            SavedLines("No useable disks inside.", emptyList()),
             AsimovDownloadText.savedLines(SavedDownload.ZipWithoutDisks(emptyList()), "empty.zip")
         )
     }
@@ -60,7 +60,7 @@ class AsimovDownloadTextTest {
         val shipwrecked = SavedDownload.ZipWithoutDisks(listOf("Shipwrecked.SHK", "readme.txt"))
         assertEquals(
             SavedLines(
-                "No disks the app can use. Saved as it is; it holds:",
+                "No disks the app can use. Contents:",
                 listOf("Shipwrecked.SHK (ShrinkIt: can't be opened)", "readme.txt")
             ),
             AsimovDownloadText.savedLines(shipwrecked, "Shipwrecked.zip")
@@ -71,12 +71,12 @@ class AsimovDownloadTextTest {
     fun aLongListIsCutWithACountButNeverToSayOneMore() {
         val five = SavedDownload.ZipWithoutDisks((1..5).map { "track$it.mp3" })
         assertEquals(
-            SavedLines("No disks inside. Saved as it is; it holds:", (1..5).map { "track$it.mp3" }),
+            SavedLines("No useable disks inside. Contents:", (1..5).map { "track$it.mp3" }),
             AsimovDownloadText.savedLines(five, "music.zip")
         )
         val seven = SavedDownload.ZipWithoutDisks((1..7).map { "track$it.mp3" })
         assertEquals(
-            SavedLines("No disks inside. Saved as it is; it holds:", (1..4).map { "track$it.mp3" }, more = 3),
+            SavedLines("No useable disks inside. Contents:", (1..4).map { "track$it.mp3" }, more = 3),
             AsimovDownloadText.savedLines(seven, "music.zip")
         )
     }

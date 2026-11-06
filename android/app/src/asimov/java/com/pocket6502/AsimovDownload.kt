@@ -94,9 +94,9 @@ object AsimovDownloadText {
             val listed = if (saved.files.size <= MAX_LISTED_FILES + 1) saved.files
                 else saved.files.take(MAX_LISTED_FILES)
             // A ShrinkIt archive often holds disks, just none the app can open.
-            val none = if (saved.files.any(DiskFormats::isShrinkIt)) "No disks the app can use" else "No disks inside"
+            val none = if (saved.files.any(DiskFormats::isShrinkIt)) "No disks the app can use" else "No useable disks inside"
             SavedLines(
-                if (saved.files.isEmpty()) "$none. Saved as it is" else "$none. Saved as it is; it holds:",
+                if (saved.files.isEmpty()) "$none." else "$none. Contents:",
                 listed.map { if (DiskFormats.isShrinkIt(it)) "$it (ShrinkIt: can't be opened)" else it },
                 more = saved.files.size - listed.size
             )
