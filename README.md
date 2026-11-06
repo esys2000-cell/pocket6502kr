@@ -143,9 +143,10 @@ then build as described under [Build](#build).
 
 When AppleWin or KEGS is updated, this table is updated in the same commit.
 
-## Privacy
+## Privacy and terms
 
-Pocket6502 collects no data. See the [Privacy Policy](https://rainbowdev-studio.gitlab.io/pocket6502/).
+Pocket6502 collects no data. See the [Privacy Policy](https://rainbowdev-studio.gitlab.io/pocket6502/)
+and the [Terms of Service](https://rainbowdev-studio.gitlab.io/pocket6502/terms.html).
 
 ## Disclaimer
 
