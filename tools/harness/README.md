@@ -85,7 +85,7 @@ SCREEN=4 tools/harness/bin/autostart_harness \
 ```
 
 Both disks are in Asimov's `images/games/file_based/` folder; the paths are
-in `tools/asimov/asimov_games.json`.
+in `tools/asimov/appleii/asimov_games.json`.
 
 ## Direct start: `direct_harness`
 

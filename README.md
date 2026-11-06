@@ -88,7 +88,7 @@ Kotlin/Compose UI ←→ EmulatorViewModel ←→ EmulatorBridgeApi (EngineBridg
 ```
 
 The disk catalog (`app/src/main/assets/disk_catalog.json`) is built from a crawl of the
-Asimov archive by `tools/asimov/build_catalog.py` and checked with `check_catalog.py`.
+Asimov archive by `tools/asimov/appleii/build_catalog.py` and checked with `check_catalog.py`.
 It holds only names, disk labels and boot disks: no disk images or artwork.
 
 ## Tests

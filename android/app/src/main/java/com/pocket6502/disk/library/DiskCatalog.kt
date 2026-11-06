@@ -5,7 +5,7 @@ import org.json.JSONObject
 
 /**
  * The checked list of Asimov disks (assets/disk_catalog.json, built by
- * tools/asimov/build_catalog.py): which game each disk file belongs to, its
+ * tools/asimov/appleii/build_catalog.py): which game each disk file belongs to, its
  * label, set and whether it boots. Looked up by file name in lower case.
  */
 class DiskCatalog(

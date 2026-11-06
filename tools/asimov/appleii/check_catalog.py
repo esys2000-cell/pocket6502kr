@@ -1,17 +1,17 @@
 """Checks the app's disk_catalog.json against games a person verified. Run after build_catalog.py.
 
-    python3 tools/asimov/check_catalog.py
+    python3 tools/asimov/appleii/check_catalog.py
 
 Each case: a disk file, the game title it must get, and what else must hold.
 Add a case whenever you fix something in overrides.json or the rules.
-Also fails if the Kotlin/Python parity fixture is stale (see parity_fixture.py).
+Also fails if the Kotlin/Python parity fixture is stale (see ../parity_fixture.py).
 """
 import json
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).parent
-CATALOG = HERE.parent.parent / "android" / "app" / "src" / "main" / "assets" / "disk_catalog.json"
+CATALOG = HERE.parents[2] / "android" / "app" / "src" / "main" / "assets" / "disk_catalog.json"
 cat = json.loads(CATALOG.read_text())
 G, D = cat["games"], cat["disks"]
 fails = []
@@ -229,7 +229,7 @@ for gid, g in G.items():
 
 # The app's Kotlin copy of the name rules is checked against these
 # (MatcherParityTest); its expected answers must be current.
-sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent))
 import parity_fixture  # noqa: E402
 if parity_fixture.text(parity_fixture.build()) != parity_fixture.FIXTURE_TEXT():
     fails.append("matcher_parity.json is out of date: run python3 tools/asimov/parity_fixture.py")
