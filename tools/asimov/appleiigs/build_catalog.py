@@ -21,9 +21,7 @@ unzipped by hand or by the app is found the same; a zip holding one disk
 is also listed under its own name, since the app can run it unzipped.
 
 A disk whose release needs one ROM carries "rom": "01" (or "03"), from
-rom_tests.json and overrides "rom": the app's ROM AUTO picks it. A disk
-whose release is damaged where it comes from carries "broken": the line
-its game page shows (overrides "broken").
+rom_tests.json and overrides "rom": the app's ROM AUTO picks it.
 """
 import json
 import re
@@ -438,7 +436,6 @@ def build(releases, overrides, rom_tests):
     lines and counts. rom_tests: rom_test.py's results ({} for none)."""
     review, stats = [], Counter()
     rom_hand = {k.lower(): v["needs"] for k, v in overrides["rom"].items()}
-    broken_hand = {k.lower(): v["says"] for k, v in overrides["broken"].items() if not k.startswith("_")}
     releases = apply_overrides(releases, overrides, review)
     join_variants(releases)
     games, disks = {}, {}
@@ -458,11 +455,7 @@ def build(releases, overrides, rom_tests):
                 or (rom_tests.get(boot.lower(), {}).get("needs") if boot else None)
             if rom:
                 stats[f"releases needing ROM {rom}"] += 1
-            broken = next((broken_hand[x] for x in r.names() if x in broken_hand), None)
-            if broken:
-                stats["releases marked broken"] += 1
             review.append(f"  [{n}] {name}  ({r.source}: {r.where})" + (f"  ROM {rom}" if rom else "")
-                          + ("  BROKEN" if broken else "")
                           + ("" if how in ("single", "label", "hand") else f"  boot {how}"))
             for d in r.disks:
                 e = {"game": gid}
@@ -476,8 +469,6 @@ def build(releases, overrides, rom_tests):
                     e["extra"] = True
                 if rom:
                     e["rom"] = rom
-                if broken:
-                    e["broken"] = broken
                 disks[d.lower()] = e
                 review.append(f"      {'*' if d == boot else ' '} {d}" + (f"  [{labels[d]}]" if labels[d] else "")
                               + ("  (extra)" if d not in playable else ""))

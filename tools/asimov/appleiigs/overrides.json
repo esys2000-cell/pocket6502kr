@@ -1,5 +1,5 @@
 {
-  "_doc": "Checked by hand. titles: any disk or zip name of a release -> its game's title. tags: a release's name. boot: any disk of a release -> its boot disk. rom: any disk or zip name of a release -> {needs: the ROM it only runs on, why: the evidence}, where rom_tests.json can't tell (it fails after booting). broken: a release whose file is damaged where it comes from (see its _doc). leave_out: disks not to list, and why (a name the Apple II catalog has for another file).",
+  "_doc": "Checked by hand. titles: any disk or zip name of a release -> its game's title. tags: a release's name. boot: any disk of a release -> its boot disk. rom: any disk or zip name of a release -> {needs: the ROM it only runs on, why: the evidence}, where rom_tests.json can't tell (it fails after booting). leave_out: disks not to list, and why (a name the Apple II catalog has for another file).",
   "leave_out": {
     "MindShadow.2mg": "The 8-bit Mindshadow folder has another file of this name (disk_catalog.json lists it); this one doesn't boot on either ROM (UNABLE TO LOAD PRODOS, 2026-11-06).",
     "karateka.dsk": "A 5.25\" disk of the 8-bit Karateka (its screen, 2026-11-06) under the 8-bit game's plain name: listed here, anyone's Karateka.dsk would be a IIgs card."
@@ -57,11 +57,6 @@
     "WOLF3D.2MG": "alternate", "cwolf-v1.1.po": "cwolf v1.1"
   },
   "boot": {},
-  "broken": {
-    "_doc": "Any disk or zip name of a release -> {says: what its game page shows, why: the evidence}. For files damaged on Asimov itself: take the entry out once Asimov has a fixed file (check its date on the mirror).",
-    "DOTW (Defender Of The World ).2mg": {"says": "This disk is damaged on Asimov: its .2mg header is written backwards (GMI2, not 2IMG), so it won't start.", "why": "The file starts GMI2FOOW, not 2IMG...; KEGS (config.c) and the app read only 2IMG. Both ROMs end on 'Check startup device!' (rom_tests.json). With the 4 bytes put right it's a ProDOS 3.5\" disk (DOTW, MUSIC...). 2026-11-06; to report to Asimov."},
-    "GSInvaders.2mg": {"says": "This disk is damaged on Asimov: its .2mg header is written backwards (GMI2, not 2IMG), so it won't start.", "why": "As DOTW: starts GMI2FOOW; 'Check startup device!' on both ROMs; a ProDOS 3.5\" disk (GS.INVADERS, MUSIC) once fixed. 2026-11-06; to report to Asimov."}
-  },
   "rom": {
     "Magic Johnson's Basketball.2mg": {"needs": "01", "why": "Boots on both, but on ROM 03 its menu's lower rows are garbage (screens 2026-11-06); the comp.sys.apple2 FAQ lists it as not running on ROM 3."},
     "Magic Johnson's Basketball (1989)(Mastertronic).2mg": {"needs": "01", "why": "The same game (TOSEC): as above."}

@@ -114,13 +114,6 @@ for f in ["Captain Blood.2mg", "1942.2mg", "Arkanoid.2mg"]:
     rom(f, None)
 # One release's ROM isn't another's: the san inc Alien Mind isn't marked.
 rom("alien mind GS PRODOS (san inc pack).po", None)
-# Damaged on Asimov (overrides "broken"): the disk, and its zip's name, say so; nothing else does.
-for f in ["DOTW (Defender Of The World ).2mg", "DOTW (Defender Of The World ).2mg.zip",
-          "GSInvaders.2mg", "GSInvaders.2mg.zip"]:
-    if "backwards" not in disk(f).get("broken", ""):
-        fails.append(f"{f}: not marked broken")
-if sum(1 for e in D.values() if "broken" in e) != 4:
-    fails.append(f"{sum(1 for e in D.values() if 'broken' in e)} disks marked broken, want 4")
 
 if fails:
     print(f"{len(fails)} problems:")

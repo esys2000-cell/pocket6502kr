@@ -17,9 +17,7 @@ data class LibraryDisk(
     /** The name of its release ("4am crack"), when the game has several. */
     val release: String? = null,
     /** The IIgs ROM its release only runs on (the catalog's [DiskCatalog.Disk.rom]); null: either. */
-    val rom: IigsRom? = null,
-    /** Why its release won't start: damaged where it comes from ([DiskCatalog.Disk.broken]). */
-    val broken: String? = null
+    val rom: IigsRom? = null
 )
 
 /** The disks of one release of a game, for a heading on the game page. */
@@ -301,8 +299,7 @@ object GameGrouper {
             val entry = standIn ?: catalog.disk(name)?.takeIf { it.gameId == id }
             if (entry != null) {
                 LibraryDisk(name, entry.label, entry.set, entry.boot && !entry.extra, present = true,
-                    extra = entry.extra, release = game?.releaseName(entry.set), rom = entry.rom,
-                    broken = entry.broken)
+                    extra = entry.extra, release = game?.releaseName(entry.set), rom = entry.rom)
             } else {
                 LibraryDisk(name, DiskNames.diskLabel(name, matcherBase), null, boot = false, present = true)
             }
@@ -321,7 +318,7 @@ object GameGrouper {
                 .filter { it.set in presentSets && it.fileName !in covered && !it.extra }
                 .map {
                     LibraryDisk(it.fileName, it.label, it.set, it.boot, present = false,
-                        release = game.releaseName(it.set), rom = it.rom, broken = it.broken)
+                        release = game.releaseName(it.set), rom = it.rom)
                 }
         }
 

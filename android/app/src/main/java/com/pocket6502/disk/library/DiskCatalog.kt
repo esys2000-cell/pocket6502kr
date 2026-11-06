@@ -48,12 +48,7 @@ class DiskCatalog(
          * the game on this one alone: tools/asimov/appleiigs/rom_test.py);
          * null when either does. ROM AUTO picks it.
          */
-        val rom: IigsRom? = null,
-        /**
-         * Its release's file is damaged where it comes from (Asimov), in the
-         * words its game page shows; null when it's fine.
-         */
-        val broken: String? = null
+        val rom: IigsRom? = null
     )
 
     /** Every catalog disk of each game, in catalog order. */
@@ -115,8 +110,7 @@ class DiskCatalog(
                     label = if (d.has("label")) d.getString("label") else null,
                     boot = d.optBoolean("boot", false),
                     extra = d.optBoolean("extra", false),
-                    rom = IigsRom.fromLabel(d.optString("rom").ifEmpty { null }),
-                    broken = d.optString("broken").ifEmpty { null }
+                    rom = IigsRom.fromLabel(d.optString("rom").ifEmpty { null })
                 )
             }
             return DiskCatalog(games, disks)
