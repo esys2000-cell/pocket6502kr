@@ -4,6 +4,7 @@ pages:
     - mkdir -p public/screenshots
     - cp docs/privacy-policy.html public/index.html
     - cp docs/help.html public/help.html
+    - cp docs/terms.html public/terms.html
     - cp docs/screenshots/*.jpg public/screenshots/
   artifacts:
     paths:
