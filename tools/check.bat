@@ -9,8 +9,8 @@ rem It changes settings and adds a save state, so your app data is backed up
 rem first (pocket6502-backup.tar, kept here) and put back after.
 rem Stopped halfway (Ctrl+C)? Run restore.bat to put it back.
 rem
-rem   check.bat           everything (about 10 minutes; leave the phone alone)
-rem   check.bat engines   the engines only, no screens (about 5 minutes)
+rem   check.bat           everything (about 7 minutes; leave the phone alone)
+rem   check.bat engines   the engines only (about 4 minutes)
 rem   check.bat app       the app's screens only
 setlocal
 set PKG=com.pocket6502.dev
@@ -42,7 +42,8 @@ for %%A in (%BACKUP%) do if %%~zA==0 goto :nobackup
 tar -tf %BACKUP% 2>nul | findstr /b /c:"shared_prefs" >nul || goto :nobackup
 echo %DATE% %TIME% > pocket6502-restore-pending
 
-echo Checking (leave the phone alone)...
+echo Checking (about 7 minutes; leave the phone alone).
+echo The engine checks have no screen: the phone shows nothing and the app won't open until they end.
 adb shell rm -rf %CHECKDIR%
 adb logcat -c
 adb shell am instrument -w --user 0 %WHICH% %PKG%.test/androidx.test.runner.AndroidJUnitRunner > %RESULT% 2>&1

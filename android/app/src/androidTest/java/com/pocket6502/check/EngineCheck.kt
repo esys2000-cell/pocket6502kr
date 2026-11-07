@@ -4,11 +4,9 @@ import com.pocket6502.core.AppleModel
 import com.pocket6502.core.AppleSlots
 import com.pocket6502.core.SaveStateResult
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.pocket6502.ui.components.DiskStatusCodes
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -51,7 +49,7 @@ abstract class EngineCheck(private val model: AppleModel) {
 
     @Test
     fun pasteReachesTheMachine() {
-        machine.paste("PRINT 7*8")
+        machine.paste("PRINT 7*8\n")
         machine.waitForScreen("\"56\" from the paste") { CheckMachine.screenHasLine(it, "56") }
     }
 
@@ -80,13 +78,13 @@ abstract class EngineCheck(private val model: AppleModel) {
     fun drivesInsertProtectAndEject() {
         val lights = required(machine.capabilities.mediaActivity, "drive lights")
         val protect = required(machine.capabilities.writeProtect, "write protect")
+        // The lights say what a drive is doing (off, read, write), not whether
+        // it has a disk: the app knows that from its own drives (DriveDisplay).
         fun snapshot() = required(lights.snapshot(), "drive lights while running")
-        assertNotEquals("D1 has the boot disk", DiskStatusCodes.EMPTY, snapshot()[0])
-        assertEquals("D2 starts empty", DiskStatusCodes.EMPTY, snapshot()[1])
+        assertEquals("D1 starts unprotected", 0, snapshot()[D1_PROTECTED])
 
         val blank = PromptDisk.write(File(machine.workDir, "blank.dsk"))
         assertEquals("insert D2: ${machine.onEngine { lastError() }}", 0, machine.onEngine { insert(AppleSlots.D2.id, blank.absolutePath) })
-        assertNotEquals("D2 after insert", DiskStatusCodes.EMPTY, snapshot()[1])
 
         assertEquals("protect D2", 0, protect.set(AppleSlots.D2.id, true))
         assertEquals("D2 shown protected", 1, snapshot()[D2_PROTECTED])
@@ -94,7 +92,6 @@ abstract class EngineCheck(private val model: AppleModel) {
         assertEquals("D2 shown unprotected", 0, snapshot()[D2_PROTECTED])
 
         assertEquals("eject D2", 0, machine.onEngine { eject(AppleSlots.D2.id) })
-        assertEquals("D2 after eject", DiskStatusCodes.EMPTY, snapshot()[1])
         assertTrue("protecting an empty drive is refused", protect.set(AppleSlots.D2.id, true) < 0)
     }
 
@@ -132,13 +129,11 @@ abstract class EngineCheck(private val model: AppleModel) {
     fun resetLeavesAWorkingMachine() {
         machine.printAndExpect("4*4", "16")
         runBlocking { machine.controller.warmReset() }
-        if (machine.controller.resetStartsDisks) {
-            // A reset that starts the disks boots PromptDisk again, which clears the screen.
-            machine.waitForScreen("the disk booted again", CheckMachine.BOOT_MS) {
-                PromptDisk.atPrompt(it) && !CheckMachine.screenHasLine(it, "16")
-            }
-        } else {
-            machine.waitForScreen("the prompt after Ctrl-Reset", CheckMachine.BOOT_MS, PromptDisk::atPrompt)
+        // Both engines boot PromptDisk again: AppleWin's reset starts the disks,
+        // and the IIgs's Ctrl-Reset did too on the phone (2026-11-07). The boot
+        // clears the screen; keys typed before then are lost.
+        machine.waitForScreen("the disk booted again", CheckMachine.BOOT_MS) {
+            PromptDisk.atPrompt(it) && !CheckMachine.screenHasLine(it, "16")
         }
         machine.printAndExpect("2+3", "5")
     }
@@ -147,7 +142,8 @@ abstract class EngineCheck(private val model: AppleModel) {
         value ?: throw AssertionError("${model.label} has no $what")
 
     private companion object {
-        /** [com.pocket6502.core.MediaActivity.snapshot]'s D2 protected (0/1). */
+        /** [com.pocket6502.core.MediaActivity.snapshot]'s D1 and D2 protected (0/1). */
+        const val D1_PROTECTED = 4
         const val D2_PROTECTED = 5
     }
 }

@@ -31,7 +31,8 @@ import java.util.regex.Pattern
  *
  * It changes settings and adds a save state; check.bat backs up the app's
  * data first and puts it back after. A failed test leaves FAILED-<test>.jpg
- * and .xml (the screen and what could be found on it) in [CHECK_DIR].
+ * and .xml (the screen and what could be found on it) in [CHECK_DIR], and
+ * some leave a DIAG-<what>.jpg from the moment it went wrong.
  */
 @RunWith(AndroidJUnit4::class)
 class AppCheck {
@@ -64,7 +65,8 @@ class AppCheck {
         startIIe()
         setClipboard("PRINT 7*11")
         tap("INPUT")
-        tap("PASTE")
+        // Below HAPTICS: off the bottom of a short screen.
+        scrollToAndTap("PASTE", inList = "SPLIT")
         tapButton("PASTE")
         waitForAppleLine("77", ANSWER_MS)
     }
@@ -91,15 +93,39 @@ class AppCheck {
         waitForAppleLine("88", ANSWER_MS)
     }
 
+    /**
+     * WRITE PROTECT reaches the drive pill. Set as the D1 menu does: that menu
+     * only opens for a disk from the disk folder, and [PromptDisk] isn't one
+     * (tapping D1 opens the library instead).
+     */
     @Test
-    fun drivePillWriteProtectsAndUnprotects() = with(app.tour) {
+    fun writeProtectShowsOnTheDrivePill() = with(app.tour) {
         startIIe()
-        tap("D1")
-        tap("WRITE PROTECT")
+        onEmulator { it.setWriteProtect(AppleSlots.D1.id, true) }
         waitForState("D1 protected") { it.diskActivity.isProtected(AppleSlots.D1.id) }
-        tap("WRITE PROTECT")
+        onEmulator { it.setWriteProtect(AppleSlots.D1.id, false) }
         waitForState("D1 unprotected") { !it.diskActivity.isProtected(AppleSlots.D1.id) }
-        back()
+    }
+
+    /**
+     * A menu row's first tap straight after typing on a hardware keyboard.
+     * Android leaves touch mode on a key press; the IIgs BORDER check's tap
+     * after typing did nothing on the phone (2026-11-07). Here on the IIe,
+     * with a row that opens a page, to tell the two apart.
+     */
+    @Test
+    fun aMenuTapWorksRightAfterHardwareKeys() = with(app.tour) {
+        startIIe()
+        typeOnHardwareKeyboard("PRINT 11")
+        waitForAppleLine("11", ANSWER_MS)
+        tap("VIEW")
+        tap("VIDEO")
+        if (!has("<  VIEW")) {
+            shot("DIAG-video-first-tap", settleMs = 0)
+            throw TourError("VIDEO's first tap after hardware keys did nothing (on screen: ${textsOnScreen()})")
+        }
+        tap(VideoMode.MON.label)
+        waitForState("video ${VideoMode.MON.label}") { it.videoMode == VideoMode.MON }
     }
 
     @Test
@@ -136,10 +162,8 @@ class AppCheck {
             waitForAppleLine(answer, ANSWER_MS)
             if (model.hasBorder) {
                 tap("VIEW")
-                tap("BORDER")
-                waitForState("border hidden") { !it.showBorder }
-                tap("BORDER")
-                waitForState("border shown") { it.showBorder }
+                toggleBorder(shown = false)
+                toggleBorder(shown = true)
                 back()
             }
         }
@@ -172,15 +196,35 @@ class AppCheck {
         tap(row)
     }
 
+    /**
+     * VIEW → BORDER (the menu open) until it's [shown]. A first tap that does
+     * nothing is reported with whether a second one worked, and the screen
+     * right after it (DIAG-border-first-tap): the 2026-11-07 run's didn't.
+     */
+    private fun TourDriver.toggleBorder(shown: Boolean) {
+        val what = if (shown) "border shown" else "border hidden"
+        tap("BORDER", settleMs = 0)
+        if (stateBecomes(STATE_MS) { it.showBorder == shown }) return
+        shot("DIAG-border-first-tap", settleMs = 0)
+        tap("BORDER", settleMs = 0)
+        val second = stateBecomes(STATE_MS) { it.showBorder == shown }
+        throw TourError("BORDER's first tap did nothing ($what wanted); a second tap ${if (second) "worked" else "did nothing too"}")
+    }
+
     private fun TourDriver.state(): EmulatorUiState = onEmulator { it.state.value }
 
-    private fun TourDriver.waitForState(what: String, timeoutMs: Long = STATE_MS, ready: (EmulatorUiState) -> Boolean) {
+    /** Whether the screen state satisfies [ready] within [timeoutMs]. */
+    private fun TourDriver.stateBecomes(timeoutMs: Long, ready: (EmulatorUiState) -> Boolean): Boolean {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
-            if (ready(state())) return
+            if (ready(state())) return true
             settle(POLL_MS)
         }
-        throw TourError("not $what within ${timeoutMs / 1000} s")
+        return false
+    }
+
+    private fun TourDriver.waitForState(what: String, timeoutMs: Long = STATE_MS, ready: (EmulatorUiState) -> Boolean) {
+        if (!stateBecomes(timeoutMs, ready)) throw TourError("not $what within ${timeoutMs / 1000} s (on screen: ${textsOnScreen()})")
     }
 
     private fun setClipboard(text: String) {
