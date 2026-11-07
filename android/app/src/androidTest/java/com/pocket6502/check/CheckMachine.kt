@@ -104,6 +104,20 @@ class CheckMachine : AutoCloseable {
         throw AssertionError("No $what within ${timeoutMs / 1000} s. Screen:\n${last?.joinToString("\n") { it.trimEnd() } ?: "(no text)"}")
     }
 
+    /** Waits for BASIC's prompt on a screen that has stopped changing (a reset or boot is over). */
+    fun waitForSettledPrompt(timeoutMs: Long) {
+        var last: String? = null
+        var since = System.currentTimeMillis()
+        waitForScreen("a settled prompt", timeoutMs) { screen ->
+            val now = System.currentTimeMillis()
+            if (screen != last) {
+                last = screen
+                since = now
+            }
+            PromptDisk.atPrompt(screen) && now - since >= SETTLED_MS
+        }
+    }
+
     /** Types [line] and RETURN on the machine's keyboard, a key at a time. */
     fun type(line: String) {
         val keys = capabilities.keyboard ?: return fail("${model.label} has no keyboard port")
@@ -178,6 +192,8 @@ class CheckMachine : AutoCloseable {
         const val FRAME_MS = 3_000L
         const val POLL_MS = 100L
         const val KEY_MS = 40L
+        /** A screen unchanged this long has finished booting or resetting. */
+        const val SETTLED_MS = 1_500L
 
         fun screenHasLine(screen: String, text: String) = screen.lines().any { it.trim() == text }
     }

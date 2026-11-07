@@ -129,12 +129,10 @@ abstract class EngineCheck(private val model: AppleModel) {
     fun resetLeavesAWorkingMachine() {
         machine.printAndExpect("4*4", "16")
         runBlocking { machine.controller.warmReset() }
-        // Both engines boot PromptDisk again: AppleWin's reset starts the disks,
-        // and the IIgs's Ctrl-Reset did too on the phone (2026-11-07). The boot
-        // clears the screen; keys typed before then are lost.
-        machine.waitForScreen("the disk booted again", CheckMachine.BOOT_MS) {
-            PromptDisk.atPrompt(it) && !CheckMachine.screenHasLine(it, "16")
-        }
+        // AppleWin's reset boots PromptDisk again. The IIgs's Ctrl-Reset has done
+        // both on the phone (2026-11-07): booted it again, or gone back to the
+        // prompt. Either way, keys typed while it's still changing are lost.
+        machine.waitForSettledPrompt(CheckMachine.BOOT_MS)
         machine.printAndExpect("2+3", "5")
     }
 

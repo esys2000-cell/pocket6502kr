@@ -63,7 +63,7 @@ class AppCheck {
     @Test
     fun pasteFromTheClipboard() = with(app.tour) {
         startIIe()
-        setClipboard("PRINT 7*11")
+        setClipboard("PRINT 7*11\n")
         tap("INPUT")
         // Below HAPTICS: off the bottom of a short screen.
         scrollToAndTap("PASTE", inList = "SPLIT")
