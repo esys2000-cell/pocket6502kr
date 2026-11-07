@@ -40,7 +40,7 @@ object RomRepository {
     fun cacheDir(context: Context): File =
         File(context.filesDir, "roms").apply { mkdirs() }
 
-    /** Every ROM's state, the IIgs's too (the ROM screen picks what it lists: RomScreen.listed). */
+    /** Every ROM's state, the IIgs's too. */
     fun statuses(context: Context): List<RomStatus> =
         RomCatalog.statuses(cacheDir(context))
 

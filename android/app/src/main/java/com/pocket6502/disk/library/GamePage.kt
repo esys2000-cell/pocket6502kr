@@ -180,7 +180,7 @@ fun GamePage(
                     ) {
                         Cover(game, picture, stamp)
                         // No picture yet: say how to set one, on the placeholder itself.
-                        if (!hasPicture && game.canStart) {
+                        if (!hasPicture) {
                             Column(
                                 modifier = Modifier
                                     .align(Alignment.BottomStart)
@@ -227,44 +227,39 @@ fun GamePage(
                         fontFamily = Pocket6502FontFamily, fontSize = 11.sp)
 
                     when {
-                        !game.canStart -> Notice("Needs an Apple IIgs. This emulator runs the Apple II, II+ and IIe, so it won't start.")
                         bootTarget?.elsewhere != null -> Notice("The boot disk (${bootRow.label ?: bootRow.fileName}) is in ${bootTarget.elsewhere}.")
                         bootMovedTo != null -> Notice("The boot disk (${game.missingBootLabel}) is on the $bootMovedTo card. Put it back from there, or pick another disk to start from.")
                         game.missingBootLabel != null -> Notice("The boot disk (${game.missingBootLabel}) isn't in this folder. Pick the disk you want to start from.")
                     }
 
                     // Wraps onto a second line when the buttons don't fit,
-                    // so none of them gets squeezed. PROGRAMS ON DISK is here with
-                    // the others, for every card (a IIgs one too, even where it
-                    // can't start: its programs can still be edited).
+                    // so none of them gets squeezed.
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier.padding(top = 4.dp)) {
-                        if (game.canStart) {
-                            if (bootRow != null && bootTarget != null) {
-                                // A guess, or a disk BOOT never starts (one moved onto the card):
-                                // BOOT asks once, listing every disk, and remembers the pick.
-                                Box(Modifier.hintTarget(HintTarget.PAGE_BOOT, enabled = game.bootAsks)) {
-                                    Cta("▶ BOOT", filled = true) {
-                                        if (game.bootAsks) dialog = PageDialog.ChooseDisk(remember = true) else boot(bootTarget)
-                                    }
+                        if (bootRow != null && bootTarget != null) {
+                            // A guess, or a disk BOOT never starts (one moved onto the card):
+                            // BOOT asks once, listing every disk, and remembers the pick.
+                            Box(Modifier.hintTarget(HintTarget.PAGE_BOOT, enabled = game.bootAsks)) {
+                                Cta("▶ BOOT", filled = true) {
+                                    if (game.bootAsks) dialog = PageDialog.ChooseDisk(remember = true) else boot(bootTarget)
                                 }
-                                // Empty for a IIgs game: START A PROGRAM is DOS 3.3's.
-                                if (startRows.isNotEmpty()) Box(Modifier.hintTarget(HintTarget.PAGE_START_PROGRAM)) {
-                                    Cta("▶ START A PROGRAM", filled = false) { dialog = PageDialog.StartProgram }
-                                }
-                            } else {
-                                Cta("▶ BOOT ANOTHER DISK", filled = true) { dialog = PageDialog.ChooseDisk() }
                             }
-                            Box(Modifier.hintTarget(HintTarget.PAGE_LOAD_SAVE)) {
-                                Cta("★ LOAD SAVE", filled = false) { actions.onShowSaves(game) }
+                            // Empty for a IIgs game: START A PROGRAM is DOS 3.3's.
+                            if (startRows.isNotEmpty()) Box(Modifier.hintTarget(HintTarget.PAGE_START_PROGRAM)) {
+                                Cta("▶ START A PROGRAM", filled = false) { dialog = PageDialog.StartProgram }
                             }
+                        } else {
+                            Cta("▶ BOOT ANOTHER DISK", filled = true) { dialog = PageDialog.ChooseDisk() }
+                        }
+                        Box(Modifier.hintTarget(HintTarget.PAGE_LOAD_SAVE)) {
+                            Cta("★ LOAD SAVE", filled = false) { actions.onShowSaves(game) }
                         }
                         Cta("PROGRAMS ON DISK", filled = false) { actions.onEditPrograms(game) }
                     }
                     // The lit ★ BOOT on a row says which disk BOOT starts; only a
                     // guess needs saying here, as BOOT will ask.
-                    if (game.canStart && game.bootAsks && bootRow != null && bootTarget != null) {
+                    if (game.bootAsks && bootRow != null && bootTarget != null) {
                         Text("BOOT asks which disk · or tap ☆ BOOT on one to choose",
                             color = Pocket6502Colors.Amber,
                             fontFamily = Pocket6502FontFamily, fontSize = 10.sp, lineHeight = 12.sp,
@@ -273,7 +268,7 @@ fun GamePage(
                     if (bootBackwards) Box(Modifier.padding(top = 4.dp)) {
                         Notice("This disk is damaged where it came from (its .2mg header is written backwards), so it won't start. Download it again later: a fixed copy starts.")
                     }
-                    if (game.isIIgs && game.canStart) {
+                    if (game.isIIgs) {
                         IigsRomChoice(chosen = game.iigsRom, needs = bootRow?.rom, available = iigsRoms) {
                             library.setIigsRom(game, it)
                         }
@@ -289,7 +284,7 @@ fun GamePage(
             // each, with its own BOOT, and the rows numbered within it.
             val sections = game.releases.ifEmpty { listOf(LibraryRelease(null, "", game.disks)) }
             // The ☆ BOOT a hint points at: the first disk that could boot but doesn't.
-            val firstUnlit = if (!game.canStart) null else sections.flatMap { it.disks }.firstOrNull { d ->
+            val firstUnlit = sections.flatMap { it.disks }.firstOrNull { d ->
                 d in game.bootChoices && !(d.fileName == game.bootDisk && !game.bootAsks)
             }
             sections.forEachIndexed { s, release ->
@@ -299,14 +294,14 @@ fun GamePage(
                         verticalAlignment = Alignment.CenterVertically) {
                         Text(release.name.uppercase(), color = Pocket6502Colors.Amber, fontFamily = Pocket6502FontFamily,
                             fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                        if (game.canStart && start != null) {
+                        if (start != null) {
                             SmallButton("▶ BOOT") { boot(start) }
                         }
                     }
                 }
                 itemsIndexed(release.disks, key = { _, d -> d.fileName + d.present }) { index, disk ->
                 val bootMark = when {
-                    !game.canStart || disk !in game.bootChoices -> null
+                    disk !in game.bootChoices -> null
                     disk.fileName == game.bootDisk && !game.bootAsks -> BootMark.BOOTS
                     else -> BootMark.CAN_BOOT
                 }

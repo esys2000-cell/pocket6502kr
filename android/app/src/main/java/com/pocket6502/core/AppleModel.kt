@@ -1,6 +1,5 @@
 package com.pocket6502.core
 
-import com.pocket6502.BuildConfig
 import com.pocket6502.input.AppleKeyboardFamily
 
 enum class AppleModel(
@@ -21,9 +20,9 @@ enum class AppleModel(
     IIE_ORIGINAL(2, "IIe Original", AppleKeyboardFamily.APPLE_IIE),
     IIE_ENHANCED(3, "IIe Enhanced", AppleKeyboardFamily.APPLE_IIE),
     /**
-     * Runs on KEGS, not AppleWin ([EngineBridge]). Debug builds only for now
-     * (IIGS_DESIGN.md). Its own keyboard family, so it has its own profiles,
-     * and its own speeds (1 MHz, 2.8 MHz, 8 MHz). The picture is shown as
+     * Runs on KEGS, not AppleWin ([EngineBridge]; IIGS_DESIGN.md). Its own
+     * keyboard family, so it has its own profiles, and its own speeds
+     * (1 MHz, 2.8 MHz, 8 MHz). The picture is shown as
      * KEGS draws it: the CRT modes are AppleWin's NTSC colour, which super
      * hi-res doesn't have (IIGS_DESIGN.md sections 4, 8). KEGS has a
      * Mockingboard, switched on in the Control Panel ([Mockingboard.CONTROL_PANEL]).
@@ -49,9 +48,6 @@ enum class AppleModel(
     /** One of the Apple II models AppleWin runs (II, II Plus, IIe), not the IIgs. */
     val isAppleII: Boolean get() = this != IIGS
 
-    /** In SYS → MODEL. The IIgs is in debug builds only until it's done (IIGS_DESIGN.md section 10). */
-    val offered: Boolean get() = isAppleII || BuildConfig.DEBUG
-
     companion object {
         fun fromNativeId(id: Int): AppleModel? = entries.find { it.nativeId == id }
 
@@ -59,9 +55,6 @@ enum class AppleModel(
             fromNativeId(id) ?: DEFAULT
 
         val DEFAULT = IIE_ENHANCED
-
-        /** SYS → MODEL's choices, in order. */
-        val OFFERED: List<AppleModel> get() = entries.filter { it.offered }
 
         /**
          * The machine BOOT starts a library game on: the machine follows the

@@ -81,11 +81,7 @@ fun GameCard(
             .background(Pocket6502Colors.PanelRaised)
             .border(
                 width = 1.dp,
-                color = when {
-                    selected -> Pocket6502Colors.Phosphor
-                    !game.canStart -> Pocket6502Colors.BorderMuted
-                    else -> Pocket6502Colors.Divider
-                },
+                color = if (selected) Pocket6502Colors.Phosphor else Pocket6502Colors.Divider,
                 shape = shape
             )
             .phosphorClickable(onClick = onClick)
@@ -94,7 +90,7 @@ fun GameCard(
             Cover(game, picture, pictureStamp)
             // A IIgs game: an edge in the IIgs colour, over the picture so
             // every card stays the same height.
-            if (game.isIIgs && game.canStart) Box(
+            if (game.isIIgs) Box(
                 Modifier.align(Alignment.TopCenter).fillMaxWidth().height(IIGS_EDGE)
                     .background(Pocket6502Colors.IIgsAccent)
             )
@@ -102,14 +98,14 @@ fun GameCard(
         // Badges sit on a strip under the picture, not on it, so nothing
         // covers the game's title (usually at the top of the screen).
         // Always there and the same height, so every card lines up.
-        BadgeStrip(CardBadges.lengths(game, inDrive), iigsRunnable = game.canStart)
+        BadgeStrip(CardBadges.lengths(game, inDrive))
         Column(modifier = Modifier.padding(horizontal = 7.dp, vertical = 6.dp)) {
             val title = if (game.contains.size > 1) game.contains.joinToString(" · ") else game.title
             // Two lines; a name that doesn't fit scrolls once, then shows "…"
             // (DISK_BROWSER_DESIGN.md section 3). The disk in a drive keeps scrolling.
             Text(
                 text = title,
-                color = if (game.canStart) Pocket6502Colors.Phosphor else Pocket6502Colors.PhosphorMuted,
+                color = Pocket6502Colors.Phosphor,
                 fontFamily = Pocket6502FontFamily,
                 fontSize = 12.sp,
                 lineHeight = 14.sp,
@@ -119,10 +115,9 @@ fun GameCard(
                 overflow = TextOverflow.Ellipsis
             )
             // One info line, always there (empty if there's nothing to say):
-            // the subtitle, else the IIgs note, else tags, else "5 of 8 disks".
+            // the subtitle, else tags, else "5 of 8 disks".
             val info = when {
                 game.subtitle != null -> game.subtitle
-                !game.canStart -> "Needs an Apple IIgs"
                 game.tags.isNotEmpty() -> game.tags.joinToString(" · ")
                 game.missingDisks.isNotEmpty() -> "${game.presentDisks.size} of ${game.disks.size} disks"
                 else -> ""
@@ -175,13 +170,13 @@ fun Cover(game: LibraryGame, picture: java.io.File?, pictureStamp: Long) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(if (game.canStart) bg else Pocket6502Colors.IIgsCoverBg)
+            .background(bg)
             .padding(8.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = name.uppercase(),
-            color = if (game.canStart) fg else Pocket6502Colors.IIgsCoverText,
+            color = fg,
             fontFamily = Pocket6502FontFamily,
             fontSize = if (name.length > 24) 11.sp else 14.sp,
             lineHeight = if (name.length > 24) 13.sp else 17.sp,
@@ -212,7 +207,7 @@ private val STRIP_HEIGHT = 20.dp
  * ([CardBadges], [longestThatFits]).
  */
 @Composable
-private fun BadgeStrip(lengths: List<CardBadges>, iigsRunnable: Boolean) {
+private fun BadgeStrip(lengths: List<CardBadges>) {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     BoxWithConstraints(
@@ -240,9 +235,7 @@ private fun BadgeStrip(lengths: List<CardBadges>, iigsRunnable: Boolean) {
             // Left: the drive and the machine, a gap apart.
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(BADGE_GAP)) {
                 badges.drive?.let { Badge(it, Pocket6502Colors.Amber) }
-                badges.machine?.let {
-                    Badge(it, if (iigsRunnable) Pocket6502Colors.IIgsAccent else Pocket6502Colors.IIgsBadge)
-                }
+                badges.machine?.let { Badge(it, Pocket6502Colors.IIgsAccent) }
             }
             // Right: the count, at least a gap from them.
             badges.count?.let {

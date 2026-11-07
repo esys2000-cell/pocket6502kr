@@ -289,7 +289,7 @@ class ScreenshotTour {
             tapDesc("L STICK settings")
             shot("33-controller-editor")
         },
-        // The IIgs (debug builds), from the IIgs subfolder of the disk folder. Arkanoid
+        // The IIgs, from the IIgs subfolder of the disk folder. Arkanoid
         // with the built-in Mouse profile: a touchpad on the left strip, the button on
         // the right. Then DISK, whose drives have the GS/OS System disk row while the IIgs runs.
         // Started on the IIgs: booting it from a II or IIe changes the keyboard family,

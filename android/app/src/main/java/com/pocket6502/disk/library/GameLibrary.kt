@@ -5,7 +5,6 @@ import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.pocket6502.core.AppleModel
 import com.pocket6502.core.IigsDisk
 import com.pocket6502.core.KegsDiskUnpack
 import com.pocket6502.disk.DiskFormats
@@ -220,11 +219,10 @@ class GameLibrary(private val context: Context, private val scope: CoroutineScop
     /**
      * Gives the disks of [target]'s saved list that have no size theirs, from
      * one listing of the folder (BUILD's), and rebuilds the cards: 3.5" IIgs
-     * disks get their badge without an UPDATE. Only where the IIgs is
-     * offered, the one use of the sizes ([iigsDisks]).
+     * disks get their badge without an UPDATE. The sizes' one use is
+     * [LibraryStore.Snapshot.iigsDisks].
      */
     private suspend fun fillMissingSizes(target: Folder) {
-        if (!AppleModel.IIGS.offered) return
         val listed = withContext(Dispatchers.IO) {
             FolderLister.list(context, target.treeUri, target.documentId)
         }?.filter { !it.isDirectory }?.associate { it.name to it.size } ?: return
@@ -269,7 +267,7 @@ class GameLibrary(private val context: Context, private val scope: CoroutineScop
             )
             progress = 0 to disks.size
             val cat = catalog()
-            val iigs = iigsDisks(snapshot)
+            val iigs = snapshot.iigsDisks()
             // Cards appear as they're ready: group in slices, growing the shown list.
             val names = disks.map { it.name }
             val slice = 400
@@ -458,17 +456,10 @@ class GameLibrary(private val context: Context, private val scope: CoroutineScop
     private suspend fun applySnapshot(target: Folder, snapshot: LibraryStore.Snapshot) {
         val cat = catalog()
         val built = withContext(Dispatchers.Default) {
-            GameGrouper.build(snapshot.files.map { it.first }, cat, edits, iigsDisks(snapshot))
+            GameGrouper.build(snapshot.files.map { it.first }, cat, edits, snapshot.iigsDisks())
         }
         applyFiles(target, snapshot, built)
     }
-
-    /**
-     * The folder's IIgs disks the catalog doesn't know ([IigsDisk]). None
-     * where the IIgs isn't offered: those builds treat every disk as before.
-     */
-    private fun iigsDisks(snapshot: LibraryStore.Snapshot): Set<String> =
-        if (AppleModel.IIGS.offered) snapshot.iigsDisks() else emptySet()
 
     /**
      * Is [game] a IIgs game? For a card the catalog doesn't know, first runs
@@ -480,7 +471,7 @@ class GameLibrary(private val context: Context, private val scope: CoroutineScop
      * and the cards are rebuilt then too if they don't show it yet.
      */
     suspend fun iigsGame(game: LibraryGame): Boolean {
-        if (game.inCatalog || game.isIIgs || !AppleModel.IIGS.offered) return game.isIIgs
+        if (game.inCatalog || game.isIIgs) return game.isIIgs
         val target = folder ?: return false
         val names = game.presentDisks.map { it.fileName }
         val snapshot = withContext(Dispatchers.IO) {
@@ -498,7 +489,7 @@ class GameLibrary(private val context: Context, private val scope: CoroutineScop
                 updated
             }
         } ?: return false
-        val iigsDisks = iigsDisks(snapshot)
+        val iigsDisks = snapshot.iigsDisks()
         val isIIgs = names.any { it.lowercase() in iigsDisks }
         if (isIIgs && folder == target) applySnapshot(target, snapshot)
         return isIIgs

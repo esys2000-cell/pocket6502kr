@@ -291,8 +291,8 @@ fun ProfileFamilyTabs(
     }
 }
 
-/** The PROFILES tabs: the IIgs's appears where the IIgs is offered (debug builds, for now). */
-private val PROFILE_FAMILIES = keyboardFamiliesOf(AppleModel.OFFERED)
+/** The PROFILES tabs, one per keyboard family. */
+private val PROFILE_FAMILIES = keyboardFamiliesOf(AppleModel.entries)
 
 @Composable
 private fun ProfileFamilyTab(

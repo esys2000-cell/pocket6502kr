@@ -609,7 +609,7 @@ private fun SystemMenuContent(
         }
         SystemMenuPage.MODEL -> {
             CommandMenuItem("<  SYSTEM") { onPageChange(SystemMenuPage.ROOT) }
-            AppleModel.OFFERED.forEach { model ->
+            AppleModel.entries.forEach { model ->
                 CommandMenuItem(
                     label = model.label,
                     value = if (model == emuState.appleModel) "ACTIVE" else ""

@@ -143,8 +143,8 @@ internal fun ScreenOverlays(
     }
     SlideOverlay(visible = emuState.showRomSetup) {
         RomSetupOverlay(
-            models = AppleModel.OFFERED.map { RomSetupModel(it.nativeId, it.label) },
-            statuses = RomScreen.listed(emuState.romStatuses),
+            models = AppleModel.entries.map { RomSetupModel(it.nativeId, it.label) },
+            statuses = emuState.romStatuses,
             bundledRomsAvailable = BuildConfig.BUNDLED_ROMS,
             folderLabel = emuState.romFolder?.let { Uri.parse(it).lastPathSegment }?.let { segment ->
                 segment.substringAfter(':', segment)

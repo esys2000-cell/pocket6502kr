@@ -101,16 +101,4 @@ class RomScreen(
         ) }
         return check
     }
-
-    companion object {
-        /**
-         * What the ROM screen lists of [statuses] (every ROM): a ROM made for
-         * particular models only while one of them is on offer
-         * ([AppleModel.offered]), so the IIgs ROMs stay off it while the IIgs is.
-         */
-        fun listed(statuses: List<RomStatus>): List<RomStatus> = statuses.filter { status ->
-            val models = status.spec.models
-            models.isEmpty() || models.any { AppleModel.fromNativeId(it)?.offered == true }
-        }
-    }
 }

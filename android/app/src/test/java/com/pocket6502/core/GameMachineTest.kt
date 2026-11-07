@@ -1,8 +1,6 @@
 package com.pocket6502.core
 
-import com.pocket6502.BuildConfig
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** The machine follows the game: which model BOOT starts a library game on. */
@@ -31,12 +29,5 @@ class GameMachineTest {
     @Test
     fun onlyTheIigsIsNotAnAppleII() {
         assertEquals(listOf(AppleModel.IIGS), AppleModel.entries.filter { !it.isAppleII })
-    }
-
-    @Test
-    fun theIigsIsOfferedInDebugBuildsOnly() {
-        assertEquals(BuildConfig.DEBUG, AppleModel.IIGS.offered)
-        assertEquals(BuildConfig.DEBUG, AppleModel.IIGS in AppleModel.OFFERED)
-        for (model in appleIIModels) assertTrue("$model is always offered", model.offered)
     }
 }

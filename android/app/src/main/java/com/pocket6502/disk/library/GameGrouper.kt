@@ -1,6 +1,5 @@
 package com.pocket6502.disk.library
 
-import com.pocket6502.core.AppleModel
 import com.pocket6502.disk.DiskSetMatcher
 import com.pocket6502.roms.IigsRom
 
@@ -62,13 +61,6 @@ data class LibraryGame(
     /** The IIgs ROM the user chose for this IIgs game; null: AUTO, and always for an Apple II game. */
     val iigsRom: IigsRom? = null
 ) {
-    /**
-     * BOOT can start it in this build: any Apple II game, and a IIgs game
-     * where the IIgs is offered ([AppleModel.offered]). BOOT picks the
-     * machine ([AppleModel.forGame]).
-     */
-    val canStart: Boolean get() = !isIIgs || AppleModel.IIGS.offered
-
     /**
      * The IIgs ROM BOOT starts [fileName] (one of its disks) on: the one the
      * user chose, else the one that disk's release only runs on (the
