@@ -20,37 +20,15 @@ data class RomImportResult(
     val statuses: List<RomStatus>
 )
 
-object RomRepository {
-    /** No ROM is bigger than this (the IIgs ROM 03, 256 KB); a larger file isn't copied in full. */
-    internal const val MAX_ROM_BYTES = 256L * 1024
+/** The app's copies of [catalog]'s ROMs, imported from the user's ROM folder. */
+class RomRepository(private val context: Context, private val catalog: RomCatalog) {
+    val cacheDir: File get() = cacheDir(context)
 
-    /** Copies up to [maxBytes]; false (stopping early) if [input] has more. */
-    internal fun copyAtMost(input: java.io.InputStream, output: java.io.OutputStream, maxBytes: Long): Boolean {
-        val buffer = ByteArray(8 * 1024)
-        var total = 0L
-        while (true) {
-            val read = input.read(buffer)
-            if (read < 0) return true
-            total += read
-            if (total > maxBytes) return false
-            output.write(buffer, 0, read)
-        }
-    }
+    /** Every ROM's state. */
+    fun statuses(): List<RomStatus> = catalog.statuses(cacheDir)
 
-    fun cacheDir(context: Context): File =
-        File(context.filesDir, "roms").apply { mkdirs() }
-
-    /** Every ROM's state, the IIgs's too. */
-    fun statuses(context: Context): List<RomStatus> =
-        RomCatalog.statuses(cacheDir(context))
-
-    fun missingFor(
-        context: Context,
-        modelId: Int,
-        hardDisk: Boolean,
-        iigsRom: IigsRom? = null
-    ): List<RomStatus> =
-        RomCatalog.missingFor(cacheDir(context), modelId, hardDisk, iigsRom)
+    fun missingFor(modelId: Int, hardDisk: Boolean, choice: RomChoice? = null): List<RomStatus> =
+        catalog.missingFor(cacheDir, modelId, hardDisk, choice)
 
     /**
      * Makes the ROM cache match the user's ROM folder. Never wipes ROMs it
@@ -60,7 +38,7 @@ object RomRepository {
      * can't be read keeps its earlier copy too. Only a readable folder that
      * no longer has a given ROM removes it.
      */
-    suspend fun importFolder(context: Context, uri: Uri): RomImportResult =
+    suspend fun importFolder(uri: Uri): RomImportResult =
         withContext(Dispatchers.IO) {
             val root = DocumentFile.fromTreeUri(context, uri)
                 ?: error("Could not open ROM folder")
@@ -69,20 +47,20 @@ object RomRepository {
             } catch (e: Exception) {
                 null
             } ?: error("The ROM folder can't be read. Choose it again in ROMS.")
-            val destination = cacheDir(context)
+            val destination = cacheDir
             val imported = mutableListOf<String>()
             val issues = mutableListOf<RomImportIssue>()
             val documentsByName = listing
                 .filter { runCatching { it.isFile }.getOrDefault(false) }
                 .mapNotNull { document ->
-                    RomCatalog.find(document.name)?.let { spec -> spec to document }
+                    catalog.find(document.name)?.let { spec -> spec to document }
                 }
                 .associateBy({ it.first.canonicalName }, { it.second })
-            if (documentsByName.isEmpty() && RomCatalog.specs.any { File(destination, it.canonicalName).exists() }) {
+            if (documentsByName.isEmpty() && catalog.specs.any { File(destination, it.canonicalName).exists() }) {
                 throw RomFolderEmptyException()
             }
 
-            RomCatalog.specs.forEach { spec ->
+            catalog.specs.forEach { spec ->
                     val target = File(destination, spec.canonicalName)
                     val document = documentsByName[spec.canonicalName]
                     if (document == null) {
@@ -138,9 +116,30 @@ object RomRepository {
             RomImportResult(
                 imported = imported,
                 issues = issues,
-                statuses = RomCatalog.statuses(destination)
+                statuses = catalog.statuses(destination)
             )
         }
+
+    companion object {
+        /** No ROM is bigger than this (the IIgs ROM 03, 256 KB); a larger file isn't copied in full. */
+        internal const val MAX_ROM_BYTES = 256L * 1024
+
+        /** Copies up to [maxBytes]; false (stopping early) if [input] has more. */
+        internal fun copyAtMost(input: java.io.InputStream, output: java.io.OutputStream, maxBytes: Long): Boolean {
+            val buffer = ByteArray(8 * 1024)
+            var total = 0L
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) return true
+                total += read
+                if (total > maxBytes) return false
+                output.write(buffer, 0, read)
+            }
+        }
+
+        fun cacheDir(context: Context): File =
+            File(context.filesDir, "roms").apply { mkdirs() }
+    }
 }
 
 /** The ROM folder opened but has no ROM files; the earlier copies are kept. */

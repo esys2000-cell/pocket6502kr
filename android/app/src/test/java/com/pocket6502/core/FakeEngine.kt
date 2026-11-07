@@ -1,7 +1,7 @@
 package com.pocket6502.core
 
 import android.graphics.Bitmap
-import com.pocket6502.roms.IigsRom
+import com.pocket6502.roms.RomChoice
 import com.pocket6502.words.ScreenArea
 
 /**
@@ -24,10 +24,10 @@ open class FakeEngine(resetStartsMedia: Boolean = true) : Engine {
     }
 
     /** The IIgs ROM the last machine was started on. */
-    var initIigsRom: IigsRom? = null
+    var initIigsRom: RomChoice? = null
     override fun start(start: EngineStart): Int {
         record("init")
-        initIigsRom = start.iigsRom
+        initIigsRom = start.romChoice
         return initResult
     }
     override fun run() { record("run"); running = true }

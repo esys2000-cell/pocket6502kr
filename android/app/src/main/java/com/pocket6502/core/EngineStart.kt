@@ -1,6 +1,6 @@
 package com.pocket6502.core
 
-import com.pocket6502.roms.IigsRom
+import com.pocket6502.roms.RomChoice
 
 /** What [Engine.start] starts: a model, its media and settings. */
 class EngineStart(
@@ -13,8 +13,8 @@ class EngineStart(
     val protectedSlots: List<MediaSlot> = emptyList(),
     /** For the family's own engines only; shared code passes it through ([FamilyStart]). */
     val familyStart: FamilyStart? = null,
-    /** The ROM the IIgs starts on (already chosen: [IigsRom.auto] when no game did); null on the Apple II. */
-    val iigsRom: IigsRom? = null
+    /** The alternative ROM the model starts on (AUTO's when nothing chose); null for a model with none. */
+    val romChoice: RomChoice? = null
 )
 
 /**

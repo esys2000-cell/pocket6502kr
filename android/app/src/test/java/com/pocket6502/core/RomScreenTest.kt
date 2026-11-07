@@ -1,5 +1,7 @@
 package com.pocket6502.core
 
+import com.pocket6502.roms.RomChoice
+import com.pocket6502.roms.RomKind
 import com.pocket6502.roms.RomSpec
 import com.pocket6502.roms.RomStatus
 import com.pocket6502.roms.RomValidationState
@@ -11,14 +13,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RomScreenTest {
-    private val apple2e = RomSpec("Apple2e.rom", 16_384, "x", bundled = true)
+    private val apple2e = RomSpec("Apple2e.rom", 16_384, "x", setOf(AppleModel.IIE_ORIGINAL.storedId), "IIe ORIGINAL", RomKind.MACHINE, bundled = true)
     private val valid = RomStatus(apple2e, RomValidationState.VALID)
     private val missing = RomStatus(apple2e, RomValidationState.MISSING)
 
     private val roms = object : RomSource, RomFiles {
         var have = false
         override var bundled = false
-        override fun missingFor(modelId: Int, hardDisk: Boolean, iigsRom: com.pocket6502.roms.IigsRom?) =
+        override fun missingFor(modelId: Int, hardDisk: Boolean, choice: RomChoice?) =
             if (have) emptyList() else listOf(missing)
         override fun statuses() = listOf(if (have) valid else missing)
 
@@ -36,7 +38,7 @@ class RomScreenTest {
     private val ui = UiFeedback(EmulatorUiState())
     /** Imports queued as the ViewModel would (in machine.exclusive), run when the test says. */
     private val queued = mutableListOf<suspend () -> Unit>()
-    private val screen = RomScreen(ui, roms, roms, exclusive = { queued += it })
+    private val screen = RomScreen(ui, roms, roms, AppleRoms.catalog, exclusive = { queued += it })
 
     private fun runQueued() = runBlocking { queued.forEach { it() }; queued.clear() }
 

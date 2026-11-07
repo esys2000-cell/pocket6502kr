@@ -86,7 +86,7 @@ data class GameBookmark(
     /** File names of that game's disks, to tell its own disks from others. */
     val gameDisks: List<String>? = null,
     /**
-     * The IIgs ROM the save was made on ([com.pocket6502.roms.IigsRom.label]:
+     * The IIgs ROM the save was made on ([com.pocket6502.core.IigsRom.label]:
      * "03", "01"), so it loads on that ROM. Null for Apple II saves and
      * IIgs saves from before this was recorded (they start on AUTO).
      */

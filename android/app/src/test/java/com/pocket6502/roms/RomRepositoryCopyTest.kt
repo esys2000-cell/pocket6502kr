@@ -1,5 +1,7 @@
 package com.pocket6502.roms
 
+import com.pocket6502.core.AppleRoms
+
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -11,7 +13,7 @@ class RomRepositoryCopyTest {
 
     @Test
     fun everyRomFitsTheCopyLimit() {
-        assertTrue(RomCatalog.specs.all { it.size <= RomRepository.MAX_ROM_BYTES })
+        assertTrue(AppleRoms.catalog.specs.all { it.size <= RomRepository.MAX_ROM_BYTES })
     }
 
     @Test

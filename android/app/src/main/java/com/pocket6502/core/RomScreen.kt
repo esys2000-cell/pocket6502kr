@@ -1,6 +1,6 @@
 package com.pocket6502.core
 
-import com.pocket6502.roms.IigsRom
+import com.pocket6502.roms.RomChoice
 import com.pocket6502.roms.RomCatalog
 import com.pocket6502.roms.RomStatus
 
@@ -14,21 +14,24 @@ class RomScreen(
     private val ui: UiFeedback,
     private val source: RomSource,
     private val files: RomFiles,
+    private val catalog: RomCatalog,
     /**
      * Runs a ROM import in [MachineController.exclusive], so it never
      * rewrites ROM files while a boot reads them.
      */
     private val exclusive: (suspend () -> Unit) -> Unit
 ) : BootRoms {
-    private val setup = RomSetup(source)
+    private val setup = RomSetup(source, catalog)
 
-    override fun missing(modelId: Int, hardDisk: Boolean, iigsRom: IigsRom?): List<RomStatus> =
-        setup.missingFor(modelId, hardDisk, iigsRom)
+    override fun missing(modelId: Int, hardDisk: Boolean, choice: RomChoice?): List<RomStatus> =
+        setup.missingFor(modelId, hardDisk, choice)
 
-    override fun iigsRoms(): Set<IigsRom> = IigsRom.availableIn(source.statuses())
+    override fun choicesFor(modelId: Int): List<RomChoice> = catalog.choicesFor(modelId)
+
+    override fun autoChoice(modelId: Int): RomChoice? = catalog.autoChoice(modelId, source.statuses())
 
     override fun directoryFor(modelId: Int): String? =
-        if (RomCatalog.allBuiltIn(modelId, hardDisk = true, source.bundled)) null else files.directory
+        if (catalog.allBuiltIn(modelId, hardDisk = true, source.bundled)) null else files.directory
 
     override fun showSetup(message: String) = show(message)
 
@@ -86,7 +89,7 @@ class RomScreen(
     override suspend fun beforeBoot(modelId: Int, hardDisk: Boolean): RomSetup.BootCheck {
         val reimport: (suspend () -> List<RomStatus>)? =
             ui.current.romFolder?.let { folder -> suspend { files.importFolder(folder) } }
-        val rescanning = reimport != null && !RomCatalog.allBuiltIn(modelId, hardDisk, source.bundled)
+        val rescanning = reimport != null && !catalog.allBuiltIn(modelId, hardDisk, source.bundled)
         if (rescanning) ui.update { it.copy(romSetupBusy = true) }
         val check = setup.beforeBoot(modelId, hardDisk, reimport)
         ui.update { s -> s.copy(

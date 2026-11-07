@@ -1,7 +1,7 @@
 package com.pocket6502.disk.library
 
 import com.pocket6502.disk.DiskSetMatcher
-import com.pocket6502.roms.IigsRom
+import com.pocket6502.core.IigsRom
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

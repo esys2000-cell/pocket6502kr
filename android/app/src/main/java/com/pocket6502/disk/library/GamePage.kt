@@ -21,7 +21,7 @@ import com.pocket6502.hints.HintTarget
 import com.pocket6502.hints.hintTarget
 import com.pocket6502.core.AutoStart
 import com.pocket6502.disk.RunningGame
-import com.pocket6502.roms.IigsRom
+import com.pocket6502.core.IigsRom
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable

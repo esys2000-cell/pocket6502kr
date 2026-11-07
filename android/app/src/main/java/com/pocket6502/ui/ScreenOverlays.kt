@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.pocket6502.BuildConfig
 import com.pocket6502.core.AppleModel
+import com.pocket6502.core.AppleRoms
 import com.pocket6502.core.EmulatorUiState
 import com.pocket6502.core.EmulatorViewModel
 import com.pocket6502.custominput.ControllerFoundDialog
@@ -143,6 +144,7 @@ internal fun ScreenOverlays(
     SlideOverlay(visible = emuState.showRomSetup) {
         RomSetupOverlay(
             models = AppleModel.entries.map { RomSetupModel(it.nativeId, it.label) },
+            catalog = AppleRoms.catalog,
             statuses = emuState.romStatuses,
             bundledRomsAvailable = BuildConfig.BUNDLED_ROMS,
             folderLabel = emuState.romFolder?.let { Uri.parse(it).lastPathSegment }?.let { segment ->

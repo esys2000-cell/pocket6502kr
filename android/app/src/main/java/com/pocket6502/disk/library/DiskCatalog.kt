@@ -1,7 +1,7 @@
 package com.pocket6502.disk.library
 
 import android.content.Context
-import com.pocket6502.roms.IigsRom
+import com.pocket6502.core.IigsRom
 import org.json.JSONObject
 
 /**

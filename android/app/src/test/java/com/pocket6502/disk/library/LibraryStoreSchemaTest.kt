@@ -1,6 +1,6 @@
 package com.pocket6502.disk.library
 
-import com.pocket6502.roms.IigsRom
+import com.pocket6502.core.IigsRom
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Test

@@ -24,7 +24,7 @@ import com.pocket6502.disk.library.GameLibraryPane
 import com.pocket6502.disk.library.LibraryActions
 import com.pocket6502.disk.library.LibraryGame
 import com.pocket6502.disk.library.ProgramsOnDiskScreen
-import com.pocket6502.roms.IigsRom
+import com.pocket6502.core.IigsRom
 import com.pocket6502.ui.components.SlideOverlay
 
 /**
@@ -68,7 +68,7 @@ fun DiskBrowserContent(
                 uri = uri.toString(), name = name, folderPath = path.joinToString("/"),
                 hardDisk = game.isHardDisk, keepDrives = keep,
                 title = game.fullTitle, gameDisks = game.disks.map { it.fileName }.toSet(),
-                isIIgsGame = iigs, familyStart = start, iigsRom = game.iigsRomFor(name)
+                isIIgsGame = iigs, familyStart = start, romChoice = game.iigsRomFor(name)
             ))
             browser.close()
         }

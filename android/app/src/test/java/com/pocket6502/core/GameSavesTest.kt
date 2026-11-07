@@ -2,7 +2,6 @@ package com.pocket6502.core
 
 import com.pocket6502.disk.GameBookmark
 import com.pocket6502.disk.RunningGame
-import com.pocket6502.roms.IigsRom
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -140,7 +139,7 @@ class GameSavesTest {
         assertTrue("loadState" in engine.calls)
         assertEquals(200, ui.current.speedPercent)
         assertEquals(RunningGame(null, "Gate.2mg", null), ui.current.runningGame)
-        assertEquals("a save from before the ROM was recorded starts on AUTO's", IigsRom.ROM_03, machine.iigsRom)
+        assertEquals("a save from before the ROM was recorded starts on AUTO's", IigsRom.ROM_03, machine.romChoice)
         assertEquals(listOf("b1"), list.played)
         assertEquals("", ui.current.errorMsg)
     }
@@ -150,7 +149,7 @@ class GameSavesTest {
     fun aSaveStateStartsOnTheIigsRomItWasMadeOn() = runBlocking {
         saves.launch(saveState().copy(iigsRom = IigsRom.ROM_01.label), allowRollback = false, confirmedMissing = emptyList())
         assertEquals(IigsRom.ROM_01, engine.initIigsRom)
-        assertEquals(IigsRom.ROM_01, machine.iigsRom)
+        assertEquals(IigsRom.ROM_01, machine.romChoice)
     }
 
     /** A save made with no game running (only its disks) still starts on its ROM. */

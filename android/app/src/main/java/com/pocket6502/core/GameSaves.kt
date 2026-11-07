@@ -1,7 +1,6 @@
 package com.pocket6502.core
 
 import com.pocket6502.disk.GameBookmark
-import com.pocket6502.roms.IigsRom
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -278,7 +277,7 @@ class GameSaves(
         }
         val settings = SavedSettings(
             appleModelId = s.appleModel.nativeId,
-            iigsRom = machine.iigsRom,
+            romChoice = machine.romChoice,
             videoModeIndex = s.videoMode.nativeIndex,
             videoShaderId = s.videoShader.id,
             speedPercent = s.speedPercent,

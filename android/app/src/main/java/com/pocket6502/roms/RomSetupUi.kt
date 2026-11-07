@@ -41,6 +41,7 @@ data class RomSetupModel(val id: Int, val label: String)
 fun RomSetupOverlay(
     /** The models SYS → MODEL offers, in its order. */
     models: List<RomSetupModel>,
+    catalog: RomCatalog,
     statuses: List<RomStatus>,
     bundledRomsAvailable: Boolean,
     folderLabel: String?,
@@ -53,24 +54,14 @@ fun RomSetupOverlay(
 ) {
     val context = LocalContext.current
     fun modelIsReady(modelId: Int): Boolean =
-        RomCatalog.readyFor(modelId, statuses, bundledRomsAvailable)
+        catalog.readyFor(modelId, statuses, bundledRomsAvailable)
     fun isBuiltIn(status: RomStatus): Boolean = bundledRomsAvailable && status.spec.bundled
     fun isUsable(status: RomStatus): Boolean = isBuiltIn(status) || status.state == RomValidationState.VALID
-    val statusGroups = listOf(
-        "MACHINE ROMS" to statuses.filter {
-            it.spec.models.isNotEmpty() && "Video" !in it.spec.canonicalName
-        },
-        "CHARACTER ROMS" to statuses.filter {
-            "Video" in it.spec.canonicalName
-        },
-        "CONTROLLER FIRMWARE" to statuses.filter {
-            it.spec.models.isEmpty()
-        }
-    )
+    val statusGroups = RomKind.entries.map { kind -> kind.section to statuses.filter { it.spec.kind == kind } }
     // The "why it's red" hint: the first ROM, in screen order, that can't be used.
     val firstUnusable = statusGroups.flatMap { it.second }
         .firstOrNull { !isUsable(it) }?.spec?.canonicalName
-    val firstIigs = statusGroups.flatMap { it.second }.firstOrNull { RomCatalog.isIigs(it.spec) }?.spec?.canonicalName
+    val firstChoice = statusGroups.flatMap { it.second }.firstOrNull { it.spec.choice != null }?.spec?.canonicalName
 
     Box(
         modifier = Modifier
@@ -231,7 +222,7 @@ fun RomSetupOverlay(
                         modifier = Modifier
                             .fillMaxWidth()
                             .hintTarget(HintTarget.ROM_UNUSABLE_ROW, enabled = status.spec.canonicalName == firstUnusable)
-                            .hintTarget(HintTarget.ROM_IIGS_ROW, enabled = status.spec.canonicalName == firstIigs)
+                            .hintTarget(HintTarget.ROM_IIGS_ROW, enabled = status.spec.canonicalName == firstChoice)
                             .background(Pocket6502Colors.Panel, RoundedCornerShape(5.dp))
                             .border(
                                 1.dp,
@@ -251,7 +242,7 @@ fun RomSetupOverlay(
                                 fontSize = 12.sp
                             )
                             Text(
-                                "${status.spec.size} bytes · ${status.spec.usageLabel()}",
+                                "${status.spec.size} bytes · ${status.spec.usage}",
                                 color = Pocket6502Colors.PhosphorMuted,
                                 fontFamily = Pocket6502FontFamily,
                                 fontSize = 9.sp
@@ -302,20 +293,4 @@ private fun RomValidationState.displayLabel(): String = when (this) {
     RomValidationState.INVALID_SIZE -> "WRONG SIZE"
     RomValidationState.INVALID_HASH -> "WRONG HASH"
     RomValidationState.VALID -> "PRESENT"
-}
-
-private fun RomSpec.usageLabel(): String = IigsRom.forFile(canonicalName)
-    ?.let { "APPLE IIgs · ROM ${it.label}" }
-    ?: appleIIUsageLabel()
-
-private fun RomSpec.appleIIUsageLabel(): String = when {
-    requiredForFloppy -> "II AND IIe · FLOPPY"
-    requiredForHardDisk -> "II AND IIe · HARD DISK"
-    models == setOf(0) -> "APPLE II"
-    models == setOf(1) -> "APPLE II PLUS"
-    models == setOf(2) -> "IIe ORIGINAL"
-    models == setOf(3) -> "IIe ENHANCED"
-    models == setOf(0, 1) -> "APPLE II / II PLUS"
-    models == setOf(2, 3) -> "IIe ORIGINAL / IIe ENHANCED"
-    else -> "OPTIONAL"
 }

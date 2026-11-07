@@ -1,6 +1,6 @@
 package com.pocket6502.core
 
-import com.pocket6502.roms.IigsRom
+import com.pocket6502.roms.RomChoice
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -91,7 +91,7 @@ class MachineController(
      * Kept after it stops, so starting again from the drives stays on it.
      */
     @Volatile
-    var iigsRom: IigsRom? = null
+    var romChoice: RomChoice? = null
         private set
 
     // --- Pause ---
@@ -211,7 +211,7 @@ class MachineController(
         alive = true
         startedWith = start.media.keys
         resetStartsDisks = engine.capabilities.resetStartsMedia
-        iigsRom = start.iigsRom
+        romChoice = start.romChoice
         // Pick up any pause change made while the thread was starting.
         applyPause()
         return StartResult.Started(warnings)

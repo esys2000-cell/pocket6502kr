@@ -4,7 +4,8 @@ import android.content.Context
 import android.net.Uri
 import com.pocket6502.BuildConfig
 import com.pocket6502.core.settings.PreferencesManager
-import com.pocket6502.roms.IigsRom
+import com.pocket6502.roms.RomChoice
+import com.pocket6502.roms.RomCatalog
 import com.pocket6502.roms.RomRepository
 import com.pocket6502.roms.RomStatus
 
@@ -25,15 +26,16 @@ interface RomFiles {
 }
 
 /** [RomSource] and [RomFiles] on [RomRepository] and the app's settings. */
-class AppRoms(private val context: Context, private val prefs: PreferencesManager) : RomSource, RomFiles {
+class AppRoms(context: Context, catalog: RomCatalog, private val prefs: PreferencesManager) : RomSource, RomFiles {
+    private val repository = RomRepository(context, catalog)
     override val bundled = BuildConfig.BUNDLED_ROMS
-    override fun missingFor(modelId: Int, hardDisk: Boolean, iigsRom: IigsRom?) =
-        RomRepository.missingFor(context, modelId, hardDisk, iigsRom)
-    override fun statuses() = RomRepository.statuses(context)
+    override fun missingFor(modelId: Int, hardDisk: Boolean, choice: RomChoice?) =
+        repository.missingFor(modelId, hardDisk, choice)
+    override fun statuses() = repository.statuses()
 
     override var folder: String?
         get() = prefs.romFolderUri?.toString()
         set(value) { prefs.romFolderUri = value?.let(Uri::parse) }
-    override suspend fun importFolder(folder: String) = RomRepository.importFolder(context, Uri.parse(folder)).statuses
-    override val directory: String get() = RomRepository.cacheDir(context).absolutePath
+    override suspend fun importFolder(folder: String) = repository.importFolder(Uri.parse(folder)).statuses
+    override val directory: String get() = repository.cacheDir.absolutePath
 }

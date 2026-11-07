@@ -7,7 +7,7 @@ import java.io.File
 import java.security.MessageDigest
 import com.pocket6502.core.AutoStart
 import com.pocket6502.core.IigsDisk
-import com.pocket6502.roms.IigsRom
+import com.pocket6502.core.IigsRom
 
 /**
  * What the app keeps per disk folder, in app storage (never in the folder):

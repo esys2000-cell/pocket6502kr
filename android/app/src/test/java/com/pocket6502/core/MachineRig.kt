@@ -1,7 +1,6 @@
 package com.pocket6502.core
 
-import com.pocket6502.roms.IigsRom
-import com.pocket6502.roms.RomCatalog
+import com.pocket6502.roms.RomChoice
 import com.pocket6502.roms.RomStatus
 import com.pocket6502.roms.RomValidationState
 import kotlinx.coroutines.CoroutineScope
@@ -18,22 +17,23 @@ class FakeBootRoms : BootRoms {
     var missing = emptyList<RomStatus>()
     /** The IIgs ROMs in the ROM folder. */
     var iigsRoms: Set<IigsRom> = IigsRom.entries.toSet()
-    /** Each [missing] check's IIgs ROM (null: either). */
-    val romsAsked = mutableListOf<IigsRom?>()
+    /** Each [missing] check's ROM choice (null: any). */
+    val romsAsked = mutableListOf<RomChoice?>()
     val setups = mutableListOf<String>()
 
     /** Makes one ROM missing. */
-    fun missingOne(): RomStatus = RomStatus(RomCatalog.specs.first(), RomValidationState.MISSING).also { missing = listOf(it) }
+    fun missingOne(): RomStatus = RomStatus(AppleRoms.catalog.specs.first(), RomValidationState.MISSING).also { missing = listOf(it) }
 
     override suspend fun beforeBoot(modelId: Int, hardDisk: Boolean) = RomSetup.BootCheck(canBoot, warning)
-    override fun missing(modelId: Int, hardDisk: Boolean, iigsRom: IigsRom?): List<RomStatus> {
-        romsAsked += iigsRom
-        // A chosen IIgs ROM that isn't in the folder is missing, as RomCatalog says.
-        val chosenMissing = iigsRom?.takeIf { it !in iigsRoms }
-            ?.let { RomStatus(RomCatalog.find(it.fileName)!!, RomValidationState.MISSING) }
+    override fun missing(modelId: Int, hardDisk: Boolean, choice: RomChoice?): List<RomStatus> {
+        romsAsked += choice
+        // A chosen ROM that isn't in the folder is missing, as RomCatalog says.
+        val chosenMissing = choice?.takeIf { it !in iigsRoms }
+            ?.let { RomStatus(AppleRoms.catalog.find(it.fileName)!!, RomValidationState.MISSING) }
         return missing + listOfNotNull(chosenMissing)
     }
-    override fun iigsRoms() = iigsRoms
+    override fun choicesFor(modelId: Int) = AppleRoms.catalog.choicesFor(modelId)
+    override fun autoChoice(modelId: Int) = choicesFor(modelId).firstOrNull { it in iigsRoms }
     override fun showSetup(message: String) { setups += message }
     override fun directoryFor(modelId: Int): String? = null
 }

@@ -73,7 +73,7 @@ class CheckMachine : AutoCloseable {
                             audioMuted = true,
                             showBorder = showBorder
                         ),
-                        iigsRom = CheckRoms.iigsRom(model)
+                        romChoice = CheckRoms.romChoice(model)
                     )
                 )
             }

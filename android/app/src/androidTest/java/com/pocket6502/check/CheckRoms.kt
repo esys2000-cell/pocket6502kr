@@ -2,23 +2,25 @@ package com.pocket6502.check
 
 import androidx.test.platform.app.InstrumentationRegistry
 import com.pocket6502.core.AppleModel
-import com.pocket6502.roms.IigsRom
+import com.pocket6502.core.AppleRoms
+import com.pocket6502.roms.RomChoice
 import com.pocket6502.roms.RomRepository
 import org.junit.Assume.assumeTrue
 import java.io.File
 
 /** The ROMs on the phone: a check on a model without them is skipped, not failed. */
 object CheckRoms {
-    private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
+    private val repository by lazy {
+        RomRepository(InstrumentationRegistry.getInstrumentation().targetContext, AppleRoms.catalog)
+    }
 
-    val directory: File get() = RomRepository.cacheDir(context)
+    val directory: File get() = repository.cacheDir
 
-    /** The IIgs ROM a IIgs starts on when no game chose one (AUTO); null on the Apple II. */
-    fun iigsRom(model: AppleModel): IigsRom? =
-        if (model == AppleModel.IIGS) IigsRom.auto(IigsRom.entries.filterTo(HashSet()) { File(directory, it.fileName).isFile }) else null
+    /** The ROM choice [model] starts on when no game chose one (AUTO); null for a model with none. */
+    fun romChoice(model: AppleModel): RomChoice? = AppleRoms.catalog.autoChoice(model.storedId, repository.statuses())
 
     fun assume(model: AppleModel) {
-        val missing = RomRepository.missingFor(context, model.nativeId, hardDisk = false, iigsRom = iigsRom(model))
+        val missing = repository.missingFor(model.storedId, hardDisk = false, choice = romChoice(model))
         assumeTrue("${model.label}: no ROM ${missing.joinToString { it.spec.canonicalName }}", missing.isEmpty())
     }
 }

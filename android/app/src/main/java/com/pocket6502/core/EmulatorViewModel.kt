@@ -136,7 +136,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     private val diskSlots = app.diskSlotManager
     private val hapticsStore = AppHapticsStore(prefs)
     private val buzzer: Buzzer = TouchHaptics(application)
-    private val appRoms = AppRoms(application, prefs)
+    private val appRoms = AppRoms(application, AppleRoms.catalog, prefs)
 
     /** The native emulator: AppleWin or KEGS, whichever runs the machine started last ([AppleEngines]). */
     private val engine: Engine = AppleEngines.switch()
@@ -276,7 +276,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     val machineSettings = MachineSettingsUi(ui, machine, settings, prefs, AppLog.android(LOG_TAG))
 
     /** SYS → ROMS and the ROM side of every boot (see [RomScreen]). */
-    private val roms = RomScreen(ui, appRoms, appRoms, exclusive = { block -> launchMachineOp(block) })
+    private val roms = RomScreen(ui, appRoms, appRoms, AppleRoms.catalog, exclusive = { block -> launchMachineOp(block) })
 
     /** Disks in and out, WRITE PROTECT, write-back (see [DiskOperations]). */
     private val disks = DiskOperations(

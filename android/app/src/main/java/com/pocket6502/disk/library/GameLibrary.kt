@@ -9,7 +9,7 @@ import com.pocket6502.core.IigsDisk
 import com.pocket6502.core.KegsDiskUnpack
 import com.pocket6502.disk.DiskFormats
 import com.pocket6502.disk.TwoImgHeader
-import com.pocket6502.roms.IigsRom
+import com.pocket6502.core.IigsRom
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job

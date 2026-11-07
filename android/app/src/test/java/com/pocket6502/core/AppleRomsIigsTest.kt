@@ -1,6 +1,8 @@
-package com.pocket6502.roms
+package com.pocket6502.core
 
-import com.pocket6502.core.AppleModel
+import com.pocket6502.roms.RomSpec
+import com.pocket6502.roms.RomStatus
+import com.pocket6502.roms.RomValidationState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -9,25 +11,27 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
-class RomCatalogIigsTest {
+class AppleRomsIigsTest {
+    private val catalog = AppleRoms.catalog
+
     @get:Rule
     val temporaryFolder = TemporaryFolder()
 
     private val iigs = 4
     private val iigsNames = IigsRom.entries.map { it.fileName }.toSet()
     private fun spec(rom: IigsRom) = spec(rom.fileName)
-    private fun spec(name: String) = requireNotNull(RomCatalog.find(name))
+    private fun spec(name: String) = requireNotNull(catalog.find(name))
 
     @Test
     fun iigsNeedsOnlyItsOwnRomsNotAppleWinsDiskFirmware() {
-        val names = RomCatalog.requiredFor(modelId = iigs, hardDisk = true).map(RomSpec::canonicalName)
+        val names = catalog.requiredFor(modelId = iigs, hardDisk = true).map(RomSpec::canonicalName)
         assertEquals(iigsNames, names.toSet())
     }
 
     @Test
     fun aChosenIigsRomIsTheOnlyOneNeeded() {
         for (rom in IigsRom.entries) {
-            val names = RomCatalog.requiredFor(iigs, hardDisk = false, iigsRom = rom).map(RomSpec::canonicalName)
+            val names = catalog.requiredFor(iigs, hardDisk = false, choice = rom).map(RomSpec::canonicalName)
             assertEquals(listOf(rom.fileName), names)
         }
     }
@@ -35,7 +39,7 @@ class RomCatalogIigsTest {
     @Test
     fun appleWinModelsDontNeedTheIigsRoms() {
         for (model in 0..3) {
-            val names = RomCatalog.requiredFor(model, hardDisk = true).map(RomSpec::canonicalName)
+            val names = catalog.requiredFor(model, hardDisk = true).map(RomSpec::canonicalName)
             assertTrue(names.none { it in iigsNames })
             assertTrue("model $model needs its own ROM", names.any { iigs !in spec(it).models && model in spec(it).models })
         }
@@ -44,13 +48,13 @@ class RomCatalogIigsTest {
     @Test
     fun appleWinModelsIgnoreAnIigsRomChoice() {
         for (model in 0..3) {
-            assertEquals(RomCatalog.requiredFor(model, true), RomCatalog.requiredFor(model, true, IigsRom.ROM_01))
+            assertEquals(catalog.requiredFor(model, true), catalog.requiredFor(model, true, IigsRom.ROM_01))
         }
     }
 
     @Test
     fun withNoIigsRomBothAreReportedMissing() {
-        val missing = RomCatalog.missingFor(temporaryFolder.root, iigs, hardDisk = false)
+        val missing = catalog.missingFor(temporaryFolder.root, iigs, hardDisk = false)
         assertEquals(iigsNames, missing.map { it.spec.canonicalName }.toSet())
     }
 
@@ -61,7 +65,7 @@ class RomCatalogIigsTest {
                 RomStatus(spec(valid), RomValidationState.VALID),
                 RomStatus(spec(other), RomValidationState.MISSING)
             )
-            assertEquals(emptyList<RomStatus>(), RomCatalog.missingAmong(checked))
+            assertEquals(emptyList<RomStatus>(), catalog.missingAmong(checked))
         }
     }
 
@@ -69,22 +73,22 @@ class RomCatalogIigsTest {
     @Test
     fun theIigsIsReadyWithEitherRomButNotWithNeither() {
         for (rom in IigsRom.entries) {
-            assertTrue(RomCatalog.readyFor(iigs, listOf(RomStatus(spec(rom), RomValidationState.VALID)), bundledBuild = false))
+            assertTrue(catalog.readyFor(iigs, listOf(RomStatus(spec(rom), RomValidationState.VALID)), bundledBuild = false))
         }
         val neither = IigsRom.entries.map { RomStatus(spec(it), RomValidationState.MISSING) }
-        assertFalse(RomCatalog.readyFor(iigs, neither, bundledBuild = false))
-        assertFalse(RomCatalog.readyFor(iigs, emptyList(), bundledBuild = false))
+        assertFalse(catalog.readyFor(iigs, neither, bundledBuild = false))
+        assertFalse(catalog.readyFor(iigs, emptyList(), bundledBuild = false))
     }
 
     /** A bundled build has AppleWin's ROMs built in, never the IIgs's: KEGS reads those from the ROM folder. */
     @Test
     fun aBundledBuildStillNeedsTheIigsRomsFromTheFolder() {
-        assertTrue(RomCatalog.readyFor(3, emptyList(), bundledBuild = true))
-        assertFalse(RomCatalog.readyFor(iigs, emptyList(), bundledBuild = true))
-        assertTrue(RomCatalog.readyFor(iigs, listOf(RomStatus(spec(IigsRom.ROM_01), RomValidationState.VALID)), bundledBuild = true))
-        assertTrue(RomCatalog.allBuiltIn(3, hardDisk = true, bundledBuild = true))
-        assertFalse(RomCatalog.allBuiltIn(iigs, hardDisk = false, bundledBuild = true))
-        assertFalse(RomCatalog.allBuiltIn(3, hardDisk = false, bundledBuild = false))
+        assertTrue(catalog.readyFor(3, emptyList(), bundledBuild = true))
+        assertFalse(catalog.readyFor(iigs, emptyList(), bundledBuild = true))
+        assertTrue(catalog.readyFor(iigs, listOf(RomStatus(spec(IigsRom.ROM_01), RomValidationState.VALID)), bundledBuild = true))
+        assertTrue(catalog.allBuiltIn(3, hardDisk = true, bundledBuild = true))
+        assertFalse(catalog.allBuiltIn(iigs, hardDisk = false, bundledBuild = true))
+        assertFalse(catalog.allBuiltIn(3, hardDisk = false, bundledBuild = false))
     }
 
     @Test
@@ -93,7 +97,7 @@ class RomCatalogIigsTest {
             RomStatus(spec(IigsRom.ROM_03), RomValidationState.INVALID_HASH),
             RomStatus(spec(IigsRom.ROM_01), RomValidationState.MISSING)
         )
-        assertEquals(2, RomCatalog.missingAmong(checked).size)
+        assertEquals(2, catalog.missingAmong(checked).size)
     }
 
     @Test
@@ -103,21 +107,30 @@ class RomCatalogIigsTest {
             RomStatus(spec(IigsRom.ROM_03), RomValidationState.VALID),
             RomStatus(disk2, RomValidationState.MISSING)
         )
-        assertEquals(listOf(disk2), RomCatalog.missingAmong(checked).map { it.spec })
+        assertEquals(listOf(disk2), catalog.missingAmong(checked).map { it.spec })
     }
 
     @Test
     fun statusesListEveryRomTheIigsOnesToo() {
-        val names = RomCatalog.statuses(temporaryFolder.root).map { it.spec.canonicalName }
+        val names = catalog.statuses(temporaryFolder.root).map { it.spec.canonicalName }
         assertTrue(iigsNames.all { it in names })
-        assertEquals(RomCatalog.specs.size, names.size)
+        assertEquals(catalog.specs.size, names.size)
     }
 
-    /** RomCatalog can't see AppleModel (core depends on roms): its copy of the IIgs's id must agree. */
     @Test
-    fun theCatalogsIigsIdIsAppleModelsIigs() {
-        assertTrue(IigsRom.entries.all { AppleModel.IIGS.nativeId in spec(it).models })
-        assertEquals(iigsNames, RomCatalog.requiredFor(AppleModel.IIGS.nativeId, hardDisk = false).map { it.canonicalName }.toSet())
+    fun onlyTheIigsHasRomChoicesNewestFirst() {
+        assertEquals(IigsRom.entries.toList(), catalog.choicesFor(iigs))
+        for (model in 0..3) assertEquals(emptyList<Any>(), catalog.choicesFor(model))
+    }
+
+    @Test
+    fun autoChoiceIsTheNewestValidIigsRom() {
+        fun status(rom: IigsRom, state: RomValidationState) = RomStatus(spec(rom), state)
+        assertEquals(IigsRom.ROM_03, catalog.autoChoice(iigs, IigsRom.entries.map { status(it, RomValidationState.VALID) }))
+        assertEquals(IigsRom.ROM_01, catalog.autoChoice(iigs, listOf(
+            status(IigsRom.ROM_03, RomValidationState.INVALID_HASH), status(IigsRom.ROM_01, RomValidationState.VALID))))
+        assertNull(catalog.autoChoice(iigs, emptyList()))
+        assertNull("the II has no choices", catalog.autoChoice(0, IigsRom.entries.map { status(it, RomValidationState.VALID) }))
     }
 
     @Test

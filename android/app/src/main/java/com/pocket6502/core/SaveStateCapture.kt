@@ -2,14 +2,14 @@ package com.pocket6502.core
 
 import com.pocket6502.disk.GameBookmark
 import com.pocket6502.disk.RunningGame
-import com.pocket6502.roms.IigsRom
+import com.pocket6502.roms.RomChoice
 import java.io.File
 
 /** The machine settings a save records, as the screen shows them. */
 data class SavedSettings(
     val appleModelId: Int,
-    /** The ROM the IIgs runs on; null on the Apple II. */
-    val iigsRom: IigsRom?,
+    /** The alternative ROM the machine runs on (the IIgs's 01 or 03); null for a model with none. */
+    val romChoice: RomChoice?,
     val videoModeIndex: Int,
     val videoShaderId: String,
     val speedPercent: Int,
@@ -116,7 +116,7 @@ class SaveStateCapture(private val drives: Drives, private val files: SaveFiles)
                 bootDisk = game?.bootDisk,
                 bootPath = game?.bootPath,
                 gameDisks = game?.disks?.toList()?.sorted(),
-                iigsRom = settings.iigsRom?.label
+                iigsRom = settings.romChoice?.label
             )
         )
     }

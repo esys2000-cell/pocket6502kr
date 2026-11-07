@@ -1,7 +1,7 @@
 package com.pocket6502.core
 
 import android.graphics.Bitmap
-import com.pocket6502.roms.IigsRom
+import com.pocket6502.roms.RomChoice
 import com.pocket6502.words.ScreenArea
 import java.io.File
 
@@ -169,10 +169,10 @@ object KegsBridge : Engine {
 
     override fun start(start: EngineStart): Int {
         bridgeError = null
-        val iigsRom = start.iigsRom
-        val rom = start.romDirectory?.let { romFile(it, iigsRom) }
+        val chosen = start.romChoice
+        val rom = start.romDirectory?.let { romFile(it, chosen) }
             ?: return fail("Missing required user-supplied ROM: " +
-                (iigsRom?.fileName ?: IigsRom.entries.joinToString(" or ") { it.fileName }))
+                (chosen?.fileName ?: IigsRom.entries.joinToString(" or ") { it.fileName }))
         val dir = dataDirectory ?: return fail("No folder for the IIgs's files")
         val given = SLOTS.map { start.media[it] }
         // What KEGS opens: a .zip/.gz unpacked first.
@@ -218,8 +218,8 @@ object KegsBridge : Engine {
     }
 
     /** [chosen]'s file in [directory], or AUTO's when nothing chose; null when it isn't there. */
-    private fun romFile(directory: String, chosen: IigsRom?): File? {
-        fun file(rom: IigsRom) = File(directory, rom.fileName)
+    private fun romFile(directory: String, chosen: RomChoice?): File? {
+        fun file(rom: RomChoice) = File(directory, rom.fileName)
         val rom = chosen ?: IigsRom.auto(IigsRom.entries.filterTo(HashSet()) { file(it).isFile }) ?: return null
         return file(rom).takeIf { it.isFile }
     }

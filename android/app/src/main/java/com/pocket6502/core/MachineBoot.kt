@@ -2,7 +2,7 @@ package com.pocket6502.core
 
 import com.pocket6502.disk.GameBookmark
 import com.pocket6502.disk.RunningGame
-import com.pocket6502.roms.IigsRom
+import com.pocket6502.roms.RomChoice
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -25,9 +25,9 @@ data class GameBoot(
     /**
      * The ROM this IIgs game must start on: chosen on its card, or the one
      * its release only runs on (the catalog's mark, from the game card);
-     * null: AUTO, either ([IigsRom.auto]).
+     * null: AUTO, either ([BootRoms.autoChoice]).
      */
-    val iigsRom: IigsRom? = null
+    val romChoice: RomChoice? = null
 )
 
 /**
@@ -108,13 +108,13 @@ class MachineBoot(
     /** [withRoms], then [boot]: the warnings to show, or null when the ROMs stopped it. */
     suspend fun bootDrives(
         game: RunningGame?,
-        iigsRom: IigsRom?,
+        romChoice: RomChoice?,
         familyStart: FamilyStart? = null,
         afterInit: (Engine.() -> List<String>)? = null
-    ): List<String>? = withRoms { boot(game, iigsRom, familyStart, afterInit) }
+    ): List<String>? = withRoms { boot(game, romChoice, familyStart, afterInit) }
 
-    /** [bootDrives] with what's in them, on the IIgs ROM the machine was on (RESET, power on again). */
-    suspend fun bootFromDrives(): List<String>? = bootDrives(gameFromDrives(), machine.iigsRom)
+    /** [bootDrives] with what's in them, on the ROM choice the machine was on (RESET, power on again). */
+    suspend fun bootFromDrives(): List<String>? = bootDrives(gameFromDrives(), machine.romChoice)
 
     /**
      * Powers on with the disks the user put in the drives, replacing any
@@ -124,7 +124,7 @@ class MachineBoot(
      */
     suspend fun boot(
         game: RunningGame?,
-        iigsRom: IigsRom?,
+        romChoice: RomChoice?,
         familyStart: FamilyStart? = null,
         afterInit: (Engine.() -> List<String>)? = null
     ): List<String> {
@@ -132,11 +132,11 @@ class MachineBoot(
         if (machine.alive) stop()
         val model = ui.current.appleModel
         val stepWarnings = startSteps.flatMap { it.beforeStart(model) }
-        return stepWarnings + start(game, iigsRom, familyStart, afterInit)
+        return stepWarnings + start(game, romChoice, familyStart, afterInit)
     }
 
     /** Powers on again with the disks in the drives (a setting the ROM reads at power-on changed). */
-    suspend fun restart(): List<String> = boot(gameFromDrives(), machine.iigsRom)
+    suspend fun restart(): List<String> = boot(gameFromDrives(), machine.romChoice)
 
     /**
      * SYS → MODEL: [model] becomes the current one and the running machine,
@@ -159,10 +159,11 @@ class MachineBoot(
         /** What this start runs (work it out before: stopping clears it). */
         game: RunningGame?,
         /**
-         * The IIgs ROM to start on: a card's choice, a save's, or the one the
-         * machine was on; null: AUTO ([IigsRom.auto]). Unused on the Apple II.
+         * The alternative ROM to start on: a card's choice, a save's, or the
+         * one the machine was on; null: AUTO ([BootRoms.autoChoice]). Ignored
+         * when it isn't one of the model's.
          */
-        iigsRom: IigsRom?,
+        romChoice: RomChoice?,
         /** What the family's engine also does at this start only (START A PROGRAM). */
         familyStart: FamilyStart? = null,
         afterInit: (Engine.() -> List<String>)? = null
@@ -170,13 +171,12 @@ class MachineBoot(
         if (machine.alive) stop()
         val hardDisk = hardDiskCopy() != null
         val model = ui.current.appleModel
-        val iigs = model == AppleModel.IIGS
-        val chosenRom = iigsRom.takeIf { iigs }
-        if (!hasRoms(ui.current.appleModel, hardDisk, chosenRom, "Missing required ROMs: ")) {
+        val chosen = ownChoice(model, romChoice)
+        if (!hasRoms(model, hardDisk, chosen, "Missing required ROMs: ")) {
             ui.update { it.copy(emuRunning = false) }
             return emptyList()
         }
-        val startRom = if (iigs) chosenRom ?: IigsRom.auto(roms.iigsRoms()) else null
+        val startRom = chosen ?: roms.autoChoice(model.storedId)
         val current = ui.current
         val start = EngineStart(
             model = model,
@@ -193,7 +193,7 @@ class MachineBoot(
             ),
             protectedSlots = drives.slots.filter { drives.isWriteProtected(it.id) },
             familyStart = familyStart,
-            iigsRom = startRom
+            romChoice = startRom
         )
         when (val result = machine.start(start, afterInit)) {
             is StartResult.Failed -> {
@@ -219,21 +219,21 @@ class MachineBoot(
     }
 
     /**
-     * Makes [model] the current one, once its ROMs are there ([iigsRom]: the
+     * Makes [model] the current one, once its ROMs are there ([romChoice]: the
      * one the game being booted needs); false, with ROM setup open, when they
      * aren't. Doesn't restart the machine: the caller does.
      */
-    suspend fun switchModel(model: AppleModel, hardDisk: Boolean, iigsRom: IigsRom? = null): Boolean =
-        checkModel(model, hardDisk, iigsRom)?.also(::use) != null
+    suspend fun switchModel(model: AppleModel, hardDisk: Boolean, romChoice: RomChoice? = null): Boolean =
+        checkModel(model, hardDisk, romChoice)?.also(::use) != null
 
     /** A model whose ROMs are there ([checkModel]), to be made current with [use]. */
     class ModelSwitch(val model: AppleModel, val romWarning: String?)
 
     /** [model]'s ROMs, checked as [switchModel] does; null, with ROM setup open, when they aren't there. */
-    private suspend fun checkModel(model: AppleModel, hardDisk: Boolean, iigsRom: IigsRom?): ModelSwitch? {
+    private suspend fun checkModel(model: AppleModel, hardDisk: Boolean, romChoice: RomChoice?): ModelSwitch? {
         val romSync = roms.beforeBoot(model.nativeId, hardDisk)
         if (!romSync.canBoot) return null
-        if (!hasRoms(model, hardDisk, iigsRom, "The ${model.label} requires: ")) return null
+        if (!hasRoms(model, hardDisk, romChoice, "The ${model.label} requires: ")) return null
         return ModelSwitch(model, romSync.warning)
     }
 
@@ -242,15 +242,19 @@ class MachineBoot(
         switch.romWarning?.let(ui::report)
     }
 
+    /** [choice] if it's one of [model]'s alternatives ([BootRoms.choicesFor]); else null. */
+    private fun ownChoice(model: MachineModel, choice: RomChoice?): RomChoice? =
+        choice?.takeIf { it in roms.choicesFor(model.storedId) }
+
     /**
-     * Whether [model]'s ROMs are there to start it ([iigsRom]: the one IIgs
-     * ROM the game needs; null: either). If not, ROM setup opens with
+     * Whether [model]'s ROMs are there to start it ([romChoice]: the one
+     * alternative the game needs; null: any). If not, ROM setup opens with
      * [prefix] and what's missing, or says which ROM the game runs on.
      */
-    private fun hasRoms(model: AppleModel, hardDisk: Boolean, iigsRom: IigsRom?, prefix: String): Boolean {
-        val missing = roms.missing(model.nativeId, hardDisk, iigsRom)
+    private fun hasRoms(model: AppleModel, hardDisk: Boolean, romChoice: RomChoice?, prefix: String): Boolean {
+        val missing = roms.missing(model.storedId, hardDisk, romChoice)
         if (missing.isEmpty()) return true
-        val why = if (iigsRom != null) "This game runs on IIgs ROM ${iigsRom.label}. Missing: " else prefix
+        val why = if (romChoice != null) "This game runs on ${romChoice.title}. Missing: " else prefix
         roms.showSetup(RomSetup.missingMessage(why, missing))
         return false
     }
@@ -270,9 +274,9 @@ class MachineBoot(
         // engines stops the old machine first, so the new disk isn't put in
         // a drive that can't take it (an 800K disk in AppleWin's Disk II).
         val model = AppleModel.forGame(request.isIIgsGame, ui.current.appleIIModel)
-        // The game's own IIgs ROM is checked with the model's: a missing one changes nothing.
+        // The game's own ROM choice is checked with the model's: a missing one changes nothing.
         val switchTo = if (model == ui.current.appleModel) null
-            else checkModel(model, request.hardDisk, request.iigsRom.takeIf { model == AppleModel.IIGS }) ?: return
+            else checkModel(model, request.hardDisk, ownChoice(model, request.romChoice)) ?: return
         val switching = switchTo != null
         if (!switching && request.hardDisk) refreshHardDiskRoms()
         // Read before anything changes: a disk that can't be leaves the running game alone.
@@ -301,9 +305,9 @@ class MachineBoot(
             ui.update { it.copy(runningGame = game) }
         } else if (switching) {
             // switchModel checked the new model's ROMs just now.
-            ui.report(boot(game, request.iigsRom, request.familyStart))
+            ui.report(boot(game, request.romChoice, request.familyStart))
         } else {
-            bootDrives(game, request.iigsRom, request.familyStart)?.let(ui::report)
+            bootDrives(game, request.romChoice, request.familyStart)?.let(ui::report)
         }
     }
 
