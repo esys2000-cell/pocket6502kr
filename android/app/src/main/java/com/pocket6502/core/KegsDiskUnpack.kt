@@ -5,6 +5,8 @@ import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.util.zip.GZIPInputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipException
 import java.util.zip.ZipInputStream
 
 /**
@@ -101,20 +103,30 @@ object KegsDiskUnpack {
     /** The first disk image in the zip: its name and a way to read it. */
     private fun zipEntry(zipName: String, open: () -> InputStream): Pair<String, () -> InputStream>? {
         val name = ZipInputStream(open()).use { z ->
-            generateSequence { z.nextEntry }
+            generateSequence { z.nextIn(zipName) }
                 .firstOrNull { !it.isDirectory && DiskFormats.isImage(it.name) }
                 ?.name
         } ?: return null
         return name.substringAfterLast('/') to {
             val z = ZipInputStream(open())
-            while (true) {
-                val e = z.nextEntry ?: break
-                if (e.name == name) return@to z
+            try {
+                generateSequence { z.nextIn(zipName) }.firstOrNull { it.name == name }
+                    ?: throw IOException("$name vanished from $zipName")
+                z
+            } catch (e: IOException) {
+                z.close()
+                throw e
             }
-            z.close()
-            throw IOException("$name vanished from $zipName")
         }
     }
+
+    /** The next entry; a name that isn't UTF-8 (an old zip tool's) is an unreadable file, not a crash. */
+    private fun ZipInputStream.nextIn(zipName: String): ZipEntry? =
+        try {
+            nextEntry
+        } catch (e: IllegalArgumentException) {
+            throw ZipException("$zipName has a file name that isn't UTF-8").apply { initCause(e) }
+        }
 
     private fun copyCapped(input: InputStream, output: java.io.OutputStream, what: String) {
         val buf = ByteArray(64 * 1024)

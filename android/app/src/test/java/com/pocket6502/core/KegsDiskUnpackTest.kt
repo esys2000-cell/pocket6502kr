@@ -109,6 +109,28 @@ class KegsDiskUnpackTest {
         }
     }
 
+    /** Old zip tools wrote names in the PC's own code page, which isn't UTF-8. */
+    @Test
+    fun aZipWhoseNamesArentUtf8FailsAsAnUnreadableFile() {
+        val packed = temporaryFolder.newFile("old.zip")
+        ZipOutputStream(packed.outputStream(), Charsets.ISO_8859_1).use { z ->
+            z.putNextEntry(ZipEntry("Café.po"))
+            z.write(disk800k)
+            z.closeEntry()
+        }
+        for (read in listOf<() -> Unit>(
+            { KegsDiskUnpack.unpack(packed) },
+            { KegsDiskUnpack.start(packed.name, 4) { packed.inputStream() } },
+        )) {
+            try {
+                read()
+                fail("expected IOException")
+            } catch (e: IOException) {
+                assertTrue(e.message!!.contains("old.zip"))
+            }
+        }
+    }
+
     @Test
     fun deleteUnpackedRemovesTheCopy() {
         val packed = zip("game.zip", listOf("Game.dsk" to ByteArray(143_360)))
