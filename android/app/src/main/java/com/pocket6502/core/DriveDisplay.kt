@@ -29,20 +29,15 @@ class DriveDisplay(
      */
     fun showKeptWriteProtect() {
         if (running()) return
-        ui.update { it.copy(diskActivity = it.diskActivity.copy(
-            drive1Protected = drives.isWriteProtected(AppleSlots.D1.id),
-            drive2Protected = drives.isWriteProtected(AppleSlots.D2.id)
-        )) }
+        ui.update { state ->
+            val kept = drives.slots.filter { it.kind == MediaKind.FLOPPY }
+                .fold(state.diskActivity) { activity, slot -> activity.withProtected(slot.id, drives.isWriteProtected(slot.id)) }
+            state.copy(diskActivity = kept)
+        }
     }
 
     /** Shows [drive]'s WRITE PROTECT now rather than at the next drive-light poll. */
     fun showWriteProtect(drive: SlotId, on: Boolean) {
-        ui.update { state ->
-            val activity = state.diskActivity
-            state.copy(
-                diskActivity = if (drive == AppleSlots.D1.id) activity.copy(drive1Protected = on)
-                else activity.copy(drive2Protected = on)
-            )
-        }
+        ui.update { it.copy(diskActivity = it.diskActivity.withProtected(drive, on)) }
     }
 }

@@ -54,7 +54,7 @@ class MachineSettingsTest {
     fun tearDown() = executor.shutdown()
 
     private fun startMachine() = runBlocking {
-        machine.start(MachineConfig(null, null, null, 0, null, 0, 100, 50, 50, false))
+        machine.start(MachineConfig(emptyMap(), 0, null, 0, 100, 50, 50, false))
         bridge.applied.clear()
     }
 
@@ -126,7 +126,7 @@ class MachineSettingsTest {
 
     @Test
     fun aNewMachineStartsWithTheBorderAsSet() = runBlocking {
-        machine.start(MachineConfig(null, null, null, 0, null, 0, 100, 50, 50, false, showBorder = false))
+        machine.start(MachineConfig(emptyMap(), 0, null, 0, 100, 50, 50, false, showBorder = false))
         assertTrue(bridge.applied.toString(), "border false" in bridge.applied)
     }
 

@@ -20,7 +20,7 @@ class DiskOperationsTest {
 
     private fun startMachine() = runBlocking {
         machine.start(MachineConfig(
-            diskPath = null, disk2Path = null, hdPath = null, modelId = AppleModel.IIE_ENHANCED.nativeId,
+            media = emptyMap(), modelId = AppleModel.IIE_ENHANCED.nativeId,
             romDirectory = null, videoModeIndex = 0, speedPercent = 100, speakerVolumePercent = 50,
             mockingboardVolumePercent = 50, audioMuted = false
         ))
@@ -112,7 +112,7 @@ class DiskOperationsTest {
         bridge.writeProtectResult = KegsBridge.PACKED_DISK
         disks.setWriteProtect(D1, false)
         assertTrue(drives.isWriteProtected(D1))
-        assertTrue(ui.current.diskActivity.drive1Protected)
+        assertTrue(ui.current.diskActivity.isProtected(D1))
         assertTrue(ui.current.errorMsg.startsWith("This disk is zipped."))
     }
 
@@ -124,7 +124,7 @@ class DiskOperationsTest {
         bridge.writeProtectResult = KegsBridge.NIB_READ_ONLY
         disks.setWriteProtect(D1, false)
         assertTrue(drives.isWriteProtected(D1))
-        assertTrue(ui.current.diskActivity.drive1Protected)
+        assertTrue(ui.current.diskActivity.isProtected(D1))
         assertTrue(ui.current.errorMsg.startsWith("The IIgs emulator can only read .nib disks"))
     }
 
@@ -144,7 +144,7 @@ class DiskOperationsTest {
         drives.insert(D2, "Data.dsk")
         disks.setWriteProtect(D2, true)
         assertTrue(drives.isWriteProtected(D2))
-        assertTrue(ui.current.diskActivity.drive2Protected)
+        assertTrue(ui.current.diskActivity.isProtected(D2))
         assertTrue(bridge.calls.isEmpty())
     }
 

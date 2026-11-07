@@ -27,8 +27,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
-import com.pocket6502.core.AppleSlots
 import com.pocket6502.core.DiskActivityUi
+import com.pocket6502.core.MediaSlot
 import com.pocket6502.core.Pocket6502Constants
 import com.pocket6502.core.SlotId
 import com.pocket6502.ui.theme.Pocket6502Colors
@@ -260,6 +260,8 @@ internal fun drivePillText(track: Int, side: Int?, mode: String): String = build
 @Composable
 internal fun DiskActivityChip(
     activity: DiskActivityUi,
+    /** The drives with a light, in order. */
+    lights: List<MediaSlot>,
     onDriveTap: ((drive: SlotId) -> Unit)? = null
 ) {
     fun ledColor(status: Int): Color = when (status) {
@@ -279,12 +281,7 @@ internal fun DiskActivityChip(
         else -> ""
     }
 
-    val activeStatus = if (activity.activeDrive == 1) {
-        activity.drive1Status
-    } else {
-        activity.drive2Status
-    }
-    val mode = modeGlyph(activeStatus)
+    val mode = modeGlyph(activity.active?.let { activity.of(it).status } ?: DiskStatusCodes.OFF)
 
     Row(
         modifier = Modifier
@@ -294,18 +291,15 @@ internal fun DiskActivityChip(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        DriveLight(
-            label = "D1",
-            color = ledColor(activity.drive1Status),
-            writeProtected = activity.drive1Protected,
-            onTap = onDriveTap?.let { tap -> { tap(AppleSlots.D1.id) } }
-        )
-        DriveLight(
-            label = "D2",
-            color = ledColor(activity.drive2Status),
-            writeProtected = activity.drive2Protected,
-            onTap = onDriveTap?.let { tap -> { tap(AppleSlots.D2.id) } }
-        )
+        lights.forEach { slot ->
+            val light = activity.of(slot.id)
+            DriveLight(
+                label = slot.label,
+                color = ledColor(light.status),
+                writeProtected = light.writeProtected,
+                onTap = onDriveTap?.let { tap -> { tap(slot.id) } }
+            )
+        }
         Text(
             text = drivePillText(activity.track, activity.side, mode),
             color = if (mode.isNotEmpty()) {

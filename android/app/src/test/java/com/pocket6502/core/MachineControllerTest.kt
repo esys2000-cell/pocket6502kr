@@ -20,7 +20,7 @@ class MachineControllerTest {
     fun tearDown() = executor.shutdown()
 
     private fun config(hd: String? = null, model: AppleModel = AppleModel.II) = MachineConfig(
-        diskPath = "d1.dsk", disk2Path = null, hdPath = hd, modelId = model.nativeId, romDirectory = null,
+        media = mapOf(D1 to "d1.dsk") + listOfNotNull(hd?.let { HD to it }), modelId = model.nativeId, romDirectory = null,
         videoModeIndex = 0, speedPercent = 100, speakerVolumePercent = 50,
         mockingboardVolumePercent = 50, audioMuted = false
     )
@@ -161,32 +161,28 @@ class MachineControllerTest {
 
     @Test
     fun resetWithNothingRunningBoots() {
-        assertEquals(ResetAction.COLD_BOOT, machine.resetAction(running = false, hardDiskInDrive = false))
-        assertEquals(ResetAction.COLD_BOOT, machine.resetAction(running = false, hardDiskInDrive = true))
+        assertEquals(ResetAction.COLD_BOOT, machine.resetAction(running = false, newStartOnlyMedia = false))
+        assertEquals(ResetAction.COLD_BOOT, machine.resetAction(running = false, newStartOnlyMedia = true))
     }
 
     @Test
     fun resetOfAFloppyGameIsAWarmReset() = runBlocking {
         machine.start(config())
-        assertEquals(ResetAction.WARM_RESET, machine.resetAction(running = true, hardDiskInDrive = false))
-    }
-
-    /** The HD RESET bug: a hard disk put in while running can't boot from a reset. */
-    @Test
-    fun resetAfterPuttingAHardDiskInRestarts() = runBlocking {
-        machine.start(config(hd = null))
-        assertEquals(ResetAction.RESTART, machine.resetAction(running = true, hardDiskInDrive = true))
+        assertEquals(ResetAction.WARM_RESET, machine.resetAction(running = true, newStartOnlyMedia = false))
     }
 
     @Test
-    fun resetOfAMachineStartedWithTheHardDiskIsAWarmReset() = runBlocking {
+    fun resetWithNewStartOnlyMediaRestarts() = runBlocking {
+        machine.start(config())
+        assertEquals(ResetAction.RESTART, machine.resetAction(running = true, newStartOnlyMedia = true))
+    }
+
+    @Test
+    fun theMachineKeepsTheSlotsItStartedWith() = runBlocking {
         machine.start(config(hd = "total replay.hdv"))
-        assertEquals(ResetAction.WARM_RESET, machine.resetAction(running = true, hardDiskInDrive = true))
-        // Restarted with the hard disk in: from then on a reset boots it.
-        machine.start(config(hd = null))
-        assertEquals(ResetAction.RESTART, machine.resetAction(running = true, hardDiskInDrive = true))
-        machine.start(config(hd = "total replay.hdv"))
-        assertEquals(ResetAction.WARM_RESET, machine.resetAction(running = true, hardDiskInDrive = true))
+        assertEquals(setOf(D1, HD), machine.startedWith)
+        machine.start(config())
+        assertEquals(setOf(D1), machine.startedWith)
     }
 
     /** KEGS's reset is the IIgs's Ctrl-Reset, which doesn't start the disks: restart instead. */
@@ -194,10 +190,10 @@ class MachineControllerTest {
     fun resetOfAIigsRestarts() = runBlocking {
         machine.start(config(model = AppleModel.IIGS))
         assertFalse(machine.resetStartsDisks)
-        assertEquals(ResetAction.RESTART, machine.resetAction(running = true, hardDiskInDrive = false))
+        assertEquals(ResetAction.RESTART, machine.resetAction(running = true, newStartOnlyMedia = false))
         machine.start(config())
         assertTrue(machine.resetStartsDisks)
-        assertEquals(ResetAction.WARM_RESET, machine.resetAction(running = true, hardDiskInDrive = false))
+        assertEquals(ResetAction.WARM_RESET, machine.resetAction(running = true, newStartOnlyMedia = false))
     }
 
     @Test
@@ -210,7 +206,7 @@ class MachineControllerTest {
     /** Loading a state puts the disks in again, taking WRITE PROTECT from the file. */
     @Test
     fun writeProtectIsSetAfterASaveStateLoads() = runBlocking {
-        machine.start(config().copy(drive2Protected = true)) { nativeLoadState("x.yaml"); emptyList() }
+        machine.start(config().copy(writeProtected = listOf(AppleSlots.D2))) { nativeLoadState("x.yaml"); emptyList() }
         val protect = bridge.calls.indexOf("protect 2 true")
         assertTrue(bridge.calls.toString(), bridge.calls.indexOf("loadState") < protect && protect < bridge.calls.indexOf("run"))
         assertTrue("D1 left alone", "protect 1 true" !in bridge.calls)

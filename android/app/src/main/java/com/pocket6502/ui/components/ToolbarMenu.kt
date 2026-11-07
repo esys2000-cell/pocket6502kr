@@ -23,6 +23,7 @@ import com.pocket6502.core.HapticsUi
 import com.pocket6502.input.TouchHaptics
 import com.pocket6502.core.AppleModel
 import com.pocket6502.core.InputMode
+import com.pocket6502.core.MediaSlot
 import com.pocket6502.core.MachineSpeeds
 import com.pocket6502.core.SessionOnStart
 import com.pocket6502.core.SlotId
@@ -42,6 +43,8 @@ enum class InputMenuPage { ROOT, HAPTICS }
 @Composable
 fun EmulatorToolbar(
     emuState: EmulatorUiState,
+    /** The drives with a light on the drive pill. */
+    driveLights: List<MediaSlot>,
     inputMode: InputMode,
     /** FULL with its keys hidden by the keyboard button. */
     fullKeyboardHidden: Boolean = false,
@@ -388,6 +391,7 @@ fun EmulatorToolbar(
         ) {
             DiskActivityChip(
                 activity = emuState.diskActivity,
+                lights = driveLights,
                 onDriveTap = { drive: SlotId ->
                     showSystemMenu = false
                     showInputMenu = false

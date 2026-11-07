@@ -172,20 +172,18 @@ class MachineBoot(
         afterInit: (EmulatorBridgeApi.() -> List<String>)? = null
     ): List<String> {
         if (machine.alive) stop()
-        val hdFile = hardDiskCopy()
+        val hardDisk = hardDiskCopy() != null
         val modelId = ui.current.appleModel.nativeId
         val iigs = ui.current.appleModel == AppleModel.IIGS
         val chosenRom = iigsRom.takeIf { iigs }
-        if (!hasRoms(ui.current.appleModel, hardDisk = hdFile != null, chosenRom, "Missing required ROMs: ")) {
+        if (!hasRoms(ui.current.appleModel, hardDisk, chosenRom, "Missing required ROMs: ")) {
             ui.update { it.copy(emuRunning = false) }
             return emptyList()
         }
         val startRom = if (iigs) chosenRom ?: IigsRom.auto(roms.iigsRoms()) else null
         val current = ui.current
         val config = MachineConfig(
-            diskPath = drives.workingCopy(AppleSlots.D1.id)?.absolutePath,
-            disk2Path = drives.workingCopy(AppleSlots.D2.id)?.absolutePath,
-            hdPath = hdFile?.absolutePath,
+            media = drives.slots.mapNotNull { slot -> drives.workingCopy(slot.id)?.let { slot.id to it.absolutePath } }.toMap(),
             modelId = modelId,
             romDirectory = roms.directoryFor(modelId),
             videoModeIndex = current.videoMode.nativeIndex,
@@ -194,8 +192,7 @@ class MachineBoot(
             mockingboardVolumePercent = current.mockingboardVolumePercent,
             audioMuted = current.audioMuted,
             autoStart = autoStart,
-            drive1Protected = drives.isWriteProtected(AppleSlots.D1.id),
-            drive2Protected = drives.isWriteProtected(AppleSlots.D2.id),
+            writeProtected = drives.slots.filter { drives.isWriteProtected(it.id) },
             capsLock = capsLock(),
             showBorder = current.showBorder,
             iigsRom = startRom
@@ -315,7 +312,7 @@ class MachineBoot(
     /** What RESET does now (see [MachineController.resetAction]). */
     fun resetAction(): ResetAction = machine.resetAction(
         running = ui.current.emuRunning,
-        hardDiskInDrive = drives.slots.any { it.onlyAtStart && drives.hasDisk(it.id) }
+        newStartOnlyMedia = drives.slots.any { it.onlyAtStart && drives.hasDisk(it.id) && it.id !in machine.startedWith }
     )
 
     /** RESET on a running machine. It starts what's in the drives: that becomes the running game. */

@@ -19,9 +19,8 @@ enum class PauseReason {
 
 /** What a machine is started with. Paths are local files (DiskSlotManager's working copies). */
 data class MachineConfig(
-    val diskPath: String?,
-    val disk2Path: String?,
-    val hdPath: String?,
+    /** The working copy in each slot that has media. */
+    val media: Map<SlotId, String>,
     val modelId: Int,
     val romDirectory: String?,
     val videoModeIndex: Int,
@@ -31,9 +30,8 @@ data class MachineConfig(
     val audioMuted: Boolean,
     /** START A PROGRAM: the file to start instead of the disk's menu, for this boot only. */
     val autoStart: AutoStart.Target? = null,
-    /** WRITE PROTECT set by the user for the disks in D1 and D2 (inserting a disk reads it from the file instead). */
-    val drive1Protected: Boolean = false,
-    val drive2Protected: Boolean = false,
+    /** The drives whose disk the user write-protected (inserting a disk reads it from the file instead). */
+    val writeProtected: List<MediaSlot> = emptyList(),
     /**
      * The app's CAPS LOCK ([com.pocket6502.input.KeyInputHandler.capsLockActive]),
      * given to every new machine: a new IIgs starts with its CAPS LOCK key up,
@@ -99,12 +97,12 @@ class MachineController(
         private set
 
     /**
-     * True when the running machine was started with the hard disk in. AppleWin
-     * maps the slot 7 boot code only at start-up, so a hard disk put in later
-     * isn't bootable by a reset (see [resetAction]).
+     * The slots the running machine was started with media in. Media put in
+     * a [MediaSlot.onlyAtStart] slot since then needs a restart (see [resetAction]).
      */
     @Volatile
-    private var hdBootMapped = false
+    var startedWith: Set<SlotId> = emptySet()
+        private set
 
     /**
      * False on the IIgs: KEGS's reset is the IIgs's Ctrl-Reset, which goes
@@ -200,11 +198,11 @@ class MachineController(
         if (alive) stop()
         val result = withContext(control) {
             // A binary file on a loader disk starts without DOS; the disk is read here, off the UI thread.
-            val direct = AutoStart.withoutDos(config.diskPath?.let(::File), config.autoStart)
+            val direct = AutoStart.withoutDos(config.media[AppleSlots.D1.id]?.let(::File), config.autoStart)
             bridge.nativeInit(
-                diskPath = config.diskPath,
-                disk2Path = config.disk2Path,
-                hdPath = config.hdPath,
+                diskPath = config.media[AppleSlots.D1.id],
+                disk2Path = config.media[AppleSlots.D2.id],
+                hdPath = config.media[AppleSlots.HD.id],
                 appleModel = config.modelId,
                 romDirectoryPath = config.romDirectory,
                 startFileName = config.autoStart?.file,
@@ -234,9 +232,9 @@ class MachineController(
             // After afterInit: loading a save state puts the disks in again,
             // which takes WRITE PROTECT from the file. Only turned on: off
             // would undo a disk the file itself makes read-only.
-            val unprotected = mutableListOf<String>()
-            if (config.drive1Protected) bridge.nativeSetWriteProtect(1, true).let { if (it < 0) unprotected += "D1 $it" }
-            if (config.drive2Protected) bridge.nativeSetWriteProtect(2, true).let { if (it < 0) unprotected += "D2 $it" }
+            val unprotected = config.writeProtected.mapNotNull { slot ->
+                bridge.nativeSetWriteProtect(slot.id.number, true).takeIf { it < 0 }?.let { "${slot.label} $it" }
+            }
             if (unprotected.isNotEmpty()) messages += "Write protect failed: ${unprotected.joinToString()}"
 
             // Start in the pause state wanted right now (a menu or dialog may
@@ -246,7 +244,7 @@ class MachineController(
             messages
         }
         alive = true
-        hdBootMapped = config.hdPath != null
+        startedWith = config.media.keys
         resetStartsDisks = config.modelId != AppleModel.IIGS.nativeId
         iigsRom = config.iigsRom
         // Pick up any pause change made while the thread was starting.
@@ -266,14 +264,15 @@ class MachineController(
     }
 
     /**
-     * What RESET does. A hard disk put in after start-up has no boot code
-     * mapped, so a reset would boot D1 instead: restart the machine then.
-     * The IIgs always restarts ([resetStartsDisks]).
+     * What RESET does. [newStartOnlyMedia]: a [MediaSlot.onlyAtStart] slot
+     * holds media the machine wasn't started with (not in [startedWith]), so
+     * a reset wouldn't see it: restart the machine then. The IIgs always
+     * restarts ([resetStartsDisks]).
      */
-    fun resetAction(running: Boolean, hardDiskInDrive: Boolean): ResetAction = when {
+    fun resetAction(running: Boolean, newStartOnlyMedia: Boolean): ResetAction = when {
         !running -> ResetAction.COLD_BOOT
         !resetStartsDisks -> ResetAction.RESTART
-        hardDiskInDrive && !hdBootMapped -> ResetAction.RESTART
+        newStartOnlyMedia -> ResetAction.RESTART
         else -> ResetAction.WARM_RESET
     }
 

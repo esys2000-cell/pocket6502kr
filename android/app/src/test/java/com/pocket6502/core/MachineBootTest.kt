@@ -266,6 +266,20 @@ class MachineBootTest {
         assertTrue(bridge.calls.isEmpty())
     }
 
+    /** The HD RESET bug: a hard disk put in while running can't boot from a reset. */
+    @Test
+    fun resetAfterPuttingAHardDiskInRestarts() = runBlocking {
+        drives.insert(D1, "Karateka.dsk")
+        boot.bootDrives(null, iigsRom = null)
+        drives.insert(HD, "Total Replay.hdv")
+        assertEquals(ResetAction.RESTART, boot.resetAction())
+        // Started with it in: from then on a reset boots it, even another hard disk.
+        boot.restart()
+        assertEquals(ResetAction.WARM_RESET, boot.resetAction())
+        drives.insert(HD, "Nox Archaist.hdv")
+        assertEquals(ResetAction.WARM_RESET, boot.resetAction())
+    }
+
     @Test
     fun stopAndWriteBackReportsWhatCouldNotBeSaved() = runBlocking {
         drives.insert(D1, "Data.dsk")

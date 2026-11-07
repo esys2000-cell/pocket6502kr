@@ -173,6 +173,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     fun slot(id: SlotId): MediaSlot = drives.slot(id)
 
+    /** The drives with a light on the drive pill: the floppies. */
+    val driveLights: List<MediaSlot> get() = drives.slots.filter { it.kind == MediaKind.FLOPPY }
+
     /** The IIgs System disk, and putting it in D1 when a IIgs game needs it. */
     private val systemDisk = IigsSystemDiskStarter(
         drives, AppSystemDiskStore(application, prefs), AppLog.android("IigsSystemDisk")

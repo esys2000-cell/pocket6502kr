@@ -28,8 +28,8 @@ class DriveDisplayTest {
         drives.insert(D2, "Data.dsk")
         drives.setWriteProtected(D2, true)
         display.disksChanged()
-        assertFalse(ui.current.diskActivity.drive1Protected)
-        assertTrue(ui.current.diskActivity.drive2Protected)
+        assertFalse(ui.current.diskActivity.isProtected(D1))
+        assertTrue(ui.current.diskActivity.isProtected(D2))
     }
 
     @Test
@@ -38,8 +38,8 @@ class DriveDisplayTest {
         drives.setWriteProtected(D1, true)
         running = true
         display.disksChanged()
-        assertFalse(ui.current.diskActivity.drive1Protected)
+        assertFalse(ui.current.diskActivity.isProtected(D1))
         display.showWriteProtect(D1, true)
-        assertTrue(ui.current.diskActivity.drive1Protected)
+        assertTrue(ui.current.diskActivity.isProtected(D1))
     }
 }

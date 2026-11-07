@@ -185,7 +185,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         fullKeysHidden = inputMode == InputMode.FULL_KEYBOARD && play.selection.keysHidden,
         keysShowing = play.selection.keysShowing,
         touchscreenMode = inputMode == InputMode.TOUCHSCREEN,
-        writeProtected = emuState.diskActivity.drive1Protected || emuState.diskActivity.drive2Protected,
+        writeProtected = emuState.diskActivity.anyProtected,
         playingDisk = emuState.emuRunning && emuState.currentDiskPath != null,
         running = emuState.emuRunning && emuState.runningGame != null,
         viewportUnlocked = resizingViewport,
