@@ -29,7 +29,7 @@ class IigsSystemDiskStarter(
     private val store: SystemDiskStore,
     private val log: AppLog,
     private val io: CoroutineDispatcher = Dispatchers.IO
-) : SystemDiskStep {
+) : IigsSystemDiskDrives {
 
     /** The System disk chosen, or null. */
     val chosen: IigsSystemDisk.Ref? get() = store.chosen

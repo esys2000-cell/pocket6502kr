@@ -307,7 +307,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         display = driveDisplay,
         polls = polls,
         roms = roms,
-        systemDisk = systemDisk,
+        startSteps = listOf(IigsSystemDiskStep(systemDisk, ui, driveDisplay)),
         useModel = machineSettings::useModel,
         capsLock = { keyInput.capsLockActive },
         onStarted = machineSettings::readMockingboard

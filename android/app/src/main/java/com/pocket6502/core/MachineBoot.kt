@@ -8,14 +8,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** The IIgs System disk in the drives ([IigsSystemDiskStarter]). */
-interface SystemDiskStep {
-    /** Before a IIgs start: the System disk goes in D1 when the game needs it. */
-    suspend fun prepareStart(): IigsSystemDiskStarter.Prepared
-    /** The floppy drive the IIgs's game is in: D2 once [prepareStart] put the System disk in D1, else D1. */
-    fun gameDrive(): SlotId
-}
-
 /** BOOT on a game card: what to start and how ([MachineBoot.bootGame]). */
 data class GameBoot(
     val uri: String,
@@ -40,7 +32,7 @@ data class GameBoot(
 
 /**
  * Starting and stopping the machine: cold boot, RESET, switching model,
- * BOOT on a game card, and the IIgs System disk step before a IIgs start.
+ * BOOT on a game card, and the family's [StartStep]s before a start.
  * Every function but [warmReset] runs inside [MachineController.exclusive]
  * (the caller holds it), so only one start or stop is ever in flight.
  */
@@ -52,7 +44,8 @@ class MachineBoot(
     private val display: DriveDisplay,
     private val polls: MachinePolls,
     private val roms: BootRoms,
-    private val systemDisk: SystemDiskStep,
+    /** Run before every start from the drives (the IIgs System disk). */
+    private val startSteps: List<StartStep>,
     /** Makes a model the current one (kept, with its speeds). */
     private val useModel: (AppleModel) -> Unit,
     /** The app's CAPS LOCK, given to every new machine. */
@@ -82,9 +75,11 @@ class MachineBoot(
 
     /** What a cold boot or RESET starts (see [RunningGame.fromDrives]). */
     fun gameFromDrives(): RunningGame? {
-        val gameDrive = if (ui.current.appleModel == AppleModel.IIGS) systemDisk.gameDrive() else AppleSlots.D1.id
+        val model = ui.current.appleModel
+        val gameDrive = startSteps.firstNotNullOfOrNull { it.gameSlot(model) } ?: drives.bootSlot(MediaKind.FLOPPY).id
+        val hardDisk = hardDiskSlot()?.id
         return RunningGame.fromDrives(
-            hdDisk = drives.fileName(AppleSlots.HD.id), hdPath = drives.folderPath(AppleSlots.HD.id),
+            hdDisk = hardDisk?.let(drives::fileName), hdPath = hardDisk?.let(drives::folderPath),
             gameDisk = drives.fileName(gameDrive), gamePath = drives.folderPath(gameDrive),
             current = ui.current.runningGame
         )
@@ -123,8 +118,8 @@ class MachineBoot(
 
     /**
      * Powers on with the disks the user put in the drives, replacing any
-     * running machine. On the IIgs a game that can't start itself gets the
-     * System disk in D1 first ([SystemDiskStep]). Not for a save state: that
+     * running machine, after the [StartStep]s (on the IIgs a game that can't
+     * start itself gets the System disk in D1). Not for a save state: that
      * starts with the drives it was saved with ([start]).
      */
     suspend fun boot(
@@ -133,10 +128,11 @@ class MachineBoot(
         familyStart: FamilyStart? = null,
         afterInit: (Engine.() -> List<String>)? = null
     ): List<String> {
-        // The System disk step reads and moves the drives' disks: no machine may have them open.
+        // The steps read and move the drives' disks: no machine may have them open.
         if (machine.alive) stop()
-        val systemDiskWarnings = if (ui.current.appleModel == AppleModel.IIGS) prepareIigsStart() else emptyList()
-        return systemDiskWarnings + start(game, iigsRom, familyStart, afterInit)
+        val model = ui.current.appleModel
+        val stepWarnings = startSteps.flatMap { it.beforeStart(model) }
+        return stepWarnings + start(game, iigsRom, familyStart, afterInit)
     }
 
     /** Powers on again with the disks in the drives (a setting the ROM reads at power-on changed). */
@@ -340,24 +336,4 @@ class MachineBoot(
 
     /** The hard disk's working copy, or null when there's none. */
     private fun hardDiskCopy(): File? = hardDiskSlot()?.let { drives.workingCopy(it.id) }
-
-    /**
-     * Before a IIgs start: a game that can't start itself gets the System
-     * disk in D1 ([IigsSystemDiskStarter]). Returns what to show in the OK dialog.
-     */
-    private suspend fun prepareIigsStart(): List<String> {
-        val prepared = systemDisk.prepareStart()
-        // Only a start that used the System disk learns whether it's there.
-        when (prepared) {
-            is IigsSystemDiskStarter.Prepared.Missing -> ui.update { it.copy(iigsSystemDiskMissing = true) }
-            IigsSystemDiskStarter.Prepared.Moved -> {
-                ui.update { it.copy(iigsSystemDiskMissing = false) }
-                display.disksChanged()
-            }
-            else -> Unit
-        }
-        prepared.question?.let { q -> ui.update { it.copy(iigsSystemDiskQuestion = q) } }
-        prepared.notice?.let { ui.notice(it, long = true) }
-        return listOfNotNull(prepared.message)
-    }
 }

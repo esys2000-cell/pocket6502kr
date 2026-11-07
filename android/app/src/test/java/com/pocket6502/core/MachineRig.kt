@@ -68,10 +68,10 @@ class MachineRig : AutoCloseable {
         machine, drives, disks, ui, display,
         MachinePolls(engine, pollScope, { false }, {}, {}, AppLog.NONE),
         roms,
-        systemDisk = object : SystemDiskStep {
+        startSteps = listOf(IigsSystemDiskStep(object : IigsSystemDiskDrives {
             override suspend fun prepareStart() = systemDisk.also { systemDiskSteps++ }
             override fun gameDrive() = gameDrive
-        },
+        }, ui, display)),
         useModel = useModel,
         capsLock = { true },
         onStarted = { starts++ },
