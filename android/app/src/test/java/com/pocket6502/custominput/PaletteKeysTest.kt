@@ -67,6 +67,6 @@ class PaletteKeysTest {
             PaletteKeyMode.NORMAL, regularKeys(AppleKeyboardFamily.APPLE_IIE), AppleKeyboardFamily.APPLE_IIE
         ).single { it.action == "`" }
         assertEquals("`", tile.text)
-        assertTrue(KeyActionRegistry.isSupported("`", AppleKeyboardFamily.APPLE_IIE))
+        assertTrue(AppleKeyboardFamily.APPLE_IIE.has("`"))
     }
 }

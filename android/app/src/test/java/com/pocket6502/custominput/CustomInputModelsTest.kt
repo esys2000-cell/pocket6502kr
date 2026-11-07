@@ -344,9 +344,9 @@ class CustomInputModelsTest {
         assertEquals("!", KeyActionRegistry.displayLabel("!"))
         assertEquals("ESC", KeyActionRegistry.displayLabel("ESC"))
         AppleKeyboardFamily.entries.forEach { family ->
-            assertTrue(KeyActionRegistry.isSupported("\u0013", family))
+            assertTrue(family.has("\u0013"))
             KeyActionRegistry.SHIFTED_CHARACTERS.forEach { c ->
-                assertTrue("$c on $family", KeyActionRegistry.isSupported(c.toString(), family))
+                assertTrue("$c on $family", family.has(c.toString()))
             }
         }
     }

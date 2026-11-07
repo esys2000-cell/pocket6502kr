@@ -198,7 +198,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
      */
     val keyInput = KeyInputHandler(
         bridge = bridge,
-        keyboardFamily = { ui.current.keyboardFamily },
+        keyboard = { ui.current.keyboardFamily },
         touchHaptic = haptics::keyPressed
     )
 

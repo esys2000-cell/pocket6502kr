@@ -43,17 +43,30 @@ class AppleKeyboardsTest {
         )
         assertFalse(KeyActionRegistry.isValid("ESCAPE"))
         assertTrue(
-            KeyActionRegistry.isSupported("REPT", AppleKeyboardFamily.APPLE_II)
+            AppleKeyboardFamily.APPLE_II.has("REPT")
         )
         assertFalse(
-            KeyActionRegistry.isSupported("REPT", AppleKeyboardFamily.APPLE_IIE)
+            AppleKeyboardFamily.APPLE_IIE.has("REPT")
         )
         assertTrue(
-            KeyActionRegistry.isSupported("CAPS", AppleKeyboardFamily.APPLE_IIE)
+            AppleKeyboardFamily.APPLE_IIE.has("CAPS")
         )
         assertFalse(
-            KeyActionRegistry.isSupported("CAPS", AppleKeyboardFamily.APPLE_II)
+            AppleKeyboardFamily.APPLE_II.has("CAPS")
         )
+    }
+
+    @Test
+    fun noKeyboardHasAnActionTheRegistryDoesntKnow() {
+        for (family in AppleKeyboardFamily.entries) {
+            assertFalse(family.has("ESCAPE"))
+            assertFalse(family.has(null))
+        }
+    }
+
+    @Test
+    fun theStoredIdIsTheEnumNameSoProfilesReadAsBefore() {
+        for (family in AppleKeyboardFamily.entries) assertEquals(family.name, family.id)
     }
 }
 

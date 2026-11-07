@@ -1,19 +1,19 @@
 package com.pocket6502.input
 
 import android.view.KeyEvent
-import com.pocket6502.input.PhysicalKeyResult.AppleKey
+import com.pocket6502.input.PhysicalKeyResult.MachineButton
 import com.pocket6502.input.PhysicalKeyResult.Key
 import com.pocket6502.input.PhysicalKeyResult.PassThrough
 import com.pocket6502.input.PhysicalKeyResult.Swallow
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-class PhysicalKeyMapTest {
+class ApplePhysicalKeysTest {
     private fun iie(keyCode: Int, typed: Char? = null, ctrl: Boolean = false, caps: Boolean = true) =
-        PhysicalKeyMap.map(keyCode, typed?.code ?: 0, ctrl, AppleKeyboardFamily.APPLE_IIE, caps)
+        ApplePhysicalKeys.map(keyCode, typed?.code ?: 0, ctrl, AppleKeyboardFamily.APPLE_IIE, caps)
 
     private fun ii(keyCode: Int, typed: Char? = null, ctrl: Boolean = false) =
-        PhysicalKeyMap.map(keyCode, typed?.code ?: 0, ctrl, AppleKeyboardFamily.APPLE_II, true)
+        ApplePhysicalKeys.map(keyCode, typed?.code ?: 0, ctrl, AppleKeyboardFamily.APPLE_II, true)
 
     @Test
     fun capsOnGivesCapitalsOnTheIIe() {
@@ -76,8 +76,8 @@ class PhysicalKeyMapTest {
 
     @Test
     fun altKeysAreTheAppleKeysOnTheIIe() {
-        assertEquals(AppleKey(0), iie(KeyEvent.KEYCODE_ALT_LEFT))
-        assertEquals(AppleKey(1), iie(KeyEvent.KEYCODE_ALT_RIGHT))
+        assertEquals(MachineButton(0), iie(KeyEvent.KEYCODE_ALT_LEFT))
+        assertEquals(MachineButton(1), iie(KeyEvent.KEYCODE_ALT_RIGHT))
     }
 
     @Test

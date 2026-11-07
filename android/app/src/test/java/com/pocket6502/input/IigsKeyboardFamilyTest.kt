@@ -62,8 +62,8 @@ class IigsKeyboardFamilyTest {
         for ((key, typed) in keys) for (caps in listOf(true, false)) {
             assertEquals(
                 "$key caps $caps",
-                PhysicalKeyMap.map(key, typed, false, iie, caps),
-                PhysicalKeyMap.map(key, typed, false, iigs, caps)
+                ApplePhysicalKeys.map(key, typed, false, iie, caps),
+                ApplePhysicalKeys.map(key, typed, false, iigs, caps)
             )
         }
     }

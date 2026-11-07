@@ -3,7 +3,7 @@ package com.pocket6502.input
 /**
  * The keys on the Apple's own keyboard, as [KeyDef]s: what the TOUCHSCREEN editor
  * offers to place. One keyboard, the IIe's, row by row; each family has the keys of it
- * that [KeyActionRegistry] says it supports (a II / II+: no TAB, DEL, CAPS, OA, SA, ↑ ↓,
+ * it has ([AppleKeyboardFamily.has]: a II / II+: no TAB, DEL, CAPS, OA, SA, ↑ ↓,
  * but REPT), named as on its keyboard (the IIgs's Solid Apple is OPTION).
  */
 object AppleKeyboards {
@@ -26,7 +26,7 @@ object AppleKeyboards {
 
     /** The keys of [family]'s keyboard, row by row. */
     fun keys(family: AppleKeyboardFamily): List<KeyDef> = ROWS.flatten()
-        .filter { KeyActionRegistry.isSupported(it, family) }
+        .filter { family.has(it) }
         .map { KeyDef(id = it, text = capsText(it, family), action = it) }
 
     private fun characters(keys: String) = keys.map(Char::toString)

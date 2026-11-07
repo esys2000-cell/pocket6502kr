@@ -3,7 +3,6 @@ package com.pocket6502.split
 import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.input.FakeInputBridge
 import com.pocket6502.input.FakeInputBridge.Call
-import com.pocket6502.input.KeyActionRegistry
 import com.pocket6502.input.KeyInputHandler
 import com.pocket6502.input.strips.NONE
 import com.pocket6502.input.strips.StripLayer
@@ -102,7 +101,7 @@ class SplitKeysTest {
         for (f in AppleKeyboardFamily.entries) for (layer in StripLayer.entries) for (left in listOf(true, false)) {
             val keys = splitKeys(layer, left, f)
             assertEquals("$f $layer", 15, keys.size)
-            assertTrue("$f $layer: $keys", keys.all { it == NONE || KeyActionRegistry.isSupported(it, f) })
+            assertTrue("$f $layer: $keys", keys.all { it == NONE || f.has(it) })
         }
     }
 

@@ -1,18 +1,20 @@
 package com.pocket6502.input
 
+import java.io.ByteArrayOutputStream
+
 /**
- * Clipboard text turned into Apple II keystrokes, plus what the preview
- * dialog needs to tell the user about it.
+ * Clipboard text turned into the machine's keystrokes ([PasteEncoder]), plus
+ * what the preview dialog needs to tell the user about it.
  */
 data class PreparedPaste(
-    /** Apple key codes, RETURN as 0x0D. */
+    /** Key codes, each line ended by [PasteEncoder.newline]. */
     val keys: ByteArray,
     val lineCount: Int,
     /** Characters swapped for a plain ASCII lookalike (smart quotes, tabs...). */
     val convertedCount: Int,
-    /** Characters that have no Apple II equivalent and were left out. */
+    /** Characters the machine can't type, left out. */
     val droppedCount: Int,
-    /** 1-based numbers of lines longer than [PasteText.MAX_LINE_LENGTH]. */
+    /** 1-based numbers of lines longer than [PasteEncoder.maxLineLength]. */
     val longLines: List<Int>,
     /** The first lines as they will be typed, for the preview. */
     val previewLines: List<String>
@@ -32,9 +34,6 @@ data class PreparedPaste(
 }
 
 object PasteText {
-    /** Applesoft and the Monitor stop accepting a line after 239 characters. */
-    const val MAX_LINE_LENGTH = 239
-
     /** Longer pastes are refused: at Apple speed they would take minutes. */
     const val MAX_CHARS = 64 * 1024
 
@@ -55,8 +54,20 @@ object PasteText {
         put('\u00F7', "/")
     }
 
-    fun prepare(raw: String, uppercase: Boolean): PreparedPaste {
-        val out = StringBuilder(raw.length)
+    fun prepare(raw: String, uppercase: Boolean, encoder: PasteEncoder): PreparedPaste {
+        val text = StringBuilder(raw.length)
+        val keys = ByteArrayOutputStream(raw.length)
+        fun endLine() {
+            text.append(RETURN)
+            keys.write(encoder.newline.toInt())
+        }
+        /** Types [s] if the machine can type all of it; false (nothing typed) if not. */
+        fun typeIfTypable(s: String?): Boolean {
+            val codes = s?.map { encoder.key(it) ?: return false } ?: return false
+            text.append(s)
+            codes.forEach { keys.write(it.toInt()) }
+            return true
+        }
         var converted = 0
         var dropped = 0
         var i = 0
@@ -64,39 +75,34 @@ object PasteText {
             val c = raw[i]
             when {
                 c == '\r' -> {
-                    out.append(RETURN)
+                    endLine()
                     if (i + 1 < raw.length && raw[i + 1] == '\n') i++
                 }
-                c == '\n' -> out.append(RETURN)
-                c in ' '..'~' -> out.append(if (uppercase) c.uppercaseChar() else c)
+                c == '\n' -> endLine()
+                typeIfTypable((if (uppercase) c.uppercaseChar() else c).toString()) -> Unit
+                typeIfTypable(replacements[c]) -> converted++
                 else -> {
-                    val replacement = replacements[c]
-                    if (replacement != null) {
-                        out.append(replacement)
-                        converted++
-                    } else {
-                        // A surrogate pair (e.g. an emoji) is one character to the user.
-                        if (c.isHighSurrogate() && i + 1 < raw.length &&
-                            raw[i + 1].isLowSurrogate()
-                        ) i++
-                        // Invisible formatting marks aren't worth reporting.
-                        if (c != '\uFEFF' && c != '\u200B') dropped++
-                    }
+                    // A surrogate pair (e.g. an emoji) is one character to the user.
+                    if (c.isHighSurrogate() && i + 1 < raw.length &&
+                        raw[i + 1].isLowSurrogate()
+                    ) i++
+                    // Invisible formatting marks aren't worth reporting.
+                    if (c != '\uFEFF' && c != '\u200B') dropped++
                 }
             }
             i++
         }
 
-        val text = out.toString()
-        val lines = text.split(RETURN)
+        val typed = text.toString()
+        val lines = typed.split(RETURN)
         // Text ending in a line break has no extra empty line after it.
-        val realLines = if (text.endsWith(RETURN)) lines.dropLast(1) else lines
+        val realLines = if (typed.endsWith(RETURN)) lines.dropLast(1) else lines
         val longLines = realLines.mapIndexedNotNull { index, line ->
-            if (line.length > MAX_LINE_LENGTH) index + 1 else null
+            if (line.length > encoder.maxLineLength) index + 1 else null
         }
         return PreparedPaste(
-            keys = ByteArray(text.length) { text[it].code.toByte() },
-            lineCount = if (text.isEmpty()) 0 else realLines.size,
+            keys = keys.toByteArray(),
+            lineCount = if (typed.isEmpty()) 0 else realLines.size,
             convertedCount = converted,
             droppedCount = dropped,
             longLines = longLines,

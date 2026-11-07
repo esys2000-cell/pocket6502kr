@@ -209,10 +209,10 @@ class WordsInput {
         const val WHEEL_SIZE = 8
         /**
          * The longest line: the Apple's own line input (Applesoft, the Monitor) takes no
-         * more ([com.pocket6502.input.PasteText.MAX_LINE_LENGTH]). Games with their own
+         * more ([com.pocket6502.input.AppleText.MAX_LINE_LENGTH]). Games with their own
          * input may stop sooner; they ignore the rest.
          */
-        const val MAX_LENGTH = com.pocket6502.input.PasteText.MAX_LINE_LENGTH
+        const val MAX_LENGTH = com.pocket6502.input.AppleText.MAX_LINE_LENGTH
         /** Screen words kept as suggestions: a few screens' worth. */
         const val RECENT = 300
     }

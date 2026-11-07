@@ -130,7 +130,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     fun sendWordsCommand() {
         // Null while the machine is off (the bar says so) or a word list is still loading.
         val command = words.send() ?: return
-        emulator.startPaste(PasteText.prepare(command + "\n", emulator.keyInput.typesCapitals), PasteStyle.COMMAND)
+        emulator.startPaste(PasteText.prepare(command + "\n", emulator.keyInput.typesCapitals, keyboardFamily.paste), PasteStyle.COMMAND)
     }
 
     // --- Profile import/share ---

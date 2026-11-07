@@ -1,7 +1,6 @@
 package com.pocket6502.custominput
 
 import com.pocket6502.input.AppleKeyboardFamily
-import com.pocket6502.input.KeyActionRegistry
 
 /*
  * A game controller's button map, kept in a profile's optional "controller"
@@ -99,7 +98,7 @@ data class ControllerMap(
             val arrows = buildMap {
                 put(DpadSector.WEST, "←")
                 put(DpadSector.EAST, "→")
-                if (KeyActionRegistry.isSupported("↑", family)) {
+                if (family.has("↑")) {
                     put(DpadSector.NORTH, "↑")
                     put(DpadSector.SOUTH, "↓")
                 }

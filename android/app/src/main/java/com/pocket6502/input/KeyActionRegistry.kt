@@ -1,45 +1,20 @@
 package com.pocket6502.input
 
 /**
- * Canonical Pocket6502 keyboard-action vocabulary.
- *
- * Physical key semantics come from the Apple II keyboard documented in
- * Understanding the Apple IIe. Native codes and Apple-button mappings mirror
- * the Android keyboard and Paddle adapters used by the AppleWin core.
- * Layout JSON files reference these stable action IDs but remain free to
- * choose their own key IDs, labels, geometry, and ordering.
+ * The keyboard-action vocabulary: the names profiles, layouts and controller
+ * maps store. Layout JSON files reference these stable action IDs but remain
+ * free to choose their own key IDs, labels, geometry, and ordering. What an
+ * action sends is its keyboard's ([KeyboardLayout.encode]).
  */
 enum class KeyActionCategory {
     CHARACTER,
     NAVIGATION,
     MODIFIER,
     SYSTEM,
-    APPLE_BUTTON,
+    MACHINE_BUTTON,
     REPEAT,
     PLACEHOLDER
 }
-
-/**
- * A keyboard that models share: what keys it has, its layouts and its profiles.
- * Code asks what a family *has* ([hasLowerCase], [KeyActionRegistry.isSupported])
- * rather than which one it is, so a new family can't fall into another's case.
- */
-enum class AppleKeyboardFamily(
-    /** Lower case, CAPS LOCK and the ` key (the IIe and later); a II types capitals only. */
-    val hasLowerCase: Boolean,
-    /** What SOLID_APPLE is called on this keyboard. */
-    val solidAppleLabel: String,
-    /** The machine has a mouse, so its profiles may place touchpads and mouse buttons. */
-    val hasMouse: Boolean = false
-) {
-    APPLE_II(hasLowerCase = false, solidAppleLabel = "SA"),
-    APPLE_IIE(hasLowerCase = true, solidAppleLabel = "SA"),
-    /** The IIe's keys for now; Solid Apple is the IIgs's Option key. */
-    APPLE_IIGS(hasLowerCase = true, solidAppleLabel = "OPTION", hasMouse = true)
-}
-
-/** The IIe's keys that the II lacks are on the IIgs too. */
-private val IIE_AND_IIGS = setOf(AppleKeyboardFamily.APPLE_IIE, AppleKeyboardFamily.APPLE_IIGS)
 
 enum class KeyActionBehavior {
     CHARACTER,
@@ -47,11 +22,11 @@ enum class KeyActionBehavior {
     MOMENTARY_MODIFIER,
     TOGGLE_MODIFIER,
     /**
-     * Open Apple / Solid Apple, held while pressed. The IIe wires them to fire
-     * buttons 0 / 1; the IIgs has them as the Command and Option keys. The
-     * engine decides ([com.pocket6502.core.EmulatorBridgeApi.nativeSetAppleKeys]).
+     * One of the machine's buttons ([KeyActionMetadata.machineButton]), held
+     * while pressed. The engine decides what it is: the Apple IIe's Open and
+     * Solid Apple are fire buttons 0 / 1, the IIgs's Command and Option keys.
      */
-    APPLE_KEY,
+    MACHINE_BUTTON,
     REPEAT,
     NONE
 }
@@ -60,96 +35,33 @@ data class KeyActionMetadata(
     val action: String,
     val category: KeyActionCategory,
     val behavior: KeyActionBehavior,
-    val nativeCode: Int? = null,
-    /** [KeyActionBehavior.APPLE_KEY]: 0 Open Apple, 1 Solid Apple. */
-    val appleKey: Int? = null,
-    val supportedFamilies: Set<AppleKeyboardFamily> = AppleKeyboardFamily.entries.toSet()
+    /** [KeyActionBehavior.MACHINE_BUTTON]: which button, from 0. */
+    val machineButton: Int? = null
 ) {
     val belongsInSpecialPalette: Boolean
         get() = category != KeyActionCategory.CHARACTER
 }
 
 object KeyActionRegistry {
-    private val registered = listOf(
+    /** Actions any keyboard may have; each keyboard says which it has ([KeyboardLayout.has]). */
+    private val SHARED = listOf(
         KeyActionMetadata("ESC", KeyActionCategory.SYSTEM, KeyActionBehavior.KEY),
-        KeyActionMetadata(
-            "TAB",
-            KeyActionCategory.SYSTEM,
-            KeyActionBehavior.KEY,
-            supportedFamilies = IIE_AND_IIGS
-        ),
-        KeyActionMetadata(
-            "CTRL",
-            KeyActionCategory.MODIFIER,
-            KeyActionBehavior.MOMENTARY_MODIFIER,
-            nativeCode = 0x103
-        ),
-        KeyActionMetadata(
-            "LSHIFT",
-            KeyActionCategory.MODIFIER,
-            KeyActionBehavior.MOMENTARY_MODIFIER,
-            nativeCode = 0x101
-        ),
-        KeyActionMetadata(
-            "RSHIFT",
-            KeyActionCategory.MODIFIER,
-            KeyActionBehavior.MOMENTARY_MODIFIER,
-            nativeCode = 0x102
-        ),
-        KeyActionMetadata(
-            "CAPS",
-            KeyActionCategory.MODIFIER,
-            KeyActionBehavior.TOGGLE_MODIFIER,
-            supportedFamilies = IIE_AND_IIGS
-        ),
+        KeyActionMetadata("TAB", KeyActionCategory.SYSTEM, KeyActionBehavior.KEY),
+        KeyActionMetadata("CTRL", KeyActionCategory.MODIFIER, KeyActionBehavior.MOMENTARY_MODIFIER),
+        KeyActionMetadata("LSHIFT", KeyActionCategory.MODIFIER, KeyActionBehavior.MOMENTARY_MODIFIER),
+        KeyActionMetadata("RSHIFT", KeyActionCategory.MODIFIER, KeyActionBehavior.MOMENTARY_MODIFIER),
+        KeyActionMetadata("CAPS", KeyActionCategory.MODIFIER, KeyActionBehavior.TOGGLE_MODIFIER),
         KeyActionMetadata("SPC", KeyActionCategory.SYSTEM, KeyActionBehavior.KEY),
         KeyActionMetadata("RET", KeyActionCategory.SYSTEM, KeyActionBehavior.KEY),
-        KeyActionMetadata(
-            "DEL",
-            KeyActionCategory.SYSTEM,
-            KeyActionBehavior.KEY,
-            supportedFamilies = IIE_AND_IIGS
-        ),
-        KeyActionMetadata(
-            "OPEN_APPLE",
-            KeyActionCategory.APPLE_BUTTON,
-            KeyActionBehavior.APPLE_KEY,
-            appleKey = 0,
-            supportedFamilies = IIE_AND_IIGS
-        ),
-        KeyActionMetadata(
-            "SOLID_APPLE",
-            KeyActionCategory.APPLE_BUTTON,
-            KeyActionBehavior.APPLE_KEY,
-            appleKey = 1,
-            supportedFamilies = IIE_AND_IIGS
-        ),
-        // Every Apple II has one. Here it resets only with CTRL held, as on a
-        // IIe or IIgs, so a stray tap does nothing.
-        KeyActionMetadata("RESET", KeyActionCategory.SYSTEM, KeyActionBehavior.KEY),
-        KeyActionMetadata(
-            "REPT",
-            KeyActionCategory.REPEAT,
-            KeyActionBehavior.REPEAT,
-            nativeCode = 0x100,
-            supportedFamilies = setOf(AppleKeyboardFamily.APPLE_II)
-        ),
+        KeyActionMetadata("DEL", KeyActionCategory.SYSTEM, KeyActionBehavior.KEY),
         KeyActionMetadata("←", KeyActionCategory.NAVIGATION, KeyActionBehavior.KEY),
         KeyActionMetadata("→", KeyActionCategory.NAVIGATION, KeyActionBehavior.KEY),
-        KeyActionMetadata(
-            "↑",
-            KeyActionCategory.NAVIGATION,
-            KeyActionBehavior.KEY,
-            supportedFamilies = IIE_AND_IIGS
-        ),
-        KeyActionMetadata(
-            "↓",
-            KeyActionCategory.NAVIGATION,
-            KeyActionBehavior.KEY,
-            supportedFamilies = IIE_AND_IIGS
-        ),
+        KeyActionMetadata("↑", KeyActionCategory.NAVIGATION, KeyActionBehavior.KEY),
+        KeyActionMetadata("↓", KeyActionCategory.NAVIGATION, KeyActionBehavior.KEY),
         KeyActionMetadata("NONE", KeyActionCategory.PLACEHOLDER, KeyActionBehavior.NONE)
-    ).associateBy(KeyActionMetadata::action)
+    )
+
+    private val registered = (SHARED + AppleKeyboardFamily.ACTIONS).associateBy(KeyActionMetadata::action)
 
     fun metadata(action: String?): KeyActionMetadata? {
         if (action == null) return null
@@ -166,9 +78,6 @@ object KeyActionRegistry {
     }
 
     fun isValid(action: String?): Boolean = metadata(action) != null
-
-    fun isSupported(action: String?, family: AppleKeyboardFamily): Boolean =
-        metadata(action)?.supportedFamilies?.contains(family) == true
 
     fun paletteLabel(action: String, text: String): String = when (action) {
         "LSHIFT" -> "LSHIFT"

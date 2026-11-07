@@ -44,7 +44,7 @@ fun splitKeys(layer: StripLayer, left: Boolean, family: AppleKeyboardFamily): Li
             "←", "↓", "→"
         ) else List(3) { NONE } + characters(RARE_CHARACTERS)
     }
-    return keys.map { if (it == NONE || KeyActionRegistry.isSupported(it, family)) it else NONE }
+    return keys.map { if (it == NONE || family.has(it)) it else NONE }
 }
 
 /** SPLIT's ⇧. */

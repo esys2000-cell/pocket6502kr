@@ -9,6 +9,7 @@ import com.pocket6502.core.InputSelection
 import com.pocket6502.core.AppleSpeeds
 import com.pocket6502.core.SessionOnStart
 import com.pocket6502.input.AppleKeyboardFamily
+import com.pocket6502.input.AppleText
 import com.pocket6502.input.PasteText
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -163,7 +164,7 @@ class ScreenshotTour {
             waitFor("CANCEL")
             shot("16-paste-preview")
             tap("CANCEL")
-            val paste = PasteText.prepare(LONG_PROGRAM, uppercase = false)
+            val paste = PasteText.prepare(LONG_PROGRAM, uppercase = false, AppleText)
             assertTrue("paste didn't start", onEmulator { it.startPaste(paste) })
             waitForPaste(PASTE_SHOT_FRACTION)
             shot("17-paste-progress")

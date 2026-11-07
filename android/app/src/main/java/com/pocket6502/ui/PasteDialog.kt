@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.sp
 import com.pocket6502.hints.HintTarget
 import com.pocket6502.hints.hintTarget
 import com.pocket6502.core.PasteUi
+import com.pocket6502.input.KeyboardLayout
 import com.pocket6502.input.PasteText
 import com.pocket6502.input.PreparedPaste
 import com.pocket6502.ui.components.ConfirmDialog
@@ -37,18 +38,18 @@ import com.pocket6502.ui.theme.Pocket6502FontFamily
 
 /**
  * INPUT → PASTE: shows what the clipboard will type before anything is sent.
- * [uppercaseByDefault] is true on the II/II+, which has no lowercase.
+ * UPPERCASE starts ticked on a [keyboard] without lower case (the II/II+).
  */
 @Composable
 fun PasteDialog(
     clipboardText: String,
-    uppercaseByDefault: Boolean,
+    keyboard: KeyboardLayout,
     onPaste: (PreparedPaste) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var uppercase by remember { mutableStateOf(uppercaseByDefault) }
+    var uppercase by remember { mutableStateOf(!keyboard.hasLowerCase) }
     val prepared = remember(clipboardText, uppercase) {
-        PasteText.prepare(clipboardText, uppercase)
+        PasteText.prepare(clipboardText, uppercase, keyboard.paste)
     }
     val tooLong = prepared.charCount > PasteText.MAX_CHARS
     val canPaste = prepared.charCount > 0 && !tooLong
@@ -101,7 +102,7 @@ fun PasteDialog(
                         if (prepared.longLines.size > 3) "..." else ""
                     Box(Modifier.hintTarget(HintTarget.DIALOG_PASTE_WARNING)) {
                         PasteInfo(
-                            "! LINE $which OVER ${PasteText.MAX_LINE_LENGTH} CHARACTERS: BASIC WILL CUT IT SHORT",
+                            "! LINE $which OVER ${keyboard.paste.maxLineLength} CHARACTERS: BASIC WILL CUT IT SHORT",
                             warning = true
                         )
                     }

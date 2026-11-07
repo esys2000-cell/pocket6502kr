@@ -120,5 +120,5 @@ internal object ControllerMapValidator {
 
     private fun isValidAction(action: String, family: AppleKeyboardFamily?): Boolean =
         if (family == null) KeyActionRegistry.isValid(action)
-        else KeyActionRegistry.isSupported(action, family)
+        else family.has(action)
 }

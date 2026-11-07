@@ -1,0 +1,131 @@
+package com.pocket6502.input
+
+/**
+ * A keyboard that Apple models share: what keys it has, its layouts and its profiles.
+ * Code asks what a family *has* ([hasLowerCase], [has]) rather than which one it is,
+ * so a new family can't fall into another's case.
+ */
+enum class AppleKeyboardFamily(
+    /** Lower case, CAPS LOCK and the ` key (the IIe and later); a II types capitals only. */
+    override val hasLowerCase: Boolean,
+    /** What SOLID_APPLE is called on this keyboard. */
+    val solidAppleLabel: String,
+    /** The machine has a mouse, so its profiles may place touchpads and mouse buttons. */
+    val hasMouse: Boolean = false,
+    /** [KeyActionRegistry]'s actions this keyboard has no key for. */
+    private val lacks: Set<String>
+) : KeyboardLayout {
+    APPLE_II(
+        hasLowerCase = false,
+        solidAppleLabel = "SA",
+        lacks = setOf("TAB", "CAPS", "DEL", "OPEN_APPLE", "SOLID_APPLE", "↑", "↓")
+    ),
+    APPLE_IIE(hasLowerCase = true, solidAppleLabel = "SA", lacks = setOf("REPT")),
+    /** The IIe's keys for now; Solid Apple is the IIgs's Option key. */
+    APPLE_IIGS(hasLowerCase = true, solidAppleLabel = "OPTION", hasMouse = true, lacks = setOf("REPT"));
+
+    override val id: String get() = name
+
+    override fun has(action: String?): Boolean =
+        KeyActionRegistry.isValid(action) && action !in lacks
+
+    override fun encode(action: String, modifiers: Modifiers): Int? {
+        HELD_CODES[action]?.let { return it }
+        var code = AppleKeyCodes.of(action) ?: return null
+        if (modifiers.shift) {
+            code = AppleKeyCodes.shifted(code)
+        } else if (hasLowerCase && !modifiers.capsLock && action.length == 1 && action[0] in 'A'..'Z') {
+            code = action[0].lowercaseChar().code
+        }
+        if (modifiers.ctrl) code = AppleKeyCodes.withCtrl(code) ?: code
+        return code
+    }
+
+    override fun physical(keyCode: Int, typedChar: Int, ctrl: Boolean, capsLock: Boolean): PhysicalKeyResult =
+        ApplePhysicalKeys.map(keyCode, typedChar, ctrl, this, capsLock)
+
+    override val paste: PasteEncoder get() = AppleText
+
+    companion object {
+        /** The Apple's own actions, beside [KeyActionRegistry]'s shared ones. */
+        val ACTIONS = listOf(
+            KeyActionMetadata("OPEN_APPLE", KeyActionCategory.MACHINE_BUTTON, KeyActionBehavior.MACHINE_BUTTON, machineButton = 0),
+            KeyActionMetadata("SOLID_APPLE", KeyActionCategory.MACHINE_BUTTON, KeyActionBehavior.MACHINE_BUTTON, machineButton = 1),
+            // Every Apple II has one. Here it resets only with CTRL held, as on a
+            // IIe or IIgs, so a stray tap does nothing.
+            KeyActionMetadata("RESET", KeyActionCategory.SYSTEM, KeyActionBehavior.KEY),
+            KeyActionMetadata("REPT", KeyActionCategory.REPEAT, KeyActionBehavior.REPEAT)
+        )
+
+        /** The engines' codes for keys held with another: the modifiers and the II's REPT. */
+        private val HELD_CODES = mapOf(
+            "REPT" to 0x100,
+            "LSHIFT" to 0x101,
+            "RSHIFT" to 0x102,
+            "CTRL" to 0x103
+        )
+    }
+}
+
+/** The key codes both Apple engines take: ASCII, plus a few of their own. */
+object AppleKeyCodes {
+    const val LEFT_ARROW = 0x08
+    const val RIGHT_ARROW = 0x15
+    const val UP_ARROW = 0x0B
+    const val DOWN_ARROW = 0x0A
+    const val SPACE = 0x20
+    const val RETURN = 0x0D
+    const val ESCAPE = 0x1B
+    const val TAB = 0x09
+    const val DELETE = 0x7F
+    const val BACKSLASH = 0x5C
+    /** The RESET key alone: does nothing (it needs CTRL). */
+    const val RESET = 0x104
+    /** CTRL + RESET: the engine's Ctrl-Reset. */
+    const val CTRL_RESET = 0x105
+
+    /** [action]'s code with no modifier held, or null if it isn't a key. */
+    fun of(action: String): Int? = when (action) {
+        "←" -> LEFT_ARROW
+        "→" -> RIGHT_ARROW
+        "↑" -> UP_ARROW
+        "↓" -> DOWN_ARROW
+        "SPC" -> SPACE
+        "RET" -> RETURN
+        "ESC" -> ESCAPE
+        "TAB" -> TAB
+        "DEL" -> DELETE
+        "RESET" -> RESET
+        else -> if (action.length == 1) action[0].code else null
+    }
+
+    /**
+     * [code] with CTRL held, as the Apple's keyboard sends it: a control code
+     * for @ … _ and the letters, Ctrl-Reset for RESET; null if CTRL doesn't
+     * change it (digits, punctuation, arrows …).
+     */
+    fun withCtrl(code: Int): Int? = when (code) {
+        RESET -> CTRL_RESET
+        in 0x40..0x7F -> code and 0x1F
+        else -> null
+    }
+
+    /** [code] with SHIFT held, as on the IIe's keyboard: '1' → '!'; letters and the rest unchanged. */
+    fun shifted(code: Int): Int {
+        val index = SHIFT_FROM.indexOf(code.toChar())
+        return if (index < 0) code else SHIFT_TO[index].code
+    }
+
+    private const val SHIFT_FROM = "1234567890-=,./;[]'\\`"
+    private const val SHIFT_TO = "!@#$%^&*()_+<>?:{}\"|~"
+}
+
+/** Pasted text as the Apple types it: printable ASCII, RETURN ending each line. */
+object AppleText : PasteEncoder {
+    /** Applesoft and the Monitor stop accepting a line after 239 characters. */
+    const val MAX_LINE_LENGTH = 239
+
+    override val maxLineLength: Int get() = MAX_LINE_LENGTH
+    override val newline: Byte = AppleKeyCodes.RETURN.toByte()
+    override fun key(c: Char): Byte? = if (c in ' '..'~') c.code.toByte() else null
+}

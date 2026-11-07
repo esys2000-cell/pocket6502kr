@@ -371,7 +371,7 @@ object CustomInputValidator {
     ): Boolean = if (family == null) {
         KeyActionRegistry.isValid(action)
     } else {
-        KeyActionRegistry.isSupported(action, family)
+        family.has(action)
     }
 }
 
