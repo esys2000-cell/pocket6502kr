@@ -41,10 +41,15 @@ Requires:
 - Android Studio or Gradle CLI
 - Android NDK r29+
 - CMake 3.22+
-- AppleWin-audetto source at `AppleWin-audetto/` and KEGS 1.38 at `KEGS/`
-  (not in this repository; exact versions under [Source code](#source-code))
+- git, curl, unzip and sha256sum, to fetch the emulators
+
+The emulators' sources are not in this repository. `tools/fetch-engines.sh`
+puts the exact versions listed under [Source code](#source-code) into
+`AppleWin-audetto/` and `KEGS/`:
 
 ```bash
+tools/fetch-engines.sh
+cd android
 ./gradlew assembleExternalAsimovDebug    # External ROMs + Asimov library
 ./gradlew assembleExternalOfflineDebug   # External ROMs, no network
 ./gradlew assembleBundledAsimovDebug     # Bundled ROMs + Asimov library
@@ -146,11 +151,12 @@ That commit changes only `source/frontends/sdl/sdlframe.cpp`, AppleWin's
 desktop front end, which the Android build doesn't compile, so building
 from `2045a52d` gives the same app.
 
-To build: clone this repository, check out AppleWin at the commit above
-into `AppleWin-audetto/`, unzip KEGS into `KEGS/` (so `KEGS/src` exists),
+To build: clone this repository, run `tools/fetch-engines.sh` (it fetches
+AppleWin at the commit above and KEGS 1.38, checking the zip's SHA-256),
 then build as described under [Build](#build).
 
-When AppleWin or KEGS is updated, this table is updated in the same commit.
+When AppleWin or KEGS is updated, this table and the pins in
+`tools/fetch-engines.sh` are updated in the same commit.
 
 ## Privacy and terms
 

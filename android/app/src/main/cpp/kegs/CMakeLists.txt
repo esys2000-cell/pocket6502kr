@@ -1,8 +1,10 @@
-# libkegs.so: the Apple IIgs engine (KEGS 1.38, vendored in KEGS/), loaded
+# libkegs.so: the Apple IIgs engine (KEGS 1.38, unpacked in KEGS/), loaded
 # by KegsBridge only when a IIgs is started. See IIGS_DESIGN.md section 3.
 
-set(KEGS_SRC "${CMAKE_CURRENT_LIST_DIR}/../../../../../../KEGS/src")
-get_filename_component(KEGS_SRC "${KEGS_SRC}" ABSOLUTE)
+# KEGS's src/ folder, passed in by Gradle (app/build.gradle.kts).
+if(NOT EXISTS "${KEGS_SRC}/defc.h")
+  message(FATAL_ERROR "KEGS source not found at '${KEGS_SRC}'. Run tools/fetch-engines.sh.")
+endif()
 set(KEGS_ANDROID_DRIVERS ON)
 include("${CMAKE_CURRENT_LIST_DIR}/kegs_core.cmake")
 

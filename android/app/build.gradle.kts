@@ -5,6 +5,11 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// The emulators' sources, put in the repository root by tools/fetch-engines.sh.
+val repositoryRoot: File = rootDir.parentFile
+val appleWinSource: File = repositoryRoot.resolve("AppleWin-audetto")
+val kegsSource: File = repositoryRoot.resolve("KEGS/src")
+
 val keystoreProperties = Properties().apply {
     val f = rootProject.file("keystore.properties")
     if (f.exists()) load(f.inputStream())
@@ -44,7 +49,9 @@ android {
             cmake {
                 arguments += listOf(
                     "-DENABLE_NETWORKING=OFF",
-                    "-DANDROID_STL=c++_shared"
+                    "-DANDROID_STL=c++_shared",
+                    "-DAPPLEWIN_SRC=${appleWinSource.absolutePath}",
+                    "-DKEGS_SRC=${kegsSource.absolutePath}"
                 )
             }
         }

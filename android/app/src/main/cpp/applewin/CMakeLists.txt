@@ -5,8 +5,10 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 option(POCKET6502_BUNDLE_ROMS "Embed AppleWin ROM resources" ON)
 
-# Absolute path to the AppleWin source
-set(APPLEWIN_SRC "/home/jesum/apple2/AppleWin-audetto")
+# AppleWin's source, passed in by Gradle (app/build.gradle.kts).
+if(NOT EXISTS "${APPLEWIN_SRC}/source")
+  message(FATAL_ERROR "AppleWin source not found at '${APPLEWIN_SRC}'. Run tools/fetch-engines.sh.")
+endif()
 
 # Disable networking
 set(ENABLE_NETWORKING OFF CACHE BOOL "" FORCE)
