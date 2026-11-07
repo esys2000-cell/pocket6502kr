@@ -135,7 +135,7 @@ own files are used unmodified.
 |---|---|---|
 | Pocket6502 (app, Android glue, build scripts) | the release's git tag | this repository |
 | AppleWin (audetto's Linux port) | commit `94f73487a719552a0b9145966d23338b25b09d05` | [github.com/audetto/AppleWin](https://github.com/audetto/AppleWin), checked out as `AppleWin-audetto/` |
-| KEGS | 1.38, `kegs.1.38.zip`, sha256 `d54c04cef80cc2d0dbd605210130047c03c5c2a89edc13745b74d16aa97d97ff` | [kegs.sourceforge.net](https://kegs.sourceforge.net/), unpacked as `KEGS/`; a copy of the zip is attached to each release that includes the Apple IIgs |
+| KEGS | 1.38, `kegs.1.38.zip`, sha256 `d54c04cef80cc2d0dbd605210130047c03c5c2a89edc13745b74d16aa97d97ff` | [kegs.sourceforge.net](https://kegs.sourceforge.net/), unpacked as `KEGS/` |
 
 To build: clone this repository, check out AppleWin at the commit above
 into `AppleWin-audetto/`, unzip KEGS into `KEGS/` (so `KEGS/src` exists),
