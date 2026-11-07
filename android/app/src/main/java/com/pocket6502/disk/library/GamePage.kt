@@ -15,6 +15,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pocket6502.core.AppleSlots
+import com.pocket6502.core.SlotId
 import com.pocket6502.hints.HintTarget
 import com.pocket6502.hints.hintTarget
 import com.pocket6502.core.AutoStart
@@ -469,8 +471,8 @@ private fun DiskRow(
     inD2: Boolean,
     inHd: Boolean,
     isHardDisk: Boolean,
-    onInsert: (Reachable, Int) -> Unit,
-    onEject: (Int) -> Unit,
+    onInsert: (Reachable, SlotId) -> Unit,
+    onEject: (SlotId) -> Unit,
     onMove: () -> Unit,
     /** Null: no ★ BOOT (one disk, missing, or an extra). */
     bootMark: BootMark?,
@@ -524,15 +526,15 @@ private fun DiskRow(
         // The button of the drive the disk is in is lit up; tapping a lit
         // button takes the disk out, tapping an unlit one puts it in.
         if (target != null) {
-            fun toggle(inThat: Boolean, drive: Int) =
+            fun toggle(inThat: Boolean, drive: SlotId) =
                 if (inThat) onEject(drive) else onInsert(target, drive)
             if (isHardDisk) {
-                SmallButton("HD", active = inHd) { toggle(inHd, 7) }
+                SmallButton("HD", active = inHd) { toggle(inHd, AppleSlots.HD.id) }
             } else {
                 Box(Modifier.hintTarget(HintTarget.PAGE_D1, enabled = hintsHere)) {
-                    SmallButton("D1", active = inD1) { toggle(inD1, 1) }
+                    SmallButton("D1", active = inD1) { toggle(inD1, AppleSlots.D1.id) }
                 }
-                SmallButton("D2", active = inD2) { toggle(inD2, 2) }
+                SmallButton("D2", active = inD2) { toggle(inD2, AppleSlots.D2.id) }
             }
         }
         if (!missing) Box(Modifier.hintTarget(HintTarget.PAGE_MOVE, enabled = hintsHere)) {

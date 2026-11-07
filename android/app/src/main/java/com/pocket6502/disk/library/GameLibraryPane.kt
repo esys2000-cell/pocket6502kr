@@ -19,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pocket6502.core.FindState
+import com.pocket6502.core.SlotId
 import com.pocket6502.hints.HintTarget
 import com.pocket6502.hints.hintTarget
 import com.pocket6502.ui.components.FindBar
@@ -36,10 +37,10 @@ import com.pocket6502.roms.IigsRom
 class LibraryActions(
     val onOpenSubfolder: (GameLibrary.SubFolder) -> Unit,
     val onBack: () -> Unit,
-    /** Put one disk in a drive (1, 2 or 7), from this folder or another. */
-    val onInsert: (uri: android.net.Uri, name: String, path: List<String>, drive: Int) -> Unit,
-    /** Take the disk out of a drive (1, 2 or 7). */
-    val onEject: (drive: Int) -> Unit,
+    /** Put one disk in a drive, from this folder or another. */
+    val onInsert: (uri: android.net.Uri, name: String, path: List<String>, drive: SlotId) -> Unit,
+    /** Take the disk out of a drive. */
+    val onEject: (drive: SlotId) -> Unit,
     /**
      * BOOT: start this disk now. No "a game is running" question, decided
      * 2026-10-23: tapping BOOT means you want to play that game now.

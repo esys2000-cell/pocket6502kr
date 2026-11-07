@@ -27,8 +27,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
+import com.pocket6502.core.AppleSlots
 import com.pocket6502.core.DiskActivityUi
 import com.pocket6502.core.Pocket6502Constants
+import com.pocket6502.core.SlotId
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 
@@ -258,7 +260,7 @@ internal fun drivePillText(track: Int, side: Int?, mode: String): String = build
 @Composable
 internal fun DiskActivityChip(
     activity: DiskActivityUi,
-    onDriveTap: ((drive: Int) -> Unit)? = null
+    onDriveTap: ((drive: SlotId) -> Unit)? = null
 ) {
     fun ledColor(status: Int): Color = when (status) {
         DiskStatusCodes.READ -> Pocket6502Colors.Phosphor
@@ -296,13 +298,13 @@ internal fun DiskActivityChip(
             label = "D1",
             color = ledColor(activity.drive1Status),
             writeProtected = activity.drive1Protected,
-            onTap = onDriveTap?.let { tap -> { tap(1) } }
+            onTap = onDriveTap?.let { tap -> { tap(AppleSlots.D1.id) } }
         )
         DriveLight(
             label = "D2",
             color = ledColor(activity.drive2Status),
             writeProtected = activity.drive2Protected,
-            onTap = onDriveTap?.let { tap -> { tap(2) } }
+            onTap = onDriveTap?.let { tap -> { tap(AppleSlots.D2.id) } }
         )
         Text(
             text = drivePillText(activity.track, activity.side, mode),

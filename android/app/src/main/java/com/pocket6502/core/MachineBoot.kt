@@ -6,13 +6,14 @@ import com.pocket6502.roms.IigsRom
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.File
 
 /** The IIgs System disk in the drives ([IigsSystemDiskStarter]). */
 interface SystemDiskStep {
     /** Before a IIgs start: the System disk goes in D1 when the game needs it. */
     suspend fun prepareStart(): IigsSystemDiskStarter.Prepared
     /** The floppy drive the IIgs's game is in: D2 once [prepareStart] put the System disk in D1, else D1. */
-    fun gameDrive(): Int
+    fun gameDrive(): SlotId
 }
 
 /** BOOT on a game card: what to start and how ([MachineBoot.bootGame]). */
@@ -22,7 +23,7 @@ data class GameBoot(
     val folderPath: String?,
     val hardDisk: Boolean,
     /** Drives whose disks belong to this game and stay in. */
-    val keepDrives: Set<Int>,
+    val keepDrives: Set<SlotId>,
     val title: String?,
     val gameDisks: Set<String>,
     /** A IIgs game (the catalog says so): it starts on the IIgs, any other on a II / IIe. */
@@ -81,9 +82,9 @@ class MachineBoot(
 
     /** What a cold boot or RESET starts (see [RunningGame.fromDrives]). */
     fun gameFromDrives(): RunningGame? {
-        val gameDrive = if (ui.current.appleModel == AppleModel.IIGS) systemDisk.gameDrive() else Drives.DRIVE_1
+        val gameDrive = if (ui.current.appleModel == AppleModel.IIGS) systemDisk.gameDrive() else AppleSlots.D1.id
         return RunningGame.fromDrives(
-            hdDisk = drives.fileName(Drives.DRIVE_HD), hdPath = drives.folderPath(Drives.DRIVE_HD),
+            hdDisk = drives.fileName(AppleSlots.HD.id), hdPath = drives.folderPath(AppleSlots.HD.id),
             gameDisk = drives.fileName(gameDrive), gamePath = drives.folderPath(gameDrive),
             current = ui.current.runningGame
         )
@@ -103,7 +104,7 @@ class MachineBoot(
      * stop it.
      */
     suspend fun withRoms(start: suspend () -> List<String>): List<String>? {
-        val hardDisk = drives.workingCopy(Drives.DRIVE_HD) != null
+        val hardDisk = hardDiskCopy() != null
         val romSync = roms.beforeBoot(ui.current.appleModel.nativeId, hardDisk)
         if (!romSync.canBoot) return null
         return listOfNotNull(romSync.warning) + start()
@@ -148,7 +149,7 @@ class MachineBoot(
      */
     suspend fun chooseModel(model: AppleModel): List<String> {
         if (model == ui.current.appleModel) return emptyList()
-        if (!switchModel(model, hardDisk = drives.hasDisk(Drives.DRIVE_HD))) return emptyList()
+        if (!switchModel(model, hardDisk = hasHardDisk())) return emptyList()
         return if (machine.alive) restart() else emptyList()
     }
 
@@ -171,7 +172,7 @@ class MachineBoot(
         afterInit: (EmulatorBridgeApi.() -> List<String>)? = null
     ): List<String> {
         if (machine.alive) stop()
-        val hdFile = drives.workingCopy(Drives.DRIVE_HD)
+        val hdFile = hardDiskCopy()
         val modelId = ui.current.appleModel.nativeId
         val iigs = ui.current.appleModel == AppleModel.IIGS
         val chosenRom = iigsRom.takeIf { iigs }
@@ -182,8 +183,8 @@ class MachineBoot(
         val startRom = if (iigs) chosenRom ?: IigsRom.auto(roms.iigsRoms()) else null
         val current = ui.current
         val config = MachineConfig(
-            diskPath = drives.workingCopy(Drives.DRIVE_1)?.absolutePath,
-            disk2Path = drives.workingCopy(Drives.DRIVE_2)?.absolutePath,
+            diskPath = drives.workingCopy(AppleSlots.D1.id)?.absolutePath,
+            disk2Path = drives.workingCopy(AppleSlots.D2.id)?.absolutePath,
             hdPath = hdFile?.absolutePath,
             modelId = modelId,
             romDirectory = roms.directoryFor(modelId),
@@ -193,8 +194,8 @@ class MachineBoot(
             mockingboardVolumePercent = current.mockingboardVolumePercent,
             audioMuted = current.audioMuted,
             autoStart = autoStart,
-            drive1Protected = drives.isWriteProtected(Drives.DRIVE_1),
-            drive2Protected = drives.isWriteProtected(Drives.DRIVE_2),
+            drive1Protected = drives.isWriteProtected(AppleSlots.D1.id),
+            drive2Protected = drives.isWriteProtected(AppleSlots.D2.id),
             capsLock = capsLock(),
             showBorder = current.showBorder,
             iigsRom = startRom
@@ -268,7 +269,8 @@ class MachineBoot(
      * are named after it whatever is swapped in.
      */
     suspend fun bootGame(request: GameBoot) {
-        val drive = if (request.hardDisk) Drives.DRIVE_HD else Drives.DRIVE_1
+        val slot = drives.bootSlot(if (request.hardDisk) MediaKind.HARD_DISK else MediaKind.FLOPPY)
+        val drive = slot.id
         // The machine follows the game (AppleModel.forGame). Switching
         // engines stops the old machine first, so the new disk isn't put in
         // a drive that can't take it (an 800K disk in AppleWin's Disk II).
@@ -285,9 +287,9 @@ class MachineBoot(
             if (machine.alive) stop()
         }
         if (!disks.put(disk, request.folderPath)) return
-        val others = Drives.ALL
-            .filter { it != drive && it !in request.keepDrives && drives.hasDisk(it) }
-        for (other in others) disks.eject(other)
+        val others = drives.slots
+            .filter { it.id != drive && it.id !in request.keepDrives && drives.hasDisk(it.id) }
+        for (other in others) disks.eject(other.id)
         // A reset is enough for a floppy. A hard disk needs a full restart:
         // the HDD card added to a running machine has no slot 7 ROM mapped
         // (AppleWin maps card ROMs at start-up only), so a reset would
@@ -296,7 +298,7 @@ class MachineBoot(
         // START A PROGRAM is armed when the machine is built, so it always restarts.
         // The IIgs's reset doesn't start the disks (MachineController.resetStartsDisks).
         // A new model is a new machine.
-        val restart = switching || request.hardDisk || Drives.DRIVE_HD in others ||
+        val restart = switching || slot.onlyAtStart || others.any { it.onlyAtStart } ||
             request.autoStart != null || !machine.resetStartsDisks
         val game = RunningGame(request.title, request.name, request.folderPath, request.gameDisks)
         if (machine.alive && !restart) {
@@ -313,7 +315,7 @@ class MachineBoot(
     /** What RESET does now (see [MachineController.resetAction]). */
     fun resetAction(): ResetAction = machine.resetAction(
         running = ui.current.emuRunning,
-        hardDiskInDrive = drives.hasDisk(Drives.DRIVE_HD)
+        hardDiskInDrive = drives.slots.any { it.onlyAtStart && drives.hasDisk(it.id) }
     )
 
     /** RESET on a running machine. It starts what's in the drives: that becomes the running game. */
@@ -331,6 +333,14 @@ class MachineBoot(
         if (action == ResetAction.COLD_BOOT && ui.current.emuRunning) return
         bootFromDrives()?.let(ui::report)
     }
+
+    private fun hardDiskSlot(): MediaSlot? = drives.slots.firstOrNull { it.kind == MediaKind.HARD_DISK }
+
+    /** A hard disk is in its drive (it needs the hard-disk firmware ROM). */
+    private fun hasHardDisk(): Boolean = hardDiskSlot()?.let { drives.hasDisk(it.id) } == true
+
+    /** The hard disk's working copy, or null when there's none. */
+    private fun hardDiskCopy(): File? = hardDiskSlot()?.let { drives.workingCopy(it.id) }
 
     /**
      * Before a IIgs start: a game that can't start itself gets the System

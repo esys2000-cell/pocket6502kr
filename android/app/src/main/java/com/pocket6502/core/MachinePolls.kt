@@ -16,7 +16,7 @@ data class DiskActivityUi(
     /** The active drive's head side on a two-sided 3.5" drive (0/1); null for a 5.25" one. */
     val side: Int? = null
 ) {
-    fun isProtected(drive: Int): Boolean = if (drive == 2) drive2Protected else drive1Protected
+    fun isProtected(drive: SlotId): Boolean = if (drive == AppleSlots.D2.id) drive2Protected else drive1Protected
 
     companion object {
         val IDLE = DiskActivityUi(0, 0, 0, 0)

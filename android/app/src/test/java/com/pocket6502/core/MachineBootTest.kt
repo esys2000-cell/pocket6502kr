@@ -1,8 +1,5 @@
 package com.pocket6502.core
 
-import com.pocket6502.core.Drives.Companion.DRIVE_1
-import com.pocket6502.core.Drives.Companion.DRIVE_2
-import com.pocket6502.core.Drives.Companion.DRIVE_HD
 import com.pocket6502.disk.RunningGame
 import com.pocket6502.roms.IigsRom
 import kotlinx.coroutines.runBlocking
@@ -26,16 +23,16 @@ class MachineBootTest {
     @After
     fun tearDown() = rig.close()
 
-    private fun game(name: String, keep: Set<Int> = emptySet(), hardDisk: Boolean = false, iigs: Boolean = false,
+    private fun game(name: String, keep: Set<SlotId> = emptySet(), hardDisk: Boolean = false, iigs: Boolean = false,
                      rom: IigsRom? = null) =
         GameBoot(rig.userFile(name), name, "Games/$name", hardDisk, keep, name.substringBefore('.'), setOf(name), iigs,
             iigsRom = rom)
 
     @Test
     fun aColdBootStartsTheDrivesWithTheKeptWriteProtect() = runBlocking {
-        drives.insert(DRIVE_1, "Karateka.dsk", "Games/Karateka.dsk")
-        drives.insert(DRIVE_2, "Data.dsk")
-        drives.setWriteProtected(DRIVE_2, true)
+        drives.insert(D1, "Karateka.dsk", "Games/Karateka.dsk")
+        drives.insert(D2, "Data.dsk")
+        drives.setWriteProtected(D2, true)
         assertEquals(emptyList<String>(), boot.bootFromDrives())
         assertTrue(machine.alive)
         assertTrue(ui.current.emuRunning)
@@ -84,9 +81,9 @@ class MachineBootTest {
         ui.update { it.copy(appleModel = AppleModel.IIGS) }
         val gate = RunningGame("Gate", "Gate.po", "Games/Gate.po", setOf("Gate.po"))
         ui.update { it.copy(runningGame = gate) }
-        drives.insert(DRIVE_1, "System.po")
-        drives.insert(DRIVE_2, "Gate.po", "Games/Gate.po")
-        rig.gameDrive = DRIVE_2
+        drives.insert(D1, "System.po")
+        drives.insert(D2, "Gate.po", "Games/Gate.po")
+        rig.gameDrive = D2
         assertEquals(gate, boot.gameFromDrives())
         // On the II and IIe, D1 is what starts.
         ui.update { it.copy(appleModel = AppleModel.IIE_ENHANCED) }
@@ -104,32 +101,32 @@ class MachineBootTest {
 
     @Test
     fun bootingAFloppyGameResetsAndTakesOutOtherGamesDisks() = runBlocking {
-        drives.insert(DRIVE_1, "Old.dsk")
+        drives.insert(D1, "Old.dsk")
         boot.bootDrives(null, iigsRom = null)
-        drives.insert(DRIVE_2, "Other.dsk")
+        drives.insert(D2, "Other.dsk")
         bridge.calls.clear()
         boot.bootGame(game("Karateka.dsk"))
-        assertFalse(drives.hasDisk(DRIVE_2))
-        assertEquals("Karateka.dsk", drives.fileName(DRIVE_1))
+        assertFalse(drives.hasDisk(D2))
+        assertEquals("Karateka.dsk", drives.fileName(D1))
         assertEquals(listOf("eject 1", "insert 1", "eject 2", "reset"), bridge.calls)
         assertEquals("Karateka", ui.current.runningGame?.title)
     }
 
     @Test
     fun bootingKeepsThisGamesOtherDisk() = runBlocking {
-        drives.insert(DRIVE_2, "Ultima Side B.dsk")
-        boot.bootGame(game("Ultima Side A.dsk", keep = setOf(DRIVE_2)))
-        assertEquals("Ultima Side B.dsk", drives.fileName(DRIVE_2))
+        drives.insert(D2, "Ultima Side B.dsk")
+        boot.bootGame(game("Ultima Side A.dsk", keep = setOf(D2)))
+        assertEquals("Ultima Side B.dsk", drives.fileName(D2))
         assertTrue(machine.alive)
     }
 
     @Test
     fun takingAHardDiskOutRestartsTheMachine() = runBlocking {
-        drives.insert(DRIVE_HD, "Total Replay.hdv")
+        drives.insert(HD, "Total Replay.hdv")
         boot.bootDrives(null, iigsRom = null)
         bridge.calls.clear()
         boot.bootGame(game("Karateka.dsk"))
-        assertFalse(drives.hasDisk(DRIVE_HD))
+        assertFalse(drives.hasDisk(HD))
         assertTrue("reset" !in bridge.calls)
         assertTrue("stop" in bridge.calls && "init" in bridge.calls)
     }
@@ -170,26 +167,26 @@ class MachineBootTest {
 
     @Test
     fun aMissingChosenRomChangesNothingWhenTheModelWouldSwitch() = runBlocking {
-        drives.insert(DRIVE_1, "Karateka.dsk")
+        drives.insert(D1, "Karateka.dsk")
         boot.bootFromDrives()
         roms.iigsRoms = setOf(IigsRom.ROM_03)
         boot.bootGame(game("Alien Mind.2mg", iigs = true, rom = IigsRom.ROM_01))
         assertTrue("no model switch", models.isEmpty())
         assertTrue("the Apple II game still runs", machine.alive)
-        assertEquals("Karateka.dsk", drives.fileName(DRIVE_1))
+        assertEquals("Karateka.dsk", drives.fileName(D1))
         assertEquals(listOf("This game runs on IIgs ROM 01. Missing: AppleIIgs_ROM01.rom"), roms.setups)
     }
 
     @Test
     fun aDiskGoneFromTheFolderChangesNothingWhenTheModelWouldSwitch() = runBlocking {
-        drives.insert(DRIVE_1, "Karateka.dsk")
+        drives.insert(D1, "Karateka.dsk")
         boot.bootFromDrives()
         val running = ui.current.runningGame
         boot.bootGame(game("Gate.2mg", iigs = true).copy(uri = "content://games/Gone.2mg"))
         assertTrue("no model switch", models.isEmpty())
         assertTrue("the Apple II game still runs", machine.alive)
         assertEquals(running, ui.current.runningGame)
-        assertEquals("Karateka.dsk", drives.fileName(DRIVE_1))
+        assertEquals("Karateka.dsk", drives.fileName(D1))
         assertTrue(ui.current.errorMsg.startsWith("Gate.2mg isn't in the folder any more."))
     }
 
@@ -209,7 +206,7 @@ class MachineBootTest {
         roms.iigsRoms = setOf(IigsRom.ROM_01)
         boot.bootFromDrives()
         roms.iigsRoms = setOf(IigsRom.ROM_01, IigsRom.ROM_03)
-        drives.insert(DRIVE_1, "Other.2mg")
+        drives.insert(D1, "Other.2mg")
         boot.bootForReset(ResetAction.RESTART)
         assertEquals(IigsRom.ROM_01, bridge.initIigsRom)
     }
@@ -257,10 +254,10 @@ class MachineBootTest {
     @Test
     fun resetStartsWhatIsInTheDrives() = runBlocking {
         assertEquals(ResetAction.COLD_BOOT, boot.resetAction())
-        drives.insert(DRIVE_1, "Karateka.dsk")
+        drives.insert(D1, "Karateka.dsk")
         boot.bootForReset(ResetAction.COLD_BOOT)
         assertEquals(ResetAction.WARM_RESET, boot.resetAction())
-        drives.insert(DRIVE_1, "Lode Runner.dsk")
+        drives.insert(D1, "Lode Runner.dsk")
         boot.warmReset()
         assertEquals("Lode Runner.dsk", ui.current.runningGame?.bootDisk)
         // A start already made by something else isn't made again.
@@ -271,9 +268,9 @@ class MachineBootTest {
 
     @Test
     fun stopAndWriteBackReportsWhatCouldNotBeSaved() = runBlocking {
-        drives.insert(DRIVE_1, "Data.dsk")
+        drives.insert(D1, "Data.dsk")
         boot.bootDrives(null, iigsRom = null)
-        drives.writeBackResults[DRIVE_1] =
+        drives.writeBackResults[D1] =
             WriteBackResult.Failed("Data.dsk", "folder gone")
         assertEquals(listOf("Couldn't save changes to Data.dsk: folder gone"), boot.stopAndWriteBack())
         assertFalse(machine.alive)

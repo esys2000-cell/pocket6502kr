@@ -1,0 +1,19 @@
+package com.pocket6502.core
+
+import com.pocket6502.disk.DiskFormats
+
+/** The Apple II's drives: D1 and D2 (the floppies in slot 6) and the hard disk in slot 7. */
+object AppleSlots {
+    private val FLOPPIES = DiskFormats.DISKS - DiskFormats.HARD_DISKS
+
+    val D1 = MediaSlot(SlotId(1), MediaKind.FLOPPY, "D1", FLOPPIES, boots = true, filePrefix = "_d1")
+    val D2 = MediaSlot(SlotId(2), MediaKind.FLOPPY, "D2", FLOPPIES, boots = false, filePrefix = "_d2")
+
+    /** AppleWin maps the slot 7 card's ROM at start-up only, so a hard disk put in later needs a restart. */
+    val HD = MediaSlot(
+        SlotId(7), MediaKind.HARD_DISK, "HD", DiskFormats.HARD_DISKS,
+        boots = true, onlyAtStart = true, filePrefix = "_hd"
+    )
+
+    val ALL = listOf(D1, D2, HD)
+}

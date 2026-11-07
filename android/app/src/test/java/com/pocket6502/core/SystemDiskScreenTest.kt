@@ -1,6 +1,5 @@
 package com.pocket6502.core
 
-import com.pocket6502.core.Drives.Companion.DRIVE_1
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -51,8 +50,8 @@ class SystemDiskScreenTest {
     @Test
     fun aIigsGameWaitingForGsosStartsAgainWithIt() = runBlocking {
         ui.update { it.copy(appleModel = AppleModel.IIGS) }
-        rig.drives.insert(DRIVE_1, "Gate.po")
-        rig.drives.workingCopies[DRIVE_1] =
+        rig.drives.insert(D1, "Gate.po")
+        rig.drives.workingCopies[D1] =
             File(tmp.root, "Gate.po").apply { writeBytes(ProdosTestImages.needsSystemDisk()) }
         rig.boot.bootFromDrives()
         assertEquals(1, rig.starts)

@@ -19,7 +19,7 @@ class SaveStateCaptureTest {
     private val capture by lazy { SaveStateCapture(drives, files) }
 
     /** [file] (a real file in [tmp]) is the working copy in [drive]. */
-    private fun inDrive(drive: Int, file: File) {
+    private fun inDrive(drive: SlotId, file: File) {
         drives.insert(drive, file.name, "Games/${file.name}")
         drives.workingCopies[drive] = file
     }
@@ -31,8 +31,8 @@ class SaveStateCaptureTest {
 
     @Test
     fun aSaveRecordsTheDrivesSettingsAndGame() {
-        inDrive(Drives.DRIVE_1, tmp.newFile("Bandits.dsk"))
-        inDrive(Drives.DRIVE_HD, tmp.newFile("Nox.hdv"))
+        inDrive(D1, tmp.newFile("Bandits.dsk"))
+        inDrive(HD, tmp.newFile("Nox.hdv"))
         stateWritten("a")
         val game = RunningGame("Nox Archaist", "Nox.hdv", "Games/Nox.hdv", setOf("Nox.hdv"))
         val r = capture.finish("a", null, game, settings, controls, hidden = false, now = 42L)
@@ -55,9 +55,9 @@ class SaveStateCaptureTest {
 
     @Test
     fun aSaveRecordsWriteProtectPerDrive() {
-        inDrive(Drives.DRIVE_1, tmp.newFile("Ultima V.dsk"))
-        inDrive(Drives.DRIVE_2, tmp.newFile("Ultima V Britannia.dsk"))
-        drives.setWriteProtected(Drives.DRIVE_2, true)
+        inDrive(D1, tmp.newFile("Ultima V.dsk"))
+        inDrive(D2, tmp.newFile("Ultima V Britannia.dsk"))
+        drives.setWriteProtected(D2, true)
         stateWritten("w")
         val b = (capture.finish("w", null, null, settings, controls, hidden = false) as SaveStateCapture.Result.Saved).bookmark
         assertFalse(b.diskWriteProtected)
@@ -66,7 +66,7 @@ class SaveStateCaptureTest {
 
     @Test
     fun aSaveWithTheKeyboardPulledDownRecordsWhereItGoesBack() {
-        inDrive(Drives.DRIVE_1, tmp.newFile("Ultima V.dsk"))
+        inDrive(D1, tmp.newFile("Ultima V.dsk"))
         stateWritten("u")
         val pulledDown = SavedControls("p1", "FULL_KEYBOARD", 0.8f, fullReturnMode = "TOUCHSCREEN")
         val r = capture.finish("u", null, null, settings, pulledDown, hidden = false, now = 7L)
@@ -78,7 +78,7 @@ class SaveStateCaptureTest {
 
     @Test
     fun aSaveRecordsWordsListsThatWereOn() {
-        inDrive(Drives.DRIVE_1, tmp.newFile("Zork I.dsk"))
+        inDrive(D1, tmp.newFile("Zork I.dsk"))
         stateWritten("z")
         val words = SavedControls("p1", "WORDS", 1f, wordLists = "english,dos33")
         val b = (capture.finish("z", null, null, settings, words, hidden = false) as SaveStateCapture.Result.Saved).bookmark
@@ -107,7 +107,7 @@ class SaveStateCaptureTest {
 
     @Test
     fun aDiskCopyThatFailsLeavesNoFilesAndPrunesCopies() {
-        inDrive(Drives.DRIVE_1, tmp.newFile("Karateka.dsk"))
+        inDrive(D1, tmp.newFile("Karateka.dsk"))
         files.storeFails = true
         stateWritten("d")
         val r = capture.finish("d", null, null, settings, controls, hidden = false)

@@ -2,6 +2,7 @@ package com.pocket6502
 
 import android.app.Application
 import android.util.Log
+import com.pocket6502.core.AppleSlots
 import com.pocket6502.core.KegsBridge
 import com.pocket6502.core.settings.PreferencesManager
 import com.pocket6502.core.settings.AndroidSettingsStores
@@ -24,7 +25,7 @@ class Pocket6502Application : Application() {
             if (error == null) Log.i(LOG_TAG, message) else Log.w(LOG_TAG, message, error)
         }
         preferencesManager = PreferencesManager(this)
-        diskSlotManager = DiskSlotManager(this)
+        diskSlotManager = DiskSlotManager(this, AppleSlots.ALL)
         // The IIgs's own files (config.kegs with battery RAM, kegs.log).
         // Only a path: libkegs.so isn't loaded until the IIgs first starts.
         KegsBridge.dataDirectory = File(filesDir, "kegs").absolutePath

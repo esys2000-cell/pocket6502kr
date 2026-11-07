@@ -3,6 +3,7 @@ package com.pocket6502.disk
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
+import com.pocket6502.core.SlotId
 import com.pocket6502.disk.library.FolderLister
 
 /** A disk the quick swap menu can put in a drive. */
@@ -14,7 +15,7 @@ data class QuickSwapDisk(
 )
 
 /** The quick swap menu for one drive: [disks] starts with the one in it. */
-data class QuickSwapMenu(val drive: Int, val disks: List<QuickSwapDisk>)
+data class QuickSwapMenu(val drive: SlotId, val disks: List<QuickSwapDisk>)
 
 object QuickSwap {
     /**
@@ -24,7 +25,7 @@ object QuickSwap {
      * disk itself can't be found any more, so the caller opens the browser.
      * Slow (several storage queries): call it off the main thread.
      */
-    fun menuFor(context: Context, rootUri: Uri, folderPath: String, drive: Int): QuickSwapMenu? {
+    fun menuFor(context: Context, rootUri: Uri, folderPath: String, drive: SlotId): QuickSwapMenu? {
         val segments = folderPath.split('/').filter { it.isNotEmpty() }
         if (segments.isEmpty()) return null
         // One query per folder level (FolderLister), not one per file.

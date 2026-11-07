@@ -26,13 +26,13 @@ class DiskOperations(
      * disk and a running game carries on. Returns true if it went in.
      * [folderPath]: where the disk sits in the disk folder ("Games/x.dsk"), if known.
      */
-    suspend fun insert(uri: String, name: String?, drive: Int, folderPath: String?): Boolean {
+    suspend fun insert(uri: String, name: String?, drive: SlotId, folderPath: String?): Boolean {
         val disk = read(uri, name, drive) ?: return false
         return put(disk, folderPath)
     }
 
     /** A disk read from the user's file for [drive], not in it yet: [put] it there, or [discard] it. */
-    class ReadDisk(val fileName: String, val drive: Int, private val staged: Drives.Staged) {
+    class ReadDisk(val fileName: String, val drive: SlotId, private val staged: Drives.Staged) {
         fun mount(folderPath: String?) = staged.mount(folderPath)
         fun discard() = staged.discard()
     }
@@ -47,20 +47,20 @@ class DiskOperations(
      * drive comes out of it first, what the game wrote to it saved, and the
      * new copy is read with those writes.
      */
-    suspend fun read(uri: String, name: String?, drive: Int, model: AppleModel = ui.current.appleModel): ReadDisk? {
+    suspend fun read(uri: String, name: String?, drive: SlotId, model: AppleModel = ui.current.appleModel): ReadDisk? {
         val fileName = name ?: drives.fileNameOf(uri) ?: "disk.dsk"
         if (!drives.isSupported(fileName)) {
             ui.report("Unsupported: $fileName")
             return null
         }
-        if (drive == Drives.DRIVE_HD) {
+        if (drives.slot(drive).kind == MediaKind.HARD_DISK) {
             val missing = roms.missing(model.nativeId, hardDisk = true)
             if (missing.isNotEmpty()) {
                 roms.showSetup(RomSetup.missingMessage("Hard-disk support requires: ", missing))
                 return null
             }
         }
-        Drives.ALL.filter { it != drive && drives.sourceUri(it) == uri }.forEach { eject(it) }
+        drives.slots.map { it.id }.filter { it != drive && drives.sourceUri(it) == uri }.forEach { eject(it) }
         return try {
             ReadDisk(fileName, drive, withContext(io) { drives.stage(uri, drive, fileName) })
         } catch (e: DiskUnavailableException) {
@@ -83,7 +83,7 @@ class DiskOperations(
     suspend fun put(disk: ReadDisk, folderPath: String?): Boolean {
         val drive = disk.drive
         val fileName = disk.fileName
-        val isHardDisk = drive == Drives.DRIVE_HD
+        val isHardDisk = drives.slot(drive).kind == MediaKind.HARD_DISK
         val messages = mutableListOf<String>()
         // Swapping disks: take the old one out and save what the game wrote
         // to it before its working copy is replaced.
@@ -105,7 +105,7 @@ class DiskOperations(
             // The engine says why it refused (AppleWin's image error, KEGS's "no free drive").
             val refusal = machine.onControl {
                 val result = if (isHardDisk) nativeInsertHardDisk(workingCopy.absolutePath, 1)
-                else nativeInsertDisk(workingCopy.absolutePath, drive)
+                else nativeInsertDisk(workingCopy.absolutePath, drive.number)
                 if (result == 0) null else nativeGetLastError().ifEmpty { "error $result" }
             }
             if (refusal != null) {
@@ -120,7 +120,7 @@ class DiskOperations(
     }
 
     /** Takes [drive]'s disk out, saving what the machine wrote to it first. */
-    suspend fun eject(drive: Int) {
+    suspend fun eject(drive: SlotId) {
         ejectFromMachine(drive)
         // Ejecting closed the image, so the working copy is complete.
         val result = withContext(io) { drives.writeBack(drive) }
@@ -130,17 +130,17 @@ class DiskOperations(
     }
 
     /**
-     * Write-protects (or unprotects) the floppy in drive 1 or 2 until it's
+     * Write-protects (or unprotects) the floppy in [drive] until it's
      * ejected or swapped. Works with or without a game running: it's kept with
      * the disk and applied whenever the machine starts. While running it takes
      * effect at once: the next write fails as on a real Apple II with the
      * notch covered.
      */
-    suspend fun setWriteProtect(drive: Int, on: Boolean) {
-        if (drive != Drives.DRIVE_1 && drive != Drives.DRIVE_2) return
+    suspend fun setWriteProtect(drive: SlotId, on: Boolean) {
+        if (drives.slot(drive).kind != MediaKind.FLOPPY) return
         if (!drives.setWriteProtected(drive, on)) return
         if (machine.alive) {
-            val result = machine.onControl { nativeSetWriteProtect(drive, on) }
+            val result = machine.onControl { nativeSetWriteProtect(drive.number, on) }
             val stays = alwaysProtectedMessage(result)
             if (stays != null) {
                 drives.setWriteProtected(drive, true)
@@ -150,7 +150,7 @@ class DiskOperations(
                 return
             }
             // The next drive-light poll shows what the drive really has.
-            if (result != 0) log.warn("write protect D$drive failed ($result)")
+            if (result != 0) log.warn("write protect ${drives.slot(drive).label} failed ($result)")
         }
         display.showWriteProtect(drive, on)
     }
@@ -164,10 +164,10 @@ class DiskOperations(
         ui.report(writeBackMessages(withContext(io) { drives.writeBackAll() }))
     }
 
-    private suspend fun ejectFromMachine(drive: Int) {
+    private suspend fun ejectFromMachine(drive: SlotId) {
         if (!machine.alive) return
         machine.onControl {
-            if (drive == Drives.DRIVE_HD) nativeEjectHardDisk(1) else nativeEjectDisk(drive)
+            if (drives.slot(drive).kind == MediaKind.HARD_DISK) nativeEjectHardDisk(1) else nativeEjectDisk(drive.number)
         }
     }
 

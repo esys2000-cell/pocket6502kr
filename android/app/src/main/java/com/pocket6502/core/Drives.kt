@@ -6,19 +6,20 @@ import java.io.File
 import java.io.IOException
 
 /**
- * The machine's drives as the boot, disk and save code sees them: D1, D2 and
- * the hard disk ([DRIVE_1] …), each holding a working copy of a user's file.
- * Files are named by URI string. [AppDrives] in the app; a fake in tests.
+ * The machine's drives as the boot, disk and save code sees them: its
+ * [slots], each holding a working copy of a user's file. Files are named by
+ * URI string. [AppDrives] in the app; a fake in tests.
  */
 interface Drives {
+    /** The machine's slots, in the order the screens list them. */
+    val slots: List<MediaSlot>
+
+    fun slot(id: SlotId): MediaSlot = slots.first { it.id == id }
+
+    /** The slot BOOT puts a game of [kind] in. */
+    fun bootSlot(kind: MediaKind): MediaSlot = slots.first { it.boots && it.kind == kind }
+
     companion object {
-        const val DRIVE_1 = 1
-        const val DRIVE_2 = 2
-        const val DRIVE_HD = 7
-
-        /** Every drive: D1, D2 and the hard disk. */
-        val ALL = listOf(DRIVE_1, DRIVE_2, DRIVE_HD)
-
         /**
          * Largest disk file read in: the emulator's own limit is a 32 MB hard
          * disk plus a small header, so anything past 40 MB can't be a disk.
@@ -27,16 +28,16 @@ interface Drives {
     }
 
     /** The disk's file name, or null when [drive] is empty. */
-    fun fileName(drive: Int): String?
+    fun fileName(drive: SlotId): String?
     /** Where the disk sits in the disk folder ("Games/x.dsk"), if known. */
-    fun folderPath(drive: Int): String?
-    fun hasDisk(drive: Int): Boolean
+    fun folderPath(drive: SlotId): String?
+    fun hasDisk(drive: SlotId): Boolean
     /** The working copy the machine runs, or null when [drive] is empty. */
-    fun workingCopy(drive: Int): File?
+    fun workingCopy(drive: SlotId): File?
     /** The user's WRITE PROTECT, kept with the disk. */
-    fun isWriteProtected(drive: Int): Boolean
+    fun isWriteProtected(drive: SlotId): Boolean
     /** False when [drive] is empty. */
-    fun setWriteProtected(drive: Int, on: Boolean): Boolean
+    fun setWriteProtected(drive: SlotId, on: Boolean): Boolean
     fun isSupported(fileName: String): Boolean
     /** The file name at the end of [uri], if it has one. */
     fun fileNameOf(uri: String): String?
@@ -46,7 +47,7 @@ interface Drives {
      * missing file leaves the drive as it was. Throws
      * [DiskUnavailableException] or [DiskTooLargeException].
      */
-    fun stage(uri: String, drive: Int, fileName: String): Staged
+    fun stage(uri: String, drive: SlotId, fileName: String): Staged
 
     /** A disk read by [stage], not yet in its drive. */
     interface Staged {
@@ -55,26 +56,26 @@ interface Drives {
         fun discard()
     }
 
-    fun eject(drive: Int)
+    fun eject(drive: SlotId)
     /** The user's file the disk in [drive] came from (and writes back to); null for a save's private copy. */
-    fun sourceUri(drive: Int): String?
+    fun sourceUri(drive: SlotId): String?
     /** Hash of the user's file at [uri]; null if it can't be read (gone, no access). */
     fun hashOf(uri: String): String?
     /** Puts the user's file at [uri] in [drive] (throws if it can't be read). */
-    fun mount(uri: String, drive: Int, fileName: String, folderPath: String?)
+    fun mount(uri: String, drive: SlotId, fileName: String, folderPath: String?)
     /**
      * Puts [copy] (a save's disk copy) in [drive]. It writes back to
      * [sourceUri], whose content hashes to [sourceHash], if there is one.
      */
-    fun mountCopy(copy: File, drive: Int, fileName: String, sourceUri: String?, sourceHash: String?, folderPath: String?)
+    fun mountCopy(copy: File, drive: SlotId, fileName: String, sourceUri: String?, sourceHash: String?, folderPath: String?)
     /**
      * Moves the disk in [from] to the empty drive [to], working copy, WRITE
      * PROTECT and all. Only with no machine running. False if [from] is
      * empty or [to] isn't.
      */
-    fun move(from: Int, to: Int): Boolean
+    fun move(from: SlotId, to: SlotId): Boolean
     /** Saves what the machine wrote to [drive]'s disk to the user's file. */
-    fun writeBack(drive: Int): WriteBackResult
+    fun writeBack(drive: SlotId): WriteBackResult
     fun writeBackAll(): List<WriteBackResult>
 }
 
@@ -109,42 +110,38 @@ fun writeBackMessages(results: List<WriteBackResult>): List<String> =
     results.mapNotNull(::writeBackMessage)
 
 /** [Drives] on the app's [DiskSlotManager]. */
-class AppDrives(private val slots: DiskSlotManager) : Drives {
-    override fun fileName(drive: Int): String? = when (drive) {
-        Drives.DRIVE_1 -> slots.currentDiskPath
-        Drives.DRIVE_2 -> slots.currentDisk2Path
-        Drives.DRIVE_HD -> slots.currentHdPath
-        else -> null
-    }
-    override fun folderPath(drive: Int) = slots.folderPath(drive)
-    override fun hasDisk(drive: Int) = slots.hasDisk(drive)
-    override fun workingCopy(drive: Int) = slots.cachedDisk(drive)
-    override fun isWriteProtected(drive: Int) = slots.isWriteProtected(drive)
-    override fun setWriteProtected(drive: Int, on: Boolean) = slots.setWriteProtected(drive, on)
-    override fun isSupported(fileName: String) = slots.isSupportedExtension(fileName)
+class AppDrives(private val manager: DiskSlotManager) : Drives {
+    override val slots: List<MediaSlot> get() = manager.slots
+    override fun fileName(drive: SlotId) = manager.fileName(drive)
+    override fun folderPath(drive: SlotId) = manager.folderPath(drive)
+    override fun hasDisk(drive: SlotId) = manager.hasDisk(drive)
+    override fun workingCopy(drive: SlotId) = manager.cachedDisk(drive)
+    override fun isWriteProtected(drive: SlotId) = manager.isWriteProtected(drive)
+    override fun setWriteProtected(drive: SlotId, on: Boolean) = manager.setWriteProtected(drive, on)
+    override fun isSupported(fileName: String) = manager.isSupportedExtension(fileName)
     override fun fileNameOf(uri: String) = Uri.parse(uri).lastPathSegment?.substringAfterLast('/')
 
-    override fun stage(uri: String, drive: Int, fileName: String): Drives.Staged {
+    override fun stage(uri: String, drive: SlotId, fileName: String): Drives.Staged {
         val parsed = Uri.parse(uri)
-        val staged = slots.stageFromUri(parsed, drive, fileName)
+        val staged = manager.stageFromUri(parsed, drive, fileName)
         return object : Drives.Staged {
-            override fun mount(folderPath: String?) = slots.mountStaged(staged, drive, fileName, parsed, folderPath)
-            override fun discard() = slots.discardStaged(staged)
+            override fun mount(folderPath: String?) = manager.mountStaged(staged, drive, fileName, parsed, folderPath)
+            override fun discard() = manager.discardStaged(staged)
         }
     }
 
-    override fun eject(drive: Int) { slots.ejectDisk(drive) }
-    override fun sourceUri(drive: Int) = slots.lastLoadedUri(drive)?.toString()
-    override fun hashOf(uri: String) = slots.hashOfUri(Uri.parse(uri))
-    override fun mount(uri: String, drive: Int, fileName: String, folderPath: String?) {
-        slots.mountFromUri(Uri.parse(uri), drive, fileName, folderPath)
+    override fun eject(drive: SlotId) { manager.ejectDisk(drive) }
+    override fun sourceUri(drive: SlotId) = manager.lastLoadedUri(drive)?.toString()
+    override fun hashOf(uri: String) = manager.hashOfUri(Uri.parse(uri))
+    override fun mount(uri: String, drive: SlotId, fileName: String, folderPath: String?) {
+        manager.mountFromUri(Uri.parse(uri), drive, fileName, folderPath)
     }
     override fun mountCopy(
-        copy: File, drive: Int, fileName: String, sourceUri: String?, sourceHash: String?, folderPath: String?
+        copy: File, drive: SlotId, fileName: String, sourceUri: String?, sourceHash: String?, folderPath: String?
     ) {
-        slots.mountFromSnapshot(copy, drive, fileName, sourceUri?.let(Uri::parse), sourceHash, folderPath)
+        manager.mountFromSnapshot(copy, drive, fileName, sourceUri?.let(Uri::parse), sourceHash, folderPath)
     }
-    override fun move(from: Int, to: Int) = slots.moveDisk(from, to)
-    override fun writeBack(drive: Int) = slots.writeBack(drive)
-    override fun writeBackAll() = slots.writeBackAll()
+    override fun move(from: SlotId, to: SlotId) = manager.moveDisk(from, to)
+    override fun writeBack(drive: SlotId) = manager.writeBack(drive)
+    override fun writeBackAll() = manager.writeBackAll()
 }

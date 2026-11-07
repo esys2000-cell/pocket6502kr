@@ -18,7 +18,6 @@ import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import com.pocket6502.core.AppleModel
-import com.pocket6502.core.Drives
 import com.pocket6502.core.EmulatorViewModel
 import com.pocket6502.core.InputSelection
 import com.pocket6502.core.MachineSpeeds
@@ -218,7 +217,7 @@ class TourDriver(val shotsDir: File) {
 
     fun ejectAll() {
         onEmulator { vm ->
-            Drives.ALL.forEach(vm::ejectDrive)
+            vm.slots.forEach { vm.ejectDrive(it.id) }
         }
         settle(STEP_MS)
     }

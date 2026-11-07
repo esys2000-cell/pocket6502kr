@@ -4,11 +4,9 @@ import android.content.Context
 import android.net.Uri
 import com.pocket6502.core.DiskTooLargeException
 import com.pocket6502.core.DiskUnavailableException
-import com.pocket6502.core.Drives
-import com.pocket6502.core.Drives.Companion.DRIVE_1
-import com.pocket6502.core.Drives.Companion.DRIVE_2
-import com.pocket6502.core.Drives.Companion.DRIVE_HD
 import com.pocket6502.core.Drives.Companion.MAX_DISK_BYTES
+import com.pocket6502.core.MediaSlot
+import com.pocket6502.core.SlotId
 import com.pocket6502.core.WriteBackResult
 import java.io.File
 import java.io.FileNotFoundException
@@ -32,9 +30,13 @@ import java.util.Locale
  * as we know (the *synced* hash). A write-back only happens when the working
  * copy's hash differs from it, so unchanged disks are never rewritten.
  */
-class DiskSlotManager(private val context: Context) {
+class DiskSlotManager(
+    private val context: Context,
+    /** The machine's slots: their working copies are named by [MediaSlot.filePrefix]. */
+    val slots: List<MediaSlot>
+) {
 
-    private class Slot(
+    private class MountedDisk(
         val fileName: String,
         val sourceUri: Uri?,
         val cacheFile: File,
@@ -47,50 +49,49 @@ class DiskSlotManager(private val context: Context) {
     ) {
         /**
          * WRITE PROTECT, as the user set it for this disk. A new disk (a new
-         * Slot) starts without it, so ejecting or swapping clears it.
+         * MountedDisk) starts without it, so ejecting or swapping clears it.
          */
         var writeProtect: Boolean = false
     }
 
     private val lock = Any()
-    private val slots = mutableMapOf<Int, Slot>()
+    private val mounted = mutableMapOf<SlotId, MountedDisk>()
 
-    val currentDiskPath: String? get() = synchronized(lock) { slots[DRIVE_1]?.fileName }
-    val currentDisk2Path: String? get() = synchronized(lock) { slots[DRIVE_2]?.fileName }
-    val currentHdPath: String? get() = synchronized(lock) { slots[DRIVE_HD]?.fileName }
+    /** The disk's file name, or null when [drive] is empty. */
+    fun fileName(drive: SlotId): String? = synchronized(lock) { mounted[drive]?.fileName }
 
-    fun lastLoadedUri(drive: Int): Uri? = synchronized(lock) { slots[drive]?.sourceUri }
+    fun lastLoadedUri(drive: SlotId): Uri? = synchronized(lock) { mounted[drive]?.sourceUri }
 
     /** Where the drive's disk sits in the disk folder, or null if unknown. */
-    fun folderPath(drive: Int): String? = synchronized(lock) { slots[drive]?.folderPath }
+    fun folderPath(drive: SlotId): String? = synchronized(lock) { mounted[drive]?.folderPath }
 
-    fun hasDisk(drive: Int): Boolean = synchronized(lock) { slots.containsKey(drive) }
+    fun hasDisk(drive: SlotId): Boolean = synchronized(lock) { mounted.containsKey(drive) }
 
     /** The user write-protected the disk in [drive] (false for an empty drive). */
-    fun isWriteProtected(drive: Int): Boolean = synchronized(lock) { slots[drive]?.writeProtect == true }
+    fun isWriteProtected(drive: SlotId): Boolean = synchronized(lock) { mounted[drive]?.writeProtect == true }
 
     /**
      * Keeps the user's WRITE PROTECT for the disk in [drive], so it holds
      * before the machine runs and across a restart. False if the drive is empty.
      */
-    fun setWriteProtected(drive: Int, on: Boolean): Boolean = synchronized(lock) {
-        val slot = slots[drive] ?: return@synchronized false
+    fun setWriteProtected(drive: SlotId, on: Boolean): Boolean = synchronized(lock) {
+        val slot = mounted[drive] ?: return@synchronized false
         slot.writeProtect = on
         true
     }
 
-    fun cachedDisk(drive: Int): File? = synchronized(lock) {
-        slots[drive]?.cacheFile?.takeIf(File::exists)
+    fun cachedDisk(drive: SlotId): File? = synchronized(lock) {
+        mounted[drive]?.cacheFile?.takeIf(File::exists)
     }
 
-    fun cacheFileForDrive(drive: Int, fileName: String): File =
+    fun cacheFileForDrive(drive: SlotId, fileName: String): File =
         File(context.filesDir, "${prefixFor(drive)}_cache.${workingExtension(fileName)}")
 
     /**
      * Copies the user's file into the drive's working copy and makes it the
      * mounted disk. The caller must have written back the previous disk first.
      */
-    fun mountFromUri(uri: Uri, drive: Int, fileName: String, folderPath: String?): File =
+    fun mountFromUri(uri: Uri, drive: SlotId, fileName: String, folderPath: String?): File =
         mountStaged(stageFromUri(uri, drive, fileName), drive, fileName, uri, folderPath)
 
     /** A disk copied in from the user's file, not yet in a drive (see [stageFromUri]). */
@@ -104,7 +105,7 @@ class DiskSlotManager(private val context: Context) {
      * [DiskTooLargeException] past [MAX_DISK_BYTES] (checked up front when
      * the storage reports a size, and while copying in case it doesn't).
      */
-    fun stageFromUri(uri: Uri, drive: Int, fileName: String): StagedDisk {
+    fun stageFromUri(uri: Uri, drive: SlotId, fileName: String): StagedDisk {
         val staging = File(context.filesDir, "${prefixFor(drive)}_incoming.${workingExtension(fileName)}")
         val reported = reportedSize(uri)
         if (reported != null && reported > MAX_DISK_BYTES) throw DiskTooLargeException(fileName)
@@ -134,7 +135,7 @@ class DiskSlotManager(private val context: Context) {
      * Makes [staged] the drive's working copy and mounted disk. The caller
      * must have written back the previous disk first.
      */
-    fun mountStaged(staged: StagedDisk, drive: Int, fileName: String, uri: Uri, folderPath: String?): File {
+    fun mountStaged(staged: StagedDisk, drive: SlotId, fileName: String, uri: Uri, folderPath: String?): File {
         val outFile = cacheFileForDrive(drive, fileName)
         synchronized(lock) {
             // Out of the drive before its working copy is replaced.
@@ -145,7 +146,7 @@ class DiskSlotManager(private val context: Context) {
                 }
                 staged.file.delete()
             }
-            slots[drive] = Slot(fileName, uri, outFile, newMountId(), staged.hash, folderPath)
+            mounted[drive] = MountedDisk(fileName, uri, outFile, newMountId(), staged.hash, folderPath)
         }
         return outFile
     }
@@ -163,7 +164,7 @@ class DiskSlotManager(private val context: Context) {
      */
     fun mountFromSnapshot(
         source: File,
-        drive: Int,
+        drive: SlotId,
         fileName: String,
         sourceUri: Uri?,
         userFileHash: String?,
@@ -175,7 +176,7 @@ class DiskSlotManager(private val context: Context) {
         }
         synchronized(lock) {
             clearSlotLocked(drive, keepFile = outFile)
-            slots[drive] = Slot(
+            mounted[drive] = MountedDisk(
                 fileName = fileName,
                 sourceUri = sourceUri,
                 cacheFile = outFile,
@@ -188,7 +189,7 @@ class DiskSlotManager(private val context: Context) {
     }
 
     /** Forgets the drive's disk and deletes its working copy. Write back first. */
-    fun ejectDisk(drive: Int) = synchronized(lock) {
+    fun ejectDisk(drive: SlotId) = synchronized(lock) {
         clearSlotLocked(drive, keepFile = null)
     }
 
@@ -198,9 +199,9 @@ class DiskSlotManager(private val context: Context) {
      * to the user's file. Only while the emulator isn't running. False if
      * [from] is empty or [to] isn't.
      */
-    fun moveDisk(from: Int, to: Int): Boolean = synchronized(lock) {
-        val slot = slots[from] ?: return@synchronized false
-        if (slots.containsKey(to)) return@synchronized false
+    fun moveDisk(from: SlotId, to: SlotId): Boolean = synchronized(lock) {
+        val slot = mounted[from] ?: return@synchronized false
+        if (mounted.containsKey(to)) return@synchronized false
         val outFile = cacheFileForDrive(to, slot.fileName)
         if (slot.cacheFile.exists() && !slot.cacheFile.renameTo(outFile)) {
             slot.cacheFile.inputStream().use { input ->
@@ -208,8 +209,8 @@ class DiskSlotManager(private val context: Context) {
             }
             slot.cacheFile.delete()
         }
-        slots.remove(from)
-        slots[to] = Slot(slot.fileName, slot.sourceUri, outFile, slot.mountId, slot.syncedHash, slot.folderPath)
+        mounted.remove(from)
+        mounted[to] = MountedDisk(slot.fileName, slot.sourceUri, outFile, slot.mountId, slot.syncedHash, slot.folderPath)
             .also { it.writeProtect = slot.writeProtect }
         true
     }
@@ -220,8 +221,8 @@ class DiskSlotManager(private val context: Context) {
      * it and call [com.pocket6502.core.EmulatorBridgeApi.nativeFlushDisks], or eject
      * or stop first.
      */
-    fun writeBack(drive: Int): WriteBackResult {
-        val slot = synchronized(lock) { slots[drive] } ?: return WriteBackResult.Unchanged
+    fun writeBack(drive: SlotId): WriteBackResult {
+        val slot = synchronized(lock) { mounted[drive] } ?: return WriteBackResult.Unchanged
         val cache = slot.cacheFile
         if (!cache.exists()) return WriteBackResult.Unchanged
 
@@ -253,7 +254,7 @@ class DiskSlotManager(private val context: Context) {
         }
     }
 
-    fun writeBackAll(): List<WriteBackResult> = Drives.ALL.map(::writeBack)
+    fun writeBackAll(): List<WriteBackResult> = slots.map { writeBack(it.id) }
 
     /** SHA-256 of the user's file, or null if it can't be read (moved, deleted, no access). */
     fun hashOfUri(uri: Uri): String? = try {
@@ -266,13 +267,13 @@ class DiskSlotManager(private val context: Context) {
 
     // --- internals ---
 
-    private fun clearSlotLocked(drive: Int, keepFile: File?) {
-        val previous = slots.remove(drive) ?: return
+    private fun clearSlotLocked(drive: SlotId, keepFile: File?) {
+        val previous = mounted.remove(drive) ?: return
         if (previous.cacheFile != keepFile) previous.cacheFile.delete()
     }
 
     /** Keeps changed disk data that couldn't be written to the user's file. */
-    private fun rescue(slot: Slot) {
+    private fun rescue(slot: MountedDisk) {
         val dir = File(context.filesDir, RESCUE_DIR).also { it.mkdirs() }
         val safeName = slot.fileName.replace(Regex("[^A-Za-z0-9._ -]"), "_")
         val target = File(dir, "${slot.mountId}_$safeName")
@@ -289,11 +290,7 @@ class DiskSlotManager(private val context: Context) {
         SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date()) +
             "-" + java.util.UUID.randomUUID().toString().take(8)
 
-    private fun prefixFor(drive: Int) = when (drive) {
-        DRIVE_HD -> "_hd"
-        DRIVE_2 -> "_d2"
-        else -> "_d1"
-    }
+    private fun prefixFor(drive: SlotId) = slots.first { it.id == drive }.filePrefix
 
     companion object {
         const val RESCUE_DIR = "unsaved_disks"

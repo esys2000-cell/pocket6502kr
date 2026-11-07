@@ -1,6 +1,5 @@
 package com.pocket6502.core
 
-import com.pocket6502.core.Drives.Companion.DRIVE_1
 import com.pocket6502.disk.GameBookmark
 import com.pocket6502.disk.RunningGame
 import com.pocket6502.roms.IigsRom
@@ -60,7 +59,7 @@ class GameSavesTest {
     fun tearDown() = rig.close()
 
     private fun runGame(name: String = "Karateka.dsk") = runBlocking {
-        drives.insert(DRIVE_1, name, "Games/$name")
+        drives.insert(D1, name, "Games/$name")
         display.disksChanged()
         boot.bootFromDrives()
         bridge.calls.clear()
@@ -106,7 +105,7 @@ class GameSavesTest {
         ui.update { it.copy(appleModel = AppleModel.IIGS) }
         rig.roms.iigsRoms = setOf(IigsRom.ROM_01)
         boot.bootFromDrives()
-        drives.insert(DRIVE_1, "Gate.2mg", "Games/Gate.2mg")
+        drives.insert(D1, "Gate.2mg", "Games/Gate.2mg")
         display.disksChanged()
         assertNull(ui.current.runningGame)
         val result = saves.saveGame(controls)
@@ -135,7 +134,7 @@ class GameSavesTest {
         saves.launch(saveState(), allowRollback = false, confirmedMissing = emptyList())
         assertTrue(machine.alive)
         assertEquals(listOf(AppleModel.IIGS), rig.models)
-        assertEquals("Gate.2mg", drives.fileName(DRIVE_1))
+        assertEquals("Gate.2mg", drives.fileName(D1))
         // Started with its drives as saved: no System disk step.
         assertEquals(0, rig.systemDiskSteps)
         assertTrue("loadState" in bridge.calls)
@@ -187,7 +186,7 @@ class GameSavesTest {
         saves.saveSession(controls)
         assertTrue(list.session!!.hidden)
         assertEquals("session-1", list.session!!.id)
-        drives.eject(DRIVE_1)
+        drives.eject(D1)
         ui.update { it.copy(runningGame = null) }
         display.disksChanged()
         saves.saveSession(controls)
@@ -210,7 +209,7 @@ class GameSavesTest {
         assertTrue(saves.powerOff(controls))
         assertFalse(machine.alive)
         assertTrue(list.session != null)
-        assertEquals("Karateka.dsk", drives.fileName(DRIVE_1))
+        assertEquals("Karateka.dsk", drives.fileName(D1))
     }
 
     @Test

@@ -58,7 +58,7 @@ class MachineRig : AutoCloseable {
     /** What the IIgs System disk step does next, how often it ran, and the drive it says the game is in. */
     var systemDisk: IigsSystemDiskStarter.Prepared = IigsSystemDiskStarter.Prepared.Nothing
     var systemDiskSteps = 0
-    var gameDrive = Drives.DRIVE_1
+    var gameDrive = D1
     /** Models made current, in order. */
     val models = mutableListOf<AppleModel>()
     val useModel: (AppleModel) -> Unit = { model -> models += model; ui.update { it.copy(appleModel = model) } }

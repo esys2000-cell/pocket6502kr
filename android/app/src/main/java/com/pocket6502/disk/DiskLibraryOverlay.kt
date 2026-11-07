@@ -48,6 +48,8 @@ import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
 import com.pocket6502.AsimovFeature
+import com.pocket6502.core.AppleSlots
+import com.pocket6502.core.SlotId
 import com.pocket6502.disk.library.FolderEntry
 import com.pocket6502.disk.library.CloseButton
 import com.pocket6502.disk.library.SmallButton
@@ -74,15 +76,15 @@ fun DiskLibrary(
     currentDisk2Path: String?,
     currentHdPath: String?,
     hasDiskFolder: Boolean,
-    targetDrive: Int,
-    onTargetDriveChange: (Int) -> Unit,
+    targetDrive: SlotId,
+    onTargetDriveChange: (SlotId) -> Unit,
     onSelectDocument: (FolderEntry) -> Unit,
     onNavigateInto: (FolderEntry) -> Unit,
     onNavigateBack: () -> Unit,
-    onEjectDrive: (Int) -> Unit,
-    /** Floppy drives 1 and 2 only. */
-    isWriteProtected: (drive: Int) -> Boolean = { false },
-    onWriteProtect: ((drive: Int, on: Boolean) -> Unit)? = null,
+    onEjectDrive: (SlotId) -> Unit,
+    /** Floppy drives only. */
+    isWriteProtected: (drive: SlotId) -> Boolean = { false },
+    onWriteProtect: ((drive: SlotId, on: Boolean) -> Unit)? = null,
     onSetFolder: () -> Unit,
     onRefreshFolder: () -> Unit,
     onDismiss: () -> Unit,
@@ -204,13 +206,16 @@ fun DiskLibrary(
                             )
                         }
                         Spacer(modifier = Modifier.height(8.dp))
-                        fun target(drive: Int): (() -> Unit)? = if (gridMode) null else { { onTargetDriveChange(drive) } }
-                        fun protect(drive: Int): ((Boolean) -> Unit)? = onWriteProtect?.let { set -> { on -> set(drive, on) } }
-                        DriveStatusRow("D1", currentDiskPath, !gridMode && targetDrive == 1, target(1), isWriteProtected(1), protect(1)) { onEjectDrive(1) }
+                        fun target(drive: SlotId): (() -> Unit)? = if (gridMode) null else { { onTargetDriveChange(drive) } }
+                        fun protect(drive: SlotId): ((Boolean) -> Unit)? = onWriteProtect?.let { set -> { on -> set(drive, on) } }
+                        val d1 = AppleSlots.D1.id
+                        val d2 = AppleSlots.D2.id
+                        val hd = AppleSlots.HD.id
+                        DriveStatusRow("D1", currentDiskPath, !gridMode && targetDrive == d1, target(d1), isWriteProtected(d1), protect(d1)) { onEjectDrive(d1) }
                         Spacer(modifier = Modifier.height(8.dp))
-                        DriveStatusRow("D2", currentDisk2Path, !gridMode && targetDrive == 2, target(2), isWriteProtected(2), protect(2)) { onEjectDrive(2) }
+                        DriveStatusRow("D2", currentDisk2Path, !gridMode && targetDrive == d2, target(d2), isWriteProtected(d2), protect(d2)) { onEjectDrive(d2) }
                         Spacer(modifier = Modifier.height(8.dp))
-                        DriveStatusRow("HD", currentHdPath, !gridMode && targetDrive == 7, target(7)) { onEjectDrive(7) }
+                        DriveStatusRow("HD", currentHdPath, !gridMode && targetDrive == hd, target(hd)) { onEjectDrive(hd) }
                         systemDisk?.let { row ->
                             Spacer(modifier = Modifier.height(8.dp))
                             DriveStatusRow(

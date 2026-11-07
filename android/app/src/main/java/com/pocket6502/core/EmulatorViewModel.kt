@@ -80,7 +80,7 @@ data class EmulatorUiState(
     val currentDisk2Path: String? = null,
     val currentHdPath: String? = null,
     /** Where each drive's disk sits in the disk folder ("Games/x.dsk"), by drive, when known. */
-    val driveFolderPaths: Map<Int, String> = emptyMap(),
+    val driveFolderPaths: Map<SlotId, String> = emptyMap(),
     val diskActivity: DiskActivityUi = DiskActivityUi.IDLE,
     /** Every ROM's state, as the ROM screen lists them. */
     val romStatuses: List<RomStatus> = emptyList(),
@@ -113,11 +113,11 @@ data class EmulatorUiState(
     val keyboardFamily: AppleKeyboardFamily
         get() = appleModel.keyboardFamily
 
-    /** The name of the disk in [drive] ([Drives.DRIVE_1] …), or null when it's empty. */
-    fun diskIn(drive: Int): String? = when (drive) {
-        Drives.DRIVE_1 -> currentDiskPath
-        Drives.DRIVE_2 -> currentDisk2Path
-        Drives.DRIVE_HD -> currentHdPath
+    /** The name of the disk in [drive], or null when it's empty. */
+    fun diskIn(drive: SlotId): String? = when (drive) {
+        AppleSlots.D1.id -> currentDiskPath
+        AppleSlots.D2.id -> currentDisk2Path
+        AppleSlots.HD.id -> currentHdPath
         else -> null
     }
 
@@ -167,6 +167,11 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     /** The drives as boot, disk and save code see them (see [Drives]). */
     private val drives: Drives = AppDrives(diskSlots)
+
+    /** The machine's drives, for the screens. */
+    val slots: List<MediaSlot> get() = drives.slots
+
+    fun slot(id: SlotId): MediaSlot = drives.slot(id)
 
     /** The IIgs System disk, and putting it in D1 when a IIgs game needs it. */
     private val systemDisk = IigsSystemDiskStarter(
@@ -528,10 +533,10 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     // --- Disk operations (see [DiskOperations]) ---
 
     /** [folderPath]: where the disk sits in the disk folder ("Games/x.dsk"), if known. */
-    fun loadDiskFromUri(uri: Uri, name: String?, targetDrive: Int, folderPath: String? = null) {
+    fun loadDiskFromUri(uri: Uri, name: String?, targetDrive: SlotId, folderPath: String? = null) {
         launchMachineOp {
             // Hard disks need the HDD firmware ROM: pick up a newly added one.
-            if (targetDrive == Drives.DRIVE_HD) boot.refreshHardDiskRoms()
+            if (drives.slot(targetDrive).kind == MediaKind.HARD_DISK) boot.refreshHardDiskRoms()
             disks.insert(uri.toString(), name, targetDrive, folderPath)
         }
     }
@@ -542,11 +547,11 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     }
 
     /** See [DiskOperations.setWriteProtect]. */
-    fun setWriteProtect(drive: Int, on: Boolean) {
+    fun setWriteProtect(drive: SlotId, on: Boolean) {
         launchMachineOp { disks.setWriteProtect(drive, on) }
     }
 
-    fun ejectDrive(drive: Int) {
+    fun ejectDrive(drive: SlotId) {
         launchMachineOp { disks.eject(drive) }
     }
 

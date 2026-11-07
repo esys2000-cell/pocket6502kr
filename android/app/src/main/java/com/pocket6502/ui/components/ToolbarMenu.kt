@@ -25,6 +25,7 @@ import com.pocket6502.core.AppleModel
 import com.pocket6502.core.InputMode
 import com.pocket6502.core.MachineSpeeds
 import com.pocket6502.core.SessionOnStart
+import com.pocket6502.core.SlotId
 import com.pocket6502.core.VideoMode
 import com.pocket6502.core.ShaderCatalog
 import com.pocket6502.core.ShaderSpec
@@ -387,7 +388,7 @@ fun EmulatorToolbar(
         ) {
             DiskActivityChip(
                 activity = emuState.diskActivity,
-                onDriveTap = { drive: Int ->
+                onDriveTap = { drive: SlotId ->
                     showSystemMenu = false
                     showInputMenu = false
                     showViewMenu = false
@@ -415,7 +416,7 @@ fun EmulatorToolbar(
                         maxHeight = menuRoom,
                         top = {
                             Column {
-                                CommandMenuSectionHeader("DRIVE ${menu.drive}")
+                                CommandMenuSectionHeader("DRIVE ${menu.drive.number}")
                                 // Stays open, so the ON/OFF change is seen.
                                 CommandMenuItem(
                                     label = "WRITE PROTECT",

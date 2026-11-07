@@ -1,5 +1,6 @@
 package com.pocket6502.ui.components
 
+import com.pocket6502.core.SlotId
 import com.pocket6502.disk.QuickSwapDisk
 
 /**
@@ -90,9 +91,9 @@ class ViewActions(
 
 /** The D1 / D2 / HD lights: tap for the quick swap menu. */
 class DriveActions(
-    val onDriveTap: (drive: Int) -> Unit,
+    val onDriveTap: (drive: SlotId) -> Unit,
     val onQuickSwapPick: (QuickSwapDisk) -> Unit,
-    val onQuickSwapBrowse: (drive: Int) -> Unit,
+    val onQuickSwapBrowse: (drive: SlotId) -> Unit,
     val onQuickSwapDismiss: () -> Unit,
-    val onWriteProtect: (drive: Int, on: Boolean) -> Unit
+    val onWriteProtect: (drive: SlotId, on: Boolean) -> Unit
 )

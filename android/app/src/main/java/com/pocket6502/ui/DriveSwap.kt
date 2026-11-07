@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.pocket6502.core.EmulatorViewModel
 import com.pocket6502.core.PauseReason
+import com.pocket6502.core.SlotId
 import com.pocket6502.disk.DiskBrowserViewModel
 import com.pocket6502.disk.QuickSwap
 import com.pocket6502.disk.QuickSwapDisk
@@ -62,13 +63,13 @@ class DriveSwap(
     val quickSwap: QuickSwapMenu? get() = emulator.quickSwap
 
     /** The disk browser, choosing a disk for [drive]. */
-    fun browse(drive: Int) {
+    fun browse(drive: SlotId) {
         emulator.quickSwap = null
         emulator.keyInput.cancelAll()
         browser.open(drive)
     }
 
-    fun tap(drive: Int) {
+    fun tap(drive: SlotId) {
         val drives = emulator.state.value
         val folderPath = drives.driveFolderPaths[drive]
         val root = browser.folderUri

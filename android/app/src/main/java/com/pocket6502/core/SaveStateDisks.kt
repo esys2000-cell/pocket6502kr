@@ -21,7 +21,7 @@ class SaveStateDisks(private val drives: Drives, private val files: SaveFiles) {
     }
 
     data class Disk(
-        val drive: Int,
+        val drive: SlotId,
         val fileName: String,
         val uri: String?,
         val hash: String?,
@@ -31,16 +31,16 @@ class SaveStateDisks(private val drives: Drives, private val files: SaveFiles) {
 
     fun disks(bookmark: GameBookmark): List<Disk> = buildList {
         if (bookmark.hasDisk1) {
-            add(Disk(Drives.DRIVE_1, bookmark.diskName, bookmark.diskUri.takeIf { it.isNotEmpty() },
+            add(Disk(AppleSlots.D1.id, bookmark.diskName, bookmark.diskUri.takeIf { it.isNotEmpty() },
                 bookmark.diskHash, bookmark.diskPath, bookmark.diskWriteProtected))
         }
         bookmark.disk2Uri?.let { uri ->
             val name = bookmark.disk2Name ?: drives.fileNameOf(uri) ?: "disk2.dsk"
-            add(Disk(Drives.DRIVE_2, name, uri, bookmark.disk2Hash, bookmark.disk2Path, bookmark.disk2WriteProtected))
+            add(Disk(AppleSlots.D2.id, name, uri, bookmark.disk2Hash, bookmark.disk2Path, bookmark.disk2WriteProtected))
         }
         if (bookmark.hdUri != null || bookmark.hdHash != null) {
             val name = bookmark.hdName ?: bookmark.hdUri?.let(drives::fileNameOf) ?: "disk.hdv"
-            add(Disk(Drives.DRIVE_HD, name, bookmark.hdUri, bookmark.hdHash, bookmark.hdPath))
+            add(Disk(AppleSlots.HD.id, name, bookmark.hdUri, bookmark.hdHash, bookmark.hdPath))
         }
     }
 
@@ -80,7 +80,7 @@ class SaveStateDisks(private val drives: Drives, private val files: SaveFiles) {
         warnings: MutableList<String>
     ): String? {
         val byDrive = disks(bookmark).associateBy { it.drive }
-        for (drive in Drives.ALL) {
+        for (drive in drives.slots.map { it.id }) {
             val disk = byDrive[drive]
             if (disk == null) {
                 drives.eject(drive)

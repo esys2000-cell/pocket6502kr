@@ -2,8 +2,6 @@ package com.pocket6502.core
 
 import com.pocket6502.core.IigsSystemDiskStarter.Choice
 import com.pocket6502.core.IigsSystemDiskStarter.Prepared
-import com.pocket6502.core.Drives.Companion.DRIVE_1
-import com.pocket6502.core.Drives.Companion.DRIVE_2
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -33,8 +31,8 @@ class IigsSystemDiskStarterTest {
 
     /** [name] in D1, its working copy a real disk image. */
     private fun gameInD1(name: String, image: ByteArray) {
-        drives.insert(DRIVE_1, name)
-        drives.workingCopies[DRIVE_1] = File(tmp.root, name).apply { writeBytes(image) }
+        drives.insert(D1, name)
+        drives.workingCopies[D1] = File(tmp.root, name).apply { writeBytes(image) }
     }
 
     @Test
@@ -51,27 +49,27 @@ class IigsSystemDiskStarterTest {
         store.chosen = system
         drives.userFiles += system.uri
         assertEquals(Prepared.Moved, starter.prepareStart())
-        assertEquals("System.po", drives.fileName(DRIVE_1))
-        assertEquals("GS/System.po", drives.folderPath(DRIVE_1))
-        assertEquals("Gate.po", drives.fileName(DRIVE_2))
+        assertEquals("System.po", drives.fileName(D1))
+        assertEquals("GS/System.po", drives.folderPath(D1))
+        assertEquals("Gate.po", drives.fileName(D2))
         // Read before anything moves.
         assertEquals(listOf("stage 1 System.po", "move 1 2", "mount 1 System.po"), drives.log)
-        assertEquals(DRIVE_2, starter.gameDrive())
+        assertEquals(D2, starter.gameDrive())
     }
 
     @Test
     fun theGameIsInD1UnlessTheSystemDiskIsThereWithADiskInD2() {
-        assertEquals(DRIVE_1, starter.gameDrive())             // nothing chosen, drives empty
-        drives.insert(DRIVE_1, "System.po")
-        drives.insert(DRIVE_2, "Gate.po")
-        assertEquals(DRIVE_1, starter.gameDrive())             // no System disk chosen
+        assertEquals(D1, starter.gameDrive())             // nothing chosen, drives empty
+        drives.insert(D1, "System.po")
+        drives.insert(D2, "Gate.po")
+        assertEquals(D1, starter.gameDrive())             // no System disk chosen
         store.chosen = system
-        assertEquals(DRIVE_2, starter.gameDrive())
-        drives.eject(DRIVE_2)
-        assertEquals(DRIVE_1, starter.gameDrive())             // GS/OS alone
-        drives.insert(DRIVE_1, "Arkanoid.po")
-        drives.insert(DRIVE_2, "Gate.po")
-        assertEquals(DRIVE_1, starter.gameDrive())             // another disk in D1
+        assertEquals(D2, starter.gameDrive())
+        drives.eject(D2)
+        assertEquals(D1, starter.gameDrive())             // GS/OS alone
+        drives.insert(D1, "Arkanoid.po")
+        drives.insert(D2, "Gate.po")
+        assertEquals(D1, starter.gameDrive())             // another disk in D1
     }
 
     @Test
@@ -83,10 +81,10 @@ class IigsSystemDiskStarterTest {
     @Test
     fun aTakenD2LeavesTheDrivesAsTheyAre() = runBlocking {
         gameInD1("Gate.po", ProdosTestImages.needsSystemDisk())
-        drives.insert(DRIVE_2, "Data.po")
+        drives.insert(D2, "Data.po")
         store.chosen = system
         assertEquals(Prepared.DriveTwoTaken, starter.prepareStart())
-        assertEquals("Gate.po", drives.fileName(DRIVE_1))
+        assertEquals("Gate.po", drives.fileName(D1))
     }
 
     @Test
@@ -94,7 +92,7 @@ class IigsSystemDiskStarterTest {
         gameInD1("Gate.po", ProdosTestImages.needsSystemDisk())
         store.chosen = system
         assertEquals(Prepared.Missing("System.po", "Gate.po"), starter.prepareStart())
-        assertEquals("Gate.po", drives.fileName(DRIVE_1))
+        assertEquals("Gate.po", drives.fileName(D1))
     }
 
     @Test
@@ -104,8 +102,8 @@ class IigsSystemDiskStarterTest {
         drives.userFiles += system.uri
         drives.failMount = true
         assertEquals(Prepared.Failed("System.po", "Gate.po"), starter.prepareStart())
-        assertEquals("Gate.po", drives.fileName(DRIVE_1))
-        assertFalse(drives.hasDisk(DRIVE_2))
+        assertEquals("Gate.po", drives.fileName(D1))
+        assertFalse(drives.hasDisk(D2))
     }
 
     @Test

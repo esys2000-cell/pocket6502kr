@@ -59,7 +59,7 @@ class SaveStateDisksTest {
         val warnings = mutableListOf<String>()
         assertNull(disks.mount(save(), allowRollback = false, confirmedMissing = emptyList(), warnings = warnings))
         assertEquals(
-            listOf("copy 1 Karateka.dsk reach=content://games/Karateka.dsk", "eject 2", "eject ${Drives.DRIVE_HD}"),
+            listOf("copy 1 Karateka.dsk reach=content://games/Karateka.dsk", "eject 2", "eject ${HD.number}"),
             drives.log
         )
         assertTrue(warnings.isEmpty())
@@ -104,7 +104,7 @@ class SaveStateDisksTest {
     fun olderSavesWithoutAStoredNameTakeItFromTheUri() {
         val b = GameBookmark(diskUri = "", diskName = "", disk2Uri = "content://games/Side%20B/disk2.dsk", hdHash = "hd")
         val found = disks.disks(b)
-        assertEquals(listOf(2 to "disk2.dsk", Drives.DRIVE_HD to "disk.hdv"), found.map { it.drive to it.fileName })
+        assertEquals(listOf(D2 to "disk2.dsk", HD to "disk.hdv"), found.map { it.drive to it.fileName })
     }
 
     @Test

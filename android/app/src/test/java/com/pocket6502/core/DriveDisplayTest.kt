@@ -1,8 +1,5 @@
 package com.pocket6502.core
 
-import com.pocket6502.core.Drives.Companion.DRIVE_1
-import com.pocket6502.core.Drives.Companion.DRIVE_2
-import com.pocket6502.core.Drives.Companion.DRIVE_HD
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -17,19 +14,19 @@ class DriveDisplayTest {
 
     @Test
     fun showsTheDiskInEachDrive() {
-        drives.insert(DRIVE_1, "Karateka.dsk", "Games/Karateka.dsk")
-        drives.insert(DRIVE_HD, "Total Replay.hdv")
+        drives.insert(D1, "Karateka.dsk", "Games/Karateka.dsk")
+        drives.insert(HD, "Total Replay.hdv")
         display.disksChanged()
         assertEquals("Karateka.dsk", ui.current.currentDiskPath)
         assertNull(ui.current.currentDisk2Path)
-        assertEquals("Total Replay.hdv", ui.current.diskIn(DRIVE_HD))
-        assertEquals(mapOf(DRIVE_1 to "Games/Karateka.dsk"), ui.current.driveFolderPaths)
+        assertEquals("Total Replay.hdv", ui.current.diskIn(HD))
+        assertEquals(mapOf(D1 to "Games/Karateka.dsk"), ui.current.driveFolderPaths)
     }
 
     @Test
     fun withNothingRunningTheDrivesShowTheirKeptWriteProtect() {
-        drives.insert(DRIVE_2, "Data.dsk")
-        drives.setWriteProtected(DRIVE_2, true)
+        drives.insert(D2, "Data.dsk")
+        drives.setWriteProtected(D2, true)
         display.disksChanged()
         assertFalse(ui.current.diskActivity.drive1Protected)
         assertTrue(ui.current.diskActivity.drive2Protected)
@@ -37,12 +34,12 @@ class DriveDisplayTest {
 
     @Test
     fun aRunningMachineLeavesWriteProtectToItsPoll() {
-        drives.insert(DRIVE_1, "Data.dsk")
-        drives.setWriteProtected(DRIVE_1, true)
+        drives.insert(D1, "Data.dsk")
+        drives.setWriteProtected(D1, true)
         running = true
         display.disksChanged()
         assertFalse(ui.current.diskActivity.drive1Protected)
-        display.showWriteProtect(DRIVE_1, true)
+        display.showWriteProtect(D1, true)
         assertTrue(ui.current.diskActivity.drive1Protected)
     }
 }

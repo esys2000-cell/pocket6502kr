@@ -14,12 +14,10 @@ import kotlinx.coroutines.launch
 import com.pocket6502.hints.HintCover
 import com.pocket6502.core.AppleModel
 import com.pocket6502.core.AutoStart
-import com.pocket6502.core.Drives
 import com.pocket6502.core.EmulatorUiState
 import com.pocket6502.core.EmulatorViewModel
 import com.pocket6502.core.GameBoot
 import com.pocket6502.disk.DiskBrowserViewModel
-import com.pocket6502.disk.DiskFormats
 import com.pocket6502.disk.DiskLibrary
 import com.pocket6502.disk.SystemDiskRow
 import com.pocket6502.disk.library.GameLibraryPane
@@ -44,13 +42,9 @@ fun DiskBrowserContent(
     val targetDrive = browser.targetDrive
     val choosingSystemDisk = browser.purpose == DiskBrowserViewModel.Purpose.IIGS_SYSTEM_DISK
     val filteredFiles = remember(browser.files, targetDrive, choosingSystemDisk) {
-        val hd = DiskFormats.HARD_DISKS
-        when {
-            // Any disk can be the System disk (a GS/OS hard disk image too).
-            choosingSystemDisk -> browser.files
-            targetDrive == Drives.DRIVE_HD -> browser.files.filter { it.extension in hd }
-            else -> browser.files.filter { it.extension !in hd }
-        }
+        // Any disk can be the System disk (a GS/OS hard disk image too).
+        if (choosingSystemDisk) browser.files
+        else emulator.slot(targetDrive).formats.let { formats -> browser.files.filter { it.extension in formats } }
     }
     DisposableEffect(Unit) { onDispose { browser.released() } }
     val onIigs = emuState.appleModel == AppleModel.IIGS
@@ -64,9 +58,7 @@ fun DiskBrowserContent(
         // Keep only drives holding disks of this same game.
         val names = game.presentDisks.map { it.fileName }.toSet()
         val keep = buildSet {
-            if (emuState.currentDiskPath in names) add(Drives.DRIVE_1)
-            if (emuState.currentDisk2Path in names) add(Drives.DRIVE_2)
-            if (emuState.currentHdPath in names) add(Drives.DRIVE_HD)
+            emulator.slots.forEach { if (emuState.diskIn(it.id) in names) add(it.id) }
         }
         scope.launch {
             // A card the catalog doesn't know may be a IIgs game (IigsDisk):

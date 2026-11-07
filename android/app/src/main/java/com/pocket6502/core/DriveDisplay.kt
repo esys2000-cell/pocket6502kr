@@ -15,10 +15,10 @@ class DriveDisplay(
     /** A disk was put in or taken out: show the drives' disks (a new disk starts without WRITE PROTECT). */
     fun disksChanged() {
         ui.update { it.copy(
-            currentDiskPath = drives.fileName(Drives.DRIVE_1),
-            currentDisk2Path = drives.fileName(Drives.DRIVE_2),
-            currentHdPath = drives.fileName(Drives.DRIVE_HD),
-            driveFolderPaths = Drives.ALL.mapNotNull { d -> drives.folderPath(d)?.let { d to it } }.toMap()
+            currentDiskPath = drives.fileName(AppleSlots.D1.id),
+            currentDisk2Path = drives.fileName(AppleSlots.D2.id),
+            currentHdPath = drives.fileName(AppleSlots.HD.id),
+            driveFolderPaths = drives.slots.mapNotNull { s -> drives.folderPath(s.id)?.let { s.id to it } }.toMap()
         ) }
         showKeptWriteProtect()
     }
@@ -30,17 +30,17 @@ class DriveDisplay(
     fun showKeptWriteProtect() {
         if (running()) return
         ui.update { it.copy(diskActivity = it.diskActivity.copy(
-            drive1Protected = drives.isWriteProtected(Drives.DRIVE_1),
-            drive2Protected = drives.isWriteProtected(Drives.DRIVE_2)
+            drive1Protected = drives.isWriteProtected(AppleSlots.D1.id),
+            drive2Protected = drives.isWriteProtected(AppleSlots.D2.id)
         )) }
     }
 
     /** Shows [drive]'s WRITE PROTECT now rather than at the next drive-light poll. */
-    fun showWriteProtect(drive: Int, on: Boolean) {
+    fun showWriteProtect(drive: SlotId, on: Boolean) {
         ui.update { state ->
             val activity = state.diskActivity
             state.copy(
-                diskActivity = if (drive == Drives.DRIVE_1) activity.copy(drive1Protected = on)
+                diskActivity = if (drive == AppleSlots.D1.id) activity.copy(drive1Protected = on)
                 else activity.copy(drive2Protected = on)
             )
         }
