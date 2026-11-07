@@ -77,6 +77,8 @@ class MachineSettingsUi(
     }
 
     fun setShowBorder(show: Boolean) {
+        // TEMPORARY (BORDER's first tap on the IIgs): whether the tap arrives.
+        log.info("setShowBorder($show), showing ${ui.current.showBorder}")
         if (show == ui.current.showBorder) return
         ui.update { it.copy(showBorder = show) }
         settings.showBorder(show)

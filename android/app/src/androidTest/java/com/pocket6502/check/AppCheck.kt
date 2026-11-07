@@ -169,14 +169,37 @@ class AppCheck {
         }
     }
 
+    /** BORDER on an IIgs started as one: no model switch, no hardware keys. */
+    @Test
+    fun borderTogglesOnAFreshIIgs() = with(app.tour) {
+        start(AppleModel.IIGS)
+        tap("VIEW")
+        toggleBorder(shown = false)
+        toggleBorder(shown = true)
+    }
+
+    /** BORDER on an IIgs started as one, right after hardware keys: no model switch. */
+    @Test
+    fun borderTogglesOnTheIIgsAfterHardwareKeys() = with(app.tour) {
+        start(AppleModel.IIGS)
+        typeOnHardwareKeyboard("PRINT 66")
+        waitForAppleLine("66", ANSWER_MS)
+        tap("VIEW")
+        toggleBorder(shown = false)
+        toggleBorder(shown = true)
+    }
+
     // --- Steps ---
 
     private val context: Context get() = InstrumentationRegistry.getInstrumentation().targetContext
 
     /** The IIe Enhanced at BASIC's prompt, on the split keyboard. */
-    private fun TourDriver.startIIe() {
-        CheckRoms.assume(AppleModel.IIE_ENHANCED)
-        launch { appleModelId = AppleModel.IIE_ENHANCED.nativeId }
+    private fun TourDriver.startIIe() = start(AppleModel.IIE_ENHANCED)
+
+    /** [model] at BASIC's prompt, on the split keyboard. */
+    private fun TourDriver.start(model: AppleModel) {
+        CheckRoms.assume(model)
+        launch { appleModelId = model.nativeId }
         bootPromptDisk()
     }
 

@@ -75,6 +75,7 @@ class TourDriver(val shotsDir: File) {
             inputSelection = InputSelection.FIRST_LAUNCH.chooseSplit()
             fullKeyboardOpacityPercent = FullKeyboardOpacity.DEFAULT
             videoShaderId = "off"
+            showBorder = true
             setSpeedPercent(AppleSpeeds.II, MachineSpeeds.STOCK_PERCENT)
             setSpeedPercent(AppleSpeeds.IIGS, MachineSpeeds.STOCK_PERCENT)
             // Leaving saves the session (see leaveKeepingSession) but no CONTINUE panel shows.
