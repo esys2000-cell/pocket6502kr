@@ -87,9 +87,15 @@ static void publish_frame(void) {
 
 // ---- sound ----
 // One AAudio stream, opened with the first machine and kept; paused while
-// no machine runs or the machine is paused.
+// no machine runs or the machine is paused. When the output changes
+// (headphones in or out, Bluetooth), AAudio disconnects the stream and it
+// is opened again. s_stream is under s_audio_lock: the control thread
+// starts and pauses it, the emulator thread reads its glitch count, and a
+// thread of its own reopens it.
 
+static pthread_mutex_t s_audio_lock = PTHREAD_MUTEX_INITIALIZER;
 static AAudioStream *s_stream;
+static int32_t s_closed_xruns;        // glitches of the streams closed so far
 static atomic_int s_volume = 100;     // percent
 static atomic_bool s_muted;
 
@@ -106,8 +112,10 @@ static aaudio_data_callback_result_t audio_cb(AAudioStream *st, void *user,
     return AAUDIO_CALLBACK_RESULT_CONTINUE;
 }
 
-static void open_audio(void) {
-    if (s_stream) return;
+static void audio_error_cb(AAudioStream *stream, void *user, aaudio_result_t error);
+
+// Under s_audio_lock.
+static void open_stream(void) {
     AAudioStreamBuilder *b;
     if (AAudio_createStreamBuilder(&b) != AAUDIO_OK) return;
     AAudioStreamBuilder_setFormat(b, AAUDIO_FORMAT_PCM_I16);
@@ -115,14 +123,72 @@ static void open_audio(void) {
     AAudioStreamBuilder_setSampleRate(b, 48000);
     AAudioStreamBuilder_setPerformanceMode(b, AAUDIO_PERFORMANCE_MODE_LOW_LATENCY);
     AAudioStreamBuilder_setDataCallback(b, audio_cb, NULL);
-    if (AAudioStreamBuilder_openStream(b, &s_stream) != AAUDIO_OK) s_stream = NULL;
+    AAudioStreamBuilder_setErrorCallback(b, audio_error_cb, NULL);
+    aaudio_result_t opened = AAudioStreamBuilder_openStream(b, &s_stream);
     AAudioStreamBuilder_delete(b);
-    if (s_stream) {
+    if (opened != AAUDIO_OK) {
+        s_stream = NULL;
+        LOGW("audio: no stream (%s)", AAudio_convertResultToText(opened));
+    } else {
         LOGI("audio: %d Hz, burst %d frames, buffer %d of %d frames",
              AAudioStream_getSampleRate(s_stream), AAudioStream_getFramesPerBurst(s_stream),
              AAudioStream_getBufferSizeInFrames(s_stream),
              AAudioStream_getBufferCapacityInFrames(s_stream));
     }
+}
+
+// Plays only while a machine runs unpaused. Under s_audio_lock.
+static void play_or_pause_stream(void) {
+    if (!s_stream) return;
+    if (atomic_load(&s_running) && !atomic_load(&s_paused)) {
+        AAudioStream_requestStart(s_stream);
+    } else {
+        AAudioStream_requestPause(s_stream);
+    }
+}
+
+static void open_audio(void) {
+    pthread_mutex_lock(&s_audio_lock);
+    if (!s_stream) open_stream();
+    pthread_mutex_unlock(&s_audio_lock);
+}
+
+static void update_audio(void) {
+    pthread_mutex_lock(&s_audio_lock);
+    play_or_pause_stream();
+    pthread_mutex_unlock(&s_audio_lock);
+}
+
+// Every glitch of the audio layer since the app started, reopens included.
+static int32_t audio_xruns(void) {
+    pthread_mutex_lock(&s_audio_lock);
+    int32_t n = s_closed_xruns + (s_stream ? AAudioStream_getXRunCount(s_stream) : 0);
+    pthread_mutex_unlock(&s_audio_lock);
+    return n;
+}
+
+// [lost]'s output went: a new stream, playing or paused as the machine is.
+// Unless [lost] was already replaced.
+static void *reopen_audio(void *lost) {
+    pthread_mutex_lock(&s_audio_lock);
+    if (s_stream == lost) {
+        s_closed_xruns += AAudioStream_getXRunCount(s_stream);
+        AAudioStream_close(s_stream);
+        s_stream = NULL;
+        open_stream();
+        play_or_pause_stream();
+    }
+    pthread_mutex_unlock(&s_audio_lock);
+    return NULL;
+}
+
+// AAudio's own thread, which mustn't close the stream: a new thread does.
+static void audio_error_cb(AAudioStream *stream, void *user, aaudio_result_t error) {
+    (void)user;
+    LOGW("audio stream error %d (%s)", error, AAudio_convertResultToText(error));
+    if (error != AAUDIO_ERROR_DISCONNECTED) return;
+    pthread_t t;
+    if (pthread_create(&t, NULL, reopen_audio, stream) == 0) pthread_detach(t);
 }
 
 // Once a second on the emulator thread: how the sound went (see
@@ -143,7 +209,7 @@ static void log_audio_second(void) {
     KegsAudioStats a;
     kegs_audio_take_stats(&a);
     // The audio layer's own glitches (missed deadlines below the app).
-    int32_t xruns_now = s_stream ? AAudioStream_getXRunCount(s_stream) : 0;
+    int32_t xruns_now = audio_xruns();
     int32_t xruns = xruns_now - s_last_xruns;
     s_last_xruns = xruns_now;
     int always = s_audio_log_seconds++ < AUDIO_LOG_ALWAYS_SECONDS;
@@ -157,16 +223,6 @@ static void log_audio_second(void) {
     }
     s_late_frames = 0;
     s_slowest_frame_ns = 0;
-}
-
-// Plays only while a machine runs unpaused.
-static void update_audio(void) {
-    if (!s_stream) return;
-    if (atomic_load(&s_running) && !atomic_load(&s_paused)) {
-        AAudioStream_requestStart(s_stream);
-    } else {
-        AAudioStream_requestPause(s_stream);
-    }
 }
 
 // ---- emulator thread ----
@@ -256,7 +312,7 @@ static int start_kegs(const char *dir, const char *rom) {
     kegs_machine_frame_size(s_border, &s_w, &s_h);
     pthread_mutex_unlock(&s_frame_lock);
     open_audio();
-    LOGI("KEGS started: frame %dx%d, audio %s", s_w, s_h, s_stream ? "on" : "off");
+    LOGI("KEGS started: frame %dx%d", s_w, s_h);
     return 0;
 }
 
@@ -349,7 +405,7 @@ Java_com_pocket6502_core_KegsNative_nativeRun(JNIEnv *env, jclass cls) {
     s_audio_log_seconds = 0;
     s_late_frames = 0;
     s_slowest_frame_ns = 0;
-    s_last_xruns = s_stream ? AAudioStream_getXRunCount(s_stream) : 0;
+    s_last_xruns = audio_xruns();
     if (pthread_create(&s_thread, NULL, emu_thread, NULL) != 0) {
         set_error("Can't start the emulator thread");
         return;
