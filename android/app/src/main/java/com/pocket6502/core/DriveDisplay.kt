@@ -19,7 +19,7 @@ class DriveDisplay(
             currentDiskPath = drives.fileName(DiskSlotManager.DRIVE_1),
             currentDisk2Path = drives.fileName(DiskSlotManager.DRIVE_2),
             currentHdPath = drives.fileName(DiskSlotManager.DRIVE_HD),
-            driveFolderPaths = DRIVES.mapNotNull { d -> drives.folderPath(d)?.let { d to it } }.toMap()
+            driveFolderPaths = DiskSlotManager.DRIVES.mapNotNull { d -> drives.folderPath(d)?.let { d to it } }.toMap()
         ) }
         showKeptWriteProtect()
     }
@@ -45,9 +45,5 @@ class DriveDisplay(
                 else activity.copy(drive2Protected = on)
             )
         }
-    }
-
-    private companion object {
-        val DRIVES = listOf(DiskSlotManager.DRIVE_1, DiskSlotManager.DRIVE_2, DiskSlotManager.DRIVE_HD)
     }
 }

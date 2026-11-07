@@ -96,6 +96,5 @@ class FakeDrives : Drives {
         return writeBackResults[drive] ?: DiskSlotManager.WriteBackResult.Unchanged
     }
 
-    override fun writeBackAll() =
-        listOf(DiskSlotManager.DRIVE_1, DiskSlotManager.DRIVE_2, DiskSlotManager.DRIVE_HD).map(::writeBack)
+    override fun writeBackAll() = DiskSlotManager.DRIVES.map(::writeBack)
 }

@@ -310,6 +310,9 @@ class DiskSlotManager(private val context: Context) {
         const val DRIVE_2 = 2
         const val DRIVE_HD = 7
 
+        /** Every drive: D1, D2 and the hard disk. */
+        val DRIVES = listOf(DRIVE_1, DRIVE_2, DRIVE_HD)
+
         const val RESCUE_DIR = "unsaved_disks"
 
         /**

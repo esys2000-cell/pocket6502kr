@@ -81,7 +81,7 @@ class SaveStateDisks(private val drives: Drives, private val files: SaveFiles) {
         warnings: MutableList<String>
     ): String? {
         val byDrive = disks(bookmark).associateBy { it.drive }
-        for (drive in listOf(DiskSlotManager.DRIVE_1, DiskSlotManager.DRIVE_2, DiskSlotManager.DRIVE_HD)) {
+        for (drive in DiskSlotManager.DRIVES) {
             val disk = byDrive[drive]
             if (disk == null) {
                 drives.eject(drive)

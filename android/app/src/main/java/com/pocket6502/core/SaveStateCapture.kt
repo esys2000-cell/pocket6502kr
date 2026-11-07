@@ -64,7 +64,7 @@ class SaveStateCapture(private val drives: Drives, private val files: SaveFiles)
         files.writeThumbnail(frame, thumbnailPath)
         val hashes = mutableMapOf<Int, String>()
         try {
-            for (drive in DRIVES) {
+            for (drive in DiskSlotManager.DRIVES) {
                 val cache = drives.workingCopy(drive) ?: continue
                 hashes[drive] = files.storeDiskCopy(cache)
             }
@@ -117,9 +117,5 @@ class SaveStateCapture(private val drives: Drives, private val files: SaveFiles)
                 iigsRom = game?.iigsRom?.label
             )
         )
-    }
-
-    private companion object {
-        val DRIVES = listOf(DiskSlotManager.DRIVE_1, DiskSlotManager.DRIVE_2, DiskSlotManager.DRIVE_HD)
     }
 }

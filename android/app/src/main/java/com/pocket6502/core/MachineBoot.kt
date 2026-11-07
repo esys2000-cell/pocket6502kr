@@ -259,7 +259,7 @@ class MachineBoot(
             refreshHardDiskRoms()
         }
         if (!disks.insert(request.uri, request.name, drive, request.folderPath)) return
-        val others = listOf(DiskSlotManager.DRIVE_1, DiskSlotManager.DRIVE_2, DiskSlotManager.DRIVE_HD)
+        val others = DiskSlotManager.DRIVES
             .filter { it != drive && it !in request.keepDrives && drives.hasDisk(it) }
         for (other in others) disks.eject(other)
         // A reset is enough for a floppy. A hard disk needs a full restart:
