@@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.pocket6502.BuildConfig
+import com.pocket6502.core.AppleModel
 import com.pocket6502.core.EmulatorUiState
 import com.pocket6502.core.EmulatorViewModel
 import com.pocket6502.core.RomScreen
@@ -38,6 +39,7 @@ import com.pocket6502.custominput.CustomProfilesUiState
 import com.pocket6502.custominput.CustomProfilesViewModel
 import com.pocket6502.custominput.ProfileNameAction
 import com.pocket6502.disk.DiskBrowserViewModel
+import com.pocket6502.roms.RomSetupModel
 import com.pocket6502.roms.RomSetupOverlay
 import com.pocket6502.ui.components.ConfirmDialog
 import com.pocket6502.ui.components.SlideOverlay
@@ -141,6 +143,7 @@ internal fun ScreenOverlays(
     }
     SlideOverlay(visible = emuState.showRomSetup) {
         RomSetupOverlay(
+            models = AppleModel.OFFERED.map { RomSetupModel(it.nativeId, it.label) },
             statuses = RomScreen.listed(emuState.romStatuses),
             bundledRomsAvailable = BuildConfig.BUNDLED_ROMS,
             folderLabel = emuState.romFolder?.let { Uri.parse(it).lastPathSegment }?.let { segment ->

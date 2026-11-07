@@ -21,10 +21,13 @@ enum class IigsRom(
          */
         fun auto(available: Set<IigsRom>): IigsRom? = entries.firstOrNull { it in available }
 
+        /** The IIgs ROM in the file [fileName]; null for any other ROM. */
+        fun forFile(fileName: String): IigsRom? = entries.firstOrNull { it.fileName == fileName }
+
         /** The IIgs ROMs that are there and valid in [statuses] (the ROM screen's list). */
         fun availableIn(statuses: List<RomStatus>): Set<IigsRom> =
             statuses.filter { it.state == RomValidationState.VALID }
-                .mapNotNullTo(HashSet()) { status -> entries.firstOrNull { it.fileName == status.spec.canonicalName } }
+                .mapNotNullTo(HashSet()) { forFile(it.spec.canonicalName) }
 
         /** A saved choice ([label]) back; null for none, or one this version doesn't know. */
         fun fromLabel(label: String?): IigsRom? = entries.firstOrNull { it.label == label }

@@ -34,8 +34,13 @@ import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
 
+/** A row of MODEL AVAILABILITY: the model's [id] (its native id) and its name. */
+data class RomSetupModel(val id: Int, val label: String)
+
 @Composable
 fun RomSetupOverlay(
+    /** The models SYS → MODEL offers, in its order. */
+    models: List<RomSetupModel>,
     statuses: List<RomStatus>,
     bundledRomsAvailable: Boolean,
     folderLabel: String?,
@@ -47,19 +52,8 @@ fun RomSetupOverlay(
     onClose: () -> Unit
 ) {
     val context = LocalContext.current
-    val statusesByName = statuses.associateBy { it.spec.canonicalName }
-    val models = listOf(
-        0 to "II",
-        1 to "II PLUS",
-        2 to "IIe ORIGINAL",
-        3 to "IIe ENHANCED"
-    )
-    fun isUsable(name: String): Boolean =
-        bundledRomsAvailable ||
-            statusesByName[name]?.state == RomValidationState.VALID
-    fun modelIsReady(candidateId: Int): Boolean =
-        RomCatalog.requiredFor(candidateId, hardDisk = false)
-            .all { isUsable(it.canonicalName) }
+    fun modelIsReady(modelId: Int): Boolean =
+        bundledRomsAvailable || RomCatalog.readyFor(modelId, statuses)
     val statusGroups = listOf(
         "MACHINE ROMS" to statuses.filter {
             it.spec.models.isNotEmpty() && "Video" !in it.spec.canonicalName
@@ -146,11 +140,11 @@ fun RomSetupOverlay(
                     fontWeight = FontWeight.Bold,
                     fontSize = 9.sp
                 )
-                models.forEach { (candidateId, label) ->
-                    val ready = modelIsReady(candidateId)
+                models.forEach { model ->
+                    val ready = modelIsReady(model.id)
                     Row(Modifier.fillMaxWidth()) {
                         Text(
-                            label,
+                            model.label,
                             color = Pocket6502Colors.PhosphorMuted,
                             fontFamily = Pocket6502FontFamily,
                             fontSize = 9.sp,
@@ -309,9 +303,13 @@ private fun RomValidationState.displayLabel(): String = when (this) {
     RomValidationState.VALID -> "PRESENT"
 }
 
-private fun RomSpec.usageLabel(): String = when {
-    requiredForFloppy -> "ALL MODELS · FLOPPY"
-    requiredForHardDisk -> "ALL MODELS · HARD DISK"
+private fun RomSpec.usageLabel(): String = IigsRom.forFile(canonicalName)
+    ?.let { "APPLE IIgs · ROM ${it.label}" }
+    ?: appleIIUsageLabel()
+
+private fun RomSpec.appleIIUsageLabel(): String = when {
+    requiredForFloppy -> "II AND IIe · FLOPPY"
+    requiredForHardDisk -> "II AND IIe · HARD DISK"
     models == setOf(0) -> "APPLE II"
     models == setOf(1) -> "APPLE II PLUS"
     models == setOf(2) -> "IIe ORIGINAL"

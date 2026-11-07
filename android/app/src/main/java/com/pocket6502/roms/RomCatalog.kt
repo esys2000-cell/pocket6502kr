@@ -142,6 +142,17 @@ object RomCatalog {
             RomStatus(spec, validate(File(cacheDir, spec.canonicalName), spec))
         })
 
+    /**
+     * Whether [modelId] can start from floppies with the ROMs in [statuses]
+     * (the ROM screen's list; a ROM not in it counts as missing).
+     */
+    fun readyFor(modelId: Int, statuses: List<RomStatus>): Boolean {
+        val byName = statuses.associateBy { it.spec.canonicalName }
+        return missingAmong(requiredFor(modelId, hardDisk = false).map { spec ->
+            byName[spec.canonicalName] ?: RomStatus(spec, RomValidationState.MISSING)
+        }).isEmpty()
+    }
+
     /** Of the required ROMs [checked], the ones still missing (see [RomSpec.anyOfGroup]). */
     internal fun missingAmong(checked: List<RomStatus>): List<RomStatus> {
         val groupsPresent = checked

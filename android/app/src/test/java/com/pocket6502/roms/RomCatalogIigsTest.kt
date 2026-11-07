@@ -2,6 +2,7 @@ package com.pocket6502.roms
 
 import com.pocket6502.core.AppleModel
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -62,6 +63,17 @@ class RomCatalogIigsTest {
             )
             assertEquals(emptyList<RomStatus>(), RomCatalog.missingAmong(checked))
         }
+    }
+
+    /** ROM SETUP shows the IIgs READY with either ROM, as the boot starts it. */
+    @Test
+    fun theIigsIsReadyWithEitherRomButNotWithNeither() {
+        for (rom in IigsRom.entries) {
+            assertTrue(RomCatalog.readyFor(iigs, listOf(RomStatus(spec(rom), RomValidationState.VALID))))
+        }
+        val neither = IigsRom.entries.map { RomStatus(spec(it), RomValidationState.MISSING) }
+        assertFalse(RomCatalog.readyFor(iigs, neither))
+        assertFalse(RomCatalog.readyFor(iigs, emptyList()))
     }
 
     @Test

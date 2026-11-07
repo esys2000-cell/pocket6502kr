@@ -24,6 +24,19 @@ class RomCatalogTest {
         assertFalse("HDC-SmartPort.bin" in names)
     }
 
+    /** ROM SETUP's MODEL AVAILABILITY: a model is READY once every ROM it starts from is valid. */
+    @Test
+    fun aModelIsReadyOnlyWithEveryRomItNeeds() {
+        val needed = RomCatalog.requiredFor(modelId = 3, hardDisk = false)
+        val allValid = needed.map { RomStatus(it, RomValidationState.VALID) }
+        assertTrue(RomCatalog.readyFor(3, allValid))
+        assertFalse(RomCatalog.readyFor(3, allValid.drop(1)))
+        assertFalse(RomCatalog.readyFor(3, allValid.mapIndexed { i, s ->
+            if (i == 0) s.copy(state = RomValidationState.INVALID_HASH) else s
+        }))
+        assertFalse("the Enhanced IIe's ROMs aren't the II's", RomCatalog.readyFor(0, allValid))
+    }
+
     @Test
     fun hardDiskAddsSmartPortFirmware() {
         val names = RomCatalog.requiredFor(modelId = 0, hardDisk = true)
