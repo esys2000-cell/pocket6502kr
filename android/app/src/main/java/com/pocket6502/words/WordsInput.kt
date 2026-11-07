@@ -8,15 +8,22 @@ import com.pocket6502.input.strips.StripLayer
 
 /**
  * INPUT → WORDS, the state of one screen: the line being built and what it predicts, the
- * words it draws on (English, the Apple's screen, yours), and what the keys and the
- * wheel show. The strips, the bar, the wheel and taps on the picture all act through it;
- * loading, saving and reading the screen are [WordsSession]'s.
+ * words it draws on (the word lists that are on, the Apple's screen, yours), and what the
+ * keys and the wheel show. The strips, the bar, the wheel and taps on the picture all act
+ * through it; loading, saving and reading the screen are [WordsSession]'s, choosing the
+ * lists [WordListSettings]'.
  */
-class WordsInput(startEnglish: WordList? = null) {
+class WordsInput {
 
-    /** The English list; null while it loads (nothing is predicted yet). */
-    var english by mutableStateOf(startEnglish)
+    /** The word lists that are on ([useLists]). */
+    var lists by mutableStateOf(WordListChoice.DEFAULT)
         private set
+
+    /** The lists that are on and loaded; only those are kept. */
+    private var loaded by mutableStateOf<Map<BuiltInWordList, WordList>>(emptyMap())
+
+    /** Lists that are on but not loaded yet ([WordsSession] loads them). */
+    val missingLists: Set<BuiltInWordList> by derivedStateOf { lists.on - loaded.keys }
 
     /** Words on the Apple's screen now and lately, newest first ([seeScreen]). */
     var screenWords by mutableStateOf<List<String>>(emptyList())
@@ -26,8 +33,8 @@ class WordsInput(startEnglish: WordList? = null) {
     var screenHasWords by mutableStateOf(false)
         private set
 
-    /** Your own words, learnt from the commands you send. */
-    var userWords by mutableStateOf(UserWords())
+    /** Your own words, learnt from the commands you send; null until loaded. */
+    var userWords by mutableStateOf<UserWords?>(null)
         private set
 
     var line by mutableStateOf(WordsLine())
@@ -55,11 +62,19 @@ class WordsInput(startEnglish: WordList? = null) {
     var onPicture by mutableStateOf(false)
         private set
 
-    private val predictor by derivedStateOf {
-        english?.let { Predictor(Vocabulary(it, screenWords, userWords.saved, userWords.hidden)) }
+    /** Everything to suggest from; null while your words or a list that's on still load. */
+    private val vocabulary by derivedStateOf {
+        val yours = userWords
+        if (yours == null || missingLists.isNotEmpty()) {
+            null
+        } else {
+            Vocabulary(lists.inOrder.map { LoadedWordList(it, loaded.getValue(it)) }, screenWords, yours.saved, yours.hidden)
+        }
     }
 
-    /** The words the line may go on with, best first; null while the list loads. */
+    private val predictor by derivedStateOf { vocabulary?.let(::Predictor) }
+
+    /** The words the line may go on with, best first; null while loading. */
     val predicted by derivedStateOf { predictor?.predict(line, WHEEL_SIZE) }
 
     /** The bar's words. */
@@ -71,11 +86,20 @@ class WordsInput(startEnglish: WordList? = null) {
     /** The bar's wheel button shows: more words than the bar holds, and the picture free to show them. */
     val wheelAvailable: Boolean get() = onPicture && (predicted?.size ?: 0) > BAR_SIZE
 
-    fun isSaved(word: String) = word in userWords.saved
+    fun isSaved(word: String) = userWords?.saved?.contains(word) == true
 
-    // --- What the words come from (WordsSession) ---
+    // --- What the words come from (WordsSession, WordListSettings) ---
 
-    fun useEnglish(list: WordList) { english = list }
+    /** [choice] is on now; lists switched off are let go (only lists that are on are kept). */
+    fun useLists(choice: WordListChoice) {
+        lists = choice
+        loaded = loaded.filterKeys { it in choice }
+    }
+
+    /** [list] has loaded as [words]; dropped if it was switched off meanwhile. */
+    fun useList(list: BuiltInWordList, words: WordList) {
+        if (list in lists) loaded = loaded + (list to words)
+    }
 
     fun useUserWords(saved: UserWords) { userWords = saved }
 
@@ -125,19 +149,23 @@ class WordsInput(startEnglish: WordList? = null) {
     }
 
     /** Flicked away: no longer suggested, not even from the screen, until sent again. */
-    fun forget(word: String) { if (running) userWords = userWords.forget(word) }
+    fun forget(word: String) {
+        val yours = userWords
+        if (running && yours != null) userWords = yours.forget(word)
+    }
 
     /**
-     * RETURN: the whole command to type, or null while the list loads or the machine
-     * isn't running. The line empties, and its words the English list lacks count as
-     * uses of your own words.
+     * RETURN: the whole command to type, or null while loading or the machine isn't
+     * running. The line empties, and its words none of the lists that are on has count
+     * as uses of your own words.
      */
     fun send(): String? {
         if (!running) return null
-        val english = english ?: return null
+        val vocabulary = vocabulary ?: return null
+        val yours = userWords ?: return null
         val command = line.command
-        val newWords = command.split(' ').filter { UserWords.isWord(it) && it !in english }
-        userWords = userWords.used(newWords)
+        val newWords = command.split(' ').filter { UserWords.isWord(it) && !vocabulary.knows(it) }
+        userWords = yours.used(newWords)
         clear()
         sentAny = true
         return command
@@ -159,13 +187,13 @@ class WordsInput(startEnglish: WordList? = null) {
 
     /**
      * Every edit of the line comes here.
-     * - Nothing edits it while the list loads or the machine isn't running.
+     * - Nothing edits it while loading or the machine isn't running.
      * - Nothing can make it longer than [MAX_LENGTH] (shortening always works).
      * - The wheel helps with one word: it closes when a word goes in, the line empties,
      *   or no word starts with what's typed.
      */
     private fun change(next: WordsLine) {
-        if (english == null || !running) return
+        if (vocabulary == null || !running) return
         val before = line
         val lengthBefore = length
         line = next

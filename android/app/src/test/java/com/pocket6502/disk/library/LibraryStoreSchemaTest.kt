@@ -1,5 +1,6 @@
 package com.pocket6502.disk.library
 
+import com.pocket6502.roms.IigsRom
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -70,5 +71,15 @@ class LibraryStoreSchemaTest {
         assertEquals(mapOf("g" to "disk a.dsk"),
             LibraryStore.editsFromJson("""{"schemaVersion":2,"boots":{"g":"Disk A.DSK","h":""}}""").boots)
         assertEquals(emptyMap<String, String>(), LibraryStore.editsFromJson("""{"schemaVersion":2}""").boots)
+    }
+
+    /** A IIgs game's ROM: saved as its label; one this version doesn't know reads as AUTO. */
+    @Test
+    fun romsRoundTrip() {
+        val text = LibraryStore.editsToJson(LibraryEdits(roms = mapOf("g" to IigsRom.ROM_01)))
+        assertEquals(mapOf("g" to IigsRom.ROM_01), LibraryStore.editsFromJson(text).roms)
+        assertEquals(mapOf("g" to IigsRom.ROM_03),
+            LibraryStore.editsFromJson("""{"schemaVersion":2,"roms":{"g":"03","h":"02"}}""").roms)
+        assertEquals(emptyMap<String, IigsRom>(), LibraryStore.editsFromJson("""{"schemaVersion":2}""").roms)
     }
 }

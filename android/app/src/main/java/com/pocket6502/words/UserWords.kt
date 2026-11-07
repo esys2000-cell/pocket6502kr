@@ -3,9 +3,9 @@ package com.pocket6502.words
 import java.io.File
 
 /**
- * Your own words (INPUT → WORDS): words you sent that the English list lacks (game words,
- * names). Learnt only from what you send, never from what the game says, so every game
- * works the same way.
+ * Your own words (INPUT → WORDS): words you sent that none of the word lists that are on
+ * has (game words, names). Learnt only from what you send, never from what the game says,
+ * so every game works the same way.
  *
  * Each command sent counts one use of each such word; a word with uses is [saved] and
  * suggested. Flicked away it is [hidden]: kept with no uses, so the game's echo of it on

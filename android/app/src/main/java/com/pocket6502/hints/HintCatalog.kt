@@ -14,7 +14,7 @@ object HintCatalog {
             alsoTarget = HintTarget.RIGHT_STRIP,
             title = "TYPE A FEW LETTERS",
             text = "A to M on the left, N to Z on the right. Type the start of a word: " +
-                "the words it starts show in the bar under the picture.",
+                "the words it starts show in the bar under the Apple's screen.",
             due = { it.wordsTyping && it.wordsLineEmpty }
         ),
         HintSpec(
@@ -49,8 +49,8 @@ object HintCatalog {
             id = HintId.WORDS_YOUR_WORD,
             target = HintTarget.WORDS_SAVED_WORD,
             title = "YOUR OWN WORD",
-            text = "Dashed means it's one of yours: you sent it and it isn't in the dictionary, so it's kept " +
-                "for next time. Flick it away, in the bar or on the wheel, to forget it.",
+            text = "Dashed means it's one of yours: you sent it and none of the word lists that are on has it, " +
+                "so it's kept for next time. Flick it away, in the bar or on the wheel, to forget it.",
             gesture = HintGesture.FLICK,
             due = { it.wordsTyping }
         ),
@@ -60,6 +60,15 @@ object HintCatalog {
             title = "DIGITS AND SYMBOLS",
             text = "This key changes what the strips show: 123 for digits and symbols, KEYS for the rarer " +
                 "symbols (and CAPS on a IIe), ABC for the letters again.",
+            gesture = HintGesture.TAP,
+            due = { it.wordsTyping }
+        ),
+        HintSpec(
+            id = HintId.WORDS_LISTS,
+            target = HintTarget.WORDS_LISTS_BUTTON,
+            title = "WORD LISTS",
+            text = "Tap the book to choose which word lists WORDS suggests from: English, Applesoft BASIC, " +
+                "Integer BASIC, DOS 3.3 and ProDOS. With DOS 3.3 on, CATALOG comes before CAT.",
             gesture = HintGesture.TAP,
             due = { it.wordsTyping }
         )
@@ -116,7 +125,7 @@ object HintCatalog {
             id = HintId.VIEWPORT_RESIZE,
             target = HintTarget.VIEWPORT,
             title = "PINCH TO RESIZE",
-            text = "Pinch the picture to make it smaller or bigger. FIT makes it as big as it goes; " +
+            text = "Pinch the Apple's screen to make it smaller or bigger. FIT makes it as big as it goes; " +
                 "the padlock locks it again.",
             gesture = HintGesture.PINCH,
             due = { it.viewportUnlocked }
@@ -140,8 +149,8 @@ object HintCatalog {
         HintSpec(
             id = HintId.FULL_KEYS_HIDDEN,
             target = HintTarget.VIEW_BUTTON,
-            title = "RESIZE THE PICTURE",
-            text = "With the keyboard hidden, VIEW → VIEWPORT lets you pinch the picture to any size.",
+            title = "RESIZE THE APPLE'S SCREEN",
+            text = "With the keyboard hidden, VIEW → VIEWPORT lets you pinch the Apple's screen to any size.",
             due = { it.fullKeysHidden && !it.viewportUnlocked }
         ),
         HintSpec(
@@ -172,7 +181,41 @@ object HintCatalog {
             id = HintId.SPEED_BADGE,
             target = HintTarget.SPEED_BADGE,
             title = "NOT NORMAL SPEED",
-            text = "The badge shows the game isn't running at normal speed. SYS → SPEED sets it back to 100%."
+            text = "The badge shows the game isn't running at normal speed. SYS → SPEED sets it back."
+        ),
+        HintSpec(
+            id = HintId.IIGS_TOUCHPAD,
+            target = HintTarget.IIGS_TOUCHPAD,
+            title = "THE APPLE'S SCREEN IS A TOUCHPAD",
+            text = "Drag to move the IIgs pointer from where it is, like a laptop's touchpad. " +
+                "Tap to click, tap twice to double-click, touch and hold to press. " +
+                "Tap, then touch again and drag, to drag. " +
+                "Finger in the way? The Mouse profile (INPUT → TOUCHSCREEN) puts a touchpad and button on the strips.",
+            gesture = HintGesture.TAP
+        ),
+        HintSpec(
+            id = HintId.STRIP_TOUCHPAD,
+            target = HintTarget.STRIP_TOUCHPAD,
+            title = "A TOUCHPAD ON THE STRIP",
+            text = "Same as the Apple's screen: drag to move the pointer, tap to click, tap twice to double-click. " +
+                "A MOUSE BUTTON stays pressed while your finger is on it: hold it and drag here to drag.",
+            gesture = HintGesture.TAP
+        ),
+        HintSpec(
+            id = HintId.IIGS_KEYS,
+            target = HintTarget.IIGS_RESET_KEY,
+            title = "CTRL-RESET AND OPTION",
+            text = "CTL, then RESET, is the IIgs's Ctrl-Reset: it stops a program. The toolbar's RESET " +
+                "restarts the IIgs instead. OA is the Apple key and OPTION the Option key."
+        ),
+        HintSpec(
+            id = HintId.MOUSE_ON_PICTURE,
+            target = HintTarget.VIEWPORT,
+            title = "USE THE MOUSE",
+            text = "Click the Apple's screen to give your mouse to the IIgs. " +
+                "Right-click or press F12 to get it back.",
+            gesture = HintGesture.TAP,
+            due = { it.mouseOnPicture }
         ),
         HintSpec(
             id = HintId.TOOLBAR_DRAG,

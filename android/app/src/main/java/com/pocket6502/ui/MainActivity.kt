@@ -78,6 +78,21 @@ class MainActivity : ComponentActivity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (!hasFocus && emulatorVm.nativeAlive) emulatorVm.keyInput.cancelAll()
+        emulatorVm.capturedMouse.windowFocusChanged(hasFocus)
+    }
+
+    /** Android captured the mouse for the picture, or let it go (also when the app loses focus). */
+    override fun onPointerCaptureChanged(hasCapture: Boolean) {
+        super.onPointerCaptureChanged(hasCapture)
+        emulatorVm.capturedMouse.captureChanged(hasCapture)
+    }
+
+    /** A finger on the screen frees a captured mouse; the touch still does what it does. */
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_DOWN && event.isFromSource(InputDevice.SOURCE_TOUCHSCREEN)) {
+            emulatorVm.capturedMouse.free()
+        }
+        return super.dispatchTouchEvent(event)
     }
 
     /**
@@ -90,6 +105,8 @@ class MainActivity : ComponentActivity() {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         // Any key or controller button closes a hint; it still does what it does.
         if (event.action == KeyEvent.ACTION_DOWN) emulatorVm.hints.dismiss(SystemClock.uptimeMillis())
+        // F12 frees a captured mouse, on every machine.
+        if (event.action == KeyEvent.ACTION_DOWN && emulatorVm.capturedMouse.key(event.keyCode)) return true
         if (dispatchControllerKey(event)) return true
         val keys = emulatorVm.keyInput
         when (event.action) {

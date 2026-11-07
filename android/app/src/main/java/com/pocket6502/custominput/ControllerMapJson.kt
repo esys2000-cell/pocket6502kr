@@ -42,13 +42,15 @@ internal object ControllerMapJson {
                 sector to source.getString(name)
             }
         }.orEmpty()
-        val defaults = PadDirectionalMap()
+        val defaults = PadDirectionalMap.STICK_SHAPE
         return PadDirectionalMap(
             mode = mode,
             keys = keys,
-            deadZone = json.optDouble("deadZone", defaults.deadZone.toDouble()).toFloat(),
-            sensitivity = json.optDouble("sensitivity", defaults.sensitivity.toDouble()).toFloat(),
-            responseCurve = json.optDouble("responseCurve", defaults.responseCurve.toDouble()).toFloat()
+            shape = JoystickShape(
+                deadZone = json.optDouble("deadZone", defaults.deadZone.toDouble()).toFloat(),
+                sensitivity = json.optDouble("sensitivity", defaults.sensitivity.toDouble()).toFloat(),
+                responseCurve = json.optDouble("responseCurve", defaults.responseCurve.toDouble()).toFloat()
+            )
         )
     }
 
@@ -78,9 +80,9 @@ internal object ControllerMapJson {
             })
         }
         if (stick && map.mode == PadDirectionalMode.JOYSTICK) {
-            put("deadZone", map.deadZone.toDouble())
-            put("sensitivity", map.sensitivity.toDouble())
-            put("responseCurve", map.responseCurve.toDouble())
+            put("deadZone", map.shape.deadZone.toDouble())
+            put("sensitivity", map.shape.sensitivity.toDouble())
+            put("responseCurve", map.shape.responseCurve.toDouble())
         }
     }
 }
@@ -108,16 +110,7 @@ internal object ControllerMapValidator {
             if (directional.keys.values.any { !isValidAction(it, family) }) {
                 add("$name contains an unsupported key action")
             }
-            val ranges = CustomControl.Ranges
-            if (!directional.deadZone.isFinite() || directional.deadZone !in ranges.DEAD_ZONE) {
-                add("$name dead zone must be between ${ranges.DEAD_ZONE.start} and ${ranges.DEAD_ZONE.endInclusive}")
-            }
-            if (!directional.sensitivity.isFinite() || directional.sensitivity !in ranges.SENSITIVITY) {
-                add("$name sensitivity must be between ${ranges.SENSITIVITY.start} and ${ranges.SENSITIVITY.endInclusive}")
-            }
-            if (!directional.responseCurve.isFinite() || directional.responseCurve !in ranges.RESPONSE_CURVE) {
-                add("$name response curve must be between ${ranges.RESPONSE_CURVE.start} and ${ranges.RESPONSE_CURVE.endInclusive}")
-            }
+            addAll(directional.shape.rangeProblems(name))
         }
         // The Apple joystick has one X and one Y, so only one input can drive it.
         if (directionals.count { it.second.mode == PadDirectionalMode.JOYSTICK } > 1) {

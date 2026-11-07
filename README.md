@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>A native Android Apple II emulator</strong><br>
-  Built on <a href="https://github.com/audetto/AppleWin">AppleWin-audetto</a> · GPLv2
+  Built on <a href="https://github.com/audetto/AppleWin">AppleWin-audetto</a> and <a href="https://kegs.sourceforge.net/">KEGS</a> · GPLv3
 </p>
 
 ---
@@ -21,7 +21,7 @@ Thank you for trying out this emulator.
 
 ## Some highlights
 
-- **Full Apple II emulation** - Apple II, II+, IIe, and Enhanced IIe
+- **Full Apple II emulation** - Apple II, II+, IIe, and Enhanced IIe, plus the Apple IIgs (KEGS)
 - **Disk library with title cards** - your disks grouped into one card per game, with clean names, boot disks and missing disks from a built-in list of the Asimov archive; search, A-Z jump, and pictures you take from the game screen
 - **Save states** - save and resume your exact progress at any point, with full settings capture (model, speed, audio, video mode, viewport, input layout)
 - **Resume after Android closes the app** - picks up the last session where you left it
@@ -41,7 +41,8 @@ Requires:
 - Android Studio or Gradle CLI
 - Android NDK r29+
 - CMake 3.22+
-- AppleWin-audetto source at `AppleWin-audetto/` (git submodule)
+- AppleWin-audetto source at `AppleWin-audetto/` and KEGS 1.38 at `KEGS/`
+  (not in this repository; exact versions under [Source code](#source-code))
 
 ```bash
 ./gradlew assembleExternalAsimovDebug    # External ROMs + Asimov library
@@ -54,38 +55,59 @@ Requires:
 
 ```
 com.pocket6502/
-├── core/        EmulatorBridge, EmulatorViewModel, MachineController (start/stop/reset/pause),
-│   │            MachineSettings, SaveStateCapture/SaveStateDisks, RomSetup
+├── core/        EmulatorViewModel (wiring only) and the classes that own each job:
+│   │            MachineController (the one control thread), MachineBoot, DiskOperations,
+│   │            GameSaves, MachineSettingsUi, RomScreen, HapticsSettings, UiFeedback;
+│   │            ports (Drives, SaveFiles, RomFiles, ...) with App* adapters over Android;
+│   │            EngineBridge, which picks AppleWinBridge or KegsBridge by model
 │   └── settings/ PreferencesManager (every saved setting), numbered settings migrations
 ├── disk/        DiskSlotManager (working copies, two-step mount), DiskBrowserViewModel,
-│   │            DiskSetMatcher, QuickSwap, save-state bookmarks and disk export
+│   │            DiskSetMatcher, QuickSwap, save-state bookmarks, EXPORT DISKS
 │   └── library/ Title cards: DiskCatalog, GameGrouper, GameLibrary, GamePage, pictures
-├── input/       KeyInputHandler, AppleKeyboards, strips (key grid), paste, haptics
+├── input/       KeyInputHandler, AppleKeyboards, strips (key grid), paste, haptics,
+│                IIgs touchpad
+├── words/       INPUT → WORDS: words from the text screen, word bar and wheel, predictor
 ├── split/       INPUT → SPLIT: layers of Apple keys beside the picture
+├── hints/       First-use hints: catalog, rules, placement, bubbles
 ├── ui/          MainActivity, EmulatorSurfaceView (AndroidExternalSurface + GL renderer),
 │   │            save states flow, disk library wiring, overlays
 │   ├── theme/   Colors, shapes, type scale, spacing tokens
-│   └── components/  Toolbar (ToolbarActions), SlideOverlay, ConfirmDialog
+│   └── components/  Toolbar (ToolbarActions), SlideOverlay, ConfirmDialog, FindBar
 ├── custominput/ Profile editor (editor, palette, canvas, inspector), runtime controls,
 │                built-in profiles, D-pad/joystick math
 └── roms/        ROM repository, catalog, setup UI
 
-Kotlin/Compose UI ←→ EmulatorBridgeApi (interface + JNI object)
-        ↕
-   jni_*.cpp (C++ JNI layer: lifecycle, input, audio, frame, disks; shared jni_internal.h)
-        ↕
-   AppleWin-audetto core (CMake static library)
+Kotlin/Compose UI ←→ EmulatorViewModel ←→ EmulatorBridgeApi (EngineBridge)
+                                              ↙                 ↘
+              AppleWinBridge (II, II+, IIe)              KegsBridge (IIgs)
+                     ↕                                         ↕
+   libpocket6502.so: jni_*.cpp (lifecycle,         libkegs.so: jni_kegs.c, Android sound
+   input, audio, frame, disks) over AppleWin-      and joystick drivers, save states
+   audetto                                         (kegs_state.c) over KEGS 1.38;
+                                                   loaded only when the IIgs is chosen
 ```
 
-The disk catalog (`app/src/main/assets/disk_catalog.json`) is built from a crawl of the
-Asimov archive by `tools/asimov/build_catalog.py` and checked with `check_catalog.py`.
-It holds only names, disk labels and boot disks: no disk images or artwork.
+The disk catalog is two assets read as one: `app/src/main/assets/disk_catalog.json` (Apple II
+games, built by `tools/asimov/appleii/build_catalog.py`) and `iigs_catalog.json` (IIgs games,
+by `tools/asimov/appleiigs/build_catalog.py`, with the ROM each needs from `rom_test.py`), each
+built from a crawl of the Asimov archive and checked with its `check_catalog.py`.
+They hold only names, disk labels, boot disks and ROM marks: no disk images or artwork.
 
 ## Tests
 
 ```bash
 ./gradlew :app:testExternalAsimovDebugUnitTest      # JVM unit tests
+
+# Native tests (keyboard state, and the IIgs engine: input, disks, relaunch, save states).
+# Needs KEGS/; the IIgs tests also need your own ROMs and disks (listed in
+# app/src/test/cpp/kegs/CMakeLists.txt) and show as skipped without them.
+cmake -S app/src/test/cpp -B build/native-tests -G Ninja
+cmake --build build/native-tests
+ctest --test-dir build/native-tests --output-on-failure
 ```
+
+Most rules live in plain Kotlin classes behind small interfaces, so the JVM tests use
+in-memory fakes rather than Android or the emulator.
 
 The on-device smoke test (`app/src/androidTest/.../LaunchSmokeTest.kt`) starts the app,
 rebuilds the screen and checks the render thread pauses and resumes. Build both APKs with
@@ -95,15 +117,40 @@ settings are kept (Gradle's `connectedAndroidTest` uninstalls the app and wipes 
 
 ## License
 
-This project is licensed under the **GNU General Public License v2.0**.
+This project is licensed under the **GNU General Public License v3.0**.
 
-The emulation core is derived from [AppleWin](https://github.com/audetto/AppleWin) which is also GPLv2.
+The Apple II, II Plus and IIe emulation is derived from [AppleWin](https://github.com/audetto/AppleWin), which is GPLv2 "or any later version". The Apple IIgs emulation is [KEGS](https://kegs.sourceforge.net/) by Kent Dickey, which is GPLv3; the app as a whole is therefore GPLv3.
 
 See [LICENSE](LICENSE) for the full text.
 
-## Privacy
+## Source code
 
-Pocket6502 collects no data. See the [Privacy Policy](https://rainbowdev-studio.gitlab.io/pocket6502/).
+The complete source code of every Pocket6502 release (what GPLv3 calls the
+Corresponding Source) is this repository at the commit that release was
+built from, plus the two emulators below at the exact versions listed. Our
+changes to them are files in this repository that replace or wrap theirs;
+the emulators' own files are used unmodified.
+
+| Release | Built from commit |
+|---|---|
+| 0.9.0 (versionCode 28) | `2cee53de22bdd02140c5e6b739014e6d19f51b10` |
+
+| Part | Version | Where |
+|---|---|---|
+| Pocket6502 (app, Android glue, build scripts) | the release's commit, in the table above | this repository |
+| AppleWin (audetto's Linux port) | commit `94f73487a719552a0b9145966d23338b25b09d05` | [github.com/audetto/AppleWin](https://github.com/audetto/AppleWin), checked out as `AppleWin-audetto/` |
+| KEGS | 1.38, `kegs.1.38.zip`, sha256 `d54c04cef80cc2d0dbd605210130047c03c5c2a89edc13745b74d16aa97d97ff` | [kegs.sourceforge.net](https://kegs.sourceforge.net/), unpacked as `KEGS/` |
+
+To build: clone this repository, check out AppleWin at the commit above
+into `AppleWin-audetto/`, unzip KEGS into `KEGS/` (so `KEGS/src` exists),
+then build as described under [Build](#build).
+
+When AppleWin or KEGS is updated, this table is updated in the same commit.
+
+## Privacy and terms
+
+Pocket6502 collects no data. See the [Privacy Policy](https://rainbowdev-studio.gitlab.io/pocket6502/)
+and the [Terms of Service](https://rainbowdev-studio.gitlab.io/pocket6502/terms.html).
 
 ## Disclaimer
 

@@ -65,19 +65,42 @@ import kotlin.math.abs
 
 // The editor's palette: controls and keys to add, and the layout tools.
 
+/** The labels on a touchpad and a mouse button, on the strips and in the editor. */
+internal const val TOUCHPAD_LABEL = "TOUCHPAD"
+internal const val MOUSE_BUTTON_LABEL = "MOUSE\nBUTTON"
+
 internal sealed interface PaletteTemplate {
     val title: String
+    /** The control it places on a strip, as it starts. */
+    val settings: ControlSettings
+    val type: CustomControlType get() = settings.type
 
     data class Key(val keyDef: KeyDef) : PaletteTemplate {
         override val title =
             KeyActionRegistry.paletteLabel(keyDef.action, keyDef.text)
+        override val settings get() = ControlSettings.Key(keyDef.action, title)
     }
 
-    data object Dpad : PaletteTemplate { override val title = "D-PAD" }
-    data object Joystick : PaletteTemplate { override val title = "JOYSTICK" }
+    data object Dpad : PaletteTemplate {
+        override val title = "D-PAD"
+        override val settings get() = ControlSettings.Dpad()
+    }
+    data object Joystick : PaletteTemplate {
+        override val title = "JOYSTICK"
+        override val settings get() = ControlSettings.Joystick()
+    }
     /** Fire button 0, 1, or both (2). */
     data class Fire(val index: Int) : PaletteTemplate {
         override val title get() = fireLabel(index)
+        override val settings get() = ControlSettings.PaddleButton(index)
+    }
+    data object Touchpad : PaletteTemplate {
+        override val title = TOUCHPAD_LABEL
+        override val settings get() = ControlSettings.Touchpad()
+    }
+    data object MouseButton : PaletteTemplate {
+        override val title = MOUSE_BUTTON_LABEL.replace('\n', ' ')
+        override val settings get() = ControlSettings.MouseButton
     }
 
     companion object {
@@ -86,6 +109,9 @@ internal sealed interface PaletteTemplate {
 
         /** The CONTROLS row on the strips: D-PAD, JOYSTICK, B0, B1, B0+B1. */
         val CONTROLS: List<PaletteTemplate> = listOf(Dpad, Joystick) + FIRE
+
+        /** The MOUSE row on the strips, for a machine with a mouse. */
+        val MOUSE: List<PaletteTemplate> = listOf(Touchpad, MouseButton)
 
         /**
          * The CONTROLS row for a controller: its D-pad and sticks are fixed
@@ -119,7 +145,7 @@ internal fun paletteKeysFor(
     family: AppleKeyboardFamily
 ): List<KeyDef> = when (mode) {
     PaletteKeyMode.NORMAL -> {
-        val needsBacktick = family == AppleKeyboardFamily.APPLE_IIE && regularKeys.none { it.action == "`" }
+        val needsBacktick = family.hasLowerCase && regularKeys.none { it.action == "`" }
         if (needsBacktick) regularKeys + KeyDef(id = "char-${'`'.code}", text = "`", action = "`")
         else regularKeys
     }
@@ -313,6 +339,28 @@ internal fun CustomPalette(
                             if (template == PaletteTemplate.Joystick) 1.6f else 1f
                         )
                     )
+                }
+            }
+            // Touchpads and mouse buttons may be placed any number of times.
+            if (!controllerView && profileFamily.hasMouse) {
+                PaletteGroupLabel("MOUSE")
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    PaletteTemplate.MOUSE.forEach { template ->
+                        PaletteTile(
+                            template = template,
+                            enabled = true,
+                            usage = usageOf(template),
+                            onDragStart = onDragStart,
+                            onDrag = onDrag,
+                            onDrop = onDrop,
+                            onDragCancel = onDragCancel,
+                            onTap = onTileTap,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
             }
             PaletteGroupLabel("KEYS")

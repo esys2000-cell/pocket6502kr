@@ -84,10 +84,8 @@ class CustomInputMoveTest {
 
     private fun control(id: String, x: Float, y: Float, w: Float, h: Float) = CustomControl(
         id = id,
-        type = CustomControlType.KEY,
         side = CustomSide.LEFT,
         bounds = LogicalBounds(x, y, w, h),
-        text = id.uppercase(),
-        action = id.uppercase()
+        settings = ControlSettings.Key(id.uppercase(), text = id.uppercase())
     )
 }

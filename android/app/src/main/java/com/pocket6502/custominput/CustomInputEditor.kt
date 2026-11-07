@@ -228,11 +228,11 @@ fun CustomInputEditor(
         // other copies are and blink the first one, in case it was a mistake.
         fun existingUses(side: CustomSide, action: String): List<Pair<String, DpadSector?>> =
             currentProfile.controls.filter { it.side == side }.flatMap { control ->
-                when (control.type) {
-                    CustomControlType.KEY ->
-                        if (control.action == action) listOf(control.id to null) else emptyList()
-                    CustomControlType.DPAD ->
-                        control.dpadAssignments.entries
+                when (val settings = control.settings) {
+                    is ControlSettings.Key ->
+                        if (settings.action == action) listOf(control.id to null) else emptyList()
+                    is ControlSettings.Dpad ->
+                        settings.assignments.entries
                             .filter { it.value == action }
                             .map { control.id to it.key }
                     else -> emptyList()
@@ -248,9 +248,10 @@ fun CustomInputEditor(
         }
 
         fun assignToDpad(template: PaletteTemplate.Key, position: Offset): Boolean {
-            val target = currentProfile.controls.firstOrNull { control ->
-                control.type == CustomControlType.DPAD &&
-                    controlRects[control.id]?.contains(position) == true
+            val (target, dpad) = currentProfile.controls.firstNotNullOfOrNull { control ->
+                (control.settings as? ControlSettings.Dpad)
+                    ?.takeIf { controlRects[control.id]?.contains(position) == true }
+                    ?.let { control to it }
             } ?: return false
             val rect = controlRects.getValue(target.id)
             // Same slices as in the game, so the key lands where it will play.
@@ -261,9 +262,9 @@ fun CustomInputEditor(
                 previous = null
             )
             // Already on this very segment: nothing to do.
-            if (target.dpadAssignments[sector] == template.keyDef.action) return true
+            if (dpad.assignments[sector] == template.keyDef.action) return true
             val candidate = target.copy(
-                dpadAssignments = target.dpadAssignments + (sector to template.keyDef.action)
+                settings = dpad.copy(assignments = dpad.assignments + (sector to template.keyDef.action))
             )
             val proposedProfile = currentProfile.copy(
                 controls = currentProfile.controls.map {
@@ -301,12 +302,7 @@ fun CustomInputEditor(
             } else {
                 position.x - sideWidthPx - centerWidthPx
             }
-            val (width, height) = when (template) {
-                is PaletteTemplate.Key -> 4f to 3.5f
-                PaletteTemplate.Dpad -> 9f to 9f
-                PaletteTemplate.Joystick -> 9f to 9f
-                is PaletteTemplate.Fire -> 4f to 4f
-            }
+            val (width, height) = template.type.dropSize
             val unitPx = minOf(
                 sideWidthPx / currentProfile.widthUnits,
                 rootHeightPx / currentProfile.heightUnits
@@ -321,36 +317,11 @@ fun CustomInputEditor(
             val y = (
                 (position.y - originY) / unitPx - height / 2f
                 ).coerceIn(0f, currentProfile.heightUnits - height)
-            val control = when (template) {
-                is PaletteTemplate.Key -> CustomControl(
-                    type = CustomControlType.KEY,
-                    side = side,
-                    bounds = LogicalBounds(x, y, width, height)
-                        .snapped(currentProfile.snapUnits),
-                    text = template.title,
-                    action = template.keyDef.action
-                )
-                PaletteTemplate.Dpad -> CustomControl(
-                    type = CustomControlType.DPAD,
-                    side = side,
-                    bounds = LogicalBounds(x, y, width, height)
-                        .snapped(currentProfile.snapUnits),
-                    dpadAssignments = DpadSector.entries.associateWith { null }
-                )
-                PaletteTemplate.Joystick -> CustomControl(
-                    type = CustomControlType.JOYSTICK,
-                    side = side,
-                    bounds = LogicalBounds(x, y, width, height)
-                        .snapped(currentProfile.snapUnits)
-                )
-                is PaletteTemplate.Fire -> CustomControl(
-                    type = CustomControlType.PADDLE_BUTTON,
-                    side = side,
-                    bounds = LogicalBounds(x, y, width, height)
-                        .snapped(currentProfile.snapUnits),
-                    buttonIndex = template.index
-                )
-            }
+            val control = CustomControl(
+                side = side,
+                bounds = LogicalBounds(x, y, width, height).snapped(currentProfile.snapUnits),
+                settings = template.settings
+            )
             val candidate = currentProfile.copy(controls = currentProfile.controls + control)
             val errors = CustomInputValidator.validate(candidate, profileFamily)
             if (errors.isEmpty()) {
@@ -422,11 +393,10 @@ fun CustomInputEditor(
 
         Row(modifier = Modifier.fillMaxSize()) {
             Strip(CustomSide.LEFT)
-            val settingsJoystick = profile.controls.firstOrNull {
-                it.id == settingsControlId && it.type == CustomControlType.JOYSTICK
-            }
-            val settingsDpad = profile.controls.firstOrNull {
-                it.id == settingsControlId && it.type == CustomControlType.DPAD
+            // The control whose ⚙ panel is open, and a change made there.
+            val settingsControl = profile.controls.firstOrNull { it.id == settingsControlId }
+            fun changeSettings(settings: ControlSettings) {
+                settingsControl?.let { updateControl(it.copy(settings = settings)) }
             }
             Box(
                 modifier = Modifier
@@ -445,6 +415,7 @@ fun CustomInputEditor(
                         ) {
                             CustomControlType.KEY -> "TAP $PENCIL_TOKEN TO RENAME THE KEY"
                             CustomControlType.DPAD -> "TAP A D-PAD KEY TO REMOVE IT · ⚙ CENTRE SETTINGS"
+                            CustomControlType.TOUCHPAD -> "⚙ SENSITIVITY AND ACCELERATION"
                             else -> ""
                         }
                     },
@@ -491,22 +462,32 @@ fun CustomInputEditor(
                         }
                     }
                 )
-                SlideOverlay(target = settingsJoystick) { joystick ->
+                SlideOverlay(target = settingsControl?.settings as? ControlSettings.Joystick) { joystick ->
                     // Covers the editor (and its tagged ARRANGE) while open.
                     HintCover {
                     JoystickSettingsPanel(
-                        control = joystick,
-                        onControlChange = { updateControl(it) },
+                        shape = joystick.shape,
+                        onShapeChange = { changeSettings(ControlSettings.Joystick(it)) },
                         onDone = { settingsControlId = null },
                         modifier = Modifier.fillMaxSize()
                     )
                     }
                 }
-                SlideOverlay(target = settingsDpad) { dpad ->
+                SlideOverlay(target = settingsControl?.settings as? ControlSettings.Dpad) { dpad ->
                     HintCover {
                     DpadSettingsPanel(
-                        control = dpad,
-                        onControlChange = { updateControl(it) },
+                        dpad = dpad,
+                        onDpadChange = { changeSettings(it) },
+                        onDone = { settingsControlId = null },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    }
+                }
+                SlideOverlay(target = settingsControl?.settings as? ControlSettings.Touchpad) { touchpad ->
+                    HintCover {
+                    TouchpadSettingsPanel(
+                        feel = touchpad.feel,
+                        onFeelChange = { changeSettings(ControlSettings.Touchpad(it)) },
                         onDone = { settingsControlId = null },
                         modifier = Modifier.fillMaxSize()
                     )
@@ -517,10 +498,9 @@ fun CustomInputEditor(
         }
 
         labelEditId?.let { editId ->
-            val control = profile.controls.firstOrNull {
-                it.id == editId && it.type == CustomControlType.KEY
-            } ?: return@let
-            val action = control.action.orEmpty()
+            val control = profile.controls.firstOrNull { it.id == editId } ?: return@let
+            val key = control.settings as? ControlSettings.Key ?: return@let
+            val action = key.action
             val paletteLabel = KeyActionRegistry.shiftedLabel(action)
                 ?: AppleKeyboards.keys(profileFamily)
                     .firstOrNull { it.action == action }
@@ -536,12 +516,12 @@ fun CustomInputEditor(
             }
             KeyLabelDialog(
                 action = KeyActionRegistry.displayLabel(action),
-                initialText = control.text.ifBlank { paletteLabel },
+                initialText = key.text.ifBlank { paletteLabel },
                 defaultLabel = paletteLabel,
                 previewWidth = previewSize.first,
                 previewHeight = previewSize.second,
                 onConfirm = { newText ->
-                    updateControl(control.copy(text = newText.ifBlank { paletteLabel }))
+                    updateControl(control.copy(settings = key.copy(text = newText.ifBlank { paletteLabel })))
                     labelEditId = null
                 },
                 onDismiss = { labelEditId = null }

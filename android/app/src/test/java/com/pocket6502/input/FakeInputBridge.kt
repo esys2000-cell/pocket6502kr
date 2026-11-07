@@ -13,6 +13,7 @@ class FakeInputBridge : EmulatorBridgeApi {
         data class KeyUp(val token: Long) : Call
         data class CapsLock(val enabled: Boolean) : Call
         data class PaddleButtons(val mask: Int) : Call
+        data class AppleKeys(val mask: Int) : Call
         data class PaddleAxes(val x: Float, val y: Float) : Call
         data object ReleaseAll : Call
     }
@@ -26,11 +27,13 @@ class FakeInputBridge : EmulatorBridgeApi {
     override fun nativeReleaseAllKeys() { calls += Call.ReleaseAll }
     override fun nativeSetCapsLock(enabled: Boolean) { calls += Call.CapsLock(enabled) }
     override fun nativeSetPaddleButtons(buttonMask: Int) { calls += Call.PaddleButtons(buttonMask) }
+    override fun nativeSetAppleKeys(keyMask: Int) { calls += Call.AppleKeys(keyMask) }
     override fun nativeSetPaddleAxes(x: Float, y: Float) { calls += Call.PaddleAxes(x, y) }
     override fun neutralizeCustomInput() {
         nativeReleaseAllKeys()
         nativeSetPaddleAxes(0f, 0f)
         nativeSetPaddleButtons(0)
+        nativeSetAppleKeys(0)
     }
 
     // Not used by KeyInputHandler.
@@ -44,7 +47,8 @@ class FakeInputBridge : EmulatorBridgeApi {
         startCommand: Int,
         startDirectAddress: Int,
         startDirectData: ByteArray?,
-        startDirectTsList: ByteArray?
+        startDirectTsList: ByteArray?,
+        iigsRom: com.pocket6502.roms.IigsRom?
     ): Int = 0
     override fun nativeRun() = Unit
     override fun nativeStop() = Unit

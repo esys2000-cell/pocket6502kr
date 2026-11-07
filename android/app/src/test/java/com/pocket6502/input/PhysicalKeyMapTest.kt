@@ -1,7 +1,7 @@
 package com.pocket6502.input
 
 import android.view.KeyEvent
-import com.pocket6502.input.PhysicalKeyResult.Button
+import com.pocket6502.input.PhysicalKeyResult.AppleKey
 import com.pocket6502.input.PhysicalKeyResult.Key
 import com.pocket6502.input.PhysicalKeyResult.PassThrough
 import com.pocket6502.input.PhysicalKeyResult.Swallow
@@ -76,8 +76,8 @@ class PhysicalKeyMapTest {
 
     @Test
     fun altKeysAreTheAppleKeysOnTheIIe() {
-        assertEquals(Button(0), iie(KeyEvent.KEYCODE_ALT_LEFT))
-        assertEquals(Button(1), iie(KeyEvent.KEYCODE_ALT_RIGHT))
+        assertEquals(AppleKey(0), iie(KeyEvent.KEYCODE_ALT_LEFT))
+        assertEquals(AppleKey(1), iie(KeyEvent.KEYCODE_ALT_RIGHT))
     }
 
     @Test

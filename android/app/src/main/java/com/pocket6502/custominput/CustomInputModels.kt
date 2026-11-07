@@ -3,6 +3,7 @@ package com.pocket6502.custominput
 import android.content.Context
 import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.input.KeyActionRegistry
+import com.pocket6502.input.TouchpadFeel
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -31,8 +32,12 @@ import java.util.UUID
  * - 2: D-pads may carry "centreOnLift" / "centreOnSlide" (both default true).
  *   An older app would ignore them and press the centre key anyway, so a
  *   profile that turns either off is written as version 2.
+ * - 3: "touchpad" (with "sensitivity" and "acceleration") and "mouse_button"
+ *   controls (machines with a mouse). An older app can't read the type at
+ *   all, so a profile with one is written as version 3 and gets the "please
+ *   update" message there.
  */
-const val CUSTOM_SCHEMA_VERSION = 2
+const val CUSTOM_SCHEMA_VERSION = 3
 const val CUSTOM_PROFILE_EXPORT_VERSION = 1
 const val CUSTOM_PROFILE_EXPORT_FORMAT = "pocket6502-custom-profile"
 const val CUSTOM_CANVAS_WIDTH = 12f
@@ -41,7 +46,39 @@ const val CUSTOM_SNAP_UNITS = 0.25f
 
 enum class CustomSide { LEFT, RIGHT }
 
-enum class CustomControlType { KEY, DPAD, JOYSTICK, PADDLE_BUTTON }
+/** A width and height in strip units. */
+data class ControlSize(val width: Float, val height: Float)
+
+/**
+ * The kinds of control, each with its own rules: the sizes it may take (in
+ * strip units), its shape, and what it needs. The validator, the editor and
+ * the strips read them here.
+ */
+enum class CustomControlType(
+    val widths: ClosedFloatingPointRange<Float>,
+    val heights: ClosedFloatingPointRange<Float>,
+    /** Round, so its width and height are always equal. */
+    val round: Boolean,
+    /** Its size when dropped from the palette. */
+    val dropSize: ControlSize,
+    /** Moves the machine's mouse, so only on a machine with one. */
+    val mouse: Boolean = false,
+    /** The profile format that added it (see the version history above). */
+    val sinceSchema: Int = 1
+) {
+    KEY(2f..CUSTOM_CANVAS_WIDTH, 2f..8f, round = false, ControlSize(4f, 3.5f)),
+    DPAD(3f..CUSTOM_CANVAS_WIDTH, 3f..CUSTOM_CANVAS_WIDTH, round = true, ControlSize(9f, 9f)),
+    JOYSTICK(3f..CUSTOM_CANVAS_WIDTH, 3f..CUSTOM_CANVAS_WIDTH, round = true, ControlSize(9f, 9f)),
+    PADDLE_BUTTON(2f..8f, 2f..8f, round = true, ControlSize(4f, 4f)),
+    TOUCHPAD(
+        3f..CUSTOM_CANVAS_WIDTH, 3f..CUSTOM_CANVAS_HEIGHT, round = false,
+        ControlSize(CUSTOM_CANVAS_WIDTH, 16f), mouse = true, sinceSchema = 3
+    ),
+    MOUSE_BUTTON(
+        2f..CUSTOM_CANVAS_WIDTH, 2f..CUSTOM_CANVAS_HEIGHT, round = false,
+        ControlSize(CUSTOM_CANVAS_WIDTH, 8f), mouse = true, sinceSchema = 3
+    )
+}
 
 enum class DpadSector(val jsonName: String) {
     NORTH_WEST("northWest"),
@@ -69,43 +106,62 @@ data class LogicalBounds(
     )
 }
 
+/** A control on a strip: where it is, and what it is with its own settings. */
 data class CustomControl(
     val id: String = UUID.randomUUID().toString(),
-    val type: CustomControlType,
     val side: CustomSide,
     val bounds: LogicalBounds,
-    val text: String = "",
-    val action: String? = null,
-    val dpadAssignments: Map<DpadSector, String?> = emptyMap(),
-    val buttonIndex: Int? = null,
-    val deadZone: Float = Defaults.DEAD_ZONE,
-    val sensitivity: Float = Defaults.SENSITIVITY,
-    val responseCurve: Float = Defaults.RESPONSE_CURVE,
-    /** D-pad only: lifting off a direction taps the centre key once. */
-    val centreOnLift: Boolean = true,
-    /** D-pad only: sliding into the middle presses the centre key. */
-    val centreOnSlide: Boolean = true
+    val settings: ControlSettings
 ) {
-    /** D-pad only: true if either centre setting is changed from the default. */
-    val hasCustomCentre: Boolean
-        get() = type == CustomControlType.DPAD && !(centreOnLift && centreOnSlide)
+    val type: CustomControlType get() = settings.type
+}
 
-    /** Joystick only: how it responds. */
-    val shape: JoystickShape get() = JoystickShape(deadZone, sensitivity, responseCurve)
+/** What a control is, with only the settings its kind has. */
+sealed interface ControlSettings {
+    val type: CustomControlType
 
-    fun withShape(shape: JoystickShape) =
-        copy(deadZone = shape.deadZone, sensitivity = shape.sensitivity, responseCurve = shape.responseCurve)
+    /** The lowest profile format that describes these settings. */
+    val schemaVersion: Int get() = type.sinceSchema
 
-    object Defaults {
-        const val DEAD_ZONE = 0.12f
-        const val SENSITIVITY = 1.0f
-        const val RESPONSE_CURVE = 1.0f
+    /** A key: what it types, and its label ([KeyLabelRules]; blank shows the action). */
+    data class Key(val action: String, val text: String = "") : ControlSettings {
+        override val type get() = CustomControlType.KEY
     }
 
-    object Ranges {
-        val DEAD_ZONE = 0f..0.5f
-        val SENSITIVITY = 0.5f..3.0f
-        val RESPONSE_CURVE = 0.3f..3.0f
+    /** A D-pad: the key on each slice (null for none), and what its centre does. */
+    data class Dpad(
+        val assignments: Map<DpadSector, String?> = DpadSector.entries.associateWith { null },
+        /** Lifting off a direction taps the centre key once. */
+        val centreOnLift: Boolean = true,
+        /** Sliding into the middle presses the centre key. */
+        val centreOnSlide: Boolean = true
+    ) : ControlSettings {
+        override val type get() = CustomControlType.DPAD
+
+        /** True if either centre setting is changed from the default. */
+        val hasCustomCentre: Boolean get() = !(centreOnLift && centreOnSlide)
+
+        override val schemaVersion get() = if (hasCustomCentre) 2 else type.sinceSchema
+    }
+
+    /** The Apple joystick, and how it responds. */
+    data class Joystick(val shape: JoystickShape = JoystickShape.DEFAULT) : ControlSettings {
+        override val type get() = CustomControlType.JOYSTICK
+    }
+
+    /** Fire button 0, 1, or both (2). */
+    data class PaddleButton(val index: Int) : ControlSettings {
+        override val type get() = CustomControlType.PADDLE_BUTTON
+    }
+
+    /** The machine's mouse as a touchpad, and how its pointer follows a finger. */
+    data class Touchpad(val feel: TouchpadFeel = TouchpadFeel.DEFAULT) : ControlSettings {
+        override val type get() = CustomControlType.TOUCHPAD
+    }
+
+    /** The machine's mouse button. */
+    data object MouseButton : ControlSettings {
+        override val type get() = CustomControlType.MOUSE_BUTTON
     }
 }
 
@@ -113,12 +169,36 @@ data class CustomControl(
  * How a joystick responds, touch or a controller stick: the dead zone, how
  * far it moves for a given push, and the feel (the response curve).
  */
-data class JoystickShape(val deadZone: Float, val sensitivity: Float, val responseCurve: Float)
+data class JoystickShape(
+    val deadZone: Float = 0.12f,
+    val sensitivity: Float = 1.0f,
+    val responseCurve: Float = 1.0f
+) {
+    /** Each setting out of its range, said of [name] ("Joystick", "Left stick"). */
+    fun rangeProblems(name: String): List<String> = buildList {
+        if (!deadZone.isFinite() || deadZone !in DEAD_ZONE) {
+            add("$name dead zone must be between ${DEAD_ZONE.start} and ${DEAD_ZONE.endInclusive}")
+        }
+        if (!sensitivity.isFinite() || sensitivity !in SENSITIVITY) {
+            add("$name sensitivity must be between ${SENSITIVITY.start} and ${SENSITIVITY.endInclusive}")
+        }
+        if (!responseCurve.isFinite() || responseCurve !in RESPONSE_CURVE) {
+            add("$name response curve must be between ${RESPONSE_CURVE.start} and ${RESPONSE_CURVE.endInclusive}")
+        }
+    }
+
+    companion object {
+        val DEFAULT = JoystickShape()
+        val DEAD_ZONE = 0f..0.5f
+        val SENSITIVITY = 0.5f..3.0f
+        val RESPONSE_CURVE = 0.3f..3.0f
+    }
+}
 
 /**
  * Rules for the label printed on a custom KEY control. The label is stored in
- * [CustomControl.text]; two lines are stored as "LINE1\nLINE2". A blank label
- * means "show the action".
+ * [ControlSettings.Key.text]; two lines are stored as "LINE1\nLINE2". A blank
+ * label means "show the action".
  */
 object KeyLabelRules {
     const val MAX_LINES = 2
@@ -223,10 +303,7 @@ object CustomInputValidator {
             add("Only one analog joystick is allowed")
         }
         listOf(0, 1, 2).forEach { button ->
-            if (profile.controls.count {
-                    it.type == CustomControlType.PADDLE_BUTTON && it.buttonIndex == button
-                } > 1
-            ) {
+            if (profile.controls.count { it.settings == ControlSettings.PaddleButton(button) } > 1) {
                 add("Button $button may only be placed once")
             }
         }
@@ -250,14 +327,12 @@ object CustomInputValidator {
             bounds.x + bounds.width > profile.widthUnits ||
             bounds.y + bounds.height > profile.heightUnits
         ) return "Control ${control.id} is outside its strip"
-        if (
-            control.type in setOf(
-                CustomControlType.DPAD,
-                CustomControlType.JOYSTICK,
-                CustomControlType.PADDLE_BUTTON
-            ) &&
-            kotlin.math.abs(bounds.width - bounds.height) > 0.01f
-        ) return "${control.type.name} must be square"
+        if (control.type.mouse && family != null && !family.hasMouse) {
+            return "This machine has no mouse"
+        }
+        if (control.type.round && kotlin.math.abs(bounds.width - bounds.height) > 0.01f) {
+            return "${control.type.name} must be square"
+        }
         val values = listOf(bounds.x, bounds.y, bounds.width, bounds.height)
         if (values.any { value ->
                 kotlin.math.abs(value.snap(profile.snapUnits) - value) > 0.001f
@@ -269,48 +344,24 @@ object CustomInputValidator {
             snapped.x + snapped.width > profile.widthUnits ||
             snapped.y + snapped.height > profile.heightUnits
         ) return "Control ${control.id} exceeds its strip after snapping"
-        val sizeError = when (control.type) {
-            CustomControlType.KEY ->
-                bounds.width !in 2f..12f || bounds.height !in 2f..8f
-            CustomControlType.DPAD, CustomControlType.JOYSTICK ->
-                bounds.width !in 3f..12f || bounds.height !in 3f..12f
-            CustomControlType.PADDLE_BUTTON ->
-                bounds.width !in 2f..8f || bounds.height !in 2f..8f
+        if (bounds.width !in control.type.widths || bounds.height !in control.type.heights) {
+            return "Control ${control.id} is outside its allowed size"
         }
-        if (sizeError) return "Control ${control.id} is outside its allowed size"
 
-        return when (control.type) {
-            CustomControlType.KEY -> {
-                if (!isValidAction(control.action, family)) "Unsupported key action" else null
-            }
-            CustomControlType.DPAD -> {
-                if (control.dpadAssignments.values.any {
-                        it != null && !isValidAction(it, family)
-                    }
-                ) {
+        return when (val settings = control.settings) {
+            is ControlSettings.Key ->
+                if (!isValidAction(settings.action, family)) "Unsupported key action" else null
+            is ControlSettings.Dpad ->
+                if (settings.assignments.values.any { it != null && !isValidAction(it, family) }) {
                     "D-pad contains an unsupported key action"
                 } else {
                     null
                 }
-            }
-            CustomControlType.JOYSTICK -> {
-                if (!control.deadZone.isFinite() || control.deadZone !in CustomControl.Ranges.DEAD_ZONE) {
-                    "Joystick dead zone must be between ${CustomControl.Ranges.DEAD_ZONE.start} and ${CustomControl.Ranges.DEAD_ZONE.endInclusive}"
-                } else if (!control.sensitivity.isFinite() || control.sensitivity !in CustomControl.Ranges.SENSITIVITY) {
-                    "Joystick sensitivity must be between ${CustomControl.Ranges.SENSITIVITY.start} and ${CustomControl.Ranges.SENSITIVITY.endInclusive}"
-                } else if (!control.responseCurve.isFinite() || control.responseCurve !in CustomControl.Ranges.RESPONSE_CURVE) {
-                    "Joystick response curve must be between ${CustomControl.Ranges.RESPONSE_CURVE.start} and ${CustomControl.Ranges.RESPONSE_CURVE.endInclusive}"
-                } else {
-                    null
-                }
-            }
-            CustomControlType.PADDLE_BUTTON -> {
-                if (control.buttonIndex !in 0..2) {
-                    "Paddle button must be B0, B1, or B0+B1"
-                } else {
-                    null
-                }
-            }
+            is ControlSettings.Joystick -> settings.shape.rangeProblems("Joystick").firstOrNull()
+            is ControlSettings.PaddleButton ->
+                if (settings.index !in 0..2) "Paddle button must be B0, B1, or B0+B1" else null
+            is ControlSettings.Touchpad -> settings.feel.rangeProblems("Touchpad").firstOrNull()
+            ControlSettings.MouseButton -> null
         }
     }
 
@@ -337,9 +388,10 @@ object CustomProfileVersions {
         var json = root
         for (version in fromVersion until CUSTOM_SCHEMA_VERSION) {
             json = when (version) {
-                // 1 -> 2 only added optional D-pad fields; a version 1 file
-                // already means "both on", so nothing to convert.
-                1 -> json
+                // 1 -> 2 only added optional D-pad fields (a version 1 file
+                // already means "both on"), 2 -> 3 only new control types,
+                // so nothing to convert.
+                1, 2 -> json
                 else -> error("No conversion from custom profile schema $version")
             }
         }
@@ -349,7 +401,7 @@ object CustomProfileVersions {
 
     /** Lowest version that describes [profile]; exports are written at this version. */
     fun minimumSchemaVersion(profile: CustomInputProfile): Int =
-        if (profile.controls.any { it.hasCustomCentre }) 2 else 1
+        profile.controls.maxOfOrNull { it.settings.schemaVersion } ?: 1
 
     /** Accepts 1..[newest]; anything newer gets the "please update" message. */
     fun requireReadable(version: Int, newest: Int, label: String) {
@@ -546,33 +598,14 @@ object CustomInputProfileStore {
         when (type) {
             CustomControlType.KEY -> permitted += setOf("text", "action")
             CustomControlType.DPAD -> permitted += "assignments"
-            CustomControlType.JOYSTICK -> Unit
             CustomControlType.PADDLE_BUTTON -> permitted += "buttonIndex"
+            CustomControlType.JOYSTICK, CustomControlType.TOUCHPAD, CustomControlType.MOUSE_BUTTON -> Unit
         }
         requireKeys(json, permitted, "control")
         val bounds = json.getJSONObject("bounds")
         requireKeys(bounds, setOf("x", "y", "width", "height"), "bounds")
-        val assignments = if (type == CustomControlType.DPAD) {
-            val source = json.getJSONObject("assignments")
-            requireKeys(source, DpadSector.entries.map { it.jsonName }.toSet(), "assignments")
-            DpadSector.entries.associateWith { sector ->
-                if (source.isNull(sector.jsonName)) null else source.getString(sector.jsonName)
-            }
-        } else {
-            emptyMap()
-        }
-        val action = if (json.has("action") && !json.isNull("action")) json.getString("action") else null
-        val text = KeyLabelRules.normalize(json.optString("text", "")).ifBlank {
-            // A control code has nothing printable to show, so give it "^S" style text.
-            if (type == CustomControlType.KEY && KeyActionRegistry.isControlCharacter(action)) {
-                KeyActionRegistry.displayLabel(action!!)
-            } else {
-                ""
-            }
-        }
         return CustomControl(
             id = json.getString("id"),
-            type = type,
             side = CustomSide.valueOf(json.getString("side").uppercase()),
             bounds = LogicalBounds(
                 x = bounds.getDouble("x").toFloat(),
@@ -580,16 +613,52 @@ object CustomInputProfileStore {
                 width = bounds.getDouble("width").toFloat(),
                 height = bounds.getDouble("height").toFloat()
             ),
-            text = text,
-            action = action,
-            dpadAssignments = assignments,
-            buttonIndex = json.optInt("buttonIndex").takeIf { json.has("buttonIndex") },
-            deadZone = json.optDouble("deadZone", CustomControl.Defaults.DEAD_ZONE.toDouble()).toFloat(),
-            sensitivity = json.optDouble("sensitivity", CustomControl.Defaults.SENSITIVITY.toDouble()).toFloat(),
-            responseCurve = json.optDouble("responseCurve", CustomControl.Defaults.RESPONSE_CURVE.toDouble()).toFloat(),
-            centreOnLift = type != CustomControlType.DPAD || json.optBoolean("centreOnLift", true),
-            centreOnSlide = type != CustomControlType.DPAD || json.optBoolean("centreOnSlide", true)
+            settings = parseSettings(type, json)
         )
+    }
+
+    private fun parseSettings(type: CustomControlType, json: JSONObject): ControlSettings = when (type) {
+        CustomControlType.KEY -> {
+            require(!json.isNull("action")) { "Unsupported key action" }
+            val action = json.getString("action")
+            val text = KeyLabelRules.normalize(json.optString("text", "")).ifBlank {
+                // A control code has nothing printable to show, so give it "^S" style text.
+                if (KeyActionRegistry.isControlCharacter(action)) KeyActionRegistry.displayLabel(action) else ""
+            }
+            ControlSettings.Key(action, text)
+        }
+        CustomControlType.DPAD -> {
+            val source = json.getJSONObject("assignments")
+            requireKeys(source, DpadSector.entries.map { it.jsonName }.toSet(), "assignments")
+            ControlSettings.Dpad(
+                assignments = DpadSector.entries.associateWith { sector ->
+                    if (source.isNull(sector.jsonName)) null else source.getString(sector.jsonName)
+                },
+                centreOnLift = json.optBoolean("centreOnLift", true),
+                centreOnSlide = json.optBoolean("centreOnSlide", true)
+            )
+        }
+        CustomControlType.JOYSTICK -> {
+            val defaults = JoystickShape.DEFAULT
+            ControlSettings.Joystick(
+                JoystickShape(
+                    deadZone = json.optDouble("deadZone", defaults.deadZone.toDouble()).toFloat(),
+                    sensitivity = json.optDouble("sensitivity", defaults.sensitivity.toDouble()).toFloat(),
+                    responseCurve = json.optDouble("responseCurve", defaults.responseCurve.toDouble()).toFloat()
+                )
+            )
+        }
+        CustomControlType.PADDLE_BUTTON -> ControlSettings.PaddleButton(json.getInt("buttonIndex"))
+        CustomControlType.TOUCHPAD -> {
+            val defaults = TouchpadFeel.DEFAULT
+            ControlSettings.Touchpad(
+                TouchpadFeel(
+                    sensitivity = json.optDouble("sensitivity", defaults.sensitivity.toDouble()).toFloat(),
+                    acceleration = json.optDouble("acceleration", defaults.acceleration.toDouble()).toFloat()
+                )
+            )
+        }
+        CustomControlType.MOUSE_BUTTON -> ControlSettings.MouseButton
     }
 
     private fun encodeControl(control: CustomControl) = JSONObject().apply {
@@ -602,30 +671,35 @@ object CustomInputProfileStore {
             put("width", control.bounds.width)
             put("height", control.bounds.height)
         })
-        when (control.type) {
-            CustomControlType.KEY -> {
-                put("text", control.text)
-                put("action", control.action)
+        when (val settings = control.settings) {
+            is ControlSettings.Key -> {
+                put("text", settings.text)
+                put("action", settings.action)
             }
-            CustomControlType.DPAD -> {
+            is ControlSettings.Dpad -> {
                 put("assignments", JSONObject().apply {
                     DpadSector.entries.forEach { sector ->
-                        put(sector.jsonName, control.dpadAssignments[sector] ?: JSONObject.NULL)
+                        put(sector.jsonName, settings.assignments[sector] ?: JSONObject.NULL)
                     }
                 })
                 // Written only when changed (version 2), so a D-pad left at
                 // the defaults still exports as version 1 for older apps.
-                if (control.hasCustomCentre) {
-                    put("centreOnLift", control.centreOnLift)
-                    put("centreOnSlide", control.centreOnSlide)
+                if (settings.hasCustomCentre) {
+                    put("centreOnLift", settings.centreOnLift)
+                    put("centreOnSlide", settings.centreOnSlide)
                 }
             }
-            CustomControlType.JOYSTICK -> {
-                put("deadZone", control.deadZone)
-                put("sensitivity", control.sensitivity)
-                put("responseCurve", control.responseCurve)
+            is ControlSettings.Joystick -> {
+                put("deadZone", settings.shape.deadZone)
+                put("sensitivity", settings.shape.sensitivity)
+                put("responseCurve", settings.shape.responseCurve)
             }
-            CustomControlType.PADDLE_BUTTON -> put("buttonIndex", control.buttonIndex)
+            is ControlSettings.PaddleButton -> put("buttonIndex", settings.index)
+            is ControlSettings.Touchpad -> {
+                put("sensitivity", settings.feel.sensitivity)
+                put("acceleration", settings.feel.acceleration)
+            }
+            ControlSettings.MouseButton -> Unit
         }
     }
 

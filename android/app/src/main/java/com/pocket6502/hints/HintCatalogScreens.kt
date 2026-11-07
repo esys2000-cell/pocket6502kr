@@ -12,6 +12,13 @@ internal object HintCatalogScreens {
             gesture = HintGesture.TAP
         ),
         HintSpec(
+            id = HintId.ASIMOV_ZIP_KEPT,
+            target = HintTarget.ASIMOV_ZIP_KEPT,
+            title = "ZIP KEPT",
+            text = "This zip has no disks the app can use (music, documents, or disks in another format), " +
+                "so it's saved in your folder as it is. Its files are listed under its name."
+        ),
+        HintSpec(
             id = HintId.LIBRARY_BUILDING,
             target = HintTarget.LIBRARY_BUILDING,
             title = "MAKING YOUR CARDS",
@@ -70,10 +77,17 @@ internal object HintCatalogScreens {
             text = "★ LOAD SAVE lists only this game's save states; loading one goes straight to the game."
         ),
         HintSpec(
+            id = HintId.PAGE_IIGS_ROM,
+            target = HintTarget.PAGE_IIGS_ROM,
+            title = "SOME GAMES NEED ROM 01",
+            text = "AUTO picks the ROM. If this game won't start, choose 01 (or 03): BOOT then always " +
+                "starts it on that ROM."
+        ),
+        HintSpec(
             id = HintId.PAGE_NO_PICTURE,
             target = HintTarget.PAGE_PICTURE,
             title = "ADD A PICTURE",
-            text = "While playing, GAME → SET AS PICTURE uses the screen as this card's picture."
+            text = "While playing, GAME → SET AS PICTURE uses the Apple's screen as this card's picture."
         ),
         HintSpec(
             id = HintId.PAGE_MOVE_TO_TITLE,
@@ -130,6 +144,14 @@ internal object HintCatalogScreens {
             text = "⇧ SHIFT and CTRL give keys that work in one tap, such as ⇧1 or ^S."
         ),
         HintSpec(
+            id = HintId.EDITOR_TOUCHPAD_GEAR,
+            target = HintTarget.EDITOR_TOUCHPAD_GEAR,
+            title = "TOUCHPAD SETTINGS",
+            text = "Tap ⚙ for SENSITIVITY (how far the pointer goes for your finger) and ACCELERATION " +
+                "(how much further a fast swipe throws it). Green once changed.",
+            gesture = HintGesture.TAP
+        ),
+        HintSpec(
             id = HintId.EDITOR_ARRANGE,
             target = HintTarget.EDITOR_ARRANGE,
             title = "TIDY THE CONTROLS",
@@ -180,6 +202,13 @@ internal object HintCatalogScreens {
             text = "MISSING: no file of this name in your folder. WRONG SIZE / WRONG HASH: " +
                 "the file is there, but it isn't the right ROM.",
             warning = true
+        ),
+        HintSpec(
+            id = HintId.ROM_IIGS_TWO,
+            target = HintTarget.ROM_IIGS_ROW,
+            title = "TWO IIGS ROMS",
+            text = "Either one runs the IIgs; with both, AUTO starts on 03, the newer. Keep 01 too: " +
+                "some older games only start on it (choose 01 on the game's page)."
         ),
         HintSpec(
             id = HintId.ROM_HELP,

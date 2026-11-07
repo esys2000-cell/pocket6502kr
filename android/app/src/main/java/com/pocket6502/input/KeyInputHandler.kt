@@ -26,6 +26,51 @@ object AppleKeyCodes {
     const val TAB = 0x09
     const val DELETE = 0x7F
     const val BACKSLASH = 0x5C
+    /** The RESET key alone: does nothing (it needs CTRL). */
+    const val RESET = 0x104
+    /** CTRL + RESET: the engine's Ctrl-Reset. */
+    const val CTRL_RESET = 0x105
+
+    /**
+     * [code] with CTRL held, as the Apple's keyboard sends it: a control code
+     * for @ … _ and the letters, Ctrl-Reset for RESET; null if CTRL doesn't
+     * change it (digits, punctuation, arrows …).
+     */
+    fun withCtrl(code: Int): Int? = when (code) {
+        RESET -> CTRL_RESET
+        in 0x40..0x7F -> code and 0x1F
+        else -> null
+    }
+}
+
+/**
+ * Who holds each of two buttons (fire buttons 0 / 1, or Open / Solid Apple):
+ * one is down while anyone holds it. [send] gets the mask when it changes.
+ */
+private class HeldButtons(private val send: (Int) -> Unit) {
+    private val owners = mutableMapOf<Int, MutableSet<String>>()
+    private var mask = 0
+
+    fun update(affectedMask: Int, source: String, pressed: Boolean) {
+        for (button in 0..1) {
+            if (affectedMask and (1 shl button) == 0) continue
+            val holders = owners.getOrPut(button) { mutableSetOf() }
+            if (pressed) holders += source else holders -= source
+        }
+        val next = (0..1).fold(0) { m, button ->
+            if (owners[button].isNullOrEmpty()) m else m or (1 shl button)
+        }
+        if (next != mask) {
+            mask = next
+            send(next)
+        }
+    }
+
+    /** Forget every holder; the engine was already told to let go. */
+    fun clear() {
+        owners.clear()
+        mask = 0
+    }
 }
 
 class KeyInputHandler(
@@ -49,9 +94,9 @@ class KeyInputHandler(
      * its own UPPERCASE box.)
      */
     val typesCapitals: Boolean
-        get() = keyboardFamily() == AppleKeyboardFamily.APPLE_II || capsLockActive
+        get() = !keyboardFamily().hasLowerCase || capsLockActive
 
-    /** This machine's keyboard has [action] (TAB, CAPS, ↑ … are IIe only). */
+    /** This machine's keyboard has [action] (TAB, CAPS, ↑ … aren't on the II). */
     fun isSupported(action: String): Boolean = KeyActionRegistry.isSupported(action, keyboardFamily())
 
     /**
@@ -62,8 +107,8 @@ class KeyInputHandler(
     var cancellationEpoch: Int by mutableStateOf(0)
         private set
 
-    private val paddleButtonOwners = mutableMapOf<Int, MutableSet<String>>()
-    private var paddleButtonMask = 0
+    private val fireButtons = HeldButtons(bridge::nativeSetPaddleButtons)
+    private val appleKeys = HeldButtons(bridge::nativeSetAppleKeys)
 
     /**
      * Who is holding the joystick, newest last. The newest holder's position
@@ -77,7 +122,7 @@ class KeyInputHandler(
 
     private sealed interface PhysicalPress {
         data class Key(val token: Long) : PhysicalPress
-        data class Button(val button: Int) : PhysicalPress
+        data class AppleKey(val key: Int) : PhysicalPress
         data object Swallowed : PhysicalPress
     }
 
@@ -113,9 +158,9 @@ class KeyInputHandler(
                 bridge.nativeSetCapsLock(capsLockActive)
                 return
             }
-            KeyActionBehavior.PADDLE_BUTTON -> {
-                val button = requireNotNull(metadata.paddleButton)
-                updatePaddleButtons(1 shl button, "key:$pressToken", true)
+            KeyActionBehavior.APPLE_KEY -> {
+                val key = requireNotNull(metadata.appleKey)
+                appleKeys.update(1 shl key, "key:$pressToken", true)
                 return
             }
             KeyActionBehavior.REPEAT -> {
@@ -130,17 +175,15 @@ class KeyInputHandler(
         if (shiftActive) {
             keyCode = shiftedAppleKey(keyCode)
         } else if (
-            family == AppleKeyboardFamily.APPLE_IIE &&
+            family.hasLowerCase &&
             !capsLockActive &&
             keyDef.action.length == 1 &&
             keyDef.action[0] in 'A'..'Z'
         ) {
             keyCode = keyDef.action[0].lowercaseChar().code
         }
-        if (heldModifierTokens.values.any { it == "CTRL" }) {
-            if (keyCode in 0x40..0x7F) {
-                keyCode = keyCode and 0x1F
-            }
+        if (ctrlActive) {
+            keyCode = AppleKeyCodes.withCtrl(keyCode) ?: keyCode
         }
         bridge.nativeKeyDown(pressToken, keyCode)
     }
@@ -154,9 +197,9 @@ class KeyInputHandler(
                 return
             }
             KeyActionBehavior.TOGGLE_MODIFIER, KeyActionBehavior.NONE -> return
-            KeyActionBehavior.PADDLE_BUTTON -> {
-                val button = requireNotNull(metadata.paddleButton)
-                updatePaddleButtons(1 shl button, "key:$pressToken", false)
+            KeyActionBehavior.APPLE_KEY -> {
+                val key = requireNotNull(metadata.appleKey)
+                appleKeys.update(1 shl key, "key:$pressToken", false)
                 return
             }
             KeyActionBehavior.CHARACTER,
@@ -174,23 +217,7 @@ class KeyInputHandler(
         haptic: Boolean = true
     ) {
         if (pressed && haptic) touchHaptic()
-        updatePaddleButtons(affectedMask, source, pressed)
-    }
-
-    private fun updatePaddleButtons(affectedMask: Int, source: String, pressed: Boolean) {
-        for (button in 0..1) {
-            if (affectedMask and (1 shl button) == 0) continue
-            val owners = paddleButtonOwners.getOrPut(button) { mutableSetOf() }
-            if (pressed) owners += source else owners -= source
-        }
-        val nextMask = (0..1).fold(0) { mask, button ->
-            if (paddleButtonOwners[button].isNullOrEmpty()) mask
-            else mask or (1 shl button)
-        }
-        if (nextMask != paddleButtonMask) {
-            paddleButtonMask = nextMask
-            bridge.nativeSetPaddleButtons(nextMask)
-        }
+        fireButtons.update(affectedMask, source, pressed)
     }
 
     /**
@@ -227,9 +254,9 @@ class KeyInputHandler(
         physicalKeysDown[keyCode] = when (result) {
             PhysicalKeyResult.PassThrough -> return false
             PhysicalKeyResult.Swallow -> PhysicalPress.Swallowed
-            is PhysicalKeyResult.Button -> {
-                updatePaddleButtons(1 shl result.button, "keyboard:$keyCode", true)
-                PhysicalPress.Button(result.button)
+            is PhysicalKeyResult.AppleKey -> {
+                appleKeys.update(1 shl result.key, "keyboard:$keyCode", true)
+                PhysicalPress.AppleKey(result.key)
             }
             is PhysicalKeyResult.Key -> {
                 val token = PhysicalKeyTokens.next()
@@ -244,8 +271,8 @@ class KeyInputHandler(
     fun physicalKeyUp(keyCode: Int): Boolean {
         when (val press = physicalKeysDown.remove(keyCode) ?: return false) {
             is PhysicalPress.Key -> bridge.nativeKeyUp(press.token)
-            is PhysicalPress.Button ->
-                updatePaddleButtons(1 shl press.button, "keyboard:$keyCode", false)
+            is PhysicalPress.AppleKey ->
+                appleKeys.update(1 shl press.key, "keyboard:$keyCode", false)
             PhysicalPress.Swallowed -> Unit
         }
         return true
@@ -259,8 +286,8 @@ class KeyInputHandler(
         // Keys still physically down stay "taken" so their key-up doesn't
         // leak to Android, but they no longer press anything.
         physicalKeysDown.replaceAll { _, _ -> PhysicalPress.Swallowed }
-        paddleButtonOwners.clear()
-        paddleButtonMask = 0
+        fireButtons.clear()
+        appleKeys.clear()
         paddleAxesOwners.clear()
         bridge.neutralizeCustomInput()
         cancellationEpoch += 1
@@ -277,6 +304,7 @@ class KeyInputHandler(
             "ESC" -> AppleKeyCodes.ESCAPE
             "TAB" -> AppleKeyCodes.TAB
             "DEL" -> AppleKeyCodes.DELETE
+            "RESET" -> AppleKeyCodes.RESET
             "\\" -> AppleKeyCodes.BACKSLASH
             else -> {
                 if (keyDef.action.length == 1) keyDef.action[0].code

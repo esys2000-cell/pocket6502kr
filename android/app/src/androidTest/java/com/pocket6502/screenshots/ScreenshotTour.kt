@@ -4,7 +4,9 @@ import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import com.pocket6502.core.AppleModel
 import com.pocket6502.core.InputSelection
+import com.pocket6502.core.MachineSpeeds
 import com.pocket6502.core.SessionOnStart
 import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.input.PasteText
@@ -39,7 +41,7 @@ class ScreenshotTour {
             launch {
                 inputSelection = InputSelection.FIRST_LAUNCH.chooseTouchscreen()
                 setActiveCustomProfileId(AppleKeyboardFamily.APPLE_IIE, "game-bards-tale")
-                speedPercent = 200
+                setSpeedPercent(MachineSpeeds.APPLE_II, 200)
             }
             boot("Wavy Navy", waitMs = 12_000)
             shot("01-main-screen")
@@ -119,8 +121,9 @@ class ScreenshotTour {
             tap("▶ LOAD")
             shot("08-save-states")
         },
-        // WORDS at BASIC's ] prompt: CATALOG typed and sent, then R U: the bar's words, then the wheel's.
-        scene("37-words", "38-word-wheel") {
+        // WORDS at BASIC's ] prompt: CATALOG typed and sent, then R U: the bar's words, then the
+        // wheel's, then the book's word lists with DOS 3.3 switched on beside English.
+        scene("37-words", "38-word-wheel", "39-word-lists") {
             launch { inputSelection = InputSelection.FIRST_LAUNCH.chooseWords() }
             boot("Apple DOS 3.3", waitMs = 15_000)
             "CATALOG".forEach { tap(it.toString(), settleMs = WORDS_KEY_MS) }
@@ -130,6 +133,10 @@ class ScreenshotTour {
             shot("37-words")
             tapDesc("Word wheel")
             shot("38-word-wheel")
+            tapDesc("Word wheel")
+            tapDesc("Word lists")
+            tap("DOS 3.3")
+            shot("39-word-lists")
         },
         scene("15-haptics") {
             launch {
@@ -281,6 +288,47 @@ class ScreenshotTour {
             editActiveBuiltIn()
             tapDesc("L STICK settings")
             shot("33-controller-editor")
+        },
+        // The IIgs, from the IIgs subfolder of the disk folder. Arkanoid
+        // with the built-in Mouse profile: a touchpad on the left strip, the button on
+        // the right. Then DISK, whose drives have the GS/OS System disk row while the IIgs runs.
+        // Started on the IIgs: booting it from a II or IIe changes the keyboard family,
+        // which drops TOUCHSCREEN (that machine's profile isn't the IIgs's).
+        scene("40-iigs-mouse-profile", "41-iigs-system-disk") {
+            launch {
+                appleModelId = AppleModel.IIGS.nativeId
+                inputSelection = InputSelection.FIRST_LAUNCH.chooseTouchscreen()
+                setActiveCustomProfileId(AppleKeyboardFamily.APPLE_IIGS, IIGS_MOUSE_PROFILE)
+            }
+            boot("Arkanoid", waitMs = IIGS_BOOT_MS, folder = IIGS_FOLDER)
+            shot("40-iigs-mouse-profile")
+            openLibrary()
+            shot("41-iigs-system-disk")
+        },
+        // A IIgs game's page: its ROM row (AUTO, 03, 01). Alien Mind has all its disks here.
+        scene("42-iigs-title-page") {
+            launch()
+            ejectAll()
+            openTitle("Alien Mind", folder = IIGS_FOLDER)
+            shot("42-iigs-title-page")
+        },
+        // The Full keyboard on the IIgs: CTL, RESET, OA and OPTION.
+        scene("43-iigs-keyboard") {
+            launch { inputSelection = InputSelection.FIRST_LAUNCH.chooseFull() }
+            boot("Battle Chess", waitMs = IIGS_BOOT_MS, folder = IIGS_FOLDER)
+            shot("43-iigs-keyboard")
+        },
+        // A copy of the Mouse profile (never saved): its touchpad's ⚙. PROFILES lists the
+        // profiles of the model in use, so the IIgs is chosen first.
+        scene("44-touchpad-settings") {
+            launch {
+                appleModelId = AppleModel.IIGS.nativeId
+                inputSelection = InputSelection.FIRST_LAUNCH.chooseTouchscreen()
+                setActiveCustomProfileId(AppleKeyboardFamily.APPLE_IIGS, IIGS_MOUSE_PROFILE)
+            }
+            editActiveBuiltIn()
+            tapDesc("Touchpad settings")
+            shot("44-touchpad-settings")
         }
     )
 
@@ -346,6 +394,12 @@ class ScreenshotTour {
         const val MARQUEE_SAFE_SETTLE_MS = 300L
         /** Between WORDS keys: long enough for the bar to follow. */
         const val WORDS_KEY_MS = 300L
+        /** The subfolder of the disk folder with the phone's IIgs disks. */
+        const val IIGS_FOLDER = "IIgs"
+        /** The built-in IIgs profile with a touchpad and a mouse button. */
+        const val IIGS_MOUSE_PROFILE = "game-mouse-gs"
+        /** A IIgs game from its 3.5" disk, at the stock 2.8 MHz. */
+        const val IIGS_BOOT_MS = 40_000L
 
         /** Curly quotes, dashes and tabs on purpose: the preview counts what it changes. */
         val SHORT_PROGRAM = """

@@ -1,5 +1,6 @@
 package com.pocket6502.disk.library
 
+import com.pocket6502.disk.DiskFormats
 import java.io.ByteArrayInputStream
 import java.io.InputStream
 import java.util.zip.GZIPInputStream
@@ -40,7 +41,10 @@ object DiskImageDecoder {
     private val dosSector = intArrayOf(0x0, 0x7, 0xE, 0x6, 0xD, 0x5, 0xC, 0x4, 0xB, 0x3, 0xA, 0x2, 0x9, 0x1, 0x8, 0xF)
 
     /** The extensions this turns into sectors (before [DiskDirectory] reads them). */
-    val EXTENSIONS = setOf("nib", "woz", "zip", "gz")
+    val EXTENSIONS = DiskFormats.NIBBLES + DiskFormats.PACKED
+
+    /** Disks it hands on as they are: their sectors are already there. */
+    private val AS_THEY_ARE = DiskFormats.SECTORS + DiskFormats.TWO_IMG
 
     /**
      * The unpacked or decoded disk: its name (for its format) and bytes.
@@ -60,10 +64,10 @@ object DiskImageDecoder {
 
     /** A packed file holds a disk; one level only (no zip inside a zip). */
     private fun unpackInner(name: String, bytes: ByteArray): Pair<String, ByteArray>? =
-        when (name.substringAfterLast('.', "").lowercase()) {
+        when (DiskFormats.extension(name)) {
             "nib" -> nib(bytes)?.let { "$name.dsk" to it }
             "woz" -> woz(bytes)?.let { "$name.dsk" to it }
-            "dsk", "do", "po", "2mg", "2img" -> name to bytes
+            in AS_THEY_ARE -> name to bytes
             else -> null
         }
 
@@ -72,8 +76,8 @@ object DiskImageDecoder {
             while (true) {
                 val e = zip.nextEntry ?: return@use null
                 val name = e.name.substringAfterLast('/')
-                val ext = name.substringAfterLast('.', "").lowercase()
-                if (e.isDirectory || ext !in setOf("dsk", "do", "po", "2mg", "2img", "nib", "woz")) continue
+                val ext = DiskFormats.extension(name)
+                if (e.isDirectory || ext !in AS_THEY_ARE + DiskFormats.NIBBLES) continue
                 // The size it says may be missing or wrong: the read is capped anyway.
                 if (e.size > MAX_BYTES) return@use null
                 val inner = readCapped(zip) ?: return@use null

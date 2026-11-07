@@ -1,28 +1,49 @@
 package com.pocket6502.words
 
 /**
+ * Where the Apple's screen sits in the picture the app shows, as fractions of
+ * the picture (0–1 across and down). AppleWin's picture is the screen alone
+ * ([WHOLE]); the IIgs's has KEGS's border around it.
+ */
+data class ScreenArea(val left: Float, val top: Float, val right: Float, val bottom: Float) {
+    companion object {
+        val WHOLE = ScreenArea(0f, 0f, 1f, 1f)
+    }
+}
+
+/**
  * The Apple's text screen as characters (INPUT → WORDS: tap a word on the picture).
  * Built from [com.pocket6502.core.EmulatorBridgeApi.nativeReadTextScreen].
  *
  * Only real text is here: text mode (24 rows) or the 4 lines under a mixed-mode
  * picture. Text a game draws into the graphics picture is not (TEXT_INPUT_RESEARCH.md).
+ * [area] is where those 24 rows are in the picture a tap lands on.
  */
-class AppleTextScreen(val columns: Int, val firstRow: Int, private val rows: List<String>) {
+class AppleTextScreen(
+    val columns: Int,
+    val firstRow: Int,
+    private val rows: List<String>,
+    private val area: ScreenArea = ScreenArea.WHOLE
+) {
 
     /** The line on screen row [row] (0–23), or "" for graphics rows. */
     fun line(row: Int): String = rows.getOrNull(row - firstRow).orEmpty()
 
     /**
-     * The word under [x], [y] (0–1 across and down the picture), lower case, or null.
+     * The word under [x], [y] (0–1 across and down the picture), lower case, or null
+     * (also for a tap on the border around the screen, outside [area]).
      * A word is everything between spaces, so commands come whole (PR#6, $300, D1),
      * less the punctuation at either end (LAMP. → lamp, ]CATALOG → catalog).
      * Also looks one character either side, since fingers are wider than letters.
      */
     fun wordAt(x: Float, y: Float): String? {
-        val row = (y * ROWS).toInt().coerceIn(0, ROWS - 1)
+        val across = (x - area.left) / (area.right - area.left)
+        val down = (y - area.top) / (area.bottom - area.top)
+        if (across < 0f || across >= 1f || down < 0f || down >= 1f) return null
+        val row = (down * ROWS).toInt().coerceIn(0, ROWS - 1)
         if (row < firstRow) return null
         val text = line(row)
-        val column = (x * columns).toInt().coerceIn(0, columns - 1)
+        val column = (across * columns).toInt().coerceIn(0, columns - 1)
         for (c in listOf(column, column - 1, column + 1)) {
             if (c !in text.indices || text[c] == ' ') continue
             var start = c
@@ -48,8 +69,11 @@ class AppleTextScreen(val columns: Int, val firstRow: Int, private val rows: Lis
         private const val TEXT_MODE = 1
         private const val MIXED = 2
 
-        /** From [flags, columns, 24 × columns bytes]; null when there's no text to read. */
-        fun from(raw: IntArray?): AppleTextScreen? {
+        /**
+         * From [flags, columns, 24 × columns bytes], shown at [area] of the picture;
+         * null when there's no text to read.
+         */
+        fun from(raw: IntArray?, area: ScreenArea = ScreenArea.WHOLE): AppleTextScreen? {
             if (raw == null || raw.size < 2) return null
             val flags = raw[0]
             val columns = raw[1]
@@ -64,7 +88,7 @@ class AppleTextScreen(val columns: Int, val firstRow: Int, private val rows: Lis
                     for (x in 0 until columns) append(char(raw[2 + row * columns + x]))
                 }
             }
-            return AppleTextScreen(columns, firstRow, rows)
+            return AppleTextScreen(columns, firstRow, rows, area)
         }
 
         /**

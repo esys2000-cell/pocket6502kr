@@ -16,9 +16,10 @@ class AppleKeyboardsTest {
         val ii = AppleKeyboards.keys(AppleKeyboardFamily.APPLE_II).map { it.action }
         assertEquals(iie.distinct(), iie)
         assertEquals(ii.distinct(), ii)
-        assertEquals(61, iie.size)
-        assertEquals(55, ii.size)
+        assertEquals(62, iie.size)
+        assertEquals(56, ii.size)
         assertTrue("REPT" in ii && "REPT" !in iie)
+        assertTrue("RESET" in ii && "RESET" in iie)
         for (key in listOf("TAB", "DEL", "CAPS", "OPEN_APPLE", "SOLID_APPLE", "↑", "↓")) {
             assertTrue(key, key in iie && key !in ii)
         }

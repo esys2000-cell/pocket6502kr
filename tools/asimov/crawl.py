@@ -1,10 +1,13 @@
-"""Lists every file in one folder of the Asimov Apple II archive, by folder.
+"""Lists every file in one folder of the Asimov archive, by folder.
 
-    python3 tools/asimov/crawl.py               # images/games       -> asimov_games.json
-    python3 tools/asimov/crawl.py educational   # images/educational -> asimov_educational.json
+    python3 tools/asimov/crawl.py games         appleii/asimov_games.json
+    python3 tools/asimov/crawl.py educational   appleii/asimov_educational.json
+    python3 tools/asimov/crawl.py gs/games      appleiigs/asimov_games.json
+    python3 tools/asimov/crawl.py gs/educational appleiigs/asimov_educational.json
 
-Writes {folder path: [file names]} next to this script. It's a raw listing of
-the archive as it is, not a checked list of games.
+The first argument is a folder under images/ on the mirror; the second, where
+to write {folder path: [file names]}, relative to this script. It's a raw
+listing of the archive as it is, not a checked list of games.
 
 Takes about 30 seconds a folder. Last runs: games 2026-10-22 (387 folders,
 10,688 files, 5,886 of them disk images); educational 2026-10-25.
@@ -18,9 +21,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 BASE = "https://mirrors.apple2.org.za"
-AREA = sys.argv[1] if len(sys.argv) > 1 else "games"
-ROOT = f"/ftp.apple.asimov.net/images/{AREA}/"
-OUT = Path(__file__).with_name(f"asimov_{AREA}.json")
+ARCHIVE = "/ftp.apple.asimov.net/images/"
 
 
 def listing(path):
@@ -42,8 +43,9 @@ def listing(path):
     return dirs, files
 
 
-def crawl():
-    result, todo = {}, [ROOT]
+def crawl(root):
+    """{folder path: [file names]} for every folder under root that has files."""
+    result, todo = {}, [root]
     with ThreadPoolExecutor(8) as pool:
         while todo:
             batch, todo = todo, []
@@ -55,6 +57,9 @@ def crawl():
 
 
 if __name__ == "__main__":
-    data = crawl()
-    OUT.write_text(json.dumps(data, indent=1, ensure_ascii=False))
-    print(len(data), "folders,", sum(len(v) for v in data.values()), "files ->", OUT)
+    if len(sys.argv) != 3:
+        sys.exit(__doc__)
+    area, out = sys.argv[1].strip("/"), Path(__file__).parent / sys.argv[2]
+    data = crawl(f"{ARCHIVE}{area}/")
+    out.write_text(json.dumps(data, indent=1, ensure_ascii=False))
+    print(len(data), "folders,", sum(len(v) for v in data.values()), "files ->", out)

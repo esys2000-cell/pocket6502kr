@@ -18,6 +18,10 @@ enum class HintId(val key: String) {
     WRITE_PROTECT("write_protect"),
     QUICK_SWAP("quick_swap"),
     SPEED_BADGE("speed_badge"),
+    MOUSE_ON_PICTURE("mouse_on_picture"),
+    IIGS_TOUCHPAD("iigs_touchpad"),
+    STRIP_TOUCHPAD("strip_touchpad"),
+    IIGS_KEYS("iigs_keys"),
     TOOLBAR_DRAG("toolbar_drag"),
     SAVE_REMINDER("save_reminder"),
     CONTINUE_PANEL("continue_panel"),
@@ -37,6 +41,8 @@ enum class HintId(val key: String) {
     PAGE_NO_PICTURE("page_no_picture"),
     PAGE_START_PROGRAM("page_start_program"),
     PAGE_LOAD_SAVE("page_load_save"),
+    PAGE_IIGS_ROM("page_iigs_rom"),
+    ASIMOV_ZIP_KEPT("asimov_zip_kept"),
 
     // Save states
     SAVES_SELECT("saves_select"),
@@ -53,6 +59,7 @@ enum class HintId(val key: String) {
     EDITOR_CONTROLLER_BUTTON("editor_controller_button"),
     EDITOR_CONTROLLER_GEAR("editor_controller_gear"),
     EDITOR_CONTROLLER_PRESS("editor_controller_press"),
+    EDITOR_TOUCHPAD_GEAR("editor_touchpad_gear"),
 
     // Game screen, added later
     TOUCH_AND_CONTROLLER("touch_and_controller"),
@@ -69,6 +76,7 @@ enum class HintId(val key: String) {
     // ROM setup
     ROM_PICK_FOLDER("rom_pick_folder"),
     ROM_NOT_USABLE("rom_not_usable"),
+    ROM_IIGS_TWO("rom_iigs_two"),
     ROM_HELP("rom_help"),
     ROM_RESCAN("rom_rescan"),
 
@@ -83,7 +91,8 @@ enum class HintId(val key: String) {
     WORDS_TAP_SCREEN("words_tap_screen"),
     WORDS_WHEEL("words_wheel"),
     WORDS_YOUR_WORD("words_your_word"),
-    WORDS_LAYER_KEY("words_layer_key")
+    WORDS_LAYER_KEY("words_layer_key"),
+    WORDS_LISTS("words_lists")
 }
 
 /**
@@ -115,6 +124,12 @@ enum class HintTarget(val layer: HintLayer) {
     FULL_OPACITY(HintLayer.GAME),
     /** The Apple II picture. */
     VIEWPORT(HintLayer.GAME),
+    /** The IIgs picture's touchpad: only there while a IIgs runs. */
+    IIGS_TOUCHPAD(HintLayer.GAME),
+    /** The profile's first touchpad on a strip (INPUT → TOUCHSCREEN). */
+    STRIP_TOUCHPAD(HintLayer.GAME),
+    /** The Full keyboard's RESET key, with the IIgs's keys (OPTION for SA). */
+    IIGS_RESET_KEY(HintLayer.GAME),
     CONTINUE_PANEL(HintLayer.GAME),
     /** The bar's wheel button, while it shows. */
     WORDS_WHEEL_BUTTON(HintLayer.GAME),
@@ -122,6 +137,8 @@ enum class HintTarget(val layer: HintLayer) {
     WORDS_SUGGESTION(HintLayer.GAME),
     /** The first word of yours (dashed) in the bar. */
     WORDS_SAVED_WORD(HintLayer.GAME),
+    /** The bar's book: the word lists. */
+    WORDS_LISTS_BUTTON(HintLayer.GAME),
     /** The layer key (123 / KEYS / ABC) on the right strip, in WORDS and SPLIT. */
     LAYER_KEY(HintLayer.GAME),
 
@@ -130,12 +147,16 @@ enum class HintTarget(val layer: HintLayer) {
     LIBRARY_FIND(HintLayer.LIBRARY),
     /** The Asimov browser: the ⬇ of the first file not downloaded yet. */
     ASIMOV_DOWNLOAD(HintLayer.LIBRARY),
+    /** The Asimov browser: the ZIP KEPT of the first zip kept whole (no disks in it). */
+    ASIMOV_ZIP_KEPT(HintLayer.LIBRARY),
 
     // ROM setup
     /** SELECT FOLDER, while there's no folder and no bundled ROMs. */
     ROM_SELECT_FOLDER(HintLayer.ROM_SETUP),
     /** The first ROM that's MISSING, WRONG SIZE or WRONG HASH. */
     ROM_UNUSABLE_ROW(HintLayer.ROM_SETUP),
+    /** The first IIgs ROM's row. */
+    ROM_IIGS_ROW(HintLayer.ROM_SETUP),
     /** HELP › by the title: the online help's ROM section. */
     ROM_HELP_LINK(HintLayer.ROM_SETUP),
     /** RESCAN, once a folder is chosen. */
@@ -158,6 +179,8 @@ enum class HintTarget(val layer: HintLayer) {
     PAGE_PICTURE(HintLayer.LIBRARY),
     PAGE_START_PROGRAM(HintLayer.LIBRARY),
     PAGE_LOAD_SAVE(HintLayer.LIBRARY),
+    /** A IIgs game's ROM row (AUTO / 03 / 01). */
+    PAGE_IIGS_ROM(HintLayer.LIBRARY),
 
     // Save states
     SAVES_SELECT(HintLayer.SAVE_STATES),
@@ -181,6 +204,8 @@ enum class HintTarget(val layer: HintLayer) {
     EDITOR_CONTROLLER_BUTTON(HintLayer.EDITOR),
     /** The controller view's D-pad ⚙. */
     EDITOR_CONTROLLER_GEAR(HintLayer.EDITOR),
+    /** The ⚙ of the profile's first touchpad on a strip. */
+    EDITOR_TOUCHPAD_GEAR(HintLayer.EDITOR),
 
     // Inside popups
     /** The ▶ (likeliest) disk in BOOT's "which disk?" list. */

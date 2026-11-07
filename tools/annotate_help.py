@@ -27,6 +27,8 @@ CALLOUTS = {
     "01-main-screen": [(190, 300), (380, 230), (925, 122), (175, 452), (755, 410)],
     # Drives, eject, padlock, Change Folder, Asimov Library, files, close.
     "03-disk-browser": [(20, 130), (500, 86), (370, 86), (213, 391), (213, 436), (640, 182), (988, 22, RED)],
+    # Instructions (and HELP ›), model availability, buttons, ROM list.
+    "09-rom-setup": [(193, 52), (230, 210), (230, 364), (786, 88)],
     # Picture, name and facts, buttons, disk rows (★ BOOT / ☆ BOOT, D1 / D2, MOVE TO TITLE), RENAME.
     "20-title-page": [(312, 230), (800, 70), (890, 146), (650, 402), (862, 34)],
     # The moved disk's row, its MOVE TO TITLE.

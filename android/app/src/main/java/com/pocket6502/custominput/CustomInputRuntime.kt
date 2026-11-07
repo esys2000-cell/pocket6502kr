@@ -37,10 +37,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pocket6502.hints.HintTarget
+import com.pocket6502.hints.hintTarget
 import com.pocket6502.input.KeyActionRegistry
 import com.pocket6502.input.JoystickResponse
 import com.pocket6502.input.KeyDef
 import com.pocket6502.input.PhysicalKeyTokens
+import com.pocket6502.input.TouchMouse
+import com.pocket6502.input.TouchpadFeel
+import com.pocket6502.input.followTouchpad
+import com.pocket6502.input.rememberIigsTouchpad
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import kotlin.math.abs
@@ -64,6 +70,8 @@ fun CustomInputStrip(
     onPaddleButtonChange: (buttonMask: Int, source: String, pressed: Boolean) -> Unit,
     onPaddleAxesChange: (source: String, x: Float, y: Float) -> Unit,
     onPaddleAxesRelease: (source: String) -> Unit,
+    /** The machine's mouse, for touchpads and mouse buttons (only on machines with one). */
+    touchMouse: TouchMouse,
     cancellationKey: Int,
     modifier: Modifier = Modifier
 ) {
@@ -84,6 +92,7 @@ fun CustomInputStrip(
         val contentHeightPx = profile.heightUnits * unitPx
         val originX = (widthPx - contentWidthPx) / 2f
         val originY = (heightPx - contentHeightPx) / 2f
+        val hintedTouchpadId = profile.controls.firstOrNull { it.settings is ControlSettings.Touchpad }?.id
         profile.controls.filter { it.side == side }.forEach { control ->
             val left = originX + control.bounds.x * unitPx
             val top = originY + control.bounds.y * unitPx
@@ -95,35 +104,48 @@ fun CustomInputStrip(
                     with(density) { controlWidth.toDp() },
                     with(density) { controlHeight.toDp() }
                 )
-            when (control.type) {
-                CustomControlType.KEY -> RuntimeKey(
-                    control = control,
+            when (val settings = control.settings) {
+                is ControlSettings.Key -> RuntimeKey(
+                    id = control.id,
+                    key = settings,
                     onKeyDown = onKeyDown,
                     onKeyUp = onKeyUp,
                     cancellationKey = cancellationKey,
                     modifier = controlModifier
                 )
-                CustomControlType.DPAD -> RuntimeDpad(
-                    control = control,
+                is ControlSettings.Dpad -> RuntimeDpad(
+                    id = control.id,
+                    dpad = settings,
                     onKeyDown = onKeyDown,
                     onKeyUp = onKeyUp,
                     cancellationKey = cancellationKey,
                     modifier = controlModifier
                 )
-                CustomControlType.JOYSTICK -> RuntimeJoystick(
+                is ControlSettings.Joystick -> RuntimeJoystick(
                     source = "touch:${control.id}",
-                    deadZone = control.deadZone,
-                    sensitivity = control.sensitivity,
-                    responseCurve = control.responseCurve,
+                    deadZone = settings.shape.deadZone,
+                    sensitivity = settings.shape.sensitivity,
+                    responseCurve = settings.shape.responseCurve,
                     onAxesChange = onPaddleAxesChange,
                     onAxesRelease = onPaddleAxesRelease,
                     cancellationKey = cancellationKey,
                     modifier = controlModifier
                 )
-                CustomControlType.PADDLE_BUTTON -> RuntimePaddleButton(
+                is ControlSettings.PaddleButton -> RuntimePaddleButton(
                     source = control.id,
-                    buttonIndex = control.buttonIndex ?: 0,
+                    buttonIndex = settings.index,
                     onPressedChange = onPaddleButtonChange,
+                    cancellationKey = cancellationKey,
+                    modifier = controlModifier
+                )
+                is ControlSettings.Touchpad -> RuntimeTouchpad(
+                    touch = touchMouse,
+                    feel = settings.feel,
+                    cancellationKey = cancellationKey,
+                    modifier = controlModifier.hintTarget(HintTarget.STRIP_TOUCHPAD, enabled = control.id == hintedTouchpadId)
+                )
+                ControlSettings.MouseButton -> RuntimeMouseButton(
+                    touch = touchMouse,
                     cancellationKey = cancellationKey,
                     modifier = controlModifier
                 )
@@ -134,23 +156,24 @@ fun CustomInputStrip(
 
 @Composable
 private fun RuntimeKey(
-    control: CustomControl,
+    id: String,
+    key: ControlSettings.Key,
     onKeyDown: (Long, KeyDef) -> Unit,
     onKeyUp: (Long, KeyDef) -> Unit,
     cancellationKey: Int,
     modifier: Modifier
 ) {
     var pressed by remember { mutableStateOf(false) }
-    val action = control.action ?: return
+    val action = key.action
     val latestOnKeyDown by rememberUpdatedState(onKeyDown)
     val latestOnKeyUp by rememberUpdatedState(onKeyUp)
     Box(
         modifier = modifier
-            .pointerInput(control.id, action, cancellationKey) {
+            .pointerInput(id, key, cancellationKey) {
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false)
                     val token = PhysicalKeyTokens.next()
-                    val keyDef = KeyDef(control.id, control.text, action = action)
+                    val keyDef = KeyDef(id, key.text, action = action)
                     pressed = true
                     latestOnKeyDown(token, keyDef)
                     try {
@@ -167,54 +190,119 @@ private fun RuntimeKey(
             },
         contentAlignment = Alignment.Center
     ) {
-        Canvas(Modifier.fillMaxSize()) {
-            val inset = if (pressed) 5.dp.toPx() else 3.dp.toPx()
-            val topLeft = Offset(inset, inset)
-            val faceSize = Size(
-                (size.width - inset * 2f).coerceAtLeast(0f),
-                (size.height - inset * 2f).coerceAtLeast(0f)
-            )
-            val corner = CornerRadius(7.dp.toPx())
+        KeyFace(key.text.ifBlank { KeyActionRegistry.displayLabel(action) }, pressed)
+    }
+}
+
+/** A key's face, lit while [pressed]: keys, touchpads and mouse buttons on the strips. */
+@Composable
+private fun KeyFace(label: String, pressed: Boolean) {
+    Canvas(Modifier.fillMaxSize()) {
+        val inset = if (pressed) 5.dp.toPx() else 3.dp.toPx()
+        val topLeft = Offset(inset, inset)
+        val faceSize = Size(
+            (size.width - inset * 2f).coerceAtLeast(0f),
+            (size.height - inset * 2f).coerceAtLeast(0f)
+        )
+        val corner = CornerRadius(7.dp.toPx())
+        drawRoundRect(
+            color = if (pressed) PhosphorPressedFill else PhosphorBlack,
+            topLeft = topLeft,
+            size = faceSize,
+            cornerRadius = corner
+        )
+        if (pressed) {
             drawRoundRect(
-                color = if (pressed) PhosphorPressedFill else PhosphorBlack,
-                topLeft = topLeft,
-                size = faceSize,
-                cornerRadius = corner
-            )
-            if (pressed) {
-                drawRoundRect(
-                    color = PhosphorGreen.copy(alpha = 0.10f),
-                    topLeft = topLeft,
-                    size = faceSize,
-                    cornerRadius = corner,
-                    style = Stroke(10.dp.toPx())
-                )
-                drawRoundRect(
-                    color = PhosphorGreen.copy(alpha = 0.25f),
-                    topLeft = topLeft,
-                    size = faceSize,
-                    cornerRadius = corner,
-                    style = Stroke(5.dp.toPx())
-                )
-            }
-            drawRoundRect(
-                color = if (pressed) PhosphorGreen else PhosphorDim,
+                color = PhosphorGreen.copy(alpha = 0.10f),
                 topLeft = topLeft,
                 size = faceSize,
                 cornerRadius = corner,
-                style = Stroke(if (pressed) 2.dp.toPx() else 1.dp.toPx())
+                style = Stroke(10.dp.toPx())
+            )
+            drawRoundRect(
+                color = PhosphorGreen.copy(alpha = 0.25f),
+                topLeft = topLeft,
+                size = faceSize,
+                cornerRadius = corner,
+                style = Stroke(5.dp.toPx())
             )
         }
-        KeyLabel(
-            text = control.text.ifBlank { KeyActionRegistry.displayLabel(action) },
-            color = if (pressed) Pocket6502Colors.PhosphorBright else PhosphorGreen.copy(alpha = 0.82f)
+        drawRoundRect(
+            color = if (pressed) PhosphorGreen else PhosphorDim,
+            topLeft = topLeft,
+            size = faceSize,
+            cornerRadius = corner,
+            style = Stroke(if (pressed) 2.dp.toPx() else 1.dp.toPx())
         )
+    }
+    KeyLabel(
+        text = label,
+        color = if (pressed) Pocket6502Colors.PhosphorBright else PhosphorGreen.copy(alpha = 0.82f)
+    )
+}
+
+/** The picture's touchpad gestures (IigsTouchpad) on a strip, moving with its own [feel]; lit while a finger is on it. */
+@Composable
+private fun RuntimeTouchpad(touch: TouchMouse, feel: TouchpadFeel, cancellationKey: Int, modifier: Modifier) {
+    val pad = rememberIigsTouchpad(touch, feel)
+    var touched by remember { mutableStateOf(false) }
+    Box(
+        modifier = modifier
+            .pointerInput(pad, cancellationKey) {
+                awaitEachGesture {
+                    val first = awaitFirstDown(requireUnconsumed = false)
+                    first.consume()
+                    touched = true
+                    try {
+                        followTouchpad(pad, first)
+                    } finally {
+                        touched = false
+                    }
+                }
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        KeyFace(TOUCHPAD_LABEL, touched)
+    }
+}
+
+/** The mouse's button, down while a finger is on it (with a buzz); a hand of its own on the mouse. */
+@Composable
+private fun RuntimeMouseButton(touch: TouchMouse, cancellationKey: Int, modifier: Modifier) {
+    val hand = remember(touch.mouse) { touch.mouse.hand() }
+    val latestBuzz by rememberUpdatedState(touch.buzz)
+    var pressed by remember { mutableStateOf(false) }
+    Box(
+        modifier = modifier
+            .pointerInput(hand, cancellationKey) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    pressed = true
+                    hand.sync()
+                    hand.move(0, 0, true)
+                    latestBuzz()
+                    try {
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            if (event.changes.none { it.pressed }) break
+                            event.changes.forEach(PointerInputChange::consume)
+                        }
+                    } finally {
+                        pressed = false
+                        hand.move(0, 0, false)
+                    }
+                }
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        KeyFace(MOUSE_BUTTON_LABEL, pressed)
     }
 }
 
 @Composable
 private fun RuntimeDpad(
-    control: CustomControl,
+    id: String,
+    dpad: ControlSettings.Dpad,
     onKeyDown: (Long, KeyDef) -> Unit,
     onKeyUp: (Long, KeyDef) -> Unit,
     cancellationKey: Int,
@@ -225,21 +313,15 @@ private fun RuntimeDpad(
     val latestOnKeyUp by rememberUpdatedState(onKeyUp)
     Box(
         modifier = modifier
-            .pointerInput(
-                control.id,
-                control.dpadAssignments,
-                control.centreOnLift,
-                control.centreOnSlide,
-                cancellationKey
-            ) {
+            .pointerInput(id, dpad, cancellationKey) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     // The rules live in DpadGesture (unit tested); this only
                     // turns its events into key presses.
                     val gesture = DpadGesture(
-                        control.dpadAssignments,
-                        centreOnLift = control.centreOnLift,
-                        centreOnSlide = control.centreOnSlide
+                        dpad.assignments,
+                        centreOnLift = dpad.centreOnLift,
+                        centreOnSlide = dpad.centreOnSlide
                     )
                     var activePress: Pair<Long, KeyDef>? = null
                     fun apply(events: List<DpadGesture.Event>) {
@@ -248,7 +330,7 @@ private fun RuntimeDpad(
                                 is DpadGesture.Event.Press -> {
                                     val token = PhysicalKeyTokens.next()
                                     val keyDef = KeyDef(
-                                        "${control.id}-${event.sector.name}",
+                                        "$id-${event.sector.name}",
                                         event.action,
                                         action = event.action
                                     )
@@ -264,7 +346,7 @@ private fun RuntimeDpad(
                                 is DpadGesture.Event.Tap -> {
                                     val token = PhysicalKeyTokens.next()
                                     val keyDef = KeyDef(
-                                        "${control.id}-release",
+                                        "$id-release",
                                         event.action,
                                         action = event.action
                                     )
@@ -312,10 +394,10 @@ private fun RuntimeDpad(
             }
     ) {
         DpadFace(
-            keys = control.dpadAssignments,
+            keys = dpad.assignments,
             activeSector = activeSector,
             editing = false,
-            customCentre = control.hasCustomCentre
+            customCentre = dpad.hasCustomCentre
         )
     }
 }

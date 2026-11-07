@@ -19,17 +19,39 @@ enum class KeyActionCategory {
     PLACEHOLDER
 }
 
-enum class AppleKeyboardFamily {
-    APPLE_II,
-    APPLE_IIE
+/**
+ * A keyboard that models share: what keys it has, its layouts and its profiles.
+ * Code asks what a family *has* ([hasLowerCase], [KeyActionRegistry.isSupported])
+ * rather than which one it is, so a new family can't fall into another's case.
+ */
+enum class AppleKeyboardFamily(
+    /** Lower case, CAPS LOCK and the ` key (the IIe and later); a II types capitals only. */
+    val hasLowerCase: Boolean,
+    /** What SOLID_APPLE is called on this keyboard. */
+    val solidAppleLabel: String,
+    /** The machine has a mouse, so its profiles may place touchpads and mouse buttons. */
+    val hasMouse: Boolean = false
+) {
+    APPLE_II(hasLowerCase = false, solidAppleLabel = "SA"),
+    APPLE_IIE(hasLowerCase = true, solidAppleLabel = "SA"),
+    /** The IIe's keys for now; Solid Apple is the IIgs's Option key. */
+    APPLE_IIGS(hasLowerCase = true, solidAppleLabel = "OPTION", hasMouse = true)
 }
+
+/** The IIe's keys that the II lacks are on the IIgs too. */
+private val IIE_AND_IIGS = setOf(AppleKeyboardFamily.APPLE_IIE, AppleKeyboardFamily.APPLE_IIGS)
 
 enum class KeyActionBehavior {
     CHARACTER,
     KEY,
     MOMENTARY_MODIFIER,
     TOGGLE_MODIFIER,
-    PADDLE_BUTTON,
+    /**
+     * Open Apple / Solid Apple, held while pressed. The IIe wires them to fire
+     * buttons 0 / 1; the IIgs has them as the Command and Option keys. The
+     * engine decides ([com.pocket6502.core.EmulatorBridgeApi.nativeSetAppleKeys]).
+     */
+    APPLE_KEY,
     REPEAT,
     NONE
 }
@@ -39,7 +61,8 @@ data class KeyActionMetadata(
     val category: KeyActionCategory,
     val behavior: KeyActionBehavior,
     val nativeCode: Int? = null,
-    val paddleButton: Int? = null,
+    /** [KeyActionBehavior.APPLE_KEY]: 0 Open Apple, 1 Solid Apple. */
+    val appleKey: Int? = null,
     val supportedFamilies: Set<AppleKeyboardFamily> = AppleKeyboardFamily.entries.toSet()
 ) {
     val belongsInSpecialPalette: Boolean
@@ -53,7 +76,7 @@ object KeyActionRegistry {
             "TAB",
             KeyActionCategory.SYSTEM,
             KeyActionBehavior.KEY,
-            supportedFamilies = setOf(AppleKeyboardFamily.APPLE_IIE)
+            supportedFamilies = IIE_AND_IIGS
         ),
         KeyActionMetadata(
             "CTRL",
@@ -77,7 +100,7 @@ object KeyActionRegistry {
             "CAPS",
             KeyActionCategory.MODIFIER,
             KeyActionBehavior.TOGGLE_MODIFIER,
-            supportedFamilies = setOf(AppleKeyboardFamily.APPLE_IIE)
+            supportedFamilies = IIE_AND_IIGS
         ),
         KeyActionMetadata("SPC", KeyActionCategory.SYSTEM, KeyActionBehavior.KEY),
         KeyActionMetadata("RET", KeyActionCategory.SYSTEM, KeyActionBehavior.KEY),
@@ -85,22 +108,25 @@ object KeyActionRegistry {
             "DEL",
             KeyActionCategory.SYSTEM,
             KeyActionBehavior.KEY,
-            supportedFamilies = setOf(AppleKeyboardFamily.APPLE_IIE)
+            supportedFamilies = IIE_AND_IIGS
         ),
         KeyActionMetadata(
             "OPEN_APPLE",
             KeyActionCategory.APPLE_BUTTON,
-            KeyActionBehavior.PADDLE_BUTTON,
-            paddleButton = 0,
-            supportedFamilies = setOf(AppleKeyboardFamily.APPLE_IIE)
+            KeyActionBehavior.APPLE_KEY,
+            appleKey = 0,
+            supportedFamilies = IIE_AND_IIGS
         ),
         KeyActionMetadata(
             "SOLID_APPLE",
             KeyActionCategory.APPLE_BUTTON,
-            KeyActionBehavior.PADDLE_BUTTON,
-            paddleButton = 1,
-            supportedFamilies = setOf(AppleKeyboardFamily.APPLE_IIE)
+            KeyActionBehavior.APPLE_KEY,
+            appleKey = 1,
+            supportedFamilies = IIE_AND_IIGS
         ),
+        // Every Apple II has one. Here it resets only with CTRL held, as on a
+        // IIe or IIgs, so a stray tap does nothing.
+        KeyActionMetadata("RESET", KeyActionCategory.SYSTEM, KeyActionBehavior.KEY),
         KeyActionMetadata(
             "REPT",
             KeyActionCategory.REPEAT,
@@ -114,13 +140,13 @@ object KeyActionRegistry {
             "↑",
             KeyActionCategory.NAVIGATION,
             KeyActionBehavior.KEY,
-            supportedFamilies = setOf(AppleKeyboardFamily.APPLE_IIE)
+            supportedFamilies = IIE_AND_IIGS
         ),
         KeyActionMetadata(
             "↓",
             KeyActionCategory.NAVIGATION,
             KeyActionBehavior.KEY,
-            supportedFamilies = setOf(AppleKeyboardFamily.APPLE_IIE)
+            supportedFamilies = IIE_AND_IIGS
         ),
         KeyActionMetadata("NONE", KeyActionCategory.PLACEHOLDER, KeyActionBehavior.NONE)
     ).associateBy(KeyActionMetadata::action)

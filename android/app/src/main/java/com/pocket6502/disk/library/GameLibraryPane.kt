@@ -30,6 +30,7 @@ import com.pocket6502.ui.theme.phosphorClickable
 import kotlinx.coroutines.launch
 import com.pocket6502.core.AutoStart
 import com.pocket6502.disk.RunningGame
+import com.pocket6502.roms.IigsRom
 
 /** What the grid and game page ask the app to do. */
 class LibraryActions(
@@ -67,6 +68,8 @@ fun GameLibraryPane(
     currentHdPath: String?,
     machineRunning: Boolean,
     runningGame: RunningGame?,
+    /** The IIgs ROMs in the ROM folder, for a IIgs game's ROM choice ([IigsRom.availableIn]). */
+    iigsRoms: Set<IigsRom>,
     actions: LibraryActions,
     modifier: Modifier = Modifier
 ) {
@@ -104,6 +107,7 @@ fun GameLibraryPane(
             currentHdPath = currentHdPath,
             machineRunning = machineRunning,
             runningGame = runningGame,
+            iigsRoms = iigsRoms,
             actions = actions,
             onBack = { openGameId = null },
             modifier = modifier
@@ -212,15 +216,15 @@ fun GameLibraryPane(
                 // Card ids come from saved edits too: never let a repeat crash the grid.
                 items(shown.size, key = { gameKeys[it] }) { index ->
                     val game = shown[index]
-                    val mark = when {
-                        currentDiskPath != null && game.presentDisks.any { it.fileName == currentDiskPath } -> "IN D1"
-                        currentDisk2Path != null && game.presentDisks.any { it.fileName == currentDisk2Path } -> "IN D2"
-                        currentHdPath != null && game.presentDisks.any { it.fileName == currentHdPath } -> "IN HD"
+                    val drive = when {
+                        currentDiskPath != null && game.presentDisks.any { it.fileName == currentDiskPath } -> "D1"
+                        currentDisk2Path != null && game.presentDisks.any { it.fileName == currentDisk2Path } -> "D2"
+                        currentHdPath != null && game.presentDisks.any { it.fileName == currentHdPath } -> "HD"
                         else -> null
                     }
                     GameCard(
                         game = game,
-                        driveMark = mark,
+                        inDrive = drive,
                         picture = library.pictureFile(game),
                         pictureStamp = library.pictureStamp(game),
                         onClick = { onCardTap(game) { openGameId = it } }

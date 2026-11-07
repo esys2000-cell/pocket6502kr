@@ -164,8 +164,8 @@ fun SaveStatesOverlays(
     emulator: EmulatorViewModel,
     resumeAtOnce: GameBookmark?
 ) {
-    val allSaves by emulator.bookmarkManager.saves.collectAsState()
-    val session by emulator.bookmarkManager.session.collectAsState()
+    val allSaves by emulator.savedGames.collectAsState()
+    val session by emulator.lastSession.collectAsState()
     val shown = remember(allSaves, session, state.filter) {
         val names = state.filter
         val all = listOfNotNull(session) + allSaves.orEmpty()
@@ -191,7 +191,7 @@ fun SaveStatesOverlays(
     val context = LocalContext.current
     LaunchedEffect(resumeAtOnce) {
         val resuming = resumeAtOnce ?: return@LaunchedEffect
-        emulator.consumeSessionOffer()
+        emulator.closeSessionOffer()
         context.toast("Resuming ${resuming.gameDisplayName}")
         state.requestLaunch(resuming)
     }

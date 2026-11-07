@@ -16,9 +16,12 @@ class CustomProfileSamplesTest {
             "Missing test sample $name"
         }.readText()
 
-    private fun loadProfile(name: String): CustomInputProfile {
+    private fun loadProfile(
+        name: String,
+        family: AppleKeyboardFamily = AppleKeyboardFamily.APPLE_IIE
+    ): CustomInputProfile {
         val profile = CustomInputProfileStore.parse(sample(name))
-        val errors = CustomInputValidator.validate(profile, AppleKeyboardFamily.APPLE_IIE)
+        val errors = CustomInputValidator.validate(profile, family)
         assertTrue("$name: $errors", errors.isEmpty())
         return profile
     }
@@ -28,8 +31,14 @@ class CustomProfileSamplesTest {
         val profile = loadProfile("profile-v1-keys.json")
 
         assertEquals(CUSTOM_SCHEMA_VERSION, profile.schemaVersion)
-        assertEquals(listOf("SPC", "RET", "\u0013"), profile.controls.map { it.action })
-        assertEquals(listOf("FIRE", "", "SOUND\nOFF"), profile.controls.map { it.text })
+        assertEquals(
+            listOf(
+                ControlSettings.Key("SPC", "FIRE"),
+                ControlSettings.Key("RET", ""),
+                ControlSettings.Key("\u0013", "SOUND\nOFF")
+            ),
+            profile.controls.map { it.settings }
+        )
         assertEquals(LogicalBounds(1f, 1f, 4f, 3.5f), profile.controls.first().bounds)
     }
 
@@ -38,27 +47,26 @@ class CustomProfileSamplesTest {
         val profile = loadProfile("profile-v1-dpad.json")
         val byId = profile.controls.associateBy { it.id }
 
-        val dpad = byId.getValue("left-dpad")
-        assertEquals("S", dpad.dpadAssignments[DpadSector.CENTRE])
-        assertEquals("Q", dpad.dpadAssignments[DpadSector.NORTH_WEST])
-        assertEquals("C", dpad.dpadAssignments[DpadSector.SOUTH_EAST])
+        val dpad = byId.getValue("left-dpad").settings as ControlSettings.Dpad
+        assertEquals("S", dpad.assignments[DpadSector.CENTRE])
+        assertEquals("Q", dpad.assignments[DpadSector.NORTH_WEST])
+        assertEquals("C", dpad.assignments[DpadSector.SOUTH_EAST])
 
-        val stick = byId.getValue("right-stick")
-        assertEquals(0.2f, stick.deadZone, 0.0001f)
-        assertEquals(1.5f, stick.sensitivity, 0.0001f)
-        assertEquals(0.8f, stick.responseCurve, 0.0001f)
-
-        assertEquals(0, byId.getValue("right-b0").buttonIndex)
-        assertEquals(2, byId.getValue("right-b01").buttonIndex)
+        assertEquals(
+            ControlSettings.Joystick(JoystickShape(deadZone = 0.2f, sensitivity = 1.5f, responseCurve = 0.8f)),
+            byId.getValue("right-stick").settings
+        )
+        assertEquals(ControlSettings.PaddleButton(0), byId.getValue("right-b0").settings)
+        assertEquals(ControlSettings.PaddleButton(2), byId.getValue("right-b01").settings)
     }
 
     @Test
     fun v1DuplicatesLoad() {
         val profile = loadProfile("profile-v1-duplicates.json")
-        val fireKeys = profile.controls.filter { it.action == "L" }
+        val keys = profile.controls.map { it.settings }.filterIsInstance<ControlSettings.Key>()
 
-        assertEquals(listOf("FIRE", "SHOOT"), fireKeys.map { it.text })
-        assertEquals("L", profile.controls.first().dpadAssignments[DpadSector.CENTRE])
+        assertEquals(listOf(ControlSettings.Key("L", "FIRE"), ControlSettings.Key("L", "SHOOT")), keys)
+        assertEquals("L", (profile.controls.first().settings as ControlSettings.Dpad).assignments[DpadSector.CENTRE])
     }
 
     @Test
@@ -67,13 +75,13 @@ class CustomProfileSamplesTest {
 
         assertEquals(AppleKeyboardFamily.APPLE_IIE, family)
         assertEquals("Sample v1 export", profile.name)
-        assertEquals("L", profile.controls.single().action)
-        assertEquals("FIRE", profile.controls.single().text)
+        assertEquals(ControlSettings.Key("L", "FIRE"), profile.controls.single().settings)
     }
 
     @Test
     fun v1DpadDefaultsToPressingTheCentreOnLiftAndSlide() {
-        val dpad = loadProfile("profile-v1-dpad.json").controls.first { it.id == "left-dpad" }
+        val dpad = loadProfile("profile-v1-dpad.json").controls.first { it.id == "left-dpad" }.settings
+            as ControlSettings.Dpad
 
         assertTrue(dpad.centreOnLift)
         assertTrue(dpad.centreOnSlide)
@@ -82,7 +90,9 @@ class CustomProfileSamplesTest {
 
     @Test
     fun v2DpadCentreSettingsLoadPerPad() {
-        val byId = loadProfile("profile-v2-dpad-centre.json").controls.associateBy { it.id }
+        val byId = loadProfile("profile-v2-dpad-centre.json").controls.associate {
+            it.id to it.settings as ControlSettings.Dpad
+        }
 
         val move = byId.getValue("left-move")
         assertTrue(move.centreOnLift)
@@ -91,19 +101,31 @@ class CustomProfileSamplesTest {
         val aim = byId.getValue("right-aim")
         assertEquals(false, aim.centreOnLift)
         assertEquals(false, aim.centreOnSlide)
-        assertEquals("L", aim.dpadAssignments[DpadSector.CENTRE])
+        assertEquals("L", aim.assignments[DpadSector.CENTRE])
+    }
+
+    @Test
+    fun v3MouseControlsLoad() {
+        val byId = loadProfile("profile-v3-mouse.json", AppleKeyboardFamily.APPLE_IIGS)
+            .controls.associateBy { it.id }
+
+        assertEquals(ControlSettings.Touchpad(), byId.getValue("left-pad").settings)
+        assertEquals(LogicalBounds(0f, 4f, 12f, 28f), byId.getValue("left-pad").bounds)
+        assertEquals(ControlSettings.MouseButton, byId.getValue("right-click").settings)
+        assertEquals("ESC", (byId.getValue("left-esc").settings as ControlSettings.Key).action)
     }
 
     @Test
     fun samplesSurviveASaveAndReload() {
         listOf(
-            "profile-v1-keys.json",
-            "profile-v1-dpad.json",
-            "profile-v1-duplicates.json",
-            "profile-v2-dpad-centre.json"
+            "profile-v1-keys.json" to AppleKeyboardFamily.APPLE_IIE,
+            "profile-v1-dpad.json" to AppleKeyboardFamily.APPLE_IIE,
+            "profile-v1-duplicates.json" to AppleKeyboardFamily.APPLE_IIE,
+            "profile-v2-dpad-centre.json" to AppleKeyboardFamily.APPLE_IIE,
+            "profile-v3-mouse.json" to AppleKeyboardFamily.APPLE_IIGS
         )
-            .forEach { name ->
-                val profile = loadProfile(name)
+            .forEach { (name, family) ->
+                val profile = loadProfile(name, family)
                 val reloaded = CustomInputProfileStore.parse(
                     CustomInputProfileStore.encode(profile).toString()
                 )

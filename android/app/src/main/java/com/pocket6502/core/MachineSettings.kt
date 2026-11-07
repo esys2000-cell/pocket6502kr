@@ -2,11 +2,22 @@ package com.pocket6502.core
 
 /** Where the machine settings are kept between runs (PreferencesManager; a map in tests). */
 interface MachineSettingsStore {
-    var speedPercent: Int
+    /** The pick kept for machines with these [speeds]: one of its presets, normal if none was. */
+    fun speedPercent(speeds: MachineSpeeds): Int
+    fun setSpeedPercent(speeds: MachineSpeeds, percent: Int)
     var audioMuted: Boolean
     var speakerVolumePercent: Int
     var mockingboardVolumePercent: Int
     var videoModeIndex: Int
+    /** VIEW → BORDER: the IIgs's border shown (true, the default) or hidden. */
+    var showBorder: Boolean
+    /** The machine last chosen ([AppleModel.nativeId]). */
+    var appleModelId: Int
+    /** The II / IIe last used: Apple II games start on it while the IIgs is current. */
+    var appleIIModel: AppleModel
+    var videoShaderId: String
+    /** A shader setting's slider value, keyed by [ShaderCatalog.settingKey]. */
+    fun setShaderSettingPercent(key: String, percent: Int)
 }
 
 /**
@@ -26,20 +37,24 @@ class MachineSettings(
         data class Failed(val message: String) : Change
     }
 
-    /** The [Pocket6502Constants.SPEED_PRESETS] the core can run: what the speed menu offers. */
-    val speedPresets: List<Int> by lazy {
-        Pocket6502Constants.SPEED_PRESETS.filter { it in machine.speedLimits }
-    }
+    /** [model]'s speed presets its engine can run: what the speed menu offers. */
+    fun speedPresets(model: AppleModel): List<Int> =
+        model.speeds.presets.filter { it in machine.speedLimits(model) }
 
-    /** Presets left out of [speedPresets]: a mistake in the list, worth a warning. */
-    val rejectedSpeedPresets: List<Int>
-        get() = Pocket6502Constants.SPEED_PRESETS - speedPresets.toSet()
+    /** [model]'s presets left out of [speedPresets]: a mistake in the list, worth a warning. */
+    fun rejectedSpeedPresets(model: AppleModel): List<Int> =
+        model.speeds.presets - speedPresets(model).toSet()
 
-    /** The fastest set speed (3.9x today): pasting runs at this. */
-    val fastestSpeedPercent: Int get() = machine.speedLimits.last
+    /** [model]'s fastest set speed (3.9X on the II/IIe, 8 MHz on the IIgs): pasting runs at this. */
+    fun fastestSpeedPercent(model: AppleModel): Int = machine.speedLimits(model).last
 
-    fun speed(percent: Int): Change =
-        apply("Speed change failed", { nativeSetSpeedPercent(percent) }) { store.speedPercent = percent }
+    /** [model]'s kept speed (each machine has its own; see [MachineSpeeds]). */
+    fun speedPercent(model: AppleModel): Int = store.speedPercent(model.speeds)
+
+    fun speed(model: AppleModel, percent: Int): Change =
+        apply("Speed change failed", { nativeSetSpeedPercent(percent) }) {
+            store.setSpeedPercent(model.speeds, percent)
+        }
 
     fun speakerVolume(percent: Int): Change =
         apply("Speaker volume failed", { nativeSetSpeakerVolume(percent) }) { store.speakerVolumePercent = percent }
@@ -62,6 +77,12 @@ class MachineSettings(
     fun audioMuted(muted: Boolean) {
         store.audioMuted = muted
         machine.ifAlive { nativeSetAudioMuted(muted) }
+    }
+
+    /** VIEW → BORDER: kept, and the running machine's frames change at once. */
+    fun showBorder(show: Boolean) {
+        store.showBorder = show
+        machine.ifAlive { nativeSetShowBorder(show) }
     }
 
     private inline fun apply(failure: String, noinline call: EmulatorBridgeApi.() -> Int, save: () -> Unit): Change {

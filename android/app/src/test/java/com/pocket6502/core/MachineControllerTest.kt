@@ -19,8 +19,8 @@ class MachineControllerTest {
     @After
     fun tearDown() = executor.shutdown()
 
-    private fun config(hd: String? = null) = MachineConfig(
-        diskPath = "d1.dsk", disk2Path = null, hdPath = hd, modelId = 0, romDirectory = null,
+    private fun config(hd: String? = null, model: AppleModel = AppleModel.II) = MachineConfig(
+        diskPath = "d1.dsk", disk2Path = null, hdPath = hd, modelId = model.nativeId, romDirectory = null,
         videoModeIndex = 0, speedPercent = 100, speakerVolumePercent = 50,
         mockingboardVolumePercent = 50, audioMuted = false
     )
@@ -30,7 +30,7 @@ class MachineControllerTest {
         val result = machine.start(config())
         assertTrue(result is StartResult.Started)
         assertTrue(machine.alive)
-        assertEquals(listOf("init", "video", "speed", "speaker", "mockingboard", "muted", "paused=false", "run", "paused=false"),
+        assertEquals(listOf("init", "video", "speed", "speaker", "mockingboard", "muted", "caps=true", "paused=false", "run", "paused=false"),
             bridge.calls)
         // The pause applied after start-up may come from any thread; the rest are on the control thread.
         assertTrue("${bridge.calls} ${bridge.threads}", bridge.threads.dropLast(1).all { it.startsWith("EmulatorControl") })
@@ -187,6 +187,17 @@ class MachineControllerTest {
         assertEquals(ResetAction.RESTART, machine.resetAction(running = true, hardDiskInDrive = true))
         machine.start(config(hd = "total replay.hdv"))
         assertEquals(ResetAction.WARM_RESET, machine.resetAction(running = true, hardDiskInDrive = true))
+    }
+
+    /** KEGS's reset is the IIgs's Ctrl-Reset, which doesn't start the disks: restart instead. */
+    @Test
+    fun resetOfAIigsRestarts() = runBlocking {
+        machine.start(config(model = AppleModel.IIGS))
+        assertFalse(machine.resetStartsDisks)
+        assertEquals(ResetAction.RESTART, machine.resetAction(running = true, hardDiskInDrive = false))
+        machine.start(config())
+        assertTrue(machine.resetStartsDisks)
+        assertEquals(ResetAction.WARM_RESET, machine.resetAction(running = true, hardDiskInDrive = false))
     }
 
     @Test

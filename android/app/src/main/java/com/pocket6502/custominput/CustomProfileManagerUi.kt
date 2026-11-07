@@ -36,7 +36,9 @@ import com.pocket6502.ui.components.FindBar
 import com.pocket6502.ui.components.rememberUniqueKeys
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
+import com.pocket6502.core.AppleModel
 import com.pocket6502.core.compatibilityDescription
+import com.pocket6502.core.keyboardFamiliesOf
 import com.pocket6502.core.profileLabel
 import com.pocket6502.ui.theme.phosphorClickable
 
@@ -137,27 +139,14 @@ fun CustomProfileManager(
                 }
             }
 
-            Row(
+            ProfileFamilyTabs(
+                selected = manager.family,
+                enabled = !loading,
+                onSelect = onFamilySelect,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(34.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                ProfileFamilyTab(
-                    label = "APPLE II",
-                    selected = manager.family == AppleKeyboardFamily.APPLE_II,
-                    enabled = !loading,
-                    onClick = { onFamilySelect(AppleKeyboardFamily.APPLE_II) },
-                    modifier = Modifier.weight(1f)
-                )
-                ProfileFamilyTab(
-                    label = "APPLE IIe",
-                    selected = manager.family == AppleKeyboardFamily.APPLE_IIE,
-                    enabled = !loading,
-                    onClick = { onFamilySelect(AppleKeyboardFamily.APPLE_IIE) },
-                    modifier = Modifier.weight(1f)
-                )
-            }
+                    .height(34.dp)
+            )
             Spacer(Modifier.height(6.dp))
             Text(
                 text = if (manager.family == emulatorFamily) {
@@ -278,8 +267,35 @@ fun CustomProfileManager(
     }
 }
 
+/**
+ * One tab per keyboard family a model in SYS > MODEL uses: the same tabs in
+ * PROFILES and when naming a new profile.
+ */
 @Composable
-fun ProfileFamilyTab(
+fun ProfileFamilyTabs(
+    selected: AppleKeyboardFamily,
+    enabled: Boolean,
+    onSelect: (AppleKeyboardFamily) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        PROFILE_FAMILIES.forEach { family ->
+            ProfileFamilyTab(
+                label = family.profileLabel(),
+                selected = selected == family,
+                enabled = enabled,
+                onClick = { onSelect(family) },
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+/** The PROFILES tabs, one per keyboard family. */
+private val PROFILE_FAMILIES = keyboardFamiliesOf(AppleModel.entries)
+
+@Composable
+private fun ProfileFamilyTab(
     label: String,
     selected: Boolean,
     enabled: Boolean,
@@ -395,27 +411,14 @@ fun ProfileNameDialog(
                 )
                 Spacer(Modifier.height(5.dp))
                 if (familyEditable) {
-                    Row(
+                    ProfileFamilyTabs(
+                        selected = family,
+                        enabled = !busy,
+                        onSelect = onFamilyChange,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(32.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        ProfileFamilyTab(
-                            label = "APPLE II",
-                            selected = family == AppleKeyboardFamily.APPLE_II,
-                            enabled = !busy,
-                            onClick = { onFamilyChange(AppleKeyboardFamily.APPLE_II) },
-                            modifier = Modifier.weight(1f)
-                        )
-                        ProfileFamilyTab(
-                            label = "APPLE IIe",
-                            selected = family == AppleKeyboardFamily.APPLE_IIE,
-                            enabled = !busy,
-                            onClick = { onFamilyChange(AppleKeyboardFamily.APPLE_IIE) },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
+                            .height(32.dp)
+                    )
                 } else {
                     Text(
                         text = family.profileLabel(),

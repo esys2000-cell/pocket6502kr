@@ -1,18 +1,15 @@
 package com.pocket6502.disk
 
-import android.content.Context
-import android.net.Uri
-import androidx.documentfile.provider.DocumentFile
 import java.io.IOException
-import java.io.OutputStream
 
 /**
  * Writes a save state's disk copies back into the user's disk folder, each
  * to the subfolder and file name it was loaded from (EXPORT DISKS).
+ * [openFolder] opens the disk folder for each check or export.
  */
 class SaveStateDiskExporter(
-    private val context: Context,
-    private val bookmarkManager: GameBookmarkManager
+    private val openFolder: () -> DiskFolderAccess,
+    private val snapshots: DiskSnapshots
 ) {
 
     /** One disk to write: [path] is relative to the disk folder, e.g. "Games/x.dsk". */
@@ -33,16 +30,16 @@ class SaveStateDiskExporter(
     }
 
     /** Looks at the folder without changing anything. */
-    fun check(folderUri: Uri?, bookmark: GameBookmark): Check {
+    fun check(bookmark: GameBookmark): Check {
         val items = itemsFor(bookmark)
             ?: return Check.Problem("This save state was made before disks could be exported.")
-        val root = when (val access = openRoot(folderUri)) {
+        val root = when (val access = openRoot()) {
             is Access.Denied -> return Check.Problem(access.message)
             is Access.Granted -> access.root
         }
         return try {
             val existing = items.filter { item ->
-                findExisting(root, item.folders)?.findFile(item.fileName) != null
+                findExisting(root, item.folders)?.find(item.fileName) != null
             }.map { it.path }
             Check.Ready(items, existing)
         } catch (_: SecurityException) {
@@ -51,8 +48,8 @@ class SaveStateDiskExporter(
     }
 
     /** Writes every item; the ones that fail are reported together. */
-    fun export(folderUri: Uri?, items: List<Item>): Result {
-        val root = when (val access = openRoot(folderUri)) {
+    fun export(items: List<Item>): Result {
+        val root = when (val access = openRoot()) {
             is Access.Denied -> return Result.Problem(access.message)
             is Access.Granted -> access.root
         }
@@ -73,9 +70,9 @@ class SaveStateDiskExporter(
     }
 
     /** Returns null on success, or the sentence to show. */
-    private fun exportOne(root: DocumentFile, item: Item): String? {
+    private fun exportOne(root: DiskFolder, item: Item): String? {
         val name = item.fileName
-        val snapshot = bookmarkManager.diskSnapshotFile(item.hash)
+        val snapshot = snapshots.file(item.hash)
         val intact = try {
             snapshot.exists() && DiskSlotManager.sha256(snapshot) == item.hash
         } catch (_: IOException) {
@@ -83,24 +80,24 @@ class SaveStateDiskExporter(
         }
         if (!intact) return "This save state's copy of $name is missing or damaged."
 
-        var created: DocumentFile? = null
+        var created: DiskFolderFile? = null
         return try {
             var dir = root
             for (folder in item.folders) {
-                val found = dir.findFile(folder)
-                dir = when {
-                    found == null -> dir.createDirectory(folder)
+                dir = when (val found = dir.find(folder)) {
+                    null -> dir.createFolder(folder)
                         ?: return "Couldn't create folder \"$folder\"."
-                    found.isDirectory -> found
-                    else -> return "Couldn't create folder \"$folder\"."
+                    is DiskFolderEntry.Folder -> found.folder
+                    is DiskFolderEntry.File -> return "Couldn't create folder \"$folder\"."
                 }
             }
-            val target = when (val found = dir.findFile(name)) {
-                null -> dir.createFile(MIME_TYPE, name)?.also { created = it }
+            val target = when (val found = dir.find(name)) {
+                null -> dir.createFile(name)?.also { created = it }
                     ?: return "Couldn't save $name."
-                else -> if (found.isFile) found else return "Couldn't save $name."
+                is DiskFolderEntry.File -> found.file
+                is DiskFolderEntry.Folder -> return "Couldn't save $name."
             }
-            openTruncatingOutput(target.uri).use { output ->
+            target.openTruncating().use { output ->
                 snapshot.inputStream().use { input -> input.copyTo(output) }
             }
             null
@@ -114,34 +111,24 @@ class SaveStateDiskExporter(
     }
 
     private sealed class Access {
-        class Granted(val root: DocumentFile) : Access()
+        class Granted(val root: DiskFolder) : Access()
         class Denied(val message: String) : Access()
     }
 
-    private fun openRoot(folderUri: Uri?): Access {
-        folderUri ?: return Access.Denied("Choose a disk folder first.")
-        return try {
-            val root = DocumentFile.fromTreeUri(context, folderUri)
-            if (root != null && root.exists() && root.isDirectory && root.canWrite()) {
-                Access.Granted(root)
-            } else {
-                Access.Denied(NO_ACCESS)
-            }
-        } catch (_: Exception) {
-            Access.Denied(NO_ACCESS)
-        }
+    private fun openRoot(): Access = when (val access = openFolder()) {
+        is DiskFolderAccess.Ready -> Access.Granted(access.folder)
+        DiskFolderAccess.NotChosen -> Access.Denied("Choose a disk folder first.")
+        DiskFolderAccess.Unreachable -> Access.Denied(NO_ACCESS)
     }
 
     /** The folder at [folders] under [root], or null if any part is missing. */
-    private fun findExisting(root: DocumentFile, folders: List<String>): DocumentFile? {
+    private fun findExisting(root: DiskFolder, folders: List<String>): DiskFolder? {
         var dir = root
         for (folder in folders) {
-            dir = dir.findFile(folder)?.takeIf { it.isDirectory } ?: return null
+            dir = (dir.find(folder) as? DiskFolderEntry.Folder)?.folder ?: return null
         }
         return dir
     }
-
-    private fun openTruncatingOutput(uri: Uri): OutputStream = context.contentResolver.openTruncatingOutput(uri)
 
     private fun isOutOfSpace(e: Throwable): Boolean {
         var cause: Throwable? = e
@@ -154,7 +141,6 @@ class SaveStateDiskExporter(
     }
 
     companion object {
-        private const val MIME_TYPE = "application/octet-stream"
         private const val NO_ACCESS = "Can't reach your disk folder. Choose it again in DISK."
 
         /**

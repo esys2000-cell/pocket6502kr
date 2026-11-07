@@ -334,7 +334,7 @@ class ControllerInput(private val keys: KeyInputHandler) {
     ): DpadSector? {
         val (x, y) = position(device, directional)
         if (directional == PadDirectional.DPAD) return digitalSector(x, y)
-        val deadZone = setting?.deadZone ?: PadDirectionalMap.DEFAULT_STICK_DEAD_ZONE
+        val deadZone = (setting?.shape ?: PadDirectionalMap.STICK_SHAPE).deadZone
         return ControllerSectors.stickSector(x, y, deadZone, previous)
     }
 
@@ -346,8 +346,8 @@ class ControllerInput(private val keys: KeyInputHandler) {
             else -> {
                 val (rawX, rawY) = position(device, which)
                 val (cx, cy) = ControllerSectors.clampToCircle(rawX, rawY)
-                val setting = map[which]
-                JoystickResponse.apply(cx, cy, setting.deadZone, setting.sensitivity, setting.responseCurve)
+                val shape = map[which].shape
+                JoystickResponse.apply(cx, cy, shape.deadZone, shape.sensitivity, shape.responseCurve)
             }
         }
         if (x == 0f && y == 0f) {

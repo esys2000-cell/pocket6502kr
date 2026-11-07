@@ -37,6 +37,10 @@ class SystemActions(
     val onSetAudioMuted: (Boolean) -> Unit,
     val onSelectSpeakerVolume: (Int) -> Unit,
     val onSelectMockingboardVolume: (Int) -> Unit,
+    /** The IIgs's Mockingboard on or off (restarts it). */
+    val onSetMockingboard: (Boolean) -> Unit,
+    /** SYS → AUDIO opened: the IIgs's Control Panel may have switched the Mockingboard. */
+    val onShowAudio: () -> Unit,
     val onSelectModel: (Int) -> Unit,
     val onShowRoms: () -> Unit
 )
@@ -73,11 +77,12 @@ class InputActions(
     val onTestHaptic: () -> Unit
 )
 
-/** VIEW: game area size, video mode, shader. */
+/** VIEW: game area size, video mode, the IIgs's border, shader. */
 class ViewActions(
     val onViewportToggle: () -> Unit,
     val onViewportMax: () -> Unit,
     val onSelectVideoMode: (Int) -> Unit,
+    val onSetShowBorder: (Boolean) -> Unit,
     val onSelectVideoShader: (String) -> Unit,
     val onShaderSettingChange: (key: String, percent: Int) -> Unit,
     val onResetShaderSettings: (shaderId: String) -> Unit

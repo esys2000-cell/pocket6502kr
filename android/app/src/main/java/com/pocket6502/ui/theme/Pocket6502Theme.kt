@@ -76,10 +76,8 @@ object Pocket6502Colors {
     /** The strip under a card's picture that holds its badges. */
     val CardBadgeStrip = Color(0xFF050A06)
     val FolderCardBg = Color(0xFF151B10)
-    /** Apple IIgs games: greyed, since this emulator can't run them. */
-    val IIgsBadge = Color(0xFFBBBBBB)
-    val IIgsCoverBg = Color(0xFF1C1C1C)
-    val IIgsCoverText = Color(0xFF8A8A8A)
+    /** Apple IIgs games: the badge and top edge of their cards. */
+    val IIgsAccent = Color(0xFFC78BFF)
 
     // Asimov download browser.
     val AsimovCountText = Color(0xFF88AA88)

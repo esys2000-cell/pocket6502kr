@@ -1,0 +1,36 @@
+catalog	1.00	v
+run	0.98	v
+load	0.96	v
+save	0.94	v
+brun	0.92	v
+bload	0.90	v
+bsave	0.88	v
+pr#6	0.86	v
+pr#3	0.84	v
+pr#1	0.82	v
+pr#0	0.80	v
+in#	0.78	v
+delete	0.76	v
+rename	0.74	v
+lock	0.72	v
+unlock	0.70	v
+verify	0.68	v
+init	0.66	v
+exec	0.64	v
+call	0.62	v
+call -151	0.61	v
+c600g	0.605	v
+poke	0.60	v
+peek	0.59	
+open	0.58	v
+close	0.56	v
+read	0.54	v
+write	0.52	v
+append	0.50	v
+position	0.48	v
+chain	0.46	v
+maxfiles	0.44	v
+mon	0.42	v
+nomon	0.40	v
+fp	0.38	v
+int	0.36	v

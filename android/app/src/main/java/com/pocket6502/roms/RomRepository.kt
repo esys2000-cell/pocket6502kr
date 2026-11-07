@@ -21,8 +21,8 @@ data class RomImportResult(
 )
 
 object RomRepository {
-    /** No ROM is bigger than this; a larger file isn't copied in full. */
-    internal const val MAX_ROM_BYTES = 64L * 1024
+    /** No ROM is bigger than this (the IIgs ROM 03, 256 KB); a larger file isn't copied in full. */
+    internal const val MAX_ROM_BYTES = 256L * 1024
 
     /** Copies up to [maxBytes]; false (stopping early) if [input] has more. */
     internal fun copyAtMost(input: java.io.InputStream, output: java.io.OutputStream, maxBytes: Long): Boolean {
@@ -40,15 +40,17 @@ object RomRepository {
     fun cacheDir(context: Context): File =
         File(context.filesDir, "roms").apply { mkdirs() }
 
+    /** Every ROM's state, the IIgs's too. */
     fun statuses(context: Context): List<RomStatus> =
         RomCatalog.statuses(cacheDir(context))
 
     fun missingFor(
         context: Context,
         modelId: Int,
-        hardDisk: Boolean
+        hardDisk: Boolean,
+        iigsRom: IigsRom? = null
     ): List<RomStatus> =
-        RomCatalog.missingFor(cacheDir(context), modelId, hardDisk)
+        RomCatalog.missingFor(cacheDir(context), modelId, hardDisk, iigsRom)
 
     /**
      * Makes the ROM cache match the user's ROM folder. Never wipes ROMs it

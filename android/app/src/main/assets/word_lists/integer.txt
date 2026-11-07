@@ -1,0 +1,61 @@
+run	1.00	v
+list	0.98	v
+print	0.96	v
+goto	0.94	v
+new	0.92	v
+input	0.90	v
+gosub	0.88	v
+return	0.86	v
+if	0.84	v
+then	0.82	
+for	0.80	v
+next	0.78	v
+to	0.76	
+step	0.74	
+end	0.72	v
+rem	0.70	v
+let	0.68	v
+dim	0.66	v
+auto	0.64	v
+man	0.62	v
+del	0.60	v
+clr	0.58	v
+call	0.56	v
+call -151	0.55	v
+c600g	0.545	v
+poke	0.54	v
+peek	0.53	
+pr#6	0.52	v
+pr#3	0.51	v
+pr#1	0.50	v
+pr#0	0.49	v
+in#	0.48	v
+gr	0.47	v
+text	0.46	v
+color=	0.45	v
+plot	0.44	v
+hlin	0.43	v
+vlin	0.42	v
+tab	0.41	v
+vtab	0.40	v
+load	0.39	v
+save	0.38	v
+pop	0.37	v
+dsp	0.36	v
+nodsp	0.35	v
+trace	0.34	v
+notrace	0.33	v
+himem:	0.32	v
+lomem:	0.31	v
+and	0.10	
+or	0.10	
+not	0.10	
+mod	0.10	
+at	0.10	
+abs	0.08	
+sgn	0.08	
+rnd	0.08	
+len	0.08	
+asc	0.08	
+pdl	0.08	
+scrn(	0.08	

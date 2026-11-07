@@ -1,4 +1,4 @@
-// START A PROGRAM on the desktop: runs the app's autostart.cpp (android/app/src/main/cpp)
+// START A PROGRAM on the desktop: runs the app's autostart.cpp (android/app/src/main/cpp/applewin)
 // the way the app does: arm once the machine is built, afterFrame() after
 // every frame. See README.md.
 #include "StdAfx.h"

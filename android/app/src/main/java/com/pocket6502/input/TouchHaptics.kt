@@ -1,6 +1,7 @@
 package com.pocket6502.input
 
 import android.content.Context
+import com.pocket6502.core.Buzzer
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -9,9 +10,9 @@ import kotlin.math.roundToInt
 
 /**
  * Plays the short buzz for touch controls. Settings (on/off, strength,
- * length) live in the ViewModel; this only knows how to vibrate.
+ * length) live in [com.pocket6502.core.HapticsSettings]; this only knows how to vibrate.
  */
-class TouchHaptics(context: Context) {
+class TouchHaptics(context: Context) : Buzzer {
     private val vibrator: Vibrator? =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             context.getSystemService(VibratorManager::class.java)?.defaultVibrator
@@ -21,12 +22,12 @@ class TouchHaptics(context: Context) {
         }
 
     /** False on tablets and phones with no vibration motor. */
-    val available: Boolean = vibrator?.hasVibrator() == true
+    override val available: Boolean = vibrator?.hasVibrator() == true
 
     /** False on phones that can only buzz at one strength (only LENGTH changes the feel). */
-    val strengthAdjustable: Boolean = available && vibrator?.hasAmplitudeControl() == true
+    override val strengthAdjustable: Boolean = available && vibrator?.hasAmplitudeControl() == true
 
-    fun buzz(strengthPercent: Int, lengthMs: Int) {
+    override fun buzz(strengthPercent: Int, lengthMs: Int) {
         val v = vibrator ?: return
         if (!available) return
         val amplitude = if (strengthAdjustable) amplitudeFor(strengthPercent)

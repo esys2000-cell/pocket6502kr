@@ -20,14 +20,24 @@ val InputMode.usesProfile: Boolean get() = this == InputMode.TOUCHSCREEN || this
 fun AppleKeyboardFamily.displayName(): String = when (this) {
     AppleKeyboardFamily.APPLE_II -> "Apple II"
     AppleKeyboardFamily.APPLE_IIE -> "Apple IIe"
+    AppleKeyboardFamily.APPLE_IIGS -> "Apple IIgs"
 }
 
 fun AppleKeyboardFamily.profileLabel(): String = when (this) {
     AppleKeyboardFamily.APPLE_II -> "APPLE II"
     AppleKeyboardFamily.APPLE_IIE -> "APPLE IIe"
+    AppleKeyboardFamily.APPLE_IIGS -> "APPLE IIgs"
 }
 
 fun AppleKeyboardFamily.compatibilityDescription(): String = when (this) {
     AppleKeyboardFamily.APPLE_II -> "Works with II and II Plus"
     AppleKeyboardFamily.APPLE_IIE -> "Works with IIe Original and IIe Enhanced"
+    AppleKeyboardFamily.APPLE_IIGS -> "Works with IIgs"
 }
+
+/**
+ * The keyboard families of the models offered in SYS > MODEL, in model
+ * order: the PROFILES tabs. A family appears with its first model.
+ */
+fun keyboardFamiliesOf(models: List<AppleModel>): List<AppleKeyboardFamily> =
+    models.map { it.keyboardFamily }.distinct()

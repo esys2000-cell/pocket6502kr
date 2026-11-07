@@ -87,4 +87,22 @@ class DiskSlotManagerHelpersTest {
         DiskSlotManager.copyWithSha256(ByteArrayInputStream(ByteArray(1000)), out, 1000)
         assertEquals(1000, out.size())
     }
+
+    /** A .gz keeps the disk's own extension, which both emulators go by. */
+    @Test
+    fun workingCopyNamesKeepAGzDisksOwnExtension() {
+        assertEquals("dsk", DiskSlotManager.workingExtension("Game.DSK"))
+        assertEquals("dsk.gz", DiskSlotManager.workingExtension("Game.dsk.gz"))
+        assertEquals("2mg.gz", DiskSlotManager.workingExtension("1942.2MG.GZ"))
+        // Nothing (or nothing known) inside: just .gz, as before.
+        assertEquals("gz", DiskSlotManager.workingExtension("game.gz"))
+        assertEquals("gz", DiskSlotManager.workingExtension("../x.gz"))
+        assertEquals("gz", DiskSlotManager.workingExtension("game.zip.gz"))
+        assertEquals("zip", DiskSlotManager.workingExtension("game.dsk.zip"))
+        try {
+            DiskSlotManager.workingExtension("evil.sh")
+            fail("expected IllegalArgumentException")
+        } catch (_: IllegalArgumentException) {
+        }
+    }
 }

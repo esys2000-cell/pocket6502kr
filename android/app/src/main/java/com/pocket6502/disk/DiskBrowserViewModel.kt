@@ -53,6 +53,18 @@ class DiskBrowserViewModel(application: Application) : AndroidViewModel(applicat
     /** The browser is showing. */
     var visible by mutableStateOf(false); private set
 
+    /** What a tapped disk is for: a drive ([targetDrive]), or something else. */
+    enum class Purpose {
+        DRIVES,
+        /** SYS ▸ IIgs SYSTEM DISK ▸ CHOOSE DISK: the disk tapped becomes the System disk. */
+        IIGS_SYSTEM_DISK
+    }
+
+    var purpose by mutableStateOf(Purpose.DRIVES); private set
+
+    /** [openToChoose] opened the browser itself, so [finishChoosing] closes it. */
+    private var closeAfterChoosing = false
+
     /** The drive a picked disk goes into: 1, 2 or [DiskSlotManager.DRIVE_HD]. */
     var targetDrive by mutableStateOf(DiskSlotManager.DRIVE_1)
 
@@ -78,13 +90,31 @@ class DiskBrowserViewModel(application: Application) : AndroidViewModel(applicat
     /** Opens the browser, for [drive] if given. Re-reads the folder. */
     fun open(drive: Int? = null) {
         drive?.let { targetDrive = it }
+        purpose = Purpose.DRIVES
         show(currentFolder)
         library.browserOpened()
         visible = true
     }
 
+    /**
+     * Chooses a disk for [forWhat] instead of a drive: from the drive panel
+     * (the browser is open) or from elsewhere (it opens).
+     * [finishChoosing] then goes back to where that started.
+     */
+    fun openToChoose(forWhat: Purpose) {
+        closeAfterChoosing = !visible
+        if (!visible) open()
+        purpose = forWhat
+    }
+
+    /** A disk was chosen ([openToChoose]): back to the drives, or closed if it opened for this. */
+    fun finishChoosing() {
+        if (closeAfterChoosing) close() else purpose = Purpose.DRIVES
+    }
+
     fun close() {
         visible = false
+        purpose = Purpose.DRIVES
     }
 
     /** The browser itself went away: the cards let go of the catalog. */
@@ -160,7 +190,7 @@ class DiskBrowserViewModel(application: Application) : AndroidViewModel(applicat
             return
         }
         listJob = viewModelScope.launch {
-            val extensions = DiskSlotManager.SUPPORTED_EXTENSIONS
+            val extensions = DiskFormats.DISKS
             val (dirs, disks) = withContext(Dispatchers.IO) {
                 val entries = FolderLister.list(context, tree, folderId).orEmpty()
                 entries.filter { it.isDirectory }.sortedBy { it.name.lowercase() } to

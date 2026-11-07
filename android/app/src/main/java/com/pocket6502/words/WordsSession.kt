@@ -5,18 +5,23 @@ import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
+import com.pocket6502.input.AppleKeyboardFamily
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** How often the Apple's screen is read for words to suggest. */
 private const val READ_SCREEN_EVERY_MS = 1000L
 
 /**
- * What [words] draws on, kept up while INPUT → WORDS is [active]:
- * - on first use, your saved words, then the English list (built off the main thread);
- * - your words saved again each time they change (a command sent, a word flicked away);
+ * What [words] draws on, kept up:
+ * - the word lists chosen for the machine's keyboard [family] ([lists]);
+ * - while INPUT → WORDS is [active]: your saved words on first use, then each list that's
+ *   on and not loaded yet (built off the main thread); your words saved again each time
+ *   they change (a command sent, a word flicked away);
  * - while the machine is [running], the words on the Apple's screen, once a second;
  * - whether it's running and the picture is free for WORDS ([WordsInput.useMachine]).
  * Leaving WORDS clears the line.
@@ -24,6 +29,8 @@ private const val READ_SCREEN_EVERY_MS = 1000L
 @Composable
 fun WordsSession(
     words: WordsInput,
+    lists: WordListSettings,
+    family: AppleKeyboardFamily,
     active: Boolean,
     running: Boolean,
     pictureFree: Boolean,
@@ -31,18 +38,24 @@ fun WordsSession(
     assets: AssetManager,
     readScreen: suspend () -> AppleTextScreen?
 ) {
+    LaunchedEffect(lists, family) { lists.showFamily(family) }
     LaunchedEffect(words, running, pictureFree) { words.useMachine(running, pictureFree) }
     LaunchedEffect(words, active) {
         if (!active) {
             words.clear()
             return@LaunchedEffect
         }
-        if (words.english == null) {
-            words.useUserWords(withContext(Dispatchers.IO) { store.load() })
-            withContext(Dispatchers.Default) { WordList.load(assets) }?.let(words::useEnglish)
+        if (words.userWords == null) words.useUserWords(withContext(Dispatchers.IO) { store.load() })
+        launch {
+            snapshotFlow { words.missingLists }.collect { missing ->
+                for (list in missing) {
+                    val loaded = withContext(Dispatchers.Default) { WordList.load(assets, list) }
+                    if (loaded == null) Log.w(TAG, "Couldn't load the word list ${list.asset}") else words.useList(list, loaded)
+                }
+            }
         }
         // Loaded first, so only changes from here on are written.
-        snapshotFlow { words.userWords }.drop(1).collect { saved ->
+        snapshotFlow { words.userWords }.filterNotNull().drop(1).collect { saved ->
             withContext(Dispatchers.IO) {
                 runCatching { store.save(saved) }.onFailure { Log.w(TAG, "Couldn't save your words", it) }
             }

@@ -5,10 +5,12 @@ import android.content.res.AssetManager
 /**
  * One word that can be suggested (INPUT → WORDS).
  *
- * @property text lower case letters.
+ * @property text lower case, as it's typed: letters in English; any of the Apple's
+ *   characters in a command list (`pr#6`, `call -151`).
  * @property kinds v verb, d direction, n noun, a adjective, p preposition, o other
  *   ("the": never first); "" when not known (most English words).
- * @property score how common the word is in English (zipf, about 0–8).
+ * @property score how common the word is in its list: in English, its zipf frequency
+ *   (about 0–8); in a command list, 0–1 by hand.
  */
 data class Word(val text: String, val kinds: String = "", val score: Double = 0.0) {
     val isVerb get() = 'v' in kinds || 'd' in kinds
@@ -17,10 +19,9 @@ data class Word(val text: String, val kinds: String = "", val score: Double = 0.
 }
 
 /**
- * The English word list (`assets/word_lists/english.txt`, built by
- * `tools/words/build_word_lists.py`), also kept in A–Z order so the words starting with
- * what's typed are one range, found by binary search: instant at 50,000 words.
- * Immutable; build once, off the main thread.
+ * One word list ([BuiltInWordList]), also kept in A–Z order so the words starting with
+ * what's typed are one range, found by binary search: instant at English's 50,000
+ * words. Immutable; build once, off the main thread.
  */
 class WordList(words: List<Word>) {
 
@@ -50,9 +51,7 @@ class WordList(words: List<Word>) {
     }
 
     companion object {
-        private const val ASSET = "word_lists/english.txt"
-
-        /** One word per line: `word<TAB>zipf<TAB>kinds`. Malformed lines are skipped. */
+        /** One word per line: `word<TAB>score<TAB>kinds`. Malformed lines are skipped. */
         fun parse(text: String): WordList = WordList(
             text.lineSequence().mapNotNull { line ->
                 val cols = line.split('\t')
@@ -61,9 +60,9 @@ class WordList(words: List<Word>) {
             }.toList()
         )
 
-        /** The English list from the app's assets; null if missing. */
-        fun load(assets: AssetManager): WordList? = runCatching {
-            parse(assets.open(ASSET).bufferedReader().use { it.readText() })
+        /** [list] from the app's assets; null if missing. */
+        fun load(assets: AssetManager, list: BuiltInWordList): WordList? = runCatching {
+            parse(assets.open(list.asset).bufferedReader().use { it.readText() })
         }.getOrNull()
     }
 }

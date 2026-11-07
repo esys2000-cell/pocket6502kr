@@ -15,6 +15,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.UUID
@@ -165,7 +167,7 @@ class CustomProfilesViewModel(
     fun loadFamily(family: AppleKeyboardFamily) {
         val current = _state.value
         if (current.destination !is CustomProfileDestination.Gameplay) {
-            _state.value = current.copy(emulatorFamily = family)
+            _state.update { it.copy(emulatorFamily = family) }
             return
         }
         if (
@@ -173,30 +175,34 @@ class CustomProfilesViewModel(
             current.family == family &&
             current.emulatorFamily == family
         ) return
-        loadCatalog(
-            family = family,
-            state = current.copy(
+        loadCatalog(family) {
+            it.copy(
                 emulatorFamily = family,
                 family = family,
                 destination = CustomProfileDestination.Gameplay,
                 dialog = CustomProfileDialog.None
             )
-        )
+        }
     }
 
+    /**
+     * Loads [family]'s profiles. [prepare] sets where the screen goes while
+     * they load; the dialog it leaves open comes back once they're in.
+     */
     private fun loadCatalog(
         family: AppleKeyboardFamily,
-        state: CustomProfilesUiState
+        prepare: (CustomProfilesUiState) -> CustomProfilesUiState
     ) {
-        val requestedDialog = state.dialog
-        _state.value = state.copy(
-            family = family,
-            profiles = emptyList(),
-            builtInIds = emptySet(),
-            activeProfileId = null,
-            initialized = false,
-            loading = true
-        )
+        val requestedDialog = _state.updateAndGet {
+            prepare(it).copy(
+                family = family,
+                profiles = emptyList(),
+                builtInIds = emptySet(),
+                activeProfileId = null,
+                initialized = false,
+                loading = true
+            )
+        }.dialog
         operationScope.launch {
             val result = withContext(ioDispatcher) {
                 repository.load(family)
@@ -213,58 +219,66 @@ class CustomProfilesViewModel(
                 else catalog.profiles.firstOrNull { it.id == activeId }
                     ?: catalog.profiles.firstOrNull { it.id !in catalog.builtInIds }
                 if (active != null) persistActive(family, active.id)
-                _state.value = _state.value.copy(
-                    family = family,
-                    profiles = catalog.profiles,
-                    builtInIds = catalog.builtInIds,
-                    activeProfileId = active?.id,
-                    initialized = true,
-                    loading = false,
-                    dialog = if (catalog.errors.isEmpty()) {
-                        requestedDialog
-                    } else {
-                        CustomProfileDialog.Error(
-                            "Skipped invalid profiles:\n${catalog.errors.joinToString("\n")}"
-                        )
-                    }
-                )
-            }.onFailure {
-                _state.value = _state.value.copy(
-                    family = family,
-                    profiles = emptyList(),
-                    builtInIds = emptySet(),
-                    activeProfileId = null,
-                    initialized = true,
-                    loading = false,
-                    dialog = CustomProfileDialog.Error(
-                        "Custom profile error: ${it.message}"
+                val dialog = if (catalog.errors.isEmpty()) {
+                    requestedDialog
+                } else {
+                    CustomProfileDialog.Error(
+                        "Skipped invalid profiles:\n${catalog.errors.joinToString("\n")}"
                     )
-                )
+                }
+                _state.update {
+                    it.copy(
+                        family = family,
+                        profiles = catalog.profiles,
+                        builtInIds = catalog.builtInIds,
+                        activeProfileId = active?.id,
+                        initialized = true,
+                        loading = false,
+                        dialog = dialog
+                    )
+                }
+            }.onFailure { error ->
+                _state.update {
+                    it.copy(
+                        family = family,
+                        profiles = emptyList(),
+                        builtInIds = emptySet(),
+                        activeProfileId = null,
+                        initialized = true,
+                        loading = false,
+                        dialog = CustomProfileDialog.Error(
+                            "Custom profile error: ${error.message}"
+                        )
+                    )
+                }
             }
         }
     }
 
     fun openManager() {
-        val current = _state.value
-        _state.value = current.copy(
-            destination = CustomProfileDestination.Manager(
-                family = current.emulatorFamily,
-                selectedId = current.activeProfileId
-            ),
-            dialog = CustomProfileDialog.None
-        )
+        _state.update {
+            it.copy(
+                destination = CustomProfileDestination.Manager(
+                    family = it.emulatorFamily,
+                    selectedId = it.activeProfileId
+                ),
+                dialog = CustomProfileDialog.None
+            )
+        }
     }
 
     fun dismissManager() {
+        val toGameplay = { state: CustomProfilesUiState ->
+            state.copy(
+                destination = CustomProfileDestination.Gameplay,
+                dialog = CustomProfileDialog.None
+            )
+        }
         val current = _state.value
-        val gameplay = current.copy(
-            destination = CustomProfileDestination.Gameplay,
-            dialog = CustomProfileDialog.None
-        )
         if (current.family == current.emulatorFamily) {
-            _state.value = gameplay
+            _state.update(toGameplay)
         } else {
-            loadCatalog(current.emulatorFamily, gameplay)
+            loadCatalog(current.emulatorFamily, toGameplay)
         }
     }
 
@@ -272,16 +286,15 @@ class CustomProfilesViewModel(
         val current = _state.value
         val manager = current.destination as? CustomProfileDestination.Manager ?: return
         if (family == manager.family && current.family == family) return
-        loadCatalog(
-            family,
-            current.copy(
+        loadCatalog(family) {
+            it.copy(
                 destination = CustomProfileDestination.Manager(
                     family = family,
                     selectedId = null
                 ),
                 dialog = CustomProfileDialog.None
             )
-        )
+        }
     }
 
     fun selectManagerProfile(profileId: String?) {
@@ -296,21 +309,21 @@ class CustomProfilesViewModel(
     fun useProfile(profileId: String) {
         val current = _state.value
         if (current.family != current.emulatorFamily) {
-            _state.value = current.copy(
-                dialog = CustomProfileDialog.Error(
-                    "This profile requires ${current.family.displayName()}. " +
-                        "Select a compatible model in SYS > MODEL before using it."
-                )
+            showError(
+                "This profile requires ${current.family.displayName()}. " +
+                    "Select a compatible model in SYS > MODEL before using it."
             )
             return
         }
         val profile = current.profiles.firstOrNull { it.id == profileId } ?: return
         persistActive(current.family, profile.id)
-        _state.value = current.copy(
-            activeProfileId = profile.id,
-            destination = CustomProfileDestination.Gameplay,
-            dialog = CustomProfileDialog.None
-        )
+        _state.update {
+            it.copy(
+                activeProfileId = profile.id,
+                destination = CustomProfileDestination.Gameplay,
+                dialog = CustomProfileDialog.None
+            )
+        }
     }
 
     /**
@@ -328,10 +341,12 @@ class CustomProfilesViewModel(
         }
         val profile = current.profiles.firstOrNull { it.id == profileId } ?: return
         persistActive(current.family, profile.id)
-        _state.value = current.copy(
-            activeProfileId = profile.id,
-            destination = CustomProfileDestination.Gameplay
-        )
+        _state.update {
+            it.copy(
+                activeProfileId = profile.id,
+                destination = CustomProfileDestination.Gameplay
+            )
+        }
     }
 
     /**
@@ -345,18 +360,20 @@ class CustomProfilesViewModel(
         val profile = current.activeProfile
         if (profile?.id != profileId || current.dialog !is CustomProfileDialog.None) return
         if (current.isBuiltIn(profile.id)) {
-            _state.value = current.copy(dialog = CustomProfileDialog.CopyBuiltIn(profile.id, controllerView))
+            _state.update { it.copy(dialog = CustomProfileDialog.CopyBuiltIn(profile.id, controllerView)) }
             return
         }
-        _state.value = current.copy(
-            destination = CustomProfileDestination.Editor(
-                family = current.emulatorFamily,
-                draft = profile,
-                baseline = profile,
-                returnTo = EditorReturnTarget.Gameplay,
-                controllerView = controllerView
+        _state.update {
+            it.copy(
+                destination = CustomProfileDestination.Editor(
+                    family = it.emulatorFamily,
+                    draft = profile,
+                    baseline = profile,
+                    returnTo = EditorReturnTarget.Gameplay,
+                    controllerView = controllerView
+                )
             )
-        )
+        }
     }
 
     fun beginNameAction(
@@ -387,18 +404,17 @@ class CustomProfilesViewModel(
             ProfileNameAction.RENAME -> source?.name.orEmpty()
             ProfileNameAction.IMPORT -> uniqueName(template.name, current.profiles)
         }
-        _state.value = current.copy(
-            dialog = CustomProfileDialog.Name(
-                action = action,
-                family = current.family,
-                familyEditable = action == ProfileNameAction.NEW &&
-                    returnTo is EditorReturnTarget.ProfileManager,
-                template = template,
-                input = suggestedName,
-                returnTo = returnTo,
-                controllerView = controllerView
-            )
+        val dialog = CustomProfileDialog.Name(
+            action = action,
+            family = current.family,
+            familyEditable = action == ProfileNameAction.NEW &&
+                returnTo is EditorReturnTarget.ProfileManager,
+            template = template,
+            input = suggestedName,
+            returnTo = returnTo,
+            controllerView = controllerView
         )
+        _state.update { it.copy(dialog = dialog) }
     }
 
     fun updateNameFamily(family: AppleKeyboardFamily) {
@@ -422,21 +438,22 @@ class CustomProfilesViewModel(
                 CustomProfileDestination.Manager(family = family, selectedId = null)
             else -> destination
         }
-        loadCatalog(
-            family,
-            current.copy(destination = nextDestination, dialog = nextDialog)
-        )
+        loadCatalog(family) {
+            it.copy(destination = nextDestination, dialog = nextDialog)
+        }
     }
 
     fun updateNameInput(input: String) {
-        val dialog = _state.value.dialog as? CustomProfileDialog.Name ?: return
-        _state.value = _state.value.copy(
-            dialog = dialog.copy(
-                input = input.take(CUSTOM_PROFILE_NAME_MAX_LENGTH),
-                error = "",
-                conflictId = null
+        _state.update {
+            val dialog = it.dialog as? CustomProfileDialog.Name ?: return@update it
+            it.copy(
+                dialog = dialog.copy(
+                    input = input.take(CUSTOM_PROFILE_NAME_MAX_LENGTH),
+                    error = "",
+                    conflictId = null
+                )
             )
-        )
+        }
     }
 
     fun confirmName() {
@@ -445,21 +462,21 @@ class CustomProfilesViewModel(
         if (current.loading || current.family != dialog.family) return
         val name = dialog.input.trim()
         if (name.isEmpty()) {
-            _state.value = current.copy(
-                dialog = dialog.copy(error = "Name cannot be blank")
-            )
+            _state.update { it.copy(dialog = dialog.copy(error = "Name cannot be blank")) }
             return
         }
         val conflict = current.profiles.firstOrNull {
             it.id != dialog.template.id && it.name.equals(name, ignoreCase = true)
         }
         if (conflict != null) {
-            _state.value = current.copy(
-                dialog = dialog.copy(
-                    error = "\"${conflict.name}\" already exists",
-                    conflictId = conflict.id
+            _state.update {
+                it.copy(
+                    dialog = dialog.copy(
+                        error = "\"${conflict.name}\" already exists",
+                        conflictId = conflict.id
+                    )
                 )
-            )
+            }
             return
         }
         val named = dialog.template.copy(name = name)
@@ -467,16 +484,18 @@ class CustomProfilesViewModel(
             saveRename(named)
             return
         }
-        _state.value = current.copy(
-            destination = CustomProfileDestination.Editor(
-                family = dialog.family,
-                draft = named,
-                baseline = null,
-                returnTo = dialog.returnTo,
-                controllerView = dialog.controllerView
-            ),
-            dialog = CustomProfileDialog.None
-        )
+        _state.update {
+            it.copy(
+                destination = CustomProfileDestination.Editor(
+                    family = dialog.family,
+                    draft = named,
+                    baseline = null,
+                    returnTo = dialog.returnTo,
+                    controllerView = dialog.controllerView
+                ),
+                dialog = CustomProfileDialog.None
+            )
+        }
     }
 
     fun useNameConflict() {
@@ -485,10 +504,12 @@ class CustomProfilesViewModel(
         val conflictId = dialog.conflictId ?: return
         val manager = current.destination as? CustomProfileDestination.Manager
         if (manager != null) {
-            _state.value = current.copy(
-                destination = manager.copy(selectedId = conflictId),
-                dialog = CustomProfileDialog.None
-            )
+            _state.update {
+                it.copy(
+                    destination = manager.copy(selectedId = conflictId),
+                    dialog = CustomProfileDialog.None
+                )
+            }
         } else {
             useProfile(conflictId)
         }
@@ -496,57 +517,60 @@ class CustomProfilesViewModel(
 
     fun dismissDialog() {
         if (_state.value.saving) return
-        _state.value = _state.value.copy(dialog = CustomProfileDialog.None)
+        _state.update { it.copy(dialog = CustomProfileDialog.None) }
     }
 
     fun updateDraft(profile: CustomInputProfile) {
         val current = _state.value
         val editor = current.editor ?: return
         if (current.saving) return
-        _state.value = current.copy(destination = editor.copy(draft = profile))
+        _state.update { it.copy(destination = editor.copy(draft = profile)) }
     }
 
     fun saveEditor() {
         val current = _state.value
         val editor = current.editor ?: return
         if (current.saving) return
-        _state.value = current.copy(saving = true)
+        _state.update { it.copy(saving = true) }
         operationScope.launch {
             val result = withContext(ioDispatcher) {
                 repository.save(editor.family, editor.draft)
             }
             result.onSuccess {
-                val fresh = _state.value
-                val profiles = (
-                    fresh.profiles.filterNot { it.id == editor.draft.id } +
-                        editor.draft
-                    ).sortedBy { it.name.lowercase() }
                 val activateForGameplay = editor.returnTo is EditorReturnTarget.Gameplay
                 if (activateForGameplay) {
                     persistActive(editor.family, editor.draft.id)
                 }
-                _state.value = fresh.copy(
-                    family = editor.family,
-                    profiles = profiles,
-                    activeProfileId = if (activateForGameplay) {
-                        editor.draft.id
-                    } else {
-                        fresh.activeProfileId
-                    },
-                    destination = destinationFor(
-                        editor.returnTo,
-                        selectedId = editor.draft.id
-                    ),
-                    dialog = CustomProfileDialog.None,
-                    saving = false
-                )
-            }.onFailure {
-                _state.value = _state.value.copy(
-                    saving = false,
-                    dialog = CustomProfileDialog.Error(
-                        "Could not save controls: ${it.message}"
+                _state.update { fresh ->
+                    val profiles = (
+                        fresh.profiles.filterNot { it.id == editor.draft.id } +
+                            editor.draft
+                        ).sortedBy { it.name.lowercase() }
+                    fresh.copy(
+                        family = editor.family,
+                        profiles = profiles,
+                        activeProfileId = if (activateForGameplay) {
+                            editor.draft.id
+                        } else {
+                            fresh.activeProfileId
+                        },
+                        destination = destinationFor(
+                            editor.returnTo,
+                            selectedId = editor.draft.id
+                        ),
+                        dialog = CustomProfileDialog.None,
+                        saving = false
                     )
-                )
+                }
+            }.onFailure { error ->
+                _state.update {
+                    it.copy(
+                        saving = false,
+                        dialog = CustomProfileDialog.Error(
+                            "Could not save controls: ${error.message}"
+                        )
+                    )
+                }
             }
         }
     }
@@ -558,79 +582,84 @@ class CustomProfilesViewModel(
         if (editor.baseline != null && editor.draft == editor.baseline) {
             discardEditor()
         } else {
-            _state.value = current.copy(
-                dialog = CustomProfileDialog.ConfirmDiscard(editor.returnTo)
-            )
+            _state.update {
+                it.copy(dialog = CustomProfileDialog.ConfirmDiscard(editor.returnTo))
+            }
         }
     }
 
     fun discardEditor() {
-        val current = _state.value
-        val editor = current.editor ?: return
-        _state.value = current.copy(
-            destination = destinationFor(
-                editor.returnTo,
-                selectedId = null
-            ),
-            dialog = CustomProfileDialog.None
-        )
+        val editor = _state.value.editor ?: return
+        _state.update {
+            it.copy(
+                destination = destinationFor(
+                    editor.returnTo,
+                    selectedId = null
+                ),
+                dialog = CustomProfileDialog.None
+            )
+        }
     }
 
     fun requestDelete(profileId: String) {
-        if (_state.value.isBuiltIn(profileId)) return
-        if (_state.value.profiles.none { it.id == profileId }) return
-        _state.value = _state.value.copy(
-            dialog = CustomProfileDialog.ConfirmDelete(profileId)
-        )
+        val current = _state.value
+        if (current.isBuiltIn(profileId)) return
+        if (current.profiles.none { it.id == profileId }) return
+        _state.update { it.copy(dialog = CustomProfileDialog.ConfirmDelete(profileId)) }
     }
 
     fun confirmDelete() {
         val current = _state.value
         val dialog = current.dialog as? CustomProfileDialog.ConfirmDelete ?: return
         val deleting = current.profiles.firstOrNull { it.id == dialog.profileId } ?: return
-        _state.value = current.copy(saving = true)
+        _state.update { it.copy(saving = true) }
         operationScope.launch {
             val result = withContext(ioDispatcher) {
                 repository.delete(current.family, deleting.id)
             }
             result.onSuccess {
-                val fresh = _state.value
-                val profiles = fresh.profiles.filterNot { it.id == deleting.id }
-                    .sortedBy { it.name.lowercase() }
-                val deletedActive = deleting.id == fresh.activeProfileId
                 // Deleting the profile in use leaves none in use: the user
                 // picks the next one, so the controls never change by surprise.
-                val activeId = if (deletedActive) null else fresh.activeProfileId
-                if (deletedActive) repository.setActiveProfileId(fresh.family, NO_ACTIVE_PROFILE)
-                val destination = when (val manager = fresh.destination) {
-                    is CustomProfileDestination.Manager -> manager.copy(
-                        selectedId = manager.selectedId
-                            ?.takeIf { id -> profiles.any { it.id == id } }
-                            ?: activeId
-                            ?: profiles.firstOrNull()?.id
-                    )
-                    else -> fresh.destination
+                val latest = _state.value
+                if (deleting.id == latest.activeProfileId) {
+                    repository.setActiveProfileId(latest.family, NO_ACTIVE_PROFILE)
                 }
-                _state.value = fresh.copy(
-                    profiles = profiles,
-                    activeProfileId = activeId,
-                    destination = destination,
-                    dialog = CustomProfileDialog.None,
-                    saving = false
-                )
-            }.onFailure {
-                _state.value = _state.value.copy(
-                    dialog = CustomProfileDialog.Error(
-                        "Could not delete profile: ${it.message}"
-                    ),
-                    saving = false
-                )
+                _state.update { fresh ->
+                    val profiles = fresh.profiles.filterNot { it.id == deleting.id }
+                        .sortedBy { it.name.lowercase() }
+                    val activeId = fresh.activeProfileId.takeIf { it != deleting.id }
+                    val destination = when (val manager = fresh.destination) {
+                        is CustomProfileDestination.Manager -> manager.copy(
+                            selectedId = manager.selectedId
+                                ?.takeIf { id -> profiles.any { it.id == id } }
+                                ?: activeId
+                                ?: profiles.firstOrNull()?.id
+                        )
+                        else -> fresh.destination
+                    }
+                    fresh.copy(
+                        profiles = profiles,
+                        activeProfileId = activeId,
+                        destination = destination,
+                        dialog = CustomProfileDialog.None,
+                        saving = false
+                    )
+                }
+            }.onFailure { error ->
+                _state.update {
+                    it.copy(
+                        dialog = CustomProfileDialog.Error(
+                            "Could not delete profile: ${error.message}"
+                        ),
+                        saving = false
+                    )
+                }
             }
         }
     }
 
     fun showError(message: String) {
-        _state.value = _state.value.copy(dialog = CustomProfileDialog.Error(message))
+        _state.update { it.copy(dialog = CustomProfileDialog.Error(message)) }
     }
 
     /** "Make your own copy" chosen for a built-in: name the copy, then edit it. */
@@ -646,33 +675,32 @@ class CustomProfilesViewModel(
 
     private fun saveRename(renamed: CustomInputProfile) {
         val current = _state.value
-        _state.value = current.copy(saving = true)
+        val family = (current.dialog as? CustomProfileDialog.Name)?.family ?: current.family
+        _state.update { it.copy(saving = true) }
         operationScope.launch {
             val result = withContext(ioDispatcher) {
-                val family = (current.dialog as? CustomProfileDialog.Name)?.family
-                    ?: current.family
                 repository.save(family, renamed)
             }
             result.onSuccess {
-                val fresh = _state.value
-                _state.value = fresh.copy(
-                    profiles = fresh.profiles
-                        .map { if (it.id == renamed.id) renamed else it }
-                        .sortedBy { it.name.lowercase() },
-                    dialog = CustomProfileDialog.None,
-                    saving = false
-                )
-            }.onFailure {
-                val fresh = _state.value
-                val dialog = fresh.dialog as? CustomProfileDialog.Name
-                _state.value = fresh.copy(
-                    dialog = dialog?.copy(
-                        error = "Could not rename profile: ${it.message}"
-                    ) ?: CustomProfileDialog.Error(
-                        "Could not rename profile: ${it.message}"
-                    ),
-                    saving = false
-                )
+                _state.update { fresh ->
+                    fresh.copy(
+                        profiles = fresh.profiles
+                            .map { if (it.id == renamed.id) renamed else it }
+                            .sortedBy { it.name.lowercase() },
+                        dialog = CustomProfileDialog.None,
+                        saving = false
+                    )
+                }
+            }.onFailure { error ->
+                val message = "Could not rename profile: ${error.message}"
+                _state.update { fresh ->
+                    val dialog = fresh.dialog as? CustomProfileDialog.Name
+                    fresh.copy(
+                        dialog = dialog?.copy(error = message)
+                            ?: CustomProfileDialog.Error(message),
+                        saving = false
+                    )
+                }
             }
         }
     }
@@ -680,9 +708,11 @@ class CustomProfilesViewModel(
     private fun updateManager(
         transform: (CustomProfileDestination.Manager) -> CustomProfileDestination.Manager
     ) {
-        val current = _state.value
-        val manager = current.destination as? CustomProfileDestination.Manager ?: return
-        _state.value = current.copy(destination = transform(manager))
+        _state.update {
+            val manager = it.destination as? CustomProfileDestination.Manager
+                ?: return@update it
+            it.copy(destination = transform(manager))
+        }
     }
 
     private fun persistActive(family: AppleKeyboardFamily, profileId: String) {

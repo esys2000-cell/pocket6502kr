@@ -49,6 +49,12 @@ data class GameBookmark(
      * saves made before this was recorded.
      */
     val fullReturnMode: String? = null,
+    /**
+     * WORDS's word lists on when the state was saved, as
+     * [com.pocket6502.words.WordListChoice.serialize] gives them. Null for saves
+     * made before this was recorded.
+     */
+    val wordLists: String? = null,
     val appleModelId: Int? = null,
     val videoModeIndex: Int? = null,
     /** Shader catalogue id. Null for saves made before shaders existed. */
@@ -78,7 +84,13 @@ data class GameBookmark(
     /** Where that disk sits in the disk folder ("Games/x.dsk"), or null. */
     val bootPath: String? = null,
     /** File names of that game's disks, to tell its own disks from others. */
-    val gameDisks: List<String>? = null
+    val gameDisks: List<String>? = null,
+    /**
+     * The IIgs ROM the save was made on ([com.pocket6502.roms.IigsRom.label]:
+     * "03", "01"), so it loads on that ROM. Null for Apple II saves and
+     * IIgs saves from before this was recorded (they start on AUTO).
+     */
+    val iigsRom: String? = null
 ) {
     val thumbnailPath: String?
         get() = saveStatePath?.replaceAfterLast('.', "jpg")
@@ -396,6 +408,7 @@ class GameBookmarkManager(private val context: Context) {
         put("profileId", b.profileId ?: JSONObject.NULL)
         put("inputMode", b.inputMode ?: JSONObject.NULL)
         put("fullReturnMode", b.fullReturnMode ?: JSONObject.NULL)
+        b.wordLists?.let { put("wordLists", it) }
         put("appleModelId", b.appleModelId ?: JSONObject.NULL)
         put("videoModeIndex", b.videoModeIndex ?: JSONObject.NULL)
         put("videoShaderId", b.videoShaderId ?: JSONObject.NULL)
@@ -412,6 +425,7 @@ class GameBookmarkManager(private val context: Context) {
         b.bootDisk?.let { put("bootDisk", it) }
         b.bootPath?.let { put("bootPath", it) }
         b.gameDisks?.let { put("gameDisks", org.json.JSONArray(it)) }
+        b.iigsRom?.let { put("iigsRom", it) }
     }
 
     private fun decode(json: JSONObject) = GameBookmark(
@@ -434,6 +448,7 @@ class GameBookmarkManager(private val context: Context) {
         profileId = if (json.has("profileId") && !json.isNull("profileId")) json.getString("profileId") else null,
         inputMode = if (json.has("inputMode") && !json.isNull("inputMode")) json.getString("inputMode") else null,
         fullReturnMode = json.optStringOrNull("fullReturnMode"),
+        wordLists = json.optStringOrNull("wordLists"),
         appleModelId = if (json.has("appleModelId") && !json.isNull("appleModelId")) json.getInt("appleModelId") else null,
         videoModeIndex = if (json.has("videoModeIndex") && !json.isNull("videoModeIndex")) json.getInt("videoModeIndex") else null,
         videoShaderId = json.optStringOrNull("videoShaderId"),
@@ -449,7 +464,8 @@ class GameBookmarkManager(private val context: Context) {
         gameTitle = json.optStringOrNull("gameTitle"),
         bootDisk = json.optStringOrNull("bootDisk"),
         bootPath = json.optStringOrNull("bootPath"),
-        gameDisks = json.optJSONArray("gameDisks")?.let { a -> List(a.length()) { a.getString(it) } }
+        gameDisks = json.optJSONArray("gameDisks")?.let { a -> List(a.length()) { a.getString(it) } },
+        iigsRom = json.optStringOrNull("iigsRom")
     )
 
     private fun JSONObject.optStringOrNull(key: String): String? =

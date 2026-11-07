@@ -238,6 +238,23 @@ fun CommandMenuNote(text: String) {
     )
 }
 
+/**
+ * The drive pill's text: "T17", "T17 R", and with a 3.5" drive's [side]
+ * "T43·1 R". [mode] is the active drive's R / W / WP / S / - (or "").
+ */
+internal fun drivePillText(track: Int, side: Int?, mode: String): String = buildString {
+    append('T')
+    append(track.coerceIn(0, 99).toString().padStart(2, '0'))
+    if (side != null) {
+        append('·')
+        append(side)
+    }
+    if (mode.isNotEmpty()) {
+        append(' ')
+        append(mode)
+    }
+}
+
 @Composable
 internal fun DiskActivityChip(
     activity: DiskActivityUi,
@@ -288,14 +305,7 @@ internal fun DiskActivityChip(
             onTap = onDriveTap?.let { tap -> { tap(2) } }
         )
         Text(
-            text = buildString {
-                append('T')
-                append(activity.track.coerceIn(0, 99).toString().padStart(2, '0'))
-                if (mode.isNotEmpty()) {
-                    append(' ')
-                    append(mode)
-                }
-            },
+            text = drivePillText(activity.track, activity.side, mode),
             color = if (mode.isNotEmpty()) {
                 Pocket6502Colors.Phosphor
             } else {
@@ -380,18 +390,18 @@ private fun DriveLight(label: String, color: Color, writeProtected: Boolean, onT
 }
 
 /**
- * Shows the speed, e.g. "2X", when it isn't normal, so a speed left on from
- * an earlier session or restored by a save state doesn't go unnoticed.
- * Display only.
+ * A toolbar badge for something not normal that shouldn't go unnoticed: the
+ * speed ("2X", left on from an earlier session or restored by a save state)
+ * or a captured mouse ("MOUSE"). Display only.
  */
 @Composable
-internal fun SpeedBadge(label: String) {
+internal fun ToolbarBadge(label: String, contentDescription: String) {
     Box(
         modifier = Modifier
             .fillMaxHeight()
             .background(Pocket6502Colors.Amber, RoundedCornerShape(6.dp))
             .padding(horizontal = 6.dp)
-            .semantics { contentDescription = "Speed $label" },
+            .semantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center
     ) {
         Text(

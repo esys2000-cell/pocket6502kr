@@ -21,8 +21,9 @@ import androidx.compose.ui.unit.dp
 import com.pocket6502.core.EmulatorUiState
 import com.pocket6502.core.HapticsUi
 import com.pocket6502.input.TouchHaptics
-import com.pocket6502.core.EmulatorViewModel
+import com.pocket6502.core.AppleModel
 import com.pocket6502.core.InputMode
+import com.pocket6502.core.MachineSpeeds
 import com.pocket6502.core.SessionOnStart
 import com.pocket6502.core.VideoMode
 import com.pocket6502.core.ShaderCatalog
@@ -136,6 +137,8 @@ fun EmulatorToolbar(
                         onSetAudioMuted = actions.system.onSetAudioMuted,
                         onSelectSpeakerVolume = actions.system.onSelectSpeakerVolume,
                         onSelectMockingboardVolume = actions.system.onSelectMockingboardVolume,
+                        onSetMockingboard = { showSystemMenu = false; actions.system.onSetMockingboard(it) },
+                        onShowAudio = actions.system.onShowAudio,
                         onSelectModel = { showSystemMenu = false; actions.system.onSelectModel(it) },
                         onShowRoms = { showSystemMenu = false; actions.system.onShowRoms() }
                     )
@@ -282,6 +285,9 @@ fun EmulatorToolbar(
                     ViewMenuContent(
                         page = viewMenuPage,
                         videoMode = emuState.videoMode,
+                        hasVideoModes = emuState.appleModel.hasVideoModes,
+                        hasBorder = emuState.appleModel.hasBorder,
+                        showBorder = emuState.showBorder,
                         videoShader = emuState.videoShader,
                         shaderSettingPercents = emuState.shaderSettingPercents,
                         gameViewportUnlocked = gameViewportUnlocked,
@@ -290,6 +296,7 @@ fun EmulatorToolbar(
                         onViewportToggle = { showViewMenu = false; actions.view.onViewportToggle() },
                         onViewportMax = { showViewMenu = false; actions.view.onViewportMax() },
                         onSelectVideoMode = { showViewMenu = false; viewMenuPage = ViewMenuPage.ROOT; actions.view.onSelectVideoMode(it) },
+                        onSetShowBorder = actions.view.onSetShowBorder,
                         onSelectVideoShader = actions.view.onSelectVideoShader,
                         onShaderSettingChange = actions.view.onShaderSettingChange,
                         onResetShaderSettings = actions.view.onResetShaderSettings
@@ -336,10 +343,16 @@ fun EmulatorToolbar(
 
         Spacer(modifier = Modifier.width(8.dp))
         // The paste bar already explains the temporary top speed.
-        if (emuState.speedPercent != 100 && emuState.paste == null) {
+        if (emuState.speedPercent != MachineSpeeds.STOCK_PERCENT && emuState.paste == null) {
+            val speed = emuState.appleModel.speeds.label(emuState.speedPercent)
             Box(Modifier.fillMaxHeight().hintTarget(HintTarget.SPEED_BADGE)) {
-                SpeedBadge(label = formatSpeed(emuState.speedPercent))
+                ToolbarBadge(label = speed, contentDescription = "Speed $speed")
             }
+            Spacer(modifier = Modifier.width(6.dp))
+        }
+        // A real mouse captured for the machine: Android's arrow is gone, this says why.
+        if (emuState.mouse.captured) {
+            ToolbarBadge(label = "MOUSE", contentDescription = "Mouse captured for the game")
             Spacer(modifier = Modifier.width(6.dp))
         }
         // Next to the drives: in SPLIT, CONTROLLER or TOUCHSCREEN it pulls FULL down, and then
@@ -477,6 +490,18 @@ private fun FixedRowsAroundList(
 /** One disk row, so the list never disappears on a very short screen. */
 private val MIN_LIST_HEIGHT = 48.dp
 
+// The IIgs's Mockingboard (KEGS's, in slot 4). On a IIgs every interrupt
+// goes through the ROM first, and some Apple II games' Mockingboard music
+// doesn't expect it (KEGS/doc/README.a2.compatibility.txt). On a real IIgs
+// too, so switching it on warns rather than anything being fixed.
+internal const val MOCKINGBOARD_IIGS_WARNING =
+    "The IIgs restarts with a Mockingboard in slot 4, in place of its mouse port. " +
+        "IIgs programs can still use the mouse, but Apple II programs that need one " +
+        "through slot 4 won't find it.\n\n" +
+        "Some Apple II games don't work with a Mockingboard on a IIgs, for example " +
+        "Ultima IV and V. Real IIgs machines have the same problem. If a game crashes " +
+        "or hangs, switch the Mockingboard off, or play the game on the IIe instead."
+
 @Composable
 private fun SystemMenuContent(
     page: SystemMenuPage,
@@ -488,6 +513,8 @@ private fun SystemMenuContent(
     onSetAudioMuted: (Boolean) -> Unit,
     onSelectSpeakerVolume: (Int) -> Unit,
     onSelectMockingboardVolume: (Int) -> Unit,
+    onSetMockingboard: (Boolean) -> Unit,
+    onShowAudio: () -> Unit,
     onSelectModel: (Int) -> Unit,
     onShowRoms: () -> Unit
 ) {
@@ -498,13 +525,17 @@ private fun SystemMenuContent(
             CommandMenuItem("POWER OFF", enabled = emuState.emuRunning) { onPowerOff() }
             CommandMenuItem(
                 label = "SPEED",
-                value = formatSpeed(emuState.speedPercent),
+                value = emuState.appleModel.speeds.label(emuState.speedPercent),
                 opensPage = true
             ) { onPageChange(SystemMenuPage.SPEED) }
             CommandMenuItem(
                 label = "AUDIO",
-                value = if (emuState.audioMuted) "MUTED"
-                else "S ${emuState.speakerVolumePercent}%  MB ${emuState.mockingboardVolumePercent}%",
+                value = when {
+                    emuState.audioMuted -> "MUTED"
+                    emuState.hasMockingboard ->
+                        "S ${emuState.speakerVolumePercent}%  MB ${emuState.mockingboardVolumePercent}%"
+                    else -> "${emuState.speakerVolumePercent}%"
+                },
                 opensPage = true
             ) { onPageChange(SystemMenuPage.AUDIO) }
             CommandMenuItem(
@@ -524,7 +555,7 @@ private fun SystemMenuContent(
             CommandMenuItem("<  SYSTEM") { onPageChange(SystemMenuPage.ROOT) }
             emuState.speedPresets.forEach { percent ->
                 CommandMenuItem(
-                    label = formatSpeed(percent),
+                    label = emuState.appleModel.speeds.label(percent),
                     value = if (percent == emuState.speedPercent) "ACTIVE" else ""
                 ) { onSelectSpeed(percent) }
             }
@@ -540,15 +571,45 @@ private fun SystemMenuContent(
                 value = emuState.speakerVolumePercent,
                 onValueChange = onSelectSpeakerVolume
             )
-            CommandMenuSlider(
-                label = "MOCKINGBOARD",
-                value = emuState.mockingboardVolumePercent,
-                onValueChange = onSelectMockingboardVolume
-            )
+            val switched = emuState.appleModel.mockingboard == AppleModel.Mockingboard.CONTROL_PANEL
+            if (switched) {
+                LaunchedEffect(Unit) { onShowAudio() }
+                // Slot 4: the IIgs's mouse port, or Your Card (the Mockingboard).
+                // Known once a IIgs has run; switching restarts it.
+                val on = emuState.mockingboardOn
+                // Switching it on asks first: some games fail with it (below).
+                var confirmOn by remember { mutableStateOf(false) }
+                CommandMenuItem(
+                    label = "MOCKINGBOARD",
+                    value = when (on) {
+                        true -> "ON"
+                        false -> "OFF"
+                        null -> "START THE IIgs FIRST"
+                    },
+                    enabled = on != null
+                ) { if (on == true) onSetMockingboard(false) else confirmOn = true }
+                if (confirmOn) {
+                    ConfirmDialog(
+                        title = "MOCKINGBOARD ON?",
+                        message = MOCKINGBOARD_IIGS_WARNING,
+                        confirmLabel = "SWITCH ON",
+                        onConfirm = { confirmOn = false; onSetMockingboard(true) },
+                        onDismiss = { confirmOn = false }
+                    )
+                }
+            }
+            if (emuState.hasMockingboard) {
+                CommandMenuSlider(
+                    // Under the IIgs's ON / OFF row, which says MOCKINGBOARD.
+                    label = if (switched) "MB VOLUME" else "MOCKINGBOARD",
+                    value = emuState.mockingboardVolumePercent,
+                    onValueChange = onSelectMockingboardVolume
+                )
+            }
         }
         SystemMenuPage.MODEL -> {
             CommandMenuItem("<  SYSTEM") { onPageChange(SystemMenuPage.ROOT) }
-            EmulatorViewModel.APPLE_MODEL_OPTIONS.forEach { model ->
+            AppleModel.entries.forEach { model ->
                 CommandMenuItem(
                     label = model.label,
                     value = if (model == emuState.appleModel) "ACTIVE" else ""
@@ -681,6 +742,11 @@ private fun HapticsMenuPage(
 private fun ViewMenuContent(
     page: ViewMenuPage,
     videoMode: VideoMode,
+    /** False on the IIgs, which has no CRT colour modes: VIDEO is left out. */
+    hasVideoModes: Boolean,
+    /** True on the IIgs ([com.pocket6502.core.AppleModel.hasBorder]): BORDER is offered. */
+    hasBorder: Boolean,
+    showBorder: Boolean,
     videoShader: ShaderSpec,
     shaderSettingPercents: Map<String, Int>,
     gameViewportUnlocked: Boolean,
@@ -690,6 +756,7 @@ private fun ViewMenuContent(
     onViewportToggle: () -> Unit,
     onViewportMax: () -> Unit,
     onSelectVideoMode: (Int) -> Unit,
+    onSetShowBorder: (Boolean) -> Unit,
     onSelectVideoShader: (String) -> Unit,
     onShaderSettingChange: (key: String, percent: Int) -> Unit,
     onResetShaderSettings: (shaderId: String) -> Unit
@@ -706,11 +773,20 @@ private fun ViewMenuContent(
                 enabled = viewportAdjustable
             ) { onViewportToggle() }
             CommandMenuItem("MAX VIEWPORT", enabled = viewportAdjustable) { onViewportMax() }
-            CommandMenuItem(
-                label = "VIDEO",
-                value = videoMode.label,
-                opensPage = true
-            ) { onPageChange(ViewMenuPage.VIDEO) }
+            if (hasVideoModes) {
+                CommandMenuItem(
+                    label = "VIDEO",
+                    value = videoMode.label,
+                    opensPage = true
+                ) { onPageChange(ViewMenuPage.VIDEO) }
+            }
+            // A toggle: the menu stays open, so the change is seen behind it.
+            if (hasBorder) {
+                CommandMenuItem(
+                    label = "BORDER",
+                    value = if (showBorder) "SHOW" else "HIDE"
+                ) { onSetShowBorder(!showBorder) }
+            }
             CommandMenuItem(
                 label = "SHADER",
                 value = videoShader.shortLabel,
@@ -757,10 +833,4 @@ private fun ViewMenuContent(
             }
         }
     }
-}
-
-internal fun formatSpeed(percent: Int): String {
-    val value = percent / 100f
-    return if (value == value.toLong().toFloat()) "${value.toLong()}X"
-    else "${"%.1f".format(value)}X"
 }

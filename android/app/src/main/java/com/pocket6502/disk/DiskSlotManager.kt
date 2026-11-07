@@ -85,17 +85,7 @@ class DiskSlotManager(private val context: Context) {
     }
 
     fun cacheFileForDrive(drive: Int, fileName: String): File =
-        File(context.filesDir, "${prefixFor(drive)}_cache.${safeExtension(fileName)}")
-
-    /**
-     * The extension used in working-copy names. Only a supported one, so a
-     * file name can never point the copy outside app storage.
-     */
-    private fun safeExtension(fileName: String): String {
-        val extension = fileName.substringAfterLast('.', "").lowercase()
-        require(extension in SUPPORTED_EXTENSIONS) { "Unsupported disk type: $fileName" }
-        return extension
-    }
+        File(context.filesDir, "${prefixFor(drive)}_cache.${workingExtension(fileName)}")
 
     /**
      * Copies the user's file into the drive's working copy and makes it the
@@ -124,7 +114,7 @@ class DiskSlotManager(private val context: Context) {
      * the storage reports a size, and while copying in case it doesn't).
      */
     fun stageFromUri(uri: Uri, drive: Int, fileName: String): StagedDisk {
-        val staging = File(context.filesDir, "${prefixFor(drive)}_incoming.${safeExtension(fileName)}")
+        val staging = File(context.filesDir, "${prefixFor(drive)}_incoming.${workingExtension(fileName)}")
         val reported = reportedSize(uri)
         if (reported != null && reported > MAX_DISK_BYTES) throw DiskTooLargeException(fileName)
         val input = try {
@@ -212,9 +202,31 @@ class DiskSlotManager(private val context: Context) {
     }
 
     /**
+     * Moves the disk in [from] to the empty drive [to], working copy, WRITE
+     * PROTECT and all, so nothing it wrote is lost and it still writes back
+     * to the user's file. Only while the emulator isn't running. False if
+     * [from] is empty or [to] isn't.
+     */
+    fun moveDisk(from: Int, to: Int): Boolean = synchronized(lock) {
+        val slot = slots[from] ?: return@synchronized false
+        if (slots.containsKey(to)) return@synchronized false
+        val outFile = cacheFileForDrive(to, slot.fileName)
+        if (slot.cacheFile.exists() && !slot.cacheFile.renameTo(outFile)) {
+            slot.cacheFile.inputStream().use { input ->
+                writeFileAtomically(outFile) { output -> input.copyTo(output) }
+            }
+            slot.cacheFile.delete()
+        }
+        slots.remove(from)
+        slots[to] = Slot(slot.fileName, slot.sourceUri, outFile, slot.mountId, slot.syncedHash, slot.folderPath)
+            .also { it.writeProtect = slot.writeProtect }
+        true
+    }
+
+    /**
      * Copies the working copy to the user's file if the game changed it.
      * Never call this while the emulator can write to the working copy: pause
-     * it and call [com.pocket6502.core.EmulatorBridge.nativeFlushDisks], or eject
+     * it and call [com.pocket6502.core.EmulatorBridgeApi.nativeFlushDisks], or eject
      * or stop first.
      */
     fun writeBack(drive: Int): WriteBackResult {
@@ -260,10 +272,7 @@ class DiskSlotManager(private val context: Context) {
         null
     }
 
-    fun isSupportedExtension(fileName: String): Boolean {
-        val ext = fileName.substringAfterLast('.', "").lowercase()
-        return ext in SUPPORTED_EXTENSIONS
-    }
+    fun isSupportedExtension(fileName: String): Boolean = DiskFormats.isDisk(fileName)
 
     // --- internals ---
 
@@ -301,10 +310,24 @@ class DiskSlotManager(private val context: Context) {
         const val DRIVE_2 = 2
         const val DRIVE_HD = 7
 
+        /** Every drive: D1, D2 and the hard disk. */
+        val DRIVES = listOf(DRIVE_1, DRIVE_2, DRIVE_HD)
+
         const val RESCUE_DIR = "unsaved_disks"
 
-        val SUPPORTED_EXTENSIONS = setOf("dsk", "do", "po", "nib", "woz", "2mg", "hdv", "zip", "gz")
-        val HD_EXTENSIONS = setOf("hdv")
+        /**
+         * The extension used in working-copy names. Only a supported one, so a
+         * file name can never point the copy outside app storage. A `.gz`
+         * keeps the disk's own extension before it ("dsk.gz"): both emulators
+         * tell what's inside a `.gz` only from that.
+         */
+        fun workingExtension(fileName: String): String {
+            val extension = DiskFormats.extension(fileName)
+            require(extension in DiskFormats.DISKS) { "Unsupported disk type: $fileName" }
+            if (extension != "gz") return extension
+            val inner = DiskFormats.extension(fileName.dropLast(3))
+            return if (inner in DiskFormats.IMAGES) "$inner.gz" else extension
+        }
 
         /**
          * Largest disk file read in: the emulator's own limit is a 32 MB hard

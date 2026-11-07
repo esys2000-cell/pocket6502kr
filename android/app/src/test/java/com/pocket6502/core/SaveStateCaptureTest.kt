@@ -15,37 +15,25 @@ class SaveStateCaptureTest {
     @get:Rule
     val tmp = TemporaryFolder()
 
-    private inner class FakeStore : SaveStateStore {
-        val disks = mutableMapOf<Int, File>()
-        var snapshotFails = false
-        var pruned = false
-        override fun saveStatePathFor(id: String) = File(tmp.root, "$id.aws.yaml").path
-        override fun thumbnailPathFor(id: String) = File(tmp.root, "$id.jpg").path
-        override fun cachedDisk(drive: Int) = disks[drive]
-        override fun storeDiskSnapshot(disk: File): String {
-            if (snapshotFails) error("no space")
-            return "hash-" + disk.name
-        }
-        override fun pruneDiskSnapshots() { pruned = true }
-        override fun sourceUri(drive: Int) = disks[drive]?.let { "content://games/${it.name}" }
-        override fun fileName(drive: Int) = disks[drive]?.name
-        override fun folderPath(drive: Int) = disks[drive]?.let { "Games/${it.name}" }
-        val protectedDrives = mutableSetOf<Int>()
-        override fun isWriteProtected(drive: Int) = drive in protectedDrives
-        override fun writeThumbnail(frame: IntArray?, path: String) { File(path).writeText("jpg") }
+    private val drives = FakeDrives()
+    private val files by lazy { FakeSaveFiles(tmp.root) }
+    private val capture by lazy { SaveStateCapture(drives, files) }
+
+    /** [file] (a real file in [tmp]) is the working copy in [drive]. */
+    private fun inDrive(drive: Int, file: File) {
+        drives.insert(drive, file.name, "Games/${file.name}")
+        drives.workingCopies[drive] = file
     }
 
-    private val store = FakeStore()
-    private val capture = SaveStateCapture(store)
-    private val settings = SavedSettings(3, 1, "crt", 200, 40, 60, true)
+    private val settings = SavedSettings(3, null, 1, "crt", 200, 40, 60, true)
     private val controls = SavedControls("p1", "TOUCHSCREEN", 0.8f)
 
-    private fun stateWritten(id: String) = File(store.saveStatePathFor(id)).apply { writeText("state") }
+    private fun stateWritten(id: String) = File(files.saveStatePathFor(id)).apply { writeText("state") }
 
     @Test
     fun aSaveRecordsTheDrivesSettingsAndGame() {
-        store.disks[DiskSlotManager.DRIVE_1] = tmp.newFile("Bandits.dsk")
-        store.disks[DiskSlotManager.DRIVE_HD] = tmp.newFile("Nox.hdv")
+        inDrive(DiskSlotManager.DRIVE_1, tmp.newFile("Bandits.dsk"))
+        inDrive(DiskSlotManager.DRIVE_HD, tmp.newFile("Nox.hdv"))
         stateWritten("a")
         val game = RunningGame("Nox Archaist", "Nox.hdv", "Games/Nox.hdv", setOf("Nox.hdv"))
         val r = capture.finish("a", null, game, settings, controls, hidden = false, now = 42L)
@@ -68,9 +56,9 @@ class SaveStateCaptureTest {
 
     @Test
     fun aSaveRecordsWriteProtectPerDrive() {
-        store.disks[DiskSlotManager.DRIVE_1] = tmp.newFile("Ultima V.dsk")
-        store.disks[DiskSlotManager.DRIVE_2] = tmp.newFile("Ultima V Britannia.dsk")
-        store.protectedDrives += DiskSlotManager.DRIVE_2
+        inDrive(DiskSlotManager.DRIVE_1, tmp.newFile("Ultima V.dsk"))
+        inDrive(DiskSlotManager.DRIVE_2, tmp.newFile("Ultima V Britannia.dsk"))
+        drives.setWriteProtected(DiskSlotManager.DRIVE_2, true)
         stateWritten("w")
         val b = (capture.finish("w", null, null, settings, controls, hidden = false) as SaveStateCapture.Result.Saved).bookmark
         assertFalse(b.diskWriteProtected)
@@ -79,7 +67,7 @@ class SaveStateCaptureTest {
 
     @Test
     fun aSaveWithTheKeyboardPulledDownRecordsWhereItGoesBack() {
-        store.disks[DiskSlotManager.DRIVE_1] = tmp.newFile("Ultima V.dsk")
+        inDrive(DiskSlotManager.DRIVE_1, tmp.newFile("Ultima V.dsk"))
         stateWritten("u")
         val pulledDown = SavedControls("p1", "FULL_KEYBOARD", 0.8f, fullReturnMode = "TOUCHSCREEN")
         val r = capture.finish("u", null, null, settings, pulledDown, hidden = false, now = 7L)
@@ -87,6 +75,15 @@ class SaveStateCaptureTest {
         assertEquals("FULL_KEYBOARD", b.inputMode)
         assertEquals("TOUCHSCREEN", b.fullReturnMode)
         assertEquals("p1", b.profileId)
+    }
+
+    @Test
+    fun aSaveRecordsWordsListsThatWereOn() {
+        inDrive(DiskSlotManager.DRIVE_1, tmp.newFile("Zork I.dsk"))
+        stateWritten("z")
+        val words = SavedControls("p1", "WORDS", 1f, wordLists = "english,dos33")
+        val b = (capture.finish("z", null, null, settings, words, hidden = false) as SaveStateCapture.Result.Saved).bookmark
+        assertEquals("english,dos33", b.wordLists)
     }
 
     @Test
@@ -105,19 +102,19 @@ class SaveStateCaptureTest {
         stateWritten("c")
         val r = capture.finish("c", null, null, settings, controls, hidden = false)
         assertEquals("No disk loaded", (r as SaveStateCapture.Result.Failed).message)
-        assertFalse(File(store.saveStatePathFor("c")).exists())
-        assertFalse(File(store.thumbnailPathFor("c")).exists())
+        assertFalse(File(files.saveStatePathFor("c")).exists())
+        assertFalse(File(files.thumbnailPathFor("c")).exists())
     }
 
     @Test
     fun aDiskCopyThatFailsLeavesNoFilesAndPrunesCopies() {
-        store.disks[DiskSlotManager.DRIVE_1] = tmp.newFile("Karateka.dsk")
-        store.snapshotFails = true
+        inDrive(DiskSlotManager.DRIVE_1, tmp.newFile("Karateka.dsk"))
+        files.storeFails = true
         stateWritten("d")
         val r = capture.finish("d", null, null, settings, controls, hidden = false)
         assertEquals("Could not save the disk: no space", (r as SaveStateCapture.Result.Failed).message)
-        assertFalse(File(store.saveStatePathFor("d")).exists())
-        assertFalse(File(store.thumbnailPathFor("d")).exists())
-        assertTrue(store.pruned)
+        assertFalse(File(files.saveStatePathFor("d")).exists())
+        assertFalse(File(files.thumbnailPathFor("d")).exists())
+        assertTrue(files.pruned)
     }
 }

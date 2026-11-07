@@ -27,8 +27,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.pocket6502.BuildConfig
+import com.pocket6502.core.AppleModel
 import com.pocket6502.core.EmulatorUiState
 import com.pocket6502.core.EmulatorViewModel
+import com.pocket6502.core.RomScreen
 import com.pocket6502.custominput.ControllerFoundDialog
 import com.pocket6502.custominput.CustomProfileDestination
 import com.pocket6502.custominput.CustomProfileDialogs
@@ -37,8 +39,9 @@ import com.pocket6502.custominput.CustomProfilesUiState
 import com.pocket6502.custominput.CustomProfilesViewModel
 import com.pocket6502.custominput.ProfileNameAction
 import com.pocket6502.disk.DiskBrowserViewModel
-import com.pocket6502.input.AppleKeyboardFamily
+import com.pocket6502.roms.RomSetupModel
 import com.pocket6502.roms.RomSetupOverlay
+import com.pocket6502.ui.components.ConfirmDialog
 import com.pocket6502.ui.components.SlideOverlay
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
@@ -135,14 +138,15 @@ internal fun ScreenOverlays(
             runCatching {
                 context.contentResolver.takePersistableUriPermission(treeUri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            emulator.importRomFolder(treeUri)
+            emulator.importRomFolder(treeUri.toString())
         }
     }
     SlideOverlay(visible = emuState.showRomSetup) {
         RomSetupOverlay(
+            models = AppleModel.entries.map { RomSetupModel(it.nativeId, it.label) },
             statuses = emuState.romStatuses,
             bundledRomsAvailable = BuildConfig.BUNDLED_ROMS,
-            folderLabel = emuState.romFolderUri?.lastPathSegment?.let { segment ->
+            folderLabel = emuState.romFolder?.let { Uri.parse(it).lastPathSegment }?.let { segment ->
                 segment.substringAfter(':', segment)
             }?.ifEmpty { null },
             busy = emuState.romSetupBusy,
@@ -153,7 +157,7 @@ internal fun ScreenOverlays(
                 romFolderPicker.launch(null)
             },
             onRescan = {
-                val selected = emuState.romFolderUri
+                val selected = emuState.romFolder
                 if (selected == null) {
                     emulator.showRomSetup("Select a ROM folder first.")
                 } else {
@@ -179,7 +183,7 @@ internal fun ScreenOverlays(
     emulator.pastePreview?.let { text ->
         PasteDialog(
             clipboardText = text,
-            uppercaseByDefault = emuState.keyboardFamily == AppleKeyboardFamily.APPLE_II,
+            uppercaseByDefault = !emuState.keyboardFamily.hasLowerCase,
             onPaste = { prepared ->
                 emulator.pastePreview = null
                 if (!emulator.startPaste(prepared)) {
@@ -194,6 +198,23 @@ internal fun ScreenOverlays(
     // long disk names wrap cleanly and the message goes away when read.
     if (emuState.errorMsg.isNotEmpty() && saveStates.pendingRollback == null) {
         MessageDialog(message = emuState.errorMsg, onDismiss = emulator::dismissError)
+    }
+    // A IIgs game needs GS/OS: choosing the System disk starts it again with
+    // it. One popup at a time: it waits for any OK above.
+    val systemDiskQuestion = emuState.iigsSystemDiskQuestion?.takeIf { emuState.errorMsg.isEmpty() }
+    systemDiskQuestion?.let { question ->
+        ConfirmDialog(
+            title = "IIgs SYSTEM DISK",
+            message = question,
+            confirmLabel = "CHOOSE DISK",
+            cancelLabel = "START WITHOUT",
+            titleColor = Pocket6502Colors.PhosphorBright,
+            onConfirm = {
+                emulator.dismissIigsSystemDiskQuestion()
+                diskBrowser.openToChoose(DiskBrowserViewModel.Purpose.IIGS_SYSTEM_DISK)
+            },
+            onDismiss = emulator::dismissIigsSystemDiskQuestion
+        )
     }
 }
 

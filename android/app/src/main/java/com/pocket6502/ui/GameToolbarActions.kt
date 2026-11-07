@@ -2,6 +2,7 @@ package com.pocket6502.ui
 
 import android.content.Context
 import com.pocket6502.core.EmulatorViewModel
+import com.pocket6502.core.GameSaves
 import com.pocket6502.core.InputMode
 import com.pocket6502.custominput.CustomProfilesViewModel
 import com.pocket6502.disk.DiskBrowserViewModel
@@ -45,10 +46,15 @@ internal fun gameToolbarActions(
                 releaseHeld()
                 emulator.powerOff()
             },
-            onSelectSpeed = emulator::selectSpeed,
-            onSetAudioMuted = emulator::setAudioMuted,
-            onSelectSpeakerVolume = emulator::selectSpeakerVolume,
-            onSelectMockingboardVolume = emulator::selectMockingboardVolume,
+            onSelectSpeed = emulator.machineSettings::selectSpeed,
+            onSetAudioMuted = emulator.machineSettings::setAudioMuted,
+            onSelectSpeakerVolume = emulator.machineSettings::selectSpeakerVolume,
+            onSelectMockingboardVolume = emulator.machineSettings::selectMockingboardVolume,
+            onSetMockingboard = { on ->
+                releaseHeld()
+                emulator.setMockingboard(on)
+            },
+            onShowAudio = emulator::readMockingboard,
             onSelectModel = { modelId ->
                 releaseHeld()
                 emulator.selectAppleModel(modelId)
@@ -60,7 +66,7 @@ internal fun gameToolbarActions(
                 val controls = play.savedControls(gameViewport.gameViewportScale)
                 scope.launch {
                     val result = emulator.bookmarkCurrentGame(controls)
-                    context.toast(result.message, long = result is EmulatorViewModel.BookmarkResult.Error)
+                    context.toast(result.message, long = result is GameSaves.BookmarkResult.Error)
                 }
             },
             onLoad = { saveStates.showAll() },
@@ -69,16 +75,16 @@ internal fun gameToolbarActions(
                 // screen now becomes the picture of the running game's card:
                 // the game last booted, not whatever disk was swapped into D1.
                 val tree = diskBrowser.folderUri
-                val slots = emulator.diskSlots
-                val path = emulator.state.value.runningGame?.bootPath
-                    ?: slots.folderPath(DiskSlotManager.DRIVE_1)
-                    ?: slots.folderPath(DiskSlotManager.DRIVE_HD)
+                val drives = emulator.state.value
+                val path = drives.runningGame?.bootPath
+                    ?: drives.driveFolderPaths[DiskSlotManager.DRIVE_1]
+                    ?: drives.driveFolderPaths[DiskSlotManager.DRIVE_HD]
                 scope.launch {
                     val message = if (tree == null || path == null) {
                         "This disk isn't in your disk folder"
                     } else {
                         diskBrowser.library.setPicture(tree, path) { file ->
-                            emulator.saveScreenPicture(file.path)
+                            emulator.screen.savePicture(file.path)
                         }
                     }
                     context.toast(message)
@@ -101,18 +107,19 @@ internal fun gameToolbarActions(
                 val text = context.clipboardText()
                 if (text == null) context.toast("The clipboard has no text to paste.") else showPastePreview(text)
             },
-            onSetHapticsEnabled = emulator::setHapticsEnabled,
-            onSetHapticStrength = emulator::setHapticStrength,
-            onSetHapticLength = emulator::setHapticLength,
-            onTestHaptic = emulator::testHaptic
+            onSetHapticsEnabled = emulator.haptics::setEnabled,
+            onSetHapticStrength = emulator.haptics::setStrength,
+            onSetHapticLength = emulator.haptics::setLength,
+            onTestHaptic = emulator.haptics::test
         ),
         view = ViewActions(
             onViewportToggle = { gameViewport.gameViewportUnlocked = !gameViewport.gameViewportUnlocked },
             onViewportMax = { gameViewport.gameViewportScale = 1f },
-            onSelectVideoMode = emulator::selectVideoMode,
-            onSelectVideoShader = emulator::selectVideoShader,
-            onShaderSettingChange = emulator::setShaderSettingPercent,
-            onResetShaderSettings = emulator::resetShaderSettings
+            onSelectVideoMode = emulator.machineSettings::selectVideoMode,
+            onSetShowBorder = emulator.machineSettings::setShowBorder,
+            onSelectVideoShader = emulator.machineSettings::selectVideoShader,
+            onShaderSettingChange = emulator.machineSettings::setShaderSettingPercent,
+            onResetShaderSettings = emulator.machineSettings::resetShaderSettings
         ),
         drives = DriveActions(
             onDriveTap = drives::tap,

@@ -10,6 +10,7 @@ import java.io.File
 class BuiltInProfilesTest {
     private val iie = AppleKeyboardFamily.APPLE_IIE
     private val ii = AppleKeyboardFamily.APPLE_II
+    private val iigs = AppleKeyboardFamily.APPLE_IIGS
 
     @Test
     fun eachFileIsListedOnlyForItsOwnMachine() {
@@ -74,13 +75,15 @@ class BuiltInProfilesTest {
         "game-zaxxon",
         "game-zaxxon-ii",
         "game-controller",
-        "game-controller-ii"
+        "game-controller-ii",
+        "game-controller-gs",
+        "game-mouse-gs"
     )
 
     /** The Gamepad built-ins carry exactly the app's default controller map. */
     @Test
     fun theGamepadBuiltInsHoldTheDefaultMap() {
-        listOf("controller.json" to iie, "controller-ii.json" to ii).forEach { (name, family) ->
+        listOf("controller.json" to iie, "controller-ii.json" to ii, "controller-gs.json" to iigs).forEach { (name, family) ->
             val file = bundledFiles().first { it.name == name }
             val (fileFamily, profile) = BuiltInProfiles.parse(file.readText())
             assertEquals(name, family, fileFamily)
@@ -134,11 +137,9 @@ class BuiltInProfilesTest {
 
     private fun key(id: String, action: String) = CustomControl(
         id = id,
-        type = CustomControlType.KEY,
         side = CustomSide.LEFT,
         bounds = LogicalBounds(1f, 1f, 4f, 3f),
-        text = action,
-        action = action
+        settings = ControlSettings.Key(action, text = action)
     )
 
     private fun bundledFiles(): List<File> {

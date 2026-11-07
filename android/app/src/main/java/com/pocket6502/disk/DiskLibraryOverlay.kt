@@ -52,6 +52,18 @@ import com.pocket6502.disk.library.FolderEntry
 import com.pocket6502.disk.library.CloseButton
 import com.pocket6502.disk.library.SmallButton
 
+/**
+ * The IIgs System disk's row under the drives (IIGS_DESIGN.md section 7):
+ * [diskName] (null: none chosen), whether it's [missing], and what tapping
+ * the row (choose one) and its eject (forget it) do.
+ */
+class SystemDiskRow(
+    val diskName: String?,
+    val missing: Boolean,
+    val onChoose: () -> Unit,
+    val onClear: () -> Unit
+)
+
 @Composable
 fun DiskLibrary(
     diskFolderFiles: List<FolderEntry>,
@@ -75,7 +87,16 @@ fun DiskLibrary(
     onRefreshFolder: () -> Unit,
     onDismiss: () -> Unit,
     /** The game grid (null shows only the file list, as before). */
-    gameGrid: (@Composable (Modifier, onShowList: () -> Unit) -> Unit)? = null
+    gameGrid: (@Composable (Modifier, onShowList: () -> Unit) -> Unit)? = null,
+    /** The IIgs's GS/OS row under the drives; null on other models. */
+    systemDisk: SystemDiskRow? = null,
+    /**
+     * Set when the browser is open to choose a disk for something other than
+     * a drive (the IIgs System disk): what to say in place of the drives,
+     * with CANCEL ([onCancelChoosing]).
+     */
+    choosingFor: String? = null,
+    onCancelChoosing: () -> Unit = {}
 ) {
     var downloadMode by remember { mutableStateOf(false) }
     var showAsimov by remember { mutableStateOf(false) }
@@ -97,7 +118,7 @@ fun DiskLibrary(
     fun badgeColor(ext: String): Color = when (ext) {
         "hdv" -> Pocket6502Colors.DiskHdv
         "woz" -> Pocket6502Colors.DiskWoz
-        "2mg" -> Pocket6502Colors.Disk2mg
+        "2mg", "2img" -> Pocket6502Colors.Disk2mg
         "nib" -> Pocket6502Colors.DiskNib
         "zip", "gz" -> Pocket6502Colors.DiskZip
         else -> Pocket6502Colors.DiskOther
@@ -152,33 +173,56 @@ fun DiskLibrary(
                         .weight(1f)
                         .verticalScroll(rememberScrollState())
                 ) {
-                    Text(
-                        text = "DRIVES",
-                        color = Pocket6502Colors.PhosphorBright,
-                        fontSize = 10.sp,
-                        fontFamily = Pocket6502FontFamily,
-                        fontWeight = FontWeight.Bold
-                    )
-                    // The target drive is for the plain list only. In the grid,
-                    // drives are chosen on the game page (D1 / D2 / HD buttons),
-                    // so the rows just show what's in each drive, with eject.
-                    if (!gridMode) {
-                        Spacer(modifier = Modifier.height(4.dp))
+                    if (choosingFor != null) {
                         Text(
-                            text = "TAP DRIVE TO SELECT TARGET",
-                            color = Pocket6502Colors.PhosphorMuted,
-                            fontSize = 9.sp,
-                            fontFamily = Pocket6502FontFamily
+                            text = choosingFor,
+                            color = Pocket6502Colors.PhosphorBright,
+                            fontSize = 12.sp,
+                            fontFamily = Pocket6502FontFamily,
+                            fontWeight = FontWeight.Bold
                         )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        LibraryButton("Cancel", onCancelChoosing)
+                    } else {
+                        Text(
+                            text = "DRIVES",
+                            color = Pocket6502Colors.PhosphorBright,
+                            fontSize = 10.sp,
+                            fontFamily = Pocket6502FontFamily,
+                            fontWeight = FontWeight.Bold
+                        )
+                        // The target drive is for the plain list only. In the grid,
+                        // drives are chosen on the game page (D1 / D2 / HD buttons),
+                        // so the rows just show what's in each drive, with eject.
+                        if (!gridMode) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "TAP DRIVE TO SELECT TARGET",
+                                color = Pocket6502Colors.PhosphorMuted,
+                                fontSize = 9.sp,
+                                fontFamily = Pocket6502FontFamily
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        fun target(drive: Int): (() -> Unit)? = if (gridMode) null else { { onTargetDriveChange(drive) } }
+                        fun protect(drive: Int): ((Boolean) -> Unit)? = onWriteProtect?.let { set -> { on -> set(drive, on) } }
+                        DriveStatusRow("D1", currentDiskPath, !gridMode && targetDrive == 1, target(1), isWriteProtected(1), protect(1)) { onEjectDrive(1) }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        DriveStatusRow("D2", currentDisk2Path, !gridMode && targetDrive == 2, target(2), isWriteProtected(2), protect(2)) { onEjectDrive(2) }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        DriveStatusRow("HD", currentHdPath, !gridMode && targetDrive == 7, target(7)) { onEjectDrive(7) }
+                        systemDisk?.let { row ->
+                            Spacer(modifier = Modifier.height(8.dp))
+                            DriveStatusRow(
+                                label = "GS/OS",
+                                diskName = row.diskName?.let { if (row.missing) "$it (missing)" else it },
+                                isActive = false,
+                                onTap = row.onChoose,
+                                emptyLabel = "tap to choose",
+                                onEject = row.onClear
+                            )
+                        }
                     }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    fun target(drive: Int): (() -> Unit)? = if (gridMode) null else { { onTargetDriveChange(drive) } }
-                    fun protect(drive: Int): ((Boolean) -> Unit)? = onWriteProtect?.let { set -> { on -> set(drive, on) } }
-                    DriveStatusRow("D1", currentDiskPath, !gridMode && targetDrive == 1, target(1), isWriteProtected(1), protect(1)) { onEjectDrive(1) }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    DriveStatusRow("D2", currentDisk2Path, !gridMode && targetDrive == 2, target(2), isWriteProtected(2), protect(2)) { onEjectDrive(2) }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    DriveStatusRow("HD", currentHdPath, !gridMode && targetDrive == 7, target(7)) { onEjectDrive(7) }
                 }
                 Spacer(modifier = Modifier.height(12.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -385,6 +429,8 @@ fun DriveStatusRow(
     onTap: (() -> Unit)?,
     writeProtected: Boolean = false,
     onWriteProtect: ((Boolean) -> Unit)? = null,
+    /** What an empty row says. */
+    emptyLabel: String = "empty",
     onEject: () -> Unit
 ) {
     Row(
@@ -407,7 +453,7 @@ fun DriveStatusRow(
         )
         Spacer(modifier = Modifier.width(10.dp))
         Text(
-            text = diskName ?: "empty",
+            text = diskName ?: emptyLabel,
             color = if (diskName != null) Pocket6502Colors.PhosphorBright else Pocket6502Colors.PhosphorMuted,
             fontSize = 12.sp,
             fontFamily = Pocket6502FontFamily,

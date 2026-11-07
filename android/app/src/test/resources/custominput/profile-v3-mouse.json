@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 3,
+  "id": "sample-v3-mouse",
+  "name": "Sample v3 mouse",
+  "canvas": {
+    "widthUnits": 12,
+    "heightUnits": 32,
+    "snapUnits": 0.25
+  },
+  "controls": [
+    {
+      "id": "left-pad",
+      "type": "touchpad",
+      "side": "left",
+      "bounds": { "x": 0, "y": 4, "width": 12, "height": 28 }
+    },
+    {
+      "id": "left-esc",
+      "type": "key",
+      "side": "left",
+      "bounds": { "x": 0, "y": 0, "width": 4, "height": 3.5 },
+      "text": "",
+      "action": "ESC"
+    },
+    {
+      "id": "right-click",
+      "type": "mouse_button",
+      "side": "right",
+      "bounds": { "x": 0, "y": 8, "width": 12, "height": 16 }
+    }
+  ]
+}

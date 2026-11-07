@@ -208,7 +208,8 @@ internal class ControllerViewState(
     private fun valueOf(template: PaletteTemplate): SlotValue = when (template) {
         is PaletteTemplate.Key -> SlotValue.Action(PadButtonAction.Key(template.keyDef.action))
         is PaletteTemplate.Fire -> SlotValue.Action(PadButtonAction.Fire(template.index))
-        PaletteTemplate.Dpad, PaletteTemplate.Joystick ->
+        PaletteTemplate.Dpad, PaletteTemplate.Joystick,
+        PaletteTemplate.Touchpad, PaletteTemplate.MouseButton ->
             kotlin.error("The CONTROLLER view doesn't offer the ${template.title} tile")
     }
 }

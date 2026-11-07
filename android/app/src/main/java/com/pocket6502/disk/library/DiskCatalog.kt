@@ -1,12 +1,15 @@
 package com.pocket6502.disk.library
 
 import android.content.Context
+import com.pocket6502.roms.IigsRom
 import org.json.JSONObject
 
 /**
- * The checked list of Asimov disks (assets/disk_catalog.json, built by
- * tools/asimov/build_catalog.py): which game each disk file belongs to, its
- * label, set and whether it boots. Looked up by file name in lower case.
+ * The checked list of Asimov disks: which game each disk file belongs to,
+ * its label, set and whether it boots. Looked up by file name in lower case.
+ * Shipped as one asset per machine ([ASSETS]: the Apple II games, built by
+ * tools/asimov/appleii/build_catalog.py, and the IIgs games, by
+ * tools/asimov/appleiigs/build_catalog.py), read as one catalog ([plus]).
  */
 class DiskCatalog(
     val games: Map<String, Game>,
@@ -17,7 +20,7 @@ class DiskCatalog(
         val title: String,
         /** The games on a compilation disk, in order; empty for one game. */
         val contains: List<String> = emptyList(),
-        /** "IIgs" for Apple IIgs games, which this emulator can't run. */
+        /** "IIgs" for Apple IIgs games (BOOT starts them on the IIgs); null for the Apple II. */
         val machine: String? = null,
         /**
          * Names of the game's releases ("4am crack", "san inc pack · ProDOS",
@@ -39,7 +42,13 @@ class DiskCatalog(
         val label: String? = null,
         val boot: Boolean = false,
         /** Not part of playing: a 4am work disk, docs, a spare copy. Never boots, never "missing". */
-        val extra: Boolean = false
+        val extra: Boolean = false,
+        /**
+         * The IIgs ROM its release only runs on (booted on both, it reached
+         * the game on this one alone: tools/asimov/appleiigs/rom_test.py);
+         * null when either does. ROM AUTO picks it.
+         */
+        val rom: IigsRom? = null
     )
 
     /** Every catalog disk of each game, in catalog order. */
@@ -49,8 +58,23 @@ class DiskCatalog(
 
     fun game(id: String): Game? = games[id]
 
+    /**
+     * Both catalogs as one. They're built apart, one per machine, so a disk
+     * or a game in both would be a build mistake: it fails here (and in the
+     * tests on the shipped assets) rather than one silently winning.
+     */
+    operator fun plus(other: DiskCatalog): DiskCatalog {
+        val sharedGames = games.keys intersect other.games.keys
+        val sharedDisks = disks.keys intersect other.disks.keys
+        require(sharedGames.isEmpty() && sharedDisks.isEmpty()) {
+            "Catalogs overlap: games ${sharedGames.take(5)}, disks ${sharedDisks.take(5)}"
+        }
+        return DiskCatalog(games + other.games, disks + other.disks)
+    }
+
     companion object {
-        const val ASSET = "disk_catalog.json"
+        /** The Apple II games, then the IIgs games. */
+        val ASSETS = listOf("disk_catalog.json", "iigs_catalog.json")
 
         val EMPTY = DiskCatalog(emptyMap(), emptyMap())
 
@@ -85,15 +109,20 @@ class DiskCatalog(
                     set = if (d.has("set")) d.getInt("set") else null,
                     label = if (d.has("label")) d.getString("label") else null,
                     boot = d.optBoolean("boot", false),
-                    extra = d.optBoolean("extra", false)
+                    extra = d.optBoolean("extra", false),
+                    rom = IigsRom.fromLabel(d.optString("rom").ifEmpty { null })
                 )
             }
             return DiskCatalog(games, disks)
         }
 
-        /** Reads the catalog from the app's assets. Slow: call it off the main thread. */
+        /** Every catalog in [ASSETS] as one, each read with [read] (its text). */
+        fun of(read: (asset: String) -> String): DiskCatalog =
+            ASSETS.map { parse(read(it)) }.reduce(DiskCatalog::plus)
+
+        /** Reads the catalogs from the app's assets. Slow: call it off the main thread. */
         fun load(context: Context): DiskCatalog = runCatching {
-            context.assets.open(ASSET).bufferedReader().use { parse(it.readText()) }
+            of { asset -> context.assets.open(asset).bufferedReader().use { it.readText() } }
         }.getOrDefault(EMPTY)
     }
 }

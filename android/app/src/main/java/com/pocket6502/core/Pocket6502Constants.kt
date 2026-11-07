@@ -15,18 +15,14 @@ object Pocket6502Constants {
     val TOOLBAR_HEIGHT = 36.dp
 
     // --- Machine settings ---
-    // The speed limits are not here: the core owns them (jni_bridge.cpp, from
-    // AppleWin's SPEED_MAX) and MachineController.speedLimits reads them.
-    /** Speed menu choices; any outside the core's limits are left out at run time. */
-    val SPEED_PRESETS = listOf(50, 100, 200, 300)
-    const val DEFAULT_SPEED_PERCENT = 100
+    // The speeds are not here: each machine's are in MachineSpeeds, and the
+    // engines own their limits (MachineController.speedLimits).
     const val DEFAULT_VOLUME_PERCENT = 50
     /** Every 0–100 % setting: volumes, haptic strength, shader sliders. */
     val PERCENT_RANGE = 0..100
 
     // --- Save states ---
-    /** Save-slot picture: half the 560×384 screen. */
-    const val SAVE_THUMB_WIDTH = 280
+    /** Save-slot picture: half the 560×384 screen high; its width follows the frame (writeScreenThumbnail). */
     const val SAVE_THUMB_HEIGHT = 192
     const val SAVE_THUMB_JPEG_QUALITY = 85
 

@@ -26,24 +26,19 @@ fun arrangeSide(profile: CustomInputProfile, side: CustomSide): ArrangeResult {
     if (sideControls.isEmpty()) return ArrangeResult.Applied(profile)
 
     val keys = sideControls
-        .filter { it.type == CustomControlType.KEY }
+        .mapNotNull { control -> (control.settings as? ControlSettings.Key)?.let { control to it } }
         .sortedWith(
-            compareBy<CustomControl> {
-                val meta = it.action?.let { a -> KeyActionRegistry.metadata(a) }
-                if (meta?.belongsInSpecialPalette != false) 1 else 0
-            }.thenBy {
-                (it.action ?: it.text).uppercase()
-            }.thenBy { it.id }
+            compareBy<Pair<CustomControl, ControlSettings.Key>> { (_, key) ->
+                if (KeyActionRegistry.metadata(key.action)?.belongsInSpecialPalette != false) 1 else 0
+            }.thenBy { (_, key) -> key.action.uppercase() }
+                .thenBy { (control, _) -> control.id }
         )
-        .map { it.withArrangeSize(ARRANGE_KEY_SIZE) }
+        .map { (control, _) -> control.withArrangeSize(ARRANGE_KEY_SIZE) }
 
     val paddles = sideControls
-        .filter { it.type == CustomControlType.PADDLE_BUTTON }
-        .sortedWith(
-            compareBy<CustomControl> { it.buttonIndex ?: Int.MAX_VALUE }
-                .thenBy { it.id }
-        )
-        .map { it.withArrangeSize(ARRANGE_PADDLE_SIZE) }
+        .mapNotNull { control -> (control.settings as? ControlSettings.PaddleButton)?.let { control to it.index } }
+        .sortedWith(compareBy({ (_, index) -> index }, { (control, _) -> control.id }))
+        .map { (control, _) -> control.withArrangeSize(ARRANGE_PADDLE_SIZE) }
 
     // Deterministic order: d-pad then joystick (design: order between them doesn't matter).
     val dedicated = sideControls
@@ -58,6 +53,9 @@ fun arrangeSide(profile: CustomInputProfile, side: CustomSide): ArrangeResult {
             }
         }
         .map { it.withArrangeSize(ARRANGE_PRIMITIVE_SIZE) }
+
+    // Stacked under them at the size they were made: a mouse control's shape is the user's choice.
+    val mouseControls = sideControls.filter { it.type.mouse }.sortedBy { it.type.ordinal }
 
     val stripWidth = profile.widthUnits
     val snap = profile.snapUnits
@@ -85,7 +83,7 @@ fun arrangeSide(profile: CustomInputProfile, side: CustomSide): ArrangeResult {
         y += rowHeight
     }
 
-    for (control in dedicated) {
+    for (control in dedicated + mouseControls) {
         val w = control.bounds.width
         val h = control.bounds.height
         val centeredX = ((stripWidth - w) / 2f)

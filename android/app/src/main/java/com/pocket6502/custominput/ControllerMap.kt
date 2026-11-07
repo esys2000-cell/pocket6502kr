@@ -1,6 +1,7 @@
 package com.pocket6502.custominput
 
 import com.pocket6502.input.AppleKeyboardFamily
+import com.pocket6502.input.KeyActionRegistry
 
 /*
  * A game controller's button map, kept in a profile's optional "controller"
@@ -54,19 +55,12 @@ enum class PadDirectional { DPAD, LEFT_STICK, RIGHT_STICK }
 data class PadDirectionalMap(
     val mode: PadDirectionalMode = PadDirectionalMode.NONE,
     val keys: Map<DpadSector, String> = emptyMap(),
-    val deadZone: Float = DEFAULT_STICK_DEAD_ZONE,
-    val sensitivity: Float = CustomControl.Defaults.SENSITIVITY,
-    val responseCurve: Float = CustomControl.Defaults.RESPONSE_CURVE
-) {
     /** A stick as the joystick: how it responds. */
-    val shape: JoystickShape get() = JoystickShape(deadZone, sensitivity, responseCurve)
-
-    fun withShape(shape: JoystickShape) =
-        copy(deadZone = shape.deadZone, sensitivity = shape.sensitivity, responseCurve = shape.responseCurve)
-
+    val shape: JoystickShape = STICK_SHAPE
+) {
     companion object {
-        /** A little more than the touch joystick's: real sticks rest slightly off centre. */
-        const val DEFAULT_STICK_DEAD_ZONE = 0.15f
+        /** A dead zone a little more than the touch joystick's: real sticks rest slightly off centre. */
+        val STICK_SHAPE = JoystickShape(deadZone = 0.15f)
 
         val NONE = PadDirectionalMap()
         val JOYSTICK = PadDirectionalMap(mode = PadDirectionalMode.JOYSTICK)
@@ -105,7 +99,7 @@ data class ControllerMap(
             val arrows = buildMap {
                 put(DpadSector.WEST, "←")
                 put(DpadSector.EAST, "→")
-                if (family == AppleKeyboardFamily.APPLE_IIE) {
+                if (KeyActionRegistry.isSupported("↑", family)) {
                     put(DpadSector.NORTH, "↑")
                     put(DpadSector.SOUTH, "↓")
                 }

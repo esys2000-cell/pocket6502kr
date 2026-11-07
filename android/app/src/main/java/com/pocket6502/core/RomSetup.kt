@@ -1,14 +1,37 @@
 package com.pocket6502.core
 
+import com.pocket6502.roms.IigsRom
+import com.pocket6502.roms.RomCatalog
 import com.pocket6502.roms.RomFolderEmptyException
 import com.pocket6502.roms.RomStatus
 
 /** Where ROMs come from: [RomRepository][com.pocket6502.roms.RomRepository] in the app; a fake in tests. */
 interface RomSource {
-    /** ROMs built into the app (store builds): there's nothing to set up. */
+    /** A bundled build: the ROMs marked [RomSpec.bundled][com.pocket6502.roms.RomSpec.bundled] are built in. */
     val bundled: Boolean
-    fun missingFor(modelId: Int, hardDisk: Boolean): List<RomStatus>
+    /** The ROMs [modelId] needs that aren't there; [iigsRom]: the one IIgs ROM this start needs. */
+    fun missingFor(modelId: Int, hardDisk: Boolean, iigsRom: IigsRom? = null): List<RomStatus>
     fun statuses(): List<RomStatus>
+}
+
+/** The ROM side of a boot ([RomSetup] and the ROM screen in the app; a fake in tests). */
+interface BootRoms {
+    /**
+     * Re-imports the ROMs from the user's ROM folder and shows the outcome;
+     * whether booting [modelId] can go ahead (see [RomSetup.beforeBoot]).
+     */
+    suspend fun beforeBoot(modelId: Int, hardDisk: Boolean): RomSetup.BootCheck
+    /**
+     * The ROMs [modelId] needs that aren't there. On the IIgs, either ROM
+     * will do unless [iigsRom] says which one this start needs.
+     */
+    fun missing(modelId: Int, hardDisk: Boolean, iigsRom: IigsRom? = null): List<RomStatus>
+    /** The IIgs ROMs there are, for choosing one when nothing did ([IigsRom.auto]). */
+    fun iigsRoms(): Set<IigsRom>
+    /** Opens the ROM screen with [message]. */
+    fun showSetup(message: String)
+    /** Where the engine reads [modelId]'s ROMs; null when they're built into the app. */
+    fun directoryFor(modelId: Int): String?
 }
 
 /**
@@ -32,15 +55,15 @@ class RomSetup(private val source: RomSource) {
         val showSetup: String? = null
     )
 
-    fun missingFor(modelId: Int, hardDisk: Boolean): List<RomStatus> =
-        if (source.bundled) emptyList() else source.missingFor(modelId, hardDisk)
+    fun missingFor(modelId: Int, hardDisk: Boolean, iigsRom: IigsRom? = null): List<RomStatus> =
+        source.missingFor(modelId, hardDisk, iigsRom).filterNot { source.bundled && it.spec.bundled }
 
     /**
      * [reimport] reads the user's ROM folder again (null when no folder was
      * chosen); it throws when the folder can't be read.
      */
     suspend fun beforeBoot(modelId: Int, hardDisk: Boolean, reimport: (suspend () -> List<RomStatus>)?): BootCheck {
-        if (source.bundled) return BootCheck(canBoot = true)
+        if (RomCatalog.allBuiltIn(modelId, hardDisk, source.bundled)) return BootCheck(canBoot = true)
         if (reimport == null) return BootCheck(canBoot = true, statuses = source.statuses())
         val result = runCatching { reimport() }
         result.onSuccess { imported -> return BootCheck(canBoot = true, statuses = imported, clearMessage = true) }

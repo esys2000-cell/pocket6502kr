@@ -1,5 +1,6 @@
 package com.pocket6502.core
 
+import com.pocket6502.roms.IigsRom
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -32,7 +33,17 @@ data class MachineConfig(
     val autoStart: AutoStart.Target? = null,
     /** WRITE PROTECT set by the user for the disks in D1 and D2 (inserting a disk reads it from the file instead). */
     val drive1Protected: Boolean = false,
-    val drive2Protected: Boolean = false
+    val drive2Protected: Boolean = false,
+    /**
+     * The app's CAPS LOCK ([com.pocket6502.input.KeyInputHandler.capsLockActive]),
+     * given to every new machine: a new IIgs starts with its CAPS LOCK key up,
+     * and programs that read the key ($C025) must see what the app shows.
+     */
+    val capsLock: Boolean = true,
+    /** VIEW → BORDER ([EmulatorBridgeApi.nativeSetShowBorder]). */
+    val showBorder: Boolean = true,
+    /** The ROM the IIgs starts on (already chosen: [IigsRom.auto] when no game did); null on the Apple II. */
+    val iigsRom: IigsRom? = null
 )
 
 sealed class StartResult {
@@ -72,12 +83,15 @@ class MachineController(
     private val ops = Mutex()
 
     /**
-     * The set speeds the core accepts. The core owns them (jni_bridge.cpp,
-     * from AppleWin's SPEED_MAX); they never change, so they're asked once.
+     * The set speeds [model]'s engine accepts. The engines own them
+     * (jni_lifecycle.cpp from AppleWin's SPEED_MAX; kegs_machine.h); they
+     * never change, and asking needs no machine running.
      */
-    val speedLimits: IntRange by lazy {
-        bridge.nativeGetMinSpeedPercent()..bridge.nativeGetMaxSpeedPercent()
-    }
+    fun speedLimits(model: AppleModel): IntRange = bridge.speedLimitsFor(model.nativeId)
+
+    /** The frames [model]'s engine draws (the picture's shape), with or without its border; no machine needed, like [speedLimits]. */
+    fun frameSize(model: AppleModel, showBorder: Boolean): FrameSize =
+        bridge.frameSizeFor(model.nativeId, showBorder)
 
     /** A machine is running and safe to call. */
     @Volatile
@@ -91,6 +105,23 @@ class MachineController(
      */
     @Volatile
     private var hdBootMapped = false
+
+    /**
+     * False on the IIgs: KEGS's reset is the IIgs's Ctrl-Reset, which goes
+     * back to what's running instead of starting the disks (AppleWin's
+     * reset starts them). So RESET and BOOT restart the IIgs instead.
+     */
+    @Volatile
+    var resetStartsDisks = true
+        private set
+
+    /**
+     * The IIgs ROM the last machine started on: null on the Apple II.
+     * Kept after it stops, so starting again from the drives stays on it.
+     */
+    @Volatile
+    var iigsRom: IigsRom? = null
+        private set
 
     // --- Pause ---
     // The machine runs only when no reason is left and nothing holds it
@@ -180,7 +211,8 @@ class MachineController(
                 startCommand = config.autoStart?.command ?: 0,
                 startDirectAddress = direct?.address ?: 0,
                 startDirectData = direct?.data,
-                startDirectTsList = direct?.tsList
+                startDirectTsList = direct?.tsList,
+                iigsRom = config.iigsRom
             )
         }
         if (result != 0) return StartResult.Failed(bridge.nativeGetLastError())
@@ -193,6 +225,8 @@ class MachineController(
             bridge.nativeSetSpeakerVolume(config.speakerVolumePercent).let { if (it < 0) failed += "speaker $it" }
             bridge.nativeSetMockingboardVolume(config.mockingboardVolumePercent).let { if (it < 0) failed += "Mockingboard $it" }
             bridge.nativeSetAudioMuted(config.audioMuted)
+            bridge.nativeSetCapsLock(config.capsLock)
+            bridge.nativeSetShowBorder(config.showBorder)
             if (failed.isNotEmpty()) messages += "Settings failed: ${failed.joinToString()}"
 
             afterInit?.invoke(bridge)?.let(messages::addAll)
@@ -213,6 +247,8 @@ class MachineController(
         }
         alive = true
         hdBootMapped = config.hdPath != null
+        resetStartsDisks = config.modelId != AppleModel.IIGS.nativeId
+        iigsRom = config.iigsRom
         // Pick up any pause change made while the thread was starting.
         applyPause()
         return StartResult.Started(warnings)
@@ -232,9 +268,11 @@ class MachineController(
     /**
      * What RESET does. A hard disk put in after start-up has no boot code
      * mapped, so a reset would boot D1 instead: restart the machine then.
+     * The IIgs always restarts ([resetStartsDisks]).
      */
     fun resetAction(running: Boolean, hardDiskInDrive: Boolean): ResetAction = when {
         !running -> ResetAction.COLD_BOOT
+        !resetStartsDisks -> ResetAction.RESTART
         hardDiskInDrive && !hdBootMapped -> ResetAction.RESTART
         else -> ResetAction.WARM_RESET
     }

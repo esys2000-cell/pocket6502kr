@@ -63,10 +63,10 @@
   <ul>
     <li><a href="#getting-started">Getting Started</a></li>
     <li><a href="#toolbar">The Toolbar</a> (and <a href="#hints">hints</a>)</li>
-    <li><a href="#loading-disks">Loading Disks</a> (the <a href="#title-page">title page</a>, <a href="#programs">disks with several programs</a>, <a href="#organising">organising games your own way</a>, <a href="#pictures">pictures</a> and <a href="#quick-swap">swapping disks quickly</a>)</li>
+    <li><a href="#loading-disks">Loading Disks</a> (the <a href="#title-page">title page</a>, <a href="#programs">disks with several programs</a>, <a href="#organising">organising games your own way</a>, <a href="#pictures">pictures</a>, <a href="#iigs-games">Apple IIgs games</a> and <a href="#quick-swap">swapping disks quickly</a>)</li>
     <li><a href="#input-modes">Input Modes</a></li>
     <li><a href="#keyboard">How the Keyboard Behaves</a></li>
-    <li><a href="#physical-keyboard">Physical Keyboard &amp; Mouse</a></li>
+    <li><a href="#physical-keyboard">Physical Keyboard &amp; Mouse</a> (and <a href="#iigs-mouse">a mouse for the Apple IIgs</a>)</li>
     <li><a href="#haptics">Haptics</a></li>
     <li><a href="#paste">Pasting Text</a></li>
     <li><a href="#profiles">Custom Profiles</a> (and <a href="#builtin-profiles">built-in game profiles</a>)</li>
@@ -74,7 +74,7 @@
     <li><a href="#example-nox">Example: Nox Archaist</a></li>
     <li><a href="#layout-tools">Layout Tools (Arrange &amp; Move)</a></li>
     <li><a href="#save-states">Save States</a> (<a href="#deleting-saves">deleting several at once</a>, and <a href="#resume">picking up where you left off</a>)</li>
-    <li><a href="#system-settings">System Settings (SYS)</a></li>
+    <li><a href="#system-settings">System Settings (SYS)</a> (and <a href="#iigs-mockingboard">the IIgs's Mockingboard</a>)</li>
     <li><a href="#rom-setup">ROM Setup</a></li>
     <li><a href="#view-settings">View Settings (VIEW)</a></li>
     <li><a href="#shaders">Shaders</a></li>
@@ -87,16 +87,17 @@
 
 <p>Pocket6502 emulates the Apple II family on your Android device: the
 <strong>Apple II</strong>, <strong>II Plus</strong>, <strong>IIe Original</strong>
-and <strong>IIe Enhanced</strong> (the default). Choose the model in
-<span class="kbd">SYS</span> → <strong>MODEL</strong>. The emulator runs in
-landscape, with the Apple II display in the centre and on-screen controls on the
+and <strong>IIe Enhanced</strong> (the default), and in builds with the Apple IIgs,
+the <strong>Apple IIgs</strong> too (see <a href="#iigs-games">Apple IIgs games</a>).
+Choose the model in <span class="kbd">SYS</span> → <strong>MODEL</strong>. The emulator runs in
+landscape, with the Apple's screen in the centre and on-screen controls on the
 left and right.</p>
 
-<div class="screenshot"><img src="screenshots/01-main-screen-annotated.jpg" alt="Main emulator screen with numbered callouts: the left strip with number keys and a D-pad, the Apple II display showing Wavy Navy, the right strip with command keys, the toolbar, and the disk activity lights"></div>
+<div class="screenshot"><img src="screenshots/01-main-screen-annotated.jpg" alt="Main emulator screen with numbered callouts: the left strip with number keys and a D-pad, the Apple's screen showing Wavy Navy, the right strip with command keys, the toolbar, and the disk activity lights"></div>
 <p class="caption">Above: The main screen running <strong>Wavy Navy</strong> with the built-in <strong>The Bard's Tale</strong> profile: number keys, named keys and a D-pad on the left strip, and command keys such as FIGHT, RUN and CAST on the right.</p>
 <ul class="callout-list">
   <li><strong>Left control strip</strong> - the keyboard or your custom controls</li>
-  <li><strong>Apple II display</strong> - the emulated screen</li>
+  <li><strong>The Apple's screen</strong> - the emulated Apple II's screen, where the game plays</li>
   <li><strong>Right control strip</strong> - the keyboard or your custom controls</li>
   <li><strong>Toolbar</strong> - SYS, GAME, DISK, INPUT, VIEW, HELP</li>
   <li><strong>Disk activity</strong> - shows when a drive is reading or writing</li>
@@ -125,7 +126,7 @@ including a handheld's built-in buttons, work too; see
 <!-- ═══════════════════════════════════════════ -->
 <h2 id="toolbar">The Toolbar</h2>
 
-<p>The toolbar sits under the Apple II display. Swipe it sideways if not all
+<p>The toolbar sits under the Apple's screen. Swipe it sideways if not all
 buttons fit.</p>
 
 <div class="screenshot"><img src="screenshots/02-toolbar.jpg" alt="Toolbar showing SYS, GAME, DISK, INPUT, VIEW, HELP (cut off at the right edge), an amber 2X speed badge, the keyboard button, and the disk activity lights D1 ▾, D2 ▾ and T11"></div>
@@ -137,7 +138,7 @@ buttons fit.</p>
   <tr><td>GAME</td><td>★ SAVE and ▶ LOAD - see <a href="#save-states">Save States</a>; ▣ SET AS PICTURE - see <a href="#pictures">Pictures</a>; AUTOSAVE SESSION - see <a href="#autosave-session">AUTOSAVE SESSION setting</a></td></tr>
   <tr><td>DISK</td><td>Opens your disk library - see <a href="#loading-disks">Loading Disks</a></td></tr>
   <tr><td>INPUT</td><td>How you play (Split, Full, Controller, Touchscreen, Words), profiles, haptics and paste - see <a href="#input-modes">Input Modes</a></td></tr>
-  <tr><td>Keyboard button</td><td>The keyboard picture next to the drive lights pulls the Full keyboard down from Split, Controller, Touchscreen or Words and goes back again; in Full mode chosen from INPUT it hides and shows the keys - see <a href="#input-modes">Input Modes</a></td></tr>
+  <tr><td>Keyboard button</td><td>The keyboard icon next to the drive lights pulls the Full keyboard down from Split, Controller, Touchscreen or Words and goes back again; in Full mode chosen from INPUT it hides and shows the keys - see <a href="#input-modes">Input Modes</a></td></tr>
   <tr><td>VIEW</td><td>Display size, video mode and screen effects - see <a href="#view-settings">View Settings</a></td></tr>
   <tr><td>HELP</td><td><strong>ABOUT</strong>: version, a link to this help page, source code, licences and notices. <strong>HINTS</strong> and <strong>RESET HINTS</strong> - see <a href="#hints">Hints</a></td></tr>
 </table>
@@ -199,6 +200,12 @@ another disk.</p>
   without it). It goes when the disk is taken out or
   swapped, and when you start a game from the disk library (its disk goes in
   afresh)</li>
+  <li>On the IIgs, a zipped disk (<em>.zip</em>, <em>.gz</em>) and a
+  <em>.nib</em> always stay write-protected: the IIgs runs a zipped disk from
+  an unzipped copy, so its saves would never reach your file, and it can only
+  read <em>.nib</em> disks. Switching it off says which. To save games, unzip
+  the disk; play a <em>.nib</em> on a II, II Plus or IIe, or use a
+  <em>.dsk</em> or <em>.woz</em> copy</li>
   <li><strong>OPEN DISK BROWSER</strong> at the bottom opens the disk library
   for that drive</li>
 </ul>
@@ -235,8 +242,8 @@ points at both strips and says why they're empty.</p>
 <ul>
   <li><strong>Playing</strong> - the strips in each <strong>INPUT</strong> mode
   (and that a controller works alongside <strong>TOUCHSCREEN</strong>), Words'
-  bar, word wheel, words on the screen and your own words, the
-  keyboard button, resizing the picture, the drive lights (swapping disks, a
+  bar, word wheel, words on the screen, your own words and word lists, the
+  keyboard button, resizing the Apple's screen, the drive lights (swapping disks, a
   write-protected disk), saving, picking up where you left off, the speed
   badge, and dragging the toolbar when some of its buttons are cut off</li>
   <li><strong>The disk library</strong> - building your cards, FIND, the A-Z
@@ -347,7 +354,7 @@ disks in the drives.</p>
   what its disks are doing:
     <ul>
       <li><em>playing now</em> - this game is running</li>
-      <li><em>in D1</em> (as in the picture above), <em>in D2</em> or
+      <li><em>in D1</em> (as in the screenshot above), <em>in D2</em> or
       <em>in HD</em> - its disks are in those drives, but the game isn't
       running (for example, you put a disk in but haven't started it, or you
       swapped one in while playing another game)</li>
@@ -650,10 +657,40 @@ which disk it's on. Your pick is kept when you tap <strong>SAVE</strong>.</p>
 <div class="tip">To keep a program out of START A PROGRAM, remove it from the
 card with <strong>✕</strong>.</div>
 
-<h3>Apple IIgs games</h3>
-<p>Apple IIgs games get a grey <strong>IIgs</strong> card. The page explains
-that this emulator runs the Apple II, II+ and IIe, and has no BOOT button.
-PROGRAMS ON DISK still works, to keep a list of its programs.</p>
+<h3 id="iigs-games">Apple IIgs games</h3>
+<p>Apple IIgs games carry an <strong>IIgs</strong> badge on their card. BOOT
+switches to the IIgs by itself, and back to your Apple II model for an Apple
+II game. The page has a <strong>ROM</strong> row: <strong>AUTO</strong> (the default: ROM 03 if it's
+in your ROM folder, else ROM 01), <strong>03</strong> or <strong>01</strong>.
+Some old IIgs games only start on ROM 01; choose it once and BOOT always
+starts that game on it. You need only the ROM the game uses. If the one you
+chose isn't in your ROM folder, the page says so, and BOOT opens
+SYS → ROMS. RESET and saves keep the ROM the IIgs is running on.</p>
+<div class="screenshot"><img src="screenshots/42-iigs-title-page.jpg" alt="The page of the Apple IIgs game Alien Mind, 4 disks: BOOT, LOAD SAVE and PROGRAMS ON DISK, then the ROM row with AUTO lit, 03 and 01, and under it AUTO starts it on ROM 01: it only runs on that one. Below, the disk rows Disk 1 with ★ BOOT, Disk 2 and Disk 3 with ☆ BOOT"></div>
+<p class="caption">Above: The page of <strong>Alien Mind</strong>. Under the ROM
+row, the page says which ROM AUTO picks for this game, and why.</p>
+
+<h3 id="iigs-system-disk">The IIgs System disk (GS/OS)</h3>
+<p>Most IIgs games start by themselves. Some, on a 3.5" disk or hard disk, need
+GS/OS to start them. For those, choose a GS/OS disk, such as
+<em>System 6.0.1</em>, once. While the IIgs runs, the drives panel in DISK has a
+<strong>GS/OS</strong> row under D1, D2 and HD (it says <em>tap to choose</em>
+while empty): tap it, then tap your System disk in the list. Tap it again to
+choose another; its ⏏ button forgets it. If the disk leaves the folder, the row
+says <em>(missing)</em>.</p>
+<p>From then on, BOOT on a game that needs GS/OS puts the System disk in D1
+and the game in D2, and says <em>Started with the System disk in D1. Your game
+is in D2.</em> (D2 must be empty for that; if it isn't, take its disk out and
+press RESET.) Games that start by themselves start as they are, without it.</p>
+<p>With no System disk chosen, such a game asks for one: the
+<strong>IIgs SYSTEM DISK</strong> dialog offers <strong>CHOOSE DISK</strong>,
+which starts the game again with the disk you choose, or
+<strong>START WITHOUT</strong>. A disk that doesn't start GS/OS can't be the
+System disk, and the app says so.</p>
+<div class="screenshot"><img src="screenshots/41-iigs-system-disk.jpg" alt="The disk browser while the IIgs runs: the drives panel has D1 Arkanoid.2mg, D2 and HD empty, and a fourth row GS/OS with GSOS-System601 and an eject button. On the right, the IIgs folder's cards, each with an IIgs badge: .. (back), 1942, 4th Dimension demo, Alien Mind, Apple IIGS Dealer Demo, Arkanoid (IN D1), Battle Chess and Beam Demo"></div>
+<p class="caption">Above: The <strong>GS/OS</strong> row holds the System disk.
+Arkanoid starts by itself, so it stayed in D1. The IIgs games here are in a
+subfolder of the disk folder.</p>
 
 <h3>The file list</h3>
 <p>Prefer plain file names? Tap <strong>☰ LIST</strong> on the top bar for the
@@ -822,7 +859,7 @@ in three <strong>layers</strong>. Every key goes straight to the Apple the
 moment you touch it, and stays down while your finger is on it, as on a real
 keyboard, so holding a key repeats it.</p>
 
-<div class="screenshot"><img src="screenshots/04-split-mode.jpg" alt="Split mode: the ABC layer, A to M on the left strip and N to Z on the right, beside the Apple II display"></div>
+<div class="screenshot"><img src="screenshots/04-split-mode.jpg" alt="Split mode: the ABC layer, A to M on the left strip and N to Z on the right, beside the Apple's screen"></div>
 <p class="caption">Above: Split mode while playing <strong>Wavy Navy</strong>, on the ABC layer.</p>
 
 <p>The key next to <strong>RETURN</strong>, bottom right, changes the layer.
@@ -859,7 +896,7 @@ which types the line in one go. Words starts as soon as a game is running;
 before that, its keys are dimmed and the bar says
 <strong>START THE MACHINE TO TYPE</strong>.</p>
 
-<div class="screenshot"><img src="screenshots/37-words.jpg" alt="Words mode with the DOS 3.3 CATALOG listing on screen: A to M with . and , on the left strip, N to Z with ' and ? on the right; under the picture the bar shows RU being typed, underlined, then the wheel button and the words RUN, RUB and RUNNING"></div>
+<div class="screenshot"><img src="screenshots/37-words.jpg" alt="Words mode with the DOS 3.3 CATALOG listing on screen: A to M with . and , on the left strip, N to Z with ' and ? on the right; under the Apple's screen the bar shows the book at its left, RU being typed, underlined, then the wheel button and the words RUN, RUB and RUNNING"></div>
 <p class="caption">Above: Words at BASIC's prompt. CATALOG was typed and sent;
 now <strong>RU</strong> is being typed, and the bar offers words that start
 with it.</p>
@@ -874,10 +911,11 @@ with it.</p>
 IIe), <strong>ABC</strong> for the letters again.</p>
 
 <h4>The bar</h4>
-<p>The bar sits on its own row under the picture, so it hides none of the
-game. On the left is your command so far, in the case the Apple will get it,
-with the word you're typing underlined. On the right are up to three words
-that start with what you've typed:</p>
+<p>The bar sits on its own row under the Apple's screen, so it hides none of the
+game. At its far left is the <strong>book</strong>, which picks the
+<a href="#word-lists">word lists</a>. Next to it is your command so far, in
+the case the Apple will get it, with the word you're typing underlined. On
+the right are up to three words that start with what you've typed:</p>
 <ul>
   <li><strong>Tap a word</strong> to finish the word you're typing with it</li>
   <li><strong>SPACE</strong> keeps just the letters you typed, as a word</li>
@@ -888,16 +926,42 @@ that start with what you've typed:</p>
 </ul>
 <p>A long command keeps its end in view, where you're typing; its start fades
 out at the left. A line stops growing at 239 characters, the most the Apple's
-own line input takes.</p>
+own line input takes. A long word in the bar is cut with its end fading out,
+so your command always keeps its room; tapping it still gives the whole word.
+While the machine is off, the bar shows only the book and
+<strong>START THE MACHINE TO TYPE</strong>.</p>
+
+<h4 id="word-lists">Word lists</h4>
+<p>Words suggests from the word lists that are on. Tap the
+<strong>book</strong> at the left of the bar to see them all and switch each
+one <strong>ON</strong> or <strong>OFF</strong>; the menu stays open while
+you switch.</p>
+<ul>
+  <li><strong>ENGLISH</strong>: about 50,000 words, for text adventures. On
+  until you switch it off</li>
+  <li><strong>APPLESOFT BASIC</strong>, <strong>INTEGER BASIC</strong>,
+  <strong>DOS 3.3</strong> and <strong>PRODOS</strong>: their commands, such
+  as CATALOG, BRUN, PR#6 and CALL -151 (and C600G, the Monitor's command to
+  start the disk in slot 6). While one is on, its commands come before English
+  words: with DOS 3.3 on, CATALOG comes before CAT</li>
+  <li>Any list can be off, English too, if you only want BASIC or DOS. With
+  every list off, the book dims, and only the words on the screen and your own
+  words are suggested</li>
+  <li>The lists you pick are kept for each kind of Apple (II and II Plus, IIe,
+  IIgs), and a save state keeps them: loading it puts them back</li>
+</ul>
+<div class="screenshot"><img src="screenshots/39-word-lists.jpg" alt="The book's menu open over the CATALOG listing: ENGLISH ON, APPLESOFT BASIC OFF, INTEGER BASIC OFF, DOS 3.3 ON and PRODOS OFF, with the book lit at the left of the bar"></div>
+<p class="caption">Above: the word lists, with DOS 3.3 switched on beside
+English.</p>
 
 <h4 id="word-wheel">The word wheel</h4>
 <p>When more words fit than the bar has room for, a <strong>wheel
 button</strong> (a ring of dots) shows at the left of the bar's words. Tap it
-and the <strong>word wheel</strong> opens over the picture: up to eight words
+and the <strong>word wheel</strong> opens over the Apple's screen: up to eight words
 in a ring, the best at the top, then clockwise. The bar's three are the
 wheel's first three.</p>
 
-<div class="screenshot"><img src="screenshots/38-word-wheel.jpg" alt="The word wheel open over the CATALOG listing: RUN at the top with a thicker border, then clockwise RUB, RUNNING, RULES, RUSSIAN, RU, RULE and RUSSIA in an oval ring, × in the middle, and the wheel button lit in the bar"></div>
+<div class="screenshot"><img src="screenshots/38-word-wheel.jpg" alt="The word wheel open over the CATALOG listing: RUN at the top with a thicker border, then clockwise RUB, RUNNING, RULES, RUSSIAN, RU, RULE and RUSSIA in an oval ring, × in the middle, and the wheel button lit in the bar, with the book at its left"></div>
 <p class="caption">Above: the word wheel for <strong>RU</strong>. Tap a word
 to use it; <strong>×</strong> in the middle, or anywhere outside the words,
 closes it.</p>
@@ -914,15 +978,16 @@ and words no dictionary knows. A word is everything between spaces, so
 commands come whole (<span class="kbd">PR#6</span>,
 <span class="kbd">$300</span>), less the punctuation around them
 (<span class="kbd">LAMP.</span> gives LAMP). This works on text: a text screen,
-or the four lines of text under a game's picture. Words a game draws into its
-picture can't be read.</p>
+or the four lines of text under a game's graphics. Words a game draws into its
+graphics can't be read.</p>
 <p>Words on the screen are also suggested in the bar and on the wheel, ahead
-of most dictionary words, while they're on the screen and for a while
+of most English words, while they're on the screen and for a while
 after.</p>
 
 <h4>Your own words</h4>
-<p>A word you send that isn't in the dictionary (a game's name for a place, a
-spell, a character) is kept as one of <strong>your words</strong> and
+<p>A word you send that none of the <a href="#word-lists">word lists</a> that
+are on has (a game's name for a place, a spell, a character) is kept as one of
+<strong>your words</strong> and
 suggested next time, in every game. They have a <strong>dashed
 border</strong>. To forget one, flick it away, in the bar or on the wheel; it
 won't be suggested again, even when the game prints it, until you send it
@@ -930,8 +995,11 @@ again. Words learns only from what you send, never from what a game
 prints.</p>
 
 <h4>How words are suggested</h4>
-<p>From about 50,000 English words, commonest first, then:</p>
+<p>From the <a href="#word-lists">word lists</a> that are on, commonest
+first, then:</p>
 <ul>
+  <li>The commands of BASIC, DOS 3.3 or ProDOS, while their list is on, come
+  before English words</li>
   <li>At the start of a command, verbs and directions come first (GET, LOOK,
   NORTH); after the first word, nouns do</li>
   <li>Small words like THE and A come last</li>
@@ -939,7 +1007,7 @@ prints.</p>
 </ul>
 
 <h3>Full</h3>
-<p>A large keyboard fills the game area, with the Apple II display behind it at
+<p>A large keyboard fills the game area, with the Apple's screen behind it at
 the biggest size that fits. The toolbar stays at the bottom, below the keys, as
 in the other modes. To leave Full mode, choose another mode from
 <strong>INPUT</strong>.</p>
@@ -1021,17 +1089,23 @@ edit a profile and switch the editor to <strong>CONTROLLER</strong>; see
 
 <p>The keyboard matches the model you're running. The <strong>II</strong> and
 <strong>II Plus</strong> use the Apple II keyboard; the <strong>IIe Original</strong>
-and <strong>IIe Enhanced</strong> use the IIe keyboard.</p>
+and <strong>IIe Enhanced</strong> use the IIe keyboard. The <strong>IIgs</strong>
+has the IIe's keys, with <strong>OPTION</strong> where the IIe has SA.</p>
 
 <table class="gesture-table">
   <tr><th>Key</th><th>What to know</th></tr>
-  <tr><td>CAPS</td><td>IIe only. It starts <strong>on</strong>, so letters are capitals. Turn it off for lowercase. The key lights up while it's on</td></tr>
+  <tr><td>CAPS</td><td>IIe and IIgs. It starts <strong>on</strong>, so letters are capitals. Turn it off for lowercase. The key lights up while it's on</td></tr>
   <tr><td>SHIFT, CTRL</td><td>Hold them down while you tap another key, e.g. SHIFT+1 for <span class="kbd">!</span>. In <a href="#split">Split</a> you can also tap one, then the key</td></tr>
   <tr><td>Holding a key</td><td>On the IIe a key repeats if you hold it. On the II and II Plus, hold <strong>REPT</strong> as well to repeat (in Split, tap REPT, then hold the key)</td></tr>
   <tr><td>OA, SA</td><td>IIe only. The Open Apple and Solid Apple keys, which are also the joystick's two buttons</td></tr>
-  <tr><td>Only on the IIe</td><td>TAB, DEL, CAPS, OA, SA, ↑ and ↓</td></tr>
+  <tr><td>OA, OPTION</td><td>IIgs only. Its Apple and Option keys, which are also the joystick's two buttons</td></tr>
+  <tr><td>RESET</td><td>Hold CTL and tap RESET for Ctrl-Reset, which stops a program. RESET on its own does nothing. The toolbar's SYS → RESET restarts the machine instead</td></tr>
+  <tr><td>Only on the IIe and IIgs</td><td>TAB, DEL, CAPS, OA, ↑ and ↓; SA on the IIe, OPTION on the IIgs</td></tr>
   <tr><td>Only on the II</td><td>REPT</td></tr>
 </table>
+<div class="screenshot"><img src="screenshots/43-iigs-keyboard.jpg" alt="The Full keyboard over Battle Chess on the Apple IIgs, at 90% opacity: ESC to RESET along the top, CTL, SHF and CAP down the left, and OA, the space bar and OPTION along the bottom, with the arrow keys"></div>
+<p class="caption">Above: The Full keyboard on the IIgs, over <strong>Battle Chess</strong>:
+<strong>OA</strong> and <strong>OPTION</strong> each side of the space bar.</p>
 
 <!-- ═══════════════════════════════════════════ -->
 <h2 id="physical-keyboard">Physical Keyboard &amp; Mouse</h2>
@@ -1042,14 +1116,15 @@ it.</p>
 
 <table class="gesture-table">
   <tr><th>Your keyboard</th><th>On the Apple II</th></tr>
-  <tr><td>Letters</td><td>Capitals on the II and II Plus. On the IIe they follow the on-screen <strong>CAPS</strong> key: capitals while it's on (the default), what you type while it's off</td></tr>
+  <tr><td>Letters</td><td>Capitals on the II and II Plus. On the IIe and IIgs they follow the on-screen <strong>CAPS</strong> key: capitals while it's on (the default), what you type while it's off</td></tr>
   <tr><td>Numbers and symbols</td><td>The character your keyboard types, so <span class="kbd">@</span> and <span class="kbd">"</span> come out right on any layout</td></tr>
   <tr><td>Ctrl + a key</td><td>The control key, e.g. Ctrl+C sends <span class="kbd">^C</span></td></tr>
-  <tr><td>Enter, Esc, Tab, Space</td><td>RETURN, ESC, TAB (IIe) and SPACE</td></tr>
+  <tr><td>Enter, Esc, Tab, Space</td><td>RETURN, ESC, TAB (IIe and IIgs) and SPACE</td></tr>
   <tr><td>Arrow keys</td><td>The Apple arrow keys. The II and II Plus only have ← and →</td></tr>
   <tr><td>Backspace</td><td>← (as in AppleWin)</td></tr>
-  <tr><td>Delete</td><td>DEL (IIe only)</td></tr>
-  <tr><td>Left Alt, Right Alt</td><td>Open Apple and Solid Apple (IIe only), which are also the joystick's two buttons</td></tr>
+  <tr><td>Delete</td><td>DEL (IIe and IIgs)</td></tr>
+  <tr><td>Left Alt, Right Alt</td><td>Open Apple and Solid Apple on the IIe, Apple and Option on the IIgs, which are also the joystick's two buttons</td></tr>
+  <tr><td>Ctrl + SysRq (Print Screen)</td><td>Ctrl-Reset</td></tr>
 </table>
 
 <h3>Menus, dialogs and the mouse</h3>
@@ -1059,6 +1134,41 @@ can type a key's new name in the editor without the game seeing it.</p>
 <p>Use the toolbar and every other screen with touch or a mouse: a click works
 like a tap, and the scroll wheel scrolls lists such as the disk library. The
 mouse pointer hides itself after a few seconds.</p>
+
+<h3 id="iigs-mouse">A mouse for the Apple IIgs</h3>
+<p>In builds with the Apple IIgs, the Apple's screen is the IIgs mouse's
+<strong>touchpad</strong>, like a laptop's: the pointer moves from where it
+is, and never jumps to your finger.</p>
+<table class="gesture-table">
+  <tr><th>On the Apple's screen</th><th>On the IIgs</th></tr>
+  <tr><td>Drag</td><td>Moves the pointer; a fast swipe goes up to 3× further</td></tr>
+  <tr><td>Tap</td><td>Click</td></tr>
+  <tr><td>Tap twice</td><td>Double-click</td></tr>
+  <tr><td>Tap, then touch again and drag</td><td>Drag with the button down</td></tr>
+  <tr><td>Touch and hold still</td><td>Button down (a buzz) until you lift your finger</td></tr>
+</table>
+<p><strong>Finger in the way?</strong> In mouse games such as Arkanoid your finger covers
+what it moves. Choose <strong>INPUT → TOUCHSCREEN</strong> and the built-in
+<strong>Mouse</strong> profile: the left strip becomes a touchpad (the same gestures as
+the Apple's screen) and the right strip the mouse button, held down while your thumb is on it.
+To change sides, sizes, or add keys beside them, duplicate the profile and edit it: the
+palette's <strong>MOUSE</strong> row has <strong>TOUCHPAD</strong> and <strong>MOUSE BUTTON</strong>,
+any number of each, and a pinch across makes a control wider, up and down taller.</p>
+<div class="screenshot"><img src="screenshots/40-iigs-mouse-profile.jpg" alt="Arkanoid starting on the Apple IIgs with the Mouse profile: the left strip is one tall TOUCHPAD, the right strip one tall MOUSE BUTTON, and the Apple's screen between them"></div>
+<p class="caption">Above: The <strong>Mouse</strong> profile, starting <strong>Arkanoid</strong>.
+Your left thumb moves the pointer, your right thumb clicks.</p>
+<p>With a USB or Bluetooth mouse, <strong>click the Apple's screen</strong> to give your mouse to the
+IIgs: your phone's own mouse pointer disappears, and the mouse moves the IIgs pointer and
+its button clicks. The first time a mouse goes over the Apple's screen, a hint says so.
+A note says how to get it back, and a <strong>MOUSE</strong> badge stays on the
+toolbar while the IIgs has it.</p>
+<table class="gesture-table">
+  <tr><th>To get the mouse back</th><th></th></tr>
+  <tr><td>Right-click (or middle-click)</td><td>The IIgs mouse has one button, so the others are free for this</td></tr>
+  <tr><td><span class="kbd">F12</span></td><td>On a keyboard</td></tr>
+  <tr><td>Touch the screen</td><td>The touch still does what it does</td></tr>
+  <tr><td>Open a menu or dialog, or leave the app</td><td>The mouse comes back by itself</td></tr>
+</table>
 <p>Keys your phone uses itself, such as Back, volume, media and brightness
 keys, and shortcuts with the Windows or search key, keep working as usual.</p>
 
@@ -1154,7 +1264,7 @@ text inside quotes.</p>
   text</li>
 </ul>
 
-<div class="screenshot"><img src="screenshots/17-paste-progress.jpg" alt="A BASIC program being typed in line by line, with the bar PASTING 1392 / 1675 · TAP TO CANCEL along the bottom of the display"></div>
+<div class="screenshot"><img src="screenshots/17-paste-progress.jpg" alt="A BASIC program being typed in line by line, with the bar PASTING 1392 / 1675 · TAP TO CANCEL along the bottom of the Apple's screen"></div>
 <p class="caption">Above: A 65-line BASIC program being pasted. The bar at the bottom shows how far it has got; tap it to cancel.</p>
 <p><strong>To stop a paste</strong>, tap the bar. Opening a menu or dialog,
 RESET and loading a save state stop it too. What's already typed stays on the
@@ -1380,7 +1490,9 @@ key wider to fit more.</div>
   <tr><th>Gesture</th><th>Action</th></tr>
   <tr><td>Tap</td><td>Select the control (green outline). Tap again to deselect</td></tr>
   <tr><td>Drag</td><td>Move it around the strip</td></tr>
-  <tr><td>Pinch</td><td>Make the selected control bigger or smaller</td></tr>
+  <tr><td>Pinch</td><td>Make the selected control bigger or smaller. Keys, touchpads and
+  mouse buttons change shape too: pinch across for wider, up and down for taller,
+  diagonally for both. Round controls stay round</td></tr>
   <tr><td>Drag across the middle</td><td>Move it to the other strip</td></tr>
   <tr><td>Drag off into the middle</td><td>Delete it</td></tr>
 </table>
@@ -1395,6 +1507,19 @@ key wider to fit more.</div>
   <tr><td>FEEL</td><td>SNAPPY reacts strongly to small movements; PRECISE gives finer control near the centre; LINEAR is in between</td></tr>
 </table>
 <p>Tap <strong>DONE</strong> to go back.</p>
+
+<h3>Touchpad settings</h3>
+<p>On the Apple IIgs, tap the gear (⚙) in a touchpad's corner to open
+<strong>TOUCHPAD SETTINGS</strong>. Each touchpad keeps its own; the gear turns
+green once they're changed. The Apple's screen, as a touchpad, always moves the same way.</p>
+<table class="gesture-table">
+  <tr><th>Setting</th><th>What it changes</th></tr>
+  <tr><td>SENSITIVITY</td><td>How far the pointer moves for a slow finger (×0.5 to ×3)</td></tr>
+  <tr><td>ACCELERATION</td><td>How much further a fast swipe throws the pointer, up to ×5. OFF moves it 1:1 with your finger however fast you go</td></tr>
+</table>
+<div class="screenshot"><img src="screenshots/44-touchpad-settings.jpg" alt="TOUCHPAD SETTINGS in the editor of the Mouse profile: SENSITIVITY at ×1.0 and ACCELERATION at ×3.0, the note under them, and DONE. The TOUCHPAD strip on the left has its gear in the corner"></div>
+<p class="caption">Above: <strong>TOUCHPAD SETTINGS</strong> for the Mouse profile's
+touchpad, still at the defaults.</p>
 
 <h3 id="controller-buttons">Setting a controller's buttons</h3>
 <p>Switch the editor to <strong>CONTROLLER</strong>. The strips turn into the
@@ -1511,7 +1636,7 @@ confirms "★ State saved!". Each save state keeps:</p>
   <li>A picture of the screen</li>
   <li>A copy of every disk in D1, D2 and HD, exactly as it was</li>
   <li>The Apple model, input mode and custom profile</li>
-  <li>The display size, video mode, shader, speed and sound settings</li>
+  <li>The Apple's screen size, video mode, shader, speed and sound settings</li>
 </ul>
 
 <div class="warn">You need a game running from a disk to save. With no disk at
@@ -1618,7 +1743,7 @@ back, the game just carries on. If Android closed the app while you were away,
 or you swiped it away, the next time you open Pocket6502 a
 <strong>▶ CONTINUE</strong> panel waits at the bottom of the start screen.
 <a href="#power-off">SYS → POWER OFF</a> keeps the session the same way.</p>
-<div class="screenshot"><img src="screenshots/19-continue.jpg" alt="The start screen with the CONTINUE panel along the bottom of the display: a picture of the Autobahn compilation's boot menu, ▶ CONTINUE, its games (Autobahn, Burnout, Formula 1 Racer, Intlgranprix) scrolling as the name, APPLE IIE ENHANCED · 2 NOV 4:02 PM, D1: the disk's file name, and ✕ at the top right"></div>
+<div class="screenshot"><img src="screenshots/19-continue.jpg" alt="The start screen with the CONTINUE panel along the bottom of the screen: a picture of the Autobahn compilation's boot menu, ▶ CONTINUE, its games (Autobahn, Burnout, Formula 1 Racer, Intlgranprix) scrolling as the name, APPLE IIE ENHANCED · 2 NOV 4:02 PM, D1: the disk's file name, and ✕ at the top right"></div>
 <p class="caption">Above: <strong>CONTINUE</strong> after the app was closed with a compilation disk running. A long name scrolls. The toolbar and keyboard still work around it.</p>
 <ul>
   <li>It shows the screen when you left, the game, the Apple model, the date
@@ -1674,9 +1799,9 @@ marks it <strong>ACTIVE</strong>. A change counts straight away.</p>
   <tr><th>Item</th><th>What it does</th></tr>
   <tr><td>RESET</td><td>Restarts the Apple II, like turning it off and on. If the machine isn't running yet, it starts it</td></tr>
   <tr><td>POWER OFF</td><td>Switches the Apple II off and goes back to the start screen. The disks stay in the drives, and what the game wrote to them is saved to your files first, so you can swap disks with nothing running. Greyed out when nothing is running. See <a href="#power-off">Switching off</a></td></tr>
-  <tr><td>SPEED&nbsp;&gt;</td><td>0.5X, 1X (normal), 2X or 3X. Your choice is remembered, and loading a save state brings back the speed it was saved at. When it isn't 1X, the toolbar shows it in amber, e.g. <strong>2X</strong></td></tr>
-  <tr><td>AUDIO&nbsp;&gt;</td><td>MUTE, plus separate SPEAKER and MOCKINGBOARD volumes</td></tr>
-  <tr><td>MODEL&nbsp;&gt;</td><td>II, II Plus, IIe Original or IIe Enhanced</td></tr>
+  <tr><td>SPEED&nbsp;&gt;</td><td>0.5X, 1X (normal), 2X or 3X. On the IIgs: 1 MHz, 2.8 MHz (normal) or 8 MHz (like an accelerator card), remembered apart from the Apple II's speed. Your choice is remembered, and loading a save state brings back the speed it was saved at. When it isn't normal, the toolbar shows it in amber, e.g. <strong>2X</strong></td></tr>
+  <tr><td>AUDIO&nbsp;&gt;</td><td>MUTE, plus separate SPEAKER and MOCKINGBOARD volumes. See <a href="#iigs-mockingboard">the IIgs's Mockingboard</a></td></tr>
+  <tr><td>MODEL&nbsp;&gt;</td><td>II, II Plus, IIe Original or IIe Enhanced, and IIgs in builds with it</td></tr>
   <tr><td>ROMS&nbsp;&gt;</td><td>Opens <a href="#rom-setup">ROM Setup</a></td></tr>
 </table>
 
@@ -1698,6 +1823,24 @@ shows ▶ CONTINUE too, and doesn't go back in by itself: you switched off on
 purpose. Or change disks in the <a href="#loading-disks">disk library</a> and
 tap <strong>BOOT</strong> to start afresh.</p>
 
+<h3 id="iigs-mockingboard">The IIgs's Mockingboard</h3>
+<p>The II and IIe always have a Mockingboard in slot 4. A real IIgs has its
+mouse port there, so on the IIgs, SYS → AUDIO has a <strong>MOCKINGBOARD</strong>
+row: <strong>ON</strong> or <strong>OFF</strong> (<em>START THE IIgs FIRST</em>
+until a IIgs has run). Switching it on asks <strong>MOCKINGBOARD ON?</strong>
+first, because:</p>
+<ul>
+  <li>The IIgs restarts with the Mockingboard in place of its mouse port. IIgs
+  programs can still use the mouse; Apple II programs that look for one in
+  slot 4 won't find it</li>
+  <li>Some Apple II games, such as Ultima IV and V, don't work with a
+  Mockingboard on a IIgs, real ones too. If a game crashes or hangs, switch it
+  off, or play the game on the IIe</li>
+</ul>
+<p>Tap <strong>SWITCH ON</strong> and the IIgs restarts with it. Its volume is
+then the <strong>MB VOLUME</strong> slider under the row. Switching it off
+restarts the IIgs too.</p>
+
 <!-- ═══════════════════════════════════════════ -->
 <h2 id="rom-setup">ROM Setup</h2>
 
@@ -1707,7 +1850,10 @@ the Windows AppleWin), so it needs the same ROM files as that port, with the
 same file names and contents. They're listed in the table below. audetto's port
 also has ROMs for other machines and cards, which Pocket6502 doesn't use.<br>
 A ROM with the right contents but a different name, e.g.
-<span class="kbd">Apple IIe.rom</span>, isn't recognized. Rename it.</div>
+<span class="kbd">Apple IIe.rom</span>, isn't recognized. Rename it.<br>
+The Apple IIgs runs on <a href="https://kegs.sourceforge.net/">KEGS</a> instead,
+which needs none of these, only one of the two IIgs ROMs at the end of the
+table.</div>
 
 <p>Pocket6502 doesn't include Apple II ROMs; you supply your own. Only use ROMs
 from hardware you own. The
@@ -1715,11 +1861,11 @@ from hardware you own. The
 is missing ROMs, and you can open it any time with
 <span class="kbd">SYS</span> → <strong>ROMS</strong>.</p>
 
-<div class="screenshot"><img src="screenshots/09-rom-setup-annotated.jpg" alt="ROM Setup screen with numbered callouts"></div>
-<p class="caption">Above: ROM SETUP with the ROMs for all four models found. <strong>HELP ›</strong> opens this section.</p>
+<div class="screenshot"><img src="screenshots/09-rom-setup-annotated.jpg" alt="ROM Setup screen with numbered callouts: 1 by the title and HELP ›, 2 on MODEL AVAILABILITY with II, II Plus, IIe Original, IIe Enhanced and IIgs all READY, 3 on the CHANGE FOLDER, RESCAN and CLOSE buttons, 4 on the MACHINE ROMS list, which ends with AppleIIgs_ROM03.rom and AppleIIgs_ROM01.rom"></div>
+<p class="caption">Above: ROM SETUP with the ROMs for every model found, the IIgs's too. <strong>HELP ›</strong> opens this section.</p>
 <ul class="callout-list">
   <li><strong>Instructions</strong> - what the screen needs from you. <strong>HELP ›</strong>, next to the title, opens this section of the help</li>
-  <li><strong>Model availability</strong> - which models are READY and which are MISSING ROMs</li>
+  <li><strong>Model availability</strong> - which models are READY and which are MISSING ROMs. The IIgs is READY with either of its ROMs</li>
   <li><strong>Buttons</strong> - SELECT FOLDER (or CHANGE FOLDER), RESCAN and CLOSE. Back also closes the screen</li>
   <li><strong>ROM list</strong> - every ROM file, its size, what it's for, and its status</li>
 </ul>
@@ -1758,7 +1904,12 @@ compare the result with the SHA-256 column.</p>
   <tr><td>DISK2.rom</td><td>256</td><td>Disk drives (all models)</td><td class="hash">de1e3e035878bab43d0af8fe38f5839c527e9548647036598ee6fe7ec74d2a7d</td></tr>
   <tr><td>DISK2-13sector.rom</td><td>256</td><td>Disk drives (all models)</td><td class="hash">2d2599521fc5763d4e8c308c2ee7c5c4d5c93785b8fb9a4f7d0381dfd5eb60b6</td></tr>
   <tr><td>HDC-SmartPort.bin</td><td>256</td><td>Hard disks</td><td class="hash">f7d8f6da8f2a7a09c51b7f3d55e624a6b0272055d8b74b0eab552b174579b9c7</td></tr>
+  <tr><td>AppleIIgs_ROM03.rom</td><td>262,144</td><td>Apple IIgs (ROM 03), in builds with it</td><td class="hash">01398a51b3aa16c40bb3d5df43494316cc12eebb87871712cecc396e1beb2df8</td></tr>
+  <tr><td>AppleIIgs_ROM01.rom</td><td>131,072</td><td>Apple IIgs (ROM 01), in builds with it</td><td class="hash">34cd454c6201bfd26839d6ace2ff6b1231e09d6279e49b4890311756dc3825fb</td></tr>
 </table>
+<p>The IIgs needs only one of its two ROMs. ROM 03 is the newer and the
+default; a few old IIgs games only run on ROM 01 (see
+<a href="#iigs-games">Apple IIgs games</a>).</p>
 
 <div class="tip">Added more ROM files? Pocket6502 checks your ROM folder again
 each time it starts a model, so they're picked up automatically. Tap
@@ -1775,20 +1926,24 @@ again with <strong>CHANGE FOLDER</strong>.</div>
 
 <table class="gesture-table">
   <tr><th>Item</th><th>What it does</th></tr>
-  <tr><td>VIEWPORT</td><td>Shows <strong>LOCKED</strong> or <strong>EDIT</strong>. Tap to unlock the display so you can resize it. Greyed out while the Full keyboard's keys are showing, where it shows <strong>FULL</strong>: the display is as big as it can be under the keys. Hide the keys with the keyboard button to resize it</td></tr>
-  <tr><td>MAX VIEWPORT</td><td>Makes the display as big as possible. Greyed out while the Full keyboard's keys are showing</td></tr>
-  <tr><td>VIDEO&nbsp;&gt;</td><td>IDEAL, MON, TV (the default), B&amp;W, AMBER, GREEN or WHITE</td></tr>
+  <tr><td>VIEWPORT</td><td>Shows <strong>LOCKED</strong> or <strong>EDIT</strong>. Tap to unlock the Apple's screen so you can resize it. Greyed out while the Full keyboard's keys are showing, where it shows <strong>FULL</strong>: the Apple's screen is as big as it can be under the keys. Hide the keys with the keyboard button to resize it</td></tr>
+  <tr><td>MAX VIEWPORT</td><td>Makes the Apple's screen as big as possible. Greyed out while the Full keyboard's keys are showing</td></tr>
+  <tr><td>VIDEO&nbsp;&gt;</td><td>IDEAL, MON, TV (the default), B&amp;W, AMBER, GREEN or WHITE. Not on the Apple IIgs, which always shows its own colours</td></tr>
+  <tr><td>BORDER</td><td>Apple IIgs only. <strong>SHOW</strong> (the default) or
+  <strong>HIDE</strong>: the IIgs has a border round its screen, in a colour the
+  program picks (blue in GS/OS, black in many games). HIDE leaves it out, so what the
+  program shows fills the Apple's screen. Tap to switch; the change shows at once</td></tr>
   <tr><td>SHADER&nbsp;&gt;</td><td>A screen effect drawn on top of the video mode, like a
   curved CRT or scanlines. Shows the effect that's on, e.g. <strong>OFF</strong> or
   <strong>CRT</strong> - see <a href="#shaders">Shaders</a></td></tr>
 </table>
 
-<h3>Resizing the display</h3>
+<h3>Resizing the Apple's screen</h3>
 <ol>
   <li>Tap <span class="kbd">VIEW</span> → <strong>VIEWPORT</strong>. An amber border
-  appears around the display and the game pauses</li>
-  <li>Pinch the display to make it bigger or smaller</li>
-  <li><strong>FIT</strong> (top right of the display) makes it full size again</li>
+  appears around the Apple's screen and the game pauses</li>
+  <li>Pinch the Apple's screen to make it bigger or smaller</li>
+  <li><strong>FIT</strong> (top right of the Apple's screen) makes it full size again</li>
   <li>Tap the open padlock next to FIT, or <strong>VIEWPORT</strong> again, to lock
   it. The game carries on</li>
 </ol>
@@ -1796,12 +1951,12 @@ again with <strong>CHANGE FOLDER</strong>.</div>
 <!-- ═══════════════════════════════════════════ -->
 <h2 id="shaders">Shaders</h2>
 
-<p>A shader is a screen effect that changes how the Apple II picture looks on your
+<p>A shader is a screen effect that changes how the Apple's screen looks on your
 phone - for example, bending it like the glass of an old TV, or adding the thin
 dark lines you'd see between the rows of a real monitor. Your phone's graphics chip
 draws it, so it doesn't slow the emulator down.</p>
 
-<div class="screenshot"><img src="screenshots/12-shader-curved-ultima.jpg" alt="Ultima V's title screen with the CURVED CRT shader: the picture bulges outward like the glass of an old TV, with rounded corners and black around the curved edges"></div>
+<div class="screenshot"><img src="screenshots/12-shader-curved-ultima.jpg" alt="Ultima V's title screen with the CURVED CRT shader: the Apple's screen bulges outward like the glass of an old TV, with rounded corners and black around the curved edges"></div>
 <p class="caption">Above: Ultima V with <strong>CURVED CRT</strong>. The centre stays the same size;
 the edges curve away, leaving black around the rounded corners.</p>
 
@@ -1823,7 +1978,7 @@ starts is always shown flat.</div>
 <h3>The shaders</h3>
 <table class="gesture-table">
   <tr><th>Shader</th><th>What it looks like</th><th>Settings</th></tr>
-  <tr><td>OFF</td><td>The picture as it comes from the Apple II, slightly smoothed
+  <tr><td>OFF</td><td>The Apple's screen as it comes from the Apple II, slightly smoothed
   when it's scaled to your screen. This is the default</td><td>None</td></tr>
   <tr><td>SHARP</td><td>Crisp, square pixels at any display size, with no blur.
   Good for reading text, e.g. in text adventures or 80-column
@@ -1832,7 +1987,7 @@ starts is always shown flat.</div>
   flat screen, like a real monitor up close</td><td>DARKNESS</td></tr>
   <tr><td>LCD</td><td>A faint grid around each Apple II pixel, like the screen of a
   handheld game console</td><td>GRID</td></tr>
-  <tr><td>CURVED CRT</td><td>The picture bulges outward like the glass of an old
+  <tr><td>CURVED CRT</td><td>The Apple's screen bulges outward like the glass of an old
   TV, with rounded corners</td><td>CURVE</td></tr>
   <tr><td>FULL CRT</td><td>CURVED CRT plus scanlines, with the edges of the screen
   slightly darker: the complete old-monitor look</td><td>CURVE, SCANLINES</td></tr>
@@ -1856,7 +2011,7 @@ starts is always shown flat.</div>
 </ol>
 
 <h3>Adjusting a shader</h3>
-<p>Drag a slider to change the effect. The picture behind the menu changes as you
+<p>Drag a slider to change the effect. The Apple's screen behind the menu changes as you
 drag, so you can see what you're getting. <strong>RESET TO DEFAULTS</strong> puts
 that shader's sliders back where they started.</p>
 
@@ -1871,7 +2026,7 @@ that shader's sliders back where they started.</p>
 </table>
 
 <div class="tip">The sliders are limited to values that still look good, so even
-100% won't turn the picture into a fishbowl or make the screen go black between
+100% won't turn the Apple's screen into a fishbowl or make the screen go black between
 lines.</div>
 
 <div class="screenshot"><img src="screenshots/13-shader-curved-boulder-dash.jpg" alt="Boulder Dash's title screen with the CURVED CRT shader at the default CURVE of 40%: the logo, its frame and the credits under it bend with the curved screen"></div>
@@ -1896,7 +2051,7 @@ The logo and the lines of text under it bend with the screen, but everything sta
 <p>Shaders need the phone's graphics chip (OpenGL ES 2.0, which almost every
 Android phone has). If the app can't use it, the game is still shown normally,
 just without effects. If one shader can't run on your phone, choosing it shows the
-picture as if the shader were <strong>OFF</strong>; the other shaders still
+Apple's screen as if the shader were <strong>OFF</strong>; the other shaders still
 work.</p>
 
 <h3>Which shader for which game?</h3>
@@ -1908,9 +2063,8 @@ work.</p>
   of playing on a real monitor.</li>
   <li><strong>Green or amber screen:</strong> pick GREEN or AMBER in VIDEO, then
   FULL CRT, for a classic monochrome monitor.</li>
-  <li><strong>Small display:</strong> when the display is small, scanlines and the
-  LCD grid get very fine. Turn DARKNESS or GRID down, or use the display at a bigger
-  size.</li>
+  <li><strong>Small Apple's screen:</strong> when the Apple's screen is small, scanlines and the
+  LCD grid get very fine. Turn DARKNESS or GRID down, or make the Apple's screen bigger.</li>
   <li><strong>RPGs like <em>Ultima</em> and <em>Nox Archaist</em>:</strong> CURVED
   CRT with a low CURVE (20-30%) keeps the status lines at the edges easy to
   read.</li>

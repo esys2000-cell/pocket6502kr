@@ -28,13 +28,15 @@ data class ScreenCovers(
     val pastePreview: Boolean = false,
     /** "Controller found, use it?" */
     val controllerPrompt: Boolean = false,
+    /** A IIgs game asks for the System disk. */
+    val systemDiskQuestion: Boolean = false,
     /** The picture is being resized with two fingers. */
     val resizingViewport: Boolean = false
 ) {
     /** The game waits while one of these is up (PauseReason.UI). */
     val pausesGame: Boolean
         get() = profileScreens || diskLibrary || romSetup || about || saveStatesBusy ||
-            resizingViewport || error || pastePreview || controllerPrompt
+            resizingViewport || error || pastePreview || controllerPrompt || systemDiskQuestion
 
     /**
      * The screen in front, for HintController's rules; null while something
@@ -43,7 +45,7 @@ data class ScreenCovers(
     val hintFront: HintLayer?
         get() = when {
             toolbarMenu || romSetupBusy || about || saveStatesBusy || error ||
-                controllerPrompt || quickSwap || profileManager -> null
+                controllerPrompt || systemDiskQuestion || quickSwap || profileManager -> null
             romSetup -> HintLayer.ROM_SETUP
             saveStates -> HintLayer.SAVE_STATES
             diskLibrary -> HintLayer.LIBRARY

@@ -7,7 +7,10 @@ precision mediump float;
 #endif
 
 uniform sampler2D uFrame;
-// Frame size in texels (560 x 384: the Apple II's 280 x 192, doubled).
+// Frame size in texels. Every machine draws each of its lines 2 texels
+// high: AppleWin 560 x 384 (the Apple II's 280 x 192, doubled); KEGS
+// 704 x 462 (the IIgs's 640 x 400 and its border, 32 texels at the top, so
+// the lines start on an even row and appleSize() still counts lines).
 uniform vec2 uTextureSize;
 // Size of the drawing area on screen, in pixels.
 uniform vec2 uOutputSize;
@@ -38,7 +41,9 @@ float tubeMask(vec2 src, float k) {
 
 // --- Apple II lines and pixels -------------------------------------------
 
-// Number of Apple II lines (192) and pixels per line (280) in the frame.
+// Pixels per line and number of machine lines in the frame: 280 x 192 on
+// the Apple II; 352 x 231 on the IIgs (its 200 lines and the border, in
+// 320-mode pixels: in 640 mode the LCD grid has 2 pixels per cell).
 vec2 appleSize() {
     return uTextureSize * 0.5;
 }

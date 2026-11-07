@@ -9,6 +9,8 @@ package com.pocket6502.disk
  * [title] is the card title when the game was booted from a card; without one
  * the name comes from [bootDisk]. [disks] are the file names of the game's
  * disks (its card), so its own disks can be told from another game's.
+ * The IIgs ROM it runs on is the machine's to know, not the game's: an IIgs
+ * started with empty drives runs no game.
  */
 data class RunningGame(
     val title: String?,
@@ -30,15 +32,17 @@ data class RunningGame(
 
         /**
          * What a cold boot or RESET starts: the hard disk if there is one (slot
-         * 7 boots first), else D1. Keeps [current] (and its card title) when
-         * that disk is one of its own; null when there's nothing to boot.
+         * 7 boots first), else the game's floppy [gameDisk] (D1's, or D2's on
+         * the IIgs when the System disk in D1 starts it). Keeps [current] (and
+         * its card title) when that disk is one of its own; null when there's
+         * nothing to boot.
          */
         fun fromDrives(
             hdDisk: String?, hdPath: String?,
-            d1Disk: String?, d1Path: String?,
+            gameDisk: String?, gamePath: String?,
             current: RunningGame?
         ): RunningGame? {
-            val (name, path) = if (hdDisk != null) hdDisk to hdPath else (d1Disk ?: return null) to d1Path
+            val (name, path) = if (hdDisk != null) hdDisk to hdPath else (gameDisk ?: return null) to gamePath
             current?.takeIf { it.owns(name) }?.let { return it }
             return RunningGame(title = null, bootDisk = name, bootPath = path)
         }

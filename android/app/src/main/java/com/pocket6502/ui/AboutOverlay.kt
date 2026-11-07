@@ -134,9 +134,11 @@ fun AboutOverlay(onClose: () -> Unit) {
                 Spacer(Modifier.height(10.dp))
                 Text(
                     "This application is licensed under the GNU General Public " +
-                        "License version 2 (GPLv2), as it incorporates modified AppleWin " +
-                        "emulation software. You may redistribute and/or modify it under " +
-                        "the terms of the GPL as published by the Free Software Foundation.",
+                        "License version 3 (GPLv3). It incorporates modified AppleWin " +
+                        "emulation software (GPL version 2 or later) and KEGS, the " +
+                        "Apple IIgs emulator by Kent Dickey (GPLv3). You may redistribute " +
+                        "and/or modify it under the terms of the GPL as published by the " +
+                        "Free Software Foundation.",
                     color = Pocket6502Colors.PhosphorMuted,
                     fontSize = 11.sp,
                     fontFamily = Pocket6502FontFamily
@@ -192,14 +194,15 @@ fun AboutOverlay(onClose: () -> Unit) {
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "The complete source code for this application is available at:",
+                    "The complete source code for this application, and the exact " +
+                        "AppleWin and KEGS versions it is built from, is available at:",
                     color = Pocket6502Colors.PhosphorMuted,
                     fontSize = 11.sp,
                     fontFamily = Pocket6502FontFamily
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "gitlab.com/rainbowdev-studio/pocket6502 \u2197",
+                    "gitlab.com/rainbowdev-studio/pocket6502#source-code \u2197",
                     color = Pocket6502Colors.PhosphorBright,
                     fontSize = 12.sp,
                     fontFamily = Pocket6502FontFamily,
@@ -207,7 +210,7 @@ fun AboutOverlay(onClose: () -> Unit) {
                     modifier = Modifier.phosphorClickable {
                         val intent = Intent(
                             Intent.ACTION_VIEW,
-                            Uri.parse("https://gitlab.com/rainbowdev-studio/pocket6502")
+                            Uri.parse("https://gitlab.com/rainbowdev-studio/pocket6502#source-code")
                         )
                         context.startActivity(intent)
                     }

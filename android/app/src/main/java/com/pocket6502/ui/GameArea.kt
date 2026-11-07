@@ -25,8 +25,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.pocket6502.core.AppleModel
 import com.pocket6502.core.EmulatorUiState
 import com.pocket6502.core.EmulatorViewModel
 import com.pocket6502.core.InputMode
@@ -41,11 +43,13 @@ import com.pocket6502.custominput.CustomProfilesViewModel
 import com.pocket6502.hints.HintTarget
 import com.pocket6502.hints.hintTarget
 import com.pocket6502.input.FullKeyboardOverlay
+import com.pocket6502.input.TouchMouse
 import com.pocket6502.ui.components.EmulatorToolbar
 import com.pocket6502.ui.components.SlideOverlay
 import com.pocket6502.ui.components.ToolbarActions
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.split.SplitKeys
+import com.pocket6502.words.BuiltInWordList
 import com.pocket6502.words.WordsBar
 import com.pocket6502.words.WordsInput
 import com.pocket6502.words.WordsLeftStrip
@@ -76,7 +80,9 @@ internal fun GameArea(
     drives: DriveSwap,
     menuOpen: Boolean,
     prefs: PreferencesManager,
-    onWordsReturn: () -> Unit
+    onWordsReturn: () -> Unit,
+    /** The WORDS bar's book: a word list on or off. */
+    onToggleWordList: (BuiltInWordList) -> Unit
 ) {
     val input = play.selection
     val inputMode = input.mode
@@ -95,14 +101,22 @@ internal fun GameArea(
         // picture, at the bottom, no strips, no resizing. Full with its keys
         // hidden is laid out like CONTROLLER (blank strips, the user's size).
         val keysOverPicture = input.keysShowing
+        val frame = emulator.frameSize(emuState.appleModel, emuState.showBorder)
         val layout = GameLayout(
             screenWidth = maxWidth.value,
             screenHeight = maxHeight.value,
             toolbarHeight = (toolbarHeight + wordsBarHeight).value,
             viewportScale = gameViewport.gameViewportScale,
-            keyboardOverPicture = keysOverPicture
+            keyboardOverPicture = keysOverPicture,
+            aspect = frame.aspect
         )
         val stripWidth = layout.stripWidth
+        // The mouse's touch surfaces (the IIgs picture, strip touchpads and buttons) move at the picture's scale.
+        val touchMouse = TouchMouse(
+            mouse = emulator.machineMouse,
+            frameScale = with(LocalDensity.current) { frame.scaleIn(layout.gameWidth.toPx(), layout.gameHeight.toPx()) },
+            buzz = emulator.haptics::keyPressed
+        )
         val stripProfile = play.profile?.takeIf { inputMode == InputMode.TOUCHSCREEN }
         // CONTROLLER, and FULL with its keys hidden: nothing to play on the strips, so they're black.
         val stripsBlank = inputMode == InputMode.CONTROLLER || inputMode == InputMode.FULL_KEYBOARD
@@ -113,9 +127,9 @@ internal fun GameArea(
                     // Left strip (a hint points at it in CONTROLLER)
                     Box(Modifier.hintTarget(HintTarget.LEFT_STRIP)) {
                         if (inputMode == InputMode.WORDS) {
-                            WordsLeftStrip(words = words, keys = keys, width = stripWidth, onHaptic = emulator::keyHaptic)
+                            WordsLeftStrip(words = words, keys = keys, width = stripWidth, onHaptic = emulator.haptics::keyPressed)
                         } else {
-                            GameSideStrip(left = true, customProfile = stripProfile, split = split, family = emuState.keyboardFamily, keys = keys, width = stripWidth, onHaptic = emulator::keyHaptic, blank = stripsBlank)
+                            GameSideStrip(left = true, customProfile = stripProfile, split = split, family = emuState.keyboardFamily, keys = keys, touchMouse = touchMouse, width = stripWidth, onHaptic = emulator.haptics::keyPressed, blank = stripsBlank)
                         }
                     }
 
@@ -144,6 +158,7 @@ internal fun GameArea(
                                 surfaceState = surfaceState,
                                 words = words,
                                 saveStates = saveStates,
+                                touchMouse = touchMouse,
                                 resizable = gameViewport.gameViewportUnlocked && !keysOverPicture,
                                 height = layout.gameHeight
                             )
@@ -153,7 +168,8 @@ internal fun GameArea(
                                 WordsBar(
                                     words = words,
                                     capitals = keys.typesCapitals,
-                                    onHaptic = emulator::keyHaptic,
+                                    onHaptic = emulator.haptics::keyPressed,
+                                    onToggleList = onToggleWordList,
                                     modifier = Modifier.height(wordsBarHeight)
                                 )
                             }
@@ -180,9 +196,9 @@ internal fun GameArea(
                     Box(Modifier.hintTarget(HintTarget.RIGHT_STRIP)) {
                         if (inputMode == InputMode.WORDS) {
                             WordsRightStrip(words = words, keys = keys, width = stripWidth,
-                                onHaptic = emulator::keyHaptic, onReturn = onWordsReturn)
+                                onHaptic = emulator.haptics::keyPressed, onReturn = onWordsReturn)
                         } else {
-                            GameSideStrip(left = false, customProfile = stripProfile, split = split, family = emuState.keyboardFamily, keys = keys, width = stripWidth, onHaptic = emulator::keyHaptic, blank = stripsBlank)
+                            GameSideStrip(left = false, customProfile = stripProfile, split = split, family = emuState.keyboardFamily, keys = keys, touchMouse = touchMouse, width = stripWidth, onHaptic = emulator.haptics::keyPressed, blank = stripsBlank)
                         }
                     }
                 }
@@ -223,6 +239,7 @@ private fun GamePicture(
     surfaceState: EmulatorSurfaceState,
     words: WordsInput,
     saveStates: SaveStatesState,
+    touchMouse: TouchMouse,
     resizable: Boolean,
     height: Dp
 ) {
@@ -241,6 +258,10 @@ private fun GamePicture(
             }
     ) {
         EmulatorSurfaceView(surfaceState = surfaceState, modifier = Modifier.fillMaxSize())
+        // IIgs: the picture is the mouse's touchpad (not while pinch-resizing).
+        if (emuState.emuRunning && emuState.appleModel == AppleModel.IIGS && !resizable) {
+            IigsTouchpadLayer(touchMouse, emulator.capturedMouse, Modifier.fillMaxSize())
+        }
         // AUTOSAVE SESSION: CONTINUE, on the start screen. Nothing
         // waits for it; starting anything hides it.
         emuState.sessionOffer
@@ -249,10 +270,10 @@ private fun GamePicture(
                 ContinuePanel(
                     session = session,
                     onContinue = {
-                        emulator.consumeSessionOffer()
+                        emulator.closeSessionOffer()
                         saveStates.requestLaunch(session)
                     },
-                    onHide = emulator::hideSessionOffer,
+                    onHide = emulator::closeSessionOffer,
                     modifier = Modifier.align(Alignment.BottomCenter).padding(10.dp)
                         .hintTarget(HintTarget.CONTINUE_PANEL)
                 )
@@ -262,8 +283,8 @@ private fun GamePicture(
         if (inputMode == InputMode.WORDS && words.onPicture) {
             WordsPicture(
                 words = words,
-                readScreen = emulator::readTextScreen,
-                onHaptic = emulator::keyHaptic
+                readScreen = emulator.screen::readText,
+                onHaptic = emulator.haptics::keyPressed
             )
         }
         emuState.paste?.takeIf { it.shown }?.let { paste ->

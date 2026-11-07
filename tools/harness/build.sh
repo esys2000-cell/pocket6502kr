@@ -19,7 +19,7 @@ INC=$(rg -o "CXX_INCLUDES = (.*)" -r '$1' "$B/source/frontends/sdl/CMakeFiles/sa
     | tr ' ' '\n' | rg -v "SDL2|imgui|frontends/sdl" | tr '\n' ' ')
 LIBS="$B/source/frontends/common2/libcommon2.a $B/source/libappleii.a $B/source/linux/libwindows/libwindows.a \
 $B/libyaml/libyaml.a $B/minizip/libminizip.a $B/zlib/libzlib2.a $B/resource/libapple2roms.a"
-CPP="$REPO/android/app/src/main/cpp"
+CPP="$REPO/android/app/src/main/cpp/applewin"
 
 mkdir -p "$HERE/bin"
 # The app's own autostart.cpp, not a copy, so the harness always tests what ships.

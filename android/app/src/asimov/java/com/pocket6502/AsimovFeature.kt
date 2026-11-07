@@ -131,7 +131,8 @@ object AsimovFeature {
         // FIND also matches the disks a finished zip was unpacked into: their
         // names are on its row.
         val displayedEntries = if (!find.filtering) entries else entries.filter { e ->
-            val unpacked = (downloadStates[e.url] as? DownloadState.Complete)?.disks.orEmpty()
+            val saved = (downloadStates[e.url] as? DownloadState.Complete)?.saved
+            val unpacked = (saved as? SavedDownload.Unpacked)?.disks.orEmpty()
             find.matches(listOf(e.name) + unpacked.map { it.name })
         }
 
@@ -299,6 +300,10 @@ object AsimovFeature {
                             val hintUrl = displayedEntries.firstOrNull {
                                 !it.isDirectory && downloadStates[it.url] == null
                             }?.url
+                            // The ZIP KEPT hint: the first zip kept whole.
+                            val zipKeptUrl = displayedEntries.firstOrNull {
+                                (downloadStates[it.url] as? DownloadState.Complete)?.saved is SavedDownload.ZipWithoutDisks
+                            }?.url
                             items(displayedEntries) { entry ->
                                 val state = downloadStates[entry.url]
 
@@ -334,6 +339,7 @@ object AsimovFeature {
                                         state = state,
                                         nowMs = nowMs,
                                         hintHere = entry.url == hintUrl,
+                                        zipKeptHintHere = entry.url == zipKeptUrl,
                                         onDownload = {
                                             downloadFolder?.let { folder ->
                                                 viewModel.requestDownload(entry, folder, onRefreshFolder)
@@ -425,6 +431,8 @@ object AsimovFeature {
         nowMs: Long,
         /** This row's ⬇ is where the download hint points. */
         hintHere: Boolean,
+        /** This row's ZIP KEPT is where that hint points. */
+        zipKeptHintHere: Boolean,
         onDownload: () -> Unit
     ) {
         val isDone = state is DownloadState.Complete
@@ -508,23 +516,33 @@ object AsimovFeature {
                             fontFamily = Pocket6502FontFamily
                         )
                     }
-                    if (state is DownloadState.Complete && state.disks.isNotEmpty()) {
-                        // Where the zip went: one line per disk, scrolling when long.
+                    val saved = (state as? DownloadState.Complete)?.let {
+                        AsimovDownloadText.savedLines(it.saved, entry.name)
+                    }
+                    if (saved != null) {
+                        // What went into the folder: one line per file, scrolling when long.
                         Text(
-                            text = "Unpacked into your folder:",
+                            text = saved.heading,
                             color = Pocket6502Colors.Phosphor,
                             fontSize = 10.sp,
                             fontFamily = Pocket6502FontFamily
                         )
-                        state.disks.forEach { disk ->
+                        saved.items.forEach { item ->
                             Text(
-                                text = "▸ " + ZipUnpack.shortName(disk.name, entry.name) +
-                                    if (disk.kept) " (kept yours)" else "",
+                                text = "▸ $item",
                                 color = Pocket6502Colors.Phosphor,
                                 fontSize = 10.sp,
                                 fontFamily = Pocket6502FontFamily,
                                 maxLines = 1,
                                 modifier = Modifier.basicMarquee()
+                            )
+                        }
+                        if (saved.more > 0) {
+                            Text(
+                                text = "and ${saved.more} more",
+                                color = Pocket6502Colors.PhosphorMuted,
+                                fontSize = 10.sp,
+                                fontFamily = Pocket6502FontFamily
                             )
                         }
                     }
@@ -542,7 +560,8 @@ object AsimovFeature {
                     fontFamily = Pocket6502FontFamily,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
-                    softWrap = false
+                    softWrap = false,
+                    modifier = Modifier.hintTarget(HintTarget.ASIMOV_ZIP_KEPT, enabled = zipKeptHintHere)
                 )
             }
         }

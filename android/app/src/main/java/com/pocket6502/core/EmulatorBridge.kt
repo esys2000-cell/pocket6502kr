@@ -1,6 +1,8 @@
 package com.pocket6502.core
 
 import android.graphics.Bitmap
+import com.pocket6502.roms.IigsRom
+import com.pocket6502.words.ScreenArea
 
 interface EmulatorBridgeApi {
     fun nativeInit(
@@ -23,25 +25,62 @@ interface EmulatorBridgeApi {
          */
         startDirectAddress: Int = 0,
         startDirectData: ByteArray? = null,
-        startDirectTsList: ByteArray? = null
+        startDirectTsList: ByteArray? = null,
+        /** The ROM a IIgs starts on (null: [IigsRom.auto]); the Apple II has none to choose. */
+        iigsRom: IigsRom? = null
     ): Int
     fun nativeKeyDown(pressToken: Long, appleKey: Int)
     fun nativeKeyUp(pressToken: Long)
     fun nativeReleaseAllKeys()
     fun nativeSetCapsLock(enabled: Boolean)
     fun nativeSetPaddleButtons(buttonMask: Int)
+    /**
+     * Open Apple (bit 0) and Solid Apple (bit 1) held as keys, apart from the
+     * fire buttons in [nativeSetPaddleButtons]. The IIe wires both to the same
+     * button inputs; the IIgs has them as its Command and Option keys.
+     */
+    fun nativeSetAppleKeys(keyMask: Int)
     fun nativeSetPaddleAxes(x: Float, y: Float)
     fun nativeRun()
     fun nativeStop()
     fun nativeSetPaused(paused: Boolean)
     fun nativeReset()
+    /**
+     * Percent of the machine's stock speed (see [MachineSpeeds]). Returns
+     * the percent now running, or < 0 if refused.
+     */
     fun nativeSetSpeedPercent(percent: Int): Int
     /** Slowest and fastest set speed the core accepts (fixed; no machine needed). */
     fun nativeGetMinSpeedPercent(): Int
     fun nativeGetMaxSpeedPercent(): Int
+    /**
+     * The set speeds the engine that runs [modelId] accepts. One engine: its
+     * own; [EngineBridge] asks the engine of that model, running or not.
+     */
+    fun speedLimitsFor(modelId: Int): IntRange = nativeGetMinSpeedPercent()..nativeGetMaxSpeedPercent()
+    /**
+     * The frames the engine that runs [modelId] draws; like [speedLimitsFor],
+     * running or not. [showBorder] is VIEW → BORDER ([nativeSetShowBorder]):
+     * smaller frames without it, on an engine that has one.
+     */
+    fun frameSizeFor(modelId: Int, showBorder: Boolean): FrameSize = FrameSize.APPLE_II
+    /**
+     * VIEW → BORDER: frames from now on show the screen's border, or only
+     * the screen. The IIgs has one ([AppleModel.hasBorder]); AppleWin's
+     * frame is the screen alone, so it ignores this.
+     */
+    fun nativeSetShowBorder(show: Boolean) = Unit
     fun nativeSetAudioMuted(muted: Boolean)
     fun nativeSetSpeakerVolume(percent: Int): Int
     fun nativeSetMockingboardVolume(percent: Int): Int
+    /**
+     * A Mockingboard that can be switched ([AppleModel.Mockingboard.CONTROL_PANEL],
+     * the IIgs's slot 4): 1 on, 0 off, -1 not known (no IIgs has run yet)
+     * or nothing to switch (AppleWin's is always there).
+     */
+    fun nativeGetMockingboard(): Int = -1
+    /** Switches it, from the next power-on (not a reset). Returns 0, or < 0 if it can't be. */
+    fun nativeSetMockingboard(on: Boolean): Int = -1
     fun nativeSetVideoMode(videoMode: Int): Int
     /**
      * Copies the latest frame straight into [bitmap] (ARGB_8888, reused across frames).
@@ -55,11 +94,19 @@ interface EmulatorBridgeApi {
     fun nativeSnapshotFrame(): IntArray?
     /** WORDS: [flags, columns, 24 × columns screen bytes] of the text screen ([AppleTextScreen]). */
     fun nativeReadTextScreen(): IntArray? = null
+    /** Where the Apple's screen sits in this engine's frame (WORDS maps taps with it). */
+    val screenArea: ScreenArea get() = ScreenArea.WHOLE
     fun nativeInsertDisk(path: String, drive: Int = 1): Int
     fun nativeEjectDisk(drive: Int = 1): Int
     fun nativeInsertHardDisk(path: String, drive: Int = 1): Int
     fun nativeEjectHardDisk(drive: Int = 1): Int
     fun nativeGetLastError(): String
+    /**
+     * The drive pill: [D1 status, D2 status, active drive (1/2), its track,
+     * D1 protected, D2 protected, its side] (DiskStatusCodes; protected 0/1;
+     * side 0/1 on a two-sided 3.5" drive, -1 or absent for a 5.25" one), or
+     * null when nothing is running.
+     */
     fun nativeGetDiskActivity(): IntArray?
     /**
      * Write-protects (or unprotects) the floppy in drive 1 or 2 until it's
@@ -72,13 +119,14 @@ interface EmulatorBridgeApi {
      */
     fun nativeFlushDisks(): Int
     /**
-     * Saves the machine state to [path]. Returns 0 on success; on failure the
+     * Saves the machine state to [path]: a [SaveStateResult]. On failure the
      * reason is in [nativeGetLastError] and no file is left at [path].
      */
     fun nativeSaveState(path: String): Int
     /**
-     * Loads a machine state. Returns 0 on success; on failure the reason is in
-     * [nativeGetLastError] (the machine may have been power-cycled).
+     * Loads a machine state: a [SaveStateResult]. On failure the reason is in
+     * [nativeGetLastError] (AppleWin may have power-cycled the machine; the
+     * IIgs is left as it was).
      */
     fun nativeLoadState(path: String): Int
     /** Starts typing [keys] (Apple key codes) into the machine. Returns the count, or <0. */
@@ -89,14 +137,60 @@ interface EmulatorBridgeApi {
     /** START A PROGRAM's outcome for the running boot: an [AutoStart.Result] code. */
     fun nativeGetAutoStartResult(): Int = AutoStart.Result.NONE.code
     fun neutralizeCustomInput()
+
+    /**
+     * The machine's mouse buttons: 0 when it has no mouse ([nativeMouseMove]
+     * and [nativeMouseSync] then do nothing), 1 for the IIgs. [nativeMouseMove]
+     * carries one button; a machine with two would widen it to a mask.
+     */
+    val mouseButtons: Int get() = 0
+    /** Touchpad: moves the pointer by [dx], [dy] (IIgs 640×400 pixels) with the button [down]. */
+    fun nativeMouseMove(dx: Int, dy: Int, down: Boolean) = Unit
+    /** A finger touched the touchpad: the pointer starts from where the machine shows it. */
+    fun nativeMouseSync() = Unit
 }
 
-object EmulatorBridge : EmulatorBridgeApi {
+/**
+ * What [EmulatorBridgeApi.nativeSaveState] and [EmulatorBridgeApi.nativeLoadState]
+ * return, from both engines (jni_disks.cpp and jni_kegs.c name the same
+ * values: SaveStateResult there).
+ */
+object SaveStateResult {
+    const val OK = 0
+    const val NOT_RUNNING = -1
+    /** The path is empty, or (a load) there's no file there. */
+    const val NO_FILE = -2
+    /** The engine refused: the reason is in nativeGetLastError. */
+    const val REFUSED = -3
+    /** A save the file system wouldn't take (AppleWin). */
+    const val NOT_WRITTEN = -4
+}
+
+object AppleWinBridge : EmulatorBridgeApi {
     init {
         System.loadLibrary("pocket6502")
     }
 
-    external override fun nativeInit(
+    override fun nativeInit(
+        diskPath: String?,
+        disk2Path: String?,
+        hdPath: String?,
+        appleModel: Int,
+        romDirectoryPath: String?,
+        startFileName: String?,
+        startCommand: Int,
+        startDirectAddress: Int,
+        startDirectData: ByteArray?,
+        startDirectTsList: ByteArray?,
+        iigsRom: IigsRom?
+    ): Int = initAppleWin(
+        diskPath, disk2Path, hdPath, appleModel, romDirectoryPath,
+        startFileName, startCommand, startDirectAddress, startDirectData, startDirectTsList
+    )
+
+    /** AppleWin's start (`nativeInit` in its JNI): [nativeInit] without the IIgs's ROM choice. */
+    @JvmName("nativeInit")
+    private external fun initAppleWin(
         diskPath: String?,
         disk2Path: String?,
         hdPath: String?,
@@ -113,6 +207,7 @@ object EmulatorBridge : EmulatorBridgeApi {
     external override fun nativeReleaseAllKeys()
     external override fun nativeSetCapsLock(enabled: Boolean)
     external override fun nativeSetPaddleButtons(buttonMask: Int)
+    external override fun nativeSetAppleKeys(keyMask: Int)
     external override fun nativeSetPaddleAxes(x: Float, y: Float)
     external override fun nativeRun()
     external override fun nativeStop()
@@ -149,5 +244,6 @@ object EmulatorBridge : EmulatorBridgeApi {
         nativeReleaseAllKeys()
         nativeSetPaddleAxes(0f, 0f)
         nativeSetPaddleButtons(0)
+        nativeSetAppleKeys(0)
     }
 }
