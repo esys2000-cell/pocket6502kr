@@ -1,9 +1,8 @@
 package com.pocket6502.core
 
-import com.pocket6502.disk.DiskSlotManager
-import com.pocket6502.disk.DiskSlotManager.Companion.DRIVE_1
-import com.pocket6502.disk.DiskSlotManager.Companion.DRIVE_2
-import com.pocket6502.disk.DiskSlotManager.Companion.DRIVE_HD
+import com.pocket6502.core.Drives.Companion.DRIVE_1
+import com.pocket6502.core.Drives.Companion.DRIVE_2
+import com.pocket6502.core.Drives.Companion.DRIVE_HD
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -101,7 +100,7 @@ class DiskOperationsTest {
     fun ejectSavesTheDiskThenTakesItOut() = runBlocking {
         startMachine()
         drives.insert(DRIVE_2, "Data.dsk")
-        drives.writeBackResults[DRIVE_2] = DiskSlotManager.WriteBackResult.Failed("Data.dsk", "read-only folder")
+        drives.writeBackResults[DRIVE_2] = WriteBackResult.Failed("Data.dsk", "read-only folder")
         disks.eject(DRIVE_2)
         assertEquals(listOf("eject 2"), bridge.calls)
         assertEquals(listOf("writeBack 2", "eject 2"), drives.log)

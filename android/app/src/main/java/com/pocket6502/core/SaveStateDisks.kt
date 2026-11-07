@@ -1,6 +1,5 @@
 package com.pocket6502.core
 
-import com.pocket6502.disk.DiskSlotManager
 import com.pocket6502.disk.GameBookmark
 
 /**
@@ -32,16 +31,16 @@ class SaveStateDisks(private val drives: Drives, private val files: SaveFiles) {
 
     fun disks(bookmark: GameBookmark): List<Disk> = buildList {
         if (bookmark.hasDisk1) {
-            add(Disk(DiskSlotManager.DRIVE_1, bookmark.diskName, bookmark.diskUri.takeIf { it.isNotEmpty() },
+            add(Disk(Drives.DRIVE_1, bookmark.diskName, bookmark.diskUri.takeIf { it.isNotEmpty() },
                 bookmark.diskHash, bookmark.diskPath, bookmark.diskWriteProtected))
         }
         bookmark.disk2Uri?.let { uri ->
             val name = bookmark.disk2Name ?: drives.fileNameOf(uri) ?: "disk2.dsk"
-            add(Disk(DiskSlotManager.DRIVE_2, name, uri, bookmark.disk2Hash, bookmark.disk2Path, bookmark.disk2WriteProtected))
+            add(Disk(Drives.DRIVE_2, name, uri, bookmark.disk2Hash, bookmark.disk2Path, bookmark.disk2WriteProtected))
         }
         if (bookmark.hdUri != null || bookmark.hdHash != null) {
             val name = bookmark.hdName ?: bookmark.hdUri?.let(drives::fileNameOf) ?: "disk.hdv"
-            add(Disk(DiskSlotManager.DRIVE_HD, name, bookmark.hdUri, bookmark.hdHash, bookmark.hdPath))
+            add(Disk(Drives.DRIVE_HD, name, bookmark.hdUri, bookmark.hdHash, bookmark.hdPath))
         }
     }
 
@@ -81,7 +80,7 @@ class SaveStateDisks(private val drives: Drives, private val files: SaveFiles) {
         warnings: MutableList<String>
     ): String? {
         val byDrive = disks(bookmark).associateBy { it.drive }
-        for (drive in DiskSlotManager.DRIVES) {
+        for (drive in Drives.ALL) {
             val disk = byDrive[drive]
             if (disk == null) {
                 drives.eject(drive)

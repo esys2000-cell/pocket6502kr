@@ -1,5 +1,6 @@
 package com.pocket6502.disk
 
+import com.pocket6502.core.DiskTooLargeException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -71,11 +72,11 @@ class DiskSlotManagerHelpersTest {
         try {
             DiskSlotManager.writeFileAtomically(target) { out ->
                 DiskSlotManager.copyWithSha256(ByteArrayInputStream(ByteArray(1001)), out, 1000) {
-                    DiskSlotManager.DiskTooLargeException("big.dsk")
+                    DiskTooLargeException("big.dsk")
                 }
             }
             fail("expected DiskTooLargeException")
-        } catch (_: DiskSlotManager.DiskTooLargeException) {
+        } catch (_: DiskTooLargeException) {
         }
         assertFalse(target.exists())
         assertFalse(File(temp.root, "_d1_incoming.dsk.tmp").exists())

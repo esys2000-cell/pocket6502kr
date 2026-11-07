@@ -10,6 +10,7 @@ import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.pocket6502.Pocket6502Application
+import com.pocket6502.core.Drives
 import com.pocket6502.disk.library.FolderEntry
 import com.pocket6502.disk.library.FolderLister
 import com.pocket6502.disk.library.GameLibrary
@@ -65,8 +66,8 @@ class DiskBrowserViewModel(application: Application) : AndroidViewModel(applicat
     /** [openToChoose] opened the browser itself, so [finishChoosing] closes it. */
     private var closeAfterChoosing = false
 
-    /** The drive a picked disk goes into: 1, 2 or [DiskSlotManager.DRIVE_HD]. */
-    var targetDrive by mutableStateOf(DiskSlotManager.DRIVE_1)
+    /** The drive a picked disk goes into: 1, 2 or [Drives.DRIVE_HD]. */
+    var targetDrive by mutableStateOf(Drives.DRIVE_1)
 
     /** The grid's cards for the folder being shown. */
     val library = GameLibrary(application, viewModelScope)

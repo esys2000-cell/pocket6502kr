@@ -1,6 +1,5 @@
 package com.pocket6502.core
 
-import com.pocket6502.disk.DiskSlotManager
 
 /**
  * What the drive bar shows: the disk in each drive and its WRITE PROTECT.
@@ -16,10 +15,10 @@ class DriveDisplay(
     /** A disk was put in or taken out: show the drives' disks (a new disk starts without WRITE PROTECT). */
     fun disksChanged() {
         ui.update { it.copy(
-            currentDiskPath = drives.fileName(DiskSlotManager.DRIVE_1),
-            currentDisk2Path = drives.fileName(DiskSlotManager.DRIVE_2),
-            currentHdPath = drives.fileName(DiskSlotManager.DRIVE_HD),
-            driveFolderPaths = DiskSlotManager.DRIVES.mapNotNull { d -> drives.folderPath(d)?.let { d to it } }.toMap()
+            currentDiskPath = drives.fileName(Drives.DRIVE_1),
+            currentDisk2Path = drives.fileName(Drives.DRIVE_2),
+            currentHdPath = drives.fileName(Drives.DRIVE_HD),
+            driveFolderPaths = Drives.ALL.mapNotNull { d -> drives.folderPath(d)?.let { d to it } }.toMap()
         ) }
         showKeptWriteProtect()
     }
@@ -31,8 +30,8 @@ class DriveDisplay(
     fun showKeptWriteProtect() {
         if (running()) return
         ui.update { it.copy(diskActivity = it.diskActivity.copy(
-            drive1Protected = drives.isWriteProtected(DiskSlotManager.DRIVE_1),
-            drive2Protected = drives.isWriteProtected(DiskSlotManager.DRIVE_2)
+            drive1Protected = drives.isWriteProtected(Drives.DRIVE_1),
+            drive2Protected = drives.isWriteProtected(Drives.DRIVE_2)
         )) }
     }
 
@@ -41,7 +40,7 @@ class DriveDisplay(
         ui.update { state ->
             val activity = state.diskActivity
             state.copy(
-                diskActivity = if (drive == DiskSlotManager.DRIVE_1) activity.copy(drive1Protected = on)
+                diskActivity = if (drive == Drives.DRIVE_1) activity.copy(drive1Protected = on)
                 else activity.copy(drive2Protected = on)
             )
         }

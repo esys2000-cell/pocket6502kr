@@ -18,12 +18,12 @@ import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import com.pocket6502.core.AppleModel
+import com.pocket6502.core.Drives
 import com.pocket6502.core.EmulatorViewModel
 import com.pocket6502.core.InputSelection
 import com.pocket6502.core.MachineSpeeds
 import com.pocket6502.core.SessionOnStart
 import com.pocket6502.core.settings.PreferencesManager
-import com.pocket6502.disk.DiskSlotManager
 import com.pocket6502.disk.GameBookmarkManager
 import com.pocket6502.disk.library.LibraryStore
 import com.pocket6502.core.SaveStateDisks
@@ -218,7 +218,7 @@ class TourDriver(val shotsDir: File) {
 
     fun ejectAll() {
         onEmulator { vm ->
-            listOf(DiskSlotManager.DRIVE_1, DiskSlotManager.DRIVE_2, DiskSlotManager.DRIVE_HD).forEach(vm::ejectDrive)
+            Drives.ALL.forEach(vm::ejectDrive)
         }
         settle(STEP_MS)
     }

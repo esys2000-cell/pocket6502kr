@@ -14,13 +14,13 @@ import kotlinx.coroutines.launch
 import com.pocket6502.hints.HintCover
 import com.pocket6502.core.AppleModel
 import com.pocket6502.core.AutoStart
+import com.pocket6502.core.Drives
 import com.pocket6502.core.EmulatorUiState
 import com.pocket6502.core.EmulatorViewModel
 import com.pocket6502.core.GameBoot
 import com.pocket6502.disk.DiskBrowserViewModel
 import com.pocket6502.disk.DiskFormats
 import com.pocket6502.disk.DiskLibrary
-import com.pocket6502.disk.DiskSlotManager
 import com.pocket6502.disk.SystemDiskRow
 import com.pocket6502.disk.library.GameLibraryPane
 import com.pocket6502.disk.library.LibraryActions
@@ -48,7 +48,7 @@ fun DiskBrowserContent(
         when {
             // Any disk can be the System disk (a GS/OS hard disk image too).
             choosingSystemDisk -> browser.files
-            targetDrive == DiskSlotManager.DRIVE_HD -> browser.files.filter { it.extension in hd }
+            targetDrive == Drives.DRIVE_HD -> browser.files.filter { it.extension in hd }
             else -> browser.files.filter { it.extension !in hd }
         }
     }
@@ -64,9 +64,9 @@ fun DiskBrowserContent(
         // Keep only drives holding disks of this same game.
         val names = game.presentDisks.map { it.fileName }.toSet()
         val keep = buildSet {
-            if (emuState.currentDiskPath in names) add(DiskSlotManager.DRIVE_1)
-            if (emuState.currentDisk2Path in names) add(DiskSlotManager.DRIVE_2)
-            if (emuState.currentHdPath in names) add(DiskSlotManager.DRIVE_HD)
+            if (emuState.currentDiskPath in names) add(Drives.DRIVE_1)
+            if (emuState.currentDisk2Path in names) add(Drives.DRIVE_2)
+            if (emuState.currentHdPath in names) add(Drives.DRIVE_HD)
         }
         scope.launch {
             // A card the catalog doesn't know may be a IIgs game (IigsDisk):

@@ -1,12 +1,12 @@
 package com.pocket6502.ui
 
 import android.content.Context
+import com.pocket6502.core.Drives
 import com.pocket6502.core.EmulatorViewModel
 import com.pocket6502.core.GameSaves
 import com.pocket6502.core.InputMode
 import com.pocket6502.custominput.CustomProfilesViewModel
 import com.pocket6502.disk.DiskBrowserViewModel
-import com.pocket6502.disk.DiskSlotManager
 import com.pocket6502.ui.components.DriveActions
 import com.pocket6502.ui.components.GameActions
 import com.pocket6502.ui.components.HelpActions
@@ -77,8 +77,8 @@ internal fun gameToolbarActions(
                 val tree = diskBrowser.folderUri
                 val drives = emulator.state.value
                 val path = drives.runningGame?.bootPath
-                    ?: drives.driveFolderPaths[DiskSlotManager.DRIVE_1]
-                    ?: drives.driveFolderPaths[DiskSlotManager.DRIVE_HD]
+                    ?: drives.driveFolderPaths[Drives.DRIVE_1]
+                    ?: drives.driveFolderPaths[Drives.DRIVE_HD]
                 scope.launch {
                     val message = if (tree == null || path == null) {
                         "This disk isn't in your disk folder"

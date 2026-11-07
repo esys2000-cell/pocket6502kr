@@ -1,6 +1,5 @@
 package com.pocket6502.core
 
-import com.pocket6502.disk.DiskSlotManager
 import com.pocket6502.disk.GameBookmark
 import com.pocket6502.disk.RunningGame
 import com.pocket6502.roms.IigsRom
@@ -67,7 +66,7 @@ class SaveStateCapture(private val drives: Drives, private val files: SaveFiles)
         files.writeThumbnail(frame, thumbnailPath)
         val hashes = mutableMapOf<Int, String>()
         try {
-            for (drive in DiskSlotManager.DRIVES) {
+            for (drive in Drives.ALL) {
                 val cache = drives.workingCopy(drive) ?: continue
                 hashes[drive] = files.storeDiskCopy(cache)
             }
@@ -83,20 +82,20 @@ class SaveStateCapture(private val drives: Drives, private val files: SaveFiles)
         return Result.Saved(
             GameBookmark(
                 id = id,
-                diskUri = drives.sourceUri(DiskSlotManager.DRIVE_1).orEmpty(),
-                diskName = drives.fileName(DiskSlotManager.DRIVE_1).orEmpty(),
-                disk2Uri = drives.sourceUri(DiskSlotManager.DRIVE_2),
-                disk2Name = drives.fileName(DiskSlotManager.DRIVE_2),
-                hdUri = drives.sourceUri(DiskSlotManager.DRIVE_HD),
-                hdName = drives.fileName(DiskSlotManager.DRIVE_HD),
-                diskHash = hashes[DiskSlotManager.DRIVE_1],
-                disk2Hash = hashes[DiskSlotManager.DRIVE_2],
-                hdHash = hashes[DiskSlotManager.DRIVE_HD],
-                diskPath = drives.folderPath(DiskSlotManager.DRIVE_1),
-                disk2Path = drives.folderPath(DiskSlotManager.DRIVE_2),
-                hdPath = drives.folderPath(DiskSlotManager.DRIVE_HD),
-                diskWriteProtected = drives.isWriteProtected(DiskSlotManager.DRIVE_1),
-                disk2WriteProtected = drives.isWriteProtected(DiskSlotManager.DRIVE_2),
+                diskUri = drives.sourceUri(Drives.DRIVE_1).orEmpty(),
+                diskName = drives.fileName(Drives.DRIVE_1).orEmpty(),
+                disk2Uri = drives.sourceUri(Drives.DRIVE_2),
+                disk2Name = drives.fileName(Drives.DRIVE_2),
+                hdUri = drives.sourceUri(Drives.DRIVE_HD),
+                hdName = drives.fileName(Drives.DRIVE_HD),
+                diskHash = hashes[Drives.DRIVE_1],
+                disk2Hash = hashes[Drives.DRIVE_2],
+                hdHash = hashes[Drives.DRIVE_HD],
+                diskPath = drives.folderPath(Drives.DRIVE_1),
+                disk2Path = drives.folderPath(Drives.DRIVE_2),
+                hdPath = drives.folderPath(Drives.DRIVE_HD),
+                diskWriteProtected = drives.isWriteProtected(Drives.DRIVE_1),
+                disk2WriteProtected = drives.isWriteProtected(Drives.DRIVE_2),
                 profileId = controls.profileId,
                 inputMode = controls.inputMode,
                 fullReturnMode = controls.fullReturnMode,

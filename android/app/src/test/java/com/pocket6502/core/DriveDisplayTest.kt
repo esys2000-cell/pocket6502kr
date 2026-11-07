@@ -1,8 +1,8 @@
 package com.pocket6502.core
 
-import com.pocket6502.disk.DiskSlotManager.Companion.DRIVE_1
-import com.pocket6502.disk.DiskSlotManager.Companion.DRIVE_2
-import com.pocket6502.disk.DiskSlotManager.Companion.DRIVE_HD
+import com.pocket6502.core.Drives.Companion.DRIVE_1
+import com.pocket6502.core.Drives.Companion.DRIVE_2
+import com.pocket6502.core.Drives.Companion.DRIVE_HD
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

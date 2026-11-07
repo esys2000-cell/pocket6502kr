@@ -1,6 +1,5 @@
 package com.pocket6502.core
 
-import com.pocket6502.disk.DiskSlotManager
 import com.pocket6502.disk.GameBookmark
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -60,7 +59,7 @@ class SaveStateDisksTest {
         val warnings = mutableListOf<String>()
         assertNull(disks.mount(save(), allowRollback = false, confirmedMissing = emptyList(), warnings = warnings))
         assertEquals(
-            listOf("copy 1 Karateka.dsk reach=content://games/Karateka.dsk", "eject 2", "eject ${DiskSlotManager.DRIVE_HD}"),
+            listOf("copy 1 Karateka.dsk reach=content://games/Karateka.dsk", "eject 2", "eject ${Drives.DRIVE_HD}"),
             drives.log
         )
         assertTrue(warnings.isEmpty())
@@ -105,7 +104,7 @@ class SaveStateDisksTest {
     fun olderSavesWithoutAStoredNameTakeItFromTheUri() {
         val b = GameBookmark(diskUri = "", diskName = "", disk2Uri = "content://games/Side%20B/disk2.dsk", hdHash = "hd")
         val found = disks.disks(b)
-        assertEquals(listOf(2 to "disk2.dsk", DiskSlotManager.DRIVE_HD to "disk.hdv"), found.map { it.drive to it.fileName })
+        assertEquals(listOf(2 to "disk2.dsk", Drives.DRIVE_HD to "disk.hdv"), found.map { it.drive to it.fileName })
     }
 
     @Test

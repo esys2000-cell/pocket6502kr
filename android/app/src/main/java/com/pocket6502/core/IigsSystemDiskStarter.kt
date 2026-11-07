@@ -1,6 +1,5 @@
 package com.pocket6502.core
 
-import com.pocket6502.disk.DiskSlotManager
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -69,7 +68,7 @@ class IigsSystemDiskStarter(
 
     /** The game in D1 can't start without the System disk (it isn't GS/OS itself). */
     suspend fun gameNeedsIt(): Boolean = withContext(io) {
-        drives.workingCopy(DiskSlotManager.DRIVE_1)
+        drives.workingCopy(Drives.DRIVE_1)
             ?.let { IigsSystemDisk.kindOf(it) == IigsSystemDisk.Kind.NEEDS_SYSTEM_DISK } == true
     }
 
@@ -82,17 +81,17 @@ class IigsSystemDiskStarter(
      */
     override suspend fun prepareStart(): Prepared = withContext(io) {
         if (!gameNeedsIt()) return@withContext Prepared.Nothing
-        val gameName = drives.fileName(DiskSlotManager.DRIVE_1) ?: "The game in D1"
+        val gameName = drives.fileName(Drives.DRIVE_1) ?: "The game in D1"
         val ref = chosen ?: return@withContext Prepared.NoneChosen(gameName)
-        if (drives.hasDisk(DiskSlotManager.DRIVE_2)) return@withContext Prepared.DriveTwoTaken
+        if (drives.hasDisk(Drives.DRIVE_2)) return@withContext Prepared.DriveTwoTaken
         // Read the System disk before touching the drives.
         val staged = try {
-            drives.stage(ref.uri, DiskSlotManager.DRIVE_1, ref.name)
+            drives.stage(ref.uri, Drives.DRIVE_1, ref.name)
         } catch (e: Exception) {
             log.warn("System disk ${ref.name} unavailable", e)
             return@withContext Prepared.Missing(ref.name, gameName)
         }
-        if (!drives.move(DiskSlotManager.DRIVE_1, DiskSlotManager.DRIVE_2)) {
+        if (!drives.move(Drives.DRIVE_1, Drives.DRIVE_2)) {
             staged.discard()
             return@withContext Prepared.Failed(ref.name, gameName)
         }
@@ -102,15 +101,15 @@ class IigsSystemDiskStarter(
         } catch (e: Exception) {
             log.warn("can't mount the System disk", e)
             staged.discard()
-            drives.move(DiskSlotManager.DRIVE_2, DiskSlotManager.DRIVE_1)
+            drives.move(Drives.DRIVE_2, Drives.DRIVE_1)
             Prepared.Failed(ref.name, gameName)
         }
     }
 
     /** The System disk in D1 with a disk in D2 is how [prepareStart] leaves a game that needs GS/OS. */
     override fun gameDrive(): Int {
-        val inDrive1 = chosen?.uri?.let { it == drives.sourceUri(DiskSlotManager.DRIVE_1) } == true
-        return if (inDrive1 && drives.hasDisk(DiskSlotManager.DRIVE_2)) DiskSlotManager.DRIVE_2 else DiskSlotManager.DRIVE_1
+        val inDrive1 = chosen?.uri?.let { it == drives.sourceUri(Drives.DRIVE_1) } == true
+        return if (inDrive1 && drives.hasDisk(Drives.DRIVE_2)) Drives.DRIVE_2 else Drives.DRIVE_1
     }
 
     /** What [choose] found. */

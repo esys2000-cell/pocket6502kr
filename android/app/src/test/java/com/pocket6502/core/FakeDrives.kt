@@ -1,6 +1,5 @@
 package com.pocket6502.core
 
-import com.pocket6502.disk.DiskSlotManager
 import java.io.File
 
 /**
@@ -18,7 +17,7 @@ class FakeDrives : Drives {
     /** URIs too large to be a disk. */
     val tooLarge = mutableSetOf<String>()
     /** What [writeBack] says for each drive (Unchanged when not set). */
-    val writeBackResults = mutableMapOf<Int, DiskSlotManager.WriteBackResult>()
+    val writeBackResults = mutableMapOf<Int, WriteBackResult>()
     var failMount = false
     val log = mutableListOf<String>()
 
@@ -42,8 +41,8 @@ class FakeDrives : Drives {
     override fun fileNameOf(uri: String) = uri.substringAfterLast('/')
 
     override fun stage(uri: String, drive: Int, fileName: String): Drives.Staged {
-        if (uri in tooLarge) throw DiskSlotManager.DiskTooLargeException(fileName)
-        if (uri !in userFiles) throw DiskSlotManager.DiskUnavailableException(fileName, null)
+        if (uri in tooLarge) throw DiskTooLargeException(fileName)
+        if (uri !in userFiles) throw DiskUnavailableException(fileName, null)
         log += "stage $drive $fileName"
         return object : Drives.Staged {
             override fun mount(folderPath: String?): File {
@@ -91,10 +90,10 @@ class FakeDrives : Drives {
         return true
     }
 
-    override fun writeBack(drive: Int): DiskSlotManager.WriteBackResult {
+    override fun writeBack(drive: Int): WriteBackResult {
         log += "writeBack $drive"
-        return writeBackResults[drive] ?: DiskSlotManager.WriteBackResult.Unchanged
+        return writeBackResults[drive] ?: WriteBackResult.Unchanged
     }
 
-    override fun writeBackAll() = DiskSlotManager.DRIVES.map(::writeBack)
+    override fun writeBackAll() = Drives.ALL.map(::writeBack)
 }

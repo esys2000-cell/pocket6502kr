@@ -21,7 +21,7 @@ import java.util.zip.ZipInputStream
  * and allows IIgs sizes, up to [MAX_BYTES].
  */
 object KegsDiskUnpack {
-    /** A 32 MB hard disk plus headers, as [com.pocket6502.disk.DiskSlotManager.MAX_DISK_BYTES]. */
+    /** A 32 MB hard disk plus headers, as [com.pocket6502.core.Drives.MAX_DISK_BYTES]. */
     const val MAX_BYTES = 40L * 1024 * 1024
 
     fun isPacked(path: String) = File(path).extension.lowercase() in DiskFormats.PACKED

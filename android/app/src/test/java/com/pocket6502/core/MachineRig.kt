@@ -1,6 +1,5 @@
 package com.pocket6502.core
 
-import com.pocket6502.disk.DiskSlotManager
 import com.pocket6502.roms.IigsRom
 import com.pocket6502.roms.RomCatalog
 import com.pocket6502.roms.RomStatus
@@ -59,7 +58,7 @@ class MachineRig : AutoCloseable {
     /** What the IIgs System disk step does next, how often it ran, and the drive it says the game is in. */
     var systemDisk: IigsSystemDiskStarter.Prepared = IigsSystemDiskStarter.Prepared.Nothing
     var systemDiskSteps = 0
-    var gameDrive = DiskSlotManager.DRIVE_1
+    var gameDrive = Drives.DRIVE_1
     /** Models made current, in order. */
     val models = mutableListOf<AppleModel>()
     val useModel: (AppleModel) -> Unit = { model -> models += model; ui.update { it.copy(appleModel = model) } }

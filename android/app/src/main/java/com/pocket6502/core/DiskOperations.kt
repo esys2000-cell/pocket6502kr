@@ -1,6 +1,5 @@
 package com.pocket6502.core
 
-import com.pocket6502.disk.DiskSlotManager
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -54,23 +53,23 @@ class DiskOperations(
             ui.report("Unsupported: $fileName")
             return null
         }
-        if (drive == DiskSlotManager.DRIVE_HD) {
+        if (drive == Drives.DRIVE_HD) {
             val missing = roms.missing(model.nativeId, hardDisk = true)
             if (missing.isNotEmpty()) {
                 roms.showSetup(RomSetup.missingMessage("Hard-disk support requires: ", missing))
                 return null
             }
         }
-        DiskSlotManager.DRIVES.filter { it != drive && drives.sourceUri(it) == uri }.forEach { eject(it) }
+        Drives.ALL.filter { it != drive && drives.sourceUri(it) == uri }.forEach { eject(it) }
         return try {
             ReadDisk(fileName, drive, withContext(io) { drives.stage(uri, drive, fileName) })
-        } catch (e: DiskSlotManager.DiskUnavailableException) {
+        } catch (e: DiskUnavailableException) {
             log.warn("can't open $fileName", e)
             ui.report(unavailableMessage(fileName))
             ui.diskUnavailable(fileName)
             null
-        } catch (e: DiskSlotManager.DiskTooLargeException) {
-            val limitMb = DiskSlotManager.MAX_DISK_BYTES / (1024 * 1024)
+        } catch (e: DiskTooLargeException) {
+            val limitMb = Drives.MAX_DISK_BYTES / (1024 * 1024)
             ui.report("$fileName is too large to be an Apple II disk (over $limitMb MB).")
             null
         } catch (e: Exception) {
@@ -84,7 +83,7 @@ class DiskOperations(
     suspend fun put(disk: ReadDisk, folderPath: String?): Boolean {
         val drive = disk.drive
         val fileName = disk.fileName
-        val isHardDisk = drive == DiskSlotManager.DRIVE_HD
+        val isHardDisk = drive == Drives.DRIVE_HD
         val messages = mutableListOf<String>()
         // Swapping disks: take the old one out and save what the game wrote
         // to it before its working copy is replaced.
@@ -138,7 +137,7 @@ class DiskOperations(
      * notch covered.
      */
     suspend fun setWriteProtect(drive: Int, on: Boolean) {
-        if (drive != DiskSlotManager.DRIVE_1 && drive != DiskSlotManager.DRIVE_2) return
+        if (drive != Drives.DRIVE_1 && drive != Drives.DRIVE_2) return
         if (!drives.setWriteProtected(drive, on)) return
         if (machine.alive) {
             val result = machine.onControl { nativeSetWriteProtect(drive, on) }
@@ -168,7 +167,7 @@ class DiskOperations(
     private suspend fun ejectFromMachine(drive: Int) {
         if (!machine.alive) return
         machine.onControl {
-            if (drive == DiskSlotManager.DRIVE_HD) nativeEjectHardDisk(1) else nativeEjectDisk(drive)
+            if (drive == Drives.DRIVE_HD) nativeEjectHardDisk(1) else nativeEjectDisk(drive)
         }
     }
 

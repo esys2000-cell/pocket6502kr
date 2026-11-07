@@ -12,7 +12,6 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.pocket6502.Pocket6502Application
-import com.pocket6502.disk.DiskSlotManager
 import com.pocket6502.disk.DiskSnapshots
 import com.pocket6502.disk.DocumentDiskFolder
 import com.pocket6502.disk.GameBookmark
@@ -114,11 +113,11 @@ data class EmulatorUiState(
     val keyboardFamily: AppleKeyboardFamily
         get() = appleModel.keyboardFamily
 
-    /** The name of the disk in [drive] ([DiskSlotManager.DRIVE_1] …), or null when it's empty. */
+    /** The name of the disk in [drive] ([Drives.DRIVE_1] …), or null when it's empty. */
     fun diskIn(drive: Int): String? = when (drive) {
-        DiskSlotManager.DRIVE_1 -> currentDiskPath
-        DiskSlotManager.DRIVE_2 -> currentDisk2Path
-        DiskSlotManager.DRIVE_HD -> currentHdPath
+        Drives.DRIVE_1 -> currentDiskPath
+        Drives.DRIVE_2 -> currentDisk2Path
+        Drives.DRIVE_HD -> currentHdPath
         else -> null
     }
 
@@ -532,7 +531,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     fun loadDiskFromUri(uri: Uri, name: String?, targetDrive: Int, folderPath: String? = null) {
         launchMachineOp {
             // Hard disks need the HDD firmware ROM: pick up a newly added one.
-            if (targetDrive == DiskSlotManager.DRIVE_HD) boot.refreshHardDiskRoms()
+            if (targetDrive == Drives.DRIVE_HD) boot.refreshHardDiskRoms()
             disks.insert(uri.toString(), name, targetDrive, folderPath)
         }
     }

@@ -2,6 +2,14 @@ package com.pocket6502.disk
 
 import android.content.Context
 import android.net.Uri
+import com.pocket6502.core.DiskTooLargeException
+import com.pocket6502.core.DiskUnavailableException
+import com.pocket6502.core.Drives
+import com.pocket6502.core.Drives.Companion.DRIVE_1
+import com.pocket6502.core.Drives.Companion.DRIVE_2
+import com.pocket6502.core.Drives.Companion.DRIVE_HD
+import com.pocket6502.core.Drives.Companion.MAX_DISK_BYTES
+import com.pocket6502.core.WriteBackResult
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.FileOutputStream
@@ -42,15 +50,6 @@ class DiskSlotManager(private val context: Context) {
          * Slot) starts without it, so ejecting or swapping clears it.
          */
         var writeProtect: Boolean = false
-    }
-
-    sealed class WriteBackResult {
-        object Unchanged : WriteBackResult()
-        data class Written(val fileName: String) : WriteBackResult()
-        /** The changes could not reach the user's file; a copy was kept in app storage. */
-        data class Rescued(val fileName: String, val reason: String) : WriteBackResult()
-        /** The changes could not be saved anywhere. */
-        data class Failed(val fileName: String, val reason: String) : WriteBackResult()
     }
 
     private val lock = Any()
@@ -96,14 +95,6 @@ class DiskSlotManager(private val context: Context) {
 
     /** A disk copied in from the user's file, not yet in a drive (see [stageFromUri]). */
     class StagedDisk internal constructor(internal val file: File, internal val hash: String)
-
-    /** The user's file couldn't be opened: renamed, moved or deleted since the folder was read. */
-    class DiskUnavailableException(val fileName: String, cause: Throwable?) :
-        IOException("Could not open $fileName", cause)
-
-    /** The user's file is bigger than any disk the emulator can use ([MAX_DISK_BYTES]). */
-    class DiskTooLargeException(val fileName: String) :
-        IOException("$fileName is too large for an Apple II disk")
 
     /**
      * Copies the user's file into a staging file next to the working copies,
@@ -262,8 +253,7 @@ class DiskSlotManager(private val context: Context) {
         }
     }
 
-    fun writeBackAll(): List<WriteBackResult> =
-        listOf(DRIVE_1, DRIVE_2, DRIVE_HD).map(::writeBack)
+    fun writeBackAll(): List<WriteBackResult> = Drives.ALL.map(::writeBack)
 
     /** SHA-256 of the user's file, or null if it can't be read (moved, deleted, no access). */
     fun hashOfUri(uri: Uri): String? = try {
@@ -306,13 +296,6 @@ class DiskSlotManager(private val context: Context) {
     }
 
     companion object {
-        const val DRIVE_1 = 1
-        const val DRIVE_2 = 2
-        const val DRIVE_HD = 7
-
-        /** Every drive: D1, D2 and the hard disk. */
-        val DRIVES = listOf(DRIVE_1, DRIVE_2, DRIVE_HD)
-
         const val RESCUE_DIR = "unsaved_disks"
 
         /**
@@ -328,12 +311,6 @@ class DiskSlotManager(private val context: Context) {
             val inner = DiskFormats.extension(fileName.dropLast(3))
             return if (inner in DiskFormats.IMAGES) "$inner.gz" else extension
         }
-
-        /**
-         * Largest disk file read in: the emulator's own limit is a 32 MB hard
-         * disk plus a small header, so anything past 40 MB can't be a disk.
-         */
-        const val MAX_DISK_BYTES = 40L * 1024 * 1024
 
         fun sha256(file: File): String = file.inputStream().use(::sha256)
 

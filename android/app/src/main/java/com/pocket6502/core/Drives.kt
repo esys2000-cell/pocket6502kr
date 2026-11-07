@@ -3,14 +3,29 @@ package com.pocket6502.core
 import android.net.Uri
 import com.pocket6502.disk.DiskSlotManager
 import java.io.File
+import java.io.IOException
 
 /**
  * The machine's drives as the boot, disk and save code sees them: D1, D2 and
- * the hard disk ([DiskSlotManager.DRIVE_1] …), each holding a working copy of
- * a user's file. Files are named by URI string. [AppDrives] in the app; a fake
- * in tests.
+ * the hard disk ([DRIVE_1] …), each holding a working copy of a user's file.
+ * Files are named by URI string. [AppDrives] in the app; a fake in tests.
  */
 interface Drives {
+    companion object {
+        const val DRIVE_1 = 1
+        const val DRIVE_2 = 2
+        const val DRIVE_HD = 7
+
+        /** Every drive: D1, D2 and the hard disk. */
+        val ALL = listOf(DRIVE_1, DRIVE_2, DRIVE_HD)
+
+        /**
+         * Largest disk file read in: the emulator's own limit is a 32 MB hard
+         * disk plus a small header, so anything past 40 MB can't be a disk.
+         */
+        const val MAX_DISK_BYTES = 40L * 1024 * 1024
+    }
+
     /** The disk's file name, or null when [drive] is empty. */
     fun fileName(drive: Int): String?
     /** Where the disk sits in the disk folder ("Games/x.dsk"), if known. */
@@ -29,8 +44,7 @@ interface Drives {
     /**
      * Reads the user's file at [uri] for [drive], touching no drive, so a
      * missing file leaves the drive as it was. Throws
-     * [DiskSlotManager.DiskUnavailableException] or
-     * [DiskSlotManager.DiskTooLargeException].
+     * [DiskUnavailableException] or [DiskTooLargeException].
      */
     fun stage(uri: String, drive: Int, fileName: String): Staged
 
@@ -60,28 +74,46 @@ interface Drives {
      */
     fun move(from: Int, to: Int): Boolean
     /** Saves what the machine wrote to [drive]'s disk to the user's file. */
-    fun writeBack(drive: Int): DiskSlotManager.WriteBackResult
-    fun writeBackAll(): List<DiskSlotManager.WriteBackResult>
+    fun writeBack(drive: Int): WriteBackResult
+    fun writeBackAll(): List<WriteBackResult>
 }
 
+/** What a [Drives.writeBack] did with the disk's changes. */
+sealed class WriteBackResult {
+    object Unchanged : WriteBackResult()
+    data class Written(val fileName: String) : WriteBackResult()
+    /** The changes could not reach the user's file; a copy was kept in app storage. */
+    data class Rescued(val fileName: String, val reason: String) : WriteBackResult()
+    /** The changes could not be saved anywhere. */
+    data class Failed(val fileName: String, val reason: String) : WriteBackResult()
+}
+
+/** The user's file couldn't be opened: renamed, moved or deleted since the folder was read. */
+class DiskUnavailableException(val fileName: String, cause: Throwable?) :
+    IOException("Could not open $fileName", cause)
+
+/** The user's file is bigger than any disk the emulator can use ([Drives.MAX_DISK_BYTES]). */
+class DiskTooLargeException(val fileName: String) :
+    IOException("$fileName is too large for an Apple II disk")
+
 /** What the user is told when a disk's changes didn't reach their file; null when all is well. */
-fun writeBackMessage(result: DiskSlotManager.WriteBackResult): String? = when (result) {
-    is DiskSlotManager.WriteBackResult.Rescued ->
+fun writeBackMessage(result: WriteBackResult): String? = when (result) {
+    is WriteBackResult.Rescued ->
         "Couldn't save changes to ${result.fileName} (${result.reason}). A copy was kept in app storage."
-    is DiskSlotManager.WriteBackResult.Failed ->
+    is WriteBackResult.Failed ->
         "Couldn't save changes to ${result.fileName}: ${result.reason}"
     else -> null
 }
 
-fun writeBackMessages(results: List<DiskSlotManager.WriteBackResult>): List<String> =
+fun writeBackMessages(results: List<WriteBackResult>): List<String> =
     results.mapNotNull(::writeBackMessage)
 
 /** [Drives] on the app's [DiskSlotManager]. */
 class AppDrives(private val slots: DiskSlotManager) : Drives {
     override fun fileName(drive: Int): String? = when (drive) {
-        DiskSlotManager.DRIVE_1 -> slots.currentDiskPath
-        DiskSlotManager.DRIVE_2 -> slots.currentDisk2Path
-        DiskSlotManager.DRIVE_HD -> slots.currentHdPath
+        Drives.DRIVE_1 -> slots.currentDiskPath
+        Drives.DRIVE_2 -> slots.currentDisk2Path
+        Drives.DRIVE_HD -> slots.currentHdPath
         else -> null
     }
     override fun folderPath(drive: Int) = slots.folderPath(drive)

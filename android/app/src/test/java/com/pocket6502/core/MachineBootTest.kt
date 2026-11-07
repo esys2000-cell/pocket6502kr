@@ -1,8 +1,8 @@
 package com.pocket6502.core
 
-import com.pocket6502.disk.DiskSlotManager.Companion.DRIVE_1
-import com.pocket6502.disk.DiskSlotManager.Companion.DRIVE_2
-import com.pocket6502.disk.DiskSlotManager.Companion.DRIVE_HD
+import com.pocket6502.core.Drives.Companion.DRIVE_1
+import com.pocket6502.core.Drives.Companion.DRIVE_2
+import com.pocket6502.core.Drives.Companion.DRIVE_HD
 import com.pocket6502.disk.RunningGame
 import com.pocket6502.roms.IigsRom
 import kotlinx.coroutines.runBlocking
@@ -274,7 +274,7 @@ class MachineBootTest {
         drives.insert(DRIVE_1, "Data.dsk")
         boot.bootDrives(null, iigsRom = null)
         drives.writeBackResults[DRIVE_1] =
-            com.pocket6502.disk.DiskSlotManager.WriteBackResult.Failed("Data.dsk", "folder gone")
+            WriteBackResult.Failed("Data.dsk", "folder gone")
         assertEquals(listOf("Couldn't save changes to Data.dsk: folder gone"), boot.stopAndWriteBack())
         assertFalse(machine.alive)
         assertNull(ui.current.runningGame)

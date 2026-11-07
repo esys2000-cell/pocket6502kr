@@ -2,8 +2,8 @@ package com.pocket6502.core
 
 import com.pocket6502.core.IigsSystemDiskStarter.Choice
 import com.pocket6502.core.IigsSystemDiskStarter.Prepared
-import com.pocket6502.disk.DiskSlotManager.Companion.DRIVE_1
-import com.pocket6502.disk.DiskSlotManager.Companion.DRIVE_2
+import com.pocket6502.core.Drives.Companion.DRIVE_1
+import com.pocket6502.core.Drives.Companion.DRIVE_2
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
