@@ -5,6 +5,7 @@ import com.pocket6502.core.AppleModel
 import com.pocket6502.core.AppleRoms
 import com.pocket6502.roms.RomChoice
 import com.pocket6502.roms.RomRepository
+import com.pocket6502.roms.RomValidationState
 import org.junit.Assume.assumeTrue
 import java.io.File
 
@@ -22,5 +23,12 @@ object CheckRoms {
     fun assume(model: AppleModel) {
         val missing = repository.missingFor(model.storedId, hardDisk = false, choice = romChoice(model))
         assumeTrue("${model.label}: no ROM ${missing.joinToString { it.spec.canonicalName }}", missing.isEmpty())
+    }
+
+    /** Skips unless every ROM [model] can choose from is there: with one, AUTO and a choice can't be told apart. */
+    fun assumeEveryChoice(model: AppleModel) {
+        val valid = repository.statuses().filter { it.state == RomValidationState.VALID }.map { it.spec.canonicalName }
+        val missing = AppleRoms.catalog.choicesFor(model.storedId).filter { it.fileName !in valid }
+        assumeTrue("${model.label}: no ROM ${missing.joinToString { it.fileName }}", missing.isEmpty())
     }
 }

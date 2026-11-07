@@ -10,9 +10,13 @@ import androidx.test.uiautomator.By
 import com.pocket6502.core.AppleModel
 import com.pocket6502.core.AppleSlots
 import com.pocket6502.core.EmulatorUiState
+import com.pocket6502.core.GameBoot
+import com.pocket6502.core.IigsRom
 import com.pocket6502.core.InputSelection
 import com.pocket6502.core.MachineSpeeds
 import com.pocket6502.core.VideoMode
+import com.pocket6502.disk.GameBookmark
+import com.pocket6502.disk.GameBookmarkManager
 import com.pocket6502.screenshots.TourDriver
 import com.pocket6502.screenshots.TourError
 import org.junit.Rule
@@ -169,6 +173,47 @@ class AppCheck {
         }
     }
 
+    /** SYS → ROMS lists every ROM in its section with what it's for, as 0.9.0 did. */
+    @Test
+    fun romScreenListsEveryRomWithWhatItsFor() = with(app.tour) {
+        startIIe()
+        systemMenu("ROMS")
+        val list = listHolding(ROM_SCREEN.first().first)
+        for ((section, roms) in ROM_SCREEN) {
+            scrollTo(section, list) ?: throw TourError("no section $section (on screen: ${textsOnScreen()})")
+            for ((name, detail) in roms) {
+                val row = scrollTo(name, list) ?: throw TourError("no $name under $section (on screen: ${textsOnScreen()})")
+                if (row.parent?.hasObject(By.text(detail)) != true) {
+                    throw TourError("$name doesn't say \"$detail\" (on screen: ${textsOnScreen()})")
+                }
+            }
+        }
+    }
+
+    /**
+     * A game card's ROM 01 reaches the IIgs: a save made on it records ROM
+     * 01, though AUTO would start ROM 03.
+     */
+    @Test
+    fun aGameCardsRomChoiceReachesTheIigs() = with(app.tour) {
+        CheckRoms.assumeEveryChoice(AppleModel.IIGS)
+        startIIe()
+        val disk = promptDisk()
+        onEmulator { it.bootDisk(GameBoot(
+            uri = Uri.fromFile(disk).toString(), name = disk.name, folderPath = disk.parentFile!!.name,
+            hardDisk = false, keepDrives = emptySet(), title = PromptDisk.FILE_STEM, gameDisks = setOf(disk.name),
+            isIIgsGame = true, romChoice = IigsRom.ROM_01
+        )) }
+        waitForState("the IIgs running", BOOT_MS) { it.appleModel == AppleModel.IIGS && it.emuRunning }
+        waitForAppleLine(PromptDisk.PROMPT, BOOT_MS)
+        val before = saves().mapTo(HashSet()) { it.id }
+        tap("GAME")
+        tap("★ SAVE")
+        settle(SAVE_MS)
+        val save = saves().singleOrNull { it.id !in before } ?: throw TourError("★ SAVE made no save")
+        if (save.iigsRom != IigsRom.ROM_01.label) throw TourError("the save is on IIgs ROM ${save.iigsRom}, not ${IigsRom.ROM_01.label}")
+    }
+
     // --- Steps ---
 
     private val context: Context get() = InstrumentationRegistry.getInstrumentation().targetContext
@@ -180,9 +225,16 @@ class AppCheck {
         bootPromptDisk()
     }
 
+    /** [PromptDisk] as a file on the phone. */
+    private fun promptDisk(): File =
+        PromptDisk.write(File(File(context.cacheDir, "check").apply { mkdirs() }, PromptDisk.FILE_NAME))
+
+    /** The saves in ▶ LOAD, as the app keeps them. */
+    private fun saves(): List<GameBookmark> = GameBookmarkManager(context).getAll()
+
     /** [PromptDisk] into D1 as a file picked from the phone, then SYS → RESET: BASIC's prompt. */
     private fun TourDriver.bootPromptDisk() {
-        val disk = PromptDisk.write(File(File(context.cacheDir, "check").apply { mkdirs() }, PromptDisk.FILE_NAME))
+        val disk = promptDisk()
         onEmulator { it.loadDiskFromUri(Uri.fromFile(disk), disk.name, AppleSlots.D1.id) }
         waitForState("${disk.name} in D1") { it.diskIn(AppleSlots.D1.id) != null }
         systemMenu("RESET")
@@ -262,5 +314,26 @@ class AppCheck {
         const val POLL_MS = 250L
         const val KEY_MS = 300L
         const val SAVE_MS = 3_000L
+
+        /** SYS → ROMS in 0.9.0: each section's ROMs, in order, with the line under each name. */
+        val ROM_SCREEN = listOf(
+            "MACHINE ROMS" to listOf(
+                "Apple2.rom" to "12288 bytes · APPLE II",
+                "Apple2_Plus.rom" to "12288 bytes · APPLE II PLUS",
+                "Apple2e.rom" to "16384 bytes · IIe ORIGINAL",
+                "Apple2e_Enhanced.rom" to "16384 bytes · IIe ENHANCED",
+                "AppleIIgs_ROM03.rom" to "262144 bytes · APPLE IIgs · ROM 03",
+                "AppleIIgs_ROM01.rom" to "131072 bytes · APPLE IIgs · ROM 01"
+            ),
+            "CHARACTER ROMS" to listOf(
+                "Apple2_Video.rom" to "2048 bytes · APPLE II / II PLUS",
+                "Apple2e_Enhanced_Video.rom" to "4096 bytes · IIe ORIGINAL / IIe ENHANCED"
+            ),
+            "CONTROLLER FIRMWARE" to listOf(
+                "DISK2.rom" to "256 bytes · II AND IIe · FLOPPY",
+                "DISK2-13sector.rom" to "256 bytes · II AND IIe · FLOPPY",
+                "HDC-SmartPort.bin" to "256 bytes · II AND IIe · HARD DISK"
+            )
+        )
     }
 }

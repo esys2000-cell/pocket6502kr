@@ -272,15 +272,24 @@ class TourDriver(val shotsDir: File) {
 
     /** Scrolls the list holding [inList] (e.g. a dialog's first row) until [text] shows, then taps it. */
     fun scrollToAndTap(text: String, inList: String) {
-        val list = findAllNow(By.scrollable(true).hasDescendant(By.textStartsWith(inList)))
+        scrollTo(text, listHolding(inList))
+        tap(text)
+    }
+
+    /** The smallest scrollable list showing [inList] (e.g. a dialog's first row). */
+    fun listHolding(inList: String): UiObject2 =
+        findAllNow(By.scrollable(true).hasDescendant(By.textStartsWith(inList)))
             .minByOrNull { it.visibleBounds.width() * it.visibleBounds.height() }
             ?: throw TourError("no list with \"$inList\" (on screen: ${textsOnScreen()})")
-        for (i in 1..MAX_SCROLLS) {
-            if (findText(text, timeoutMs = 0) != null) break
+
+    /** Scrolls [list] down until [text] shows: it, or null when it never does. */
+    fun scrollTo(text: String, list: UiObject2): UiObject2? {
+        repeat(MAX_SCROLLS) {
+            findText(text, timeoutMs = 0)?.let { return it }
             list.scroll(Direction.DOWN, SCROLL_PERCENT)
             settle(POLL_MS)
         }
-        tap(text)
+        return findText(text, timeoutMs = 0)
     }
 
     /** What the tour can see, for the report when something isn't found. */
