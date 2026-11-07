@@ -69,11 +69,22 @@ class RomCatalogIigsTest {
     @Test
     fun theIigsIsReadyWithEitherRomButNotWithNeither() {
         for (rom in IigsRom.entries) {
-            assertTrue(RomCatalog.readyFor(iigs, listOf(RomStatus(spec(rom), RomValidationState.VALID))))
+            assertTrue(RomCatalog.readyFor(iigs, listOf(RomStatus(spec(rom), RomValidationState.VALID)), bundledBuild = false))
         }
         val neither = IigsRom.entries.map { RomStatus(spec(it), RomValidationState.MISSING) }
-        assertFalse(RomCatalog.readyFor(iigs, neither))
-        assertFalse(RomCatalog.readyFor(iigs, emptyList()))
+        assertFalse(RomCatalog.readyFor(iigs, neither, bundledBuild = false))
+        assertFalse(RomCatalog.readyFor(iigs, emptyList(), bundledBuild = false))
+    }
+
+    /** A bundled build has AppleWin's ROMs built in, never the IIgs's: KEGS reads those from the ROM folder. */
+    @Test
+    fun aBundledBuildStillNeedsTheIigsRomsFromTheFolder() {
+        assertTrue(RomCatalog.readyFor(3, emptyList(), bundledBuild = true))
+        assertFalse(RomCatalog.readyFor(iigs, emptyList(), bundledBuild = true))
+        assertTrue(RomCatalog.readyFor(iigs, listOf(RomStatus(spec(IigsRom.ROM_01), RomValidationState.VALID)), bundledBuild = true))
+        assertTrue(RomCatalog.allBuiltIn(3, hardDisk = true, bundledBuild = true))
+        assertFalse(RomCatalog.allBuiltIn(iigs, hardDisk = false, bundledBuild = true))
+        assertFalse(RomCatalog.allBuiltIn(3, hardDisk = false, bundledBuild = false))
     }
 
     @Test

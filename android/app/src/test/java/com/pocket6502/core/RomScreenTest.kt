@@ -11,7 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RomScreenTest {
-    private val apple2e = RomSpec("Apple2e.rom", 16_384, "x")
+    private val apple2e = RomSpec("Apple2e.rom", 16_384, "x", bundled = true)
     private val valid = RomStatus(apple2e, RomValidationState.VALID)
     private val missing = RomStatus(apple2e, RomValidationState.MISSING)
 

@@ -1,5 +1,6 @@
 package com.pocket6502.core
 
+import com.pocket6502.roms.IigsRom
 import com.pocket6502.roms.RomFolderEmptyException
 import com.pocket6502.roms.RomSpec
 import com.pocket6502.roms.RomStatus
@@ -13,13 +14,12 @@ import org.junit.Test
 
 class RomSetupTest {
 
-    private val apple2e = RomSpec("Apple2e.rom", 16_384, "x")
-    private val valid = RomStatus(apple2e, RomValidationState.VALID)
-    private val missing = RomStatus(apple2e, RomValidationState.MISSING)
+    private val valid = RomStatus(APPLE2E, RomValidationState.VALID)
+    private val missing = RomStatus(APPLE2E, RomValidationState.MISSING)
 
-    private class FakeSource(var have: Boolean, override val bundled: Boolean = false) : RomSource {
-        val status get() = RomStatus(RomSpec("Apple2e.rom", 16_384, "x"),
-            if (have) RomValidationState.VALID else RomValidationState.MISSING)
+    /** A source with one ROM, [spec]: there when [have]. */
+    private class FakeSource(var have: Boolean, override val bundled: Boolean = false, val spec: RomSpec = APPLE2E) : RomSource {
+        val status get() = RomStatus(spec, if (have) RomValidationState.VALID else RomValidationState.MISSING)
         override fun missingFor(modelId: Int, hardDisk: Boolean, iigsRom: com.pocket6502.roms.IigsRom?) =
             if (have) emptyList() else listOf(status)
         override fun statuses() = listOf(status)
@@ -30,6 +30,18 @@ class RomSetupTest {
         val check = RomSetup(FakeSource(have = false, bundled = true)).beforeBoot(3, false) { error("not read") }
         assertEquals(RomSetup.BootCheck(canBoot = true), check)
         assertTrue(RomSetup(FakeSource(false, bundled = true)).missingFor(3, true).isEmpty())
+    }
+
+    /** The IIgs ROMs are never bundled: KEGS reads them from the ROM folder in every build. */
+    @Test
+    fun aBundledBuildStillChecksTheIigsRoms() = runBlocking {
+        val iigsRom = RomSpec(IigsRom.ROM_01.fileName, 131_072, "x", models = setOf(AppleModel.IIGS.nativeId))
+        val source = FakeSource(have = false, bundled = true, spec = iigsRom)
+        val iigs = AppleModel.IIGS.nativeId
+        assertEquals(listOf(RomStatus(iigsRom, RomValidationState.MISSING)), RomSetup(source).missingFor(iigs, false))
+        var rescanned = false
+        RomSetup(source).beforeBoot(iigs, false) { rescanned = true; listOf(source.status) }
+        assertTrue("the ROM folder is read again", rescanned)
     }
 
     @Test
@@ -72,5 +84,9 @@ class RomSetupTest {
     fun missingMessageNamesEachRom() {
         assertEquals("Missing required ROMs: Apple2e.rom, Apple2e.rom",
             RomSetup.missingMessage("Missing required ROMs: ", listOf(missing, missing)))
+    }
+
+    private companion object {
+        val APPLE2E = RomSpec("Apple2e.rom", 16_384, "x", bundled = true)
     }
 }

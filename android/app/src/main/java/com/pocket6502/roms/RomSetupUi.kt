@@ -53,7 +53,9 @@ fun RomSetupOverlay(
 ) {
     val context = LocalContext.current
     fun modelIsReady(modelId: Int): Boolean =
-        bundledRomsAvailable || RomCatalog.readyFor(modelId, statuses)
+        RomCatalog.readyFor(modelId, statuses, bundledRomsAvailable)
+    fun isBuiltIn(status: RomStatus): Boolean = bundledRomsAvailable && status.spec.bundled
+    fun isUsable(status: RomStatus): Boolean = isBuiltIn(status) || status.state == RomValidationState.VALID
     val statusGroups = listOf(
         "MACHINE ROMS" to statuses.filter {
             it.spec.models.isNotEmpty() && "Video" !in it.spec.canonicalName
@@ -66,8 +68,8 @@ fun RomSetupOverlay(
         }
     )
     // The "why it's red" hint: the first ROM, in screen order, that can't be used.
-    val firstUnusable = if (bundledRomsAvailable) null else statusGroups.flatMap { it.second }
-        .firstOrNull { it.state != RomValidationState.VALID }?.spec?.canonicalName
+    val firstUnusable = statusGroups.flatMap { it.second }
+        .firstOrNull { !isUsable(it) }?.spec?.canonicalName
     val firstIigs = statusGroups.flatMap { it.second }.firstOrNull { RomCatalog.isIigs(it.spec) }?.spec?.canonicalName
 
     Box(
@@ -221,11 +223,10 @@ fun RomSetupOverlay(
                     items(sectionStatuses, key = { it.spec.canonicalName }) { status ->
                     val source = when {
                         status.state == RomValidationState.VALID -> "PRESENT"
-                        bundledRomsAvailable -> "BUNDLED"
+                        isBuiltIn(status) -> "BUNDLED"
                         else -> status.state.displayLabel()
                     }
-                    val usable = bundledRomsAvailable ||
-                        status.state == RomValidationState.VALID
+                    val usable = isUsable(status)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
