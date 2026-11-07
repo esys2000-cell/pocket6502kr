@@ -373,6 +373,17 @@ void kegs_machine_copy_frame(uint32_t *dst, int border) {
     }
 }
 
+// What KEGS still has held: let go, through its own key and mouse paths
+// (a modifier's bit in $C025 goes with its key). A reset leaves them.
+static void let_go_of_everything(void) {
+    for (int code = 0; code < 0x80; code++) {
+        if (!(g_virtual_key_up[code >> 5] & (1u << (code & 31)))) {
+            adb_physical_key_update(&g_mainwin_kimage, code, 0, 1);
+        }
+    }
+    adb_update_mouse(&g_mainwin_kimage, 0, 0, 0, 0x1000 | 1);
+}
+
 void kegs_machine_new(const char *rom, const char *disk, int slot,
                       const char *disk2, int slot2) {
     pthread_mutex_lock(&s_lock);        // keys from the old machine: drop
@@ -382,6 +393,8 @@ void kegs_machine_new(const char *rom, const char *disk, int slot,
     s_pad_head = s_pad_tail = s_pad_down = s_pad_last_down = 0;
     pthread_mutex_unlock(&s_pad_lock);
     kegs_machine_cancel_paste();        // and the old machine's paste
+    // The key-ups just dropped would have let go of what's still held.
+    let_go_of_everything();
 
     do_reset();                         // motors off before ejecting
     kegs_machine_eject_all();

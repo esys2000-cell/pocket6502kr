@@ -93,7 +93,7 @@ typedef struct {
     X(int, g_kbd_dev_addr, ) X(int, g_mouse_dev_addr, ) X(int, g_kbd_ctl_addr, ) \
     X(int, g_mouse_ctl_addr, ) X(int, g_kbd_reg0_pos, ) X(int, g_kbd_reg0_data, [16]) \
     X(int, g_kbd_reg3_16bit, ) X(int, g_kbd_paste_rd_pos, ) X(int, g_kbd_paste_wr_pos, ) \
-    X(int, g_adb_swap_command_option, ) \
+    X(int, g_adb_swap_command_option, ) X(word32, g_virtual_key_up, [4]) \
     /* clock.c */ \
     X(int, g_clk_mode, ) X(int, g_clk_read, ) X(int, g_clk_reg1, ) \
     X(byte *, g_bram_ptr, ) \

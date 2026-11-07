@@ -613,6 +613,28 @@ int main(int argc, char **argv) {
               "Mockingboard volume scales the AY-3-8913 levels (50%%: %.3f of %.3f), and back", at_half, loudest);
     }
 
+    // Stopping the IIgs: the emulator thread is gone before the app lets go
+    // of what's held (jni_kegs.c stop_machine), so those key-ups wait in the
+    // queue the next machine drops. That machine starts with nothing down.
+    {
+        extern word32 g_c025_val;           // bit 7 Open Apple (Command), bit 6 Option
+        const word32 apple_keys = 0xc0;
+        kegs_machine_set_apple_keys(3);
+        kegs_machine_pad(0, 0, 1);
+        test_run(4);
+        // The mouse button as the phone holds it (the IIgs reads it when a program polls the mouse).
+        CHECK((g_c025_val & apple_keys) == apple_keys && (g_mouse_fifo[0].buttons & 1),
+              "Open Apple, Option and the mouse button held (c025 %02x, buttons %d)", g_c025_val,
+              g_mouse_fifo[0].buttons);
+        kegs_machine_set_apple_keys(0);
+        kegs_machine_pad(0, 0, 0);
+        kegs_machine_new(argv[1], NULL, 0, NULL, 0);
+        test_run(4);
+        CHECK(!(g_c025_val & apple_keys) && !(g_mouse_fifo[0].buttons & 1),
+              "a new machine starts with no key or mouse button held (c025 %02x, buttons %d)",
+              g_c025_val, g_mouse_fifo[0].buttons);
+    }
+
     fprintf(g_test_out, "%s\n", g_test_failures ? "SOME CHECKS FAILED" : "all checks passed");
     return g_test_failures ? 1 : 0;
 }
