@@ -163,7 +163,7 @@ Java_com_pocket6502_core_AppleWinBridge_nativeGetDiskActivity(JNIEnv *env, jobje
 
     int drive1Status = DISK_STATUS_OFF;
     int drive2Status = DISK_STATUS_OFF;
-    int activeDrive = 0;
+    int activeDrive = 1;
     int track = 0;
     int drive1Protected = 0;
     int drive2Protected = 0;
@@ -182,7 +182,8 @@ Java_com_pocket6502_core_AppleWinBridge_nativeGetDiskActivity(JNIEnv *env, jobje
             if (drive2 == DISK_STATUS_PROT) drive2 = DISK_STATUS_READ;
             drive1Status = drive1;
             drive2Status = drive2;
-            activeDrive = disk2Card->GetCurrentDrive();
+            // 1 or 2, as nativeGetDiskActivity promises: AppleWin counts from DRIVE_1 = 0.
+            activeDrive = disk2Card->GetCurrentDrive() + 1;
             track = disk2Card->GetCurrentTrack();
             // Only a drive with a disk in it can be protected.
             drive1Protected = !disk2Card->IsDriveEmpty(DRIVE_1) && disk2Card->GetProtect(DRIVE_1);
