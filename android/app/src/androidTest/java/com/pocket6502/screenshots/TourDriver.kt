@@ -283,13 +283,18 @@ class TourDriver(val shotsDir: File) {
             ?: throw TourError("no list with \"$inList\" (on screen: ${textsOnScreen()})")
 
     /** Scrolls [list] down until [text] shows: it, or null when it never does. */
-    fun scrollTo(text: String, list: UiObject2): UiObject2? {
+    fun scrollTo(text: String, list: UiObject2): UiObject2? = scrollUntil(list) { findText(text, timeoutMs = 0) }
+
+    /** Scrolls [list] down until something matches [selector] (all of it on screen): it, or null when nothing does. */
+    fun scrollTo(selector: BySelector, list: UiObject2): UiObject2? = scrollUntil(list) { findNow(selector) }
+
+    private fun scrollUntil(list: UiObject2, found: () -> UiObject2?): UiObject2? {
         repeat(MAX_SCROLLS) {
-            findText(text, timeoutMs = 0)?.let { return it }
+            found()?.let { return it }
             list.scroll(Direction.DOWN, SCROLL_PERCENT)
             settle(POLL_MS)
         }
-        return findText(text, timeoutMs = 0)
+        return found()
     }
 
     /** What the tour can see, for the report when something isn't found. */

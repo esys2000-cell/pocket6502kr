@@ -182,10 +182,9 @@ class AppCheck {
         for ((section, roms) in ROM_SCREEN) {
             scrollTo(section, list) ?: throw TourError("no section $section (on screen: ${textsOnScreen()})")
             for ((name, detail) in roms) {
-                val row = scrollTo(name, list) ?: throw TourError("no $name under $section (on screen: ${textsOnScreen()})")
-                if (row.parent?.hasObject(By.text(detail)) != true) {
-                    throw TourError("$name doesn't say \"$detail\" (on screen: ${textsOnScreen()})")
-                }
+                // Its name with its line under it: a row at the screen's edge may show only the name.
+                scrollTo(By.hasChild(By.text(name)).hasChild(By.text(detail)), list)
+                    ?: throw TourError("no $name saying \"$detail\" under $section (on screen: ${textsOnScreen()})")
             }
         }
     }
