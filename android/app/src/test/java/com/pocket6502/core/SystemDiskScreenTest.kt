@@ -54,7 +54,7 @@ class SystemDiskScreenTest {
         rig.drives.insert(DRIVE_1, "Gate.po")
         rig.drives.workingCopies[DRIVE_1] =
             File(tmp.root, "Gate.po").apply { writeBytes(ProdosTestImages.needsSystemDisk()) }
-        rig.boot.bootDrives(rig.boot.gameFromDrives())
+        rig.boot.bootFromDrives()
         assertEquals(1, rig.starts)
         store.kinds[system] = IigsSystemDisk.Kind.SYSTEM_DISK
         screen.choose(system, "System.po", null)

@@ -1,9 +1,7 @@
 package com.pocket6502.disk
 
-import com.pocket6502.roms.IigsRom
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -19,29 +17,11 @@ class RunningGameTest {
         hd: String? = null,
         title: String? = null,
         boot: String? = null,
-        disks: List<String>? = null,
-        rom: String? = null
+        disks: List<String>? = null
     ) = GameBookmark(
         id = "s", diskUri = "", diskName = d1, disk2Name = d2, hdName = hd,
-        gameTitle = title, bootDisk = boot, gameDisks = disks, iigsRom = rom
+        gameTitle = title, bootDisk = boot, gameDisks = disks
     )
-
-    /** A IIgs save loads on the ROM it was made on; an older one (no ROM) on AUTO. */
-    @Test
-    fun aSaveComesBackOnItsIigsRom() {
-        val game = { s: GameBookmark -> RunningGame.fromBookmark(s) { null } }
-        assertEquals(IigsRom.ROM_01, game(save(boot = "Alien Mind.2mg", rom = "01"))?.iigsRom)
-        assertNull(game(save(boot = "Gate.2mg"))?.iigsRom)
-    }
-
-    /** RESET with another game's disk in D1: the machine stays on the ROM it's on. */
-    @Test
-    fun resetKeepsTheRunningIigsRom() {
-        val running = RunningGame("Alien Mind", "Alien Mind.2mg", null, iigsRom = IigsRom.ROM_01)
-        val next = RunningGame.fromDrives(null, null, "Other.2mg", null, current = running)
-        assertEquals("Other.2mg", next?.bootDisk)
-        assertEquals(IigsRom.ROM_01, next?.iigsRom)
-    }
 
     @Test
     fun swappingAnotherGamesDisksInKeepsTheRunningGamesName() {

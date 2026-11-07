@@ -25,7 +25,7 @@ class SaveStateCaptureTest {
         drives.workingCopies[drive] = file
     }
 
-    private val settings = SavedSettings(3, 1, "crt", 200, 40, 60, true)
+    private val settings = SavedSettings(3, null, 1, "crt", 200, 40, 60, true)
     private val controls = SavedControls("p1", "TOUCHSCREEN", 0.8f)
 
     private fun stateWritten(id: String) = File(files.saveStatePathFor(id)).apply { writeText("state") }

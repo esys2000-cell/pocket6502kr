@@ -1,6 +1,7 @@
 package com.pocket6502.core
 
 import com.pocket6502.disk.GameBookmark
+import com.pocket6502.roms.IigsRom
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -121,9 +122,10 @@ class GameSaves(
         }
         // A save state starts in the drives it was saved with (a IIgs game's
         // System disk already in D1); a bookmark of disks alone boots them.
+        val rom = IigsRom.fromLabel(bookmark.iigsRom)
         val bootWarnings = boot.withRoms {
-            if (statePath != null) boot.start(game, afterInit = applyBookmark)
-            else boot.boot(game, afterInit = applyBookmark)
+            if (statePath != null) boot.start(game, rom, afterInit = applyBookmark)
+            else boot.boot(game, rom, afterInit = applyBookmark)
         }
         // The ROMs stopped the boot (the ROM screen says why): still show
         // what happened to the disks.
@@ -276,6 +278,7 @@ class GameSaves(
         }
         val settings = SavedSettings(
             appleModelId = s.appleModel.nativeId,
+            iigsRom = machine.iigsRom,
             videoModeIndex = s.videoMode.nativeIndex,
             videoShaderId = s.videoShader.id,
             speedPercent = s.speedPercent,

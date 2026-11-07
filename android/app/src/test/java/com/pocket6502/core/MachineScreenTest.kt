@@ -28,7 +28,7 @@ class MachineScreenTest {
     fun tearDown() = rig.close()
 
     private fun running() = runBlocking {
-        rig.boot.bootDrives(null)
+        rig.boot.bootDrives(null, iigsRom = null)
         rig.bridge.frame = intArrayOf(2, 1, 0, 0)
     }
 

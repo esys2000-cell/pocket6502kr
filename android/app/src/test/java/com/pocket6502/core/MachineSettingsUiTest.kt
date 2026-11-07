@@ -91,7 +91,7 @@ class MachineSettingsUiTest {
     @Test
     fun switchingTheMockingboardOnARunningIigsAsksForARestart() = runBlocking {
         settings.useModel(AppleModel.IIGS)
-        rig.boot.bootDrives(null)
+        rig.boot.bootDrives(null, iigsRom = null)
         bridge.mockingboard = 0
         settings.readMockingboard()
         assertTrue(settings.setMockingboard(true))

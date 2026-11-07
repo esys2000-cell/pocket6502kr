@@ -115,6 +115,14 @@ class MachineController(
     var resetStartsDisks = true
         private set
 
+    /**
+     * The IIgs ROM the last machine started on: null on the Apple II.
+     * Kept after it stops, so starting again from the drives stays on it.
+     */
+    @Volatile
+    var iigsRom: IigsRom? = null
+        private set
+
     // --- Pause ---
     // The machine runs only when no reason is left and nothing holds it
     // (holdingPause); a newly started machine picks up the current state
@@ -240,6 +248,7 @@ class MachineController(
         alive = true
         hdBootMapped = config.hdPath != null
         resetStartsDisks = config.modelId != AppleModel.IIGS.nativeId
+        iigsRom = config.iigsRom
         // Pick up any pause change made while the thread was starting.
         applyPause()
         return StartResult.Started(warnings)

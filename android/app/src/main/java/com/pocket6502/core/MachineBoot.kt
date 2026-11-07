@@ -113,9 +113,13 @@ class MachineBoot(
     /** [withRoms], then [boot]: the warnings to show, or null when the ROMs stopped it. */
     suspend fun bootDrives(
         game: RunningGame?,
+        iigsRom: IigsRom?,
         autoStart: AutoStart.Target? = null,
         afterInit: (EmulatorBridgeApi.() -> List<String>)? = null
-    ): List<String>? = withRoms { boot(game, autoStart, afterInit) }
+    ): List<String>? = withRoms { boot(game, iigsRom, autoStart, afterInit) }
+
+    /** [bootDrives] with what's in them, on the IIgs ROM the machine was on (RESET, power on again). */
+    suspend fun bootFromDrives(): List<String>? = bootDrives(gameFromDrives(), machine.iigsRom)
 
     /**
      * Powers on with the disks the user put in the drives, replacing any
@@ -125,17 +129,18 @@ class MachineBoot(
      */
     suspend fun boot(
         game: RunningGame?,
+        iigsRom: IigsRom?,
         autoStart: AutoStart.Target? = null,
         afterInit: (EmulatorBridgeApi.() -> List<String>)? = null
     ): List<String> {
         // The System disk step reads and moves the drives' disks: no machine may have them open.
         if (machine.alive) stop()
         val systemDiskWarnings = if (ui.current.appleModel == AppleModel.IIGS) prepareIigsStart() else emptyList()
-        return systemDiskWarnings + start(game, autoStart, afterInit)
+        return systemDiskWarnings + start(game, iigsRom, autoStart, afterInit)
     }
 
     /** Powers on again with the disks in the drives (a setting the ROM reads at power-on changed). */
-    suspend fun restart(): List<String> = boot(gameFromDrives())
+    suspend fun restart(): List<String> = boot(gameFromDrives(), machine.iigsRom)
 
     /**
      * SYS → MODEL: [model] becomes the current one and the running machine,
@@ -157,6 +162,11 @@ class MachineBoot(
     suspend fun start(
         /** What this start runs (work it out before: stopping clears it). */
         game: RunningGame?,
+        /**
+         * The IIgs ROM to start on: a card's choice, a save's, or the one the
+         * machine was on; null: AUTO ([IigsRom.auto]). Unused on the Apple II.
+         */
+        iigsRom: IigsRom?,
         /** START A PROGRAM: the file to start instead of the disk's menu, this boot only. */
         autoStart: AutoStart.Target? = null,
         afterInit: (EmulatorBridgeApi.() -> List<String>)? = null
@@ -165,13 +175,12 @@ class MachineBoot(
         val hdFile = drives.workingCopy(DiskSlotManager.DRIVE_HD)
         val modelId = ui.current.appleModel.nativeId
         val iigs = ui.current.appleModel == AppleModel.IIGS
-        // The game's own ROM (its card's choice, or the one it was saved on), else either.
-        val chosenRom = game?.iigsRom.takeIf { iigs }
+        val chosenRom = iigsRom.takeIf { iigs }
         if (!hasRoms(ui.current.appleModel, hardDisk = hdFile != null, chosenRom, "Missing required ROMs: ")) {
             ui.update { it.copy(emuRunning = false) }
             return emptyList()
         }
-        val iigsRom = if (iigs) chosenRom ?: IigsRom.auto(roms.iigsRoms()) else null
+        val startRom = if (iigs) chosenRom ?: IigsRom.auto(roms.iigsRoms()) else null
         val current = ui.current
         val config = MachineConfig(
             diskPath = drives.workingCopy(DiskSlotManager.DRIVE_1)?.absolutePath,
@@ -189,7 +198,7 @@ class MachineBoot(
             drive2Protected = drives.isWriteProtected(DiskSlotManager.DRIVE_2),
             capsLock = capsLock(),
             showBorder = current.showBorder,
-            iigsRom = iigsRom
+            iigsRom = startRom
         )
         when (val result = machine.start(config, afterInit)) {
             is StartResult.Failed -> {
@@ -202,9 +211,8 @@ class MachineBoot(
             is StartResult.Started -> {
                 // A game is running: the CONTINUE offer has had its chance
                 // (the session is still in ▶ LOAD as AUTOSAVE SESSION).
-                // It keeps the ROM it started on, for RESET and its saves.
                 ui.update { it.copy(
-                    nativeReady = true, emuRunning = true, runningGame = game?.copy(iigsRom = iigsRom),
+                    nativeReady = true, emuRunning = true, runningGame = game,
                     sessionOffer = null
                 ) }
                 polls.startDiskActivity()
@@ -291,15 +299,15 @@ class MachineBoot(
         // A new model is a new machine.
         val restart = switching || request.hardDisk || DiskSlotManager.DRIVE_HD in others ||
             request.autoStart != null || !machine.resetStartsDisks
-        val game = RunningGame(request.title, request.name, request.folderPath, request.gameDisks, request.iigsRom)
+        val game = RunningGame(request.title, request.name, request.folderPath, request.gameDisks)
         if (machine.alive && !restart) {
             machine.warmReset()
             ui.update { it.copy(runningGame = game) }
         } else if (switching) {
             // switchModel checked the new model's ROMs just now.
-            ui.report(boot(game, request.autoStart))
+            ui.report(boot(game, request.iigsRom, request.autoStart))
         } else {
-            bootDrives(game, request.autoStart)?.let(ui::report)
+            bootDrives(game, request.iigsRom, request.autoStart)?.let(ui::report)
         }
     }
 
@@ -322,7 +330,7 @@ class MachineBoot(
      */
     suspend fun bootForReset(action: ResetAction) {
         if (action == ResetAction.COLD_BOOT && ui.current.emuRunning) return
-        bootDrives(gameFromDrives())?.let(ui::report)
+        bootFromDrives()?.let(ui::report)
     }
 
     /**

@@ -36,7 +36,7 @@ class MachineBootTest {
         drives.insert(DRIVE_1, "Karateka.dsk", "Games/Karateka.dsk")
         drives.insert(DRIVE_2, "Data.dsk")
         drives.setWriteProtected(DRIVE_2, true)
-        assertEquals(emptyList<String>(), boot.bootDrives(boot.gameFromDrives()))
+        assertEquals(emptyList<String>(), boot.bootFromDrives())
         assertTrue(machine.alive)
         assertTrue(ui.current.emuRunning)
         assertEquals("Karateka.dsk", ui.current.runningGame?.bootDisk)
@@ -47,7 +47,7 @@ class MachineBootTest {
     @Test
     fun theRomsStopABootBeforeAnythingStarts() = runBlocking {
         roms.canBoot = false
-        assertNull(boot.bootDrives(null))
+        assertNull(boot.bootDrives(null, iigsRom = null))
         assertFalse(machine.alive)
         assertTrue(bridge.calls.isEmpty())
     }
@@ -55,7 +55,7 @@ class MachineBootTest {
     @Test
     fun missingRomsOpenRomSetupInsteadOfStarting() = runBlocking {
         val rom = roms.missingOne()
-        boot.start(null)
+        boot.start(null, iigsRom = null)
         assertFalse(machine.alive)
         assertEquals(listOf("Missing required ROMs: ${rom.spec.canonicalName}"), roms.setups)
     }
@@ -64,7 +64,7 @@ class MachineBootTest {
     fun aFailedStartSaysWhy() = runBlocking {
         bridge.initResult = -1
         bridge.lastError = "bad disk image"
-        boot.start(null)
+        boot.start(null, iigsRom = null)
         assertFalse(ui.current.emuRunning)
         assertEquals("Emulator initialization failed: bad disk image", ui.current.errorMsg)
     }
@@ -73,10 +73,10 @@ class MachineBootTest {
     fun theIigsSystemDiskStepRunsBeforeAIigsBootOnly() = runBlocking {
         ui.update { it.copy(appleModel = AppleModel.IIGS) }
         rig.systemDisk = IigsSystemDiskStarter.Prepared.Failed("System 6.0.1.po", "Gate")
-        val warnings = boot.boot(null)
+        val warnings = boot.boot(null, iigsRom = null)
         assertEquals(listOf("Couldn't put the IIgs System disk (System 6.0.1.po) in D1, so Gate started without it."), warnings)
         // A save state starts its own drives: no System disk step.
-        assertEquals(emptyList<String>(), boot.start(null))
+        assertEquals(emptyList<String>(), boot.start(null, iigsRom = null))
     }
 
     @Test
@@ -97,7 +97,7 @@ class MachineBootTest {
     fun aSystemDiskQuestionIsAskedAndTheMissingDiskNoted() = runBlocking {
         ui.update { it.copy(appleModel = AppleModel.IIGS) }
         rig.systemDisk = IigsSystemDiskStarter.Prepared.Missing("System.po", "Gate")
-        boot.boot(null)
+        boot.boot(null, iigsRom = null)
         assertTrue(ui.current.iigsSystemDiskMissing)
         assertTrue(ui.current.iigsSystemDiskQuestion!!.startsWith("Gate needs GS/OS"))
     }
@@ -105,7 +105,7 @@ class MachineBootTest {
     @Test
     fun bootingAFloppyGameResetsAndTakesOutOtherGamesDisks() = runBlocking {
         drives.insert(DRIVE_1, "Old.dsk")
-        boot.bootDrives(null)
+        boot.bootDrives(null, iigsRom = null)
         drives.insert(DRIVE_2, "Other.dsk")
         bridge.calls.clear()
         boot.bootGame(game("Karateka.dsk"))
@@ -126,7 +126,7 @@ class MachineBootTest {
     @Test
     fun takingAHardDiskOutRestartsTheMachine() = runBlocking {
         drives.insert(DRIVE_HD, "Total Replay.hdv")
-        boot.bootDrives(null)
+        boot.bootDrives(null, iigsRom = null)
         bridge.calls.clear()
         boot.bootGame(game("Karateka.dsk"))
         assertFalse(drives.hasDisk(DRIVE_HD))
@@ -147,7 +147,7 @@ class MachineBootTest {
         boot.bootGame(game("Alien Mind.2mg", iigs = true, rom = IigsRom.ROM_01))
         assertEquals(IigsRom.ROM_01, roms.romsAsked.last())
         assertEquals(IigsRom.ROM_01, bridge.initIigsRom)
-        assertEquals(IigsRom.ROM_01, ui.current.runningGame?.iigsRom)
+        assertEquals(IigsRom.ROM_01, machine.iigsRom)
     }
 
     @Test
@@ -157,7 +157,7 @@ class MachineBootTest {
         assertNull("AUTO: either ROM will do", roms.romsAsked.last())
         assertEquals(IigsRom.ROM_01, bridge.initIigsRom)
         // Its saves and RESET use the ROM it started on, whatever is added later.
-        assertEquals(IigsRom.ROM_01, ui.current.runningGame?.iigsRom)
+        assertEquals(IigsRom.ROM_01, machine.iigsRom)
     }
 
     @Test
@@ -171,7 +171,7 @@ class MachineBootTest {
     @Test
     fun aMissingChosenRomChangesNothingWhenTheModelWouldSwitch() = runBlocking {
         drives.insert(DRIVE_1, "Karateka.dsk")
-        boot.bootDrives(boot.gameFromDrives())
+        boot.bootFromDrives()
         roms.iigsRoms = setOf(IigsRom.ROM_03)
         boot.bootGame(game("Alien Mind.2mg", iigs = true, rom = IigsRom.ROM_01))
         assertTrue("no model switch", models.isEmpty())
@@ -183,7 +183,7 @@ class MachineBootTest {
     @Test
     fun aDiskGoneFromTheFolderChangesNothingWhenTheModelWouldSwitch() = runBlocking {
         drives.insert(DRIVE_1, "Karateka.dsk")
-        boot.bootDrives(boot.gameFromDrives())
+        boot.bootFromDrives()
         val running = ui.current.runningGame
         boot.bootGame(game("Gate.2mg", iigs = true).copy(uri = "content://games/Gone.2mg"))
         assertTrue("no model switch", models.isEmpty())
@@ -199,7 +199,19 @@ class MachineBootTest {
         bridge.initIigsRom = null
         boot.restart()
         assertEquals(IigsRom.ROM_01, bridge.initIigsRom)
-        assertEquals(IigsRom.ROM_01, ui.current.runningGame?.iigsRom)
+        assertEquals(IigsRom.ROM_01, machine.iigsRom)
+    }
+
+    /** RESET starts what's in the drives on the ROM the machine is on, whatever AUTO would pick now. */
+    @Test
+    fun aResetStaysOnTheRomTheMachineIsOn() = runBlocking {
+        ui.update { it.copy(appleModel = AppleModel.IIGS) }
+        roms.iigsRoms = setOf(IigsRom.ROM_01)
+        boot.bootFromDrives()
+        roms.iigsRoms = setOf(IigsRom.ROM_01, IigsRom.ROM_03)
+        drives.insert(DRIVE_1, "Other.2mg")
+        boot.bootForReset(ResetAction.RESTART)
+        assertEquals(IigsRom.ROM_01, bridge.initIigsRom)
     }
 
     @Test
@@ -207,7 +219,7 @@ class MachineBootTest {
         boot.bootGame(game("Karateka.dsk", rom = IigsRom.ROM_01))
         assertNull(roms.romsAsked.last())
         assertNull(bridge.initIigsRom)
-        assertNull(ui.current.runningGame?.iigsRom)
+        assertNull(machine.iigsRom)
     }
 
     @Test
@@ -223,7 +235,7 @@ class MachineBootTest {
         // A load can change what the machine has (the IIgs Mockingboard):
         // SYS > AUDIO reads it in onStarted, so that must come after afterInit.
         var startsAtLoad = -1
-        boot.start(null, afterInit = { startsAtLoad = rig.starts; emptyList() })
+        boot.start(null, iigsRom = null, afterInit = { startsAtLoad = rig.starts; emptyList() })
         assertEquals("onStarted hadn't run when the state loaded", 0, startsAtLoad)
         assertEquals(1, rig.starts)
     }
@@ -233,7 +245,7 @@ class MachineBootTest {
         boot.chooseModel(AppleModel.II)
         assertEquals(listOf(AppleModel.II), models)
         assertEquals("nothing was running", 0, rig.starts)
-        boot.bootDrives(null)
+        boot.bootDrives(null, iigsRom = null)
         boot.chooseModel(AppleModel.II)
         assertEquals("already the model: nothing to do", 1, rig.starts)
         boot.chooseModel(AppleModel.IIGS)
@@ -260,7 +272,7 @@ class MachineBootTest {
     @Test
     fun stopAndWriteBackReportsWhatCouldNotBeSaved() = runBlocking {
         drives.insert(DRIVE_1, "Data.dsk")
-        boot.bootDrives(null)
+        boot.bootDrives(null, iigsRom = null)
         drives.writeBackResults[DRIVE_1] =
             com.pocket6502.disk.DiskSlotManager.WriteBackResult.Failed("Data.dsk", "folder gone")
         assertEquals(listOf("Couldn't save changes to Data.dsk: folder gone"), boot.stopAndWriteBack())

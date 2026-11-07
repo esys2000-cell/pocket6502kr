@@ -62,7 +62,7 @@ class GameSavesTest {
     private fun runGame(name: String = "Karateka.dsk") = runBlocking {
         drives.insert(DRIVE_1, name, "Games/$name")
         display.disksChanged()
-        boot.bootDrives(boot.gameFromDrives())
+        boot.bootFromDrives()
         bridge.calls.clear()
     }
 
@@ -100,6 +100,20 @@ class GameSavesTest {
         assertEquals(IigsRom.ROM_01.label, list.saved.single().iigsRom)
     }
 
+    /** An IIgs started with empty drives runs no game, but still runs on a ROM. */
+    @Test
+    fun aIigsStartedWithNoGameRecordsTheRomItRunsOn() = runBlocking {
+        ui.update { it.copy(appleModel = AppleModel.IIGS) }
+        rig.roms.iigsRoms = setOf(IigsRom.ROM_01)
+        boot.bootFromDrives()
+        drives.insert(DRIVE_1, "Gate.2mg", "Games/Gate.2mg")
+        display.disksChanged()
+        assertNull(ui.current.runningGame)
+        val result = saves.saveGame(controls)
+        assertTrue(result.message, result is GameSaves.BookmarkResult.Created)
+        assertEquals(IigsRom.ROM_01.label, list.saved.single().iigsRom)
+    }
+
     @Test
     fun aFailedStateWriteSaysWhyAndKeepsNothing() = runBlocking {
         runGame()
@@ -126,8 +140,8 @@ class GameSavesTest {
         assertEquals(0, rig.systemDiskSteps)
         assertTrue("loadState" in bridge.calls)
         assertEquals(200, ui.current.speedPercent)
-        // A save from before the ROM was recorded starts on AUTO's, and keeps it.
-        assertEquals(RunningGame(null, "Gate.2mg", null, iigsRom = IigsRom.ROM_03), ui.current.runningGame)
+        assertEquals(RunningGame(null, "Gate.2mg", null), ui.current.runningGame)
+        assertEquals("a save from before the ROM was recorded starts on AUTO's", IigsRom.ROM_03, machine.iigsRom)
         assertEquals(listOf("b1"), list.played)
         assertEquals("", ui.current.errorMsg)
     }
@@ -137,7 +151,14 @@ class GameSavesTest {
     fun aSaveStateStartsOnTheIigsRomItWasMadeOn() = runBlocking {
         saves.launch(saveState().copy(iigsRom = IigsRom.ROM_01.label), allowRollback = false, confirmedMissing = emptyList())
         assertEquals(IigsRom.ROM_01, bridge.initIigsRom)
-        assertEquals(IigsRom.ROM_01, ui.current.runningGame?.iigsRom)
+        assertEquals(IigsRom.ROM_01, machine.iigsRom)
+    }
+
+    /** A save made with no game running (only its disks) still starts on its ROM. */
+    @Test
+    fun aSaveStateWithNoGameStartsOnTheIigsRomItWasMadeOn() = runBlocking {
+        saves.launch(saveState().copy(bootDisk = null, iigsRom = IigsRom.ROM_01.label), allowRollback = false, confirmedMissing = emptyList())
+        assertEquals(IigsRom.ROM_01, bridge.initIigsRom)
     }
 
     @Test
