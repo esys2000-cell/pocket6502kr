@@ -22,48 +22,69 @@ class DiskOperations(
     private val io: CoroutineDispatcher = Dispatchers.IO
 ) {
     /**
-     * Puts the disk at [uri] in [drive]. The new disk is read first: if it
-     * can't be (renamed, moved or deleted outside the app), the drive keeps
-     * its disk and a running game carries on. Returns true if it went in.
+     * Puts the disk at [uri] in [drive]: [read], then [put]. If it can't be
+     * read (renamed, moved or deleted outside the app), the drive keeps its
+     * disk and a running game carries on. Returns true if it went in.
      * [folderPath]: where the disk sits in the disk folder ("Games/x.dsk"), if known.
+     */
+    suspend fun insert(uri: String, name: String?, drive: Int, folderPath: String?): Boolean {
+        val disk = read(uri, name, drive) ?: return false
+        return put(disk, folderPath)
+    }
+
+    /** A disk read from the user's file for [drive], not in it yet: [put] it there, or [discard] it. */
+    class ReadDisk(val fileName: String, val drive: Int, private val staged: Drives.Staged) {
+        fun mount(folderPath: String?) = staged.mount(folderPath)
+        fun discard() = staged.discard()
+    }
+
+    /**
+     * Reads the disk at [uri] for [drive] on [model] (a hard disk needs the
+     * model's firmware ROM), changing no drive but one already holding it.
+     * Null, and the reason said, if it can't be read.
      *
      * A disk is in one drive at most: two working copies of one file would
      * each write back over the other's saves. So a disk already in another
      * drive comes out of it first, what the game wrote to it saved, and the
      * new copy is read with those writes.
      */
-    suspend fun insert(uri: String, name: String?, drive: Int, folderPath: String?): Boolean {
+    suspend fun read(uri: String, name: String?, drive: Int, model: AppleModel = ui.current.appleModel): ReadDisk? {
         val fileName = name ?: drives.fileNameOf(uri) ?: "disk.dsk"
         if (!drives.isSupported(fileName)) {
             ui.report("Unsupported: $fileName")
-            return false
+            return null
         }
-        val isHardDisk = drive == DiskSlotManager.DRIVE_HD
-        if (isHardDisk) {
-            val missing = roms.missing(ui.current.appleModel.nativeId, hardDisk = true)
+        if (drive == DiskSlotManager.DRIVE_HD) {
+            val missing = roms.missing(model.nativeId, hardDisk = true)
             if (missing.isNotEmpty()) {
                 roms.showSetup(RomSetup.missingMessage("Hard-disk support requires: ", missing))
-                return false
+                return null
             }
         }
         DiskSlotManager.DRIVES.filter { it != drive && drives.sourceUri(it) == uri }.forEach { eject(it) }
-        // Read the new disk before touching the drive.
-        val staged = try {
-            withContext(io) { drives.stage(uri, drive, fileName) }
+        return try {
+            ReadDisk(fileName, drive, withContext(io) { drives.stage(uri, drive, fileName) })
         } catch (e: DiskSlotManager.DiskUnavailableException) {
             log.warn("can't open $fileName", e)
             ui.report(unavailableMessage(fileName))
             ui.diskUnavailable(fileName)
-            return false
+            null
         } catch (e: DiskSlotManager.DiskTooLargeException) {
             val limitMb = DiskSlotManager.MAX_DISK_BYTES / (1024 * 1024)
             ui.report("$fileName is too large to be an Apple II disk (over $limitMb MB).")
-            return false
+            null
         } catch (e: Exception) {
             log.warn("can't read $fileName", e)
             ui.report("Couldn't read $fileName: ${e.message}")
-            return false
+            null
         }
+    }
+
+    /** Puts [disk] in its drive, the drive's old disk out (saved first) and into a running machine. True if it went in. */
+    suspend fun put(disk: ReadDisk, folderPath: String?): Boolean {
+        val drive = disk.drive
+        val fileName = disk.fileName
+        val isHardDisk = drive == DiskSlotManager.DRIVE_HD
         val messages = mutableListOf<String>()
         // Swapping disks: take the old one out and save what the game wrote
         // to it before its working copy is replaced.
@@ -72,10 +93,10 @@ class DiskOperations(
             messages += writeBackMessages(listOf(withContext(io) { drives.writeBack(drive) }))
         }
         val workingCopy = try {
-            withContext(io) { staged.mount(folderPath) }
+            withContext(io) { disk.mount(folderPath) }
         } catch (e: Exception) {
             // Only app storage is involved here (e.g. it's full).
-            staged.discard()
+            disk.discard()
             if (drives.hasDisk(drive)) drives.eject(drive)
             display.disksChanged()
             ui.report(messages + "File error: ${e.message}")

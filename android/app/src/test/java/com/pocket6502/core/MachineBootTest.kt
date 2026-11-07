@@ -181,6 +181,19 @@ class MachineBootTest {
     }
 
     @Test
+    fun aDiskGoneFromTheFolderChangesNothingWhenTheModelWouldSwitch() = runBlocking {
+        drives.insert(DRIVE_1, "Karateka.dsk")
+        boot.bootDrives(boot.gameFromDrives())
+        val running = ui.current.runningGame
+        boot.bootGame(game("Gate.2mg", iigs = true).copy(uri = "content://games/Gone.2mg"))
+        assertTrue("no model switch", models.isEmpty())
+        assertTrue("the Apple II game still runs", machine.alive)
+        assertEquals(running, ui.current.runningGame)
+        assertEquals("Karateka.dsk", drives.fileName(DRIVE_1))
+        assertTrue(ui.current.errorMsg.startsWith("Gate.2mg isn't in the folder any more."))
+    }
+
+    @Test
     fun aRestartKeepsTheRomTheGameRunsOn() = runBlocking {
         boot.bootGame(game("Alien Mind.2mg", iigs = true, rom = IigsRom.ROM_01))
         bridge.initIigsRom = null

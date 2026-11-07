@@ -220,13 +220,23 @@ class MachineBoot(
      * one the game being booted needs); false, with ROM setup open, when they
      * aren't. Doesn't restart the machine: the caller does.
      */
-    suspend fun switchModel(model: AppleModel, hardDisk: Boolean, iigsRom: IigsRom? = null): Boolean {
+    suspend fun switchModel(model: AppleModel, hardDisk: Boolean, iigsRom: IigsRom? = null): Boolean =
+        checkModel(model, hardDisk, iigsRom)?.also(::use) != null
+
+    /** A model whose ROMs are there ([checkModel]), to be made current with [use]. */
+    class ModelSwitch(val model: AppleModel, val romWarning: String?)
+
+    /** [model]'s ROMs, checked as [switchModel] does; null, with ROM setup open, when they aren't there. */
+    private suspend fun checkModel(model: AppleModel, hardDisk: Boolean, iigsRom: IigsRom?): ModelSwitch? {
         val romSync = roms.beforeBoot(model.nativeId, hardDisk)
-        if (!romSync.canBoot) return false
-        if (!hasRoms(model, hardDisk, iigsRom, "The ${model.label} requires: ")) return false
-        useModel(model)
-        romSync.warning?.let(ui::report)
-        return true
+        if (!romSync.canBoot) return null
+        if (!hasRoms(model, hardDisk, iigsRom, "The ${model.label} requires: ")) return null
+        return ModelSwitch(model, romSync.warning)
+    }
+
+    private fun use(switch: ModelSwitch) {
+        useModel(switch.model)
+        switch.romWarning?.let(ui::report)
     }
 
     /**
@@ -256,15 +266,18 @@ class MachineBoot(
         // engines stops the old machine first, so the new disk isn't put in
         // a drive that can't take it (an 800K disk in AppleWin's Disk II).
         val model = AppleModel.forGame(request.isIIgsGame, ui.current.appleIIModel)
-        val switching = model != ui.current.appleModel
-        if (switching) {
-            // The game's own IIgs ROM is checked with the model's: a missing one changes nothing.
-            if (!switchModel(model, request.hardDisk, request.iigsRom.takeIf { model == AppleModel.IIGS })) return
+        // The game's own IIgs ROM is checked with the model's: a missing one changes nothing.
+        val switchTo = if (model == ui.current.appleModel) null
+            else checkModel(model, request.hardDisk, request.iigsRom.takeIf { model == AppleModel.IIGS }) ?: return
+        val switching = switchTo != null
+        if (!switching && request.hardDisk) refreshHardDiskRoms()
+        // Read before anything changes: a disk that can't be leaves the running game alone.
+        val disk = disks.read(request.uri, request.name, drive, model) ?: return
+        if (switchTo != null) {
+            use(switchTo)
             if (machine.alive) stop()
-        } else if (request.hardDisk) {
-            refreshHardDiskRoms()
         }
-        if (!disks.insert(request.uri, request.name, drive, request.folderPath)) return
+        if (!disks.put(disk, request.folderPath)) return
         val others = DiskSlotManager.DRIVES
             .filter { it != drive && it !in request.keepDrives && drives.hasDisk(it) }
         for (other in others) disks.eject(other)
