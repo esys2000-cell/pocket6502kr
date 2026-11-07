@@ -475,30 +475,33 @@ class GameLibrary(private val context: Context, private val scope: CoroutineScop
      * [IigsDisk.hasIigsFiles] on each of its disks not checked yet (only
      * directory blocks are read), remembers the answers in the folder's
      * snapshot, and rebuilds the cards when one turned out to be a IIgs disk.
-     * Called when the card's page opens and before BOOT.
+     * Called when the card's page opens and before BOOT. The answer is the
+     * snapshot's, so it's the same when the other call did the checking,
+     * and the cards are rebuilt then too if they don't show it yet.
      */
     suspend fun iigsGame(game: LibraryGame): Boolean {
         if (game.inCatalog || game.isIIgs || !AppleModel.IIGS.offered) return game.isIIgs
         val target = folder ?: return false
         val names = game.presentDisks.map { it.fileName }
-        val found = withContext(Dispatchers.IO) {
+        val snapshot = withContext(Dispatchers.IO) {
             saveLock.withLock {
                 val snapshot = store.snapshot(target.key) ?: return@withLock null
-                val unchecked = names.filter(snapshot::needsIigsCheck)
-                if (unchecked.isEmpty()) return@withLock null
-                val looked = unchecked.mapNotNull { name -> lookAt(name)?.let { name to it } }.toMap()
-                if (looked.isEmpty()) return@withLock null
+                val looked = names.filter(snapshot::needsIigsCheck)
+                    .mapNotNull { name -> lookAt(name)?.let { name to it } }.toMap()
+                if (looked.isEmpty()) return@withLock snapshot
                 val updated = snapshot.copy(
                     // statSize is -1 when the storage doesn't say: no size kept then.
                     sizes = snapshot.sizes + looked.mapValues { it.value.size }.filterValues { it > 0 },
                     iigsChecks = snapshot.iigsChecks + looked
                 )
                 store.saveSnapshot(target.key, updated)
-                updated.takeIf { looked.values.any { it.iigs } }
+                updated
             }
         } ?: return false
-        if (folder == target) applySnapshot(target, found)
-        return true
+        val iigsDisks = iigsDisks(snapshot)
+        val isIIgs = names.any { it.lowercase() in iigsDisks }
+        if (isIIgs && folder == target) applySnapshot(target, snapshot)
+        return isIIgs
     }
 
     /**
