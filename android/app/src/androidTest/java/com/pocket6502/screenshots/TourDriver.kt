@@ -20,6 +20,7 @@ import androidx.test.uiautomator.UiObject2
 import com.pocket6502.core.AppleModel
 import com.pocket6502.core.EmulatorViewModel
 import com.pocket6502.core.InputSelection
+import com.pocket6502.core.AppleSpeeds
 import com.pocket6502.core.MachineSpeeds
 import com.pocket6502.core.SessionOnStart
 import com.pocket6502.core.settings.PreferencesManager
@@ -74,8 +75,8 @@ class TourDriver(val shotsDir: File) {
             inputSelection = InputSelection.FIRST_LAUNCH.chooseSplit()
             fullKeyboardOpacityPercent = FullKeyboardOpacity.DEFAULT
             videoShaderId = "off"
-            setSpeedPercent(MachineSpeeds.APPLE_II, MachineSpeeds.STOCK_PERCENT)
-            setSpeedPercent(MachineSpeeds.APPLE_IIGS, MachineSpeeds.STOCK_PERCENT)
+            setSpeedPercent(AppleSpeeds.II, MachineSpeeds.STOCK_PERCENT)
+            setSpeedPercent(AppleSpeeds.IIGS, MachineSpeeds.STOCK_PERCENT)
             // Leaving saves the session (see leaveKeepingSession) but no CONTINUE panel shows.
             sessionOnStart = SessionOnStart.DONT_OFFER
             hapticsEnabled = false

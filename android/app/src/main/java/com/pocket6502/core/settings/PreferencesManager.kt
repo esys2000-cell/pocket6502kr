@@ -7,6 +7,7 @@ import com.pocket6502.core.AppleModel
 import com.pocket6502.core.IigsSystemDisk
 import com.pocket6502.core.InputSelection
 import com.pocket6502.core.MachineSettingsStore
+import com.pocket6502.core.AppleSpeeds
 import com.pocket6502.core.MachineSpeeds
 import com.pocket6502.core.Pocket6502Constants
 import com.pocket6502.core.SessionOnStart
@@ -47,8 +48,8 @@ import com.pocket6502.words.WordListsStore
  * | Controllers already asked about (each is asked about once) | input_system | controllers_asked | none |
  * | HELP → HINTS on | input_system | hints_enabled | on |
  * | Hints already shown ([com.pocket6502.hints.HintId.key]) | input_system | hints_seen | none |
- * | Speed, II / IIe | emulator_settings | speed_percent ([MachineSpeeds.APPLE_II]) | [MachineSpeeds.STOCK_PERCENT] |
- * | Speed, IIgs | emulator_settings | speed_percent_iigs ([MachineSpeeds.APPLE_IIGS]) | [MachineSpeeds.STOCK_PERCENT] |
+ * | Speed, II / IIe | emulator_settings | speed_percent ([AppleSpeeds.II]) | [MachineSpeeds.STOCK_PERCENT] |
+ * | Speed, IIgs | emulator_settings | speed_percent_iigs ([AppleSpeeds.IIGS]) | [MachineSpeeds.STOCK_PERCENT] |
  * | Mute | emulator_settings | audio_muted | off |
  * | Speaker volume | emulator_settings | speaker_volume_percent | [Pocket6502Constants.DEFAULT_VOLUME_PERCENT] |
  * | Mockingboard volume | emulator_settings | mockingboard_volume_percent | [Pocket6502Constants.DEFAULT_VOLUME_PERCENT] |

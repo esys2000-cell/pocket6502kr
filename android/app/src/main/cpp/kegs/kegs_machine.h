@@ -126,7 +126,7 @@ void kegs_machine_mockingboard_from_slots(void);
 int kegs_machine_set_mockingboard_volume(int percent);
 
 // The IIgs's speed as a percent of a stock IIgs (2.8 MHz), as the app's
-// speed menu offers it (MachineSpeeds.APPLE_IIGS). The IIgs has two speeds
+// speed menu offers it (AppleSpeeds.IIGS). The IIgs has two speeds
 // of its own, so below 100 runs at 1.024 MHz (its slow speed) and 100 at
 // 2.8 MHz; above 100 is an accelerator card (KEGS's ZipGS) at the nearest
 // whole MHz, up to KEGS_MAX_SPEED_PERCENT (8 MHz). The program still picks

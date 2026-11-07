@@ -7,7 +7,7 @@ enum class AppleModel(
     val label: String,
     val keyboardFamily: AppleKeyboardFamily,
     /** SYS → SPEED's choices and the setting that keeps this machine's pick. */
-    val speeds: MachineSpeeds = MachineSpeeds.APPLE_II,
+    val speeds: MachineSpeeds = AppleSpeeds.II,
     /** How it has a Mockingboard in slot 4 (SYS → AUDIO). */
     val mockingboard: Mockingboard = Mockingboard.ALWAYS,
     /** AppleWin's CRT colour modes ([VideoMode]): VIEW → VIDEO. The shaders work on every model. */
@@ -29,7 +29,7 @@ enum class AppleModel(
      * KEGS draws a border round the screen ([hasBorder]); VIEW → BORDER hides it.
      */
     IIGS(
-        4, "IIgs", AppleKeyboardFamily.APPLE_IIGS, MachineSpeeds.APPLE_IIGS,
+        4, "IIgs", AppleKeyboardFamily.APPLE_IIGS, AppleSpeeds.IIGS,
         mockingboard = Mockingboard.CONTROL_PANEL, hasVideoModes = false, hasBorder = true
     );
 

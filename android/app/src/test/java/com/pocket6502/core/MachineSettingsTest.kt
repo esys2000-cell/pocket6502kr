@@ -145,7 +145,7 @@ class MachineSettingsTest {
 
     @Test
     fun theShippedPresetsAllFitTheLimitsTheirEngineReports() {
-        assertEquals(MachineSpeeds.APPLE_II.presets, settings.speedPresets(iie))
+        assertEquals(AppleSpeeds.II.presets, settings.speedPresets(iie))
         assertTrue(settings.rejectedSpeedPresets(iie).isEmpty())
         assertEquals("pasting runs at AppleWin's top speed", 390, settings.fastestSpeedPercent(iie))
 

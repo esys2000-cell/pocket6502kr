@@ -6,7 +6,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import com.pocket6502.core.AppleModel
 import com.pocket6502.core.InputSelection
-import com.pocket6502.core.MachineSpeeds
+import com.pocket6502.core.AppleSpeeds
 import com.pocket6502.core.SessionOnStart
 import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.input.PasteText
@@ -41,7 +41,7 @@ class ScreenshotTour {
             launch {
                 inputSelection = InputSelection.FIRST_LAUNCH.chooseTouchscreen()
                 setActiveCustomProfileId(AppleKeyboardFamily.APPLE_IIE, "game-bards-tale")
-                setSpeedPercent(MachineSpeeds.APPLE_II, 200)
+                setSpeedPercent(AppleSpeeds.II, 200)
             }
             boot("Wavy Navy", waitMs = 12_000)
             shot("01-main-screen")
