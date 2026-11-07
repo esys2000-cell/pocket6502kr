@@ -3,6 +3,7 @@ package com.pocket6502.core
 import com.pocket6502.disk.DiskSlotManager.Companion.DRIVE_1
 import com.pocket6502.disk.DiskSlotManager.Companion.DRIVE_2
 import com.pocket6502.disk.DiskSlotManager.Companion.DRIVE_HD
+import com.pocket6502.disk.RunningGame
 import com.pocket6502.roms.IigsRom
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -76,6 +77,20 @@ class MachineBootTest {
         assertEquals(listOf("Couldn't put the IIgs System disk (System 6.0.1.po) in D1, so Gate started without it."), warnings)
         // A save state starts its own drives: no System disk step.
         assertEquals(emptyList<String>(), boot.start(null))
+    }
+
+    @Test
+    fun aIigsRestartWithTheSystemDiskInD1KeepsTheGameInD2Running() = runBlocking {
+        ui.update { it.copy(appleModel = AppleModel.IIGS) }
+        val gate = RunningGame("Gate", "Gate.po", "Games/Gate.po", setOf("Gate.po"))
+        ui.update { it.copy(runningGame = gate) }
+        drives.insert(DRIVE_1, "System.po")
+        drives.insert(DRIVE_2, "Gate.po", "Games/Gate.po")
+        rig.gameDrive = DRIVE_2
+        assertEquals(gate, boot.gameFromDrives())
+        // On the II and IIe, D1 is what starts.
+        ui.update { it.copy(appleModel = AppleModel.IIE_ENHANCED) }
+        assertEquals("System.po", boot.gameFromDrives()?.bootDisk)
     }
 
     @Test

@@ -107,6 +107,12 @@ class IigsSystemDiskStarter(
         }
     }
 
+    /** The System disk in D1 with a disk in D2 is how [prepareStart] leaves a game that needs GS/OS. */
+    override fun gameDrive(): Int {
+        val inDrive1 = chosen?.uri?.let { it == drives.sourceUri(DiskSlotManager.DRIVE_1) } == true
+        return if (inDrive1 && drives.hasDisk(DiskSlotManager.DRIVE_2)) DiskSlotManager.DRIVE_2 else DiskSlotManager.DRIVE_1
+    }
+
     /** What [choose] found. */
     enum class Choice { CHOSEN, NOT_GSOS, UNAVAILABLE }
 

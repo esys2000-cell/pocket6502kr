@@ -38,17 +38,18 @@ data class RunningGame(
 
         /**
          * What a cold boot or RESET starts: the hard disk if there is one (slot
-         * 7 boots first), else D1. Keeps [current] (and its card title) when
-         * that disk is one of its own; null when there's nothing to boot.
-         * Another game's disk keeps [current]'s IIgs ROM: the machine
-         * starting again from its drives stays on the ROM it's on.
+         * 7 boots first), else the game's floppy [gameDisk] (D1's, or D2's on
+         * the IIgs when the System disk in D1 starts it). Keeps [current] (and
+         * its card title) when that disk is one of its own; null when there's
+         * nothing to boot. Another game's disk keeps [current]'s IIgs ROM: the
+         * machine starting again from its drives stays on the ROM it's on.
          */
         fun fromDrives(
             hdDisk: String?, hdPath: String?,
-            d1Disk: String?, d1Path: String?,
+            gameDisk: String?, gamePath: String?,
             current: RunningGame?
         ): RunningGame? {
-            val (name, path) = if (hdDisk != null) hdDisk to hdPath else (d1Disk ?: return null) to d1Path
+            val (name, path) = if (hdDisk != null) hdDisk to hdPath else (gameDisk ?: return null) to gamePath
             current?.takeIf { it.owns(name) }?.let { return it }
             return RunningGame(title = null, bootDisk = name, bootPath = path, iigsRom = current?.iigsRom)
         }

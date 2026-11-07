@@ -8,9 +8,12 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Before a IIgs start: the System disk goes in D1 when the game needs it ([IigsSystemDiskStarter.prepareStart]). */
-fun interface SystemDiskStep {
+/** The IIgs System disk in the drives ([IigsSystemDiskStarter]). */
+interface SystemDiskStep {
+    /** Before a IIgs start: the System disk goes in D1 when the game needs it. */
     suspend fun prepareStart(): IigsSystemDiskStarter.Prepared
+    /** The floppy drive the IIgs's game is in: D2 once [prepareStart] put the System disk in D1, else D1. */
+    fun gameDrive(): Int
 }
 
 /** BOOT on a game card: what to start and how ([MachineBoot.bootGame]). */
@@ -78,11 +81,14 @@ class MachineBoot(
     }
 
     /** What a cold boot or RESET starts (see [RunningGame.fromDrives]). */
-    fun gameFromDrives(): RunningGame? = RunningGame.fromDrives(
-        hdDisk = drives.fileName(DiskSlotManager.DRIVE_HD), hdPath = drives.folderPath(DiskSlotManager.DRIVE_HD),
-        d1Disk = drives.fileName(DiskSlotManager.DRIVE_1), d1Path = drives.folderPath(DiskSlotManager.DRIVE_1),
-        current = ui.current.runningGame
-    )
+    fun gameFromDrives(): RunningGame? {
+        val gameDrive = if (ui.current.appleModel == AppleModel.IIGS) systemDisk.gameDrive() else DiskSlotManager.DRIVE_1
+        return RunningGame.fromDrives(
+            hdDisk = drives.fileName(DiskSlotManager.DRIVE_HD), hdPath = drives.folderPath(DiskSlotManager.DRIVE_HD),
+            gameDisk = drives.fileName(gameDrive), gamePath = drives.folderPath(gameDrive),
+            current = ui.current.runningGame
+        )
+    }
 
     /** The game a save was made from; older saves fall back to their disks. */
     fun gameFromBookmark(b: GameBookmark): RunningGame? = RunningGame.fromBookmark(b, ::gameFromDrives)

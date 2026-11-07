@@ -1,5 +1,6 @@
 package com.pocket6502.core
 
+import com.pocket6502.disk.DiskSlotManager
 import com.pocket6502.roms.IigsRom
 import com.pocket6502.roms.RomCatalog
 import com.pocket6502.roms.RomStatus
@@ -55,9 +56,10 @@ class MachineRig : AutoCloseable {
     val roms = FakeBootRoms()
     val disks = DiskOperations(machine, drives, ui, display, roms, AppLog.NONE, Dispatchers.Unconfined)
 
-    /** What the IIgs System disk step does next, and how often it ran. */
+    /** What the IIgs System disk step does next, how often it ran, and the drive it says the game is in. */
     var systemDisk: IigsSystemDiskStarter.Prepared = IigsSystemDiskStarter.Prepared.Nothing
     var systemDiskSteps = 0
+    var gameDrive = DiskSlotManager.DRIVE_1
     /** Models made current, in order. */
     val models = mutableListOf<AppleModel>()
     val useModel: (AppleModel) -> Unit = { model -> models += model; ui.update { it.copy(appleModel = model) } }
@@ -67,7 +69,10 @@ class MachineRig : AutoCloseable {
         machine, drives, disks, ui, display,
         MachinePolls(bridge, pollScope, { false }, {}, {}, AppLog.NONE),
         roms,
-        systemDisk = { systemDiskSteps++; systemDisk },
+        systemDisk = object : SystemDiskStep {
+            override suspend fun prepareStart() = systemDisk.also { systemDiskSteps++ }
+            override fun gameDrive() = gameDrive
+        },
         useModel = useModel,
         capsLock = { true },
         onStarted = { starts++ },

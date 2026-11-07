@@ -56,6 +56,22 @@ class IigsSystemDiskStarterTest {
         assertEquals("Gate.po", drives.fileName(DRIVE_2))
         // Read before anything moves.
         assertEquals(listOf("stage 1 System.po", "move 1 2", "mount 1 System.po"), drives.log)
+        assertEquals(DRIVE_2, starter.gameDrive())
+    }
+
+    @Test
+    fun theGameIsInD1UnlessTheSystemDiskIsThereWithADiskInD2() {
+        assertEquals(DRIVE_1, starter.gameDrive())             // nothing chosen, drives empty
+        drives.insert(DRIVE_1, "System.po")
+        drives.insert(DRIVE_2, "Gate.po")
+        assertEquals(DRIVE_1, starter.gameDrive())             // no System disk chosen
+        store.chosen = system
+        assertEquals(DRIVE_2, starter.gameDrive())
+        drives.eject(DRIVE_2)
+        assertEquals(DRIVE_1, starter.gameDrive())             // GS/OS alone
+        drives.insert(DRIVE_1, "Arkanoid.po")
+        drives.insert(DRIVE_2, "Gate.po")
+        assertEquals(DRIVE_1, starter.gameDrive())             // another disk in D1
     }
 
     @Test
