@@ -20,7 +20,7 @@ class GameSavesTest {
     val tmp = TemporaryFolder()
 
     private val rig = MachineRig()
-    private val bridge = rig.bridge
+    private val engine = rig.engine
     private val machine = rig.machine
     private val drives = rig.drives
     private val ui = rig.ui
@@ -62,7 +62,7 @@ class GameSavesTest {
         drives.insert(D1, name, "Games/$name")
         display.disksChanged()
         boot.bootFromDrives()
-        bridge.calls.clear()
+        engine.calls.clear()
     }
 
     private fun saveState(model: AppleModel = AppleModel.IIGS) = GameBookmark(
@@ -82,7 +82,7 @@ class GameSavesTest {
         runGame()
         val result = saves.saveGame(controls)
         assertTrue(result.message, result is GameSaves.BookmarkResult.Created)
-        assertEquals(listOf("flush", "saveState"), bridge.calls)
+        assertEquals(listOf("flush", "saveState"), engine.calls)
         val saved = list.saved.single()
         assertEquals("Karateka.dsk", saved.diskName)
         assertEquals("hash-Karateka.dsk", saved.diskHash)
@@ -116,8 +116,8 @@ class GameSavesTest {
     @Test
     fun aFailedStateWriteSaysWhyAndKeepsNothing() = runBlocking {
         runGame()
-        bridge.saveStateResult = SaveStateResult.NOT_WRITTEN
-        bridge.lastError = "disk full"
+        engine.saveStateResult = SaveStateResult.NOT_WRITTEN
+        engine.errorText = "disk full"
         assertEquals("Couldn't save the state: disk full", saves.saveGame(controls).message)
         assertTrue(list.saved.isEmpty())
     }
@@ -137,7 +137,7 @@ class GameSavesTest {
         assertEquals("Gate.2mg", drives.fileName(D1))
         // Started with its drives as saved: no System disk step.
         assertEquals(0, rig.systemDiskSteps)
-        assertTrue("loadState" in bridge.calls)
+        assertTrue("loadState" in engine.calls)
         assertEquals(200, ui.current.speedPercent)
         assertEquals(RunningGame(null, "Gate.2mg", null), ui.current.runningGame)
         assertEquals("a save from before the ROM was recorded starts on AUTO's", IigsRom.ROM_03, machine.iigsRom)
@@ -149,7 +149,7 @@ class GameSavesTest {
     @Test
     fun aSaveStateStartsOnTheIigsRomItWasMadeOn() = runBlocking {
         saves.launch(saveState().copy(iigsRom = IigsRom.ROM_01.label), allowRollback = false, confirmedMissing = emptyList())
-        assertEquals(IigsRom.ROM_01, bridge.initIigsRom)
+        assertEquals(IigsRom.ROM_01, engine.initIigsRom)
         assertEquals(IigsRom.ROM_01, machine.iigsRom)
     }
 
@@ -157,13 +157,13 @@ class GameSavesTest {
     @Test
     fun aSaveStateWithNoGameStartsOnTheIigsRomItWasMadeOn() = runBlocking {
         saves.launch(saveState().copy(bootDisk = null, iigsRom = IigsRom.ROM_01.label), allowRollback = false, confirmedMissing = emptyList())
-        assertEquals(IigsRom.ROM_01, bridge.initIigsRom)
+        assertEquals(IigsRom.ROM_01, engine.initIigsRom)
     }
 
     @Test
     fun aStateThatWontLoadStartsTheDiskAndSaysWhy() = runBlocking {
-        bridge.loadStateResult = SaveStateResult.REFUSED
-        bridge.lastError = "made by a newer version"
+        engine.loadStateResult = SaveStateResult.REFUSED
+        engine.errorText = "made by a newer version"
         saves.launch(saveState(), allowRollback = false, confirmedMissing = emptyList())
         assertTrue(machine.alive)
         assertEquals(
@@ -198,7 +198,7 @@ class GameSavesTest {
         mode = SessionOnStart.OFF
         runGame()
         saves.saveSession(controls)
-        assertTrue(bridge.calls.isEmpty())
+        assertTrue(engine.calls.isEmpty())
         assertNull(list.session)
     }
 

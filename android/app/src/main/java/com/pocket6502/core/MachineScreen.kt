@@ -22,7 +22,7 @@ class MachineScreen(
      * or the picture couldn't be saved.
      */
     suspend fun savePicture(path: String): Boolean {
-        val frame = machine.onControl { if (machine.alive) nativeSnapshotFrame() else null } ?: return false
+        val frame = machine.onControl { if (machine.alive) snapshotFrame() else null } ?: return false
         return withContext(io) {
             val file = File(path)
             file.parentFile?.mkdirs()
@@ -35,6 +35,7 @@ class MachineScreen(
     /** The Apple's text screen now, or null (nothing running, or graphics only). */
     suspend fun readText(): AppleTextScreen? =
         machine.onControl {
-            if (machine.alive) nativeReadTextScreen()?.let { AppleTextScreen.from(it, screenArea) } else null
+            val text = capabilities.textScreen
+            if (machine.alive && text != null) text.read()?.let { AppleTextScreen.from(it, text.area) } else null
         }
 }

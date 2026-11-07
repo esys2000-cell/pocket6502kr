@@ -15,14 +15,14 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 class ClipboardPasteTest {
-    private val bridge = FakeMachineBridge()
+    private val engine = FakeEngine()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var alive = true
     private val progress = CopyOnWriteArrayList<PasteUi?>()
     private val ended = CountDownLatch(1)
 
     private val paste = ClipboardPaste(
-        bridge = bridge,
+        engine = engine,
         scope = scope,
         alive = { alive },
         fastestSpeedPercent = { 390 },
@@ -34,59 +34,59 @@ class ClipboardPasteTest {
     @After fun tearDown() = scope.cancel()
 
     @Test fun `runs at the fastest speed and puts the user's back when it ends`() {
-        bridge.pasteRemaining = 3
+        engine.pasteRemaining = 3
         assertTrue(paste.start(ByteArray(5), charCount = 5))
-        assertEquals(390, bridge.speedPercent)
+        assertEquals(390, engine.speedPercent)
         assertEquals(PasteUi(0, 5), progress.first())
         // Wait for a poll to report 2 of 5 before saying it's all taken.
         val deadline = System.currentTimeMillis() + 2000
         while (PasteUi(2, 5) !in progress && System.currentTimeMillis() < deadline) Thread.sleep(2)
         assertTrue(PasteUi(2, 5) in progress)
-        bridge.pasteRemaining = -1 // the program took everything
+        engine.pasteRemaining = -1 // the program took everything
         assertTrue(ended.await(2, TimeUnit.SECONDS))
         assertNull(progress.last())
-        assertEquals(100, bridge.speedPercent)
+        assertEquals(100, engine.speedPercent)
         assertFalse(paste.active)
     }
 
     @Test fun `a command is typed unseen at the user's speed`() {
-        bridge.speedPercent = 100
-        bridge.pasteRemaining = 3
+        engine.speedPercent = 100
+        engine.pasteRemaining = 3
         paste.start(ByteArray(5), charCount = 5, style = PasteStyle.COMMAND)
         assertEquals(PasteUi(0, 5, PasteStyle.COMMAND), progress.first())
         assertFalse(progress.first()!!.shown)
-        assertEquals("no speed-up", 100, bridge.speedPercent)
-        bridge.pasteRemaining = -1
+        assertEquals("no speed-up", 100, engine.speedPercent)
+        engine.pasteRemaining = -1
         assertTrue(ended.await(2, TimeUnit.SECONDS))
-        assertEquals(100, bridge.speedPercent)
+        assertEquals(100, engine.speedPercent)
     }
 
-    @Test fun `cancel tells the bridge and ends once`() {
-        bridge.pasteRemaining = 5
+    @Test fun `cancel tells the engine and ends once`() {
+        engine.pasteRemaining = 5
         paste.start(ByteArray(5), charCount = 5)
         paste.cancel()
-        assertTrue(bridge.pasteCancelled)
+        assertTrue(engine.pasteCancelled)
         assertEquals(1, progress.count { it == null })
-        assertEquals(100, bridge.speedPercent)
+        assertEquals(100, engine.speedPercent)
     }
 
-    @Test fun `nothing starts when the machine is off, the text is empty or the bridge refuses`() {
+    @Test fun `nothing starts when the machine is off, the text is empty or the engine refuses`() {
         alive = false
         assertFalse(paste.start(ByteArray(3), charCount = 3))
         alive = true
         assertFalse(paste.start(ByteArray(0), charCount = 0))
-        bridge.pasteAccepted = false
+        engine.pasteAccepted = false
         assertFalse(paste.start(ByteArray(3), charCount = 3))
         assertTrue(progress.isEmpty())
-        assertNull(bridge.speedPercent)
+        assertNull(engine.speedPercent)
     }
 
     @Test fun `a stopped machine ends it without touching the speed`() {
-        bridge.pasteRemaining = 5
+        engine.pasteRemaining = 5
         paste.start(ByteArray(5), charCount = 5)
-        bridge.speedPercent = null
+        engine.speedPercent = null
         alive = false
         assertTrue(ended.await(2, TimeUnit.SECONDS))
-        assertNull(bridge.speedPercent)
+        assertNull(engine.speedPercent)
     }
 }

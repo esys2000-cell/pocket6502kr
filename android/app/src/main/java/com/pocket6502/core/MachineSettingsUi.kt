@@ -99,11 +99,7 @@ class MachineSettingsUi(
      */
     suspend fun readMockingboard() {
         if (ui.current.appleModel.mockingboard != AppleModel.Mockingboard.CONTROL_PANEL) return
-        val on = when (machine.onControl { nativeGetMockingboard() }) {
-            1 -> true
-            0 -> false
-            else -> null
-        }
+        val on = machine.onControl { capabilities.soundCardSwitch?.isOn() }
         ui.update { it.copy(mockingboardOn = on) }
     }
 
@@ -117,7 +113,8 @@ class MachineSettingsUi(
     suspend fun setMockingboard(on: Boolean): Boolean {
         if (ui.current.appleModel.mockingboard != AppleModel.Mockingboard.CONTROL_PANEL) return false
         if (ui.current.mockingboardOn == on) return false
-        if (machine.onControl { nativeSetMockingboard(on) } < 0) {
+        val result = machine.onControl { capabilities.soundCardSwitch?.set(on) }
+        if (result == null || result < 0) {
             ui.report("Start the IIgs once, then switch the Mockingboard.")
             return false
         }

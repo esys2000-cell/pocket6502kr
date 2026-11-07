@@ -11,7 +11,7 @@ import org.junit.Test
 class MachineSettingsUiTest {
     private val rig = MachineRig()
     private val ui = rig.ui
-    private val bridge = rig.bridge
+    private val engine = rig.engine
 
     private val store = object : MachineSettingsStore {
         val speeds = mutableMapOf<MachineSpeeds, Int>()
@@ -76,7 +76,7 @@ class MachineSettingsUiTest {
 
     @Test
     fun theMockingboardIsReadOnlyOnTheIigs() = runBlocking {
-        bridge.mockingboard = 1
+        engine.mockingboard = 1
         settings.readMockingboard()
         assertNull("the II/IIe Mockingboard isn't in a Control Panel", ui.current.mockingboardOn)
         settings.useModel(AppleModel.IIGS)
@@ -95,11 +95,11 @@ class MachineSettingsUiTest {
     fun switchingTheMockingboardOnARunningIigsAsksForARestart() = runBlocking {
         settings.useModel(AppleModel.IIGS)
         rig.boot.bootDrives(null, iigsRom = null)
-        bridge.mockingboard = 0
+        engine.mockingboard = 0
         settings.readMockingboard()
         assertTrue(settings.setMockingboard(true))
         assertEquals(true, ui.current.mockingboardOn)
-        assertTrue("set mockingboard true" in bridge.calls)
+        assertTrue("set mockingboard true" in engine.calls)
         assertFalse("already on: nothing to do", settings.setMockingboard(true))
     }
 }

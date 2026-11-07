@@ -1,5 +1,5 @@
 // JNI for the Apple IIgs engine (KEGS): com.pocket6502.core.KegsNative,
-// wrapped by KegsBridge (EmulatorBridgeApi). See IIGS_DESIGN.md section 3.
+// wrapped by KegsBridge (an Engine). See IIGS_DESIGN.md section 3.
 //
 // Threads, like the AppleWin side (applewin/jni_lifecycle.cpp):
 // - nativeInit / nativeStop / disk calls come from the app's control thread.
@@ -561,7 +561,7 @@ Java_com_pocket6502_core_KegsNative_nativeSetShowBorder(JNIEnv *env, jclass cls,
     pthread_mutex_unlock(&s_emu_lock);
 }
 
-// ---- paste (EmulatorBridgeApi.nativePasteText; paced in kegs_machine.c) ----
+// ---- paste (PastePort.start; paced in kegs_machine.c) ----
 
 // [keys]: Apple key codes, RETURN as 0x0D (PasteText). Returns their
 // number, or -1 when no IIgs is running.

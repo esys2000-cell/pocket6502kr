@@ -9,7 +9,7 @@ import android.graphics.Bitmap
  */
 fun interface FrameSource {
     /**
-     * Copies the latest frame into [bitmap]: as [EmulatorBridgeApi.nativeCopyFrameToBitmap],
+     * Copies the latest frame into [bitmap], as [Engine.copyFrame]:
      * (width shl 16) or height when copied, 0 when there's none, or minus that
      * when [bitmap] is the wrong size.
      */

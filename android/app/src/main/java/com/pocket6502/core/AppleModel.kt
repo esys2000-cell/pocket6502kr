@@ -20,7 +20,7 @@ enum class AppleModel(
     IIE_ORIGINAL(2, "IIe Original", AppleKeyboardFamily.APPLE_IIE),
     IIE_ENHANCED(3, "IIe Enhanced", AppleKeyboardFamily.APPLE_IIE),
     /**
-     * Runs on KEGS, not AppleWin ([EngineBridge]; IIGS_DESIGN.md). Its own
+     * Runs on KEGS, not AppleWin ([AppleEngines]; IIGS_DESIGN.md). Its own
      * keyboard family, so it has its own profiles, and its own speeds
      * (1 MHz, 2.8 MHz, 8 MHz). The picture is shown as
      * KEGS draws it: the CRT modes are AppleWin's NTSC colour, which super

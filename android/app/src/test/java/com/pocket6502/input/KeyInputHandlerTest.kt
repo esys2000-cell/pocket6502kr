@@ -1,6 +1,6 @@
 package com.pocket6502.input
 
-import com.pocket6502.input.FakeInputBridge.Call
+import com.pocket6502.input.FakeInputEngine.Call
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -12,10 +12,10 @@ import org.junit.Test
  * added, so those features can't change it by accident.
  */
 class KeyInputHandlerTest {
-    private val bridge = FakeInputBridge()
+    private val engine = FakeInputEngine()
     private var family = AppleKeyboardFamily.APPLE_IIE
     private var buzzes = 0
-    private val input = KeyInputHandler(bridge, { family }, touchHaptic = { buzzes++ })
+    private val input = KeyInputHandler(engine, { family }, touchHaptic = { buzzes++ })
 
     private fun key(action: String) = KeyDef(id = "k-$action", text = action, action = action)
 
@@ -27,7 +27,7 @@ class KeyInputHandlerTest {
     @Test
     fun letterIsSentUpperCaseWhileCapsLockIsOn() {
         press(1, "A")
-        assertEquals(listOf(Call.KeyDown(1, 'A'.code)), bridge.calls)
+        assertEquals(listOf(Call.KeyDown(1, 'A'.code)), engine.inputCalls)
     }
 
     @Test
@@ -35,7 +35,7 @@ class KeyInputHandlerTest {
         press(1, "CAPS")
         press(2, "A")
         assertFalse(input.capsLockActive)
-        assertEquals(listOf(Call.CapsLock(false), Call.KeyDown(2, 'a'.code)), bridge.calls)
+        assertEquals(listOf(Call.CapsLock(false), Call.KeyDown(2, 'a'.code)), engine.inputCalls)
     }
 
     @Test
@@ -44,7 +44,7 @@ class KeyInputHandlerTest {
         press(1, "CAPS")
         press(2, "A")
         assertTrue(input.capsLockActive)
-        assertEquals(listOf(Call.KeyDown(2, 'A'.code)), bridge.calls)
+        assertEquals(listOf(Call.KeyDown(2, 'A'.code)), engine.inputCalls)
     }
 
     @Test
@@ -77,9 +77,9 @@ class KeyInputHandlerTest {
             "TAB" to AppleKeyCodes.TAB,
             "DEL" to AppleKeyCodes.DELETE
         ).forEachIndexed { index, (action, code) ->
-            bridge.calls.clear()
+            engine.inputCalls.clear()
             press(index.toLong() + 1, action)
-            assertEquals(action, listOf(Call.KeyDown(index.toLong() + 1, code)), bridge.calls)
+            assertEquals(action, listOf(Call.KeyDown(index.toLong() + 1, code)), engine.inputCalls)
         }
     }
 
@@ -88,21 +88,21 @@ class KeyInputHandlerTest {
         // The Apple II has no up arrow.
         family = AppleKeyboardFamily.APPLE_II
         press(1, "↑")
-        assertEquals(emptyList<Call>(), bridge.calls)
+        assertEquals(emptyList<Call>(), engine.inputCalls)
     }
 
     @Test
     fun releasingAKeyLetsGoOfThatPress() {
         press(7, "A")
         release(7, "A")
-        assertEquals(Call.KeyUp(7), bridge.calls.last())
+        assertEquals(Call.KeyUp(7), engine.inputCalls.last())
     }
 
     @Test
     fun noneDoesNothing() {
         press(1, "NONE")
         release(1, "NONE")
-        assertEquals(emptyList<Call>(), bridge.calls)
+        assertEquals(emptyList<Call>(), engine.inputCalls)
     }
 
     // --- Shift and Ctrl ----------------------------------------------------
@@ -113,7 +113,7 @@ class KeyInputHandlerTest {
         press(2, "1")
         assertEquals(
             listOf(Call.KeyDown(1, 0x101), Call.KeyDown(2, '!'.code)),
-            bridge.calls
+            engine.inputCalls
         )
         assertEquals(setOf("LSHIFT"), input.activeShiftKeys)
     }
@@ -122,7 +122,7 @@ class KeyInputHandlerTest {
     fun heldCtrlSendsTheControlCode() {
         press(1, "CTRL")
         press(2, "S")
-        assertEquals(Call.KeyDown(2, 0x13), bridge.calls.last())
+        assertEquals(Call.KeyDown(2, 0x13), engine.inputCalls.last())
         assertTrue(input.ctrlActive)
     }
 
@@ -131,7 +131,7 @@ class KeyInputHandlerTest {
         press(1, "RSHIFT")
         release(1, "RSHIFT")
         press(2, "1")
-        assertEquals(Call.KeyDown(2, '1'.code), bridge.calls.last())
+        assertEquals(Call.KeyDown(2, '1'.code), engine.inputCalls.last())
         assertTrue(input.activeShiftKeys.isEmpty())
     }
 
@@ -143,16 +143,16 @@ class KeyInputHandlerTest {
         input.setPaddleButtonMaskSource(1, "controller", true)
         input.setPaddleButtonMaskSource(1, "b0-button", true)
         input.setPaddleButtonMaskSource(1, "controller", false)
-        assertEquals(listOf(Call.PaddleButtons(1)), bridge.calls)
+        assertEquals(listOf(Call.PaddleButtons(1)), engine.inputCalls)
 
         input.setPaddleButtonMaskSource(1, "b0-button", false)
-        assertEquals(listOf(Call.PaddleButtons(1), Call.PaddleButtons(0)), bridge.calls)
+        assertEquals(listOf(Call.PaddleButtons(1), Call.PaddleButtons(0)), engine.inputCalls)
     }
 
     @Test
     fun bothFireButtonsCanBeHeldAtOnce() {
         input.setPaddleButtonMaskSource(0b11, "b0+b1", true)
-        assertEquals(listOf(Call.PaddleButtons(0b11)), bridge.calls)
+        assertEquals(listOf(Call.PaddleButtons(0b11)), engine.inputCalls)
     }
 
     @Test
@@ -170,7 +170,7 @@ class KeyInputHandlerTest {
                 Call.AppleKeys(0b11),
                 Call.AppleKeys(0b10)
             ),
-            bridge.calls
+            engine.inputCalls
         )
     }
 
@@ -179,14 +179,14 @@ class KeyInputHandlerTest {
     @Test
     fun resetAloneIsJustTheResetKey() {
         press(1, "RESET")
-        assertEquals(listOf(Call.KeyDown(1, AppleKeyCodes.RESET)), bridge.calls)
+        assertEquals(listOf(Call.KeyDown(1, AppleKeyCodes.RESET)), engine.inputCalls)
     }
 
     @Test
     fun ctrlAndResetIsACtrlReset() {
         press(1, "CTRL")
         press(2, "RESET")
-        assertEquals(Call.KeyDown(2, AppleKeyCodes.CTRL_RESET), bridge.calls.last())
+        assertEquals(Call.KeyDown(2, AppleKeyCodes.CTRL_RESET), engine.inputCalls.last())
     }
 
     @Test
@@ -194,7 +194,7 @@ class KeyInputHandlerTest {
         val printScreen = android.view.KeyEvent.KEYCODE_SYSRQ
         assertFalse(input.physicalKeyDown(printScreen, 0, false, false))
         assertTrue(input.physicalKeyDown(printScreen, 0, true, false))
-        assertEquals(AppleKeyCodes.CTRL_RESET, (bridge.calls.single() as Call.KeyDown).appleKey)
+        assertEquals(AppleKeyCodes.CTRL_RESET, (engine.inputCalls.single() as Call.KeyDown).code)
     }
 
     // --- Joystick ----------------------------------------------------------
@@ -205,7 +205,7 @@ class KeyInputHandlerTest {
         input.releasePaddleAxesSource("touch:stick")
         assertEquals(
             listOf(Call.PaddleAxes(0.5f, -0.25f), Call.PaddleAxes(0f, 0f)),
-            bridge.calls
+            engine.inputCalls
         )
     }
 
@@ -215,16 +215,16 @@ class KeyInputHandlerTest {
         input.setPaddleAxesSource("touch:stick", 0.5f, 0f)
         input.setPaddleAxesSource("controller", 0f, 1f)
         input.releasePaddleAxesSource("controller")
-        assertEquals(Call.PaddleAxes(0.5f, 0f), bridge.calls.last())
+        assertEquals(Call.PaddleAxes(0.5f, 0f), engine.inputCalls.last())
 
         input.releasePaddleAxesSource("touch:stick")
-        assertEquals(Call.PaddleAxes(0f, 0f), bridge.calls.last())
+        assertEquals(Call.PaddleAxes(0f, 0f), engine.inputCalls.last())
     }
 
     @Test
     fun lettingGoOfAStickThatWasntHeldDoesNothing() {
         input.releasePaddleAxesSource("touch:stick")
-        assertEquals(emptyList<Call>(), bridge.calls)
+        assertEquals(emptyList<Call>(), engine.inputCalls)
     }
 
     // --- Physical keyboard -------------------------------------------------
@@ -232,25 +232,25 @@ class KeyInputHandlerTest {
     @Test
     fun physicalKeyPressesAndReleasesItsOwnKey() {
         assertTrue(input.physicalKeyDown(android.view.KeyEvent.KEYCODE_A, 'a'.code, false, false))
-        val down = bridge.calls.single() as Call.KeyDown
-        assertEquals('A'.code, down.appleKey)
+        val down = engine.inputCalls.single() as Call.KeyDown
+        assertEquals('A'.code, down.code)
 
         assertTrue(input.physicalKeyUp(android.view.KeyEvent.KEYCODE_A))
-        assertEquals(Call.KeyUp(down.token), bridge.calls.last())
+        assertEquals(Call.KeyUp(down.token), engine.inputCalls.last())
     }
 
     @Test
     fun physicalKeyRepeatsAreTakenButIgnored() {
         input.physicalKeyDown(android.view.KeyEvent.KEYCODE_A, 'a'.code, false, false)
         assertTrue(input.physicalKeyDown(android.view.KeyEvent.KEYCODE_A, 'a'.code, false, true))
-        assertEquals(1, bridge.calls.size)
+        assertEquals(1, engine.inputCalls.size)
     }
 
     @Test
     fun systemKeysAreLeftForAndroid() {
         assertFalse(input.physicalKeyDown(android.view.KeyEvent.KEYCODE_VOLUME_UP, 0, false, false))
         assertFalse(input.physicalKeyUp(android.view.KeyEvent.KEYCODE_VOLUME_UP))
-        assertEquals(emptyList<Call>(), bridge.calls)
+        assertEquals(emptyList<Call>(), engine.inputCalls)
     }
 
     @Test
@@ -258,18 +258,18 @@ class KeyInputHandlerTest {
         input.physicalKeyDown(android.view.KeyEvent.KEYCODE_ALT_LEFT, 0, false, false)
         press(1, "OPEN_APPLE")
         input.physicalKeyUp(android.view.KeyEvent.KEYCODE_ALT_LEFT)
-        assertEquals(listOf(Call.AppleKeys(1)), bridge.calls)
+        assertEquals(listOf(Call.AppleKeys(1)), engine.inputCalls)
     }
 
     @Test
     fun keyHeldThroughCancelDoesntPressAgainOrLeak() {
         input.physicalKeyDown(android.view.KeyEvent.KEYCODE_A, 'a'.code, false, false)
         input.cancelAll()
-        bridge.calls.clear()
+        engine.inputCalls.clear()
 
         // Still taken (not passed to Android), but presses nothing.
         assertTrue(input.physicalKeyUp(android.view.KeyEvent.KEYCODE_A))
-        assertEquals(emptyList<Call>(), bridge.calls)
+        assertEquals(emptyList<Call>(), engine.inputCalls)
     }
 
     // --- Haptics -----------------------------------------------------------
@@ -320,7 +320,7 @@ class KeyInputHandlerTest {
         input.setPaddleButtonMaskSource(1, "b0", true)
         input.setPaddleAxesSource("touch:stick", 1f, 0f)
         val epoch = input.cancellationEpoch
-        bridge.calls.clear()
+        engine.inputCalls.clear()
 
         input.cancelAll()
 
@@ -332,7 +332,7 @@ class KeyInputHandlerTest {
                 Call.PaddleButtons(0),
                 Call.AppleKeys(0)
             ),
-            bridge.calls
+            engine.inputCalls
         )
         assertTrue(input.activeShiftKeys.isEmpty())
         assertEquals(epoch + 1, input.cancellationEpoch)
@@ -343,11 +343,11 @@ class KeyInputHandlerTest {
         input.setPaddleButtonMaskSource(1, "b0", true)
         input.setPaddleAxesSource("touch:stick", 1f, 0f)
         input.cancelAll()
-        bridge.calls.clear()
+        engine.inputCalls.clear()
 
         // The button was cleared, so pressing it again sends it again.
         input.setPaddleButtonMaskSource(1, "b1", true)
         input.releasePaddleAxesSource("touch:stick")
-        assertEquals(listOf(Call.PaddleButtons(1)), bridge.calls)
+        assertEquals(listOf(Call.PaddleButtons(1)), engine.inputCalls)
     }
 }

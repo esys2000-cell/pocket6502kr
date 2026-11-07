@@ -54,15 +54,15 @@ class MachineSettings(
     fun speedPercent(model: MachineModel): Int = store.speedPercent(model.speeds)
 
     fun speed(model: MachineModel, percent: Int): Change =
-        apply("Speed change failed", { nativeSetSpeedPercent(percent) }) {
+        apply("Speed change failed", { setSpeedPercent(percent) }) {
             store.setSpeedPercent(model.speeds, percent)
         }
 
     fun speakerVolume(percent: Int): Change =
-        apply("Speaker volume failed", { nativeSetSpeakerVolume(percent) }) { store.speakerVolumePercent = percent }
+        apply("Speaker volume failed", { setVolume(percent) }) { store.speakerVolumePercent = percent }
 
     fun mockingboardVolume(percent: Int): Change =
-        apply("Mockingboard volume failed", { nativeSetMockingboardVolume(percent) }) {
+        apply("Mockingboard volume failed", { capabilities.soundCard?.setVolume(percent) }) {
             store.mockingboardVolumePercent = percent
         }
 
@@ -72,22 +72,23 @@ class MachineSettings(
      */
     fun videoMode(index: Int): Change {
         store.videoModeIndex = index
-        val result = machine.ifAlive { nativeSetVideoMode(index) }
+        val result = machine.ifAlive { capabilities.videoModes?.set(index) }
         return if (result != null && result < 0) Change.Failed("Video mode failed (code $result)") else Change.Saved
     }
 
     fun audioMuted(muted: Boolean) {
         store.audioMuted = muted
-        machine.ifAlive { nativeSetAudioMuted(muted) }
+        machine.ifAlive { setAudioMuted(muted) }
     }
 
     /** VIEW → BORDER: kept, and the running machine's frames change at once. */
     fun showBorder(show: Boolean) {
         store.showBorder = show
-        machine.ifAlive { nativeSetShowBorder(show) }
+        machine.ifAlive { capabilities.border?.show(show) }
     }
 
-    private inline fun apply(failure: String, noinline call: EmulatorBridgeApi.() -> Int, save: () -> Unit): Change {
+    /** [call] answers null when the running engine hasn't the setting: it's kept for one that has. */
+    private inline fun apply(failure: String, noinline call: Engine.() -> Int?, save: () -> Unit): Change {
         val result = machine.ifAlive(call)
         if (result != null && result < 0) return Change.Failed("$failure (code $result)")
         save()

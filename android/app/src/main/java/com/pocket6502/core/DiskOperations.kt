@@ -104,9 +104,8 @@ class DiskOperations(
         if (machine.alive) {
             // The engine says why it refused (AppleWin's image error, KEGS's "no free drive").
             val refusal = machine.onControl {
-                val result = if (isHardDisk) nativeInsertHardDisk(workingCopy.absolutePath, 1)
-                else nativeInsertDisk(workingCopy.absolutePath, drive.number)
-                if (result == 0) null else nativeGetLastError().ifEmpty { "error $result" }
+                val result = insert(drive, workingCopy.absolutePath)
+                if (result == 0) null else lastError().ifEmpty { "error $result" }
             }
             if (refusal != null) {
                 drives.eject(drive)
@@ -140,7 +139,13 @@ class DiskOperations(
         if (drives.slot(drive).kind != MediaKind.FLOPPY) return
         if (!drives.setWriteProtected(drive, on)) return
         if (machine.alive) {
-            val result = machine.onControl { nativeSetWriteProtect(drive.number, on) }
+            val result = machine.onControl { capabilities.writeProtect?.set(drive, on) }
+            if (result == null) {
+                // The drive keeps the setting; an engine with WRITE PROTECT takes it at start.
+                log.warn("write protect ${drives.slot(drive).label}: the running machine can't")
+                display.showWriteProtect(drive, on)
+                return
+            }
             val stays = alwaysProtectedMessage(result)
             if (stays != null) {
                 drives.setWriteProtected(drive, true)
@@ -160,15 +165,13 @@ class DiskOperations(
      * (it flushes its writes first), and says what couldn't be saved.
      */
     suspend fun writeBackAll() {
-        if (machine.alive) machine.onControl { nativeFlushDisks() }
+        if (machine.alive) machine.onControl { flushMedia() }
         ui.report(writeBackMessages(withContext(io) { drives.writeBackAll() }))
     }
 
     private suspend fun ejectFromMachine(drive: SlotId) {
         if (!machine.alive) return
-        machine.onControl {
-            if (drives.slot(drive).kind == MediaKind.HARD_DISK) nativeEjectHardDisk(1) else nativeEjectDisk(drive.number)
-        }
+        machine.onControl { eject(drive) }
     }
 
     companion object {

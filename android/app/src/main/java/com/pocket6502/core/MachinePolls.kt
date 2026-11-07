@@ -35,7 +35,7 @@ data class DiskActivityUi(
         val IDLE = DiskActivityUi()
 
         /**
-         * The engines' [EmulatorBridgeApi.nativeGetDiskActivity] array, whose
+         * The engines' [MediaActivity.snapshot] array, whose
          * two drives are D1 and D2; null if it's too short to be one.
          */
         fun fromEngine(snap: IntArray): DiskActivityUi? {
@@ -62,7 +62,7 @@ data class DiskActivityUi(
  * can hold for a moment.
  */
 class MachinePolls(
-    private val bridge: EmulatorBridgeApi,
+    private val engine: Engine,
     private val scope: CoroutineScope,
     private val alive: () -> Boolean,
     private val onDiskActivity: (DiskActivityUi) -> Unit,
@@ -78,7 +78,7 @@ class MachinePolls(
         diskActivityJob?.cancel()
         diskActivityJob = scope.launch {
             while (alive()) {
-                bridge.nativeGetDiskActivity()?.let(DiskActivityUi::fromEngine)?.let(onDiskActivity)
+                engine.capabilities.mediaActivity?.snapshot()?.let(DiskActivityUi::fromEngine)?.let(onDiskActivity)
                 delay(Pocket6502Constants.DISK_ACTIVITY_POLL_MS)
             }
         }
@@ -95,7 +95,7 @@ class MachinePolls(
         autoStartJob = scope.launch {
             onNotice("Starting ${target.title}… (best effort)")
             while (alive()) {
-                val result = AutoStart.Result.of(bridge.nativeGetAutoStartResult())
+                val result = AutoStart.Result.of(engine.capabilities.programStart?.result() ?: AutoStart.Result.NONE.code)
                 if (result != AutoStart.Result.WAITING) {
                     log.info("start a program ${target.file}: $result")
                     break

@@ -1,0 +1,49 @@
+package com.pocket6502.core
+
+import android.graphics.Bitmap
+
+/**
+ * The engine the app talks to: forwards every call to the engine of the
+ * machine started last, which [engineFor] picks from the started model.
+ * Switching stops the other one first, so only one ever runs. Calls before
+ * the first start go to [first].
+ *
+ * Asking about a model ([speedLimits], [frameSize]) goes to that model's
+ * engine, running or not.
+ */
+class EngineSwitch(private val engineFor: (MachineModel) -> Engine, first: Engine) : Engine {
+    @Volatile
+    private var current: Engine = first
+
+    @Synchronized
+    private fun select(model: MachineModel): Engine {
+        val engine = engineFor(model)
+        if (engine !== current) {
+            current.stop()
+            current = engine
+        }
+        return engine
+    }
+
+    override fun start(config: MachineConfig): Int = select(config.model).start(config)
+    override fun run() = current.run()
+    override fun stop() = current.stop()
+    override fun setPaused(paused: Boolean) = current.setPaused(paused)
+    override fun reset() = current.reset()
+    override fun setSpeedPercent(percent: Int): Int = current.setSpeedPercent(percent)
+    override fun speedLimits(model: MachineModel): IntRange = engineFor(model).speedLimits(model)
+    override fun frameSize(model: MachineModel, showBorder: Boolean): FrameSize =
+        engineFor(model).frameSize(model, showBorder)
+    override fun copyFrame(bitmap: Bitmap, force: Boolean): Int = current.copyFrame(bitmap, force)
+    override fun snapshotFrame(): IntArray? = current.snapshotFrame()
+    override fun setAudioMuted(muted: Boolean) = current.setAudioMuted(muted)
+    override fun setVolume(percent: Int): Int = current.setVolume(percent)
+    override fun insert(slot: SlotId, path: String): Int = current.insert(slot, path)
+    override fun eject(slot: SlotId): Int = current.eject(slot)
+    override fun flushMedia(): Int = current.flushMedia()
+    override fun saveState(path: String): Int = current.saveState(path)
+    override fun loadState(path: String): Int = current.loadState(path)
+    override fun lastError(): String = current.lastError()
+    override fun releaseAllInput() = current.releaseAllInput()
+    override val capabilities: Capabilities get() = current.capabilities
+}

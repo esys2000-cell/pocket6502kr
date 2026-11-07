@@ -12,7 +12,7 @@ import org.junit.Test
 
 class MachineBootTest {
     private val rig = MachineRig()
-    private val bridge = rig.bridge
+    private val engine = rig.engine
     private val machine = rig.machine
     private val drives = rig.drives
     private val ui = rig.ui
@@ -37,7 +37,7 @@ class MachineBootTest {
         assertTrue(machine.alive)
         assertTrue(ui.current.emuRunning)
         assertEquals("Karateka.dsk", ui.current.runningGame?.bootDisk)
-        assertTrue("protect 2 true" in bridge.calls)
+        assertTrue("protect 2 true" in engine.calls)
         assertEquals(1, rig.starts)
     }
 
@@ -46,7 +46,7 @@ class MachineBootTest {
         roms.canBoot = false
         assertNull(boot.bootDrives(null, iigsRom = null))
         assertFalse(machine.alive)
-        assertTrue(bridge.calls.isEmpty())
+        assertTrue(engine.calls.isEmpty())
     }
 
     @Test
@@ -59,8 +59,8 @@ class MachineBootTest {
 
     @Test
     fun aFailedStartSaysWhy() = runBlocking {
-        bridge.initResult = -1
-        bridge.lastError = "bad disk image"
+        engine.initResult = -1
+        engine.errorText = "bad disk image"
         boot.start(null, iigsRom = null)
         assertFalse(ui.current.emuRunning)
         assertEquals("Emulator initialization failed: bad disk image", ui.current.errorMsg)
@@ -104,11 +104,11 @@ class MachineBootTest {
         drives.insert(D1, "Old.dsk")
         boot.bootDrives(null, iigsRom = null)
         drives.insert(D2, "Other.dsk")
-        bridge.calls.clear()
+        engine.calls.clear()
         boot.bootGame(game("Karateka.dsk"))
         assertFalse(drives.hasDisk(D2))
         assertEquals("Karateka.dsk", drives.fileName(D1))
-        assertEquals(listOf("eject 1", "insert 1", "eject 2", "reset"), bridge.calls)
+        assertEquals(listOf("eject 1", "insert 1", "eject 2", "reset"), engine.calls)
         assertEquals("Karateka", ui.current.runningGame?.title)
     }
 
@@ -124,11 +124,11 @@ class MachineBootTest {
     fun takingAHardDiskOutRestartsTheMachine() = runBlocking {
         drives.insert(HD, "Total Replay.hdv")
         boot.bootDrives(null, iigsRom = null)
-        bridge.calls.clear()
+        engine.calls.clear()
         boot.bootGame(game("Karateka.dsk"))
         assertFalse(drives.hasDisk(HD))
-        assertTrue("reset" !in bridge.calls)
-        assertTrue("stop" in bridge.calls && "init" in bridge.calls)
+        assertTrue("reset" !in engine.calls)
+        assertTrue("stop" in engine.calls && "init" in engine.calls)
     }
 
     @Test
@@ -143,7 +143,7 @@ class MachineBootTest {
     fun aIigsGameStartsOnTheRomItsCardChose() = runBlocking {
         boot.bootGame(game("Alien Mind.2mg", iigs = true, rom = IigsRom.ROM_01))
         assertEquals(IigsRom.ROM_01, roms.romsAsked.last())
-        assertEquals(IigsRom.ROM_01, bridge.initIigsRom)
+        assertEquals(IigsRom.ROM_01, engine.initIigsRom)
         assertEquals(IigsRom.ROM_01, machine.iigsRom)
     }
 
@@ -152,7 +152,7 @@ class MachineBootTest {
         roms.iigsRoms = setOf(IigsRom.ROM_01)
         boot.bootGame(game("Gate.2mg", iigs = true))
         assertNull("AUTO: either ROM will do", roms.romsAsked.last())
-        assertEquals(IigsRom.ROM_01, bridge.initIigsRom)
+        assertEquals(IigsRom.ROM_01, engine.initIigsRom)
         // Its saves and RESET use the ROM it started on, whatever is added later.
         assertEquals(IigsRom.ROM_01, machine.iigsRom)
     }
@@ -193,9 +193,9 @@ class MachineBootTest {
     @Test
     fun aRestartKeepsTheRomTheGameRunsOn() = runBlocking {
         boot.bootGame(game("Alien Mind.2mg", iigs = true, rom = IigsRom.ROM_01))
-        bridge.initIigsRom = null
+        engine.initIigsRom = null
         boot.restart()
-        assertEquals(IigsRom.ROM_01, bridge.initIigsRom)
+        assertEquals(IigsRom.ROM_01, engine.initIigsRom)
         assertEquals(IigsRom.ROM_01, machine.iigsRom)
     }
 
@@ -208,14 +208,14 @@ class MachineBootTest {
         roms.iigsRoms = setOf(IigsRom.ROM_01, IigsRom.ROM_03)
         drives.insert(D1, "Other.2mg")
         boot.bootForReset(ResetAction.RESTART)
-        assertEquals(IigsRom.ROM_01, bridge.initIigsRom)
+        assertEquals(IigsRom.ROM_01, engine.initIigsRom)
     }
 
     @Test
     fun anAppleIIStartHasNoIigsRom() = runBlocking {
         boot.bootGame(game("Karateka.dsk", rom = IigsRom.ROM_01))
         assertNull(roms.romsAsked.last())
-        assertNull(bridge.initIigsRom)
+        assertNull(engine.initIigsRom)
         assertNull(machine.iigsRom)
     }
 
@@ -261,9 +261,9 @@ class MachineBootTest {
         boot.warmReset()
         assertEquals("Lode Runner.dsk", ui.current.runningGame?.bootDisk)
         // A start already made by something else isn't made again.
-        bridge.calls.clear()
+        engine.calls.clear()
         boot.bootForReset(ResetAction.COLD_BOOT)
-        assertTrue(bridge.calls.isEmpty())
+        assertTrue(engine.calls.isEmpty())
     }
 
     /** The HD RESET bug: a hard disk put in while running can't boot from a reset. */

@@ -32,20 +32,20 @@ class MachineSettingsTest {
      * with each model's engine limits as the engines report them: AppleWin
      * 50..390 (jni_lifecycle.cpp), KEGS 37..286 (kegs_machine.h).
      */
-    private class PickyBridge : EmulatorBridgeApi by FakeMachineBridge() {
+    private class PickyEngine : FakeEngine() {
         val applied = mutableListOf<String>()
-        override fun nativeSetSpeedPercent(percent: Int): Int =
+        override fun setSpeedPercent(percent: Int): Int =
             if (percent > 400) -1 else percent.also { applied += "speed $it" }
-        override fun nativeSetVideoMode(videoMode: Int): Int = if (videoMode > 3) -2 else 0
-        override fun nativeSetAudioMuted(muted: Boolean) { applied += "muted $muted" }
-        override fun nativeSetShowBorder(show: Boolean) { applied += "border $show" }
-        override fun speedLimitsFor(modelId: Int): IntRange =
-            if (modelId == AppleModel.IIGS.nativeId) 37..286 else 50..390
+        override fun setVideoMode(index: Int): Int = if (index > 3) -2 else 0
+        override fun setAudioMuted(muted: Boolean) { applied += "muted $muted" }
+        override fun showBorder(on: Boolean) { applied += "border $on" }
+        override fun speedLimits(model: MachineModel): IntRange =
+            if (model == AppleModel.IIGS) 37..286 else 50..390
     }
 
     private val executor = Executors.newSingleThreadExecutor()
-    private val bridge = PickyBridge()
-    private val machine = MachineController(bridge, executor.asCoroutineDispatcher())
+    private val engine = PickyEngine()
+    private val machine = MachineController(engine, executor.asCoroutineDispatcher())
     private val store = MemoryStore()
     private val settings = MachineSettings(machine, store)
     private val iie = AppleModel.IIE_ENHANCED
@@ -55,22 +55,22 @@ class MachineSettingsTest {
     fun tearDown() = executor.shutdown()
 
     private fun startMachine() = runBlocking {
-        machine.start(MachineConfig(emptyMap(), 0, null, 0, 100, 50, 50, false))
-        bridge.applied.clear()
+        machine.start(MachineConfig(emptyMap(), AppleModel.II, null, 0, 100, 50, 50, false))
+        engine.applied.clear()
     }
 
     @Test
     fun withNothingRunningAChangeIsOnlyStored() {
         assertEquals(MachineSettings.Change.Saved, settings.speed(iie, 200))
         assertEquals(200, settings.speedPercent(iie))
-        assertTrue(bridge.applied.isEmpty())
+        assertTrue(engine.applied.isEmpty())
     }
 
     @Test
     fun aRunningMachineGetsTheChangeAndItIsStored() {
         startMachine()
         assertEquals(MachineSettings.Change.Saved, settings.speed(iie, 200))
-        assertEquals(listOf("speed 200"), bridge.applied)
+        assertEquals(listOf("speed 200"), engine.applied)
         assertEquals(200, settings.speedPercent(iie))
     }
 
@@ -108,37 +108,37 @@ class MachineSettingsTest {
     fun muteIsStoredAndApplied() {
         settings.audioMuted(true)
         assertTrue(store.audioMuted)
-        assertFalse("nothing runs: not sent", bridge.applied.isNotEmpty())
+        assertFalse("nothing runs: not sent", engine.applied.isNotEmpty())
         startMachine()
         settings.audioMuted(false)
-        assertEquals(listOf("muted false"), bridge.applied)
+        assertEquals(listOf("muted false"), engine.applied)
     }
 
     @Test
     fun theBorderIsStoredAndAppliedAtOnce() {
         settings.showBorder(false)
         assertFalse(store.showBorder)
-        assertTrue("nothing runs: not sent", bridge.applied.isEmpty())
+        assertTrue("nothing runs: not sent", engine.applied.isEmpty())
         startMachine()
         settings.showBorder(true)
-        assertEquals(listOf("border true"), bridge.applied)
+        assertEquals(listOf("border true"), engine.applied)
         assertTrue(store.showBorder)
     }
 
     @Test
     fun aNewMachineStartsWithTheBorderAsSet() = runBlocking {
-        machine.start(MachineConfig(emptyMap(), 0, null, 0, 100, 50, 50, false, showBorder = false))
-        assertTrue(bridge.applied.toString(), "border false" in bridge.applied)
+        machine.start(MachineConfig(emptyMap(), AppleModel.II, null, 0, 100, 50, 50, false, showBorder = false))
+        assertTrue(engine.applied.toString(), "border false" in engine.applied)
     }
 
     /** A core whose top set speed is 2x: the 300 % preset must drop out. */
-    private class SlowCoreBridge : EmulatorBridgeApi by FakeMachineBridge() {
-        override fun speedLimitsFor(modelId: Int): IntRange = 50..200
+    private class SlowCoreEngine : FakeEngine() {
+        override fun speedLimits(model: MachineModel): IntRange = 50..200
     }
 
     @Test
     fun presetsOutsideTheCoresLimitsAreLeftOut() {
-        val slow = MachineSettings(MachineController(SlowCoreBridge(), executor.asCoroutineDispatcher()), store)
+        val slow = MachineSettings(MachineController(SlowCoreEngine(), executor.asCoroutineDispatcher()), store)
         assertEquals(listOf(50, 100, 200), slow.speedPresets(iie))
         assertEquals(listOf(300), slow.rejectedSpeedPresets(iie))
         assertEquals(200, slow.fastestSpeedPercent(iie))

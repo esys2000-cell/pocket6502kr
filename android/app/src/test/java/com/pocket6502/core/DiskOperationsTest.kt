@@ -9,7 +9,7 @@ import org.junit.Test
 
 class DiskOperationsTest {
     private val rig = MachineRig()
-    private val bridge = rig.bridge
+    private val engine = rig.engine
     private val machine = rig.machine
     private val drives = rig.drives
     private val ui = rig.ui
@@ -20,11 +20,11 @@ class DiskOperationsTest {
 
     private fun startMachine() = runBlocking {
         machine.start(MachineConfig(
-            media = emptyMap(), modelId = AppleModel.IIE_ENHANCED.nativeId,
+            media = emptyMap(), model = AppleModel.IIE_ENHANCED,
             romDirectory = null, videoModeIndex = 0, speedPercent = 100, speakerVolumePercent = 50,
             mockingboardVolumePercent = 50, audioMuted = false
         ))
-        bridge.calls.clear()
+        engine.calls.clear()
     }
 
     private fun userFile(name: String) = rig.userFile(name)
@@ -35,7 +35,7 @@ class DiskOperationsTest {
         drives.insert(D1, "Side A.dsk")
         assertTrue(disks.insert(userFile("Side B.dsk"), null, D1, "Games/Side B.dsk"))
         assertEquals(listOf("stage 1 Side B.dsk", "writeBack 1", "mount 1 Side B.dsk"), drives.log)
-        assertEquals(listOf("eject 1", "insert 1"), bridge.calls)
+        assertEquals(listOf("eject 1", "insert 1"), engine.calls)
         assertEquals("Side B.dsk", ui.current.currentDiskPath)
         assertEquals("Games/Side B.dsk", drives.folderPath(D1))
     }
@@ -52,7 +52,7 @@ class DiskOperationsTest {
             listOf("writeBack 2", "eject 2", "stage 1 Game.po", "writeBack 1", "mount 1 Game.po"),
             drives.log
         )
-        assertEquals(listOf("eject 2", "eject 1", "insert 1"), bridge.calls)
+        assertEquals(listOf("eject 2", "eject 1", "insert 1"), engine.calls)
         assertEquals("Game.po", drives.fileName(D1))
         assertFalse(drives.hasDisk(D2))
     }
@@ -86,8 +86,8 @@ class DiskOperationsTest {
     @Test
     fun theMachineRefusingTheDiskTakesItOutAndSaysWhy() = runBlocking {
         startMachine()
-        bridge.insertResult = -2
-        bridge.lastError = "no free drive"
+        engine.insertResult = -2
+        engine.errorText = "no free drive"
         assertFalse(disks.insert(userFile("Game.po"), null, D2, null))
         assertFalse(drives.hasDisk(D2))
         assertEquals("Couldn't put Game.po in the drive: no free drive.", ui.current.errorMsg)
@@ -99,7 +99,7 @@ class DiskOperationsTest {
         drives.insert(D2, "Data.dsk")
         drives.writeBackResults[D2] = WriteBackResult.Failed("Data.dsk", "read-only folder")
         disks.eject(D2)
-        assertEquals(listOf("eject 2"), bridge.calls)
+        assertEquals(listOf("eject 2"), engine.calls)
         assertEquals(listOf("writeBack 2", "eject 2"), drives.log)
         assertEquals("Couldn't save changes to Data.dsk: read-only folder", ui.current.errorMsg)
     }
@@ -109,7 +109,7 @@ class DiskOperationsTest {
         startMachine()
         drives.insert(D1, "Game.2mg.zip")
         drives.setWriteProtected(D1, true)
-        bridge.writeProtectResult = KegsBridge.PACKED_DISK
+        engine.writeProtectResult = KegsBridge.PACKED_DISK
         disks.setWriteProtect(D1, false)
         assertTrue(drives.isWriteProtected(D1))
         assertTrue(ui.current.diskActivity.isProtected(D1))
@@ -121,7 +121,7 @@ class DiskOperationsTest {
         startMachine()
         drives.insert(D1, "Game.nib")
         drives.setWriteProtected(D1, true)
-        bridge.writeProtectResult = KegsBridge.NIB_READ_ONLY
+        engine.writeProtectResult = KegsBridge.NIB_READ_ONLY
         disks.setWriteProtect(D1, false)
         assertTrue(drives.isWriteProtected(D1))
         assertTrue(ui.current.diskActivity.isProtected(D1))
@@ -133,7 +133,7 @@ class DiskOperationsTest {
         startMachine()
         drives.insert(D2, "Game.dsk")
         drives.setWriteProtected(D2, true)
-        bridge.writeProtectResult = KegsBridge.READ_ONLY_FILE
+        engine.writeProtectResult = KegsBridge.READ_ONLY_FILE
         disks.setWriteProtect(D2, false)
         assertTrue(drives.isWriteProtected(D2))
         assertTrue(ui.current.errorMsg.startsWith("The IIgs emulator can't write to this disk's file"))
@@ -145,14 +145,14 @@ class DiskOperationsTest {
         disks.setWriteProtect(D2, true)
         assertTrue(drives.isWriteProtected(D2))
         assertTrue(ui.current.diskActivity.isProtected(D2))
-        assertTrue(bridge.calls.isEmpty())
+        assertTrue(engine.calls.isEmpty())
     }
 
     @Test
     fun writeBackAllFlushesTheMachineFirst() = runBlocking {
         startMachine()
         disks.writeBackAll()
-        assertEquals(listOf("flush"), bridge.calls)
+        assertEquals(listOf("flush"), engine.calls)
         assertEquals(listOf("writeBack 1", "writeBack 2", "writeBack 7"), drives.log)
     }
 }

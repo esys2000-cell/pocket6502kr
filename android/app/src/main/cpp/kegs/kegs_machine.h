@@ -207,7 +207,7 @@ void kegs_machine_pointer(int *a2_x, int *a2_y, int *gsos_x, int *gsos_y);
 // such key. US layout. Pure function.
 int kegs_a2code_for_android_key(int android_keycode);
 
-// ---- Pocket6502 key codes (EmulatorBridgeApi.nativeKeyDown) ----
+// ---- Pocket6502 key codes (KeyboardPort.keyDown) ----
 // The app sends Apple II key codes: ASCII as typed (Shift and Ctrl already
 // applied), the arrows as 0x08/0x15/0x0B/0x0A, and these for keys that type
 // nothing (KeyInputHandler.kt AppleKeyCodes; AppleWin's kAndroidKey*).

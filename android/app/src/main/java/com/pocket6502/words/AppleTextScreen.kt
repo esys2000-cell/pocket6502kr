@@ -13,7 +13,7 @@ data class ScreenArea(val left: Float, val top: Float, val right: Float, val bot
 
 /**
  * The Apple's text screen as characters (INPUT → WORDS: tap a word on the picture).
- * Built from [com.pocket6502.core.EmulatorBridgeApi.nativeReadTextScreen].
+ * Built from [com.pocket6502.core.TextScreenPort.read].
  *
  * Only real text is here: text mode (24 rows) or the 4 lines under a mixed-mode
  * picture. Text a game draws into the graphics picture is not (TEXT_INPUT_RESEARCH.md).

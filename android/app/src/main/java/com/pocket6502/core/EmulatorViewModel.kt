@@ -138,8 +138,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     private val buzzer: Buzzer = TouchHaptics(application)
     private val appRoms = AppRoms(application, prefs)
 
-    /** The native emulator: AppleWin or KEGS, whichever runs the machine started last (see [EngineBridge]). Only [machine] and [keyInput] talk to it. */
-    private val bridge: EmulatorBridgeApi = EngineBridge
+    /** The native emulator: AppleWin or KEGS, whichever runs the machine started last ([AppleEngines]). */
+    private val engine: Engine = AppleEngines.switch()
 
     /** What the screen is told (see [UiFeedback]). */
     private val ui = UiFeedback(
@@ -197,7 +197,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
      * when the app goes to the background.
      */
     val keyInput = KeyInputHandler(
-        bridge = bridge,
+        engine = engine,
         keyboard = { ui.current.keyboardFamily },
         touchHaptic = haptics::keyPressed
     )
@@ -223,11 +223,11 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     private fun mouseMove(dx: Int, dy: Int, down: Boolean) {
         if (!machine.alive) return
         if (down && !machine.acceptsGameKeys()) return
-        bridge.nativeMouseMove(dx, dy, down)
+        engine.capabilities.mouse?.move(dx, dy, down)
     }
 
     private fun mouseSync() {
-        if (machine.acceptsGameKeys()) bridge.nativeMouseSync()
+        if (machine.acceptsGameKeys()) engine.capabilities.mouse?.sync()
     }
 
 
@@ -252,7 +252,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
      * stops or changes the machine (boot, model switch, bookmark load/save,
      * disk mount/eject/write-back) runs inside machine.exclusive, one at a time.
      */
-    private val machine = MachineController(bridge, controlDispatcher)
+    private val machine = MachineController(engine, controlDispatcher)
 
     /** The machine's mouse, one button shared by every touchpad, mouse button and the captured mouse. */
     val machineMouse = MachineMouse(send = ::mouseMove, sync = ::mouseSync)
@@ -261,7 +261,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     /** A USB or Bluetooth mouse, captured by clicking the picture (see [CapturedMouse]). */
     val capturedMouse = CapturedMouse(
-        machineButtons = { if (machine.alive) bridge.mouseButtons else 0 },
+        machineButtons = { if (machine.alive) engine.capabilities.mouse?.buttons ?: 0 else 0 },
         gameInput = machine::acceptsGameKeys,
         move = capturedMouseHand::move,
         sync = capturedMouseHand::sync,
@@ -290,7 +290,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     /** Drive lights and START A PROGRAM's progress (see [MachinePolls]). */
     private val polls = MachinePolls(
-        bridge = bridge,
+        engine = engine,
         scope = viewModelScope + Dispatchers.Default,
         alive = { nativeAlive },
         onDiskActivity = { activity -> ui.update { it.copy(diskActivity = activity) } },
@@ -595,7 +595,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     // --- Clipboard paste ---
 
     private val clipboardPaste = ClipboardPaste(
-        bridge = bridge,
+        engine = engine,
         scope = viewModelScope + Dispatchers.Default,
         alive = { nativeAlive },
         fastestSpeedPercent = { settings.fastestSpeedPercent(ui.current.appleModel) },
@@ -636,7 +636,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         // it alive. Stopping closes every image, then the disks are saved
         // (best effort: the UI is gone, but rescue copies are still kept).
         controlExecutor.execute {
-            bridge.nativeStop()
+            engine.stop()
             diskSlots.writeBackAll()
         }
         controlExecutor.shutdown()

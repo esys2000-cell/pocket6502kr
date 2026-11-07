@@ -13,14 +13,14 @@ import java.util.concurrent.Executors
 
 class MachineControllerTest {
     private val executor = Executors.newSingleThreadExecutor { Thread(it, "EmulatorControl") }
-    private val bridge = FakeMachineBridge()
-    private val machine = MachineController(bridge, executor.asCoroutineDispatcher())
+    private val engine = FakeEngine()
+    private val machine = MachineController(engine, executor.asCoroutineDispatcher())
 
     @After
     fun tearDown() = executor.shutdown()
 
     private fun config(hd: String? = null, model: AppleModel = AppleModel.II) = MachineConfig(
-        media = mapOf(D1 to "d1.dsk") + listOfNotNull(hd?.let { HD to it }), modelId = model.nativeId, romDirectory = null,
+        media = mapOf(D1 to "d1.dsk") + listOfNotNull(hd?.let { HD to it }), model = model, romDirectory = null,
         videoModeIndex = 0, speedPercent = 100, speakerVolumePercent = 50,
         mockingboardVolumePercent = 50, audioMuted = false
     )
@@ -31,48 +31,48 @@ class MachineControllerTest {
         assertTrue(result is StartResult.Started)
         assertTrue(machine.alive)
         assertEquals(listOf("init", "video", "speed", "speaker", "mockingboard", "muted", "caps=true", "paused=false", "run", "paused=false"),
-            bridge.calls)
+            engine.calls)
         // The pause applied after start-up may come from any thread; the rest are on the control thread.
-        assertTrue("${bridge.calls} ${bridge.threads}", bridge.threads.dropLast(1).all { it.startsWith("EmulatorControl") })
+        assertTrue("${engine.calls} ${engine.threads}", engine.threads.dropLast(1).all { it.startsWith("EmulatorControl") })
     }
 
     @Test
     fun aFailedStartLeavesNoMachineAndGivesTheReason() = runBlocking {
-        bridge.initResult = -1
-        bridge.lastError = "Missing required user-supplied ROM: Apple2e.rom"
+        engine.initResult = -1
+        engine.errorText = "Missing required user-supplied ROM: Apple2e.rom"
         val result = machine.start(config())
         assertEquals(StartResult.Failed("Missing required user-supplied ROM: Apple2e.rom"), result)
         assertFalse(machine.alive)
-        assertEquals(listOf("init"), bridge.calls)
+        assertEquals(listOf("init"), engine.calls)
     }
 
     @Test
     fun startingAgainStopsTheOldMachineFirst() = runBlocking {
         machine.start(config())
-        bridge.calls.clear()
+        engine.calls.clear()
         machine.start(config())
-        assertEquals("stop", bridge.calls.first())
-        assertEquals(1, bridge.calls.count { it == "init" })
+        assertEquals("stop", engine.calls.first())
+        assertEquals(1, engine.calls.count { it == "init" })
     }
 
     @Test
     fun stopOnlyCallsNativeWhenSomethingRuns() = runBlocking {
         machine.stop()
-        assertTrue(bridge.calls.isEmpty())
+        assertTrue(engine.calls.isEmpty())
         machine.start(config())
         machine.stop()
         assertFalse(machine.alive)
-        assertEquals("stop", bridge.calls.last())
+        assertEquals("stop", engine.calls.last())
     }
 
     @Test
     fun aMachineStartsPausedWhenAMenuIsAlreadyOpen() = runBlocking {
         machine.setPaused(PauseReason.MENU, true)
         // Nothing runs yet: no native call.
-        assertTrue(bridge.calls.isEmpty())
+        assertTrue(engine.calls.isEmpty())
         machine.start(config())
-        assertTrue(bridge.calls.indexOf("paused=true") < bridge.calls.indexOf("run"))
-        assertEquals(true, bridge.paused)
+        assertTrue(engine.calls.indexOf("paused=true") < engine.calls.indexOf("run"))
+        assertEquals(true, engine.paused)
         assertFalse(machine.acceptsGameKeys())
     }
 
@@ -82,9 +82,9 @@ class MachineControllerTest {
         machine.setPaused(PauseReason.UI, true)
         machine.setPaused(PauseReason.BACKGROUND, true)
         machine.setPaused(PauseReason.UI, false)
-        assertEquals(true, bridge.paused)
+        assertEquals(true, engine.paused)
         machine.setPaused(PauseReason.BACKGROUND, false)
-        assertEquals(false, bridge.paused)
+        assertEquals(false, engine.paused)
         assertTrue(machine.acceptsGameKeys())
     }
 
@@ -92,10 +92,10 @@ class MachineControllerTest {
     fun aHoldKeepsItPausedEvenWithNoReason() = runBlocking {
         machine.start(config())
         machine.holdingPause {
-            assertEquals(true, bridge.paused)
+            assertEquals(true, engine.paused)
             assertTrue(machine.pauseWanted())
         }
-        assertEquals(false, bridge.paused)
+        assertEquals(false, engine.paused)
         // Hold now, let go later (going to the background).
         machine.hold()
         assertTrue(machine.pauseWanted())
@@ -112,9 +112,9 @@ class MachineControllerTest {
         assertFalse(machine.pauseWanted())
         machine.hold()
         assertTrue(machine.pauseWanted())
-        assertEquals(true, bridge.paused)
+        assertEquals(true, engine.paused)
         machine.release()
-        assertEquals(false, bridge.paused)
+        assertEquals(false, engine.paused)
     }
 
     @Test
@@ -122,9 +122,9 @@ class MachineControllerTest {
         machine.start(config())
         // Thread A pauses, and stops inside the native call...
         val gate = java.util.concurrent.CountDownLatch(1)
-        bridge.pauseGate = gate
+        engine.pauseGate = gate
         val a = Thread { machine.setPaused(PauseReason.UI, true) }.apply { start() }
-        assertTrue(bridge.atPauseGate.await(5, java.util.concurrent.TimeUnit.SECONDS))
+        assertTrue(engine.atPauseGate.await(5, java.util.concurrent.TimeUnit.SECONDS))
         // ...while thread B unpauses. B must not get its native call in first.
         val b = Thread { machine.setPaused(PauseReason.UI, false) }.apply { start() }
         Thread.sleep(100)
@@ -132,7 +132,7 @@ class MachineControllerTest {
         a.join(5_000)
         b.join(5_000)
         assertFalse(machine.pauseWanted())
-        assertEquals("the machine was left paused with no reason: ${bridge.calls}", false, bridge.paused)
+        assertEquals("the machine was left paused with no reason: ${engine.calls}", false, engine.paused)
     }
 
     @Test
@@ -185,31 +185,49 @@ class MachineControllerTest {
         assertEquals(setOf(D1), machine.startedWith)
     }
 
+    /** Two engines as the Apple has them: one for the IIgs whose reset doesn't start the disks, like KEGS. */
+    private val appleII = FakeEngine()
+    private val iigs = FakeEngine(resetStartsMedia = false)
+    private val switched = MachineController(
+        EngineSwitch({ if (it == AppleModel.IIGS) iigs else appleII }, first = appleII),
+        executor.asCoroutineDispatcher()
+    )
+
     /** KEGS's reset is the IIgs's Ctrl-Reset, which doesn't start the disks: restart instead. */
     @Test
     fun resetOfAIigsRestarts() = runBlocking {
-        machine.start(config(model = AppleModel.IIGS))
-        assertFalse(machine.resetStartsDisks)
-        assertEquals(ResetAction.RESTART, machine.resetAction(running = true, newStartOnlyMedia = false))
-        machine.start(config())
-        assertTrue(machine.resetStartsDisks)
-        assertEquals(ResetAction.WARM_RESET, machine.resetAction(running = true, newStartOnlyMedia = false))
+        switched.start(config(model = AppleModel.IIGS))
+        assertFalse(switched.resetStartsDisks)
+        assertEquals(ResetAction.RESTART, switched.resetAction(running = true, newStartOnlyMedia = false))
+        switched.start(config())
+        assertTrue(switched.resetStartsDisks)
+        assertEquals(ResetAction.WARM_RESET, switched.resetAction(running = true, newStartOnlyMedia = false))
+    }
+
+    @Test
+    fun theSwitchStartsTheModelsEngineAndStopsTheOtherFirst() = runBlocking {
+        switched.start(config(model = AppleModel.IIGS))
+        assertEquals(listOf("init"), iigs.calls.take(1))
+        assertTrue(appleII.calls.toString(), "init" !in appleII.calls)
+        switched.start(config())
+        assertTrue("the IIgs stopped before the II started", "stop" in iigs.calls)
+        assertEquals("init", appleII.calls.first { it != "stop" })
     }
 
     @Test
     fun aSaveStateLoadsBeforeTheFirstFrame() = runBlocking {
-        val result = machine.start(config()) { listOf(nativeLoadState("x.yaml").let { "loaded $it" }) }
+        val result = machine.start(config()) { listOf(loadState("x.yaml").let { "loaded $it" }) }
         assertEquals(StartResult.Started(listOf("loaded 0")), result)
-        assertTrue(bridge.calls.indexOf("loadState") < bridge.calls.indexOf("run"))
+        assertTrue(engine.calls.indexOf("loadState") < engine.calls.indexOf("run"))
     }
 
     /** Loading a state puts the disks in again, taking WRITE PROTECT from the file. */
     @Test
     fun writeProtectIsSetAfterASaveStateLoads() = runBlocking {
-        machine.start(config().copy(writeProtected = listOf(AppleSlots.D2))) { nativeLoadState("x.yaml"); emptyList() }
-        val protect = bridge.calls.indexOf("protect 2 true")
-        assertTrue(bridge.calls.toString(), bridge.calls.indexOf("loadState") < protect && protect < bridge.calls.indexOf("run"))
-        assertTrue("D1 left alone", "protect 1 true" !in bridge.calls)
+        machine.start(config().copy(writeProtected = listOf(AppleSlots.D2))) { loadState("x.yaml"); emptyList() }
+        val protect = engine.calls.indexOf("protect 2 true")
+        assertTrue(engine.calls.toString(), engine.calls.indexOf("loadState") < protect && protect < engine.calls.indexOf("run"))
+        assertTrue("D1 left alone", "protect 1 true" !in engine.calls)
     }
 
     @Test
@@ -217,6 +235,6 @@ class MachineControllerTest {
         machine.start(config())
         machine.abandon()
         assertFalse(machine.alive)
-        assertEquals(null, machine.ifAlive { nativeReset() })
+        assertEquals(null, machine.ifAlive { reset() })
     }
 }

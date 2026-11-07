@@ -1,8 +1,8 @@
 package com.pocket6502.split
 
 import com.pocket6502.input.AppleKeyboardFamily
-import com.pocket6502.input.FakeInputBridge
-import com.pocket6502.input.FakeInputBridge.Call
+import com.pocket6502.input.FakeInputEngine
+import com.pocket6502.input.FakeInputEngine.Call
 import com.pocket6502.input.KeyInputHandler
 import com.pocket6502.input.strips.NONE
 import com.pocket6502.input.strips.StripLayer
@@ -12,14 +12,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SplitKeysTest {
-    private val bridge = FakeInputBridge()
+    private val engine = FakeInputEngine()
     private var family = AppleKeyboardFamily.APPLE_IIE
-    private val keys = KeyInputHandler(bridge, { family })
+    private val keys = KeyInputHandler(engine, { family })
     private val split = SplitKeys(keys)
 
     private fun tap(action: String) = split.press(action)()
 
-    private fun downs() = bridge.calls.filterIsInstance<Call.KeyDown>().map { it.appleKey }
+    private fun downs() = engine.inputCalls.filterIsInstance<Call.KeyDown>().map { it.code }
 
     // --- Pressing --------------------------------------------------------------
 
@@ -27,9 +27,9 @@ class SplitKeysTest {
     fun aKeyIsDownWhileTouchedAndUpOnLift() {
         val letGo = split.press("A")
         assertEquals(listOf('A'.code), downs())
-        assertTrue(bridge.calls.none { it is Call.KeyUp })
+        assertTrue(engine.inputCalls.none { it is Call.KeyUp })
         letGo()
-        assertEquals(1, bridge.calls.count { it is Call.KeyUp })
+        assertEquals(1, engine.inputCalls.count { it is Call.KeyUp })
     }
 
     @Test
@@ -39,7 +39,7 @@ class SplitKeysTest {
         tap("C")
         assertEquals(listOf(0x103, 0x03), downs())     // CTRL down, then Ctrl-C
         assertFalse(split.isDown("CTRL"))
-        assertEquals(2, bridge.calls.count { it is Call.KeyUp })
+        assertEquals(2, engine.inputCalls.count { it is Call.KeyUp })
         tap("D")
         assertEquals("the next key is plain", 'D'.code, downs().last())
     }
@@ -78,7 +78,7 @@ class SplitKeysTest {
         val letGo = split.press("←")
         split.nextLayer()
         letGo()
-        assertEquals(1, bridge.calls.count { it is Call.KeyUp })
+        assertEquals(1, engine.inputCalls.count { it is Call.KeyUp })
     }
 
     @Test

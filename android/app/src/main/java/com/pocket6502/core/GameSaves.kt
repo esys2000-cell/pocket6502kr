@@ -104,20 +104,20 @@ class GameSaves(
         val bookmarkSpeed = bookmark.speedPercent?.takeIf { it in ui.current.speedPresets }
         val statePath = bookmark.saveStatePath
         val game = boot.gameFromBookmark(bookmark)
-        val applyBookmark: EmulatorBridgeApi.() -> List<String> = {
+        val applyBookmark: Engine.() -> List<String> = {
             val messages = mutableListOf<String>()
             if (statePath != null) {
-                val result = nativeLoadState(statePath)
+                val result = loadState(statePath)
                 if (result != SaveStateResult.OK) {
                     messages += "The save state could not be loaded, so the disk started " +
                         "from the beginning. (${loadStateErrorText(result)})"
                 }
             }
-            bookmark.videoModeIndex?.let { nativeSetVideoMode(it) }
-            bookmarkSpeed?.let { nativeSetSpeedPercent(it) }
-            bookmark.speakerVolume?.let { nativeSetSpeakerVolume(it) }
-            bookmark.mockingboardVolume?.let { nativeSetMockingboardVolume(it) }
-            bookmark.audioMuted?.let { nativeSetAudioMuted(it) }
+            bookmark.videoModeIndex?.let { capabilities.videoModes?.set(it) }
+            bookmarkSpeed?.let { setSpeedPercent(it) }
+            bookmark.speakerVolume?.let { setVolume(it) }
+            bookmark.mockingboardVolume?.let { capabilities.soundCard?.setVolume(it) }
+            bookmark.audioMuted?.let { setAudioMuted(it) }
             messages
         }
         // A save state starts in the drives it was saved with (a IIgs game's
@@ -267,10 +267,10 @@ class GameSaves(
         // Flush so the working disk files match the machine state captured
         // with them, then save the state and grab the picture.
         val (failure, frame) = machine.onControl {
-            nativeFlushDisks()
-            val result = nativeSaveState(saveStatePath)
-            val failure = if (result == SaveStateResult.OK) null else nativeGetLastError().ifEmpty { "error $result" }
-            failure to nativeSnapshotFrame()
+            flushMedia()
+            val result = saveState(saveStatePath)
+            val failure = if (result == SaveStateResult.OK) null else lastError().ifEmpty { "error $result" }
+            failure to snapshotFrame()
         }
         if (failure != null) {
             File(saveStatePath).delete()
@@ -289,9 +289,9 @@ class GameSaves(
         return withContext(io) { capture.finish(id, frame, s.runningGame, settings, controls, hidden) }
     }
 
-    private fun EmulatorBridgeApi.loadStateErrorText(code: Int): String = when (code) {
+    private fun Engine.loadStateErrorText(code: Int): String = when (code) {
         SaveStateResult.NO_FILE -> "the save state file is missing"
-        SaveStateResult.REFUSED -> nativeGetLastError().ifEmpty { "the file is damaged" }
+        SaveStateResult.REFUSED -> lastError().ifEmpty { "the file is damaged" }
         else -> "error $code"
     }
 }

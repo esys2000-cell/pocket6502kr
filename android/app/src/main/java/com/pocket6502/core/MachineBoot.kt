@@ -115,7 +115,7 @@ class MachineBoot(
         game: RunningGame?,
         iigsRom: IigsRom?,
         autoStart: AutoStart.Target? = null,
-        afterInit: (EmulatorBridgeApi.() -> List<String>)? = null
+        afterInit: (Engine.() -> List<String>)? = null
     ): List<String>? = withRoms { boot(game, iigsRom, autoStart, afterInit) }
 
     /** [bootDrives] with what's in them, on the IIgs ROM the machine was on (RESET, power on again). */
@@ -131,7 +131,7 @@ class MachineBoot(
         game: RunningGame?,
         iigsRom: IigsRom?,
         autoStart: AutoStart.Target? = null,
-        afterInit: (EmulatorBridgeApi.() -> List<String>)? = null
+        afterInit: (Engine.() -> List<String>)? = null
     ): List<String> {
         // The System disk step reads and moves the drives' disks: no machine may have them open.
         if (machine.alive) stop()
@@ -169,12 +169,12 @@ class MachineBoot(
         iigsRom: IigsRom?,
         /** START A PROGRAM: the file to start instead of the disk's menu, this boot only. */
         autoStart: AutoStart.Target? = null,
-        afterInit: (EmulatorBridgeApi.() -> List<String>)? = null
+        afterInit: (Engine.() -> List<String>)? = null
     ): List<String> {
         if (machine.alive) stop()
         val hardDisk = hardDiskCopy() != null
-        val modelId = ui.current.appleModel.nativeId
-        val iigs = ui.current.appleModel == AppleModel.IIGS
+        val model = ui.current.appleModel
+        val iigs = model == AppleModel.IIGS
         val chosenRom = iigsRom.takeIf { iigs }
         if (!hasRoms(ui.current.appleModel, hardDisk, chosenRom, "Missing required ROMs: ")) {
             ui.update { it.copy(emuRunning = false) }
@@ -184,8 +184,8 @@ class MachineBoot(
         val current = ui.current
         val config = MachineConfig(
             media = drives.slots.mapNotNull { slot -> drives.workingCopy(slot.id)?.let { slot.id to it.absolutePath } }.toMap(),
-            modelId = modelId,
-            romDirectory = roms.directoryFor(modelId),
+            model = model,
+            romDirectory = roms.directoryFor(model.nativeId),
             videoModeIndex = current.videoMode.nativeIndex,
             speedPercent = current.speedPercent,
             speakerVolumePercent = current.speakerVolumePercent,

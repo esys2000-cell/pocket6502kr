@@ -40,15 +40,15 @@ class FakeBootRoms : BootRoms {
 
 /**
  * The machine as the ViewModel wires it (drives, disks, boot) on fakes: a
- * [FakeMachineBridge] on its own control thread, [FakeDrives] and
+ * [FakeEngine] on its own control thread, [FakeDrives] and
  * [FakeBootRoms]. File work runs in place. [close] it after each test.
  */
 class MachineRig : AutoCloseable {
     private val executor = Executors.newSingleThreadExecutor { Thread(it, "EmulatorControl") }
     private val pollScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    val bridge = FakeMachineBridge()
-    val machine = MachineController(bridge, executor.asCoroutineDispatcher())
+    val engine = FakeEngine()
+    val machine = MachineController(engine, executor.asCoroutineDispatcher())
     val drives = FakeDrives()
     val ui = UiFeedback(EmulatorUiState(speedPresets = listOf(100, 200)))
     val display = DriveDisplay(drives, ui) { machine.alive }
@@ -66,7 +66,7 @@ class MachineRig : AutoCloseable {
 
     val boot = MachineBoot(
         machine, drives, disks, ui, display,
-        MachinePolls(bridge, pollScope, { false }, {}, {}, AppLog.NONE),
+        MachinePolls(engine, pollScope, { false }, {}, {}, AppLog.NONE),
         roms,
         systemDisk = object : SystemDiskStep {
             override suspend fun prepareStart() = systemDisk.also { systemDiskSteps++ }

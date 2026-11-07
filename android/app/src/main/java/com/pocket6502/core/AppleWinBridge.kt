@@ -1,0 +1,153 @@
+package com.pocket6502.core
+
+import android.graphics.Bitmap
+import com.pocket6502.words.ScreenArea
+import java.io.File
+
+/**
+ * The Apple II engine (AppleWin): the II, II Plus and IIe. Its JNI functions
+ * are named after this object (`Java_com_pocket6502_core_AppleWinBridge_…`),
+ * so it keeps its name and their `native…` names.
+ */
+object AppleWinBridge : Engine {
+    init {
+        System.loadLibrary("pocket6502")
+    }
+
+    override fun start(config: MachineConfig): Int {
+        val d1 = config.media[AppleSlots.D1.id]
+        // A binary file on a loader disk starts without DOS; the disk is read here, off the UI thread.
+        val direct = AutoStart.withoutDos(d1?.let(::File), config.autoStart)
+        return nativeInit(
+            diskPath = d1,
+            disk2Path = config.media[AppleSlots.D2.id],
+            hdPath = config.media[AppleSlots.HD.id],
+            appleModel = config.model.storedId,
+            romDirectoryPath = config.romDirectory,
+            startFileName = config.autoStart?.file,
+            startCommand = config.autoStart?.command ?: 0,
+            startDirectAddress = direct?.address ?: 0,
+            startDirectData = direct?.data,
+            startDirectTsList = direct?.tsList
+        )
+    }
+
+    override fun run() = nativeRun()
+    override fun stop() = nativeStop()
+    override fun setPaused(paused: Boolean) = nativeSetPaused(paused)
+    override fun reset() = nativeReset()
+    override fun setSpeedPercent(percent: Int): Int = nativeSetSpeedPercent(percent)
+    override fun speedLimits(model: MachineModel): IntRange = nativeGetMinSpeedPercent()..nativeGetMaxSpeedPercent()
+    /** The screen alone: AppleWin draws no border. */
+    override fun frameSize(model: MachineModel, showBorder: Boolean): FrameSize = FrameSize.APPLE_II
+    override fun copyFrame(bitmap: Bitmap, force: Boolean): Int = nativeCopyFrameToBitmap(bitmap, force)
+    override fun snapshotFrame(): IntArray? = nativeSnapshotFrame()
+    override fun setAudioMuted(muted: Boolean) = nativeSetAudioMuted(muted)
+    override fun setVolume(percent: Int): Int = nativeSetSpeakerVolume(percent)
+
+    override fun insert(slot: SlotId, path: String): Int =
+        if (slot == AppleSlots.HD.id) nativeInsertHardDisk(path, 1) else nativeInsertDisk(path, slot.number)
+    override fun eject(slot: SlotId): Int =
+        if (slot == AppleSlots.HD.id) nativeEjectHardDisk(1) else nativeEjectDisk(slot.number)
+    override fun flushMedia(): Int = nativeFlushDisks()
+
+    override fun saveState(path: String): Int = nativeSaveState(path)
+    override fun loadState(path: String): Int = nativeLoadState(path)
+    override fun lastError(): String = nativeGetLastError()
+
+    override fun releaseAllInput() {
+        nativeReleaseAllKeys()
+        nativeSetPaddleAxes(0f, 0f)
+        nativeSetPaddleButtons(0)
+        nativeSetAppleKeys(0)
+    }
+
+    override val capabilities = Capabilities(
+        keyboard = object : KeyboardPort {
+            override fun keyDown(pressToken: Long, code: Int) = nativeKeyDown(pressToken, code)
+            override fun keyUp(pressToken: Long) = nativeKeyUp(pressToken)
+            override fun releaseAll() = nativeReleaseAllKeys()
+            override fun setCapsLock(on: Boolean) = nativeSetCapsLock(on)
+        },
+        machineButtons = MachineButtons(::nativeSetAppleKeys),
+        analogueJoystick = object : AnalogueJoystick {
+            override fun setAxes(x: Float, y: Float) = nativeSetPaddleAxes(x, y)
+            override fun setButtons(mask: Int) = nativeSetPaddleButtons(mask)
+        },
+        paste = object : PastePort {
+            override fun start(keys: ByteArray): Int = nativePasteText(keys)
+            override fun cancel() = nativeCancelPaste()
+            override fun remaining(): Int = nativeGetPasteRemaining()
+        },
+        textScreen = object : TextScreenPort {
+            override fun read(): IntArray? = nativeReadTextScreen()
+            override val area: ScreenArea get() = ScreenArea.WHOLE
+        },
+        mediaActivity = MediaActivity(::nativeGetDiskActivity),
+        writeProtect = WriteProtect { slot, on -> nativeSetWriteProtect(slot.number, on) },
+        videoModes = VideoModePort(::nativeSetVideoMode),
+        soundCard = SoundCardPort(::nativeSetMockingboardVolume),
+        programStart = ProgramStartPort(::nativeGetAutoStartResult)
+    )
+
+    private external fun nativeInit(
+        diskPath: String?,
+        disk2Path: String?,
+        hdPath: String?,
+        appleModel: Int,
+        romDirectoryPath: String?,
+        /**
+         * START A PROGRAM: the DOS 3.3 file to start instead of the disk's
+         * greeting program, for this boot only (null: boot normally), and
+         * its command ([AutoStart.command]).
+         */
+        startFileName: String?,
+        startCommand: Int,
+        /**
+         * START A PROGRAM without DOS ([AutoStart.withoutDos]): the binary
+         * file's bytes to load at [startDirectAddress] and jump to, with its
+         * first track/sector list; null: [startFileName] goes through DOS.
+         */
+        startDirectAddress: Int,
+        startDirectData: ByteArray?,
+        startDirectTsList: ByteArray?
+    ): Int
+    private external fun nativeKeyDown(pressToken: Long, appleKey: Int)
+    private external fun nativeKeyUp(pressToken: Long)
+    private external fun nativeReleaseAllKeys()
+    private external fun nativeSetCapsLock(enabled: Boolean)
+    private external fun nativeSetPaddleButtons(buttonMask: Int)
+    /** Open Apple (bit 0) and Solid Apple (bit 1), wired to the same inputs as the fire buttons. */
+    private external fun nativeSetAppleKeys(keyMask: Int)
+    private external fun nativeSetPaddleAxes(x: Float, y: Float)
+    private external fun nativeRun()
+    private external fun nativeStop()
+    private external fun nativeSetPaused(paused: Boolean)
+    private external fun nativeReset()
+    private external fun nativeSetSpeedPercent(percent: Int): Int
+    /** Slowest and fastest set speed (jni_lifecycle.cpp from SPEED_MAX); no machine needed. */
+    private external fun nativeGetMinSpeedPercent(): Int
+    private external fun nativeGetMaxSpeedPercent(): Int
+    private external fun nativeSetAudioMuted(muted: Boolean)
+    private external fun nativeSetSpeakerVolume(percent: Int): Int
+    private external fun nativeSetMockingboardVolume(percent: Int): Int
+    private external fun nativeSetVideoMode(videoMode: Int): Int
+    private external fun nativeCopyFrameToBitmap(bitmap: Bitmap, force: Boolean): Int
+    private external fun nativeSnapshotFrame(): IntArray?
+    private external fun nativeReadTextScreen(): IntArray?
+    private external fun nativeInsertDisk(path: String, drive: Int): Int
+    private external fun nativeEjectDisk(drive: Int): Int
+    private external fun nativeInsertHardDisk(path: String, drive: Int): Int
+    private external fun nativeEjectHardDisk(drive: Int): Int
+    private external fun nativeGetLastError(): String
+    private external fun nativeGetDiskActivity(): IntArray?
+    /** Drive 1 or 2. 0 on success, -3 when the drive is empty. */
+    private external fun nativeSetWriteProtect(drive: Int, on: Boolean): Int
+    private external fun nativeFlushDisks(): Int
+    private external fun nativeSaveState(path: String): Int
+    private external fun nativeLoadState(path: String): Int
+    private external fun nativePasteText(keys: ByteArray): Int
+    private external fun nativeCancelPaste()
+    private external fun nativeGetPasteRemaining(): Int
+    private external fun nativeGetAutoStartResult(): Int
+}

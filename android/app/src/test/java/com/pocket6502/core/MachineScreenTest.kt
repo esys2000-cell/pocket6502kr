@@ -29,12 +29,12 @@ class MachineScreenTest {
 
     private fun running() = runBlocking {
         rig.boot.bootDrives(null, iigsRom = null)
-        rig.bridge.frame = intArrayOf(2, 1, 0, 0)
+        rig.engine.frame = intArrayOf(2, 1, 0, 0)
     }
 
     @Test
     fun nothingRunningIsNoPictureAndNoText() = runBlocking {
-        rig.bridge.frame = intArrayOf(2, 1, 0, 0)
+        rig.engine.frame = intArrayOf(2, 1, 0, 0)
         assertFalse(screen.savePicture(File(tmp.root, "pic.jpg").path))
         assertNull(screen.readText())
     }
@@ -58,9 +58,9 @@ class MachineScreenTest {
         raw[0] = 1
         raw[1] = 40
         "LAMP".forEachIndexed { x, c -> raw[2 + x] = c.code or 0x80 }
-        rig.bridge.textScreen = raw
+        rig.engine.textScreen = raw
         // The fake's engine shows the screen in the right half of its picture.
-        rig.bridge.screenArea = ScreenArea(0.5f, 0f, 1f, 1f)
+        rig.engine.screenArea = ScreenArea(0.5f, 0f, 1f, 1f)
         val text = screen.readText()!!
         assertNull("left half is border", text.wordAt(0.01f, 0.01f))
         assertEquals("lamp", text.wordAt(0.51f, 0.01f))

@@ -5,7 +5,6 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.io.File
 
 /** Everything that wants the emulator paused says so with a reason. */
 enum class PauseReason {
@@ -21,7 +20,7 @@ enum class PauseReason {
 data class MachineConfig(
     /** The working copy in each slot that has media. */
     val media: Map<SlotId, String>,
-    val modelId: Int,
+    val model: MachineModel,
     val romDirectory: String?,
     val videoModeIndex: Int,
     val speedPercent: Int,
@@ -38,7 +37,7 @@ data class MachineConfig(
      * and programs that read the key ($C025) must see what the app shows.
      */
     val capsLock: Boolean = true,
-    /** VIEW → BORDER ([EmulatorBridgeApi.nativeSetShowBorder]). */
+    /** VIEW → BORDER ([Capabilities.border]). */
     val showBorder: Boolean = true,
     /** The ROM the IIgs starts on (already chosen: [IigsRom.auto] when no game did); null on the Apple II. */
     val iigsRom: IigsRom? = null
@@ -64,7 +63,7 @@ enum class ResetAction {
 /**
  * The emulated machine's life: start, stop, reset, pause, and which of those
  * RESET means. Knows nothing of Android or the UI, so it can be tested with
- * a fake [bridge].
+ * a fake [engine].
  *
  * Lifecycle native calls (start, settings at start-up, stop, reset) run on
  * [control], a single thread, so they never overlap. Pause changes and quick
@@ -75,7 +74,7 @@ enum class ResetAction {
  * at a time in the order asked.
  */
 class MachineController(
-    private val bridge: EmulatorBridgeApi,
+    private val engine: Engine,
     private val control: CoroutineDispatcher
 ) {
     private val ops = Mutex()
@@ -85,14 +84,13 @@ class MachineController(
      * (jni_lifecycle.cpp from AppleWin's SPEED_MAX; kegs_machine.h); they
      * never change, and asking needs no machine running.
      */
-    fun speedLimits(model: MachineModel): IntRange = bridge.speedLimitsFor(model.storedId)
+    fun speedLimits(model: MachineModel): IntRange = engine.speedLimits(model)
 
     /** The frames [model]'s engine draws (the picture's shape), with or without its border; no machine needed, like [speedLimits]. */
-    fun frameSize(model: AppleModel, showBorder: Boolean): FrameSize =
-        bridge.frameSizeFor(model.nativeId, showBorder)
+    fun frameSize(model: MachineModel, showBorder: Boolean): FrameSize = engine.frameSize(model, showBorder)
 
     /** The running engine's frames, for the screen. */
-    val frames = FrameSource(bridge::nativeCopyFrameToBitmap)
+    val frames = FrameSource(engine::copyFrame)
 
     /** A machine is running and safe to call. */
     @Volatile
@@ -108,9 +106,8 @@ class MachineController(
         private set
 
     /**
-     * False on the IIgs: KEGS's reset is the IIgs's Ctrl-Reset, which goes
-     * back to what's running instead of starting the disks (AppleWin's
-     * reset starts them). So RESET and BOOT restart the IIgs instead.
+     * The running engine's reset starts the disks ([Capabilities.resetStartsMedia]).
+     * False on the IIgs, so RESET and BOOT restart it instead.
      */
     @Volatile
     var resetStartsDisks = true
@@ -176,7 +173,7 @@ class MachineController(
     private inline fun changePause(change: () -> Unit) {
         synchronized(pauseReasons) {
             change()
-            if (alive) bridge.nativeSetPaused(pauseReasons.isNotEmpty() || pauseHolds > 0)
+            if (alive) engine.setPaused(pauseReasons.isNotEmpty() || pauseHolds > 0)
         }
     }
 
@@ -186,10 +183,10 @@ class MachineController(
     suspend fun <T> exclusive(block: suspend () -> T): T = ops.withLock { block() }
 
     /** Runs [block] on the control thread. */
-    suspend fun <T> onControl(block: EmulatorBridgeApi.() -> T): T = withContext(control) { bridge.block() }
+    suspend fun <T> onControl(block: Engine.() -> T): T = withContext(control) { engine.block() }
 
     /** Runs [block] now if a machine is running; null if not. For quick calls (a setting changed). */
-    fun <T> ifAlive(block: EmulatorBridgeApi.() -> T): T? = if (alive) bridge.block() else null
+    fun <T> ifAlive(block: Engine.() -> T): T? = if (alive) engine.block() else null
 
     /**
      * Starts a machine with [config], replacing any running one. [afterInit]
@@ -197,58 +194,49 @@ class MachineController(
      * the first frame (to load a save state); it returns warnings. Call
      * inside [exclusive].
      */
-    suspend fun start(config: MachineConfig, afterInit: (EmulatorBridgeApi.() -> List<String>)? = null): StartResult {
+    suspend fun start(config: MachineConfig, afterInit: (Engine.() -> List<String>)? = null): StartResult {
         if (alive) stop()
-        val result = withContext(control) {
-            // A binary file on a loader disk starts without DOS; the disk is read here, off the UI thread.
-            val direct = AutoStart.withoutDos(config.media[AppleSlots.D1.id]?.let(::File), config.autoStart)
-            bridge.nativeInit(
-                diskPath = config.media[AppleSlots.D1.id],
-                disk2Path = config.media[AppleSlots.D2.id],
-                hdPath = config.media[AppleSlots.HD.id],
-                appleModel = config.modelId,
-                romDirectoryPath = config.romDirectory,
-                startFileName = config.autoStart?.file,
-                startCommand = config.autoStart?.command ?: 0,
-                startDirectAddress = direct?.address ?: 0,
-                startDirectData = direct?.data,
-                startDirectTsList = direct?.tsList,
-                iigsRom = config.iigsRom
-            )
-        }
-        if (result != 0) return StartResult.Failed(bridge.nativeGetLastError())
+        val result = withContext(control) { engine.start(config) }
+        if (result != 0) return StartResult.Failed(engine.lastError())
 
         val warnings = withContext(control) {
             val messages = mutableListOf<String>()
             val failed = mutableListOf<String>()
-            bridge.nativeSetVideoMode(config.videoModeIndex).let { if (it < 0) failed += "video $it" }
-            bridge.nativeSetSpeedPercent(config.speedPercent).let { if (it < 0) failed += "speed $it" }
-            bridge.nativeSetSpeakerVolume(config.speakerVolumePercent).let { if (it < 0) failed += "speaker $it" }
-            bridge.nativeSetMockingboardVolume(config.mockingboardVolumePercent).let { if (it < 0) failed += "Mockingboard $it" }
-            bridge.nativeSetAudioMuted(config.audioMuted)
-            bridge.nativeSetCapsLock(config.capsLock)
-            bridge.nativeSetShowBorder(config.showBorder)
+            val capabilities = engine.capabilities
+            capabilities.videoModes?.set(config.videoModeIndex)?.let { if (it < 0) failed += "video $it" }
+            engine.setSpeedPercent(config.speedPercent).let { if (it < 0) failed += "speed $it" }
+            engine.setVolume(config.speakerVolumePercent).let { if (it < 0) failed += "speaker $it" }
+            capabilities.soundCard?.setVolume(config.mockingboardVolumePercent)?.let { if (it < 0) failed += "Mockingboard $it" }
+            engine.setAudioMuted(config.audioMuted)
+            capabilities.keyboard?.setCapsLock(config.capsLock)
+            capabilities.border?.show(config.showBorder)
             if (failed.isNotEmpty()) messages += "Settings failed: ${failed.joinToString()}"
 
-            afterInit?.invoke(bridge)?.let(messages::addAll)
+            afterInit?.invoke(engine)?.let(messages::addAll)
 
             // After afterInit: loading a save state puts the disks in again,
             // which takes WRITE PROTECT from the file. Only turned on: off
             // would undo a disk the file itself makes read-only.
+            val protect = capabilities.writeProtect
             val unprotected = config.writeProtected.mapNotNull { slot ->
-                bridge.nativeSetWriteProtect(slot.id.number, true).takeIf { it < 0 }?.let { "${slot.label} $it" }
+                val result = protect?.set(slot.id, true)
+                when {
+                    result == null -> "${slot.label} (this machine can't)"
+                    result < 0 -> "${slot.label} $result"
+                    else -> null
+                }
             }
             if (unprotected.isNotEmpty()) messages += "Write protect failed: ${unprotected.joinToString()}"
 
             // Start in the pause state wanted right now (a menu or dialog may
             // have opened while booting), then run.
-            bridge.nativeSetPaused(pauseWanted())
-            bridge.nativeRun()
+            engine.setPaused(pauseWanted())
+            engine.run()
             messages
         }
         alive = true
         startedWith = config.media.keys
-        resetStartsDisks = config.modelId != AppleModel.IIGS.nativeId
+        resetStartsDisks = engine.capabilities.resetStartsMedia
         iigsRom = config.iigsRom
         // Pick up any pause change made while the thread was starting.
         applyPause()
@@ -263,7 +251,7 @@ class MachineController(
     suspend fun stop() {
         val wasAlive = alive
         alive = false
-        if (wasAlive) withContext(control) { bridge.nativeStop() }
+        if (wasAlive) withContext(control) { engine.stop() }
     }
 
     /**
@@ -279,7 +267,7 @@ class MachineController(
         else -> ResetAction.WARM_RESET
     }
 
-    suspend fun warmReset() = withContext(control) { bridge.nativeReset() }
+    suspend fun warmReset() = withContext(control) { engine.reset() }
 
     /** The app is closing: no more calls from the UI side. The caller queues the native stop. */
     fun abandon() {

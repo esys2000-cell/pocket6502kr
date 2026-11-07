@@ -33,7 +33,7 @@ data class PasteUi(val typed: Int, val total: Int, val style: PasteStyle = Paste
  * while it runs and null when it ends. Polls the bridge on [scope] (off the main thread).
  */
 class ClipboardPaste(
-    private val bridge: EmulatorBridgeApi,
+    private val engine: Engine,
     private val scope: CoroutineScope,
     private val alive: () -> Boolean,
     private val fastestSpeedPercent: () -> Int,
@@ -53,17 +53,18 @@ class ClipboardPaste(
     fun start(keys: ByteArray, charCount: Int, style: PasteStyle = PasteStyle.CLIPBOARD): Boolean {
         if (!alive() || charCount == 0) return false
         cancel()
-        if (bridge.nativePasteText(keys) < 0) return false
+        val paste = engine.capabilities.paste ?: return false
+        if (paste.start(keys) < 0) return false
         this.style = style
         active = true
         onProgress(PasteUi(0, charCount, style))
-        if (style.fast) bridge.nativeSetSpeedPercent(fastestSpeedPercent())
+        if (style.fast) engine.setSpeedPercent(fastestSpeedPercent())
         job = scope.launch {
             try {
                 while (true) {
                     delay(pollMs)
                     if (!alive()) break
-                    val remaining = bridge.nativeGetPasteRemaining()
+                    val remaining = paste.remaining()
                     if (remaining < 0) break
                     onProgress(PasteUi(charCount - remaining, charCount, style))
                 }
@@ -78,7 +79,7 @@ class ClipboardPaste(
     fun cancel() {
         val running = job ?: return
         job = null
-        if (alive()) bridge.nativeCancelPaste()
+        if (alive()) engine.capabilities.paste?.cancel()
         running.cancel()
         finish()
     }
@@ -88,7 +89,7 @@ class ClipboardPaste(
         if (!active) return
         active = false
         // The speed first, so "ended" (null) is the last thing that happens.
-        if (style.fast && alive()) bridge.nativeSetSpeedPercent(userSpeedPercent())
+        if (style.fast && alive()) engine.setSpeedPercent(userSpeedPercent())
         onProgress(null)
     }
 }

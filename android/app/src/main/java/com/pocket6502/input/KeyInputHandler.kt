@@ -4,7 +4,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.pocket6502.core.EmulatorBridgeApi
+import com.pocket6502.core.Engine
+import com.pocket6502.core.KeyboardPort
 import java.util.concurrent.atomic.AtomicLong
 
 object PhysicalKeyTokens {
@@ -46,7 +47,7 @@ private class HeldButtons(private val send: (Int) -> Unit) {
 }
 
 class KeyInputHandler(
-    private val bridge: EmulatorBridgeApi,
+    private val engine: Engine,
     private val keyboard: () -> KeyboardLayout,
     /**
      * Called once for each touch press that should buzz: an on-screen key, a
@@ -79,8 +80,11 @@ class KeyInputHandler(
     var cancellationEpoch: Int by mutableStateOf(0)
         private set
 
-    private val fireButtons = HeldButtons(bridge::nativeSetPaddleButtons)
-    private val machineButtons = HeldButtons(bridge::nativeSetAppleKeys)
+    /** The running engine's keyboard: asked each time, as the engine changes with the model. */
+    private val engineKeys: KeyboardPort? get() = engine.capabilities.keyboard
+
+    private val fireButtons = HeldButtons { engine.capabilities.analogueJoystick?.setButtons(it) }
+    private val machineButtons = HeldButtons { engine.capabilities.machineButtons?.set(it) }
 
     /**
      * Who is holding the joystick, newest last. The newest holder's position
@@ -123,7 +127,7 @@ class KeyInputHandler(
             KeyActionBehavior.NONE -> return
             KeyActionBehavior.TOGGLE_MODIFIER -> {
                 capsLockActive = !capsLockActive
-                bridge.nativeSetCapsLock(capsLockActive)
+                engineKeys?.setCapsLock(capsLockActive)
                 return
             }
             KeyActionBehavior.MACHINE_BUTTON -> {
@@ -139,7 +143,7 @@ class KeyInputHandler(
         val modifiers = Modifiers(shift = activeShiftKeys.isNotEmpty(), ctrl = ctrlActive, capsLock = capsLockActive)
         val code = layout.encode(action, modifiers) ?: return
         if (metadata.behavior == KeyActionBehavior.MOMENTARY_MODIFIER) heldModifierTokens[pressToken] = action
-        bridge.nativeKeyDown(pressToken, code)
+        engineKeys?.keyDown(pressToken, code)
     }
 
     fun releaseKey(pressToken: Long, keyDef: KeyDef) {
@@ -147,7 +151,7 @@ class KeyInputHandler(
         when (metadata.behavior) {
             KeyActionBehavior.MOMENTARY_MODIFIER -> {
                 heldModifierTokens.remove(pressToken)
-                bridge.nativeKeyUp(pressToken)
+                engineKeys?.keyUp(pressToken)
                 return
             }
             KeyActionBehavior.TOGGLE_MODIFIER, KeyActionBehavior.NONE -> return
@@ -160,7 +164,7 @@ class KeyInputHandler(
             KeyActionBehavior.KEY,
             KeyActionBehavior.REPEAT -> Unit
         }
-        bridge.nativeKeyUp(pressToken)
+        engineKeys?.keyUp(pressToken)
     }
 
     /** A fire button (touch B0, B1, B0+B1, or a controller's) is pressed or let go. */
@@ -184,14 +188,14 @@ class KeyInputHandler(
         val wasCentred = previous == null || (previous.first == 0f && previous.second == 0f)
         if (haptic && wasCentred && (x != 0f || y != 0f)) touchHaptic()
         paddleAxesOwners[source] = x to y
-        bridge.nativeSetPaddleAxes(x, y)
+        engine.capabilities.analogueJoystick?.setAxes(x, y)
     }
 
     /** [source] lets go: the previous holder takes over, or the stick centres. */
     fun releasePaddleAxesSource(source: String) {
         if (paddleAxesOwners.remove(source) == null) return
         val (x, y) = paddleAxesOwners.values.lastOrNull() ?: (0f to 0f)
-        bridge.nativeSetPaddleAxes(x, y)
+        engine.capabilities.analogueJoystick?.setAxes(x, y)
     }
 
     /**
@@ -212,7 +216,7 @@ class KeyInputHandler(
             }
             is PhysicalKeyResult.Key -> {
                 val token = PhysicalKeyTokens.next()
-                bridge.nativeKeyDown(token, result.code)
+                engineKeys?.keyDown(token, result.code)
                 PhysicalPress.Key(token)
             }
         }
@@ -222,7 +226,7 @@ class KeyInputHandler(
     /** A physical key came up. Returns true if its press went to the emulator. */
     fun physicalKeyUp(keyCode: Int): Boolean {
         when (val press = physicalKeysDown.remove(keyCode) ?: return false) {
-            is PhysicalPress.Key -> bridge.nativeKeyUp(press.token)
+            is PhysicalPress.Key -> engineKeys?.keyUp(press.token)
             is PhysicalPress.MachineButton ->
                 machineButtons.update(1 shl press.button, "keyboard:$keyCode", false)
             PhysicalPress.Swallowed -> Unit
@@ -232,7 +236,7 @@ class KeyInputHandler(
 
     fun cancelAll() {
         heldModifierTokens.keys.forEach { token ->
-            bridge.nativeKeyUp(token)
+            engineKeys?.keyUp(token)
         }
         heldModifierTokens.clear()
         // Keys still physically down stay "taken" so their key-up doesn't
@@ -241,7 +245,7 @@ class KeyInputHandler(
         fireButtons.clear()
         machineButtons.clear()
         paddleAxesOwners.clear()
-        bridge.neutralizeCustomInput()
+        engine.releaseAllInput()
         cancellationEpoch += 1
     }
 }

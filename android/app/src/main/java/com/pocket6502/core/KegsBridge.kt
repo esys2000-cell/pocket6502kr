@@ -62,7 +62,7 @@ internal data class KegsDriveLight(val light: Int, val track: Int, val side: Int
 
 internal object KegsDriveLights {
     /**
-     * [EmulatorBridgeApi.nativeGetDiskActivity] for the IIgs from the app's
+     * [MediaActivity.snapshot] for the IIgs from the app's
      * D1 / D2 (null: no disk there). The active drive is the one the IIgs
      * has selected, lit or not, so the track and side stay where its head
      * is; D1 when it has neither selected.
@@ -126,12 +126,11 @@ internal object KegsNative {
 }
 
 /**
- * The Apple IIgs engine (KEGS) behind [EmulatorBridgeApi]. Picked by
- * [EngineBridge] for [AppleModel.IIGS]. What the IIgs can't do yet (START A
- * PROGRAM, WORDS reading the screen) fails with a reason, as the interface
- * allows; see IIGS_DESIGN.md section 8.
+ * The Apple IIgs engine (KEGS). Picked by [AppleEngines] for
+ * [AppleModel.IIGS]. It has no START A PROGRAM ([Capabilities.programStart])
+ * or CRT colour modes; see IIGS_DESIGN.md section 8.
  */
-object KegsBridge : EmulatorBridgeApi {
+object KegsBridge : Engine {
     /** The app's KEGS folder (config.kegs with battery RAM, kegs.log). Set before the first start. */
     @Volatile
     var dataDirectory: String? = null
@@ -165,25 +164,17 @@ object KegsBridge : EmulatorBridgeApi {
     const val PACKED_DISK = -6
     private const val HD_INDEX = 2
 
-    override fun nativeInit(
-        diskPath: String?,
-        disk2Path: String?,
-        hdPath: String?,
-        appleModel: Int,
-        romDirectoryPath: String?,
-        startFileName: String?,
-        startCommand: Int,
-        startDirectAddress: Int,
-        startDirectData: ByteArray?,
-        startDirectTsList: ByteArray?,
-        iigsRom: IigsRom?
-    ): Int {
+    /** D1, D2 and HD1, in [placed]'s order. */
+    private val SLOTS = listOf(AppleSlots.D1.id, AppleSlots.D2.id, AppleSlots.HD.id)
+
+    override fun start(config: MachineConfig): Int {
         bridgeError = null
-        val rom = romDirectoryPath?.let { romFile(it, iigsRom) }
+        val iigsRom = config.iigsRom
+        val rom = config.romDirectory?.let { romFile(it, iigsRom) }
             ?: return fail("Missing required user-supplied ROM: " +
                 (iigsRom?.fileName ?: IigsRom.entries.joinToString(" or ") { it.fileName }))
         val dir = dataDirectory ?: return fail("No folder for the IIgs's files")
-        val given = listOf(diskPath, disk2Path, hdPath)
+        val given = SLOTS.map { config.media[it] }
         // What KEGS opens: a .zip/.gz unpacked first.
         dropUnpacked(given.indices)
         val paths = given.map { path ->
@@ -240,10 +231,10 @@ object KegsBridge : EmulatorBridgeApi {
         return NOT_SUPPORTED
     }
 
-    override fun nativeGetLastError(): String = bridgeError ?: KegsNative.nativeGetLastError()
+    override fun lastError(): String = bridgeError ?: KegsNative.nativeGetLastError()
 
-    override fun nativeRun() = KegsNative.nativeRun()
-    override fun nativeStop() {
+    override fun run() = KegsNative.nativeRun()
+    override fun stop() {
         // Before the first start libkegs.so isn't loaded and nothing runs.
         if (started) KegsNative.nativeStop()
         synchronized(placedLock) {
@@ -252,49 +243,21 @@ object KegsBridge : EmulatorBridgeApi {
         }
         dropUnpacked(placed.indices)
     }
-    override fun nativeSetPaused(paused: Boolean) = KegsNative.nativeSetPaused(paused)
-    override fun nativeReset() = KegsNative.nativeReset()
+    override fun setPaused(paused: Boolean) = KegsNative.nativeSetPaused(paused)
+    override fun reset() = KegsNative.nativeReset()
 
-    override fun nativeKeyDown(pressToken: Long, appleKey: Int) = KegsNative.nativeKeyDown(pressToken, appleKey)
-    override fun nativeKeyUp(pressToken: Long) = KegsNative.nativeKeyUp(pressToken)
-    override fun nativeReleaseAllKeys() = KegsNative.nativeReleaseAllKeys()
-    override fun nativeSetCapsLock(enabled: Boolean) = KegsNative.nativeSetCapsLock(enabled)
-    override fun nativePasteText(keys: ByteArray): Int = KegsNative.nativePasteText(keys)
-    override fun nativeCancelPaste() = KegsNative.nativeCancelPaste()
-    override fun nativeGetPasteRemaining(): Int = KegsNative.nativeGetPasteRemaining()
-    override fun nativeSetPaddleButtons(buttonMask: Int) = KegsNative.nativeSetPaddleButtons(buttonMask)
-    override fun nativeSetAppleKeys(keyMask: Int) = KegsNative.nativeSetAppleKeys(keyMask)
-    override fun nativeSetPaddleAxes(x: Float, y: Float) = KegsNative.nativeSetPaddleAxes(x, y)
+    override fun setSpeedPercent(percent: Int): Int = KegsNative.nativeSetSpeedPercent(percent)
+    override fun speedLimits(model: MachineModel): IntRange =
+        KegsNative.nativeGetMinSpeedPercent()..KegsNative.nativeGetMaxSpeedPercent()
+    override fun setAudioMuted(muted: Boolean) = KegsNative.nativeSetAudioMuted(muted)
+    /** On the IIgs SPEAKER is the overall volume: KEGS mixes the speaker, the Ensoniq and the Mockingboard. */
+    override fun setVolume(percent: Int): Int = KegsNative.nativeSetSpeakerVolume(percent)
 
-    override fun nativeSetSpeedPercent(percent: Int): Int = KegsNative.nativeSetSpeedPercent(percent)
-    override fun nativeGetMinSpeedPercent(): Int = KegsNative.nativeGetMinSpeedPercent()
-    override fun nativeGetMaxSpeedPercent(): Int = KegsNative.nativeGetMaxSpeedPercent()
-    override fun nativeSetAudioMuted(muted: Boolean) = KegsNative.nativeSetAudioMuted(muted)
-    override fun nativeSetSpeakerVolume(percent: Int): Int = KegsNative.nativeSetSpeakerVolume(percent)
-    /**
-     * KEGS's Mockingboard, when the Control Panel has slot 4 as Your Card.
-     * KEGS mixes it with the speaker and the Ensoniq, and the speaker volume
-     * scales that mix: on the IIgs SPEAKER is the overall volume.
-     */
-    override fun nativeSetMockingboardVolume(percent: Int): Int = KegsNative.nativeSetMockingboardVolume(percent)
-    /** Slot 4 in the IIgs's battery RAM; known once a IIgs has started. */
-    override fun nativeGetMockingboard(): Int = if (started) KegsNative.nativeGetMockingboard() else -1
-    override fun nativeSetMockingboard(on: Boolean): Int = if (started) KegsNative.nativeSetMockingboard(on) else -1
-    /** The CRT modes are AppleWin's; the IIgs picture is shown as KEGS draws it (IIGS_DESIGN.md section 4). */
-    override fun nativeSetVideoMode(videoMode: Int): Int = videoMode
+    override fun copyFrame(bitmap: Bitmap, force: Boolean): Int = KegsNative.nativeCopyFrameToBitmap(bitmap, force)
+    override fun snapshotFrame(): IntArray? = KegsNative.nativeSnapshotFrame()
 
-    override fun nativeCopyFrameToBitmap(bitmap: Bitmap, force: Boolean): Int =
-        KegsNative.nativeCopyFrameToBitmap(bitmap, force)
-    override fun nativeSnapshotFrame(): IntArray? = KegsNative.nativeSnapshotFrame()
-    /** WORDS: the 40/80-column text screen, as AppleWin gives it; flags 0 under graphics or super hi-res. */
-    override fun nativeReadTextScreen(): IntArray? = KegsNative.nativeReadTextScreen()
-
-    override fun nativeInsertDisk(path: String, drive: Int): Int = insert(drive - 1, path)
-    override fun nativeEjectDisk(drive: Int): Int = eject(drive - 1)
-    override fun nativeInsertHardDisk(path: String, drive: Int): Int =
-        if (drive == 1) insert(HD_INDEX, path) else NOT_SUPPORTED
-    override fun nativeEjectHardDisk(drive: Int): Int =
-        if (drive == 1) eject(HD_INDEX) else NOT_SUPPORTED
+    override fun insert(slot: SlotId, path: String): Int = insert(SLOTS.indexOf(slot), path)
+    override fun eject(slot: SlotId): Int = eject(SLOTS.indexOf(slot))
 
     private fun insert(index: Int, path: String): Int {
         bridgeError = null   // a failure below says its own reason
@@ -340,8 +303,8 @@ object KegsBridge : EmulatorBridgeApi {
      * and a file KEGS can't write stay protected ([PACKED_DISK],
      * [NIB_READ_ONLY], [READ_ONLY_FILE] when asked to turn it off).
      */
-    override fun nativeSetWriteProtect(drive: Int, on: Boolean): Int {
-        val index = drive - 1
+    private fun setWriteProtect(slot: SlotId, on: Boolean): Int {
+        val index = SLOTS.indexOf(slot)
         if (index != 0 && index != 1) return NOT_SUPPORTED
         val (place, isPacked) = synchronized(placedLock) { placed[index] to packed[index] }
         place ?: return EMPTY_DRIVE
@@ -350,39 +313,34 @@ object KegsBridge : EmulatorBridgeApi {
     }
 
     /**
-     * No drive lights yet (all off), but the WRITE PROTECT state, as
-     * AppleWin's [drive1, drive2, active, track, d1 protected, d2 protected].
+     * The drive lights and WRITE PROTECT state, as AppleWin's
+     * [drive1, drive2, active, track, d1 protected, d2 protected, side].
      */
-    override fun nativeGetDiskActivity(): IntArray? {
+    private fun diskActivity(): IntArray {
         val (d1, d2) = synchronized(placedLock) { placed[0] to placed[1] }
         fun light(p: KegsPlace?) = p?.let { KegsDriveLight.of(KegsNative.nativeDriveLight(it.slot, it.drive)) }
         fun protected(p: KegsPlace?) = p != null && KegsNative.nativeIsWriteProtected(p.slot, p.drive)
         return KegsDriveLights.snapshot(light(d1), light(d2), protected(d1), protected(d2))
     }
-    override fun nativeFlushDisks(): Int = KegsNative.nativeFlushDisks()
+    override fun flushMedia(): Int = KegsNative.nativeFlushDisks()
 
     // KEGS_SAVE_STATES.md. The reason for a failure is KEGS's (nativeGetLastError).
-    override fun nativeSaveState(path: String): Int {
+    override fun saveState(path: String): Int {
         bridgeError = null
         return KegsNative.nativeSaveState(path)
     }
-    override fun nativeLoadState(path: String): Int {
+    override fun loadState(path: String): Int {
         bridgeError = null
         return KegsNative.nativeLoadState(path)
     }
 
-    override fun neutralizeCustomInput() {
-        nativeReleaseAllKeys()
-        nativeSetPaddleAxes(0f, 0f)
-        nativeSetPaddleButtons(0)
-        nativeSetAppleKeys(0)
-        nativeMouseMove(0, 0, false)
+    override fun releaseAllInput() {
+        KegsNative.nativeReleaseAllKeys()
+        KegsNative.nativeSetPaddleAxes(0f, 0f)
+        KegsNative.nativeSetPaddleButtons(0)
+        KegsNative.nativeSetAppleKeys(0)
+        KegsNative.nativeMouseMove(0, 0, false)
     }
-
-    /** The IIgs mouse has one button. */
-    override val mouseButtons: Int get() = 1
-    override fun nativeMouseMove(dx: Int, dy: Int, down: Boolean) = KegsNative.nativeMouseMove(dx, dy, down)
-    override fun nativeMouseSync() = KegsNative.nativeMouseSync()
 
     /** KEGS's frame width: the 640-pixel screen plus its border (X_A2_WINDOW_WIDTH). */
     const val FRAME_WIDTH = 704
@@ -395,14 +353,16 @@ object KegsBridge : EmulatorBridgeApi {
     private const val BORDER_LEFT = 32
     private const val BORDER_TOP = 32
 
-    override fun frameSizeFor(modelId: Int, showBorder: Boolean): FrameSize =
+    override fun frameSize(model: MachineModel, showBorder: Boolean): FrameSize = frameSize(showBorder)
+
+    private fun frameSize(showBorder: Boolean): FrameSize =
         if (showBorder) FrameSize(FRAME_WIDTH, FRAME_HEIGHT) else FrameSize(SCREEN_WIDTH, SCREEN_HEIGHT)
 
     /** VIEW → BORDER as last given to KEGS (it keeps it for the next IIgs too). */
     @Volatile
     private var showBorder = true
 
-    override fun nativeSetShowBorder(show: Boolean) {
+    private fun setShowBorder(show: Boolean) {
         showBorder = show
         KegsNative.nativeSetShowBorder(show)
     }
@@ -415,11 +375,10 @@ object KegsBridge : EmulatorBridgeApi {
      */
     private const val TEXT_INSET = 40
     private const val TEXT_WIDTH = 560
-    override val screenArea: ScreenArea get() = screenAreaFor(showBorder)
 
-    /** [screenArea] with the border shown or hidden. */
+    /** The text screen's [TextScreenPort.area] with the border shown or hidden. */
     fun screenAreaFor(showBorder: Boolean): ScreenArea {
-        val frame = frameSizeFor(AppleModel.IIGS.nativeId, showBorder)
+        val frame = frameSize(showBorder)
         val left = TEXT_INSET + if (showBorder) BORDER_LEFT else 0
         val top = if (showBorder) BORDER_TOP else 0
         return ScreenArea(
@@ -430,4 +389,48 @@ object KegsBridge : EmulatorBridgeApi {
         )
     }
 
+    override val capabilities = Capabilities(
+        keyboard = object : KeyboardPort {
+            override fun keyDown(pressToken: Long, code: Int) = KegsNative.nativeKeyDown(pressToken, code)
+            override fun keyUp(pressToken: Long) = KegsNative.nativeKeyUp(pressToken)
+            override fun releaseAll() = KegsNative.nativeReleaseAllKeys()
+            override fun setCapsLock(on: Boolean) = KegsNative.nativeSetCapsLock(on)
+        },
+        machineButtons = MachineButtons { KegsNative.nativeSetAppleKeys(it) },
+        analogueJoystick = object : AnalogueJoystick {
+            override fun setAxes(x: Float, y: Float) = KegsNative.nativeSetPaddleAxes(x, y)
+            override fun setButtons(mask: Int) = KegsNative.nativeSetPaddleButtons(mask)
+        },
+        mouse = object : MousePort {
+            override val buttons: Int get() = 1
+            override fun move(dx: Int, dy: Int, down: Boolean) = KegsNative.nativeMouseMove(dx, dy, down)
+            override fun sync() = KegsNative.nativeMouseSync()
+        },
+        paste = object : PastePort {
+            override fun start(keys: ByteArray): Int = KegsNative.nativePasteText(keys)
+            override fun cancel() = KegsNative.nativeCancelPaste()
+            override fun remaining(): Int = KegsNative.nativeGetPasteRemaining()
+        },
+        // WORDS: the 40/80-column text screen, as AppleWin gives it; flags 0 under graphics or super hi-res.
+        textScreen = object : TextScreenPort {
+            override fun read(): IntArray? = KegsNative.nativeReadTextScreen()
+            override val area: ScreenArea get() = screenAreaFor(showBorder)
+        },
+        mediaActivity = MediaActivity(::diskActivity),
+        writeProtect = WriteProtect(::setWriteProtect),
+        border = BorderPort(::setShowBorder),
+        // KEGS's Mockingboard, when the Control Panel has slot 4 as Your Card.
+        // The speaker volume (setVolume) scales the whole mix.
+        soundCard = SoundCardPort { KegsNative.nativeSetMockingboardVolume(it) },
+        // Slot 4 in the IIgs's battery RAM; known once a IIgs has started.
+        soundCardSwitch = object : SoundCardSwitch {
+            override fun isOn(): Boolean? = if (started) when (KegsNative.nativeGetMockingboard()) {
+                1 -> true
+                0 -> false
+                else -> null
+            } else null
+            override fun set(on: Boolean): Int = if (started) KegsNative.nativeSetMockingboard(on) else NOT_SUPPORTED
+        },
+        resetStartsMedia = false
+    )
 }
