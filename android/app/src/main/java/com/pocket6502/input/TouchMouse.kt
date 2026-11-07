@@ -8,7 +8,6 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerInputChange
-import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
@@ -54,7 +53,9 @@ fun rememberIigsTouchpad(touch: TouchMouse, feel: TouchpadFeel = TouchpadFeel.DE
 
 /**
  * Feeds [pad] the finger that went down as [first] until it lifts. If the
- * finger is taken away (another gesture, the surface went), the pad lets go.
+ * finger is taken away (another gesture, the surface went, or Android
+ * cancelled the touch, as a back swipe from the edge does), the pad lets go.
+ * Compose delivers a cancelled touch as an up that is already consumed.
  */
 suspend fun AwaitPointerEventScope.followTouchpad(pad: IigsTouchpad, first: PointerInputChange) {
     pad.down(first.position.x, first.position.y, first.uptimeMillis)
@@ -66,9 +67,13 @@ suspend fun AwaitPointerEventScope.followTouchpad(pad: IigsTouchpad, first: Poin
                 pad.cancel()
                 return
             }
-            if (change.changedToUp()) {
-                change.consume()
-                pad.up(change.uptimeMillis)
+            if (!change.pressed) {
+                if (change.isConsumed) {
+                    pad.cancel()
+                } else {
+                    change.consume()
+                    pad.up(change.uptimeMillis)
+                }
                 return
             }
             if (change.positionChanged()) {
