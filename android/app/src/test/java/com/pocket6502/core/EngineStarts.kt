@@ -1,0 +1,22 @@
+package com.pocket6502.core
+
+/** An [EngineStart] for tests: stock speed, half volumes, sound on, no ROM folder. */
+fun engineStart(
+    model: MachineModel = AppleModel.II,
+    media: Map<SlotId, String> = emptyMap(),
+    showBorder: Boolean = true,
+    protectedSlots: List<MediaSlot> = emptyList()
+) = EngineStart(
+    model = model,
+    media = media,
+    romDirectory = null,
+    settings = StartSettings(
+        videoModeIndex = 0,
+        speedPercent = 100,
+        speakerVolumePercent = 50,
+        soundCardVolumePercent = 50,
+        audioMuted = false,
+        showBorder = showBorder
+    ),
+    protectedSlots = protectedSlots
+)

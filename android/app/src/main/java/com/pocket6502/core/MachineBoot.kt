@@ -28,8 +28,8 @@ data class GameBoot(
     val gameDisks: Set<String>,
     /** A IIgs game (the catalog says so): it starts on the IIgs, any other on a II / IIe. */
     val isIIgsGame: Boolean,
-    /** START A PROGRAM: start this file instead of the disk's menu. */
-    val autoStart: AutoStart.Target? = null,
+    /** START A PROGRAM: start this file instead of the disk's menu ([FamilyStart]). */
+    val familyStart: FamilyStart? = null,
     /**
      * The ROM this IIgs game must start on: chosen on its card, or the one
      * its release only runs on (the catalog's mark, from the game card);
@@ -114,9 +114,9 @@ class MachineBoot(
     suspend fun bootDrives(
         game: RunningGame?,
         iigsRom: IigsRom?,
-        autoStart: AutoStart.Target? = null,
+        familyStart: FamilyStart? = null,
         afterInit: (Engine.() -> List<String>)? = null
-    ): List<String>? = withRoms { boot(game, iigsRom, autoStart, afterInit) }
+    ): List<String>? = withRoms { boot(game, iigsRom, familyStart, afterInit) }
 
     /** [bootDrives] with what's in them, on the IIgs ROM the machine was on (RESET, power on again). */
     suspend fun bootFromDrives(): List<String>? = bootDrives(gameFromDrives(), machine.iigsRom)
@@ -130,13 +130,13 @@ class MachineBoot(
     suspend fun boot(
         game: RunningGame?,
         iigsRom: IigsRom?,
-        autoStart: AutoStart.Target? = null,
+        familyStart: FamilyStart? = null,
         afterInit: (Engine.() -> List<String>)? = null
     ): List<String> {
         // The System disk step reads and moves the drives' disks: no machine may have them open.
         if (machine.alive) stop()
         val systemDiskWarnings = if (ui.current.appleModel == AppleModel.IIGS) prepareIigsStart() else emptyList()
-        return systemDiskWarnings + start(game, iigsRom, autoStart, afterInit)
+        return systemDiskWarnings + start(game, iigsRom, familyStart, afterInit)
     }
 
     /** Powers on again with the disks in the drives (a setting the ROM reads at power-on changed). */
@@ -167,8 +167,8 @@ class MachineBoot(
          * machine was on; null: AUTO ([IigsRom.auto]). Unused on the Apple II.
          */
         iigsRom: IigsRom?,
-        /** START A PROGRAM: the file to start instead of the disk's menu, this boot only. */
-        autoStart: AutoStart.Target? = null,
+        /** What the family's engine also does at this start only (START A PROGRAM). */
+        familyStart: FamilyStart? = null,
         afterInit: (Engine.() -> List<String>)? = null
     ): List<String> {
         if (machine.alive) stop()
@@ -182,22 +182,24 @@ class MachineBoot(
         }
         val startRom = if (iigs) chosenRom ?: IigsRom.auto(roms.iigsRoms()) else null
         val current = ui.current
-        val config = MachineConfig(
-            media = drives.slots.mapNotNull { slot -> drives.workingCopy(slot.id)?.let { slot.id to it.absolutePath } }.toMap(),
+        val start = EngineStart(
             model = model,
+            media = drives.slots.mapNotNull { slot -> drives.workingCopy(slot.id)?.let { slot.id to it.absolutePath } }.toMap(),
             romDirectory = roms.directoryFor(model.nativeId),
-            videoModeIndex = current.videoMode.nativeIndex,
-            speedPercent = current.speedPercent,
-            speakerVolumePercent = current.speakerVolumePercent,
-            mockingboardVolumePercent = current.mockingboardVolumePercent,
-            audioMuted = current.audioMuted,
-            autoStart = autoStart,
-            writeProtected = drives.slots.filter { drives.isWriteProtected(it.id) },
-            capsLock = capsLock(),
-            showBorder = current.showBorder,
+            settings = StartSettings(
+                videoModeIndex = current.videoMode.nativeIndex,
+                speedPercent = current.speedPercent,
+                speakerVolumePercent = current.speakerVolumePercent,
+                soundCardVolumePercent = current.mockingboardVolumePercent,
+                audioMuted = current.audioMuted,
+                capsLock = capsLock(),
+                showBorder = current.showBorder
+            ),
+            protectedSlots = drives.slots.filter { drives.isWriteProtected(it.id) },
+            familyStart = familyStart,
             iigsRom = startRom
         )
-        when (val result = machine.start(config, afterInit)) {
+        when (val result = machine.start(start, afterInit)) {
             is StartResult.Failed -> {
                 ui.update { it.copy(emuRunning = false) }
                 val nativeErr = result.error
@@ -213,7 +215,7 @@ class MachineBoot(
                     sessionOffer = null
                 ) }
                 polls.startDiskActivity()
-                if (autoStart != null) polls.watchAutoStart(autoStart)
+                familyStart?.let(polls::watchProgramStart)
                 onStarted()
                 return result.warnings
             }
@@ -296,16 +298,16 @@ class MachineBoot(
         // The IIgs's reset doesn't start the disks (MachineController.resetStartsDisks).
         // A new model is a new machine.
         val restart = switching || slot.onlyAtStart || others.any { it.onlyAtStart } ||
-            request.autoStart != null || !machine.resetStartsDisks
+            request.familyStart != null || !machine.resetStartsDisks
         val game = RunningGame(request.title, request.name, request.folderPath, request.gameDisks)
         if (machine.alive && !restart) {
             machine.warmReset()
             ui.update { it.copy(runningGame = game) }
         } else if (switching) {
             // switchModel checked the new model's ROMs just now.
-            ui.report(boot(game, request.iigsRom, request.autoStart))
+            ui.report(boot(game, request.iigsRom, request.familyStart))
         } else {
-            bootDrives(game, request.iigsRom, request.autoStart)?.let(ui::report)
+            bootDrives(game, request.iigsRom, request.familyStart)?.let(ui::report)
         }
     }
 

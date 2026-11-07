@@ -167,14 +167,14 @@ object KegsBridge : Engine {
     /** D1, D2 and HD1, in [placed]'s order. */
     private val SLOTS = listOf(AppleSlots.D1.id, AppleSlots.D2.id, AppleSlots.HD.id)
 
-    override fun start(config: MachineConfig): Int {
+    override fun start(start: EngineStart): Int {
         bridgeError = null
-        val iigsRom = config.iigsRom
-        val rom = config.romDirectory?.let { romFile(it, iigsRom) }
+        val iigsRom = start.iigsRom
+        val rom = start.romDirectory?.let { romFile(it, iigsRom) }
             ?: return fail("Missing required user-supplied ROM: " +
                 (iigsRom?.fileName ?: IigsRom.entries.joinToString(" or ") { it.fileName }))
         val dir = dataDirectory ?: return fail("No folder for the IIgs's files")
-        val given = SLOTS.map { config.media[it] }
+        val given = SLOTS.map { start.media[it] }
         // What KEGS opens: a .zip/.gz unpacked first.
         dropUnpacked(given.indices)
         val paths = given.map { path ->

@@ -1,0 +1,50 @@
+package com.pocket6502.core
+
+import com.pocket6502.roms.IigsRom
+
+/** What [Engine.start] starts: a model, its media and settings. */
+class EngineStart(
+    val model: MachineModel,
+    /** The working copy in each slot that has media. */
+    val media: Map<SlotId, String>,
+    val romDirectory: String?,
+    val settings: StartSettings,
+    /** The slots whose media the user write-protected (inserting reads it from the file instead). */
+    val protectedSlots: List<MediaSlot> = emptyList(),
+    /** For the family's own engines only; shared code passes it through ([FamilyStart]). */
+    val familyStart: FamilyStart? = null,
+    /** The ROM the IIgs starts on (already chosen: [IigsRom.auto] when no game did); null on the Apple II. */
+    val iigsRom: IigsRom? = null
+)
+
+/**
+ * The settings a new machine starts with, so a change made while nothing
+ * ran isn't lost ([MachineController.start] applies them before the first frame).
+ */
+data class StartSettings(
+    /** [VideoModePort]'s index, for an engine that has the modes. */
+    val videoModeIndex: Int,
+    val speedPercent: Int,
+    val speakerVolumePercent: Int,
+    /** [SoundCardPort]'s volume, for an engine that has one. */
+    val soundCardVolumePercent: Int,
+    val audioMuted: Boolean,
+    /**
+     * The app's CAPS LOCK ([com.pocket6502.input.KeyInputHandler.capsLockActive]),
+     * given to every new machine: a new IIgs starts with its CAPS LOCK key up,
+     * and programs that read the key ($C025) must see what the app shows.
+     */
+    val capsLock: Boolean = true,
+    /** VIEW → BORDER ([Capabilities.border]). */
+    val showBorder: Boolean = true
+)
+
+/**
+ * Something a family's engines do at start that shared code doesn't know
+ * of: the Apple's START A PROGRAM ([AutoStart.Target]). Built by the family's
+ * screens, read only by its engines; shared code passes it through.
+ */
+interface FamilyStart {
+    /** What it starts, for "Starting …". */
+    val title: String
+}

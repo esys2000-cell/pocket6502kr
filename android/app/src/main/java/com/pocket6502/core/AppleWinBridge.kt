@@ -14,18 +14,19 @@ object AppleWinBridge : Engine {
         System.loadLibrary("pocket6502")
     }
 
-    override fun start(config: MachineConfig): Int {
-        val d1 = config.media[AppleSlots.D1.id]
+    override fun start(start: EngineStart): Int {
+        val d1 = start.media[AppleSlots.D1.id]
+        val program = AutoStart.targetOf(start)
         // A binary file on a loader disk starts without DOS; the disk is read here, off the UI thread.
-        val direct = AutoStart.withoutDos(d1?.let(::File), config.autoStart)
+        val direct = AutoStart.withoutDos(d1?.let(::File), program)
         return nativeInit(
             diskPath = d1,
-            disk2Path = config.media[AppleSlots.D2.id],
-            hdPath = config.media[AppleSlots.HD.id],
-            appleModel = config.model.storedId,
-            romDirectoryPath = config.romDirectory,
-            startFileName = config.autoStart?.file,
-            startCommand = config.autoStart?.command ?: 0,
+            disk2Path = start.media[AppleSlots.D2.id],
+            hdPath = start.media[AppleSlots.HD.id],
+            appleModel = start.model.storedId,
+            romDirectoryPath = start.romDirectory,
+            startFileName = program?.file,
+            startCommand = program?.command ?: 0,
             startDirectAddress = direct?.address ?: 0,
             startDirectData = direct?.data,
             startDirectTsList = direct?.tsList

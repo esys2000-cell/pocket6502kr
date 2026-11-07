@@ -13,8 +13,15 @@ import java.io.File
 object AutoStart {
 
     /** One file to start: [file] exactly as in the DOS 3.3 catalog, [type] its type letter (A, I, B, T). */
-    data class Target(val file: String, val type: Char, val title: String) {
+    data class Target(val file: String, val type: Char, override val title: String) : FamilyStart {
         val command: Int get() = commandFor(type)
+    }
+
+    /** START A PROGRAM's target in [start]: the only [FamilyStart] the Apple's screens build. */
+    fun targetOf(start: EngineStart): Target? = when (val family = start.familyStart) {
+        null -> null
+        is Target -> family
+        else -> throw IllegalArgumentException("Not an Apple start: $family")
     }
 
     /** DOS's command byte for a file type: RUN for BASIC, BRUN for binary, EXEC for text; 0 if none. */

@@ -71,7 +71,7 @@ class MachinePolls(
     private val log: AppLog
 ) {
     private var diskActivityJob: Job? = null
-    private var autoStartJob: Job? = null
+    private var programStartJob: Job? = null
 
     /** Drive lights, until the machine stops. */
     fun startDiskActivity() {
@@ -90,14 +90,14 @@ class MachinePolls(
      * logs it. No second toast: it could come well into the disk's intro,
      * and when the program can't be started the disk just boots normally.
      */
-    fun watchAutoStart(target: AutoStart.Target) {
-        autoStartJob?.cancel()
-        autoStartJob = scope.launch {
-            onNotice("Starting ${target.title}… (best effort)")
+    fun watchProgramStart(start: FamilyStart) {
+        programStartJob?.cancel()
+        programStartJob = scope.launch {
+            onNotice("Starting ${start.title}… (best effort)")
             while (alive()) {
                 val result = AutoStart.Result.of(engine.capabilities.programStart?.result() ?: AutoStart.Result.NONE.code)
                 if (result != AutoStart.Result.WAITING) {
-                    log.info("start a program ${target.file}: $result")
+                    log.info("start a program $start: $result")
                     break
                 }
                 delay(AUTO_START_POLL_MS)
@@ -107,7 +107,7 @@ class MachinePolls(
 
     /** Stops both; the drive lights go off. */
     fun stop() {
-        autoStartJob?.cancel()
+        programStartJob?.cancel()
         diskActivityJob?.cancel()
         onDiskActivity(DiskActivityUi.IDLE)
     }

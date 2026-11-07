@@ -19,15 +19,12 @@ class MachineControllerTest {
     @After
     fun tearDown() = executor.shutdown()
 
-    private fun config(hd: String? = null, model: AppleModel = AppleModel.II) = MachineConfig(
-        media = mapOf(D1 to "d1.dsk") + listOfNotNull(hd?.let { HD to it }), model = model, romDirectory = null,
-        videoModeIndex = 0, speedPercent = 100, speakerVolumePercent = 50,
-        mockingboardVolumePercent = 50, audioMuted = false
-    )
+    private fun withD1(hd: String? = null, model: AppleModel = AppleModel.II, protectedSlots: List<MediaSlot> = emptyList()) =
+        engineStart(model, media = mapOf(D1 to "d1.dsk") + listOfNotNull(hd?.let { HD to it }), protectedSlots = protectedSlots)
 
     @Test
     fun startAppliesSettingsThenRunsOnTheControlThread() = runBlocking {
-        val result = machine.start(config())
+        val result = machine.start(withD1())
         assertTrue(result is StartResult.Started)
         assertTrue(machine.alive)
         assertEquals(listOf("init", "video", "speed", "speaker", "mockingboard", "muted", "caps=true", "paused=false", "run", "paused=false"),
@@ -40,7 +37,7 @@ class MachineControllerTest {
     fun aFailedStartLeavesNoMachineAndGivesTheReason() = runBlocking {
         engine.initResult = -1
         engine.errorText = "Missing required user-supplied ROM: Apple2e.rom"
-        val result = machine.start(config())
+        val result = machine.start(withD1())
         assertEquals(StartResult.Failed("Missing required user-supplied ROM: Apple2e.rom"), result)
         assertFalse(machine.alive)
         assertEquals(listOf("init"), engine.calls)
@@ -48,9 +45,9 @@ class MachineControllerTest {
 
     @Test
     fun startingAgainStopsTheOldMachineFirst() = runBlocking {
-        machine.start(config())
+        machine.start(withD1())
         engine.calls.clear()
-        machine.start(config())
+        machine.start(withD1())
         assertEquals("stop", engine.calls.first())
         assertEquals(1, engine.calls.count { it == "init" })
     }
@@ -59,7 +56,7 @@ class MachineControllerTest {
     fun stopOnlyCallsNativeWhenSomethingRuns() = runBlocking {
         machine.stop()
         assertTrue(engine.calls.isEmpty())
-        machine.start(config())
+        machine.start(withD1())
         machine.stop()
         assertFalse(machine.alive)
         assertEquals("stop", engine.calls.last())
@@ -70,7 +67,7 @@ class MachineControllerTest {
         machine.setPaused(PauseReason.MENU, true)
         // Nothing runs yet: no native call.
         assertTrue(engine.calls.isEmpty())
-        machine.start(config())
+        machine.start(withD1())
         assertTrue(engine.calls.indexOf("paused=true") < engine.calls.indexOf("run"))
         assertEquals(true, engine.paused)
         assertFalse(machine.acceptsGameKeys())
@@ -78,7 +75,7 @@ class MachineControllerTest {
 
     @Test
     fun itRunsOnlyWhenEveryReasonIsGone() = runBlocking {
-        machine.start(config())
+        machine.start(withD1())
         machine.setPaused(PauseReason.UI, true)
         machine.setPaused(PauseReason.BACKGROUND, true)
         machine.setPaused(PauseReason.UI, false)
@@ -90,7 +87,7 @@ class MachineControllerTest {
 
     @Test
     fun aHoldKeepsItPausedEvenWithNoReason() = runBlocking {
-        machine.start(config())
+        machine.start(withD1())
         machine.holdingPause {
             assertEquals(true, engine.paused)
             assertTrue(machine.pauseWanted())
@@ -105,7 +102,7 @@ class MachineControllerTest {
 
     @Test
     fun anExtraReleaseDoesNotCancelTheNextHold() = runBlocking {
-        machine.start(config())
+        machine.start(withD1())
         machine.hold()
         machine.release()
         machine.release() // one too many: ignored
@@ -119,7 +116,7 @@ class MachineControllerTest {
 
     @Test
     fun anUnpauseThatOvertakesAPauseStillWins() = runBlocking {
-        machine.start(config())
+        machine.start(withD1())
         // Thread A pauses, and stops inside the native call...
         val gate = java.util.concurrent.CountDownLatch(1)
         engine.pauseGate = gate
@@ -138,7 +135,7 @@ class MachineControllerTest {
     @Test
     fun keysGoToTheGameInTheBackgroundButNotUnderAMenu() = runBlocking {
         assertFalse(machine.acceptsGameKeys())     // nothing runs
-        machine.start(config())
+        machine.start(withD1())
         machine.setPaused(PauseReason.BACKGROUND, true)
         assertTrue(machine.acceptsGameKeys())
         machine.setPaused(PauseReason.UI, true)
@@ -167,21 +164,21 @@ class MachineControllerTest {
 
     @Test
     fun resetOfAFloppyGameIsAWarmReset() = runBlocking {
-        machine.start(config())
+        machine.start(withD1())
         assertEquals(ResetAction.WARM_RESET, machine.resetAction(running = true, newStartOnlyMedia = false))
     }
 
     @Test
     fun resetWithNewStartOnlyMediaRestarts() = runBlocking {
-        machine.start(config())
+        machine.start(withD1())
         assertEquals(ResetAction.RESTART, machine.resetAction(running = true, newStartOnlyMedia = true))
     }
 
     @Test
     fun theMachineKeepsTheSlotsItStartedWith() = runBlocking {
-        machine.start(config(hd = "total replay.hdv"))
+        machine.start(withD1(hd = "total replay.hdv"))
         assertEquals(setOf(D1, HD), machine.startedWith)
-        machine.start(config())
+        machine.start(withD1())
         assertEquals(setOf(D1), machine.startedWith)
     }
 
@@ -196,27 +193,27 @@ class MachineControllerTest {
     /** KEGS's reset is the IIgs's Ctrl-Reset, which doesn't start the disks: restart instead. */
     @Test
     fun resetOfAIigsRestarts() = runBlocking {
-        switched.start(config(model = AppleModel.IIGS))
+        switched.start(withD1(model = AppleModel.IIGS))
         assertFalse(switched.resetStartsDisks)
         assertEquals(ResetAction.RESTART, switched.resetAction(running = true, newStartOnlyMedia = false))
-        switched.start(config())
+        switched.start(withD1())
         assertTrue(switched.resetStartsDisks)
         assertEquals(ResetAction.WARM_RESET, switched.resetAction(running = true, newStartOnlyMedia = false))
     }
 
     @Test
     fun theSwitchStartsTheModelsEngineAndStopsTheOtherFirst() = runBlocking {
-        switched.start(config(model = AppleModel.IIGS))
+        switched.start(withD1(model = AppleModel.IIGS))
         assertEquals(listOf("init"), iigs.calls.take(1))
         assertTrue(appleII.calls.toString(), "init" !in appleII.calls)
-        switched.start(config())
+        switched.start(withD1())
         assertTrue("the IIgs stopped before the II started", "stop" in iigs.calls)
         assertEquals("init", appleII.calls.first { it != "stop" })
     }
 
     @Test
     fun aSaveStateLoadsBeforeTheFirstFrame() = runBlocking {
-        val result = machine.start(config()) { listOf(loadState("x.yaml").let { "loaded $it" }) }
+        val result = machine.start(withD1()) { listOf(loadState("x.yaml").let { "loaded $it" }) }
         assertEquals(StartResult.Started(listOf("loaded 0")), result)
         assertTrue(engine.calls.indexOf("loadState") < engine.calls.indexOf("run"))
     }
@@ -224,7 +221,7 @@ class MachineControllerTest {
     /** Loading a state puts the disks in again, taking WRITE PROTECT from the file. */
     @Test
     fun writeProtectIsSetAfterASaveStateLoads() = runBlocking {
-        machine.start(config().copy(writeProtected = listOf(AppleSlots.D2))) { loadState("x.yaml"); emptyList() }
+        machine.start(withD1(protectedSlots = listOf(AppleSlots.D2))) { loadState("x.yaml"); emptyList() }
         val protect = engine.calls.indexOf("protect 2 true")
         assertTrue(engine.calls.toString(), engine.calls.indexOf("loadState") < protect && protect < engine.calls.indexOf("run"))
         assertTrue("D1 left alone", "protect 1 true" !in engine.calls)
@@ -232,7 +229,7 @@ class MachineControllerTest {
 
     @Test
     fun abandonStopsCallsFromTheUi() = runBlocking {
-        machine.start(config())
+        machine.start(withD1())
         machine.abandon()
         assertFalse(machine.alive)
         assertEquals(null, machine.ifAlive { reset() })

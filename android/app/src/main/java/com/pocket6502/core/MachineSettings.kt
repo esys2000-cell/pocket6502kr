@@ -25,7 +25,7 @@ interface MachineSettingsStore {
 /**
  * Speed, sound and video mode: applied to the running machine (if any) and
  * kept for the next run. Each returns whether the change took. The machine
- * gets them again at every start (see MachineConfig), so a change made while
+ * gets them again at every start (see StartSettings), so a change made while
  * nothing runs is only stored.
  */
 class MachineSettings(

@@ -19,11 +19,7 @@ class DiskOperationsTest {
     fun tearDown() = rig.close()
 
     private fun startMachine() = runBlocking {
-        machine.start(MachineConfig(
-            media = emptyMap(), model = AppleModel.IIE_ENHANCED,
-            romDirectory = null, videoModeIndex = 0, speedPercent = 100, speakerVolumePercent = 50,
-            mockingboardVolumePercent = 50, audioMuted = false
-        ))
+        machine.start(engineStart(AppleModel.IIE_ENHANCED))
         engine.calls.clear()
     }
 

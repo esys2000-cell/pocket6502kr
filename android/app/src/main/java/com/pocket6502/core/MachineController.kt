@@ -16,33 +16,6 @@ enum class PauseReason {
     MENU
 }
 
-/** What a machine is started with. Paths are local files (DiskSlotManager's working copies). */
-data class MachineConfig(
-    /** The working copy in each slot that has media. */
-    val media: Map<SlotId, String>,
-    val model: MachineModel,
-    val romDirectory: String?,
-    val videoModeIndex: Int,
-    val speedPercent: Int,
-    val speakerVolumePercent: Int,
-    val mockingboardVolumePercent: Int,
-    val audioMuted: Boolean,
-    /** START A PROGRAM: the file to start instead of the disk's menu, for this boot only. */
-    val autoStart: AutoStart.Target? = null,
-    /** The drives whose disk the user write-protected (inserting a disk reads it from the file instead). */
-    val writeProtected: List<MediaSlot> = emptyList(),
-    /**
-     * The app's CAPS LOCK ([com.pocket6502.input.KeyInputHandler.capsLockActive]),
-     * given to every new machine: a new IIgs starts with its CAPS LOCK key up,
-     * and programs that read the key ($C025) must see what the app shows.
-     */
-    val capsLock: Boolean = true,
-    /** VIEW → BORDER ([Capabilities.border]). */
-    val showBorder: Boolean = true,
-    /** The ROM the IIgs starts on (already chosen: [IigsRom.auto] when no game did); null on the Apple II. */
-    val iigsRom: IigsRom? = null
-)
-
 sealed class StartResult {
     /** Running; [warnings] are worth telling the user (a setting that failed, a save state that didn't load). */
     data class Started(val warnings: List<String>) : StartResult()
@@ -189,27 +162,28 @@ class MachineController(
     fun <T> ifAlive(block: Engine.() -> T): T? = if (alive) engine.block() else null
 
     /**
-     * Starts a machine with [config], replacing any running one. [afterInit]
+     * Starts a machine as [start] says, replacing any running one. [afterInit]
      * runs on the control thread after the settings are applied and before
      * the first frame (to load a save state); it returns warnings. Call
      * inside [exclusive].
      */
-    suspend fun start(config: MachineConfig, afterInit: (Engine.() -> List<String>)? = null): StartResult {
+    suspend fun start(start: EngineStart, afterInit: (Engine.() -> List<String>)? = null): StartResult {
         if (alive) stop()
-        val result = withContext(control) { engine.start(config) }
+        val result = withContext(control) { engine.start(start) }
         if (result != 0) return StartResult.Failed(engine.lastError())
 
         val warnings = withContext(control) {
             val messages = mutableListOf<String>()
             val failed = mutableListOf<String>()
             val capabilities = engine.capabilities
-            capabilities.videoModes?.set(config.videoModeIndex)?.let { if (it < 0) failed += "video $it" }
-            engine.setSpeedPercent(config.speedPercent).let { if (it < 0) failed += "speed $it" }
-            engine.setVolume(config.speakerVolumePercent).let { if (it < 0) failed += "speaker $it" }
-            capabilities.soundCard?.setVolume(config.mockingboardVolumePercent)?.let { if (it < 0) failed += "Mockingboard $it" }
-            engine.setAudioMuted(config.audioMuted)
-            capabilities.keyboard?.setCapsLock(config.capsLock)
-            capabilities.border?.show(config.showBorder)
+            val settings = start.settings
+            capabilities.videoModes?.set(settings.videoModeIndex)?.let { if (it < 0) failed += "video $it" }
+            engine.setSpeedPercent(settings.speedPercent).let { if (it < 0) failed += "speed $it" }
+            engine.setVolume(settings.speakerVolumePercent).let { if (it < 0) failed += "speaker $it" }
+            capabilities.soundCard?.setVolume(settings.soundCardVolumePercent)?.let { if (it < 0) failed += "sound card $it" }
+            engine.setAudioMuted(settings.audioMuted)
+            capabilities.keyboard?.setCapsLock(settings.capsLock)
+            capabilities.border?.show(settings.showBorder)
             if (failed.isNotEmpty()) messages += "Settings failed: ${failed.joinToString()}"
 
             afterInit?.invoke(engine)?.let(messages::addAll)
@@ -218,7 +192,7 @@ class MachineController(
             // which takes WRITE PROTECT from the file. Only turned on: off
             // would undo a disk the file itself makes read-only.
             val protect = capabilities.writeProtect
-            val unprotected = config.writeProtected.mapNotNull { slot ->
+            val unprotected = start.protectedSlots.mapNotNull { slot ->
                 val result = protect?.set(slot.id, true)
                 when {
                     result == null -> "${slot.label} (this machine can't)"
@@ -235,9 +209,9 @@ class MachineController(
             messages
         }
         alive = true
-        startedWith = config.media.keys
+        startedWith = start.media.keys
         resetStartsDisks = engine.capabilities.resetStartsMedia
-        iigsRom = config.iigsRom
+        iigsRom = start.iigsRom
         // Pick up any pause change made while the thread was starting.
         applyPause()
         return StartResult.Started(warnings)

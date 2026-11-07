@@ -9,8 +9,8 @@ import android.graphics.Bitmap
  * from the render thread ([FrameSource]).
  */
 interface Engine {
-    /** Starts a machine with [config]: 0, or < 0 with the reason in [lastError]. */
-    fun start(config: MachineConfig): Int
+    /** Starts a machine as [start] says: 0, or < 0 with the reason in [lastError]. */
+    fun start(start: EngineStart): Int
     fun run()
     fun stop()
     fun setPaused(paused: Boolean)

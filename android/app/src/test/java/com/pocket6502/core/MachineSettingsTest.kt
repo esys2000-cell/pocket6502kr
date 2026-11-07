@@ -55,7 +55,7 @@ class MachineSettingsTest {
     fun tearDown() = executor.shutdown()
 
     private fun startMachine() = runBlocking {
-        machine.start(MachineConfig(emptyMap(), AppleModel.II, null, 0, 100, 50, 50, false))
+        machine.start(engineStart())
         engine.applied.clear()
     }
 
@@ -127,7 +127,7 @@ class MachineSettingsTest {
 
     @Test
     fun aNewMachineStartsWithTheBorderAsSet() = runBlocking {
-        machine.start(MachineConfig(emptyMap(), AppleModel.II, null, 0, 100, 50, 50, false, showBorder = false))
+        machine.start(engineStart(showBorder = false))
         assertTrue(engine.applied.toString(), "border false" in engine.applied)
     }
 

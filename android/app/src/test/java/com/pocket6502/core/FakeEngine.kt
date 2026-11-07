@@ -25,9 +25,9 @@ open class FakeEngine(resetStartsMedia: Boolean = true) : Engine {
 
     /** The IIgs ROM the last machine was started on. */
     var initIigsRom: IigsRom? = null
-    override fun start(config: MachineConfig): Int {
+    override fun start(start: EngineStart): Int {
         record("init")
-        initIigsRom = config.iigsRom
+        initIigsRom = start.iigsRom
         return initResult
     }
     override fun run() { record("run"); running = true }

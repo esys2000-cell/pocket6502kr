@@ -7,9 +7,10 @@ import com.pocket6502.core.AppleModel
 import com.pocket6502.core.AppleSlots
 import com.pocket6502.core.Capabilities
 import com.pocket6502.core.Engine
+import com.pocket6502.core.EngineStart
 import com.pocket6502.core.FrameSize
-import com.pocket6502.core.MachineConfig
 import com.pocket6502.core.MachineController
+import com.pocket6502.core.StartSettings
 import com.pocket6502.core.StartResult
 import com.pocket6502.input.AppleText
 import com.pocket6502.input.PasteText
@@ -60,16 +61,18 @@ class CheckMachine : AutoCloseable {
         val result = runBlocking {
             controller.exclusive {
                 controller.start(
-                    MachineConfig(
-                        media = mapOf(AppleSlots.D1.id to disk.absolutePath),
+                    EngineStart(
                         model = model,
+                        media = mapOf(AppleSlots.D1.id to disk.absolutePath),
                         romDirectory = CheckRoms.directory.absolutePath,
-                        videoModeIndex = 0,
-                        speedPercent = 100,
-                        speakerVolumePercent = 0,
-                        mockingboardVolumePercent = 0,
-                        audioMuted = true,
-                        showBorder = showBorder,
+                        settings = StartSettings(
+                            videoModeIndex = 0,
+                            speedPercent = 100,
+                            speakerVolumePercent = 0,
+                            soundCardVolumePercent = 0,
+                            audioMuted = true,
+                            showBorder = showBorder
+                        ),
                         iigsRom = CheckRoms.iigsRom(model)
                     )
                 )
