@@ -533,6 +533,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     /** SET AS PICTURE and WORDS read the screen (see [MachineScreen]). */
     val screen = MachineScreen(machine, writePicture = ::writeScreenThumbnail)
 
+    /** The running machine's frames, for the game picture ([com.pocket6502.ui.EmulatorSurfaceView]). */
+    val frames: FrameSource get() = machine.frames
+
     // --- Disk operations (see [DiskOperations]) ---
 
     /** [folderPath]: where the disk sits in the disk folder ("Games/x.dsk"), if known. */

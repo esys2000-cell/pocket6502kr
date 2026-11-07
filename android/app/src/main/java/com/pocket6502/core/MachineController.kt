@@ -91,6 +91,9 @@ class MachineController(
     fun frameSize(model: AppleModel, showBorder: Boolean): FrameSize =
         bridge.frameSizeFor(model.nativeId, showBorder)
 
+    /** The running engine's frames, for the screen. */
+    val frames = FrameSource(bridge::nativeCopyFrameToBitmap)
+
     /** A machine is running and safe to call. */
     @Volatile
     var alive = false

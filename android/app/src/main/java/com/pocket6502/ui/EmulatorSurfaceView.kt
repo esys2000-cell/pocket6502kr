@@ -21,7 +21,7 @@ import androidx.compose.ui.platform.LocalContext
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
-import com.pocket6502.core.EngineBridge
+import com.pocket6502.core.FrameSource
 import com.pocket6502.core.Pocket6502Constants
 
 /** The shader the renderer draws with, and its settings' uniform values. */
@@ -31,7 +31,8 @@ internal class ActiveShader(val id: String, val values: FloatArray) {
     }
 }
 
-class EmulatorSurfaceState {
+/** [frames]: the running machine's pictures, fetched on the render thread. */
+class EmulatorSurfaceState(internal val frames: FrameSource) {
     internal val running = AtomicBoolean(false)
     internal val nativeReady = AtomicBoolean(false)
     internal val loopActive = AtomicBoolean(false)
@@ -65,8 +66,8 @@ class EmulatorSurfaceState {
 }
 
 @Composable
-fun rememberEmulatorSurfaceState(): EmulatorSurfaceState {
-    return remember { EmulatorSurfaceState() }
+fun rememberEmulatorSurfaceState(frames: FrameSource): EmulatorSurfaceState {
+    return remember(frames) { EmulatorSurfaceState(frames) }
 }
 
 @Composable
@@ -269,7 +270,7 @@ private class VsyncRenderer(
             Pocket6502Constants.VIEWPORT_WIDTH, Pocket6502Constants.VIEWPORT_HEIGHT
         )
         var packed = try {
-            EngineBridge.nativeCopyFrameToBitmap(bmp, force)
+            state.frames.copyFrame(bmp, force)
         } catch (_: Exception) { 0 }
         if (packed < 0) {
             // Frame size differs from the bitmap: recreate at the reported size, retry once.
@@ -279,7 +280,7 @@ private class VsyncRenderer(
             if (w <= 0 || h <= 0) return false
             bmp = newFrameBitmap(w, h)
             packed = try {
-                EngineBridge.nativeCopyFrameToBitmap(bmp, true)
+                state.frames.copyFrame(bmp, true)
             } catch (_: Exception) { 0 }
         }
         if (packed <= 0) return false

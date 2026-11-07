@@ -59,7 +59,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     LaunchedEffect(Unit) { AsimovFeature.cleanupTemporaryFiles(context) }
 
     // The game's picture: the splash until the machine starts, then its frames and shader.
-    val surfaceState = rememberEmulatorSurfaceState()
+    val surfaceState = rememberEmulatorSurfaceState(emulator.frames)
     LaunchedEffect(Unit) {
         surfaceState.setSplash(createSplashBitmap(context.resources, R.drawable.splash))
     }
