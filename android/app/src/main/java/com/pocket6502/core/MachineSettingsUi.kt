@@ -21,7 +21,7 @@ class MachineSettingsUi(
      */
     fun useModel(model: AppleModel) {
         store.appleModelId = model.nativeId
-        if (model.isAppleII) store.appleIIModel = model
+        store.setLastModel(model)
         settings.rejectedSpeedPresets(model).takeIf { it.isNotEmpty() }?.let { rejected ->
             log.warn(
                 "${model.label} speed presets $rejected are outside its engine's " +

@@ -148,7 +148,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             speakerVolumePercent = prefs.speakerVolumePercent,
             mockingboardVolumePercent = prefs.mockingboardVolumePercent,
             appleModel = AppleModel.fromNativeIdOrDefault(prefs.appleModelId),
-            appleIIModel = prefs.appleIIModel,
+            appleIIModel = AppleModel.appleII(prefs.lastModelId(AppleModel.APPLE_II_GROUP), prefs.appleModelId),
             videoMode = VideoMode.fromIndexOrDefault(prefs.videoModeIndex),
             showBorder = prefs.showBorder,
             videoShader = ShaderCatalog.byIdOrOff(prefs.videoShaderId),

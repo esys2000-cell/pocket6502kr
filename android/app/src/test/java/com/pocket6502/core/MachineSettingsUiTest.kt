@@ -23,7 +23,10 @@ class MachineSettingsUiTest {
         override var videoModeIndex = 0
         override var showBorder = true
         override var appleModelId = AppleModel.DEFAULT.nativeId
-        override var appleIIModel = AppleModel.DEFAULT
+        /** The models kept as their group's last used, in order. */
+        val keptModels = mutableListOf<MachineModel>()
+        override fun lastModelId(group: ModelGroup): Int? = keptModels.lastOrNull { it.group == group }?.storedId
+        override fun setLastModel(model: MachineModel) { keptModels += model }
         override var videoShaderId = ShaderCatalog.OFF.id
         val shaderSettings = mutableMapOf<String, Int>()
         override fun setShaderSettingPercent(key: String, percent: Int) { shaderSettings[key] = percent }
@@ -41,10 +44,10 @@ class MachineSettingsUiTest {
         settings.useModel(AppleModel.IIGS)
         assertEquals(AppleModel.IIGS, ui.current.appleModel)
         assertEquals(AppleModel.IIGS.nativeId, store.appleModelId)
-        assertEquals("the IIgs isn't the Apple II games' machine", AppleModel.DEFAULT, store.appleIIModel)
+        assertEquals(listOf<MachineModel>(AppleModel.IIGS), store.keptModels)
         assertEquals(AppleModel.IIGS.speeds.presets.last(), ui.current.speedPercent)
         settings.useModel(appleII)
-        assertEquals(appleII, store.appleIIModel)
+        assertEquals(appleII.storedId, store.lastModelId(AppleModel.APPLE_II_GROUP))
         assertEquals(appleII, ui.current.appleIIModel)
     }
 

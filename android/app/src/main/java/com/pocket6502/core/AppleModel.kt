@@ -4,17 +4,17 @@ import com.pocket6502.input.AppleKeyboardFamily
 
 enum class AppleModel(
     val nativeId: Int,
-    val label: String,
+    override val label: String,
     val keyboardFamily: AppleKeyboardFamily,
     /** SYS → SPEED's choices and the setting that keeps this machine's pick. */
-    val speeds: MachineSpeeds = AppleSpeeds.II,
+    override val speeds: MachineSpeeds = AppleSpeeds.II,
     /** How it has a Mockingboard in slot 4 (SYS → AUDIO). */
     val mockingboard: Mockingboard = Mockingboard.ALWAYS,
     /** AppleWin's CRT colour modes ([VideoMode]): VIEW → VIDEO. The shaders work on every model. */
     val hasVideoModes: Boolean = true,
     /** A border round the screen, in the colour the program sets: VIEW → BORDER shows or hides it. */
     val hasBorder: Boolean = false
-) {
+) : MachineModel {
     II(0, "II", AppleKeyboardFamily.APPLE_II),
     II_PLUS(1, "II Plus", AppleKeyboardFamily.APPLE_II),
     IIE_ORIGINAL(2, "IIe Original", AppleKeyboardFamily.APPLE_IIE),
@@ -45,16 +45,35 @@ enum class AppleModel(
         CONTROL_PANEL
     }
 
+    override val storedId: Int get() = nativeId
+
+    override val slots: List<MediaSlot> get() = AppleSlots.ALL
+
+    override val group: ModelGroup get() = if (this == IIGS) IIGS_GROUP else APPLE_II_GROUP
+
     /** One of the Apple II models AppleWin runs (II, II Plus, IIe), not the IIgs. */
-    val isAppleII: Boolean get() = this != IIGS
+    val isAppleII: Boolean get() = group == APPLE_II_GROUP
 
     companion object {
+        /** The II, II Plus and IIe: Apple II games start on the one last used, even from the IIgs. */
+        val APPLE_II_GROUP = ModelGroup("apple_ii", settingKey = "apple_ii_model")
+        val IIGS_GROUP = ModelGroup("apple_iigs", settingKey = null)
+
         fun fromNativeId(id: Int): AppleModel? = entries.find { it.nativeId == id }
 
         fun fromNativeIdOrDefault(id: Int): AppleModel =
             fromNativeId(id) ?: DEFAULT
 
         val DEFAULT = IIE_ENHANCED
+
+        /**
+         * The II / IIe in use or last used: [kept] (the group's kept model), else
+         * [current] if it's a II / IIe (before one was kept), else [DEFAULT].
+         */
+        fun appleII(kept: Int?, current: Int): AppleModel =
+            kept?.let(::fromNativeId)?.takeIf { it.isAppleII }
+                ?: fromNativeId(current)?.takeIf { it.isAppleII }
+                ?: DEFAULT
 
         /**
          * The machine BOOT starts a library game on: the machine follows the

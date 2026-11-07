@@ -1,0 +1,20 @@
+package com.pocket6502.core
+
+/** A machine the app runs, as the shared code sees it. The Apple machines are [AppleModel]. */
+interface MachineModel {
+    /** Kept in settings and saves. Unique within the app; never reused. */
+    val storedId: Int
+    /** "IIe Enhanced". */
+    val label: String
+    val speeds: MachineSpeeds
+    /** Its drives, in the order the screens list them. */
+    val slots: List<MediaSlot>
+    val group: ModelGroup
+}
+
+/**
+ * Models a game chooses between by the one last used: BOOT starts an Apple
+ * II game on the II or IIe last used. [settingKey] keeps that model; null
+ * for a group of one, which has nothing to remember.
+ */
+class ModelGroup(val id: String, val settingKey: String?)

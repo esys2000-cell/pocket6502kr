@@ -85,7 +85,7 @@ class MachineController(
      * (jni_lifecycle.cpp from AppleWin's SPEED_MAX; kegs_machine.h); they
      * never change, and asking needs no machine running.
      */
-    fun speedLimits(model: AppleModel): IntRange = bridge.speedLimitsFor(model.nativeId)
+    fun speedLimits(model: MachineModel): IntRange = bridge.speedLimitsFor(model.storedId)
 
     /** The frames [model]'s engine draws (the picture's shape), with or without its border; no machine needed, like [speedLimits]. */
     fun frameSize(model: AppleModel, showBorder: Boolean): FrameSize =

@@ -11,10 +11,12 @@ interface MachineSettingsStore {
     var videoModeIndex: Int
     /** VIEW → BORDER: the IIgs's border shown (true, the default) or hidden. */
     var showBorder: Boolean
-    /** The machine last chosen ([AppleModel.nativeId]). */
+    /** The machine last chosen ([MachineModel.storedId]). */
     var appleModelId: Int
-    /** The II / IIe last used: Apple II games start on it while the IIgs is current. */
-    var appleIIModel: AppleModel
+    /** [group]'s model last used ([MachineModel.storedId]); null before one was kept. */
+    fun lastModelId(group: ModelGroup): Int?
+    /** Keeps [model] as its group's last used (a group of one keeps nothing). */
+    fun setLastModel(model: MachineModel)
     var videoShaderId: String
     /** A shader setting's slider value, keyed by [ShaderCatalog.settingKey]. */
     fun setShaderSettingPercent(key: String, percent: Int)
@@ -38,20 +40,20 @@ class MachineSettings(
     }
 
     /** [model]'s speed presets its engine can run: what the speed menu offers. */
-    fun speedPresets(model: AppleModel): List<Int> =
+    fun speedPresets(model: MachineModel): List<Int> =
         model.speeds.presets.filter { it in machine.speedLimits(model) }
 
     /** [model]'s presets left out of [speedPresets]: a mistake in the list, worth a warning. */
-    fun rejectedSpeedPresets(model: AppleModel): List<Int> =
+    fun rejectedSpeedPresets(model: MachineModel): List<Int> =
         model.speeds.presets - speedPresets(model).toSet()
 
     /** [model]'s fastest set speed (3.9X on the II/IIe, 8 MHz on the IIgs): pasting runs at this. */
-    fun fastestSpeedPercent(model: AppleModel): Int = machine.speedLimits(model).last
+    fun fastestSpeedPercent(model: MachineModel): Int = machine.speedLimits(model).last
 
     /** [model]'s kept speed (each machine has its own; see [MachineSpeeds]). */
-    fun speedPercent(model: AppleModel): Int = store.speedPercent(model.speeds)
+    fun speedPercent(model: MachineModel): Int = store.speedPercent(model.speeds)
 
-    fun speed(model: AppleModel, percent: Int): Change =
+    fun speed(model: MachineModel, percent: Int): Change =
         apply("Speed change failed", { nativeSetSpeedPercent(percent) }) {
             store.setSpeedPercent(model.speeds, percent)
         }
