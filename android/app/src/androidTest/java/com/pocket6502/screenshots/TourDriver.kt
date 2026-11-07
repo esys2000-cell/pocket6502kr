@@ -17,6 +17,7 @@ import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
+import com.pocket6502.core.AppleModel
 import com.pocket6502.core.EmulatorViewModel
 import com.pocket6502.core.InputSelection
 import com.pocket6502.core.MachineSpeeds
@@ -28,6 +29,7 @@ import com.pocket6502.disk.library.LibraryStore
 import com.pocket6502.core.SaveStateDisks
 import com.pocket6502.ui.MainActivity
 import com.pocket6502.input.AppleKeyboardFamily
+import com.pocket6502.input.FullKeyboardOpacity
 import com.pocket6502.words.AppleTextScreen
 import com.pocket6502.words.WordListChoice
 import kotlinx.coroutines.runBlocking
@@ -68,7 +70,10 @@ class TourDriver(val shotsDir: File) {
     fun launch(settings: PreferencesManager.() -> Unit = {}) {
         close()
         prefs.apply {
+            // A IIgs scene's model doesn't carry into the next; BOOT picks the game's machine anyway.
+            appleModelId = AppleModel.DEFAULT.nativeId
             inputSelection = InputSelection.FIRST_LAUNCH.chooseSplit()
+            fullKeyboardOpacityPercent = FullKeyboardOpacity.DEFAULT
             videoShaderId = "off"
             setSpeedPercent(MachineSpeeds.APPLE_II, MachineSpeeds.STOCK_PERCENT)
             setSpeedPercent(MachineSpeeds.APPLE_IIGS, MachineSpeeds.STOCK_PERCENT)
@@ -382,11 +387,26 @@ class TourDriver(val shotsDir: File) {
     }
 
     /**
-     * Opens the page of the card whose title contains [title]: searched for,
-     * then tapped. A title with a subtitle (*A Question of Scruples*, *4am
-     * crack*) shows on two lines, so give the line to tap as [shown].
+     * Opens the subfolder [name] of the disk folder: its card in the grid
+     * (📁 and the name), shown while nothing is searched for. Each folder has
+     * its own cards, and the library opens on the disk folder at each launch.
      */
-    fun openTitle(title: String, shown: String = title) {
+    fun openFolder(name: String) {
+        openLibrary()
+        val card = find(By.clickable(true).hasDescendant(By.text("📁")).hasDescendant(By.text(name)))
+            ?: throw TourError("no folder \"$name\" in the library (on screen: ${textsOnScreen()})")
+        card.click()
+        settle(STEP_MS)
+    }
+
+    /**
+     * Opens the page of the card whose title contains [title]: searched for
+     * (in the subfolder [folder] if given), then tapped. A title with a
+     * subtitle (*A Question of Scruples*, *4am crack*) shows on two lines, so
+     * give the line to tap as [shown].
+     */
+    fun openTitle(title: String, shown: String = title, folder: String? = null) {
+        folder?.let(::openFolder)
         openLibrary(search = title)
         // Any case, like SEARCH itself. Only the cards, right of the drives: a
         // disk in a drive shows its file name there, which can match too.
@@ -408,9 +428,9 @@ class TourDriver(val shotsDir: File) {
         settle(STEP_MS)
     }
 
-    /** BOOTs [title] from its page and waits [waitMs] for the game to get going. */
-    fun boot(title: String, waitMs: Long) {
-        openTitle(title)
+    /** BOOTs [title] (in the subfolder [folder] if given) from its page and waits [waitMs] for the game to get going. */
+    fun boot(title: String, waitMs: Long, folder: String? = null) {
+        openTitle(title, folder = folder)
         tap("▶ BOOT")
         // Several disks and no saved start: BOOT asks which. The first is the catalog's pick.
         if (bootAsks(SHORT_TIMEOUT_MS)) tapFirstChoice()
