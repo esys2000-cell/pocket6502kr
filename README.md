@@ -126,14 +126,18 @@ See [LICENSE](LICENSE) for the full text.
 ## Source code
 
 The complete source code of every Pocket6502 release (what GPLv3 calls the
-Corresponding Source) is this repository at that release's tag, plus the
-two emulators below at the exact versions listed. Our changes to them are
-files in this repository that replace or wrap theirs; the emulators'
-own files are used unmodified.
+Corresponding Source) is this repository at the commit that release was
+built from, plus the two emulators below at the exact versions listed. Our
+changes to them are files in this repository that replace or wrap theirs;
+the emulators' own files are used unmodified.
+
+| Release | Built from commit |
+|---|---|
+| 0.9.0 (versionCode 28) | `2cee53de22bdd02140c5e6b739014e6d19f51b10` |
 
 | Part | Version | Where |
 |---|---|---|
-| Pocket6502 (app, Android glue, build scripts) | the release's git tag | this repository |
+| Pocket6502 (app, Android glue, build scripts) | the release's commit, in the table above | this repository |
 | AppleWin (audetto's Linux port) | commit `94f73487a719552a0b9145966d23338b25b09d05` | [github.com/audetto/AppleWin](https://github.com/audetto/AppleWin), checked out as `AppleWin-audetto/` |
 | KEGS | 1.38, `kegs.1.38.zip`, sha256 `d54c04cef80cc2d0dbd605210130047c03c5c2a89edc13745b74d16aa97d97ff` | [kegs.sourceforge.net](https://kegs.sourceforge.net/), unpacked as `KEGS/` |
 
