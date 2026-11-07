@@ -138,8 +138,13 @@ the emulators' own files are used unmodified.
 | Part | Version | Where |
 |---|---|---|
 | Pocket6502 (app, Android glue, build scripts) | the release's commit, in the table above | this repository |
-| AppleWin (audetto's Linux port) | commit `94f73487a719552a0b9145966d23338b25b09d05` | [github.com/audetto/AppleWin](https://github.com/audetto/AppleWin), checked out as `AppleWin-audetto/` |
+| AppleWin (audetto's Linux port) | commit `2045a52d89363005476e670e45df048655edccf7` | [github.com/audetto/AppleWin](https://github.com/audetto/AppleWin), checked out as `AppleWin-audetto/` |
 | KEGS | 1.38, `kegs.1.38.zip`, sha256 `d54c04cef80cc2d0dbd605210130047c03c5c2a89edc13745b74d16aa97d97ff` | [kegs.sourceforge.net](https://kegs.sourceforge.net/), unpacked as `KEGS/` |
+
+0.9.0 was built from a local AppleWin checkout one commit past `2045a52d`.
+That commit changes only `source/frontends/sdl/sdlframe.cpp`, AppleWin's
+desktop front end, which the Android build doesn't compile, so building
+from `2045a52d` gives the same app.
 
 To build: clone this repository, check out AppleWin at the commit above
 into `AppleWin-audetto/`, unzip KEGS into `KEGS/` (so `KEGS/src` exists),
