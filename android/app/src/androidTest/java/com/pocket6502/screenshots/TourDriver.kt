@@ -262,6 +262,13 @@ class TourDriver(val shotsDir: File) {
         settle(settleMs)
     }
 
+    /** The lowest control showing exactly [text]: a dialog's button under a title of the same word (PASTE). */
+    fun tapButton(text: String) {
+        find(By.text(text)) ?: throw TourError("no \"$text\" on screen (on screen: ${textsOnScreen()})")
+        findAllNow(By.text(text)).maxByOrNull { it.visibleBounds.top }?.click()
+        settle(STEP_MS)
+    }
+
     /** Scrolls the list holding [inList] (e.g. a dialog's first row) until [text] shows, then taps it. */
     fun scrollToAndTap(text: String, inList: String) {
         val list = findAllNow(By.scrollable(true).hasDescendant(By.textStartsWith(inList)))
@@ -322,6 +329,35 @@ class TourDriver(val shotsDir: File) {
             settle(POLL_MS)
         }
         throw TourError("\"$text\" never showed on the Apple's screen")
+    }
+
+    /** Waits until a line of the Apple's text screen is exactly [line] (spaces round it aside): BASIC's answer, not the command. */
+    fun waitForAppleLine(line: String, timeoutMs: Long) =
+        waitForAppleScreen("a line \"$line\"", timeoutMs) { lines -> lines.any { it.trim() == line } }
+
+    /** Waits until the Apple's text screen's lines satisfy [ready]; the error shows the screen as it was. */
+    fun waitForAppleScreen(what: String, timeoutMs: Long, ready: (List<String>) -> Boolean) {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        var last: List<String>? = null
+        while (System.currentTimeMillis() < deadline) {
+            last = appleText()?.lines()
+            if (last != null && ready(last)) return
+            settle(POLL_MS)
+        }
+        throw TourError("no $what on the Apple's screen:\n${last?.joinToString("\n") { it.trimEnd() } ?: "(no text)"}")
+    }
+
+    /** Types [text] (letters, digits, spaces) and RETURN on a hardware keyboard, as one plugged into the phone. */
+    fun typeOnHardwareKeyboard(text: String) {
+        for (c in text) {
+            val code = when (c) {
+                ' ' -> KeyEvent.KEYCODE_SPACE
+                in 'A'..'Z', in 'a'..'z', in '0'..'9' -> KeyEvent.keyCodeFromString("KEYCODE_${c.uppercaseChar()}")
+                else -> throw TourError("no hardware key for '$c'")
+            }
+            device.pressKeyCode(code)
+        }
+        pressReturn()
     }
 
     /**
