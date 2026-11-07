@@ -45,6 +45,23 @@ class DiskOperationsTest {
     }
 
     @Test
+    fun aDiskAlreadyInTheOtherDriveMovesOverWithWhatTheGameWroteToIt() = runBlocking {
+        startMachine()
+        val game = userFile("Game.po")
+        drives.insert(DRIVE_1, "System.po")
+        drives.insert(DRIVE_2, "Game.po")
+        assertTrue(disks.insert(game, null, DRIVE_1, null))
+        // D2's copy is saved before the file is read again, so D1's copy has its writes.
+        assertEquals(
+            listOf("writeBack 2", "eject 2", "stage 1 Game.po", "writeBack 1", "mount 1 Game.po"),
+            drives.log
+        )
+        assertEquals(listOf("eject 2", "eject 1", "insert 1"), bridge.calls)
+        assertEquals("Game.po", drives.fileName(DRIVE_1))
+        assertFalse(drives.hasDisk(DRIVE_2))
+    }
+
+    @Test
     fun aDiskGoneFromTheFolderLeavesTheDriveAsItWas() = runBlocking {
         drives.insert(DRIVE_1, "Side A.dsk")
         assertFalse(disks.insert("content://games/Gone.dsk", null, DRIVE_1, null))

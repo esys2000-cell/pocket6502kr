@@ -26,6 +26,11 @@ class DiskOperations(
      * can't be (renamed, moved or deleted outside the app), the drive keeps
      * its disk and a running game carries on. Returns true if it went in.
      * [folderPath]: where the disk sits in the disk folder ("Games/x.dsk"), if known.
+     *
+     * A disk is in one drive at most: two working copies of one file would
+     * each write back over the other's saves. So a disk already in another
+     * drive comes out of it first, what the game wrote to it saved, and the
+     * new copy is read with those writes.
      */
     suspend fun insert(uri: String, name: String?, drive: Int, folderPath: String?): Boolean {
         val fileName = name ?: drives.fileNameOf(uri) ?: "disk.dsk"
@@ -41,6 +46,7 @@ class DiskOperations(
                 return false
             }
         }
+        DiskSlotManager.DRIVES.filter { it != drive && drives.sourceUri(it) == uri }.forEach { eject(it) }
         // Read the new disk before touching the drive.
         val staged = try {
             withContext(io) { drives.stage(uri, drive, fileName) }
