@@ -1,5 +1,6 @@
 package com.pocket6502.disk
 
+import com.pocket6502.core.RomChoice
 import android.content.Context
 import android.content.SharedPreferences
 import com.pocket6502.core.SlotId

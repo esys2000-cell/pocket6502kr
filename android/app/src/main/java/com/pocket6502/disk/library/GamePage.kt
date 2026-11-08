@@ -1,5 +1,6 @@
 package com.pocket6502.disk.library
 
+import com.pocket6502.core.RomChoice
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -21,7 +22,6 @@ import com.pocket6502.hints.hintTarget
 import com.pocket6502.disk.DriveContents
 import com.pocket6502.disk.RunningGame
 import com.pocket6502.disk.taking
-import com.pocket6502.roms.RomChoice
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable

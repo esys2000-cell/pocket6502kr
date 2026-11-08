@@ -1,5 +1,6 @@
 package com.pocket6502.check
 
+import com.pocket6502.core.RomChoice
 import android.content.Context
 import android.os.ParcelFileDescriptor
 import androidx.test.ext.junit.runners.AndroidJUnit4

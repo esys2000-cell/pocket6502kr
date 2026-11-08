@@ -1,5 +1,6 @@
 package com.pocket6502.disk.library
 
+import com.pocket6502.core.RomChoice
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -33,7 +34,6 @@ import kotlinx.coroutines.launch
 import com.pocket6502.disk.DriveContents
 import com.pocket6502.disk.RunningGame
 import com.pocket6502.disk.holding
-import com.pocket6502.roms.RomChoice
 
 /** What the grid and game page ask the app to do. */
 class LibraryActions(

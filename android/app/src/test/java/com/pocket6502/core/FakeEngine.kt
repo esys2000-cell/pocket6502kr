@@ -1,7 +1,6 @@
 package com.pocket6502.core
 
 import android.graphics.Bitmap
-import com.pocket6502.roms.RomChoice
 import com.pocket6502.words.TextGrid
 
 /**

@@ -1,8 +1,8 @@
 package com.pocket6502.disk.library
 
+import com.pocket6502.core.RomChoice
 import com.pocket6502.core.ModelGroup
 import com.pocket6502.disk.DiskSetMatcher
-import com.pocket6502.roms.RomChoice
 
 /** One disk row of a game: a file in the folder, or a catalog disk that isn't there. */
 data class LibraryDisk(

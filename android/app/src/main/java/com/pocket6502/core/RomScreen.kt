@@ -1,6 +1,5 @@
 package com.pocket6502.core
 
-import com.pocket6502.roms.RomChoice
 import com.pocket6502.roms.RomCatalog
 import com.pocket6502.roms.RomStatus
 
@@ -23,17 +22,24 @@ class RomScreen(
 ) : BootRoms {
     private val setup = RomSetup(source, catalog)
 
-    override fun missing(modelId: Int, withMedia: Set<SlotId>, choice: RomChoice?): List<RomStatus> =
-        setup.missingFor(modelId, withMedia, choice)
+    /** The ROMs [model] needs with media in [withMedia] that aren't there (see [BootRoms.ensure]). */
+    fun missing(model: MachineModel, withMedia: Set<SlotId>, choice: RomChoice? = null): List<RomStatus> =
+        setup.missingFor(model.storedId, withMedia, choice)
 
-    override fun needsFirmware(modelId: Int, slot: SlotId): Boolean = slot.number in catalog.firmwareSlots(modelId)
+    override fun ensure(model: MachineModel, withMedia: Set<SlotId>, choice: RomChoice?, why: String): Boolean {
+        val missing = missing(model, withMedia, choice)
+        if (missing.isNotEmpty()) show(RomSetup.missingMessage(why, missing))
+        return missing.isEmpty()
+    }
 
-    override fun choicesFor(modelId: Int): List<RomChoice> = catalog.choicesFor(modelId)
+    override fun needsFirmware(model: MachineModel, slot: SlotId): Boolean = slot.number in catalog.firmwareSlots(model.storedId)
 
-    override fun autoChoice(modelId: Int): RomChoice? = catalog.autoChoice(modelId, source.statuses())
+    override fun choicesFor(model: MachineModel): List<RomChoice> = catalog.choicesFor(model.storedId)
 
-    override fun directoryFor(modelId: Int): String? =
-        if (catalog.allBuiltIn(modelId, catalog.firmwareSlots(modelId), source.bundled)) null else files.directory
+    override fun autoChoice(model: MachineModel): RomChoice? = catalog.autoChoice(model.storedId, source.statuses())
+
+    override fun directoryFor(model: MachineModel): String? =
+        if (catalog.allBuiltIn(model.storedId, catalog.firmwareSlots(model.storedId), source.bundled)) null else files.directory
 
     override fun showSetup(message: String) = show(message)
 
@@ -51,9 +57,9 @@ class RomScreen(
         ui.update { it.copy(romStatuses = source.statuses()) }
     }
 
-    /** At app start: opens the ROM screen if [modelId] can't boot without ROMs set up. */
-    fun showIfMissing(modelId: Int) {
-        if (missing(modelId, withMedia = emptySet()).isEmpty()) return
+    /** At app start: opens the ROM screen if [model] can't boot without ROMs set up. */
+    fun showIfMissing(model: MachineModel) {
+        if (missing(model, withMedia = emptySet()).isEmpty()) return
         ui.update { it.copy(
             romSetupMessage = "ROM setup is required before this model can boot.",
             showRomSetup = true
@@ -86,9 +92,10 @@ class RomScreen(
 
     /**
      * Re-imports the ROMs from the user's ROM folder before a boot and shows
-     * the outcome; whether booting [modelId] can go ahead (see [RomSetup.beforeBoot]).
+     * the outcome; whether booting [model] can go ahead (see [RomSetup.beforeBoot]).
      */
-    override suspend fun beforeBoot(modelId: Int, withMedia: Set<SlotId>): RomSetup.BootCheck {
+    override suspend fun beforeBoot(model: MachineModel, withMedia: Set<SlotId>): RomCheck {
+        val modelId = model.storedId
         val reimport: (suspend () -> List<RomStatus>)? =
             ui.current.romFolder?.let { folder -> suspend { files.importFolder(folder) } }
         val rescanning = reimport != null && !catalog.allBuiltIn(modelId, withMedia.numbers(), source.bundled)
@@ -104,6 +111,6 @@ class RomScreen(
             showRomSetup = s.showRomSetup || check.showSetup != null,
             romSetupBusy = if (rescanning) false else s.romSetupBusy
         ) }
-        return check
+        return RomCheck(check.canBoot, check.warning)
     }
 }

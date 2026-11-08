@@ -53,13 +53,9 @@ class DiskOperations(
             ui.report("Unsupported: $fileName")
             return null
         }
-        if (roms.needsFirmware(model.storedId, drive)) {
-            val missing = roms.missing(model.storedId, withMedia = setOf(drive))
-            if (missing.isNotEmpty()) {
-                roms.showSetup(RomSetup.missingMessage("The ${drives.slot(drive).label} drive requires: ", missing))
-                return null
-            }
-        }
+        val firmwareThere = !roms.needsFirmware(model, drive) ||
+            roms.ensure(model, setOf(drive), choice = null, why = "The ${drives.slot(drive).label} drive requires: ")
+        if (!firmwareThere) return null
         drives.slots.map { it.id }.filter { it != drive && drives.sourceUri(it) == uri }.forEach { eject(it) }
         return try {
             ReadDisk(fileName, drive, withContext(io) { drives.stage(uri, drive, fileName) })

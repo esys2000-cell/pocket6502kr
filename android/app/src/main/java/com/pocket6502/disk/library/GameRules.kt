@@ -1,7 +1,7 @@
 package com.pocket6502.disk.library
 
+import com.pocket6502.core.RomChoice
 import com.pocket6502.core.ModelGroup
-import com.pocket6502.roms.RomChoice
 import java.io.InputStream
 import java.nio.channels.FileChannel
 

@@ -7,7 +7,6 @@ import com.pocket6502.disk.library.GameRules
 import com.pocket6502.disk.library.LibraryStore
 import com.pocket6502.disk.library.ProgramReader
 import com.pocket6502.disk.library.StartFile
-import com.pocket6502.roms.RomChoice
 import java.io.InputStream
 import java.nio.channels.FileChannel
 

@@ -1,9 +1,9 @@
 package com.pocket6502.check
 
+import com.pocket6502.core.RomChoice
 import androidx.test.platform.app.InstrumentationRegistry
 import com.pocket6502.core.AppleModel
 import com.pocket6502.core.AppleRoms
-import com.pocket6502.roms.RomChoice
 import com.pocket6502.roms.RomRepository
 import com.pocket6502.roms.RomValidationState
 import org.junit.Assume.assumeTrue

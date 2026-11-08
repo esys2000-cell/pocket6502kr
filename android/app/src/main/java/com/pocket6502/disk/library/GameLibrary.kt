@@ -1,5 +1,6 @@
 package com.pocket6502.disk.library
 
+import com.pocket6502.core.RomChoice
 import android.content.Context
 import android.net.Uri
 import androidx.compose.runtime.getValue
@@ -7,7 +8,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.pocket6502.core.ModelGroup
 import com.pocket6502.disk.DiskFormats
-import com.pocket6502.roms.RomChoice
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job

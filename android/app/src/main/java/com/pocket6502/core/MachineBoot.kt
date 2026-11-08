@@ -2,7 +2,6 @@ package com.pocket6502.core
 
 import com.pocket6502.disk.GameBookmark
 import com.pocket6502.disk.RunningGame
-import com.pocket6502.roms.RomChoice
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -92,7 +91,7 @@ class MachineBoot(
      * there needs some (the hard disk's controller); what it found is shown.
      */
     suspend fun refreshFirmware(slot: SlotId) {
-        val model = ui.current.model.storedId
+        val model = ui.current.model
         if (!roms.needsFirmware(model, slot)) return
         roms.beforeBoot(model, setOf(slot)).warning?.let(ui::report)
     }
@@ -103,7 +102,7 @@ class MachineBoot(
      * stop it.
      */
     suspend fun withRoms(start: suspend () -> List<String>): List<String>? {
-        val romSync = roms.beforeBoot(ui.current.model.storedId, slotsWithMedia())
+        val romSync = roms.beforeBoot(ui.current.model, slotsWithMedia())
         if (!romSync.canBoot) return null
         return listOfNotNull(romSync.warning) + start()
     }
@@ -188,12 +187,12 @@ class MachineBoot(
             ui.update { it.copy(emuRunning = false) }
             return emptyList()
         }
-        val startRom = chosen ?: roms.autoChoice(model.storedId)
+        val startRom = chosen ?: roms.autoChoice(model)
         val current = ui.current
         val start = EngineStart(
             model = model,
             media = drives.slots.mapNotNull { slot -> drives.workingCopy(slot.id)?.let { slot.id to it.absolutePath } }.toMap(),
-            romDirectory = roms.directoryFor(model.storedId),
+            romDirectory = roms.directoryFor(model),
             settings = StartSettings(
                 videoModeIndex = current.videoMode.index,
                 speedPercent = current.speedPercent,
@@ -245,7 +244,7 @@ class MachineBoot(
 
     /** [model]'s ROMs, checked as [switchModel] does; null, with ROM setup open, when they aren't there. */
     private suspend fun checkModel(model: MachineModel, withMedia: Set<SlotId>, romChoice: RomChoice?): ModelSwitch? {
-        val romSync = roms.beforeBoot(model.storedId, withMedia)
+        val romSync = roms.beforeBoot(model, withMedia)
         if (!romSync.canBoot) return null
         if (!hasRoms(model, withMedia, romChoice, "The ${model.label} requires: ")) return null
         return ModelSwitch(model, romSync.warning)
@@ -258,20 +257,15 @@ class MachineBoot(
 
     /** [choice] if it's one of [model]'s alternatives ([BootRoms.choicesFor]); else null. */
     private fun ownChoice(model: MachineModel, choice: RomChoice?): RomChoice? =
-        choice?.takeIf { it in roms.choicesFor(model.storedId) }
+        choice?.takeIf { it in roms.choicesFor(model) }
 
     /**
      * Whether [model]'s ROMs are there to start it ([romChoice]: the one
      * alternative the game needs; null: any). If not, ROM setup opens with
      * [prefix] and what's missing, or says which ROM the game runs on.
      */
-    private fun hasRoms(model: MachineModel, withMedia: Set<SlotId>, romChoice: RomChoice?, prefix: String): Boolean {
-        val missing = roms.missing(model.storedId, withMedia, romChoice)
-        if (missing.isEmpty()) return true
-        val why = if (romChoice != null) "This game runs on ${romChoice.title}. Missing: " else prefix
-        roms.showSetup(RomSetup.missingMessage(why, missing))
-        return false
-    }
+    private fun hasRoms(model: MachineModel, withMedia: Set<SlotId>, romChoice: RomChoice?, prefix: String): Boolean =
+        roms.ensure(model, withMedia, romChoice, if (romChoice != null) "This game runs on ${romChoice.title}. Missing: " else prefix)
 
     /**
      * BOOT a game: puts the disk in D1 (or the hard disk), takes out disks of

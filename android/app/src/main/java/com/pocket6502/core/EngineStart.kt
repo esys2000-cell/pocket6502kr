@@ -1,6 +1,5 @@
 package com.pocket6502.core
 
-import com.pocket6502.roms.RomChoice
 
 /** What [Engine.start] starts: a model, its media and settings. */
 class EngineStart(

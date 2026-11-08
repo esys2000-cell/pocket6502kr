@@ -1,6 +1,5 @@
 package com.pocket6502.core
 
-import com.pocket6502.roms.RomChoice
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock

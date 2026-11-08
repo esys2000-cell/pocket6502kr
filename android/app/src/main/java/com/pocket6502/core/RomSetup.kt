@@ -1,6 +1,5 @@
 package com.pocket6502.core
 
-import com.pocket6502.roms.RomChoice
 import com.pocket6502.roms.RomCatalog
 import com.pocket6502.roms.RomFolderEmptyException
 import com.pocket6502.roms.RomStatus
@@ -18,31 +17,6 @@ interface RomSource {
      */
     fun missingFor(modelId: Int, withMedia: Set<SlotId>, choice: RomChoice? = null): List<RomStatus>
     fun statuses(): List<RomStatus>
-}
-
-/** The ROM side of a boot ([RomSetup] and the ROM screen in the app; a fake in tests). */
-interface BootRoms {
-    /**
-     * Re-imports the ROMs from the user's ROM folder and shows the outcome;
-     * whether booting [modelId] with media in [withMedia] can go ahead (see [RomSetup.beforeBoot]).
-     */
-    suspend fun beforeBoot(modelId: Int, withMedia: Set<SlotId>): RomSetup.BootCheck
-    /**
-     * The ROMs [modelId] needs with media in [withMedia] that aren't there.
-     * Of its alternatives any one will do, unless [choice] says which one
-     * this start needs.
-     */
-    fun missing(modelId: Int, withMedia: Set<SlotId>, choice: RomChoice? = null): List<RomStatus>
-    /** Media in [slot] makes [modelId] need firmware of its own ([RomCatalog.firmwareSlots]). */
-    fun needsFirmware(modelId: Int, slot: SlotId): Boolean
-    /** The alternatives [modelId] can start on ([RomCatalog.choicesFor]). */
-    fun choicesFor(modelId: Int): List<RomChoice>
-    /** The one [modelId] starts on when nothing chose ([RomCatalog.autoChoice]); null when it has none there. */
-    fun autoChoice(modelId: Int): RomChoice?
-    /** Opens the ROM screen with [message]. */
-    fun showSetup(message: String)
-    /** Where the engine reads [modelId]'s ROMs; null when they're built into the app. */
-    fun directoryFor(modelId: Int): String?
 }
 
 /**

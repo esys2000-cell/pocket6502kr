@@ -1,6 +1,5 @@
 package com.pocket6502.core
 
-import com.pocket6502.roms.RomChoice
 import com.pocket6502.roms.RomFolderEmptyException
 import com.pocket6502.roms.RomKind
 import com.pocket6502.roms.RomSpec

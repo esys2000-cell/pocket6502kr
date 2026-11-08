@@ -1,6 +1,5 @@
 package com.pocket6502.core
 
-import com.pocket6502.roms.RomChoice
 import com.pocket6502.roms.RomStatus
 import com.pocket6502.roms.RomValidationState
 import kotlinx.coroutines.CoroutineScope
@@ -17,26 +16,28 @@ class FakeBootRoms : BootRoms {
     var missing = emptyList<RomStatus>()
     /** The IIgs ROMs in the ROM folder. */
     var iigsRoms: Set<IigsRom> = IigsRom.entries.toSet()
-    /** Each [missing] check's ROM choice (null: any). */
+    /** Each [ensure] check's ROM choice (null: any). */
     val romsAsked = mutableListOf<RomChoice?>()
     val setups = mutableListOf<String>()
 
     /** Makes one ROM missing. */
     fun missingOne(): RomStatus = RomStatus(AppleRoms.catalog.specs.first(), RomValidationState.MISSING).also { missing = listOf(it) }
 
-    override suspend fun beforeBoot(modelId: Int, withMedia: Set<SlotId>) = RomSetup.BootCheck(canBoot, warning)
-    override fun missing(modelId: Int, withMedia: Set<SlotId>, choice: RomChoice?): List<RomStatus> {
+    override suspend fun beforeBoot(model: MachineModel, withMedia: Set<SlotId>) = RomCheck(canBoot, warning)
+    override fun ensure(model: MachineModel, withMedia: Set<SlotId>, choice: RomChoice?, why: String): Boolean {
         romsAsked += choice
         // A chosen ROM that isn't in the folder is missing, as RomCatalog says.
         val chosenMissing = choice?.takeIf { it !in iigsRoms }
             ?.let { RomStatus(AppleRoms.catalog.find(it.fileName)!!, RomValidationState.MISSING) }
-        return missing + listOfNotNull(chosenMissing)
+        val all = missing + listOfNotNull(chosenMissing)
+        if (all.isNotEmpty()) showSetup(RomSetup.missingMessage(why, all))
+        return all.isEmpty()
     }
-    override fun needsFirmware(modelId: Int, slot: SlotId) = slot.number in AppleRoms.catalog.firmwareSlots(modelId)
-    override fun choicesFor(modelId: Int) = AppleRoms.catalog.choicesFor(modelId)
-    override fun autoChoice(modelId: Int) = choicesFor(modelId).firstOrNull { it in iigsRoms }
+    override fun needsFirmware(model: MachineModel, slot: SlotId) = slot.number in AppleRoms.catalog.firmwareSlots(model.storedId)
+    override fun choicesFor(model: MachineModel) = AppleRoms.catalog.choicesFor(model.storedId)
+    override fun autoChoice(model: MachineModel) = choicesFor(model).firstOrNull { it in iigsRoms }
     override fun showSetup(message: String) { setups += message }
-    override fun directoryFor(modelId: Int): String? = null
+    override fun directoryFor(model: MachineModel): String? = null
 }
 
 /**

@@ -1,5 +1,6 @@
 package com.pocket6502.roms
 
+import com.pocket6502.core.RomChoice
 import java.io.File
 import java.security.MessageDigest
 

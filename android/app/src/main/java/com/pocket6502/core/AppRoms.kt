@@ -4,7 +4,6 @@ import android.content.Context
 import android.net.Uri
 import com.pocket6502.BuildConfig
 import com.pocket6502.core.settings.PreferencesManager
-import com.pocket6502.roms.RomChoice
 import com.pocket6502.roms.RomCatalog
 import com.pocket6502.roms.RomRepository
 import com.pocket6502.roms.RomStatus

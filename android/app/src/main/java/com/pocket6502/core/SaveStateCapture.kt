@@ -3,7 +3,6 @@ package com.pocket6502.core
 import com.pocket6502.disk.GameBookmark
 import com.pocket6502.disk.RunningGame
 import com.pocket6502.disk.SavedMedium
-import com.pocket6502.roms.RomChoice
 import java.io.File
 
 /** The machine settings a save records, as the screen shows them. */

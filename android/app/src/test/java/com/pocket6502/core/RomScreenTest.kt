@@ -1,6 +1,5 @@
 package com.pocket6502.core
 
-import com.pocket6502.roms.RomChoice
 import com.pocket6502.roms.RomKind
 import com.pocket6502.roms.RomSpec
 import com.pocket6502.roms.RomStatus
@@ -68,7 +67,7 @@ class RomScreenTest {
     @Test
     fun beforeABootTheKeptFolderIsRescanned() = runBlocking {
         ui.update { it.copy(romFolder = "content://tree/ROMs", romSetupMessage = "old news") }
-        val check = screen.beforeBoot(3, withMedia = emptySet())
+        val check = screen.beforeBoot(AppleModel.IIE_ENHANCED, withMedia = emptySet())
         assertTrue(check.canBoot)
         assertEquals(listOf("content://tree/ROMs"), roms.imports)
         assertEquals(listOf(valid), ui.current.romStatuses)
@@ -80,7 +79,7 @@ class RomScreenTest {
     fun aRescanThatFailsWithoutEnoughRomsOpensTheRomScreen() = runBlocking {
         ui.update { it.copy(romFolder = "content://tree/ROMs") }
         roms.readable = false
-        val check = screen.beforeBoot(3, withMedia = emptySet())
+        val check = screen.beforeBoot(AppleModel.IIE_ENHANCED, withMedia = emptySet())
         assertFalse(check.canBoot)
         assertTrue(ui.current.showRomSetup)
         assertEquals("Could not rescan the ROM folder: can't be read", ui.current.romSetupMessage)
@@ -89,10 +88,10 @@ class RomScreenTest {
     @Test
     fun atStartTheRomScreenOpensOnlyWhenRomsAreMissing() {
         roms.have = true
-        screen.showIfMissing(3)
+        screen.showIfMissing(AppleModel.IIE_ENHANCED)
         assertFalse(ui.current.showRomSetup)
         roms.have = false
-        screen.showIfMissing(3)
+        screen.showIfMissing(AppleModel.IIE_ENHANCED)
         assertTrue(ui.current.showRomSetup)
         assertEquals("ROM setup is required before this model can boot.", ui.current.romSetupMessage)
         screen.dismiss()
@@ -102,8 +101,8 @@ class RomScreenTest {
     @Test
     fun bundledRomsNeedNoFolderButTheIigsStillReadsOne() {
         roms.bundled = true
-        assertNull(screen.directoryFor(AppleModel.DEFAULT.nativeId))
-        assertEquals("/data/roms", screen.directoryFor(AppleModel.IIGS.nativeId))
-        assertTrue(screen.missing(3, withMedia = setOf(HD)).isEmpty())
+        assertNull(screen.directoryFor(AppleModel.DEFAULT))
+        assertEquals("/data/roms", screen.directoryFor(AppleModel.IIGS))
+        assertTrue(screen.missing(AppleModel.IIE_ENHANCED, withMedia = setOf(HD)).isEmpty())
     }
 }

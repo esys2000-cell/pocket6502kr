@@ -654,7 +654,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         machineSettings.useModel(ui.current.model)
         // The drives outlive the ViewModel (they're the app's): show what they hold.
         driveDisplay.disksChanged()
-        roms.showIfMissing(ui.current.model.storedId)
+        roms.showIfMissing(ui.current.model)
         // A new ViewModel means the app was closed: offer the last session.
         offerSessionIfAny(OfferOccasion.APP_START)
     }
