@@ -4,6 +4,7 @@ import com.pocket6502.core.AppleModel.Companion.APPLE_II_GROUP
 import com.pocket6502.core.AppleModel.Companion.IIGS_GROUP
 import com.pocket6502.disk.library.LibraryStore
 import com.pocket6502.disk.library.LibraryStore.GroupCheck
+import com.pocket6502.disk.library.StartFile
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -44,6 +45,25 @@ class AppleLibraryTest {
         assertEquals(IIGS_GROUP, rules.groupBySize("Arkanoid.po", 819_200L))
         assertNull(rules.groupBySize("Karateka.dsk", 143_360L))
         assertNull("a hard disk's size says nothing", rules.groupBySize("Total Replay.hdv", 819_200L))
+    }
+
+    @Test
+    fun aBackwards2mgCantStartAndSaysWhy() {
+        fun start(magic: String) = { (magic.toByteArray() + ByteArray(60)).inputStream() }
+        assertTrue(rules.startProblem("DOTW.2mg", start("GMI2"))!!.contains("header is written backwards"))
+        assertNull(rules.startProblem("Fixed.2mg", start("2IMG")))
+        assertNull("only a .2mg has a header", rules.startProblem("Odd.po", start("GMI2")))
+        assertNull("one that can't be read has no problem to tell", rules.startProblem("Gone.2mg") { throw java.io.IOException() })
+    }
+
+    @Test
+    fun startAProgramRunsDos33Files() {
+        val programs = AppleLibrary.programs
+        assertEquals("Applesoft BASIC", programs.typeLabel('A'))
+        assertNull(programs.startNote('B'))
+        assertTrue(programs.startNote('I')!!.startsWith("Integer BASIC"))
+        assertFalse(programs.canStart('S'))
+        assertEquals(AutoStart.Target("OIL BARON", 'A', "Oil Baron"), programs.start(StartFile("atom.dsk", "OIL BARON", 'A'), "Oil Baron"))
     }
 
     @Test

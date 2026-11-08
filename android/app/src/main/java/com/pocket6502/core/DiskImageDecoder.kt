@@ -1,4 +1,4 @@
-package com.pocket6502.disk.library
+package com.pocket6502.core
 
 import com.pocket6502.disk.DiskFormats
 import java.io.ByteArrayInputStream

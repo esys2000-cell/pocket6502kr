@@ -17,6 +17,7 @@ import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
+import com.pocket6502.core.AppleLibrary
 import com.pocket6502.core.AppleSaves
 import com.pocket6502.core.AppleModel
 import com.pocket6502.core.EmulatorViewModel
@@ -530,7 +531,7 @@ class TourDriver(val shotsDir: File) {
     fun forgetBootPicks() {
         val dir = File(context.filesDir, "disk_library")
         dir.listFiles { f -> f.name.endsWith(".edits.json") }?.forEach { file ->
-            val edits = LibraryStore.editsFromJson(file.readText())
+            val edits = LibraryStore.editsFromJson(file.readText(), AppleLibrary.programs)
             if (edits.boots.isNotEmpty()) {
                 file.writeText(LibraryStore.editsToJson(edits.copy(boots = emptyMap())))
                 Log.i(TAG, "forgot ${edits.boots.size} boot pick(s) in ${file.name}")

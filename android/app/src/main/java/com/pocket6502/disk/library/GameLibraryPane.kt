@@ -18,6 +18,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pocket6502.core.FamilyStart
 import com.pocket6502.core.FindState
 import com.pocket6502.core.SlotId
 import com.pocket6502.hints.HintTarget
@@ -29,7 +30,6 @@ import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
 import kotlinx.coroutines.launch
-import com.pocket6502.core.AutoStart
 import com.pocket6502.disk.RunningGame
 import com.pocket6502.roms.RomChoice
 
@@ -52,7 +52,7 @@ class LibraryActions(
      * waits at the monitor instead of booting).
      */
     val onStartProgram: ((game: LibraryGame, uri: android.net.Uri, name: String, path: List<String>,
-                        target: AutoStart.Target) -> Unit)? = null,
+                        target: FamilyStart) -> Unit)? = null,
     val onShowSaves: (LibraryGame) -> Unit,
     /** PROGRAMS ON DISK: the full-screen programs editor for this card. */
     val onEditPrograms: (LibraryGame) -> Unit,

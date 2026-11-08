@@ -30,7 +30,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pocket6502.hints.HintTarget
 import com.pocket6502.hints.hintTarget
-import com.pocket6502.core.AutoStart
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
@@ -57,9 +56,9 @@ fun ProgramsOnDiskScreen(game: LibraryGame, library: GameLibrary, onDone: () -> 
 
     LaunchedEffect(game.id) {
         read = withContext(Dispatchers.IO) {
-            DisksRead.from(game.presentDisks.filter { DiskDirectory.canRead(it.fileName) }.flatMap { disk ->
-                library.readDirectory(disk.fileName).orEmpty().map { disk.fileName to it }
-            })
+            DisksRead.from(game.presentDisks.flatMap { disk ->
+                library.readFiles(disk.fileName).orEmpty().map { disk.fileName to it }
+            }, library.programs)
         }
     }
 
@@ -84,7 +83,7 @@ fun ProgramsOnDiskScreen(game: LibraryGame, library: GameLibrary, onDone: () -> 
                 DiskPane(read.files, editor.notOnCard(read.files, read.startable), full = editor.full, many = game.presentDisks.size > 1,
                     onAdd = { editor = editor.addFromDisk(it, read.files) }, modifier = Modifier.weight(1f).fillMaxHeight())
                 CardPane(
-                    editor, showLinks = read.startable.isNotEmpty(), startable = read.startable,
+                    editor, showLinks = read.startable.isNotEmpty(), startable = read.startable, programs = library.programs,
                     adding = adding, onAdding = { adding = it },
                     onChange = { editor = it }, onLink = { focus.clearFocus(); linking = it },
                     modifier = Modifier.weight(1.25f).fillMaxHeight()
@@ -127,7 +126,7 @@ fun ProgramsOnDiskScreen(game: LibraryGame, library: GameLibrary, onDone: () -> 
             is StartPrograms.Link.ByName -> l.file
             else -> null
         }
-        LinkFileDialog(row.name.trim(), StartPrograms.pickerOrder(row.name, read.startable), current,
+        LinkFileDialog(row.name.trim(), StartPrograms.pickerOrder(row.name, read.startable), current, library.programs,
             many = read.startable.map { it.disk }.distinct().size > 1,
             onPick = { file -> editor = editor.link(i, file); linking = null },
             onDismiss = { linking = null })
@@ -140,6 +139,7 @@ private fun CardPane(
     editor: ProgramsEditor,
     showLinks: Boolean,
     startable: List<StartFile>,
+    programs: ProgramReader,
     adding: String,
     onAdding: (String) -> Unit,
     onChange: (ProgramsEditor) -> Unit,
@@ -185,7 +185,7 @@ private fun CardPane(
                                     .hintTarget(HintTarget.PROGRAMS_FILE_ICON, enabled = i == firstToFix)
                                     .hintTarget(HintTarget.PROGRAMS_FIRST_ICON, enabled = i == firstWithIcon)
                             ) {
-                                FileLinkButton(link, row.name) { onLink(i) }
+                                FileLinkButton(link, row.name, programs) { onLink(i) }
                             }
                         }
                     }
@@ -216,6 +216,7 @@ private fun LinkFileDialog(
     program: String,
     files: List<StartFile>,
     current: StartFile?,
+    programs: ProgramReader,
     many: Boolean,
     onPick: (StartFile) -> Unit,
     onDismiss: () -> Unit
@@ -232,7 +233,7 @@ private fun LinkFileDialog(
                 Box(Modifier.hintTarget(HintTarget.DIALOG_START_FILE, enabled = i == hintAt)) {
                 DialogItem(
                     (if (picked) "● " else "○ ") + f.file,
-                    sub = AutoStart.typeLabel(f.type) + (if (many) " · ${f.disk}" else ""),
+                    sub = programs.typeLabel(f.type) + (if (many) " · ${f.disk}" else ""),
                     color = if (picked) Pocket6502Colors.PhosphorBright else Pocket6502Colors.Phosphor
                 ) { onPick(f) }
                 }

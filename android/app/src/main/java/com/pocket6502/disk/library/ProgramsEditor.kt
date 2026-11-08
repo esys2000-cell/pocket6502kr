@@ -1,7 +1,5 @@
 package com.pocket6502.disk.library
 
-import com.pocket6502.core.AutoStart
-
 /**
  * PROGRAMS ON DISK's list, without the screen (DISK_BROWSER_DESIGN.md
  * section 5). Each [Row] is a program's name and the file START A PROGRAM
@@ -102,12 +100,12 @@ data class ProgramsEditor(
 
         /**
          * Two names are the same program when they match the way START A PROGRAM
-         * matches a file ([DiskDirectory.matchKey]: letters and digits, any case).
+         * matches a file ([StartPrograms.matchKey]: letters and digits, any case).
          * Names with no letters or digits compare as typed, ignoring case.
          */
         fun sameProgram(a: String, b: String): Boolean {
-            val ka = DiskDirectory.matchKey(a)
-            val kb = DiskDirectory.matchKey(b)
+            val ka = StartPrograms.matchKey(a)
+            val kb = StartPrograms.matchKey(b)
             return if (ka.isEmpty() || kb.isEmpty()) a.trim().equals(b.trim(), ignoreCase = true) else ka == kb
         }
 
@@ -129,20 +127,19 @@ sealed interface DiskFiles {
 data class DisksRead(val files: DiskFiles, val startable: List<StartFile>) {
     companion object {
         /**
-         * From each readable disk's directory ([read]: disk file name and entry;
-         * a two-sided compilation has programs on both sides). Suggestions only;
-         * the user's list is the answer.
+         * From each readable disk's directory ([read]: disk file name and file;
+         * a two-sided compilation has programs on both sides), with [programs]'
+         * suggestions. Suggestions only; the user's list is the answer.
          */
-        fun from(read: List<Pair<String, DiskDirectory.Entry>>): DisksRead {
+        fun from(read: List<Pair<String, DiskFile>>, programs: ProgramReader): DisksRead {
             val startable = StartPrograms.startable(read.groupBy({ it.first }, { it.second }))
-            val suggested = DiskDirectory.suggestionsFrom(read.map { it.second.name })
+            val suggested = programs.suggestions(read.map { it.second.name })
             val byName = read.associateBy({ it.second.name }, { it })
-            // A DOS 3.3 file of a type DOS can start: remember it for START A PROGRAM.
+            // A file START A PROGRAM can start: remember it for the program.
             val sources = suggested.mapNotNull { (name, file) ->
-                val (disk, entry) = byName[file] ?: return@mapNotNull null
-                val type = entry.type
-                if (!entry.dos33 || type == null || !AutoStart.canStart(type)) return@mapNotNull null
-                name to StartFile(disk.lowercase(), entry.name, type)
+                val (disk, f) = byName[file] ?: return@mapNotNull null
+                val type = f.startType ?: return@mapNotNull null
+                name to StartFile(disk.lowercase(), f.name, type)
             }.toMap()
             val files = if (suggested.isEmpty()) DiskFiles.Unreadable
                 else DiskFiles.Listed(suggested.map { it.first }, sources)

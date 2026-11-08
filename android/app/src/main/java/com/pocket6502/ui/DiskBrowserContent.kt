@@ -13,9 +13,9 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.launch
 import com.pocket6502.hints.HintCover
 import com.pocket6502.core.AppleModel
-import com.pocket6502.core.AutoStart
 import com.pocket6502.core.EmulatorUiState
 import com.pocket6502.core.EmulatorViewModel
+import com.pocket6502.core.FamilyStart
 import com.pocket6502.core.GameBoot
 import com.pocket6502.disk.DiskBrowserViewModel
 import com.pocket6502.disk.DiskLibrary
@@ -54,7 +54,7 @@ fun DiskBrowserContent(
     // from the top like the app's other screens.
     var editingPrograms by remember { mutableStateOf<LibraryGame?>(null) }
     val scope = rememberCoroutineScope()
-    fun boot(game: LibraryGame, uri: android.net.Uri, name: String, path: List<String>, start: AutoStart.Target?) {
+    fun boot(game: LibraryGame, uri: android.net.Uri, name: String, path: List<String>, start: FamilyStart?) {
         // Keep only drives holding disks of this same game.
         val names = game.presentDisks.map { it.fileName }.toSet()
         val keep = buildSet {

@@ -19,7 +19,6 @@ import com.pocket6502.core.AppleSlots
 import com.pocket6502.core.SlotId
 import com.pocket6502.hints.HintTarget
 import com.pocket6502.hints.hintTarget
-import com.pocket6502.core.AutoStart
 import com.pocket6502.disk.RunningGame
 import com.pocket6502.roms.RomChoice
 import com.pocket6502.ui.theme.Pocket6502Colors
@@ -123,27 +122,27 @@ fun GamePage(
     val startState by produceState(emptyList<StartPrograms.Row>() to emptyList<String>(), game.id, game.contains, startSaved, startProgram != null) {
         value = if (startProgram == null || game.contains.size < 2 || !library.rules.startsPrograms(game.group) || game.isHardDisk) emptyList<StartPrograms.Row>() to emptyList()
         else withContext(Dispatchers.IO) {
-            val dirs = game.presentDisks.mapNotNull { d -> library.readDirectory(d.fileName)?.let { d.fileName to it } }.toMap()
+            val dirs = game.presentDisks.mapNotNull { d -> library.readFiles(d.fileName)?.let { d.fileName to it } }.toMap()
             val rows = StartPrograms.rows(game.contains, startSaved, dirs)
             val started = rows.map { it.program }.toSet()
             rows to game.contains.filter { it !in started }
         }
     }
 
-    // A boot disk whose .2mg header is written backwards can't start: said
-    // under BOOT before it's tried. Read from the file itself, so a fixed
-    // copy clears it at once (2026-11-06).
-    val bootBackwards by produceState(false, bootRow?.fileName, bootTarget?.elsewhere) {
+    // A boot disk that can't start (a .2mg whose header is written
+    // backwards): said under BOOT before it's tried. Read from the file
+    // itself, so a fixed copy clears it at once (2026-11-06).
+    val bootProblem by produceState<String?>(null, bootRow?.fileName, bootTarget?.elsewhere) {
         val name = bootRow?.fileName
-        value = name != null && bootTarget?.elsewhere == null &&
-            withContext(Dispatchers.IO) { library.headerBackwards(name) }
+        value = if (name == null || bootTarget?.elsewhere != null) null
+            else withContext(Dispatchers.IO) { library.startProblem(name) }
     }
     val startRows = startState.first
     fun startRow(row: StartPrograms.Row) {
         val disk = game.presentDisks.firstOrNull { it.fileName.equals(row.start.disk, ignoreCase = true) } ?: return
         val target = reach(disk) ?: return
         startProgram?.invoke(game, target.uri, target.name, target.path,
-            AutoStart.Target(row.start.file, row.start.type, row.program))
+            library.programs.start(row.start, row.program))
     }
 
     Column(modifier = modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp)) {
@@ -267,8 +266,8 @@ fun GamePage(
                             fontFamily = Pocket6502FontFamily, fontSize = 10.sp, lineHeight = 12.sp,
                             modifier = Modifier.padding(top = 2.dp))
                     }
-                    if (bootBackwards) Box(Modifier.padding(top = 4.dp)) {
-                        Notice("This disk is damaged where it came from (its .2mg header is written backwards), so it won't start. Download it again later: a fixed copy starts.")
+                    bootProblem?.let { problem ->
+                        Box(Modifier.padding(top = 4.dp)) { Notice(problem) }
                     }
                     val romChoices = library.rules.romChoices(game.group)
                     if (romChoices.isNotEmpty()) {
@@ -357,6 +356,7 @@ fun GamePage(
         }
         PageDialog.StartProgram -> StartProgramDialog(
             rows = startRows,
+            programs = library.programs,
             unlinked = startState.second,
             onStart = { row -> close(); startRow(row) },
             onOpenPrograms = { close(); actions.onEditPrograms(game) },

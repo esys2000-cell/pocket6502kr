@@ -5,10 +5,8 @@ import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.pocket6502.core.KegsDiskUnpack
 import com.pocket6502.core.ModelGroup
 import com.pocket6502.disk.DiskFormats
-import com.pocket6502.disk.TwoImgHeader
 import com.pocket6502.roms.RomChoice
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -30,6 +28,8 @@ class GameLibrary(
     private val scope: CoroutineScope,
     /** The family's: which machine a game starts on, and its ROM choices. */
     val rules: GameRules,
+    /** The family's: its disks' programs (PROGRAMS ON DISK, START A PROGRAM). */
+    val programs: ProgramReader,
     private val store: LibraryStore
 ) {
 
@@ -384,25 +384,25 @@ class GameLibrary(
     fun fileUri(fileName: String): Uri? = files[fileName]?.uri
 
     /**
-     * The directory of the folder's disk [fileName] (PROGRAMS ON DISK, START A
-     * TITLE…), or null when it can't be read. Slow: call off the main thread.
-     * 5.25" disks only: at most 1 MB is read, so a hard disk never is.
+     * The files on the folder's disk [fileName] (PROGRAMS ON DISK, START A
+     * PROGRAM), or null when it can't be read. Slow: call off the main thread.
+     * At most [ProgramReader.maxBytes] are read, so a hard disk never is.
      */
-    fun readDirectory(fileName: String): List<DiskDirectory.Entry>? {
-        if (!DiskDirectory.canRead(fileName)) return null
+    fun readFiles(fileName: String): List<DiskFile>? {
+        if (!programs.canRead(fileName)) return null
         val uri = fileUri(fileName) ?: return null
         return runCatching {
             context.contentResolver.openInputStream(uri)?.use { input ->
                 val out = java.io.ByteArrayOutputStream()
                 val buf = ByteArray(64 * 1024)
-                val limit = DiskDirectory.MAX_FILE_BYTES + 1
+                val limit = programs.maxBytes + 1
                 while (out.size() < limit) {
                     val n = input.read(buf, 0, minOf(buf.size, limit - out.size()))
                     if (n < 0) break
                     out.write(buf, 0, n)
                 }
                 val bytes = out.toByteArray()
-                if (bytes.size > DiskDirectory.MAX_FILE_BYTES) null else DiskDirectory.entries(fileName, bytes)
+                if (bytes.size > programs.maxBytes) null else programs.files(fileName, bytes)
             }
         }.getOrNull()
     }
@@ -518,19 +518,15 @@ class GameLibrary(
     }
 
     /**
-     * The folder's disk [fileName] is a `.2mg` whose header is written
-     * backwards ([TwoImgHeader.isBackwards]), so no emulator starts it; its
-     * game page says so under BOOT. Reads only the first bytes, of the disk
-     * inside a `.zip` / `.gz` too. Slow: call off the main thread.
+     * Why the folder's disk [fileName] won't start ([GameRules.startProblem]:
+     * a `.2mg` whose header is written backwards); its game page says so
+     * under BOOT. Null when nothing's wrong. Slow: call off the main thread.
      */
-    fun headerBackwards(fileName: String): Boolean {
-        val uri = fileUri(fileName) ?: return false
-        return runCatching {
-            val (name, start) = KegsDiskUnpack.start(fileName, TwoImgHeader.MAGIC_SIZE) {
-                context.contentResolver.openInputStream(uri) ?: throw java.io.IOException("Can't open $fileName")
-            }
-            TwoImgHeader.isBackwards(name, start)
-        }.getOrDefault(false)
+    fun startProblem(fileName: String): String? {
+        val uri = fileUri(fileName) ?: return null
+        return rules.startProblem(fileName) {
+            context.contentResolver.openInputStream(uri) ?: throw java.io.IOException("Can't open $fileName")
+        }
     }
 
     private fun applyFiles(target: Folder, snapshot: LibraryStore.Snapshot, built: List<LibraryGame>) {

@@ -88,7 +88,9 @@ object AppleWinBridge : Engine {
         writeProtect = WriteProtect { slot, on -> nativeSetWriteProtect(slot.number, on) },
         videoModes = VideoModePort(::nativeSetVideoMode),
         soundCard = SoundCardPort(::nativeSetMockingboardVolume),
-        programStart = ProgramStartPort(::nativeGetAutoStartResult)
+        programStart = ProgramStartPort {
+            AutoStart.Result.of(nativeGetAutoStartResult()).takeIf { it != AutoStart.Result.WAITING }?.name
+        }
     )
 
     private external fun nativeInit(

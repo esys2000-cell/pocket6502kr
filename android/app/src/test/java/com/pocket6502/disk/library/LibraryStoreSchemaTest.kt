@@ -1,16 +1,18 @@
 package com.pocket6502.disk.library
 
+import com.pocket6502.core.AppleLibrary
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class LibraryStoreSchemaTest {
+    private fun read(text: String) = LibraryStore.editsFromJson(text, AppleLibrary.programs)
 
     @Test
     fun writesTheCurrentVersion() {
         val text = LibraryStore.editsToJson(LibraryEdits(programs = mapOf("g" to listOf("A", "B"))))
         assertEquals(LibraryStore.EDITS_SCHEMA_VERSION, JSONObject(text).getInt("schemaVersion"))
-        assertEquals(mapOf("g" to listOf("A", "B")), LibraryStore.editsFromJson(text).programs)
+        assertEquals(mapOf("g" to listOf("A", "B")), read(text).programs)
     }
 
     /** 0.6.0 wrote no version and no titles: read as before. */
@@ -18,7 +20,7 @@ class LibraryStoreSchemaTest {
     fun readsAnUnversionedFile() {
         val old = """{"moves":{"x.dsk":"g"},"asDisk":{},"renames":{"g":"G"},"cards":{}}"""
         assertEquals(0, LibraryStore.schemaVersion(old))
-        val e = LibraryStore.editsFromJson(old)
+        val e = read(old)
         assertEquals(mapOf("x.dsk" to "g"), e.moves)
         assertEquals(mapOf("g" to "G"), e.renames)
         assertEquals(emptyMap<String, List<String>>(), e.programs)
@@ -29,14 +31,14 @@ class LibraryStoreSchemaTest {
     fun readsANewerFileBestEffort() {
         val newer = """{"schemaVersion":99,"renames":{"g":"G"},"somethingNew":{"a":1}}"""
         assertEquals(99, LibraryStore.schemaVersion(newer))
-        assertEquals(mapOf("g" to "G"), LibraryStore.editsFromJson(newer).renames)
+        assertEquals(mapOf("g" to "G"), read(newer).renames)
     }
 
     @Test
     fun titlesAreKeptWithinTheLimits() {
         val long = "x".repeat(200)
         val many = (1..100).map { "Game $it" }
-        val e = LibraryStore.editsFromJson(
+        val e = read(
             LibraryStore.editsToJson(LibraryEdits(programs = mapOf("a" to listOf(" $long ", "", "Joust", "joust"), "b" to many)))
         )
         assertEquals(listOf("x".repeat(LibraryEdits.MAX_TITLE_CHARS), "Joust"), e.programs["a"])
@@ -49,36 +51,36 @@ class LibraryStoreSchemaTest {
         val starts = mapOf("g" to mapOf("Oil Baron" to StartFile("atom.dsk", "OIL BARON", 'A')))
         val text = LibraryStore.editsToJson(LibraryEdits(starts = starts))
         assertEquals(2, LibraryStore.schemaVersion(text))
-        assertEquals(starts, LibraryStore.editsFromJson(text).starts)
+        assertEquals(starts, read(text).starts)
         val bad = """{"schemaVersion":2,"starts":{"g":{"A":{"disk":"x.dsk","file":"A","type":"S"},
             "B":{"disk":"","file":"B","type":"A"},"C":{"disk":"X.DSK","file":"C","type":"B"}}}}"""
-        assertEquals(mapOf("g" to mapOf("C" to StartFile("x.dsk", "C", 'B'))), LibraryStore.editsFromJson(bad).starts)
+        assertEquals(mapOf("g" to mapOf("C" to StartFile("x.dsk", "C", 'B'))), read(bad).starts)
     }
 
     /** A version 1 file has no starts. */
     @Test
     fun readsAVersion1File() {
         val v1 = """{"schemaVersion":1,"titles":{"g":["A","B"]}}"""
-        assertEquals(emptyMap<String, Map<String, StartFile>>(), LibraryStore.editsFromJson(v1).starts)
+        assertEquals(emptyMap<String, Map<String, StartFile>>(), read(v1).starts)
     }
 
     /** BOOT's remembered disk: kept lower case; a file without it has none. */
     @Test
     fun bootsRoundTrip() {
         val text = LibraryStore.editsToJson(LibraryEdits(boots = mapOf("g" to "disk a.dsk")))
-        assertEquals(mapOf("g" to "disk a.dsk"), LibraryStore.editsFromJson(text).boots)
+        assertEquals(mapOf("g" to "disk a.dsk"), read(text).boots)
         assertEquals(mapOf("g" to "disk a.dsk"),
-            LibraryStore.editsFromJson("""{"schemaVersion":2,"boots":{"g":"Disk A.DSK","h":""}}""").boots)
-        assertEquals(emptyMap<String, String>(), LibraryStore.editsFromJson("""{"schemaVersion":2}""").boots)
+            read("""{"schemaVersion":2,"boots":{"g":"Disk A.DSK","h":""}}""").boots)
+        assertEquals(emptyMap<String, String>(), read("""{"schemaVersion":2}""").boots)
     }
 
     /** A game's ROM: saved as its label, and one this version doesn't know is kept (it's AUTO on the card). */
     @Test
     fun romsRoundTrip() {
         val text = LibraryStore.editsToJson(LibraryEdits(roms = mapOf("g" to "01")))
-        assertEquals(mapOf("g" to "01"), LibraryStore.editsFromJson(text).roms)
+        assertEquals(mapOf("g" to "01"), read(text).roms)
         assertEquals(mapOf("g" to "03", "h" to "02"),
-            LibraryStore.editsFromJson("""{"schemaVersion":2,"roms":{"g":"03","h":"02"}}""").roms)
-        assertEquals(emptyMap<String, String>(), LibraryStore.editsFromJson("""{"schemaVersion":2}""").roms)
+            read("""{"schemaVersion":2,"roms":{"g":"03","h":"02"}}""").roms)
+        assertEquals(emptyMap<String, String>(), read("""{"schemaVersion":2}""").roms)
     }
 }

@@ -1,12 +1,15 @@
 package com.pocket6502.disk.library
 
-import com.pocket6502.disk.library.DiskDirectory.Entry
+import com.pocket6502.core.AppleLibrary
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class StartProgramsTest {
 
-    private fun dos(name: String, type: Char?) = Entry(name, type, dos33 = true)
+    private val programs = AppleLibrary.programs
+
+    /** A DOS 3.3 file, as Apple's reader lists it: startable when DOS can start its type. */
+    private fun dos(name: String, type: Char?) = DiskFile(name, type?.takeIf(programs::canStart))
 
     private val atom = mapOf(
         "Atom 20.dsk" to listOf(
@@ -21,14 +24,14 @@ class StartProgramsTest {
         // "Puck Man" has no file of that name: not offered (no guessing).
         assertEquals(listOf("Oil Baron", "Spy's Demise"), rows.map { it.program })
         assertEquals(StartFile("atom 20.dsk", "OIL BARON", 'A'), rows[0].start)
-        assertEquals("SPYS DEMISE · Binary", rows[1].detail)
+        assertEquals("SPYS DEMISE · Binary", rows[1].detail(programs))
     }
 
     @Test
     fun rowsNameTheTypeAsCatalogDoesAndWarnForIntegerBasic() {
         val rows = StartPrograms.rows(listOf("Oil Baron", "Puck"), emptyMap(), atom)
-        assertEquals("OIL BARON · Applesoft BASIC", rows[0].detail)
-        assertEquals("PUCK · Integer BASIC · won't start directly", rows[1].detail)
+        assertEquals("OIL BARON · Applesoft BASIC", rows[0].detail(programs))
+        assertEquals("PUCK · Integer BASIC · won't start directly", rows[1].detail(programs))
     }
 
     @Test
@@ -53,7 +56,7 @@ class StartProgramsTest {
     @Test
     fun onlyStartableDos33Files() {
         val dirs = mapOf(
-            "p.po" to listOf(Entry("CHOPLIFTER", null, dos33 = false)),
+            "p.po" to listOf(DiskFile("CHOPLIFTER", null)),
             "d.dsk" to listOf(dos("NOTES", 'S'), dos("PUCK", 'I'), dos("README", 'T'))
         )
         val rows = StartPrograms.rows(listOf("Choplifter", "Notes", "Puck", "Readme"), emptyMap(), dirs)

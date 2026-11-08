@@ -1,7 +1,5 @@
 package com.pocket6502.disk.library
 
-import com.pocket6502.core.AutoStart
-
 /**
  * Which programs START A PROGRAM offers (DISK_BROWSER_DESIGN.md, "START A
  * TITLE DIRECTLY"), from the card's programs and its disks' directories:
@@ -12,16 +10,16 @@ import com.pocket6502.core.AutoStart
  *    any case (*Spy's Demise* and `SPYS DEMISE`). Only when exactly one file
  *    matches: a guess could start the wrong program.
  *
- * Only files of DOS 3.3 disks, of a type DOS can start (A, I, B, T); a file no
- * longer on the disk isn't offered.
+ * Only files the family's [ProgramReader] can start ([DiskFile.startType]:
+ * DOS 3.3's A, I, B and T); a file no longer on the disk isn't offered.
  */
 object StartPrograms {
 
     data class Row(val program: String, val start: StartFile) {
         /** "OIL BARON · Applesoft BASIC"; "HAUNTED HOUSE · Integer BASIC · won't start directly" */
-        val detail: String get() = buildString {
-            append("${start.file} · ${AutoStart.typeLabel(start.type)}")
-            if (!AutoStart.startsDirectly(start.type)) append(" · won't start directly")
+        fun detail(programs: ProgramReader): String = buildString {
+            append("${start.file} · ${programs.typeLabel(start.type)}")
+            if (programs.startNote(start.type) != null) append(" · won't start directly")
         }
     }
 
@@ -38,11 +36,16 @@ object StartPrograms {
         data object None : Link
     }
 
-    /** The files START A PROGRAM can start: DOS 3.3, of a type DOS starts (A, I, B, T); [directories] by disk file name. */
-    fun startable(directories: Map<String, List<DiskDirectory.Entry>>): List<StartFile> =
-        directories.flatMap { (disk, entries) ->
-            entries.filter { it.dos33 && AutoStart.canStart(it.type) }
-                .map { StartFile(disk.lowercase(), it.name, it.type!!) }
+    /**
+     * How START A PROGRAM compares a program with a file name: letters and
+     * digits only, any case ("Spy's Demise" and "SPYS DEMISE" are the same).
+     */
+    fun matchKey(text: String): String = text.uppercase().filter { it in 'A'..'Z' || it in '0'..'9' }
+
+    /** The files START A PROGRAM can start; [directories] by disk file name. */
+    fun startable(directories: Map<String, List<DiskFile>>): List<StartFile> =
+        directories.flatMap { (disk, files) ->
+            files.mapNotNull { f -> f.startType?.let { StartFile(disk.lowercase(), f.name, it) } }
         }
 
     fun link(program: String, saved: StartFile?, startable: List<StartFile>): Link {
@@ -50,9 +53,9 @@ object StartPrograms {
             val found = startable.firstOrNull { it.disk.equals(saved.disk, ignoreCase = true) && it.file == saved.file }
             return if (found != null) Link.Saved(found) else Link.Gone(saved)
         }
-        val key = DiskDirectory.matchKey(program)
+        val key = matchKey(program)
         if (key.isEmpty()) return Link.None
-        val matches = startable.filter { DiskDirectory.matchKey(it.file) == key }
+        val matches = startable.filter { matchKey(it.file) == key }
         return when (matches.size) {
             0 -> Link.None
             1 -> Link.ByName(matches[0])
@@ -64,7 +67,7 @@ object StartPrograms {
     fun rows(
         programs: List<String>,
         saved: Map<String, StartFile>,
-        directories: Map<String, List<DiskDirectory.Entry>>
+        directories: Map<String, List<DiskFile>>
     ): List<Row> {
         val files = startable(directories)
         return programs.mapNotNull { program ->
@@ -83,10 +86,10 @@ object StartPrograms {
      * for the user.
      */
     fun pickerOrder(program: String, startable: List<StartFile>): List<StartFile> {
-        val key = DiskDirectory.matchKey(program)
+        val key = matchKey(program)
         if (key.isEmpty()) return startable
         val (close, rest) = startable.partition {
-            val k = DiskDirectory.matchKey(it.file)
+            val k = matchKey(it.file)
             k.isNotEmpty() && (key.contains(k) || k.contains(key))
         }
         return close + rest

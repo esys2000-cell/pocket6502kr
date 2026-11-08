@@ -74,7 +74,8 @@ class DiskBrowserViewModel(application: Application) : AndroidViewModel(applicat
 
     /** The grid's cards for the folder being shown. */
     val library = GameLibrary(
-        application, viewModelScope, AppleLibrary.rules, LibraryStore(application, AppleLibrary.legacyChecks)
+        application, viewModelScope, AppleLibrary.rules, AppleLibrary.programs,
+        LibraryStore(application, AppleLibrary.legacyChecks, AppleLibrary.programs)
     )
 
     // Listing a folder is a slow cross-process query, so it runs on IO. Only

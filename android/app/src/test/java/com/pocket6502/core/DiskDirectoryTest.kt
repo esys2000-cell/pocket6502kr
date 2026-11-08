@@ -1,5 +1,6 @@
-package com.pocket6502.disk.library
+package com.pocket6502.core
 
+import com.pocket6502.disk.library.DiskFile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -109,6 +110,15 @@ class DiskDirectoryTest {
         assertNull(DiskDirectory.files("games.2mg", header + hd))
         // the same directory on a floppy is read
         assertEquals(listOf("PRODOS", "GAME"), DiskDirectory.files("games.po", po))
+    }
+
+    /** Apple's [AppleLibrary.programs]: DOS 3.3 files DOS can start carry their type; ProDOS's and the rest don't. */
+    @Test
+    fun appleProgramsStartOnlyTheDos33FilesDosStarts() {
+        val dos = AppleLibrary.programs.files("x.dsk", dos33(listOf("HELLO", "SHAPES", "PUCK"), listOf(0x02, 0x08, 0x01)))
+        assertEquals(listOf(DiskFile("HELLO", 'A'), DiskFile("SHAPES", null), DiskFile("PUCK", 'I')), dos)
+        val pro = AppleLibrary.programs.files("x.po", prodos(listOf("PRODOS", "GAME")))
+        assertEquals(listOf(DiskFile("PRODOS", null), DiskFile("GAME", null)), pro)
     }
 
     /** The titles [DiskDirectory.suggestionsFrom] offers, without their files. */

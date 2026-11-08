@@ -95,9 +95,10 @@ class MachinePolls(
         programStartJob = scope.launch {
             onNotice("Starting ${start.title}… (best effort)")
             while (alive()) {
-                val result = AutoStart.Result.of(engine.capabilities.programStart?.result() ?: AutoStart.Result.NONE.code)
-                if (result != AutoStart.Result.WAITING) {
-                    log.info("start a program $start: $result")
+                val port = engine.capabilities.programStart
+                val outcome = if (port == null) "no START A PROGRAM" else port.outcome()
+                if (outcome != null) {
+                    log.info("start a program $start: $outcome")
                     break
                 }
                 delay(AUTO_START_POLL_MS)

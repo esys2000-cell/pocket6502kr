@@ -1,6 +1,6 @@
 package com.pocket6502.disk.library
 
-import com.pocket6502.disk.library.DiskDirectory.Entry
+import com.pocket6502.core.AppleLibrary
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -180,13 +180,13 @@ class ProgramsEditorTest {
     @Test
     fun disksReadSuggestsAndRemembersStartableFiles() {
         val read = DisksRead.from(listOf(
-            "Atom.dsk" to Entry("OIL BARON", 'A', dos33 = true),
-            "Atom.dsk" to Entry("NOTES", 'T', dos33 = true),
-            "Atom.dsk" to Entry("SHAPES", 'S', dos33 = true)
-        ))
+            "Atom.dsk" to DiskFile("OIL BARON", 'A'),
+            "Atom.dsk" to DiskFile("NOTES", 'T'),
+            "Atom.dsk" to DiskFile("SHAPES", null)
+        ), AppleLibrary.programs)
         val files = read.files as DiskFiles.Listed
         assertEquals(StartFile("atom.dsk", "OIL BARON", 'A'), files.sources.values.firstOrNull { it.file == "OIL BARON" })
-        assertTrue("S files can't be started", read.startable.none { it.file == "SHAPES" })
-        assertEquals(DiskFiles.Unreadable, DisksRead.from(emptyList()).files)
+        assertTrue("a file with no start type can't be started", read.startable.none { it.file == "SHAPES" })
+        assertEquals(DiskFiles.Unreadable, DisksRead.from(emptyList(), AppleLibrary.programs).files)
     }
 }

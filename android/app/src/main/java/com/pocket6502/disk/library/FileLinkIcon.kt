@@ -28,7 +28,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.pocket6502.core.AutoStart
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
@@ -92,7 +91,7 @@ private fun DrawScope.drawFileLink(state: FileLinkState) {
  * A tap opens Start "…" from which file?.
  */
 @Composable
-internal fun FileLinkButton(link: StartPrograms.Link, program: String, onClick: () -> Unit) {
+internal fun FileLinkButton(link: StartPrograms.Link, program: String, programs: ProgramReader, onClick: () -> Unit) {
     val state = FileLinkState.of(link)
     val shape = RoundedCornerShape(5.dp)
     Box(
@@ -101,7 +100,7 @@ internal fun FileLinkButton(link: StartPrograms.Link, program: String, onClick: 
             .clip(shape)
             .border(1.dp, state.border, shape)
             .phosphorClickable(onClick = onClick)
-            .semantics { contentDescription = spokenLink(program, link) },
+            .semantics { contentDescription = spokenLink(program, link, programs) },
         contentAlignment = Alignment.Center
     ) {
         FileLinkIcon(state, 16.dp)
@@ -109,8 +108,8 @@ internal fun FileLinkButton(link: StartPrograms.Link, program: String, onClick: 
 }
 
 /** For screen readers: what the icon means and what a tap does. */
-private fun spokenLink(program: String, link: StartPrograms.Link): String = when (link) {
-    is StartPrograms.Link.Saved -> "$program starts from ${link.file.file}, ${AutoStart.typeLabel(link.file.type)}. Tap to change."
+private fun spokenLink(program: String, link: StartPrograms.Link, programs: ProgramReader): String = when (link) {
+    is StartPrograms.Link.Saved -> "$program starts from ${link.file.file}, ${programs.typeLabel(link.file.type)}. Tap to change."
     is StartPrograms.Link.ByName -> "$program starts from ${link.file.file}, found by name. Tap to change."
     is StartPrograms.Link.Several -> "$program: ${link.files.size} files match. Tap to pick one."
     is StartPrograms.Link.Gone -> "$program: its file ${link.file.file} is no longer on disk. Tap to pick another."

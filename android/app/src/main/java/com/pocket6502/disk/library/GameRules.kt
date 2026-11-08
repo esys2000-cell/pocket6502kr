@@ -2,6 +2,7 @@ package com.pocket6502.disk.library
 
 import com.pocket6502.core.ModelGroup
 import com.pocket6502.roms.RomChoice
+import java.io.InputStream
 import java.nio.channels.FileChannel
 
 /**
@@ -31,6 +32,13 @@ interface GameRules {
 
     /** START A PROGRAM can start a program of a game of [group]. */
     fun startsPrograms(group: ModelGroup?): Boolean
+
+    /**
+     * Why the disk [fileName] won't start whatever the user does, read from
+     * its first bytes ([open]: a new stream each call, closed by the reader),
+     * for its game page; null when nothing's wrong, or it can't be read. Slow.
+     */
+    fun startProblem(fileName: String, open: () -> InputStream): String?
 
     /** [group]'s ROM choice with [label] (as the catalog and edits keep it); null for none, or one this version doesn't know. */
     fun romChoice(group: ModelGroup?, label: String?): RomChoice? =

@@ -16,7 +16,7 @@ import java.util.zip.ZipInputStream
  * format (KEGS reads `.woz`, `.nib`, `.2mg` itself), and [KegsBridge] mounts
  * that write-protected. A game's saves aren't written back into the archive.
  *
- * Unlike [com.pocket6502.disk.library.DiskImageDecoder] (5.25" catalogs:
+ * Unlike [DiskImageDecoder] (5.25" catalogs:
  * decodes `.nib`/`.woz` to sectors, 1 MB cap) this keeps the image as it is
  * and allows IIgs sizes, up to [MAX_BYTES].
  */

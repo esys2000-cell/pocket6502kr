@@ -4,7 +4,7 @@ package com.pocket6502.disk
  * A ProDOS volume's directories, read a block at a time: [blocks] gives
  * block n's 512 bytes, or null past the end of the disk. Nothing else is
  * read, so a hard disk costs a few blocks, not the whole image. Used for
- * PROGRAMS ON DISK ([com.pocket6502.disk.library.DiskDirectory]) and the
+ * PROGRAMS ON DISK ([com.pocket6502.core.DiskDirectory]) and the
  * IIgs System disk check ([com.pocket6502.core.IigsSystemDisk]).
  */
 class ProdosVolume private constructor(

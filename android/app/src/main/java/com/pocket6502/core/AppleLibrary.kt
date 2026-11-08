@@ -1,13 +1,19 @@
 package com.pocket6502.core
 
+import com.pocket6502.disk.TwoImgHeader
+import com.pocket6502.disk.library.DiskFile
 import com.pocket6502.disk.library.GameRules
 import com.pocket6502.disk.library.LibraryStore
+import com.pocket6502.disk.library.ProgramReader
+import com.pocket6502.disk.library.StartFile
 import com.pocket6502.roms.RomChoice
+import java.io.InputStream
 import java.nio.channels.FileChannel
 
 /**
  * Pocket6502's library ([GameRules]): IIgs games start on the IIgs, and
- * choose between its ROMs; every other game starts on the II / IIe.
+ * choose between its ROMs; every other game starts on the II / IIe. Its
+ * [programs] are DOS 3.3's and ProDOS's ([DiskDirectory], [AutoStart]).
  */
 object AppleLibrary {
     private val GROUPS = listOf(AppleModel.APPLE_II_GROUP, AppleModel.IIGS_GROUP)
@@ -30,6 +36,44 @@ object AppleLibrary {
 
         /** START A PROGRAM is DOS 3.3's: the II / IIe's. */
         override fun startsPrograms(group: ModelGroup?) = group != AppleModel.IIGS_GROUP
+
+        /** A `.2mg` whose header is written backwards ([TwoImgHeader.isBackwards]): no emulator starts it. */
+        override fun startProblem(fileName: String, open: () -> InputStream): String? {
+            val backwards = runCatching {
+                val (name, start) = KegsDiskUnpack.start(fileName, TwoImgHeader.MAGIC_SIZE, open)
+                TwoImgHeader.isBackwards(name, start)
+            }.getOrDefault(false)
+            return if (backwards) BACKWARDS_2MG else null
+        }
+    }
+
+    private const val BACKWARDS_2MG = "This disk is damaged where it came from (its .2mg header is written " +
+        "backwards), so it won't start. Download it again later: a fixed copy starts."
+
+    val programs: ProgramReader = object : ProgramReader {
+        override val maxBytes = DiskDirectory.MAX_FILE_BYTES
+        override val maxNameLength = AutoStart.MAX_NAME
+
+        override fun canRead(fileName: String) = DiskDirectory.canRead(fileName)
+
+        /** DOS 3.3's files START A PROGRAM can start; ProDOS's are listed only. */
+        override fun files(fileName: String, bytes: ByteArray): List<DiskFile>? =
+            DiskDirectory.entries(fileName, bytes)?.map { e ->
+                DiskFile(e.name, e.type?.takeIf { e.dos33 && AutoStart.canStart(it) })
+            }
+
+        override fun suggestions(names: List<String>) = DiskDirectory.suggestionsFrom(names)
+
+        override fun canStart(type: Char) = AutoStart.canStart(type)
+
+        override fun typeLabel(type: Char) = AutoStart.typeLabel(type)
+
+        override fun startNote(type: Char): String? =
+            if (AutoStart.startsDirectly(type)) null
+            else "Integer BASIC programs need Integer BASIC loaded first, and this Apple doesn't have it built in. " +
+                "BOOT works only if the disk's own menu loads it."
+
+        override fun start(file: StartFile, program: String) = AutoStart.Target(file.file, file.type, program)
     }
 
     /** Folders' disk checks as 0.9.0 kept them: `"iigsChecks": {name: {"s": size, "iigs": true}}`. */

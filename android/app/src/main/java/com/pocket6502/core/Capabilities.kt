@@ -120,6 +120,6 @@ interface SoundCardSwitch {
 
 /** START A PROGRAM's progress for the running boot. */
 fun interface ProgramStartPort {
-    /** An [AutoStart.Result] code. */
-    fun result(): Int
+    /** Null while it's still trying; then how it ended, for the log ("STARTED"). */
+    fun outcome(): String?
 }

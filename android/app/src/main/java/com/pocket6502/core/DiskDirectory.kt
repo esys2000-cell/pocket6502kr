@@ -1,4 +1,4 @@
-package com.pocket6502.disk.library
+package com.pocket6502.core
 
 import com.pocket6502.disk.DiskFormats
 import com.pocket6502.disk.ProdosVolume
@@ -274,12 +274,6 @@ object DiskDirectory {
             .filter { it.first.length > 1 }
             .distinctBy { it.first.lowercase() }
     }
-
-    /**
-     * How START A PROGRAM compares a program with a file name: letters and
-     * digits only, any case ("Spy's Demise" and "SPYS DEMISE" are the same).
-     */
-    fun matchKey(text: String): String = text.uppercase().filter { it in 'A'..'Z' || it in '0'..'9' }
 
     /** "STAR.BLAZER" → "Star Blazer"; numbers stay ("NEP2" isn't disk 2 of "Nep"). */
     private fun clean(name: String): String {

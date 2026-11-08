@@ -22,7 +22,6 @@ import androidx.compose.ui.window.Dialog
 import com.pocket6502.hints.HintTarget
 import com.pocket6502.hints.PopupHintHost
 import com.pocket6502.hints.hintTarget
-import com.pocket6502.core.AutoStart
 import com.pocket6502.ui.components.rememberUniqueKeys
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
@@ -106,6 +105,7 @@ internal const val MAX_TITLE_LENGTH = LibraryEdits.MAX_TITLE_CHARS
 @Composable
 fun StartProgramDialog(
     rows: List<StartPrograms.Row>,
+    programs: ProgramReader,
     unlinked: List<String> = emptyList(),
     onStart: (StartPrograms.Row) -> Unit,
     /** PROGRAMS ON DISK, shown with the amber line: closes this and opens the card's programs. */
@@ -129,7 +129,7 @@ fun StartProgramDialog(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(row.program, color = Pocket6502Colors.PhosphorBright, fontFamily = Pocket6502FontFamily,
                             fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(row.detail, color = Pocket6502Colors.PhosphorMuted, fontFamily = Pocket6502FontFamily,
+                        Text(row.detail(programs), color = Pocket6502Colors.PhosphorMuted, fontFamily = Pocket6502FontFamily,
                             fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     SmallButton("▶ START") { onStart(row) }
@@ -138,9 +138,8 @@ fun StartProgramDialog(
         }
         Text("Skips the disk's menu. A program that needs the menu to set things up first may not run: use BOOT for it.",
             color = Pocket6502Colors.PhosphorMuted, fontFamily = Pocket6502FontFamily, fontSize = 10.sp, lineHeight = 13.sp)
-        if (rows.any { !AutoStart.startsDirectly(it.start.type) }) {
-            Text("Integer BASIC programs need Integer BASIC loaded first, and this Apple doesn't have it built in. BOOT works only if the disk's own menu loads it.",
-                color = Pocket6502Colors.PhosphorMuted, fontFamily = Pocket6502FontFamily, fontSize = 10.sp, lineHeight = 13.sp)
+        for (note in rows.mapNotNull { programs.startNote(it.start.type) }.distinct()) {
+            Text(note, color = Pocket6502Colors.PhosphorMuted, fontFamily = Pocket6502FontFamily, fontSize = 10.sp, lineHeight = 13.sp)
         }
         // Where to fix the programs that aren't here; fixing happens only in PROGRAMS ON DISK,
         // which marks each one. A count only, however long the names are; wraps to a

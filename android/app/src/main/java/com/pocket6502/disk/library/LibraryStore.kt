@@ -5,7 +5,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.security.MessageDigest
-import com.pocket6502.core.AutoStart
 import com.pocket6502.core.ModelGroup
 
 /**
@@ -13,9 +12,10 @@ import com.pocket6502.core.ModelGroup
  * the file list the cards were built from, when the folder last changed, and
  * the user's RENAME / MOVE TO TITLE… edits. Cards are rebuilt from the file
  * list in memory, which is quick; reading the folder is the slow part.
- * [legacyChecks] reads disk checks kept the family's older way.
+ * [legacyChecks] reads disk checks kept the family's older way; [programs]
+ * says which saved START A PROGRAM files can still be started.
  */
-class LibraryStore(context: Context, private val legacyChecks: LegacyChecks) {
+class LibraryStore(context: Context, private val legacyChecks: LegacyChecks, private val programs: ProgramReader) {
 
     private val dir = File(context.filesDir, "disk_library").apply { mkdirs() }
 
@@ -106,7 +106,7 @@ class LibraryStore(context: Context, private val legacyChecks: LegacyChecks) {
     fun edits(folderKey: String): LibraryEdits = runCatching {
         val f = editsFile(folderKey)
         if (!f.exists()) return LibraryEdits()
-        editsFromJson(f.readText())
+        editsFromJson(f.readText(), programs)
     }.getOrDefault(LibraryEdits())
 
     /**
@@ -197,8 +197,11 @@ class LibraryStore(context: Context, private val legacyChecks: LegacyChecks) {
 
         fun schemaVersion(text: String): Int = JSONObject(text).optInt("schemaVersion", 0)
 
-        /** Reads an edits file of any version; a newer one is read as far as this app understands it. */
-        fun editsFromJson(text: String): LibraryEdits {
+        /**
+         * Reads an edits file of any version; a newer one is read as far as this
+         * app understands it. A saved start [programs] can't start is dropped.
+         */
+        fun editsFromJson(text: String, programs: ProgramReader): LibraryEdits {
             val json = JSONObject(text)
             fun map(name: String): Map<String, String> {
                 val o = json.optJSONObject(name) ?: return emptyMap()
@@ -217,11 +220,11 @@ class LibraryStore(context: Context, private val legacyChecks: LegacyChecks) {
                     val byTitle = o.optJSONObject(id) ?: JSONObject()
                     byTitle.keys().asSequence().mapNotNull { title ->
                         val f = byTitle.optJSONObject(title) ?: return@mapNotNull null
-                        val file = f.optString("file").take(AutoStart.MAX_NAME)
+                        val file = f.optString("file").take(programs.maxNameLength)
                         val type = f.optString("type").firstOrNull()
                         val disk = f.optString("disk").lowercase()
-                        if (file.isEmpty() || disk.isEmpty() || !AutoStart.canStart(type)) null
-                        else title to StartFile(disk, file, type!!)
+                        if (file.isEmpty() || disk.isEmpty() || type == null || !programs.canStart(type)) null
+                        else title to StartFile(disk, file, type)
                     }.toMap()
                 }.filterValues { it.isNotEmpty() }
             }
