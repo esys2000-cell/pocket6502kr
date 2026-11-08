@@ -12,10 +12,10 @@ import com.pocket6502.core.ModelGroup
  * the file list the cards were built from, when the folder last changed, and
  * the user's RENAME / MOVE TO TITLE… edits. Cards are rebuilt from the file
  * list in memory, which is quick; reading the folder is the slow part.
- * [legacyChecks] reads disk checks kept the family's older way; [programs]
- * says which saved START A PROGRAM files can still be started.
+ * [snapshots] reads and writes a folder's file list; [programs] says which
+ * saved START A PROGRAM files can still be started.
  */
-class LibraryStore(context: Context, private val legacyChecks: LegacyChecks, private val programs: ProgramReader) {
+class LibraryStore(context: Context, private val snapshots: SnapshotCodec, private val programs: ProgramReader) {
 
     private val dir = File(context.filesDir, "disk_library").apply { mkdirs() }
 
@@ -80,11 +80,6 @@ class LibraryStore(context: Context, private val legacyChecks: LegacyChecks, pri
     /** One disk's check: its size when checked, and the [ModelGroup.id] it's for (null: none in particular). */
     data class GroupCheck(val size: Long, val groupId: String?)
 
-    /** Reads, from a folder's saved snapshot, the disk checks a family kept in an older way. */
-    fun interface LegacyChecks {
-        fun read(json: JSONObject): Map<String, GroupCheck>
-    }
-
     private fun key(folderKey: String): String {
         val digest = MessageDigest.getInstance("SHA-256").digest(folderKey.toByteArray())
         return digest.take(12).joinToString("") { "%02x".format(it) }
@@ -96,11 +91,11 @@ class LibraryStore(context: Context, private val legacyChecks: LegacyChecks, pri
     fun snapshot(folderKey: String): Snapshot? = runCatching {
         val f = snapshotFile(folderKey)
         if (!f.exists()) return null
-        snapshotFromJson(f.readText(), legacyChecks)
+        snapshots.decode(f.readText()).snapshot
     }.getOrNull()
 
     fun saveSnapshot(folderKey: String, snapshot: Snapshot) {
-        writeAtomically(snapshotFile(folderKey), snapshotToJson(folderKey, snapshot))
+        writeAtomically(snapshotFile(folderKey), snapshots.encode(folderKey, snapshot))
     }
 
     fun edits(folderKey: String): LibraryEdits = runCatching {
@@ -138,62 +133,6 @@ class LibraryStore(context: Context, private val legacyChecks: LegacyChecks, pri
 
         /** Ends every half-written save; never a name the library reads. */
         private const val TMP_SUFFIX = ".tmp"
-
-        /** A snapshot file's [text]; checks kept the older way are read with [legacyChecks]. */
-        fun snapshotFromJson(text: String, legacyChecks: LegacyChecks): Snapshot {
-            val json = JSONObject(text)
-            fun pairs(name: String): List<Pair<String, String>> {
-                val array = json.optJSONArray(name) ?: return emptyList()
-                return List(array.length()) { i ->
-                    val o = array.getJSONObject(i)
-                    o.getString("n") to o.getString("id")
-                }
-            }
-            val meta = json.optJSONObject("meta")
-            val sizes = HashMap<String, Long>()
-            json.optJSONArray("files")?.let { a ->
-                for (i in 0 until a.length()) {
-                    val o = a.getJSONObject(i)
-                    if (o.has("s")) sizes[o.getString("n")] = o.getLong("s")
-                }
-            }
-            // Checks kept the newer way win; the older ones go at the next save.
-            val checks = HashMap(legacyChecks.read(json))
-            json.optJSONObject("groupChecks")?.let { o ->
-                for (name in o.keys()) {
-                    val c = o.optJSONObject(name) ?: continue
-                    checks[name] = GroupCheck(c.optLong("s", -1), c.optString("g").ifEmpty { null })
-                }
-            }
-            return Snapshot(
-                pairs("files"), pairs("folders"), json.optLong("folderModified"), json.optLong("builtAt"),
-                treeUri = meta?.optString("tree").orEmpty(),
-                path = meta?.optString("path").orEmpty().split('/').filter { it.isNotEmpty() },
-                sizes = sizes,
-                groupChecks = checks
-            )
-        }
-
-        fun snapshotToJson(folderKey: String, snapshot: Snapshot): String {
-            fun array(items: List<Pair<String, String>>, sizes: Map<String, Long> = emptyMap()) = JSONArray().apply {
-                items.forEach { (n, id) ->
-                    put(JSONObject().put("n", n).put("id", id).apply { sizes[n]?.let { put("s", it) } })
-                }
-            }
-            val json = JSONObject()
-                .put("meta", JSONObject()
-                    .put("key", folderKey)
-                    .put("tree", snapshot.treeUri)
-                    .put("path", snapshot.path.joinToString("/")))
-                .put("files", array(snapshot.files, snapshot.sizes))
-                .put("folders", array(snapshot.folders))
-                .put("folderModified", snapshot.folderModified)
-                .put("builtAt", snapshot.builtAt)
-                .put("groupChecks", JSONObject().apply {
-                    snapshot.groupChecks.forEach { (n, c) -> put(n, JSONObject().put("s", c.size).apply { c.groupId?.let { put("g", it) } }) }
-                })
-            return json.toString()
-        }
 
         fun schemaVersion(text: String): Int = JSONObject(text).optInt("schemaVersion", 0)
 
@@ -258,9 +197,12 @@ class LibraryStore(context: Context, private val legacyChecks: LegacyChecks, pri
         }
     }
 
-    /** Every folder's snapshot, for finding a missing disk in another built folder. */
-    fun allSnapshotFiles(): List<File> =
-        dir.listFiles { f -> f.name.endsWith(".json") && !f.name.endsWith(".edits.json") }?.toList().orEmpty()
+    /** Every other built folder's snapshot (one it can read), for finding a missing disk there. */
+    fun otherSnapshots(folderKey: String): List<Snapshot> =
+        dir.listFiles { f -> f.name.endsWith(".json") && !f.name.endsWith(".edits.json") }.orEmpty()
+            .mapNotNull { f -> runCatching { snapshots.decode(f.readText()) }.getOrNull() }
+            .filter { it.folderKey != folderKey }
+            .map { it.snapshot }
 
     private fun writeAtomically(target: File, text: String) {
         // A new, unique temp file each time (createTempFile never hands out a

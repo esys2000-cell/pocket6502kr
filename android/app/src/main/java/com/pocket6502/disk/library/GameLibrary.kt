@@ -15,7 +15,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import org.json.JSONObject
 
 /**
  * The game grid's data for the folder being browsed (DISK_BROWSER_DESIGN.md
@@ -545,25 +544,19 @@ class GameLibrary(
     private suspend fun loadElsewhere(current: Folder) {
         val found = withContext(Dispatchers.IO) {
             val out = HashMap<String, Elsewhere>()
-            for (file in store.allSnapshotFiles()) {
+            // A folder listed before its tree was kept can't give a disk's URI.
+            for (snapshot in store.otherSnapshots(current.key).filter { it.treeUri.isNotEmpty() }) {
                 runCatching {
-                    val json = JSONObject(file.readText())
-                    val meta = json.optJSONObject("meta") ?: return@runCatching
-                    if (meta.optString("key") == current.key) return@runCatching
-                    val tree = Uri.parse(meta.getString("tree"))
-                    val path = meta.optString("path").split('/').filter { it.isNotEmpty() }
-                    val name = (path.lastOrNull() ?: treeFolderName(tree))
+                    val tree = Uri.parse(snapshot.treeUri)
+                    val name = (snapshot.path.lastOrNull() ?: treeFolderName(tree))
                         ?.let { "folder \"$it\"" } ?: "your main disk folder"
-                    val array = json.getJSONArray("files")
-                    for (i in 0 until array.length()) {
-                        val o = array.getJSONObject(i)
-                        val n = o.getString("n")
+                    for ((n, id) in snapshot.files) {
                         out.putIfAbsent(
                             n.lowercase(),
                             Elsewhere(
                                 name,
-                                android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, o.getString("id")),
-                                path + n
+                                android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, id),
+                                snapshot.path + n
                             )
                         )
                     }

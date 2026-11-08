@@ -48,7 +48,8 @@ object Saved090 {
     /**
      * Rewrites the library's check of [fileName] (which machine its contents
      * are for) as 0.9.0 kept it: `"iigsChecks": {name: {"s": size, "iigs": true}}`
-     * in place of this build's `groupChecks`, in each folder's file that has it.
+     * in place of this build's `groupChecks`, and no format version, in each
+     * folder's file that has it.
      */
     fun rewriteIigsCheck(context: Context, fileName: String) {
         val snapshots = File(context.filesDir, LIBRARY_DIR)
@@ -58,6 +59,7 @@ object Saved090 {
             val json = JSONObject(file.readText())
             val check = json.optJSONObject("groupChecks")?.optJSONObject(fileName) ?: continue
             json.getJSONObject("groupChecks").remove(fileName)
+            json.remove("schemaVersion")
             val old = json.optJSONObject("iigsChecks") ?: JSONObject().also { json.put("iigsChecks", it) }
             old.put(fileName, JSONObject().put("s", check.getLong("s")).put("iigs", check.has("g")))
             file.writeText(json.toString())

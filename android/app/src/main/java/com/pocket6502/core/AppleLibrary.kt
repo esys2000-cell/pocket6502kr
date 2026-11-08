@@ -1,12 +1,19 @@
 package com.pocket6502.core
 
+import com.pocket6502.core.storage.FormatUpgrade
 import com.pocket6502.disk.TwoImgHeader
 import com.pocket6502.disk.library.DiskFile
 import com.pocket6502.disk.library.FileType
 import com.pocket6502.disk.library.GameRules
-import com.pocket6502.disk.library.LibraryStore
 import com.pocket6502.disk.library.ProgramReader
+import com.pocket6502.disk.library.SnapshotCodec
 import com.pocket6502.disk.library.StartFile
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.longOrNull
+import kotlinx.serialization.json.put
 import java.io.InputStream
 import java.nio.channels.FileChannel
 
@@ -86,13 +93,26 @@ object AppleLibrary {
     /** The DOS 3.3 letter [FileType] holds; null for a token that isn't one. */
     private val FileType.dos33: Char? get() = token.singleOrNull()
 
-    /** Folders' disk checks as 0.9.0 kept them: `"iigsChecks": {name: {"s": size, "iigs": true}}`. */
-    val legacyChecks = LibraryStore.LegacyChecks { json ->
-        val checks = json.optJSONObject("iigsChecks") ?: return@LegacyChecks emptyMap()
-        checks.keys().asSequence().mapNotNull { name ->
-            val c = checks.optJSONObject(name) ?: return@mapNotNull null
-            val group = AppleModel.IIGS_GROUP.takeIf { c.optBoolean("iigs") }
-            name to LibraryStore.GroupCheck(c.optLong("s", -1), group?.id)
+    /**
+     * 0 → 1. Folders' disk checks as 0.9.0 kept them,
+     * `"iigsChecks": {name: {"s": size, "iigs": true}}`, become
+     * `groupChecks`; a check the builds after it kept that way wins.
+     */
+    private val IigsChecksAsGroupChecks = FormatUpgrade(from = SnapshotCodec.UNVERSIONED) { snapshot ->
+        val old = snapshot["iigsChecks"] as? JsonObject ?: return@FormatUpgrade snapshot
+        val converted = old.mapNotNull { (name, check) ->
+            val c = check as? JsonObject ?: return@mapNotNull null
+            val size = (c["s"] as? JsonPrimitive)?.longOrNull ?: -1L
+            val iigs = (c["iigs"] as? JsonPrimitive)?.booleanOrNull == true
+            name to buildJsonObject {
+                put("s", size)
+                if (iigs) put("g", AppleModel.IIGS_GROUP.id)
+            }
         }.toMap()
+        val kept = snapshot["groupChecks"] as? JsonObject ?: JsonObject(emptyMap())
+        JsonObject(snapshot - "iigsChecks" + ("groupChecks" to JsonObject(converted + kept)))
     }
+
+    /** Folders' snapshots, with 0.9.0's IIgs checks read as group checks. */
+    val snapshots = SnapshotCodec(listOf(IigsChecksAsGroupChecks))
 }
