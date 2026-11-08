@@ -36,6 +36,12 @@ class AppleLibraryTest {
     }
 
     @Test
+    fun aRomChoicesFileIsItsCatalogSpecs() {
+        assertEquals("AppleIIgs_ROM03.rom", rules.romFile(IigsRom.ROM_03))
+        assertEquals("AppleIIgs_ROM01.rom", rules.romFile(IigsRom.ROM_01))
+    }
+
+    @Test
     fun startAProgramIsTheIIAndIIes() {
         assertTrue(rules.startsPrograms(null))
         assertFalse(rules.startsPrograms(IIGS_GROUP))

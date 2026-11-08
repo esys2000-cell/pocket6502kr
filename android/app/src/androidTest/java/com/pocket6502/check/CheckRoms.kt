@@ -28,7 +28,7 @@ object CheckRoms {
     /** Skips unless every ROM [model] can choose from is there: with one, AUTO and a choice can't be told apart. */
     fun assumeEveryChoice(model: AppleModel) {
         val valid = repository.statuses().filter { it.state == RomValidationState.VALID }.map { it.spec.canonicalName }
-        val missing = AppleRoms.catalog.choicesFor(model).filter { it.fileName !in valid }
-        assumeTrue("${model.label}: no ROM ${missing.joinToString { it.fileName }}", missing.isEmpty())
+        val missing = AppleRoms.catalog.choicesFor(model).map { AppleRoms.catalog.specOf(it).canonicalName }.filter { it !in valid }
+        assumeTrue("${model.label}: no ROM ${missing.joinToString()}", missing.isEmpty())
     }
 }

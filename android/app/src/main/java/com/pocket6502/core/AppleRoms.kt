@@ -97,7 +97,7 @@ object AppleRoms {
         ),
         // Apple IIgs ROMs, as KEGS loads them (the 128 KB ROM 01 and the 256 KB ROM 03).
         RomSpec(
-            canonicalName = IigsRom.ROM_03.fileName,
+            canonicalName = "AppleIIgs_ROM03.rom",
             size = 262_144,
             sha256 = "01398a51b3aa16c40bb3d5df43494316cc12eebb87871712cecc396e1beb2df8",
             models = setOf(AppleModel.IIGS),
@@ -106,7 +106,7 @@ object AppleRoms {
             choice = IigsRom.ROM_03
         ),
         RomSpec(
-            canonicalName = IigsRom.ROM_01.fileName,
+            canonicalName = "AppleIIgs_ROM01.rom",
             size = 131_072,
             sha256 = "34cd454c6201bfd26839d6ace2ff6b1231e09d6279e49b4890311756dc3825fb",
             models = setOf(AppleModel.IIGS),

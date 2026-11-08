@@ -10,8 +10,6 @@ interface RomChoice {
     val group: String
     /** As the screen shows it ("03"). Also how a choice is saved. */
     val label: String
-    /** Its file in the ROM folder: its spec's [RomSpec.canonicalName][com.pocket6502.roms.RomSpec.canonicalName]. */
-    val fileName: String
     /** For "This game runs on …" ("IIgs ROM 03"). */
     val title: String
 }

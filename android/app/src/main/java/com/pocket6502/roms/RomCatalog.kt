@@ -56,6 +56,9 @@ class RomCatalog(val specs: List<RomSpec>) {
         ?.lowercase()
         ?.let(byLowercaseName::get)
 
+    /** [choice]'s ROM: its file is the spec's [RomSpec.canonicalName]. */
+    fun specOf(choice: RomChoice): RomSpec = specs.single { it.choice == choice }
+
     /**
      * The ROMs [model] needs to start with media in the slots [withMedia].
      * Of a [RomChoice.group] any one will do, unless [choice] says which (a

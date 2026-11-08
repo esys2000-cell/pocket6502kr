@@ -35,7 +35,7 @@ class RomSetupTest {
     /** The IIgs ROMs are never bundled: KEGS reads them from the ROM folder in every build. */
     @Test
     fun aBundledBuildStillChecksTheIigsRoms() = runBlocking {
-        val iigsRom = RomSpec(IigsRom.ROM_01.fileName, 131_072, "x", setOf(AppleModel.IIGS), "APPLE IIgs · ROM 01", RomKind.MACHINE, choice = IigsRom.ROM_01)
+        val iigsRom = RomSpec("AppleIIgs_ROM01.rom", 131_072, "x", setOf(AppleModel.IIGS), "APPLE IIgs · ROM 01", RomKind.MACHINE, choice = IigsRom.ROM_01)
         val source = FakeSource(have = false, bundled = true, spec = iigsRom)
         val iigs = AppleModel.IIGS
         assertEquals(listOf(RomStatus(iigsRom, RomValidationState.MISSING)), RomSetup(source, AppleRoms.catalog).missingFor(iigs, emptySet()))

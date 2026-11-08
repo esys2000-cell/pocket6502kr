@@ -19,8 +19,8 @@ class AppleRomsIigsTest {
     val temporaryFolder = TemporaryFolder()
 
     private val iigs = AppleModel.IIGS
-    private val iigsNames = IigsRom.entries.map { it.fileName }.toSet()
-    private fun spec(rom: IigsRom) = spec(rom.fileName)
+    private fun spec(rom: IigsRom) = catalog.specOf(rom)
+    private val iigsNames = IigsRom.entries.map { spec(it).canonicalName }.toSet()
     private fun spec(name: String) = requireNotNull(catalog.find(name))
 
     @Test
@@ -33,7 +33,7 @@ class AppleRomsIigsTest {
     fun aChosenIigsRomIsTheOnlyOneNeeded() {
         for (rom in IigsRom.entries) {
             val names = catalog.requiredFor(iigs, withMedia = emptySet(), choice = rom).map(RomSpec::canonicalName)
-            assertEquals(listOf(rom.fileName), names)
+            assertEquals(listOf(spec(rom).canonicalName), names)
         }
     }
 
@@ -135,13 +135,6 @@ class AppleRomsIigsTest {
     }
 
     @Test
-    fun autoPrefersRom03ThenRom01() {
-        assertEquals(IigsRom.ROM_03, IigsRom.auto(setOf(IigsRom.ROM_01, IigsRom.ROM_03)))
-        assertEquals(IigsRom.ROM_01, IigsRom.auto(setOf(IigsRom.ROM_01)))
-        assertNull(IigsRom.auto(emptySet()))
-    }
-
-    @Test
     fun onlyValidRomChoicesAreAvailable() {
         val statuses = listOf(
             RomStatus(spec(IigsRom.ROM_03), RomValidationState.INVALID_HASH),
@@ -153,8 +146,9 @@ class AppleRomsIigsTest {
 
     @Test
     fun aSavedChoiceReadsBackAndAnUnknownOneIsAuto() {
-        for (rom in IigsRom.entries) assertEquals(rom, IigsRom.fromLabel(rom.label))
-        assertNull(IigsRom.fromLabel("02"))
-        assertNull(IigsRom.fromLabel(null))
+        for (rom in IigsRom.entries) assertEquals(rom, catalog.choice(iigs, rom.label))
+        assertNull(catalog.choice(iigs, "02"))
+        assertNull(catalog.choice(iigs, null))
+        assertNull("the II has no choices", catalog.choice(AppleModel.II, "03"))
     }
 }

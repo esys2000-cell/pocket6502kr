@@ -34,6 +34,8 @@ object AppleLibrary {
                 .flatMap(AppleRoms.catalog::choicesFor)
                 .distinct()
 
+        override fun romFile(choice: RomChoice) = AppleRoms.catalog.specOf(choice).canonicalName
+
         /** START A PROGRAM is DOS 3.3's: the II / IIe's. */
         override fun startsPrograms(group: ModelGroup?) = group != AppleModel.IIGS_GROUP
 

@@ -30,6 +30,9 @@ interface GameRules {
     /** The ROMs a game of [group] can be started on, in AUTO's order; empty when there's no choice. */
     fun romChoices(group: ModelGroup?): List<RomChoice>
 
+    /** [choice]'s file in the ROM folder ([romChoices]'s). */
+    fun romFile(choice: RomChoice): String
+
     /** START A PROGRAM can start a program of a game of [group]. */
     fun startsPrograms(group: ModelGroup?): Boolean
 

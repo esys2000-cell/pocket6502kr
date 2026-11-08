@@ -184,7 +184,7 @@ object KegsBridge : Engine {
         bridgeError = null
         val chosen = start.romChoice
         val rom = start.romDirectory?.let { romFile(it, chosen) }
-            ?: return notStarted(StartProblem.MissingRom(chosen?.let { listOf(it.fileName) } ?: IigsRom.entries.map { it.fileName }))
+            ?: return notStarted(StartProblem.MissingRom(romNames(chosen)))
         val dir = dataDirectory ?: return notStarted(StartProblem.Failed("No folder for the IIgs's files"))
         val given = SLOTS.map { start.media[it.id] }
         // What KEGS opens: a .zip/.gz unpacked first.
@@ -240,12 +240,13 @@ object KegsBridge : Engine {
         }
     }
 
-    /** [chosen]'s file in [directory], or AUTO's when nothing chose; null when it isn't there. */
-    private fun romFile(directory: String, chosen: RomChoice?): File? {
-        fun file(rom: RomChoice) = File(directory, rom.fileName)
-        val rom = chosen ?: IigsRom.auto(IigsRom.entries.filterTo(HashSet()) { file(it).isFile }) ?: return null
-        return file(rom).takeIf { it.isFile }
-    }
+    /** [chosen]'s file in [directory]; null when there's no choice (no IIgs ROM is valid) or it isn't there. */
+    private fun romFile(directory: String, chosen: RomChoice?): File? =
+        chosen?.let { File(directory, AppleRoms.catalog.specOf(it).canonicalName) }?.takeIf { it.isFile }
+
+    /** The files that would start the IIgs: [chosen]'s, or either ROM's. */
+    private fun romNames(chosen: RomChoice?): List<String> =
+        (chosen?.let(::listOf) ?: AppleRoms.catalog.choicesFor(AppleModel.IIGS)).map { AppleRoms.catalog.specOf(it).canonicalName }
 
     private fun slotOf(path: String) = KegsDiskPlacement.slotFor(File(path).length())
 

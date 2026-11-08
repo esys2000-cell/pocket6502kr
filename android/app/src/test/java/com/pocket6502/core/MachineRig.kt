@@ -28,7 +28,7 @@ class FakeBootRoms : BootRoms {
         romsAsked += choice
         // A chosen ROM that isn't in the folder is missing, as RomCatalog says.
         val chosenMissing = choice?.takeIf { it !in iigsRoms }
-            ?.let { RomStatus(AppleRoms.catalog.find(it.fileName)!!, RomValidationState.MISSING) }
+            ?.let { RomStatus(AppleRoms.catalog.specOf(it), RomValidationState.MISSING) }
         val all = missing + listOfNotNull(chosenMissing)
         if (all.isNotEmpty()) showSetup(RomSetup.missingMessage(why, all))
         return all.isEmpty()
