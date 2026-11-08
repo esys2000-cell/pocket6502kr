@@ -41,8 +41,8 @@ class EngineSwitch(private val engineFor: (MachineModel) -> Engine, first: Engin
     override fun insert(slot: SlotId, path: String): Int = current.insert(slot, path)
     override fun eject(slot: SlotId): Int = current.eject(slot)
     override fun flushMedia(): Int = current.flushMedia()
-    override fun saveState(path: String): Int = current.saveState(path)
-    override fun loadState(path: String): Int = current.loadState(path)
+    override fun saveState(path: String): SaveStateResult = current.saveState(path)
+    override fun loadState(path: String): SaveStateResult = current.loadState(path)
     override fun lastError(): String = current.lastError()
     override fun releaseAllInput() = current.releaseAllInput()
     override val capabilities: Capabilities get() = current.capabilities

@@ -112,9 +112,9 @@ class GameSaves(
             val messages = mutableListOf<String>()
             if (statePath != null) {
                 val result = loadState(statePath)
-                if (result != SaveStateResult.OK) {
+                if (result is SaveStateResult.Failed) {
                     messages += "The save state could not be loaded, so the disk started " +
-                        "from the beginning. (${loadStateErrorText(result)})"
+                        "from the beginning. (${loadFailure(result)})"
                 }
             }
             bookmark.videoModeIndex?.let { capabilities.videoModes?.set(it) }
@@ -272,7 +272,7 @@ class GameSaves(
         val (failure, frame) = machine.onControl {
             flushMedia()
             val result = saveState(saveStatePath)
-            val failure = if (result == SaveStateResult.OK) null else lastError().ifEmpty { "error $result" }
+            val failure = (result as? SaveStateResult.Failed)?.let(::saveFailure)
             failure to snapshotFrame()
         }
         if (failure != null) {
@@ -292,9 +292,17 @@ class GameSaves(
         return withContext(io) { capture.finish(id, frame, s.runningGame, settings, controls, hidden) }
     }
 
-    private fun Engine.loadStateErrorText(code: Int): String = when (code) {
-        SaveStateResult.NO_FILE -> "the save state file is missing"
-        SaveStateResult.REFUSED -> lastError().ifEmpty { "the file is damaged" }
-        else -> "error $code"
+    private fun loadFailure(failed: SaveStateResult.Failed): String = when (failed) {
+        SaveStateResult.NotRunning -> "nothing was running"
+        SaveStateResult.NoFile -> "the save state file is missing"
+        is SaveStateResult.Refused -> failed.reason.ifEmpty { "the file is damaged" }
+        is SaveStateResult.NotWritten -> failed.reason.ifEmpty { "the file couldn't be read" }
+    }
+
+    private fun saveFailure(failed: SaveStateResult.Failed): String = when (failed) {
+        SaveStateResult.NotRunning -> "nothing is running"
+        SaveStateResult.NoFile -> "there's no file to save to"
+        is SaveStateResult.Refused -> failed.reason.ifEmpty { "the emulator refused" }
+        is SaveStateResult.NotWritten -> failed.reason.ifEmpty { "the file couldn't be written" }
     }
 }

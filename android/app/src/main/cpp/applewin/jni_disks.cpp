@@ -229,7 +229,7 @@ Java_com_pocket6502_core_AppleWinBridge_nativeSetWriteProtect(JNIEnv *, jobject,
 // with the machine locked, and any reported problem becomes an error code
 // with the message in nativeGetLastError().
 //
-// They return a SaveStateResult (EmulatorBridge.kt).
+// They return a SaveStateResult (NativeSaveState, Engine.kt).
 enum SaveStateResult { STATE_OK = 0, STATE_NOT_RUNNING = -1, STATE_NO_FILE = -2,
                        STATE_REFUSED = -3, STATE_NOT_WRITTEN = -4 };
 

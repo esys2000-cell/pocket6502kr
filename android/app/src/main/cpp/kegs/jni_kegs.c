@@ -727,7 +727,7 @@ Java_com_pocket6502_core_KegsNative_nativeFlushDisks(JNIEnv *env, jclass cls) {
 
 // ---- save states (control thread; KEGS_SAVE_STATES.md) ----
 
-// SaveStateResult (EmulatorBridge.kt). A failed save leaves no file at
+// SaveStateResult (NativeSaveState, Engine.kt). A failed save leaves no file at
 // [path]; a refused load leaves the machine as it was.
 enum { STATE_OK = 0, STATE_NOT_RUNNING = -1, STATE_NO_FILE = -2, STATE_REFUSED = -3 };
 

@@ -344,15 +344,11 @@ object KegsBridge : Engine {
     }
     override fun flushMedia(): Int = KegsNative.nativeFlushDisks()
 
-    // KEGS_SAVE_STATES.md. The reason for a failure is KEGS's (nativeGetLastError).
-    override fun saveState(path: String): Int {
-        bridgeError = null
-        return KegsNative.nativeSaveState(path)
-    }
-    override fun loadState(path: String): Int {
-        bridgeError = null
-        return KegsNative.nativeLoadState(path)
-    }
+    // KEGS_SAVE_STATES.md.
+    override fun saveState(path: String): SaveStateResult =
+        NativeSaveState.result(KegsNative.nativeSaveState(path), KegsNative::nativeGetLastError)
+    override fun loadState(path: String): SaveStateResult =
+        NativeSaveState.result(KegsNative.nativeLoadState(path), KegsNative::nativeGetLastError)
 
     override fun releaseAllInput() {
         KegsNative.nativeReleaseAllKeys()

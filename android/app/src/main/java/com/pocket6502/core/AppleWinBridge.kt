@@ -60,8 +60,8 @@ object AppleWinBridge : Engine {
         if (slot == AppleSlots.HD.id) nativeEjectHardDisk(1) else nativeEjectDisk(slot.number)
     override fun flushMedia(): Int = nativeFlushDisks()
 
-    override fun saveState(path: String): Int = nativeSaveState(path)
-    override fun loadState(path: String): Int = nativeLoadState(path)
+    override fun saveState(path: String): SaveStateResult = NativeSaveState.result(nativeSaveState(path), ::nativeGetLastError)
+    override fun loadState(path: String): SaveStateResult = NativeSaveState.result(nativeLoadState(path), ::nativeGetLastError)
     override fun lastError(): String = nativeGetLastError()
 
     override fun releaseAllInput() {

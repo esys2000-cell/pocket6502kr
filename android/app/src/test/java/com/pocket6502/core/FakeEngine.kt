@@ -63,10 +63,10 @@ open class FakeEngine(resetStartsMedia: Boolean = true) : Engine {
     var mockingboard = -1
 
     /** What loadState / saveState return. */
-    var loadStateResult = 0
-    var saveStateResult = 0
-    override fun loadState(path: String): Int = loadStateResult.also { record("loadState") }
-    override fun saveState(path: String): Int = saveStateResult.also { record("saveState") }
+    var loadStateResult: SaveStateResult = SaveStateResult.Done
+    var saveStateResult: SaveStateResult = SaveStateResult.Done
+    override fun loadState(path: String): SaveStateResult = loadStateResult.also { record("loadState") }
+    override fun saveState(path: String): SaveStateResult = saveStateResult.also { record("saveState") }
     /** What the write protect capability returns. */
     var writeProtectResult: WriteProtectResult = WriteProtectResult.Set
 

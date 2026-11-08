@@ -117,8 +117,7 @@ class GameSavesTest {
     @Test
     fun aFailedStateWriteSaysWhyAndKeepsNothing() = runBlocking {
         runGame()
-        engine.saveStateResult = SaveStateResult.NOT_WRITTEN
-        engine.errorText = "disk full"
+        engine.saveStateResult = SaveStateResult.NotWritten("disk full")
         assertEquals("Couldn't save the state: disk full", saves.saveGame(controls).message)
         assertTrue(list.saved.isEmpty())
     }
@@ -163,8 +162,7 @@ class GameSavesTest {
 
     @Test
     fun aStateThatWontLoadStartsTheDiskAndSaysWhy() = runBlocking {
-        engine.loadStateResult = SaveStateResult.REFUSED
-        engine.errorText = "made by a newer version"
+        engine.loadStateResult = SaveStateResult.Refused("made by a newer version")
         saves.launch(saveState(), allowRollback = false, confirmedMissing = emptyList())
         assertTrue(machine.alive)
         assertEquals(

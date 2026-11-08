@@ -106,11 +106,11 @@ abstract class EngineCheck(private val model: AppleModel) {
         machine.printAndExpect("111*3", "333")
         val file = File(machine.workDir, "check.state")
         val saved = machine.onEngine { saveState(file.absolutePath) }
-        assertEquals("save state: ${machine.onEngine { lastError() }}", SaveStateResult.OK, saved)
+        assertEquals("save state", SaveStateResult.Done, saved)
         assertTrue("no save state file", file.length() > 0)
         machine.home()
         val loaded = machine.onEngine { loadState(file.absolutePath) }
-        assertEquals("load state: ${machine.onEngine { lastError() }}", SaveStateResult.OK, loaded)
+        assertEquals("load state", SaveStateResult.Done, loaded)
         machine.waitForScreen("\"333\" back after loading") { CheckMachine.screenHasLine(it, "333") }
     }
 

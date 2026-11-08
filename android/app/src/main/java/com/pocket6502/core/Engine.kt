@@ -44,10 +44,10 @@ interface Engine {
     /** Writes anything pending, so the working copies on storage are current. 0 on success. */
     fun flushMedia(): Int
 
-    /** A [SaveStateResult]; on failure the reason is in [lastError] and no file is left at [path]. */
-    fun saveState(path: String): Int
-    /** A [SaveStateResult]; on failure the reason is in [lastError]. */
-    fun loadState(path: String): Int
+    /** On failure no file is left at [path]. */
+    fun saveState(path: String): SaveStateResult
+    /** On failure the machine runs on as it was. */
+    fun loadState(path: String): SaveStateResult
 
     fun lastError(): String
 
@@ -72,17 +72,34 @@ sealed interface StartProblem {
     data class Failed(val reason: String) : StartProblem
 }
 
-/**
- * What [Engine.saveState] and [Engine.loadState] return, from both Apple
- * engines (jni_disks.cpp and jni_kegs.c name the same values: SaveStateResult there).
- */
-object SaveStateResult {
-    const val OK = 0
-    const val NOT_RUNNING = -1
+/** How [Engine.saveState] or [Engine.loadState] went. */
+sealed interface SaveStateResult {
+    data object Done : SaveStateResult
+    sealed interface Failed : SaveStateResult
+    data object NotRunning : Failed
     /** The path is empty, or (a load) there's no file there. */
-    const val NO_FILE = -2
-    /** The engine refused: the reason is in [Engine.lastError]. */
-    const val REFUSED = -3
-    /** A save the file system wouldn't take (AppleWin). */
-    const val NOT_WRITTEN = -4
+    data object NoFile : Failed
+    /** The engine refused (a damaged file, one from a newer version); [reason] as it words it, empty when it gave none. */
+    data class Refused(val reason: String) : Failed
+    /** A save the file system wouldn't take; [reason] as for [Refused]. */
+    data class NotWritten(val reason: String) : Failed
+}
+
+/**
+ * The save-state codes both Apple engines' native sides return
+ * (jni_disks.cpp and jni_kegs.c: keep the three the same).
+ */
+internal object NativeSaveState {
+    fun result(code: Int, lastError: () -> String): SaveStateResult = when (code) {
+        OK -> SaveStateResult.Done
+        NOT_RUNNING -> SaveStateResult.NotRunning
+        NO_FILE -> SaveStateResult.NoFile
+        NOT_WRITTEN -> SaveStateResult.NotWritten(lastError())
+        else -> SaveStateResult.Refused(lastError())
+    }
+
+    private const val OK = 0
+    private const val NOT_RUNNING = -1
+    private const val NO_FILE = -2
+    private const val NOT_WRITTEN = -4
 }

@@ -214,7 +214,7 @@ class MachineControllerTest {
     @Test
     fun aSaveStateLoadsBeforeTheFirstFrame() = runBlocking {
         val result = machine.start(withD1()) { listOf(loadState("x.yaml").let { "loaded $it" }) }
-        assertEquals(StartResult.Started(listOf("loaded 0")), result)
+        assertEquals(StartResult.Started(listOf("loaded Done")), result)
         assertTrue(engine.calls.indexOf("loadState") < engine.calls.indexOf("run"))
     }
 
