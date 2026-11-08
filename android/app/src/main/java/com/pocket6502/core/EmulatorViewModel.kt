@@ -296,7 +296,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     /** The family's own owners: its start steps and its parts of the screens. */
     private val familyOwners = family.createOwners(
-        FamilyWiring(application, prefs, drives, ui, driveDisplay, machine, viewModelScope) { boot.bootFromDrives() }
+        FamilyWiring(application, drives, ui, driveDisplay, machine, viewModelScope) { boot.bootFromDrives() }
     )
 
     /** Boot, RESET, model switch, BOOT a game (see [MachineBoot]). */

@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiObject2
+import com.pocket6502.core.AppSystemDiskStore
 import com.pocket6502.core.AppleModel
 import com.pocket6502.core.AppleSlots
 import com.pocket6502.screenshots.TourDriver
@@ -28,6 +29,8 @@ class SystemDiskCheck {
     @get:Rule
     val app = AppCheck.AppRule()
 
+    private val systemDisk = AppSystemDiskStore(checkContext)
+
     /** CHOOSE DISK on the question, then the disk: the game starts again from it, in D2 under it. */
     @Test
     fun aGameThatNeedsGsosAsksForTheSystemDiskAndStartsFromIt() = with(app.tour) {
@@ -40,7 +43,7 @@ class SystemDiskCheck {
                 it.emuRunning && it.diskIn(AppleSlots.D1.id) == CheckSystemDisk.FILE_NAME &&
                     it.diskIn(AppleSlots.D2.id) == NeedsGsosGame.FILE_NAME
             }
-            val chosen = prefs.iigsSystemDisk?.name
+            val chosen = systemDisk.chosen?.name
             if (chosen != CheckSystemDisk.FILE_NAME) throw TourError("the System disk kept is $chosen, not ${CheckSystemDisk.FILE_NAME}")
         } finally {
             planted.delete()
@@ -86,7 +89,7 @@ class SystemDiskCheck {
         eject.click()
         settle()
         gsosRowSays(NONE_CHOSEN)
-        prefs.iigsSystemDisk?.let { throw TourError("${it.name} is still the System disk after $EJECT") }
+        systemDisk.chosen?.let { throw TourError("${it.name} is still the System disk after $EJECT") }
     }
 
     // --- Steps ---
@@ -96,7 +99,7 @@ class SystemDiskCheck {
         CheckRoms.assume(AppleModel.IIGS)
         launch {
             setModel(AppleModel.IIGS)
-            if (chooseNone) iigsSystemDisk = null
+            if (chooseNone) systemDisk.chosen = null
         }
         ejectAll()
     }

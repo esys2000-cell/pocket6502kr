@@ -1,7 +1,6 @@
 package com.pocket6502.core
 
 import android.content.Context
-import com.pocket6502.core.settings.PreferencesManager
 import com.pocket6502.ui.FamilyScreens
 import kotlinx.coroutines.CoroutineScope
 
@@ -13,7 +12,6 @@ import kotlinx.coroutines.CoroutineScope
  */
 class FamilyWiring(
     val context: Context,
-    val prefs: PreferencesManager,
     val drives: Drives,
     val ui: UiFeedback,
     val display: DriveDisplay,

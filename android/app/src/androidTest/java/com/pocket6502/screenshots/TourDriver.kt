@@ -23,6 +23,7 @@ import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
+import com.pocket6502.PocketApplication
 import com.pocket6502.core.AppleLibrary
 import com.pocket6502.core.AppleSaves
 import com.pocket6502.core.AppleModel
@@ -62,7 +63,7 @@ class TourDriver(val shotsDir: File) {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val device: UiDevice = UiDevice.getInstance(instrumentation)
     private val context = instrumentation.targetContext
-    val prefs = PreferencesManager(context)
+    val prefs = (context.applicationContext as PocketApplication).preferencesManager
     private var scenario: ActivityScenario<MainActivity>? = null
     /** The open screen, to finish it directly if [close] hangs. */
     private var activity: MainActivity? = null

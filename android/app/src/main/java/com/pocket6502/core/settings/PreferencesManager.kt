@@ -3,28 +3,27 @@ package com.pocket6502.core.settings
 import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
-import com.pocket6502.core.AppleModel
-import com.pocket6502.core.IigsSystemDisk
 import com.pocket6502.core.InputSelection
 import com.pocket6502.core.MachineSettingsStore
 import com.pocket6502.core.MachineModel
 import com.pocket6502.core.ModelCatalog
-import com.pocket6502.core.AppleSpeeds
 import com.pocket6502.core.MachineSpeeds
 import com.pocket6502.core.ModelGroup
 import com.pocket6502.core.Pocket6502Constants
 import com.pocket6502.core.SessionOnStart
 import com.pocket6502.core.ShaderCatalog
-import com.pocket6502.core.VideoMode
 import com.pocket6502.input.FullKeyboardOpacity
 import com.pocket6502.input.KeyboardLayout
 import com.pocket6502.input.TouchHaptics
 import com.pocket6502.words.WordListsStore
 
 /**
- * Every user setting the app saves, in one place. Nothing else reads or
- * writes these settings files; when a release changes how one is saved, add
- * a step to [SettingsMigrationSteps] (SETTINGS_MIGRATIONS_DESIGN.md).
+ * Every user setting the app saves, in one place, apart from the family's
+ * own (each kept by its owner, in these files under its own keys; for
+ * Pocket6502, the IIgs System disk in [com.pocket6502.core.AppSystemDiskStore]).
+ * Settings every family has are stored under the [family]'s names. When a
+ * release changes how one is saved, add a step to [SettingsMigrationSteps]
+ * (SETTINGS_MIGRATIONS_DESIGN.md).
  *
  * Not here on purpose: the save-state list (`game_bookmarks`, in
  * GameBookmarkManager) is stored data, not a setting; custom profile and
@@ -32,9 +31,9 @@ import com.pocket6502.words.WordListsStore
  *
  * | Setting | File | Key | Default |
  * |---|---|---|---|
- * | Apple model | input_system | apple_model | none: the catalog's default ([ModelCatalog.default]) |
- * | Last II / IIe model (what Apple II games start on, from the IIgs) | input_system | apple_ii_model ([AppleModel.APPLE_II_GROUP]) | the Apple model, if a II / IIe, else [AppleModel.DEFAULT] ([com.pocket6502.core.LastModels.of]) |
- * | Video mode | input_system | video_mode | [VideoMode.DEFAULT] |
+ * | Model | input_system | [FamilySettings.modelKey] (`apple_model`) | none: the catalog's default ([ModelCatalog.default]) |
+ * | Each group's last model (what its games start on) | input_system | [ModelGroup.settingKey] (`apple_ii_model`) | [com.pocket6502.core.LastModels.of] |
+ * | Video mode | input_system | video_mode | [FamilySettings.defaultVideoMode] |
  * | Shader | input_system | video_shader | OFF |
  * | Shader sliders | input_system | shader.<shader>.<setting> | each setting's own |
  * | Full keyboard opacity | input_system | full_keyboard_opacity_percent | [FullKeyboardOpacity.DEFAULT] |
@@ -50,20 +49,18 @@ import com.pocket6502.words.WordListsStore
  * | Controllers already asked about (each is asked about once) | input_system | controllers_asked | none |
  * | HELP → HINTS on | input_system | hints_enabled | on |
  * | Hints already shown ([com.pocket6502.hints.HintId.key]) | input_system | hints_seen | none |
- * | Speed, II / IIe | emulator_settings | speed_percent ([AppleSpeeds.II]) | [MachineSpeeds.STOCK_PERCENT] |
- * | Speed, IIgs | emulator_settings | speed_percent_iigs ([AppleSpeeds.IIGS]) | [MachineSpeeds.STOCK_PERCENT] |
+ * | Speed, for each family of speeds | emulator_settings | [MachineSpeeds.settingKey] (`speed_percent`, `speed_percent_iigs`) | [MachineSpeeds.STOCK_PERCENT] |
  * | Mute | emulator_settings | audio_muted | off |
  * | Speaker volume | emulator_settings | speaker_volume_percent | [Pocket6502Constants.DEFAULT_VOLUME_PERCENT] |
- * | Mockingboard volume | emulator_settings | mockingboard_volume_percent | [Pocket6502Constants.DEFAULT_VOLUME_PERCENT] |
+ * | Sound card volume | emulator_settings | [FamilySettings.soundCardVolumeKey] (`mockingboard_volume_percent`) | [Pocket6502Constants.DEFAULT_VOLUME_PERCENT] |
  * | Last session on start (GAME → AUTOSAVE SESSION) | emulator_settings | session_on_start | [SessionOnStart.DEFAULT] |
  * | Disk folder | disk_library | disk_folder_uri | none |
- * | IIgs System disk (disk browser, GS/OS row) | disk_library | iigs_system_disk_uri / _name / _path | none |
  * | ROM folder | rom_library | rom_folder_uri | none |
  *
  * Getters also tidy what they read (clamp to range, unknown → default), so a
  * bad saved value never breaks the app.
  */
-class PreferencesManager(context: Context) : MachineSettingsStore, WordListsStore {
+class PreferencesManager(context: Context, private val family: FamilySettings) : MachineSettingsStore, WordListsStore {
 
     /** Settings file names. Changing one loses everything saved in it. */
     private object Files {
@@ -76,7 +73,6 @@ class PreferencesManager(context: Context) : MachineSettingsStore, WordListsStor
     /** Key names. Changing one loses that setting unless a migration step moves it. */
     private object Keys {
         // input_system
-        const val APPLE_MODEL = "apple_model"
         const val VIDEO_MODE = "video_mode"
         const val SHOW_BORDER = "show_border"
         const val VIDEO_SHADER = "video_shader"
@@ -98,14 +94,10 @@ class PreferencesManager(context: Context) : MachineSettingsStore, WordListsStor
         // emulator_settings (the speeds' keys are MachineSpeeds.settingKey)
         const val AUDIO_MUTED = "audio_muted"
         const val SPEAKER_VOLUME = "speaker_volume_percent"
-        const val MOCKINGBOARD_VOLUME = "mockingboard_volume_percent"
         const val SESSION_ON_START = "session_on_start"
 
         // disk_library
         const val DISK_FOLDER = "disk_folder_uri"
-        const val IIGS_SYSTEM_DISK_URI = "iigs_system_disk_uri"
-        const val IIGS_SYSTEM_DISK_NAME = "iigs_system_disk_name"
-        const val IIGS_SYSTEM_DISK_PATH = "iigs_system_disk_path"
 
         // rom_library
         const val ROM_FOLDER = "rom_folder_uri"
@@ -125,9 +117,9 @@ class PreferencesManager(context: Context) : MachineSettingsStore, WordListsStor
     // --- Machine and video ---
 
     override val modelId: Int?
-        get() = inputPrefs.getInt(Keys.APPLE_MODEL, -1).takeIf { it >= 0 }
+        get() = inputPrefs.getInt(family.modelKey, -1).takeIf { it >= 0 }
 
-    override fun setModel(model: MachineModel) = inputPrefs.save { putInt(Keys.APPLE_MODEL, model.storedId) }
+    override fun setModel(model: MachineModel) = inputPrefs.save { putInt(family.modelKey, model.storedId) }
 
     /** Under the group's own key ([ModelGroup.settingKey]); the II / IIe group's is `apple_ii_model`. */
     override fun lastModelId(group: ModelGroup): Int? =
@@ -139,7 +131,7 @@ class PreferencesManager(context: Context) : MachineSettingsStore, WordListsStor
     }
 
     override var videoModeIndex: Int
-        get() = inputPrefs.getInt(Keys.VIDEO_MODE, VideoMode.DEFAULT.index)
+        get() = inputPrefs.getInt(Keys.VIDEO_MODE, family.defaultVideoMode)
         set(value) = inputPrefs.save { putInt(Keys.VIDEO_MODE, value) }
 
     override var showBorder: Boolean
@@ -271,9 +263,9 @@ class PreferencesManager(context: Context) : MachineSettingsStore, WordListsStor
         set(value) = systemPrefs.save { putInt(Keys.SPEAKER_VOLUME, value) }
 
     override var soundCardVolumePercent: Int
-        get() = systemPrefs.getInt(Keys.MOCKINGBOARD_VOLUME, Pocket6502Constants.DEFAULT_VOLUME_PERCENT)
+        get() = systemPrefs.getInt(family.soundCardVolumeKey, Pocket6502Constants.DEFAULT_VOLUME_PERCENT)
             .coerceIn(Pocket6502Constants.PERCENT_RANGE)
-        set(value) = systemPrefs.save { putInt(Keys.MOCKINGBOARD_VOLUME, value) }
+        set(value) = systemPrefs.save { putInt(family.soundCardVolumeKey, value) }
 
     // --- Last session ---
 
@@ -287,29 +279,6 @@ class PreferencesManager(context: Context) : MachineSettingsStore, WordListsStor
     var diskFolderUri: Uri?
         get() = diskPrefs.getString(Keys.DISK_FOLDER, null)?.let { Uri.parse(it) }
         set(value) = diskPrefs.save { putString(Keys.DISK_FOLDER, value?.toString()) }
-
-    /**
-     * The IIgs System disk (the disk browser's GS/OS row): the GS/OS disk
-     * the IIgs starts a game that can't start itself with (IIGS_DESIGN.md
-     * section 7). Null: none chosen. The file may since have gone; the start
-     * checks.
-     */
-    var iigsSystemDisk: IigsSystemDisk.Ref?
-        get() {
-            val uri = diskPrefs.getString(Keys.IIGS_SYSTEM_DISK_URI, null) ?: return null
-            val name = diskPrefs.getString(Keys.IIGS_SYSTEM_DISK_NAME, null) ?: return null
-            return IigsSystemDisk.Ref(uri, name, diskPrefs.getString(Keys.IIGS_SYSTEM_DISK_PATH, null))
-        }
-        set(value) = diskPrefs.save {
-            if (value == null) {
-                remove(Keys.IIGS_SYSTEM_DISK_URI); remove(Keys.IIGS_SYSTEM_DISK_NAME); remove(Keys.IIGS_SYSTEM_DISK_PATH)
-            } else {
-                putString(Keys.IIGS_SYSTEM_DISK_URI, value.uri)
-                putString(Keys.IIGS_SYSTEM_DISK_NAME, value.name)
-                if (value.folderPath == null) remove(Keys.IIGS_SYSTEM_DISK_PATH)
-                else putString(Keys.IIGS_SYSTEM_DISK_PATH, value.folderPath)
-            }
-        }
 
     /** The folder ROMs were last imported from, or null. */
     var romFolderUri: Uri?

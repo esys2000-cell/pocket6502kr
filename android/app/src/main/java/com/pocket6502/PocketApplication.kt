@@ -41,8 +41,8 @@ abstract class PocketApplication : Application() {
         SettingsMigrations.runPending(AndroidSettingsStores(this), config.versionName) { message, error ->
             if (error == null) Log.i(LOG_TAG, message) else Log.w(LOG_TAG, message, error)
         }
-        preferencesManager = PreferencesManager(this)
         family = createFamily(this)
+        preferencesManager = PreferencesManager(this, family.settings)
         diskSlotManager = DiskSlotManager(this, family.slots)
     }
 

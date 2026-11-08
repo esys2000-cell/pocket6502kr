@@ -1,5 +1,6 @@
 package com.pocket6502.core
 
+import com.pocket6502.core.settings.FamilySettings
 import com.pocket6502.disk.BookmarkCodec
 import com.pocket6502.disk.library.GameRules
 import com.pocket6502.disk.library.ProgramReader
@@ -21,6 +22,8 @@ class MachineFamily(
     val slots: List<MediaSlot>,
     /** A new engine for a screen: one that runs whichever model is started. */
     val createEngine: () -> Engine,
+    /** Where its answers to the settings every family has are stored. */
+    val settings: FamilySettings,
     /** The picture before a machine runs: the splash's size, and the first guess at a frame's. */
     val startFrame: FrameSize,
     val roms: RomCatalog,

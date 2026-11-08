@@ -18,6 +18,8 @@ import com.pocket6502.core.IigsSystemDiskStep
 import com.pocket6502.core.KegsBridge
 import com.pocket6502.core.MachineFamily
 import com.pocket6502.core.SystemDiskScreen
+import com.pocket6502.core.VideoMode
+import com.pocket6502.core.settings.FamilySettings
 import com.pocket6502.ui.AppleScreens
 import java.io.File
 
@@ -32,6 +34,11 @@ object AppleFamily {
             models = AppleModel.CATALOG,
             slots = AppleSlots.ALL,
             createEngine = AppleEngines::switch,
+            settings = FamilySettings(
+                modelKey = "apple_model",
+                soundCardVolumeKey = "mockingboard_volume_percent",
+                defaultVideoMode = VideoMode.DEFAULT.index
+            ),
             startFrame = AppleWinBridge.FRAME,
             roms = AppleRoms.catalog,
             saves = AppleSaves.codec,
@@ -49,7 +56,7 @@ object AppleFamily {
      * START A PROGRAM's step.
      */
     private fun owners(wiring: FamilyWiring): FamilyOwners = with(wiring) {
-        val starter = IigsSystemDiskStarter(drives, AppSystemDiskStore(context, prefs), AppLog.android("IigsSystemDisk"))
+        val starter = IigsSystemDiskStarter(drives, AppSystemDiskStore(context), AppLog.android("IigsSystemDisk"))
         val screen = SystemDiskScreen(ui, starter, machine, startAgain)
         FamilyOwners(
             startSteps = listOf(IigsSystemDiskStep(starter, screen, ui, display), AppleProgramStartStep(drives)),

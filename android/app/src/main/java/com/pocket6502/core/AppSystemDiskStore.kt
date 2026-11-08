@@ -1,18 +1,44 @@
 package com.pocket6502.core
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.net.Uri
 import android.os.ParcelFileDescriptor
-import com.pocket6502.core.settings.PreferencesManager
 
-/** [SystemDiskStore] on the app's settings and the user's files (the content resolver). */
-class AppSystemDiskStore(
-    private val context: Context,
-    private val prefs: PreferencesManager
-) : SystemDiskStore {
+/**
+ * [SystemDiskStore] on the app's settings and the user's files (the content
+ * resolver). The setting is Apple's own, so it's kept here, beside the
+ * shared ones ([com.pocket6502.core.settings.PreferencesManager]):
+ *
+ * | Setting | File | Key | Default |
+ * |---|---|---|---|
+ * | IIgs System disk (disk browser, GS/OS row) | disk_library | iigs_system_disk_uri / _name / _path | none |
+ */
+class AppSystemDiskStore(private val context: Context) : SystemDiskStore {
+    private val prefs = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+
+    /**
+     * The GS/OS disk the IIgs starts a game that can't start itself with
+     * (IIGS_DESIGN.md section 7). Null: none chosen. The file may since have
+     * gone; the start checks.
+     */
     override var chosen: IigsSystemDisk.Ref?
-        get() = prefs.iigsSystemDisk
-        set(value) { prefs.iigsSystemDisk = value }
+        get() {
+            val uri = prefs.getString(URI, null) ?: return null
+            val name = prefs.getString(NAME, null) ?: return null
+            return IigsSystemDisk.Ref(uri, name, prefs.getString(PATH, null))
+        }
+        set(value) = prefs.edit().apply { write(value) }.apply()
+
+    private fun SharedPreferences.Editor.write(value: IigsSystemDisk.Ref?) {
+        if (value == null) {
+            remove(URI); remove(NAME); remove(PATH)
+        } else {
+            putString(URI, value.uri)
+            putString(NAME, value.name)
+            if (value.folderPath == null) remove(PATH) else putString(PATH, value.folderPath)
+        }
+    }
 
     override fun kindOf(uri: String, name: String): IigsSystemDisk.Kind? {
         val fd = open(uri) ?: return null
@@ -26,4 +52,12 @@ class AppSystemDiskStore(
 
     private fun open(uri: String): ParcelFileDescriptor? =
         runCatching { context.contentResolver.openFileDescriptor(Uri.parse(uri), "r") }.getOrNull()
+
+    private companion object {
+        /** The disk library's settings file and keys. Changing one loses the setting. */
+        const val FILE = "disk_library"
+        const val URI = "iigs_system_disk_uri"
+        const val NAME = "iigs_system_disk_name"
+        const val PATH = "iigs_system_disk_path"
+    }
 }
