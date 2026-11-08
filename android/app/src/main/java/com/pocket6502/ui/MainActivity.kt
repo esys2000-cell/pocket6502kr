@@ -239,8 +239,9 @@ class MainActivity : ComponentActivity() {
                 WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
         val config = app.config
+        val terms = app.family.terms
         setContent {
-            CompositionLocalProvider(LocalAppConfig provides config) {
+            CompositionLocalProvider(LocalAppConfig provides config, LocalFamilyTerms provides terms) {
                 Pocket6502Theme {
                     // Hints are drawn over the whole screen, from one place.
                     HintHost(emulatorVm.hints) {

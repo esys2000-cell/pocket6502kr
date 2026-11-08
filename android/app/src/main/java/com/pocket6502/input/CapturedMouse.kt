@@ -2,6 +2,7 @@ package com.pocket6502.input
 
 import android.view.KeyEvent
 import android.view.MotionEvent
+import com.pocket6502.core.FamilyTerms
 import com.pocket6502.core.MouseButtons
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -40,7 +41,9 @@ class CapturedMouse(
     /** What the screen shows: the MOUSE badge, the "use the mouse" hint. */
     private val shown: (MouseUi) -> Unit,
     /** A short note over the game: how to free the mouse. */
-    private val notice: (String) -> Unit
+    private val notice: (String) -> Unit,
+    /** How the notes name the machine. */
+    private val terms: FamilyTerms
 ) {
     private var ui = MouseUi()
 
@@ -101,10 +104,10 @@ class CapturedMouse(
     /** The screen couldn't take the capture [requests] asked for. */
     fun captureFailed() {
         clickHeld = 0
-        notice("The mouse couldn't be captured. Touch the Apple's screen to move the pointer.")
+        notice("The mouse couldn't be captured. Touch ${terms.screen} to move the pointer.")
     }
 
-    /** A mouse (not captured) came over the Apple's screen, or left it. */
+    /** A mouse (not captured) came over the machine's screen, or left it. */
     fun over(onPicture: Boolean) = show(ui.copy(over = onPicture))
 
     /** Android says the pointer is captured, or isn't any more. */

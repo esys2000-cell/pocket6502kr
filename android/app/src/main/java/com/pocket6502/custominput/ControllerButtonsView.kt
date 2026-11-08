@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pocket6502.input.KeyActionRegistry
+import com.pocket6502.ui.LocalFamilyTerms
 import com.pocket6502.ui.theme.PocketTheme
 import com.pocket6502.hints.HintTarget
 import com.pocket6502.hints.hintTarget
@@ -590,7 +591,8 @@ internal fun DirectionalSettingsSection(
         }
         val side = if (ControllerSlot.of(which).left) "LEFT" else "RIGHT"
         val help = when (setting.mode) {
-            PadDirectionalMode.JOYSTICK -> "DRIVES THE APPLE JOYSTICK. ONLY ONE OF THE D-PAD AND STICKS CAN."
+            PadDirectionalMode.JOYSTICK ->
+                "DRIVES THE ${LocalFamilyTerms.current.machine.uppercase()} JOYSTICK. ONLY ONE OF THE D-PAD AND STICKS CAN."
             PadDirectionalMode.KEYS ->
                 "DRAG A KEY FROM BELOW ONTO ONE OF THE $label'S ARROWS ON THE $side STRIP. " +
                     "TAP AN ARROW TO TAKE ITS KEY OFF."

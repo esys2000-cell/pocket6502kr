@@ -53,6 +53,7 @@ fun PasteDialog(
     val tooLong = prepared.charCount > PasteText.MAX_CHARS
     val canPaste = prepared.charCount > 0 && !tooLong
     val maxPreviewHeight = (LocalConfiguration.current.screenHeightDp * 0.35f).dp
+    val machine = LocalFamilyTerms.current.machineInFull.uppercase()
 
     ConfirmDialog(
         title = "PASTE",
@@ -94,7 +95,7 @@ fun PasteDialog(
                     PasteInfo("${prepared.convertedCount} CHANGED TO PLAIN TEXT (QUOTES, DASHES, TABS)")
                 }
                 if (prepared.droppedCount > 0) {
-                    PasteInfo("${prepared.droppedCount} LEFT OUT (NO APPLE II EQUIVALENT)")
+                    PasteInfo("${prepared.droppedCount} LEFT OUT (NO $machine EQUIVALENT)")
                 }
                 if (prepared.longLines.isNotEmpty()) {
                     val which = prepared.longLines.take(3).joinToString(", ") +
@@ -107,7 +108,7 @@ fun PasteDialog(
                     }
                 }
                 if (prepared.charCount == 0) {
-                    PasteInfo("! NOTHING THE APPLE II CAN TYPE", warning = true)
+                    PasteInfo("! NOTHING THE $machine CAN TYPE", warning = true)
                 }
                 if (tooLong) {
                     PasteInfo("! TOO LONG: MAX ${PasteText.MAX_CHARS} CHARACTERS", warning = true)

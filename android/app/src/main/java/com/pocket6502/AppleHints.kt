@@ -1,13 +1,34 @@
 package com.pocket6502
 
+import com.pocket6502.hints.FamilyHintTexts
 import com.pocket6502.hints.HintGesture
 import com.pocket6502.hints.HintId
 import com.pocket6502.hints.HintSpec
 import com.pocket6502.hints.HintTarget
 import com.pocket6502.hints.PlacedHint
+import com.pocket6502.input.AppleText
 
-/** The Apple family's own hints: the IIgs's mouse, keys and two ROMs. */
+/**
+ * The Apple family's hints: the shared ones in its words ([TEXTS]), and its
+ * own ([PLACED]): the IIgs's mouse, keys and two ROMs.
+ */
 object AppleHints {
+    val TEXTS = FamilyHintTexts(
+        AppleFamily.TERMS,
+        mapOf(
+            HintId.WORDS_LAYER_KEY to "This key changes what the strips show: 123 for digits and symbols, KEYS for " +
+                "the rarer symbols (and CAPS on a IIe), ABC for the letters again.",
+            HintId.WORDS_LISTS to "Tap the book to choose which word lists WORDS suggests from: English, " +
+                "Applesoft BASIC, Integer BASIC, DOS 3.3 and ProDOS. With DOS 3.3 on, CATALOG comes before CAT.",
+            HintId.MOUSE_ON_PICTURE to "Click the Apple's screen to give your mouse to the IIgs. " +
+                "Right-click or press F12 to get it back.",
+            HintId.ROM_HELP to "HELP opens the online help: every ROM's file name, size and hash (the same files " +
+                "as audetto's AppleWin port), and how to check a file yourself.",
+            HintId.DIALOG_PASTE_LONG_LINE to "The Apple II takes at most ${AppleText.MAX_LINE_LENGTH} " +
+                "characters per line, so BASIC cuts this one short. Split it first if you can."
+        )
+    )
+
     val PLACED = listOf(
         PlacedHint(
             before = HintId.STRIP_TOUCHPAD,

@@ -262,7 +262,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         move = capturedMouseHand::move,
         sync = capturedMouseHand::sync,
         shown = { mouse -> ui.update { it.copy(mouse = mouse) } },
-        notice = { text -> ui.notice(text, long = true) }
+        notice = { text -> ui.notice(text, long = true) },
+        terms = family.terms
     )
 
     /** Speed, sound and video mode: applied to the machine and kept (see [MachineSettings]). */

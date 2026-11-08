@@ -4,18 +4,19 @@ package com.pocket6502.hints
  * The shared hints, in priority order: when several are due, the first
  * shows first. Adding a hint is one entry here (and, for a new target, one
  * [hintTarget] tag on screen). Each screen's hints are in their own list.
- * Each app's catalogue is [with] its family's and features' hints.
+ * Each app's catalogue is [with] its family's and features' hints, and
+ * the shared hints are in the family's words ([FamilyHintTexts]).
  */
 object HintCatalog {
     /** INPUT → WORDS, in the order they come up: each needs WORDS typing (the machine running). */
-    private val words = listOf(
+    private fun words(family: FamilyHintTexts) = listOf(
         HintSpec(
             id = HintId.WORDS_KEYS,
             target = HintTarget.LEFT_STRIP,
             alsoTarget = HintTarget.RIGHT_STRIP,
             title = "TYPE A FEW LETTERS",
             text = "A to M on the left, N to Z on the right. Type the start of a word: " +
-                "the words it starts show in the bar under the Apple's screen.",
+                "the words it starts show in the bar under ${family.terms.screen}.",
             due = { it.wordsTyping && it.wordsLineEmpty }
         ),
         HintSpec(
@@ -59,8 +60,7 @@ object HintCatalog {
             id = HintId.WORDS_LAYER_KEY,
             target = HintTarget.LAYER_KEY,
             title = "DIGITS AND SYMBOLS",
-            text = "This key changes what the strips show: 123 for digits and symbols, KEYS for the rarer " +
-                "symbols (and CAPS on a IIe), ABC for the letters again.",
+            text = family.written.getValue(HintId.WORDS_LAYER_KEY),
             gesture = HintGesture.TAP,
             due = { it.wordsTyping }
         ),
@@ -68,14 +68,13 @@ object HintCatalog {
             id = HintId.WORDS_LISTS,
             target = HintTarget.WORDS_LISTS_BUTTON,
             title = "WORD LISTS",
-            text = "Tap the book to choose which word lists WORDS suggests from: English, Applesoft BASIC, " +
-                "Integer BASIC, DOS 3.3 and ProDOS. With DOS 3.3 on, CATALOG comes before CAT.",
+            text = family.written.getValue(HintId.WORDS_LISTS),
             gesture = HintGesture.TAP,
             due = { it.wordsTyping }
         )
     )
 
-    private val game = listOf(
+    private fun game(family: FamilyHintTexts) = listOf(
         HintSpec(
             id = HintId.NO_CONTROLLER,
             target = HintTarget.LEFT_STRIP,
@@ -109,7 +108,7 @@ object HintCatalog {
             target = HintTarget.LEFT_STRIP,
             alsoTarget = HintTarget.RIGHT_STRIP,
             title = "EVERY KEY, ON 3 LAYERS",
-            text = "Keys go straight to the Apple and can be held. Tap CTRL, then a key, for one " +
+            text = "Keys go straight to the ${family.terms.machine} and can be held. Tap CTRL, then a key, for one " +
                 "Ctrl press, or hold CTRL as on a real keyboard.",
             due = { it.splitMode }
         ),
@@ -126,7 +125,7 @@ object HintCatalog {
             id = HintId.VIEWPORT_RESIZE,
             target = HintTarget.VIEWPORT,
             title = "PINCH TO RESIZE",
-            text = "Pinch the Apple's screen to make it smaller or bigger. FIT makes it as big as it goes; " +
+            text = "Pinch ${family.terms.screen} to make it smaller or bigger. FIT makes it as big as it goes; " +
                 "the padlock locks it again.",
             gesture = HintGesture.PINCH,
             due = { it.viewportUnlocked }
@@ -150,8 +149,8 @@ object HintCatalog {
         HintSpec(
             id = HintId.FULL_KEYS_HIDDEN,
             target = HintTarget.VIEW_BUTTON,
-            title = "RESIZE THE APPLE'S SCREEN",
-            text = "With the keyboard hidden, VIEW → VIEWPORT lets you pinch the Apple's screen to any size.",
+            title = "RESIZE ${family.terms.screen.uppercase()}",
+            text = "With the keyboard hidden, VIEW → VIEWPORT lets you pinch ${family.terms.screen} to any size.",
             due = { it.fullKeysHidden && !it.viewportUnlocked }
         ),
         HintSpec(
@@ -188,7 +187,7 @@ object HintCatalog {
             id = HintId.STRIP_TOUCHPAD,
             target = HintTarget.STRIP_TOUCHPAD,
             title = "A TOUCHPAD ON THE STRIP",
-            text = "Same as the Apple's screen: drag to move the pointer, tap to click, tap twice to double-click. " +
+            text = "Same as ${family.terms.screen}: drag to move the pointer, tap to click, tap twice to double-click. " +
                 "A MOUSE BUTTON stays pressed while your finger is on it: hold it and drag here to drag.",
             gesture = HintGesture.TAP
         ),
@@ -196,8 +195,7 @@ object HintCatalog {
             id = HintId.MOUSE_ON_PICTURE,
             target = HintTarget.VIEWPORT,
             title = "USE THE MOUSE",
-            text = "Click the Apple's screen to give your mouse to the IIgs. " +
-                "Right-click or press F12 to get it back.",
+            text = family.written.getValue(HintId.MOUSE_ON_PICTURE),
             gesture = HintGesture.TAP,
             due = { it.mouseOnPicture }
         ),
@@ -219,14 +217,36 @@ object HintCatalog {
         )
     )
 
-    val SHARED: List<HintSpec> = words + game + HintCatalogScreens.library + HintCatalogScreens.editor + HintCatalogScreens.romSetup + HintCatalogScreens.others
+    /**
+     * The shared hints whose words are about one machine alone: the shared
+     * catalogue says when and where each shows, the family what it says
+     * ([FamilyHintTexts.written]).
+     */
+    val FAMILY_WRITTEN: Set<HintId> = setOf(
+        HintId.WORDS_LAYER_KEY,
+        HintId.WORDS_LISTS,
+        HintId.MOUSE_ON_PICTURE,
+        HintId.ROM_HELP,
+        HintId.DIALOG_PASTE_LONG_LINE
+    )
 
-    /** [SHARED] with each of [added] just before the shared hint it names, in the order given. */
-    fun with(added: List<PlacedHint>): List<HintSpec> {
-        val unknown = added.map { it.before }.filter { anchor -> SHARED.none { it.id == anchor } }
+    /** Every shared hint, in [family]'s words: its terms, and its text for each of [FAMILY_WRITTEN]. */
+    fun shared(family: FamilyHintTexts): List<HintSpec> {
+        val missing = FAMILY_WRITTEN - family.written.keys
+        require(missing.isEmpty()) { "The family gives no text for $missing" }
+        val notLeftToIt = family.written.keys - FAMILY_WRITTEN
+        require(notLeftToIt.isEmpty()) { "The family writes hints the shared catalogue writes itself: $notLeftToIt" }
+        return words(family) + game(family) + HintCatalogScreens.library(family) + HintCatalogScreens.editor +
+            HintCatalogScreens.romSetup(family) + HintCatalogScreens.others(family)
+    }
+
+    /** [shared] with each of [added] just before the shared hint it names, in the order given. */
+    fun with(family: FamilyHintTexts, added: List<PlacedHint>): List<HintSpec> {
+        val shared = shared(family)
+        val unknown = added.map { it.before }.filter { anchor -> shared.none { it.id == anchor } }
         require(unknown.isEmpty()) { "Hints placed before hints the shared catalogue doesn't have: $unknown" }
         val before = added.groupBy({ it.before }, { it.spec })
-        return SHARED.flatMap { before[it.id].orEmpty() + it }
+        return shared.flatMap { before[it.id].orEmpty() + it }
     }
 }
 

@@ -2,7 +2,7 @@ package com.pocket6502.hints
 
 /** The hints for the library, title pages, save states, the editor and popups ([HintCatalog]). */
 internal object HintCatalogScreens {
-    val library = listOf(
+    fun library(family: FamilyHintTexts) = listOf(
         HintSpec(
             id = HintId.LIBRARY_BUILDING,
             target = HintTarget.LIBRARY_BUILDING,
@@ -65,7 +65,7 @@ internal object HintCatalogScreens {
             id = HintId.PAGE_NO_PICTURE,
             target = HintTarget.PAGE_PICTURE,
             title = "ADD A PICTURE",
-            text = "While playing, GAME → SET AS PICTURE uses the Apple's screen as this card's picture."
+            text = "While playing, GAME → SET AS PICTURE uses ${family.terms.screen} as this card's picture."
         ),
         HintSpec(
             id = HintId.PAGE_MOVE_TO_TITLE,
@@ -164,7 +164,7 @@ internal object HintCatalogScreens {
     )
 
     /** ROM setup: where the ROMs come from, what's wrong with one, and where to read more. */
-    val romSetup = listOf(
+    fun romSetup(family: FamilyHintTexts) = listOf(
         HintSpec(
             id = HintId.ROM_PICK_FOLDER,
             target = HintTarget.ROM_SELECT_FOLDER,
@@ -185,8 +185,7 @@ internal object HintCatalogScreens {
             id = HintId.ROM_HELP,
             target = HintTarget.ROM_HELP_LINK,
             title = "MORE ABOUT ROMS",
-            text = "HELP opens the online help: every ROM's file name, size and hash (the same files as " +
-                "audetto's AppleWin port), and how to check a file yourself.",
+            text = family.written.getValue(HintId.ROM_HELP),
             gesture = HintGesture.TAP
         ),
         HintSpec(
@@ -197,7 +196,7 @@ internal object HintCatalogScreens {
         )
     )
 
-    val others = listOf(
+    fun others(family: FamilyHintTexts) = listOf(
         HintSpec(
             id = HintId.SAVES_SELECT,
             target = HintTarget.SAVES_SELECT,
@@ -234,8 +233,7 @@ internal object HintCatalogScreens {
             id = HintId.DIALOG_PASTE_LONG_LINE,
             target = HintTarget.DIALOG_PASTE_WARNING,
             title = "LINE TOO LONG",
-            text = "The Apple II takes at most 239 characters per line, so BASIC cuts this one short. " +
-                "Split it first if you can.",
+            text = family.written.getValue(HintId.DIALOG_PASTE_LONG_LINE),
             warning = true
         ),
         HintSpec(
