@@ -3,8 +3,6 @@ package com.pocket6502.core
 import androidx.compose.ui.unit.dp
 
 object Pocket6502Constants {
-    const val VIEWPORT_WIDTH = 560
-    const val VIEWPORT_HEIGHT = 384
     const val DISK_ACTIVITY_POLL_MS = 250L
     const val DEBOUNCE_SAVE_MS = 250L
     const val MAX_BOOKMARKS = 128

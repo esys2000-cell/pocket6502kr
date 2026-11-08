@@ -15,8 +15,22 @@ class AppConfig(
     val bundledRoms: Boolean,
     /** A shared profile file's type, and its name's extension (with the dot). */
     val profileMimeType: String,
-    val profileExtension: String
+    val profileExtension: String,
+    val about: AboutTexts
 ) {
     /** The help's section [anchor]. */
     fun helpSection(anchor: String): String = "$helpUrl#$anchor"
 }
+
+/** The ABOUT page's paragraphs that are the app's own statements, shown word for word. */
+class AboutTexts(
+    /** Under the title: what the app is. */
+    val tagline: String,
+    /** OPEN SOURCE LICENSES: the app's licence and the engines it incorporates. */
+    val licence: String,
+    /** SOURCE CODE: what's published, above the link to [sourceUrl]. */
+    val source: String,
+    val sourceUrl: String,
+    val trademark: String,
+    val disclaimer: String
+)

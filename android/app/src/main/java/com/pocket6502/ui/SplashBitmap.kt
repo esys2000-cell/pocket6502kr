@@ -7,16 +7,14 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
-import com.pocket6502.core.Pocket6502Constants
+import com.pocket6502.core.FrameSize
 
 /**
  * The picture shown before a machine runs: [splashResource] fitted, centred,
- * on black, at the Apple's screen size. Black only, if it can't be decoded.
+ * on black, at [size] (the family's start frame). Black only, if it can't be decoded.
  */
-fun createSplashBitmap(resources: Resources, splashResource: Int): Bitmap {
-    val bmp = Bitmap.createBitmap(
-        Pocket6502Constants.VIEWPORT_WIDTH, Pocket6502Constants.VIEWPORT_HEIGHT, Bitmap.Config.ARGB_8888
-    )
+fun createSplashBitmap(resources: Resources, splashResource: Int, size: FrameSize): Bitmap {
+    val bmp = Bitmap.createBitmap(size.width, size.height, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bmp)
     canvas.drawColor(Color.BLACK)
     val source = BitmapFactory.decodeResource(resources, splashResource) ?: return bmp

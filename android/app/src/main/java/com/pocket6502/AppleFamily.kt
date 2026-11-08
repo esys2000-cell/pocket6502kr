@@ -10,6 +10,7 @@ import com.pocket6502.core.AppleProgramStartStep
 import com.pocket6502.core.AppleRoms
 import com.pocket6502.core.AppleSaves
 import com.pocket6502.core.AppleSlots
+import com.pocket6502.core.AppleWinBridge
 import com.pocket6502.core.FamilyOwners
 import com.pocket6502.core.FamilyWiring
 import com.pocket6502.core.IigsSystemDiskStarter
@@ -31,6 +32,7 @@ object AppleFamily {
             models = AppleModel.CATALOG,
             slots = AppleSlots.ALL,
             createEngine = AppleEngines::switch,
+            startFrame = AppleWinBridge.FRAME,
             roms = AppleRoms.catalog,
             saves = AppleSaves.codec,
             games = AppleLibrary.rules,

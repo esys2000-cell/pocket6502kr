@@ -72,20 +72,17 @@ class DiskCatalog(
     }
 
     companion object {
-        /** The Apple II games, then the IIgs games. */
-        val ASSETS = listOf("disk_catalog.json", "iigs_catalog.json")
-
         val EMPTY = DiskCatalog(emptyMap(), emptyMap())
 
         fun parse(json: String): DiskCatalog = StoredJson.format.decodeFromString<StoredCatalog>(json).toCatalog()
 
-        /** Every catalog in [ASSETS] as one, each read with [read] (its text). */
-        fun of(read: (asset: String) -> String): DiskCatalog =
-            ASSETS.map { parse(read(it)) }.reduce(DiskCatalog::plus)
+        /** Every catalog in [assets] as one, each read with [read] (its text). */
+        fun of(assets: List<String>, read: (asset: String) -> String): DiskCatalog =
+            assets.map { parse(read(it)) }.fold(EMPTY, DiskCatalog::plus)
 
-        /** Reads the catalogs from the app's assets. Slow: call it off the main thread. */
-        fun load(context: Context): DiskCatalog = runCatching {
-            of { asset -> context.assets.open(asset).bufferedReader().use { it.readText() } }
+        /** Reads the [assets] catalogs from the app's assets. Slow: call it off the main thread. */
+        fun load(context: Context, assets: List<String>): DiskCatalog = runCatching {
+            of(assets) { asset -> context.assets.open(asset).bufferedReader().use { it.readText() } }
         }.getOrDefault(EMPTY)
     }
 }

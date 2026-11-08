@@ -109,7 +109,7 @@ class GameLibrary(
     }
 
     private suspend fun catalog(): DiskCatalog =
-        catalog ?: withContext(Dispatchers.IO) { DiskCatalog.load(context) }.also { catalog = it }
+        catalog ?: withContext(Dispatchers.IO) { DiskCatalog.load(context, rules.catalogAssets) }.also { catalog = it }
 
     /**
      * When each card's picture was last set or cleared (game id → time), so
@@ -141,7 +141,7 @@ class GameLibrary(
      */
     suspend fun setPicture(treeUri: Uri, diskPath: String, save: suspend (java.io.File) -> Boolean): String {
         // Mid-game the browser is closed: load the catalog just for this, without keeping it.
-        val cat = catalog ?: withContext(Dispatchers.IO) { DiskCatalog.load(context) }
+        val cat = catalog ?: withContext(Dispatchers.IO) { DiskCatalog.load(context, rules.catalogAssets) }
         val lookup = withContext(Dispatchers.IO) { GamePictures.find(context, treeUri, diskPath, cat, store, rules) }
         return when (lookup) {
             is GamePictures.Lookup.Problem -> lookup.message

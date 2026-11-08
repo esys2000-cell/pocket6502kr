@@ -79,7 +79,7 @@ fun ProgramsOnDiskScreen(game: LibraryGame, library: GameLibrary, onDone: () -> 
             // Two panes, like a file manager: the disk's files on the left, the
             // card's programs on the right. Each scrolls on its own.
             Row(modifier = Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                DiskPane(read.files, editor.notOnCard(read.files, read.startable), full = editor.full, many = game.presentDisks.size > 1,
+                DiskPane(read.files, editor.notOnCard(read.files, read.startable), library.programs.formats, full = editor.full, many = game.presentDisks.size > 1,
                     onAdd = { editor = editor.addFromDisk(it, read.files) }, modifier = Modifier.weight(1f).fillMaxHeight())
                 CardPane(
                     editor, showLinks = read.startable.isNotEmpty(), startable = read.startable, programs = library.programs,
@@ -250,6 +250,7 @@ private fun LinkFileDialog(
 private fun DiskPane(
     files: DiskFiles,
     left: List<String>,
+    formats: String,
     full: Boolean,
     many: Boolean,
     onAdd: (String) -> Unit,
@@ -265,7 +266,7 @@ private fun DiskPane(
         val message = when {
             files == DiskFiles.Reading -> "Reading the disk…"
             files == DiskFiles.Unreadable -> (if (many) "Can't read these disks" else "Can't read this disk") +
-                " (a hard disk, copy-protected, or not DOS 3.3 / ProDOS).\n\nType the programs on the right."
+                " (a hard disk, copy-protected, or not $formats).\n\nType the programs on the right."
             left.isEmpty() -> "Everything the disk lists is on the card."
             else -> null
         }

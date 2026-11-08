@@ -23,7 +23,7 @@ import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 import com.pocket6502.core.FrameCopy
 import com.pocket6502.core.FrameSource
-import com.pocket6502.core.Pocket6502Constants
+import com.pocket6502.core.FrameSize
 
 /** The shader the renderer draws with, and its settings' uniform values. */
 internal class ActiveShader(val id: String, val values: FloatArray) {
@@ -32,8 +32,11 @@ internal class ActiveShader(val id: String, val values: FloatArray) {
     }
 }
 
-/** [frames]: the running machine's pictures, fetched on the render thread. */
-class EmulatorSurfaceState(internal val frames: FrameSource) {
+/**
+ * [frames]: the running machine's pictures, fetched on the render thread.
+ * [startFrame]: the first frame bitmap's size, until a frame says otherwise.
+ */
+class EmulatorSurfaceState(internal val frames: FrameSource, internal val startFrame: FrameSize) {
     internal val running = AtomicBoolean(false)
     internal val nativeReady = AtomicBoolean(false)
     internal val loopActive = AtomicBoolean(false)
@@ -67,8 +70,8 @@ class EmulatorSurfaceState(internal val frames: FrameSource) {
 }
 
 @Composable
-fun rememberEmulatorSurfaceState(frames: FrameSource): EmulatorSurfaceState {
-    return remember(frames) { EmulatorSurfaceState(frames) }
+fun rememberEmulatorSurfaceState(frames: FrameSource, startFrame: FrameSize): EmulatorSurfaceState {
+    return remember(frames) { EmulatorSurfaceState(frames, startFrame) }
 }
 
 @Composable
@@ -267,9 +270,7 @@ private class VsyncRenderer(
         // the current frame: the emulator doesn't re-present while paused, so
         // waiting for a new one would leave the screen black until unpause.
         val force = !hasPicture
-        var bmp = frameBitmap ?: newFrameBitmap(
-            Pocket6502Constants.VIEWPORT_WIDTH, Pocket6502Constants.VIEWPORT_HEIGHT
-        )
+        var bmp = frameBitmap ?: newFrameBitmap(state.startFrame.width, state.startFrame.height)
         var copy = try {
             state.frames.copyFrame(bmp, force)
         } catch (_: Exception) { FrameCopy.NONE }

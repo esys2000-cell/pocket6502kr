@@ -86,7 +86,7 @@ fun AboutOverlay(onClose: () -> Unit) {
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Apple II emulator for Android",
+                    config.about.tagline,
                     color = PocketTheme.colors.PhosphorMuted,
                     fontSize = 12.sp,
                     fontFamily = PocketTheme.fontFamily
@@ -131,12 +131,7 @@ fun AboutOverlay(onClose: () -> Unit) {
                 )
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    "This application is licensed under the GNU General Public " +
-                        "License version 3 (GPLv3). It incorporates modified AppleWin " +
-                        "emulation software (GPL version 2 or later) and KEGS, the " +
-                        "Apple IIgs emulator by Kent Dickey (GPLv3). You may redistribute " +
-                        "and/or modify it under the terms of the GPL as published by the " +
-                        "Free Software Foundation.",
+                    config.about.licence,
                     color = PocketTheme.colors.PhosphorMuted,
                     fontSize = 11.sp,
                     fontFamily = PocketTheme.fontFamily
@@ -192,25 +187,20 @@ fun AboutOverlay(onClose: () -> Unit) {
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "The complete source code for this application, and the exact " +
-                        "AppleWin and KEGS versions it is built from, is available at:",
+                    config.about.source,
                     color = PocketTheme.colors.PhosphorMuted,
                     fontSize = 11.sp,
                     fontFamily = PocketTheme.fontFamily
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "gitlab.com/rainbowdev-studio/pocket6502#source-code \u2197",
+                    "${config.about.sourceUrl.removePrefix("https://")} \u2197",
                     color = PocketTheme.colors.PhosphorBright,
                     fontSize = 12.sp,
                     fontFamily = PocketTheme.fontFamily,
                     textDecoration = TextDecoration.Underline,
                     modifier = Modifier.phosphorClickable {
-                        val intent = Intent(
-                            Intent.ACTION_VIEW,
-                            Uri.parse("https://gitlab.com/rainbowdev-studio/pocket6502#source-code")
-                        )
-                        context.startActivity(intent)
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(config.about.sourceUrl)))
                     }
                 )
                 Spacer(Modifier.height(24.dp))
@@ -223,9 +213,7 @@ fun AboutOverlay(onClose: () -> Unit) {
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Pocket6502 is an independent project and is not affiliated with, " +
-                        "endorsed by, or sponsored by Apple Inc. Apple and Apple II are " +
-                        "trademarks of Apple Inc.",
+                    config.about.trademark,
                     color = PocketTheme.colors.PhosphorDim,
                     fontSize = 11.sp,
                     fontFamily = PocketTheme.fontFamily
@@ -240,11 +228,7 @@ fun AboutOverlay(onClose: () -> Unit) {
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Pocket6502 is an emulation engine only and does not include any " +
-                        "copyrighted software. Users are solely responsible for ensuring " +
-                        "that any software they load or download complies with applicable " +
-                        "copyright laws in their jurisdiction. The developers do not condone " +
-                        "or encourage piracy.",
+                    config.about.disclaimer,
                     color = PocketTheme.colors.PhosphorDim,
                     fontSize = 11.sp,
                     fontFamily = PocketTheme.fontFamily

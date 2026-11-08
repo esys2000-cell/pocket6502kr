@@ -30,6 +30,9 @@ interface ProgramReader {
     /** The longest file name a saved start can have. */
     val maxNameLength: Int
 
+    /** The disk formats [files] reads, as the user knows them ("DOS 3.3 / ProDOS"). */
+    val formats: String
+
     /** True for the disks [files] can read, by name. */
     fun canRead(fileName: String): Boolean
 

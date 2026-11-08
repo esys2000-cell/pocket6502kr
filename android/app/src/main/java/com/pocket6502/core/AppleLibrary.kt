@@ -25,6 +25,9 @@ import java.nio.channels.FileChannel
 object AppleLibrary {
 
     val rules: GameRules = object : GameRules {
+        /** The Apple II games, then the IIgs games. */
+        override val catalogAssets = listOf("disk_catalog.json", "iigs_catalog.json")
+
         override fun groupNamed(machine: String) = AppleModel.IIGS_GROUP.takeIf { machine == "IIgs" }
 
         override fun group(id: String) = AppleModel.CATALOG.groups.firstOrNull { it.id == id }
@@ -60,6 +63,7 @@ object AppleLibrary {
     val programs: ProgramReader = object : ProgramReader {
         override val maxBytes = DiskDirectory.MAX_FILE_BYTES
         override val maxNameLength = AutoStart.MAX_NAME
+        override val formats = "DOS 3.3 / ProDOS"
 
         override fun canRead(fileName: String) = DiskDirectory.canRead(fileName)
 

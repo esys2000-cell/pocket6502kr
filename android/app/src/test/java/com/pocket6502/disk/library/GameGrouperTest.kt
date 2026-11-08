@@ -16,7 +16,7 @@ import java.io.File
 class GameGrouperTest {
 
     private val catalog: DiskCatalog by lazy {
-        DiskCatalog.of { File("src/main/assets/$it").readText() }
+        DiskCatalog.of(rules.catalogAssets) { File("src/main/assets/$it").readText() }
     }
 
     private val rules = AppleLibrary.rules

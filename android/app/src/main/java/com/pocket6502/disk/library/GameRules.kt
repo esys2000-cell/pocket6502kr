@@ -12,6 +12,9 @@ import java.nio.channels.FileChannel
  * [gamesGroup].
  */
 interface GameRules {
+    /** The catalog assets that name the family's games, read as one ([DiskCatalog.of]). */
+    val catalogAssets: List<String>
+
     /** The group of a game nothing says otherwise about ([com.pocket6502.core.ModelCatalog.gamesGroup]). */
     val gamesGroup: ModelGroup
 
