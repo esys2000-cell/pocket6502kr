@@ -1,7 +1,7 @@
 @echo off
 rem Pocket6502 on-device check (src/androidTest/.../check): drives the real
 rem engines and the real app on your phone and checks what BASIC prints back.
-rem Put next to adb.exe with restore.bat, pocket6502-debug.apk and pocket6502-test.apk.
+rem Put next to adb.exe with backup.bat, restore.bat, pocket6502-debug.apk and pocket6502-test.apk.
 rem Most checks boot their own little disk to BASIC's ] prompt. The library
 rem checks use games from your disk folder, as screenshots.bat does: Alien Mind
 rem and GS Invaders in its IIgs subfolder, and Autobahn's compilation. Two add
@@ -25,7 +25,6 @@ rem   check.bat online    the Asimov Library against the live mirror only (needs
 rem                       downloads a2sudoku.dsk into the disk folder and deletes it after)
 setlocal
 set PKG=com.pocket6502.dev
-set BACKUP=pocket6502-backup.tar
 set RESULT=pocket6502-check.txt
 set FRESHRESULT=pocket6502-check-fresh.txt
 set FRESHCHECK=com.pocket6502.check.FreshAppCheck
@@ -41,25 +40,14 @@ if /i "%~1"=="online" set WHICH=-e class %ONLINECHECK%
 if /i "%~1"=="online" set FRESH=
 
 del /q %RESULT% %FRESHRESULT% pocket6502-crash.txt 2>nul
-rem It puts the data back: without it the check must not start.
-if not exist restore.bat goto :norestore
-rem Left by a run whose data wasn't put back: its backup must not be overwritten.
-if exist pocket6502-restore-pending goto :pending
 
 echo Waiting for the phone (plug it in / allow USB debugging; Ctrl+C to give up)...
 adb wait-for-device
+call backup.bat || goto :nobackup
 
 echo Installing app and test APKs...
 adb install --user 0 -r pocket6502-debug.apk || goto :failed
 adb install --user 0 -r -t pocket6502-test.apk || goto :failed
-
-echo Backing up the app's data to %BACKUP%...
-adb shell am force-stop %PKG%
-adb exec-out run-as %PKG% tar -cf - shared_prefs files > %BACKUP%
-rem As screenshots.bat: an empty or settings-less backup stops the check before anything changes.
-for %%A in (%BACKUP%) do if %%~zA==0 goto :nobackup
-tar -tf %BACKUP% 2>nul | findstr /b /c:"shared_prefs" >nul || goto :nobackup
-echo %DATE% %TIME% > pocket6502-restore-pending
 
 rem The checks keep the screen on themselves once they run; it has to be on, and unlocked, to start.
 adb shell input keyevent KEYCODE_WAKEUP
@@ -105,30 +93,19 @@ goto :end
 
 :nobackup
 echo.
-echo FAIL - couldn't back up the app's data, so the check didn't run. Nothing was changed.
+echo FAIL - no backup of the app's data (the reason is above), so the check didn't run. Nothing was changed.
 goto :end
 
 :restorefailed
 echo.
-echo FAIL - couldn't put your data back. Your backup is safe in %CD%\%BACKUP%.
+echo FAIL - couldn't put your data back. Your backup is safe in %CD%\pocket6502-backup.tar.
 echo Run restore.bat to try again. The check won't run until it's restored.
-goto :end
-
-:pending
-echo.
-echo STOP - the last run didn't put your data back (stopped halfway?).
-echo Run restore.bat first: it puts back %CD%\%BACKUP%.
-echo Not running, so that backup isn't overwritten.
-goto :end
-
-:norestore
-echo.
-echo FAIL - restore.bat isn't here, so your data couldn't be put back after. Not running.
 goto :end
 
 :failed
 echo.
-echo FAIL - couldn't install the APKs.
+echo FAIL - couldn't install the APKs. Putting your data back...
+call restore.bat /quiet || goto :restorefailed
 
 :end
 pause
