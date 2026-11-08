@@ -12,6 +12,9 @@ rem It changes settings and adds save states, so your app data is backed up
 rem first (pocket6502-backup.tar, kept here) and put back after.
 rem Stopped halfway (Ctrl+C)? Run restore.bat to put it back, and delete
 rem pocketgscheck.po from the disk folder if it's still there.
+rem The screen stays on while it runs (the engine checks show nothing, and a
+rem locked phone hides the app); your "stay awake" setting is put back after.
+rem Stopped halfway, turn Developer options > Stay awake back off if you had it off.
 rem
 rem   check.bat           everything (about 10 minutes; leave the phone alone)
 rem   check.bat engines   the engines only (about 4 minutes)
@@ -47,11 +50,20 @@ for %%A in (%BACKUP%) do if %%~zA==0 goto :nobackup
 tar -tf %BACKUP% 2>nul | findstr /b /c:"shared_prefs" >nul || goto :nobackup
 echo %DATE% %TIME% > pocket6502-restore-pending
 
+rem 2: stay awake while on USB. A setting never changed reads "null": off.
+set STAYON=0
+for /f %%S in ('adb shell settings get global stay_on_while_plugged_in') do set STAYON=%%S
+if "%STAYON%"=="null" set STAYON=0
+adb shell settings put global stay_on_while_plugged_in 2
+adb shell input keyevent KEYCODE_WAKEUP
+adb shell wm dismiss-keyguard
+
 echo Checking (up to about 10 minutes; leave the phone alone).
 echo The engine checks have no screen: the phone shows nothing and the app won't open until they end.
 adb shell rm -rf %CHECKDIR%
 adb logcat -c
 adb shell am instrument -w --user 0 %WHICH% %PKG%.test/androidx.test.runner.AndroidJUnitRunner > %RESULT% 2>&1
+adb shell settings put global stay_on_while_plugged_in %STAYON%
 
 rem What a failed test saw: FAILED-<test>.jpg and .xml.
 if exist check rmdir /s /q check
