@@ -26,7 +26,9 @@ class TextGrid(
     val firstRow: Int,
     /** Rows [firstRow] to [screenRows] − 1, each [columns] characters. */
     private val rows: List<String>,
-    private val area: ScreenArea = ScreenArea.WHOLE
+    private val area: ScreenArea = ScreenArea.WHOLE,
+    /** The family's prompt characters (the Apple's `]` and `>`), dropped from a tapped word's ends. */
+    private val prompts: String = ""
 ) {
 
     /** The line on screen row [row] (0 to [screenRows] − 1), or "" for graphics rows. */
@@ -36,7 +38,7 @@ class TextGrid(
      * The word under [x], [y] (0–1 across and down the picture), lower case, or null
      * (also for a tap on the border around the screen, outside [area]).
      * A word is everything between spaces, so commands come whole (PR#6, $300, D1),
-     * less the punctuation at either end (LAMP. → lamp, ]CATALOG → catalog).
+     * less the punctuation or [prompts] at either end (LAMP. → lamp, ]CATALOG → catalog).
      * Also looks one character either side, since fingers are wider than letters.
      */
     fun wordAt(x: Float, y: Float): String? {
@@ -53,7 +55,7 @@ class TextGrid(
             while (start > 0 && text[start - 1] != ' ') start--
             var end = c
             while (end < text.lastIndex && text[end + 1] != ' ') end++
-            val word = text.substring(start, end + 1).trim { it in TRIMMED }
+            val word = text.substring(start, end + 1).trim { it in PUNCTUATION || it in prompts }
             if (word.any { it.isLetterOrDigit() }) return word.lowercase()
         }
         return null
@@ -65,7 +67,7 @@ class TextGrid(
 
     private companion object {
         val WORD = Regex("[A-Za-z]{2,}")
-        /** Prompts and sentence punctuation, dropped from the ends of a tapped word. */
-        const val TRIMMED = "]>.,!?;:\"'()"
+        /** Sentence punctuation, dropped from the ends of a tapped word. */
+        const val PUNCTUATION = ".,!?;:\"'()"
     }
 }

@@ -38,6 +38,13 @@ class AppleTextScreenTest {
     }
 
     @Test
+    fun theBasicPromptsArentPartOfATappedWord() {
+        val text = decode(screen(1, 0, "]CATALOG >LIST"))!!
+        assertEquals("catalog", text.wordAt(x = 2.5f / 40, y = 0.5f / 24))
+        assertEquals("list", text.wordAt(x = 11.5f / 40, y = 0.5f / 24))
+    }
+
+    @Test
     fun graphicsOnlyHasNoText() {
         assertNull(decode(screen(0, 0, "IGNORED")))
         assertNull(decode(null))

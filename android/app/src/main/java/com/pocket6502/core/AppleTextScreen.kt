@@ -13,6 +13,8 @@ object AppleTextScreen {
     private const val MIXED_FIRST_ROW = 20
     private const val TEXT_MODE = 1
     private const val MIXED = 2
+    /** Applesoft's `]` and Integer BASIC's `>`. */
+    private const val PROMPTS = "]>"
 
     /** [raw] as text, shown at [area] of the picture; null when there's no text to read. */
     fun decode(raw: IntArray?, area: ScreenArea): TextGrid? {
@@ -30,7 +32,7 @@ object AppleTextScreen {
                 for (x in 0 until columns) append(char(raw[2 + row * columns + x]))
             }
         }
-        return TextGrid(columns, ROWS, firstRow, rows, area)
+        return TextGrid(columns, ROWS, firstRow, rows, area, PROMPTS)
     }
 
     /**

@@ -7,8 +7,8 @@ import org.junit.Test
 class TextGridTest {
 
     /** A 40 × 24 text screen with [lines] at rows from [at], shown at [area]. */
-    private fun grid(at: Int, vararg lines: String, area: ScreenArea = ScreenArea.WHOLE) =
-        TextGrid(40, 24, 0, List(24) { row -> lines.getOrElse(row - at) { "" }.padEnd(40) }, area)
+    private fun grid(at: Int, vararg lines: String, area: ScreenArea = ScreenArea.WHOLE, prompts: String = "]") =
+        TextGrid(40, 24, 0, List(24) { row -> lines.getOrElse(row - at) { "" }.padEnd(40) }, area, prompts)
 
     @Test
     fun tapPicksTheWordUnderTheFinger() {
@@ -31,6 +31,15 @@ class TextGridTest {
         assertEquals("lamp", at(25))
         assertEquals("ok", at(31))
         assertNull(at(36))   // only dots
+    }
+
+    @Test
+    fun onlyTheFamilysPromptsAreDropped() {
+        fun first(prompts: String) = grid(0, "]LIST >RUN", prompts = prompts).let {
+            listOf(it.wordAt(x = 1.5f / 40, y = 0.5f / 24), it.wordAt(x = 7.5f / 40, y = 0.5f / 24))
+        }
+        assertEquals(listOf("list", "run"), first("]>"))
+        assertEquals(listOf("]list", ">run"), first(""))
     }
 
     @Test
