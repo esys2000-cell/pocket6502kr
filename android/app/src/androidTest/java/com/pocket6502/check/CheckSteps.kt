@@ -2,6 +2,8 @@ package com.pocket6502.check
 
 import android.content.Context
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiObject2
 import com.pocket6502.core.EmulatorUiState
 import com.pocket6502.disk.DiskFolderAccess
 import com.pocket6502.disk.DiskFolderEntry
@@ -42,6 +44,16 @@ internal fun TourDriver.plantDisk(name: String, bytes: ByteArray): DiskFolderFil
     file.openTruncating().use { it.write(bytes) }
     return file
 }
+
+/**
+ * The disk browser's file list: the biggest scrolling thing on screen but
+ * the drive panel beside it (which scrolls too), told by [panelText] in it.
+ */
+internal fun TourDriver.browserFileList(panelText: String): UiObject2 =
+    findAllNow(By.scrollable(true))
+        .filterNot { it.hasObject(By.textStartsWith(panelText)) }
+        .maxByOrNull { it.visibleBounds.width() * it.visibleBounds.height() }
+        ?: throw TourError("the browser has no file list (on screen: ${textsOnScreen()})")
 
 /** SYS, back on its first page if it opened on another, then [row]. */
 internal fun TourDriver.systemMenu(row: String) {

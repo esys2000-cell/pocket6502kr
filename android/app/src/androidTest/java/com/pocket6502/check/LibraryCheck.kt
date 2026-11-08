@@ -5,8 +5,11 @@ import android.os.ParcelFileDescriptor
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiObject2
 import com.pocket6502.core.AppleLibrary
 import com.pocket6502.core.AppleModel
+import com.pocket6502.core.AppleSlots
+import com.pocket6502.core.MediaSlot
 import com.pocket6502.core.AutoStart
 import com.pocket6502.core.IigsRom
 import com.pocket6502.disk.library.EditsCodec
@@ -126,7 +129,146 @@ class LibraryCheck {
         }
     }
 
+    /** A game page's drive buttons put its disk in and, lit, take it out; the drive panel's ⏏ takes it out too. */
+    @Test
+    fun aGamePagesDriveButtonsPutItsDiskInAndTakeItOut() = with(app.tour) {
+        launch()
+        ejectAll()
+        openTitle(COMPILATION)
+        pageButton("D2").click()
+        val disk = waitForADiskIn(AppleSlots.D2)
+        pageButton("D2").click()
+        waitForState("D2 empty after its lit button") { it.diskIn(AppleSlots.D2.id) == null }
+        pageButton("D1").click()
+        waitForState("$disk in D1") { it.diskIn(AppleSlots.D1.id) == disk }
+        drivePanelEject("D1").click()
+        waitForState("D1 empty after its ⏏") { it.diskIn(AppleSlots.D1.id) == null }
+    }
+
+    /** In the file list, a drive row tapped is where the next disk tapped goes. */
+    @Test
+    fun theFileListPutsADiskInTheDriveTapped() = with(app.tour) {
+        launch()
+        ejectAll()
+        val disk = compilationDisk()
+        ejectAll()
+        tap("< ALL TITLES")
+        tap(LIST)
+        drivePanelRow("D2").click()
+        settle()
+        // The list shows names without their extension.
+        val row = scrollTo(By.clickable(true).hasDescendant(By.text(disk.substringBeforeLast('.'))), browserFileList(panelText = "DRIVES"))
+            ?: throw TourError("no $disk in the file list (on screen: ${textsOnScreen()})")
+        row.click()
+        waitForState("$disk in D2, not D1") { it.diskIn(AppleSlots.D2.id) == disk && it.diskIn(AppleSlots.D1.id) == null }
+    }
+
+    /** A program added in PROGRAMS ON DISK and saved is still on the card after the app starts again. */
+    @Test
+    fun programsOnDiskEditsAreKeptAfterARestart() = with(app.tour) {
+        launch()
+        ejectAll()
+        val before = openProgramsOnDisk()
+        val box = find(By.text(ADD_PLACEHOLDER))?.visibleBounds
+            ?.let { placeholder -> findAllNow(By.clazz(EDIT_TEXT)).firstOrNull { it.visibleBounds.intersect(placeholder) } }
+            ?: throw TourError("no \"$ADD_PLACEHOLDER\" box (on screen: ${textsOnScreen()})")
+        box.text = CHECK_PROGRAM
+        tap("ADD")
+        if (programsListed() != before + 1) throw TourError("ADD didn't list $CHECK_PROGRAM (${programsListed()} listed, $before before)")
+        tap("SAVE")
+        close()
+
+        launch()
+        ejectAll()
+        if (openProgramsOnDisk() != before + 1) throw TourError("after a restart, the card lists ${programsListed()} programs, not ${before + 1}")
+        val name = programBox(CHECK_PROGRAM)
+        // Taken off again, so the card is as it was.
+        findAllNow(By.text("✕")).firstOrNull { it.visibleBounds.centerY() in name.visibleBounds.top..name.visibleBounds.bottom }
+            ?.click() ?: throw TourError("no ✕ on $CHECK_PROGRAM's row")
+        settle()
+        tap("SAVE")
+    }
+
+    /** D1 on the toolbar, holding a disk from the folder: its quick swap puts the disk picked in D1. */
+    @Test
+    fun quickSwapPutsTheDiskPickedInTheDrive() = with(app.tour) {
+        launch()
+        ejectAll()
+        val disk = compilationDisk()
+        tap("< ALL TITLES")
+        tap(CLOSE)
+        tap("D1")
+        val inDrive = find(By.clickable(true).hasDescendant(By.text(IN_DRIVE)))
+            ?: throw TourError("D1's quick swap didn't open (on screen: ${textsOnScreen()})")
+        val other = inDrive.parent?.children.orEmpty()
+            .filter { it.isClickable && !it.hasObject(By.text(IN_DRIVE)) }
+            .firstOrNull { item -> QUICK_SWAP_ROWS.none { item.hasObject(By.text(it)) } }
+            ?: throw TourError("D1's quick swap offers no disk but $disk (on screen: ${textsOnScreen()})")
+        val name = other.findObject(By.text(Pattern.compile(".+"))).text
+        other.click()
+        waitForState("$name in D1 after the quick swap") { it.diskIn(AppleSlots.D1.id) == name }
+    }
+
     // --- Steps ---
+
+    /** The library's game page button labelled [label]: right of the drive panel, which shows D1 and D2 too. */
+    private fun TourDriver.pageButton(label: String): UiObject2 {
+        val pageLeft = find(By.text("< ALL TITLES"))?.visibleBounds?.left
+            ?: throw TourError("no game page open (on screen: ${textsOnScreen()})")
+        return findAllNow(By.text(label)).firstOrNull { it.visibleBounds.left >= pageLeft }
+            ?: throw TourError("no $label button on the page (on screen: ${textsOnScreen()})")
+    }
+
+    /** The drive panel's row for [label] (D1, D2): in the file list, tapping it makes it the target drive. */
+    private fun TourDriver.drivePanelRow(label: String): UiObject2 =
+        findAllNow(By.clickable(true).hasDescendant(By.text(label)))
+            .minByOrNull { it.visibleBounds.width() * it.visibleBounds.height() }
+            ?: throw TourError("no $label row in the drive panel (on screen: ${textsOnScreen()})")
+
+    /** The ⏏ on the drive panel's [label] row: level with its label, left of the page. */
+    private fun TourDriver.drivePanelEject(label: String): UiObject2 {
+        val pageLeft = find(By.text("< ALL TITLES"))?.visibleBounds?.left ?: Int.MAX_VALUE
+        val row = findAllNow(By.text(label)).firstOrNull { it.visibleBounds.right < pageLeft }?.visibleBounds
+            ?: throw TourError("no $label row in the drive panel (on screen: ${textsOnScreen()})")
+        return findAllNow(By.text("⏏")).firstOrNull { it.visibleBounds.centerY() in row.top..row.bottom }
+            ?: throw TourError("the drive panel's $label row has no ⏏ (on screen: ${textsOnScreen()})")
+    }
+
+    /** The disk that just went in [drive], once it has: its file name. */
+    private fun TourDriver.waitForADiskIn(drive: MediaSlot): String {
+        waitForState("a disk in ${drive.label}") { it.diskIn(drive.id) != null }
+        return state().diskIn(drive.id)!!
+    }
+
+    /** [COMPILATION]'s page, its disk put in D1 there: the disk's file name (the page stays open). */
+    private fun TourDriver.compilationDisk(): String {
+        openTitle(COMPILATION)
+        pageButton("D1").click()
+        return waitForADiskIn(AppleSlots.D1)
+    }
+
+    /** [COMPILATION]'s PROGRAMS ON DISK, its disk read: how many programs the card lists. */
+    private fun TourDriver.openProgramsOnDisk(): Int {
+        openTitle(COMPILATION)
+        tap("PROGRAMS ON DISK")
+        find(By.text(ON_THE_DISK), READ_MS) ?: throw TourError("the disk wasn't read (on screen: ${textsOnScreen()})")
+        return programsListed()
+    }
+
+    /** The count in PROGRAMS ON DISK's ON THE CARD (n). */
+    private fun TourDriver.programsListed(): Int {
+        val header = find(By.text(ON_THE_CARD)) ?: throw TourError("no ON THE CARD header (on screen: ${textsOnScreen()})")
+        return ON_THE_CARD.matcher(header.text).run { if (matches()) group(1).toInt() else -1 }
+    }
+
+    /** PROGRAMS ON DISK's name box holding [program], scrolled to. */
+    private fun TourDriver.programBox(program: String): UiObject2 {
+        val selector = By.clazz(EDIT_TEXT).text(program)
+        return find(selector, timeoutMs = 0)
+            ?: listHolding(ON_THE_CARD_PREFIX).let { scrollTo(selector, it) }
+            ?: throw TourError("no $program on the card (on screen: ${textsOnScreen()})")
+    }
+
 
     /** [title]'s card shows the IIgs badge within [READ_MS]. */
     private fun TourDriver.waitForBadge(title: String) {
@@ -197,6 +339,19 @@ class LibraryCheck {
         val AUTO_ROM_01 = "AUTO starts it on ROM ${IigsRom.ROM_01.label}: it only runs on that one"
         const val DAMAGED_NOTE = "its .2mg header is written backwards"
         val ON_THE_DISK: Pattern = Pattern.compile("ON THE DISK \\((\\d+)\\)")
+        const val ON_THE_CARD_PREFIX = "ON THE CARD"
+        val ON_THE_CARD: Pattern = Pattern.compile("ON THE CARD \\((\\d+)\\)")
+        const val ADD_PLACEHOLDER = "Add a program…"
+        /** A program no catalog lists, added by the check and taken off again. */
+        const val CHECK_PROGRAM = "POCKETCHECK"
+        const val EDIT_TEXT = "android.widget.EditText"
+        /** The library's list view, from its grid. */
+        const val LIST = "☰ LIST"
+        /** The library's ✕, closing it. */
+        const val CLOSE = "✕"
+        const val IN_DRIVE = "IN DRIVE"
+        /** The quick swap menu's rows that aren't disks. */
+        val QUICK_SWAP_ROWS = listOf("WRITE PROTECT", "OPEN DISK BROWSER")
 
         /** MachinePolls' log, and its line once START A PROGRAM has ended: "start a program …: STARTED". */
         const val POLLS_TAG = "MachinePolls"
