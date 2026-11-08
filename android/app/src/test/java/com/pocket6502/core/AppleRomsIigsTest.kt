@@ -26,14 +26,14 @@ class AppleRomsIigsTest {
 
     @Test
     fun iigsNeedsOnlyItsOwnRomsNotAppleWinsDiskFirmware() {
-        val names = catalog.requiredFor(modelId = iigs, hardDisk = true).map(RomSpec::canonicalName)
+        val names = catalog.requiredFor(modelId = iigs, withMedia = setOf(AppleSlots.HD.id.number)).map(RomSpec::canonicalName)
         assertEquals(iigsNames, names.toSet())
     }
 
     @Test
     fun aChosenIigsRomIsTheOnlyOneNeeded() {
         for (rom in IigsRom.entries) {
-            val names = catalog.requiredFor(iigs, hardDisk = false, choice = rom).map(RomSpec::canonicalName)
+            val names = catalog.requiredFor(iigs, withMedia = emptySet(), choice = rom).map(RomSpec::canonicalName)
             assertEquals(listOf(rom.fileName), names)
         }
     }
@@ -41,7 +41,7 @@ class AppleRomsIigsTest {
     @Test
     fun appleWinModelsDontNeedTheIigsRoms() {
         for (model in 0..3) {
-            val names = catalog.requiredFor(model, hardDisk = true).map(RomSpec::canonicalName)
+            val names = catalog.requiredFor(model, withMedia = setOf(AppleSlots.HD.id.number)).map(RomSpec::canonicalName)
             assertTrue(names.none { it in iigsNames })
             assertTrue("model $model needs its own ROM", names.any { iigs !in spec(it).models && model in spec(it).models })
         }
@@ -50,13 +50,13 @@ class AppleRomsIigsTest {
     @Test
     fun appleWinModelsIgnoreAnIigsRomChoice() {
         for (model in 0..3) {
-            assertEquals(catalog.requiredFor(model, true), catalog.requiredFor(model, true, IigsRom.ROM_01))
+            assertEquals(catalog.requiredFor(model, setOf(AppleSlots.HD.id.number)), catalog.requiredFor(model, setOf(AppleSlots.HD.id.number), IigsRom.ROM_01))
         }
     }
 
     @Test
     fun withNoIigsRomBothAreReportedMissing() {
-        val missing = catalog.missingFor(temporaryFolder.root, iigs, hardDisk = false)
+        val missing = catalog.missingFor(temporaryFolder.root, iigs, withMedia = emptySet())
         assertEquals(iigsNames, missing.map { it.spec.canonicalName }.toSet())
     }
 
@@ -88,9 +88,9 @@ class AppleRomsIigsTest {
         assertTrue(catalog.readyFor(3, emptyList(), bundledBuild = true))
         assertFalse(catalog.readyFor(iigs, emptyList(), bundledBuild = true))
         assertTrue(catalog.readyFor(iigs, listOf(RomStatus(spec(IigsRom.ROM_01), RomValidationState.VALID)), bundledBuild = true))
-        assertTrue(catalog.allBuiltIn(3, hardDisk = true, bundledBuild = true))
-        assertFalse(catalog.allBuiltIn(iigs, hardDisk = false, bundledBuild = true))
-        assertFalse(catalog.allBuiltIn(3, hardDisk = false, bundledBuild = false))
+        assertTrue(catalog.allBuiltIn(3, withMedia = setOf(AppleSlots.HD.id.number), bundledBuild = true))
+        assertFalse(catalog.allBuiltIn(iigs, withMedia = emptySet(), bundledBuild = true))
+        assertFalse(catalog.allBuiltIn(3, withMedia = emptySet(), bundledBuild = false))
     }
 
     @Test

@@ -20,7 +20,7 @@ class RomScreenTest {
     private val roms = object : RomSource, RomFiles {
         var have = false
         override var bundled = false
-        override fun missingFor(modelId: Int, hardDisk: Boolean, choice: RomChoice?) =
+        override fun missingFor(modelId: Int, withMedia: Set<SlotId>, choice: RomChoice?) =
             if (have) emptyList() else listOf(missing)
         override fun statuses() = listOf(if (have) valid else missing)
 
@@ -68,7 +68,7 @@ class RomScreenTest {
     @Test
     fun beforeABootTheKeptFolderIsRescanned() = runBlocking {
         ui.update { it.copy(romFolder = "content://tree/ROMs", romSetupMessage = "old news") }
-        val check = screen.beforeBoot(3, hardDisk = false)
+        val check = screen.beforeBoot(3, withMedia = emptySet())
         assertTrue(check.canBoot)
         assertEquals(listOf("content://tree/ROMs"), roms.imports)
         assertEquals(listOf(valid), ui.current.romStatuses)
@@ -80,7 +80,7 @@ class RomScreenTest {
     fun aRescanThatFailsWithoutEnoughRomsOpensTheRomScreen() = runBlocking {
         ui.update { it.copy(romFolder = "content://tree/ROMs") }
         roms.readable = false
-        val check = screen.beforeBoot(3, hardDisk = false)
+        val check = screen.beforeBoot(3, withMedia = emptySet())
         assertFalse(check.canBoot)
         assertTrue(ui.current.showRomSetup)
         assertEquals("Could not rescan the ROM folder: can't be read", ui.current.romSetupMessage)
@@ -104,6 +104,6 @@ class RomScreenTest {
         roms.bundled = true
         assertNull(screen.directoryFor(AppleModel.DEFAULT.nativeId))
         assertEquals("/data/roms", screen.directoryFor(AppleModel.IIGS.nativeId))
-        assertTrue(screen.missing(3, hardDisk = true).isEmpty())
+        assertTrue(screen.missing(3, withMedia = setOf(HD)).isEmpty())
     }
 }

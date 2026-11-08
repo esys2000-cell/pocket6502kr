@@ -23,15 +23,17 @@ class RomScreen(
 ) : BootRoms {
     private val setup = RomSetup(source, catalog)
 
-    override fun missing(modelId: Int, hardDisk: Boolean, choice: RomChoice?): List<RomStatus> =
-        setup.missingFor(modelId, hardDisk, choice)
+    override fun missing(modelId: Int, withMedia: Set<SlotId>, choice: RomChoice?): List<RomStatus> =
+        setup.missingFor(modelId, withMedia, choice)
+
+    override fun needsFirmware(modelId: Int, slot: SlotId): Boolean = slot.number in catalog.firmwareSlots(modelId)
 
     override fun choicesFor(modelId: Int): List<RomChoice> = catalog.choicesFor(modelId)
 
     override fun autoChoice(modelId: Int): RomChoice? = catalog.autoChoice(modelId, source.statuses())
 
     override fun directoryFor(modelId: Int): String? =
-        if (catalog.allBuiltIn(modelId, hardDisk = true, source.bundled)) null else files.directory
+        if (catalog.allBuiltIn(modelId, catalog.firmwareSlots(modelId), source.bundled)) null else files.directory
 
     override fun showSetup(message: String) = show(message)
 
@@ -51,7 +53,7 @@ class RomScreen(
 
     /** At app start: opens the ROM screen if [modelId] can't boot without ROMs set up. */
     fun showIfMissing(modelId: Int) {
-        if (missing(modelId, hardDisk = false).isEmpty()) return
+        if (missing(modelId, withMedia = emptySet()).isEmpty()) return
         ui.update { it.copy(
             romSetupMessage = "ROM setup is required before this model can boot.",
             showRomSetup = true
@@ -86,12 +88,12 @@ class RomScreen(
      * Re-imports the ROMs from the user's ROM folder before a boot and shows
      * the outcome; whether booting [modelId] can go ahead (see [RomSetup.beforeBoot]).
      */
-    override suspend fun beforeBoot(modelId: Int, hardDisk: Boolean): RomSetup.BootCheck {
+    override suspend fun beforeBoot(modelId: Int, withMedia: Set<SlotId>): RomSetup.BootCheck {
         val reimport: (suspend () -> List<RomStatus>)? =
             ui.current.romFolder?.let { folder -> suspend { files.importFolder(folder) } }
-        val rescanning = reimport != null && !catalog.allBuiltIn(modelId, hardDisk, source.bundled)
+        val rescanning = reimport != null && !catalog.allBuiltIn(modelId, withMedia.numbers(), source.bundled)
         if (rescanning) ui.update { it.copy(romSetupBusy = true) }
-        val check = setup.beforeBoot(modelId, hardDisk, reimport)
+        val check = setup.beforeBoot(modelId, withMedia, reimport)
         ui.update { s -> s.copy(
             romStatuses = check.statuses ?: s.romStatuses,
             romSetupMessage = when {

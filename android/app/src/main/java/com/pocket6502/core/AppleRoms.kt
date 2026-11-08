@@ -93,7 +93,7 @@ object AppleRoms {
             models = appleII,
             usage = "II AND IIe · HARD DISK",
             kind = RomKind.FIRMWARE,
-            hardDiskOnly = true,
+            forSlot = AppleSlots.HD.id.number,
             bundled = true
         ),
         // Apple IIgs ROMs, as KEGS loads them (the 128 KB ROM 01 and the 256 KB ROM 03).

@@ -24,14 +24,15 @@ class FakeBootRoms : BootRoms {
     /** Makes one ROM missing. */
     fun missingOne(): RomStatus = RomStatus(AppleRoms.catalog.specs.first(), RomValidationState.MISSING).also { missing = listOf(it) }
 
-    override suspend fun beforeBoot(modelId: Int, hardDisk: Boolean) = RomSetup.BootCheck(canBoot, warning)
-    override fun missing(modelId: Int, hardDisk: Boolean, choice: RomChoice?): List<RomStatus> {
+    override suspend fun beforeBoot(modelId: Int, withMedia: Set<SlotId>) = RomSetup.BootCheck(canBoot, warning)
+    override fun missing(modelId: Int, withMedia: Set<SlotId>, choice: RomChoice?): List<RomStatus> {
         romsAsked += choice
         // A chosen ROM that isn't in the folder is missing, as RomCatalog says.
         val chosenMissing = choice?.takeIf { it !in iigsRoms }
             ?.let { RomStatus(AppleRoms.catalog.find(it.fileName)!!, RomValidationState.MISSING) }
         return missing + listOfNotNull(chosenMissing)
     }
+    override fun needsFirmware(modelId: Int, slot: SlotId) = slot.number in AppleRoms.catalog.firmwareSlots(modelId)
     override fun choicesFor(modelId: Int) = AppleRoms.catalog.choicesFor(modelId)
     override fun autoChoice(modelId: Int) = choicesFor(modelId).firstOrNull { it in iigsRoms }
     override fun showSetup(message: String) { setups += message }

@@ -544,8 +544,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     /** [folderPath]: where the disk sits in the disk folder ("Games/x.dsk"), if known. */
     fun loadDiskFromUri(uri: Uri, name: String?, targetDrive: SlotId, folderPath: String? = null) {
         launchMachineOp {
-            // Hard disks need the HDD firmware ROM: pick up a newly added one.
-            if (drives.slot(targetDrive).kind == MediaKind.HARD_DISK) boot.refreshHardDiskRoms()
+            // A slot with its own controller (the hard disk) needs its firmware: pick up a newly added one.
+            boot.refreshFirmware(targetDrive)
             disks.insert(uri.toString(), name, targetDrive, folderPath)
         }
     }

@@ -27,8 +27,9 @@ class RomRepository(private val context: Context, private val catalog: RomCatalo
     /** Every ROM's state. */
     fun statuses(): List<RomStatus> = catalog.statuses(cacheDir)
 
-    fun missingFor(modelId: Int, hardDisk: Boolean, choice: RomChoice? = null): List<RomStatus> =
-        catalog.missingFor(cacheDir, modelId, hardDisk, choice)
+    /** [withMedia]: slot numbers ([RomCatalog.requiredFor]). */
+    fun missingFor(modelId: Int, withMedia: Set<Int>, choice: RomChoice? = null): List<RomStatus> =
+        catalog.missingFor(cacheDir, modelId, withMedia, choice)
 
     /**
      * Makes the ROM cache match the user's ROM folder. Never wipes ROMs it

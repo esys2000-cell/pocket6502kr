@@ -29,8 +29,8 @@ interface RomFiles {
 class AppRoms(context: Context, catalog: RomCatalog, private val prefs: PreferencesManager) : RomSource, RomFiles {
     private val repository = RomRepository(context, catalog)
     override val bundled = BuildConfig.BUNDLED_ROMS
-    override fun missingFor(modelId: Int, hardDisk: Boolean, choice: RomChoice?) =
-        repository.missingFor(modelId, hardDisk, choice)
+    override fun missingFor(modelId: Int, withMedia: Set<SlotId>, choice: RomChoice?) =
+        repository.missingFor(modelId, withMedia.numbers(), choice)
     override fun statuses() = repository.statuses()
 
     override var folder: String?

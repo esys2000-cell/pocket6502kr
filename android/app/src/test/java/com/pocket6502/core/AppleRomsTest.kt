@@ -13,7 +13,7 @@ class AppleRomsTest {
 
     @Test
     fun enhancedModelRequiresSystemVideoAndBothDiskFirmwareFiles() {
-        val names = catalog.requiredFor(modelId = 3, hardDisk = false)
+        val names = catalog.requiredFor(modelId = 3, withMedia = emptySet())
             .mapTo(mutableSetOf(), RomSpec::canonicalName)
 
         assertEquals(4, names.size)
@@ -27,7 +27,7 @@ class AppleRomsTest {
     /** ROM SETUP's MODEL AVAILABILITY: a model is READY once every ROM it starts from is valid. */
     @Test
     fun aModelIsReadyOnlyWithEveryRomItNeeds() {
-        val needed = catalog.requiredFor(modelId = 3, hardDisk = false)
+        val needed = catalog.requiredFor(modelId = 3, withMedia = emptySet())
         val allValid = needed.map { RomStatus(it, RomValidationState.VALID) }
         assertTrue(catalog.readyFor(3, allValid, bundledBuild = false))
         assertFalse(catalog.readyFor(3, allValid.drop(1), bundledBuild = false))
@@ -39,7 +39,7 @@ class AppleRomsTest {
 
     @Test
     fun hardDiskAddsSmartPortFirmware() {
-        val names = catalog.requiredFor(modelId = 0, hardDisk = true)
+        val names = catalog.requiredFor(modelId = 0, withMedia = setOf(AppleSlots.HD.id.number))
             .map(RomSpec::canonicalName)
 
         assertTrue("HDC-SmartPort.bin" in names)

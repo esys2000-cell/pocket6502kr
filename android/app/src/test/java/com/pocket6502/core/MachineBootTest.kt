@@ -230,7 +230,7 @@ class MachineBootTest {
     @Test
     fun aModelWithoutItsRomsIsNotSwitchedTo() = runBlocking {
         roms.missingOne()
-        assertFalse(boot.switchModel(AppleModel.II, hardDisk = false))
+        assertFalse(boot.switchModel(AppleModel.II, withMedia = emptySet()))
         assertTrue(models.isEmpty())
         assertTrue(roms.setups.single().startsWith("The II requires: "))
     }

@@ -53,10 +53,10 @@ class DiskOperations(
             ui.report("Unsupported: $fileName")
             return null
         }
-        if (drives.slot(drive).kind == MediaKind.HARD_DISK) {
-            val missing = roms.missing(model.storedId, hardDisk = true)
+        if (roms.needsFirmware(model.storedId, drive)) {
+            val missing = roms.missing(model.storedId, withMedia = setOf(drive))
             if (missing.isNotEmpty()) {
-                roms.showSetup(RomSetup.missingMessage("Hard-disk support requires: ", missing))
+                roms.showSetup(RomSetup.missingMessage("The ${drives.slot(drive).label} drive requires: ", missing))
                 return null
             }
         }

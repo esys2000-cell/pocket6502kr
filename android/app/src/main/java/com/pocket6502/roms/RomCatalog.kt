@@ -12,8 +12,11 @@ data class RomSpec(
     /** What the ROM screen says it's for ("IIe ENHANCED"). */
     val usage: String,
     val kind: RomKind,
-    /** Needed only to start from a hard disk. */
-    val hardDiskOnly: Boolean = false,
+    /**
+     * The firmware of the controller for one slot ([com.pocket6502.core.SlotId.number]):
+     * needed only when that slot has media in it. Null: needed whatever's in the drives.
+     */
+    val forSlot: Int? = null,
     /**
      * One of alternatives: a model needs only one ROM of its
      * [RomChoice.group] (the IIgs runs with ROM 01 or ROM 03).
@@ -51,15 +54,20 @@ class RomCatalog(val specs: List<RomSpec>) {
         ?.let(byLowercaseName::get)
 
     /**
-     * The ROMs [modelId] needs to start. Of a [RomChoice.group] any one will
-     * do, unless [choice] says which (a game card's choice): then only that one.
+     * The ROMs [modelId] needs to start with media in the slots [withMedia]
+     * (slot numbers). Of a [RomChoice.group] any one will do, unless [choice]
+     * says which (a game card's choice): then only that one.
      */
-    fun requiredFor(modelId: Int, hardDisk: Boolean, choice: RomChoice? = null): List<RomSpec> =
+    fun requiredFor(modelId: Int, withMedia: Set<Int>, choice: RomChoice? = null): List<RomSpec> =
         specs.filter { spec ->
             modelId in spec.models &&
-                (hardDisk || !spec.hardDiskOnly) &&
+                (spec.forSlot == null || spec.forSlot in withMedia) &&
                 (choice == null || spec.choice?.group != choice.group || spec.choice == choice)
         }
+
+    /** The slots (numbers) whose media make [modelId] need firmware of their own. */
+    fun firmwareSlots(modelId: Int): Set<Int> =
+        specs.filter { modelId in it.models }.mapNotNullTo(HashSet()) { it.forSlot }
 
     /** The alternatives [modelId] can start on, in AUTO's order (empty for most models). */
     fun choicesFor(modelId: Int): List<RomChoice> =
@@ -81,8 +89,8 @@ class RomCatalog(val specs: List<RomSpec>) {
         }
 
     /** The required ROMs that aren't valid; a group counts as there when one of it is valid. */
-    fun missingFor(cacheDir: File, modelId: Int, hardDisk: Boolean, choice: RomChoice? = null): List<RomStatus> =
-        missingAmong(requiredFor(modelId, hardDisk, choice).map { spec ->
+    fun missingFor(cacheDir: File, modelId: Int, withMedia: Set<Int>, choice: RomChoice? = null): List<RomStatus> =
+        missingAmong(requiredFor(modelId, withMedia, choice).map { spec ->
             RomStatus(spec, validate(File(cacheDir, spec.canonicalName), spec))
         })
 
@@ -93,15 +101,15 @@ class RomCatalog(val specs: List<RomSpec>) {
      */
     fun readyFor(modelId: Int, statuses: List<RomStatus>, bundledBuild: Boolean): Boolean {
         val byName = statuses.associateBy { it.spec.canonicalName }
-        return missingAmong(requiredFor(modelId, hardDisk = false).map { spec ->
+        return missingAmong(requiredFor(modelId, withMedia = emptySet()).map { spec ->
             if (bundledBuild && spec.bundled) RomStatus(spec, RomValidationState.VALID)
             else byName[spec.canonicalName] ?: RomStatus(spec, RomValidationState.MISSING)
         }).isEmpty()
     }
 
-    /** Whether a [bundledBuild] has every ROM [modelId] needs built in, so it needs no ROM folder. */
-    fun allBuiltIn(modelId: Int, hardDisk: Boolean, bundledBuild: Boolean): Boolean =
-        bundledBuild && requiredFor(modelId, hardDisk).all { it.bundled }
+    /** Whether a [bundledBuild] has every ROM [modelId] needs with [withMedia] built in, so it needs no ROM folder. */
+    fun allBuiltIn(modelId: Int, withMedia: Set<Int>, bundledBuild: Boolean): Boolean =
+        bundledBuild && requiredFor(modelId, withMedia).all { it.bundled }
 
     /** Of the required ROMs [checked], the ones still missing (see [RomSpec.choice]). */
     internal fun missingAmong(checked: List<RomStatus>): List<RomStatus> {

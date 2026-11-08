@@ -76,7 +76,14 @@ class DiskOperationsTest {
         val rom = rig.roms.missingOne()
         assertFalse(disks.insert(userFile("Total Replay.hdv"), null, HD, null))
         assertTrue(drives.log.isEmpty())
-        assertEquals(listOf("Hard-disk support requires: ${rom.spec.canonicalName}"), rig.roms.setups)
+        assertEquals(listOf("The HD drive requires: ${rom.spec.canonicalName}"), rig.roms.setups)
+    }
+
+    @Test
+    fun aFloppyNeedsNoFirmwareCheck() = runBlocking {
+        rig.roms.missingOne()
+        assertTrue(disks.insert(userFile("Game.dsk"), null, D1, null))
+        assertTrue(rig.roms.setups.isEmpty())
     }
 
     @Test

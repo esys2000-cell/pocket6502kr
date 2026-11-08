@@ -21,7 +21,7 @@ object CheckRoms {
     fun romChoice(model: AppleModel): RomChoice? = AppleRoms.catalog.autoChoice(model.storedId, repository.statuses())
 
     fun assume(model: AppleModel) {
-        val missing = repository.missingFor(model.storedId, hardDisk = false, choice = romChoice(model))
+        val missing = repository.missingFor(model.storedId, withMedia = emptySet(), choice = romChoice(model))
         assumeTrue("${model.label}: no ROM ${missing.joinToString { it.spec.canonicalName }}", missing.isEmpty())
     }
 

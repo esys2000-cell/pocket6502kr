@@ -6,7 +6,6 @@ import com.pocket6502.roms.RomChoice
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.File
 
 /** BOOT on a game card: what to start and how ([MachineBoot.bootGame]). */
 data class GameBoot(
@@ -88,9 +87,14 @@ class MachineBoot(
     /** The game a save was made from; older saves fall back to their disks. */
     fun gameFromBookmark(b: GameBookmark): RunningGame? = RunningGame.fromBookmark(b, ::gameFromDrives)
 
-    /** Picks up a hard-disk ROM newly added to the ROM folder; what it found is shown. */
-    suspend fun refreshHardDiskRoms() {
-        roms.beforeBoot(ui.current.model.storedId, hardDisk = true).warning?.let(ui::report)
+    /**
+     * Picks up firmware for [slot] newly added to the ROM folder, when media
+     * there needs some (the hard disk's controller); what it found is shown.
+     */
+    suspend fun refreshFirmware(slot: SlotId) {
+        val model = ui.current.model.storedId
+        if (!roms.needsFirmware(model, slot)) return
+        roms.beforeBoot(model, setOf(slot)).warning?.let(ui::report)
     }
 
     /**
@@ -99,8 +103,7 @@ class MachineBoot(
      * stop it.
      */
     suspend fun withRoms(start: suspend () -> List<String>): List<String>? {
-        val hardDisk = hardDiskCopy() != null
-        val romSync = roms.beforeBoot(ui.current.model.storedId, hardDisk)
+        val romSync = roms.beforeBoot(ui.current.model.storedId, slotsWithMedia())
         if (!romSync.canBoot) return null
         return listOfNotNull(romSync.warning) + start()
     }
@@ -145,7 +148,7 @@ class MachineBoot(
      */
     suspend fun chooseModel(model: MachineModel): List<String> {
         if (model == ui.current.model) return emptyList()
-        if (!switchModel(model, hardDisk = hasHardDisk())) return emptyList()
+        if (!switchModel(model, slotsWithMedia())) return emptyList()
         return if (machine.alive) restart() else emptyList()
     }
 
@@ -169,10 +172,9 @@ class MachineBoot(
         afterInit: (Engine.() -> List<String>)? = null
     ): List<String> {
         if (machine.alive) stop()
-        val hardDisk = hardDiskCopy() != null
         val model = ui.current.model
         val chosen = ownChoice(model, romChoice)
-        if (!hasRoms(model, hardDisk, chosen, "Missing required ROMs: ")) {
+        if (!hasRoms(model, slotsWithMedia(), chosen, "Missing required ROMs: ")) {
             ui.update { it.copy(emuRunning = false) }
             return emptyList()
         }
@@ -225,17 +227,17 @@ class MachineBoot(
      * one the game being booted needs); false, with ROM setup open, when they
      * aren't. Doesn't restart the machine: the caller does.
      */
-    suspend fun switchModel(model: MachineModel, hardDisk: Boolean, romChoice: RomChoice? = null): Boolean =
-        checkModel(model, hardDisk, romChoice)?.also(::use) != null
+    suspend fun switchModel(model: MachineModel, withMedia: Set<SlotId>, romChoice: RomChoice? = null): Boolean =
+        checkModel(model, withMedia, romChoice)?.also(::use) != null
 
     /** A model whose ROMs are there ([checkModel]), to be made current with [use]. */
     class ModelSwitch(val model: MachineModel, val romWarning: String?)
 
     /** [model]'s ROMs, checked as [switchModel] does; null, with ROM setup open, when they aren't there. */
-    private suspend fun checkModel(model: MachineModel, hardDisk: Boolean, romChoice: RomChoice?): ModelSwitch? {
-        val romSync = roms.beforeBoot(model.storedId, hardDisk)
+    private suspend fun checkModel(model: MachineModel, withMedia: Set<SlotId>, romChoice: RomChoice?): ModelSwitch? {
+        val romSync = roms.beforeBoot(model.storedId, withMedia)
         if (!romSync.canBoot) return null
-        if (!hasRoms(model, hardDisk, romChoice, "The ${model.label} requires: ")) return null
+        if (!hasRoms(model, withMedia, romChoice, "The ${model.label} requires: ")) return null
         return ModelSwitch(model, romSync.warning)
     }
 
@@ -253,8 +255,8 @@ class MachineBoot(
      * alternative the game needs; null: any). If not, ROM setup opens with
      * [prefix] and what's missing, or says which ROM the game runs on.
      */
-    private fun hasRoms(model: MachineModel, hardDisk: Boolean, romChoice: RomChoice?, prefix: String): Boolean {
-        val missing = roms.missing(model.storedId, hardDisk, romChoice)
+    private fun hasRoms(model: MachineModel, withMedia: Set<SlotId>, romChoice: RomChoice?, prefix: String): Boolean {
+        val missing = roms.missing(model.storedId, withMedia, romChoice)
         if (missing.isEmpty()) return true
         val why = if (romChoice != null) "This game runs on ${romChoice.title}. Missing: " else prefix
         roms.showSetup(RomSetup.missingMessage(why, missing))
@@ -278,9 +280,9 @@ class MachineBoot(
         val model = ui.current.lastModels.forGame(request.group)
         // The game's own ROM choice is checked with the model's: a missing one changes nothing.
         val switchTo = if (model == ui.current.model) null
-            else checkModel(model, request.hardDisk, ownChoice(model, request.romChoice)) ?: return
+            else checkModel(model, setOf(drive), ownChoice(model, request.romChoice)) ?: return
         val switching = switchTo != null
-        if (!switching && request.hardDisk) refreshHardDiskRoms()
+        if (!switching) refreshFirmware(drive)
         // Read before anything changes: a disk that can't be leaves the running game alone.
         val disk = disks.read(request.uri, request.name, drive, model) ?: return
         if (switchTo != null) {
@@ -337,9 +339,6 @@ class MachineBoot(
 
     private fun hardDiskSlot(): MediaSlot? = drives.slots.firstOrNull { it.kind == MediaKind.HARD_DISK }
 
-    /** A hard disk is in its drive (it needs the hard-disk firmware ROM). */
-    private fun hasHardDisk(): Boolean = hardDiskSlot()?.let { drives.hasDisk(it.id) } == true
-
-    /** The hard disk's working copy, or null when there's none. */
-    private fun hardDiskCopy(): File? = hardDiskSlot()?.let { drives.workingCopy(it.id) }
+    /** The slots with a disk in them: their media decide which firmware the machine needs. */
+    private fun slotsWithMedia(): Set<SlotId> = drives.slots.filter { drives.hasDisk(it.id) }.mapTo(HashSet()) { it.id }
 }
