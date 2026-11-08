@@ -27,7 +27,7 @@ import com.pocket6502.core.MachineSpeeds
 import com.pocket6502.core.SessionOnStart
 import com.pocket6502.core.settings.PreferencesManager
 import com.pocket6502.disk.GameBookmarkManager
-import com.pocket6502.disk.library.LibraryStore
+import com.pocket6502.disk.library.EditsCodec
 import com.pocket6502.core.SaveStateDisks
 import com.pocket6502.ui.MainActivity
 import com.pocket6502.input.AppleKeyboardFamily
@@ -543,9 +543,9 @@ class TourDriver(val shotsDir: File) {
     fun forgetBootPicks() {
         val dir = File(context.filesDir, "disk_library")
         dir.listFiles { f -> f.name.endsWith(".edits.json") }?.forEach { file ->
-            val edits = LibraryStore.editsFromJson(file.readText(), AppleLibrary.programs)
+            val edits = EditsCodec(AppleLibrary.programs).decode(file.readText())
             if (edits.boots.isNotEmpty()) {
-                file.writeText(LibraryStore.editsToJson(edits.copy(boots = emptyMap())))
+                file.writeText(EditsCodec(AppleLibrary.programs).encode(edits.copy(boots = emptyMap())))
                 Log.i(TAG, "forgot ${edits.boots.size} boot pick(s) in ${file.name}")
             }
         }

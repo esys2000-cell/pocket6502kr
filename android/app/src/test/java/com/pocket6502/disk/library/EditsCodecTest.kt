@@ -1,25 +1,42 @@
 package com.pocket6502.disk.library
 
 import com.pocket6502.core.AppleLibrary
-import org.json.JSONObject
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class LibraryStoreSchemaTest {
-    private fun read(text: String) = LibraryStore.editsFromJson(text, AppleLibrary.programs)
+/** The library edits file: every version read, a newer app's file never written over. */
+class EditsCodecTest {
+    private val codec = EditsCodec(AppleLibrary.programs)
+    private fun read(text: String) = codec.decode(text)
+    private fun versionOf(text: String) = Json.parseToJsonElement(text).jsonObject.getValue("schemaVersion").jsonPrimitive.int
 
     @Test
     fun writesTheCurrentVersion() {
-        val text = LibraryStore.editsToJson(LibraryEdits(programs = mapOf("g" to listOf("A", "B"))))
-        assertEquals(LibraryStore.EDITS_SCHEMA_VERSION, JSONObject(text).getInt("schemaVersion"))
+        val text = codec.encode(LibraryEdits(programs = mapOf("g" to listOf("A", "B"))))
+        assertEquals(EditsCodec.CURRENT_VERSION, versionOf(text))
         assertEquals(mapOf("g" to listOf("A", "B")), read(text).programs)
+    }
+
+    /** As LibraryStore wrote it with org.json: read, and written back key for key. */
+    @Test
+    fun aFileIsWrittenBackAsItWasWritten() {
+        val before = """{"schemaVersion":2,"moves":{"x.dsk":"g"},"asDisk":{},"renames":{"g":"G"},"cards":{},
+            "boots":{"g":"atom.dsk"},"roms":{"g":"01"},"titles":{"g":["Oil Baron","Joust"]},
+            "starts":{"g":{"Oil Baron":{"disk":"atom.dsk","file":"OIL BARON","type":"A"}}}}"""
+        assertEquals(Json.parseToJsonElement(before), Json.parseToJsonElement(codec.encode(read(before))))
     }
 
     /** 0.6.0 wrote no version and no titles: read as before. */
     @Test
     fun readsAnUnversionedFile() {
         val old = """{"moves":{"x.dsk":"g"},"asDisk":{},"renames":{"g":"G"},"cards":{}}"""
-        assertEquals(0, LibraryStore.schemaVersion(old))
+        assertTrue(codec.mayWriteOver(old))
         val e = read(old)
         assertEquals(mapOf("x.dsk" to "g"), e.moves)
         assertEquals(mapOf("g" to "G"), e.renames)
@@ -30,7 +47,7 @@ class LibraryStoreSchemaTest {
     @Test
     fun readsANewerFileBestEffort() {
         val newer = """{"schemaVersion":99,"renames":{"g":"G"},"somethingNew":{"a":1}}"""
-        assertEquals(99, LibraryStore.schemaVersion(newer))
+        assertFalse("a newer app's file is never written over", codec.mayWriteOver(newer))
         assertEquals(mapOf("g" to "G"), read(newer).renames)
     }
 
@@ -39,7 +56,7 @@ class LibraryStoreSchemaTest {
         val long = "x".repeat(200)
         val many = (1..100).map { "Game $it" }
         val e = read(
-            LibraryStore.editsToJson(LibraryEdits(programs = mapOf("a" to listOf(" $long ", "", "Joust", "joust"), "b" to many)))
+            codec.encode(LibraryEdits(programs = mapOf("a" to listOf(" $long ", "", "Joust", "joust"), "b" to many)))
         )
         assertEquals(listOf("x".repeat(LibraryEdits.MAX_TITLE_CHARS), "Joust"), e.programs["a"])
         assertEquals(LibraryEdits.MAX_PROGRAMS, e.programs["b"]!!.size)
@@ -49,8 +66,8 @@ class LibraryStoreSchemaTest {
     @Test
     fun startsRoundTrip() {
         val starts = mapOf("g" to mapOf("Oil Baron" to StartFile("atom.dsk", "OIL BARON", FileType("A"))))
-        val text = LibraryStore.editsToJson(LibraryEdits(starts = starts))
-        assertEquals(2, LibraryStore.schemaVersion(text))
+        val text = codec.encode(LibraryEdits(starts = starts))
+        assertEquals(2, versionOf(text))
         assertEquals(starts, read(text).starts)
         val bad = """{"schemaVersion":2,"starts":{"g":{"A":{"disk":"x.dsk","file":"A","type":"S"},
             "B":{"disk":"","file":"B","type":"A"},"C":{"disk":"X.DSK","file":"C","type":"B"}}}}"""
@@ -64,7 +81,8 @@ class LibraryStoreSchemaTest {
             override fun canStart(type: FileType) = type == FileType("PRG")
         }
         val starts = mapOf("g" to mapOf("Jumpman" to StartFile("jumpman.d64", "JUMPMAN", FileType("PRG"))))
-        assertEquals(starts, LibraryStore.editsFromJson(LibraryStore.editsToJson(LibraryEdits(starts = starts)), c64).starts)
+        val c64Codec = EditsCodec(c64)
+        assertEquals(starts, c64Codec.decode(c64Codec.encode(LibraryEdits(starts = starts))).starts)
     }
 
     /** A version 1 file has no starts. */
@@ -77,7 +95,7 @@ class LibraryStoreSchemaTest {
     /** BOOT's remembered disk: kept lower case; a file without it has none. */
     @Test
     fun bootsRoundTrip() {
-        val text = LibraryStore.editsToJson(LibraryEdits(boots = mapOf("g" to "disk a.dsk")))
+        val text = codec.encode(LibraryEdits(boots = mapOf("g" to "disk a.dsk")))
         assertEquals(mapOf("g" to "disk a.dsk"), read(text).boots)
         assertEquals(mapOf("g" to "disk a.dsk"),
             read("""{"schemaVersion":2,"boots":{"g":"Disk A.DSK","h":""}}""").boots)
@@ -87,7 +105,7 @@ class LibraryStoreSchemaTest {
     /** A game's ROM: saved as its label, and one this version doesn't know is kept (it's AUTO on the card). */
     @Test
     fun romsRoundTrip() {
-        val text = LibraryStore.editsToJson(LibraryEdits(roms = mapOf("g" to "01")))
+        val text = codec.encode(LibraryEdits(roms = mapOf("g" to "01")))
         assertEquals(mapOf("g" to "01"), read(text).roms)
         assertEquals(mapOf("g" to "03", "h" to "02"),
             read("""{"schemaVersion":2,"roms":{"g":"03","h":"02"}}""").roms)

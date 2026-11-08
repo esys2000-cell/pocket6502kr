@@ -14,7 +14,7 @@ import com.pocket6502.disk.DiskFolderAccess
 import com.pocket6502.disk.DiskFolderEntry
 import com.pocket6502.disk.DiskFolderFile
 import com.pocket6502.disk.DocumentDiskFolder
-import com.pocket6502.disk.library.LibraryStore
+import com.pocket6502.disk.library.EditsCodec
 import com.pocket6502.screenshots.TourDriver
 import com.pocket6502.screenshots.TourError
 import org.junit.Rule
@@ -176,7 +176,7 @@ class LibraryCheck {
     private fun romChoices(): Set<RomChoice> =
         File(context.filesDir, LIBRARY_DIR).listFiles { f -> f.name.endsWith(".edits.json") }.orEmpty()
             .flatMapTo(HashSet()) { file ->
-                LibraryStore.editsFromJson(file.readText(), AppleLibrary.programs).roms
+                EditsCodec(AppleLibrary.programs).decode(file.readText()).roms
                     .map { (id, label) -> RomChoice(file.name, id, label) }
             }
 

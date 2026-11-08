@@ -1,8 +1,6 @@
 package com.pocket6502.disk.library
 
 import android.content.Context
-import org.json.JSONArray
-import org.json.JSONObject
 import java.io.File
 import java.security.MessageDigest
 import com.pocket6502.core.ModelGroup
@@ -18,6 +16,7 @@ import com.pocket6502.core.ModelGroup
 class LibraryStore(context: Context, private val snapshots: SnapshotCodec, private val programs: ProgramReader) {
 
     private val dir = File(context.filesDir, "disk_library").apply { mkdirs() }
+    private val editsCodec = EditsCodec(programs)
 
     data class Snapshot(
         /** Disk files (name, document id), as listed at the last BUILD / UPDATE. */
@@ -101,100 +100,27 @@ class LibraryStore(context: Context, private val snapshots: SnapshotCodec, priva
     fun edits(folderKey: String): LibraryEdits = runCatching {
         val f = editsFile(folderKey)
         if (!f.exists()) return LibraryEdits()
-        editsFromJson(f.readText(), programs)
+        editsCodec.decode(f.readText())
     }.getOrDefault(LibraryEdits())
 
     /**
-     * Writes [edits], unless the file was written by a newer app (a higher
-     * [EDITS_SCHEMA_VERSION]): that one is kept as it is, so going back to an
-     * older version doesn't lose what the newer one saved. Returns false then.
+     * Writes [edits], unless the file was written by a newer app
+     * ([EditsCodec.mayWriteOver]): that one is kept as it is, so going back to
+     * an older version doesn't lose what the newer one saved. Returns false then.
      */
     fun saveEdits(folderKey: String, edits: LibraryEdits): Boolean {
         val f = editsFile(folderKey)
-        val existing = if (f.exists()) runCatching { schemaVersion(f.readText()) }.getOrDefault(0) else 0
-        if (existing > EDITS_SCHEMA_VERSION) {
-            android.util.Log.w("Pocket6502Library", "edits file is schema $existing, newer than $EDITS_SCHEMA_VERSION: not overwritten")
+        if (f.exists() && !runCatching { editsCodec.mayWriteOver(f.readText()) }.getOrDefault(true)) {
+            android.util.Log.w("Pocket6502Library", "edits file is newer than ${EditsCodec.CURRENT_VERSION}: not overwritten")
             return false
         }
-        writeAtomically(f, editsToJson(edits))
+        writeAtomically(f, editsCodec.encode(edits))
         return true
     }
 
     companion object {
-        /**
-         * The library edits file's format. 0 = no number (0.6.0 and before),
-         * the same keys as 1 minus `titles`; 2 adds `starts` (START A PROGRAM). `boots` (the disk
-         * BOOT starts, picked by the user) and `roms` (a game's ROM label, the IIgs's "03" or "01") came later
-         * without a new number: older apps ignore them. Raise it, and convert in
-         * [editsFromJson], whenever a key's meaning changes; a new key that
-         * older apps can ignore doesn't need it.
-         */
-        const val EDITS_SCHEMA_VERSION = 2
-
         /** Ends every half-written save; never a name the library reads. */
         private const val TMP_SUFFIX = ".tmp"
-
-        fun schemaVersion(text: String): Int = JSONObject(text).optInt("schemaVersion", 0)
-
-        /**
-         * Reads an edits file of any version; a newer one is read as far as this
-         * app understands it. A saved start [programs] can't start is dropped.
-         */
-        fun editsFromJson(text: String, programs: ProgramReader): LibraryEdits {
-            val json = JSONObject(text)
-            fun map(name: String): Map<String, String> {
-                val o = json.optJSONObject(name) ?: return emptyMap()
-                return o.keys().asSequence().associateWith { o.getString(it) }
-            }
-            fun lists(name: String): Map<String, List<String>> {
-                val o = json.optJSONObject(name) ?: return emptyMap()
-                return o.keys().asSequence().associateWith { k ->
-                    val a = o.optJSONArray(k) ?: JSONArray()
-                    LibraryEdits.cleanPrograms(List(a.length()) { a.optString(it) })
-                }
-            }
-            fun starts(): Map<String, Map<String, StartFile>> {
-                val o = json.optJSONObject("starts") ?: return emptyMap()
-                return o.keys().asSequence().associateWith { id ->
-                    val byTitle = o.optJSONObject(id) ?: JSONObject()
-                    byTitle.keys().asSequence().mapNotNull { title ->
-                        val f = byTitle.optJSONObject(title) ?: return@mapNotNull null
-                        val file = f.optString("file").take(programs.maxNameLength)
-                        val type = f.optString("type").ifEmpty { null }?.let(::FileType)
-                        val disk = f.optString("disk").lowercase()
-                        if (file.isEmpty() || disk.isEmpty() || type == null || !programs.canStart(type)) null
-                        else title to StartFile(disk, file, type)
-                    }.toMap()
-                }.filterValues { it.isNotEmpty() }
-            }
-            return LibraryEdits(moves = map("moves"), asDisk = map("asDisk"), renames = map("renames"),
-                cards = map("cards"), programs = lists("titles"), starts = starts(),
-                boots = map("boots").mapValues { it.value.lowercase() }.filterValues { it.isNotEmpty() },
-                roms = map("roms"))
-        }
-
-        fun editsToJson(edits: LibraryEdits): String {
-            fun obj(m: Map<String, String>) = JSONObject().apply { m.forEach { (k, v) -> put(k, v) } }
-            return JSONObject()
-                .put("schemaVersion", EDITS_SCHEMA_VERSION)
-                .put("moves", obj(edits.moves))
-                .put("asDisk", obj(edits.asDisk))
-                .put("renames", obj(edits.renames))
-                .put("cards", obj(edits.cards))
-                .put("boots", obj(edits.boots))
-                .put("roms", obj(edits.roms))
-                .put("titles", JSONObject().apply { edits.programs.forEach { (k, v) -> put(k, JSONArray(v)) } })
-                .put("starts", JSONObject().apply {
-                    edits.starts.forEach { (id, byTitle) ->
-                        put(id, JSONObject().apply {
-                            byTitle.forEach { (title, f) ->
-                                put(title, JSONObject().put("disk", f.disk).put("file", f.file).put("type", f.type.token))
-                            }
-                        })
-                    }
-                })
-                .toString()
-        }
     }
 
     /** Every other built folder's snapshot (one it can read), for finding a missing disk there. */
