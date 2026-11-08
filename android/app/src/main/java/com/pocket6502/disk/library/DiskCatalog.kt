@@ -1,7 +1,8 @@
 package com.pocket6502.disk.library
 
 import android.content.Context
-import org.json.JSONObject
+import com.pocket6502.core.storage.StoredJson
+import kotlinx.serialization.Serializable
 
 /**
  * The checked list of Asimov disks: which game each disk file belongs to,
@@ -76,43 +77,7 @@ class DiskCatalog(
 
         val EMPTY = DiskCatalog(emptyMap(), emptyMap())
 
-        fun parse(json: String): DiskCatalog {
-            val root = JSONObject(json)
-            val gamesJson = root.getJSONObject("games")
-            val games = HashMap<String, Game>(gamesJson.length() * 2)
-            for (id in gamesJson.keys()) {
-                val g = gamesJson.getJSONObject(id)
-                val contains = g.optJSONArray("contains")?.let { array ->
-                    List(array.length()) { array.getString(it) }
-                }.orEmpty()
-                val releases = g.optJSONArray("releases")?.let { array ->
-                    List(array.length()) { array.getString(it) }
-                }.orEmpty()
-                games[id] = Game(
-                    id = id,
-                    title = g.getString("title"),
-                    contains = contains,
-                    machine = if (g.has("machine")) g.getString("machine") else null,
-                    releases = releases
-                )
-            }
-            val disksJson = root.getJSONObject("disks")
-            val disks = LinkedHashMap<String, Disk>(disksJson.length() * 2)
-            for (name in disksJson.keys()) {
-                val d = disksJson.getJSONObject(name)
-                val key = name.lowercase()
-                disks[key] = Disk(
-                    fileName = key,
-                    gameId = d.getString("game"),
-                    set = if (d.has("set")) d.getInt("set") else null,
-                    label = if (d.has("label")) d.getString("label") else null,
-                    boot = d.optBoolean("boot", false),
-                    extra = d.optBoolean("extra", false),
-                    rom = d.optString("rom").ifEmpty { null }
-                )
-            }
-            return DiskCatalog(games, disks)
-        }
+        fun parse(json: String): DiskCatalog = StoredJson.format.decodeFromString<StoredCatalog>(json).toCatalog()
 
         /** Every catalog in [ASSETS] as one, each read with [read] (its text). */
         fun of(read: (asset: String) -> String): DiskCatalog =
@@ -123,4 +88,34 @@ class DiskCatalog(
             of { asset -> context.assets.open(asset).bufferedReader().use { it.readText() } }
         }.getOrDefault(EMPTY)
     }
+}
+
+/** A catalog asset's JSON, key for key (its `version` and `source` aren't read). */
+@Serializable
+private class StoredCatalog(val games: Map<String, Game>, val disks: Map<String, Disk>) {
+    @Serializable
+    class Game(
+        val title: String,
+        val contains: List<String> = emptyList(),
+        val machine: String? = null,
+        val releases: List<String> = emptyList()
+    )
+
+    @Serializable
+    class Disk(
+        val game: String,
+        val set: Int? = null,
+        val label: String? = null,
+        val boot: Boolean = false,
+        val extra: Boolean = false,
+        val rom: String? = null
+    )
+
+    fun toCatalog() = DiskCatalog(
+        games = games.mapValues { (id, g) -> DiskCatalog.Game(id, g.title, g.contains, g.machine, g.releases) },
+        disks = disks.entries.associate { (name, d) ->
+            val key = name.lowercase()
+            key to DiskCatalog.Disk(key, d.game, d.set, d.label, d.boot, d.extra, d.rom?.ifEmpty { null })
+        }
+    )
 }
