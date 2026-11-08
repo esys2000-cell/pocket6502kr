@@ -7,7 +7,7 @@ import org.junit.Test
 
 class GameBookmarkSessionTest {
     private fun bookmark(id: String, hidden: Boolean = false) =
-        GameBookmark(id = id, media = listOf(SavedMedium(D1.id, "$id.dsk", uri = null, hash = null, path = null)), hidden = hidden)
+        GameBookmark(id = id, media = mapOf(D1.id to SavedMedium("$id.dsk", uri = null, hash = null, path = null)), hidden = hidden)
 
     @Test
     fun theNewSessionReplacesTheOldOneAndKeepsSaveStates() {

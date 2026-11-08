@@ -48,7 +48,7 @@ class SaveStateCapture(private val drives: Drives, private val files: SaveFiles)
         val name = drives.fileName(slot)
         val uri = drives.sourceUri(slot)
         if (name == null && uri == null && hash == null) return null
-        return SavedMedium(slot, name, uri, hash, drives.folderPath(slot), drives.isWriteProtected(slot))
+        return SavedMedium(name, uri, hash, drives.folderPath(slot), drives.isWriteProtected(slot))
     }
 
     /**
@@ -90,7 +90,7 @@ class SaveStateCapture(private val drives: Drives, private val files: SaveFiles)
         return Result.Saved(
             GameBookmark(
                 id = id,
-                media = drives.slots.mapNotNull { slot -> savedMedium(slot.id, hashes[slot.id]) },
+                media = drives.slots.mapNotNull { slot -> savedMedium(slot.id, hashes[slot.id])?.let { slot.id to it } }.toMap(),
                 profileId = controls.profileId,
                 inputMode = controls.inputMode,
                 fullReturnMode = controls.fullReturnMode,

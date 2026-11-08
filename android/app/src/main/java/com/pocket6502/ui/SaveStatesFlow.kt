@@ -170,7 +170,7 @@ fun SaveStatesOverlays(
         val names = state.filter
         val all = listOfNotNull(session) + allSaves.orEmpty()
         if (names == null) all else all.filter { b ->
-            b.media.any { it.name in names } || b.bootDisk in names
+            b.media.values.any { it.name in names } || b.bootDisk in names
         }
     }
 

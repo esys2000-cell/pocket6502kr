@@ -148,7 +148,7 @@ class SaveStateDiskExporter(
          * states have no disk copy, or don't know where the disk came from.
          */
         fun itemsFor(bookmark: GameBookmark): List<Item>? {
-            return bookmark.media.map { medium ->
+            return bookmark.media.values.map { medium ->
                 val path = medium.path
                 val hash = medium.hash
                 if (path.isNullOrEmpty() || hash == null) return null

@@ -13,7 +13,7 @@ class SaveStatePicksTest {
 
     private fun save(id: String, game: String, savedDaysAgo: Int?, playedDaysAgo: Int = 0, hidden: Boolean = false) =
         GameBookmark(
-            id = id, media = listOf(SavedMedium(D1.id, "$game.dsk", uri = null, hash = null, path = null)), gameTitle = game, hidden = hidden,
+            id = id, media = mapOf(D1.id to SavedMedium("$game.dsk", uri = null, hash = null, path = null)), gameTitle = game, hidden = hidden,
             createdAt = savedDaysAgo?.let { now - it * DAY_MS },
             lastPlayed = now - playedDaysAgo * DAY_MS
         )

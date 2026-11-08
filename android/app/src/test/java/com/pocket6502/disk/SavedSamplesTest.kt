@@ -31,13 +31,13 @@ class SavedSamplesTest {
     @Test
     fun aFloppySaveLoads() {
         val save = sample("save-0.9.0-floppy.json")
-        val d1 = save.medium(D1.id)!!
+        val d1 = save.media[D1.id]!!
         assertEquals("Lode Runner.dsk", d1.name)
         assertEquals("a".repeat(64), d1.hash)
         assertEquals("Games/Lode Runner.dsk", d1.path)
         assertTrue(d1.uri!!.endsWith("Games%2FLode%20Runner.dsk"))
         assertFalse(d1.writeProtected)
-        assertEquals(listOf(D1.id), save.media.map { it.slot })
+        assertEquals(listOf(D1.id), save.media.keys.toList())
         assertEquals(3, save.modelId)
         assertEquals(1, save.videoModeIndex)
         assertEquals(70, save.soundCardVolume)
@@ -48,13 +48,13 @@ class SavedSamplesTest {
     @Test
     fun aTwoDiskSaveLoadsBothDrives() {
         val save = sample("save-0.9.0-two-disks.json")
-        assertEquals(listOf(D1.id, D2.id), save.media.map { it.slot })
-        assertEquals("Ultima IV Side 1.dsk", save.medium(D1.id)?.name)
-        val d2 = save.medium(D2.id)!!
+        assertEquals(listOf(D1.id, D2.id), save.media.keys.toList())
+        assertEquals("Ultima IV Side 1.dsk", save.media[D1.id]?.name)
+        val d2 = save.media[D2.id]!!
         assertEquals("Ultima IV Side 2.dsk", d2.name)
         assertEquals("c".repeat(64), d2.hash)
         assertEquals("Games/Ultima IV Side 2.dsk", d2.path)
-        assertTrue("D1 was write-protected", save.medium(D1.id)!!.writeProtected)
+        assertTrue("D1 was write-protected", save.media[D1.id]!!.writeProtected)
         assertFalse(d2.writeProtected)
         assertEquals("applesoft,english", save.wordLists)
         assertEquals("SPLIT", save.fullReturnMode)
@@ -65,8 +65,8 @@ class SavedSamplesTest {
     @Test
     fun aHardDiskOnlySaveLoadsWithNothingInD1() {
         val save = sample("save-0.9.0-hard-disk.json")
-        assertEquals(listOf(HD.id), save.media.map { it.slot })
-        val hd = save.medium(HD.id)!!
+        assertEquals(listOf(HD.id), save.media.keys.toList())
+        val hd = save.media[HD.id]!!
         assertEquals("Total Replay.hdv", hd.name)
         assertEquals("d".repeat(64), hd.hash)
         assertEquals("HD/Total Replay.hdv", hd.path)
@@ -79,10 +79,10 @@ class SavedSamplesTest {
         assertTrue("the last session", save.hidden)
         assertEquals(4, save.modelId)
         assertEquals("01", save.romChoice)
-        assertEquals("System 6.0.4.po", save.medium(D1.id)?.name)
-        assertNull("the System disk isn't from the disk folder", save.medium(D1.id)?.path)
-        assertEquals("Alien Mind.2mg", save.medium(D2.id)?.name)
-        assertTrue(save.medium(D2.id)!!.writeProtected)
+        assertEquals("System 6.0.4.po", save.media[D1.id]?.name)
+        assertNull("the System disk isn't from the disk folder", save.media[D1.id]?.path)
+        assertEquals("Alien Mind.2mg", save.media[D2.id]?.name)
+        assertTrue(save.media[D2.id]!!.writeProtected)
         assertEquals("Alien Mind", save.gameDisplayName)
     }
 

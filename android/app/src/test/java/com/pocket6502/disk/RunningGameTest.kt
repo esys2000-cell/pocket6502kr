@@ -24,10 +24,10 @@ class RunningGameTest {
     ) = GameBookmark(
         id = "s",
         media = listOfNotNull(
-            d1.takeIf { it.isNotEmpty() }?.let { SavedMedium(D1.id, it, uri = null, hash = null, path = null) },
-            d2?.let { SavedMedium(D2.id, it, uri = null, hash = null, path = null) },
-            hd?.let { SavedMedium(HD.id, it, uri = null, hash = null, path = null) }
-        ),
+            d1.takeIf { it.isNotEmpty() }?.let { D1.id to SavedMedium(it, uri = null, hash = null, path = null) },
+            d2?.let { D2.id to SavedMedium(it, uri = null, hash = null, path = null) },
+            hd?.let { HD.id to SavedMedium(it, uri = null, hash = null, path = null) }
+        ).toMap(),
         gameTitle = title, bootDisk = boot, gameDisks = disks
     )
 

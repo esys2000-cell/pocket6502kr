@@ -1,12 +1,10 @@
 package com.pocket6502.disk
 
-import com.pocket6502.core.SlotId
 import kotlinx.serialization.Serializable
 
-/** What one of the machine's slots held when a save was made. */
+/** What one of the machine's slots held when a save was made ([GameBookmark.media]). */
 @Serializable
 data class SavedMedium(
-    val slot: SlotId,
     /** Its file name; null in saves from before names were kept. */
     val name: String? = null,
     /** The user's file it came from (a document URI); null when there's none. */
@@ -22,7 +20,7 @@ data class SavedMedium(
     /** WRITE PROTECT was on (engines' own save states don't keep it). */
     val writeProtected: Boolean = false
 ) {
-    /** For lists: the file name without its extension, underscores as spaces. */
+    /** For lists ([RunningGame.displayName]). */
     val displayName: String?
-        get() = name?.substringBeforeLast('.')?.replace('_', ' ')
+        get() = name?.let(RunningGame::displayName)
 }

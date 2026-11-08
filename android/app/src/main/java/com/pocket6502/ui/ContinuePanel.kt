@@ -138,7 +138,7 @@ fun DriveNotes(bookmark: GameBookmark, slots: List<MediaSlot>) {
 @Composable
 fun SavedDriveLines(bookmark: GameBookmark, slots: List<MediaSlot>, fontSize: TextUnit) {
     for (slot in slots) {
-        val name = bookmark.medium(slot.id)?.name ?: continue
+        val name = bookmark.media[slot.id]?.name ?: continue
         DriveLine(slot.label, name, color = Pocket6502Colors.Phosphor, fontSize = fontSize)
     }
 }

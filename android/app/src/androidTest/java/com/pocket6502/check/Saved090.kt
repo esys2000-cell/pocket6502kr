@@ -18,7 +18,7 @@ object Saved090 {
      * Rewrites the saves [ids] (save states or the last session) as 0.9.0
      * kept them (src/test/resources/saves): no format version, D1, D2 and
      * the hard disk in fixed fields (`disk*`, `disk2*`, `hd*`) in place of
-     * the `media` list, and the Apple's names for the shared fields.
+     * `media` (by slot), and the Apple's names for the shared fields.
      */
     fun rewriteSaves(context: Context, ids: Set<String>) {
         val prefs = context.getSharedPreferences(SAVES_PREFS, Context.MODE_PRIVATE)
@@ -33,12 +33,11 @@ object Saved090 {
     private fun as090(save: JSONObject) {
         save.remove("formatVersion")
         for ((now, then) in NAMES_090) save.opt(now)?.let { save.remove(now); save.put(then, it) }
-        val media = save.optJSONArray("media") ?: throw TourError("save ${save.optString("id")} has no media list")
+        val media = save.optJSONObject("media") ?: throw TourError("save ${save.optString("id")} has no media")
         save.remove("media")
-        for (i in 0 until media.length()) {
-            val medium = media.getJSONObject(i)
-            val prefix = DRIVE_PREFIXES[medium.getInt("slot")]
-                ?: throw TourError("0.9.0 had no drive for slot ${medium.getInt("slot")}")
+        for (slot in media.keys()) {
+            val medium = media.getJSONObject(slot)
+            val prefix = DRIVE_PREFIXES[slot.toInt()] ?: throw TourError("0.9.0 had no drive for slot $slot")
             for (field in listOf("name", "uri", "hash", "path")) {
                 save.put(prefix + field.replaceFirstChar(Char::uppercase), medium.opt(field) ?: JSONObject.NULL)
             }

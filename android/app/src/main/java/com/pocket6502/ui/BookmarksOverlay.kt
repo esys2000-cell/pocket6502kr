@@ -75,7 +75,7 @@ fun BookmarksOverlay(
     // hidden is ever deleted.
     var find by remember { mutableStateOf(FindState()) }
     val shown = remember(bookmarks, find) {
-        bookmarks.filter { find.matches(listOf(SaveStatePicks.gameOf(it)) + it.media.map { m -> m.name }) }
+        bookmarks.filter { find.matches(listOf(SaveStatePicks.gameOf(it)) + it.media.values.map { m -> m.name }) }
     }
     val selectedBookmark = shown.firstOrNull { it.id == selectedId }
     // SELECT: tick several (by hand or with a PICK… rule), then delete them together.

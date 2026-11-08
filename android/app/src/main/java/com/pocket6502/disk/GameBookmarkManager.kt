@@ -21,7 +21,7 @@ data class GameBookmark(
     @Required val id: String = java.util.UUID.randomUUID().toString(),
     val name: String = "",
     /** What each slot held, in the machine's slot order; a slot that was empty isn't in it. */
-    val media: List<SavedMedium> = emptyList(),
+    val media: Map<SlotId, SavedMedium> = emptyMap(),
     val profileId: String? = null,
     val inputMode: String? = null,
     /**
@@ -79,9 +79,6 @@ data class GameBookmark(
     val thumbnailPath: String?
         get() = saveStatePath?.replaceAfterLast('.', "jpg")
 
-    /** What [slot] held; null when it was empty. */
-    fun medium(slot: SlotId): SavedMedium? = media.firstOrNull { it.slot == slot }
-
     /**
      * The game's name for lists: the game that was running; for older saves,
      * the first slot's disk.
@@ -89,7 +86,7 @@ data class GameBookmark(
     val gameDisplayName: String
         get() = gameTitle
             ?: bootDisk?.let(RunningGame::displayName)
-            ?: media.firstNotNullOfOrNull { it.displayName }
+            ?: media.values.firstNotNullOfOrNull { it.displayName }
             ?: "Untitled"
 
     /** True when the save was made with no disk in any drive. */
@@ -171,7 +168,7 @@ class GameBookmarkManager(private val context: Context, private val codec: Bookm
         // Never prune against an unreadable list: that would delete every snapshot.
         val stored = loadStored() ?: return@synchronized
         val referenced = stored.bookmarks
-            .flatMap { bookmark -> bookmark.media.mapNotNull { it.hash } }
+            .flatMap { bookmark -> bookmark.media.values.mapNotNull { it.hash } }
             .toMutableSet()
         // Entries we couldn't read, and lists set aside as unreadable, may
         // still be recovered: keep every snapshot they mention.

@@ -1,6 +1,7 @@
 package com.pocket6502.core
 
 import com.pocket6502.disk.RunningGame
+import com.pocket6502.disk.SavedMedium
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -37,12 +38,12 @@ class SaveStateCaptureTest {
         val game = RunningGame("Nox Archaist", "Nox.hdv", "Games/Nox.hdv", setOf("Nox.hdv"))
         val r = capture.finish("a", null, game, settings, controls, hidden = false, now = 42L)
         val b = (r as SaveStateCapture.Result.Saved).bookmark
-        assertEquals(listOf(D1, HD), b.media.map { it.slot })
-        assertEquals("Bandits.dsk", b.medium(D1)?.name)
-        assertEquals("hash-Bandits.dsk", b.medium(D1)?.hash)
-        assertEquals("Nox.hdv", b.medium(HD)?.name)
-        assertEquals("Games/Nox.hdv", b.medium(HD)?.path)
-        assertEquals(null, b.medium(D2))
+        assertEquals(listOf(D1, HD), b.media.keys.toList())
+        assertEquals("Bandits.dsk", b.media[D1]?.name)
+        assertEquals("hash-Bandits.dsk", b.media[D1]?.hash)
+        assertEquals("Nox.hdv", b.media[HD]?.name)
+        assertEquals("Games/Nox.hdv", b.media[HD]?.path)
+        assertEquals(null, b.media[D2])
         assertEquals("Nox Archaist", b.gameTitle)
         assertEquals(200, b.speedPercent)
         assertEquals("crt", b.videoShaderId)
@@ -50,7 +51,7 @@ class SaveStateCaptureTest {
         assertEquals(null, b.fullReturnMode)
         assertEquals(42L, b.createdAt)
         assertFalse(b.hidden)
-        assertFalse(b.media.any { it.writeProtected })
+        assertFalse(b.media.values.any { it.writeProtected })
     }
 
     @Test
@@ -60,8 +61,8 @@ class SaveStateCaptureTest {
         drives.setWriteProtected(D2, true)
         stateWritten("w")
         val b = (capture.finish("w", null, null, settings, controls, hidden = false) as SaveStateCapture.Result.Saved).bookmark
-        assertFalse(b.medium(D1)!!.writeProtected)
-        assertTrue(b.medium(D2)!!.writeProtected)
+        assertFalse(b.media[D1]!!.writeProtected)
+        assertTrue(b.media[D2]!!.writeProtected)
     }
 
     @Test
@@ -91,7 +92,7 @@ class SaveStateCaptureTest {
         stateWritten("b")
         val game = RunningGame("Bandits", "Bandits.dsk", null, setOf("Bandits.dsk"))
         val b = (capture.finish("b", null, game, settings, controls, hidden = true) as SaveStateCapture.Result.Saved).bookmark
-        assertEquals(emptyList<Any>(), b.media)
+        assertEquals(emptyMap<SlotId, SavedMedium>(), b.media)
         assertTrue(b.noDisksInDrives)
         assertTrue(b.hidden)
     }
