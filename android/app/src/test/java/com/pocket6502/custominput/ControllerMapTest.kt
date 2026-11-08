@@ -2,7 +2,7 @@ package com.pocket6502.custominput
 
 import com.pocket6502.core.AppleModel
 import com.pocket6502.input.AppleKeyboardFamily
-import org.json.JSONObject
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -15,7 +15,7 @@ class ControllerMapTest {
 
     @Test
     fun sampleWithAControllerSectionLoads() {
-        val profile = CustomInputProfileStore.parse(sample("profile-v2-controller.json"))
+        val profile = ProfileCodec.decode(sample("profile-v2-controller.json"))
         assertTrue(CustomInputValidator.validate(profile, AppleKeyboardFamily.APPLE_IIE).isEmpty())
         val map = requireNotNull(profile.controller)
         assertEquals(PadButtonAction.Fire(0), map.buttons[PadButton.A])
@@ -28,24 +28,24 @@ class ControllerMapTest {
 
     @Test
     fun profilesWithoutOneHaveNone() {
-        assertNull(CustomInputProfileStore.parse(sample("profile-v1-keys.json")).controller)
+        assertNull(ProfileCodec.decode(sample("profile-v1-keys.json")).controller)
     }
 
     @Test
     fun itSurvivesSavingAndLoading() {
-        val profile = CustomInputProfileStore.parse(sample("profile-v2-controller.json"))
-        val again = CustomInputProfileStore.parse(CustomInputProfileStore.encode(profile).toString())
+        val profile = ProfileCodec.decode(sample("profile-v2-controller.json"))
+        val again = ProfileCodec.decode(ProfileCodec.encode(profile).toString())
         assertEquals(profile, again)
     }
 
     @Test
     fun itSurvivesExportAndImport() {
-        val profile = CustomInputProfileStore.parse(sample("profile-v2-controller.json"))
-        val exported = CustomInputProfileStore.encodeExport(AppleKeyboardFamily.APPLE_IIE, profile)
+        val profile = ProfileCodec.decode(sample("profile-v2-controller.json"))
+        val exported = ProfileCodec.encodeExport(AppleKeyboardFamily.APPLE_IIE, profile)
         val (_, imported) = CustomInputProfileStore.parseExport(exported.toString(), AppleModel.CATALOG.keyboards)
         assertEquals(profile.controller, imported.controller)
         // No schema bump: an older app reads this export and ignores the section.
-        assertEquals(1, exported.getJSONObject("profile").getInt("schemaVersion"))
+        assertEquals(1, exported.exportedProfileVersion)
     }
 
     @Test
@@ -96,11 +96,15 @@ class ControllerMapTest {
 
     @Test(expected = IllegalArgumentException::class)
     fun unknownButtonNamesAreAnError() {
-        ControllerMapJson.parse(JSONObject("""{"buttons": {"z": {"key": "A"}}}"""))
+        withController("""{"buttons": {"z": {"key": "A"}}}""")
     }
 
     @Test(expected = IllegalArgumentException::class)
     fun aCentreKeyIsAnError() {
-        ControllerMapJson.parse(JSONObject("""{"dpad": {"mode": "keys", "keys": {"centre": "A"}}}"""))
+        withController("""{"dpad": {"mode": "keys", "keys": {"centre": "A"}}}""")
     }
+
+    /** Reads a profile whose controller is [controller]. */
+    private fun withController(controller: String) =
+        ProfileCodec.decode(ProfileCodec.encode(CustomInputProfile()).with("controller", Json.parseToJsonElement(controller)).toString())
 }

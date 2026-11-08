@@ -110,7 +110,7 @@ private fun writeShareFile(context: Context, profile: CustomInputProfile, family
     val safeName = profile.name.lowercase()
         .replace(Regex("[^a-z0-9]+"), "-").trim('-').ifEmpty { "custom" }
     val file = File(directory, "pocket6502-$safeName.pocket6502profile")
-    file.writeText(CustomInputProfileStore.encodeExport(family, profile).toString(2))
+    file.writeText(CustomInputProfileStore.exportText(family, profile))
     return FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
 }
 

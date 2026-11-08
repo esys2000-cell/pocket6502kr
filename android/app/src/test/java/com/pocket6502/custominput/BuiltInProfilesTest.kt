@@ -37,7 +37,7 @@ class BuiltInProfilesTest {
 
     @Test
     fun builtInFileMustUseTheBuiltInIdPrefix() {
-        val json = CustomInputProfileStore.encodeExport(iie, game("not-builtin", "X")).toString()
+        val json = ProfileCodec.encodeExport(iie, game("not-builtin", "X")).toString()
 
         val result = runCatching { BuiltInProfiles.parse(json, AppleModel.CATALOG.keyboards) }
 

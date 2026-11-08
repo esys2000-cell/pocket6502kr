@@ -21,7 +21,7 @@ class CustomProfileSamplesTest {
         name: String,
         family: AppleKeyboardFamily = AppleKeyboardFamily.APPLE_IIE
     ): CustomInputProfile {
-        val profile = CustomInputProfileStore.parse(sample(name))
+        val profile = ProfileCodec.decode(sample(name))
         val errors = CustomInputValidator.validate(profile, family)
         assertTrue("$name: $errors", errors.isEmpty())
         return profile
@@ -127,8 +127,8 @@ class CustomProfileSamplesTest {
         )
             .forEach { (name, family) ->
                 val profile = loadProfile(name, family)
-                val reloaded = CustomInputProfileStore.parse(
-                    CustomInputProfileStore.encode(profile).toString()
+                val reloaded = ProfileCodec.decode(
+                    ProfileCodec.encode(profile).toString()
                 )
                 assertEquals(name, profile, reloaded)
             }

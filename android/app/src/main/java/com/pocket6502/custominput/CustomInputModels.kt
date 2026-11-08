@@ -2,11 +2,8 @@ package com.pocket6502.custominput
 
 import android.content.Context
 import com.pocket6502.core.KeyboardCatalog
-import com.pocket6502.input.KeyActionRegistry
 import com.pocket6502.input.KeyboardLayout
 import com.pocket6502.input.TouchpadFeel
-import org.json.JSONArray
-import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
 import java.nio.file.Files
@@ -19,7 +16,7 @@ import java.util.UUID
  * - Bump only for a change an older app would misread. Older apps already
  *   ignore fields they don't know, so a purely optional new field needs no bump.
  * - Reading: accept every version from 1 up to the current one. Older files
- *   are converted step by step in [CustomProfileVersions.upgrade]; anything
+ *   are converted step by step ([ProfileCodec]'s upgrade steps); anything
  *   newer gets [CustomProfileVersions.NEWER_VERSION_MESSAGE].
  * - Exports are written at the lowest version that can describe the profile
  *   ([CustomProfileVersions.minimumSchemaVersion]), so older apps can still
@@ -371,35 +368,9 @@ object CustomProfileVersions {
     const val NEWER_VERSION_MESSAGE =
         "This profile was made with a newer version of Pocket6502 — please update"
 
-    /**
-     * Converts a stored profile's JSON from [fromVersion] to
-     * [CUSTOM_SCHEMA_VERSION], one version at a time (1→2, 2→3, …).
-     */
-    fun upgrade(root: JSONObject, fromVersion: Int): JSONObject {
-        requireReadable(fromVersion, CUSTOM_SCHEMA_VERSION, "custom profile schema")
-        var json = root
-        for (version in fromVersion until CUSTOM_SCHEMA_VERSION) {
-            json = when (version) {
-                // 1 -> 2 only added optional D-pad fields (a version 1 file
-                // already means "both on"), 2 -> 3 only new control types,
-                // so nothing to convert.
-                1, 2 -> json
-                else -> error("No conversion from custom profile schema $version")
-            }
-        }
-        json.put("schemaVersion", CUSTOM_SCHEMA_VERSION)
-        return json
-    }
-
     /** Lowest version that describes [profile]; exports are written at this version. */
     fun minimumSchemaVersion(profile: CustomInputProfile): Int =
         profile.controls.maxOfOrNull { it.settings.schemaVersion } ?: 1
-
-    /** Accepts 1..[newest]; anything newer gets the "please update" message. */
-    fun requireReadable(version: Int, newest: Int, label: String) {
-        require(version <= newest) { NEWER_VERSION_MESSAGE }
-        require(version >= 1) { "Unsupported $label $version" }
-    }
 }
 
 object CustomInputProfileStore {
@@ -438,7 +409,7 @@ object CustomInputProfileStore {
      * rewrite fails, the profile still loads and the rewrite is tried next time.
      */
     private fun readStored(file: File, keyboardFamily: KeyboardLayout): CustomInputProfile {
-        val (profile, storedVersion) = parseStored(file.readText())
+        val (profile, storedVersion) = ProfileCodec.decodeStored(file.readText())
         val errors = CustomInputValidator.validate(profile, keyboardFamily)
         require(errors.isEmpty()) { errors.joinToString("; ") }
         if (storedVersion < CUSTOM_SCHEMA_VERSION) {
@@ -467,7 +438,7 @@ object CustomInputProfileStore {
         val temporary = File.createTempFile("custom-profile-", ".tmp", target.parentFile)
         try {
             FileOutputStream(temporary).use { output ->
-                output.write(encode(profile).toString(2).toByteArray(Charsets.UTF_8))
+                output.write(ProfileCodec.text(ProfileCodec.encode(profile)).toByteArray(Charsets.UTF_8))
                 output.fd.sync()
             }
             Files.move(
@@ -493,208 +464,17 @@ object CustomInputProfileStore {
         }
     }
 
-    internal fun parse(json: String): CustomInputProfile = parseStored(json).first
+    /** [profile] as an export file holds it ([ProfileCodec.encodeExport]). */
+    fun exportText(keyboardFamily: KeyboardLayout, profile: CustomInputProfile): String =
+        ProfileCodec.text(ProfileCodec.encodeExport(keyboardFamily, profile))
 
-    /** Parses a profile; the second value is the version it was stored at. */
-    internal fun parseStored(json: String): Pair<CustomInputProfile, Int> {
-        val source = JSONObject(json)
-        // Check the version before anything else, so a newer profile gets the
-        // "please update" message rather than an error about its contents.
-        requireKeys(source, setOf("schemaVersion"), "profile")
-        val storedVersion = source.getInt("schemaVersion")
-        val root = CustomProfileVersions.upgrade(source, storedVersion)
-        requireKeys(
-            root,
-            setOf("schemaVersion", "id", "name", "canvas", "controls"),
-            "profile"
-        )
-        val canvas = root.getJSONObject("canvas")
-        requireKeys(canvas, setOf("widthUnits", "heightUnits", "snapUnits"), "canvas")
-        val controlsJson = when (val controlsValue = root.get("controls")) {
-            is JSONArray -> controlsValue
-            is String -> JSONArray(controlsValue)
-            else -> error("Custom profile controls must be a JSON array")
-        }
-        val controls = List(controlsJson.length()) { index ->
-            parseControl(controlsJson.getJSONObject(index))
-        }
-        val profile = CustomInputProfile(
-            schemaVersion = root.getInt("schemaVersion"),
-            id = root.getString("id"),
-            name = root.getString("name"),
-            widthUnits = canvas.getDouble("widthUnits").toFloat(),
-            heightUnits = canvas.getDouble("heightUnits").toFloat(),
-            snapUnits = canvas.getDouble("snapUnits").toFloat(),
-            controls = controls,
-            controller = root.optJSONObject(ControllerMapJson.FIELD)?.let(ControllerMapJson::parse)
-        )
-        return profile to storedVersion
-    }
-
-    internal fun encode(
-        profile: CustomInputProfile,
-        schemaVersion: Int = CUSTOM_SCHEMA_VERSION
-    ): JSONObject = JSONObject().apply {
-        put("schemaVersion", schemaVersion)
-        put("id", profile.id)
-        put("name", profile.name)
-        put("canvas", JSONObject().apply {
-            put("widthUnits", profile.widthUnits)
-            put("heightUnits", profile.heightUnits)
-            put("snapUnits", profile.snapUnits)
-        })
-        put("controls", JSONArray().apply {
-            profile.controls.forEach { control ->
-                put(encodeControl(control))
-            }
-        })
-        profile.controller?.let { put(ControllerMapJson.FIELD, ControllerMapJson.encode(it)) }
-    }
-
-    internal fun encodeExport(
-        keyboardFamily: KeyboardLayout,
-        profile: CustomInputProfile
-    ): JSONObject = JSONObject().apply {
-        put("format", CUSTOM_PROFILE_EXPORT_FORMAT)
-        put("exportVersion", CUSTOM_PROFILE_EXPORT_VERSION)
-        put("keyboardFamily", keyboardFamily.id)
-        put("profile", encode(profile, CustomProfileVersions.minimumSchemaVersion(profile)))
-    }
-
-    /** Reads an exported profile; [keyboards] knows the keyboard it names. */
+    /** Reads and checks an exported profile; [keyboards] knows the keyboard it names. */
     internal fun parseExport(json: String, keyboards: KeyboardCatalog): Pair<KeyboardLayout, CustomInputProfile> {
-        val root = JSONObject(json)
-        requireKeys(root, setOf("format", "exportVersion"), "profile export")
-        require(root.getString("format") == CUSTOM_PROFILE_EXPORT_FORMAT) {
-            "Not a Pocket6502 custom profile"
-        }
-        CustomProfileVersions.requireReadable(
-            root.getInt("exportVersion"),
-            CUSTOM_PROFILE_EXPORT_VERSION,
-            "profile export version"
-        )
-        requireKeys(
-            root,
-            setOf("format", "exportVersion", "keyboardFamily", "profile"),
-            "profile export"
-        )
-        val familyId = root.getString("keyboardFamily")
-        val family = requireNotNull(keyboards.byId(familyId)) { "Unknown keyboard family $familyId" }
-        val profile = parse(root.getJSONObject("profile").toString())
-        val errors = CustomInputValidator.validate(profile, family)
+        val export = ProfileCodec.decodeExport(json)
+        val family = requireNotNull(keyboards.byId(export.familyId)) { "Unknown keyboard family ${export.familyId}" }
+        val errors = CustomInputValidator.validate(export.profile, family)
         require(errors.isEmpty()) { errors.joinToString("; ") }
-        return family to profile
-    }
-
-    private fun parseControl(json: JSONObject): CustomControl {
-        val type = CustomControlType.valueOf(json.getString("type").uppercase())
-        val permitted = mutableSetOf("id", "type", "side", "bounds")
-        when (type) {
-            CustomControlType.KEY -> permitted += setOf("text", "action")
-            CustomControlType.DPAD -> permitted += "assignments"
-            CustomControlType.PADDLE_BUTTON -> permitted += "buttonIndex"
-            CustomControlType.JOYSTICK, CustomControlType.TOUCHPAD, CustomControlType.MOUSE_BUTTON -> Unit
-        }
-        requireKeys(json, permitted, "control")
-        val bounds = json.getJSONObject("bounds")
-        requireKeys(bounds, setOf("x", "y", "width", "height"), "bounds")
-        return CustomControl(
-            id = json.getString("id"),
-            side = CustomSide.valueOf(json.getString("side").uppercase()),
-            bounds = LogicalBounds(
-                x = bounds.getDouble("x").toFloat(),
-                y = bounds.getDouble("y").toFloat(),
-                width = bounds.getDouble("width").toFloat(),
-                height = bounds.getDouble("height").toFloat()
-            ),
-            settings = parseSettings(type, json)
-        )
-    }
-
-    private fun parseSettings(type: CustomControlType, json: JSONObject): ControlSettings = when (type) {
-        CustomControlType.KEY -> {
-            require(!json.isNull("action")) { "Unsupported key action" }
-            val action = json.getString("action")
-            val text = KeyLabelRules.normalize(json.optString("text", "")).ifBlank {
-                // A control code has nothing printable to show, so give it "^S" style text.
-                if (KeyActionRegistry.isControlCharacter(action)) KeyActionRegistry.displayLabel(action) else ""
-            }
-            ControlSettings.Key(action, text)
-        }
-        CustomControlType.DPAD -> {
-            val source = json.getJSONObject("assignments")
-            requireKeys(source, DpadSector.entries.map { it.jsonName }.toSet(), "assignments")
-            ControlSettings.Dpad(
-                assignments = DpadSector.entries.associateWith { sector ->
-                    if (source.isNull(sector.jsonName)) null else source.getString(sector.jsonName)
-                },
-                centreOnLift = json.optBoolean("centreOnLift", true),
-                centreOnSlide = json.optBoolean("centreOnSlide", true)
-            )
-        }
-        CustomControlType.JOYSTICK -> {
-            val defaults = JoystickShape.DEFAULT
-            ControlSettings.Joystick(
-                JoystickShape(
-                    deadZone = json.optDouble("deadZone", defaults.deadZone.toDouble()).toFloat(),
-                    sensitivity = json.optDouble("sensitivity", defaults.sensitivity.toDouble()).toFloat(),
-                    responseCurve = json.optDouble("responseCurve", defaults.responseCurve.toDouble()).toFloat()
-                )
-            )
-        }
-        CustomControlType.PADDLE_BUTTON -> ControlSettings.PaddleButton(json.getInt("buttonIndex"))
-        CustomControlType.TOUCHPAD -> {
-            val defaults = TouchpadFeel.DEFAULT
-            ControlSettings.Touchpad(
-                TouchpadFeel(
-                    sensitivity = json.optDouble("sensitivity", defaults.sensitivity.toDouble()).toFloat(),
-                    acceleration = json.optDouble("acceleration", defaults.acceleration.toDouble()).toFloat()
-                )
-            )
-        }
-        CustomControlType.MOUSE_BUTTON -> ControlSettings.MouseButton
-    }
-
-    private fun encodeControl(control: CustomControl) = JSONObject().apply {
-        put("id", control.id)
-        put("type", control.type.name.lowercase())
-        put("side", control.side.name.lowercase())
-        put("bounds", JSONObject().apply {
-            put("x", control.bounds.x)
-            put("y", control.bounds.y)
-            put("width", control.bounds.width)
-            put("height", control.bounds.height)
-        })
-        when (val settings = control.settings) {
-            is ControlSettings.Key -> {
-                put("text", settings.text)
-                put("action", settings.action)
-            }
-            is ControlSettings.Dpad -> {
-                put("assignments", JSONObject().apply {
-                    DpadSector.entries.forEach { sector ->
-                        put(sector.jsonName, settings.assignments[sector] ?: JSONObject.NULL)
-                    }
-                })
-                // Written only when changed (version 2), so a D-pad left at
-                // the defaults still exports as version 1 for older apps.
-                if (settings.hasCustomCentre) {
-                    put("centreOnLift", settings.centreOnLift)
-                    put("centreOnSlide", settings.centreOnSlide)
-                }
-            }
-            is ControlSettings.Joystick -> {
-                put("deadZone", settings.shape.deadZone)
-                put("sensitivity", settings.shape.sensitivity)
-                put("responseCurve", settings.shape.responseCurve)
-            }
-            is ControlSettings.PaddleButton -> put("buttonIndex", settings.index)
-            is ControlSettings.Touchpad -> {
-                put("sensitivity", settings.feel.sensitivity)
-                put("acceleration", settings.feel.acceleration)
-            }
-            ControlSettings.MouseButton -> Unit
-        }
+        return family to export.profile
     }
 
     private fun profileFile(
@@ -710,14 +490,6 @@ object CustomInputProfileStore {
 
     private fun requireSafeProfileId(profileId: String) {
         require(SAFE_PROFILE_ID.matches(profileId)) { "Invalid profile ID" }
-    }
-
-    private fun requireKeys(json: JSONObject, required: Set<String>, label: String) {
-        val keys = json.keys().asSequence().toSet()
-        val missing = required - keys
-        require(missing.isEmpty()) {
-            "Missing $label fields: $missing"
-        }
     }
 }
 

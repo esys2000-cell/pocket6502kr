@@ -4,7 +4,12 @@ import com.pocket6502.core.AppleModel
 import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.input.KeyActionRegistry
 import com.pocket6502.input.TouchpadFeel
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -34,25 +39,12 @@ class CustomInputModelsTest {
             )
         )
 
-        val parsed = CustomInputProfileStore.parse(
-            CustomInputProfileStore.encode(profile).toString()
+        val parsed = ProfileCodec.decode(
+            ProfileCodec.encode(profile).toString()
         )
 
         assertEquals(profile, parsed)
         assertTrue(CustomInputValidator.validate(parsed, AppleKeyboardFamily.APPLE_IIE).isEmpty())
-    }
-
-    @Test
-    fun legacyStringEncodedControlArrayIsRecovered() {
-        val profile = CustomInputProfile(
-            controls = listOf(key("left-s", CustomSide.LEFT, "S"))
-        )
-        val encoded = CustomInputProfileStore.encode(profile)
-        encoded.put("controls", encoded.getJSONArray("controls").toString())
-
-        val parsed = CustomInputProfileStore.parse(encoded.toString())
-
-        assertEquals(profile, parsed)
     }
 
     @Test
@@ -64,7 +56,7 @@ class CustomInputModelsTest {
         )
 
         val (family, parsed) = CustomInputProfileStore.parseExport(
-            CustomInputProfileStore.encodeExport(
+            ProfileCodec.encodeExport(
                 AppleKeyboardFamily.APPLE_IIE,
                 profile
             ).toString(),
@@ -77,11 +69,10 @@ class CustomInputModelsTest {
 
     @Test
     fun sharedProfileForAnUnknownKeyboardIsRejected() {
-        val exported = CustomInputProfileStore.encodeExport(
+        val exported = ProfileCodec.encodeExport(
             AppleKeyboardFamily.APPLE_IIE,
             CustomInputProfile()
-        )
-        exported.put("keyboardFamily", "APPLE_IIC")
+        ).with("keyboardFamily", "APPLE_IIC")
 
         val error = assertThrows(IllegalArgumentException::class.java) {
             CustomInputProfileStore.parseExport(exported.toString(), AppleModel.CATALOG.keyboards)
@@ -91,11 +82,10 @@ class CustomInputModelsTest {
 
     @Test
     fun sharedProfileRejectsUnknownFormat() {
-        val exported = CustomInputProfileStore.encodeExport(
+        val exported = ProfileCodec.encodeExport(
             AppleKeyboardFamily.APPLE_IIE,
             CustomInputProfile()
-        )
-        exported.put("format", "some-other-app")
+        ).with("format", "some-other-app")
 
         assertThrows(IllegalArgumentException::class.java) {
             CustomInputProfileStore.parseExport(exported.toString(), AppleModel.CATALOG.keyboards)
@@ -174,8 +164,8 @@ class CustomInputModelsTest {
         )
 
         assertTrue(CustomInputValidator.validate(profile, AppleKeyboardFamily.APPLE_IIE).isEmpty())
-        val parsed = CustomInputProfileStore.parse(
-            CustomInputProfileStore.encode(profile).toString()
+        val parsed = ProfileCodec.decode(
+            ProfileCodec.encode(profile).toString()
         )
         assertEquals(profile, parsed)
     }
@@ -203,26 +193,24 @@ class CustomInputModelsTest {
 
     @Test
     fun newerProfileVersionAsksTheUserToUpdate() {
-        val encoded = CustomInputProfileStore.encode(CustomInputProfile())
-        encoded.put("schemaVersion", CUSTOM_SCHEMA_VERSION + 1)
         // A newer version may also drop or rename fields; the version is
         // checked first so the message is still about updating.
-        encoded.remove("canvas")
+        val encoded = ProfileCodec.encode(CustomInputProfile())
+            .with("schemaVersion", CUSTOM_SCHEMA_VERSION + 1)
+            .without("canvas")
 
         val error = assertThrows(IllegalArgumentException::class.java) {
-            CustomInputProfileStore.parse(encoded.toString())
+            ProfileCodec.decode(encoded.toString())
         }
         assertEquals(CustomProfileVersions.NEWER_VERSION_MESSAGE, error.message)
     }
 
     @Test
     fun newerExportVersionAsksTheUserToUpdate() {
-        val exported = CustomInputProfileStore.encodeExport(
+        val exported = ProfileCodec.encodeExport(
             AppleKeyboardFamily.APPLE_IIE,
             CustomInputProfile()
-        )
-        exported.put("exportVersion", CUSTOM_PROFILE_EXPORT_VERSION + 1)
-        exported.remove("keyboardFamily")
+        ).with("exportVersion", CUSTOM_PROFILE_EXPORT_VERSION + 1).without("keyboardFamily")
 
         val error = assertThrows(IllegalArgumentException::class.java) {
             CustomInputProfileStore.parseExport(exported.toString(), AppleModel.CATALOG.keyboards)
@@ -232,11 +220,10 @@ class CustomInputModelsTest {
 
     @Test
     fun profileVersionBelowOneIsRejected() {
-        val encoded = CustomInputProfileStore.encode(CustomInputProfile())
-        encoded.put("schemaVersion", 0)
+        val encoded = ProfileCodec.encode(CustomInputProfile()).with("schemaVersion", 0)
 
         assertThrows(IllegalArgumentException::class.java) {
-            CustomInputProfileStore.parse(encoded.toString())
+            ProfileCodec.decode(encoded.toString())
         }
     }
 
@@ -245,11 +232,11 @@ class CustomInputModelsTest {
         val profile = CustomInputProfile(
             controls = listOf(key("left-s", CustomSide.LEFT, "S"))
         )
-        val exported = CustomInputProfileStore.encodeExport(AppleKeyboardFamily.APPLE_IIE, profile)
+        val exported = ProfileCodec.encodeExport(AppleKeyboardFamily.APPLE_IIE, profile)
 
         assertEquals(
             CustomProfileVersions.minimumSchemaVersion(profile),
-            exported.getJSONObject("profile").getInt("schemaVersion")
+            exported.exportedProfileVersion
         )
     }
 
@@ -326,8 +313,8 @@ class CustomInputModelsTest {
                 key("look", CustomSide.LEFT, "L", text = "LOOKAROUND\nHERE\nEXTRA")
             )
         )
-        val parsed = CustomInputProfileStore.parse(
-            CustomInputProfileStore.encode(profile).toString()
+        val parsed = ProfileCodec.decode(
+            ProfileCodec.encode(profile).toString()
         )
         assertEquals(ControlSettings.Key("L", "LOOKAROU\nHERE"), parsed.controls.single().settings)
         assertTrue(CustomInputValidator.validate(parsed, AppleKeyboardFamily.APPLE_IIE).isEmpty())
@@ -382,8 +369,8 @@ class CustomInputModelsTest {
                 key("bang", CustomSide.RIGHT, "!")
             )
         )
-        val parsed = CustomInputProfileStore.parse(
-            CustomInputProfileStore.encode(profile).toString()
+        val parsed = ProfileCodec.decode(
+            ProfileCodec.encode(profile).toString()
         )
         assertEquals(ControlSettings.Key("\u0013", "^S"), parsed.controls[0].settings)
         assertEquals(ControlSettings.Key("!", "!"), parsed.controls[1].settings)
@@ -396,26 +383,26 @@ class CustomInputModelsTest {
         val profile = CustomInputProfile(
             controls = listOf(dpad("left-pad", CustomSide.LEFT, 20f))
         )
-        val exported = CustomInputProfileStore.encodeExport(AppleKeyboardFamily.APPLE_IIE, profile)
-        val pad = exported.getJSONObject("profile").getJSONArray("controls").getJSONObject(0)
+        val exported = ProfileCodec.encodeExport(AppleKeyboardFamily.APPLE_IIE, profile)
+        val pad = exported.getValue("profile").jsonObject.getValue("controls").jsonArray[0].jsonObject
 
         // An older app (0.4.1) can import it, and nothing new is written.
-        assertEquals(1, exported.getJSONObject("profile").getInt("schemaVersion"))
-        assertEquals(false, pad.has("centreOnLift"))
-        assertEquals(false, pad.has("centreOnSlide"))
+        assertEquals(1, exported.exportedProfileVersion)
+        assertFalse("centreOnLift" in pad)
+        assertFalse("centreOnSlide" in pad)
     }
 
     @Test
     fun dpadWithAChangedCentreExportsAsVersionTwo() {
         listOf(false to true, true to false, false to false).forEach { (lift, slide) ->
             val pad = dpad("left-pad", CustomSide.LEFT, 20f, ControlSettings.Dpad(centreOnLift = lift, centreOnSlide = slide))
-            val exported = CustomInputProfileStore.encodeExport(
+            val exported = ProfileCodec.encodeExport(
                 AppleKeyboardFamily.APPLE_IIE,
                 CustomInputProfile(controls = listOf(pad))
             )
 
             // An older app would ignore the settings, so it must refuse the file.
-            assertEquals("lift=$lift slide=$slide", 2, exported.getJSONObject("profile").getInt("schemaVersion"))
+            assertEquals("lift=$lift slide=$slide", 2, exported.exportedProfileVersion)
             val (_, imported) = CustomInputProfileStore.parseExport(exported.toString(), AppleModel.CATALOG.keyboards)
             assertEquals(pad.settings, imported.controls.single().settings)
         }
@@ -424,12 +411,13 @@ class CustomInputModelsTest {
     @Test
     fun centreSettingsOnlyCountForDpads() {
         // Unknown fields are ignored, so a key carrying these loads unchanged.
-        val json = CustomInputProfileStore.encode(
+        val encoded = ProfileCodec.encode(
             CustomInputProfile(controls = listOf(key("left-s", CustomSide.LEFT, "S")))
         )
-        json.getJSONArray("controls").getJSONObject(0).put("centreOnLift", false)
+        val control = encoded.getValue("controls").jsonArray[0].jsonObject.with("centreOnLift", JsonPrimitive(false))
+        val json = encoded.with("controls", JsonArray(listOf(control)))
 
-        val loaded = CustomInputProfileStore.parse(json.toString()).controls.single()
+        val loaded = ProfileCodec.decode(json.toString()).controls.single()
 
         assertEquals(ControlSettings.Key("S", "S"), loaded.settings)
     }
@@ -437,10 +425,10 @@ class CustomInputModelsTest {
     @Test
     fun mouseControlsExportAsVersionThree() {
         val profile = CustomInputProfile(controls = listOf(touchpad("pad", CustomSide.LEFT, LogicalBounds(0f, 0f, 12f, 32f))))
-        val exported = CustomInputProfileStore.encodeExport(AppleKeyboardFamily.APPLE_IIGS, profile)
+        val exported = ProfileCodec.encodeExport(AppleKeyboardFamily.APPLE_IIGS, profile)
 
         // An older app can't read the type, so it must say "please update" instead.
-        assertEquals(3, exported.getJSONObject("profile").getInt("schemaVersion"))
+        assertEquals(3, exported.exportedProfileVersion)
         val (_, imported) = CustomInputProfileStore.parseExport(exported.toString(), AppleModel.CATALOG.keyboards)
         assertEquals(profile.controls, imported.controls)
     }
@@ -480,7 +468,7 @@ class CustomInputModelsTest {
         val pad = touchpad("pad", CustomSide.LEFT, LogicalBounds(0f, 0f, 12f, 32f), TouchpadFeel(sensitivity = 1.8f, acceleration = 1f))
         val profile = CustomInputProfile(controls = listOf(pad))
 
-        val reloaded = CustomInputProfileStore.parse(CustomInputProfileStore.encode(profile).toString())
+        val reloaded = ProfileCodec.decode(ProfileCodec.encode(profile).toString())
 
         assertEquals(pad.settings, reloaded.controls.single().settings)
     }

@@ -13,4 +13,7 @@ object StoredJson {
         encodeDefaults = true
         explicitNulls = false
     }
+
+    /** [format], indented: for files people may open (an exported input profile). */
+    val readable = Json(format) { prettyPrint = true }
 }
