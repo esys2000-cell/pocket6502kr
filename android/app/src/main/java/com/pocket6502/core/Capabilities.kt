@@ -87,9 +87,15 @@ fun interface MediaActivity {
 }
 
 /** WRITE PROTECT for a disk until it's ejected or swapped. */
-fun interface WriteProtect {
+interface WriteProtect {
     /** 0 on success, or < 0 (the engine's reason: an empty drive, a disk that can't be written). */
     fun set(slot: SlotId, on: Boolean): Int
+    /**
+     * What the user is told when [set]'s [result] means the disk stays
+     * protected whatever they ask (one the engine can't write back); null
+     * for any other result.
+     */
+    fun staysOnReason(result: Int): String?
 }
 
 /** VIEW → BORDER: frames from now on show the screen's border, or only the screen. */

@@ -8,7 +8,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class UiFeedbackTest {
-    private val ui = UiFeedback(EmulatorUiState())
+    private val ui = UiFeedback(appleUiState())
 
     @Test
     fun reportsAddUpLineByLineWithoutRepeats() {

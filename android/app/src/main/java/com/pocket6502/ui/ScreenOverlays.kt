@@ -74,7 +74,7 @@ internal fun ScreenOverlays(
             builtInIds = profileUi.builtInIds,
             activeProfileId = profileUi.activeProfileId,
             keyboards = profiles.keyboards,
-            emulatorFamily = emuState.keyboardFamily,
+            emulatorFamily = emuState.keyboard,
             loading = profileUi.loading,
             manager = manager,
             onUse = play::play,
@@ -185,7 +185,7 @@ internal fun ScreenOverlays(
     emulator.pastePreview?.let { text ->
         PasteDialog(
             clipboardText = text,
-            keyboard = emuState.keyboardFamily,
+            keyboard = emuState.keyboard,
             onPaste = { prepared ->
                 emulator.pastePreview = null
                 if (!emulator.startPaste(prepared)) {

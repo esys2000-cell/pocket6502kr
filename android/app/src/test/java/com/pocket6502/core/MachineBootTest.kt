@@ -67,7 +67,7 @@ class MachineBootTest {
 
     @Test
     fun theIigsSystemDiskStepRunsBeforeAIigsBootOnly() = runBlocking {
-        ui.update { it.copy(appleModel = AppleModel.IIGS) }
+        ui.update { it.copy(model = AppleModel.IIGS) }
         rig.systemDisk = IigsSystemDiskStarter.Prepared.Failed("System 6.0.1.po", "Gate")
         val warnings = boot.boot(null, romChoice = null)
         assertEquals(listOf("Couldn't put the IIgs System disk (System 6.0.1.po) in D1, so Gate started without it."), warnings)
@@ -77,7 +77,7 @@ class MachineBootTest {
 
     @Test
     fun aIigsRestartWithTheSystemDiskInD1KeepsTheGameInD2Running() = runBlocking {
-        ui.update { it.copy(appleModel = AppleModel.IIGS) }
+        ui.update { it.copy(model = AppleModel.IIGS) }
         val gate = RunningGame("Gate", "Gate.po", "Games/Gate.po", setOf("Gate.po"))
         ui.update { it.copy(runningGame = gate) }
         drives.insert(D1, "System.po")
@@ -85,13 +85,13 @@ class MachineBootTest {
         rig.gameDrive = D2
         assertEquals(gate, boot.gameFromDrives())
         // On the II and IIe, D1 is what starts.
-        ui.update { it.copy(appleModel = AppleModel.IIE_ENHANCED) }
+        ui.update { it.copy(model = AppleModel.IIE_ENHANCED) }
         assertEquals("System.po", boot.gameFromDrives()?.bootDisk)
     }
 
     @Test
     fun aSystemDiskQuestionIsAskedAndTheMissingDiskNoted() = runBlocking {
-        ui.update { it.copy(appleModel = AppleModel.IIGS) }
+        ui.update { it.copy(model = AppleModel.IIGS) }
         rig.systemDisk = IigsSystemDiskStarter.Prepared.Missing("System.po", "Gate")
         boot.boot(null, romChoice = null)
         assertTrue(ui.current.iigsSystemDiskMissing)
@@ -135,7 +135,7 @@ class MachineBootTest {
         boot.bootGame(game("Gate.2mg", iigs = true))
         assertEquals(listOf(AppleModel.IIGS), models)
         assertTrue(machine.alive)
-        assertEquals(AppleModel.IIGS.nativeId, ui.current.appleModel.nativeId)
+        assertEquals(AppleModel.IIGS.nativeId, ui.current.model.storedId)
     }
 
     @Test
@@ -201,7 +201,7 @@ class MachineBootTest {
     /** RESET starts what's in the drives on the ROM the machine is on, whatever AUTO would pick now. */
     @Test
     fun aResetStaysOnTheRomTheMachineIsOn() = runBlocking {
-        ui.update { it.copy(appleModel = AppleModel.IIGS) }
+        ui.update { it.copy(model = AppleModel.IIGS) }
         roms.iigsRoms = setOf(IigsRom.ROM_01)
         boot.bootFromDrives()
         roms.iigsRoms = setOf(IigsRom.ROM_01, IigsRom.ROM_03)

@@ -31,7 +31,7 @@ abstract class AppleWinCheck(model: AppleModel) : EngineCheck(model) {
     @Test
     fun takesEveryVideoMode() {
         val modes = required(machine.capabilities.videoModes, "video modes")
-        for (mode in VideoMode.entries) assertTrue("${mode.label} refused", modes.set(mode.nativeIndex) >= 0)
+        for (mode in VideoMode.entries) assertTrue("${mode.label} refused", modes.set(mode.index) >= 0)
         machine.printAndExpect("5*5", "25")
     }
 }

@@ -19,10 +19,10 @@ class MachineSettingsUiTest {
         override fun setSpeedPercent(speeds: MachineSpeeds, percent: Int) { this.speeds[speeds] = percent }
         override var audioMuted = false
         override var speakerVolumePercent = 50
-        override var mockingboardVolumePercent = 50
+        override var soundCardVolumePercent = 50
         override var videoModeIndex = 0
         override var showBorder = true
-        override var appleModelId = AppleModel.DEFAULT.nativeId
+        override var modelId = AppleModel.DEFAULT.nativeId
         /** The models kept as their group's last used, in order. */
         val keptModels = mutableListOf<MachineModel>()
         override fun lastModelId(group: ModelGroup): Int? = keptModels.lastOrNull { it.group == group }?.storedId
@@ -42,13 +42,13 @@ class MachineSettingsUiTest {
     fun aModelIsKeptWithItsOwnSpeeds() {
         store.speeds[AppleModel.IIGS.speeds] = AppleModel.IIGS.speeds.presets.last()
         settings.useModel(AppleModel.IIGS)
-        assertEquals(AppleModel.IIGS, ui.current.appleModel)
-        assertEquals(AppleModel.IIGS.nativeId, store.appleModelId)
+        assertEquals(AppleModel.IIGS, ui.current.model)
+        assertEquals(AppleModel.IIGS.nativeId, store.modelId)
         assertEquals(listOf<MachineModel>(AppleModel.IIGS), store.keptModels)
         assertEquals(AppleModel.IIGS.speeds.presets.last(), ui.current.speedPercent)
         settings.useModel(appleII)
         assertEquals(appleII.storedId, store.lastModelId(AppleModel.APPLE_II_GROUP))
-        assertEquals(appleII, ui.current.appleIIModel)
+        assertEquals(appleII, ui.current.lastModels.forGame(null))
     }
 
     @Test
@@ -77,17 +77,17 @@ class MachineSettingsUiTest {
     @Test
     fun theMockingboardIsReadOnlyOnTheIigs() = runBlocking {
         engine.mockingboard = 1
-        settings.readMockingboard()
-        assertNull("the II/IIe Mockingboard isn't in a Control Panel", ui.current.mockingboardOn)
+        settings.readSoundCard()
+        assertNull("the II/IIe Mockingboard isn't in a Control Panel", ui.current.soundCard.on)
         settings.useModel(AppleModel.IIGS)
-        settings.readMockingboard()
-        assertEquals(true, ui.current.mockingboardOn)
+        settings.readSoundCard()
+        assertEquals(true, ui.current.soundCard.on)
     }
 
     @Test
     fun switchingTheMockingboardBeforeTheIigsRanSaysToStartIt() = runBlocking {
         settings.useModel(AppleModel.IIGS)
-        assertFalse(settings.setMockingboard(true))
+        assertFalse(settings.switchSoundCard(true))
         assertEquals("Start the IIgs once, then switch the Mockingboard.", ui.current.errorMsg)
     }
 
@@ -96,10 +96,10 @@ class MachineSettingsUiTest {
         settings.useModel(AppleModel.IIGS)
         rig.boot.bootDrives(null, romChoice = null)
         engine.mockingboard = 0
-        settings.readMockingboard()
-        assertTrue(settings.setMockingboard(true))
-        assertEquals(true, ui.current.mockingboardOn)
+        settings.readSoundCard()
+        assertTrue(settings.switchSoundCard(true))
+        assertEquals(true, ui.current.soundCard.on)
         assertTrue("set mockingboard true" in engine.calls)
-        assertFalse("already on: nothing to do", settings.setMockingboard(true))
+        assertFalse("already on: nothing to do", settings.switchSoundCard(true))
     }
 }

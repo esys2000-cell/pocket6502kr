@@ -10,21 +10,38 @@ class GameMachineTest {
     @Test
     fun aIigsGameStartsTheIigs() {
         for (appleII in appleIIModels) {
-            assertEquals(AppleModel.IIGS, AppleModel.forGame(AppleModel.IIGS_GROUP, appleII = appleII))
+            assertEquals(AppleModel.IIGS, lastModels(appleII).forGame(AppleModel.IIGS_GROUP))
         }
     }
 
     @Test
     fun anAppleIIGameStartsTheIIOrIIeInUseOrLastUsed() {
         for (appleII in appleIIModels) {
-            assertEquals(appleII, AppleModel.forGame(null, appleII = appleII))
+            assertEquals(appleII, lastModels(appleII).forGame(null))
+            assertEquals(appleII, lastModels(appleII).forGame(AppleModel.APPLE_II_GROUP))
         }
     }
 
-    @Test(expected = IllegalArgumentException::class)
-    fun theIigsIsNeverTheAppleIIGamesMachine() {
-        AppleModel.forGame(null, appleII = AppleModel.IIGS)
+    @Test
+    fun usingTheIigsKeepsTheAppleIIGamesMachine() {
+        val models = lastModels(AppleModel.II_PLUS).using(AppleModel.IIGS)
+        assertEquals(AppleModel.II_PLUS, models.forGame(null))
+        assertEquals(AppleModel.IIE_ORIGINAL, models.using(AppleModel.IIE_ORIGINAL).forGame(null))
     }
+
+    @Test
+    fun aGroupThisVersionDoesntKnowStartsOnTheGamesGroup() {
+        val unknown = ModelGroup("apple_iic", settingKey = null)
+        assertEquals(AppleModel.II_PLUS, lastModels(AppleModel.II_PLUS).forGame(unknown))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun aModelIsOnlyItsOwnGroups() {
+        LastModels(AppleModel.APPLE_II_GROUP, mapOf(AppleModel.APPLE_II_GROUP to AppleModel.IIGS))
+    }
+
+    private fun lastModels(appleII: AppleModel) =
+        AppleModel.lastModels(kept = appleII.nativeId, current = AppleModel.IIGS.nativeId)
 
     @Test
     fun onlyTheIigsIsNotAnAppleII() {

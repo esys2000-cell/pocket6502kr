@@ -17,10 +17,10 @@ class MachineSettingsTest {
         override fun setSpeedPercent(speeds: MachineSpeeds, percent: Int) { this.speeds[speeds] = percent }
         override var audioMuted = false
         override var speakerVolumePercent = 50
-        override var mockingboardVolumePercent = 50
+        override var soundCardVolumePercent = 50
         override var videoModeIndex = 0
         override var showBorder = true
-        override var appleModelId = AppleModel.DEFAULT.nativeId
+        override var modelId = AppleModel.DEFAULT.nativeId
         override fun lastModelId(group: ModelGroup): Int? = null
         override fun setLastModel(model: MachineModel) = Unit
         override var videoShaderId = ShaderCatalog.OFF.id

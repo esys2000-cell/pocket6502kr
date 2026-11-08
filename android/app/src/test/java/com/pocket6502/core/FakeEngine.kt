@@ -69,6 +69,8 @@ open class FakeEngine(resetStartsMedia: Boolean = true) : Engine {
     override fun saveState(path: String): Int = saveStateResult.also { record("saveState") }
     /** What the write protect capability returns. */
     var writeProtectResult = 0
+    /** What [WriteProtect.staysOnReason] says for any result (an engine that keeps some disks protected). */
+    var writeProtectStaysOn: String? = null
 
     /** What insert returns (0 = in). */
     var insertResult = 0
@@ -118,7 +120,10 @@ open class FakeEngine(resetStartsMedia: Boolean = true) : Engine {
         },
         textScreen = TextScreenPort { textScreen },
         mediaActivity = MediaActivity { null },
-        writeProtect = WriteProtect { slot, on -> writeProtectResult.also { record("protect ${slot.number} $on") } },
+        writeProtect = object : WriteProtect {
+            override fun set(slot: SlotId, on: Boolean): Int = writeProtectResult.also { record("protect ${slot.number} $on") }
+            override fun staysOnReason(result: Int): String? = writeProtectStaysOn
+        },
         border = BorderPort(::showBorder),
         videoModes = VideoModePort(::setVideoMode),
         soundCard = SoundCardPort(::setMockingboardVolume),

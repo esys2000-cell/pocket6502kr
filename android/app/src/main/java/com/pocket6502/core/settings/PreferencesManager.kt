@@ -124,7 +124,7 @@ class PreferencesManager(context: Context) : MachineSettingsStore, WordListsStor
 
     // --- Machine and video ---
 
-    override var appleModelId: Int
+    override var modelId: Int
         get() = inputPrefs.getInt(Keys.APPLE_MODEL, AppleModel.DEFAULT.nativeId)
         set(value) = inputPrefs.save { putInt(Keys.APPLE_MODEL, value) }
 
@@ -138,7 +138,7 @@ class PreferencesManager(context: Context) : MachineSettingsStore, WordListsStor
     }
 
     override var videoModeIndex: Int
-        get() = inputPrefs.getInt(Keys.VIDEO_MODE, VideoMode.DEFAULT.nativeIndex)
+        get() = inputPrefs.getInt(Keys.VIDEO_MODE, VideoMode.DEFAULT.index)
         set(value) = inputPrefs.save { putInt(Keys.VIDEO_MODE, value) }
 
     override var showBorder: Boolean
@@ -269,7 +269,7 @@ class PreferencesManager(context: Context) : MachineSettingsStore, WordListsStor
             .coerceIn(Pocket6502Constants.PERCENT_RANGE)
         set(value) = systemPrefs.save { putInt(Keys.SPEAKER_VOLUME, value) }
 
-    override var mockingboardVolumePercent: Int
+    override var soundCardVolumePercent: Int
         get() = systemPrefs.getInt(Keys.MOCKINGBOARD_VOLUME, Pocket6502Constants.DEFAULT_VOLUME_PERCENT)
             .coerceIn(Pocket6502Constants.PERCENT_RANGE)
         set(value) = systemPrefs.save { putInt(Keys.MOCKINGBOARD_VOLUME, value) }

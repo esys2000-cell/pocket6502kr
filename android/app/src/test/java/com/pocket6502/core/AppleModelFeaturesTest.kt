@@ -8,30 +8,37 @@ import org.junit.Test
 /** What each model has, which the menus show or leave out. */
 class AppleModelFeaturesTest {
     @Test
-    fun theIigsSwitchesItsMockingboardAndHasNoCrtModes() {
+    fun theIigsSwitchesItsMockingboardAndHasNoCrtModesButABorder() {
         assertEquals(
             "SYS → AUDIO switches the IIgs's Mockingboard (slot 4 in its Control Panel)",
-            AppleModel.Mockingboard.CONTROL_PANEL, AppleModel.IIGS.mockingboard
+            true, AppleModel.IIGS.soundCard?.switched
         )
-        assertFalse("VIEW leaves out VIDEO: KEGS ignores AppleWin's CRT modes", AppleModel.IIGS.hasVideoModes)
+        assertTrue("VIEW leaves out VIDEO: KEGS ignores AppleWin's CRT modes", AppleModel.IIGS.videoModes.isEmpty())
+        assertTrue("VIEW → BORDER: KEGS draws one", AppleModel.IIGS.hasBorder)
     }
 
     @Test
-    fun everyOtherModelAlwaysHasBoth() {
+    fun everyOtherModelAlwaysHasTheMockingboardAndTheCrtModes() {
         for (model in AppleModel.entries - AppleModel.IIGS) {
-            assertEquals("$model always has a Mockingboard", AppleModel.Mockingboard.ALWAYS, model.mockingboard)
-            assertTrue("$model has the CRT modes", model.hasVideoModes)
+            assertEquals("$model always has a Mockingboard", false, model.soundCard?.switched)
+            assertEquals("$model has the CRT modes", VideoMode.entries, model.videoModes)
+            assertFalse("$model has no border", model.hasBorder)
         }
     }
 
     @Test
-    fun theMockingboardVolumeShowsWhileTheMockingboardIsIn() {
+    fun onlyTheOriginalIICantStartAProgram() {
+        assertEquals(listOf(AppleModel.II), AppleModel.entries.filter { !it.startsPrograms })
+    }
+
+    @Test
+    fun theSoundCardVolumeShowsWhileTheCardIsIn() {
         for (model in AppleModel.entries - AppleModel.IIGS) {
-            assertTrue(EmulatorUiState(appleModel = model).hasMockingboard)
+            assertTrue(appleUiState(model).hasSoundCard)
         }
-        val iigs = EmulatorUiState(appleModel = AppleModel.IIGS)
-        assertFalse("not known yet (no IIgs has run)", iigs.hasMockingboard)
-        assertFalse("slot 4 is the mouse port", iigs.copy(mockingboardOn = false).hasMockingboard)
-        assertTrue("slot 4 is Your Card", iigs.copy(mockingboardOn = true).hasMockingboard)
+        val iigs = appleUiState(AppleModel.IIGS)
+        assertFalse("not known yet (no IIgs has run)", iigs.hasSoundCard)
+        assertFalse("slot 4 is the mouse port", iigs.copy(soundCard = SoundCardUi(on = false)).hasSoundCard)
+        assertTrue("slot 4 is Your Card", iigs.copy(soundCard = SoundCardUi(on = true)).hasSoundCard)
     }
 }

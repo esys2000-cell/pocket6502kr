@@ -32,7 +32,7 @@ class DiskOperationsTest {
         assertTrue(disks.insert(userFile("Side B.dsk"), null, D1, "Games/Side B.dsk"))
         assertEquals(listOf("stage 1 Side B.dsk", "writeBack 1", "mount 1 Side B.dsk"), drives.log)
         assertEquals(listOf("eject 1", "insert 1"), engine.calls)
-        assertEquals("Side B.dsk", ui.current.currentDiskPath)
+        assertEquals("Side B.dsk", ui.current.diskIn(D1))
         assertEquals("Games/Side B.dsk", drives.folderPath(D1))
     }
 
@@ -101,38 +101,16 @@ class DiskOperationsTest {
     }
 
     @Test
-    fun aZippedIigsDiskStaysWriteProtected() = runBlocking {
+    fun aDiskTheEngineKeepsProtectedStaysProtectedAndSaysWhy() = runBlocking {
         startMachine()
         drives.insert(D1, "Game.2mg.zip")
         drives.setWriteProtected(D1, true)
-        engine.writeProtectResult = KegsBridge.PACKED_DISK
+        engine.writeProtectResult = -6
+        engine.writeProtectStaysOn = "This disk is zipped."
         disks.setWriteProtect(D1, false)
         assertTrue(drives.isWriteProtected(D1))
         assertTrue(ui.current.diskActivity.isProtected(D1))
-        assertTrue(ui.current.errorMsg.startsWith("This disk is zipped."))
-    }
-
-    @Test
-    fun aNibOnTheIigsStaysWriteProtectedAndSaysWhyNotThatItIsZipped() = runBlocking {
-        startMachine()
-        drives.insert(D1, "Game.nib")
-        drives.setWriteProtected(D1, true)
-        engine.writeProtectResult = KegsBridge.NIB_READ_ONLY
-        disks.setWriteProtect(D1, false)
-        assertTrue(drives.isWriteProtected(D1))
-        assertTrue(ui.current.diskActivity.isProtected(D1))
-        assertTrue(ui.current.errorMsg.startsWith("The IIgs emulator can only read .nib disks"))
-    }
-
-    @Test
-    fun aFileTheIigsCantWriteStaysWriteProtected() = runBlocking {
-        startMachine()
-        drives.insert(D2, "Game.dsk")
-        drives.setWriteProtected(D2, true)
-        engine.writeProtectResult = KegsBridge.READ_ONLY_FILE
-        disks.setWriteProtect(D2, false)
-        assertTrue(drives.isWriteProtected(D2))
-        assertTrue(ui.current.errorMsg.startsWith("The IIgs emulator can't write to this disk's file"))
+        assertEquals("This disk is zipped.", ui.current.errorMsg)
     }
 
     @Test

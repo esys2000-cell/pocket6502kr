@@ -35,7 +35,7 @@ class RomScreenTest {
         }
         override val directory = "/data/roms"
     }
-    private val ui = UiFeedback(EmulatorUiState())
+    private val ui = UiFeedback(appleUiState())
     /** Imports queued as the ViewModel would (in machine.exclusive), run when the test says. */
     private val queued = mutableListOf<suspend () -> Unit>()
     private val screen = RomScreen(ui, roms, roms, AppleRoms.catalog, exclusive = { queued += it })

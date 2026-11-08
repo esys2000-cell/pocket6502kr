@@ -8,7 +8,7 @@ import org.junit.Test
 
 class DriveDisplayTest {
     private val drives = FakeDrives()
-    private val ui = UiFeedback(EmulatorUiState())
+    private val ui = UiFeedback(appleUiState())
     private var running = false
     private val display = DriveDisplay(drives, ui) { running }
 
@@ -17,8 +17,8 @@ class DriveDisplayTest {
         drives.insert(D1, "Karateka.dsk", "Games/Karateka.dsk")
         drives.insert(HD, "Total Replay.hdv")
         display.disksChanged()
-        assertEquals("Karateka.dsk", ui.current.currentDiskPath)
-        assertNull(ui.current.currentDisk2Path)
+        assertEquals("Karateka.dsk", ui.current.diskIn(D1))
+        assertNull(ui.current.diskIn(D2))
         assertEquals("Total Replay.hdv", ui.current.diskIn(HD))
         assertEquals(mapOf(D1 to "Games/Karateka.dsk"), ui.current.driveFolderPaths)
     }

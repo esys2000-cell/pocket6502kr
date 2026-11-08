@@ -49,7 +49,7 @@ class SystemDiskScreenTest {
 
     @Test
     fun aIigsGameWaitingForGsosStartsAgainWithIt() = runBlocking {
-        ui.update { it.copy(appleModel = AppleModel.IIGS) }
+        ui.update { it.copy(model = AppleModel.IIGS) }
         rig.drives.insert(D1, "Gate.po")
         rig.drives.workingCopies[D1] =
             File(tmp.root, "Gate.po").apply { writeBytes(ProdosTestImages.needsSystemDisk()) }

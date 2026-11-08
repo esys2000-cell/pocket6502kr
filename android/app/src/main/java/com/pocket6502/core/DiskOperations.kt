@@ -47,14 +47,14 @@ class DiskOperations(
      * drive comes out of it first, what the game wrote to it saved, and the
      * new copy is read with those writes.
      */
-    suspend fun read(uri: String, name: String?, drive: SlotId, model: AppleModel = ui.current.appleModel): ReadDisk? {
+    suspend fun read(uri: String, name: String?, drive: SlotId, model: MachineModel = ui.current.model): ReadDisk? {
         val fileName = name ?: drives.fileNameOf(uri) ?: "disk.dsk"
         if (!drives.isSupported(fileName)) {
             ui.report("Unsupported: $fileName")
             return null
         }
         if (drives.slot(drive).kind == MediaKind.HARD_DISK) {
-            val missing = roms.missing(model.nativeId, hardDisk = true)
+            val missing = roms.missing(model.storedId, hardDisk = true)
             if (missing.isNotEmpty()) {
                 roms.showSetup(RomSetup.missingMessage("Hard-disk support requires: ", missing))
                 return null
@@ -139,14 +139,18 @@ class DiskOperations(
         if (drives.slot(drive).kind != MediaKind.FLOPPY) return
         if (!drives.setWriteProtected(drive, on)) return
         if (machine.alive) {
-            val result = machine.onControl { capabilities.writeProtect?.set(drive, on) }
+            val result = machine.onControl {
+                val protect = capabilities.writeProtect ?: return@onControl null
+                val code = protect.set(drive, on)
+                code to protect.staysOnReason(code)
+            }
             if (result == null) {
                 // The drive keeps the setting; an engine with WRITE PROTECT takes it at start.
                 log.warn("write protect ${drives.slot(drive).label}: the running machine can't")
                 display.showWriteProtect(drive, on)
                 return
             }
-            val stays = alwaysProtectedMessage(result)
+            val (code, stays) = result
             if (stays != null) {
                 drives.setWriteProtected(drive, true)
                 display.showWriteProtect(drive, true)
@@ -155,7 +159,7 @@ class DiskOperations(
                 return
             }
             // The next drive-light poll shows what the drive really has.
-            if (result != 0) log.warn("write protect ${drives.slot(drive).label} failed ($result)")
+            if (code != 0) log.warn("write protect ${drives.slot(drive).label} failed ($code)")
         }
         display.showWriteProtect(drive, on)
     }
@@ -176,21 +180,6 @@ class DiskOperations(
 
     companion object {
         // One line break: MessageDialog shows each line as its own paragraph.
-
-        /** Why the IIgs keeps a disk write-protected ([KegsBridge]'s codes); null for any other result. */
-        fun alwaysProtectedMessage(result: Int): String? = when (result) {
-            // A .zip/.gz runs from an unpacked copy: writes would never reach the user's file.
-            KegsBridge.PACKED_DISK ->
-                "This disk is zipped. The IIgs emulator runs it using a temporary unzipped copy. " +
-                    "Any writes do not go back to the zip archive thus write-protection stays ON.\n" +
-                    "To save games on it, unzip it and put the unzipped disk in the drive."
-            KegsBridge.NIB_READ_ONLY ->
-                "The IIgs emulator can only read .nib disks, thus write-protection stays ON.\n" +
-                    "To save games on it, play it on a II, II Plus or IIe, or use a .dsk or .woz copy of it."
-            KegsBridge.READ_ONLY_FILE ->
-                "The IIgs emulator can't write to this disk's file, thus write-protection stays ON."
-            else -> null
-        }
 
         fun unavailableMessage(fileName: String) =
             "$fileName isn't in the folder any more. It may have been renamed, moved or deleted.\n" +

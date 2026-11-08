@@ -15,9 +15,7 @@ class DriveDisplay(
     /** A disk was put in or taken out: show the drives' disks (a new disk starts without WRITE PROTECT). */
     fun disksChanged() {
         ui.update { it.copy(
-            currentDiskPath = drives.fileName(AppleSlots.D1.id),
-            currentDisk2Path = drives.fileName(AppleSlots.D2.id),
-            currentHdPath = drives.fileName(AppleSlots.HD.id),
+            media = drives.slots.mapNotNull { s -> drives.fileName(s.id)?.let { s.id to it } }.toMap(),
             driveFolderPaths = drives.slots.mapNotNull { s -> drives.folderPath(s.id)?.let { s.id to it } }.toMap()
         ) }
         showKeptWriteProtect()

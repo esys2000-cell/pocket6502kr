@@ -7,12 +7,13 @@ interface MachineSettingsStore {
     fun setSpeedPercent(speeds: MachineSpeeds, percent: Int)
     var audioMuted: Boolean
     var speakerVolumePercent: Int
-    var mockingboardVolumePercent: Int
+    /** SYS → AUDIO: the sound card's volume, one for every model's card. */
+    var soundCardVolumePercent: Int
     var videoModeIndex: Int
-    /** VIEW → BORDER: the IIgs's border shown (true, the default) or hidden. */
+    /** VIEW → BORDER: the border shown (true, the default) or hidden, on a model with one. */
     var showBorder: Boolean
     /** The machine last chosen ([MachineModel.storedId]). */
-    var appleModelId: Int
+    var modelId: Int
     /** [group]'s model last used ([MachineModel.storedId]); null before one was kept. */
     fun lastModelId(group: ModelGroup): Int?
     /** Keeps [model] as its group's last used (a group of one keeps nothing). */
@@ -61,9 +62,9 @@ class MachineSettings(
     fun speakerVolume(percent: Int): Change =
         apply("Speaker volume failed", { setVolume(percent) }) { store.speakerVolumePercent = percent }
 
-    fun mockingboardVolume(percent: Int): Change =
-        apply("Mockingboard volume failed", { capabilities.soundCard?.setVolume(percent) }) {
-            store.mockingboardVolumePercent = percent
+    fun soundCardVolume(percent: Int): Change =
+        apply("Sound card volume failed", { capabilities.soundCard?.setVolume(percent) }) {
+            store.soundCardVolumePercent = percent
         }
 
     /**

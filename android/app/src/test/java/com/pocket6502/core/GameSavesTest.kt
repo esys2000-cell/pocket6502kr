@@ -93,7 +93,7 @@ class GameSavesTest {
 
     @Test
     fun aIigsSaveRecordsTheRomItRunsOn() = runBlocking {
-        ui.update { it.copy(appleModel = AppleModel.IIGS) }
+        ui.update { it.copy(model = AppleModel.IIGS) }
         rig.roms.iigsRoms = setOf(IigsRom.ROM_01)
         runGame("Gate.2mg")
         saves.saveGame(controls)
@@ -103,7 +103,7 @@ class GameSavesTest {
     /** An IIgs started with empty drives runs no game, but still runs on a ROM. */
     @Test
     fun aIigsStartedWithNoGameRecordsTheRomItRunsOn() = runBlocking {
-        ui.update { it.copy(appleModel = AppleModel.IIGS) }
+        ui.update { it.copy(model = AppleModel.IIGS) }
         rig.roms.iigsRoms = setOf(IigsRom.ROM_01)
         boot.bootFromDrives()
         drives.insert(D1, "Gate.2mg", "Games/Gate.2mg")

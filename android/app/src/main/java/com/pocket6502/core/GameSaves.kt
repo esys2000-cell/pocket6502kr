@@ -135,12 +135,12 @@ class GameSaves(
         warnings += bootWarnings
         if (machine.alive) {
             ui.update { it.copy(
-                videoMode = bookmark.videoModeIndex?.let { idx -> VideoMode.fromIndexOrDefault(idx) } ?: it.videoMode,
+                videoMode = bookmark.videoModeIndex?.let { idx -> it.model.videoModes.firstOrNull { mode -> mode.index == idx } } ?: it.videoMode,
                 // Older saves, and ids from a newer version, keep the current shader.
                 videoShader = ShaderCatalog.byId(bookmark.videoShaderId) ?: it.videoShader,
                 speedPercent = bookmarkSpeed ?: it.speedPercent,
                 speakerVolumePercent = bookmark.speakerVolume ?: it.speakerVolumePercent,
-                mockingboardVolumePercent = bookmark.mockingboardVolume ?: it.mockingboardVolumePercent,
+                soundCard = bookmark.mockingboardVolume?.let { volume -> it.soundCard.copy(volumePercent = volume) } ?: it.soundCard,
                 audioMuted = bookmark.audioMuted ?: it.audioMuted
             ) }
             withContext(io) { list.markPlayed(bookmark.id) }
@@ -251,8 +251,7 @@ class GameSaves(
      */
     private fun anyDiskMounted(): Boolean {
         val s = ui.current
-        return !s.currentDiskPath.isNullOrEmpty() || s.currentHdPath != null || s.currentDisk2Path != null ||
-            s.runningGame != null
+        return s.media.values.any { it.isNotEmpty() } || s.runningGame != null
     }
 
     /**
@@ -276,13 +275,13 @@ class GameSaves(
             return SaveStateCapture.Result.Failed("Couldn't save the state: $failure")
         }
         val settings = SavedSettings(
-            appleModelId = s.appleModel.nativeId,
+            appleModelId = s.model.storedId,
             romChoice = machine.romChoice,
-            videoModeIndex = s.videoMode.nativeIndex,
+            videoModeIndex = s.videoMode.index,
             videoShaderId = s.videoShader.id,
             speedPercent = s.speedPercent,
             speakerVolume = s.speakerVolumePercent,
-            mockingboardVolume = s.mockingboardVolumePercent,
+            mockingboardVolume = s.soundCard.volumePercent,
             audioMuted = s.audioMuted
         )
         return withContext(io) { capture.finish(id, frame, s.runningGame, settings, controls, hidden) }

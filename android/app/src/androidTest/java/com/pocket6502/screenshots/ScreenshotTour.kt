@@ -297,7 +297,7 @@ class ScreenshotTour {
         // which drops TOUCHSCREEN (that machine's profile isn't the IIgs's).
         scene("40-iigs-mouse-profile", "41-iigs-system-disk") {
             launch {
-                appleModelId = AppleModel.IIGS.nativeId
+                modelId = AppleModel.IIGS.nativeId
                 inputSelection = InputSelection.FIRST_LAUNCH.chooseTouchscreen()
                 setActiveCustomProfileId(AppleKeyboardFamily.APPLE_IIGS, IIGS_MOUSE_PROFILE)
             }
@@ -323,7 +323,7 @@ class ScreenshotTour {
         // profiles of the model in use, so the IIgs is chosen first.
         scene("44-touchpad-settings") {
             launch {
-                appleModelId = AppleModel.IIGS.nativeId
+                modelId = AppleModel.IIGS.nativeId
                 inputSelection = InputSelection.FIRST_LAUNCH.chooseTouchscreen()
                 setActiveCustomProfileId(AppleKeyboardFamily.APPLE_IIGS, IIGS_MOUSE_PROFILE)
             }

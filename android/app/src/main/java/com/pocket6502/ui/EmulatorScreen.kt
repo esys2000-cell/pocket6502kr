@@ -22,6 +22,7 @@ import com.pocket6502.Pocket6502Application
 import com.pocket6502.R
 import com.pocket6502.core.EmulatorViewModel
 import com.pocket6502.core.InputMode
+import com.pocket6502.core.MediaKind
 import com.pocket6502.core.PasteStyle
 import com.pocket6502.core.PauseReason
 import com.pocket6502.core.ShaderCatalog
@@ -53,7 +54,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
 
     val emulator: EmulatorViewModel = viewModel()
     val emuState by emulator.state.collectAsState()
-    val keyboardFamily = emuState.keyboardFamily
+    val keyboardFamily = emuState.keyboard
     val profileUi by profiles.state.collectAsState()
 
     LaunchedEffect(Unit) { AsimovFeature.cleanupTemporaryFiles(context) }
@@ -186,7 +187,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         keysShowing = play.selection.keysShowing,
         touchscreenMode = inputMode == InputMode.TOUCHSCREEN,
         writeProtected = emuState.diskActivity.anyProtected,
-        playingDisk = emuState.emuRunning && emuState.currentDiskPath != null,
+        playingDisk = emuState.emuRunning && emulator.slots.firstOrNull { it.kind == MediaKind.FLOPPY }?.let { emuState.diskIn(it.id) } != null,
         running = emuState.emuRunning && emuState.runningGame != null,
         viewportUnlocked = resizingViewport,
         wordsTyping = inputMode == InputMode.WORDS && words.running,

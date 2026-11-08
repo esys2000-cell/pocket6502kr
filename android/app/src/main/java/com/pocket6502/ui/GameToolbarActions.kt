@@ -48,12 +48,12 @@ internal fun gameToolbarActions(
             onSelectSpeed = emulator.machineSettings::selectSpeed,
             onSetAudioMuted = emulator.machineSettings::setAudioMuted,
             onSelectSpeakerVolume = emulator.machineSettings::selectSpeakerVolume,
-            onSelectMockingboardVolume = emulator.machineSettings::selectMockingboardVolume,
-            onSetMockingboard = { on ->
+            onSelectSoundCardVolume = emulator.machineSettings::selectSoundCardVolume,
+            onSwitchSoundCard = { on ->
                 releaseHeld()
-                emulator.setMockingboard(on)
+                emulator.switchSoundCard(on)
             },
-            onShowAudio = emulator::readMockingboard,
+            onShowAudio = emulator::readSoundCard,
             onSelectModel = { modelId ->
                 releaseHeld()
                 emulator.selectAppleModel(modelId)

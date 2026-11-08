@@ -18,7 +18,7 @@ class HapticsSettingsTest {
         val buzzes = mutableListOf<Pair<Int, Int>>()
         override fun buzz(strengthPercent: Int, lengthMs: Int) { buzzes += strengthPercent to lengthMs }
     }
-    private val ui = UiFeedback(EmulatorUiState(haptics = HapticsSettings.shown(store, buzzer)))
+    private val ui = UiFeedback(appleUiState().copy(haptics = HapticsSettings.shown(store, buzzer)))
     private val haptics = HapticsSettings(ui, store, buzzer)
 
     @Test

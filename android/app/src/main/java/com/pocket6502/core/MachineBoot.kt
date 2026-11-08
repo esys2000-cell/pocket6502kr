@@ -47,10 +47,10 @@ class MachineBoot(
     /** Run before every start from the drives (the IIgs System disk). */
     private val startSteps: List<StartStep>,
     /** Makes a model the current one (kept, with its speeds). */
-    private val useModel: (AppleModel) -> Unit,
+    private val useModel: (MachineModel) -> Unit,
     /** The app's CAPS LOCK, given to every new machine. */
     private val capsLock: () -> Boolean,
-    /** A machine has just started (the settings read it back, e.g. the IIgs Mockingboard). */
+    /** A machine has just started (the settings read it back, e.g. a switched sound card). */
     private val onStarted: suspend () -> Unit,
     private val io: CoroutineDispatcher = Dispatchers.IO
 ) {
@@ -75,7 +75,7 @@ class MachineBoot(
 
     /** What a cold boot or RESET starts (see [RunningGame.fromDrives]). */
     fun gameFromDrives(): RunningGame? {
-        val model = ui.current.appleModel
+        val model = ui.current.model
         val gameDrive = startSteps.firstNotNullOfOrNull { it.gameSlot(model) } ?: drives.bootSlot(MediaKind.FLOPPY).id
         val hardDisk = hardDiskSlot()?.id
         return RunningGame.fromDrives(
@@ -90,7 +90,7 @@ class MachineBoot(
 
     /** Picks up a hard-disk ROM newly added to the ROM folder; what it found is shown. */
     suspend fun refreshHardDiskRoms() {
-        roms.beforeBoot(ui.current.appleModel.nativeId, hardDisk = true).warning?.let(ui::report)
+        roms.beforeBoot(ui.current.model.storedId, hardDisk = true).warning?.let(ui::report)
     }
 
     /**
@@ -100,7 +100,7 @@ class MachineBoot(
      */
     suspend fun withRoms(start: suspend () -> List<String>): List<String>? {
         val hardDisk = hardDiskCopy() != null
-        val romSync = roms.beforeBoot(ui.current.appleModel.nativeId, hardDisk)
+        val romSync = roms.beforeBoot(ui.current.model.storedId, hardDisk)
         if (!romSync.canBoot) return null
         return listOfNotNull(romSync.warning) + start()
     }
@@ -130,7 +130,7 @@ class MachineBoot(
     ): List<String> {
         // The steps read and move the drives' disks: no machine may have them open.
         if (machine.alive) stop()
-        val model = ui.current.appleModel
+        val model = ui.current.model
         val stepWarnings = startSteps.flatMap { it.beforeStart(model) }
         return stepWarnings + start(game, romChoice, familyStart, afterInit)
     }
@@ -143,8 +143,8 @@ class MachineBoot(
      * if any, restarts as it. Nothing happens if it's already current, or
      * its ROMs aren't there (ROM setup opens). What to tell the user.
      */
-    suspend fun chooseModel(model: AppleModel): List<String> {
-        if (model == ui.current.appleModel) return emptyList()
+    suspend fun chooseModel(model: MachineModel): List<String> {
+        if (model == ui.current.model) return emptyList()
         if (!switchModel(model, hardDisk = hasHardDisk())) return emptyList()
         return if (machine.alive) restart() else emptyList()
     }
@@ -170,7 +170,7 @@ class MachineBoot(
     ): List<String> {
         if (machine.alive) stop()
         val hardDisk = hardDiskCopy() != null
-        val model = ui.current.appleModel
+        val model = ui.current.model
         val chosen = ownChoice(model, romChoice)
         if (!hasRoms(model, hardDisk, chosen, "Missing required ROMs: ")) {
             ui.update { it.copy(emuRunning = false) }
@@ -181,12 +181,12 @@ class MachineBoot(
         val start = EngineStart(
             model = model,
             media = drives.slots.mapNotNull { slot -> drives.workingCopy(slot.id)?.let { slot.id to it.absolutePath } }.toMap(),
-            romDirectory = roms.directoryFor(model.nativeId),
+            romDirectory = roms.directoryFor(model.storedId),
             settings = StartSettings(
-                videoModeIndex = current.videoMode.nativeIndex,
+                videoModeIndex = current.videoMode.index,
                 speedPercent = current.speedPercent,
                 speakerVolumePercent = current.speakerVolumePercent,
-                soundCardVolumePercent = current.mockingboardVolumePercent,
+                soundCardVolumePercent = current.soundCard.volumePercent,
                 audioMuted = current.audioMuted,
                 capsLock = capsLock(),
                 showBorder = current.showBorder
@@ -223,15 +223,15 @@ class MachineBoot(
      * one the game being booted needs); false, with ROM setup open, when they
      * aren't. Doesn't restart the machine: the caller does.
      */
-    suspend fun switchModel(model: AppleModel, hardDisk: Boolean, romChoice: RomChoice? = null): Boolean =
+    suspend fun switchModel(model: MachineModel, hardDisk: Boolean, romChoice: RomChoice? = null): Boolean =
         checkModel(model, hardDisk, romChoice)?.also(::use) != null
 
     /** A model whose ROMs are there ([checkModel]), to be made current with [use]. */
-    class ModelSwitch(val model: AppleModel, val romWarning: String?)
+    class ModelSwitch(val model: MachineModel, val romWarning: String?)
 
     /** [model]'s ROMs, checked as [switchModel] does; null, with ROM setup open, when they aren't there. */
-    private suspend fun checkModel(model: AppleModel, hardDisk: Boolean, romChoice: RomChoice?): ModelSwitch? {
-        val romSync = roms.beforeBoot(model.nativeId, hardDisk)
+    private suspend fun checkModel(model: MachineModel, hardDisk: Boolean, romChoice: RomChoice?): ModelSwitch? {
+        val romSync = roms.beforeBoot(model.storedId, hardDisk)
         if (!romSync.canBoot) return null
         if (!hasRoms(model, hardDisk, romChoice, "The ${model.label} requires: ")) return null
         return ModelSwitch(model, romSync.warning)
@@ -251,7 +251,7 @@ class MachineBoot(
      * alternative the game needs; null: any). If not, ROM setup opens with
      * [prefix] and what's missing, or says which ROM the game runs on.
      */
-    private fun hasRoms(model: AppleModel, hardDisk: Boolean, romChoice: RomChoice?, prefix: String): Boolean {
+    private fun hasRoms(model: MachineModel, hardDisk: Boolean, romChoice: RomChoice?, prefix: String): Boolean {
         val missing = roms.missing(model.storedId, hardDisk, romChoice)
         if (missing.isEmpty()) return true
         val why = if (romChoice != null) "This game runs on ${romChoice.title}. Missing: " else prefix
@@ -270,12 +270,12 @@ class MachineBoot(
     suspend fun bootGame(request: GameBoot) {
         val slot = drives.bootSlot(if (request.hardDisk) MediaKind.HARD_DISK else MediaKind.FLOPPY)
         val drive = slot.id
-        // The machine follows the game (AppleModel.forGame). Switching
+        // The machine follows the game ([LastModels.forGame]). Switching
         // engines stops the old machine first, so the new disk isn't put in
         // a drive that can't take it (an 800K disk in AppleWin's Disk II).
-        val model = AppleModel.forGame(request.group, ui.current.appleIIModel)
+        val model = ui.current.lastModels.forGame(request.group)
         // The game's own ROM choice is checked with the model's: a missing one changes nothing.
-        val switchTo = if (model == ui.current.appleModel) null
+        val switchTo = if (model == ui.current.model) null
             else checkModel(model, request.hardDisk, ownChoice(model, request.romChoice)) ?: return
         val switching = switchTo != null
         if (!switching && request.hardDisk) refreshHardDiskRoms()

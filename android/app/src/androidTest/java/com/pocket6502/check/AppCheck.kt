@@ -50,7 +50,7 @@ class AppCheck {
     fun iieBootsFromResetAndTakesTheFullKeyboard() = with(app.tour) {
         CheckRoms.assume(AppleModel.IIE_ENHANCED)
         launch {
-            appleModelId = AppleModel.IIE_ENHANCED.nativeId
+            modelId = AppleModel.IIE_ENHANCED.nativeId
             inputSelection = InputSelection.FIRST_LAUNCH.chooseFull()
         }
         bootPromptDisk()
@@ -161,7 +161,7 @@ class AppCheck {
         for (model in listOf(AppleModel.IIGS, AppleModel.IIE_ENHANCED)) {
             systemMenu("MODEL")
             tap(model.label)
-            waitForState("${model.label} running", BOOT_MS) { it.appleModel == model && it.emuRunning }
+            waitForState("${model.label} running", BOOT_MS) { it.model == model && it.emuRunning }
             waitForAppleLine("]", BOOT_MS)
             val answer = if (model == AppleModel.IIGS) "55" else "44"
             typeOnHardwareKeyboard("PRINT $answer")
@@ -205,7 +205,7 @@ class AppCheck {
             hardDisk = false, keepDrives = emptySet(), title = PromptDisk.FILE_STEM, gameDisks = setOf(disk.name),
             group = AppleModel.IIGS_GROUP, romChoice = IigsRom.ROM_01
         )) }
-        waitForState("the IIgs running", BOOT_MS) { it.appleModel == AppleModel.IIGS && it.emuRunning }
+        waitForState("the IIgs running", BOOT_MS) { it.model == AppleModel.IIGS && it.emuRunning }
         waitForAppleLine(PromptDisk.PROMPT, BOOT_MS)
         val save = saveState()
         if (save.iigsRom != IigsRom.ROM_01.label) throw TourError("the save is on IIgs ROM ${save.iigsRom}, not ${IigsRom.ROM_01.label}")
@@ -256,7 +256,7 @@ class AppCheck {
     /** The IIe Enhanced at BASIC's prompt, on the split keyboard. */
     private fun TourDriver.startIIe() {
         CheckRoms.assume(AppleModel.IIE_ENHANCED)
-        launch { appleModelId = AppleModel.IIE_ENHANCED.nativeId }
+        launch { modelId = AppleModel.IIE_ENHANCED.nativeId }
         bootPromptDisk()
     }
 

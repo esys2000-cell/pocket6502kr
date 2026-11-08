@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.launch
 import com.pocket6502.hints.HintCover
 import com.pocket6502.core.AppleModel
+import com.pocket6502.core.AppleSlots
 import com.pocket6502.core.EmulatorUiState
 import com.pocket6502.core.EmulatorViewModel
 import com.pocket6502.core.FamilyStart
@@ -47,7 +48,7 @@ fun DiskBrowserContent(
         else emulator.slot(targetDrive).formats.let { formats -> browser.files.filter { it.extension in formats } }
     }
     DisposableEffect(Unit) { onDispose { browser.released() } }
-    val onIigs = emuState.appleModel == AppleModel.IIGS
+    val onIigs = emuState.model == AppleModel.IIGS
     // The GS/OS row says MISSING if the chosen disk has gone since.
     LaunchedEffect(onIigs) { if (onIigs) emulator.checkIigsSystemDisk() }
     // PROGRAMS ON DISK covers the whole browser (drive panel too), sliding down
@@ -79,9 +80,9 @@ fun DiskBrowserContent(
         diskFolderSubdirs = browser.subfolders,
         canGoBack = browser.canGoBack,
         downloadFolder = browser.currentFolder,
-        currentDiskPath = emuState.currentDiskPath,
-        currentDisk2Path = emuState.currentDisk2Path,
-        currentHdPath = emuState.currentHdPath,
+        currentDiskPath = emuState.diskIn(AppleSlots.D1.id),
+        currentDisk2Path = emuState.diskIn(AppleSlots.D2.id),
+        currentHdPath = emuState.diskIn(AppleSlots.HD.id),
         hasDiskFolder = browser.folderUri != null,
         targetDrive = targetDrive,
         onTargetDriveChange = { browser.targetDrive = it },
@@ -106,9 +107,9 @@ fun DiskBrowserContent(
             GameLibraryPane(
                 library = browser.library,
                 canGoBack = browser.canGoBack,
-                currentDiskPath = emuState.currentDiskPath,
-                currentDisk2Path = emuState.currentDisk2Path,
-                currentHdPath = emuState.currentHdPath,
+                currentDiskPath = emuState.diskIn(AppleSlots.D1.id),
+                currentDisk2Path = emuState.diskIn(AppleSlots.D2.id),
+                currentHdPath = emuState.diskIn(AppleSlots.HD.id),
                 machineRunning = emuState.emuRunning,
                 runningGame = emuState.runningGame,
                 availableRoms = remember(emuState.romStatuses) { RomCatalog.validChoices(emuState.romStatuses) },
@@ -120,9 +121,9 @@ fun DiskBrowserContent(
                     },
                     onEject = { drive -> emulator.ejectDrive(drive) },
                     onBoot = { game, uri, name, path -> boot(game, uri, name, path, null) },
-                    // The original Apple II's ROM waits at the monitor: no START A PROGRAM there.
-                    // Apple II games start on the II / IIe (AppleModel.forGame), even from the IIgs.
-                    onStartProgram = if (emuState.appleIIModel == AppleModel.II) null
+                    // A game starts on its group's model ([LastModels.forGame]), even from
+                    // another; one that can't START A PROGRAM (the original Apple II) has none.
+                    onStartProgram = if (!emuState.lastModels.forGame(null).startsPrograms) null
                         else { game, uri, name, path, target -> boot(game, uri, name, path, target) },
                     onShowSaves = { game -> onShowSaves(game.presentDisks.map { it.fileName }.toSet()) },
                     onEditPrograms = { game -> editingPrograms = game },

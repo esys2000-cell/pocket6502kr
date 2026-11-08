@@ -50,7 +50,7 @@ class MachineRig : AutoCloseable {
     val engine = FakeEngine()
     val machine = MachineController(engine, executor.asCoroutineDispatcher())
     val drives = FakeDrives()
-    val ui = UiFeedback(EmulatorUiState(speedPresets = listOf(100, 200)))
+    val ui = UiFeedback(appleUiState().copy(speedPresets = listOf(100, 200)))
     val display = DriveDisplay(drives, ui) { machine.alive }
     val roms = FakeBootRoms()
     val disks = DiskOperations(machine, drives, ui, display, roms, AppLog.NONE, Dispatchers.Unconfined)
@@ -60,8 +60,8 @@ class MachineRig : AutoCloseable {
     var systemDiskSteps = 0
     var gameDrive = D1
     /** Models made current, in order. */
-    val models = mutableListOf<AppleModel>()
-    val useModel: (AppleModel) -> Unit = { model -> models += model; ui.update { it.copy(appleModel = model) } }
+    val models = mutableListOf<MachineModel>()
+    val useModel: (MachineModel) -> Unit = { model -> models += model; ui.update { it.copy(model = model) } }
     var starts = 0
 
     val boot = MachineBoot(

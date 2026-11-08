@@ -37,10 +37,10 @@ class SystemActions(
     val onSelectSpeed: (Int) -> Unit,
     val onSetAudioMuted: (Boolean) -> Unit,
     val onSelectSpeakerVolume: (Int) -> Unit,
-    val onSelectMockingboardVolume: (Int) -> Unit,
-    /** The IIgs's Mockingboard on or off (restarts it). */
-    val onSetMockingboard: (Boolean) -> Unit,
-    /** SYS → AUDIO opened: the IIgs's Control Panel may have switched the Mockingboard. */
+    val onSelectSoundCardVolume: (Int) -> Unit,
+    /** A switched sound card in or out (the IIgs's Mockingboard; the machine restarts). */
+    val onSwitchSoundCard: (Boolean) -> Unit,
+    /** SYS → AUDIO opened: the machine may have switched its sound card itself (the IIgs's Control Panel). */
     val onShowAudio: () -> Unit,
     val onSelectModel: (Int) -> Unit,
     val onShowRoms: () -> Unit

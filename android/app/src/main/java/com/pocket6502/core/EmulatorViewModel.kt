@@ -19,7 +19,7 @@ import com.pocket6502.disk.GameBookmarkManager
 import com.pocket6502.disk.QuickSwapMenu
 import com.pocket6502.disk.RunningGame
 import com.pocket6502.disk.SaveStateDiskExporter
-import com.pocket6502.input.AppleKeyboardFamily
+import com.pocket6502.input.KeyboardLayout
 import com.pocket6502.input.CapturedMouse
 import com.pocket6502.input.MachineMouse
 import com.pocket6502.input.MouseUi
@@ -61,24 +61,20 @@ data class EmulatorUiState(
     val speedPresets: List<Int> = emptyList(),
     val audioMuted: Boolean = false,
     val speakerVolumePercent: Int = Pocket6502Constants.DEFAULT_VOLUME_PERCENT,
-    val mockingboardVolumePercent: Int = Pocket6502Constants.DEFAULT_VOLUME_PERCENT,
-    /**
-     * A switched Mockingboard ([AppleModel.Mockingboard.CONTROL_PANEL]): on,
-     * off, or null when not known (no IIgs has run since the app started).
-     */
-    val mockingboardOn: Boolean? = null,
-    val appleModel: AppleModel = AppleModel.DEFAULT,
-    /** The II / IIe in use, or last used when the IIgs is: Apple II games start on it ([AppleModel.forGame]). */
-    val appleIIModel: AppleModel = AppleModel.DEFAULT,
-    val videoMode: VideoMode = VideoMode.DEFAULT,
-    /** VIEW → BORDER, on a model with one ([AppleModel.hasBorder]). */
+    /** The model's sound card ([MachineModel.soundCard]): its volume, and whether a switched one is in. */
+    val soundCard: SoundCardUi = SoundCardUi(),
+    val model: MachineModel,
+    /** Each group's model in use or last used: a game starts on its group's. */
+    val lastModels: LastModels,
+    /** VIEW → VIDEO's pick, kept for the models that have modes ([MachineModel.videoModes]). */
+    val videoMode: VideoModeChoice,
+    /** VIEW → BORDER, on a model with one ([MachineModel.hasBorder]). */
     val showBorder: Boolean = true,
     val videoShader: ShaderSpec = ShaderCatalog.OFF,
     /** Slider percent per shader setting, keyed by [ShaderCatalog.settingKey]. */
     val shaderSettingPercents: Map<String, Int> = emptyMap(),
-    val currentDiskPath: String? = null,
-    val currentDisk2Path: String? = null,
-    val currentHdPath: String? = null,
+    /** The name of the disk in each drive that has one. */
+    val media: Map<SlotId, String> = emptyMap(),
     /** Where each drive's disk sits in the disk folder ("Games/x.dsk"), by drive, when known. */
     val driveFolderPaths: Map<SlotId, String> = emptyMap(),
     val diskActivity: DiskActivityUi = DiskActivityUi.IDLE,
@@ -110,24 +106,26 @@ data class EmulatorUiState(
     /** A IIgs game needs the System disk: asks the user to choose it (CHOOSE DISK / START WITHOUT). */
     val iigsSystemDiskQuestion: String? = null
 ) {
-    val keyboardFamily: AppleKeyboardFamily
-        get() = appleModel.keyboardFamily
+    val keyboard: KeyboardLayout
+        get() = model.keyboard
 
     /** The name of the disk in [drive], or null when it's empty. */
-    fun diskIn(drive: SlotId): String? = when (drive) {
-        AppleSlots.D1.id -> currentDiskPath
-        AppleSlots.D2.id -> currentDisk2Path
-        AppleSlots.HD.id -> currentHdPath
-        else -> null
-    }
+    fun diskIn(drive: SlotId): String? = media[drive]
 
-    /** The Mockingboard is in slot 4 now: always on the II / IIe, on the IIgs when switched on. */
-    val hasMockingboard: Boolean
-        get() = when (appleModel.mockingboard) {
-            AppleModel.Mockingboard.ALWAYS -> true
-            AppleModel.Mockingboard.CONTROL_PANEL -> mockingboardOn == true
-        }
+    /** The model's sound card is in now: always, or a switched one when switched on. */
+    val hasSoundCard: Boolean
+        get() = model.soundCard?.let { !it.switched || soundCard.on == true } ?: false
 }
+
+/**
+ * SYS → AUDIO's sound card: [volumePercent] (one setting for every model's
+ * card), and whether a switched card is in: null when not known (no model
+ * with it has run since the app started).
+ */
+data class SoundCardUi(
+    val volumePercent: Int = Pocket6502Constants.DEFAULT_VOLUME_PERCENT,
+    val on: Boolean? = null
+)
 
 class EmulatorViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -146,9 +144,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         EmulatorUiState(
             audioMuted = prefs.audioMuted,
             speakerVolumePercent = prefs.speakerVolumePercent,
-            mockingboardVolumePercent = prefs.mockingboardVolumePercent,
-            appleModel = AppleModel.fromNativeIdOrDefault(prefs.appleModelId),
-            appleIIModel = AppleModel.appleII(prefs.lastModelId(AppleModel.APPLE_II_GROUP), prefs.appleModelId),
+            soundCard = SoundCardUi(volumePercent = prefs.soundCardVolumePercent),
+            model = AppleModel.fromNativeIdOrDefault(prefs.modelId),
+            lastModels = AppleModel.lastModels(prefs.lastModelId(AppleModel.APPLE_II_GROUP), prefs.modelId),
             videoMode = VideoMode.fromIndexOrDefault(prefs.videoModeIndex),
             showBorder = prefs.showBorder,
             videoShader = ShaderCatalog.byIdOrOff(prefs.videoShaderId),
@@ -198,7 +196,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
      */
     val keyInput = KeyInputHandler(
         engine = engine,
-        keyboard = { ui.current.keyboardFamily },
+        keyboard = { ui.current.keyboard },
         touchHaptic = haptics::keyPressed
     )
 
@@ -235,7 +233,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     val nativeAlive: Boolean get() = machine.alive
 
     /** The frames [model] draws with VIEW → BORDER at [showBorder]: the picture's shape ([com.pocket6502.ui.GameLayout]). */
-    fun frameSize(model: AppleModel, showBorder: Boolean): FrameSize = machine.frameSize(model, showBorder)
+    fun frameSize(model: MachineModel, showBorder: Boolean): FrameSize = machine.frameSize(model, showBorder)
 
     /**
      * Native start/stop/save/load run here, off the main thread, one at a time.
@@ -310,7 +308,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         startSteps = listOf(IigsSystemDiskStep(systemDisk, ui, driveDisplay)),
         useModel = machineSettings::useModel,
         capsLock = { keyInput.capsLockActive },
-        onStarted = machineSettings::readMockingboard
+        onStarted = machineSettings::readSoundCard
     )
 
     /** A boot is queued or running: further RESET taps while not running are ignored. */
@@ -598,7 +596,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         engine = engine,
         scope = viewModelScope + Dispatchers.Default,
         alive = { nativeAlive },
-        fastestSpeedPercent = { settings.fastestSpeedPercent(ui.current.appleModel) },
+        fastestSpeedPercent = { settings.fastestSpeedPercent(ui.current.model) },
         userSpeedPercent = { ui.current.speedPercent },
         onProgress = { progress -> ui.update { it.copy(paste = progress) } }
     )
@@ -613,15 +611,15 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     /** Stops a paste; characters already typed stay on the Apple's screen. */
     fun cancelPaste() = clipboardPaste.cancel()
 
-    /** SYS → AUDIO opened: the IIgs's Control Panel may have changed the Mockingboard. */
-    fun readMockingboard() {
-        viewModelScope.launch { machineSettings.readMockingboard() }
+    /** SYS → AUDIO opened: a switched sound card may have been switched by the machine itself (the IIgs's Control Panel). */
+    fun readSoundCard() {
+        viewModelScope.launch { machineSettings.readSoundCard() }
     }
 
-    /** SYS → AUDIO → MOCKINGBOARD on the IIgs; the IIgs restarts to take it. */
-    fun setMockingboard(on: Boolean) {
+    /** SYS → AUDIO: a switched sound card in or out; the machine restarts to take it. */
+    fun switchSoundCard(on: Boolean) {
         launchMachineOp {
-            if (machineSettings.setMockingboard(on)) ui.report(boot.restart())
+            if (machineSettings.switchSoundCard(on)) ui.report(boot.restart())
         }
     }
 
@@ -647,10 +645,10 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     // bookmarkManager, ...) must already be declared above it.
     init {
         // The kept model's speeds and its speed pick (the state above starts at normal speed).
-        machineSettings.useModel(ui.current.appleModel)
+        machineSettings.useModel(ui.current.model)
         // The drives outlive the ViewModel (they're the app's): show what they hold.
         driveDisplay.disksChanged()
-        roms.showIfMissing(ui.current.appleModel.nativeId)
+        roms.showIfMissing(ui.current.model.storedId)
         // A new ViewModel means the app was closed: offer the last session.
         offerSessionIfAny(OfferOccasion.APP_START)
     }

@@ -82,7 +82,10 @@ object AppleWinBridge : Engine {
         },
         textScreen = TextScreenPort { AppleTextScreen.decode(nativeReadTextScreen(), ScreenArea.WHOLE) },
         mediaActivity = MediaActivity(::nativeGetDiskActivity),
-        writeProtect = WriteProtect { slot, on -> nativeSetWriteProtect(slot.number, on) },
+        writeProtect = object : WriteProtect {
+            override fun set(slot: SlotId, on: Boolean): Int = nativeSetWriteProtect(slot.number, on)
+            override fun staysOnReason(result: Int): String? = null
+        },
         videoModes = VideoModePort(::nativeSetVideoMode),
         soundCard = SoundCardPort(::nativeSetMockingboardVolume),
         programStart = ProgramStartPort {

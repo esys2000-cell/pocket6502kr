@@ -28,7 +28,7 @@ class SystemDiskScreen(
             IigsSystemDiskStarter.Choice.CHOSEN -> {
                 ui.update { it.copy(iigsSystemDisk = starter.chosen, iigsSystemDiskMissing = false) }
                 ui.notice("IIgs System disk: $name")
-                if (machine.alive && ui.current.appleModel == AppleModel.IIGS && starter.gameNeedsIt()) {
+                if (machine.alive && ui.current.model == AppleModel.IIGS && starter.gameNeedsIt()) {
                     boot.bootFromDrives()?.let(ui::report)
                 }
             }

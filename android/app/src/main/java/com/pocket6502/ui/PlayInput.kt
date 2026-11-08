@@ -21,7 +21,6 @@ import com.pocket6502.core.InputSelection
 import com.pocket6502.core.SavedControls
 import com.pocket6502.core.settings.PreferencesManager
 import com.pocket6502.core.usesProfile
-import com.pocket6502.custominput.BuiltInProfiles
 import com.pocket6502.custominput.ControllerMap
 import com.pocket6502.custominput.CustomInputProfile
 import com.pocket6502.custominput.CustomProfileDestination
@@ -163,7 +162,7 @@ class PlayInput internal constructor(
     fun restore(bookmark: GameBookmark) {
         val restoredModel = bookmark.appleModelId?.let { AppleModel.fromNativeIdOrDefault(it) }
         val family = emulatorFamily()
-        val restoredFamily = restoredModel?.keyboardFamily ?: family
+        val restoredFamily = restoredModel?.keyboard ?: family
         // Only when the family really changes: left set without a change, it
         // would wrongly skip the next real reset.
         restoringOtherFamily = restoredFamily != family
