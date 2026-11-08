@@ -167,7 +167,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     val haptics = HapticsSettings(ui, hapticsStore, buzzer)
 
     /** The drives as boot, disk and save code see them (see [Drives]). */
-    private val drives: Drives = AppDrives(diskSlots)
+    private val drives: Drives = AppDrives(diskSlots) { ui.current.model }
 
     /** The machine's drives, for the screens. */
     val slots: List<MediaSlot> get() = drives.slots
