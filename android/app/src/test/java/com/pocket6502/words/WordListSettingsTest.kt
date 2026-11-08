@@ -1,29 +1,34 @@
 package com.pocket6502.words
 
+import com.pocket6502.AppleWordLists
+import com.pocket6502.AppleWordLists.APPLESOFT
+import com.pocket6502.AppleWordLists.DOS33
+import com.pocket6502.AppleWordLists.PRODOS
 import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.input.KeyboardLayout
-import com.pocket6502.words.BuiltInWordList.APPLESOFT
-import com.pocket6502.words.BuiltInWordList.DOS33
-import com.pocket6502.words.BuiltInWordList.ENGLISH
-import com.pocket6502.words.BuiltInWordList.PRODOS
+import com.pocket6502.words.BuiltInWordList.Companion.ENGLISH
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class WordListSettingsTest {
 
     private class FakeStore : WordListsStore {
-        val kept = HashMap<KeyboardLayout, WordListChoice>()
+        val kept = HashMap<KeyboardLayout, String>()
         override fun wordLists(keyboard: KeyboardLayout) = kept[keyboard]
-        override fun setWordLists(keyboard: KeyboardLayout, choice: WordListChoice) { kept[keyboard] = choice }
+        override fun setWordLists(keyboard: KeyboardLayout, lists: String) { kept[keyboard] = lists }
     }
 
     private val store = FakeStore()
     private val words = WordsInput()
-    private val settings = WordListSettings(store, words)
+    private val catalog = WordListCatalog(AppleWordLists.ALL)
+    private val settings = WordListSettings(store, words, catalog)
     private val ii = AppleKeyboardFamily.entries.first()
     private val other = AppleKeyboardFamily.entries.last()
 
     private fun lists(vararg on: BuiltInWordList) = WordListChoice(on.toSet())
+
+    /** As the store keeps [on]: in the book's order. */
+    private fun kept(vararg on: BuiltInWordList) = catalog.lists.filter { it in on }.joinToString(",") { it.key }
 
     @Test
     fun aKeyboardWithNothingChosenHasEnglishOnly() {
@@ -33,10 +38,10 @@ class WordListSettingsTest {
 
     @Test
     fun eachKeyboardKeepsItsOwnLists() {
-        store.kept[other] = lists(PRODOS)
+        store.kept[other] = kept(PRODOS)
         settings.showKeyboard(ii)
         settings.toggle(APPLESOFT)
-        assertEquals(lists(ENGLISH, APPLESOFT), store.kept[ii])
+        assertEquals(kept(ENGLISH, APPLESOFT), store.kept[ii])
         settings.showKeyboard(other)
         assertEquals(lists(PRODOS), words.lists)
         settings.showKeyboard(ii)
@@ -48,28 +53,28 @@ class WordListSettingsTest {
         settings.showKeyboard(ii)
         settings.toggle(ENGLISH)
         assertEquals(lists(), words.lists)
-        assertEquals(lists(), store.kept[ii])
+        assertEquals(kept(), store.kept[ii])
     }
 
     @Test
     fun nothingIsSwitchedBeforeAKeyboardIsShown() {
         settings.toggle(DOS33)
         assertEquals(WordListChoice.DEFAULT, words.lists)
-        assertEquals(emptyMap<KeyboardLayout, WordListChoice>(), store.kept)
+        assertEquals(emptyMap<KeyboardLayout, String>(), store.kept)
     }
 
     @Test
     fun aSaveStateOfThisKeyboardShowsItsListsAtOnce() {
         settings.showKeyboard(ii)
-        settings.restore(lists(DOS33), ii)
+        settings.restore(kept(DOS33), ii)
         assertEquals(lists(DOS33), words.lists)
-        assertEquals(lists(DOS33), store.kept[ii])
+        assertEquals(kept(DOS33), store.kept[ii])
     }
 
     @Test
     fun aSaveStateOfAnotherKeyboardShowsItsListsOnceTheMachineChanges() {
         settings.showKeyboard(ii)
-        settings.restore(lists(PRODOS), other)
+        settings.restore(kept(PRODOS), other)
         assertEquals("not this keyboard's", WordListChoice.DEFAULT, words.lists)
         settings.showKeyboard(other)
         assertEquals(lists(PRODOS), words.lists)
@@ -77,12 +82,13 @@ class WordListSettingsTest {
 
     @Test
     fun theChoiceIsSavedAsKeysAndUnknownOnesAreSkipped() {
-        assertEquals("english,applesoft", lists(APPLESOFT, ENGLISH).serialize())
+        assertEquals("english,applesoft", catalog.parse("applesoft,english").serialize())
+        assertEquals("english,applesoft", catalog.toggled(lists(APPLESOFT), ENGLISH).serialize())
         assertEquals("", lists().serialize())
-        assertEquals(lists(ENGLISH, DOS33), WordListChoice.parse("dos33,gone,english"))
-        assertEquals(lists(), WordListChoice.parse(""))
-        for (choice in listOf(lists(), lists(PRODOS), lists(*BuiltInWordList.entries.toTypedArray()))) {
-            assertEquals(choice, WordListChoice.parse(choice.serialize()))
+        assertEquals(lists(ENGLISH, DOS33), catalog.parse("dos33,gone,english"))
+        assertEquals(lists(), catalog.parse(""))
+        for (choice in listOf(lists(), lists(PRODOS), WordListChoice(catalog.lists.toSet()))) {
+            assertEquals(choice, catalog.parse(choice.serialize()))
         }
     }
 }

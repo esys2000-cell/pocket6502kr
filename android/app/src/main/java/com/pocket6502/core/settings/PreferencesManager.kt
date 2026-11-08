@@ -19,7 +19,6 @@ import com.pocket6502.core.VideoMode
 import com.pocket6502.input.FullKeyboardOpacity
 import com.pocket6502.input.KeyboardLayout
 import com.pocket6502.input.TouchHaptics
-import com.pocket6502.words.WordListChoice
 import com.pocket6502.words.WordListsStore
 
 /**
@@ -230,11 +229,11 @@ class PreferencesManager(context: Context) : MachineSettingsStore, WordListsStor
         inputPrefs.save { if (profileId == null) remove(key) else putString(key, profileId) }
     }
 
-    override fun wordLists(keyboard: KeyboardLayout): WordListChoice? =
-        inputPrefs.getString(Keys.family(Keys.WORD_LISTS_PREFIX, keyboard), null)?.let(WordListChoice::parse)
+    override fun wordLists(keyboard: KeyboardLayout): String? =
+        inputPrefs.getString(Keys.family(Keys.WORD_LISTS_PREFIX, keyboard), null)
 
-    override fun setWordLists(keyboard: KeyboardLayout, choice: WordListChoice) =
-        inputPrefs.save { putString(Keys.family(Keys.WORD_LISTS_PREFIX, keyboard), choice.serialize()) }
+    override fun setWordLists(keyboard: KeyboardLayout, lists: String) =
+        inputPrefs.save { putString(Keys.family(Keys.WORD_LISTS_PREFIX, keyboard), lists) }
 
     // --- Haptics (touch controls) ---
 

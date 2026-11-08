@@ -1,8 +1,9 @@
 package com.pocket6502.words
 
-import com.pocket6502.words.BuiltInWordList.APPLESOFT
-import com.pocket6502.words.BuiltInWordList.DOS33
-import com.pocket6502.words.BuiltInWordList.ENGLISH
+import com.pocket6502.AppleWordLists
+import com.pocket6502.AppleWordLists.APPLESOFT
+import com.pocket6502.AppleWordLists.DOS33
+import com.pocket6502.words.BuiltInWordList.Companion.ENGLISH
 import com.pocket6502.words.TestWordLists.line
 import com.pocket6502.words.TestWordLists.on
 import org.junit.Assert.assertEquals
@@ -29,7 +30,7 @@ class PredictorTest {
 
     @Test
     fun everyCommandListLoadsWhole() {
-        for (id in BuiltInWordList.entries.filter { it.commands }) {
+        for (id in AppleWordLists.ALL) {
             val lines = java.io.File("src/main/assets/${id.asset}").readLines().filter { it.isNotEmpty() }
             val list = TestWordLists[id]
             assertEquals("$id: every line is a word", lines.size, list.words.size)

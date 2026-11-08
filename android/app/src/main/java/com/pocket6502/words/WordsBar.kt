@@ -75,6 +75,7 @@ fun WordsBar(
     words: WordsInput,
     capitals: Boolean,
     onHaptic: () -> Unit,
+    wordLists: List<BuiltInWordList>,
     onToggleList: (BuiltInWordList) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -88,7 +89,7 @@ fun WordsBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        ListsButton(words.lists, onHaptic, onToggleList)
+        ListsButton(wordLists, words.lists, onHaptic, onToggleList)
         val shown = if (!words.running) {
             // Nothing can be typed or sent yet: say why.
             buildAnnotatedString {
@@ -114,7 +115,12 @@ fun WordsBar(
 
 /** The book: a tap opens a row for each word list, ON or OFF; a tap on one switches it and the menu stays open. */
 @Composable
-private fun ListsButton(lists: WordListChoice, onHaptic: () -> Unit, onToggleList: (BuiltInWordList) -> Unit) {
+private fun ListsButton(
+    wordLists: List<BuiltInWordList>,
+    lists: WordListChoice,
+    onHaptic: () -> Unit,
+    onToggleList: (BuiltInWordList) -> Unit
+) {
     var open by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxHeight()) {
         BarIconButton(
@@ -131,7 +137,7 @@ private fun ListsButton(lists: WordListChoice, onHaptic: () -> Unit, onToggleLis
                 .background(PocketTheme.colors.Panel)
                 .border(1.dp, PocketTheme.colors.Divider)
         ) {
-            BuiltInWordList.entries.forEach { list ->
+            wordLists.forEach { list ->
                 CommandMenuItem(label = list.label, value = if (list in lists) "ON" else "OFF") {
                     onHaptic()
                     onToggleList(list)

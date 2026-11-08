@@ -81,6 +81,7 @@ internal fun GameArea(
     prefs: PreferencesManager,
     onWordsReturn: () -> Unit,
     /** The WORDS bar's book: a word list on or off. */
+    wordLists: List<BuiltInWordList>,
     onToggleWordList: (BuiltInWordList) -> Unit
 ) {
     val input = play.selection
@@ -168,6 +169,7 @@ internal fun GameArea(
                                     words = words,
                                     capitals = keys.typesCapitals,
                                     onHaptic = emulator.haptics::keyPressed,
+                                    wordLists = wordLists,
                                     onToggleList = onToggleWordList,
                                     modifier = Modifier.height(wordsBarHeight)
                                 )

@@ -37,6 +37,7 @@ object AppleFamily {
             saves = AppleSaves.codec,
             games = AppleLibrary.rules,
             programs = AppleLibrary.programs,
+            wordLists = AppleWordLists.ALL,
             librarySnapshots = AppleLibrary.snapshots,
             createOwners = ::owners
         )

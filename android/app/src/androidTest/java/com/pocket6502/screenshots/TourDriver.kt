@@ -90,7 +90,7 @@ class TourDriver(val shotsDir: File) {
             sessionOnStart = SessionOnStart.DONT_OFFER
             hapticsEnabled = false
             // WORDS's lists as a new install has them (English only), whatever the phone had.
-            AppleKeyboardFamily.entries.forEach { setWordLists(it, WordListChoice.DEFAULT) }
+            AppleKeyboardFamily.entries.forEach { setWordLists(it, WordListChoice.DEFAULT.serialize()) }
             // No hint bubbles over the screenshots.
             hintsEnabled = false
             settings()

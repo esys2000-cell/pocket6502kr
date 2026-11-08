@@ -5,6 +5,7 @@ import com.pocket6502.disk.library.GameRules
 import com.pocket6502.disk.library.ProgramReader
 import com.pocket6502.disk.library.SnapshotCodec
 import com.pocket6502.roms.RomCatalog
+import com.pocket6502.words.BuiltInWordList
 
 /**
  * One family of machines an app runs: its parts, built once by the app's
@@ -28,6 +29,8 @@ class MachineFamily(
     /** Which model a game starts on, and what a disk's programs are. */
     val games: GameRules,
     val programs: ProgramReader,
+    /** WORDS's lists of its machines' commands, after English in the book ([com.pocket6502.words.WordListCatalog]). */
+    val wordLists: List<BuiltInWordList>,
     /** The library's stored snapshots, with the family's own upgrades. */
     val librarySnapshots: SnapshotCodec,
     /** Its own owners for a screen, built on the shared ones ([FamilyWiring]). */

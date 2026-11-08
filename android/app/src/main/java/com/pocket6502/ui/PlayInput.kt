@@ -29,7 +29,6 @@ import com.pocket6502.custominput.EditorReturnTarget
 import com.pocket6502.custominput.ProfileNameAction
 import com.pocket6502.disk.GameBookmark
 import com.pocket6502.input.KeyboardLayout
-import com.pocket6502.words.WordListChoice
 import com.pocket6502.words.WordListSettings
 
 /**
@@ -171,7 +170,7 @@ class PlayInput internal constructor(
         if (restored.usesProfile && bookmark.profileId != null) {
             profiles.activateProfileById(restoredFamily, bookmark.profileId)
         }
-        bookmark.wordLists?.let { wordLists.restore(WordListChoice.parse(it), restoredFamily) }
+        bookmark.wordLists?.let { wordLists.restore(it, restoredFamily) }
         selection = restored
     }
 

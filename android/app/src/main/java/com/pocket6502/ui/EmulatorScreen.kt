@@ -32,6 +32,7 @@ import com.pocket6502.disk.DiskBrowserViewModel
 import com.pocket6502.hints.HintSignals
 import com.pocket6502.input.PasteText
 import com.pocket6502.words.UserWordsStore
+import com.pocket6502.words.WordListCatalog
 import com.pocket6502.words.WordListSettings
 import com.pocket6502.words.WordsInput
 import com.pocket6502.words.WordsSession
@@ -74,7 +75,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     val gameViewport = rememberGameViewportState(prefs)
     // WORDS's state, and the word lists chosen for each keyboard family (kept in save states too).
     val words = remember { WordsInput() }
-    val wordLists = remember(words) { WordListSettings(prefs, words) }
+    val wordLists = remember(words) { WordListSettings(prefs, words, WordListCatalog(emulator.family.wordLists)) }
     val play = rememberPlayInput(prefs, emulator, profiles, wordLists, keyboardFamily)
     // Keep the session save's copy of the controls current. Read here, not in the SideEffect,
     // so a change to any of them (a word list switched in the bar) composes this again.
@@ -233,6 +234,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         menuOpen = menu.isOpen,
         prefs = prefs,
         onWordsReturn = ::sendWordsCommand,
+        wordLists = wordLists.catalog.lists,
         onToggleWordList = wordLists::toggle
     )
     ScreenOverlays(

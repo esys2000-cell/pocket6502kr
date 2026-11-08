@@ -1,5 +1,6 @@
 package com.pocket6502.words
 
+import com.pocket6502.AppleWordLists
 import com.pocket6502.input.strips.LEFT_DIGITS
 import com.pocket6502.input.strips.LEFT_LETTERS
 import com.pocket6502.input.strips.RIGHT_DIGITS
@@ -62,22 +63,22 @@ class WordsInputTest {
         val words = WordsInput()
         words.useMachine(running = true, pictureFree = true)
         words.useUserWords(UserWords())
-        words.useLists(WordListChoice(setOf(BuiltInWordList.ENGLISH, BuiltInWordList.DOS33)))
+        words.useLists(WordListChoice(setOf(BuiltInWordList.ENGLISH, AppleWordLists.DOS33)))
         words.useList(BuiltInWordList.ENGLISH, TestWordLists.english)
-        assertEquals(setOf(BuiltInWordList.DOS33), words.missingLists)
+        assertEquals(setOf(AppleWordLists.DOS33), words.missingLists)
         assertNull(words.predicted)
-        words.useList(BuiltInWordList.DOS33, TestWordLists[BuiltInWordList.DOS33])
+        words.useList(AppleWordLists.DOS33, TestWordLists[AppleWordLists.DOS33])
         words.type("ca")
         assertEquals("catalog", words.suggestions.first())
     }
 
     @Test
     fun aListSwitchedOffIsLetGoAndALateLoadOfItIsDropped() {
-        val words = loaded(WordListChoice(setOf(BuiltInWordList.ENGLISH, BuiltInWordList.DOS33)))
+        val words = loaded(WordListChoice(setOf(BuiltInWordList.ENGLISH, AppleWordLists.DOS33)))
         words.useLists(WordListChoice.DEFAULT)
-        words.useList(BuiltInWordList.DOS33, TestWordLists[BuiltInWordList.DOS33])
-        words.useLists(WordListChoice(setOf(BuiltInWordList.ENGLISH, BuiltInWordList.DOS33)))
-        assertEquals("loaded again when switched back on", setOf(BuiltInWordList.DOS33), words.missingLists)
+        words.useList(AppleWordLists.DOS33, TestWordLists[AppleWordLists.DOS33])
+        words.useLists(WordListChoice(setOf(BuiltInWordList.ENGLISH, AppleWordLists.DOS33)))
+        assertEquals("loaded again when switched back on", setOf(AppleWordLists.DOS33), words.missingLists)
     }
 
     @Test
@@ -92,13 +93,13 @@ class WordsInputTest {
     @Test
     fun yourWordsAreLearntAgainstTheListsThatAreOn() {
         // With only DOS 3.3 on, English words are new; DOS's aren't.
-        val dosOnly = words(WordListChoice(setOf(BuiltInWordList.DOS33)))
+        val dosOnly = words(WordListChoice(setOf(AppleWordLists.DOS33)))
         dosOnly.sendWords("take lamp")
         assertEquals(setOf("take", "lamp"), dosOnly.userWords!!.saved)
         dosOnly.sendWords("catalog")
         assertFalse(dosOnly.isSaved("catalog"))
         // With English on as well, neither is.
-        val both = words(WordListChoice(setOf(BuiltInWordList.ENGLISH, BuiltInWordList.DOS33)))
+        val both = words(WordListChoice(setOf(BuiltInWordList.ENGLISH, AppleWordLists.DOS33)))
         both.sendWords("take catalog")
         assertTrue(both.userWords!!.saved.isEmpty())
     }
