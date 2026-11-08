@@ -75,13 +75,15 @@ class MachineBootTest {
     }
 
     @Test
-    fun theIigsSystemDiskStepRunsBeforeAIigsBootOnly() = runBlocking {
+    fun aStartStepRunsBeforeABootOfItsModelsOnly() = runBlocking {
+        rig.stepWarnings = listOf("Couldn't put the IIgs System disk in D1")
+        assertEquals(emptyList<String>(), boot.boot(null, romChoice = null))
+        assertEquals(0, rig.stepRuns)
         ui.update { it.copy(model = AppleModel.IIGS) }
-        rig.systemDisk = IigsSystemDiskStarter.Prepared.Failed("System 6.0.1.po", "Gate")
-        val warnings = boot.boot(null, romChoice = null)
-        assertEquals(listOf("Couldn't put the IIgs System disk (System 6.0.1.po) in D1, so Gate started without it."), warnings)
-        // A save state starts its own drives: no System disk step.
+        assertEquals(rig.stepWarnings, boot.boot(null, romChoice = null))
+        // A save state starts its own drives: no start step.
         assertEquals(emptyList<String>(), boot.start(null, romChoice = null))
+        assertEquals(1, rig.stepRuns)
     }
 
     @Test
@@ -96,15 +98,6 @@ class MachineBootTest {
         // On the II and IIe, D1 is what starts.
         ui.update { it.copy(model = AppleModel.IIE_ENHANCED) }
         assertEquals("System.po", boot.gameFromDrives()?.bootDisk)
-    }
-
-    @Test
-    fun aSystemDiskQuestionIsAskedAndTheMissingDiskNoted() = runBlocking {
-        ui.update { it.copy(model = AppleModel.IIGS) }
-        rig.systemDisk = IigsSystemDiskStarter.Prepared.Missing("System.po", "Gate")
-        boot.boot(null, romChoice = null)
-        assertTrue(ui.current.iigsSystemDiskMissing)
-        assertTrue(ui.current.iigsSystemDiskQuestion!!.startsWith("Gate needs GS/OS"))
     }
 
     @Test

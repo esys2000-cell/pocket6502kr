@@ -75,7 +75,7 @@ class MachineBoot(
     /** What a cold boot or RESET starts (see [RunningGame.fromDrives]). */
     fun gameFromDrives(): RunningGame? {
         val model = ui.current.model
-        val gameDrive = startSteps.firstNotNullOfOrNull { it.gameSlot(model) } ?: drives.bootSlot(MediaKind.FLOPPY).id
+        val gameDrive = gameSlotStep(model)?.gameSlot(model) ?: drives.bootSlot(MediaKind.FLOPPY).id
         val hardDisk = hardDiskSlot()?.id
         return RunningGame.fromDrives(
             hdDisk = hardDisk?.let(drives::fileName), hdPath = hardDisk?.let(drives::folderPath),
@@ -134,8 +134,18 @@ class MachineBoot(
         // The steps read and move the drives' disks: no machine may have them open.
         if (machine.alive) stop()
         val model = ui.current.model
-        val stepWarnings = startSteps.flatMap { it.beforeStart(model) }
-        return stepWarnings + start(game, romChoice, familyStart, afterInit)
+        var ready = familyStart
+        val stepWarnings = startSteps.filter { it.appliesTo(model) }.flatMap { step ->
+            step.beforeStart(model, ready).also { ready = it.familyStart }.warnings
+        }
+        return stepWarnings + start(game, romChoice, ready, afterInit)
+    }
+
+    /** The one [GameSlotStep] for [model], if it has one. */
+    private fun gameSlotStep(model: MachineModel): GameSlotStep? {
+        val owners = startSteps.filterIsInstance<GameSlotStep>().filter { it.appliesTo(model) }
+        check(owners.size <= 1) { "${model.label} has ${owners.size} start steps that decide its game slot" }
+        return owners.firstOrNull()
     }
 
     /** Powers on again with the disks in the drives (a setting the ROM reads at power-on changed). */

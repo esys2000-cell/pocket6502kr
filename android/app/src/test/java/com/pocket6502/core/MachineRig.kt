@@ -57,8 +57,9 @@ class MachineRig : AutoCloseable {
     val disks = DiskOperations(machine, drives, ui, display, roms, AppLog.NONE, Dispatchers.Unconfined)
 
     /** What the IIgs System disk step does next, how often it ran, and the drive it says the game is in. */
-    var systemDisk: IigsSystemDiskStarter.Prepared = IigsSystemDiskStarter.Prepared.Nothing
-    var systemDiskSteps = 0
+    /** What the IIgs's start step says, how often it ran, and where it says the game is. */
+    var stepWarnings = emptyList<String>()
+    var stepRuns = 0
     var gameDrive = D1
     /** Models made current, in order. */
     val models = mutableListOf<MachineModel>()
@@ -69,10 +70,14 @@ class MachineRig : AutoCloseable {
         machine, drives, disks, ui, display,
         MachinePolls(engine, pollScope, { false }, {}, {}, AppLog.NONE),
         roms,
-        startSteps = listOf(IigsSystemDiskStep(object : IigsSystemDiskDrives {
-            override suspend fun prepareStart() = systemDisk.also { systemDiskSteps++ }
-            override fun gameDrive() = gameDrive
-        }, ui, display)),
+        startSteps = listOf(object : GameSlotStep {
+            override fun appliesTo(model: MachineModel) = model == AppleModel.IIGS
+            override suspend fun beforeStart(model: MachineModel, familyStart: FamilyStart?): StartStep.Prepared {
+                stepRuns++
+                return StartStep.Prepared(familyStart, stepWarnings)
+            }
+            override fun gameSlot(model: MachineModel) = gameDrive
+        }),
         useModel = useModel,
         capsLock = { true },
         onStarted = { starts++ },

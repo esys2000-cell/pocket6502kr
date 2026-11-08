@@ -136,7 +136,7 @@ class GameSavesTest {
         assertEquals(listOf(AppleModel.IIGS), rig.models)
         assertEquals("Gate.2mg", drives.fileName(D1))
         // Started with its drives as saved: no System disk step.
-        assertEquals(0, rig.systemDiskSteps)
+        assertEquals(0, rig.stepRuns)
         assertTrue("loadState" in engine.calls)
         assertEquals(200, ui.current.speedPercent)
         assertEquals(RunningGame(null, "Gate.2mg", null), ui.current.runningGame)

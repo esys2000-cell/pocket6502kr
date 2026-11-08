@@ -74,11 +74,11 @@ object AppleLibrary {
             else "Integer BASIC programs need Integer BASIC loaded first, and this Apple doesn't have it built in. " +
                 "BOOT works only if the disk's own menu loads it."
 
-        override fun start(file: StartFile, program: String) = AutoStart.Target(
+        override fun start(file: StartFile, program: String) = AppleStart.Requested(AutoStart.Target(
             file.file,
             requireNotNull(file.type.dos33) { "${file.type.token} isn't a DOS 3.3 type: only this reader's files start" },
             program
-        )
+        ))
     }
 
     /** DOS 3.3's one-letter type as the library keeps it. */

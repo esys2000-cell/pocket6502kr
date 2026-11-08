@@ -5,7 +5,8 @@ fun engineStart(
     model: MachineModel = AppleModel.II,
     media: Map<SlotId, String> = emptyMap(),
     showBorder: Boolean = true,
-    protectedSlots: List<MediaSlot> = emptyList()
+    protectedSlots: List<MediaSlot> = emptyList(),
+    familyStart: FamilyStart? = null
 ) = EngineStart(
     model = model,
     media = media,
@@ -18,5 +19,6 @@ fun engineStart(
         audioMuted = false,
         showBorder = showBorder
     ),
-    protectedSlots = protectedSlots
+    protectedSlots = protectedSlots,
+    familyStart = familyStart
 )

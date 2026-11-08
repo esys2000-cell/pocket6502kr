@@ -29,7 +29,7 @@ class IigsSystemDiskStarter(
     private val store: SystemDiskStore,
     private val log: AppLog,
     private val io: CoroutineDispatcher = Dispatchers.IO
-) : IigsSystemDiskDrives {
+) {
 
     /** The System disk chosen, or null. */
     val chosen: IigsSystemDisk.Ref? get() = store.chosen
@@ -79,7 +79,7 @@ class IigsSystemDiskStarter(
      * drives stay as they are and the game starts alone, as it would have.
      * With no System disk chosen, that's said first: D2 doesn't matter yet.
      */
-    override suspend fun prepareStart(): Prepared = withContext(io) {
+    suspend fun prepareStart(): Prepared = withContext(io) {
         if (!gameNeedsIt()) return@withContext Prepared.Nothing
         val gameName = drives.fileName(AppleSlots.D1.id) ?: "The game in D1"
         val ref = chosen ?: return@withContext Prepared.NoneChosen(gameName)
@@ -107,7 +107,7 @@ class IigsSystemDiskStarter(
     }
 
     /** The System disk in D1 with a disk in D2 is how [prepareStart] leaves a game that needs GS/OS. */
-    override fun gameDrive(): SlotId {
+    fun gameDrive(): SlotId {
         val inDrive1 = chosen?.uri?.let { it == drives.sourceUri(AppleSlots.D1.id) } == true
         return if (inDrive1 && drives.hasDisk(AppleSlots.D2.id)) AppleSlots.D2.id else AppleSlots.D1.id
     }

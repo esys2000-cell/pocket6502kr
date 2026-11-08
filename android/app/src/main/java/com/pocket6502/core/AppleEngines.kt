@@ -1,5 +1,23 @@
 package com.pocket6502.core
 
+/**
+ * An Apple engine that reads the Apple's own start (AppleWin, for START A
+ * PROGRAM): it gets it typed and [AppleStart.Ready], the step before every
+ * boot ([AppleProgramStartStep]) having made it so.
+ */
+interface AppleEngine : Engine {
+    fun start(start: EngineStart, program: AppleStart.Ready?): EngineStartResult
+
+    override fun start(start: EngineStart): EngineStartResult = start(
+        start,
+        when (val apple = AppleStart.of(start.familyStart)) {
+            null -> null
+            is AppleStart.Ready -> apple
+            is AppleStart.Requested -> throw IllegalStateException("START A PROGRAM reached the engine before its start step")
+        }
+    )
+}
+
 /** Which engine runs which Apple: KEGS the IIgs, AppleWin the rest (IIGS_DESIGN.md). */
 object AppleEngines {
     fun engineFor(model: MachineModel): Engine = if (model == AppleModel.IIGS) KegsBridge else AppleWinBridge

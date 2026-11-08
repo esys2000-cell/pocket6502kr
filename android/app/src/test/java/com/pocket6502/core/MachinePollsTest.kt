@@ -6,7 +6,7 @@ import org.junit.Test
 
 /** START A PROGRAM's watch: the notice, then the outcome in the log. */
 class MachinePollsTest {
-    private val target = AutoStart.Target("HELLO", 'B', "Hello")
+    private val target = AppleStart.Requested(AutoStart.Target("HELLO", 'B', "Hello"))
 
     private class Log : AppLog {
         val lines = mutableListOf<String>()

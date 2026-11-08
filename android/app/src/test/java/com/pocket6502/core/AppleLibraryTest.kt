@@ -64,7 +64,7 @@ class AppleLibraryTest {
         assertNull(programs.startNote(FileType("B")))
         assertTrue(programs.startNote(FileType("I"))!!.startsWith("Integer BASIC"))
         assertFalse(programs.canStart(FileType("S")))
-        assertEquals(AutoStart.Target("OIL BARON", 'A', "Oil Baron"), programs.start(StartFile("atom.dsk", "OIL BARON", FileType("A")), "Oil Baron"))
+        assertEquals(AppleStart.Requested(AutoStart.Target("OIL BARON", 'A', "Oil Baron")), programs.start(StartFile("atom.dsk", "OIL BARON", FileType("A")), "Oil Baron"))
     }
 
     @Test

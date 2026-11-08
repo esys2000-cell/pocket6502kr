@@ -2,31 +2,27 @@ package com.pocket6502.core
 
 import android.graphics.Bitmap
 import com.pocket6502.words.ScreenArea
-import java.io.File
 
 /**
  * The Apple II engine (AppleWin): the II, II Plus and IIe. Its JNI functions
  * are named after this object (`Java_com_pocket6502_core_AppleWinBridge_…`),
  * so it keeps its name and their `native…` names.
  */
-object AppleWinBridge : Engine {
+object AppleWinBridge : AppleEngine {
     init {
         System.loadLibrary("pocket6502")
     }
 
-    override fun start(start: EngineStart): EngineStartResult {
-        val d1 = start.media[AppleSlots.D1.id]
-        val program = AutoStart.targetOf(start)
-        // A binary file on a loader disk starts without DOS; the disk is read here, off the UI thread.
-        val direct = AutoStart.withoutDos(d1?.let(::File), program)
+    override fun start(start: EngineStart, program: AppleStart.Ready?): EngineStartResult {
+        val direct = program?.withoutDos
         val result = nativeInit(
-            diskPath = d1,
+            diskPath = start.media[AppleSlots.D1.id],
             disk2Path = start.media[AppleSlots.D2.id],
             hdPath = start.media[AppleSlots.HD.id],
             appleModel = start.model.storedId,
             romDirectoryPath = start.romDirectory,
-            startFileName = program?.file,
-            startCommand = program?.command ?: 0,
+            startFileName = program?.target?.file,
+            startCommand = program?.target?.command ?: 0,
             startDirectAddress = direct?.address ?: 0,
             startDirectData = direct?.data,
             startDirectTsList = direct?.tsList

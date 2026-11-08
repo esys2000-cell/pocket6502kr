@@ -309,7 +309,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         display = driveDisplay,
         polls = polls,
         roms = roms,
-        startSteps = listOf(IigsSystemDiskStep(systemDisk, ui, driveDisplay)),
+        startSteps = listOf(IigsSystemDiskStep(systemDisk, ui, driveDisplay), AppleProgramStartStep(drives)),
         useModel = machineSettings::useModel,
         capsLock = { keyInput.capsLockActive },
         onStarted = machineSettings::readSoundCard

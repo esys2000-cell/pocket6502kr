@@ -41,7 +41,7 @@ data class StartSettings(
 
 /**
  * Something a family's engines do at start that shared code doesn't know
- * of: the Apple's START A PROGRAM ([AutoStart.Target]). Built by the family's
+ * of: the Apple's START A PROGRAM ([AppleStart]). Built by the family's
  * screens, read only by its engines; shared code passes it through.
  */
 interface FamilyStart {
