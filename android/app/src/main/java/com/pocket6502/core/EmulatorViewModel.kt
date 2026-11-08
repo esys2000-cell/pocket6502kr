@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.pocket6502.Pocket6502Application
+import com.pocket6502.disk.AppDrives
 import com.pocket6502.disk.DiskSnapshots
 import com.pocket6502.disk.DocumentDiskFolder
 import com.pocket6502.disk.GameBookmark
