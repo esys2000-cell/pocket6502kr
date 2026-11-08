@@ -1,6 +1,7 @@
 package com.pocket6502.disk
 
 import com.pocket6502.core.SlotId
+import com.pocket6502.core.storage.FormatUpgrade
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.addJsonObject
@@ -19,7 +20,7 @@ import org.junit.Test
 class BookmarkCodecTest {
 
     /** Steps that each record they ran, by renaming `name` to show the path taken. */
-    private fun step(from: Int) = SaveUpgrade(from) { save ->
+    private fun step(from: Int) = FormatUpgrade(from) { save ->
         JsonObject(save + ("name" to JsonPrimitive("${(save["name"] as? JsonPrimitive)?.content.orEmpty()}$from")))
     }
 

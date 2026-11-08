@@ -1,7 +1,7 @@
 package com.pocket6502.core
 
+import com.pocket6502.core.storage.FormatUpgrade
 import com.pocket6502.disk.BookmarkCodec
-import com.pocket6502.disk.SaveUpgrade
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -17,8 +17,8 @@ object AppleSaves {
      * builds between A7 and R1 wrote `media` with no version: those pass
      * through as they are.
      */
-    private val DrivesAsMedia = SaveUpgrade(from = BookmarkCodec.UNVERSIONED) { save ->
-        if ("media" in save) return@SaveUpgrade save
+    private val DrivesAsMedia = FormatUpgrade(from = BookmarkCodec.UNVERSIONED) { save ->
+        if ("media" in save) return@FormatUpgrade save
         val media = listOfNotNull(
             save.legacyMedium(AppleSlots.D1.id, "disk"),
             save.legacyMedium(AppleSlots.D2.id, "disk2"),
@@ -29,7 +29,7 @@ object AppleSaves {
     }
 
     /** 1 → 2. The model, the Mockingboard's volume and the IIgs ROM, under the shared names. */
-    private val SharedNames = SaveUpgrade(from = 1) { save ->
+    private val SharedNames = FormatUpgrade(from = 1) { save ->
         JsonObject(save.mapKeys { (key, _) -> RENAMED[key] ?: key })
     }
 
