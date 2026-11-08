@@ -5,6 +5,7 @@ import com.pocket6502.core.AppleModel
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -15,6 +16,9 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class EngineSwitchCheck {
+
+    @get:Rule
+    val screen = KeepScreenOn()
 
     private lateinit var machine: CheckMachine
 

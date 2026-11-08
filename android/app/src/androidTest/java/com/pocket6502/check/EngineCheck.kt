@@ -9,6 +9,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
@@ -22,6 +23,9 @@ import java.io.File
  */
 @RunWith(AndroidJUnit4::class)
 abstract class EngineCheck(private val model: AppleModel) {
+
+    @get:Rule
+    val screen = KeepScreenOn()
 
     protected lateinit var machine: CheckMachine
 

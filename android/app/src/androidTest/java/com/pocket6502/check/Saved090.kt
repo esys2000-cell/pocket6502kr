@@ -16,20 +16,23 @@ object Saved090 {
 
     /**
      * Rewrites the saves [ids] (save states or the last session) as 0.9.0
-     * kept them (src/test/resources/saves): D1, D2 and the hard disk in
-     * fixed fields (`disk*`, `disk2*`, `hd*`), no `media` list.
+     * kept them (src/test/resources/saves): no format version, D1, D2 and
+     * the hard disk in fixed fields (`disk*`, `disk2*`, `hd*`) in place of
+     * the `media` list, and the Apple's names for the shared fields.
      */
     fun rewriteSaves(context: Context, ids: Set<String>) {
         val prefs = context.getSharedPreferences(SAVES_PREFS, Context.MODE_PRIVATE)
         val saves = JSONArray(prefs.getString(SAVES_KEY, null) ?: throw TourError("no saves stored"))
         val rewritten = (0 until saves.length()).mapNotNull { saves.optJSONObject(it) }
             .filter { it.optString("id") in ids }
-            .onEach(::withDriveFields)
+            .onEach(::as090)
         if (rewritten.size != ids.size) throw TourError("only ${rewritten.size} of the ${ids.size} saves are stored")
         if (!prefs.edit().putString(SAVES_KEY, saves.toString()).commit()) throw TourError("the saves couldn't be written")
     }
 
-    private fun withDriveFields(save: JSONObject) {
+    private fun as090(save: JSONObject) {
+        save.remove("formatVersion")
+        for ((now, then) in NAMES_090) save.opt(now)?.let { save.remove(now); save.put(then, it) }
         val media = save.optJSONArray("media") ?: throw TourError("save ${save.optString("id")} has no media list")
         save.remove("media")
         for (i in 0 until media.length()) {
@@ -69,6 +72,13 @@ object Saved090 {
     private const val SAVES_KEY = "bookmarks"
     /** Where LibraryStore keeps each folder's file list and checks. */
     private const val LIBRARY_DIR = "disk_library"
+
+    /** This build's names for fields 0.9.0 kept under the Apple's. */
+    private val NAMES_090 = mapOf(
+        "modelId" to "appleModelId",
+        "soundCardVolume" to "mockingboardVolume",
+        "romChoice" to "iigsRom"
+    )
 
     private val DRIVE_PREFIXES = mapOf(
         AppleSlots.D1.id.number to "disk",
