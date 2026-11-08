@@ -327,13 +327,6 @@ class AppCheck {
 
     // --- Steps ---
 
-    /** The IIe Enhanced at BASIC's prompt, on the split keyboard. */
-    private fun TourDriver.startIIe() {
-        CheckRoms.assume(AppleModel.IIE_ENHANCED)
-        launch { setModel(AppleModel.IIE_ENHANCED) }
-        bootPromptDisk()
-    }
-
     /** [startIIe], with a copy of [PromptDisk] in D2 and 99 printed: a screen and drives to get back. */
     private fun TourDriver.startOnTwoDisks() {
         startIIe()
@@ -359,9 +352,6 @@ class AppCheck {
         return saves().singleOrNull { it.id !in before } ?: throw TourError("★ SAVE made no save")
     }
 
-    /** [PromptDisk] as a file on the phone. */
-    private fun promptDisk(): File = PromptDisk.write(checkDisk(PromptDisk.FILE_NAME))
-
     /** The saves in ▶ LOAD, as the app keeps them. */
     private fun saves(): List<GameBookmark> = GameBookmarkManager(checkContext, AppleSaves.codec).getAll()
 
@@ -385,15 +375,6 @@ class AppCheck {
         settle()
         val low = value(state())
         if (high - low < SLIDER_TRAVEL) throw TourError("$name only went from $high% to $low% across its slider")
-    }
-
-    /** [PromptDisk] into D1 as a file picked from the phone, then SYS → RESET: BASIC's prompt. */
-    private fun TourDriver.bootPromptDisk() {
-        val disk = promptDisk()
-        onEmulator { it.loadDiskFromUri(Uri.fromFile(disk), disk.name, AppleSlots.D1.id) }
-        waitForState("${disk.name} in D1") { it.diskIn(AppleSlots.D1.id) != null }
-        systemMenu("RESET")
-        waitForAppleLine(PromptDisk.PROMPT, BOOT_MS)
     }
 
     /**
@@ -440,8 +421,6 @@ class AppCheck {
     private companion object {
         /** Under the app's external files: check.bat takes it off the phone. */
         const val CHECK_DIR = "check"
-        const val ANSWER_MS = 10_000L
-        const val KEY_MS = 300L
         const val SAVE_MS = 3_000L
         /** How Compose shows a slider to UiAutomator. */
         const val SLIDER = "android.widget.SeekBar"

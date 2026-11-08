@@ -1,10 +1,14 @@
 package com.pocket6502.check
 
 import android.content.Context
+import android.net.Uri
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiObject2
+import com.pocket6502.core.AppleModel
+import com.pocket6502.core.AppleSlots
 import com.pocket6502.core.EmulatorUiState
+import com.pocket6502.core.settings.PreferencesManager
 import com.pocket6502.disk.DiskFolderAccess
 import com.pocket6502.disk.DiskFolderEntry
 import com.pocket6502.disk.DiskFolderFile
@@ -20,6 +24,10 @@ internal const val BOOT_MS = 45_000L
 /** The screen state follows a tap within this. */
 internal const val STATE_MS = 8_000L
 internal const val POLL_MS = 250L
+/** BASIC answers a line typed within this. */
+internal const val ANSWER_MS = 10_000L
+/** Between taps on the Apple's keys, so each is seen. */
+internal const val KEY_MS = 300L
 
 internal val checkContext: Context get() = InstrumentationRegistry.getInstrumentation().targetContext
 
@@ -54,6 +62,28 @@ internal fun TourDriver.browserFileList(panelText: String): UiObject2 =
         .filterNot { it.hasObject(By.textStartsWith(panelText)) }
         .maxByOrNull { it.visibleBounds.width() * it.visibleBounds.height() }
         ?: throw TourError("the browser has no file list (on screen: ${textsOnScreen()})")
+
+/** The IIe Enhanced at BASIC's prompt; on the split keyboard unless [settings] say otherwise. */
+internal fun TourDriver.startIIe(settings: PreferencesManager.() -> Unit = {}) {
+    CheckRoms.assume(AppleModel.IIE_ENHANCED)
+    launch {
+        setModel(AppleModel.IIE_ENHANCED)
+        settings()
+    }
+    bootPromptDisk()
+}
+
+/** [PromptDisk] into D1 as a file picked from the phone, then SYS → RESET: BASIC's prompt. */
+internal fun TourDriver.bootPromptDisk() {
+    val disk = promptDisk()
+    onEmulator { it.loadDiskFromUri(Uri.fromFile(disk), disk.name, AppleSlots.D1.id) }
+    waitForState("${disk.name} in D1") { it.diskIn(AppleSlots.D1.id) != null }
+    systemMenu("RESET")
+    waitForAppleLine(PromptDisk.PROMPT, BOOT_MS)
+}
+
+/** [PromptDisk] as a file on the phone. */
+internal fun promptDisk(): File = PromptDisk.write(checkDisk(PromptDisk.FILE_NAME))
 
 /** SYS, back on its first page if it opened on another, then [row]. */
 internal fun TourDriver.systemMenu(row: String) {
