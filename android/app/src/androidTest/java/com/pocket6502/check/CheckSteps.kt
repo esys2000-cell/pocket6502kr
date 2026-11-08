@@ -129,11 +129,21 @@ internal fun TourDriver.stateBecomes(timeoutMs: Long, ready: (EmulatorUiState) -
     return false
 }
 
-/** Waits until [ready], for what the app keeps rather than shows (its settings, its files). */
-internal fun TourDriver.waitUntil(what: String, timeoutMs: Long = STATE_MS, ready: () -> Boolean) {
+/**
+ * Waits until [ready], for what the app keeps rather than shows (its settings, its files).
+ * [seen]: what there was instead, for the failure's message.
+ */
+internal fun TourDriver.waitUntil(
+    what: String,
+    timeoutMs: Long = STATE_MS,
+    seen: (() -> String)? = null,
+    ready: () -> Boolean
+) {
     val deadline = System.currentTimeMillis() + timeoutMs
     while (!ready()) {
-        if (System.currentTimeMillis() >= deadline) throw TourError("not $what within ${timeoutMs / 1000} s")
+        if (System.currentTimeMillis() >= deadline) {
+            throw TourError("not $what within ${timeoutMs / 1000} s" + seen?.let { " (${it()})" }.orEmpty())
+        }
         settle(POLL_MS)
     }
 }

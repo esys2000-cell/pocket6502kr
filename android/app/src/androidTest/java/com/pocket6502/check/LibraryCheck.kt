@@ -317,21 +317,11 @@ class LibraryCheck {
 
 
     /** [title]'s card shows the IIgs badge within [READ_MS]. */
-    private fun TourDriver.waitForBadge(title: String) {
-        val deadline = System.currentTimeMillis() + READ_MS
-        while (!card(title).hasObject(By.text(IIGS_BADGE))) {
-            if (System.currentTimeMillis() >= deadline) throw TourError("$title's card has no $IIGS_BADGE badge")
-            settle(POLL_MS)
-        }
-    }
+    private fun TourDriver.waitForBadge(title: String) =
+        waitUntil("$title's card with its $IIGS_BADGE badge", READ_MS) { card(title).hasObject(By.text(IIGS_BADGE)) }
 
-    private fun TourDriver.waitUntilGone(text: String) {
-        val deadline = System.currentTimeMillis() + READ_MS
-        while (has(text, timeoutMs = 0)) {
-            if (System.currentTimeMillis() >= deadline) throw TourError("\"$text\" is still on screen")
-            settle(POLL_MS)
-        }
-    }
+    private fun TourDriver.waitUntilGone(text: String) =
+        waitUntil("\"$text\" gone from the screen", READ_MS, seen = { "on screen: ${textsOnScreen()}" }) { !has(text, timeoutMs = 0) }
 
     /** A card's ROM chosen on its page, in the library's edits of one folder. */
     private data class RomChoice(val editsFile: String, val gameId: String, val label: String)
@@ -345,13 +335,8 @@ class LibraryCheck {
             }
 
     /** The edits are saved in the background: waits until [ready] says the kept choices are [what]. */
-    private fun waitForRomChoices(what: String, ready: (Set<RomChoice>) -> Boolean) {
-        val deadline = System.currentTimeMillis() + READ_MS
-        while (!ready(romChoices())) {
-            if (System.currentTimeMillis() >= deadline) throw TourError("not $what (kept: ${romChoices()})")
-            Thread.sleep(POLL_MS)
-        }
-    }
+    private fun TourDriver.waitForRomChoices(what: String, ready: (Set<RomChoice>) -> Boolean) =
+        waitUntil(what, READ_MS, seen = { "kept: ${romChoices()}" }) { ready(romChoices()) }
 
     /** How START A PROGRAM ended (an [AutoStart.Result]), as the app logs it once it knows, after [sinceMs]. */
     private fun programStartOutcome(sinceMs: Long): String {
