@@ -9,6 +9,7 @@ import com.pocket6502.core.ShaderCatalog
 import com.pocket6502.input.TouchHaptics
 import com.pocket6502.screenshots.TourDriver
 import com.pocket6502.screenshots.TourError
+import com.pocket6502.ui.VIEWPORT_LOCK
 import org.junit.Assume.assumeFalse
 import org.junit.Rule
 import org.junit.Test
@@ -128,7 +129,7 @@ class ToolbarCheck {
         waitUntil("the picture as big as it goes after $FIT") { prefs.gameViewportScale == FULL_SCALE }
         pinchPicture(fit)
         waitUntil("the picture smaller after a second pinch") { prefs.gameViewportScale < PINCHED_SCALE }
-        padlock(fit).click()
+        padlock().click()
         waitUntil("$FIT gone with the padlock locked") { !has(FIT, timeoutMs = 0) }
         tapToolbar("VIEW")
         find(By.clickable(true).hasDescendant(By.text("VIEWPORT")).hasDescendant(By.text("LOCKED")))
@@ -198,13 +199,9 @@ class ToolbarCheck {
         pinch(center, fromHalfSpan = (height * PINCH_FROM).toInt(), toHalfSpan = (height * PINCH_TO).toInt())
     }
 
-    /** The padlock beside [fit]: it has no label of its own. */
-    private fun TourDriver.padlock(fit: UiObject2): UiObject2 {
-        val row = fit.visibleBounds
-        return findAllNow(By.clickable(true))
-            .firstOrNull { it.visibleBounds.left >= row.right && it.visibleBounds.centerY() in row.top..row.bottom }
-            ?: throw TourError("no padlock beside $FIT (on screen: ${textsOnScreen()})")
-    }
+    /** VIEWPORT's padlock, by its label. */
+    private fun TourDriver.padlock(): UiObject2 =
+        find(By.desc(VIEWPORT_LOCK)) ?: throw TourError("no padlock (on screen: ${textsOnScreen()})")
 
     /** The share of the screen's pixels that differ between [a] and [b], by more than JPEG-like noise. */
     private fun changedPixels(a: Bitmap, b: Bitmap): Double {

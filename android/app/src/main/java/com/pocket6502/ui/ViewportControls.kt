@@ -17,6 +17,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -47,12 +50,19 @@ fun ViewportControlButton(label: String, onClick: () -> Unit) {
     }
 }
 
+/** What screen readers (and the phone checks) call the padlock; its state says locked or unlocked. */
+const val VIEWPORT_LOCK = "Viewport lock"
+
 /** The padlock: closed while [locked], open (amber) while not. */
 @Composable
 fun ViewportLockControl(locked: Boolean, onClick: () -> Unit) {
     val colors = PocketTheme.colors
     Box(
         modifier = Modifier
+            .semantics {
+                contentDescription = VIEWPORT_LOCK
+                stateDescription = if (locked) "locked" else "unlocked"
+            }
             .clip(RoundedCornerShape(4.dp))
             .background(colors.Panel)
             .border(
