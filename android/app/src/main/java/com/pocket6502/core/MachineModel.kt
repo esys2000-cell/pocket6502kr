@@ -6,8 +6,10 @@ import com.pocket6502.input.KeyboardLayout
 interface MachineModel {
     /** Kept in settings and saves. Unique within the app; never reused. */
     val storedId: Int
-    /** "IIe Enhanced". */
+    /** "IIe Enhanced": in menus beside the family's other models. */
     val label: String
+    /** "Apple IIe Enhanced": where it's named on its own, as on a saved session. */
+    val fullName: String
     val speeds: MachineSpeeds
     /** Its drives, in the order the screens list them. */
     val slots: List<MediaSlot>

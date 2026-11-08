@@ -38,6 +38,8 @@ enum class AppleModel(
 
     override val storedId: Int get() = nativeId
 
+    override val fullName: String get() = "Apple $label"
+
     override val slots: List<MediaSlot> get() = AppleSlots.ALL
 
     override val keyboard: KeyboardLayout get() = keyboardFamily

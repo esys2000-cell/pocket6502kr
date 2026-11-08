@@ -93,7 +93,7 @@ fun ContinuePanel(
                 Spacer(Modifier.height(4.dp))
                 Text(
                     listOfNotNull(
-                        model?.let { "APPLE ${it.label.uppercase()}" },
+                        model?.fullName?.uppercase(),
                         SimpleDateFormat("d MMM h:mm a", Locale.getDefault()).format(savedAt).uppercase()
                     ).joinToString(" · "),
                     color = Pocket6502Colors.PhosphorDim,

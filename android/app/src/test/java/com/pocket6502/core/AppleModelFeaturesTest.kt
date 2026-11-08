@@ -28,6 +28,12 @@ class AppleModelFeaturesTest {
     }
 
     @Test
+    fun aModelOnItsOwnIsNamedAsAnApple() {
+        assertEquals("Apple IIe Enhanced", AppleModel.IIE_ENHANCED.fullName)
+        assertEquals("Apple IIgs", AppleModel.IIGS.fullName)
+    }
+
+    @Test
     fun theOriginalIIAndTheIIgsCantStartAProgram() {
         assertEquals(listOf(AppleModel.II, AppleModel.IIGS), AppleModel.entries.filter { !it.startsPrograms })
     }
