@@ -11,6 +11,7 @@ import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
+import com.pocket6502.core.MouseButtons
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
@@ -31,7 +32,7 @@ fun rememberIigsTouchpad(touch: TouchMouse, feel: TouchpadFeel = TouchpadFeel.DE
         val hand = touch.mouse.hand()
         val handler = Handler(Looper.getMainLooper())
         IigsTouchpad(
-            mouse = hand::move,
+            mouse = { dx, dy, down -> hand.move(dx, dy, MouseButtons.primary(down)) },
             sync = hand::sync,
             buzz = touch.buzz,
             timers = TouchpadTimers { delayMs, block ->

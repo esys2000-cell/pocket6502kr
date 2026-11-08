@@ -419,7 +419,7 @@ object KegsBridge : Engine {
         },
         mouse = object : MousePort {
             override val buttons: Int get() = 1
-            override fun move(dx: Int, dy: Int, down: Boolean) = KegsNative.nativeMouseMove(dx, dy, down)
+            override fun move(dx: Int, dy: Int, held: MouseButtons) = KegsNative.nativeMouseMove(dx, dy, held.isHeld(0))
             override fun sync() = KegsNative.nativeMouseSync()
         },
         paste = object : PastePort {

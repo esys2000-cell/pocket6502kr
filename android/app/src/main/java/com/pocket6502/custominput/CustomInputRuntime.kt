@@ -37,6 +37,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pocket6502.core.MouseButtons
 import com.pocket6502.hints.HintTarget
 import com.pocket6502.hints.hintTarget
 import com.pocket6502.input.KeyActionRegistry
@@ -279,7 +280,7 @@ private fun RuntimeMouseButton(touch: TouchMouse, cancellationKey: Int, modifier
                     awaitFirstDown(requireUnconsumed = false)
                     pressed = true
                     hand.sync()
-                    hand.move(0, 0, true)
+                    hand.move(0, 0, MouseButtons.PRIMARY)
                     latestBuzz()
                     try {
                         while (true) {
@@ -289,7 +290,7 @@ private fun RuntimeMouseButton(touch: TouchMouse, cancellationKey: Int, modifier
                         }
                     } finally {
                         pressed = false
-                        hand.move(0, 0, false)
+                        hand.move(0, 0, MouseButtons.NONE)
                     }
                 }
             },

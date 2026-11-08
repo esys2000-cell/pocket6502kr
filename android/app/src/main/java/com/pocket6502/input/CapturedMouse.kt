@@ -2,6 +2,7 @@ package com.pocket6502.input
 
 import android.view.KeyEvent
 import android.view.MotionEvent
+import com.pocket6502.core.MouseButtons
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -32,8 +33,8 @@ class CapturedMouse(
     private val machineButtons: () -> Int,
     /** Game input is on: the machine runs and no menu or dialog is open. */
     private val gameInput: () -> Boolean,
-    /** Moves the machine's pointer by [dx], [dy] (its pixels) with its button [down]. */
-    private val move: (dx: Int, dy: Int, down: Boolean) -> Unit,
+    /** Moves the machine's pointer by [dx], [dy] (its pixels) with its buttons [held]. */
+    private val move: (dx: Int, dy: Int, held: MouseButtons) -> Unit,
     /** The pointer starts from where the machine shows it (see IigsTouchpad's sync). */
     private val sync: () -> Unit,
     /** What the screen shows: the MOUSE badge, the "use the mouse" hint. */
@@ -109,7 +110,7 @@ class CapturedMouse(
     /** Android says the pointer is captured, or isn't any more. */
     fun captureChanged(hasCapture: Boolean) {
         if (hasCapture == captured) return
-        val wasDown = held and MotionEvent.BUTTON_PRIMARY != 0
+        val wasHeld = held != 0
         held = 0
         armed = clickHeld.inv()
         clickHeld = 0
@@ -117,8 +118,8 @@ class CapturedMouse(
         if (hasCapture) {
             sync()
             notice("Mouse captured. ${freeWords(machineButtons())}")
-        } else if (wasDown) {
-            move(0, 0, false)
+        } else if (wasHeld) {
+            move(0, 0, MouseButtons.NONE)
         }
         show(ui.copy(captured = hasCapture))
     }
@@ -146,8 +147,8 @@ class CapturedMouse(
         val ix = restX.toInt()
         val iy = restY.toInt()
         restX -= ix; restY -= iy
-        val down = pressed and MotionEvent.BUTTON_PRIMARY != 0
-        if (ix != 0 || iy != 0 || pressed != held) move(ix, iy, down)
+        // Android's buttons are in the machine's order (primary, secondary), and none it lacks is pressed here.
+        if (ix != 0 || iy != 0 || pressed != held) move(ix, iy, MouseButtons(pressed))
         held = pressed
     }
 

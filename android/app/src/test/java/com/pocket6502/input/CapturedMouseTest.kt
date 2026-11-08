@@ -13,7 +13,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CapturedMouseTest {
-    private val sent = mutableListOf<Triple<Int, Int, Boolean>>()
+    /** Each move: dx, dy and the machine buttons held ([com.pocket6502.core.MouseButtons.mask]). */
+    private val sent = mutableListOf<Triple<Int, Int, Int>>()
     private val notices = mutableListOf<String>()
     private val shown = mutableListOf<MouseUi>()
     private var syncs = 0
@@ -23,7 +24,7 @@ class CapturedMouseTest {
     private fun mouse(buttons: Int = 1, focused: Boolean = true) = CapturedMouse(
         machineButtons = { buttons },
         gameInput = { gameInput },
-        move = { dx, dy, down -> sent += Triple(dx, dy, down) },
+        move = { dx, dy, held -> sent += Triple(dx, dy, held.mask) },
         sync = { syncs++ },
         shown = { shown += it },
         notice = { notices += it }
@@ -120,7 +121,7 @@ class CapturedMouseTest {
         m.captureChanged(true)
         m.motion(2.5f, -1f, 0)
         m.motion(0.5f, 0f, 0)
-        assertEquals(listOf(Triple(2, -1, false), Triple(1, 0, false)), sent)
+        assertEquals(listOf(Triple(2, -1, 0), Triple(1, 0, 0)), sent)
     }
 
     @Test
@@ -134,7 +135,7 @@ class CapturedMouseTest {
         m.motion(0f, 0f, left)               // a real click
         m.motion(3f, 0f, left)               // a drag
         m.motion(0f, 0f, 0)
-        assertEquals(listOf(Triple(0, 0, true), Triple(3, 0, true), Triple(0, 0, false)), sent)
+        assertEquals(listOf(Triple(0, 0, 1), Triple(3, 0, 1), Triple(0, 0, 0)), sent)
     }
 
     @Test
@@ -151,6 +152,7 @@ class CapturedMouseTest {
         val m = mouse(2)
         m.captureChanged(true)
         assertFalse(releaseAsked(m) { m.motion(0f, 0f, right) })
+        assertEquals("the machine's button 1", listOf(Triple(0, 0, 2)), sent)
         assertTrue(releaseAsked(m) { m.motion(0f, 0f, middle) })
     }
 
@@ -172,7 +174,7 @@ class CapturedMouseTest {
         m.motion(0f, 0f, 0)
         m.motion(0f, 0f, left)
         m.captureChanged(false)
-        assertEquals(Triple(0, 0, false), sent.last())
+        assertEquals(Triple(0, 0, 0), sent.last())
         assertEquals(MouseUi(captured = false), shown.last())
         m.motion(5f, 5f, 0)                  // after the capture: nothing goes
         assertEquals(2, sent.size)

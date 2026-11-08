@@ -53,10 +53,10 @@ interface AnalogueJoystick {
 }
 
 interface MousePort {
-    /** How many buttons it has (the IIgs's: 1). [move] carries one; two would widen it to a mask. */
+    /** How many buttons it has (the IIgs's: 1). */
     val buttons: Int
-    /** Moves the pointer by [dx], [dy] (the machine's pixels) with the button [down]. */
-    fun move(dx: Int, dy: Int, down: Boolean)
+    /** Moves the pointer by [dx], [dy] (the machine's pixels) with [held] down. */
+    fun move(dx: Int, dy: Int, held: MouseButtons)
     /** A finger touched the touchpad: the pointer starts from where the machine shows it. */
     fun sync()
 }

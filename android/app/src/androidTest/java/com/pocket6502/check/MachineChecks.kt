@@ -2,6 +2,7 @@ package com.pocket6502.check
 
 import com.pocket6502.core.AppleModel
 import com.pocket6502.core.FrameSize
+import com.pocket6502.core.MouseButtons
 import com.pocket6502.core.VideoMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -68,9 +69,9 @@ class IIgsCheck : EngineCheck(AppleModel.IIGS) {
     fun mouseMovesWithoutHarm() {
         val mouse = required(machine.capabilities.mouse, "mouse")
         mouse.sync()
-        mouse.move(10, 10, false)
-        mouse.move(0, 0, true)
-        mouse.move(0, 0, false)
+        mouse.move(10, 10, MouseButtons.NONE)
+        mouse.move(0, 0, MouseButtons.PRIMARY)
+        mouse.move(0, 0, MouseButtons.NONE)
         machine.printAndExpect("8*8", "64")
     }
 }

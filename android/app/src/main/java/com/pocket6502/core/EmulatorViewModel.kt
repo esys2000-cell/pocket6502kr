@@ -221,10 +221,10 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     // --- IIgs mouse (touchpads, IigsTouchpad; mouse buttons; a real mouse, CapturedMouse) ---
 
     /** Move / button. Presses only while game input is on; a release always goes through. */
-    private fun mouseMove(dx: Int, dy: Int, down: Boolean) {
+    private fun mouseMove(dx: Int, dy: Int, held: MouseButtons) {
         if (!machine.alive) return
-        if (down && !machine.acceptsGameKeys()) return
-        engine.capabilities.mouse?.move(dx, dy, down)
+        if (!held.none && !machine.acceptsGameKeys()) return
+        engine.capabilities.mouse?.move(dx, dy, held)
     }
 
     private fun mouseSync() {
@@ -255,7 +255,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
      */
     private val machine = MachineController(engine, controlDispatcher)
 
-    /** The machine's mouse, one button shared by every touchpad, mouse button and the captured mouse. */
+    /** The machine's mouse, shared by every touchpad, mouse button and the captured mouse. */
     val machineMouse = MachineMouse(send = ::mouseMove, sync = ::mouseSync)
 
     private val capturedMouseHand = machineMouse.hand()
