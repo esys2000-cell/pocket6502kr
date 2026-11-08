@@ -175,6 +175,9 @@ class ToolbarCheck {
         tap("ABOUT")
         (find(By.textStartsWith(OPEN_HELP)) ?: throw TourError("ABOUT has no $OPEN_HELP button")).click()
         waitUntil("the help open in another app") { packageInFront != checkContext.packageName }
+        // Back to the app, so the next check doesn't start under the browser.
+        repeat(BACKS_TO_APP) { if (packageInFront != checkContext.packageName) back() }
+        waitUntil("the app in front again") { packageInFront == checkContext.packageName }
     }
 
     // --- Steps ---
@@ -243,5 +246,7 @@ class ToolbarCheck {
         /** A hint waits to settle, then the screen's hint clock ticks: well within this. */
         const val HINT_MS = 15_000L
         const val OPEN_HELP = "OPEN HELP"
+        /** The browser's back presses that reach the app again: the help page, then any page it redirected through. */
+        const val BACKS_TO_APP = 3
     }
 }

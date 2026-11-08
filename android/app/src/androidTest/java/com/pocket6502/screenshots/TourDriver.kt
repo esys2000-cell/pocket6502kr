@@ -105,7 +105,12 @@ class TourDriver(val shotsDir: File) {
             activity = it
             it.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
-        find(By.desc("System"), LAUNCH_TIMEOUT_MS) ?: throw TourError("the app didn't start (no SYS button)")
+        // Something opened (a profile file) puts its own dialog over the toolbar: the caller waits for that.
+        if (opening == null) {
+            find(By.desc("System"), LAUNCH_TIMEOUT_MS) ?: throw TourError("the app didn't start (no SYS button)")
+        } else {
+            find(By.pkg(context.packageName), LAUNCH_TIMEOUT_MS) ?: throw TourError("the app didn't start to open ${opening.data}")
+        }
         settle(LAUNCH_SETTLE_MS)
     }
 
