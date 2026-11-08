@@ -71,12 +71,11 @@ class MachineController(
         private set
 
     /**
-     * The slots the running machine was started with media in. Media put in
-     * a [MediaSlot.onlyAtStart] slot since then needs a restart (see [resetAction]).
+     * The running machine's [MediaSlot.onlyAtStart] slots that were empty at
+     * its start: media put in one since needs a restart (see [resetAction]).
      */
     @Volatile
-    var startedWith: Set<SlotId> = emptySet()
-        private set
+    private var emptyAtStart: Set<SlotId> = emptySet()
 
     /**
      * The running engine's reset starts the disks ([Capabilities.resetStartsMedia]).
@@ -209,7 +208,7 @@ class MachineController(
             messages
         }
         alive = true
-        startedWith = start.media.keys
+        emptyAtStart = start.model.slots.filter { it.onlyAtStart && it.id !in start.media }.mapTo(HashSet()) { it.id }
         resetStartsDisks = engine.capabilities.resetStartsMedia
         romChoice = start.romChoice
         // Pick up any pause change made while the thread was starting.
@@ -229,15 +228,14 @@ class MachineController(
     }
 
     /**
-     * What RESET does. [newStartOnlyMedia]: a [MediaSlot.onlyAtStart] slot
-     * holds media the machine wasn't started with (not in [startedWith]), so
-     * a reset wouldn't see it: restart the machine then. The IIgs always
-     * restarts ([resetStartsDisks]).
+     * What RESET does with media in the slots [withMedia]. A reset doesn't
+     * see media put in a slot of [emptyAtStart]: restart the machine then.
+     * The IIgs always restarts ([resetStartsDisks]).
      */
-    fun resetAction(running: Boolean, newStartOnlyMedia: Boolean): ResetAction = when {
+    fun resetAction(running: Boolean, withMedia: Set<SlotId>): ResetAction = when {
         !running -> ResetAction.COLD_BOOT
         !resetStartsDisks -> ResetAction.RESTART
-        newStartOnlyMedia -> ResetAction.RESTART
+        withMedia.any { it in emptyAtStart } -> ResetAction.RESTART
         else -> ResetAction.WARM_RESET
     }
 

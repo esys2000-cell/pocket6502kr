@@ -316,10 +316,7 @@ class MachineBoot(
     }
 
     /** What RESET does now (see [MachineController.resetAction]). */
-    fun resetAction(): ResetAction = machine.resetAction(
-        running = ui.current.emuRunning,
-        newStartOnlyMedia = drives.slots.any { it.onlyAtStart && drives.hasDisk(it.id) && it.id !in machine.startedWith }
-    )
+    fun resetAction(): ResetAction = machine.resetAction(running = ui.current.emuRunning, withMedia = slotsWithMedia())
 
     /** RESET on a running machine. It starts what's in the drives: that becomes the running game. */
     suspend fun warmReset() {

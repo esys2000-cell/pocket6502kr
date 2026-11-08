@@ -158,28 +158,29 @@ class MachineControllerTest {
 
     @Test
     fun resetWithNothingRunningBoots() {
-        assertEquals(ResetAction.COLD_BOOT, machine.resetAction(running = false, newStartOnlyMedia = false))
-        assertEquals(ResetAction.COLD_BOOT, machine.resetAction(running = false, newStartOnlyMedia = true))
+        assertEquals(ResetAction.COLD_BOOT, machine.resetAction(running = false, withMedia = emptySet()))
+        assertEquals(ResetAction.COLD_BOOT, machine.resetAction(running = false, withMedia = setOf(D1, HD)))
     }
 
     @Test
     fun resetOfAFloppyGameIsAWarmReset() = runBlocking {
         machine.start(withD1())
-        assertEquals(ResetAction.WARM_RESET, machine.resetAction(running = true, newStartOnlyMedia = false))
+        assertEquals(ResetAction.WARM_RESET, machine.resetAction(running = true, withMedia = setOf(D1)))
+        assertEquals(ResetAction.WARM_RESET, machine.resetAction(running = true, withMedia = setOf(D1, D2)))
     }
 
     @Test
     fun resetWithNewStartOnlyMediaRestarts() = runBlocking {
         machine.start(withD1())
-        assertEquals(ResetAction.RESTART, machine.resetAction(running = true, newStartOnlyMedia = true))
+        assertEquals(ResetAction.RESTART, machine.resetAction(running = true, withMedia = setOf(D1, HD)))
     }
 
     @Test
-    fun theMachineKeepsTheSlotsItStartedWith() = runBlocking {
+    fun aHardDiskTheMachineStartedWithNeedsNoRestart() = runBlocking {
         machine.start(withD1(hd = "total replay.hdv"))
-        assertEquals(setOf(D1, HD), machine.startedWith)
+        assertEquals(ResetAction.WARM_RESET, machine.resetAction(running = true, withMedia = setOf(D1, HD)))
         machine.start(withD1())
-        assertEquals(setOf(D1), machine.startedWith)
+        assertEquals(ResetAction.RESTART, machine.resetAction(running = true, withMedia = setOf(D1, HD)))
     }
 
     /** Two engines as the Apple has them: one for the IIgs whose reset doesn't start the disks, like KEGS. */
@@ -195,10 +196,10 @@ class MachineControllerTest {
     fun resetOfAIigsRestarts() = runBlocking {
         switched.start(withD1(model = AppleModel.IIGS))
         assertFalse(switched.resetStartsDisks)
-        assertEquals(ResetAction.RESTART, switched.resetAction(running = true, newStartOnlyMedia = false))
+        assertEquals(ResetAction.RESTART, switched.resetAction(running = true, withMedia = setOf(D1)))
         switched.start(withD1())
         assertTrue(switched.resetStartsDisks)
-        assertEquals(ResetAction.WARM_RESET, switched.resetAction(running = true, newStartOnlyMedia = false))
+        assertEquals(ResetAction.WARM_RESET, switched.resetAction(running = true, withMedia = setOf(D1)))
     }
 
     @Test
