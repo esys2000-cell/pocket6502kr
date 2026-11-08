@@ -139,27 +139,20 @@ class DiskOperations(
         if (drives.slot(drive).kind != MediaKind.FLOPPY) return
         if (!drives.setWriteProtected(drive, on)) return
         if (machine.alive) {
-            val result = machine.onControl {
-                val protect = capabilities.writeProtect ?: return@onControl null
-                val code = protect.set(drive, on)
-                code to protect.staysOnReason(code)
-            }
-            if (result == null) {
+            when (val result = machine.onControl { capabilities.writeProtect?.set(drive, on) }) {
                 // The drive keeps the setting; an engine with WRITE PROTECT takes it at start.
-                log.warn("write protect ${drives.slot(drive).label}: the running machine can't")
-                display.showWriteProtect(drive, on)
-                return
+                null -> log.warn("write protect ${drives.slot(drive).label}: the running machine can't")
+                WriteProtectResult.Set -> Unit
+                is WriteProtectResult.StaysOn -> {
+                    drives.setWriteProtected(drive, true)
+                    display.showWriteProtect(drive, true)
+                    // The OK dialog: it pauses the game until it's read.
+                    ui.report(result.reason)
+                    return
+                }
+                // The next drive-light poll shows what the drive really has.
+                is WriteProtectResult.Failed -> log.warn("write protect ${drives.slot(drive).label} failed (${result.code})")
             }
-            val (code, stays) = result
-            if (stays != null) {
-                drives.setWriteProtected(drive, true)
-                display.showWriteProtect(drive, true)
-                // The OK dialog: it pauses the game until it's read.
-                ui.report(stays)
-                return
-            }
-            // The next drive-light poll shows what the drive really has.
-            if (code != 0) log.warn("write protect ${drives.slot(drive).label} failed ($code)")
         }
         display.showWriteProtect(drive, on)
     }

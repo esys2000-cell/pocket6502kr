@@ -434,10 +434,7 @@ object KegsBridge : Engine {
         // WORDS: the 40/80-column text screen, as AppleWin gives it; flags 0 under graphics or super hi-res.
         textScreen = TextScreenPort { AppleTextScreen.decode(KegsNative.nativeReadTextScreen(), screenAreaFor(showBorder)) },
         mediaActivity = MediaActivity(::diskActivity),
-        writeProtect = object : WriteProtect {
-            override fun set(slot: SlotId, on: Boolean): Int = setWriteProtect(slot, on)
-            override fun staysOnReason(result: Int): String? = KegsWriteProtect.staysOnReason(result)
-        },
+        writeProtect = WriteProtect { slot, on -> KegsWriteProtect.result(setWriteProtect(slot, on)) },
         border = BorderPort(::setShowBorder),
         // KEGS's Mockingboard, when the Control Panel has slot 4 as Your Card.
         // The speaker volume (setVolume) scales the whole mix.

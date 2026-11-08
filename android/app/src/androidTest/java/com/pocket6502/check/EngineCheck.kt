@@ -3,6 +3,7 @@ package com.pocket6502.check
 import com.pocket6502.core.AppleModel
 import com.pocket6502.core.AppleSlots
 import com.pocket6502.core.SaveStateResult
+import com.pocket6502.core.WriteProtectResult
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -91,13 +92,13 @@ abstract class EngineCheck(private val model: AppleModel) {
         val blank = PromptDisk.write(File(machine.workDir, "blank.dsk"))
         assertEquals("insert D2: ${machine.onEngine { lastError() }}", 0, machine.onEngine { insert(AppleSlots.D2.id, blank.absolutePath) })
 
-        assertEquals("protect D2", 0, protect.set(AppleSlots.D2.id, true))
+        assertEquals("protect D2", WriteProtectResult.Set, protect.set(AppleSlots.D2.id, true))
         assertTrue("D2 shown protected", snapshot().isProtected(AppleSlots.D2.id))
-        assertEquals("unprotect D2", 0, protect.set(AppleSlots.D2.id, false))
+        assertEquals("unprotect D2", WriteProtectResult.Set, protect.set(AppleSlots.D2.id, false))
         assertFalse("D2 shown unprotected", snapshot().isProtected(AppleSlots.D2.id))
 
         assertEquals("eject D2", 0, machine.onEngine { eject(AppleSlots.D2.id) })
-        assertTrue("protecting an empty drive is refused", protect.set(AppleSlots.D2.id, true) < 0)
+        assertTrue("protecting an empty drive is refused", protect.set(AppleSlots.D2.id, true) is WriteProtectResult.Failed)
     }
 
     @Test

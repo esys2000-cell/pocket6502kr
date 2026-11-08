@@ -105,8 +105,7 @@ class DiskOperationsTest {
         startMachine()
         drives.insert(D1, "Game.2mg.zip")
         drives.setWriteProtected(D1, true)
-        engine.writeProtectResult = -6
-        engine.writeProtectStaysOn = "This disk is zipped."
+        engine.writeProtectResult = WriteProtectResult.StaysOn("This disk is zipped.")
         disks.setWriteProtect(D1, false)
         assertTrue(drives.isWriteProtected(D1))
         assertTrue(ui.current.diskActivity.isProtected(D1))

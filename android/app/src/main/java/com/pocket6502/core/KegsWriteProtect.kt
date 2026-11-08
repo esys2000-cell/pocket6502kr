@@ -4,8 +4,14 @@ package com.pocket6502.core
 object KegsWriteProtect {
     // One line break: MessageDialog shows each line as its own paragraph.
 
-    /** What the user is told for [result] ([WriteProtect.staysOnReason]); null for any other result. */
-    fun staysOnReason(result: Int): String? = when (result) {
+    /** [WriteProtect.set]'s result for the bridge's [code]. */
+    fun result(code: Int): WriteProtectResult = when (code) {
+        0 -> WriteProtectResult.Set
+        else -> staysOnReason(code)?.let(WriteProtectResult::StaysOn) ?: WriteProtectResult.Failed(code)
+    }
+
+    /** Why a disk stays protected, as the user is told; null when it's no such [code]. */
+    private fun staysOnReason(code: Int): String? = when (code) {
         // A .zip/.gz runs from an unpacked copy: writes would never reach the user's file.
         KegsBridge.PACKED_DISK ->
             "This disk is zipped. The IIgs emulator runs it using a temporary unzipped copy. " +

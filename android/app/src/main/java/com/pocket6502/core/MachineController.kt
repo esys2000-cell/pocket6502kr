@@ -193,11 +193,11 @@ class MachineController(
             // would undo a disk the file itself makes read-only.
             val protect = capabilities.writeProtect
             val unprotected = start.protectedSlots.mapNotNull { slot ->
-                val result = protect?.set(slot.id, true)
-                when {
-                    result == null -> "${slot.label} (this machine can't)"
-                    result < 0 -> "${slot.label} $result"
-                    else -> null
+                when (val result = protect?.set(slot.id, true)) {
+                    null -> "${slot.label} (this machine can't)"
+                    is WriteProtectResult.Failed -> "${slot.label} ${result.code}"
+                    // Staying on is what was asked.
+                    WriteProtectResult.Set, is WriteProtectResult.StaysOn -> null
                 }
             }
             if (unprotected.isNotEmpty()) messages += "Write protect failed: ${unprotected.joinToString()}"
