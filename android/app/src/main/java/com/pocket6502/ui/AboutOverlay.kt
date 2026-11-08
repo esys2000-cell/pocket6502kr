@@ -23,12 +23,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pocket6502.ui.theme.PocketTheme
 import com.pocket6502.ui.theme.phosphorClickable
-import com.pocket6502.BuildConfig
-import com.pocket6502.core.Pocket6502Constants
 
 @Composable
 fun AboutOverlay(onClose: () -> Unit) {
     val context = LocalContext.current
+    val config = LocalAppConfig.current
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -79,7 +78,7 @@ fun AboutOverlay(onClose: () -> Unit) {
                     .verticalScroll(rememberScrollState())
             ) {
                 Text(
-                    "POCKET6502 v${BuildConfig.VERSION_NAME}",
+                    "${config.appName} v${config.versionName}",
                     color = PocketTheme.colors.PhosphorBright,
                     fontSize = 14.sp,
                     fontFamily = PocketTheme.fontFamily,
@@ -107,7 +106,7 @@ fun AboutOverlay(onClose: () -> Unit) {
                         .phosphorClickable {
                             val intent = Intent(
                                 Intent.ACTION_VIEW,
-                                Uri.parse(Pocket6502Constants.HELP_URL)
+                                Uri.parse(config.helpUrl)
                             )
                             context.startActivity(intent)
                         }

@@ -24,6 +24,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import com.pocket6502.ui.LocalAppConfig
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -50,6 +51,7 @@ fun RomSetupOverlay(
     onClose: () -> Unit
 ) {
     val context = LocalContext.current
+    val helpUrl = LocalAppConfig.current.helpSection("rom-setup")
     fun modelIsReady(model: MachineModel): Boolean =
         catalog.readyFor(model, statuses, bundledRomsAvailable)
     fun isBuiltIn(status: RomStatus): Boolean = bundledRomsAvailable && status.spec.bundled
@@ -106,7 +108,7 @@ fun RomSetupOverlay(
                             .phosphorClickable {
                                 runCatching {
                                     context.startActivity(
-                                        Intent(Intent.ACTION_VIEW, Uri.parse(ROM_SETUP_HELP_URL))
+                                        Intent(Intent.ACTION_VIEW, Uri.parse(helpUrl))
                                     )
                                 }
                             }
@@ -281,9 +283,6 @@ private fun RomSetupButton(
             .padding(horizontal = 10.dp, vertical = 8.dp)
     )
 }
-
-private const val ROM_SETUP_HELP_URL =
-    "https://rainbowdev-studio.gitlab.io/pocket6502/help.html#rom-setup"
 
 private fun RomValidationState.displayLabel(): String = when (this) {
     RomValidationState.MISSING -> "MISSING"

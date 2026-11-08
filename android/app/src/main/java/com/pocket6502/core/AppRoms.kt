@@ -2,7 +2,6 @@ package com.pocket6502.core
 
 import android.content.Context
 import android.net.Uri
-import com.pocket6502.BuildConfig
 import com.pocket6502.core.settings.PreferencesManager
 import com.pocket6502.roms.RomCatalog
 import com.pocket6502.roms.RomRepository
@@ -25,9 +24,13 @@ interface RomFiles {
 }
 
 /** [RomSource] and [RomFiles] on [RomRepository] and the app's settings. */
-class AppRoms(context: Context, catalog: RomCatalog, private val prefs: PreferencesManager) : RomSource, RomFiles {
+class AppRoms(
+    context: Context,
+    catalog: RomCatalog,
+    private val prefs: PreferencesManager,
+    override val bundled: Boolean
+) : RomSource, RomFiles {
     private val repository = RomRepository(context, catalog)
-    override val bundled = BuildConfig.BUNDLED_ROMS
     override fun missingFor(model: MachineModel, withMedia: Set<SlotId>, choice: RomChoice?) =
         repository.missingFor(model, withMedia, choice)
     override fun statuses() = repository.statuses()

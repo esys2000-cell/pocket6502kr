@@ -131,7 +131,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     private val diskSlots = app.diskSlotManager
     private val hapticsStore = AppHapticsStore(prefs)
     private val buzzer: Buzzer = TouchHaptics(application)
-    private val appRoms = AppRoms(application, AppleRoms.catalog, prefs)
+    private val appRoms = AppRoms(application, AppleRoms.catalog, prefs, bundled = app.config.bundledRoms)
 
     /** The models the app runs: SYS → MODEL, and what stored model ids name. */
     val models: ModelCatalog = AppleModel.CATALOG

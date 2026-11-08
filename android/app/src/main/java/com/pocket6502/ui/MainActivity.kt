@@ -13,12 +13,14 @@ import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.pocket6502.Pocket6502Application
 import com.pocket6502.core.AppleModel
 import com.pocket6502.core.EmulatorViewModel
 import com.pocket6502.core.PauseReason
@@ -235,11 +237,14 @@ class MainActivity : ComponentActivity() {
             controller.systemBarsBehavior =
                 WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
+        val config = (application as Pocket6502Application).config
         setContent {
-            Pocket6502Theme {
-                // Hints are drawn over the whole screen, from one place.
-                HintHost(emulatorVm.hints) {
-                    EmulatorScreen(customProfilesViewModel)
+            CompositionLocalProvider(LocalAppConfig provides config) {
+                Pocket6502Theme {
+                    // Hints are drawn over the whole screen, from one place.
+                    HintHost(emulatorVm.hints) {
+                        EmulatorScreen(customProfilesViewModel)
+                    }
                 }
             }
         }

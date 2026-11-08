@@ -33,7 +33,7 @@ import com.pocket6502.core.ShaderSpec
 import com.pocket6502.disk.QuickSwapMenu
 import com.pocket6502.hints.HintTarget
 import com.pocket6502.hints.hintTarget
-import com.pocket6502.BuildConfig
+import com.pocket6502.ui.LocalAppConfig
 import com.pocket6502.ui.theme.PocketTheme
 
 enum class SystemMenuPage { ROOT, SPEED, AUDIO, MODEL }
@@ -542,7 +542,7 @@ private fun SystemMenuContent(
                 value = emuState.model.label,
                 opensPage = true
             ) { onPageChange(SystemMenuPage.MODEL) }
-            if (!BuildConfig.BUNDLED_ROMS) {
+            if (!LocalAppConfig.current.bundledRoms) {
                 CommandMenuItem(
                     label = "ROMS",
                     value = "USER SUPPLIED",
