@@ -72,7 +72,7 @@ class CustomProfileSamplesTest {
 
     @Test
     fun v1ExportImports() {
-        val (family, profile) = CustomInputProfileStore.parseExport(sample("export-v1.json"), AppleModel.KEYBOARDS)
+        val (family, profile) = CustomInputProfileStore.parseExport(sample("export-v1.json"), AppleModel.CATALOG.keyboards)
 
         assertEquals(AppleKeyboardFamily.APPLE_IIE, family)
         assertEquals("Sample v1 export", profile.name)

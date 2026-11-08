@@ -72,7 +72,7 @@ class TourDriver(val shotsDir: File) {
         close()
         prefs.apply {
             // A IIgs scene's model doesn't carry into the next; BOOT picks the game's machine anyway.
-            modelId = AppleModel.DEFAULT.nativeId
+            setModel(AppleModel.DEFAULT)
             inputSelection = InputSelection.FIRST_LAUNCH.chooseSplit()
             fullKeyboardOpacityPercent = FullKeyboardOpacity.DEFAULT
             videoShaderId = "off"

@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.pocket6502.core.EmulatorUiState
 import com.pocket6502.core.HapticsUi
 import com.pocket6502.input.TouchHaptics
-import com.pocket6502.core.AppleModel
+import com.pocket6502.core.MachineModel
 import com.pocket6502.core.InputMode
 import com.pocket6502.core.MediaSlot
 import com.pocket6502.core.MachineSpeeds
@@ -45,6 +45,8 @@ fun EmulatorToolbar(
     emuState: EmulatorUiState,
     /** The drives with a light on the drive pill. */
     driveLights: List<MediaSlot>,
+    /** SYS → MODEL's models. */
+    models: List<MachineModel>,
     inputMode: InputMode,
     /** FULL with its keys hidden by the keyboard button. */
     fullKeyboardHidden: Boolean = false,
@@ -134,6 +136,7 @@ fun EmulatorToolbar(
                     SystemMenuContent(
                         page = systemMenuPage,
                         emuState = emuState,
+                        models = models,
                         onPageChange = { systemMenuPage = it },
                         onReset = { showSystemMenu = false; actions.system.onReset() },
                         onPowerOff = { showSystemMenu = false; actions.system.onPowerOff() },
@@ -511,6 +514,7 @@ internal const val MOCKINGBOARD_IIGS_WARNING =
 private fun SystemMenuContent(
     page: SystemMenuPage,
     emuState: EmulatorUiState,
+    models: List<MachineModel>,
     onPageChange: (SystemMenuPage) -> Unit,
     onReset: () -> Unit,
     onPowerOff: () -> Unit,
@@ -614,11 +618,11 @@ private fun SystemMenuContent(
         }
         SystemMenuPage.MODEL -> {
             CommandMenuItem("<  SYSTEM") { onPageChange(SystemMenuPage.ROOT) }
-            AppleModel.entries.forEach { model ->
+            models.forEach { model ->
                 CommandMenuItem(
                     label = model.label,
                     value = if (model == emuState.model) "ACTIVE" else ""
-                ) { onSelectModel(model.nativeId) }
+                ) { onSelectModel(model.storedId) }
             }
         }
     }

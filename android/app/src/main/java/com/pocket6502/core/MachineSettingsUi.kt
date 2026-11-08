@@ -20,7 +20,7 @@ class MachineSettingsUi(
      * Every change of model goes through here.
      */
     fun useModel(model: MachineModel) {
-        store.modelId = model.storedId
+        store.setModel(model)
         store.setLastModel(model)
         settings.rejectedSpeedPresets(model).takeIf { it.isNotEmpty() }?.let { rejected ->
             log.warn(

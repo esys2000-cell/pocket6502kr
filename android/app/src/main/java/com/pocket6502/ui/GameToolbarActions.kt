@@ -56,7 +56,7 @@ internal fun gameToolbarActions(
             onShowAudio = emulator::readSoundCard,
             onSelectModel = { modelId ->
                 releaseHeld()
-                emulator.selectAppleModel(modelId)
+                emulator.selectModel(modelId)
             },
             onShowRoms = { emulator.showRomSetup() }
         ),

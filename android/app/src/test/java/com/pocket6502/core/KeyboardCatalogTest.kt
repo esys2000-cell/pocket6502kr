@@ -7,7 +7,7 @@ import org.junit.Assert.assertSame
 import org.junit.Test
 
 class KeyboardCatalogTest {
-    private val apple = AppleModel.KEYBOARDS
+    private val apple = AppleModel.CATALOG.keyboards
 
     @Test
     fun theTabsAreTheModelsKeyboardsInModelOrder() {

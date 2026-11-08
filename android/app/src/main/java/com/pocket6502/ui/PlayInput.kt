@@ -14,7 +14,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import com.pocket6502.core.AppleModel
 import com.pocket6502.core.EmulatorViewModel
 import com.pocket6502.core.InputMode
 import com.pocket6502.core.InputSelection
@@ -160,13 +159,13 @@ class PlayInput internal constructor(
      * back for the right keyboard.
      */
     fun restore(bookmark: GameBookmark) {
-        val restoredModel = bookmark.appleModelId?.let { AppleModel.fromNativeIdOrDefault(it) }
+        val restoredModel = bookmark.appleModelId?.let(emulator.models::byStoredIdOrDefault)
         val family = emulatorFamily()
         val restoredFamily = restoredModel?.keyboard ?: family
         // Only when the family really changes: left set without a change, it
         // would wrongly skip the next real reset.
         restoringOtherFamily = restoredFamily != family
-        restoredModel?.let { emulator.setAppleModelForRestore(it.nativeId) }
+        restoredModel?.let(emulator::setModelForRestore)
         val restored = selection.restored(bookmark.inputMode, bookmark.fullReturnMode)
         // A profile in use, or to go back to from a pulled-down keyboard: bring it back.
         if (restored.usesProfile && bookmark.profileId != null) {

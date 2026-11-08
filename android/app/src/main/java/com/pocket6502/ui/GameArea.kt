@@ -178,6 +178,7 @@ internal fun GameArea(
                             EmulatorToolbar(
                                 emuState = emuState,
                                 driveLights = emulator.driveLights,
+                                models = emulator.models.all,
                                 inputMode = inputMode,
                                 fullKeyboardHidden = input.keysHidden,
                                 fullKeyboardReturns = input.pulledDown,
@@ -270,6 +271,7 @@ private fun GamePicture(
                 ContinuePanel(
                     session = session,
                     slots = emulator.slots,
+                    models = emulator.models,
                     onContinue = {
                         emulator.closeSessionOffer()
                         saveStates.requestLaunch(session)

@@ -51,7 +51,7 @@ class GameSavesTest {
         set(value) { ui.update { it.copy(sessionOnStart = value) } }
     private val saves by lazy { GameSaves(
         machine, boot, rig.disks, ui, display, list, SaveStateCapture(drives, files), SaveStateDisks(drives, files),
-        useModel = rig.useModel, sessionSetting = setting, io = Dispatchers.Unconfined
+        models = AppleModel.CATALOG, useModel = rig.useModel, sessionSetting = setting, io = Dispatchers.Unconfined
     ) }
     private val controls = SavedControls("p1", "TOUCHSCREEN", 1f)
 

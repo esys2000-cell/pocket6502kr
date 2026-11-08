@@ -50,7 +50,7 @@ class AppCheck {
     fun iieBootsFromResetAndTakesTheFullKeyboard() = with(app.tour) {
         CheckRoms.assume(AppleModel.IIE_ENHANCED)
         launch {
-            modelId = AppleModel.IIE_ENHANCED.nativeId
+            setModel(AppleModel.IIE_ENHANCED)
             inputSelection = InputSelection.FIRST_LAUNCH.chooseFull()
         }
         bootPromptDisk()
@@ -256,7 +256,7 @@ class AppCheck {
     /** The IIe Enhanced at BASIC's prompt, on the split keyboard. */
     private fun TourDriver.startIIe() {
         CheckRoms.assume(AppleModel.IIE_ENHANCED)
-        launch { modelId = AppleModel.IIE_ENHANCED.nativeId }
+        launch { setModel(AppleModel.IIE_ENHANCED) }
         bootPromptDisk()
     }
 

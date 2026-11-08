@@ -22,7 +22,8 @@ class MachineSettingsUiTest {
         override var soundCardVolumePercent = 50
         override var videoModeIndex = 0
         override var showBorder = true
-        override var modelId = AppleModel.DEFAULT.nativeId
+        override var modelId: Int? = null
+        override fun setModel(model: MachineModel) { modelId = model.storedId }
         /** The models kept as their group's last used, in order. */
         val keptModels = mutableListOf<MachineModel>()
         override fun lastModelId(group: ModelGroup): Int? = keptModels.lastOrNull { it.group == group }?.storedId

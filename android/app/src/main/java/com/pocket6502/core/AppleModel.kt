@@ -58,16 +58,16 @@ enum class AppleModel(
 
         val DEFAULT = IIE_ENHANCED
 
-        /** The keyboards of SYS > MODEL's models: the PROFILES tabs. */
-        val KEYBOARDS = KeyboardCatalog(entries)
+        /** SYS → MODEL's models, and their keyboards (the PROFILES tabs). */
+        val CATALOG = ModelCatalog(entries, DEFAULT)
 
         /**
          * The II / IIe in use or last used: [kept] (the group's kept model), else
          * [current] if it's a II / IIe (before one was kept), else [DEFAULT].
          */
-        fun appleII(kept: Int?, current: Int): AppleModel =
+        fun appleII(kept: Int?, current: Int?): AppleModel =
             kept?.let(::fromNativeId)?.takeIf { it.isAppleII }
-                ?: fromNativeId(current)?.takeIf { it.isAppleII }
+                ?: current?.let(::fromNativeId)?.takeIf { it.isAppleII }
                 ?: DEFAULT
 
         /**
@@ -77,7 +77,7 @@ enum class AppleModel(
          * the IIgs is the current machine: the IIgs runs most Apple II games,
          * but too fast at its stock 2.8 MHz, and without save states.
          */
-        fun lastModels(kept: Int?, current: Int): LastModels = LastModels(
+        fun lastModels(kept: Int?, current: Int?): LastModels = LastModels(
             gamesGroup = APPLE_II_GROUP,
             byGroup = mapOf(APPLE_II_GROUP to appleII(kept, current), IIGS_GROUP to IIGS)
         )

@@ -48,8 +48,10 @@ class GameSaves(
     private val list: SaveList,
     private val capture: SaveStateCapture,
     private val stateDisks: SaveStateDisks,
+    /** What a save's model id names. */
+    private val models: ModelCatalog,
     /** Makes a model the current one (kept, with its speeds). */
-    private val useModel: (AppleModel) -> Unit,
+    private val useModel: (MachineModel) -> Unit,
     /** Where GAME → AUTOSAVE SESSION is kept. */
     private val sessionSetting: SessionSetting,
     private val io: CoroutineDispatcher = Dispatchers.IO
@@ -98,7 +100,7 @@ class GameSaves(
             return
         }
 
-        bookmark.appleModelId?.let { modelId -> useModel(AppleModel.fromNativeIdOrDefault(modelId)) }
+        bookmark.appleModelId?.let { modelId -> useModel(models.byStoredIdOrDefault(modelId)) }
         // A speed the model doesn't offer (a bookmark from another machine) keeps the model's own.
         val bookmarkSpeed = bookmark.speedPercent?.takeIf { it in ui.current.speedPresets }
         val statePath = bookmark.saveStatePath

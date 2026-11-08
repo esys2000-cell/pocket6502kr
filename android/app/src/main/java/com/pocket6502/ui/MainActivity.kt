@@ -33,7 +33,7 @@ import com.pocket6502.ui.theme.Pocket6502Theme
  */
 class MainActivity : ComponentActivity() {
     private val customProfilesViewModel: CustomProfilesViewModel by viewModels {
-        CustomProfilesViewModel.factory(applicationContext, AppleModel.KEYBOARDS, AppleModel.DEFAULT.keyboard)
+        CustomProfilesViewModel.factory(applicationContext, AppleModel.CATALOG.keyboards, AppleModel.CATALOG.default.keyboard)
     }
     private val emulatorVm: EmulatorViewModel by viewModels()
     var incomingProfileUri by mutableStateOf<Uri?>(null)

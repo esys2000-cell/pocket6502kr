@@ -136,6 +136,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     private val buzzer: Buzzer = TouchHaptics(application)
     private val appRoms = AppRoms(application, AppleRoms.catalog, prefs)
 
+    /** The models the app runs: SYS → MODEL, and what stored model ids name. */
+    val models: ModelCatalog = AppleModel.CATALOG
+
     /** The native emulator: AppleWin or KEGS, whichever runs the machine started last ([AppleEngines]). */
     private val engine: Engine = AppleEngines.switch()
 
@@ -145,7 +148,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             audioMuted = prefs.audioMuted,
             speakerVolumePercent = prefs.speakerVolumePercent,
             soundCard = SoundCardUi(volumePercent = prefs.soundCardVolumePercent),
-            model = AppleModel.fromNativeIdOrDefault(prefs.modelId),
+            model = models.byStoredIdOrDefault(prefs.modelId),
             lastModels = AppleModel.lastModels(prefs.lastModelId(AppleModel.APPLE_II_GROUP), prefs.modelId),
             videoMode = VideoMode.fromIndexOrDefault(prefs.videoModeIndex),
             showBorder = prefs.showBorder,
@@ -430,6 +433,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         list = AppSaveList(bookmarkManager),
         capture = SaveStateCapture(drives, saveFiles),
         stateDisks = SaveStateDisks(drives, saveFiles),
+        models = models,
         useModel = machineSettings::useModel,
         sessionSetting = object : SessionSetting {
             override var mode by prefs::sessionOnStart
@@ -578,15 +582,15 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     // --- Settings (see [machineSettings]) ---
 
-    fun setAppleModelForRestore(modelId: Int) = machineSettings.useModel(AppleModel.fromNativeIdOrDefault(modelId))
+    fun setModelForRestore(model: MachineModel) = machineSettings.useModel(model)
 
-    fun selectAppleModel(modelId: Int) {
+    fun selectModel(modelId: Int) {
         // Taps queue up in order; only the latest pick is applied, so a quick
         // A -> B -> A ends on A with at most one reboot per applied switch.
         requestedModelId = modelId
         launchMachineOp {
             if (requestedModelId != modelId) return@launchMachineOp
-            ui.report(boot.chooseModel(AppleModel.fromNativeIdOrDefault(modelId)))
+            ui.report(boot.chooseModel(models.byStoredIdOrDefault(modelId)))
         }
     }
 

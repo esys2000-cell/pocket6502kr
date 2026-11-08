@@ -25,7 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.pocket6502.core.AppleModel
+import com.pocket6502.core.ModelCatalog
 import com.pocket6502.core.MediaSlot
 import com.pocket6502.disk.GameBookmark
 import com.pocket6502.ui.theme.Pocket6502Colors
@@ -46,12 +46,14 @@ fun ContinuePanel(
     session: GameBookmark,
     /** The machine's slots, for the drive lines' labels. */
     slots: List<MediaSlot>,
+    /** What the session's model id names. */
+    models: ModelCatalog,
     onContinue: () -> Unit,
     onHide: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val savedAt = Date(session.createdAt ?: session.lastPlayed)
-    val model = session.appleModelId?.let { AppleModel.fromNativeId(it) }
+    val model = session.appleModelId?.let(models::byStoredId)
     val shape = RoundedCornerShape(8.dp)
     Box(
         modifier = modifier

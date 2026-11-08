@@ -239,7 +239,7 @@ class CustomProfilesViewModelTest {
 
     private fun viewModel(repository: FakeRepository) = CustomProfilesViewModel(
         repository = repository,
-        keyboards = AppleModel.KEYBOARDS,
+        keyboards = AppleModel.CATALOG.keyboards,
         startKeyboard = AppleKeyboardFamily.APPLE_IIE,
         ioDispatcher = Dispatchers.Unconfined,
         scopeOverride = CoroutineScope(Dispatchers.Unconfined)

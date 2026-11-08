@@ -39,7 +39,7 @@ class BuiltInProfilesTest {
     fun builtInFileMustUseTheBuiltInIdPrefix() {
         val json = CustomInputProfileStore.encodeExport(iie, game("not-builtin", "X")).toString()
 
-        val result = runCatching { BuiltInProfiles.parse(json, AppleModel.KEYBOARDS) }
+        val result = runCatching { BuiltInProfiles.parse(json, AppleModel.CATALOG.keyboards) }
 
         assertTrue(result.isFailure)
     }
@@ -86,7 +86,7 @@ class BuiltInProfilesTest {
     fun theGamepadBuiltInsHoldTheDefaultMap() {
         listOf("controller.json" to iie, "controller-ii.json" to ii, "controller-gs.json" to iigs).forEach { (name, family) ->
             val file = bundledFiles().first { it.name == name }
-            val (fileFamily, profile) = BuiltInProfiles.parse(file.readText(), AppleModel.KEYBOARDS)
+            val (fileFamily, profile) = BuiltInProfiles.parse(file.readText(), AppleModel.CATALOG.keyboards)
             assertEquals(name, family, fileFamily)
             assertEquals(name, "Gamepad", profile.name)
             assertEquals(name, ControllerMap.default(family), profile.controller)
@@ -97,7 +97,7 @@ class BuiltInProfilesTest {
 
     @Test
     fun everyShippedBuiltInIdStillExists() {
-        val ids = bundledFiles().map { BuiltInProfiles.parse(it.readText(), AppleModel.KEYBOARDS).second.id }.toSet()
+        val ids = bundledFiles().map { BuiltInProfiles.parse(it.readText(), AppleModel.CATALOG.keyboards).second.id }.toSet()
 
         val missing = shippedIds - ids
         assertTrue(
@@ -113,7 +113,7 @@ class BuiltInProfilesTest {
     fun bundledGameProfilesAreValid() {
         val files = bundledFiles()
         val parsed = files.sortedBy { it.name }.map { file ->
-            val (family, profile) = runCatching { BuiltInProfiles.parse(file.readText(), AppleModel.KEYBOARDS) }
+            val (family, profile) = runCatching { BuiltInProfiles.parse(file.readText(), AppleModel.CATALOG.keyboards) }
                 .getOrElse { throw AssertionError("${file.name}: ${it.message}", it) }
             // Checked against the file's own machine: an Apple II file can't
             // use keys the Apple II doesn't have (↑ ↓, TAB, DEL, CAPS...).

@@ -8,6 +8,7 @@ import com.pocket6502.core.IigsSystemDisk
 import com.pocket6502.core.InputSelection
 import com.pocket6502.core.MachineSettingsStore
 import com.pocket6502.core.MachineModel
+import com.pocket6502.core.ModelCatalog
 import com.pocket6502.core.AppleSpeeds
 import com.pocket6502.core.MachineSpeeds
 import com.pocket6502.core.ModelGroup
@@ -32,7 +33,7 @@ import com.pocket6502.words.WordListsStore
  *
  * | Setting | File | Key | Default |
  * |---|---|---|---|
- * | Apple model | input_system | apple_model | [AppleModel.DEFAULT] |
+ * | Apple model | input_system | apple_model | none: the catalog's default ([ModelCatalog.default]) |
  * | Last II / IIe model (what Apple II games start on, from the IIgs) | input_system | apple_ii_model ([AppleModel.APPLE_II_GROUP]) | the Apple model, if a II / IIe, else [AppleModel.DEFAULT] ([AppleModel.appleII]) |
  * | Video mode | input_system | video_mode | [VideoMode.DEFAULT] |
  * | Shader | input_system | video_shader | OFF |
@@ -124,9 +125,10 @@ class PreferencesManager(context: Context) : MachineSettingsStore, WordListsStor
 
     // --- Machine and video ---
 
-    override var modelId: Int
-        get() = inputPrefs.getInt(Keys.APPLE_MODEL, AppleModel.DEFAULT.nativeId)
-        set(value) = inputPrefs.save { putInt(Keys.APPLE_MODEL, value) }
+    override val modelId: Int?
+        get() = inputPrefs.getInt(Keys.APPLE_MODEL, -1).takeIf { it >= 0 }
+
+    override fun setModel(model: MachineModel) = inputPrefs.save { putInt(Keys.APPLE_MODEL, model.storedId) }
 
     /** Under the group's own key ([ModelGroup.settingKey]); the II / IIe group's is `apple_ii_model`. */
     override fun lastModelId(group: ModelGroup): Int? =

@@ -69,7 +69,7 @@ class CustomInputModelsTest {
                 AppleKeyboardFamily.APPLE_IIE,
                 profile
             ).toString(),
-            AppleModel.KEYBOARDS
+            AppleModel.CATALOG.keyboards
         )
 
         assertEquals(AppleKeyboardFamily.APPLE_IIE, family)
@@ -85,7 +85,7 @@ class CustomInputModelsTest {
         exported.put("keyboardFamily", "APPLE_IIC")
 
         val error = assertThrows(IllegalArgumentException::class.java) {
-            CustomInputProfileStore.parseExport(exported.toString(), AppleModel.KEYBOARDS)
+            CustomInputProfileStore.parseExport(exported.toString(), AppleModel.CATALOG.keyboards)
         }
         assertEquals("Unknown keyboard family APPLE_IIC", error.message)
     }
@@ -99,7 +99,7 @@ class CustomInputModelsTest {
         exported.put("format", "some-other-app")
 
         assertThrows(IllegalArgumentException::class.java) {
-            CustomInputProfileStore.parseExport(exported.toString(), AppleModel.KEYBOARDS)
+            CustomInputProfileStore.parseExport(exported.toString(), AppleModel.CATALOG.keyboards)
         }
     }
 
@@ -226,7 +226,7 @@ class CustomInputModelsTest {
         exported.remove("keyboardFamily")
 
         val error = assertThrows(IllegalArgumentException::class.java) {
-            CustomInputProfileStore.parseExport(exported.toString(), AppleModel.KEYBOARDS)
+            CustomInputProfileStore.parseExport(exported.toString(), AppleModel.CATALOG.keyboards)
         }
         assertEquals(CustomProfileVersions.NEWER_VERSION_MESSAGE, error.message)
     }
@@ -415,7 +415,7 @@ class CustomInputModelsTest {
 
             // An older app would ignore the settings, so it must refuse the file.
             assertEquals("lift=$lift slide=$slide", 2, exported.getJSONObject("profile").getInt("schemaVersion"))
-            val (_, imported) = CustomInputProfileStore.parseExport(exported.toString(), AppleModel.KEYBOARDS)
+            val (_, imported) = CustomInputProfileStore.parseExport(exported.toString(), AppleModel.CATALOG.keyboards)
             assertEquals(pad.settings, imported.controls.single().settings)
         }
     }
@@ -440,7 +440,7 @@ class CustomInputModelsTest {
 
         // An older app can't read the type, so it must say "please update" instead.
         assertEquals(3, exported.getJSONObject("profile").getInt("schemaVersion"))
-        val (_, imported) = CustomInputProfileStore.parseExport(exported.toString(), AppleModel.KEYBOARDS)
+        val (_, imported) = CustomInputProfileStore.parseExport(exported.toString(), AppleModel.CATALOG.keyboards)
         assertEquals(profile.controls, imported.controls)
     }
 

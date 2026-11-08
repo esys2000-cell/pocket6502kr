@@ -12,8 +12,9 @@ interface MachineSettingsStore {
     var videoModeIndex: Int
     /** VIEW → BORDER: the border shown (true, the default) or hidden, on a model with one. */
     var showBorder: Boolean
-    /** The machine last chosen ([MachineModel.storedId]). */
-    var modelId: Int
+    /** The machine last chosen ([MachineModel.storedId]); null before one was. */
+    val modelId: Int?
+    fun setModel(model: MachineModel)
     /** [group]'s model last used ([MachineModel.storedId]); null before one was kept. */
     fun lastModelId(group: ModelGroup): Int?
     /** Keeps [model] as its group's last used (a group of one keeps nothing). */

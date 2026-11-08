@@ -20,7 +20,8 @@ class MachineSettingsTest {
         override var soundCardVolumePercent = 50
         override var videoModeIndex = 0
         override var showBorder = true
-        override var modelId = AppleModel.DEFAULT.nativeId
+        override var modelId: Int? = null
+        override fun setModel(model: MachineModel) { modelId = model.storedId }
         override fun lastModelId(group: ModelGroup): Int? = null
         override fun setLastModel(model: MachineModel) = Unit
         override var videoShaderId = ShaderCatalog.OFF.id
