@@ -27,5 +27,7 @@ class MachineFamily(
     val games: GameRules,
     val programs: ProgramReader,
     /** The library's stored snapshots, with the family's own upgrades. */
-    val librarySnapshots: SnapshotCodec
+    val librarySnapshots: SnapshotCodec,
+    /** Its own owners for a screen, built on the shared ones ([FamilyWiring]). */
+    val createOwners: (FamilyWiring) -> FamilyOwners
 )

@@ -2,7 +2,6 @@ package com.pocket6502
 
 import android.content.Context
 import com.pocket6502.core.AppConfig
-import com.pocket6502.core.AppleFamily
 
 /** Pocket6502: the Apple II family, and the only reader of its BuildConfig. */
 class Pocket6502Application : PocketApplication() {

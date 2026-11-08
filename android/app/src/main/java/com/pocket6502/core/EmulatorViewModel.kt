@@ -13,7 +13,6 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.pocket6502.PocketApplication
 import com.pocket6502.disk.AppDrives
-import com.pocket6502.ui.AppleScreens
 import com.pocket6502.ui.FamilyScreens
 import com.pocket6502.disk.DiskSnapshots
 import com.pocket6502.disk.DocumentDiskFolder
@@ -175,11 +174,6 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     /** The drives with a light on the drive pill. */
     val driveLights: List<MediaSlot> get() = drives.slots.filter { it.hasLight }
 
-    /** The IIgs System disk, and putting it in D1 when a IIgs game needs it. */
-    private val systemDisk = IigsSystemDiskStarter(
-        drives, AppSystemDiskStore(application, prefs), AppLog.android("IigsSystemDisk")
-    )
-
     /** What the drive bar shows between drive-light polls (see [DriveDisplay]). */
     private val driveDisplay = DriveDisplay(drives, ui, running = { nativeAlive })
 
@@ -216,7 +210,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         override var seen by prefs::hintsSeen
     })
 
-    // --- IIgs mouse (touchpads, IigsTouchpad; mouse buttons; a real mouse, CapturedMouse) ---
+    // --- The machine's mouse (touchpads, mouse buttons; a real mouse, CapturedMouse) ---
 
     /** Move / button. Presses only while game input is on; a release always goes through. */
     private fun mouseMove(dx: Int, dy: Int, held: MouseButtons) {
@@ -297,8 +291,10 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         log = AppLog.android("MachinePolls")
     )
 
-    /** What the user sees of the System disk; a game waiting for it starts again from the drives. */
-    private val systemDiskScreen = SystemDiskScreen(ui, systemDisk, machine) { boot.bootFromDrives() }
+    /** The family's own owners: its start steps and its parts of the screens. */
+    private val familyOwners = family.createOwners(
+        FamilyWiring(application, prefs, drives, ui, driveDisplay, machine, viewModelScope) { boot.bootFromDrives() }
+    )
 
     /** Boot, RESET, model switch, BOOT a game (see [MachineBoot]). */
     private val boot: MachineBoot = MachineBoot(
@@ -309,7 +305,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         display = driveDisplay,
         polls = polls,
         roms = roms,
-        startSteps = listOf(IigsSystemDiskStep(systemDisk, systemDiskScreen, ui, driveDisplay), AppleProgramStartStep(drives)),
+        startSteps = familyOwners.startSteps,
         useModel = machineSettings::useModel,
         capsLock = { keyInput.capsLockActive },
         onStarted = machineSettings::readSoundCard
@@ -372,8 +368,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     private fun launchMachineOp(block: suspend () -> Unit): Job =
         viewModelScope.launch { machine.exclusive { block() } }
 
-    /** The family's rows and dialogs in the shared screens: the IIgs System disk's. */
-    val familyScreens: FamilyScreens = AppleScreens(systemDiskScreen, machine, viewModelScope)
+    /** The family's rows and dialogs in the shared screens. */
+    val familyScreens: FamilyScreens get() = familyOwners.screens
 
     fun resetOrBoot() {
         val action = boot.resetAction()
