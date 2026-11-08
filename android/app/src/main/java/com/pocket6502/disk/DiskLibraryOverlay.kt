@@ -45,7 +45,6 @@ import com.pocket6502.hints.hintTarget
 import com.pocket6502.ui.components.blockTouchesBehind
 import com.pocket6502.ui.components.LockIcon
 import com.pocket6502.ui.theme.PocketTheme
-import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
 import com.pocket6502.AsimovFeature
 import com.pocket6502.core.SlotId
@@ -96,7 +95,7 @@ fun DiskLibrary(
     // whether the file is .DSK or .DO / .PO / .GZ.
     val badgeStyle = TextStyle(
         fontSize = 9.sp,
-        fontFamily = Pocket6502FontFamily,
+        fontFamily = PocketTheme.fontFamily,
         fontWeight = FontWeight.Bold
     )
     val badgeTextMeasurer = rememberTextMeasurer()
@@ -167,7 +166,7 @@ fun DiskLibrary(
                             text = choosingFor,
                             color = colors.PhosphorBright,
                             fontSize = 12.sp,
-                            fontFamily = Pocket6502FontFamily,
+                            fontFamily = PocketTheme.fontFamily,
                             fontWeight = FontWeight.Bold
                         )
                         Spacer(modifier = Modifier.height(12.dp))
@@ -177,7 +176,7 @@ fun DiskLibrary(
                             text = "DRIVES",
                             color = colors.PhosphorBright,
                             fontSize = 10.sp,
-                            fontFamily = Pocket6502FontFamily,
+                            fontFamily = PocketTheme.fontFamily,
                             fontWeight = FontWeight.Bold
                         )
                         // The target drive is for the plain list only. In the grid,
@@ -189,7 +188,7 @@ fun DiskLibrary(
                                 text = "TAP DRIVE TO SELECT TARGET",
                                 color = colors.PhosphorMuted,
                                 fontSize = 9.sp,
-                                fontFamily = Pocket6502FontFamily
+                                fontFamily = PocketTheme.fontFamily
                             )
                         }
                         Spacer(modifier = Modifier.height(8.dp))
@@ -219,7 +218,7 @@ fun DiskLibrary(
                         text = if (hasDiskFolder) "✓ Folder set" else "No folder set",
                         color = if (hasDiskFolder) colors.PhosphorMuted else colors.ErrorPanel,
                         fontSize = 11.sp,
-                        fontFamily = Pocket6502FontFamily
+                        fontFamily = PocketTheme.fontFamily
                     )
                     LibraryButton(
                         if (hasDiskFolder) "Change Folder" else "Set Folder",
@@ -261,7 +260,7 @@ fun DiskLibrary(
                         text = if (canGoBack) "← .. / LOCAL ($totalCount)" else "LOCAL ($totalCount)",
                         color = colors.PhosphorBright,
                         fontSize = 10.sp,
-                        fontFamily = Pocket6502FontFamily,
+                        fontFamily = PocketTheme.fontFamily,
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.weight(1f))
@@ -295,9 +294,9 @@ fun DiskLibrary(
                                         .padding(horizontal = 10.dp, vertical = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text("←", color = colors.PhosphorDim, fontSize = 14.sp, fontFamily = Pocket6502FontFamily, fontWeight = FontWeight.Bold)
+                                    Text("←", color = colors.PhosphorDim, fontSize = 14.sp, fontFamily = PocketTheme.fontFamily, fontWeight = FontWeight.Bold)
                                     Spacer(modifier = Modifier.width(10.dp))
-                                    Text("..", color = colors.PhosphorDim, fontSize = 13.sp, fontFamily = Pocket6502FontFamily)
+                                    Text("..", color = colors.PhosphorDim, fontSize = 13.sp, fontFamily = PocketTheme.fontFamily)
                                 }
                             }
                         }
@@ -318,7 +317,7 @@ fun DiskLibrary(
                                     text = folder.name,
                                     color = colors.PhosphorMuted,
                                     fontSize = 13.sp,
-                                    fontFamily = Pocket6502FontFamily,
+                                    fontFamily = PocketTheme.fontFamily,
                                     maxLines = 1,
                                     modifier = Modifier
                                         .weight(1f)
@@ -357,7 +356,7 @@ fun DiskLibrary(
                                     text = displayName,
                                     color = if (isCurrent) colors.Phosphor else colors.PhosphorBright,
                                     fontSize = 13.sp,
-                                    fontFamily = Pocket6502FontFamily,
+                                    fontFamily = PocketTheme.fontFamily,
                                     maxLines = 1,
                                     modifier = Modifier
                                         .weight(1f)
@@ -375,14 +374,14 @@ fun DiskLibrary(
                     }
                 } else if (hasDiskFolder) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("No disk images found", color = colors.PhosphorMuted, fontSize = 13.sp, fontFamily = Pocket6502FontFamily)
+                        Text("No disk images found", color = colors.PhosphorMuted, fontSize = 13.sp, fontFamily = PocketTheme.fontFamily)
                     }
                 } else {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("No disks yet", color = colors.PhosphorMuted, fontSize = 14.sp, fontFamily = Pocket6502FontFamily)
+                            Text("No disks yet", color = colors.PhosphorMuted, fontSize = 14.sp, fontFamily = PocketTheme.fontFamily)
                             Spacer(modifier = Modifier.height(8.dp))
-                            Text("Set a folder to get started", color = colors.PhosphorMuted, fontSize = 11.sp, fontFamily = Pocket6502FontFamily)
+                            Text("Set a folder to get started", color = colors.PhosphorMuted, fontSize = 11.sp, fontFamily = PocketTheme.fontFamily)
                         }
                     }
                 }
@@ -435,7 +434,7 @@ fun DriveStatusRow(
             text = label,
             color = if (isActive) PocketTheme.colors.Phosphor else PocketTheme.colors.PhosphorMuted,
             fontSize = 14.sp,
-            fontFamily = Pocket6502FontFamily,
+            fontFamily = PocketTheme.fontFamily,
             fontWeight = FontWeight.Bold
         )
         Spacer(modifier = Modifier.width(10.dp))
@@ -443,7 +442,7 @@ fun DriveStatusRow(
             text = diskName ?: emptyLabel,
             color = if (diskName != null) PocketTheme.colors.PhosphorBright else PocketTheme.colors.PhosphorMuted,
             fontSize = 12.sp,
-            fontFamily = Pocket6502FontFamily,
+            fontFamily = PocketTheme.fontFamily,
             maxLines = 1,
             modifier = Modifier
                 .weight(1f)
@@ -680,7 +679,7 @@ fun LibraryButton(label: String, onClick: () -> Unit) {
         text = label,
         color = PocketTheme.colors.PhosphorBright,
         fontSize = 11.sp,
-        fontFamily = Pocket6502FontFamily,
+        fontFamily = PocketTheme.fontFamily,
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(4.dp))

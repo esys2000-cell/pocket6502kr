@@ -34,7 +34,6 @@ import com.pocket6502.input.PasteText
 import com.pocket6502.input.PreparedPaste
 import com.pocket6502.ui.components.ConfirmDialog
 import com.pocket6502.ui.theme.PocketTheme
-import com.pocket6502.ui.theme.Pocket6502FontFamily
 
 /**
  * INPUT → PASTE: shows what the clipboard will type before anything is sent.
@@ -74,7 +73,7 @@ fun PasteDialog(
                         Text(
                             text = line.ifEmpty { " " },
                             color = PocketTheme.colors.Phosphor,
-                            fontFamily = Pocket6502FontFamily,
+                            fontFamily = PocketTheme.fontFamily,
                             fontSize = 12.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -84,7 +83,7 @@ fun PasteDialog(
                         Text(
                             text = "... ${prepared.lineCount - prepared.previewLines.size} MORE LINES",
                             color = PocketTheme.colors.PhosphorMuted,
-                            fontFamily = Pocket6502FontFamily,
+                            fontFamily = PocketTheme.fontFamily,
                             fontSize = 12.sp
                         )
                     }
@@ -123,7 +122,7 @@ fun PasteDialog(
                     Text(
                         text = if (uppercase) "[X] UPPERCASE" else "[ ] UPPERCASE",
                         color = PocketTheme.colors.PhosphorBright,
-                        fontFamily = Pocket6502FontFamily
+                        fontFamily = PocketTheme.fontFamily
                     )
                 }
             }
@@ -139,7 +138,7 @@ private fun PasteInfo(text: String, warning: Boolean = false) {
     Text(
         text = text,
         color = if (warning) PocketTheme.colors.Warning else PocketTheme.colors.Phosphor,
-        fontFamily = Pocket6502FontFamily,
+        fontFamily = PocketTheme.fontFamily,
         fontSize = 12.sp
     )
 }
@@ -159,7 +158,7 @@ fun PasteProgressBar(paste: PasteUi, onCancel: () -> Unit, modifier: Modifier = 
         Text(
             text = "PASTING ${paste.typed} / ${paste.total}  ·  TAP TO CANCEL",
             color = PocketTheme.colors.PhosphorBright,
-            fontFamily = Pocket6502FontFamily,
+            fontFamily = PocketTheme.fontFamily,
             fontSize = 12.sp
         )
     }

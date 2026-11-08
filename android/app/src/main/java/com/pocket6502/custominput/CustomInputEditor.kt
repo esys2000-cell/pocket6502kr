@@ -39,7 +39,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pocket6502.hints.HintCover
 import com.pocket6502.input.KeyboardLayout
-import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.PocketTheme
 import com.pocket6502.input.KeyActionRegistry
 import com.pocket6502.ui.components.ConfirmDialog
@@ -564,7 +563,7 @@ private fun DragPreview(text: String, position: Offset, radiusPx: Float) {
             text = text,
             color = Color.Black,
             fontWeight = FontWeight.Bold,
-            fontFamily = Pocket6502FontFamily,
+            fontFamily = PocketTheme.fontFamily,
             fontSize = 11.sp
         )
     }

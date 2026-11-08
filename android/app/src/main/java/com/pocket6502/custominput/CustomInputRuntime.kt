@@ -49,7 +49,6 @@ import com.pocket6502.input.TouchpadFeel
 import com.pocket6502.input.followTouchpad
 import com.pocket6502.input.rememberIigsTouchpad
 import com.pocket6502.ui.theme.PocketTheme
-import com.pocket6502.ui.theme.Pocket6502FontFamily
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -756,7 +755,7 @@ private fun RuntimePaddleButton(
             text = fireLabel(buttonIndex),
             color = if (pressed) colors.PhosphorBright else colors.Phosphor.copy(alpha = 0.82f),
             fontWeight = FontWeight.Bold,
-            fontFamily = Pocket6502FontFamily,
+            fontFamily = PocketTheme.fontFamily,
             fontSize = 10.sp,
             textAlign = TextAlign.Center
         )

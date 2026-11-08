@@ -19,7 +19,6 @@ import com.pocket6502.hints.HintTarget
 import com.pocket6502.hints.hintTarget
 import com.pocket6502.ui.components.Pocket6502Slider
 import com.pocket6502.ui.theme.PocketTheme
-import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
 import kotlin.math.roundToInt
 
@@ -140,7 +139,7 @@ fun FullKeyboardOverlay(
                                         color = PocketTheme.colors.PhosphorDim.copy(alpha = bgAlpha),
                                         fontSize = 9.sp,
                                         fontWeight = FontWeight.Bold,
-                                        fontFamily = Pocket6502FontFamily,
+                                        fontFamily = PocketTheme.fontFamily,
                                         modifier = Modifier.align(Alignment.TopCenter)
                                     )
                                     Text(
@@ -148,7 +147,7 @@ fun FullKeyboardOverlay(
                                         color = labelColor,
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.Bold,
-                                        fontFamily = Pocket6502FontFamily,
+                                        fontFamily = PocketTheme.fontFamily,
                                         modifier = Modifier
                                             .align(Alignment.BottomCenter)
                                             .padding(bottom = 2.dp)
@@ -160,7 +159,7 @@ fun FullKeyboardOverlay(
                                     color = labelColor,
                                     fontSize = if (cap.label.length > 2) 11.sp else 14.sp,
                                     fontWeight = FontWeight.Bold,
-                                    fontFamily = Pocket6502FontFamily
+                                    fontFamily = PocketTheme.fontFamily
                                 )
                             }
                         }
@@ -228,7 +227,7 @@ private fun CornerButton(
         text = text,
         color = PocketTheme.colors.PhosphorBright,
         fontSize = 13.sp,
-        fontFamily = Pocket6502FontFamily,
+        fontFamily = PocketTheme.fontFamily,
         fontWeight = FontWeight.Bold,
         modifier = modifier
             .clip(shape)
@@ -265,13 +264,13 @@ private fun OpacitySliderPanel(
                 "KEYBOARD OPACITY",
                 color = PocketTheme.colors.PhosphorMuted,
                 fontSize = 11.sp,
-                fontFamily = Pocket6502FontFamily
+                fontFamily = PocketTheme.fontFamily
             )
             Text(
                 "$percent%",
                 color = PocketTheme.colors.Phosphor,
                 fontSize = 14.sp,
-                fontFamily = Pocket6502FontFamily
+                fontFamily = PocketTheme.fontFamily
             )
         }
         Pocket6502Slider(
@@ -285,8 +284,8 @@ private fun OpacitySliderPanel(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text("${FullKeyboardOpacity.MIN}%", color = PocketTheme.colors.PhosphorMuted, fontSize = 10.sp, fontFamily = Pocket6502FontFamily)
-            Text("${FullKeyboardOpacity.MAX}%", color = PocketTheme.colors.PhosphorMuted, fontSize = 10.sp, fontFamily = Pocket6502FontFamily)
+            Text("${FullKeyboardOpacity.MIN}%", color = PocketTheme.colors.PhosphorMuted, fontSize = 10.sp, fontFamily = PocketTheme.fontFamily)
+            Text("${FullKeyboardOpacity.MAX}%", color = PocketTheme.colors.PhosphorMuted, fontSize = 10.sp, fontFamily = PocketTheme.fontFamily)
         }
     }
 }

@@ -52,7 +52,6 @@ import com.pocket6502.hints.HintTarget
 import com.pocket6502.hints.hintTarget
 import com.pocket6502.ui.components.CommandMenuItem
 import com.pocket6502.ui.theme.PocketTheme
-import com.pocket6502.ui.theme.Pocket6502FontFamily
 
 /** How far the start of a line too long for the bar fades out. */
 private val LINE_FADE = 28.dp
@@ -233,7 +232,7 @@ private fun BarWords(words: WordsInput, onHaptic: () -> Unit) {
  */
 @Composable
 private fun LineEnd(text: AnnotatedString, modifier: Modifier) {
-    val style = TextStyle(fontFamily = Pocket6502FontFamily, fontSize = 13.sp)
+    val style = TextStyle(fontFamily = PocketTheme.fontFamily, fontSize = 13.sp)
     val measurer = rememberTextMeasurer()
     BoxWithConstraints(modifier.clipToBounds()) {
         val overflows = measurer.measure(text, style, softWrap = false, maxLines = 1).size.width >

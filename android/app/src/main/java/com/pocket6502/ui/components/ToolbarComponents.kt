@@ -33,7 +33,6 @@ import com.pocket6502.core.MediaSlot
 import com.pocket6502.core.Pocket6502Constants
 import com.pocket6502.core.SlotId
 import com.pocket6502.ui.theme.PocketTheme
-import com.pocket6502.ui.theme.Pocket6502FontFamily
 
 /** Width of a toolbar menu row: label on the left, value on the right. */
 private val MENU_ITEM_WIDTH = 220.dp
@@ -67,7 +66,7 @@ fun CommandMenuItem(
                 Text(
                     text = label,
                     color = if (enabled) PocketTheme.colors.PhosphorBright else PocketTheme.colors.PhosphorMuted,
-                    fontFamily = Pocket6502FontFamily,
+                    fontFamily = PocketTheme.fontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp,
                     maxLines = 1,
@@ -83,7 +82,7 @@ fun CommandMenuItem(
                         Text(
                             text = value,
                             color = valueColor,
-                            fontFamily = Pocket6502FontFamily,
+                            fontFamily = PocketTheme.fontFamily,
                             fontSize = 11.sp,
                             maxLines = 1,
                             modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE)
@@ -94,7 +93,7 @@ fun CommandMenuItem(
                     Text(
                         text = ">",
                         color = valueColor,
-                        fontFamily = Pocket6502FontFamily,
+                        fontFamily = PocketTheme.fontFamily,
                         fontSize = 11.sp,
                         modifier = Modifier.padding(start = 8.dp)
                     )
@@ -122,7 +121,7 @@ fun QuickSwapDiskItem(name: String, inDrive: Boolean, onClick: () -> Unit) {
                 Text(
                     text = name,
                     color = if (inDrive) PocketTheme.colors.Phosphor else PocketTheme.colors.PhosphorBright,
-                    fontFamily = Pocket6502FontFamily,
+                    fontFamily = PocketTheme.fontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp,
                     maxLines = 1,
@@ -134,7 +133,7 @@ fun QuickSwapDiskItem(name: String, inDrive: Boolean, onClick: () -> Unit) {
                     Text(
                         text = "IN DRIVE",
                         color = PocketTheme.colors.PhosphorMuted,
-                        fontFamily = Pocket6502FontFamily,
+                        fontFamily = PocketTheme.fontFamily,
                         fontSize = 11.sp,
                         maxLines = 1,
                         modifier = Modifier.padding(start = 8.dp)
@@ -158,7 +157,7 @@ fun CommandMenuSectionHeader(label: String) {
         Text(
             text = label,
             color = PocketTheme.colors.PhosphorMuted,
-            fontFamily = Pocket6502FontFamily,
+            fontFamily = PocketTheme.fontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 10.sp,
             modifier = Modifier.padding(
@@ -194,7 +193,7 @@ fun CommandMenuSlider(
             Text(
                 text = label,
                 color = if (enabled) PocketTheme.colors.PhosphorBright else PocketTheme.colors.PhosphorMuted,
-                fontFamily = Pocket6502FontFamily,
+                fontFamily = PocketTheme.fontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 13.sp,
                 modifier = Modifier.weight(1f)
@@ -202,7 +201,7 @@ fun CommandMenuSlider(
             Text(
                 text = if (unit == "%") "$value%" else "$value $unit",
                 color = if (enabled) PocketTheme.colors.Phosphor else PocketTheme.colors.PhosphorMuted,
-                fontFamily = Pocket6502FontFamily,
+                fontFamily = PocketTheme.fontFamily,
                 fontSize = 11.sp
             )
         }
@@ -224,7 +223,7 @@ fun CommandMenuNote(text: String) {
     Text(
         text = text,
         color = PocketTheme.colors.PhosphorMuted,
-        fontFamily = Pocket6502FontFamily,
+        fontFamily = PocketTheme.fontFamily,
         fontSize = 10.sp,
         modifier = Modifier
             .width(Pocket6502Constants.MENU_WIDTH)
@@ -295,7 +294,7 @@ internal fun DiskActivityChip(
             } else {
                 colors.PhosphorMuted
             },
-            fontFamily = Pocket6502FontFamily,
+            fontFamily = PocketTheme.fontFamily,
             fontSize = 9.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
@@ -343,7 +342,7 @@ private fun DriveLight(label: String, color: Color, writeProtected: Boolean, onT
         Text(
             text = label,
             color = textColor,
-            fontFamily = Pocket6502FontFamily,
+            fontFamily = PocketTheme.fontFamily,
             fontSize = 9.sp,
             fontWeight = FontWeight.Bold
         )
@@ -391,7 +390,7 @@ internal fun ToolbarBadge(label: String, contentDescription: String) {
         Text(
             text = label,
             color = PocketTheme.colors.Background,
-            fontFamily = Pocket6502FontFamily,
+            fontFamily = PocketTheme.fontFamily,
             fontSize = 9.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1
@@ -410,7 +409,7 @@ fun ToolbarCommandButton(
         Text(
             text = label,
             color = if (lit) PocketTheme.colors.PhosphorBright else PocketTheme.colors.Phosphor,
-            fontFamily = Pocket6502FontFamily,
+            fontFamily = PocketTheme.fontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 10.sp,
             lineHeight = 12.sp,

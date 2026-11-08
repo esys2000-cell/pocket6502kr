@@ -41,13 +41,13 @@ import com.pocket6502.ui.theme.phosphorClickable
 import android.graphics.BitmapFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pocket6502.ui.theme.PocketTheme
-import com.pocket6502.ui.theme.Pocket6502FontFamily
 import androidx.compose.ui.graphics.ImageBitmap
 
 /** The IIgs card's coloured top edge. */
@@ -105,7 +105,7 @@ fun GameCard(
             Text(
                 text = title,
                 color = PocketTheme.colors.Phosphor,
-                fontFamily = Pocket6502FontFamily,
+                fontFamily = PocketTheme.fontFamily,
                 fontSize = 12.sp,
                 lineHeight = 14.sp,
                 // Always two lines tall, so every card is the same height.
@@ -124,7 +124,7 @@ fun GameCard(
             Text(
                 text = info,
                 color = PocketTheme.colors.PhosphorMuted,
-                fontFamily = Pocket6502FontFamily,
+                fontFamily = PocketTheme.fontFamily,
                 fontSize = 9.sp,
                 lineHeight = 11.sp,
                 minLines = 1,
@@ -176,7 +176,7 @@ fun Cover(game: LibraryGame, picture: java.io.File?, pictureStamp: Long) {
         Text(
             text = name.uppercase(),
             color = fg,
-            fontFamily = Pocket6502FontFamily,
+            fontFamily = PocketTheme.fontFamily,
             fontSize = if (name.length > 24) 11.sp else 14.sp,
             lineHeight = if (name.length > 24) 13.sp else 17.sp,
             textAlign = TextAlign.Center,
@@ -186,9 +186,9 @@ fun Cover(game: LibraryGame, picture: java.io.File?, pictureStamp: Long) {
     }
 }
 
-/** A badge's text: measured by [BadgeStrip] with the same style it's drawn in. */
-private val BadgeTextStyle = TextStyle(
-    fontFamily = Pocket6502FontFamily,
+/** A badge's text in [font]: measured by [BadgeStrip] with the same style it's drawn in. */
+private fun badgeTextStyle(font: FontFamily) = TextStyle(
+    fontFamily = font,
     fontWeight = FontWeight.Bold,
     fontSize = 9.sp,
     lineHeight = 10.sp
@@ -209,6 +209,7 @@ private val STRIP_HEIGHT = 20.dp
 private fun BadgeStrip(lengths: List<CardBadges>) {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
+    val style = badgeTextStyle(PocketTheme.fontFamily)
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
@@ -218,14 +219,14 @@ private fun BadgeStrip(lengths: List<CardBadges>) {
         contentAlignment = Alignment.CenterStart
     ) {
         val room = constraints.maxWidth
-        val badges = remember(lengths, room, density) {
+        val badges = remember(lengths, room, density, style) {
             with(density) {
                 // The border only draws (no size of its own): the padding is what's added.
                 val chrome = 2 * BADGE_PADDING.roundToPx()
                 val gap = BADGE_GAP.roundToPx()
                 // Each badge, and a gap between each two (as the Row below lays them out).
                 lengths.longestThatFits(room) { set ->
-                    set.labels.sumOf { measurer.measure(it, BadgeTextStyle, maxLines = 1).size.width + chrome } +
+                    set.labels.sumOf { measurer.measure(it, style, maxLines = 1).size.width + chrome } +
                         gap * (set.labels.size - 1).coerceAtLeast(0)
                 }
             }
@@ -250,7 +251,7 @@ private fun Badge(text: String, color: Color, modifier: Modifier = Modifier) {
     Text(
         text = text,
         color = color,
-        style = BadgeTextStyle,
+        style = badgeTextStyle(PocketTheme.fontFamily),
         maxLines = 1,
         modifier = modifier
             .clip(RoundedCornerShape(4.dp))
@@ -284,7 +285,7 @@ fun FolderCard(name: String, onClick: () -> Unit) {
             Text(
                 text = name,
                 color = PocketTheme.colors.Amber,
-                fontFamily = Pocket6502FontFamily,
+                fontFamily = PocketTheme.fontFamily,
                 fontSize = 12.sp,
                 lineHeight = 14.sp,
                 minLines = 2,
@@ -294,7 +295,7 @@ fun FolderCard(name: String, onClick: () -> Unit) {
             Text(
                 text = "Folder",
                 color = PocketTheme.colors.PhosphorMuted,
-                fontFamily = Pocket6502FontFamily,
+                fontFamily = PocketTheme.fontFamily,
                 fontSize = 9.sp,
                 lineHeight = 11.sp,
                 maxLines = 1,

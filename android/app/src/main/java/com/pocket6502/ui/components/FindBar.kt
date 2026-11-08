@@ -35,7 +35,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pocket6502.core.FindState
 import com.pocket6502.ui.theme.PocketTheme
-import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
 
 /** Keeps a [FindState] across rotation in `rememberSaveable`. */
@@ -96,7 +95,7 @@ fun RowScope.FindBar(
             singleLine = true,
             textStyle = TextStyle(
                 color = PocketTheme.colors.PhosphorBright,
-                fontFamily = Pocket6502FontFamily,
+                fontFamily = PocketTheme.fontFamily,
                 fontSize = 12.sp
             ),
             cursorBrush = SolidColor(PocketTheme.colors.Phosphor),
@@ -121,7 +120,7 @@ fun RowScope.FindBar(
                         Text(
                             text = placeholder,
                             color = PocketTheme.colors.PhosphorDim,
-                            fontFamily = Pocket6502FontFamily,
+                            fontFamily = PocketTheme.fontFamily,
                             fontSize = 11.sp,
                             maxLines = 1
                         )
@@ -135,7 +134,7 @@ fun RowScope.FindBar(
             Text(
                 text = "$shown / $total",
                 color = PocketTheme.colors.PhosphorMuted,
-                fontFamily = Pocket6502FontFamily,
+                fontFamily = PocketTheme.fontFamily,
                 fontSize = 10.sp,
                 maxLines = 1,
                 softWrap = false
@@ -164,7 +163,7 @@ private fun FindButton(label: String, modifier: Modifier = Modifier, onClick: ()
         Text(
             text = label,
             color = PocketTheme.colors.Phosphor,
-            fontFamily = Pocket6502FontFamily,
+            fontFamily = PocketTheme.fontFamily,
             fontSize = 10.sp,
             maxLines = 1
         )

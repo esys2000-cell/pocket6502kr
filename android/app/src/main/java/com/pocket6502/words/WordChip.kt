@@ -34,7 +34,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import com.pocket6502.ui.theme.PocketTheme
-import com.pocket6502.ui.theme.Pocket6502FontFamily
 
 /** Drag a saved word at least this far (dp) and let go: it is forgotten. */
 private const val FLICK_DP = 36f
@@ -122,7 +121,7 @@ fun WordChip(
         Text(
             label,
             color = colors.PhosphorBright,
-            fontFamily = Pocket6502FontFamily,
+            fontFamily = PocketTheme.fontFamily,
             fontSize = fontSize,
             maxLines = 1,
             softWrap = false,

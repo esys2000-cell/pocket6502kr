@@ -10,7 +10,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import com.pocket6502.ui.components.ConfirmDialog
 import com.pocket6502.ui.theme.PocketTheme
-import com.pocket6502.ui.theme.Pocket6502FontFamily
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -254,7 +253,7 @@ internal fun ReplaceDiskFilesDialog(
             Text(
                 text = text,
                 color = PocketTheme.colors.PhosphorBright,
-                fontFamily = Pocket6502FontFamily,
+                fontFamily = PocketTheme.fontFamily,
                 modifier = Modifier
                     .heightIn(max = maxMessageHeight)
                     .verticalScroll(rememberScrollState())
@@ -317,7 +316,7 @@ internal fun BookmarkDiskDialog(
             Text(
                 text = paragraphs.joinToString("\n\n"),
                 color = PocketTheme.colors.PhosphorBright,
-                fontFamily = Pocket6502FontFamily,
+                fontFamily = PocketTheme.fontFamily,
                 modifier = Modifier
                     .heightIn(max = maxMessageHeight)
                     .verticalScroll(rememberScrollState())

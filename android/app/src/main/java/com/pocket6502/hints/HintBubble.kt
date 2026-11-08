@@ -17,7 +17,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pocket6502.ui.theme.PocketTheme
-import com.pocket6502.ui.theme.Pocket6502FontFamily
 
 /** The colour a hint is drawn in: amber for a warning, else phosphor green. */
 @Composable
@@ -38,7 +37,7 @@ internal fun HintBubble(spec: HintSpec, modifier: Modifier = Modifier) {
         Text(
             spec.title,
             color = spec.accent(),
-            fontFamily = Pocket6502FontFamily,
+            fontFamily = PocketTheme.fontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 13.sp
         )
@@ -46,7 +45,7 @@ internal fun HintBubble(spec: HintSpec, modifier: Modifier = Modifier) {
         Text(
             spec.text,
             color = PocketTheme.colors.PhosphorBright,
-            fontFamily = Pocket6502FontFamily,
+            fontFamily = PocketTheme.fontFamily,
             fontSize = 12.sp,
             lineHeight = 16.sp
         )
@@ -54,7 +53,7 @@ internal fun HintBubble(spec: HintSpec, modifier: Modifier = Modifier) {
         Text(
             "Tap anywhere to close · HELP → HINTS turns hints off",
             color = PocketTheme.colors.PhosphorMuted,
-            fontFamily = Pocket6502FontFamily,
+            fontFamily = PocketTheme.fontFamily,
             fontSize = 10.sp
         )
     }

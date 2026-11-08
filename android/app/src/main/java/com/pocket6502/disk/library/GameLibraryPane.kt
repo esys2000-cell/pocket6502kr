@@ -29,7 +29,6 @@ import com.pocket6502.ui.components.FindBar
 import com.pocket6502.ui.components.FindStateSaver
 import com.pocket6502.ui.components.rememberUniqueKeys
 import com.pocket6502.ui.theme.PocketTheme
-import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
 import kotlinx.coroutines.launch
 import com.pocket6502.disk.DriveContents
@@ -152,7 +151,7 @@ fun GameLibraryPane(
                         text = titleCountText(library.games.size),
                         color = PocketTheme.colors.PhosphorBright,
                         fontSize = 10.sp,
-                        fontFamily = Pocket6502FontFamily,
+                        fontFamily = PocketTheme.fontFamily,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         softWrap = false
@@ -232,7 +231,7 @@ fun GameLibraryPane(
                 if (library.status == GameLibrary.Status.READY && shown.isEmpty() && find.filtering) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         Text("No title matches \"${find.needle}\"", color = PocketTheme.colors.PhosphorMuted,
-                            fontFamily = Pocket6502FontFamily, fontSize = 12.sp, modifier = Modifier.padding(12.dp))
+                            fontFamily = PocketTheme.fontFamily, fontSize = 12.sp, modifier = Modifier.padding(12.dp))
                     }
                 }
             }
@@ -292,7 +291,7 @@ fun SmallButton(label: String, enabled: Boolean = true, active: Boolean = false,
                 enabled -> PocketTheme.colors.Phosphor
                 else -> PocketTheme.colors.PhosphorDim
             },
-            fontFamily = Pocket6502FontFamily,
+            fontFamily = PocketTheme.fontFamily,
             fontSize = 10.sp,
             fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
             maxLines = 1
@@ -316,7 +315,7 @@ fun CloseButton(onClick: () -> Unit) {
             text = "✕",
             color = PocketTheme.colors.ErrorDark,
             fontSize = 18.sp,
-            fontFamily = Pocket6502FontFamily,
+            fontFamily = PocketTheme.fontFamily,
             fontWeight = FontWeight.Bold,
             maxLines = 1
         )
@@ -334,12 +333,12 @@ private fun Banner(text: String, button: String?, onClick: () -> Unit, modifier:
             .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(text, color = PocketTheme.colors.Amber, fontFamily = Pocket6502FontFamily, fontSize = 11.sp, modifier = Modifier.weight(1f))
+        Text(text, color = PocketTheme.colors.Amber, fontFamily = PocketTheme.fontFamily, fontSize = 11.sp, modifier = Modifier.weight(1f))
         if (button != null) {
             Text(
                 text = button,
                 color = PocketTheme.colors.Background,
-                fontFamily = Pocket6502FontFamily,
+                fontFamily = PocketTheme.fontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 11.sp,
                 modifier = Modifier

@@ -19,7 +19,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.pocket6502.ui.theme.PocketTheme
-import com.pocket6502.ui.theme.Pocket6502FontFamily
 
 /**
  * Shows whichever custom-profile dialog [state] asks for (naming, deleting,
@@ -104,7 +103,7 @@ private fun ConfirmDiscardDialog(onKeepEditing: () -> Unit, onDiscard: () -> Uni
                 Text(
                     text = "Discard unsaved custom controls?",
                     color = Color.White,
-                    fontFamily = Pocket6502FontFamily,
+                    fontFamily = PocketTheme.fontFamily,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.height(14.dp))

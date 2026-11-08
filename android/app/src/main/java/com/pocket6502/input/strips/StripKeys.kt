@@ -44,7 +44,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pocket6502.ui.theme.PocketTheme
-import com.pocket6502.ui.theme.Pocket6502FontFamily
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -242,7 +241,7 @@ fun RowScope.KeyCell(
             BasicText(
                 text = label,
                 maxLines = 1,
-                style = TextStyle(color = text, fontFamily = Pocket6502FontFamily, textAlign = TextAlign.Center),
+                style = TextStyle(color = text, fontFamily = PocketTheme.fontFamily, textAlign = TextAlign.Center),
                 autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = if (big) 26.sp else 15.sp, stepSize = 1.sp),
                 modifier = Modifier.padding(4.dp)
             )

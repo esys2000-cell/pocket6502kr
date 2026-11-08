@@ -35,7 +35,6 @@ import com.pocket6502.ui.components.CommandMenuItem
 import com.pocket6502.ui.components.CommandMenuSectionHeader
 import com.pocket6502.ui.components.ConfirmDialog
 import com.pocket6502.ui.theme.PocketTheme
-import com.pocket6502.ui.theme.Pocket6502FontFamily
 
 /**
  * SELECT's PICK… menu: each rule ticks the saves it matches, replacing the
@@ -88,7 +87,7 @@ internal fun DeleteStatesDialog(
                     Text(
                         "Including AUTOSAVE SESSION: there'll be nothing to CONTINUE.",
                         color = PocketTheme.colors.Amber,
-                        fontFamily = Pocket6502FontFamily,
+                        fontFamily = PocketTheme.fontFamily,
                         fontSize = 11.sp
                     )
                 }
@@ -96,14 +95,14 @@ internal fun DeleteStatesDialog(
                     Text(
                         "$count × $game",
                         color = PocketTheme.colors.PhosphorBright,
-                        fontFamily = Pocket6502FontFamily,
+                        fontFamily = PocketTheme.fontFamily,
                         fontSize = 11.sp
                     )
                 }
                 Text(
                     "This can't be undone.",
                     color = PocketTheme.colors.PhosphorDim,
-                    fontFamily = Pocket6502FontFamily,
+                    fontFamily = PocketTheme.fontFamily,
                     fontSize = 10.sp
                 )
             }

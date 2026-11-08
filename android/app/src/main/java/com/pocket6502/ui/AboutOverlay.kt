@@ -22,7 +22,6 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pocket6502.ui.theme.PocketTheme
-import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
 import com.pocket6502.BuildConfig
 import com.pocket6502.core.Pocket6502Constants
@@ -57,14 +56,14 @@ fun AboutOverlay(onClose: () -> Unit) {
                     "ABOUT",
                     color = PocketTheme.colors.PhosphorBright,
                     fontSize = 16.sp,
-                    fontFamily = Pocket6502FontFamily,
+                    fontFamily = PocketTheme.fontFamily,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
                     "CLOSE",
                     color = PocketTheme.colors.Phosphor,
                     fontSize = 12.sp,
-                    fontFamily = Pocket6502FontFamily,
+                    fontFamily = PocketTheme.fontFamily,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier
                         .background(PocketTheme.colors.PanelRaised, RoundedCornerShape(4.dp))
@@ -83,7 +82,7 @@ fun AboutOverlay(onClose: () -> Unit) {
                     "POCKET6502 v${BuildConfig.VERSION_NAME}",
                     color = PocketTheme.colors.PhosphorBright,
                     fontSize = 14.sp,
-                    fontFamily = Pocket6502FontFamily,
+                    fontFamily = PocketTheme.fontFamily,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.height(8.dp))
@@ -91,14 +90,14 @@ fun AboutOverlay(onClose: () -> Unit) {
                     "Apple II emulator for Android",
                     color = PocketTheme.colors.PhosphorMuted,
                     fontSize = 12.sp,
-                    fontFamily = Pocket6502FontFamily
+                    fontFamily = PocketTheme.fontFamily
                 )
                 Spacer(Modifier.height(16.dp))
                 Text(
                     "OPEN HELP & USER GUIDE  \u203A",
                     color = PocketTheme.colors.PhosphorBright,
                     fontSize = 12.sp,
-                    fontFamily = Pocket6502FontFamily,
+                    fontFamily = PocketTheme.fontFamily,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
                     modifier = Modifier
@@ -119,7 +118,7 @@ fun AboutOverlay(onClose: () -> Unit) {
                     "Opens in your browser",
                     color = PocketTheme.colors.PhosphorDim,
                     fontSize = 10.sp,
-                    fontFamily = Pocket6502FontFamily,
+                    fontFamily = PocketTheme.fontFamily,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -128,7 +127,7 @@ fun AboutOverlay(onClose: () -> Unit) {
                     "OPEN SOURCE LICENSES",
                     color = PocketTheme.colors.Phosphor,
                     fontSize = 13.sp,
-                    fontFamily = Pocket6502FontFamily,
+                    fontFamily = PocketTheme.fontFamily,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.height(10.dp))
@@ -141,14 +140,14 @@ fun AboutOverlay(onClose: () -> Unit) {
                         "Free Software Foundation.",
                     color = PocketTheme.colors.PhosphorMuted,
                     fontSize = 11.sp,
-                    fontFamily = Pocket6502FontFamily
+                    fontFamily = PocketTheme.fontFamily
                 )
                 Spacer(Modifier.height(20.dp))
                 Text(
                     "WORD LIST",
                     color = PocketTheme.colors.Phosphor,
                     fontSize = 13.sp,
-                    fontFamily = Pocket6502FontFamily,
+                    fontFamily = PocketTheme.fontFamily,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.height(8.dp))
@@ -160,14 +159,14 @@ fun AboutOverlay(onClose: () -> Unit) {
                         "Attribution-ShareAlike 4.0 licence (CC BY-SA 4.0).",
                     color = PocketTheme.colors.PhosphorMuted,
                     fontSize = 11.sp,
-                    fontFamily = Pocket6502FontFamily
+                    fontFamily = PocketTheme.fontFamily
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
                     "github.com/rspeer/wordfreq \u2197",
                     color = PocketTheme.colors.PhosphorBright,
                     fontSize = 12.sp,
-                    fontFamily = Pocket6502FontFamily,
+                    fontFamily = PocketTheme.fontFamily,
                     textDecoration = TextDecoration.Underline,
                     modifier = Modifier.phosphorClickable {
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/rspeer/wordfreq")))
@@ -178,7 +177,7 @@ fun AboutOverlay(onClose: () -> Unit) {
                     "creativecommons.org/licenses/by-sa/4.0 \u2197",
                     color = PocketTheme.colors.PhosphorBright,
                     fontSize = 12.sp,
-                    fontFamily = Pocket6502FontFamily,
+                    fontFamily = PocketTheme.fontFamily,
                     textDecoration = TextDecoration.Underline,
                     modifier = Modifier.phosphorClickable {
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://creativecommons.org/licenses/by-sa/4.0/")))
@@ -189,7 +188,7 @@ fun AboutOverlay(onClose: () -> Unit) {
                     "SOURCE CODE",
                     color = PocketTheme.colors.Phosphor,
                     fontSize = 13.sp,
-                    fontFamily = Pocket6502FontFamily,
+                    fontFamily = PocketTheme.fontFamily,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.height(8.dp))
@@ -198,14 +197,14 @@ fun AboutOverlay(onClose: () -> Unit) {
                         "AppleWin and KEGS versions it is built from, is available at:",
                     color = PocketTheme.colors.PhosphorMuted,
                     fontSize = 11.sp,
-                    fontFamily = Pocket6502FontFamily
+                    fontFamily = PocketTheme.fontFamily
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
                     "gitlab.com/rainbowdev-studio/pocket6502#source-code \u2197",
                     color = PocketTheme.colors.PhosphorBright,
                     fontSize = 12.sp,
-                    fontFamily = Pocket6502FontFamily,
+                    fontFamily = PocketTheme.fontFamily,
                     textDecoration = TextDecoration.Underline,
                     modifier = Modifier.phosphorClickable {
                         val intent = Intent(
@@ -220,7 +219,7 @@ fun AboutOverlay(onClose: () -> Unit) {
                     "TRADEMARK NOTICE",
                     color = PocketTheme.colors.Phosphor,
                     fontSize = 13.sp,
-                    fontFamily = Pocket6502FontFamily,
+                    fontFamily = PocketTheme.fontFamily,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.height(8.dp))
@@ -230,14 +229,14 @@ fun AboutOverlay(onClose: () -> Unit) {
                         "trademarks of Apple Inc.",
                     color = PocketTheme.colors.PhosphorDim,
                     fontSize = 11.sp,
-                    fontFamily = Pocket6502FontFamily
+                    fontFamily = PocketTheme.fontFamily
                 )
                 Spacer(Modifier.height(24.dp))
                 Text(
                     "DISCLAIMER",
                     color = PocketTheme.colors.Phosphor,
                     fontSize = 13.sp,
-                    fontFamily = Pocket6502FontFamily,
+                    fontFamily = PocketTheme.fontFamily,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.height(8.dp))
@@ -249,7 +248,7 @@ fun AboutOverlay(onClose: () -> Unit) {
                         "or encourage piracy.",
                     color = PocketTheme.colors.PhosphorDim,
                     fontSize = 11.sp,
-                    fontFamily = Pocket6502FontFamily
+                    fontFamily = PocketTheme.fontFamily
                 )
             }
         }

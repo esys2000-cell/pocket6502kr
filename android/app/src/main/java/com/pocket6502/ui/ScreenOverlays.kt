@@ -41,7 +41,6 @@ import com.pocket6502.disk.DiskBrowserViewModel
 import com.pocket6502.roms.RomSetupOverlay
 import com.pocket6502.ui.components.SlideOverlay
 import com.pocket6502.ui.theme.PocketTheme
-import com.pocket6502.ui.theme.Pocket6502FontFamily
 
 /**
  * The screens and dialogs opened over the game: profiles, the disk
@@ -216,14 +215,14 @@ internal fun MessageDialog(message: String, onDismiss: () -> Unit) {
                 Text(
                     text = "PROBLEM",
                     color = PocketTheme.colors.Error,
-                    fontFamily = Pocket6502FontFamily,
+                    fontFamily = PocketTheme.fontFamily,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
                     text = message.replace("\n", "\n\n"),
                     color = PocketTheme.colors.PhosphorBright,
-                    fontFamily = Pocket6502FontFamily,
+                    fontFamily = PocketTheme.fontFamily,
                     modifier = Modifier
                         .heightIn(max = maxMessageHeight)
                         .verticalScroll(rememberScrollState())
@@ -234,7 +233,7 @@ internal fun MessageDialog(message: String, onDismiss: () -> Unit) {
                     horizontalArrangement = Arrangement.End
                 ) {
                     Button(onClick = onDismiss) {
-                        Text("OK", fontFamily = Pocket6502FontFamily)
+                        Text("OK", fontFamily = PocketTheme.fontFamily)
                     }
                 }
             }

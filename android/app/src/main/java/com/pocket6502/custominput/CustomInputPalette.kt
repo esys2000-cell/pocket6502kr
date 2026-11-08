@@ -55,7 +55,6 @@ import androidx.compose.ui.unit.sp
 import com.pocket6502.hints.HintTarget
 import com.pocket6502.hints.hintTarget
 import com.pocket6502.input.KeyboardLayout
-import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.PocketTheme
 import com.pocket6502.input.KeyActionRegistry
 import com.pocket6502.input.KeyDef
@@ -258,7 +257,7 @@ internal fun CustomPalette(
                     text = status,
                     color = PocketTheme.colors.InvalidText,
                     fontSize = 9.sp,
-                    fontFamily = Pocket6502FontFamily,
+                    fontFamily = PocketTheme.fontFamily,
                     maxLines = 1,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -481,7 +480,7 @@ internal fun PaletteButton(
             color = textColor,
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
-            fontFamily = Pocket6502FontFamily,
+            fontFamily = PocketTheme.fontFamily,
             maxLines = 1
         )
     }
@@ -501,7 +500,7 @@ private fun PaletteSectionTitle(text: String, modifier: Modifier = Modifier) {
             color = PocketTheme.colors.Phosphor,
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
-            fontFamily = Pocket6502FontFamily
+            fontFamily = PocketTheme.fontFamily
         )
         Spacer(Modifier.width(6.dp))
         Box(
@@ -521,7 +520,7 @@ private fun PaletteGroupLabel(text: String) {
         color = PocketTheme.colors.PhosphorMuted,
         fontSize = 9.sp,
         fontWeight = FontWeight.Bold,
-        fontFamily = Pocket6502FontFamily,
+        fontFamily = PocketTheme.fontFamily,
         modifier = Modifier.padding(top = 6.dp, bottom = 4.dp)
     )
 }
@@ -533,7 +532,7 @@ private fun PaletteHelpText(text: String, modifier: Modifier = Modifier) {
         text = text,
         color = PocketTheme.colors.PhosphorMuted,
         fontSize = 9.sp,
-        fontFamily = Pocket6502FontFamily,
+        fontFamily = PocketTheme.fontFamily,
         modifier = modifier
     )
 }
@@ -582,7 +581,7 @@ private fun PaletteHintText(hint: String, modifier: Modifier = Modifier) {
         // (e.g. "L IS ALSO ON THIS STRIP"). Errors on the same line are red.
         color = PocketTheme.colors.Phosphor,
         fontSize = 9.sp,
-        fontFamily = Pocket6502FontFamily,
+        fontFamily = PocketTheme.fontFamily,
         maxLines = 1,
         modifier = modifier
     )
@@ -753,7 +752,7 @@ private fun PaletteTile(
             color = if (enabled) PocketTheme.colors.PhosphorBright else Color.Gray,
             textAlign = TextAlign.Center,
             fontSize = 10.sp,
-            fontFamily = Pocket6502FontFamily,
+            fontFamily = PocketTheme.fontFamily,
             fontWeight = FontWeight.Bold,
             maxLines = 1
         )
@@ -762,7 +761,7 @@ private fun PaletteTile(
                 text = usage,
                 color = PocketTheme.colors.Amber,
                 fontSize = 7.sp,
-                fontFamily = Pocket6502FontFamily,
+                fontFamily = PocketTheme.fontFamily,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(2.dp)

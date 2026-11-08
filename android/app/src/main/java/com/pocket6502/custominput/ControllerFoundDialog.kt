@@ -21,7 +21,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.pocket6502.ui.theme.PocketTheme
-import com.pocket6502.ui.theme.Pocket6502FontFamily
 
 /**
  * "Controller found" (CONTROLLER_INPUT_DESIGN.md, Part 3): YES switches to
@@ -45,7 +44,7 @@ fun ControllerFoundDialog(
                 Text(
                     text = "CONTROLLER FOUND",
                     color = PocketTheme.colors.PhosphorBright,
-                    fontFamily = Pocket6502FontFamily,
+                    fontFamily = PocketTheme.fontFamily,
                     fontWeight = FontWeight.Bold
                 )
                 if (!controllerName.isNullOrBlank()) {
@@ -53,7 +52,7 @@ fun ControllerFoundDialog(
                     Text(
                         text = controllerName.uppercase(),
                         color = PocketTheme.colors.PhosphorMuted,
-                        fontFamily = Pocket6502FontFamily,
+                        fontFamily = PocketTheme.fontFamily,
                         fontSize = 10.sp,
                         maxLines = 1
                     )
@@ -62,7 +61,7 @@ fun ControllerFoundDialog(
                 Text(
                     text = "Use the controller? Switch any time in INPUT → CONTROLLER / TOUCHSCREEN.",
                     color = PocketTheme.colors.PhosphorBright,
-                    fontFamily = Pocket6502FontFamily,
+                    fontFamily = PocketTheme.fontFamily,
                     fontSize = 11.sp
                 )
                 Spacer(Modifier.height(14.dp))
@@ -71,10 +70,10 @@ fun ControllerFoundDialog(
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
                 ) {
                     Button(onClick = { onAnswer(false) }) {
-                        Text("NO", fontFamily = Pocket6502FontFamily)
+                        Text("NO", fontFamily = PocketTheme.fontFamily)
                     }
                     Button(onClick = { onAnswer(true) }) {
-                        Text("YES", fontFamily = Pocket6502FontFamily)
+                        Text("YES", fontFamily = PocketTheme.fontFamily)
                     }
                 }
             }

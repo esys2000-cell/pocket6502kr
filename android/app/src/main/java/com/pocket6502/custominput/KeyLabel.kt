@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
@@ -20,7 +21,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.pocket6502.ui.theme.Pocket6502FontFamily
+import com.pocket6502.ui.theme.PocketTheme
 
 /** How a key label ended up being drawn. */
 enum class KeyLabelFit {
@@ -62,6 +63,7 @@ fun KeyLabel(
     onFit: ((KeyLabelFit) -> Unit)? = null
 ) {
     val measurer = rememberTextMeasurer()
+    val font = PocketTheme.fontFamily
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
@@ -70,8 +72,8 @@ fun KeyLabel(
     ) {
         val maxWidthPx = constraints.maxWidth
         val maxHeightPx = constraints.maxHeight
-        val fitted = remember(text, maxWidthPx, maxHeightPx, measurer) {
-            fitLabel(measurer, KeyLabelRules.lines(text), maxWidthPx, maxHeightPx)
+        val fitted = remember(text, maxWidthPx, maxHeightPx, measurer, font) {
+            fitLabel(measurer, KeyLabelRules.lines(text), font, maxWidthPx, maxHeightPx)
         }
         if (onFit != null) {
             LaunchedEffect(fitted.fit) { onFit(fitted.fit) }
@@ -80,7 +82,7 @@ fun KeyLabel(
             fitted.lines.forEach { line ->
                 Text(
                     text = line,
-                    style = labelStyle(fitted.fontSize),
+                    style = labelStyle(fitted.fontSize, font),
                     color = color,
                     maxLines = 1,
                     softWrap = false
@@ -90,8 +92,8 @@ fun KeyLabel(
     }
 }
 
-private fun labelStyle(size: TextUnit) = TextStyle(
-    fontFamily = Pocket6502FontFamily,
+private fun labelStyle(size: TextUnit, font: FontFamily) = TextStyle(
+    fontFamily = font,
     fontWeight = FontWeight.Bold,
     fontSize = size,
     lineHeight = size * 1.1f,
@@ -101,17 +103,18 @@ private fun labelStyle(size: TextUnit) = TextStyle(
 private fun fitLabel(
     measurer: TextMeasurer,
     lines: List<String>,
+    font: FontFamily,
     maxWidthPx: Int,
     maxHeightPx: Int
 ): FittedLabel {
     if (lines.isEmpty()) return FittedLabel(emptyList(), KeyLabelSizes.Normal, KeyLabelFit.NORMAL)
-    if (fits(measurer, lines, KeyLabelSizes.Normal, maxWidthPx, maxHeightPx)) {
+    if (fits(measurer, lines, labelStyle(KeyLabelSizes.Normal, font), maxWidthPx, maxHeightPx)) {
         return FittedLabel(lines, KeyLabelSizes.Normal, KeyLabelFit.NORMAL)
     }
-    if (fits(measurer, lines, KeyLabelSizes.Small, maxWidthPx, maxHeightPx)) {
+    val style = labelStyle(KeyLabelSizes.Small, font)
+    if (fits(measurer, lines, style, maxWidthPx, maxHeightPx)) {
         return FittedLabel(lines, KeyLabelSizes.Small, KeyLabelFit.SMALL)
     }
-    val style = labelStyle(KeyLabelSizes.Small)
     val truncated = lines.map { line -> ellipsize(measurer, line, style, maxWidthPx) }
     return FittedLabel(truncated, KeyLabelSizes.Small, KeyLabelFit.TRUNCATED)
 }
@@ -119,11 +122,10 @@ private fun fitLabel(
 private fun fits(
     measurer: TextMeasurer,
     lines: List<String>,
-    size: TextUnit,
+    style: TextStyle,
     maxWidthPx: Int,
     maxHeightPx: Int
 ): Boolean {
-    val style = labelStyle(size)
     var totalHeight = 0
     for (line in lines) {
         val result = measure(measurer, line, style)

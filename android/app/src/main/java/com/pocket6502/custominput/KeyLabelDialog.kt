@@ -48,7 +48,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.pocket6502.ui.theme.PocketTheme
-import com.pocket6502.ui.theme.Pocket6502FontFamily
 
 /**
  * Lets the user rename a placed key. Only the label changes; what the key
@@ -100,7 +99,7 @@ fun KeyLabelDialog(
                 Text(
                     text = "KEY LABEL",
                     color = PocketTheme.colors.PhosphorBright,
-                    fontFamily = Pocket6502FontFamily,
+                    fontFamily = PocketTheme.fontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp
                 )
@@ -108,7 +107,7 @@ fun KeyLabelDialog(
                 Text(
                     text = "THIS KEY SENDS:  $action",
                     color = PocketTheme.colors.PhosphorMuted,
-                    fontFamily = Pocket6502FontFamily,
+                    fontFamily = PocketTheme.fontFamily,
                     fontSize = 10.sp
                 )
                 Spacer(Modifier.height(10.dp))
@@ -138,7 +137,7 @@ fun KeyLabelDialog(
                         Text(
                             text = "PREVIEW",
                             color = PocketTheme.colors.PhosphorMuted,
-                            fontFamily = Pocket6502FontFamily,
+                            fontFamily = PocketTheme.fontFamily,
                             fontSize = 9.sp
                         )
                         Spacer(Modifier.height(4.dp))
@@ -169,7 +168,7 @@ fun KeyLabelDialog(
                     Text(
                         text = "⚠ $warning",
                         color = PocketTheme.colors.Amber,
-                        fontFamily = Pocket6502FontFamily,
+                        fontFamily = PocketTheme.fontFamily,
                         fontSize = 9.sp
                     )
                 }
@@ -185,7 +184,7 @@ fun KeyLabelDialog(
                         line1 = lineValue(defaults.getOrElse(0) { "" })
                         line2 = lineValue(defaults.getOrElse(1) { "" })
                     }) {
-                        Text("RESET", fontFamily = Pocket6502FontFamily)
+                        Text("RESET", fontFamily = PocketTheme.fontFamily)
                     }
                     // Phone keyboards have no ⇧, so offer it here for "⇧1" style labels.
                     Button(
@@ -195,7 +194,7 @@ fun KeyLabelDialog(
                         },
                         contentPadding = PaddingValues(horizontal = 14.dp)
                     ) {
-                        Text(SHIFT_ARROW, fontFamily = Pocket6502FontFamily, fontSize = 16.sp)
+                        Text(SHIFT_ARROW, fontFamily = PocketTheme.fontFamily, fontSize = 16.sp)
                     }
                 }
                 Spacer(Modifier.height(8.dp))
@@ -204,10 +203,10 @@ fun KeyLabelDialog(
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
                 ) {
                     Button(onClick = onDismiss) {
-                        Text("CANCEL", fontFamily = Pocket6502FontFamily)
+                        Text("CANCEL", fontFamily = PocketTheme.fontFamily)
                     }
                     Button(onClick = { confirm() }) {
-                        Text("OK", fontFamily = Pocket6502FontFamily)
+                        Text("OK", fontFamily = PocketTheme.fontFamily)
                     }
                 }
             }
@@ -229,7 +228,7 @@ private fun LabelLineField(
         Text(
             text = caption,
             color = PocketTheme.colors.PhosphorMuted,
-            fontFamily = Pocket6502FontFamily,
+            fontFamily = PocketTheme.fontFamily,
             fontSize = 9.sp,
             modifier = Modifier.width(48.dp)
         )
@@ -239,7 +238,7 @@ private fun LabelLineField(
             singleLine = true,
             textStyle = TextStyle(
                 color = PocketTheme.colors.PhosphorBright,
-                fontFamily = Pocket6502FontFamily,
+                fontFamily = PocketTheme.fontFamily,
                 fontSize = 12.sp
             ),
             cursorBrush = SolidColor(PocketTheme.colors.Phosphor),

@@ -179,13 +179,22 @@ private val LocalPocketColors = staticCompositionLocalOf<PocketColors> {
     error("No colours: draw inside the app's theme")
 }
 
+private val LocalPocketFontFamily = staticCompositionLocalOf<FontFamily> {
+    error("No font: draw inside the app's theme")
+}
+
 /** What the app's theme gives the composables inside it. */
 object PocketTheme {
     val colors: PocketColors
         @Composable @ReadOnlyComposable get() = LocalPocketColors.current
+
+    /** The one font the app's text is in. */
+    val fontFamily: FontFamily
+        @Composable @ReadOnlyComposable get() = LocalPocketFontFamily.current
 }
 
-val Pocket6502FontFamily: FontFamily = FontFamily(Font(R.font.phosphor_ii))
+/** Pocket6502's font: Phosphor II, the Apple II's characters. */
+private val Pocket6502FontFamily: FontFamily = FontFamily(Font(R.font.phosphor_ii))
 
 private fun colorSchemeOf(colors: PocketColors) = darkColorScheme(
     primary = colors.Phosphor,
@@ -200,24 +209,27 @@ private fun colorSchemeOf(colors: PocketColors) = darkColorScheme(
     error = colors.Error
 )
 
-private val Pocket6502Typography = Typography(
-    bodyLarge = TextStyle(fontFamily = Pocket6502FontFamily),
-    bodyMedium = TextStyle(fontFamily = Pocket6502FontFamily),
-    bodySmall = TextStyle(fontFamily = Pocket6502FontFamily),
-    labelLarge = TextStyle(fontFamily = Pocket6502FontFamily),
-    labelMedium = TextStyle(fontFamily = Pocket6502FontFamily),
-    labelSmall = TextStyle(fontFamily = Pocket6502FontFamily),
-    titleLarge = TextStyle(fontFamily = Pocket6502FontFamily),
-    titleMedium = TextStyle(fontFamily = Pocket6502FontFamily),
-    titleSmall = TextStyle(fontFamily = Pocket6502FontFamily)
+private fun typographyIn(font: FontFamily) = Typography(
+    bodyLarge = TextStyle(fontFamily = font),
+    bodyMedium = TextStyle(fontFamily = font),
+    bodySmall = TextStyle(fontFamily = font),
+    labelLarge = TextStyle(fontFamily = font),
+    labelMedium = TextStyle(fontFamily = font),
+    labelSmall = TextStyle(fontFamily = font),
+    titleLarge = TextStyle(fontFamily = font),
+    titleMedium = TextStyle(fontFamily = font),
+    titleSmall = TextStyle(fontFamily = font)
 )
 
 @Composable
 fun Pocket6502Theme(content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalPocketColors provides Pocket6502Palette) {
+    CompositionLocalProvider(
+        LocalPocketColors provides Pocket6502Palette,
+        LocalPocketFontFamily provides Pocket6502FontFamily
+    ) {
         MaterialTheme(
             colorScheme = colorSchemeOf(Pocket6502Palette),
-            typography = Pocket6502Typography,
+            typography = typographyIn(Pocket6502FontFamily),
             content = content
         )
     }

@@ -29,7 +29,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pocket6502.ui.theme.PocketTheme
-import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
 
 /**
@@ -146,5 +145,5 @@ internal fun FileLinkKey(modifier: Modifier = Modifier) {
         }
     }
     Text(text, inlineContent = content, color = PocketTheme.colors.PhosphorMuted,
-        fontFamily = Pocket6502FontFamily, fontSize = 10.sp, modifier = modifier)
+        fontFamily = PocketTheme.fontFamily, fontSize = 10.sp, modifier = modifier)
 }

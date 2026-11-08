@@ -24,7 +24,6 @@ import com.pocket6502.hints.PopupHintHost
 import com.pocket6502.hints.hintTarget
 import com.pocket6502.ui.components.rememberUniqueKeys
 import com.pocket6502.ui.theme.PocketTheme
-import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
 
 @Composable
@@ -52,7 +51,7 @@ internal fun DialogFrame(
             // left (weight, fill = false) and scroll, so their last rows and the
             // buttons stay on a landscape screen; 4 still stops a file name of
             // hundreds of characters ("Move … to which title?") taking it all.
-            Text(title, color = PocketTheme.colors.PhosphorBright, fontFamily = Pocket6502FontFamily, fontSize = 13.sp,
+            Text(title, color = PocketTheme.colors.PhosphorBright, fontFamily = PocketTheme.fontFamily, fontSize = 13.sp,
                 maxLines = 4, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 4.dp))
             content()
         }
@@ -70,8 +69,8 @@ internal fun DialogItem(label: String, sub: String? = null, color: Color = Pocke
             .phosphorClickable(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 7.dp)
     ) {
-        Text(label, color = color, fontFamily = Pocket6502FontFamily, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        if (sub != null) Text(sub, color = PocketTheme.colors.PhosphorMuted, fontFamily = Pocket6502FontFamily, fontSize = 9.sp, maxLines = 1)
+        Text(label, color = color, fontFamily = PocketTheme.fontFamily, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (sub != null) Text(sub, color = PocketTheme.colors.PhosphorMuted, fontFamily = PocketTheme.fontFamily, fontSize = 9.sp, maxLines = 1)
     }
 }
 
@@ -127,9 +126,9 @@ fun StartProgramDialog(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(row.program, color = PocketTheme.colors.PhosphorBright, fontFamily = Pocket6502FontFamily,
+                        Text(row.program, color = PocketTheme.colors.PhosphorBright, fontFamily = PocketTheme.fontFamily,
                             fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(row.detail(programs), color = PocketTheme.colors.PhosphorMuted, fontFamily = Pocket6502FontFamily,
+                        Text(row.detail(programs), color = PocketTheme.colors.PhosphorMuted, fontFamily = PocketTheme.fontFamily,
                             fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     SmallButton("▶ START") { onStart(row) }
@@ -137,9 +136,9 @@ fun StartProgramDialog(
             }
         }
         Text("Skips the disk's menu. A program that needs the menu to set things up first may not run: use BOOT for it.",
-            color = PocketTheme.colors.PhosphorMuted, fontFamily = Pocket6502FontFamily, fontSize = 10.sp, lineHeight = 13.sp)
+            color = PocketTheme.colors.PhosphorMuted, fontFamily = PocketTheme.fontFamily, fontSize = 10.sp, lineHeight = 13.sp)
         for (note in rows.mapNotNull { programs.startNote(it.start.type) }.distinct()) {
-            Text(note, color = PocketTheme.colors.PhosphorMuted, fontFamily = Pocket6502FontFamily, fontSize = 10.sp, lineHeight = 13.sp)
+            Text(note, color = PocketTheme.colors.PhosphorMuted, fontFamily = PocketTheme.fontFamily, fontSize = 10.sp, lineHeight = 13.sp)
         }
         // Where to fix the programs that aren't here; fixing happens only in PROGRAMS ON DISK,
         // which marks each one. A count only, however long the names are; wraps to a
@@ -147,7 +146,7 @@ fun StartProgramDialog(
         if (unlinked.isNotEmpty()) {
             val text = if (unlinked.size == 1) "1 program has no file. Link it in PROGRAMS ON DISK."
                 else "${unlinked.size} programs have no file. Link them in PROGRAMS ON DISK."
-            Text(text, color = PocketTheme.colors.Amber, fontFamily = Pocket6502FontFamily, fontSize = 10.sp,
+            Text(text, color = PocketTheme.colors.Amber, fontFamily = PocketTheme.fontFamily, fontSize = 10.sp,
                 lineHeight = 13.sp, maxLines = 2)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -184,7 +183,7 @@ fun RenameDialog(current: String, onDone: (String?) -> Unit) {
                     else new.take(maxOf(MAX_TITLE_LENGTH, text.length))
                 },
                 singleLine = true,
-                textStyle = TextStyle(color = PocketTheme.colors.Phosphor, fontFamily = Pocket6502FontFamily, fontSize = 13.sp),
+                textStyle = TextStyle(color = PocketTheme.colors.Phosphor, fontFamily = PocketTheme.fontFamily, fontSize = 13.sp),
                 cursorBrush = SolidColor(PocketTheme.colors.Phosphor),
                 modifier = Modifier.fillMaxWidth()
             )

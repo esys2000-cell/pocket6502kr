@@ -26,7 +26,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.pocket6502.hints.PopupHintHost
 import com.pocket6502.ui.theme.PocketTheme
-import com.pocket6502.ui.theme.Pocket6502FontFamily
 
 @Composable
 fun ConfirmDialog(
@@ -44,7 +43,7 @@ fun ConfirmDialog(
             Text(
                 text = message,
                 color = PocketTheme.colors.PhosphorBright,
-                fontFamily = Pocket6502FontFamily
+                fontFamily = PocketTheme.fontFamily
             )
         },
         confirmLabel = confirmLabel,
@@ -99,7 +98,7 @@ fun ConfirmDialog(
                 Text(
                     text = title,
                     color = titleColor,
-                    fontFamily = Pocket6502FontFamily,
+                    fontFamily = PocketTheme.fontFamily,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.height(8.dp))
@@ -135,6 +134,6 @@ private val SCREEN_MARGIN = 24.dp
 @Composable
 private fun DialogButton(label: String, onClick: () -> Unit, enabled: Boolean = true) {
     Button(onClick = onClick, enabled = enabled) {
-        Text(label, fontFamily = Pocket6502FontFamily, maxLines = 1, softWrap = false)
+        Text(label, fontFamily = PocketTheme.fontFamily, maxLines = 1, softWrap = false)
     }
 }

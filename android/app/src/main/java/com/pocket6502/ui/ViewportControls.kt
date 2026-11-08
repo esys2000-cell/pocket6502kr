@@ -21,7 +21,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pocket6502.ui.theme.PocketTheme
-import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
 
 // The game picture's resize controls (pinch to resize): FIT, and the padlock that ends it.
@@ -42,7 +41,7 @@ fun ViewportControlButton(label: String, onClick: () -> Unit) {
             text = label,
             color = PocketTheme.colors.Phosphor,
             fontSize = 9.sp,
-            fontFamily = Pocket6502FontFamily,
+            fontFamily = PocketTheme.fontFamily,
             fontWeight = FontWeight.Bold
         )
     }

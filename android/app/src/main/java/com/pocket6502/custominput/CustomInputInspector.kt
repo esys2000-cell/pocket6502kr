@@ -36,7 +36,6 @@ import com.pocket6502.input.TouchpadFeel
 import com.pocket6502.ui.components.Pocket6502Slider
 import com.pocket6502.ui.components.Pocket6502SliderDefaults
 import com.pocket6502.ui.components.blockTouchesBehind
-import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.PocketTheme
 import com.pocket6502.input.KeyActionRegistry
 import kotlin.math.roundToInt
@@ -141,7 +140,7 @@ internal fun TouchpadSettingsPanel(
             "Sensitivity: how far the pointer moves for a slow finger. " +
                 "Acceleration: how much further a fast swipe throws it. OFF moves it 1:1.",
             color = Color.White.copy(alpha = 0.6f),
-            fontFamily = Pocket6502FontFamily,
+            fontFamily = PocketTheme.fontFamily,
             fontSize = 9.sp
         )
         Spacer(Modifier.weight(1f))
@@ -159,14 +158,14 @@ private fun SettingsPanelHeader(title: String, onDone: () -> Unit) {
         Text(
             title,
             color = PocketTheme.colors.Phosphor,
-            fontFamily = Pocket6502FontFamily,
+            fontFamily = PocketTheme.fontFamily,
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold
         )
         Text(
             "DONE",
             color = PocketTheme.colors.Phosphor,
-            fontFamily = Pocket6502FontFamily,
+            fontFamily = PocketTheme.fontFamily,
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
             modifier = Modifier
@@ -192,7 +191,7 @@ private fun TuningSlider(
     Text(
         title,
         color = PocketTheme.colors.Amber,
-        fontFamily = Pocket6502FontFamily,
+        fontFamily = PocketTheme.fontFamily,
         fontSize = 10.sp
     )
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -211,7 +210,7 @@ private fun TuningSlider(
         Text(
             shown,
             color = Color.White,
-            fontFamily = Pocket6502FontFamily,
+            fontFamily = PocketTheme.fontFamily,
             fontSize = 10.sp,
             modifier = Modifier.width(shownWidth)
         )
@@ -255,7 +254,7 @@ internal fun DpadSettingsPanel(
             Text(
                 "NO KEY IN THE MIDDLE.\nDRAG A KEY ONTO THE D-PAD'S CENTRE FIRST, THEN COME BACK HERE.",
                 color = PocketTheme.colors.Amber,
-                fontFamily = Pocket6502FontFamily,
+                fontFamily = PocketTheme.fontFamily,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier
@@ -268,7 +267,7 @@ internal fun DpadSettingsPanel(
             Text(
                 "CENTRE KEY: ${KeyActionRegistry.displayLabel(centreKey)}",
                 color = PocketTheme.colors.Amber,
-                fontFamily = Pocket6502FontFamily,
+                fontFamily = PocketTheme.fontFamily,
                 fontSize = 10.sp
             )
         }
@@ -300,7 +299,7 @@ internal fun DpadSettingsPanel(
             "Tapping the middle always presses the centre key. If both of the " +
                 "above settings are OFF, the centre key is only pressed when you tap it.",
             color = Color.White.copy(alpha = 0.6f),
-            fontFamily = Pocket6502FontFamily,
+            fontFamily = PocketTheme.fontFamily,
             fontSize = 9.sp
         )
     }
@@ -325,14 +324,14 @@ private fun DpadSettingSwitch(
             Text(
                 title,
                 color = Color.White,
-                fontFamily = Pocket6502FontFamily,
+                fontFamily = PocketTheme.fontFamily,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold
             )
             Text(
                 detail,
                 color = Color.White.copy(alpha = 0.6f),
-                fontFamily = Pocket6502FontFamily,
+                fontFamily = PocketTheme.fontFamily,
                 fontSize = 9.sp
             )
         }
@@ -343,7 +342,7 @@ private fun DpadSettingSwitch(
                 else -> "OFF"
             },
             color = if (enabled && checked) Color.Black else if (enabled) PocketTheme.colors.Phosphor else Color.Gray,
-            fontFamily = Pocket6502FontFamily,
+            fontFamily = PocketTheme.fontFamily,
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
             modifier = Modifier

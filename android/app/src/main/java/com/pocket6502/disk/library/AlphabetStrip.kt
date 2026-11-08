@@ -39,7 +39,6 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pocket6502.ui.theme.PocketTheme
-import com.pocket6502.ui.theme.Pocket6502FontFamily
 
 /**
  * The A–Z jump strip beside the title grid. Tap a letter, or slide a finger
@@ -143,7 +142,7 @@ fun AlphabetStrip(
                     Text(
                         text = if (shown(i) || lit) letter.toString() else "•",
                         color = if (lit) PocketTheme.colors.Phosphor else PocketTheme.colors.PhosphorMuted,
-                        fontFamily = Pocket6502FontFamily,
+                        fontFamily = PocketTheme.fontFamily,
                         fontSize = fontSize,
                         lineHeight = fontSize,
                         maxLines = 1,
@@ -182,7 +181,7 @@ private fun LetterBubble(letter: Char, fingerY: Float) {
         Text(
             text = letter.toString(),
             color = PocketTheme.colors.Phosphor,
-            fontFamily = Pocket6502FontFamily,
+            fontFamily = PocketTheme.fontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = BUBBLE_LETTER_SIZE,
             lineHeight = BUBBLE_LETTER_SIZE,

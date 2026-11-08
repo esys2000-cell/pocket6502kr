@@ -29,7 +29,6 @@ import com.pocket6502.core.ModelCatalog
 import com.pocket6502.core.MediaSlot
 import com.pocket6502.disk.GameBookmark
 import com.pocket6502.ui.theme.PocketTheme
-import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -75,7 +74,7 @@ fun ContinuePanel(
                 Text(
                     "▶ CONTINUE",
                     color = PocketTheme.colors.Phosphor,
-                    fontFamily = Pocket6502FontFamily,
+                    fontFamily = PocketTheme.fontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 12.sp
                 )
@@ -84,7 +83,7 @@ fun ContinuePanel(
                 Text(
                     session.gameDisplayName.uppercase(),
                     color = PocketTheme.colors.PhosphorBright,
-                    fontFamily = Pocket6502FontFamily,
+                    fontFamily = PocketTheme.fontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp,
                     maxLines = 1,
@@ -97,7 +96,7 @@ fun ContinuePanel(
                         SimpleDateFormat("d MMM h:mm a", Locale.getDefault()).format(savedAt).uppercase()
                     ).joinToString(" · "),
                     color = PocketTheme.colors.PhosphorDim,
-                    fontFamily = Pocket6502FontFamily,
+                    fontFamily = PocketTheme.fontFamily,
                     fontSize = 10.sp,
                     maxLines = 1
                 )
@@ -107,7 +106,7 @@ fun ContinuePanel(
             Text(
                 "✕",
                 color = PocketTheme.colors.PhosphorDim,
-                fontFamily = Pocket6502FontFamily,
+                fontFamily = PocketTheme.fontFamily,
                 fontSize = 14.sp,
                 modifier = Modifier
                     .align(Alignment.Top)
@@ -128,7 +127,7 @@ fun DriveNotes(bookmark: GameBookmark, slots: List<MediaSlot>) {
     if (bookmark.bootDisk != null && bookmark.noDisksInDrives) {
         // Wraps rather than cutting: next to the picture the column is narrow.
         Text("No disks in the drives", color = PocketTheme.colors.PhosphorDim,
-            fontFamily = Pocket6502FontFamily, fontSize = 11.sp, maxLines = 2)
+            fontFamily = PocketTheme.fontFamily, fontSize = 11.sp, maxLines = 2)
         return
     }
     SavedDriveLines(bookmark, slots, fontSize = 11.sp)
@@ -150,12 +149,12 @@ fun SavedDriveLines(bookmark: GameBookmark, slots: List<MediaSlot>, fontSize: Te
 @Composable
 fun DriveLine(drive: String, fileName: String, color: Color, fontSize: TextUnit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("$drive: ", color = color, fontFamily = Pocket6502FontFamily, fontSize = fontSize,
+        Text("$drive: ", color = color, fontFamily = PocketTheme.fontFamily, fontSize = fontSize,
             maxLines = 1, softWrap = false)
         Text(
             fileName,
             color = color,
-            fontFamily = Pocket6502FontFamily,
+            fontFamily = PocketTheme.fontFamily,
             fontSize = fontSize,
             maxLines = 1,
             modifier = Modifier.weight(1f, fill = false).basicMarquee(iterations = Int.MAX_VALUE)

@@ -32,7 +32,6 @@ import androidx.compose.ui.unit.sp
 import com.pocket6502.hints.HintTarget
 import com.pocket6502.hints.hintTarget
 import com.pocket6502.ui.theme.PocketTheme
-import com.pocket6502.ui.theme.Pocket6502FontFamily
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -90,7 +89,7 @@ fun WordWheel(words: WordsInput, onHaptic: () -> Unit, modifier: Modifier = Modi
                 .clickable { words.closeWheel() },
             contentAlignment = Alignment.Center
         ) {
-            Text("×", color = PocketTheme.colors.PhosphorMuted, fontFamily = Pocket6502FontFamily, fontSize = 18.sp)
+            Text("×", color = PocketTheme.colors.PhosphorMuted, fontFamily = PocketTheme.fontFamily, fontSize = 18.sp)
         }
     }
 }

@@ -63,7 +63,6 @@ import androidx.compose.ui.unit.sp
 import com.pocket6502.input.KeyActionRegistry
 import com.pocket6502.ui.components.blockTouchesBehind
 import com.pocket6502.ui.theme.PocketTheme
-import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
 import com.pocket6502.hints.HintTarget
 import com.pocket6502.hints.hintTarget
@@ -297,7 +296,7 @@ private fun SlotText(
 ) = Text(
     text,
     color = color,
-    fontFamily = Pocket6502FontFamily,
+    fontFamily = PocketTheme.fontFamily,
     fontSize = sizeSp.sp,
     fontWeight = FontWeight.Bold,
     textAlign = align,
@@ -575,7 +574,7 @@ internal fun DirectionalSettingsSection(
         Text(
             "$label: WHAT IT DOES",
             color = PocketTheme.colors.Amber,
-            fontFamily = Pocket6502FontFamily,
+            fontFamily = PocketTheme.fontFamily,
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold
         )
@@ -601,13 +600,13 @@ internal fun DirectionalSettingsSection(
                     "TAP AN ARROW TO TAKE ITS KEY OFF."
             PadDirectionalMode.NONE -> "DOES NOTHING IN THE GAME."
         }
-        Text(help, color = PocketTheme.colors.PhosphorMuted, fontFamily = Pocket6502FontFamily, fontSize = 9.sp)
+        Text(help, color = PocketTheme.colors.PhosphorMuted, fontFamily = PocketTheme.fontFamily, fontSize = 9.sp)
         if (setting.mode == PadDirectionalMode.JOYSTICK && connectedPads.size > 1) {
             // Two controllers: only one drives the Apple joystick (the others' sticks do nothing).
             Text(
                 "WHICH CONTROLLER",
                 color = PocketTheme.colors.Amber,
-                fontFamily = Pocket6502FontFamily,
+                fontFamily = PocketTheme.fontFamily,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold
             )

@@ -56,7 +56,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.PocketTheme
 import com.pocket6502.input.KeyActionRegistry
 import com.pocket6502.input.TouchpadFeel
@@ -517,7 +516,7 @@ internal fun CustomEditStrip(
         Text(
             text = side.name,
             color = Color.White.copy(alpha = 0.35f),
-            fontFamily = Pocket6502FontFamily,
+            fontFamily = PocketTheme.fontFamily,
             fontSize = 9.sp,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -528,7 +527,7 @@ internal fun CustomEditStrip(
                 text = "MOVE",
                 color = PocketTheme.colors.Phosphor,
                 fontWeight = FontWeight.Bold,
-                fontFamily = Pocket6502FontFamily,
+                fontFamily = PocketTheme.fontFamily,
                 fontSize = 10.sp,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
@@ -547,7 +546,7 @@ internal fun CustomEditStrip(
                 text = "${selected.bounds.width} × ${selected.bounds.height}",
                 color = Color.White,
                 fontSize = 8.sp,
-                fontFamily = Pocket6502FontFamily,
+                fontFamily = PocketTheme.fontFamily,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .background(PocketTheme.colors.Overlay, RoundedCornerShape(3.dp))
@@ -727,7 +726,7 @@ private fun ControlFace(label: String, circle: Boolean = false) {
             color = PocketTheme.colors.Phosphor,
             textAlign = TextAlign.Center,
             fontWeight = FontWeight.Bold,
-            fontFamily = Pocket6502FontFamily,
+            fontFamily = PocketTheme.fontFamily,
             fontSize = 10.sp
         )
     }

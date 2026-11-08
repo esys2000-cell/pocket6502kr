@@ -32,7 +32,6 @@ import com.pocket6502.hints.HintTarget
 import com.pocket6502.hints.hintTarget
 import com.pocket6502.ui.components.blockTouchesBehind
 import com.pocket6502.ui.theme.PocketTheme
-import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
 
 @Composable
@@ -89,7 +88,7 @@ fun RomSetupOverlay(
                     Text(
                         "ROM SETUP",
                         color = PocketTheme.colors.Phosphor,
-                        fontFamily = Pocket6502FontFamily,
+                        fontFamily = PocketTheme.fontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 18.sp,
                         modifier = Modifier.weight(1f)
@@ -97,7 +96,7 @@ fun RomSetupOverlay(
                     Text(
                         "HELP \u203A",
                         color = PocketTheme.colors.PhosphorBright,
-                        fontFamily = Pocket6502FontFamily,
+                        fontFamily = PocketTheme.fontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 10.sp,
                         modifier = Modifier
@@ -121,13 +120,13 @@ fun RomSetupOverlay(
                         "Select a folder containing ROM files you are entitled to use."
                     },
                     color = PocketTheme.colors.PhosphorMuted,
-                    fontFamily = Pocket6502FontFamily,
+                    fontFamily = PocketTheme.fontFamily,
                     fontSize = 11.sp
                 )
                 Text(
                     "MODEL AVAILABILITY",
                     color = PocketTheme.colors.PhosphorMuted,
-                    fontFamily = Pocket6502FontFamily,
+                    fontFamily = PocketTheme.fontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 9.sp
                 )
@@ -137,7 +136,7 @@ fun RomSetupOverlay(
                         Text(
                             model.label,
                             color = PocketTheme.colors.PhosphorMuted,
-                            fontFamily = Pocket6502FontFamily,
+                            fontFamily = PocketTheme.fontFamily,
                             fontSize = 9.sp,
                             modifier = Modifier.weight(1f)
                         )
@@ -148,7 +147,7 @@ fun RomSetupOverlay(
                             } else {
                                 PocketTheme.colors.RomError
                             },
-                            fontFamily = Pocket6502FontFamily,
+                            fontFamily = PocketTheme.fontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 9.sp
                         )
@@ -161,7 +160,7 @@ fun RomSetupOverlay(
                     } else {
                         PocketTheme.colors.PhosphorBright
                     },
-                    fontFamily = Pocket6502FontFamily,
+                    fontFamily = PocketTheme.fontFamily,
                     fontSize = 10.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -170,7 +169,7 @@ fun RomSetupOverlay(
                     Text(
                         it,
                         color = PocketTheme.colors.RomWarning,
-                        fontFamily = Pocket6502FontFamily,
+                        fontFamily = PocketTheme.fontFamily,
                         fontSize = 10.sp
                     )
                 }
@@ -203,7 +202,7 @@ fun RomSetupOverlay(
                         Text(
                             section,
                             color = PocketTheme.colors.PhosphorMuted,
-                            fontFamily = Pocket6502FontFamily,
+                            fontFamily = PocketTheme.fontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 9.sp,
                             modifier = Modifier.padding(top = 6.dp, bottom = 2.dp)
@@ -235,21 +234,21 @@ fun RomSetupOverlay(
                             Text(
                                 status.spec.canonicalName,
                                 color = PocketTheme.colors.PhosphorBright,
-                                fontFamily = Pocket6502FontFamily,
+                                fontFamily = PocketTheme.fontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 12.sp
                             )
                             Text(
                                 "${status.spec.size} bytes · ${status.spec.usage}",
                                 color = PocketTheme.colors.PhosphorMuted,
-                                fontFamily = Pocket6502FontFamily,
+                                fontFamily = PocketTheme.fontFamily,
                                 fontSize = 9.sp
                             )
                         }
                         Text(
                             source,
                             color = if (usable) PocketTheme.colors.Phosphor else PocketTheme.colors.RomError,
-                            fontFamily = Pocket6502FontFamily,
+                            fontFamily = PocketTheme.fontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 9.sp
                         )
@@ -271,7 +270,7 @@ private fun RomSetupButton(
     Text(
         label,
         color = if (enabled) PocketTheme.colors.Phosphor else PocketTheme.colors.PhosphorMuted,
-        fontFamily = Pocket6502FontFamily,
+        fontFamily = PocketTheme.fontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 10.sp,
         modifier = modifier
