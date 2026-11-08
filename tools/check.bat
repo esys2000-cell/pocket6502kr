@@ -2,24 +2,29 @@
 rem Pocket6502 on-device check (src/androidTest/.../check): drives the real
 rem engines and the real app on your phone and checks what BASIC prints back.
 rem Put next to adb.exe with restore.bat, pocket6502-debug.apk and pocket6502-test.apk.
-rem No games needed: it boots its own little disk to BASIC's ] prompt.
+rem Most checks boot their own little disk to BASIC's ] prompt. The library
+rem checks use games from your disk folder, as screenshots.bat does: Alien Mind
+rem and GS Invaders in its IIgs subfolder, and Autobahn's compilation. One adds
+rem pocketgscheck.po to the disk folder while it runs (the library offers UPDATE after).
 rem Models whose ROMs aren't in the app are skipped.
 rem
-rem It changes settings and adds a save state, so your app data is backed up
+rem It changes settings and adds save states, so your app data is backed up
 rem first (pocket6502-backup.tar, kept here) and put back after.
-rem Stopped halfway (Ctrl+C)? Run restore.bat to put it back.
+rem Stopped halfway (Ctrl+C)? Run restore.bat to put it back, and delete
+rem pocketgscheck.po from the disk folder if it's still there.
 rem
-rem   check.bat           everything (about 7 minutes; leave the phone alone)
+rem   check.bat           everything (about 10 minutes; leave the phone alone)
 rem   check.bat engines   the engines only (about 4 minutes)
-rem   check.bat app       the app's screens only
+rem   check.bat app       the app's screens and the library only
 setlocal
 set PKG=com.pocket6502.dev
 set BACKUP=pocket6502-backup.tar
 set RESULT=pocket6502-check.txt
 set CHECKDIR=/sdcard/Android/data/%PKG%/files/check
+set APPCHECKS=com.pocket6502.check.AppCheck,com.pocket6502.check.LibraryCheck
 set WHICH=-e package com.pocket6502.check
-if /i "%~1"=="engines" set WHICH=-e package com.pocket6502.check -e notClass com.pocket6502.check.AppCheck
-if /i "%~1"=="app" set WHICH=-e class com.pocket6502.check.AppCheck
+if /i "%~1"=="engines" set WHICH=-e package com.pocket6502.check -e notClass %APPCHECKS%
+if /i "%~1"=="app" set WHICH=-e class %APPCHECKS%
 
 del /q %RESULT% pocket6502-crash.txt 2>nul
 rem It puts the data back: without it the check must not start.
@@ -42,7 +47,7 @@ for %%A in (%BACKUP%) do if %%~zA==0 goto :nobackup
 tar -tf %BACKUP% 2>nul | findstr /b /c:"shared_prefs" >nul || goto :nobackup
 echo %DATE% %TIME% > pocket6502-restore-pending
 
-echo Checking (about 7 minutes; leave the phone alone).
+echo Checking (up to about 10 minutes; leave the phone alone).
 echo The engine checks have no screen: the phone shows nothing and the app won't open until they end.
 adb shell rm -rf %CHECKDIR%
 adb logcat -c

@@ -15,6 +15,7 @@ import com.pocket6502.core.GameBoot
 import com.pocket6502.core.IigsRom
 import com.pocket6502.core.InputSelection
 import com.pocket6502.core.MachineSpeeds
+import com.pocket6502.core.SessionOnStart
 import com.pocket6502.core.VideoMode
 import com.pocket6502.disk.GameBookmark
 import com.pocket6502.disk.GameBookmarkManager
@@ -32,9 +33,9 @@ import java.util.regex.Pattern
  * The app as the user drives it, on the phone (see tools/check.bat): taps
  * the real buttons ([TourDriver]) and checks what the machine does by what
  * BASIC prints. Every test starts the app afresh on [PromptDisk], so none
- * needs a game from the library.
+ * needs a game from the library ([LibraryCheck] does).
  *
- * It changes settings and adds a save state; check.bat backs up the app's
+ * It changes settings and adds save states; check.bat backs up the app's
  * data first and puts it back after. A failed test leaves FAILED-<test>.jpg
  * and .xml (the screen and what could be found on it) in [CHECK_DIR], and
  * some leave a DIAG-<what>.jpg from the moment it went wrong.
@@ -206,12 +207,46 @@ class AppCheck {
         )) }
         waitForState("the IIgs running", BOOT_MS) { it.appleModel == AppleModel.IIGS && it.emuRunning }
         waitForAppleLine(PromptDisk.PROMPT, BOOT_MS)
-        val before = saves().mapTo(HashSet()) { it.id }
-        tap("GAME")
-        tap("★ SAVE")
-        settle(SAVE_MS)
-        val save = saves().singleOrNull { it.id !in before } ?: throw TourError("★ SAVE made no save")
+        val save = saveState()
         if (save.iigsRom != IigsRom.ROM_01.label) throw TourError("the save is on IIgs ROM ${save.iigsRom}, not ${IigsRom.ROM_01.label}")
+    }
+
+    /** A save made by 0.9.0 (its drives in the fields it had) loads from ▶ LOAD, each disk back in its drive. */
+    @Test
+    fun aSaveFrom090LoadsIntoItsDrives() = with(app.tour) {
+        startOnTwoDisks()
+        val save = saveState()
+        close()
+        Saved090.rewriteSaves(context, setOf(save.id))
+        launch()
+        tap("GAME")
+        tap("▶ LOAD")
+        // Its card names both drives' disks; the last session's (AUTOSAVE SESSION) can too.
+        find(By.text(SECOND_DISK)) ?: throw TourError("no save with $SECOND_DISK in ▶ LOAD (on screen: ${textsOnScreen()})")
+        val card = findAllNow(By.clickable(true).hasDescendant(By.text(SECOND_DISK)).hasDescendant(By.text(PromptDisk.FILE_NAME)))
+            .firstOrNull { !it.hasObject(By.text(AUTOSAVE_SESSION)) }
+            ?: throw TourError("the save doesn't name $SECOND_DISK and ${PromptDisk.FILE_NAME} (on screen: ${textsOnScreen()})")
+        card.click()
+        settle()
+        tap("RESUME")
+        waitForAppleLine("99", ANSWER_MS)
+        waitForBothDisks()
+    }
+
+    /** A last session left by 0.9.0 is offered by CONTINUE with its drives' disks, and goes on with them. */
+    @Test
+    fun aSessionFrom090ContinuesIntoItsDrives() = with(app.tour) {
+        startOnTwoDisks()
+        leaveKeepingSession()
+        close()
+        val session = GameBookmarkManager(context, AppleSaves.codec).getSession() ?: throw TourError("no last session")
+        Saved090.rewriteSaves(context, setOf(session.id))
+        launch { sessionOnStart = SessionOnStart.CONTINUE }
+        waitFor("▶ CONTINUE")
+        if (!has(SECOND_DISK)) throw TourError("CONTINUE doesn't name D2's $SECOND_DISK (on screen: ${textsOnScreen()})")
+        tap("▶ CONTINUE")
+        waitForAppleLine("99", ANSWER_MS)
+        waitForBothDisks()
     }
 
     // --- Steps ---
@@ -225,9 +260,36 @@ class AppCheck {
         bootPromptDisk()
     }
 
+    /** [startIIe], with a copy of [PromptDisk] in D2 and 99 printed: a screen and drives to get back. */
+    private fun TourDriver.startOnTwoDisks() {
+        startIIe()
+        val second = PromptDisk.write(checkDisk(SECOND_DISK))
+        onEmulator { it.loadDiskFromUri(Uri.fromFile(second), second.name, AppleSlots.D2.id) }
+        waitForState("${second.name} in D2") { it.diskIn(AppleSlots.D2.id) != null }
+        typeOnHardwareKeyboard("PRINT 99")
+        waitForAppleLine("99", ANSWER_MS)
+    }
+
+    /** [startOnTwoDisks]' disks back in their drives. */
+    private fun TourDriver.waitForBothDisks() =
+        waitForState("${PromptDisk.FILE_NAME} in D1 and $SECOND_DISK in D2") {
+            it.diskIn(AppleSlots.D1.id) == PromptDisk.FILE_NAME && it.diskIn(AppleSlots.D2.id) == SECOND_DISK
+        }
+
+    /** GAME → ★ SAVE: the save it made. */
+    private fun TourDriver.saveState(): GameBookmark {
+        val before = saves().mapTo(HashSet()) { it.id }
+        tap("GAME")
+        tap("★ SAVE")
+        settle(SAVE_MS)
+        return saves().singleOrNull { it.id !in before } ?: throw TourError("★ SAVE made no save")
+    }
+
     /** [PromptDisk] as a file on the phone. */
-    private fun promptDisk(): File =
-        PromptDisk.write(File(File(context.cacheDir, "check").apply { mkdirs() }, PromptDisk.FILE_NAME))
+    private fun promptDisk(): File = PromptDisk.write(checkDisk(PromptDisk.FILE_NAME))
+
+    /** Where the check's own disk [name] goes on the phone. */
+    private fun checkDisk(name: String): File = File(File(context.cacheDir, "check").apply { mkdirs() }, name)
 
     /** The saves in ▶ LOAD, as the app keeps them. */
     private fun saves(): List<GameBookmark> = GameBookmarkManager(context, AppleSaves.codec).getAll()
@@ -314,6 +376,10 @@ class AppCheck {
         const val POLL_MS = 250L
         const val KEY_MS = 300L
         const val SAVE_MS = 3_000L
+        /** A second check disk, for D2. */
+        const val SECOND_DISK = "${PromptDisk.FILE_STEM}-d2.dsk"
+        /** ▶ LOAD's line over the last session. */
+        const val AUTOSAVE_SESSION = "AUTOSAVE SESSION"
 
         /** SYS → ROMS in 0.9.0: each section's ROMs, in order, with the line under each name. */
         val ROM_SCREEN = listOf(

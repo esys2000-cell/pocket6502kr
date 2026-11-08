@@ -240,7 +240,8 @@ class TourDriver(val shotsDir: File) {
 
     private fun findNow(selector: BySelector): UiObject2? = fresh().findObject(selector)
 
-    private fun findAllNow(selector: BySelector): List<UiObject2> = fresh().findObjects(selector)
+    /** Everything on screen now matching [selector]. */
+    fun findAllNow(selector: BySelector): List<UiObject2> = fresh().findObjects(selector)
 
     fun find(selector: BySelector, timeoutMs: Long = FIND_TIMEOUT_MS): UiObject2? {
         val deadline = System.currentTimeMillis() + timeoutMs
@@ -459,6 +460,17 @@ class TourDriver(val shotsDir: File) {
      * give the line to tap as [shown].
      */
     fun openTitle(title: String, shown: String = title, folder: String? = null) {
+        card(title, shown, folder).click()
+        waitFor("< ALL TITLES")
+        settle(STEP_MS)
+    }
+
+    /**
+     * The card whose title contains [title], searched for (in the subfolder
+     * [folder] if given), with its badges and title as descendants. [shown]
+     * is the line of the title to look for, as for [openTitle].
+     */
+    fun card(title: String, shown: String = title, folder: String? = null): UiObject2 {
         folder?.let(::openFolder)
         openLibrary(search = title)
         // Any case, like SEARCH itself. Only the cards, right of the drives: a
@@ -468,17 +480,18 @@ class TourDriver(val shotsDir: File) {
         val cardsLeft = (find(By.text(Pattern.compile(".*TITLES?")), SHORT_TIMEOUT_MS)
             ?: findNow(By.clazz("android.widget.EditText")))?.visibleBounds?.left
             ?: throw TourError("no title count in the library (on screen: ${textsOnScreen()})")
+        val titleText = By.clazz("android.widget.TextView").text(anyCase)
         val deadline = System.currentTimeMillis() + FIND_TIMEOUT_MS
-        var card: UiObject2? = null
-        while (card == null && System.currentTimeMillis() < deadline) {
-            card = findAllNow(By.clazz("android.widget.TextView").text(anyCase))
-                .firstOrNull { it.visibleBounds.left >= cardsLeft }
-            if (card == null) Thread.sleep(POLL_MS)
+        while (System.currentTimeMillis() < deadline) {
+            val shownAt = findAllNow(titleText).firstOrNull { it.visibleBounds.left >= cardsLeft }?.visibleBounds
+            // The smallest tappable thing around the title: its card, not the grid holding it.
+            if (shownAt != null) findAllNow(By.clickable(true).hasDescendant(titleText))
+                .filter { it.visibleBounds.contains(shownAt) }
+                .minByOrNull { it.visibleBounds.width() * it.visibleBounds.height() }
+                ?.let { return it }
+            Thread.sleep(POLL_MS)
         }
-        card ?: throw TourError("no title \"$title\" in the library (on screen: ${textsOnScreen()})")
-        card.click()
-        waitFor("< ALL TITLES")
-        settle(STEP_MS)
+        throw TourError("no title \"$title\" in the library (on screen: ${textsOnScreen()})")
     }
 
     /** BOOTs [title] (in the subfolder [folder] if given) from its page and waits [waitMs] for the game to get going. */
