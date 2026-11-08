@@ -1,5 +1,6 @@
 package com.pocket6502.core
 
+import com.pocket6502.disk.library.ProgramSuggestion
 import com.pocket6502.disk.library.DiskFile
 import com.pocket6502.disk.library.FileType
 import org.junit.Assert.assertEquals
@@ -123,7 +124,7 @@ class DiskDirectoryTest {
     }
 
     /** The titles [DiskDirectory.suggestionsFrom] offers, without their files. */
-    private fun titles(files: List<String>) = DiskDirectory.suggestionsFrom(files).map { it.first }
+    private fun titles(files: List<String>) = DiskDirectory.suggestionsFrom(files).map { it.title }
 
     @Test
     fun suggestionsLeaveOutSystemFiles() {
@@ -155,7 +156,7 @@ class DiskDirectoryTest {
 
     @Test
     fun suggestionsKnowTheirFiles() {
-        assertEquals(listOf("Star Blazer" to "STAR.BLAZER", "Sb" to "SB.OBJ"),
+        assertEquals(listOf(ProgramSuggestion("Star Blazer", "STAR.BLAZER"), ProgramSuggestion("Sb", "SB.OBJ")),
             DiskDirectory.suggestionsFrom(listOf("DOS", "STAR.BLAZER", "SB.OBJ")))
     }
 }

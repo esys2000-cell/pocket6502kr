@@ -3,6 +3,7 @@ package com.pocket6502.core
 import com.pocket6502.disk.DiskFormats
 import com.pocket6502.disk.ProdosVolume
 import com.pocket6502.disk.TwoImgHeader
+import com.pocket6502.disk.library.ProgramSuggestion
 
 /**
  * The file names on a disk image, for PROGRAMS ON DISK suggestions
@@ -260,19 +261,19 @@ object DiskDirectory {
     /**
      * The file names worth offering as titles, cleaned like file names
      * ("STAR.BLAZER" → "Star Blazer"): no system files, no subdirectory
-     * paths' folders, one entry per name. Each with the file it came from:
-     * (cleaned title, file name as listed).
+     * paths' folders, one entry per name. Each with the file it came from,
+     * as listed.
      */
-    fun suggestionsFrom(files: List<String>): List<Pair<String, String>> {
+    fun suggestionsFrom(files: List<String>): List<ProgramSuggestion> {
         val names = files.map { it.substringAfterLast('/') }
         val systems = names.filter { it.uppercase().endsWith(".SYSTEM") && it.uppercase() !in systemFiles }
         return files
             .filter { it.substringAfterLast('/').uppercase() !in systemFiles }
             // a .SYSTEM loader is the game when it's the only one ("TAXMAN.SYSTEM")
             .filter { !it.substringAfterLast('/').uppercase().endsWith(".SYSTEM") || systems.size == 1 }
-            .map { clean(it.substringAfterLast('/')) to it }
-            .filter { it.first.length > 1 }
-            .distinctBy { it.first.lowercase() }
+            .map { ProgramSuggestion(clean(it.substringAfterLast('/')), it) }
+            .filter { it.title.length > 1 }
+            .distinctBy { it.title.lowercase() }
     }
 
     /** "STAR.BLAZER" → "Star Blazer"; numbers stay ("NEP2" isn't disk 2 of "Nep"). */

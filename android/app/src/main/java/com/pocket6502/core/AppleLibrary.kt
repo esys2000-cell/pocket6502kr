@@ -58,7 +58,7 @@ object AppleLibrary {
         /** DOS 3.3's files START A PROGRAM can start; ProDOS's are listed only. */
         override fun files(fileName: String, bytes: ByteArray): List<DiskFile>? =
             DiskDirectory.entries(fileName, bytes)?.map { e ->
-                DiskFile(e.name, e.type?.takeIf { e.dos33 && AutoStart.canStart(it) }?.let(::dos33Type))
+                DiskFile(e.name, e.type?.takeIf { e.dos33 }?.let(::dos33Type)?.takeIf(::canStart))
             }
 
         override fun suggestions(names: List<String>) = DiskDirectory.suggestionsFrom(names)

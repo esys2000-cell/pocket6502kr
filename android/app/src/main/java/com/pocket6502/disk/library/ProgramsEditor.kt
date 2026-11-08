@@ -136,13 +136,13 @@ data class DisksRead(val files: DiskFiles, val startable: List<StartFile>) {
             val suggested = programs.suggestions(read.map { it.second.name })
             val byName = read.associateBy({ it.second.name }, { it })
             // A file START A PROGRAM can start: remember it for the program.
-            val sources = suggested.mapNotNull { (name, file) ->
-                val (disk, f) = byName[file] ?: return@mapNotNull null
+            val sources = suggested.mapNotNull { suggestion ->
+                val (disk, f) = byName[suggestion.file] ?: return@mapNotNull null
                 val type = f.startType ?: return@mapNotNull null
-                name to StartFile(disk.lowercase(), f.name, type)
+                suggestion.title to StartFile(disk.lowercase(), f.name, type)
             }.toMap()
             val files = if (suggested.isEmpty()) DiskFiles.Unreadable
-                else DiskFiles.Listed(suggested.map { it.first }, sources)
+                else DiskFiles.Listed(suggested.map(ProgramSuggestion::title), sources)
             return DisksRead(files, startable)
         }
     }

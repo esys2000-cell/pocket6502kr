@@ -12,9 +12,12 @@ value class FileType(val token: String)
 /**
  * One file on a disk, as PROGRAMS ON DISK lists it: [name] as the disk's
  * directory has it (subdirectories as "DIR/FILE"); [startType] its type
- * when START A PROGRAM can start it ([ProgramReader.typeLabel]), else null.
+ * when START A PROGRAM can start it ([ProgramReader.canStart]), else null.
  */
 data class DiskFile(val name: String, val startType: FileType?)
+
+/** A program PROGRAMS ON DISK offers: [title] ("Star Blazer"), from the disk's [file] ("STAR.BLAZER"). */
+data class ProgramSuggestion(val title: String, val file: String)
 
 /**
  * A family's way into its disks' programs (SHARED_MODULES_DESIGN.md 4.8):
@@ -35,12 +38,11 @@ interface ProgramReader {
 
     /**
      * Of [names] (as [files] lists them), the ones worth offering as programs,
-     * cleaned ("STAR.BLAZER" → "Star Blazer"), each with its file:
-     * (program, file name).
+     * cleaned ("STAR.BLAZER" → "Star Blazer"), each with its file.
      */
-    fun suggestions(names: List<String>): List<Pair<String, String>>
+    fun suggestions(names: List<String>): List<ProgramSuggestion>
 
-    /** START A PROGRAM can start a file of [type]. */
+    /** START A PROGRAM can start a file of [type]: [files] gives a [DiskFile.startType] for these only. */
     fun canStart(type: FileType): Boolean
 
     /** How [type] is shown on START A PROGRAM's rows ("Applesoft BASIC"). */
