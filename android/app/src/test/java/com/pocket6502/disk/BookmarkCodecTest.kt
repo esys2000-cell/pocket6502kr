@@ -5,8 +5,10 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** The save format's versions: each save is upgraded a step at a time, then decoded at the current one. */
@@ -56,6 +58,15 @@ class BookmarkCodecTest {
     fun aSaveComesBackAsItWasWritten() {
         val save = GameBookmark(id = "b", name = "Karateka", modelId = 3, speedPercent = 200, hidden = true)
         assertEquals(save, codec.decode(codec.encode(save)))
+    }
+
+    @Test
+    fun aSaveHoldsItsDefaultValuesAndLeavesOutUnsetOnes() {
+        val written = codec.encode(GameBookmark(id = "b", name = "Karateka"))
+        // A default the clock gives would otherwise be read back as the time it's read.
+        assertTrue("lastPlayed" in written)
+        assertTrue("hidden" in written)
+        assertFalse("profileId" in written)
     }
 
     @Test

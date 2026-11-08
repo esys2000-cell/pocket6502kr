@@ -6,6 +6,7 @@ import com.pocket6502.disk.SavedMedium
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
@@ -78,10 +79,8 @@ class AppleSavesTest {
         assertEquals(BookmarkCodec.CURRENT_VERSION, written.getValue("formatVersion").jsonPrimitive.int)
         assertFalse("diskName" in written)
         assertFalse("appleModelId" in written)
-        assertFalse(
-            "write protection is only written when on",
-            "writeProtected" in written.getValue("media").jsonArray[0].jsonObject
-        )
+        val hd = written.getValue("media").jsonArray[0].jsonObject
+        assertEquals("write protection off is written too", false, hd.getValue("writeProtected").jsonPrimitive.boolean)
         assertEquals(save, codec.decode(written))
     }
 }

@@ -61,6 +61,10 @@ class BookmarkCodec(familyUpgrades: List<SaveUpgrade>) {
             // A tolerant reader: a stray field, or a JSON null where a default stands, never hides a save.
             ignoreUnknownKeys = true
             coerceInputValues = true
+            // A save holds every value it has, not only those unlike today's defaults
+            // (lastPlayed's is the clock); an unset one is left out.
+            encodeDefaults = true
+            explicitNulls = false
         }
     }
 }
