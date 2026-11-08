@@ -4,7 +4,11 @@ import com.pocket6502.core.AppleSaves
 import com.pocket6502.core.AppleSlots.D1
 import com.pocket6502.core.AppleSlots.D2
 import com.pocket6502.core.AppleSlots.HD
-import org.json.JSONObject
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -12,16 +16,17 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Saves as 0.9.0 stored them (src/test/resources/saves, written by its
- * [BookmarkCodec], with fixed `disk*`, `disk2*` and `hd*` fields): every
+ * Saves as 0.9.0 stored them (src/test/resources/saves: unversioned, with
+ * fixed `disk*`, `disk2*` and `hd*` fields and the Apple's names): every
  * one must still load, the same, after any change to how saves are kept
  * (SHARED_MODULES_DESIGN.md section 6).
  */
 class SavedSamplesTest {
     private val codec = AppleSaves.codec
 
-    private fun json(name: String) = JSONObject(requireNotNull(javaClass.classLoader?.getResource("saves/$name")).readText())
-    private fun sample(name: String): GameBookmark = codec.decode(json(name))
+    private fun json(name: String): JsonObject =
+        Json.parseToJsonElement(requireNotNull(javaClass.classLoader?.getResource("saves/$name")).readText()).jsonObject
+    private fun sample(name: String): GameBookmark = requireNotNull(codec.decode(json(name)))
 
     @Test
     fun aFloppySaveLoads() {
@@ -33,11 +38,11 @@ class SavedSamplesTest {
         assertTrue(d1.uri!!.endsWith("Games%2FLode%20Runner.dsk"))
         assertFalse(d1.writeProtected)
         assertEquals(listOf(D1.id), save.media.map { it.slot })
-        assertEquals(3, save.appleModelId)
+        assertEquals(3, save.modelId)
         assertEquals(1, save.videoModeIndex)
-        assertEquals(70, save.mockingboardVolume)
+        assertEquals(70, save.soundCardVolume)
         assertEquals("Lode Runner", save.gameDisplayName)
-        assertNull(save.iigsRom)
+        assertNull(save.romChoice)
     }
 
     @Test
@@ -72,8 +77,8 @@ class SavedSamplesTest {
     fun aIigsSessionLoadsOnItsRom() {
         val save = sample("save-0.9.0-iigs.json")
         assertTrue("the last session", save.hidden)
-        assertEquals(4, save.appleModelId)
-        assertEquals("01", save.iigsRom)
+        assertEquals(4, save.modelId)
+        assertEquals("01", save.romChoice)
         assertEquals("System 6.0.4.po", save.medium(D1.id)?.name)
         assertNull("the System disk isn't from the disk folder", save.medium(D1.id)?.path)
         assertEquals("Alien Mind.2mg", save.medium(D2.id)?.name)
@@ -89,20 +94,25 @@ class SavedSamplesTest {
         }
     }
 
-    /** Saved again, an old save keeps its drives in `media` only (the one rewrite, section 6). */
+    /** Saved again, an old save is written at the current version: `media` and the shared names only. */
     @Test
-    fun anOldSaveIsWrittenBackWithItsMediaListOnly() {
+    fun anOldSaveIsWrittenBackInTheCurrentFormat() {
         for (name in SAMPLES) {
+            val old = json(name)
             val written = codec.encode(sample(name))
-            assertTrue(name, written.has("media"))
-            for (old in LEGACY_FIELDS) assertFalse("$name still has $old", written.has(old))
-            for (kept in listOf("appleModelId", "videoModeIndex", "mockingboardVolume", "speedPercent", "lastPlayed")) {
-                assertEquals("$name: $kept", json(name).opt(kept), written.opt(kept))
+            assertEquals(name, BookmarkCodec.CURRENT_VERSION, written["formatVersion"]?.jsonPrimitive?.int)
+            assertTrue(name, "media" in written)
+            for (gone in LEGACY_FIELDS + RENAMED.keys) assertFalse("$name still has $gone", gone in written)
+            for ((was, now) in RENAMED) assertEquals("$name: $was", old[was], written[now])
+            for (kept in listOf("videoModeIndex", "speedPercent", "lastPlayed")) {
+                assertEquals("$name: $kept", old[kept], written[kept])
             }
         }
     }
 
     private companion object {
+        val RENAMED = mapOf("appleModelId" to "modelId", "mockingboardVolume" to "soundCardVolume")
+
         val LEGACY_FIELDS = listOf("disk", "disk2", "hd").flatMap { drive ->
             listOf("Uri", "Name", "Hash", "Path", "WriteProtected").map { drive + it }
         }

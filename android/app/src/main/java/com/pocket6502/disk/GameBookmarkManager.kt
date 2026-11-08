@@ -3,14 +3,21 @@ package com.pocket6502.disk
 import android.content.Context
 import android.content.SharedPreferences
 import com.pocket6502.core.SlotId
+import kotlinx.serialization.Required
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import org.json.JSONArray
-import org.json.JSONObject
 
+/** A save as the save list keeps it ([BookmarkCodec]). */
+@Serializable
 data class GameBookmark(
-    val id: String = java.util.UUID.randomUUID().toString(),
+    @Required val id: String = java.util.UUID.randomUUID().toString(),
     val name: String = "",
     /** What each slot held, in the machine's slot order; a slot that was empty isn't in it. */
     val media: List<SavedMedium> = emptyList(),
@@ -28,13 +35,15 @@ data class GameBookmark(
      * made before this was recorded.
      */
     val wordLists: String? = null,
-    val appleModelId: Int? = null,
+    /** The model it ran on ([com.pocket6502.core.MachineModel.storedId]). */
+    val modelId: Int? = null,
     val videoModeIndex: Int? = null,
     /** Shader catalogue id. Null for saves made before shaders existed. */
     val videoShaderId: String? = null,
     val speedPercent: Int? = null,
     val speakerVolume: Int? = null,
-    val mockingboardVolume: Int? = null,
+    /** The sound card's volume, on a model with one. */
+    val soundCardVolume: Int? = null,
     val audioMuted: Boolean? = null,
     val viewportScale: Float? = null,
     val saveStatePath: String? = null,
@@ -59,11 +68,12 @@ data class GameBookmark(
     /** File names of that game's disks, to tell its own disks from others. */
     val gameDisks: List<String>? = null,
     /**
-     * The IIgs ROM the save was made on ([com.pocket6502.core.IigsRom.label]:
-     * "03", "01"), so it loads on that ROM. Null for Apple II saves and
-     * IIgs saves from before this was recorded (they start on AUTO).
+     * The ROM the save was made on, of the model's alternatives
+     * ([com.pocket6502.roms.RomChoice.label]: the IIgs's "03", "01"), so it
+     * loads on that ROM. Null for a model with none, and for saves from
+     * before this was recorded (they start on AUTO).
      */
-    val iigsRom: String? = null
+    val romChoice: String? = null
 ) {
     val thumbnailPath: String?
         get() = saveStatePath?.replaceAfterLast('.', "jpg")
@@ -251,21 +261,17 @@ class GameBookmarkManager(private val context: Context, private val codec: Bookm
      * can't (written by a newer version, or damaged). Those are written back
      * untouched, so one bad entry never costs the user the others.
      */
-    private class Stored(val bookmarks: List<GameBookmark>, val unreadable: List<Any>)
+    private class Stored(val bookmarks: List<GameBookmark>, val unreadable: List<JsonElement>)
 
     /** Null when the stored text isn't a list at all. */
     private fun loadStored(): Stored? {
         val json = prefs.getString(KEY_BOOKMARKS, null) ?: return Stored(emptyList(), emptyList())
-        val array = try {
-            JSONArray(json)
-        } catch (_: Exception) {
-            return null
-        }
+        val array = runCatching { Json.parseToJsonElement(json) }.getOrNull() as? JsonArray ?: return null
         val bookmarks = mutableListOf<GameBookmark>()
-        val unreadable = mutableListOf<Any>()
-        for (i in 0 until array.length()) {
-            val raw = array.opt(i) ?: continue
-            val decoded = (raw as? JSONObject)?.let { runCatching { codec.decode(it) }.getOrNull() }
+        val unreadable = mutableListOf<JsonElement>()
+        for (raw in array) {
+            if (raw is JsonNull) continue
+            val decoded = (raw as? JsonObject)?.let(codec::decode)
             if (decoded != null) bookmarks += decoded else unreadable += raw
         }
         return Stored(bookmarks.sortedByDescending { it.lastPlayed }, unreadable)
@@ -326,13 +332,13 @@ class GameBookmarkManager(private val context: Context, private val codec: Bookm
         pruneDiskSnapshots()
     }
 
-    private fun persist(bookmarks: List<GameBookmark>, unreadable: List<Any>) {
+    private fun persist(bookmarks: List<GameBookmark>, unreadable: List<JsonElement>) {
         prefs.edit().putString(KEY_BOOKMARKS, encodeList(bookmarks, unreadable)).apply()
         publish(bookmarks)
     }
 
     /** Like [persist], but on disk before it returns. False if the write failed. */
-    private fun persistNow(bookmarks: List<GameBookmark>, unreadable: List<Any>): Boolean =
+    private fun persistNow(bookmarks: List<GameBookmark>, unreadable: List<JsonElement>): Boolean =
         prefs.edit().putString(KEY_BOOKMARKS, encodeList(bookmarks, unreadable)).commit()
             .also { if (it) publish(bookmarks) }
 
@@ -341,12 +347,8 @@ class GameBookmarkManager(private val context: Context, private val codec: Bookm
         _session.value = bookmarks.firstOrNull { it.hidden }
     }
 
-    private fun encodeList(bookmarks: List<GameBookmark>, unreadable: List<Any>): String {
-        val array = JSONArray()
-        bookmarks.forEach { array.put(codec.encode(it)) }
-        unreadable.forEach { array.put(it) }
-        return array.toString()
-    }
+    private fun encodeList(bookmarks: List<GameBookmark>, unreadable: List<JsonElement>): String =
+        JsonArray(bookmarks.map(codec::encode) + unreadable).toString()
 
     companion object {
         /** The ▶ LOAD list from the stored one: no last session, last played first (as stored lists read back). */

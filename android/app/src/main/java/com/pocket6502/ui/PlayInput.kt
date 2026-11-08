@@ -159,7 +159,7 @@ class PlayInput internal constructor(
      * back for the right keyboard.
      */
     fun restore(bookmark: GameBookmark) {
-        val restoredModel = bookmark.appleModelId?.let(emulator.models::byStoredIdOrDefault)
+        val restoredModel = bookmark.modelId?.let(emulator.models::byStoredIdOrDefault)
         val family = emulatorFamily()
         val restoredFamily = restoredModel?.keyboard ?: family
         // Only when the family really changes: left set without a change, it

@@ -51,7 +51,7 @@ class GameSavesTest {
         set(value) { ui.update { it.copy(sessionOnStart = value) } }
     private val saves by lazy { GameSaves(
         machine, boot, rig.disks, ui, display, list, SaveStateCapture(drives, files), SaveStateDisks(drives, files),
-        models = AppleModel.CATALOG, useModel = rig.useModel, sessionSetting = setting, io = Dispatchers.Unconfined
+        models = AppleModel.CATALOG, roms = AppleRoms.catalog, useModel = rig.useModel, sessionSetting = setting, io = Dispatchers.Unconfined
     ) }
     private val controls = SavedControls("p1", "TOUCHSCREEN", 1f)
 
@@ -69,7 +69,7 @@ class GameSavesTest {
         id = "b1",
         media = listOf(SavedMedium(D1, "Gate.2mg", rig.userFile("Gate.2mg").also { drives.userHashes[it] = "hash-Gate.2mg" },
             hash = "hash-Gate.2mg", path = null)),
-        appleModelId = model.nativeId, speedPercent = 200, videoModeIndex = 2,
+        modelId = model.nativeId, speedPercent = 200, videoModeIndex = 2,
         saveStatePath = File(tmp.root, "b1.state").path, bootDisk = "Gate.2mg"
     )
 
@@ -88,7 +88,7 @@ class GameSavesTest {
         assertEquals("Karateka.dsk", saved.medium(D1)?.name)
         assertEquals("hash-Karateka.dsk", saved.medium(D1)?.hash)
         assertFalse(saved.hidden)
-        assertNull("an Apple II save has no IIgs ROM", saved.iigsRom)
+        assertNull("an Apple II save has no IIgs ROM", saved.romChoice)
     }
 
     @Test
@@ -97,7 +97,7 @@ class GameSavesTest {
         rig.roms.iigsRoms = setOf(IigsRom.ROM_01)
         runGame("Gate.2mg")
         saves.saveGame(controls)
-        assertEquals(IigsRom.ROM_01.label, list.saved.single().iigsRom)
+        assertEquals(IigsRom.ROM_01.label, list.saved.single().romChoice)
     }
 
     /** An IIgs started with empty drives runs no game, but still runs on a ROM. */
@@ -111,7 +111,7 @@ class GameSavesTest {
         assertNull(ui.current.runningGame)
         val result = saves.saveGame(controls)
         assertTrue(result.message, result is GameSaves.BookmarkResult.Created)
-        assertEquals(IigsRom.ROM_01.label, list.saved.single().iigsRom)
+        assertEquals(IigsRom.ROM_01.label, list.saved.single().romChoice)
     }
 
     @Test
@@ -149,7 +149,7 @@ class GameSavesTest {
     /** KEGS refuses a save state from another ROM: it must start on the ROM it was saved on. */
     @Test
     fun aSaveStateStartsOnTheIigsRomItWasMadeOn() = runBlocking {
-        saves.launch(saveState().copy(iigsRom = IigsRom.ROM_01.label), allowRollback = false, confirmedMissing = emptyList())
+        saves.launch(saveState().copy(romChoice = IigsRom.ROM_01.label), allowRollback = false, confirmedMissing = emptyList())
         assertEquals(IigsRom.ROM_01, engine.initIigsRom)
         assertEquals(IigsRom.ROM_01, machine.romChoice)
     }
@@ -157,7 +157,7 @@ class GameSavesTest {
     /** A save made with no game running (only its disks) still starts on its ROM. */
     @Test
     fun aSaveStateWithNoGameStartsOnTheIigsRomItWasMadeOn() = runBlocking {
-        saves.launch(saveState().copy(bootDisk = null, iigsRom = IigsRom.ROM_01.label), allowRollback = false, confirmedMissing = emptyList())
+        saves.launch(saveState().copy(bootDisk = null, romChoice = IigsRom.ROM_01.label), allowRollback = false, confirmedMissing = emptyList())
         assertEquals(IigsRom.ROM_01, engine.initIigsRom)
     }
 

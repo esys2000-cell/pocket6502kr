@@ -53,7 +53,7 @@ fun ContinuePanel(
     modifier: Modifier = Modifier
 ) {
     val savedAt = Date(session.createdAt ?: session.lastPlayed)
-    val model = session.appleModelId?.let(models::byStoredId)
+    val model = session.modelId?.let(models::byStoredId)
     val shape = RoundedCornerShape(8.dp)
     Box(
         modifier = modifier

@@ -8,14 +8,14 @@ import java.io.File
 
 /** The machine settings a save records, as the screen shows them. */
 data class SavedSettings(
-    val appleModelId: Int,
+    val modelId: Int,
     /** The alternative ROM the machine runs on (the IIgs's 01 or 03); null for a model with none. */
     val romChoice: RomChoice?,
     val videoModeIndex: Int,
     val videoShaderId: String,
     val speedPercent: Int,
     val speakerVolume: Int,
-    val mockingboardVolume: Int,
+    val soundCardVolume: Int,
     val audioMuted: Boolean
 )
 
@@ -96,12 +96,12 @@ class SaveStateCapture(private val drives: Drives, private val files: SaveFiles)
                 inputMode = controls.inputMode,
                 fullReturnMode = controls.fullReturnMode,
                 wordLists = controls.wordLists,
-                appleModelId = settings.appleModelId,
+                modelId = settings.modelId,
                 videoModeIndex = settings.videoModeIndex,
                 videoShaderId = settings.videoShaderId,
                 speedPercent = settings.speedPercent,
                 speakerVolume = settings.speakerVolume,
-                mockingboardVolume = settings.mockingboardVolume,
+                soundCardVolume = settings.soundCardVolume,
                 audioMuted = settings.audioMuted,
                 viewportScale = controls.viewportScale,
                 saveStatePath = saveStatePath,
@@ -112,7 +112,7 @@ class SaveStateCapture(private val drives: Drives, private val files: SaveFiles)
                 bootDisk = game?.bootDisk,
                 bootPath = game?.bootPath,
                 gameDisks = game?.disks?.toList()?.sorted(),
-                iigsRom = settings.romChoice?.label
+                romChoice = settings.romChoice?.label
             )
         )
     }

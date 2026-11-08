@@ -1,6 +1,7 @@
 package com.pocket6502.core
 
 import com.pocket6502.disk.GameBookmark
+import com.pocket6502.roms.RomCatalog
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -50,6 +51,8 @@ class GameSaves(
     private val stateDisks: SaveStateDisks,
     /** What a save's model id names. */
     private val models: ModelCatalog,
+    /** What a save's ROM choice names. */
+    private val roms: RomCatalog,
     /** Makes a model the current one (kept, with its speeds). */
     private val useModel: (MachineModel) -> Unit,
     /** Where GAME → AUTOSAVE SESSION is kept. */
@@ -100,7 +103,7 @@ class GameSaves(
             return
         }
 
-        bookmark.appleModelId?.let { modelId -> useModel(models.byStoredIdOrDefault(modelId)) }
+        bookmark.modelId?.let { modelId -> useModel(models.byStoredIdOrDefault(modelId)) }
         // A speed the model doesn't offer (a bookmark from another machine) keeps the model's own.
         val bookmarkSpeed = bookmark.speedPercent?.takeIf { it in ui.current.speedPresets }
         val statePath = bookmark.saveStatePath
@@ -117,13 +120,13 @@ class GameSaves(
             bookmark.videoModeIndex?.let { capabilities.videoModes?.set(it) }
             bookmarkSpeed?.let { setSpeedPercent(it) }
             bookmark.speakerVolume?.let { setVolume(it) }
-            bookmark.mockingboardVolume?.let { capabilities.soundCard?.setVolume(it) }
+            bookmark.soundCardVolume?.let { capabilities.soundCard?.setVolume(it) }
             bookmark.audioMuted?.let { setAudioMuted(it) }
             messages
         }
         // A save state starts in the drives it was saved with (a IIgs game's
         // System disk already in D1); a bookmark of disks alone boots them.
-        val rom = IigsRom.fromLabel(bookmark.iigsRom)
+        val rom = roms.choice(ui.current.model.storedId, bookmark.romChoice)
         val bootWarnings = boot.withRoms {
             if (statePath != null) boot.start(game, rom, afterInit = applyBookmark)
             else boot.boot(game, rom, afterInit = applyBookmark)
@@ -142,7 +145,7 @@ class GameSaves(
                 videoShader = ShaderCatalog.byId(bookmark.videoShaderId) ?: it.videoShader,
                 speedPercent = bookmarkSpeed ?: it.speedPercent,
                 speakerVolumePercent = bookmark.speakerVolume ?: it.speakerVolumePercent,
-                soundCard = bookmark.mockingboardVolume?.let { volume -> it.soundCard.copy(volumePercent = volume) } ?: it.soundCard,
+                soundCard = bookmark.soundCardVolume?.let { volume -> it.soundCard.copy(volumePercent = volume) } ?: it.soundCard,
                 audioMuted = bookmark.audioMuted ?: it.audioMuted
             ) }
             withContext(io) { list.markPlayed(bookmark.id) }
@@ -277,13 +280,13 @@ class GameSaves(
             return SaveStateCapture.Result.Failed("Couldn't save the state: $failure")
         }
         val settings = SavedSettings(
-            appleModelId = s.model.storedId,
+            modelId = s.model.storedId,
             romChoice = machine.romChoice,
             videoModeIndex = s.videoMode.index,
             videoShaderId = s.videoShader.id,
             speedPercent = s.speedPercent,
             speakerVolume = s.speakerVolumePercent,
-            mockingboardVolume = s.soundCard.volumePercent,
+            soundCardVolume = s.soundCard.volumePercent,
             audioMuted = s.audioMuted
         )
         return withContext(io) { capture.finish(id, frame, s.runningGame, settings, controls, hidden) }

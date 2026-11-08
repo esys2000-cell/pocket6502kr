@@ -434,6 +434,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         capture = SaveStateCapture(drives, saveFiles),
         stateDisks = SaveStateDisks(drives, saveFiles),
         models = models,
+        roms = AppleRoms.catalog,
         useModel = machineSettings::useModel,
         sessionSetting = object : SessionSetting {
             override var mode by prefs::sessionOnStart

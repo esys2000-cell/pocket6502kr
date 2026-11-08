@@ -1,10 +1,13 @@
 package com.pocket6502.core
 
+import kotlinx.serialization.Serializable
+
 /**
  * A place on the machine that takes media (a drive), by its number. The
  * number is what saves record and what the engines are given, so a slot
  * keeps it for good.
  */
+@Serializable
 @JvmInline
 value class SlotId(val number: Int)
 

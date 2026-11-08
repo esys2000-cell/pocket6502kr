@@ -1,31 +1,42 @@
 package com.pocket6502.core
 
+import com.pocket6502.disk.BookmarkCodec
 import com.pocket6502.disk.GameBookmark
 import com.pocket6502.disk.SavedMedium
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
+import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The Apple save codec: 0.9.0's fixed drive fields in, a media list out. */
+/** The Apple's save upgrades: 0.9.0's fixed drive fields and names in, the current format out. */
 class AppleSavesTest {
     private val codec = AppleSaves.codec
 
-    private fun old(vararg fields: Pair<String, Any>) =
-        JSONObject().put("id", "s").apply { fields.forEach { (k, v) -> put(k, v) } }
+    /** An unversioned save with [fields]. */
+    private fun old(fields: JsonObjectBuilder.() -> Unit): GameBookmark =
+        requireNotNull(codec.decode(buildJsonObject { put("id", "s"); fields() }))
 
     @Test
     fun emptyOldNamesAndLinksAreNoDisk() {
-        val save = codec.decode(old("diskUri" to "", "diskName" to "", "hdHash" to "h"))
+        val save = old { put("diskUri", ""); put("diskName", ""); put("hdHash", "h") }
         assertEquals(listOf(HD), save.media.map { it.slot })
         assertFalse(save.noDisksInDrives)
     }
 
     @Test
     fun anOldDriveWithOnlyAHashStillComesBack() {
-        val d2 = codec.decode(old("disk2Hash" to "h2")).medium(D2)!!
+        val d2 = old { put("disk2Hash", "h2") }.medium(D2)!!
         assertNull(d2.name)
         assertNull(d2.uri)
         assertEquals("h2", d2.hash)
@@ -33,20 +44,44 @@ class AppleSavesTest {
 
     @Test
     fun anOldSaveWithNoDrivesHasNoMedia() {
-        val save = codec.decode(old("gameTitle" to "Prince of Persia"))
+        val save = old { put("gameTitle", "Prince of Persia") }
         assertTrue(save.noDisksInDrives)
         assertEquals("Prince of Persia", save.gameDisplayName)
     }
 
     @Test
+    fun theOldNamesComeBackUnderTheSharedOnes() {
+        val save = old { put("appleModelId", 4); put("mockingboardVolume", 70); put("iigsRom", "01") }
+        assertEquals(4, save.modelId)
+        assertEquals(70, save.soundCardVolume)
+        assertEquals("01", save.romChoice)
+    }
+
+    /** The builds between A7 and R1 wrote `media` and the Apple's names, with no version. */
+    @Test
+    fun anUnversionedSaveWithMediaKeepsItsMedia() {
+        val save = old {
+            putJsonArray("media") { addJsonObject { put("slot", HD.number); put("name", "Total Replay.hdv") } }
+            put("appleModelId", 2)
+        }
+        assertEquals(listOf(SavedMedium(HD, "Total Replay.hdv")), save.media)
+        assertEquals(2, save.modelId)
+    }
+
+    @Test
     fun aNewSaveKeepsEveryDriveAndItsOrder() {
-        val save = GameBookmark(id = "n", media = listOf(
+        val save = GameBookmark(id = "n", modelId = 4, romChoice = "01", media = listOf(
             SavedMedium(HD, "Total Replay.hdv", "content://h", "h", "HD/Total Replay.hdv"),
-            SavedMedium(D1, "A.dsk", uri = null, hash = null, path = null, writeProtected = true)
+            SavedMedium(D1, "A.dsk", writeProtected = true)
         ))
-        val written = codec.encode(save)
-        assertFalse(written.has("diskName"))
-        assertFalse("write protection is only written when on", written.getJSONArray("media").getJSONObject(0).has("writeProtected"))
+        val written: JsonObject = codec.encode(save)
+        assertEquals(BookmarkCodec.CURRENT_VERSION, written.getValue("formatVersion").jsonPrimitive.int)
+        assertFalse("diskName" in written)
+        assertFalse("appleModelId" in written)
+        assertFalse(
+            "write protection is only written when on",
+            "writeProtected" in written.getValue("media").jsonArray[0].jsonObject
+        )
         assertEquals(save, codec.decode(written))
     }
 }

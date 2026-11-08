@@ -208,7 +208,7 @@ class AppCheck {
         waitForState("the IIgs running", BOOT_MS) { it.model == AppleModel.IIGS && it.emuRunning }
         waitForAppleLine(PromptDisk.PROMPT, BOOT_MS)
         val save = saveState()
-        if (save.iigsRom != IigsRom.ROM_01.label) throw TourError("the save is on IIgs ROM ${save.iigsRom}, not ${IigsRom.ROM_01.label}")
+        if (save.romChoice != IigsRom.ROM_01.label) throw TourError("the save is on IIgs ROM ${save.romChoice}, not ${IigsRom.ROM_01.label}")
     }
 
     /** A save made by 0.9.0 (its drives in the fields it had) loads from ▶ LOAD, each disk back in its drive. */

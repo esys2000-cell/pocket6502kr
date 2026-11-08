@@ -1,99 +1,66 @@
 package com.pocket6502.disk
 
-import com.pocket6502.core.SlotId
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 /**
- * A save's media as an older version stored it, before [GameBookmark.media]
- * (the family's own fixed fields, e.g. Apple's `disk*`, `disk2*`, `hd*`).
+ * One step of a stored save's upgrade: from format version [from] to the
+ * next, on its JSON. A family supplies the steps that know its old fields.
  */
-fun interface LegacyMedia {
-    fun read(json: JSONObject): List<SavedMedium>
-}
+class SaveUpgrade(val from: Int, val upgrade: (JsonObject) -> JsonObject)
 
 /**
  * A [GameBookmark] as one entry of the stored save list ([GameBookmarkManager]),
- * and back. Saves are written with `media`; one without it is an older save,
- * read by [legacyMedia].
+ * and back. Saves are written at [CURRENT_VERSION]; an older one is upgraded
+ * a step at a time ([SaveUpgrade]) before it's decoded, so decoding only
+ * ever sees the current format.
  */
-class BookmarkCodec(private val legacyMedia: LegacyMedia) {
-    fun encode(b: GameBookmark) = JSONObject().apply {
-        put("id", b.id)
-        put("name", b.name)
-        put("media", JSONArray().apply { b.media.forEach { put(encode(it)) } })
-        put("profileId", b.profileId ?: JSONObject.NULL)
-        put("inputMode", b.inputMode ?: JSONObject.NULL)
-        put("fullReturnMode", b.fullReturnMode ?: JSONObject.NULL)
-        b.wordLists?.let { put("wordLists", it) }
-        put("appleModelId", b.appleModelId ?: JSONObject.NULL)
-        put("videoModeIndex", b.videoModeIndex ?: JSONObject.NULL)
-        put("videoShaderId", b.videoShaderId ?: JSONObject.NULL)
-        put("speedPercent", b.speedPercent ?: JSONObject.NULL)
-        put("speakerVolume", b.speakerVolume ?: JSONObject.NULL)
-        put("mockingboardVolume", b.mockingboardVolume ?: JSONObject.NULL)
-        put("audioMuted", b.audioMuted ?: JSONObject.NULL)
-        put("viewportScale", b.viewportScale?.toDouble() ?: JSONObject.NULL)
-        put("saveStatePath", b.saveStatePath ?: JSONObject.NULL)
-        put("createdAt", b.createdAt ?: JSONObject.NULL)
-        put("lastPlayed", b.lastPlayed)
-        if (b.hidden) put("hidden", true)
-        b.gameTitle?.let { put("gameTitle", it) }
-        b.bootDisk?.let { put("bootDisk", it) }
-        b.bootPath?.let { put("bootPath", it) }
-        b.gameDisks?.let { put("gameDisks", JSONArray(it)) }
-        b.iigsRom?.let { put("iigsRom", it) }
+class BookmarkCodec(familyUpgrades: List<SaveUpgrade>) {
+    private val upgrades: Map<Int, SaveUpgrade> = familyUpgrades.associateBy { it.from }
+
+    init {
+        require(upgrades.size == familyUpgrades.size) { "two upgrades from the same version" }
+        require(upgrades.keys.all { it in 0 until CURRENT_VERSION }) { "an upgrade from a version that isn't older" }
     }
 
-    fun decode(json: JSONObject) = GameBookmark(
-        id = json.getString("id"),
-        name = json.optString("name", ""),
-        media = json.optJSONArray("media")?.let { a -> List(a.length()) { decodeMedium(a.getJSONObject(it)) } }
-            ?: legacyMedia.read(json),
-        profileId = if (json.has("profileId") && !json.isNull("profileId")) json.getString("profileId") else null,
-        inputMode = if (json.has("inputMode") && !json.isNull("inputMode")) json.getString("inputMode") else null,
-        fullReturnMode = json.optStringOrNull("fullReturnMode"),
-        wordLists = json.optStringOrNull("wordLists"),
-        appleModelId = if (json.has("appleModelId") && !json.isNull("appleModelId")) json.getInt("appleModelId") else null,
-        videoModeIndex = if (json.has("videoModeIndex") && !json.isNull("videoModeIndex")) json.getInt("videoModeIndex") else null,
-        videoShaderId = json.optStringOrNull("videoShaderId"),
-        speedPercent = if (json.has("speedPercent") && !json.isNull("speedPercent")) json.getInt("speedPercent") else null,
-        speakerVolume = if (json.has("speakerVolume") && !json.isNull("speakerVolume")) json.getInt("speakerVolume") else null,
-        mockingboardVolume = if (json.has("mockingboardVolume") && !json.isNull("mockingboardVolume")) json.getInt("mockingboardVolume") else null,
-        audioMuted = if (json.has("audioMuted") && !json.isNull("audioMuted")) json.getBoolean("audioMuted") else null,
-        viewportScale = if (json.has("viewportScale") && !json.isNull("viewportScale")) json.getDouble("viewportScale").toFloat() else null,
-        saveStatePath = if (json.has("saveStatePath") && !json.isNull("saveStatePath")) json.getString("saveStatePath") else null,
-        createdAt = if (json.has("createdAt") && !json.isNull("createdAt")) json.getLong("createdAt") else null,
-        lastPlayed = json.optLong("lastPlayed", 0L),
-        hidden = json.optBoolean("hidden", false),
-        gameTitle = json.optStringOrNull("gameTitle"),
-        bootDisk = json.optStringOrNull("bootDisk"),
-        bootPath = json.optStringOrNull("bootPath"),
-        gameDisks = json.optJSONArray("gameDisks")?.let { a -> List(a.length()) { a.getString(it) } },
-        iigsRom = json.optStringOrNull("iigsRom")
-    )
+    fun encode(b: GameBookmark): JsonObject =
+        JsonObject(json.encodeToJsonElement(b).jsonObject + (VERSION_KEY to JsonPrimitive(CURRENT_VERSION)))
 
-    private fun encode(m: SavedMedium) = JSONObject().apply {
-        put("slot", m.slot.number)
-        put("name", m.name ?: JSONObject.NULL)
-        put("uri", m.uri ?: JSONObject.NULL)
-        put("hash", m.hash ?: JSONObject.NULL)
-        put("path", m.path ?: JSONObject.NULL)
-        if (m.writeProtected) put("writeProtected", true)
+    /**
+     * The save [stored] holds; null when it can't be read: written by a
+     * newer version, from a version nothing upgrades, or not a save.
+     */
+    fun decode(stored: JsonObject): GameBookmark? {
+        val version = stored[VERSION_KEY]?.jsonPrimitive?.intOrNull ?: UNVERSIONED
+        if (version > CURRENT_VERSION) return null
+        val current = (version until CURRENT_VERSION).fold(stored) { save, from ->
+            upgrades[from]?.upgrade?.invoke(save) ?: return null
+        }
+        return runCatching { json.decodeFromJsonElement<GameBookmark>(JsonObject(current - VERSION_KEY)) }.getOrNull()
     }
-
-    private fun decodeMedium(json: JSONObject) = SavedMedium(
-        slot = SlotId(json.getInt("slot")),
-        name = json.optStringOrNull("name"),
-        uri = json.optStringOrNull("uri"),
-        hash = json.optStringOrNull("hash"),
-        path = json.optStringOrNull("path"),
-        writeProtected = json.optBoolean("writeProtected", false)
-    )
 
     companion object {
-        /** [key]'s string; null when it's missing or JSON null. For [LegacyMedia] readers too. */
-        fun JSONObject.optStringOrNull(key: String): String? =
-            if (has(key) && !isNull(key)) getString(key) else null
+        /**
+         * 1: drives as `media` (A7). 2: the model, sound card volume and
+         * ROM choice under shared names (R1).
+         */
+        const val CURRENT_VERSION = 2
+
+        /** Saves from before versions were written: 0.9.0's, and early 1's (see the family's upgrades). */
+        const val UNVERSIONED = 0
+
+        private const val VERSION_KEY = "formatVersion"
+
+        private val json = Json {
+            // A tolerant reader: a stray field, or a JSON null where a default stands, never hides a save.
+            ignoreUnknownKeys = true
+            coerceInputValues = true
+        }
     }
 }

@@ -65,6 +65,10 @@ class RomCatalog(val specs: List<RomSpec>) {
     fun choicesFor(modelId: Int): List<RomChoice> =
         specs.filter { modelId in it.models }.mapNotNull { it.choice }
 
+    /** Of [modelId]'s alternatives, the one kept as [label] (in a save); null for none or one it doesn't have. */
+    fun choice(modelId: Int, label: String?): RomChoice? =
+        label?.let { kept -> choicesFor(modelId).firstOrNull { it.label == kept } }
+
     /** The ROM [modelId] starts on when nothing chose one (AUTO): the first of its choices valid in [statuses]. */
     fun autoChoice(modelId: Int, statuses: List<RomStatus>): RomChoice? {
         val valid = validChoices(statuses)
