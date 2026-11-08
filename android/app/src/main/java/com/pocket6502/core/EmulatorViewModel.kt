@@ -77,7 +77,7 @@ data class EmulatorUiState(
     val media: Map<SlotId, String> = emptyMap(),
     /** Where each drive's disk sits in the disk folder ("Games/x.dsk"), by drive, when known. */
     val driveFolderPaths: Map<SlotId, String> = emptyMap(),
-    val diskActivity: DiskActivityUi = DiskActivityUi.IDLE,
+    val diskActivity: DriveActivity = DriveActivity.IDLE,
     /** Every ROM's state, as the ROM screen lists them. */
     val romStatuses: List<RomStatus> = emptyList(),
     val showRomSetup: Boolean = false,

@@ -89,7 +89,7 @@ object AppleWinBridge : Engine {
             override fun remaining(): Int = nativeGetPasteRemaining()
         },
         textScreen = TextScreenPort { AppleTextScreen.decode(nativeReadTextScreen(), ScreenArea.WHOLE) },
-        mediaActivity = MediaActivity(::nativeGetDiskActivity),
+        mediaActivity = MediaActivity { AppleWinDriveLights.of(nativeGetDiskActivity()) },
         writeProtect = object : WriteProtect {
             override fun set(slot: SlotId, on: Boolean): Int = nativeSetWriteProtect(slot.number, on)
             override fun staysOnReason(result: Int): String? = null
@@ -163,4 +163,36 @@ object AppleWinBridge : Engine {
     private external fun nativeCancelPaste()
     private external fun nativeGetPasteRemaining(): Int
     private external fun nativeGetAutoStartResult(): Int
+}
+
+/** AppleWin's drive lights (jni_disks.cpp, nativeGetDiskActivity). */
+internal object AppleWinDriveLights {
+    /**
+     * From [D1 status, D2 status, active drive (1/2), its track, D1 protected,
+     * D2 protected] (Disk_Status_e; protected 0/1); null for none.
+     */
+    fun of(raw: IntArray?): DriveActivity? {
+        if (raw == null || raw.size < FIELDS) return null
+        val d1 = AppleSlots.D1.id
+        val d2 = AppleSlots.D2.id
+        return DriveActivity(
+            slots = mapOf(
+                d1 to SlotActivity(status(raw[0]), writeProtected = raw[4] != 0),
+                d2 to SlotActivity(status(raw[1]), writeProtected = raw[5] != 0)
+            ),
+            active = if (raw[2] == d2.number) d2 else d1,
+            track = raw[3]
+        )
+    }
+
+    /** The native side already reads DISK_STATUS_PROT as reading; anything else is off. */
+    private fun status(code: Int): DriveStatus = when (code) {
+        DISK_STATUS_READ -> DriveStatus.READING
+        DISK_STATUS_WRITE -> DriveStatus.WRITING
+        else -> DriveStatus.OFF
+    }
+
+    private const val FIELDS = 6
+    private const val DISK_STATUS_READ = 1
+    private const val DISK_STATUS_WRITE = 2
 }

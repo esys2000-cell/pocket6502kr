@@ -77,13 +77,8 @@ fun interface TextScreenPort {
 
 /** The drive pill's lights. */
 fun interface MediaActivity {
-    /**
-     * [D1 status, D2 status, active drive (1/2), its track, D1 protected,
-     * D2 protected, its side] (DiskStatusCodes; protected 0/1; side 0/1 on a
-     * two-sided 3.5" drive, -1 or absent for a 5.25" one), or null when
-     * nothing is running.
-     */
-    fun snapshot(): IntArray?
+    /** The drives' lights now; null when nothing is running. */
+    fun snapshot(): DriveActivity?
 }
 
 /** WRITE PROTECT for a disk until it's ejected or swapped. */

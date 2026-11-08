@@ -1,31 +1,31 @@
 package com.pocket6502.core
 
-import org.junit.Assert.assertArrayEquals
+import com.pocket6502.core.DriveStatus.OFF
+import com.pocket6502.core.DriveStatus.READING
+import com.pocket6502.core.DriveStatus.WRITING
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 class KegsDriveLightsTest {
-    private val off = 0
-    private val read = 1
-    private val write = 2
-    private val oneSided = -1
+    private fun activity(d1: SlotActivity, d2: SlotActivity, active: SlotId, track: Int, side: Int?) =
+        DriveActivity(mapOf(D1 to d1, D2 to d2), active, track, side)
 
     @Test
     fun selectedDriveIsActiveWithItsTrack() {
-        assertArrayEquals(
-            intArrayOf(read, off, 1, 17, 0, 0, oneSided),
+        assertEquals(
+            activity(SlotActivity(READING), SlotActivity(OFF), D1, 17, side = null),
             KegsDriveLights.snapshot(
-                KegsDriveLight(read, 17, side = null, selected = true),
-                KegsDriveLight(off, 3, side = null, selected = false),
+                KegsDriveLight(READING, 17, side = null, selected = true),
+                KegsDriveLight(OFF, 3, side = null, selected = false),
                 d1Protected = false, d2Protected = false
             )
         )
-        assertArrayEquals(
-            intArrayOf(off, write, 2, 40, 0, 1, 1),
+        assertEquals(
+            activity(SlotActivity(OFF), SlotActivity(WRITING, writeProtected = true), D2, 40, side = 1),
             KegsDriveLights.snapshot(
-                KegsDriveLight(off, 5, side = 0, selected = false),
-                KegsDriveLight(write, 40, side = 1, selected = true),
+                KegsDriveLight(OFF, 5, side = 0, selected = false),
+                KegsDriveLight(WRITING, 40, side = 1, selected = true),
                 d1Protected = false, d2Protected = true
             )
         )
@@ -33,11 +33,11 @@ class KegsDriveLightsTest {
 
     @Test
     fun motorOffKeepsTheSelectedDrivesHead() {
-        assertArrayEquals(
-            intArrayOf(off, off, 2, 9, 1, 0, 0),
+        assertEquals(
+            activity(SlotActivity(OFF, writeProtected = true), SlotActivity(OFF), D2, 9, side = 0),
             KegsDriveLights.snapshot(
-                KegsDriveLight(off, 30, side = 1, selected = false),
-                KegsDriveLight(off, 9, side = 0, selected = true),
+                KegsDriveLight(OFF, 30, side = 1, selected = false),
+                KegsDriveLight(OFF, 9, side = 0, selected = true),
                 d1Protected = true, d2Protected = false
             )
         )
@@ -45,21 +45,25 @@ class KegsDriveLightsTest {
 
     @Test
     fun neitherSelectedOrNoDisksShowsDriveOne() {
-        assertArrayEquals(
-            intArrayOf(off, off, 1, 30, 0, 0, 1),
+        assertEquals(
+            activity(SlotActivity(OFF), SlotActivity(OFF), D1, 30, side = 1),
             KegsDriveLights.snapshot(
-                KegsDriveLight(off, 30, side = 1, selected = false),
-                KegsDriveLight(off, 9, side = 0, selected = false),
+                KegsDriveLight(OFF, 30, side = 1, selected = false),
+                KegsDriveLight(OFF, 9, side = 0, selected = false),
                 d1Protected = false, d2Protected = false
             )
         )
-        assertArrayEquals(intArrayOf(off, off, 1, 0, 0, 0, oneSided), KegsDriveLights.snapshot(null, null, false, false))
+        assertEquals(
+            activity(SlotActivity(OFF), SlotActivity(OFF), D1, 0, side = null),
+            KegsDriveLights.snapshot(null, null, false, false)
+        )
     }
 
     @Test
     fun readsTheNativeValues() {
-        assertEquals(KegsDriveLight(write, 12, side = 1, selected = true), KegsDriveLight.of(intArrayOf(2, 12, 1, 1)))
-        assertEquals(KegsDriveLight(read, 3, side = null, selected = false), KegsDriveLight.of(intArrayOf(1, 3, -1, 0)))
+        assertEquals(KegsDriveLight(WRITING, 12, side = 1, selected = true), KegsDriveLight.of(intArrayOf(2, 12, 1, 1)))
+        assertEquals(KegsDriveLight(READING, 3, side = null, selected = false), KegsDriveLight.of(intArrayOf(1, 3, -1, 0)))
+        assertEquals(OFF, KegsDriveLight.of(intArrayOf(0, 3, -1, 0))?.light)
         assertNull(KegsDriveLight.of(null))
         assertNull(KegsDriveLight.of(intArrayOf(1, 2, 3)))
     }

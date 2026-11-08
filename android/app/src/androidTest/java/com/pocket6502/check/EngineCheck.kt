@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -85,15 +86,15 @@ abstract class EngineCheck(private val model: AppleModel) {
         // The lights say what a drive is doing (off, read, write), not whether
         // it has a disk: the app knows that from its own drives (DriveDisplay).
         fun snapshot() = required(lights.snapshot(), "drive lights while running")
-        assertEquals("D1 starts unprotected", 0, snapshot()[D1_PROTECTED])
+        assertFalse("D1 starts unprotected", snapshot().isProtected(AppleSlots.D1.id))
 
         val blank = PromptDisk.write(File(machine.workDir, "blank.dsk"))
         assertEquals("insert D2: ${machine.onEngine { lastError() }}", 0, machine.onEngine { insert(AppleSlots.D2.id, blank.absolutePath) })
 
         assertEquals("protect D2", 0, protect.set(AppleSlots.D2.id, true))
-        assertEquals("D2 shown protected", 1, snapshot()[D2_PROTECTED])
+        assertTrue("D2 shown protected", snapshot().isProtected(AppleSlots.D2.id))
         assertEquals("unprotect D2", 0, protect.set(AppleSlots.D2.id, false))
-        assertEquals("D2 shown unprotected", 0, snapshot()[D2_PROTECTED])
+        assertFalse("D2 shown unprotected", snapshot().isProtected(AppleSlots.D2.id))
 
         assertEquals("eject D2", 0, machine.onEngine { eject(AppleSlots.D2.id) })
         assertTrue("protecting an empty drive is refused", protect.set(AppleSlots.D2.id, true) < 0)
@@ -142,10 +143,4 @@ abstract class EngineCheck(private val model: AppleModel) {
 
     protected fun <T : Any> required(value: T?, what: String): T =
         value ?: throw AssertionError("${model.label} has no $what")
-
-    private companion object {
-        /** [com.pocket6502.core.MediaActivity.snapshot]'s D1 and D2 protected (0/1). */
-        const val D1_PROTECTED = 4
-        const val D2_PROTECTED = 5
-    }
 }

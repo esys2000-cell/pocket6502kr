@@ -49,15 +49,23 @@ object KegsDiskPlacement {
     }
 }
 
-/** libkegs.so's functions (cpp/kegs/jni_kegs.c). Loaded on first use, so only once a IIgs starts. */
 /** One IIgs drive's light, from `kegs_machine_drive_light`. */
-internal data class KegsDriveLight(val light: Int, val track: Int, val side: Int?, val selected: Boolean) {
+internal data class KegsDriveLight(val light: DriveStatus, val track: Int, val side: Int?, val selected: Boolean) {
     companion object {
-        /** From [KegsNative.nativeDriveLight]'s [light, track, side (-1: one-sided), selected]; null for none. */
+        /** From [KegsNative.nativeDriveLight]'s [light (0 off, 1 reading, 2 writing), track, side (-1: one-sided), selected]; null for none. */
         fun of(raw: IntArray?): KegsDriveLight? =
             raw?.takeIf { it.size >= 4 }?.let {
-                KegsDriveLight(it[0], it[1], it[2].takeIf { s -> s >= 0 }, it[3] != 0)
+                KegsDriveLight(light(it[0]), it[1], it[2].takeIf { s -> s >= 0 }, it[3] != 0)
             }
+
+        private fun light(code: Int): DriveStatus = when (code) {
+            LIGHT_READING -> DriveStatus.READING
+            LIGHT_WRITING -> DriveStatus.WRITING
+            else -> DriveStatus.OFF
+        }
+
+        private const val LIGHT_READING = 1
+        private const val LIGHT_WRITING = 2
     }
 }
 
@@ -68,17 +76,22 @@ internal object KegsDriveLights {
      * has selected, lit or not, so the track and side stay where its head
      * is; D1 when it has neither selected.
      */
-    fun snapshot(d1: KegsDriveLight?, d2: KegsDriveLight?, d1Protected: Boolean, d2Protected: Boolean): IntArray {
-        val active = if (d2?.selected == true && d1?.selected != true) 2 else 1
-        val head = if (active == 1) d1 else d2
-        return intArrayOf(
-            d1?.light ?: 0, d2?.light ?: 0, active, head?.track ?: 0,
-            if (d1Protected) 1 else 0, if (d2Protected) 1 else 0,
-            head?.side ?: -1
+    fun snapshot(d1: KegsDriveLight?, d2: KegsDriveLight?, d1Protected: Boolean, d2Protected: Boolean): DriveActivity {
+        val d2Active = d2?.selected == true && d1?.selected != true
+        val head = if (d2Active) d2 else d1
+        return DriveActivity(
+            slots = mapOf(
+                AppleSlots.D1.id to SlotActivity(d1?.light ?: DriveStatus.OFF, d1Protected),
+                AppleSlots.D2.id to SlotActivity(d2?.light ?: DriveStatus.OFF, d2Protected)
+            ),
+            active = if (d2Active) AppleSlots.D2.id else AppleSlots.D1.id,
+            track = head?.track ?: 0,
+            side = head?.side
         )
     }
 }
 
+/** libkegs.so's functions (cpp/kegs/jni_kegs.c). Loaded on first use, so only once a IIgs starts. */
 internal object KegsNative {
     init {
         System.loadLibrary("kegs")
@@ -322,11 +335,8 @@ object KegsBridge : Engine {
         return KegsNative.nativeSetWriteProtect(place.slot, place.drive, on)
     }
 
-    /**
-     * The drive lights and WRITE PROTECT state, as AppleWin's
-     * [drive1, drive2, active, track, d1 protected, d2 protected, side].
-     */
-    private fun diskActivity(): IntArray {
+    /** The drive lights and WRITE PROTECT state. */
+    private fun diskActivity(): DriveActivity {
         val (d1, d2) = synchronized(placedLock) { placed[0] to placed[1] }
         fun light(p: KegsPlace?) = p?.let { KegsDriveLight.of(KegsNative.nativeDriveLight(it.slot, it.drive)) }
         fun protected(p: KegsPlace?) = p != null && KegsNative.nativeIsWriteProtected(p.slot, p.drive)

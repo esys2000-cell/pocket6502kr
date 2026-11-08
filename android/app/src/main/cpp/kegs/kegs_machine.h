@@ -88,7 +88,7 @@ int kegs_machine_write_protected(int slot, int drive);
 // The drive light of [slot] (5: 3.5", 6: 5.25") drive [drive] (0-based),
 // as KEGS's own status line shows it. Emulator thread, or with it locked.
 typedef struct {
-    int light;      // 0 off, 1 reading, 2 writing (the app's DiskStatusCodes)
+    int light;      // 0 off, 1 reading, 2 writing (KegsDriveLight.of)
     int track;      // where the head is: 5.25" 0-34, 3.5" 0-79 (per side)
     int side;       // 3.5": the head's side, 0 or 1; 5.25" (one side): -1
     int selected;   // the IWM has this drive selected (lit or not)

@@ -27,7 +27,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
-import com.pocket6502.core.DiskActivityUi
+import com.pocket6502.core.DriveActivity
+import com.pocket6502.core.DriveStatus
 import com.pocket6502.core.MediaSlot
 import com.pocket6502.core.Pocket6502Constants
 import com.pocket6502.core.SlotId
@@ -41,15 +42,6 @@ private val MENU_SECTION_TOP_PADDING = 7.dp
 private val STATUS_DOT_SIZE = 7.dp
 /** Smallest toolbar key: a comfortable thumb target. */
 private val TOOLBAR_KEY_MIN_WIDTH = 44.dp
-
-internal object DiskStatusCodes {
-    const val OFF = 0
-    const val READ = 1
-    const val WRITE = 2
-    const val PROT = 3
-    const val EMPTY = 4
-    const val SPIN = 5
-}
 
 /**
  * One menu row: [label] on the left, [value] on the right. The label is never
@@ -259,29 +251,24 @@ internal fun drivePillText(track: Int, side: Int?, mode: String): String = build
 
 @Composable
 internal fun DiskActivityChip(
-    activity: DiskActivityUi,
+    activity: DriveActivity,
     /** The drives with a light, in order. */
     lights: List<MediaSlot>,
     onDriveTap: ((drive: SlotId) -> Unit)? = null
 ) {
-    fun ledColor(status: Int): Color = when (status) {
-        DiskStatusCodes.READ -> Pocket6502Colors.Phosphor
-        DiskStatusCodes.WRITE -> Pocket6502Colors.Error
-        DiskStatusCodes.PROT -> Pocket6502Colors.Amber
-        DiskStatusCodes.SPIN -> Pocket6502Colors.PhosphorMuted
-        else -> Pocket6502Colors.Divider
+    fun ledColor(status: DriveStatus): Color = when (status) {
+        DriveStatus.READING -> Pocket6502Colors.Phosphor
+        DriveStatus.WRITING -> Pocket6502Colors.Error
+        DriveStatus.OFF -> Pocket6502Colors.Divider
     }
 
-    fun modeGlyph(status: Int): String = when (status) {
-        DiskStatusCodes.READ -> "R"
-        DiskStatusCodes.WRITE -> "W"
-        DiskStatusCodes.PROT -> "WP"
-        DiskStatusCodes.SPIN -> "S"
-        DiskStatusCodes.EMPTY -> "-"
-        else -> ""
+    fun modeGlyph(status: DriveStatus): String = when (status) {
+        DriveStatus.READING -> "R"
+        DriveStatus.WRITING -> "W"
+        DriveStatus.OFF -> ""
     }
 
-    val mode = modeGlyph(activity.active?.let { activity.of(it).status } ?: DiskStatusCodes.OFF)
+    val mode = modeGlyph(activity.activeStatus)
 
     Row(
         modifier = Modifier
