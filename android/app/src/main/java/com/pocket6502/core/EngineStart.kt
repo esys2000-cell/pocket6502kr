@@ -21,8 +21,8 @@ class EngineStart(
  * ran isn't lost ([MachineController.start] applies them before the first frame).
  */
 data class StartSettings(
-    /** [VideoModePort]'s index, for an engine that has the modes. */
-    val videoModeIndex: Int,
+    /** VIEW → VIDEO's mode, one of the model's ([MachineModel.videoModes]); null for a model with none. */
+    val videoMode: VideoModeChoice?,
     val speedPercent: Int,
     val speakerVolumePercent: Int,
     /** [SoundCardPort]'s volume, for an engine that has one. */

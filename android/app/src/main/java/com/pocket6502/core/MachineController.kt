@@ -175,7 +175,7 @@ class MachineController(
             val failed = mutableListOf<String>()
             val capabilities = engine.capabilities
             val settings = start.settings
-            capabilities.videoModes?.set(settings.videoModeIndex)?.let { if (it < 0) failed += "video $it" }
+            settings.videoMode?.let { mode -> capabilities.videoModes?.set(mode.index)?.let { if (it < 0) failed += "video $it" } }
             engine.setSpeedPercent(settings.speedPercent).let { if (it < 0) failed += "speed $it" }
             engine.setVolume(settings.speakerVolumePercent).let { if (it < 0) failed += "speaker $it" }
             capabilities.soundCard?.setVolume(settings.soundCardVolumePercent)?.let { if (it < 0) failed += "sound card $it" }

@@ -41,6 +41,16 @@ class MachineBootTest {
     }
 
     @Test
+    fun aBootGivesTheModelItsVideoModeAndAModelWithNoneNone() = runBlocking {
+        ui.update { it.copy(videoMode = VideoMode.GREEN) }
+        boot.boot(null, romChoice = null)
+        assertEquals(VideoMode.GREEN, engine.lastStart?.settings?.videoMode)
+        ui.update { it.copy(model = AppleModel.IIGS) }
+        boot.boot(null, romChoice = null)
+        assertEquals(null, engine.lastStart?.settings?.videoMode)
+    }
+
+    @Test
     fun theRomsStopABootBeforeAnythingStarts() = runBlocking {
         roms.canBoot = false
         assertNull(boot.bootDrives(null, romChoice = null))
@@ -144,7 +154,7 @@ class MachineBootTest {
     fun aIigsGameStartsOnTheRomItsCardChose() = runBlocking {
         boot.bootGame(game("Alien Mind.2mg", iigs = true, rom = IigsRom.ROM_01))
         assertEquals(IigsRom.ROM_01, roms.romsAsked.last())
-        assertEquals(IigsRom.ROM_01, engine.initIigsRom)
+        assertEquals(IigsRom.ROM_01, engine.lastStart?.romChoice)
         assertEquals(IigsRom.ROM_01, machine.romChoice)
     }
 
@@ -153,7 +163,7 @@ class MachineBootTest {
         roms.iigsRoms = setOf(IigsRom.ROM_01)
         boot.bootGame(game("Gate.2mg", iigs = true))
         assertNull("AUTO: either ROM will do", roms.romsAsked.last())
-        assertEquals(IigsRom.ROM_01, engine.initIigsRom)
+        assertEquals(IigsRom.ROM_01, engine.lastStart?.romChoice)
         // Its saves and RESET use the ROM it started on, whatever is added later.
         assertEquals(IigsRom.ROM_01, machine.romChoice)
     }
@@ -194,9 +204,9 @@ class MachineBootTest {
     @Test
     fun aRestartKeepsTheRomTheGameRunsOn() = runBlocking {
         boot.bootGame(game("Alien Mind.2mg", iigs = true, rom = IigsRom.ROM_01))
-        engine.initIigsRom = null
+        engine.lastStart = null
         boot.restart()
-        assertEquals(IigsRom.ROM_01, engine.initIigsRom)
+        assertEquals(IigsRom.ROM_01, engine.lastStart?.romChoice)
         assertEquals(IigsRom.ROM_01, machine.romChoice)
     }
 
@@ -209,14 +219,14 @@ class MachineBootTest {
         roms.iigsRoms = setOf(IigsRom.ROM_01, IigsRom.ROM_03)
         drives.insert(D1, "Other.2mg")
         boot.bootForReset(ResetAction.RESTART)
-        assertEquals(IigsRom.ROM_01, engine.initIigsRom)
+        assertEquals(IigsRom.ROM_01, engine.lastStart?.romChoice)
     }
 
     @Test
     fun anAppleIIStartHasNoIigsRom() = runBlocking {
         boot.bootGame(game("Karateka.dsk", rom = IigsRom.ROM_01))
         assertNull(roms.romsAsked.last())
-        assertNull(engine.initIigsRom)
+        assertNull(engine.lastStart?.romChoice)
         assertNull(machine.romChoice)
     }
 

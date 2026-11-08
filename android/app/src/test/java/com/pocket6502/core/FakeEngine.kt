@@ -23,11 +23,11 @@ open class FakeEngine(resetStartsMedia: Boolean = true, startsPrograms: Boolean 
         threads += Thread.currentThread().name
     }
 
-    /** The IIgs ROM the last machine was started on. */
-    var initIigsRom: RomChoice? = null
+    /** What the last machine was started with. */
+    var lastStart: EngineStart? = null
     override fun start(start: EngineStart): EngineStartResult {
         record("init")
-        initIigsRom = start.romChoice
+        lastStart = start
         return initResult
     }
     override fun run() { record("run"); running = true }

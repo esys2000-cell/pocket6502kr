@@ -66,7 +66,7 @@ class CheckMachine : AutoCloseable {
                         media = mapOf(AppleSlots.D1.id to disk.absolutePath),
                         romDirectory = CheckRoms.directory.absolutePath,
                         settings = StartSettings(
-                            videoModeIndex = 0,
+                            videoMode = model.videoModes.firstOrNull(),
                             speedPercent = 100,
                             speakerVolumePercent = 0,
                             soundCardVolumePercent = 0,

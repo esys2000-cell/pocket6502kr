@@ -12,7 +12,7 @@ fun engineStart(
     media = media,
     romDirectory = null,
     settings = StartSettings(
-        videoModeIndex = 0,
+        videoMode = model.videoModes.firstOrNull(),
         speedPercent = 100,
         speakerVolumePercent = 50,
         soundCardVolumePercent = 50,

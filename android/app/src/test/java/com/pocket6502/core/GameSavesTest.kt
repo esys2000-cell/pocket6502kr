@@ -149,7 +149,7 @@ class GameSavesTest {
     @Test
     fun aSaveStateStartsOnTheIigsRomItWasMadeOn() = runBlocking {
         saves.launch(saveState().copy(romChoice = IigsRom.ROM_01.label), allowRollback = false, confirmedMissing = emptyList())
-        assertEquals(IigsRom.ROM_01, engine.initIigsRom)
+        assertEquals(IigsRom.ROM_01, engine.lastStart?.romChoice)
         assertEquals(IigsRom.ROM_01, machine.romChoice)
     }
 
@@ -157,7 +157,7 @@ class GameSavesTest {
     @Test
     fun aSaveStateWithNoGameStartsOnTheIigsRomItWasMadeOn() = runBlocking {
         saves.launch(saveState().copy(bootDisk = null, romChoice = IigsRom.ROM_01.label), allowRollback = false, confirmedMissing = emptyList())
-        assertEquals(IigsRom.ROM_01, engine.initIigsRom)
+        assertEquals(IigsRom.ROM_01, engine.lastStart?.romChoice)
     }
 
     @Test

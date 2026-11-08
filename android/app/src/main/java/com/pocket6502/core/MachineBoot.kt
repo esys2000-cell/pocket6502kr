@@ -194,7 +194,7 @@ class MachineBoot(
             media = drives.slots.mapNotNull { slot -> drives.workingCopy(slot.id)?.let { slot.id to it.absolutePath } }.toMap(),
             romDirectory = roms.directoryFor(model),
             settings = StartSettings(
-                videoModeIndex = current.videoMode.index,
+                videoMode = current.videoMode.takeIf { it in model.videoModes },
                 speedPercent = current.speedPercent,
                 speakerVolumePercent = current.speakerVolumePercent,
                 soundCardVolumePercent = current.soundCard.volumePercent,
