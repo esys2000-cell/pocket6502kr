@@ -1,5 +1,6 @@
 package com.pocket6502.custominput
 
+import com.pocket6502.core.AppleModel
 import com.pocket6502.input.AppleKeyboardFamily
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -41,7 +42,7 @@ class ControllerMapTest {
     fun itSurvivesExportAndImport() {
         val profile = CustomInputProfileStore.parse(sample("profile-v2-controller.json"))
         val exported = CustomInputProfileStore.encodeExport(AppleKeyboardFamily.APPLE_IIE, profile)
-        val (_, imported) = CustomInputProfileStore.parseExport(exported.toString())
+        val (_, imported) = CustomInputProfileStore.parseExport(exported.toString(), AppleModel.KEYBOARDS)
         assertEquals(profile.controller, imported.controller)
         // No schema bump: an older app reads this export and ignores the section.
         assertEquals(1, exported.getJSONObject("profile").getInt("schemaVersion"))

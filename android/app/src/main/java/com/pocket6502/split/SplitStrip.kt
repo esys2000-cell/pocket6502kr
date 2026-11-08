@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.ui.Modifier
 import com.pocket6502.hints.HintTarget
 import com.pocket6502.hints.hintTarget
-import com.pocket6502.input.AppleKeyboardFamily
+import com.pocket6502.input.KeyboardLayout
 import com.pocket6502.input.strips.KeyCell
 import com.pocket6502.input.strips.KeyLook
 import com.pocket6502.input.strips.KeyTouch
@@ -23,7 +23,7 @@ import com.pocket6502.input.strips.isCharacter
 fun SplitStrip(
     left: Boolean,
     split: SplitKeys,
-    family: AppleKeyboardFamily,
+    family: KeyboardLayout,
     width: Dp,
     cancellation: Int,
     onHaptic: () -> Unit

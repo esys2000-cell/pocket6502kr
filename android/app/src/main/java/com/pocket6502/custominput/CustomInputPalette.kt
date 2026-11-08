@@ -54,12 +54,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pocket6502.hints.HintTarget
 import com.pocket6502.hints.hintTarget
-import com.pocket6502.input.AppleKeyboardFamily
+import com.pocket6502.input.KeyboardLayout
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.input.KeyActionRegistry
 import com.pocket6502.input.KeyDef
-import com.pocket6502.input.AppleKeyboards
 import com.pocket6502.ui.theme.phosphorClickable
 import kotlin.math.abs
 
@@ -142,7 +141,7 @@ internal enum class PaletteKeyMode(val label: String) {
 internal fun paletteKeysFor(
     mode: PaletteKeyMode,
     regularKeys: List<KeyDef>,
-    family: AppleKeyboardFamily
+    family: KeyboardLayout
 ): List<KeyDef> = when (mode) {
     PaletteKeyMode.NORMAL -> {
         val needsBacktick = family.hasLowerCase && regularKeys.none { it.action == "`" }
@@ -169,7 +168,7 @@ internal fun paletteKeysFor(
 @Composable
 internal fun CustomPalette(
     profile: CustomInputProfile,
-    profileFamily: AppleKeyboardFamily,
+    profileFamily: KeyboardLayout,
     status: String,
     /** Gray help line under CANCEL/SAVE; an error ([status]) shows instead. */
     hint: String,
@@ -207,7 +206,7 @@ internal fun CustomPalette(
     topSection: (@Composable () -> Unit)?
 ) {
     val (regularKeys, specialKeys) = remember(profileFamily) {
-        val sortedKeys = AppleKeyboards.keys(profileFamily)
+        val sortedKeys = profileFamily.editorKeys
             .sortedWith(
                 compareBy<KeyDef> {
                     KeyActionRegistry.paletteLabel(it.action, it.text).uppercase()

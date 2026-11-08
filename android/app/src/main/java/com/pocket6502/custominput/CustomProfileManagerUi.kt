@@ -30,16 +30,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.core.FindState
+import com.pocket6502.core.KeyboardCatalog
+import com.pocket6502.input.KeyboardLayout
 import com.pocket6502.ui.components.FindBar
 import com.pocket6502.ui.components.rememberUniqueKeys
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
-import com.pocket6502.core.AppleModel
-import com.pocket6502.core.compatibilityDescription
-import com.pocket6502.core.keyboardFamiliesOf
-import com.pocket6502.core.profileLabel
 import com.pocket6502.ui.theme.phosphorClickable
 
 @Composable
@@ -48,7 +45,8 @@ fun CustomProfileManager(
     /** IDs of the profiles that ship with the app (read-only). */
     builtInIds: Set<String>,
     activeProfileId: String?,
-    emulatorFamily: AppleKeyboardFamily,
+    emulatorFamily: KeyboardLayout,
+    keyboards: KeyboardCatalog,
     loading: Boolean,
     manager: CustomProfileDestination.Manager,
     onUse: (CustomInputProfile) -> Unit,
@@ -61,7 +59,7 @@ fun CustomProfileManager(
     onShare: (CustomInputProfile) -> Unit,
     onImport: () -> Unit,
     onDismiss: () -> Unit,
-    onFamilySelect: (AppleKeyboardFamily) -> Unit,
+    onFamilySelect: (KeyboardLayout) -> Unit,
     onSelect: (String?) -> Unit,
     onFindChange: (FindState) -> Unit
 ) {
@@ -75,11 +73,11 @@ fun CustomProfileManager(
             )
         }
     }
-    val displayedProfiles = remember(profiles, activeProfileId, find) {
+    val displayedProfiles = remember(profiles, activeProfileId, find, manager.family) {
         val filtered = profiles
             .filter { find.matches(it.name) }
             // Gamepad, the starting profile, before the games; then by name.
-            .sortedWith(compareBy({ !BuiltInProfiles.isGamepad(it.id) }, { it.name.lowercase() }))
+            .sortedWith(compareBy({ it.id != manager.family.gamepadProfileId }, { it.name.lowercase() }))
         val active = filtered.firstOrNull { it.id == activeProfileId }
         val ordered = if (active == null) filtered else listOf(active) + filtered.filterNot { it.id == active.id }
         // The player's own profiles first, then the ones that ship with the app.
@@ -140,6 +138,7 @@ fun CustomProfileManager(
             }
 
             ProfileFamilyTabs(
+                keyboards = keyboards,
                 selected = manager.family,
                 enabled = !loading,
                 onSelect = onFamilySelect,
@@ -152,7 +151,7 @@ fun CustomProfileManager(
                 text = if (manager.family == emulatorFamily) {
                     "COMPATIBLE WITH CURRENT MODEL"
                 } else {
-                    "${manager.family.profileLabel()} PROFILES · SWITCH MODEL IN SYS > MODEL TO USE THEM"
+                    "${manager.family.tabLabel} PROFILES · SWITCH MODEL IN SYS > MODEL TO USE THEM"
                 },
                 color = Pocket6502Colors.PhosphorMuted,
                 fontFamily = Pocket6502FontFamily,
@@ -168,7 +167,7 @@ fun CustomProfileManager(
             ) {
                 if (loading) {
                     Text(
-                        text = "LOADING ${manager.family.profileLabel()} PROFILES",
+                        text = "LOADING ${manager.family.tabLabel} PROFILES",
                         color = Pocket6502Colors.PhosphorMuted,
                         fontFamily = Pocket6502FontFamily,
                         fontSize = 12.sp,
@@ -273,15 +272,16 @@ fun CustomProfileManager(
  */
 @Composable
 fun ProfileFamilyTabs(
-    selected: AppleKeyboardFamily,
+    keyboards: KeyboardCatalog,
+    selected: KeyboardLayout,
     enabled: Boolean,
-    onSelect: (AppleKeyboardFamily) -> Unit,
+    onSelect: (KeyboardLayout) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        PROFILE_FAMILIES.forEach { family ->
+        keyboards.all.forEach { family ->
             ProfileFamilyTab(
-                label = family.profileLabel(),
+                label = family.tabLabel,
                 selected = selected == family,
                 enabled = enabled,
                 onClick = { onSelect(family) },
@@ -290,9 +290,6 @@ fun ProfileFamilyTabs(
         }
     }
 }
-
-/** The PROFILES tabs, one per keyboard family. */
-private val PROFILE_FAMILIES = keyboardFamiliesOf(AppleModel.entries)
 
 @Composable
 private fun ProfileFamilyTab(
@@ -369,12 +366,13 @@ fun ProfileNameDialog(
     value: String,
     error: String,
     existingProfileName: String?,
-    family: AppleKeyboardFamily,
+    family: KeyboardLayout,
+    keyboards: KeyboardCatalog,
     familyEditable: Boolean,
     busy: Boolean,
     confirmLabel: String,
     onValueChange: (String) -> Unit,
-    onFamilyChange: (AppleKeyboardFamily) -> Unit,
+    onFamilyChange: (KeyboardLayout) -> Unit,
     onConfirm: () -> Unit,
     onUseExisting: () -> Unit,
     onDismiss: () -> Unit
@@ -412,6 +410,7 @@ fun ProfileNameDialog(
                 Spacer(Modifier.height(5.dp))
                 if (familyEditable) {
                     ProfileFamilyTabs(
+                        keyboards = keyboards,
                         selected = family,
                         enabled = !busy,
                         onSelect = onFamilyChange,
@@ -421,7 +420,7 @@ fun ProfileNameDialog(
                     )
                 } else {
                     Text(
-                        text = family.profileLabel(),
+                        text = family.tabLabel,
                         color = Pocket6502Colors.PhosphorBright,
                         fontFamily = Pocket6502FontFamily,
                         fontWeight = FontWeight.Bold,
@@ -439,7 +438,7 @@ fun ProfileNameDialog(
                 }
                 Spacer(Modifier.height(5.dp))
                 Text(
-                    text = family.compatibilityDescription(),
+                    text = keyboards.worksWith(family),
                     color = Pocket6502Colors.PhosphorMuted,
                     fontFamily = Pocket6502FontFamily,
                     fontSize = 9.sp

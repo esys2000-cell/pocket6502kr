@@ -25,7 +25,7 @@ import kotlin.math.roundToInt
 
 @Composable
 fun FullKeyboardOverlay(
-    keyboardFamily: AppleKeyboardFamily,
+    keyboardFamily: KeyboardLayout,
     onKeyDown: (Long, KeyDef) -> Unit,
     onKeyUp: (Long, KeyDef) -> Unit,
     cancellationKey: Int,
@@ -85,7 +85,7 @@ fun FullKeyboardOverlay(
             "SPACE" -> "SPC"
             else -> label
         }
-        val text = if (action == "SOLID_APPLE") keyboardFamily.solidAppleLabel else label
+        val text = keyboardFamily.keyLabel(action) ?: label
         return KeyDef(id = label, text = text, action = action)
     }
 
@@ -132,7 +132,7 @@ fun FullKeyboardOverlay(
                                 .weight(weight)
                                 .hintTarget(
                                     HintTarget.IIGS_RESET_KEY,
-                                    enabled = label == "RESET" && keyboardFamily == AppleKeyboardFamily.APPLE_IIGS
+                                    enabled = label == keyboardFamily.hintedKey
                                 )
                                 .height(48.dp)
                                 .clip(RoundedCornerShape(6.dp))

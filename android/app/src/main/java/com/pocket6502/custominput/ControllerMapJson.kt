@@ -1,7 +1,7 @@
 package com.pocket6502.custominput
 
-import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.input.KeyActionRegistry
+import com.pocket6502.input.KeyboardLayout
 import org.json.JSONObject
 
 /** Reads and writes a profile's "controller" object (format in ControllerMap.kt). */
@@ -89,7 +89,7 @@ internal object ControllerMapJson {
 
 /** The checks a profile's controller map must pass (part of [CustomInputValidator]). */
 internal object ControllerMapValidator {
-    fun validate(map: ControllerMap, family: AppleKeyboardFamily?): List<String> = buildList {
+    fun validate(map: ControllerMap, family: KeyboardLayout?): List<String> = buildList {
         map.buttons.forEach { (button, action) ->
             when (action) {
                 is PadButtonAction.Key -> if (!isValidAction(action.action, family)) {
@@ -118,7 +118,7 @@ internal object ControllerMapValidator {
         }
     }
 
-    private fun isValidAction(action: String, family: AppleKeyboardFamily?): Boolean =
+    private fun isValidAction(action: String, family: KeyboardLayout?): Boolean =
         if (family == null) KeyActionRegistry.isValid(action)
         else family.has(action)
 }

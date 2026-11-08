@@ -38,13 +38,12 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pocket6502.hints.HintCover
-import com.pocket6502.input.AppleKeyboardFamily
+import com.pocket6502.input.KeyboardLayout
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.input.KeyActionRegistry
 import com.pocket6502.ui.components.ConfirmDialog
 import com.pocket6502.ui.components.SlideOverlay
-import com.pocket6502.input.AppleKeyboards
 import kotlin.math.roundToInt
 
 // The custom-controls editor screen: the strips being edited, with the palette (CustomInputPalette.kt) and a control's settings (CustomInputInspector.kt).
@@ -55,7 +54,7 @@ private const val DUPLICATE_NOTE_MS = 4000L
 @Composable
 fun CustomInputEditor(
     profile: CustomInputProfile,
-    profileFamily: AppleKeyboardFamily,
+    profileFamily: KeyboardLayout,
     errorMessage: String,
     saving: Boolean,
     sideWidth: Dp,
@@ -502,7 +501,7 @@ fun CustomInputEditor(
             val key = control.settings as? ControlSettings.Key ?: return@let
             val action = key.action
             val paletteLabel = KeyActionRegistry.shiftedLabel(action)
-                ?: AppleKeyboards.keys(profileFamily)
+                ?: profileFamily.editorKeys
                     .firstOrNull { it.action == action }
                     ?.let { KeyActionRegistry.paletteLabel(it.action, it.text) }
                 ?: KeyActionRegistry.displayLabel(action)

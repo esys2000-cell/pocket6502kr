@@ -30,7 +30,7 @@ import com.pocket6502.custominput.CustomProfilesViewModel
 import com.pocket6502.custominput.EditorReturnTarget
 import com.pocket6502.custominput.ProfileNameAction
 import com.pocket6502.disk.GameBookmark
-import com.pocket6502.input.AppleKeyboardFamily
+import com.pocket6502.input.KeyboardLayout
 import com.pocket6502.words.WordListChoice
 import com.pocket6502.words.WordListSettings
 
@@ -48,7 +48,7 @@ class PlayInput internal constructor(
     selection: MutableState<InputSelection>,
     restoring: MutableState<Boolean>,
     private val profilesState: State<CustomProfilesUiState>,
-    private val emulatorFamily: () -> AppleKeyboardFamily,
+    private val emulatorFamily: () -> KeyboardLayout,
     private val profiles: CustomProfilesViewModel,
     private val wordLists: WordListSettings,
     private val emulator: EmulatorViewModel
@@ -133,7 +133,7 @@ class PlayInput internal constructor(
     fun useController() {
         if (!profileLoaded) return
         change(selection.chooseController())
-        profiles.useProfile(profile?.id ?: BuiltInProfiles.gamepadId(emulatorFamily()))
+        profiles.useProfile(profile?.id ?: emulatorFamily().gamepadProfileId)
     }
 
     /** "Controller found, use it?" answered. */
@@ -178,7 +178,7 @@ class PlayInput internal constructor(
     }
 
     /** The machine changed (or the screen started): [familyChanged] from the one before. */
-    internal fun machineChanged(family: AppleKeyboardFamily, familyChanged: Boolean) {
+    internal fun machineChanged(family: KeyboardLayout, familyChanged: Boolean) {
         if (restoringOtherFamily) {
             restoringOtherFamily = false
         } else if (familyChanged) {
@@ -208,7 +208,7 @@ fun rememberPlayInput(
     emulator: EmulatorViewModel,
     profiles: CustomProfilesViewModel,
     wordLists: WordListSettings,
-    family: AppleKeyboardFamily
+    family: KeyboardLayout
 ): PlayInput {
     val selection = rememberSaveable(stateSaver = InputSelectionSaver) { mutableStateOf(prefs.inputSelection) }
     val restoring = rememberSaveable { mutableStateOf(false) }
@@ -222,10 +222,10 @@ fun rememberPlayInput(
 
     // The machine the controls were last set up for. Saved, so a rebuilt
     // screen sees the same machine and keeps TOUCHSCREEN instead of resetting.
-    var controlsFamily by rememberSaveable { mutableStateOf<AppleKeyboardFamily?>(null) }
+    var controlsKeyboardId by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(family) {
-        val familyChanged = controlsFamily != null && controlsFamily != family
-        controlsFamily = family
+        val familyChanged = controlsKeyboardId != null && controlsKeyboardId != family.id
+        controlsKeyboardId = family.id
         play.machineChanged(family, familyChanged)
     }
 

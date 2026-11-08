@@ -15,7 +15,6 @@ import com.pocket6502.core.Pocket6502Constants
 import com.pocket6502.core.SessionOnStart
 import com.pocket6502.core.ShaderCatalog
 import com.pocket6502.core.VideoMode
-import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.input.FullKeyboardOpacity
 import com.pocket6502.input.KeyboardLayout
 import com.pocket6502.input.TouchHaptics
@@ -221,10 +220,10 @@ class PreferencesManager(context: Context) : MachineSettingsStore, WordListsStor
         set(value) = inputPrefs.save { putFloat(Keys.VIEWPORT_SCALE, value) }
 
     /** The custom profile in use for [family], or null for none. */
-    fun activeCustomProfileId(family: AppleKeyboardFamily): String? =
+    fun activeCustomProfileId(family: KeyboardLayout): String? =
         inputPrefs.getString(Keys.family(Keys.ACTIVE_PROFILE_PREFIX, family), null)
 
-    fun setActiveCustomProfileId(family: AppleKeyboardFamily, profileId: String?) {
+    fun setActiveCustomProfileId(family: KeyboardLayout, profileId: String?) {
         val key = Keys.family(Keys.ACTIVE_PROFILE_PREFIX, family)
         inputPrefs.save { if (profileId == null) remove(key) else putString(key, profileId) }
     }

@@ -2,7 +2,8 @@ package com.pocket6502.custominput
 
 import android.content.Context
 import android.util.Log
-import com.pocket6502.input.AppleKeyboardFamily
+import com.pocket6502.core.KeyboardCatalog
+import com.pocket6502.input.KeyboardLayout
 
 /**
  * Game profiles that ship with the app (JSON files in assets/game_profiles,
@@ -38,31 +39,20 @@ object BuiltInProfiles {
     /** True for IDs reserved for built-ins (used to guard saved files). */
     fun isBuiltIn(profileId: String?): Boolean = profileId?.startsWith(ID_PREFIX) == true
 
-    /** The built-in Gamepad profile for [family] (empty strips, the default buttons). */
-    fun gamepadId(family: AppleKeyboardFamily): String = when (family) {
-        AppleKeyboardFamily.APPLE_IIE -> "game-controller"
-        AppleKeyboardFamily.APPLE_II -> "game-controller-ii"
-        AppleKeyboardFamily.APPLE_IIGS -> "game-controller-gs"
-    }
-
-    /** True for either family's Gamepad profile: listed first among the built-ins. */
-    fun isGamepad(profileId: String): Boolean =
-        AppleKeyboardFamily.entries.any { gamepadId(it) == profileId }
-
-    /** The built-in profiles for [family]. */
-    fun list(context: Context, family: AppleKeyboardFamily): List<CustomInputProfile> =
-        forFamily(readBundled(context), family)
+    /** The built-in profiles for [family]; [keyboards] reads each file's keyboard. */
+    fun list(context: Context, family: KeyboardLayout, keyboards: KeyboardCatalog): List<CustomInputProfile> =
+        forFamily(readBundled(context, keyboards), family)
 
     /** The bundled profiles made for [family], one per ID. */
     fun forFamily(
-        bundled: List<Pair<AppleKeyboardFamily, CustomInputProfile>>,
-        family: AppleKeyboardFamily
+        bundled: List<Pair<KeyboardLayout, CustomInputProfile>>,
+        family: KeyboardLayout
     ): List<CustomInputProfile> = bundled
         .filter { (fileFamily, _) -> fileFamily == family }
         .map { it.second }
         .distinctBy { it.id }
 
-    private fun readBundled(context: Context): List<Pair<AppleKeyboardFamily, CustomInputProfile>> {
+    private fun readBundled(context: Context, keyboards: KeyboardCatalog): List<Pair<KeyboardLayout, CustomInputProfile>> {
         val names = runCatching { context.assets.list(ASSET_DIRECTORY) }
             .getOrNull().orEmpty()
             .filter { it.endsWith(".json", ignoreCase = true) }
@@ -71,7 +61,7 @@ object BuiltInProfiles {
             runCatching {
                 val json = context.assets.open("$ASSET_DIRECTORY/$name")
                     .bufferedReader().use { it.readText() }
-                parse(json)
+                parse(json, keyboards)
             }.onFailure {
                 Log.e(TAG, "Invalid built-in profile $name", it)
             }.getOrNull()
@@ -79,8 +69,8 @@ object BuiltInProfiles {
     }
 
     /** Parses one built-in file; it must be a valid export with a built-in ID. */
-    fun parse(json: String): Pair<AppleKeyboardFamily, CustomInputProfile> {
-        val (family, profile) = CustomInputProfileStore.parseExport(json)
+    fun parse(json: String, keyboards: KeyboardCatalog): Pair<KeyboardLayout, CustomInputProfile> {
+        val (family, profile) = CustomInputProfileStore.parseExport(json, keyboards)
         require(profile.id.startsWith(ID_PREFIX)) {
             "Built-in profile IDs must start with $ID_PREFIX"
         }

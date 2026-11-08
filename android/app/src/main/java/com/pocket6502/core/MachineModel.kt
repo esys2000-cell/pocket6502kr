@@ -1,5 +1,7 @@
 package com.pocket6502.core
 
+import com.pocket6502.input.KeyboardLayout
+
 /** A machine the app runs, as the shared code sees it. The Apple machines are [AppleModel]. */
 interface MachineModel {
     /** Kept in settings and saves. Unique within the app; never reused. */
@@ -10,6 +12,8 @@ interface MachineModel {
     /** Its drives, in the order the screens list them. */
     val slots: List<MediaSlot>
     val group: ModelGroup
+    /** Its keyboard: models that share one share their profiles and word lists. */
+    val keyboard: KeyboardLayout
 }
 
 /**

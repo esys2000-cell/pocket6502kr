@@ -73,6 +73,7 @@ internal fun ScreenOverlays(
             profiles = profileUi.profiles,
             builtInIds = profileUi.builtInIds,
             activeProfileId = profileUi.activeProfileId,
+            keyboards = profiles.keyboards,
             emulatorFamily = emuState.keyboardFamily,
             loading = profileUi.loading,
             manager = manager,

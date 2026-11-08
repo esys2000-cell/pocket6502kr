@@ -1,7 +1,7 @@
 package com.pocket6502.input
 
 import com.pocket6502.core.AppleModel
-import com.pocket6502.core.keyboardFamiliesOf
+import com.pocket6502.core.KeyboardCatalog
 import com.pocket6502.custominput.ControllerMap
 import com.pocket6502.split.splitKeys
 import com.pocket6502.split.splitLabel
@@ -38,10 +38,19 @@ class IigsKeyboardFamilyTest {
 
     @Test
     fun solidAppleIsCalledOptionOnTheIIgs() {
-        assertEquals("OPTION", AppleKeyboards.keys(iigs).single { it.action == "SOLID_APPLE" }.text)
-        assertEquals("SA", AppleKeyboards.keys(iie).single { it.action == "SOLID_APPLE" }.text)
+        assertEquals("OPTION", iigs.editorKeys.single { it.action == "SOLID_APPLE" }.text)
+        assertEquals("SA", iie.editorKeys.single { it.action == "SOLID_APPLE" }.text)
         assertEquals("OPTION", splitLabel("SOLID_APPLE", iigs))
         assertEquals("SA", splitLabel("SOLID_APPLE", iie))
+        assertEquals("OPTION", iigs.keyLabel("SOLID_APPLE"))
+        assertEquals(null, iigs.keyLabel("OPEN_APPLE"))
+    }
+
+    @Test
+    fun onlyTheIIgsHasAMouseAndARESETHint() {
+        assertEquals(listOf(iigs), AppleKeyboardFamily.entries.filter { it.hasMouse })
+        assertEquals("RESET", iigs.hintedKey)
+        assertEquals(null, iie.hintedKey)
     }
 
     @Test
@@ -72,12 +81,12 @@ class IigsKeyboardFamilyTest {
     fun aFamilyIsATabWhereOneOfItsModelsIsOffered() {
         assertEquals(
             listOf(AppleKeyboardFamily.APPLE_II, iie),
-            keyboardFamiliesOf(AppleModel.entries - AppleModel.IIGS)
+            KeyboardCatalog(AppleModel.entries - AppleModel.IIGS).all
         )
         assertEquals(
             listOf(AppleKeyboardFamily.APPLE_II, iie, iigs),
-            keyboardFamiliesOf(AppleModel.entries.toList())
+            KeyboardCatalog(AppleModel.entries.toList()).all
         )
-        assertFalse(iigs in keyboardFamiliesOf(listOf(AppleModel.II)))
+        assertFalse(iigs in KeyboardCatalog(listOf(AppleModel.II)).all)
     }
 }

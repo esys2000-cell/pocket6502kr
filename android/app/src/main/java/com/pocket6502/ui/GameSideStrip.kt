@@ -15,8 +15,8 @@ import androidx.compose.ui.unit.Dp
 import com.pocket6502.custominput.CustomInputProfile
 import com.pocket6502.custominput.CustomInputStrip
 import com.pocket6502.custominput.CustomSide
-import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.input.KeyInputHandler
+import com.pocket6502.input.KeyboardLayout
 import com.pocket6502.input.TouchMouse
 import com.pocket6502.split.SplitKeys
 import com.pocket6502.split.SplitStrip
@@ -46,7 +46,7 @@ internal fun GameSideStrip(
     left: Boolean,
     customProfile: CustomInputProfile?,
     split: SplitKeys,
-    family: AppleKeyboardFamily,
+    family: KeyboardLayout,
     keys: KeyInputHandler,
     touchMouse: TouchMouse,
     width: Dp,

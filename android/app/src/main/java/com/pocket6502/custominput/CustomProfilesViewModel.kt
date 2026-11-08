@@ -6,9 +6,9 @@ import com.pocket6502.core.settings.PreferencesManager
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.pocket6502.input.AppleKeyboardFamily
-import com.pocket6502.core.displayName
 import com.pocket6502.core.FindState
+import com.pocket6502.core.KeyboardCatalog
+import com.pocket6502.input.KeyboardLayout
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -42,14 +42,14 @@ sealed interface CustomProfileDestination {
     data object Gameplay : CustomProfileDestination
 
     data class Manager(
-        val family: AppleKeyboardFamily,
+        val family: KeyboardLayout,
         val selectedId: String?,
         /** The FIND box over the list (kept through the editor and back). */
         val find: FindState = FindState()
     ) : CustomProfileDestination
 
     data class Editor(
-        val family: AppleKeyboardFamily,
+        val family: KeyboardLayout,
         val draft: CustomInputProfile,
         val baseline: CustomInputProfile?,
         val returnTo: EditorReturnTarget,
@@ -63,7 +63,7 @@ sealed interface CustomProfileDialog {
 
     data class Name(
         val action: ProfileNameAction,
-        val family: AppleKeyboardFamily,
+        val family: KeyboardLayout,
         val familyEditable: Boolean,
         val template: CustomInputProfile,
         val input: String,
@@ -82,8 +82,8 @@ sealed interface CustomProfileDialog {
 }
 
 data class CustomProfilesUiState(
-    val emulatorFamily: AppleKeyboardFamily = AppleKeyboardFamily.APPLE_IIE,
-    val family: AppleKeyboardFamily = AppleKeyboardFamily.APPLE_IIE,
+    val emulatorFamily: KeyboardLayout,
+    val family: KeyboardLayout = emulatorFamily,
     val profiles: List<CustomInputProfile> = emptyList(),
     /** IDs of the profiles that ship with the app; they can't be changed. */
     val builtInIds: Set<String> = emptySet(),
@@ -112,59 +112,66 @@ data class CustomProfilesUiState(
 }
 
 interface CustomProfilesRepository {
-    fun load(family: AppleKeyboardFamily): Result<CustomInputProfileCatalog>
-    fun save(family: AppleKeyboardFamily, profile: CustomInputProfile): Result<Unit>
-    fun delete(family: AppleKeyboardFamily, profileId: String): Result<Unit>
-    fun activeProfileId(family: AppleKeyboardFamily): String?
-    fun setActiveProfileId(family: AppleKeyboardFamily, profileId: String?)
+    fun load(family: KeyboardLayout): Result<CustomInputProfileCatalog>
+    fun save(family: KeyboardLayout, profile: CustomInputProfile): Result<Unit>
+    fun delete(family: KeyboardLayout, profileId: String): Result<Unit>
+    fun activeProfileId(family: KeyboardLayout): String?
+    fun setActiveProfileId(family: KeyboardLayout, profileId: String?)
 }
 
 private class AndroidCustomProfilesRepository(
     private val context: Context,
-    private val preferences: PreferencesManager
+    private val preferences: PreferencesManager,
+    private val keyboards: KeyboardCatalog
 ) : CustomProfilesRepository {
     private val catalog = ProfileCatalog(
         storage = object : ProfileStorage {
-            override fun list(family: AppleKeyboardFamily) =
+            override fun list(family: KeyboardLayout) =
                 CustomInputProfileStore.list(context, family)
-            override fun save(family: AppleKeyboardFamily, profile: CustomInputProfile) =
+            override fun save(family: KeyboardLayout, profile: CustomInputProfile) =
                 CustomInputProfileStore.save(context, family, profile)
-            override fun delete(family: AppleKeyboardFamily, profileId: String) =
+            override fun delete(family: KeyboardLayout, profileId: String) =
                 CustomInputProfileStore.delete(context, family, profileId)
         },
-        builtIns = { family -> BuiltInProfiles.list(context, family) }
+        builtIns = { family -> BuiltInProfiles.list(context, family, keyboards) }
     )
 
-    override fun load(family: AppleKeyboardFamily) = catalog.load(family)
+    override fun load(family: KeyboardLayout) = catalog.load(family)
 
-    override fun save(family: AppleKeyboardFamily, profile: CustomInputProfile) =
+    override fun save(family: KeyboardLayout, profile: CustomInputProfile) =
         catalog.save(family, profile)
 
-    override fun delete(family: AppleKeyboardFamily, profileId: String) =
+    override fun delete(family: KeyboardLayout, profileId: String) =
         catalog.delete(family, profileId)
 
-    override fun activeProfileId(family: AppleKeyboardFamily): String? =
+    override fun activeProfileId(family: KeyboardLayout): String? =
         preferences.activeCustomProfileId(family)
 
     override fun setActiveProfileId(
-        family: AppleKeyboardFamily,
+        family: KeyboardLayout,
         profileId: String?
     ) {
         preferences.setActiveCustomProfileId(family, profileId)
     }
 }
 
+/**
+ * [keyboards]: the machines' keyboards, one PROFILES tab each. [startKeyboard]:
+ * the one whose profiles show until the screen loads the machine's.
+ */
 class CustomProfilesViewModel(
     private val repository: CustomProfilesRepository,
+    val keyboards: KeyboardCatalog,
+    startKeyboard: KeyboardLayout,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val scopeOverride: CoroutineScope? = null
 ) : ViewModel() {
-    private val _state = MutableStateFlow(CustomProfilesUiState())
+    private val _state = MutableStateFlow(CustomProfilesUiState(emulatorFamily = startKeyboard))
     val state: StateFlow<CustomProfilesUiState> = _state.asStateFlow()
     private val operationScope: CoroutineScope
         get() = scopeOverride ?: viewModelScope
 
-    fun loadFamily(family: AppleKeyboardFamily) {
+    fun loadFamily(family: KeyboardLayout) {
         val current = _state.value
         if (current.destination !is CustomProfileDestination.Gameplay) {
             _state.update { it.copy(emulatorFamily = family) }
@@ -190,7 +197,7 @@ class CustomProfilesViewModel(
      * they load; the dialog it leaves open comes back once they're in.
      */
     private fun loadCatalog(
-        family: AppleKeyboardFamily,
+        family: KeyboardLayout,
         prepare: (CustomProfilesUiState) -> CustomProfilesUiState
     ) {
         val requestedDialog = _state.updateAndGet {
@@ -282,7 +289,7 @@ class CustomProfilesViewModel(
         }
     }
 
-    fun selectManagerFamily(family: AppleKeyboardFamily) {
+    fun selectManagerFamily(family: KeyboardLayout) {
         val current = _state.value
         val manager = current.destination as? CustomProfileDestination.Manager ?: return
         if (family == manager.family && current.family == family) return
@@ -310,7 +317,7 @@ class CustomProfilesViewModel(
         val current = _state.value
         if (current.family != current.emulatorFamily) {
             showError(
-                "This profile requires ${current.family.displayName()}. " +
+                "This profile requires ${current.family.title}. " +
                     "Select a compatible model in SYS > MODEL before using it."
             )
             return
@@ -332,7 +339,7 @@ class CustomProfilesViewModel(
      * bookmark also switches the machine to another keyboard family, the
      * choice is stored and applied when the catalog finishes loading.
      */
-    fun activateProfileById(family: AppleKeyboardFamily, profileId: String) {
+    fun activateProfileById(family: KeyboardLayout, profileId: String) {
         val current = _state.value
         if (current.family != family || !current.initialized || current.loading) {
             // loadCatalog() reads the stored choice once the profiles are in.
@@ -417,7 +424,7 @@ class CustomProfilesViewModel(
         _state.update { it.copy(dialog = dialog) }
     }
 
-    fun updateNameFamily(family: AppleKeyboardFamily) {
+    fun updateNameFamily(family: KeyboardLayout) {
         val current = _state.value
         val dialog = current.dialog as? CustomProfileDialog.Name ?: return
         if (!dialog.familyEditable || dialog.family == family || current.loading) return
@@ -715,7 +722,7 @@ class CustomProfilesViewModel(
         }
     }
 
-    private fun persistActive(family: AppleKeyboardFamily, profileId: String) {
+    private fun persistActive(family: KeyboardLayout, profileId: String) {
         repository.setActiveProfileId(family, profileId)
     }
 
@@ -757,7 +764,11 @@ class CustomProfilesViewModel(
     }
 
     companion object {
-        fun factory(context: Context): ViewModelProvider.Factory =
+        fun factory(
+            context: Context,
+            keyboards: KeyboardCatalog,
+            startKeyboard: KeyboardLayout
+        ): ViewModelProvider.Factory =
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -766,8 +777,11 @@ class CustomProfilesViewModel(
                     return CustomProfilesViewModel(
                         AndroidCustomProfilesRepository(
                             appContext,
-                            (appContext as Pocket6502Application).preferencesManager
-                        )
+                            (appContext as Pocket6502Application).preferencesManager,
+                            keyboards
+                        ),
+                        keyboards,
+                        startKeyboard
                     ) as T
                 }
             }

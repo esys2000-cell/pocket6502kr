@@ -1,7 +1,9 @@
 package com.pocket6502.custominput
 
+import com.pocket6502.core.AppleModel
 import com.pocket6502.core.FindState
 import com.pocket6502.input.AppleKeyboardFamily
+import com.pocket6502.input.KeyboardLayout
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
@@ -237,6 +239,8 @@ class CustomProfilesViewModelTest {
 
     private fun viewModel(repository: FakeRepository) = CustomProfilesViewModel(
         repository = repository,
+        keyboards = AppleModel.KEYBOARDS,
+        startKeyboard = AppleKeyboardFamily.APPLE_IIE,
         ioDispatcher = Dispatchers.Unconfined,
         scopeOverride = CoroutineScope(Dispatchers.Unconfined)
     )
@@ -310,16 +314,16 @@ class CustomProfilesViewModelTest {
         appleIIProfiles: List<CustomInputProfile> = emptyList(),
         appleIIActiveId: String? = null
     ) : CustomProfilesRepository {
-        private val profilesByFamily = mutableMapOf(
+        private val profilesByFamily = mutableMapOf<KeyboardLayout, MutableList<CustomInputProfile>>(
             AppleKeyboardFamily.APPLE_IIE to profiles.toMutableList(),
             AppleKeyboardFamily.APPLE_II to appleIIProfiles.toMutableList()
         )
-        private val activeByFamily = mutableMapOf(
+        private val activeByFamily = mutableMapOf<KeyboardLayout, String?>(
             AppleKeyboardFamily.APPLE_IIE to activeId,
             AppleKeyboardFamily.APPLE_II to appleIIActiveId
         )
 
-        override fun load(family: AppleKeyboardFamily) = Result.success(
+        override fun load(family: KeyboardLayout) = Result.success(
             CustomInputProfileCatalog(
                 profiles = profilesByFamily[family].orEmpty().toList(),
                 errors = emptyList(),
@@ -329,7 +333,7 @@ class CustomProfilesViewModelTest {
         )
 
         override fun save(
-            family: AppleKeyboardFamily,
+            family: KeyboardLayout,
             profile: CustomInputProfile
         ): Result<Unit> {
             val profiles = profilesByFamily.getOrPut(family) { mutableListOf() }
@@ -339,18 +343,18 @@ class CustomProfilesViewModelTest {
         }
 
         override fun delete(
-            family: AppleKeyboardFamily,
+            family: KeyboardLayout,
             profileId: String
         ): Result<Unit> {
             profilesByFamily[family]?.removeAll { it.id == profileId }
             return Result.success(Unit)
         }
 
-        override fun activeProfileId(family: AppleKeyboardFamily): String? =
+        override fun activeProfileId(family: KeyboardLayout): String? =
             activeByFamily[family]
 
         override fun setActiveProfileId(
-            family: AppleKeyboardFamily,
+            family: KeyboardLayout,
             profileId: String?
         ) {
             activeByFamily[family] = profileId

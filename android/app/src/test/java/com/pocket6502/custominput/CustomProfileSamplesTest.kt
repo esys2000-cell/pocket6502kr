@@ -1,5 +1,6 @@
 package com.pocket6502.custominput
 
+import com.pocket6502.core.AppleModel
 import com.pocket6502.input.AppleKeyboardFamily
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -71,7 +72,7 @@ class CustomProfileSamplesTest {
 
     @Test
     fun v1ExportImports() {
-        val (family, profile) = CustomInputProfileStore.parseExport(sample("export-v1.json"))
+        val (family, profile) = CustomInputProfileStore.parseExport(sample("export-v1.json"), AppleModel.KEYBOARDS)
 
         assertEquals(AppleKeyboardFamily.APPLE_IIE, family)
         assertEquals("Sample v1 export", profile.name)

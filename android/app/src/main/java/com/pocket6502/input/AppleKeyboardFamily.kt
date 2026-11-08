@@ -6,28 +6,54 @@ package com.pocket6502.input
  * so a new family can't fall into another's case.
  */
 enum class AppleKeyboardFamily(
+    override val title: String,
+    override val tabLabel: String,
     /** Lower case, CAPS LOCK and the ` key (the IIe and later); a II types capitals only. */
     override val hasLowerCase: Boolean,
     /** What SOLID_APPLE is called on this keyboard. */
     val solidAppleLabel: String,
-    /** The machine has a mouse, so its profiles may place touchpads and mouse buttons. */
-    val hasMouse: Boolean = false,
+    override val gamepadProfileId: String,
+    override val hasMouse: Boolean = false,
+    override val hintedKey: String? = null,
     /** [KeyActionRegistry]'s actions this keyboard has no key for. */
     private val lacks: Set<String>
 ) : KeyboardLayout {
     APPLE_II(
+        title = "Apple II",
+        tabLabel = "APPLE II",
         hasLowerCase = false,
         solidAppleLabel = "SA",
+        gamepadProfileId = "game-controller-ii",
         lacks = setOf("TAB", "CAPS", "DEL", "OPEN_APPLE", "SOLID_APPLE", "↑", "↓")
     ),
-    APPLE_IIE(hasLowerCase = true, solidAppleLabel = "SA", lacks = setOf("REPT")),
-    /** The IIe's keys for now; Solid Apple is the IIgs's Option key. */
-    APPLE_IIGS(hasLowerCase = true, solidAppleLabel = "OPTION", hasMouse = true, lacks = setOf("REPT"));
+    APPLE_IIE(
+        title = "Apple IIe",
+        tabLabel = "APPLE IIe",
+        hasLowerCase = true,
+        solidAppleLabel = "SA",
+        gamepadProfileId = "game-controller",
+        lacks = setOf("REPT")
+    ),
+    /** The IIe's keys for now; Solid Apple is the IIgs's Option key. Its hint is the IIgs's Ctrl-Reset. */
+    APPLE_IIGS(
+        title = "Apple IIgs",
+        tabLabel = "APPLE IIgs",
+        hasLowerCase = true,
+        solidAppleLabel = "OPTION",
+        gamepadProfileId = "game-controller-gs",
+        hasMouse = true,
+        hintedKey = "RESET",
+        lacks = setOf("REPT")
+    );
 
     override val id: String get() = name
 
     override fun has(action: String?): Boolean =
         KeyActionRegistry.isValid(action) && action !in lacks
+
+    override fun keyLabel(action: String): String? = if (action == "SOLID_APPLE") solidAppleLabel else null
+
+    override val editorKeys: List<KeyDef> get() = AppleKeyboards.keys(this)
 
     override fun encode(action: String, modifiers: Modifiers): Int? {
         HELD_CODES[action]?.let { return it }

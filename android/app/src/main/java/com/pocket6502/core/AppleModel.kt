@@ -1,6 +1,7 @@
 package com.pocket6502.core
 
 import com.pocket6502.input.AppleKeyboardFamily
+import com.pocket6502.input.KeyboardLayout
 
 enum class AppleModel(
     val nativeId: Int,
@@ -49,6 +50,8 @@ enum class AppleModel(
 
     override val slots: List<MediaSlot> get() = AppleSlots.ALL
 
+    override val keyboard: KeyboardLayout get() = keyboardFamily
+
     override val group: ModelGroup get() = if (this == IIGS) IIGS_GROUP else APPLE_II_GROUP
 
     /** One of the Apple II models AppleWin runs (II, II Plus, IIe), not the IIgs. */
@@ -65,6 +68,9 @@ enum class AppleModel(
             fromNativeId(id) ?: DEFAULT
 
         val DEFAULT = IIE_ENHANCED
+
+        /** The keyboards of SYS > MODEL's models: the PROFILES tabs. */
+        val KEYBOARDS = KeyboardCatalog(entries)
 
         /**
          * The II / IIe in use or last used: [kept] (the group's kept model), else

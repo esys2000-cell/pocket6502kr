@@ -1,6 +1,7 @@
 package com.pocket6502.custominput
 
 import com.pocket6502.input.AppleKeyboardFamily
+import com.pocket6502.input.KeyboardLayout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -69,15 +70,15 @@ class ProfileCatalogTest {
         val saved = mutableListOf<CustomInputProfile>()
         val deleted = mutableListOf<String>()
 
-        override fun list(family: AppleKeyboardFamily) =
+        override fun list(family: KeyboardLayout) =
             Result.success(CustomInputProfileCatalog(stored, emptyList()))
 
-        override fun save(family: AppleKeyboardFamily, profile: CustomInputProfile): Result<Unit> {
+        override fun save(family: KeyboardLayout, profile: CustomInputProfile): Result<Unit> {
             saved += profile
             return Result.success(Unit)
         }
 
-        override fun delete(family: AppleKeyboardFamily, profileId: String): Result<Unit> {
+        override fun delete(family: KeyboardLayout, profileId: String): Result<Unit> {
             deleted += profileId
             return Result.success(Unit)
         }

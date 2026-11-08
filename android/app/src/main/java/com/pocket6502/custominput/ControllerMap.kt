@@ -1,6 +1,6 @@
 package com.pocket6502.custominput
 
-import com.pocket6502.input.AppleKeyboardFamily
+import com.pocket6502.input.KeyboardLayout
 
 /*
  * A game controller's button map, kept in a profile's optional "controller"
@@ -94,7 +94,7 @@ data class ControllerMap(
          * controller section: things that are safe in most games. The
          * II / II+ has no ↑ / ↓, so its D-pad has only ← / →.
          */
-        fun default(family: AppleKeyboardFamily): ControllerMap {
+        fun default(family: KeyboardLayout): ControllerMap {
             val arrows = buildMap {
                 put(DpadSector.WEST, "←")
                 put(DpadSector.EAST, "→")

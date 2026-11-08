@@ -11,7 +11,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import com.pocket6502.input.AppleKeyboardFamily
+import com.pocket6502.input.KeyboardLayout
 
 /**
  * The editor's CONTROLLER view: what's picked, the message line, and what
@@ -21,7 +21,7 @@ import com.pocket6502.input.AppleKeyboardFamily
 @Stable
 internal class ControllerViewState(
     private val profile: State<CustomInputProfile>,
-    private val family: State<AppleKeyboardFamily>,
+    private val family: State<KeyboardLayout>,
     private val onProfileChange: State<(CustomInputProfile) -> Unit>,
     /** The slot a real controller press picked blinks. */
     val blink: Blink<ControllerSlot>
@@ -217,7 +217,7 @@ internal class ControllerViewState(
 @Composable
 internal fun rememberControllerViewState(
     profile: CustomInputProfile,
-    family: AppleKeyboardFamily,
+    family: KeyboardLayout,
     onProfileChange: (CustomInputProfile) -> Unit
 ): ControllerViewState {
     val latestProfile = rememberUpdatedState(profile)

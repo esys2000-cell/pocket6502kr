@@ -1,7 +1,7 @@
 package com.pocket6502.custominput
 
-import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.input.KeyActionRegistry
+import com.pocket6502.input.KeyboardLayout
 
 /**
  * The fixed places in the editor's CONTROLLER view, one per controller input,
@@ -63,7 +63,7 @@ data class SlotEdit(val map: ControllerMap?, val message: String = "", val isErr
  */
 object ControllerMapEdit {
     /** The map the editor shows: the profile's own, or the default (greyed). */
-    fun shown(profile: CustomInputProfile, family: AppleKeyboardFamily): ControllerMap =
+    fun shown(profile: CustomInputProfile, family: KeyboardLayout): ControllerMap =
         profile.controller ?: ControllerMap.default(family)
 
     /**

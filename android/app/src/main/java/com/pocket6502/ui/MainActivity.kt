@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.pocket6502.core.AppleModel
 import com.pocket6502.core.EmulatorViewModel
 import com.pocket6502.core.PauseReason
 import com.pocket6502.custominput.CustomProfilesViewModel
@@ -32,7 +33,7 @@ import com.pocket6502.ui.theme.Pocket6502Theme
  */
 class MainActivity : ComponentActivity() {
     private val customProfilesViewModel: CustomProfilesViewModel by viewModels {
-        CustomProfilesViewModel.factory(applicationContext)
+        CustomProfilesViewModel.factory(applicationContext, AppleModel.KEYBOARDS, AppleModel.DEFAULT.keyboard)
     }
     private val emulatorVm: EmulatorViewModel by viewModels()
     var incomingProfileUri by mutableStateOf<Uri?>(null)

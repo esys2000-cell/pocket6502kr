@@ -2,16 +2,34 @@ package com.pocket6502.input
 
 /**
  * A machine's keyboard, as the shared input code sees it: which actions it
- * has and the key codes they send. The Apple keyboards are [AppleKeyboardFamily].
+ * has, the key codes they send, and what its profiles are called. Each
+ * keyboard is one object, so == tells keyboards apart. The Apple keyboards
+ * are [AppleKeyboardFamily].
  */
 interface KeyboardLayout {
     /** Stored in profiles, their folder names and setting keys: "APPLE_IIE" stays "APPLE_IIE". */
     val id: String
     /** Lower case and CAPS LOCK; without them letters are typed as capitals. */
     val hasLowerCase: Boolean
+    /** The machine has a mouse, so its profiles may place touchpads and mouse buttons. */
+    val hasMouse: Boolean
+    /** "Apple IIe": in messages about its profiles. */
+    val title: String
+    /** "APPLE IIe": its PROFILES tab and headings. */
+    val tabLabel: String
+    /** The built-in Gamepad profile for this keyboard (empty strips, the default buttons). */
+    val gamepadProfileId: String
+    /** The Full keyboard's key its hint points at (the IIgs's RESET, for Ctrl-Reset), or null. */
+    val hintedKey: String?
 
     /** The keyboard has [action] ([KeyActionRegistry] knows it, and this keyboard has the key). */
     fun has(action: String?): Boolean
+
+    /** Its keys, row by row: what the TOUCHSCREEN editor offers to place. */
+    val editorKeys: List<KeyDef>
+
+    /** What this keyboard calls [action]'s key, where that isn't the action's own label; null if it is. */
+    fun keyLabel(action: String): String?
 
     /** The engine key code [action] sends with [modifiers] held, or null if it sends none. */
     fun encode(action: String, modifiers: Modifiers): Int?

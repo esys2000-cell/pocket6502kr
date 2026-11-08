@@ -12,12 +12,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.FileProvider
 import com.pocket6502.core.Pocket6502Constants
-import com.pocket6502.core.displayName
 import com.pocket6502.custominput.CustomInputProfile
 import com.pocket6502.custominput.CustomInputProfileStore
 import com.pocket6502.custominput.CustomProfilesViewModel
 import com.pocket6502.custominput.ProfileNameAction
-import com.pocket6502.input.AppleKeyboardFamily
+import com.pocket6502.input.KeyboardLayout
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -36,7 +35,7 @@ class ProfileTransfer internal constructor(
     /** Opens the file picker; the chosen file is imported. */
     val pickFileToImport: () -> Unit,
     /** Sends [profile] (of family [family]) to another app. */
-    val share: (profile: CustomInputProfile, family: AppleKeyboardFamily) -> Unit
+    val share: (profile: CustomInputProfile, family: KeyboardLayout) -> Unit
 )
 
 /**
@@ -49,7 +48,7 @@ class ProfileTransfer internal constructor(
 fun rememberProfileTransfer(
     profiles: CustomProfilesViewModel,
     loaded: Boolean,
-    targetFamily: () -> AppleKeyboardFamily
+    targetFamily: () -> KeyboardLayout
 ): ProfileTransfer {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -61,14 +60,14 @@ fun rememberProfileTransfer(
                     val json = context.contentResolver.openInputStream(uri)?.use { stream ->
                         stream.readLimitedText(Pocket6502Constants.MAX_PROFILE_IMPORT_BYTES)
                     } ?: error("Could not open profile")
-                    CustomInputProfileStore.parseExport(json)
+                    CustomInputProfileStore.parseExport(json, profiles.keyboards)
                 }
             }
             result.onSuccess { (family, imported) ->
                 if (family != targetFamily()) {
                     profiles.showError(
-                        "This file contains an ${family.displayName()} profile. " +
-                            "Open the ${family.displayName()} tab in PROFILES, then import it again."
+                        "This file contains an ${family.title} profile. " +
+                            "Open the ${family.title} tab in PROFILES, then import it again."
                     )
                 } else {
                     profiles.beginNameAction(action = ProfileNameAction.IMPORT, imported = imported)
@@ -105,7 +104,7 @@ fun rememberProfileTransfer(
 }
 
 /** Writes [profile] to a fresh file the share sheet can read. */
-private fun writeShareFile(context: Context, profile: CustomInputProfile, family: AppleKeyboardFamily): Uri {
+private fun writeShareFile(context: Context, profile: CustomInputProfile, family: KeyboardLayout): Uri {
     val directory = File(context.cacheDir, "shared_profiles").apply { mkdirs() }
     directory.listFiles()?.forEach { it.delete() }
     val safeName = profile.name.lowercase()

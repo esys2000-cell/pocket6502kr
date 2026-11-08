@@ -1,8 +1,9 @@
 package com.pocket6502.custominput
 
 import android.content.Context
-import com.pocket6502.input.AppleKeyboardFamily
+import com.pocket6502.core.KeyboardCatalog
 import com.pocket6502.input.KeyActionRegistry
+import com.pocket6502.input.KeyboardLayout
 import com.pocket6502.input.TouchpadFeel
 import org.json.JSONArray
 import org.json.JSONObject
@@ -256,7 +257,7 @@ data class CustomInputProfileCatalog(
 object CustomInputValidator {
     fun validate(
         profile: CustomInputProfile,
-        family: AppleKeyboardFamily? = null
+        family: KeyboardLayout? = null
     ): List<String> = buildList {
         if (profile.schemaVersion > CUSTOM_SCHEMA_VERSION) {
             add(CustomProfileVersions.NEWER_VERSION_MESSAGE)
@@ -313,7 +314,7 @@ object CustomInputValidator {
     private fun validateControl(
         profile: CustomInputProfile,
         control: CustomControl,
-        family: AppleKeyboardFamily?
+        family: KeyboardLayout?
     ): String? {
         if (control.id.isBlank()) return "Control ID cannot be blank"
         val bounds = control.bounds
@@ -367,7 +368,7 @@ object CustomInputValidator {
 
     private fun isValidAction(
         action: String?,
-        family: AppleKeyboardFamily?
+        family: KeyboardLayout?
     ): Boolean = if (family == null) {
         KeyActionRegistry.isValid(action)
     } else {
@@ -416,7 +417,7 @@ object CustomInputProfileStore {
 
     fun list(
         context: Context,
-        keyboardFamily: AppleKeyboardFamily
+        keyboardFamily: KeyboardLayout
     ): Result<CustomInputProfileCatalog> = runCatching {
         val directory = familyDirectory(context, keyboardFamily)
         if (!directory.isDirectory) {
@@ -445,7 +446,7 @@ object CustomInputProfileStore {
      * saved straight back at the current one (only this app reads it). If that
      * rewrite fails, the profile still loads and the rewrite is tried next time.
      */
-    private fun readStored(file: File, keyboardFamily: AppleKeyboardFamily): CustomInputProfile {
+    private fun readStored(file: File, keyboardFamily: KeyboardLayout): CustomInputProfile {
         val (profile, storedVersion) = parseStored(file.readText())
         val errors = CustomInputValidator.validate(profile, keyboardFamily)
         require(errors.isEmpty()) { errors.joinToString("; ") }
@@ -457,7 +458,7 @@ object CustomInputProfileStore {
 
     fun save(
         context: Context,
-        keyboardFamily: AppleKeyboardFamily,
+        keyboardFamily: KeyboardLayout,
         profile: CustomInputProfile
     ): Result<Unit> = runCatching {
         val errors = CustomInputValidator.validate(profile, keyboardFamily)
@@ -491,7 +492,7 @@ object CustomInputProfileStore {
 
     fun delete(
         context: Context,
-        keyboardFamily: AppleKeyboardFamily,
+        keyboardFamily: KeyboardLayout,
         profileId: String
     ): Result<Unit> = runCatching {
         requireSafeProfileId(profileId)
@@ -560,16 +561,17 @@ object CustomInputProfileStore {
     }
 
     internal fun encodeExport(
-        keyboardFamily: AppleKeyboardFamily,
+        keyboardFamily: KeyboardLayout,
         profile: CustomInputProfile
     ): JSONObject = JSONObject().apply {
         put("format", CUSTOM_PROFILE_EXPORT_FORMAT)
         put("exportVersion", CUSTOM_PROFILE_EXPORT_VERSION)
-        put("keyboardFamily", keyboardFamily.name)
+        put("keyboardFamily", keyboardFamily.id)
         put("profile", encode(profile, CustomProfileVersions.minimumSchemaVersion(profile)))
     }
 
-    internal fun parseExport(json: String): Pair<AppleKeyboardFamily, CustomInputProfile> {
+    /** Reads an exported profile; [keyboards] knows the keyboard it names. */
+    internal fun parseExport(json: String, keyboards: KeyboardCatalog): Pair<KeyboardLayout, CustomInputProfile> {
         val root = JSONObject(json)
         requireKeys(root, setOf("format", "exportVersion"), "profile export")
         require(root.getString("format") == CUSTOM_PROFILE_EXPORT_FORMAT) {
@@ -585,7 +587,8 @@ object CustomInputProfileStore {
             setOf("format", "exportVersion", "keyboardFamily", "profile"),
             "profile export"
         )
-        val family = AppleKeyboardFamily.valueOf(root.getString("keyboardFamily"))
+        val familyId = root.getString("keyboardFamily")
+        val family = requireNotNull(keyboards.byId(familyId)) { "Unknown keyboard family $familyId" }
         val profile = parse(root.getJSONObject("profile").toString())
         val errors = CustomInputValidator.validate(profile, family)
         require(errors.isEmpty()) { errors.joinToString("; ") }
@@ -705,14 +708,14 @@ object CustomInputProfileStore {
 
     private fun profileFile(
         context: Context,
-        keyboardFamily: AppleKeyboardFamily,
+        keyboardFamily: KeyboardLayout,
         profileId: String
     ) = File(familyDirectory(context, keyboardFamily), "$profileId.json")
 
     private fun familyDirectory(
         context: Context,
-        keyboardFamily: AppleKeyboardFamily
-    ) = File(File(context.filesDir, DIRECTORY), keyboardFamily.name.lowercase())
+        keyboardFamily: KeyboardLayout
+    ) = File(File(context.filesDir, DIRECTORY), keyboardFamily.id.lowercase())
 
     private fun requireSafeProfileId(profileId: String) {
         require(SAFE_PROFILE_ID.matches(profileId)) { "Invalid profile ID" }

@@ -4,11 +4,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.input.KeyActionBehavior
 import com.pocket6502.input.KeyActionRegistry
 import com.pocket6502.input.KeyDef
 import com.pocket6502.input.KeyInputHandler
+import com.pocket6502.input.KeyboardLayout
 import com.pocket6502.input.PhysicalKeyTokens
 import com.pocket6502.input.strips.LEFT_DIGITS
 import com.pocket6502.input.strips.LEFT_LETTERS
@@ -31,7 +31,7 @@ import com.pocket6502.input.strips.characters
  *   their own keys), OA SA DEL, then the arrows as an upside-down T, nearest the
  *   thumb. Right: the 12 rarer characters, in the lower rows.
  */
-fun splitKeys(layer: StripLayer, left: Boolean, family: AppleKeyboardFamily): List<String> {
+fun splitKeys(layer: StripLayer, left: Boolean, family: KeyboardLayout): List<String> {
     val keys = when (layer) {
         StripLayer.LETTERS -> if (left) characters(LEFT_LETTERS) + listOf("CTRL", "ESC")
             else characters(RIGHT_LETTERS) + if (family.hasLowerCase) listOf(SHIFT, "CAPS") else listOf("'", "REPT")
@@ -51,13 +51,12 @@ fun splitKeys(layer: StripLayer, left: Boolean, family: AppleKeyboardFamily): Li
 const val SHIFT = "LSHIFT"
 
 /** How a SPLIT key is labelled on [family]'s keyboard: the Apple's names, short enough for a cell. */
-fun splitLabel(action: String, family: AppleKeyboardFamily): String = when (action) {
+fun splitLabel(action: String, family: KeyboardLayout): String = when (action) {
     "SPC" -> "SPACE"
     "RET" -> "RETURN"
     SHIFT -> "⇧"
     "OPEN_APPLE" -> "OA"
-    "SOLID_APPLE" -> family.solidAppleLabel
-    else -> KeyActionRegistry.displayLabel(action)
+    else -> family.keyLabel(action) ?: KeyActionRegistry.displayLabel(action)
 }
 
 /**
