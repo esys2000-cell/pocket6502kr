@@ -72,6 +72,9 @@ class KeyInputHandler(
     /** This machine's keyboard has [action] (TAB, CAPS, ↑ … aren't on the II). */
     fun isSupported(action: String): Boolean = keyboard().has(action)
 
+    /** What [action] is on this machine's keyboard; null when it has no such key. */
+    fun metadata(action: String): KeyActionMetadata? = keyboard().actions.metadata(action)
+
     /**
      * Goes up by one on every [cancelAll]. Touch controls use it as a
      * pointerInput key, so a gesture in progress is dropped when input is
@@ -95,6 +98,9 @@ class KeyInputHandler(
 
     /** Physical keyboard keys held down: Android key code → what it pressed. */
     private val physicalKeysDown = mutableMapOf<Int, PhysicalPress>()
+
+    /** Touch and controller keys held down: press token → what pressing it did, undone by its release. */
+    private val keysDown = mutableMapOf<Long, KeyActionBehavior>()
 
     private sealed interface PhysicalPress {
         data class Key(val token: Long) : PhysicalPress
@@ -120,51 +126,41 @@ class KeyInputHandler(
     fun pressKey(pressToken: Long, keyDef: KeyDef, haptic: Boolean = true) {
         val layout = keyboard()
         val action = keyDef.action
-        if (!layout.has(action)) return
-        val metadata = KeyActionRegistry.metadata(action) ?: return
-        if (haptic && metadata.behavior != KeyActionBehavior.NONE) touchHaptic()
-        when (metadata.behavior) {
-            KeyActionBehavior.NONE -> return
-            KeyActionBehavior.TOGGLE_MODIFIER -> {
+        val behavior = layout.actions.metadata(action)?.behavior ?: return
+        if (haptic && behavior != KeyActionBehavior.None) touchHaptic()
+        when (behavior) {
+            KeyActionBehavior.None -> return
+            KeyActionBehavior.ToggleModifier -> {
                 capsLockActive = !capsLockActive
                 engineKeys?.setCapsLock(capsLockActive)
                 return
             }
-            KeyActionBehavior.MACHINE_BUTTON -> {
-                val button = requireNotNull(metadata.machineButton)
-                machineButtons.update(1 shl button, "key:$pressToken", true)
+            is KeyActionBehavior.MachineButton -> {
+                machineButtons.update(1 shl behavior.index, "key:$pressToken", true)
+                keysDown[pressToken] = behavior
                 return
             }
-            KeyActionBehavior.MOMENTARY_MODIFIER,
-            KeyActionBehavior.REPEAT,
-            KeyActionBehavior.CHARACTER,
-            KeyActionBehavior.KEY -> Unit
+            KeyActionBehavior.MomentaryModifier,
+            KeyActionBehavior.Repeat,
+            KeyActionBehavior.Character,
+            KeyActionBehavior.Key -> Unit
         }
         val modifiers = Modifiers(shift = activeShiftKeys.isNotEmpty(), ctrl = ctrlActive, capsLock = capsLockActive)
         val code = layout.encode(action, modifiers) ?: return
-        if (metadata.behavior == KeyActionBehavior.MOMENTARY_MODIFIER) heldModifierTokens[pressToken] = action
+        if (behavior == KeyActionBehavior.MomentaryModifier) heldModifierTokens[pressToken] = action
+        keysDown[pressToken] = behavior
         engineKeys?.keyDown(pressToken, code)
     }
 
-    fun releaseKey(pressToken: Long, keyDef: KeyDef) {
-        val metadata = KeyActionRegistry.metadata(keyDef.action) ?: return
-        when (metadata.behavior) {
-            KeyActionBehavior.MOMENTARY_MODIFIER -> {
+    /** Undoes [pressKey]'s press [pressToken], whatever the keyboard is now (the model may have changed). */
+    fun releaseKey(pressToken: Long) {
+        when (val behavior = keysDown.remove(pressToken) ?: return) {
+            is KeyActionBehavior.MachineButton -> machineButtons.update(1 shl behavior.index, "key:$pressToken", false)
+            else -> {
                 heldModifierTokens.remove(pressToken)
                 engineKeys?.keyUp(pressToken)
-                return
             }
-            KeyActionBehavior.TOGGLE_MODIFIER, KeyActionBehavior.NONE -> return
-            KeyActionBehavior.MACHINE_BUTTON -> {
-                val button = requireNotNull(metadata.machineButton)
-                machineButtons.update(1 shl button, "key:$pressToken", false)
-                return
-            }
-            KeyActionBehavior.CHARACTER,
-            KeyActionBehavior.KEY,
-            KeyActionBehavior.REPEAT -> Unit
         }
-        engineKeys?.keyUp(pressToken)
     }
 
     /** A fire button (touch B0, B1, B0+B1, or a controller's) is pressed or let go. */
@@ -239,6 +235,7 @@ class KeyInputHandler(
             engineKeys?.keyUp(token)
         }
         heldModifierTokens.clear()
+        keysDown.clear()
         // Keys still physically down stay "taken" so their key-up doesn't
         // leak to Android, but they no longer press anything.
         physicalKeysDown.replaceAll { _, _ -> PhysicalPress.Swallowed }

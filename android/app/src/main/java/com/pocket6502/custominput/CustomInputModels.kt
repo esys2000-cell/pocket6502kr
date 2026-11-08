@@ -257,7 +257,7 @@ data class CustomInputProfileCatalog(
 object CustomInputValidator {
     fun validate(
         profile: CustomInputProfile,
-        family: KeyboardLayout? = null
+        family: KeyboardLayout
     ): List<String> = buildList {
         if (profile.schemaVersion > CUSTOM_SCHEMA_VERSION) {
             add(CustomProfileVersions.NEWER_VERSION_MESSAGE)
@@ -314,7 +314,7 @@ object CustomInputValidator {
     private fun validateControl(
         profile: CustomInputProfile,
         control: CustomControl,
-        family: KeyboardLayout?
+        family: KeyboardLayout
     ): String? {
         if (control.id.isBlank()) return "Control ID cannot be blank"
         val bounds = control.bounds
@@ -351,9 +351,9 @@ object CustomInputValidator {
 
         return when (val settings = control.settings) {
             is ControlSettings.Key ->
-                if (!isValidAction(settings.action, family)) "Unsupported key action" else null
+                if (!family.has(settings.action)) "Unsupported key action" else null
             is ControlSettings.Dpad ->
-                if (settings.assignments.values.any { it != null && !isValidAction(it, family) }) {
+                if (settings.assignments.values.any { it != null && !family.has(it) }) {
                     "D-pad contains an unsupported key action"
                 } else {
                     null
@@ -364,15 +364,6 @@ object CustomInputValidator {
             is ControlSettings.Touchpad -> settings.feel.rangeProblems("Touchpad").firstOrNull()
             ControlSettings.MouseButton -> null
         }
-    }
-
-    private fun isValidAction(
-        action: String?,
-        family: KeyboardLayout?
-    ): Boolean = if (family == null) {
-        KeyActionRegistry.isValid(action)
-    } else {
-        family.has(action)
     }
 }
 

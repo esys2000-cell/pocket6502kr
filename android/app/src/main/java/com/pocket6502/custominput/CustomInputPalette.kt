@@ -213,7 +213,7 @@ internal fun CustomPalette(
                 }.thenBy { it.action }
             )
         sortedKeys.partition {
-            KeyActionRegistry.metadata(it.action)?.belongsInSpecialPalette == false
+            profileFamily.actions.metadata(it.action)?.belongsInSpecialPalette == false
         }
     }
     var keyMode by remember { mutableStateOf(PaletteKeyMode.NORMAL) }

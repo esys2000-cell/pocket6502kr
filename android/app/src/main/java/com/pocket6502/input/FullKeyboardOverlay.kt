@@ -27,7 +27,7 @@ import kotlin.math.roundToInt
 fun FullKeyboardOverlay(
     keyboardFamily: KeyboardLayout,
     onKeyDown: (Long, KeyDef) -> Unit,
-    onKeyUp: (Long, KeyDef) -> Unit,
+    onKeyUp: (Long) -> Unit,
     cancellationKey: Int,
     ctrlActive: Boolean,
     shiftActive: Boolean,
@@ -163,7 +163,7 @@ fun FullKeyboardOverlay(
                                             }
                                         } finally {
                                             isPressed = false
-                                            latestOnKeyUp(token, keyDef)
+                                            latestOnKeyUp(token)
                                         }
                                     }
                                 },

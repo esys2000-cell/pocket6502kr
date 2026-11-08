@@ -1,6 +1,6 @@
 package com.pocket6502.custominput
 
-import com.pocket6502.input.KeyActionRegistry
+import com.pocket6502.input.KeyboardLayout
 
 /**
  * Auto-arrange result for [arrangeSide].
@@ -21,7 +21,7 @@ private const val ARRANGE_PRIMITIVE_SIZE = 9f
  * Force-resize and reflow all controls on [side] per the LAYOUT tools design.
  * Controls on the opposite side are left unchanged.
  */
-fun arrangeSide(profile: CustomInputProfile, side: CustomSide): ArrangeResult {
+fun arrangeSide(profile: CustomInputProfile, side: CustomSide, family: KeyboardLayout): ArrangeResult {
     val sideControls = profile.controls.filter { it.side == side }
     if (sideControls.isEmpty()) return ArrangeResult.Applied(profile)
 
@@ -29,7 +29,7 @@ fun arrangeSide(profile: CustomInputProfile, side: CustomSide): ArrangeResult {
         .mapNotNull { control -> (control.settings as? ControlSettings.Key)?.let { control to it } }
         .sortedWith(
             compareBy<Pair<CustomControl, ControlSettings.Key>> { (_, key) ->
-                if (KeyActionRegistry.metadata(key.action)?.belongsInSpecialPalette != false) 1 else 0
+                if (family.actions.metadata(key.action)?.belongsInSpecialPalette != false) 1 else 0
             }.thenBy { (_, key) -> key.action.uppercase() }
                 .thenBy { (control, _) -> control.id }
         )

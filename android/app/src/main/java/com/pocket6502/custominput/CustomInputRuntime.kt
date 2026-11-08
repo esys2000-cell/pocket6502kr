@@ -67,7 +67,7 @@ fun CustomInputStrip(
     profile: CustomInputProfile,
     side: CustomSide,
     onKeyDown: (Long, KeyDef) -> Unit,
-    onKeyUp: (Long, KeyDef) -> Unit,
+    onKeyUp: (Long) -> Unit,
     onPaddleButtonChange: (buttonMask: Int, source: String, pressed: Boolean) -> Unit,
     onPaddleAxesChange: (source: String, x: Float, y: Float) -> Unit,
     onPaddleAxesRelease: (source: String) -> Unit,
@@ -160,7 +160,7 @@ private fun RuntimeKey(
     id: String,
     key: ControlSettings.Key,
     onKeyDown: (Long, KeyDef) -> Unit,
-    onKeyUp: (Long, KeyDef) -> Unit,
+    onKeyUp: (Long) -> Unit,
     cancellationKey: Int,
     modifier: Modifier
 ) {
@@ -185,7 +185,7 @@ private fun RuntimeKey(
                         }
                     } finally {
                         pressed = false
-                        latestOnKeyUp(token, keyDef)
+                        latestOnKeyUp(token)
                     }
                 }
             },
@@ -305,7 +305,7 @@ private fun RuntimeDpad(
     id: String,
     dpad: ControlSettings.Dpad,
     onKeyDown: (Long, KeyDef) -> Unit,
-    onKeyUp: (Long, KeyDef) -> Unit,
+    onKeyUp: (Long) -> Unit,
     cancellationKey: Int,
     modifier: Modifier
 ) {
@@ -340,7 +340,7 @@ private fun RuntimeDpad(
                                 }
                                 DpadGesture.Event.Release -> {
                                     activePress?.let { (token, keyDef) ->
-                                        latestOnKeyUp(token, keyDef)
+                                        latestOnKeyUp(token)
                                     }
                                     activePress = null
                                 }
@@ -352,7 +352,7 @@ private fun RuntimeDpad(
                                         action = event.action
                                     )
                                     latestOnKeyDown(token, keyDef)
-                                    latestOnKeyUp(token, keyDef)
+                                    latestOnKeyUp(token)
                                 }
                             }
                         }

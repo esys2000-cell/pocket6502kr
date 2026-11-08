@@ -1,6 +1,5 @@
 package com.pocket6502.custominput
 
-import com.pocket6502.input.KeyActionRegistry
 import com.pocket6502.input.KeyboardLayout
 import org.json.JSONObject
 
@@ -89,10 +88,10 @@ internal object ControllerMapJson {
 
 /** The checks a profile's controller map must pass (part of [CustomInputValidator]). */
 internal object ControllerMapValidator {
-    fun validate(map: ControllerMap, family: KeyboardLayout?): List<String> = buildList {
+    fun validate(map: ControllerMap, family: KeyboardLayout): List<String> = buildList {
         map.buttons.forEach { (button, action) ->
             when (action) {
-                is PadButtonAction.Key -> if (!isValidAction(action.action, family)) {
+                is PadButtonAction.Key -> if (!family.has(action.action)) {
                     add("Controller ${button.jsonName.uppercase()} has an unsupported key action")
                 }
                 is PadButtonAction.Fire -> if (action.index !in 0..2) {
@@ -107,7 +106,7 @@ internal object ControllerMapValidator {
         )
         directionals.forEach { (name, directional) ->
             if (DpadSector.CENTRE in directional.keys) add("$name has no centre key")
-            if (directional.keys.values.any { !isValidAction(it, family) }) {
+            if (directional.keys.values.any { !family.has(it) }) {
                 add("$name contains an unsupported key action")
             }
             addAll(directional.shape.rangeProblems(name))
@@ -117,8 +116,4 @@ internal object ControllerMapValidator {
             add("Only one of the D-pad and sticks can be the joystick")
         }
     }
-
-    private fun isValidAction(action: String, family: KeyboardLayout?): Boolean =
-        if (family == null) KeyActionRegistry.isValid(action)
-        else family.has(action)
 }

@@ -81,7 +81,7 @@ class ControllerMapEditTest {
         assertEquals(PadDirectionalMode.JOYSTICK, map.rightStick.mode)
         assertEquals(PadDirectionalMode.NONE, map.leftStick.mode)
         assertEquals("JOYSTICK MOVED FROM L STICK", edit.message)
-        assertTrue(CustomInputValidator.validate(CustomInputProfile(controller = map)).isEmpty())
+        assertTrue(CustomInputValidator.validate(CustomInputProfile(controller = map), AppleKeyboardFamily.APPLE_IIE).isEmpty())
     }
 
     @Test

@@ -40,7 +40,7 @@ class CustomInputModelsTest {
         )
 
         assertEquals(profile, parsed)
-        assertTrue(CustomInputValidator.validate(parsed).isEmpty())
+        assertTrue(CustomInputValidator.validate(parsed, AppleKeyboardFamily.APPLE_IIE).isEmpty())
     }
 
     @Test
@@ -112,7 +112,7 @@ class CustomInputModelsTest {
             )
         )
 
-        assertTrue(CustomInputValidator.validate(profile).isEmpty())
+        assertTrue(CustomInputValidator.validate(profile, AppleKeyboardFamily.APPLE_IIE).isEmpty())
     }
 
     @Test
@@ -121,7 +121,7 @@ class CustomInputModelsTest {
             controls = listOf(key("left-rept", CustomSide.LEFT, "REPT"))
         )
 
-        assertTrue(CustomInputValidator.validate(profile).isEmpty())
+        assertTrue(CustomInputValidator.validate(profile, AppleKeyboardFamily.APPLE_II).isEmpty())
     }
 
     @Test
@@ -161,7 +161,7 @@ class CustomInputModelsTest {
             )
         )
 
-        assertTrue(CustomInputValidator.validate(profile).isEmpty())
+        assertTrue(CustomInputValidator.validate(profile, AppleKeyboardFamily.APPLE_IIE).isEmpty())
     }
 
     @Test
@@ -174,7 +174,7 @@ class CustomInputModelsTest {
             )
         )
 
-        assertTrue(CustomInputValidator.validate(profile).isEmpty())
+        assertTrue(CustomInputValidator.validate(profile, AppleKeyboardFamily.APPLE_IIE).isEmpty())
         val parsed = CustomInputProfileStore.parse(
             CustomInputProfileStore.encode(profile).toString()
         )
@@ -199,7 +199,7 @@ class CustomInputModelsTest {
             )
         )
 
-        assertTrue(CustomInputValidator.validate(profile).isEmpty())
+        assertTrue(CustomInputValidator.validate(profile, AppleKeyboardFamily.APPLE_IIE).isEmpty())
     }
 
     @Test
@@ -265,7 +265,7 @@ class CustomInputModelsTest {
         )
 
         assertTrue(
-            CustomInputValidator.validate(profile)
+            CustomInputValidator.validate(profile, AppleKeyboardFamily.APPLE_IIE)
                 .any { "one D-pad" in it }
         )
     }
@@ -280,7 +280,7 @@ class CustomInputModelsTest {
                 button("b0-right", CustomSide.RIGHT, 0)
             )
         )
-        val errors = CustomInputValidator.validate(profile)
+        val errors = CustomInputValidator.validate(profile, AppleKeyboardFamily.APPLE_IIE)
 
         assertTrue(errors.any { "one analog joystick" in it })
         assertTrue(errors.any { "Button 0" in it })
@@ -296,7 +296,7 @@ class CustomInputModelsTest {
             )
         )
 
-        assertTrue(CustomInputValidator.validate(profile).isEmpty())
+        assertTrue(CustomInputValidator.validate(profile, AppleKeyboardFamily.APPLE_IIE).isEmpty())
     }
 
     @Test
@@ -331,7 +331,7 @@ class CustomInputModelsTest {
             CustomInputProfileStore.encode(profile).toString()
         )
         assertEquals(ControlSettings.Key("L", "LOOKAROU\nHERE"), parsed.controls.single().settings)
-        assertTrue(CustomInputValidator.validate(parsed).isEmpty())
+        assertTrue(CustomInputValidator.validate(parsed, AppleKeyboardFamily.APPLE_IIE).isEmpty())
     }
 
     @Test
@@ -500,7 +500,7 @@ class CustomInputModelsTest {
 
         assertEquals(
             listOf("JOYSTICK must be square"),
-            CustomInputValidator.validate(CustomInputProfile(controls = listOf(stretched)))
+            CustomInputValidator.validate(CustomInputProfile(controls = listOf(stretched)), AppleKeyboardFamily.APPLE_IIE)
         )
     }
 

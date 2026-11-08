@@ -108,7 +108,7 @@ private fun WordsStrip(
                     val key = KeyDef(id = action, text = action, action = action)
                     val token = PhysicalKeyTokens.next()
                     keys.pressKey(token, key, haptic = false)
-                    keys.releaseKey(token, key)
+                    keys.releaseKey(token)
                 },
                 look = KeyLook.MACHINE,
                 lamp = true,

@@ -128,7 +128,7 @@ fun CustomInputEditor(
         // ── Layout: Arrange ──
 
         fun applyArrange() {
-            when (val result = arrangeSide(currentProfile, layoutSide)) {
+            when (val result = arrangeSide(currentProfile, layoutSide, profileFamily)) {
                 is ArrangeResult.Applied -> {
                     val errors = CustomInputValidator.validate(result.profile, profileFamily)
                     if (errors.isEmpty()) {

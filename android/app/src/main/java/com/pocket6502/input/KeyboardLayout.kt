@@ -22,8 +22,11 @@ interface KeyboardLayout {
     /** The Full keyboard's key its hint points at (the IIgs's RESET, for Ctrl-Reset), or null. */
     val hintedKey: String?
 
-    /** The keyboard has [action] ([KeyActionRegistry] knows it, and this keyboard has the key). */
-    fun has(action: String?): Boolean
+    /** The actions it has keys for: the shared ones it has, and its family's own. */
+    val actions: KeyActions
+
+    /** The keyboard has a key for [action]. */
+    fun has(action: String?): Boolean = actions.has(action)
 
     /** Its keys, row by row: what the TOUCHSCREEN editor offers to place. */
     val editorKeys: List<KeyDef>
@@ -60,7 +63,7 @@ sealed interface PhysicalKeyResult {
     /** Press this engine key code. */
     data class Key(val code: Int) : PhysicalKeyResult
 
-    /** Hold one of the machine's buttons ([KeyActionMetadata.machineButton]). */
+    /** Hold one of the machine's buttons ([KeyActionBehavior.MachineButton]). */
     data class MachineButton(val button: Int) : PhysicalKeyResult
 
     /** A key this keyboard doesn't have: swallow it, do nothing. */

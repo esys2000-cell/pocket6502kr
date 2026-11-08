@@ -20,7 +20,7 @@ class KeyInputHandlerTest {
     private fun key(action: String) = KeyDef(id = "k-$action", text = action, action = action)
 
     private fun press(token: Long, action: String) = input.pressKey(token, key(action))
-    private fun release(token: Long, action: String) = input.releaseKey(token, key(action))
+    private fun release(token: Long) = input.releaseKey(token)
 
     // --- Keys --------------------------------------------------------------
 
@@ -94,14 +94,14 @@ class KeyInputHandlerTest {
     @Test
     fun releasingAKeyLetsGoOfThatPress() {
         press(7, "A")
-        release(7, "A")
+        release(7)
         assertEquals(Call.KeyUp(7), engine.inputCalls.last())
     }
 
     @Test
     fun noneDoesNothing() {
         press(1, "NONE")
-        release(1, "NONE")
+        release(1)
         assertEquals(emptyList<Call>(), engine.inputCalls)
     }
 
@@ -129,7 +129,7 @@ class KeyInputHandlerTest {
     @Test
     fun releasingShiftStopsShifting() {
         press(1, "RSHIFT")
-        release(1, "RSHIFT")
+        release(1)
         press(2, "1")
         assertEquals(Call.KeyDown(2, '1'.code), engine.inputCalls.last())
         assertTrue(input.activeShiftKeys.isEmpty())
@@ -156,13 +156,35 @@ class KeyInputHandlerTest {
     }
 
     @Test
+    fun aKeyComesUpAsItWentDownWhenTheKeyboardChangedMeanwhile() {
+        // The II has no Open Apple and no TAB: their releases still undo the IIe's presses.
+        press(1, "OPEN_APPLE")
+        press(2, "TAB")
+        family = AppleKeyboardFamily.APPLE_II
+        release(1)
+        release(2)
+        assertEquals(
+            listOf(Call.AppleKeys(0b01), Call.KeyDown(2, AppleKeyCodes.TAB), Call.AppleKeys(0), Call.KeyUp(2)),
+            engine.inputCalls
+        )
+    }
+
+    @Test
+    fun aReleaseWithNoPressDoesNothing() {
+        press(1, "NONE")
+        release(1)
+        release(2)
+        assertEquals(emptyList<Call>(), engine.inputCalls)
+    }
+
+    @Test
     fun appleKeysAreKeysNotFireButtons() {
         // The engine decides what they are: the IIe's fire buttons, the IIgs's
         // Command and Option. A fire button held meanwhile stays apart.
         press(1, "OPEN_APPLE")
         input.setPaddleButtonMaskSource(1, "b0-button", true)
         press(2, "SOLID_APPLE")
-        release(1, "OPEN_APPLE")
+        release(1)
         assertEquals(
             listOf(
                 Call.AppleKeys(0b01),
@@ -277,7 +299,7 @@ class KeyInputHandlerTest {
     @Test
     fun touchKeysAndButtonsBuzzOnPressOnly() {
         press(1, "A")
-        release(1, "A")
+        release(1)
         press(2, "LSHIFT")
         press(3, "OPEN_APPLE")
         input.setPaddleButtonMaskSource(2, "b1", true)

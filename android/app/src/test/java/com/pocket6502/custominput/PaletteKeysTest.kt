@@ -1,7 +1,6 @@
 package com.pocket6502.custominput
 
 import com.pocket6502.input.AppleKeyboardFamily
-import com.pocket6502.input.KeyActionRegistry
 import com.pocket6502.input.KeyDef
 import com.pocket6502.input.AppleKeyboards
 import org.junit.Assert.assertEquals
@@ -13,7 +12,7 @@ class PaletteKeysTest {
 
     /** The NORMAL page's tiles, built from the Apple's keyboard the way the editor does. */
     private fun regularKeys(family: AppleKeyboardFamily): List<KeyDef> = AppleKeyboards.keys(family)
-        .filter { KeyActionRegistry.metadata(it.action)?.belongsInSpecialPalette == false }
+        .filter { family.actions.metadata(it.action)?.belongsInSpecialPalette == false }
 
     /** Every character any KEYS page offers; SPC is a special key, so space is added here. */
     private fun offeredCharacters(family: AppleKeyboardFamily): Set<Char> {

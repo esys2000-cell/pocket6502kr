@@ -392,7 +392,7 @@ class ControllerInput(private val keys: KeyInputHandler) {
 
     private fun release(press: Press) {
         when (press) {
-            is Press.Key -> keys.releaseKey(press.token, press.keyDef)
+            is Press.Key -> keys.releaseKey(press.token)
             is Press.Fire -> keys.setPaddleButtonMaskSource(press.mask, press.source, pressed = false, haptic = false)
             Press.Dead -> Unit
         }

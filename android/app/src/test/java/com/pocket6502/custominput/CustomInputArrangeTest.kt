@@ -1,5 +1,6 @@
 package com.pocket6502.custominput
 
+import com.pocket6502.input.AppleKeyboardFamily
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -16,7 +17,7 @@ class CustomInputArrangeTest {
             )
         )
 
-        val result = arrangeSide(profile, CustomSide.LEFT)
+        val result = arrangeSide(profile, CustomSide.LEFT, AppleKeyboardFamily.APPLE_IIE)
         assertTrue(result is ArrangeResult.Applied)
         val arranged = (result as ArrangeResult.Applied).profile.controls
             .filter { it.side == CustomSide.LEFT }
@@ -38,7 +39,7 @@ class CustomInputArrangeTest {
         assertEquals(0f, arranged[2].bounds.y)
         assertEquals(0f, arranged[3].bounds.x)
         assertEquals(4f, arranged[3].bounds.y)
-        assertTrue(CustomInputValidator.validate(result.profile).isEmpty())
+        assertTrue(CustomInputValidator.validate(result.profile, AppleKeyboardFamily.APPLE_IIE).isEmpty())
     }
 
     @Test
@@ -51,7 +52,7 @@ class CustomInputArrangeTest {
             )
         )
 
-        val result = arrangeSide(profile, CustomSide.LEFT) as ArrangeResult.Applied
+        val result = arrangeSide(profile, CustomSide.LEFT, AppleKeyboardFamily.APPLE_IIE) as ArrangeResult.Applied
         val left = result.profile.controls.filter { it.side == CustomSide.LEFT }
         val key = left.first { it.type == CustomControlType.KEY }
         val paddles = left
@@ -75,7 +76,7 @@ class CustomInputArrangeTest {
         assertEquals(4f, paddles[0].bounds.x)
         assertEquals(0f, paddles[0].bounds.y)
         assertEquals(8f, paddles[1].bounds.x)
-        assertTrue(CustomInputValidator.validate(result.profile).isEmpty())
+        assertTrue(CustomInputValidator.validate(result.profile, AppleKeyboardFamily.APPLE_IIE).isEmpty())
     }
 
     @Test
@@ -88,7 +89,7 @@ class CustomInputArrangeTest {
             )
         )
 
-        val result = arrangeSide(profile, CustomSide.LEFT) as ArrangeResult.Applied
+        val result = arrangeSide(profile, CustomSide.LEFT, AppleKeyboardFamily.APPLE_IIE) as ArrangeResult.Applied
         val left = result.profile.controls.filter { it.side == CustomSide.LEFT }
         val key = left.first { it.type == CustomControlType.KEY }
         val pad = left.first { it.type == CustomControlType.DPAD }
@@ -102,7 +103,7 @@ class CustomInputArrangeTest {
         assertEquals(1.5f, stick.bounds.x)
         assertEquals(4f, pad.bounds.y) // below the 4-tall key row
         assertEquals(13f, stick.bounds.y) // below D-pad (4 + 9)
-        assertTrue(CustomInputValidator.validate(result.profile).isEmpty())
+        assertTrue(CustomInputValidator.validate(result.profile, AppleKeyboardFamily.APPLE_IIE).isEmpty())
     }
 
     @Test
@@ -119,7 +120,7 @@ class CustomInputArrangeTest {
         )
         val rightBefore = profile.controls.first { it.side == CustomSide.RIGHT }
 
-        val result = arrangeSide(profile, CustomSide.LEFT) as ArrangeResult.Applied
+        val result = arrangeSide(profile, CustomSide.LEFT, AppleKeyboardFamily.APPLE_IIE) as ArrangeResult.Applied
         val rightAfter = result.profile.controls.first { it.side == CustomSide.RIGHT }
         val leftAfter = result.profile.controls.first { it.side == CustomSide.LEFT }
 
@@ -140,7 +141,7 @@ class CustomInputArrangeTest {
             controls = keys + dpad("pad", CustomSide.LEFT)
         )
 
-        val result = arrangeSide(profile, CustomSide.LEFT)
+        val result = arrangeSide(profile, CustomSide.LEFT, AppleKeyboardFamily.APPLE_IIE)
         assertTrue(result is ArrangeResult.Overflow)
     }
 
@@ -149,7 +150,7 @@ class CustomInputArrangeTest {
         val profile = CustomInputProfile(
             controls = listOf(key("right-a", CustomSide.RIGHT, "A"))
         )
-        val result = arrangeSide(profile, CustomSide.LEFT)
+        val result = arrangeSide(profile, CustomSide.LEFT, AppleKeyboardFamily.APPLE_IIE)
         assertEquals(ArrangeResult.Applied(profile), result)
     }
 
@@ -161,7 +162,7 @@ class CustomInputArrangeTest {
         )
         val profile = CustomInputProfile(controls = listOf(pad, key("left-a", CustomSide.LEFT, "A")))
 
-        val arranged = (arrangeSide(profile, CustomSide.LEFT) as ArrangeResult.Applied).profile
+        val arranged = (arrangeSide(profile, CustomSide.LEFT, AppleKeyboardFamily.APPLE_IIE) as ArrangeResult.Applied).profile
         val byId = arranged.controls.associateBy { it.id }
 
         assertEquals(LogicalBounds(0f, 0f, 4f, 4f), byId.getValue("left-a").bounds)

@@ -16,68 +16,72 @@ enum class KeyActionCategory {
     PLACEHOLDER
 }
 
-enum class KeyActionBehavior {
-    CHARACTER,
-    KEY,
-    MOMENTARY_MODIFIER,
-    TOGGLE_MODIFIER,
+sealed interface KeyActionBehavior {
+    data object Character : KeyActionBehavior
+    data object Key : KeyActionBehavior
+    /** Down while held (CTRL, SHIFT). */
+    data object MomentaryModifier : KeyActionBehavior
+    /** Each press flips it (CAPS LOCK). */
+    data object ToggleModifier : KeyActionBehavior
     /**
-     * One of the machine's buttons ([KeyActionMetadata.machineButton]), held
-     * while pressed. The engine decides what it is: the Apple IIe's Open and
-     * Solid Apple are fire buttons 0 / 1, the IIgs's Command and Option keys.
+     * One of the machine's buttons, from 0, held while pressed. The engine
+     * decides what it is: the Apple IIe's Open and Solid Apple are fire
+     * buttons 0 / 1, the IIgs's Command and Option keys.
      */
-    MACHINE_BUTTON,
-    REPEAT,
-    NONE
+    data class MachineButton(val index: Int) : KeyActionBehavior
+    data object Repeat : KeyActionBehavior
+    data object None : KeyActionBehavior
+
+    /** Pressed with another key (the modifiers, the II's REPT), so SPLIT lets it wait for the next. */
+    val goesWithNext: Boolean get() = this == MomentaryModifier || this == Repeat
 }
 
 data class KeyActionMetadata(
     val action: String,
     val category: KeyActionCategory,
-    val behavior: KeyActionBehavior,
-    /** [KeyActionBehavior.MACHINE_BUTTON]: which button, from 0. */
-    val machineButton: Int? = null
+    val behavior: KeyActionBehavior
 ) {
     val belongsInSpecialPalette: Boolean
         get() = category != KeyActionCategory.CHARACTER
 }
 
+/**
+ * A keyboard's actions ([KeyboardLayout.actions]): the [KeyActionRegistry.SHARED]
+ * ones it has, its family's own, and any ASCII character.
+ */
+class KeyActions(actions: List<KeyActionMetadata>) {
+    private val byName = actions.associateBy(KeyActionMetadata::action)
+
+    /** What [action] is on this keyboard; null when it has no such key. */
+    fun metadata(action: String?): KeyActionMetadata? =
+        action?.let { byName[it] ?: KeyActionRegistry.character(it) }
+
+    fun has(action: String?): Boolean = metadata(action) != null
+}
+
 object KeyActionRegistry {
-    /** Actions any keyboard may have; each keyboard says which it has ([KeyboardLayout.has]). */
-    private val SHARED = listOf(
-        KeyActionMetadata("ESC", KeyActionCategory.SYSTEM, KeyActionBehavior.KEY),
-        KeyActionMetadata("TAB", KeyActionCategory.SYSTEM, KeyActionBehavior.KEY),
-        KeyActionMetadata("CTRL", KeyActionCategory.MODIFIER, KeyActionBehavior.MOMENTARY_MODIFIER),
-        KeyActionMetadata("LSHIFT", KeyActionCategory.MODIFIER, KeyActionBehavior.MOMENTARY_MODIFIER),
-        KeyActionMetadata("RSHIFT", KeyActionCategory.MODIFIER, KeyActionBehavior.MOMENTARY_MODIFIER),
-        KeyActionMetadata("CAPS", KeyActionCategory.MODIFIER, KeyActionBehavior.TOGGLE_MODIFIER),
-        KeyActionMetadata("SPC", KeyActionCategory.SYSTEM, KeyActionBehavior.KEY),
-        KeyActionMetadata("RET", KeyActionCategory.SYSTEM, KeyActionBehavior.KEY),
-        KeyActionMetadata("DEL", KeyActionCategory.SYSTEM, KeyActionBehavior.KEY),
-        KeyActionMetadata("←", KeyActionCategory.NAVIGATION, KeyActionBehavior.KEY),
-        KeyActionMetadata("→", KeyActionCategory.NAVIGATION, KeyActionBehavior.KEY),
-        KeyActionMetadata("↑", KeyActionCategory.NAVIGATION, KeyActionBehavior.KEY),
-        KeyActionMetadata("↓", KeyActionCategory.NAVIGATION, KeyActionBehavior.KEY),
-        KeyActionMetadata("NONE", KeyActionCategory.PLACEHOLDER, KeyActionBehavior.NONE)
+    /** Actions any keyboard may have; each keyboard says which it has ([KeyboardLayout.actions]). */
+    val SHARED = listOf(
+        KeyActionMetadata("ESC", KeyActionCategory.SYSTEM, KeyActionBehavior.Key),
+        KeyActionMetadata("TAB", KeyActionCategory.SYSTEM, KeyActionBehavior.Key),
+        KeyActionMetadata("CTRL", KeyActionCategory.MODIFIER, KeyActionBehavior.MomentaryModifier),
+        KeyActionMetadata("LSHIFT", KeyActionCategory.MODIFIER, KeyActionBehavior.MomentaryModifier),
+        KeyActionMetadata("RSHIFT", KeyActionCategory.MODIFIER, KeyActionBehavior.MomentaryModifier),
+        KeyActionMetadata("CAPS", KeyActionCategory.MODIFIER, KeyActionBehavior.ToggleModifier),
+        KeyActionMetadata("SPC", KeyActionCategory.SYSTEM, KeyActionBehavior.Key),
+        KeyActionMetadata("RET", KeyActionCategory.SYSTEM, KeyActionBehavior.Key),
+        KeyActionMetadata("DEL", KeyActionCategory.SYSTEM, KeyActionBehavior.Key),
+        KeyActionMetadata("←", KeyActionCategory.NAVIGATION, KeyActionBehavior.Key),
+        KeyActionMetadata("→", KeyActionCategory.NAVIGATION, KeyActionBehavior.Key),
+        KeyActionMetadata("↑", KeyActionCategory.NAVIGATION, KeyActionBehavior.Key),
+        KeyActionMetadata("↓", KeyActionCategory.NAVIGATION, KeyActionBehavior.Key),
+        KeyActionMetadata("NONE", KeyActionCategory.PLACEHOLDER, KeyActionBehavior.None)
     )
 
-    private val registered = (SHARED + AppleKeyboardFamily.ACTIONS).associateBy(KeyActionMetadata::action)
-
-    fun metadata(action: String?): KeyActionMetadata? {
-        if (action == null) return null
-        registered[action]?.let { return it }
-        return action
-            .takeIf { it.length == 1 && it[0].code in 0x00..0x7f }
-            ?.let {
-                KeyActionMetadata(
-                    action = action,
-                    category = KeyActionCategory.CHARACTER,
-                    behavior = KeyActionBehavior.CHARACTER
-                )
-            }
-    }
-
-    fun isValid(action: String?): Boolean = metadata(action) != null
+    /** [action] as a character key: any one ASCII character; null for anything else. */
+    fun character(action: String): KeyActionMetadata? =
+        action.takeIf { it.length == 1 && it[0].code in 0x00..0x7f }
+            ?.let { KeyActionMetadata(it, KeyActionCategory.CHARACTER, KeyActionBehavior.Character) }
 
     fun paletteLabel(action: String, text: String): String = when (action) {
         "LSHIFT" -> "LSHIFT"

@@ -190,7 +190,7 @@ class WordsInputTest {
         for (layer in StripLayer.entries) for (left in listOf(true, false)) {
             val keys = wordsKeys(layer, left)
             assertEquals("$layer left=$left", 15, keys.size)
-            assertTrue("$layer: $keys", keys.all { com.pocket6502.input.KeyActionRegistry.isValid(it) })
+            assertTrue("$layer: $keys", keys.all { com.pocket6502.input.AppleKeyboardFamily.APPLE_IIE.has(it) })
         }
     }
 

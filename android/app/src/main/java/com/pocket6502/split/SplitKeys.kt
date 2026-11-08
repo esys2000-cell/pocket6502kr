@@ -4,7 +4,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.pocket6502.input.KeyActionBehavior
 import com.pocket6502.input.KeyActionRegistry
 import com.pocket6502.input.KeyDef
 import com.pocket6502.input.KeyInputHandler
@@ -96,31 +95,28 @@ class SplitKeys(private val keys: KeyInputHandler) {
         val press = Press(PhysicalKeyTokens.next(), KeyDef(id = action, text = action, action = action), keys.cancellationEpoch)
         if (holdsForNext(action)) {
             waiting.remove(action)?.let { tapped ->
-                keys.releaseKey(tapped.token, tapped.key)
+                keys.releaseKey(tapped.token)
                 return {}
             }
             keys.pressKey(press.token, press.key)
             held[press.token] = false
             return {
-                if (held.remove(press.token) == true) keys.releaseKey(press.token, press.key)
+                if (held.remove(press.token) == true) keys.releaseKey(press.token)
                 else waiting[action] = press
             }
         }
         held.replaceAll { _, _ -> true }
         keys.pressKey(press.token, press.key)
         return {
-            keys.releaseKey(press.token, press.key)
-            waiting.values.forEach { keys.releaseKey(it.token, it.key) }
+            keys.releaseKey(press.token)
+            waiting.values.forEach { keys.releaseKey(it.token) }
             waiting.clear()
         }
     }
 
+    /** A key pressed with another: the modifiers, and the II's REPT. */
+    fun holdsForNext(action: String): Boolean = keys.metadata(action)?.behavior?.goesWithNext == true
+
     /** [action] is down now: held, or tapped and waiting (it shows lit). */
     fun isDown(action: String) = action in keys.activeKeyboardActions || waiting[action]?.live() == true
-
-    companion object {
-        /** Keys pressed with another: the modifiers, and the II's REPT. */
-        fun holdsForNext(action: String): Boolean = KeyActionRegistry.metadata(action)?.behavior in
-            setOf(KeyActionBehavior.MOMENTARY_MODIFIER, KeyActionBehavior.REPEAT)
-    }
 }

@@ -1,7 +1,6 @@
 package com.pocket6502
 
 import com.pocket6502.input.AppleKeyboardFamily
-import com.pocket6502.input.KeyActionRegistry
 import com.pocket6502.input.KeyDef
 import com.pocket6502.input.AppleKeyboards
 import org.junit.Assert.assertEquals
@@ -34,14 +33,14 @@ class AppleKeyboardsTest {
         val escape = KeyDef("escape-key", "ESCAPE", action = "ESC")
         val letter = KeyDef("letter-a", "Alpha", action = "A")
 
-        assertTrue(KeyActionRegistry.isValid(escape.action))
+        assertTrue(AppleKeyboardFamily.APPLE_IIE.has(escape.action))
         assertTrue(
-            KeyActionRegistry.metadata(escape.action)!!.belongsInSpecialPalette
+            AppleKeyboardFamily.APPLE_IIE.actions.metadata(escape.action)!!.belongsInSpecialPalette
         )
         assertFalse(
-            KeyActionRegistry.metadata(letter.action)!!.belongsInSpecialPalette
+            AppleKeyboardFamily.APPLE_IIE.actions.metadata(letter.action)!!.belongsInSpecialPalette
         )
-        assertFalse(KeyActionRegistry.isValid("ESCAPE"))
+        assertFalse(AppleKeyboardFamily.APPLE_IIE.has("ESCAPE"))
         assertTrue(
             AppleKeyboardFamily.APPLE_II.has("REPT")
         )

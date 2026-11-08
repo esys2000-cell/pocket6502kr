@@ -30,7 +30,7 @@ fun SplitStrip(
 ) {
     @Composable
     fun RowScope.Key(action: String, look: KeyLook, big: Boolean = false) {
-        val lamp = SplitKeys.holdsForNext(action) || action == "CAPS"
+        val lamp = split.holdsForNext(action) || action == "CAPS"
         KeyCell(
             splitLabel(action, family),
             KeyTouch.Press { split.press(action) },

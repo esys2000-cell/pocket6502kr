@@ -16,7 +16,7 @@ enum class AppleKeyboardFamily(
     override val hasMouse: Boolean = false,
     override val hintedKey: String? = null,
     /** [KeyActionRegistry]'s actions this keyboard has no key for. */
-    private val lacks: Set<String>
+    lacks: Set<String>
 ) : KeyboardLayout {
     APPLE_II(
         title = "Apple II",
@@ -48,8 +48,7 @@ enum class AppleKeyboardFamily(
 
     override val id: String get() = name
 
-    override fun has(action: String?): Boolean =
-        KeyActionRegistry.isValid(action) && action !in lacks
+    override val actions = KeyActions((KeyActionRegistry.SHARED + APPLE_ACTIONS).filter { it.action !in lacks })
 
     override fun keyLabel(action: String): String? = if (action == "SOLID_APPLE") solidAppleLabel else null
 
@@ -73,16 +72,6 @@ enum class AppleKeyboardFamily(
     override val paste: PasteEncoder get() = AppleText
 
     companion object {
-        /** The Apple's own actions, beside [KeyActionRegistry]'s shared ones. */
-        val ACTIONS = listOf(
-            KeyActionMetadata("OPEN_APPLE", KeyActionCategory.MACHINE_BUTTON, KeyActionBehavior.MACHINE_BUTTON, machineButton = 0),
-            KeyActionMetadata("SOLID_APPLE", KeyActionCategory.MACHINE_BUTTON, KeyActionBehavior.MACHINE_BUTTON, machineButton = 1),
-            // Every Apple II has one. Here it resets only with CTRL held, as on a
-            // IIe or IIgs, so a stray tap does nothing.
-            KeyActionMetadata("RESET", KeyActionCategory.SYSTEM, KeyActionBehavior.KEY),
-            KeyActionMetadata("REPT", KeyActionCategory.REPEAT, KeyActionBehavior.REPEAT)
-        )
-
         /** The engines' codes for keys held with another: the modifiers and the II's REPT. */
         private val HELD_CODES = mapOf(
             "REPT" to 0x100,
@@ -92,6 +81,16 @@ enum class AppleKeyboardFamily(
         )
     }
 }
+
+/** The Apple's own actions, beside [KeyActionRegistry]'s shared ones. */
+private val APPLE_ACTIONS = listOf(
+    KeyActionMetadata("OPEN_APPLE", KeyActionCategory.MACHINE_BUTTON, KeyActionBehavior.MachineButton(0)),
+    KeyActionMetadata("SOLID_APPLE", KeyActionCategory.MACHINE_BUTTON, KeyActionBehavior.MachineButton(1)),
+    // Every Apple II has one. Here it resets only with CTRL held, as on a
+    // IIe or IIgs, so a stray tap does nothing.
+    KeyActionMetadata("RESET", KeyActionCategory.SYSTEM, KeyActionBehavior.Key),
+    KeyActionMetadata("REPT", KeyActionCategory.REPEAT, KeyActionBehavior.Repeat)
+)
 
 /** The key codes both Apple engines take: ASCII, plus a few of their own. */
 object AppleKeyCodes {
