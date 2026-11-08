@@ -86,7 +86,7 @@ class DiskOperationsTest {
         engine.errorText = "no free drive"
         assertFalse(disks.insert(userFile("Game.po"), null, D2, null))
         assertFalse(drives.hasDisk(D2))
-        assertEquals("Couldn't put Game.po in the drive: no free drive.", ui.current.errorMsg)
+        assertEquals("Couldn't put Game.po in D2: no free drive.", ui.current.errorMsg)
     }
 
     @Test

@@ -26,7 +26,7 @@ data class HintSignals(
     val touchscreenMode: Boolean = false,
     /** A disk in D1 or D2 is write-protected. */
     val writeProtected: Boolean = false,
-    /** The machine is running with a disk in its first floppy drive (D1). */
+    /** The machine is running with a disk in its first drive with a light (D1). */
     val playingDisk: Boolean = false,
     /** The Apple II is running. */
     val running: Boolean = false,

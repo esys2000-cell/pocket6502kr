@@ -83,7 +83,6 @@ class DiskOperations(
     suspend fun put(disk: ReadDisk, folderPath: String?): Boolean {
         val drive = disk.drive
         val fileName = disk.fileName
-        val isHardDisk = drives.slot(drive).kind == MediaKind.HARD_DISK
         val messages = mutableListOf<String>()
         // Swapping disks: take the old one out and save what the game wrote
         // to it before its working copy is replaced.
@@ -109,8 +108,7 @@ class DiskOperations(
             }
             if (refusal != null) {
                 drives.eject(drive)
-                messages += if (isHardDisk) "Couldn't put $fileName in the hard disk drive: $refusal."
-                else "Couldn't put $fileName in the drive: $refusal."
+                messages += "Couldn't put $fileName in ${drives.slot(drive).label}: $refusal."
             }
         }
         display.disksChanged()
@@ -136,7 +134,7 @@ class DiskOperations(
      * notch covered.
      */
     suspend fun setWriteProtect(drive: SlotId, on: Boolean) {
-        if (drives.slot(drive).kind != MediaKind.FLOPPY) return
+        if (!drives.slot(drive).takesWriteProtect) return
         if (!drives.setWriteProtected(drive, on)) return
         if (machine.alive) {
             when (val result = machine.onControl { capabilities.writeProtect?.set(drive, on) }) {

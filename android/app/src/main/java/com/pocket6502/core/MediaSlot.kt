@@ -25,6 +25,10 @@ data class MediaSlot(
     val boots: Boolean,
     /** Media put in while the machine runs only takes effect at the next power on. */
     val onlyAtStart: Boolean = false,
+    /** It has a light on the drive pill (tap it for the quick swap menu). */
+    val hasLight: Boolean,
+    /** The user can WRITE PROTECT the disk in it. */
+    val takesWriteProtect: Boolean,
     /**
      * Its working copy's name begins with this ("_d1" → `_d1_cache.dsk`).
      * Copies already on the phone have it, so it never changes.

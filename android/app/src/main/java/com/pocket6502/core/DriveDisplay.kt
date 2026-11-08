@@ -28,7 +28,7 @@ class DriveDisplay(
     fun showKeptWriteProtect() {
         if (running()) return
         ui.update { state ->
-            val kept = drives.slots.filter { it.kind == MediaKind.FLOPPY }
+            val kept = drives.slots.filter { it.takesWriteProtect }
                 .fold(state.diskActivity) { activity, slot -> activity.withProtected(slot.id, drives.isWriteProtected(slot.id)) }
             state.copy(diskActivity = kept)
         }
