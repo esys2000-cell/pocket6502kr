@@ -290,14 +290,20 @@ class TourDriver(val shotsDir: File) {
     /** Scrolls [list] down until something matches [selector] (all of it on screen): it, or null when nothing does. */
     fun scrollTo(selector: BySelector, list: UiObject2): UiObject2? = scrollUntil(list) { findNow(selector) }
 
+    /** Down to the list's end: where a scroll no longer changes what it shows. */
     private fun scrollUntil(list: UiObject2, found: () -> UiObject2?): UiObject2? {
         repeat(MAX_SCROLLS) {
             found()?.let { return it }
+            val before = textsIn(list)
             list.scroll(Direction.DOWN, SCROLL_PERCENT)
             settle(POLL_MS)
+            if (textsIn(list) == before) return found()
         }
         return found()
     }
+
+    private fun textsIn(list: UiObject2): List<String> =
+        list.findObjects(By.text(Pattern.compile(".+", Pattern.DOTALL))).mapNotNull { runCatching { it.text }.getOrNull() }
 
     /** What the tour can see, for the report when something isn't found. */
     fun textsOnScreen(): String =
@@ -602,7 +608,8 @@ class TourDriver(val shotsDir: File) {
         private const val FIND_TIMEOUT_MS = 8_000L
         private const val SHORT_TIMEOUT_MS = 1_500L
         private const val POLL_MS = 250L
-        private const val MAX_SCROLLS = 6
+        /** Only for a list that never ends: [scrollUntil] stops at a list's end. */
+        private const val MAX_SCROLLS = 200
         private const val SCROLL_PERCENT = 0.8f
         private const val STEP_MS = 800L
         private const val SHOT_SETTLE_MS = 700L

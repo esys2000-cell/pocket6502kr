@@ -1,7 +1,6 @@
 package com.pocket6502.check
 
 import com.pocket6502.core.RomChoice
-import android.content.Context
 import android.os.ParcelFileDescriptor
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -10,10 +9,6 @@ import com.pocket6502.core.AppleLibrary
 import com.pocket6502.core.AppleModel
 import com.pocket6502.core.AutoStart
 import com.pocket6502.core.IigsRom
-import com.pocket6502.disk.DiskFolderAccess
-import com.pocket6502.disk.DiskFolderEntry
-import com.pocket6502.disk.DiskFolderFile
-import com.pocket6502.disk.DocumentDiskFolder
 import com.pocket6502.disk.library.EditsCodec
 import com.pocket6502.screenshots.TourDriver
 import com.pocket6502.screenshots.TourError
@@ -72,7 +67,7 @@ class LibraryCheck {
      */
     @Test
     fun aDiskTheCatalogDoesntKnowGetsAndKeepsItsIigsBadge() = with(app.tour) {
-        val planted = plantGsosDisk()
+        val planted = plantDisk(GsosDisk.FILE_NAME, GsosDisk.bytes())
         try {
             launch()
             openLibrary()
@@ -80,7 +75,7 @@ class LibraryCheck {
             openTitle(GsosDisk.FILE_STEM)
             waitForBadge(GsosDisk.FILE_STEM)
             close()
-            Saved090.rewriteIigsCheck(context, GsosDisk.FILE_NAME)
+            Saved090.rewriteIigsCheck(checkContext, GsosDisk.FILE_NAME)
             launch()
             waitForBadge(GsosDisk.FILE_STEM)
         } finally {
@@ -133,25 +128,6 @@ class LibraryCheck {
 
     // --- Steps ---
 
-    private val context: Context get() = InstrumentationRegistry.getInstrumentation().targetContext
-
-    /** [GsosDisk] written into the disk folder: the file, to delete after. */
-    private fun TourDriver.plantGsosDisk(): DiskFolderFile {
-        val folder = when (val access = DocumentDiskFolder.open(context, prefs.diskFolderUri)) {
-            is DiskFolderAccess.Ready -> access.folder
-            else -> throw TourError("the check can't write to the disk folder ($access)")
-        }
-        // Left by a run that stopped halfway.
-        when (val left = folder.find(GsosDisk.FILE_NAME)) {
-            is DiskFolderEntry.File -> left.file.delete()
-            is DiskFolderEntry.Folder -> throw TourError("the disk folder has a folder called ${GsosDisk.FILE_NAME}")
-            null -> {}
-        }
-        val file = folder.createFile(GsosDisk.FILE_NAME) ?: throw TourError("couldn't add ${GsosDisk.FILE_NAME} to the disk folder")
-        file.openTruncating().use { it.write(GsosDisk.bytes()) }
-        return file
-    }
-
     /** [title]'s card shows the IIgs badge within [READ_MS]. */
     private fun TourDriver.waitForBadge(title: String) {
         val deadline = System.currentTimeMillis() + READ_MS
@@ -174,7 +150,7 @@ class LibraryCheck {
 
     /** Every card's ROM chosen, as the library keeps them. */
     private fun romChoices(): Set<RomChoice> =
-        File(context.filesDir, LIBRARY_DIR).listFiles { f -> f.name.endsWith(".edits.json") }.orEmpty()
+        File(checkContext.filesDir, LIBRARY_DIR).listFiles { f -> f.name.endsWith(".edits.json") }.orEmpty()
             .flatMapTo(HashSet()) { file ->
                 EditsCodec(AppleLibrary.programs).decode(file.readText()).roms
                     .map { (id, label) -> RomChoice(file.name, id, label) }
@@ -233,6 +209,5 @@ class LibraryCheck {
         const val READ_MS = 15_000L
         /** It gives up by itself after about 10 emulated seconds, once the disk has booted. */
         const val PROGRAM_START_MS = 60_000L
-        const val POLL_MS = 250L
     }
 }

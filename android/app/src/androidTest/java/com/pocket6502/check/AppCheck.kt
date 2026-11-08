@@ -2,14 +2,16 @@ package com.pocket6502.check
 
 import android.content.ClipData
 import android.content.ClipboardManager
-import android.content.Context
 import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Direction
+import androidx.test.uiautomator.UiObject2
 import com.pocket6502.core.AppleSaves
 import com.pocket6502.core.AppleModel
 import com.pocket6502.core.AppleSlots
+import com.pocket6502.core.AppleSoundCards
 import com.pocket6502.core.EmulatorUiState
 import com.pocket6502.core.GameBoot
 import com.pocket6502.core.IigsRom
@@ -217,7 +219,7 @@ class AppCheck {
         startOnTwoDisks()
         val save = saveState()
         close()
-        Saved090.rewriteSaves(context, setOf(save.id))
+        Saved090.rewriteSaves(checkContext, setOf(save.id))
         launch()
         tap("GAME")
         tap("▶ LOAD")
@@ -239,8 +241,8 @@ class AppCheck {
         startOnTwoDisks()
         leaveKeepingSession()
         close()
-        val session = GameBookmarkManager(context, AppleSaves.codec).getSession() ?: throw TourError("no last session")
-        Saved090.rewriteSaves(context, setOf(session.id))
+        val session = GameBookmarkManager(checkContext, AppleSaves.codec).getSession() ?: throw TourError("no last session")
+        Saved090.rewriteSaves(checkContext, setOf(session.id))
         launch { sessionOnStart = SessionOnStart.CONTINUE }
         waitFor("▶ CONTINUE")
         if (!has(SECOND_DISK)) throw TourError("CONTINUE doesn't name D2's $SECOND_DISK (on screen: ${textsOnScreen()})")
@@ -249,9 +251,81 @@ class AppCheck {
         waitForBothDisks()
     }
 
-    // --- Steps ---
+    /** SYS → AUDIO: MUTE, the speaker's and the Mockingboard's sliders, and the AUDIO row's summary of them. */
+    @Test
+    fun audioMutesAndSetsTheSpeakerAndCardVolumes() = with(app.tour) {
+        startIIe()
+        val card = AppleSoundCards.MOCKINGBOARD
+        systemMenu("AUDIO")
+        if (state().audioMuted) setMuted(false)
+        setMuted(true)
+        tap("<  SYSTEM")
+        find(By.text("MUTED")) ?: throw TourError("the AUDIO row doesn't say MUTED (on screen: ${textsOnScreen()})")
+        tap("AUDIO")
+        setMuted(false)
+        if (!has("SPEAKER") || !has(card.name.uppercase())) throw TourError("AUDIO has no SPEAKER and ${card.name.uppercase()} (on screen: ${textsOnScreen()})")
+        val sliders = findAllNow(By.clazz(SLIDER)).sortedBy { it.visibleBounds.top }
+        if (sliders.size != 2) throw TourError("AUDIO has ${sliders.size} sliders, not the speaker's and the ${card.name}'s")
+        sliderFollows("SPEAKER", sliders[0]) { it.speakerVolumePercent }
+        sliderFollows(card.name.uppercase(), sliders[1]) { it.soundCard.volumePercent }
+        val now = state()
+        tap("<  SYSTEM")
+        val summary = "S ${now.speakerVolumePercent}%  ${card.shortName} ${now.soundCard.volumePercent}%"
+        find(By.text(summary)) ?: throw TourError("the AUDIO row doesn't say \"$summary\" (on screen: ${textsOnScreen()})")
+    }
 
-    private val context: Context get() = InstrumentationRegistry.getInstrumentation().targetContext
+    /**
+     * The IIgs's Mockingboard row: switched on after its warning, the IIgs
+     * restarts with it and its volume slider shows; switched off, no warning.
+     */
+    @Test
+    fun theIigsMockingboardSwitchesOnAfterItsWarningAndRestarts() = with(app.tour) {
+        CheckRoms.assume(AppleModel.IIGS)
+        launch { setModel(AppleModel.IIGS) }
+        bootPromptDisk()
+        val card = AppleSoundCards.IIGS_MOCKINGBOARD
+        val row = card.name.uppercase()
+        audioPage()
+        waitForState("the ${card.name}'s switch read") { it.soundCard.on != null }
+        if (state().soundCard.on == true) {
+            tap(row)
+            waitForState("the ${card.name} off", BOOT_MS) { it.soundCard.on == false && it.emuRunning }
+        }
+        // Closed for the keyboard; with nothing open, back would leave the app.
+        if (has("MUTE", timeoutMs = 0)) back()
+        typeOnHardwareKeyboard("PRINT 12")
+        waitForAppleLine("12", ANSWER_MS)
+
+        audioPage()
+        tap(row)
+        find(By.text("$row ON?")) ?: throw TourError("no \"$row ON?\" question (on screen: ${textsOnScreen()})")
+        find(By.text(card.switch!!.warning)) ?: throw TourError("the question doesn't give the ${card.name}'s warning (on screen: ${textsOnScreen()})")
+        tapButton("SWITCH ON")
+        waitForState("the ${card.name} on") { it.soundCard.on == true }
+        waitForAppleScreen("the IIgs restarted", BOOT_MS) { lines ->
+            lines.none { it.trim() == "12" } && lines.any { it.trim() == PromptDisk.PROMPT }
+        }
+        audioPage()
+        if (!has("${card.shortName} VOLUME")) throw TourError("no ${card.shortName} VOLUME slider with the ${card.name} on (on screen: ${textsOnScreen()})")
+
+        tap(row)
+        if (has("$row ON?", timeoutMs = 0)) throw TourError("switching the ${card.name} off asked first")
+        waitForState("the ${card.name} off", BOOT_MS) { it.soundCard.on == false }
+    }
+
+    /** The CONTINUE panel names the model the last session ran on, in full. */
+    @Test
+    fun continueNamesTheModelTheSessionRanOn() = with(app.tour) {
+        startIIe()
+        leaveKeepingSession()
+        close()
+        launch { sessionOnStart = SessionOnStart.CONTINUE }
+        waitFor("▶ CONTINUE")
+        val model = AppleModel.IIE_ENHANCED.fullName.uppercase()
+        find(By.textStartsWith("$model · ")) ?: throw TourError("CONTINUE doesn't name the $model (on screen: ${textsOnScreen()})")
+    }
+
+    // --- Steps ---
 
     /** The IIe Enhanced at BASIC's prompt, on the split keyboard. */
     private fun TourDriver.startIIe() {
@@ -288,11 +362,30 @@ class AppCheck {
     /** [PromptDisk] as a file on the phone. */
     private fun promptDisk(): File = PromptDisk.write(checkDisk(PromptDisk.FILE_NAME))
 
-    /** Where the check's own disk [name] goes on the phone. */
-    private fun checkDisk(name: String): File = File(File(context.cacheDir, "check").apply { mkdirs() }, name)
-
     /** The saves in ▶ LOAD, as the app keeps them. */
-    private fun saves(): List<GameBookmark> = GameBookmarkManager(context, AppleSaves.codec).getAll()
+    private fun saves(): List<GameBookmark> = GameBookmarkManager(checkContext, AppleSaves.codec).getAll()
+
+    /** SYS → AUDIO, unless its page is open already (a switch's restart leaves it open). */
+    private fun TourDriver.audioPage() {
+        if (!has("MUTE", timeoutMs = 0)) systemMenu("AUDIO")
+    }
+
+    /** AUDIO's MUTE tapped until the machine is [muted]. */
+    private fun TourDriver.setMuted(muted: Boolean) {
+        tap("MUTE")
+        waitForState(if (muted) "muted" else "not muted") { it.audioMuted == muted }
+    }
+
+    /** [slider] swiped to its right end, then its left: the [value] it sets follows it each way. */
+    private fun TourDriver.sliderFollows(name: String, slider: UiObject2, value: (EmulatorUiState) -> Int) {
+        slider.swipe(Direction.RIGHT, 1f)
+        settle()
+        val high = value(state())
+        slider.swipe(Direction.LEFT, 1f)
+        settle()
+        val low = value(state())
+        if (high - low < SLIDER_TRAVEL) throw TourError("$name only went from $high% to $low% across its slider")
+    }
 
     /** [PromptDisk] into D1 as a file picked from the phone, then SYS → RESET: BASIC's prompt. */
     private fun TourDriver.bootPromptDisk() {
@@ -301,13 +394,6 @@ class AppCheck {
         waitForState("${disk.name} in D1") { it.diskIn(AppleSlots.D1.id) != null }
         systemMenu("RESET")
         waitForAppleLine(PromptDisk.PROMPT, BOOT_MS)
-    }
-
-    /** SYS, back on its first page if it opened on another, then [row]. */
-    private fun TourDriver.systemMenu(row: String) {
-        tap("SYS")
-        if (has("<  SYSTEM")) tap("<  SYSTEM")
-        tap(row)
     }
 
     /**
@@ -326,25 +412,9 @@ class AppCheck {
         throw TourError("BORDER's first tap did nothing ($what wanted); a second tap ${if (second) "worked" else "did nothing too"}")
     }
 
-    private fun TourDriver.state(): EmulatorUiState = onEmulator { it.state.value }
-
-    /** Whether the screen state satisfies [ready] within [timeoutMs]. */
-    private fun TourDriver.stateBecomes(timeoutMs: Long, ready: (EmulatorUiState) -> Boolean): Boolean {
-        val deadline = System.currentTimeMillis() + timeoutMs
-        while (System.currentTimeMillis() < deadline) {
-            if (ready(state())) return true
-            settle(POLL_MS)
-        }
-        return false
-    }
-
-    private fun TourDriver.waitForState(what: String, timeoutMs: Long = STATE_MS, ready: (EmulatorUiState) -> Boolean) {
-        if (!stateBecomes(timeoutMs, ready)) throw TourError("not $what within ${timeoutMs / 1000} s (on screen: ${textsOnScreen()})")
-    }
-
     private fun setClipboard(text: String) {
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
-            context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("check", text))
+            checkContext.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("check", text))
         }
     }
 
@@ -354,7 +424,7 @@ class AppCheck {
             private set
 
         override fun starting(description: Description) {
-            val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null), CHECK_DIR)
+            val dir = File(checkContext.getExternalFilesDir(null), CHECK_DIR)
             tour = TourDriver(dir.apply { mkdirs() })
         }
 
@@ -370,12 +440,13 @@ class AppCheck {
     private companion object {
         /** Under the app's external files: check.bat takes it off the phone. */
         const val CHECK_DIR = "check"
-        const val BOOT_MS = 45_000L
         const val ANSWER_MS = 10_000L
-        const val STATE_MS = 8_000L
-        const val POLL_MS = 250L
         const val KEY_MS = 300L
         const val SAVE_MS = 3_000L
+        /** How Compose shows a slider to UiAutomator. */
+        const val SLIDER = "android.widget.SeekBar"
+        /** A slider swiped end to end moves its value by at least this. */
+        const val SLIDER_TRAVEL = 50
         /** A second check disk, for D2. */
         const val SECOND_DISK = "${PromptDisk.FILE_STEM}-d2.dsk"
         /** ▶ LOAD's line over the last session. */
