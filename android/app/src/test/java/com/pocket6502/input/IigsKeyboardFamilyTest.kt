@@ -3,7 +3,6 @@ package com.pocket6502.input
 import com.pocket6502.core.AppleModel
 import com.pocket6502.core.KeyboardCatalog
 import com.pocket6502.custominput.ControllerMap
-import com.pocket6502.split.splitKeys
 import com.pocket6502.split.splitLabel
 import com.pocket6502.input.strips.StripLayer
 import android.view.KeyEvent
@@ -30,20 +29,21 @@ class IigsKeyboardFamilyTest {
     @Test
     fun theIIgsHasEveryKeyOfTheIIe() {
         assertEquals(
-            AppleKeyboards.keys(iie).map { it.action },
-            AppleKeyboards.keys(iigs).map { it.action }
+            iie.keys.paletteKeys.map { it.action },
+            iigs.keys.paletteKeys.map { it.action }
         )
         assertTrue(iigs.hasLowerCase)
     }
 
     @Test
     fun solidAppleIsCalledOptionOnTheIIgs() {
-        assertEquals("OPTION", iigs.editorKeys.single { it.action == "SOLID_APPLE" }.text)
-        assertEquals("SA", iie.editorKeys.single { it.action == "SOLID_APPLE" }.text)
+        assertEquals("OPTION", iigs.keys.paletteKeys.single { it.action == "SOLID_APPLE" }.text)
+        assertEquals("SA", iie.keys.paletteKeys.single { it.action == "SOLID_APPLE" }.text)
         assertEquals("OPTION", splitLabel("SOLID_APPLE", iigs))
         assertEquals("SA", splitLabel("SOLID_APPLE", iie))
-        assertEquals("OPTION", iigs.keyLabel("SOLID_APPLE"))
-        assertEquals(null, iigs.keyLabel("OPEN_APPLE"))
+        assertEquals("OPTION", iigs.keys.name("SOLID_APPLE"))
+        assertEquals("OA", iigs.keys.name("OPEN_APPLE"))
+        assertEquals("OPTION", iigs.keys.rows.flatten().single { it.action == "SOLID_APPLE" }.label)
     }
 
     @Test
@@ -56,7 +56,7 @@ class IigsKeyboardFamilyTest {
     @Test
     fun splitAndTheControllerDefaultAreTheIIes() {
         for (layer in StripLayer.entries) for (left in listOf(true, false)) {
-            assertEquals("$layer $left", splitKeys(layer, left, iie), splitKeys(layer, left, iigs))
+            assertEquals("$layer $left", iie.keys.split(layer, left), iigs.keys.split(layer, left))
         }
         assertEquals(ControllerMap.default(iie), ControllerMap.default(iigs))
     }

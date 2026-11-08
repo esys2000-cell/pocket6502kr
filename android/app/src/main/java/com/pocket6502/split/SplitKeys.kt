@@ -4,59 +4,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.pocket6502.input.KeyActionRegistry
 import com.pocket6502.input.KeyDef
 import com.pocket6502.input.KeyInputHandler
 import com.pocket6502.input.KeyboardLayout
 import com.pocket6502.input.PhysicalKeyTokens
-import com.pocket6502.input.strips.LEFT_DIGITS
-import com.pocket6502.input.strips.LEFT_LETTERS
-import com.pocket6502.input.strips.NONE
-import com.pocket6502.input.strips.RARE_CHARACTERS
-import com.pocket6502.input.strips.RIGHT_DIGITS
-import com.pocket6502.input.strips.RIGHT_LETTERS
 import com.pocket6502.input.strips.StripLayer
-import com.pocket6502.input.strips.characters
-
-/**
- * The keys of one SPLIT strip on [layer] for [family], as [KeyActionRegistry] actions;
- * a key the machine lacks is [NONE] (an empty cell).
- *
- * - LETTERS: A–L and N–Y, then the bottom rows, by the thumbs: M CTRL ESC on the left,
- *   Z ⇧ CAPS on the right. ⇧ types a capital with CAPS LOCK off. A II / II+ has no
- *   lower case: ' instead of ⇧, REPT instead of CAPS. (. , ? ' are on DIGITS.)
- * - DIGITS: as WORDS.
- * - KEYS, left: RESET (with CTRL from the letters), TAB ^C ^S (break and pause have
- *   their own keys), OA SA DEL, then the arrows as an upside-down T, nearest the
- *   thumb. Right: the 12 rarer characters, in the lower rows.
- */
-fun splitKeys(layer: StripLayer, left: Boolean, family: KeyboardLayout): List<String> {
-    val keys = when (layer) {
-        StripLayer.LETTERS -> if (left) characters(LEFT_LETTERS) + listOf("CTRL", "ESC")
-            else characters(RIGHT_LETTERS) + if (family.hasLowerCase) listOf(SHIFT, "CAPS") else listOf("'", "REPT")
-        StripLayer.DIGITS -> characters(if (left) LEFT_DIGITS else RIGHT_DIGITS)
-        StripLayer.KEYS -> if (left) listOf(
-            NONE, NONE, "RESET",
-            "TAB", KeyActionRegistry.ctrlAction('C'), KeyActionRegistry.ctrlAction('S'),
-            "OPEN_APPLE", "SOLID_APPLE", "DEL",
-            NONE, "↑", NONE,
-            "←", "↓", "→"
-        ) else List(3) { NONE } + characters(RARE_CHARACTERS)
-    }
-    return keys.map { if (it == NONE || family.has(it)) it else NONE }
-}
 
 /** SPLIT's ⇧. */
 const val SHIFT = "LSHIFT"
 
-/** How a SPLIT key is labelled on [family]'s keyboard: the Apple's names, short enough for a cell. */
-fun splitLabel(action: String, family: KeyboardLayout): String = when (action) {
-    "SPC" -> "SPACE"
-    "RET" -> "RETURN"
-    SHIFT -> "⇧"
-    "OPEN_APPLE" -> "OA"
-    else -> family.keyLabel(action) ?: KeyActionRegistry.displayLabel(action)
-}
+/** How a SPLIT key is labelled on [family]'s keyboard: its name, but ⇧ for SHIFT. */
+fun splitLabel(action: String, family: KeyboardLayout): String =
+    if (action == SHIFT) "⇧" else family.keys.name(action)
 
 /**
  * INPUT → SPLIT, the state of its strips: the layer showing, and the keys that stay

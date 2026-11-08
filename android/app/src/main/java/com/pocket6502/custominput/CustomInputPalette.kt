@@ -75,8 +75,7 @@ internal sealed interface PaletteTemplate {
     val type: CustomControlType get() = settings.type
 
     data class Key(val keyDef: KeyDef) : PaletteTemplate {
-        override val title =
-            KeyActionRegistry.paletteLabel(keyDef.action, keyDef.text)
+        override val title = keyDef.text
         override val settings get() = ControlSettings.Key(keyDef.action, title)
     }
 
@@ -129,13 +128,11 @@ internal enum class PaletteKeyMode(val label: String) {
 
 /**
  * The KEYS tiles for a palette mode.
- * - NORMAL: the split keyboard's character keys. On the IIe, ` is added as
- *   the last tile: the IIe keyboard has a `/~ key but neither split keyboard
- *   does, so it would otherwise be the one printable character no page
- *   offers. The II and II+ keyboards had no ` key.
- * - SHIFT: the letters (SHIFT+letter is just a capital) plus every shifted
- *   symbol. The symbols are a fixed list, so they're the same on every model,
- *   even where the split keyboard has no key to shift (e.g. ` for ~).
+ * - NORMAL: the keyboard's character keys ([regularKeys], from its
+ *   [KeyboardKeys.paletteKeys]).
+ * - SHIFT: what SHIFT types on the keyboard's keys ([KeyboardKeys.shiftedKeys],
+ *   "⇧1" for !), then the letters (SHIFT+letter is just a capital). A II has
+ *   no ` key, so no ~.
  * - CTRL: ^A–^Z, each sending its raw control code in one tap.
  */
 internal fun paletteKeysFor(
@@ -143,23 +140,8 @@ internal fun paletteKeysFor(
     regularKeys: List<KeyDef>,
     family: KeyboardLayout
 ): List<KeyDef> = when (mode) {
-    PaletteKeyMode.NORMAL -> {
-        val needsBacktick = family.hasLowerCase && regularKeys.none { it.action == "`" }
-        if (needsBacktick) regularKeys + KeyDef(id = "char-${'`'.code}", text = "`", action = "`")
-        else regularKeys
-    }
-    PaletteKeyMode.SHIFT -> {
-        val letters = regularKeys.filter { it.action.length == 1 && it.action[0] in 'A'..'Z' }
-        val symbols = KeyActionRegistry.SHIFTED_CHARACTERS.map { c ->
-            val action = c.toString()
-            KeyDef(
-                id = "shift-${c.code}",
-                text = KeyActionRegistry.shiftedLabel(action) ?: action,
-                action = action
-            )
-        }
-        symbols + letters
-    }
+    PaletteKeyMode.NORMAL -> regularKeys
+    PaletteKeyMode.SHIFT -> family.keys.shiftedKeys + regularKeys.filter { it.action.length == 1 && it.action[0] in 'A'..'Z' }
     PaletteKeyMode.CTRL -> ('A'..'Z').map { letter ->
         KeyDef(id = "ctrl-$letter", text = "^$letter", action = KeyActionRegistry.ctrlAction(letter))
     }
@@ -206,12 +188,8 @@ internal fun CustomPalette(
     topSection: (@Composable () -> Unit)?
 ) {
     val (regularKeys, specialKeys) = remember(profileFamily) {
-        val sortedKeys = profileFamily.editorKeys
-            .sortedWith(
-                compareBy<KeyDef> {
-                    KeyActionRegistry.paletteLabel(it.action, it.text).uppercase()
-                }.thenBy { it.action }
-            )
+        val sortedKeys = profileFamily.keys.paletteKeys
+            .sortedWith(compareBy<KeyDef> { it.text.uppercase() }.thenBy { it.action })
         sortedKeys.partition {
             profileFamily.actions.metadata(it.action)?.belongsInSpecialPalette == false
         }

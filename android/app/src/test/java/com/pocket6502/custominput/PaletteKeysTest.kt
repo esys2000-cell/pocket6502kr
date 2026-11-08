@@ -2,16 +2,14 @@ package com.pocket6502.custominput
 
 import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.input.KeyDef
-import com.pocket6502.input.AppleKeyboards
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PaletteKeysTest {
 
     /** The NORMAL page's tiles, built from the Apple's keyboard the way the editor does. */
-    private fun regularKeys(family: AppleKeyboardFamily): List<KeyDef> = AppleKeyboards.keys(family)
+    private fun regularKeys(family: AppleKeyboardFamily): List<KeyDef> = family.keys.paletteKeys
         .filter { family.actions.metadata(it.action)?.belongsInSpecialPalette == false }
 
     /** Every character any KEYS page offers; SPC is a special key, so space is added here. */
@@ -32,40 +30,19 @@ class PaletteKeysTest {
     }
 
     @Test
-    fun backtickIsLastOnNormalPageForIieOnly() {
-        val iieNormal = paletteKeysFor(
-            PaletteKeyMode.NORMAL, regularKeys(AppleKeyboardFamily.APPLE_IIE), AppleKeyboardFamily.APPLE_IIE
-        ).map { it.action }
-        assertEquals("`", iieNormal.last())
-        assertEquals(1, iieNormal.count { it == "`" })
+    fun theBacktickIsOnTheIIesNormalPageOnlyAndTildeOnItsShiftPage() {
+        val iie = AppleKeyboardFamily.APPLE_IIE
+        val iieNormal = paletteKeysFor(PaletteKeyMode.NORMAL, regularKeys(iie), iie)
+        assertEquals("`", iieNormal.single { it.action == "`" }.text)
 
         // SHIFT keeps only shifted characters: ~ (as ⇧`) but not ` itself.
-        val iieShift = paletteKeysFor(
-            PaletteKeyMode.SHIFT, regularKeys(AppleKeyboardFamily.APPLE_IIE), AppleKeyboardFamily.APPLE_IIE
-        ).map { it.action }
-        assertTrue("~" in iieShift)
-        assertFalse("`" in iieShift)
+        val iieShift = paletteKeysFor(PaletteKeyMode.SHIFT, regularKeys(iie), iie)
+        assertEquals("⇧`", iieShift.single { it.action == "~" }.text)
+        assertFalse(iieShift.any { it.action == "`" })
 
         // The Apple II and II+ keyboards had no ` key.
-        val iiNormal = paletteKeysFor(
-            PaletteKeyMode.NORMAL, regularKeys(AppleKeyboardFamily.APPLE_II), AppleKeyboardFamily.APPLE_II
-        ).map { it.action }
-        assertFalse("`" in iiNormal)
-    }
-
-    @Test
-    fun backtickIsNotAddedTwiceIfTheLayoutHasOne() {
-        val withBacktick = regularKeys(AppleKeyboardFamily.APPLE_IIE) + KeyDef(id = "bt", text = "`", action = "`")
-        val normal = paletteKeysFor(PaletteKeyMode.NORMAL, withBacktick, AppleKeyboardFamily.APPLE_IIE)
-        assertEquals(1, normal.count { it.action == "`" })
-    }
-
-    @Test
-    fun backtickTileIsLabelledAsItself() {
-        val tile = paletteKeysFor(
-            PaletteKeyMode.NORMAL, regularKeys(AppleKeyboardFamily.APPLE_IIE), AppleKeyboardFamily.APPLE_IIE
-        ).single { it.action == "`" }
-        assertEquals("`", tile.text)
-        assertTrue(AppleKeyboardFamily.APPLE_IIE.has("`"))
+        val ii = AppleKeyboardFamily.APPLE_II
+        val iiPages = PaletteKeyMode.entries.flatMap { paletteKeysFor(it, regularKeys(ii), ii) }.map { it.action }
+        assertFalse("`" in iiPages || "~" in iiPages)
     }
 }

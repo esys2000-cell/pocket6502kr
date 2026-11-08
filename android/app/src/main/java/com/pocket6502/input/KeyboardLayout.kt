@@ -28,11 +28,8 @@ interface KeyboardLayout {
     /** The keyboard has a key for [action]. */
     fun has(action: String?): Boolean = actions.has(action)
 
-    /** Its keys, row by row: what the TOUCHSCREEN editor offers to place. */
-    val editorKeys: List<KeyDef>
-
-    /** What this keyboard calls [action]'s key, where that isn't the action's own label; null if it is. */
-    fun keyLabel(action: String): String?
+    /** Its keys as the screen shows them: the Full keyboard, SPLIT and the editor's palette. */
+    val keys: KeyboardKeys
 
     /** The engine key code [action] sends with [modifiers] held, or null if it sends none. */
     fun encode(action: String, modifiers: Modifiers): Int?

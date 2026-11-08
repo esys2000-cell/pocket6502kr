@@ -50,15 +50,13 @@ enum class AppleKeyboardFamily(
 
     override val actions = KeyActions((KeyActionRegistry.SHARED + APPLE_ACTIONS).filter { it.action !in lacks })
 
-    override fun keyLabel(action: String): String? = if (action == "SOLID_APPLE") solidAppleLabel else null
-
-    override val editorKeys: List<KeyDef> get() = AppleKeyboards.keys(this)
+    override val keys: KeyboardKeys by lazy { AppleKeys(this) }
 
     override fun encode(action: String, modifiers: Modifiers): Int? {
         HELD_CODES[action]?.let { return it }
         var code = AppleKeyCodes.of(action) ?: return null
         if (modifiers.shift) {
-            code = AppleKeyCodes.shifted(code)
+            keys.shifted(action)?.let { code = it[0].code }
         } else if (hasLowerCase && !modifiers.capsLock && action.length == 1 && action[0] in 'A'..'Z') {
             code = action[0].lowercaseChar().code
         }
@@ -134,15 +132,6 @@ object AppleKeyCodes {
         in 0x40..0x7F -> code and 0x1F
         else -> null
     }
-
-    /** [code] with SHIFT held, as on the IIe's keyboard: '1' → '!'; letters and the rest unchanged. */
-    fun shifted(code: Int): Int {
-        val index = SHIFT_FROM.indexOf(code.toChar())
-        return if (index < 0) code else SHIFT_TO[index].code
-    }
-
-    private const val SHIFT_FROM = "1234567890-=,./;[]'\\`"
-    private const val SHIFT_TO = "!@#$%^&*()_+<>?:{}\"|~"
 }
 
 /** Pasted text as the Apple types it: printable ASCII, RETURN ending each line. */

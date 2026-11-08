@@ -53,42 +53,6 @@ fun FullKeyboardOverlay(
     val latestOnKeyDown by rememberUpdatedState(onKeyDown)
     val latestOnKeyUp by rememberUpdatedState(onKeyUp)
 
-    val keyboardRows = if (!keyboardFamily.hasLowerCase) {
-        listOf(
-            listOf("ESC", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=", "REPT", "RESET"),
-            listOf("Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P", "[", "]", "\\"),
-            listOf("CTL", "A", "S", "D", "F", "G", "H", "J", "K", "L", ";", "'", "RET"),
-            listOf("SHF", "Z", "X", "C", "V", "B", "N", "M", ",", ".", "/", "SHF"),
-            listOf("SPACE", "←", "→")
-        )
-    } else {
-        listOf(
-            listOf("ESC", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=", "DEL", "RESET"),
-            listOf("TAB", "Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P", "[", "]", "\\"),
-            listOf("CTL", "A", "S", "D", "F", "G", "H", "J", "K", "L", ";", "'", "RET"),
-            listOf("SHF", "Z", "X", "C", "V", "B", "N", "M", ",", ".", "/", "SHF"),
-            listOf("CAP", "`", "OA", "SPACE", "SA", "←", "→", "↓", "↑")
-        )
-    }
-
-    fun labelToKeyDef(label: String): KeyDef {
-        val action = when (label) {
-            "ESC" -> "ESC"
-            "TAB" -> "TAB"
-            "CTL" -> "CTRL"
-            "SHF" -> "LSHIFT"
-            "CAP" -> "CAPS"
-            "OA" -> "OPEN_APPLE"
-            "SA" -> "SOLID_APPLE"
-            "RET" -> "RET"
-            "DEL" -> "DEL"
-            "SPACE" -> "SPC"
-            else -> label
-        }
-        val text = keyboardFamily.keyLabel(action) ?: label
-        return KeyDef(id = label, text = text, action = action)
-    }
-
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -99,26 +63,20 @@ fun FullKeyboardOverlay(
                 .padding(8.dp),
             verticalArrangement = Arrangement.Bottom
         ) {
-            keyboardRows.forEach { row ->
+            keyboardFamily.keys.rows.forEach { row ->
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 2.dp),
                     horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    row.forEach { label ->
-                        val keyDef = labelToKeyDef(label)
-                        val isActive = when (keyDef.action) {
+                    row.forEach { cap ->
+                        val keyDef = KeyDef(id = cap.action, text = cap.label, action = cap.action)
+                        val isActive = when (cap.action) {
                             "CTRL" -> ctrlActive
-                            "LSHIFT" -> shiftActive
+                            "LSHIFT", "RSHIFT" -> shiftActive
                             "CAPS" -> capsActive
                             else -> false
-                        }
-                        val weight = when (label) {
-                            "SPACE" -> 4f
-                            "RET", "DEL", "TAB" -> 1.5f
-                            "SHF", "CTL" -> 1.3f
-                            else -> 1f
                         }
                         var isPressed by remember { mutableStateOf(false) }
                         val bg = when {
@@ -129,10 +87,10 @@ fun FullKeyboardOverlay(
 
                         Box(
                             modifier = Modifier
-                                .weight(weight)
+                                .weight(cap.width)
                                 .hintTarget(
                                     HintTarget.IIGS_RESET_KEY,
-                                    enabled = label == keyboardFamily.hintedKey
+                                    enabled = cap.action == keyboardFamily.hintedKey
                                 )
                                 .height(48.dp)
                                 .clip(RoundedCornerShape(6.dp))
@@ -169,7 +127,7 @@ fun FullKeyboardOverlay(
                                 },
                             contentAlignment = Alignment.Center
                         ) {
-                            val shiftGlyph = ShiftLegends.shiftOf(label)
+                            val shiftGlyph = cap.shifted
                             val labelColor = if (isPressed || isActive) {
                                 Pocket6502Colors.PhosphorBright.copy(alpha = bgAlpha)
                             } else {
@@ -186,7 +144,7 @@ fun FullKeyboardOverlay(
                                         modifier = Modifier.align(Alignment.TopCenter)
                                     )
                                     Text(
-                                        text = label,
+                                        text = cap.label,
                                         color = labelColor,
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.Bold,
@@ -198,9 +156,9 @@ fun FullKeyboardOverlay(
                                 }
                             } else {
                                 Text(
-                                    text = if (label == "SPACE") "␣" else keyDef.text,
+                                    text = if (cap.action == "SPC") "␣" else cap.label,
                                     color = labelColor,
-                                    fontSize = if (keyDef.text.length > 2) 11.sp else 14.sp,
+                                    fontSize = if (cap.label.length > 2) 11.sp else 14.sp,
                                     fontWeight = FontWeight.Bold,
                                     fontFamily = Pocket6502FontFamily
                                 )

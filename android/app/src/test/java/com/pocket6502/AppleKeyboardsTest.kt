@@ -2,7 +2,6 @@ package com.pocket6502
 
 import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.input.KeyDef
-import com.pocket6502.input.AppleKeyboards
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -11,11 +10,11 @@ import org.junit.Test
 class AppleKeyboardsTest {
     @Test
     fun eachAppleHasItsOwnKeysOnce() {
-        val iie = AppleKeyboards.keys(AppleKeyboardFamily.APPLE_IIE).map { it.action }
-        val ii = AppleKeyboards.keys(AppleKeyboardFamily.APPLE_II).map { it.action }
+        val iie = AppleKeyboardFamily.APPLE_IIE.keys.paletteKeys.map { it.action }
+        val ii = AppleKeyboardFamily.APPLE_II.keys.paletteKeys.map { it.action }
         assertEquals(iie.distinct(), iie)
         assertEquals(ii.distinct(), ii)
-        assertEquals(62, iie.size)
+        assertEquals(63, iie.size)
         assertEquals(56, ii.size)
         assertTrue("REPT" in ii && "REPT" !in iie)
         assertTrue("RESET" in ii && "RESET" in iie)
@@ -24,8 +23,17 @@ class AppleKeyboardsTest {
         }
         assertEquals(
             "SPACE",
-            AppleKeyboards.keys(AppleKeyboardFamily.APPLE_II).single { it.action == "SPC" }.text
+            AppleKeyboardFamily.APPLE_II.keys.paletteKeys.single { it.action == "SPC" }.text
         )
+    }
+
+    @Test
+    fun theFullKeyboardsRowsAreKeysItHasEachOnce() {
+        for (family in AppleKeyboardFamily.entries) {
+            val actions = family.keys.rows.flatten().map { it.action }
+            assertEquals("$family", actions.distinct(), actions)
+            assertTrue("$family: ${actions.filterNot(family::has)}", actions.all(family::has))
+        }
     }
 
     @Test

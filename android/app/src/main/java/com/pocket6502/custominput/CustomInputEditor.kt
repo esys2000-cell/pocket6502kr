@@ -500,11 +500,7 @@ fun CustomInputEditor(
             val control = profile.controls.firstOrNull { it.id == editId } ?: return@let
             val key = control.settings as? ControlSettings.Key ?: return@let
             val action = key.action
-            val paletteLabel = KeyActionRegistry.shiftedLabel(action)
-                ?: profileFamily.editorKeys
-                    .firstOrNull { it.action == action }
-                    ?.let { KeyActionRegistry.paletteLabel(it.action, it.text) }
-                ?: KeyActionRegistry.displayLabel(action)
+            val paletteLabel = profileFamily.keys.paletteName(action)
             val rect = controlRects[editId]
             val previewSize = with(density) {
                 if (rect != null) {

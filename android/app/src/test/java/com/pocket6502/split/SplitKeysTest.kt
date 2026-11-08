@@ -93,13 +93,13 @@ class SplitKeysTest {
     // --- Layers ----------------------------------------------------------------
 
     private fun everyKey(family: AppleKeyboardFamily) = StripLayer.entries.flatMap { layer ->
-        splitKeys(layer, left = true, family) + splitKeys(layer, left = false, family)
+        family.keys.split(layer, left = true) + family.keys.split(layer, left = false)
     }
 
     @Test
     fun everyLayerIsFifteenValidKeysAStrip() {
         for (f in AppleKeyboardFamily.entries) for (layer in StripLayer.entries) for (left in listOf(true, false)) {
-            val keys = splitKeys(layer, left, f)
+            val keys = f.keys.split(layer, left)
             assertEquals("$f $layer", 15, keys.size)
             assertTrue("$f $layer: $keys", keys.all { it == NONE || f.has(it) })
         }
@@ -118,11 +118,11 @@ class SplitKeysTest {
     @Test
     fun theLettersEndWithTheKeysThatGoWithThem() {
         val iie = AppleKeyboardFamily.APPLE_IIE
-        assertEquals(listOf("M", "CTRL", "ESC"), splitKeys(StripLayer.LETTERS, left = true, iie).takeLast(3))
-        assertEquals(listOf("Z", SHIFT, "CAPS"), splitKeys(StripLayer.LETTERS, left = false, iie).takeLast(3))
+        assertEquals(listOf("M", "CTRL", "ESC"), iie.keys.split(StripLayer.LETTERS, left = true).takeLast(3))
+        assertEquals(listOf("Z", SHIFT, "CAPS"), iie.keys.split(StripLayer.LETTERS, left = false).takeLast(3))
         assertEquals(
             listOf("Z", "'", "REPT"),
-            splitKeys(StripLayer.LETTERS, left = false, AppleKeyboardFamily.APPLE_II).takeLast(3)
+            AppleKeyboardFamily.APPLE_II.keys.split(StripLayer.LETTERS, left = false).takeLast(3)
         )
     }
 
@@ -130,7 +130,7 @@ class SplitKeysTest {
     fun theIIPlusHasRepeatAndNoIIeKeys() {
         val all = everyKey(AppleKeyboardFamily.APPLE_II)
         assertTrue("REPT" in all)
-        assertTrue("' stays on the letters", "'" in splitKeys(StripLayer.LETTERS, left = false, AppleKeyboardFamily.APPLE_II))
+        assertTrue("' stays on the letters", "'" in AppleKeyboardFamily.APPLE_II.keys.split(StripLayer.LETTERS, left = false))
         for (iieOnly in listOf("TAB", "DEL", "CAPS", "OPEN_APPLE", "SOLID_APPLE", "↑", "↓", SHIFT)) {
             assertFalse(iieOnly, iieOnly in all)
         }

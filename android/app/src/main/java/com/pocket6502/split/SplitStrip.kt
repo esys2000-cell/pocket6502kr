@@ -43,7 +43,7 @@ fun SplitStrip(
     }
     StripFrame(
         width,
-        splitKeys(split.layer, left, family),
+        family.keys.split(split.layer, left),
         key = { action -> if (action.isCharacter()) Key(action, KeyLook.CHARACTER, big = true) else Key(action, KeyLook.MACHINE) },
         bottom = {
             if (left) {

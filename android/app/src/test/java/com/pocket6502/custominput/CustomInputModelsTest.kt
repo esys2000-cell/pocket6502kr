@@ -5,7 +5,6 @@ import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.input.KeyActionRegistry
 import com.pocket6502.input.TouchpadFeel
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -336,19 +335,19 @@ class CustomInputModelsTest {
 
     @Test
     fun shiftedKeysGetShiftArrowLabels() {
-        assertEquals("⇧1", KeyActionRegistry.shiftedLabel("!"))
-        assertEquals("⇧0", KeyActionRegistry.shiftedLabel(")"))
-        assertEquals("⇧8", KeyActionRegistry.shiftedLabel("*"))
-        assertEquals("⇧/", KeyActionRegistry.shiftedLabel("?"))
-        assertEquals("⇧=", KeyActionRegistry.shiftedLabel("+"))
-        assertEquals("⇧'", KeyActionRegistry.shiftedLabel("\""))
-        assertEquals("⇧`", KeyActionRegistry.shiftedLabel("~"))
-        assertNull(KeyActionRegistry.shiftedLabel("1"))
-        assertNull(KeyActionRegistry.shiftedLabel("A"))
-        assertNull(KeyActionRegistry.shiftedLabel("ESC"))
-        KeyActionRegistry.SHIFTED_CHARACTERS.forEach { c ->
-            assertTrue(KeyActionRegistry.shiftedLabel(c.toString())!!.startsWith("⇧"))
-        }
+        val keys = AppleKeyboardFamily.APPLE_IIE.keys
+        assertEquals("⇧1", keys.paletteName("!"))
+        assertEquals("⇧0", keys.paletteName(")"))
+        assertEquals("⇧8", keys.paletteName("*"))
+        assertEquals("⇧/", keys.paletteName("?"))
+        assertEquals("⇧=", keys.paletteName("+"))
+        assertEquals("⇧'", keys.paletteName("\""))
+        assertEquals("⇧`", keys.paletteName("~"))
+        assertEquals("1", keys.paletteName("1"))
+        assertEquals("A", keys.paletteName("A"))
+        assertEquals("RETURN", keys.paletteName("RET"))
+        assertEquals("^S", keys.paletteName("\u0013"))
+        keys.shiftedKeys.forEach { assertTrue(it.text, it.text.startsWith("⇧")) }
     }
 
     @Test
@@ -361,16 +360,18 @@ class CustomInputModelsTest {
         assertEquals("ESC", KeyActionRegistry.displayLabel("ESC"))
         AppleKeyboardFamily.entries.forEach { family ->
             assertTrue(family.has("\u0013"))
-            KeyActionRegistry.SHIFTED_CHARACTERS.forEach { c ->
-                assertTrue("$c on $family", family.has(c.toString()))
+            family.keys.shiftedKeys.forEach { key ->
+                assertTrue("${key.action} on $family", family.has(key.action))
             }
         }
     }
 
     @Test
-    fun shiftedCharacterListMatchesDesign() {
-        assertEquals(21, KeyActionRegistry.SHIFTED_CHARACTERS.length)
-        assertEquals(21, KeyActionRegistry.SHIFTED_CHARACTERS.toSet().size)
+    fun shiftTypesTwentyOneCharactersOnTheIIeAndAllButTildeOnTheII() {
+        val iie = AppleKeyboardFamily.APPLE_IIE.keys.shiftedKeys.map { it.action }
+        assertEquals(21, iie.size)
+        assertEquals(21, iie.toSet().size)
+        assertEquals(iie - "~", AppleKeyboardFamily.APPLE_II.keys.shiftedKeys.map { it.action })
     }
 
     @Test
