@@ -30,7 +30,9 @@ import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
 import kotlinx.coroutines.launch
+import com.pocket6502.disk.DriveContents
 import com.pocket6502.disk.RunningGame
+import com.pocket6502.disk.holding
 import com.pocket6502.roms.RomChoice
 
 /** What the grid and game page ask the app to do. */
@@ -64,9 +66,8 @@ class LibraryActions(
 fun GameLibraryPane(
     library: GameLibrary,
     canGoBack: Boolean,
-    currentDiskPath: String?,
-    currentDisk2Path: String?,
-    currentHdPath: String?,
+    /** The machine's drives, with what's in them. */
+    drives: List<DriveContents>,
     machineRunning: Boolean,
     runningGame: RunningGame?,
     /** The ROM choices in the ROM folder, for a game's ROM row ([RomCatalog.validChoices]). */
@@ -91,8 +92,10 @@ fun GameLibraryPane(
             GameLibrary.Status.BUILDING -> return@LaunchedEffect
         }
         if (!library.takeRunningGamePage(library.folder)) return@LaunchedEffect
-        // The running game is the one last booted, not whatever is in D1.
-        val running = runningGame?.bootDisk ?: currentDiskPath ?: currentHdPath ?: return@LaunchedEffect
+        // The running game is the one last booted, not whatever is in a drive it boots from.
+        val running = runningGame?.bootDisk
+            ?: drives.firstOrNull { it.slot.boots && it.diskName != null }?.diskName
+            ?: return@LaunchedEffect
         val game = library.games.firstOrNull { g -> g.presentDisks.size > 1 && g.presentDisks.any { it.fileName == running } }
         if (game != null) openGameId = game.id
     }
@@ -103,9 +106,7 @@ fun GameLibraryPane(
         GamePage(
             game = openGame,
             library = library,
-            currentDiskPath = currentDiskPath,
-            currentDisk2Path = currentDisk2Path,
-            currentHdPath = currentHdPath,
+            drives = drives,
             machineRunning = machineRunning,
             runningGame = runningGame,
             availableRoms = availableRoms,
@@ -217,12 +218,7 @@ fun GameLibraryPane(
                 // Card ids come from saved edits too: never let a repeat crash the grid.
                 items(shown.size, key = { gameKeys[it] }) { index ->
                     val game = shown[index]
-                    val drive = when {
-                        currentDiskPath != null && game.presentDisks.any { it.fileName == currentDiskPath } -> "D1"
-                        currentDisk2Path != null && game.presentDisks.any { it.fileName == currentDisk2Path } -> "D2"
-                        currentHdPath != null && game.presentDisks.any { it.fileName == currentHdPath } -> "HD"
-                        else -> null
-                    }
+                    val drive = drives.holding(game.presentDisks.mapTo(HashSet()) { it.fileName })?.slot?.label
                     GameCard(
                         game = game,
                         inDrive = drive,

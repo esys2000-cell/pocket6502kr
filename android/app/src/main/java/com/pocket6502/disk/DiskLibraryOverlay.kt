@@ -48,7 +48,6 @@ import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
 import com.pocket6502.AsimovFeature
-import com.pocket6502.core.AppleSlots
 import com.pocket6502.core.SlotId
 import com.pocket6502.disk.library.FolderEntry
 import com.pocket6502.disk.library.CloseButton
@@ -72,9 +71,8 @@ fun DiskLibrary(
     diskFolderSubdirs: List<FolderEntry>,
     canGoBack: Boolean,
     downloadFolder: DocumentFile?,
-    currentDiskPath: String?,
-    currentDisk2Path: String?,
-    currentHdPath: String?,
+    /** The machine's drives, a row each. */
+    drives: List<DriveContents>,
     hasDiskFolder: Boolean,
     targetDrive: SlotId,
     onTargetDriveChange: (SlotId) -> Unit,
@@ -82,7 +80,7 @@ fun DiskLibrary(
     onNavigateInto: (FolderEntry) -> Unit,
     onNavigateBack: () -> Unit,
     onEjectDrive: (SlotId) -> Unit,
-    /** Floppy drives only. */
+    /** For the drives that take WRITE PROTECT. */
     isWriteProtected: (drive: SlotId) -> Boolean = { false },
     onWriteProtect: ((drive: SlotId, on: Boolean) -> Unit)? = null,
     onSetFolder: () -> Unit,
@@ -194,7 +192,7 @@ fun DiskLibrary(
                             fontWeight = FontWeight.Bold
                         )
                         // The target drive is for the plain list only. In the grid,
-                        // drives are chosen on the game page (D1 / D2 / HD buttons),
+                        // drives are chosen on the game page (a button per drive),
                         // so the rows just show what's in each drive, with eject.
                         if (!gridMode) {
                             Spacer(modifier = Modifier.height(4.dp))
@@ -208,14 +206,21 @@ fun DiskLibrary(
                         Spacer(modifier = Modifier.height(8.dp))
                         fun target(drive: SlotId): (() -> Unit)? = if (gridMode) null else { { onTargetDriveChange(drive) } }
                         fun protect(drive: SlotId): ((Boolean) -> Unit)? = onWriteProtect?.let { set -> { on -> set(drive, on) } }
-                        val d1 = AppleSlots.D1.id
-                        val d2 = AppleSlots.D2.id
-                        val hd = AppleSlots.HD.id
-                        DriveStatusRow("D1", currentDiskPath, !gridMode && targetDrive == d1, target(d1), isWriteProtected(d1), protect(d1)) { onEjectDrive(d1) }
-                        Spacer(modifier = Modifier.height(8.dp))
-                        DriveStatusRow("D2", currentDisk2Path, !gridMode && targetDrive == d2, target(d2), isWriteProtected(d2), protect(d2)) { onEjectDrive(d2) }
-                        Spacer(modifier = Modifier.height(8.dp))
-                        DriveStatusRow("HD", currentHdPath, !gridMode && targetDrive == hd, target(hd)) { onEjectDrive(hd) }
+                        val padlockHint = drives.firstOrNull { it.slot.takesWriteProtect }?.slot
+                        drives.forEachIndexed { index, drive ->
+                            if (index > 0) Spacer(modifier = Modifier.height(8.dp))
+                            val id = drive.slot.id
+                            val protects = drive.slot.takesWriteProtect
+                            DriveStatusRow(
+                                label = drive.slot.label,
+                                diskName = drive.diskName,
+                                isActive = !gridMode && targetDrive == id,
+                                onTap = target(id),
+                                writeProtected = protects && isWriteProtected(id),
+                                onWriteProtect = if (protects) protect(id) else null,
+                                hintPadlock = drive.slot == padlockHint
+                            ) { onEjectDrive(id) }
+                        }
                         systemDisk?.let { row ->
                             Spacer(modifier = Modifier.height(8.dp))
                             DriveStatusRow(
@@ -347,11 +352,7 @@ fun DiskLibrary(
                             val fullName = doc.name
                             val ext = fullName.substringAfterLast('.', "").lowercase()
                             val displayName = fullName.substringBeforeLast('.')
-                            val isCurrent = !downloadMode && (
-                                currentDiskPath == fullName ||
-                                    currentDisk2Path == fullName ||
-                                    currentHdPath == fullName
-                                )
+                            val isCurrent = !downloadMode && drives.holds(fullName)
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -434,6 +435,8 @@ fun DriveStatusRow(
     onTap: (() -> Unit)?,
     writeProtected: Boolean = false,
     onWriteProtect: ((Boolean) -> Unit)? = null,
+    /** Tag its padlock for the padlock's hint (the first drive that has one). */
+    hintPadlock: Boolean = false,
     /** What an empty row says. */
     emptyLabel: String = "empty",
     onEject: () -> Unit
@@ -483,7 +486,7 @@ fun DriveStatusRow(
                             RoundedCornerShape(4.dp)
                         )
                         .phosphorClickable(onClick = { onWriteProtect(!writeProtected) })
-                        .hintTarget(HintTarget.DRIVE_PADLOCK, enabled = label == "D1")
+                        .hintTarget(HintTarget.DRIVE_PADLOCK, enabled = hintPadlock)
                         .semantics {
                             contentDescription = if (writeProtected) {
                                 "$label write-protected: tap to allow writes"

@@ -13,14 +13,15 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.launch
 import com.pocket6502.hints.HintCover
 import com.pocket6502.core.AppleModel
-import com.pocket6502.core.AppleSlots
 import com.pocket6502.core.EmulatorUiState
 import com.pocket6502.core.EmulatorViewModel
 import com.pocket6502.core.FamilyStart
 import com.pocket6502.core.GameBoot
 import com.pocket6502.disk.DiskBrowserViewModel
 import com.pocket6502.disk.DiskLibrary
+import com.pocket6502.disk.DriveContents
 import com.pocket6502.disk.SystemDiskRow
+import com.pocket6502.disk.target
 import com.pocket6502.disk.library.GameLibraryPane
 import com.pocket6502.disk.library.LibraryActions
 import com.pocket6502.disk.library.LibraryGame
@@ -40,7 +41,8 @@ fun DiskBrowserContent(
     onSetFolder: () -> Unit,
     onShowSaves: (diskNames: Set<String>) -> Unit
 ) {
-    val targetDrive = browser.targetDrive
+    val drives = DriveContents.of(emuState.model.slots, emuState::diskIn)
+    val targetDrive = drives.target(browser.targetDrive)
     val choosingSystemDisk = browser.purpose == DiskBrowserViewModel.Purpose.IIGS_SYSTEM_DISK
     val filteredFiles = remember(browser.files, targetDrive, choosingSystemDisk) {
         // Any disk can be the System disk (a GS/OS hard disk image too).
@@ -80,9 +82,7 @@ fun DiskBrowserContent(
         diskFolderSubdirs = browser.subfolders,
         canGoBack = browser.canGoBack,
         downloadFolder = browser.currentFolder,
-        currentDiskPath = emuState.diskIn(AppleSlots.D1.id),
-        currentDisk2Path = emuState.diskIn(AppleSlots.D2.id),
-        currentHdPath = emuState.diskIn(AppleSlots.HD.id),
+        drives = drives,
         hasDiskFolder = browser.folderUri != null,
         targetDrive = targetDrive,
         onTargetDriveChange = { browser.targetDrive = it },
@@ -107,9 +107,7 @@ fun DiskBrowserContent(
             GameLibraryPane(
                 library = browser.library,
                 canGoBack = browser.canGoBack,
-                currentDiskPath = emuState.diskIn(AppleSlots.D1.id),
-                currentDisk2Path = emuState.diskIn(AppleSlots.D2.id),
-                currentHdPath = emuState.diskIn(AppleSlots.HD.id),
+                drives = drives,
                 machineRunning = emuState.emuRunning,
                 runningGame = emuState.runningGame,
                 availableRoms = remember(emuState.romStatuses) { RomCatalog.validChoices(emuState.romStatuses) },

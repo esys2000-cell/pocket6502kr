@@ -15,11 +15,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.pocket6502.core.AppleSlots
 import com.pocket6502.core.SlotId
 import com.pocket6502.hints.HintTarget
 import com.pocket6502.hints.hintTarget
+import com.pocket6502.disk.DriveContents
 import com.pocket6502.disk.RunningGame
+import com.pocket6502.disk.taking
 import com.pocket6502.roms.RomChoice
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
@@ -66,9 +67,8 @@ private sealed interface PageDialog {
 fun GamePage(
     game: LibraryGame,
     library: GameLibrary,
-    currentDiskPath: String?,
-    currentDisk2Path: String?,
-    currentHdPath: String?,
+    /** The machine's drives, with what's in them. */
+    drives: List<DriveContents>,
     machineRunning: Boolean,
     runningGame: RunningGame?,
     /** The ROM choices in the ROM folder ([RomCatalog.validChoices]): what AUTO picks, and which choice can't start. */
@@ -93,11 +93,7 @@ fun GamePage(
     // swapped into a drive mid-way through another game says which drive.
     val diskNames = game.presentDisks.map { it.fileName }.toSet()
     val playing = machineRunning && runningGame != null && runningGame.bootDisk in diskNames
-    val inDrives = if (playing) emptyList() else listOfNotNull(
-        "D1".takeIf { currentDiskPath in diskNames },
-        "D2".takeIf { currentDisk2Path in diskNames },
-        "HD".takeIf { currentHdPath in diskNames }
-    )
+    val inDrives = if (playing) emptyList() else drives.filter { it.diskName in diskNames }.map { it.slot.label }
 
     fun boot(target: Reachable) {
         actions.onBoot(game, target.uri, target.name, target.path)
@@ -312,10 +308,7 @@ fun GamePage(
                     disk = disk,
                     target = reach(disk),
                     movedTo = movedTo(disk, game, library),
-                    inD1 = disk.present && disk.fileName == currentDiskPath,
-                    inD2 = disk.present && disk.fileName == currentDisk2Path,
-                    inHd = disk.present && disk.fileName == currentHdPath,
-                    isHardDisk = disk.fileName.lowercase().endsWith(".hdv"),
+                    drives = drives.taking(disk.fileName),
                     onInsert = { t, drive -> actions.onInsert(t.uri, t.name, t.path, drive) },
                     onEject = actions.onEject,
                     onMove = { dialog = PageDialog.MoveDisk(disk) },
@@ -475,24 +468,23 @@ private fun DiskRow(
     target: Reachable?,
     /** The card in this folder this missing disk was moved to, if any. */
     movedTo: String?,
-    inD1: Boolean,
-    inD2: Boolean,
-    inHd: Boolean,
-    isHardDisk: Boolean,
+    /** The drives that take it, a button each. */
+    drives: List<DriveContents>,
     onInsert: (Reachable, SlotId) -> Unit,
     onEject: (SlotId) -> Unit,
     onMove: () -> Unit,
     /** Null: no ★ BOOT (one disk, missing, or an extra). */
     bootMark: BootMark?,
     onMakeBoot: () -> Unit,
-    /** Tag this row's D1 and MOVE TO TITLE for the page's hints. */
+    /** Tag this row's first drive button and MOVE TO TITLE for the page's hints. */
     hintsHere: Boolean = false,
     /** Tag this row's ☆ BOOT for its hint. */
     hintBootMark: Boolean = false
 ) {
     val missing = !disk.present
     val dim = missing && target == null
-    val inDrive = inD1 || inD2 || inHd
+    fun isIn(drive: DriveContents) = !missing && drive.diskName == disk.fileName
+    val inDrive = drives.any(::isIn)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -534,15 +526,12 @@ private fun DiskRow(
         // The button of the drive the disk is in is lit up; tapping a lit
         // button takes the disk out, tapping an unlit one puts it in.
         if (target != null) {
-            fun toggle(inThat: Boolean, drive: SlotId) =
-                if (inThat) onEject(drive) else onInsert(target, drive)
-            if (isHardDisk) {
-                SmallButton("HD", active = inHd) { toggle(inHd, AppleSlots.HD.id) }
-            } else {
-                Box(Modifier.hintTarget(HintTarget.PAGE_D1, enabled = hintsHere)) {
-                    SmallButton("D1", active = inD1) { toggle(inD1, AppleSlots.D1.id) }
+            drives.forEachIndexed { index, drive ->
+                val id = drive.slot.id
+                val inThat = isIn(drive)
+                Box(Modifier.hintTarget(HintTarget.PAGE_DRIVE, enabled = hintsHere && index == 0)) {
+                    SmallButton(drive.slot.label, active = inThat) { if (inThat) onEject(id) else onInsert(target, id) }
                 }
-                SmallButton("D2", active = inD2) { toggle(inD2, AppleSlots.D2.id) }
             }
         }
         if (!missing) Box(Modifier.hintTarget(HintTarget.PAGE_MOVE, enabled = hintsHere)) {

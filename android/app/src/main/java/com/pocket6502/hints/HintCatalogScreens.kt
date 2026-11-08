@@ -60,9 +60,9 @@ internal object HintCatalogScreens {
         ),
         HintSpec(
             id = HintId.PAGE_DRIVES,
-            target = HintTarget.PAGE_D1,
+            target = HintTarget.PAGE_DRIVE,
             title = "PUT A DISK IN",
-            text = "D1 and D2 put a disk in a drive without starting anything. Tap again to take it out."
+            text = "A drive's button puts the disk in that drive without starting anything. Tap again to take it out."
         ),
         HintSpec(
             id = HintId.PAGE_START_PROGRAM,

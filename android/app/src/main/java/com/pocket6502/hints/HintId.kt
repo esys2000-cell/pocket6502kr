@@ -172,8 +172,8 @@ enum class HintTarget(val layer: HintLayer) {
     PAGE_BOOT(HintLayer.LIBRARY),
     /** The first ☆ BOOT on a disk row. */
     PAGE_BOOT_MARK(HintLayer.LIBRARY),
-    /** The first disk row's D1 button. */
-    PAGE_D1(HintLayer.LIBRARY),
+    /** The first disk row's first drive button. */
+    PAGE_DRIVE(HintLayer.LIBRARY),
     /** The first MOVE TO TITLE. */
     PAGE_MOVE(HintLayer.LIBRARY),
     PAGE_PICTURE(HintLayer.LIBRARY),

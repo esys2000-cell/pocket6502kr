@@ -38,4 +38,7 @@ data class MediaSlot(
     val filePrefix: String,
     /** The name a disk in it goes by when nothing recorded one (saves from before names were kept). */
     val unnamedFile: String
-)
+) {
+    /** It takes the disk named [fileName]: its extension is one of [formats]. */
+    fun takes(fileName: String): Boolean = fileName.substringAfterLast('.', "").lowercase() in formats
+}
