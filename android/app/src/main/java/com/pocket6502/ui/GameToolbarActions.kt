@@ -54,9 +54,9 @@ internal fun gameToolbarActions(
                 emulator.switchSoundCard(on)
             },
             onShowAudio = emulator::readSoundCard,
-            onSelectModel = { modelId ->
+            onSelectModel = { model ->
                 releaseHeld()
-                emulator.selectModel(modelId)
+                emulator.selectModel(model)
             },
             onShowRoms = { emulator.showRomSetup() }
         ),

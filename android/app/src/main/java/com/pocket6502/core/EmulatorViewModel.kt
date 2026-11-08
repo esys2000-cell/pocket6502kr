@@ -321,7 +321,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     /** The most recent model the user picked; older queued switches are skipped. */
     @Volatile
-    private var requestedModelId: Int? = null
+    private var requestedModel: MachineModel? = null
 
     // --- Pause (MachineController owns who wants the machine paused) ---
 
@@ -586,13 +586,13 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     fun setModelForRestore(model: MachineModel) = machineSettings.useModel(model)
 
-    fun selectModel(modelId: Int) {
+    fun selectModel(model: MachineModel) {
         // Taps queue up in order; only the latest pick is applied, so a quick
         // A -> B -> A ends on A with at most one reboot per applied switch.
-        requestedModelId = modelId
+        requestedModel = model
         launchMachineOp {
-            if (requestedModelId != modelId) return@launchMachineOp
-            ui.report(boot.chooseModel(models.byStoredIdOrDefault(modelId)))
+            if (requestedModel != model) return@launchMachineOp
+            ui.report(boot.chooseModel(model))
         }
     }
 

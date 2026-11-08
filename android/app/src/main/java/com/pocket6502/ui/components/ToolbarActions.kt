@@ -1,5 +1,6 @@
 package com.pocket6502.ui.components
 
+import com.pocket6502.core.MachineModel
 import com.pocket6502.core.SlotId
 import com.pocket6502.disk.QuickSwapDisk
 
@@ -42,7 +43,7 @@ class SystemActions(
     val onSwitchSoundCard: (Boolean) -> Unit,
     /** SYS → AUDIO opened: the machine may have switched its sound card itself (the IIgs's Control Panel). */
     val onShowAudio: () -> Unit,
-    val onSelectModel: (Int) -> Unit,
+    val onSelectModel: (MachineModel) -> Unit,
     val onShowRoms: () -> Unit
 )
 

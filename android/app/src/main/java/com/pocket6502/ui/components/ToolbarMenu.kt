@@ -525,7 +525,7 @@ private fun SystemMenuContent(
     onSelectSoundCardVolume: (Int) -> Unit,
     onSwitchSoundCard: (Boolean) -> Unit,
     onShowAudio: () -> Unit,
-    onSelectModel: (Int) -> Unit,
+    onSelectModel: (MachineModel) -> Unit,
     onShowRoms: () -> Unit
 ) {
     when (page) {
@@ -623,7 +623,7 @@ private fun SystemMenuContent(
                 CommandMenuItem(
                     label = model.label,
                     value = if (model == emuState.model) "ACTIVE" else ""
-                ) { onSelectModel(model.storedId) }
+                ) { onSelectModel(model) }
             }
         }
     }
