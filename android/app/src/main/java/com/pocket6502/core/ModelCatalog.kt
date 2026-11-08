@@ -2,7 +2,8 @@ package com.pocket6502.core
 
 /**
  * The models a family runs, in menu order (SYS → MODEL, the ROM screen), the
- * one it starts on when nothing chose one, and what a stored model id names.
+ * one it starts on when nothing chose one, their groups, and what a stored
+ * model id names.
  */
 class ModelCatalog(val all: List<MachineModel>, val default: MachineModel) {
     init {
@@ -12,6 +13,16 @@ class ModelCatalog(val all: List<MachineModel>, val default: MachineModel) {
 
     /** Their keyboards (see [KeyboardCatalog]). */
     val keyboards = KeyboardCatalog(all)
+
+    /** Their groups, in menu order. */
+    val groups: List<ModelGroup> = all.map { it.group }.distinct()
+
+    /** The group of a game nothing says otherwise about: [default]'s. */
+    val gamesGroup: ModelGroup get() = default.group
+
+    /** The model [group] (one of [groups]) starts on when none was used: [default] if it's in it, else its first. */
+    fun defaultOf(group: ModelGroup): MachineModel =
+        default.takeIf { it.group == group } ?: all.first { it.group == group }
 
     /** The model kept as [id] in settings and saves, or null if none is. */
     fun byStoredId(id: Int): MachineModel? = all.firstOrNull { it.storedId == id }

@@ -1,6 +1,7 @@
 package com.pocket6502.disk.library
 
 import com.pocket6502.core.AppleLibrary
+import com.pocket6502.core.AppleModel.Companion.APPLE_II_GROUP
 import com.pocket6502.core.AppleModel.Companion.IIGS_GROUP
 import com.pocket6502.core.IigsRom
 import com.pocket6502.core.ModelGroup
@@ -312,8 +313,12 @@ class GameGrouperTest {
     fun anUnknownIigsDiskMakesAIigsCard() {
         val names = listOf("Mystery GS Game.po", "Homebrew.dsk")
         val games = buildWithGroups(names, mapOf("mystery gs game.po" to IIGS_GROUP))
-        assertEquals(IIGS_GROUP, games.single { it.title.startsWith("Mystery") }.group)
-        assertNull(games.single { it.title.startsWith("Homebrew") }.group)
+        val mystery = games.single { it.title.startsWith("Mystery") }
+        val homebrew = games.single { it.title.startsWith("Homebrew") }
+        assertEquals(IIGS_GROUP, mystery.group)
+        assertTrue(mystery.groupSure)
+        assertEquals("nothing says: the games group", APPLE_II_GROUP, homebrew.group)
+        assertFalse("a disk check may still say otherwise", homebrew.groupSure)
     }
 
     /** ROM on a IIgs game's page shows on its card; an Apple II card never has one. */
@@ -325,7 +330,7 @@ class GameGrouperTest {
         val edits = LibraryEdits(roms = ids.associateWith { "01" })
         val games = buildWithGroups(names, groups, edits)
         assertEquals(IigsRom.ROM_01, games.single { it.group == IIGS_GROUP }.romChoice)
-        assertNull(games.single { it.group == null }.romChoice)
+        assertNull(games.single { it.group == APPLE_II_GROUP }.romChoice)
     }
 
     /** A ROM chosen before the card had a saved id moves to the saved id. */
@@ -344,7 +349,8 @@ class GameGrouperTest {
     fun theCatalogWinsOverTheDisk() {
         val apple2 = catalog.disk("ULTIMA_V_PROGRAM.DSK")!!
         val game = buildWithGroups(listOf(apple2.fileName), mapOf(apple2.fileName.lowercase() to IIGS_GROUP)).single()
-        assertNull(game.group)
+        assertEquals(APPLE_II_GROUP, game.group)
+        assertTrue(game.groupSure)
     }
 
     @Test

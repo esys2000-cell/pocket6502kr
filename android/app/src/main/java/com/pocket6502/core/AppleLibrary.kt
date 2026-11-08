@@ -16,12 +16,11 @@ import java.nio.channels.FileChannel
  * [programs] are DOS 3.3's and ProDOS's ([DiskDirectory], [AutoStart]).
  */
 object AppleLibrary {
-    private val GROUPS = listOf(AppleModel.APPLE_II_GROUP, AppleModel.IIGS_GROUP)
 
     val rules: GameRules = object : GameRules {
         override fun groupNamed(machine: String) = AppleModel.IIGS_GROUP.takeIf { machine == "IIgs" }
 
-        override fun group(id: String) = GROUPS.firstOrNull { it.id == id }
+        override fun group(id: String) = AppleModel.CATALOG.groups.firstOrNull { it.id == id }
 
         override fun groupBySize(fileName: String, size: Long) =
             AppleModel.IIGS_GROUP.takeIf { IigsDisk.isThreeAndAHalf(fileName, size) }
@@ -29,8 +28,10 @@ object AppleLibrary {
         override fun groupByContents(fileName: String, channel: FileChannel) =
             AppleModel.IIGS_GROUP.takeIf { IigsDisk.hasIigsFiles(fileName, channel) }
 
-        override fun romChoices(group: ModelGroup?): List<RomChoice> =
-            AppleModel.entries.filter { it.group == (group ?: AppleModel.APPLE_II_GROUP) }
+        override val gamesGroup: ModelGroup = AppleModel.CATALOG.gamesGroup
+
+        override fun romChoices(group: ModelGroup): List<RomChoice> =
+            AppleModel.entries.filter { it.group == group }
                 .flatMap(AppleRoms.catalog::choicesFor)
                 .distinct()
 

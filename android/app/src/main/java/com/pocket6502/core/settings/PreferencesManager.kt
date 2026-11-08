@@ -34,7 +34,7 @@ import com.pocket6502.words.WordListsStore
  * | Setting | File | Key | Default |
  * |---|---|---|---|
  * | Apple model | input_system | apple_model | none: the catalog's default ([ModelCatalog.default]) |
- * | Last II / IIe model (what Apple II games start on, from the IIgs) | input_system | apple_ii_model ([AppleModel.APPLE_II_GROUP]) | the Apple model, if a II / IIe, else [AppleModel.DEFAULT] ([AppleModel.appleII]) |
+ * | Last II / IIe model (what Apple II games start on, from the IIgs) | input_system | apple_ii_model ([AppleModel.APPLE_II_GROUP]) | the Apple model, if a II / IIe, else [AppleModel.DEFAULT] ([com.pocket6502.core.LastModels.of]) |
  * | Video mode | input_system | video_mode | [VideoMode.DEFAULT] |
  * | Shader | input_system | video_shader | OFF |
  * | Shader sliders | input_system | shader.<shader>.<setting> | each setting's own |

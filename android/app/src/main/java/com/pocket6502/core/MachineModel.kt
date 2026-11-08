@@ -49,20 +49,28 @@ class SoundCard(val name: String, val switched: Boolean)
 class ModelGroup(val id: String, val settingKey: String?, val badge: String? = null)
 
 /**
- * The model in use or last used in each group: the machine follows the
- * game, so a game starts on its group's ([forGame]). [gamesGroup] is the
- * group a game starts on unless something says otherwise (a card with no
- * group).
+ * The model in use or last used in each of a family's groups: the machine
+ * follows the game, so a game starts on its group's ([forGame]). Built from
+ * the family's [ModelCatalog] ([of]), so every group has one of its own models.
  */
-data class LastModels(private val gamesGroup: ModelGroup, private val byGroup: Map<ModelGroup, MachineModel>) {
-    init {
-        require(gamesGroup in byGroup) { "no model for ${gamesGroup.id}" }
-        require(byGroup.all { (group, model) -> model.group == group }) { "a model outside its group" }
-    }
+@ConsistentCopyVisibility
+data class LastModels private constructor(private val byGroup: Map<ModelGroup, MachineModel>) {
+    /** The model a game of [group] (one of the family's) starts on. */
+    fun forGame(group: ModelGroup): MachineModel = byGroup.getValue(group)
 
-    /** The model a game of [group] starts on. */
-    fun forGame(group: ModelGroup?): MachineModel = byGroup[group ?: gamesGroup] ?: byGroup.getValue(gamesGroup)
-
-    /** [model] is now its group's. */
+    /** [model] (one of the family's) is now its group's. */
     fun using(model: MachineModel): LastModels = copy(byGroup = byGroup + (model.group to model))
+
+    companion object {
+        /**
+         * Each of [models]' groups' model: the one kept for it ([kept]: a
+         * stored id), else [current] if it's in the group, else the group's
+         * default ([ModelCatalog.defaultOf]).
+         */
+        fun of(models: ModelCatalog, kept: (ModelGroup) -> Int?, current: Int?): LastModels =
+            LastModels(models.groups.associateWith { group ->
+                fun inGroup(id: Int?) = id?.let(models::byStoredId)?.takeIf { it.group == group }
+                inGroup(kept(group)) ?: inGroup(current) ?: models.defaultOf(group)
+            })
+    }
 }

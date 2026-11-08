@@ -90,7 +90,7 @@ fun GameCard(
             Cover(game, picture, pictureStamp)
             // A IIgs game: an edge in the IIgs colour, over the picture so
             // every card stays the same height.
-            if (game.group?.badge != null) Box(
+            if (game.group.badge != null) Box(
                 Modifier.align(Alignment.TopCenter).fillMaxWidth().height(IIGS_EDGE)
                     .background(Pocket6502Colors.IIgsAccent)
             )

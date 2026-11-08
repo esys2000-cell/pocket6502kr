@@ -29,10 +29,10 @@ class AppleLibraryTest {
     @Test
     fun onlyIigsGamesChooseARomNewestFirst() {
         assertEquals(listOf(IigsRom.ROM_03, IigsRom.ROM_01), rules.romChoices(IIGS_GROUP))
-        assertEquals(emptyList<IigsRom>(), rules.romChoices(null))
+        assertEquals(emptyList<IigsRom>(), rules.romChoices(APPLE_II_GROUP))
         assertEquals(IigsRom.ROM_01, rules.romChoice(IIGS_GROUP, "01"))
         assertNull(rules.romChoice(IIGS_GROUP, "02"))
-        assertNull("an Apple II game has no ROM choice", rules.romChoice(null, "01"))
+        assertNull("an Apple II game has no ROM choice", rules.romChoice(APPLE_II_GROUP, "01"))
     }
 
     @Test

@@ -17,7 +17,6 @@ class GameMachineTest {
     @Test
     fun anAppleIIGameStartsTheIIOrIIeInUseOrLastUsed() {
         for (appleII in appleIIModels) {
-            assertEquals(appleII, lastModels(appleII).forGame(null))
             assertEquals(appleII, lastModels(appleII).forGame(AppleModel.APPLE_II_GROUP))
         }
     }
@@ -25,38 +24,38 @@ class GameMachineTest {
     @Test
     fun usingTheIigsKeepsTheAppleIIGamesMachine() {
         val models = lastModels(AppleModel.II_PLUS).using(AppleModel.IIGS)
-        assertEquals(AppleModel.II_PLUS, models.forGame(null))
-        assertEquals(AppleModel.IIE_ORIGINAL, models.using(AppleModel.IIE_ORIGINAL).forGame(null))
+        assertEquals(AppleModel.II_PLUS, models.forGame(AppleModel.APPLE_II_GROUP))
+        assertEquals(AppleModel.IIE_ORIGINAL, models.using(AppleModel.IIE_ORIGINAL).forGame(AppleModel.APPLE_II_GROUP))
     }
 
     @Test
-    fun aGroupThisVersionDoesntKnowStartsOnTheGamesGroup() {
-        val unknown = ModelGroup("apple_iic", settingKey = null)
-        assertEquals(AppleModel.II_PLUS, lastModels(AppleModel.II_PLUS).forGame(unknown))
+    fun eachGroupsModelIsTheKeptOneThenTheCurrentOneThenItsDefault() {
+        val iie = AppleModel.IIE_ORIGINAL.storedId
+        val iigs = AppleModel.IIGS.storedId
+        fun appleII(kept: Int?, current: Int?) =
+            LastModels.of(AppleModel.CATALOG, { kept }, current).forGame(AppleModel.APPLE_II_GROUP)
+        assertEquals(AppleModel.II_PLUS, appleII(kept = AppleModel.II_PLUS.storedId, current = iie))
+        assertEquals("nothing kept yet", AppleModel.IIE_ORIGINAL, appleII(kept = null, current = iie))
+        assertEquals(AppleModel.DEFAULT, appleII(kept = null, current = iigs))
+        assertEquals("a kept IIgs is no II / IIe", AppleModel.DEFAULT, appleII(kept = iigs, current = iigs))
+        assertEquals("a model this version doesn't know", AppleModel.DEFAULT, appleII(kept = -7, current = null))
     }
 
-    @Test(expected = IllegalArgumentException::class)
-    fun aModelIsOnlyItsOwnGroups() {
-        LastModels(AppleModel.APPLE_II_GROUP, mapOf(AppleModel.APPLE_II_GROUP to AppleModel.IIGS))
+    @Test
+    fun theCatalogsGroupsAreItsModelsAndGamesStartOnTheDefaultsGroup() {
+        assertEquals(listOf(AppleModel.APPLE_II_GROUP, AppleModel.IIGS_GROUP), AppleModel.CATALOG.groups)
+        assertEquals(AppleModel.APPLE_II_GROUP, AppleModel.CATALOG.gamesGroup)
+        assertEquals(AppleModel.IIGS, AppleModel.CATALOG.defaultOf(AppleModel.IIGS_GROUP))
+        assertEquals(AppleModel.DEFAULT, AppleModel.CATALOG.defaultOf(AppleModel.APPLE_II_GROUP))
     }
 
     private fun lastModels(appleII: AppleModel) =
-        AppleModel.lastModels(kept = appleII.nativeId, current = AppleModel.IIGS.nativeId)
+        LastModels.of(AppleModel.CATALOG, { group -> appleII.storedId.takeIf { group == appleII.group } }, AppleModel.IIGS.storedId)
 
     @Test
     fun onlyTheIigsIsNotAnAppleII() {
         assertEquals(listOf(AppleModel.IIGS), AppleModel.entries.filter { !it.isAppleII })
         assertEquals(listOf(AppleModel.IIGS), AppleModel.entries.filter { it.group == AppleModel.IIGS_GROUP })
-    }
-
-    @Test
-    fun theAppleIIInUseIsTheKeptOneThenTheCurrentOneThenTheDefault() {
-        val iie = AppleModel.IIE_ORIGINAL.nativeId
-        val iigs = AppleModel.IIGS.nativeId
-        assertEquals(AppleModel.II_PLUS, AppleModel.appleII(kept = AppleModel.II_PLUS.nativeId, current = iie))
-        assertEquals("nothing kept yet", AppleModel.IIE_ORIGINAL, AppleModel.appleII(kept = null, current = iie))
-        assertEquals(AppleModel.DEFAULT, AppleModel.appleII(kept = null, current = iigs))
-        assertEquals("a kept IIgs is no II / IIe", AppleModel.DEFAULT, AppleModel.appleII(kept = iigs, current = iigs))
     }
 
     @Test

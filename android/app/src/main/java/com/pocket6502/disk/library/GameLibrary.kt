@@ -468,17 +468,17 @@ class GameLibrary(
     }
 
     /**
-     * The model group [game] starts on (null: the usual one). For a card the
-     * catalog doesn't know, first checks each of its disks not checked yet
+     * The model group [game] starts on. For a card whose group isn't sure
+     * ([LibraryGame.groupSure]), first checks each of its disks not checked yet
      * ([GameRules.groupByContents]), remembers the answers in the folder's
      * snapshot, and rebuilds the cards when one turned out to have a group.
      * Called when the card's page opens and before BOOT. The answer is the
      * snapshot's, so it's the same when the other call did the checking,
      * and the cards are rebuilt then too if they don't show it yet.
      */
-    suspend fun groupOf(game: LibraryGame): ModelGroup? {
-        if (game.inCatalog || game.group != null) return game.group
-        val target = folder ?: return null
+    suspend fun groupOf(game: LibraryGame): ModelGroup {
+        if (game.groupSure) return game.group
+        val target = folder ?: return game.group
         val names = game.presentDisks.map { it.fileName }
         val snapshot = withContext(Dispatchers.IO) {
             saveLock.withLock {
@@ -494,11 +494,11 @@ class GameLibrary(
                 store.saveSnapshot(target.key, updated)
                 updated
             }
-        } ?: return null
+        } ?: return game.group
         val diskGroups = snapshot.diskGroups(rules)
-        val group = names.firstNotNullOfOrNull { diskGroups[it.lowercase()] }
-        if (group != null && folder == target) applySnapshot(target, snapshot)
-        return group
+        val found = names.firstNotNullOfOrNull { diskGroups[it.lowercase()] }
+        if (found != null && folder == target) applySnapshot(target, snapshot)
+        return found ?: game.group
     }
 
     /**

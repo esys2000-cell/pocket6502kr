@@ -8,10 +8,13 @@ import java.nio.channels.FileChannel
 /**
  * What a family says about its games in the library
  * (SHARED_MODULES_DESIGN.md 4.8): the model group a game starts on, and the
- * ROMs it can be started on. A game with no group starts on the family's
- * usual machine.
+ * ROMs it can be started on. A game nothing says otherwise about is of
+ * [gamesGroup].
  */
 interface GameRules {
+    /** The group of a game nothing says otherwise about ([com.pocket6502.core.ModelCatalog.gamesGroup]). */
+    val gamesGroup: ModelGroup
+
     /** The group a catalog's `machine` names ("IIgs"); null for one this version doesn't know. */
     fun groupNamed(machine: String): ModelGroup?
 
@@ -28,7 +31,7 @@ interface GameRules {
     fun groupByContents(fileName: String, channel: FileChannel): ModelGroup?
 
     /** The ROMs a game of [group] can be started on, in AUTO's order; empty when there's no choice. */
-    fun romChoices(group: ModelGroup?): List<RomChoice>
+    fun romChoices(group: ModelGroup): List<RomChoice>
 
     /** [choice]'s file in the ROM folder ([romChoices]'s). */
     fun romFile(choice: RomChoice): String
@@ -41,6 +44,6 @@ interface GameRules {
     fun startProblem(fileName: String, open: () -> InputStream): String?
 
     /** [group]'s ROM choice with [label] (as the catalog and edits keep it); null for none, or one this version doesn't know. */
-    fun romChoice(group: ModelGroup?, label: String?): RomChoice? =
+    fun romChoice(group: ModelGroup, label: String?): RomChoice? =
         label?.let { romChoices(group).firstOrNull { choice -> choice.label == it } }
 }

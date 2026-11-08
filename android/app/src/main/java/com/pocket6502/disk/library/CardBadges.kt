@@ -37,7 +37,7 @@ internal data class CardBadges(
             val programs = game.contains.size > 1
             return CardBadges(
                 drive = drive?.let { if (length == Length.FULL) "IN $it" else it },
-                machine = game.group?.badge,
+                machine = game.group.badge,
                 count = count(game, programs, length),
                 countsPrograms = programs
             )

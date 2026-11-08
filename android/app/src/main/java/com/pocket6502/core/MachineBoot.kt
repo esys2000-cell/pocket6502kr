@@ -16,8 +16,8 @@ data class GameBoot(
     val keepDrives: Set<SlotId>,
     val title: String?,
     val gameDisks: Set<String>,
-    /** The model group it starts on (the catalog or its disks say: the IIgs); null: a II / IIe. */
-    val group: ModelGroup?,
+    /** The model group it starts on ([com.pocket6502.disk.library.LibraryGame.group]). */
+    val group: ModelGroup,
     /** START A PROGRAM: start this file instead of the disk's menu ([FamilyStart]). */
     val familyStart: FamilyStart? = null,
     /**

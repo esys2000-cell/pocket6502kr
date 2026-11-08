@@ -48,7 +48,11 @@ enum class AppleModel(
     val isAppleII: Boolean get() = group == APPLE_II_GROUP
 
     companion object {
-        /** The II, II Plus and IIe: Apple II games start on the one last used, even from the IIgs. */
+        /**
+         * The II, II Plus and IIe: Apple II games start on the one last used,
+         * even from the IIgs (decided 2026-11-05): the IIgs runs most Apple II
+         * games, but too fast at its stock 2.8 MHz, and without save states.
+         */
         val APPLE_II_GROUP = ModelGroup("apple_ii", settingKey = "apple_ii_model")
         val IIGS_GROUP = ModelGroup("apple_iigs", settingKey = null, badge = "IIgs")
 
@@ -61,27 +65,6 @@ enum class AppleModel(
 
         /** SYS → MODEL's models, and their keyboards (the PROFILES tabs). */
         val CATALOG = ModelCatalog(entries, DEFAULT)
-
-        /**
-         * The II / IIe in use or last used: [kept] (the group's kept model), else
-         * [current] if it's a II / IIe (before one was kept), else [DEFAULT].
-         */
-        fun appleII(kept: Int?, current: Int?): AppleModel =
-            kept?.let(::fromNativeId)?.takeIf { it.isAppleII }
-                ?: current?.let(::fromNativeId)?.takeIf { it.isAppleII }
-                ?: DEFAULT
-
-        /**
-         * Each group's model: the machine BOOT starts a library game on
-         * follows the game (decided 2026-11-05). A IIgs game starts the IIgs;
-         * any other the II / IIe in use or last used ([appleII]), even when
-         * the IIgs is the current machine: the IIgs runs most Apple II games,
-         * but too fast at its stock 2.8 MHz, and without save states.
-         */
-        fun lastModels(kept: Int?, current: Int?): LastModels = LastModels(
-            gamesGroup = APPLE_II_GROUP,
-            byGroup = mapOf(APPLE_II_GROUP to appleII(kept, current), IIGS_GROUP to IIGS)
-        )
     }
 }
 

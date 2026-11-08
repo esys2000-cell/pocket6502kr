@@ -44,8 +44,10 @@ data class LibraryGame(
     val disks: List<LibraryDisk>,
     /** The games on a compilation disk; empty for one game. */
     val contains: List<String>,
-    /** The model group BOOT starts it on; null: the family's usual one (nothing says otherwise). */
-    val group: ModelGroup?,
+    /** The model group BOOT starts it on ([GameRules.gamesGroup] when nothing says otherwise). */
+    val group: ModelGroup,
+    /** The catalog or one of its disks says [group]; false: nothing has yet, so a disk check may still ([GameLibrary.groupOf]). */
+    val groupSure: Boolean,
     val inCatalog: Boolean,
     /** The file BOOT uses, or null when it isn't known or isn't in the folder. */
     val bootDisk: String?,
@@ -294,8 +296,9 @@ object GameGrouper {
     ): LibraryGame {
         val game = catalog.game(id)
         // The catalog wins; else the disks say.
-        val group = if (game != null) game.machine?.let(rules::groupNamed)
+        val found = if (game != null) game.machine?.let(rules::groupNamed)
             else files.firstNotNullOfOrNull { diskGroups[it.lowercase()] }
+        val group = found ?: rules.gamesGroup
         val matcherBase = files.map(DiskSetMatcher::title).minByOrNull { it.size }.orEmpty()
 
         val present = files.map { name ->
@@ -367,6 +370,7 @@ object GameGrouper {
             disks = ordered,
             contains = edits.programs[id] ?: game?.contains.orEmpty(),
             group = group,
+            groupSure = game != null || found != null,
             inCatalog = game != null,
             bootDisk = bootDisk,
             bootSure = bootSure,

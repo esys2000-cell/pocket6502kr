@@ -150,7 +150,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             speakerVolumePercent = prefs.speakerVolumePercent,
             soundCard = SoundCardUi(volumePercent = prefs.soundCardVolumePercent),
             model = models.byStoredIdOrDefault(prefs.modelId),
-            lastModels = AppleModel.lastModels(prefs.lastModelId(AppleModel.APPLE_II_GROUP), prefs.modelId),
+            lastModels = LastModels.of(models, prefs::lastModelId, prefs.modelId),
             videoMode = VideoMode.fromIndexOrDefault(prefs.videoModeIndex),
             showBorder = prefs.showBorder,
             videoShader = ShaderCatalog.byIdOrOff(prefs.videoShaderId),

@@ -53,7 +53,7 @@ class LibraryActions(
      * START A PROGRAM is offered for a game of [group]: the model it starts on
      * ([com.pocket6502.core.LastModels.forGame]) can ([com.pocket6502.core.MachineModel.startsPrograms]).
      */
-    val startsPrograms: (group: ModelGroup?) -> Boolean,
+    val startsPrograms: (group: ModelGroup) -> Boolean,
     /** START A PROGRAM: boot this disk and start [target] instead of its menu. */
     val onStartProgram: (game: LibraryGame, uri: android.net.Uri, name: String, path: List<String>,
                         target: FamilyStart) -> Unit,

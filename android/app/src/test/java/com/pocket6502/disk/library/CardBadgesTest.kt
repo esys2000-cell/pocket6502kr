@@ -10,7 +10,8 @@ class CardBadgesTest {
         LibraryGame(
             id = "g", title = "Game", subtitle = null, tags = emptyList(),
             disks = (1..disks).map { LibraryDisk("disk$it.po", null, null, boot = it == 1, present = true) },
-            contains = programs, group = AppleModel.IIGS_GROUP.takeIf { iigs }, inCatalog = true,
+            contains = programs, group = if (iigs) AppleModel.IIGS_GROUP else AppleModel.APPLE_II_GROUP,
+            groupSure = true, inCatalog = true,
             bootDisk = "disk1.po", bootSure = true, missingBootLabel = null, isHardDisk = hardDisk
         )
 

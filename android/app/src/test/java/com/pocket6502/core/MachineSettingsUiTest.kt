@@ -49,7 +49,7 @@ class MachineSettingsUiTest {
         assertEquals(AppleModel.IIGS.speeds.presets.last(), ui.current.speedPercent)
         settings.useModel(appleII)
         assertEquals(appleII.storedId, store.lastModelId(AppleModel.APPLE_II_GROUP))
-        assertEquals(appleII, ui.current.lastModels.forGame(null))
+        assertEquals(appleII, ui.current.lastModels.forGame(AppleModel.APPLE_II_GROUP))
     }
 
     @Test
