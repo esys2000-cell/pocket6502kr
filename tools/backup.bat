@@ -1,7 +1,7 @@
 @echo off
 rem Backs up the app's data to pocket6502-backup.tar, for restore.bat to put back.
-rem check.bat and screenshots.bat run it before they change anything; the phone
-rem must already be connected. Fails (exit code 1, reason printed) rather than
+rem check.bat, screenshots.bat and upgrade.bat run it before they change anything;
+rem the phone must already be connected. Fails (exit code 1, reason printed) rather than
 rem back up when nothing could put the data back, or when it would overwrite a
 rem backup that wasn't put back yet.
 setlocal
