@@ -18,7 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.ui.theme.PocketTheme
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 
 /**
@@ -99,7 +99,7 @@ fun CustomProfileDialogs(
 @Composable
 private fun ConfirmDiscardDialog(onKeepEditing: () -> Unit, onDiscard: () -> Unit) {
     Dialog(onDismissRequest = onKeepEditing) {
-        Surface(color = Pocket6502Colors.Panel, shape = RoundedCornerShape(8.dp)) {
+        Surface(color = PocketTheme.colors.Panel, shape = RoundedCornerShape(8.dp)) {
             Column(modifier = Modifier.padding(18.dp)) {
                 Text(
                     text = "Discard unsaved custom controls?",

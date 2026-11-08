@@ -40,7 +40,7 @@ import androidx.compose.ui.unit.sp
 import com.pocket6502.hints.HintCover
 import com.pocket6502.input.KeyboardLayout
 import com.pocket6502.ui.theme.Pocket6502FontFamily
-import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.ui.theme.PocketTheme
 import com.pocket6502.input.KeyActionRegistry
 import com.pocket6502.ui.components.ConfirmDialog
 import com.pocket6502.ui.components.SlideOverlay
@@ -71,7 +71,7 @@ fun CustomInputEditor(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .background(Pocket6502Colors.Background)
+            .background(PocketTheme.colors.Background)
     ) {
         val rootHeightPx = constraints.maxHeight.toFloat()
         val density = LocalDensity.current
@@ -556,7 +556,7 @@ private fun DragPreview(text: String, position: Offset, radiusPx: Float) {
                 )
             }
             .size(56.dp)
-            .background(Pocket6502Colors.Amber.copy(alpha = 0.92f), RoundedCornerShape(8.dp))
+            .background(PocketTheme.colors.Amber.copy(alpha = 0.92f), RoundedCornerShape(8.dp))
             .border(2.dp, Color.White, RoundedCornerShape(8.dp)),
         contentAlignment = Alignment.Center
     ) {

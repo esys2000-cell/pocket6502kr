@@ -33,7 +33,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.ui.theme.PocketTheme
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 
 /** Drag a saved word at least this far (dp) and let go: it is forgotten. */
@@ -63,6 +63,7 @@ fun WordChip(
     modifier: Modifier = Modifier,
     maxWidth: Dp = Dp.Unspecified
 ) {
+    val colors = PocketTheme.colors
     val shape = RoundedCornerShape(if (minWidth > 56.dp) 8.dp else 6.dp)
     val tap by rememberUpdatedState(onTap)
     val forget by rememberUpdatedState(onForget)
@@ -76,7 +77,7 @@ fun WordChip(
             }
             .widthIn(min = minWidth, max = maxWidth)
             .clip(shape)
-            .background(Pocket6502Colors.DarkPanel)
+            .background(colors.DarkPanel)
             .drawBehind {
                 val w = edgeWidth.toPx()
                 val r = shape.topStart.toPx(size, this)
@@ -120,7 +121,7 @@ fun WordChip(
         var cut by remember(label) { mutableStateOf(false) }
         Text(
             label,
-            color = Pocket6502Colors.PhosphorBright,
+            color = colors.PhosphorBright,
             fontFamily = Pocket6502FontFamily,
             fontSize = fontSize,
             maxLines = 1,
@@ -132,7 +133,7 @@ fun WordChip(
                 if (cut) {
                     val fade = END_FADE.toPx()
                     drawRect(
-                        Brush.horizontalGradient(listOf(Color.Transparent, Pocket6502Colors.DarkPanel), size.width - fade, size.width),
+                        Brush.horizontalGradient(listOf(Color.Transparent, colors.DarkPanel), size.width - fade, size.width),
                         topLeft = Offset(size.width - fade, 0f),
                         size = Size(fade, size.height)
                     )

@@ -44,7 +44,7 @@ import com.pocket6502.hints.HintTarget
 import com.pocket6502.hints.hintTarget
 import com.pocket6502.ui.components.blockTouchesBehind
 import com.pocket6502.ui.components.LockIcon
-import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.ui.theme.PocketTheme
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
 import com.pocket6502.AsimovFeature
@@ -86,6 +86,7 @@ fun DiskLibrary(
     choosingFor: String? = null,
     onCancelChoosing: () -> Unit = {}
 ) {
+    val colors = PocketTheme.colors
     var downloadMode by remember { mutableStateOf(false) }
     var showAsimov by remember { mutableStateOf(false) }
     var showGrid by rememberSaveable { mutableStateOf(true) }
@@ -104,18 +105,18 @@ fun DiskLibrary(
     }
 
     fun badgeColor(ext: String): Color = when (ext) {
-        "hdv" -> Pocket6502Colors.DiskHdv
-        "woz" -> Pocket6502Colors.DiskWoz
-        "2mg", "2img" -> Pocket6502Colors.Disk2mg
-        "nib" -> Pocket6502Colors.DiskNib
-        "zip", "gz" -> Pocket6502Colors.DiskZip
-        else -> Pocket6502Colors.DiskOther
+        "hdv" -> colors.DiskHdv
+        "woz" -> colors.DiskWoz
+        "2mg", "2img" -> colors.Disk2mg
+        "nib" -> colors.DiskNib
+        "zip", "gz" -> colors.DiskZip
+        else -> colors.DiskOther
     }
 
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(Pocket6502Colors.Background)
+            .background(colors.Background)
             .blockTouchesBehind()
     ) {
         val containerWidth = constraints.maxWidth
@@ -153,7 +154,7 @@ fun DiskLibrary(
                 modifier = Modifier
                     .width(drivePanelWidth)
                     .fillMaxHeight()
-                    .background(Pocket6502Colors.Panel)
+                    .background(colors.Panel)
                     .padding(16.dp)
             ) {
                 Column(
@@ -164,7 +165,7 @@ fun DiskLibrary(
                     if (choosingFor != null) {
                         Text(
                             text = choosingFor,
-                            color = Pocket6502Colors.PhosphorBright,
+                            color = colors.PhosphorBright,
                             fontSize = 12.sp,
                             fontFamily = Pocket6502FontFamily,
                             fontWeight = FontWeight.Bold
@@ -174,7 +175,7 @@ fun DiskLibrary(
                     } else {
                         Text(
                             text = "DRIVES",
-                            color = Pocket6502Colors.PhosphorBright,
+                            color = colors.PhosphorBright,
                             fontSize = 10.sp,
                             fontFamily = Pocket6502FontFamily,
                             fontWeight = FontWeight.Bold
@@ -186,7 +187,7 @@ fun DiskLibrary(
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = "TAP DRIVE TO SELECT TARGET",
-                                color = Pocket6502Colors.PhosphorMuted,
+                                color = colors.PhosphorMuted,
                                 fontSize = 9.sp,
                                 fontFamily = Pocket6502FontFamily
                             )
@@ -216,7 +217,7 @@ fun DiskLibrary(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = if (hasDiskFolder) "✓ Folder set" else "No folder set",
-                        color = if (hasDiskFolder) Pocket6502Colors.PhosphorMuted else Pocket6502Colors.ErrorPanel,
+                        color = if (hasDiskFolder) colors.PhosphorMuted else colors.ErrorPanel,
                         fontSize = 11.sp,
                         fontFamily = Pocket6502FontFamily
                     )
@@ -240,13 +241,13 @@ fun DiskLibrary(
                     Modifier
                         .width(listWidth)
                         .fillMaxHeight()
-                        .background(Pocket6502Colors.Background)
+                        .background(colors.Background)
                 ) { showGrid = false }
             } else Column(
                 modifier = Modifier
                     .width(halfWidth)
                     .fillMaxHeight()
-                    .background(Pocket6502Colors.Background)
+                    .background(colors.Background)
                     .padding(start = 12.dp, end = 12.dp, top = 12.dp)
             ) {
                 val totalCount = diskFolderFiles.size + diskFolderSubdirs.size
@@ -258,7 +259,7 @@ fun DiskLibrary(
                 ) {
                     Text(
                         text = if (canGoBack) "← .. / LOCAL ($totalCount)" else "LOCAL ($totalCount)",
-                        color = Pocket6502Colors.PhosphorBright,
+                        color = colors.PhosphorBright,
                         fontSize = 10.sp,
                         fontFamily = Pocket6502FontFamily,
                         fontWeight = FontWeight.Bold
@@ -289,14 +290,14 @@ fun DiskLibrary(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clip(RoundedCornerShape(4.dp))
-                                        .background(Pocket6502Colors.PanelRaised)
+                                        .background(colors.PanelRaised)
                                         .phosphorClickable { onNavigateBack() }
                                         .padding(horizontal = 10.dp, vertical = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text("←", color = Pocket6502Colors.PhosphorDim, fontSize = 14.sp, fontFamily = Pocket6502FontFamily, fontWeight = FontWeight.Bold)
+                                    Text("←", color = colors.PhosphorDim, fontSize = 14.sp, fontFamily = Pocket6502FontFamily, fontWeight = FontWeight.Bold)
                                     Spacer(modifier = Modifier.width(10.dp))
-                                    Text("..", color = Pocket6502Colors.PhosphorDim, fontSize = 13.sp, fontFamily = Pocket6502FontFamily)
+                                    Text("..", color = colors.PhosphorDim, fontSize = 13.sp, fontFamily = Pocket6502FontFamily)
                                 }
                             }
                         }
@@ -306,7 +307,7 @@ fun DiskLibrary(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(4.dp))
-                                    .background(Pocket6502Colors.Panel)
+                                    .background(colors.Panel)
                                     .phosphorClickable { onNavigateInto(folder) }
                                     .padding(horizontal = 10.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically
@@ -315,7 +316,7 @@ fun DiskLibrary(
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Text(
                                     text = folder.name,
-                                    color = Pocket6502Colors.PhosphorMuted,
+                                    color = colors.PhosphorMuted,
                                     fontSize = 13.sp,
                                     fontFamily = Pocket6502FontFamily,
                                     maxLines = 1,
@@ -335,7 +336,7 @@ fun DiskLibrary(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(4.dp))
-                                    .background(if (isCurrent) Pocket6502Colors.ActiveFill else Pocket6502Colors.Panel)
+                                    .background(if (isCurrent) colors.ActiveFill else colors.Panel)
                                     .phosphorClickable(enabled = !downloadMode) { onSelectDocument(doc) }
                                     .padding(horizontal = 10.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically
@@ -347,14 +348,14 @@ fun DiskLibrary(
                                     textAlign = TextAlign.Center,
                                     maxLines = 1,
                                     modifier = Modifier
-                                        .background(Pocket6502Colors.DarkSurface, RoundedCornerShape(3.dp))
+                                        .background(colors.DarkSurface, RoundedCornerShape(3.dp))
                                         .padding(horizontal = 5.dp, vertical = 2.dp)
                                         .width(badgeTextWidth)
                                 )
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Text(
                                     text = displayName,
-                                    color = if (isCurrent) Pocket6502Colors.Phosphor else Pocket6502Colors.PhosphorBright,
+                                    color = if (isCurrent) colors.Phosphor else colors.PhosphorBright,
                                     fontSize = 13.sp,
                                     fontFamily = Pocket6502FontFamily,
                                     maxLines = 1,
@@ -374,14 +375,14 @@ fun DiskLibrary(
                     }
                 } else if (hasDiskFolder) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("No disk images found", color = Pocket6502Colors.PhosphorMuted, fontSize = 13.sp, fontFamily = Pocket6502FontFamily)
+                        Text("No disk images found", color = colors.PhosphorMuted, fontSize = 13.sp, fontFamily = Pocket6502FontFamily)
                     }
                 } else {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("No disks yet", color = Pocket6502Colors.PhosphorMuted, fontSize = 14.sp, fontFamily = Pocket6502FontFamily)
+                            Text("No disks yet", color = colors.PhosphorMuted, fontSize = 14.sp, fontFamily = Pocket6502FontFamily)
                             Spacer(modifier = Modifier.height(8.dp))
-                            Text("Set a folder to get started", color = Pocket6502Colors.PhosphorMuted, fontSize = 11.sp, fontFamily = Pocket6502FontFamily)
+                            Text("Set a folder to get started", color = colors.PhosphorMuted, fontSize = 11.sp, fontFamily = Pocket6502FontFamily)
                         }
                     }
                 }
@@ -424,15 +425,15 @@ fun DriveStatusRow(
             .fillMaxWidth()
             .height(44.dp)
             .clip(RoundedCornerShape(6.dp))
-            .background(if (isActive) Pocket6502Colors.ActiveFill else Pocket6502Colors.PanelRaised)
-            .border(1.dp, if (isActive) Pocket6502Colors.Phosphor else Pocket6502Colors.BorderMuted, RoundedCornerShape(6.dp))
+            .background(if (isActive) PocketTheme.colors.ActiveFill else PocketTheme.colors.PanelRaised)
+            .border(1.dp, if (isActive) PocketTheme.colors.Phosphor else PocketTheme.colors.BorderMuted, RoundedCornerShape(6.dp))
             .then(if (onTap != null) Modifier.phosphorClickable(onClick = onTap) else Modifier)
             .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = label,
-            color = if (isActive) Pocket6502Colors.Phosphor else Pocket6502Colors.PhosphorMuted,
+            color = if (isActive) PocketTheme.colors.Phosphor else PocketTheme.colors.PhosphorMuted,
             fontSize = 14.sp,
             fontFamily = Pocket6502FontFamily,
             fontWeight = FontWeight.Bold
@@ -440,7 +441,7 @@ fun DriveStatusRow(
         Spacer(modifier = Modifier.width(10.dp))
         Text(
             text = diskName ?: emptyLabel,
-            color = if (diskName != null) Pocket6502Colors.PhosphorBright else Pocket6502Colors.PhosphorMuted,
+            color = if (diskName != null) PocketTheme.colors.PhosphorBright else PocketTheme.colors.PhosphorMuted,
             fontSize = 12.sp,
             fontFamily = Pocket6502FontFamily,
             maxLines = 1,
@@ -457,10 +458,10 @@ fun DriveStatusRow(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(4.dp))
-                        .background(if (writeProtected) Pocket6502Colors.Silver else Pocket6502Colors.Panel)
+                        .background(if (writeProtected) PocketTheme.colors.Silver else PocketTheme.colors.Panel)
                         .border(
                             1.dp,
-                            if (writeProtected) Pocket6502Colors.Silver else Pocket6502Colors.BorderMuted,
+                            if (writeProtected) PocketTheme.colors.Silver else PocketTheme.colors.BorderMuted,
                             RoundedCornerShape(4.dp)
                         )
                         .phosphorClickable(onClick = { onWriteProtect(!writeProtected) })
@@ -476,7 +477,7 @@ fun DriveStatusRow(
                 ) {
                     LockIcon(
                         locked = writeProtected,
-                        color = if (writeProtected) Pocket6502Colors.Background else Pocket6502Colors.PhosphorMuted,
+                        color = if (writeProtected) PocketTheme.colors.Background else PocketTheme.colors.PhosphorMuted,
                         size = 15.dp
                     )
                 }
@@ -484,11 +485,11 @@ fun DriveStatusRow(
             Spacer(modifier = Modifier.width(6.dp))
             Text(
                 text = "⏏",
-                color = Pocket6502Colors.ErrorDark,
+                color = PocketTheme.colors.ErrorDark,
                 fontSize = 18.sp,
                 modifier = Modifier
                     .clip(RoundedCornerShape(4.dp))
-                    .background(Pocket6502Colors.ErrorPanelBg)
+                    .background(PocketTheme.colors.ErrorPanelBg)
                     .phosphorClickable(onClick = onEject)
                     .padding(horizontal = 8.dp, vertical = 4.dp)
             )
@@ -664,7 +665,7 @@ fun FastScrollThumb(
                         .width(if (dragging) 24.dp else 20.dp)
                         .fillMaxHeight()
                         .background(
-                            if (dragging) Pocket6502Colors.Success else Pocket6502Colors.SuccessDim,
+                            if (dragging) PocketTheme.colors.Success else PocketTheme.colors.SuccessDim,
                             RoundedCornerShape(10.dp)
                         )
                 )
@@ -677,14 +678,14 @@ fun FastScrollThumb(
 fun LibraryButton(label: String, onClick: () -> Unit) {
     Text(
         text = label,
-        color = Pocket6502Colors.PhosphorBright,
+        color = PocketTheme.colors.PhosphorBright,
         fontSize = 11.sp,
         fontFamily = Pocket6502FontFamily,
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(4.dp))
-            .background(Pocket6502Colors.Panel)
-            .border(1.dp, Pocket6502Colors.PhosphorDim, RoundedCornerShape(4.dp))
+            .background(PocketTheme.colors.Panel)
+            .border(1.dp, PocketTheme.colors.PhosphorDim, RoundedCornerShape(4.dp))
             .phosphorClickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp)
     )

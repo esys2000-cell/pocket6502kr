@@ -24,17 +24,41 @@ import androidx.compose.ui.graphics.PointMode
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.ui.theme.PocketTheme
 
-/** The colours of a [Pocket6502Slider]; the disabled ones are used when it's off. */
+/**
+ * The colours of a [Pocket6502Slider]; the disabled ones are used when it's
+ * off, the ticks are the step dots on either side of the thumb.
+ * [Pocket6502SliderDefaults.colors] gives the theme's.
+ */
 data class Pocket6502SliderColors(
-    val thumb: Color = Pocket6502Colors.PhosphorBright,
-    val activeTrack: Color = Pocket6502Colors.Phosphor,
-    val inactiveTrack: Color = Pocket6502Colors.Divider,
-    val disabledThumb: Color = Pocket6502Colors.PhosphorMuted,
-    val disabledActiveTrack: Color = Pocket6502Colors.PhosphorMuted,
-    val disabledInactiveTrack: Color = Pocket6502Colors.Divider
+    val thumb: Color,
+    val activeTrack: Color,
+    val inactiveTrack: Color,
+    val disabledThumb: Color,
+    val disabledActiveTrack: Color,
+    val disabledInactiveTrack: Color,
+    val activeTick: Color,
+    val inactiveTick: Color
 )
+
+object Pocket6502SliderDefaults {
+    /** The theme's slider colours; Material3 1.1's steps are onPrimary / onSurfaceVariant at 38%. */
+    @Composable
+    fun colors(
+        thumb: Color = PocketTheme.colors.PhosphorBright,
+        activeTrack: Color = PocketTheme.colors.Phosphor,
+        inactiveTrack: Color = PocketTheme.colors.Divider,
+        disabledThumb: Color = PocketTheme.colors.PhosphorMuted,
+        disabledActiveTrack: Color = PocketTheme.colors.PhosphorMuted,
+        disabledInactiveTrack: Color = PocketTheme.colors.Divider,
+        activeTick: Color = PocketTheme.colors.Background.copy(alpha = 0.38f),
+        inactiveTick: Color = PocketTheme.colors.PhosphorMuted.copy(alpha = 0.38f)
+    ) = Pocket6502SliderColors(
+        thumb, activeTrack, inactiveTrack, disabledThumb, disabledActiveTrack, disabledInactiveTrack,
+        activeTick, inactiveTick
+    )
+}
 
 /**
  * Material3's slider drawn as it was in Material3 1.1: a round thumb and a
@@ -56,7 +80,7 @@ fun Pocket6502Slider(
     steps: Int = 0,
     enabled: Boolean = true,
     onValueChangeFinished: (() -> Unit)? = null,
-    colors: Pocket6502SliderColors = Pocket6502SliderColors()
+    colors: Pocket6502SliderColors = Pocket6502SliderDefaults.colors()
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     Slider(
@@ -100,8 +124,8 @@ private fun ThinTrack(state: SliderState, colors: Pocket6502SliderColors, enable
         drawLine(active, at(0f), at(fraction), stroke, StrokeCap.Round)
         if (ticks.isNotEmpty()) {
             val (past, filled) = ticks.partition { it > fraction }
-            drawPoints(filled.map(::at), PointMode.Points, TICK_ON_ACTIVE, TICK_SIZE.toPx(), StrokeCap.Round)
-            drawPoints(past.map(::at), PointMode.Points, TICK_ON_INACTIVE, TICK_SIZE.toPx(), StrokeCap.Round)
+            drawPoints(filled.map(::at), PointMode.Points, colors.activeTick, TICK_SIZE.toPx(), StrokeCap.Round)
+            drawPoints(past.map(::at), PointMode.Points, colors.inactiveTick, TICK_SIZE.toPx(), StrokeCap.Round)
         }
     }
 }
@@ -116,11 +140,9 @@ internal fun fractionOf(value: Float, range: ClosedFloatingPointRange<Float>): F
 internal fun tickFractions(steps: Int): List<Float> =
     if (steps <= 0) emptyList() else List(steps + 2) { it.toFloat() / (steps + 1) }
 
-// Material3 1.1's sizes (SliderTokens) and step colours (onPrimary / onSurfaceVariant at 38%).
+// Material3 1.1's sizes (SliderTokens).
 private val THUMB_SIZE = 20.dp
 private val THUMB_RIPPLE_RADIUS = 20.dp
 private val THUMB_ELEVATION = 1.dp
 private val TRACK_HEIGHT = 4.dp
 private val TICK_SIZE = 2.dp
-private val TICK_ON_ACTIVE = Pocket6502Colors.Background.copy(alpha = 0.38f)
-private val TICK_ON_INACTIVE = Pocket6502Colors.PhosphorMuted.copy(alpha = 0.38f)

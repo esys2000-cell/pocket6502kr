@@ -34,10 +34,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pocket6502.input.TouchpadFeel
 import com.pocket6502.ui.components.Pocket6502Slider
-import com.pocket6502.ui.components.Pocket6502SliderColors
+import com.pocket6502.ui.components.Pocket6502SliderDefaults
 import com.pocket6502.ui.components.blockTouchesBehind
 import com.pocket6502.ui.theme.Pocket6502FontFamily
-import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.ui.theme.PocketTheme
 import com.pocket6502.input.KeyActionRegistry
 import kotlin.math.roundToInt
 
@@ -158,20 +158,20 @@ private fun SettingsPanelHeader(title: String, onDone: () -> Unit) {
     ) {
         Text(
             title,
-            color = Pocket6502Colors.Phosphor,
+            color = PocketTheme.colors.Phosphor,
             fontFamily = Pocket6502FontFamily,
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold
         )
         Text(
             "DONE",
-            color = Pocket6502Colors.Phosphor,
+            color = PocketTheme.colors.Phosphor,
             fontFamily = Pocket6502FontFamily,
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
             modifier = Modifier
-                .background(Pocket6502Colors.DarkPanel, RoundedCornerShape(4.dp))
-                .border(1.dp, Pocket6502Colors.Phosphor, RoundedCornerShape(4.dp))
+                .background(PocketTheme.colors.DarkPanel, RoundedCornerShape(4.dp))
+                .border(1.dp, PocketTheme.colors.Phosphor, RoundedCornerShape(4.dp))
                 .clickable { onDone() }
                 .padding(horizontal = 12.dp, vertical = 6.dp)
         )
@@ -191,7 +191,7 @@ private fun TuningSlider(
 ) {
     Text(
         title,
-        color = Pocket6502Colors.Amber,
+        color = PocketTheme.colors.Amber,
         fontFamily = Pocket6502FontFamily,
         fontSize = 10.sp
     )
@@ -201,10 +201,10 @@ private fun TuningSlider(
             onValueChange = onChange,
             valueRange = range,
             steps = steps,
-            colors = Pocket6502SliderColors(
-                thumb = Pocket6502Colors.Phosphor,
-                activeTrack = Pocket6502Colors.Phosphor,
-                inactiveTrack = Pocket6502Colors.EditorBorder
+            colors = Pocket6502SliderDefaults.colors(
+                thumb = PocketTheme.colors.Phosphor,
+                activeTrack = PocketTheme.colors.Phosphor,
+                inactiveTrack = PocketTheme.colors.EditorBorder
             ),
             modifier = Modifier.weight(1f)
         )
@@ -254,20 +254,20 @@ internal fun DpadSettingsPanel(
         if (centreKey == null) {
             Text(
                 "NO KEY IN THE MIDDLE.\nDRAG A KEY ONTO THE D-PAD'S CENTRE FIRST, THEN COME BACK HERE.",
-                color = Pocket6502Colors.Amber,
+                color = PocketTheme.colors.Amber,
                 fontFamily = Pocket6502FontFamily,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier
                     .fillMaxWidth()
                     .alpha(warningAlpha.value)
-                    .border(2.dp, Pocket6502Colors.Amber, RoundedCornerShape(4.dp))
+                    .border(2.dp, PocketTheme.colors.Amber, RoundedCornerShape(4.dp))
                     .padding(8.dp)
             )
         } else {
             Text(
                 "CENTRE KEY: ${KeyActionRegistry.displayLabel(centreKey)}",
-                color = Pocket6502Colors.Amber,
+                color = PocketTheme.colors.Amber,
                 fontFamily = Pocket6502FontFamily,
                 fontSize = 10.sp
             )
@@ -342,17 +342,17 @@ private fun DpadSettingSwitch(
                 checked -> "ON"
                 else -> "OFF"
             },
-            color = if (enabled && checked) Color.Black else if (enabled) Pocket6502Colors.Phosphor else Color.Gray,
+            color = if (enabled && checked) Color.Black else if (enabled) PocketTheme.colors.Phosphor else Color.Gray,
             fontFamily = Pocket6502FontFamily,
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
             modifier = Modifier
                 .padding(start = 8.dp)
                 .background(
-                    if (enabled && checked) Pocket6502Colors.Phosphor else Pocket6502Colors.DarkPanel,
+                    if (enabled && checked) PocketTheme.colors.Phosphor else PocketTheme.colors.DarkPanel,
                     RoundedCornerShape(4.dp)
                 )
-                .border(1.dp, if (enabled) Pocket6502Colors.Phosphor else Color.Gray, RoundedCornerShape(4.dp))
+                .border(1.dp, if (enabled) PocketTheme.colors.Phosphor else Color.Gray, RoundedCornerShape(4.dp))
                 .padding(horizontal = 10.dp, vertical = 4.dp)
         )
     }

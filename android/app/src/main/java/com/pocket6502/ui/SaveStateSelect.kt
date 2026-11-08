@@ -34,7 +34,7 @@ import com.pocket6502.disk.SaveStatePicks.Rule
 import com.pocket6502.ui.components.CommandMenuItem
 import com.pocket6502.ui.components.CommandMenuSectionHeader
 import com.pocket6502.ui.components.ConfirmDialog
-import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.ui.theme.PocketTheme
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 
 /**
@@ -54,8 +54,8 @@ internal fun SaveStatePickMenu(
         onDismissRequest = onDismiss,
         modifier = Modifier
             .heightIn(max = maxHeight)
-            .background(Pocket6502Colors.Panel)
-            .border(1.dp, Pocket6502Colors.Divider)
+            .background(PocketTheme.colors.Panel)
+            .border(1.dp, PocketTheme.colors.Divider)
     ) {
         // One game's saves: FIND them first (the list's search), then ALL.
         CommandMenuSectionHeader("SAVED MORE THAN")
@@ -87,7 +87,7 @@ internal fun DeleteStatesDialog(
                 if (includesSession) {
                     Text(
                         "Including AUTOSAVE SESSION: there'll be nothing to CONTINUE.",
-                        color = Pocket6502Colors.Amber,
+                        color = PocketTheme.colors.Amber,
                         fontFamily = Pocket6502FontFamily,
                         fontSize = 11.sp
                     )
@@ -95,14 +95,14 @@ internal fun DeleteStatesDialog(
                 byGame.forEach { (game, count) ->
                     Text(
                         "$count × $game",
-                        color = Pocket6502Colors.PhosphorBright,
+                        color = PocketTheme.colors.PhosphorBright,
                         fontFamily = Pocket6502FontFamily,
                         fontSize = 11.sp
                     )
                 }
                 Text(
                     "This can't be undone.",
-                    color = Pocket6502Colors.PhosphorDim,
+                    color = PocketTheme.colors.PhosphorDim,
                     fontFamily = Pocket6502FontFamily,
                     fontSize = 10.sp
                 )
@@ -121,14 +121,14 @@ internal fun SelectTick(ticked: Boolean, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .size(22.dp)
-            .background(if (ticked) Pocket6502Colors.Phosphor else Pocket6502Colors.DarkSurface, shape)
-            .border(1.5.dp, Pocket6502Colors.Phosphor, shape),
+            .background(if (ticked) PocketTheme.colors.Phosphor else PocketTheme.colors.DarkSurface, shape)
+            .border(1.5.dp, PocketTheme.colors.Phosphor, shape),
         contentAlignment = Alignment.Center
     ) {
         if (ticked) {
             Text(
                 "✓",
-                color = Pocket6502Colors.Background,
+                color = PocketTheme.colors.Background,
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp
             )

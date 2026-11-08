@@ -47,7 +47,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.ui.theme.PocketTheme
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 
 /**
@@ -86,11 +86,11 @@ fun KeyLabelDialog(
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(
-            color = Pocket6502Colors.Panel,
+            color = PocketTheme.colors.Panel,
             shape = RoundedCornerShape(8.dp),
             modifier = Modifier
                 .width(380.dp)
-                .border(1.dp, Pocket6502Colors.Divider, RoundedCornerShape(8.dp))
+                .border(1.dp, PocketTheme.colors.Divider, RoundedCornerShape(8.dp))
         ) {
             Column(
                 modifier = Modifier
@@ -99,7 +99,7 @@ fun KeyLabelDialog(
             ) {
                 Text(
                     text = "KEY LABEL",
-                    color = Pocket6502Colors.PhosphorBright,
+                    color = PocketTheme.colors.PhosphorBright,
                     fontFamily = Pocket6502FontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp
@@ -107,7 +107,7 @@ fun KeyLabelDialog(
                 Spacer(Modifier.height(6.dp))
                 Text(
                     text = "THIS KEY SENDS:  $action",
-                    color = Pocket6502Colors.PhosphorMuted,
+                    color = PocketTheme.colors.PhosphorMuted,
                     fontFamily = Pocket6502FontFamily,
                     fontSize = 10.sp
                 )
@@ -137,7 +137,7 @@ fun KeyLabelDialog(
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
                             text = "PREVIEW",
-                            color = Pocket6502Colors.PhosphorMuted,
+                            color = PocketTheme.colors.PhosphorMuted,
                             fontFamily = Pocket6502FontFamily,
                             fontSize = 9.sp
                         )
@@ -146,12 +146,12 @@ fun KeyLabelDialog(
                             modifier = Modifier
                                 .size(previewWidth, previewHeight)
                                 .padding(3.dp)
-                                .background(Pocket6502Colors.Panel, RoundedCornerShape(7.dp))
-                                .border(1.dp, Pocket6502Colors.PhosphorDim, RoundedCornerShape(7.dp))
+                                .background(PocketTheme.colors.Panel, RoundedCornerShape(7.dp))
+                                .border(1.dp, PocketTheme.colors.PhosphorDim, RoundedCornerShape(7.dp))
                         ) {
                             KeyLabel(
                                 text = shownLabel,
-                                color = Pocket6502Colors.Phosphor.copy(alpha = 0.82f),
+                                color = PocketTheme.colors.Phosphor.copy(alpha = 0.82f),
                                 onFit = { fit = it }
                             )
                         }
@@ -168,7 +168,7 @@ fun KeyLabelDialog(
                     Spacer(Modifier.height(8.dp))
                     Text(
                         text = "⚠ $warning",
-                        color = Pocket6502Colors.Amber,
+                        color = PocketTheme.colors.Amber,
                         fontFamily = Pocket6502FontFamily,
                         fontSize = 9.sp
                     )
@@ -228,7 +228,7 @@ private fun LabelLineField(
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = caption,
-            color = Pocket6502Colors.PhosphorMuted,
+            color = PocketTheme.colors.PhosphorMuted,
             fontFamily = Pocket6502FontFamily,
             fontSize = 9.sp,
             modifier = Modifier.width(48.dp)
@@ -238,18 +238,18 @@ private fun LabelLineField(
             onValueChange = { typed -> onValueChange(limitTypedLine(typed)) },
             singleLine = true,
             textStyle = TextStyle(
-                color = Pocket6502Colors.PhosphorBright,
+                color = PocketTheme.colors.PhosphorBright,
                 fontFamily = Pocket6502FontFamily,
                 fontSize = 12.sp
             ),
-            cursorBrush = SolidColor(Pocket6502Colors.Phosphor),
+            cursorBrush = SolidColor(PocketTheme.colors.Phosphor),
             keyboardOptions = KeyboardOptions(imeAction = imeAction),
             keyboardActions = KeyboardActions(onNext = { onIme() }, onDone = { onIme() }),
             modifier = modifier
                 .weight(1f)
                 .onFocusChanged { if (it.isFocused) onFocused() }
-                .border(1.dp, Pocket6502Colors.PhosphorDim, RoundedCornerShape(4.dp))
-                .background(Pocket6502Colors.EditorBg, RoundedCornerShape(4.dp))
+                .border(1.dp, PocketTheme.colors.PhosphorDim, RoundedCornerShape(4.dp))
+                .background(PocketTheme.colors.EditorBg, RoundedCornerShape(4.dp))
                 .padding(horizontal = 10.dp, vertical = 8.dp)
         )
     }

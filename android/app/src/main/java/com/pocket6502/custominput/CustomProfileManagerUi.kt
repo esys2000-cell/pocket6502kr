@@ -35,7 +35,7 @@ import com.pocket6502.core.KeyboardCatalog
 import com.pocket6502.input.KeyboardLayout
 import com.pocket6502.ui.components.FindBar
 import com.pocket6502.ui.components.rememberUniqueKeys
-import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.ui.theme.PocketTheme
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
 
@@ -93,7 +93,7 @@ fun CustomProfileManager(
     val selectedProfile = profiles.firstOrNull { it.id == selectedProfileId }
 
     Surface(
-        color = Pocket6502Colors.Background,
+        color = PocketTheme.colors.Background,
         modifier = Modifier.fillMaxSize()
     ) {
         Column(
@@ -109,7 +109,7 @@ fun CustomProfileManager(
             ) {
                 Text(
                     text = "<  PROFILES",
-                    color = Pocket6502Colors.PhosphorBright,
+                    color = PocketTheme.colors.PhosphorBright,
                     fontFamily = Pocket6502FontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp,
@@ -128,7 +128,7 @@ fun CustomProfileManager(
                 ) {
                     Text(
                         text = "$ownCount MINE · $builtInCount BUILT-IN",
-                        color = Pocket6502Colors.PhosphorMuted,
+                        color = PocketTheme.colors.PhosphorMuted,
                         fontFamily = Pocket6502FontFamily,
                         fontSize = 10.sp,
                         maxLines = 1,
@@ -153,7 +153,7 @@ fun CustomProfileManager(
                 } else {
                     "${manager.family.tabLabel} PROFILES · SWITCH MODEL IN SYS > MODEL TO USE THEM"
                 },
-                color = Pocket6502Colors.PhosphorMuted,
+                color = PocketTheme.colors.PhosphorMuted,
                 fontFamily = Pocket6502FontFamily,
                 fontSize = 9.sp
             )
@@ -162,13 +162,13 @@ fun CustomProfileManager(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .border(1.dp, Pocket6502Colors.Divider, RoundedCornerShape(5.dp))
-                    .background(Pocket6502Colors.Panel)
+                    .border(1.dp, PocketTheme.colors.Divider, RoundedCornerShape(5.dp))
+                    .background(PocketTheme.colors.Panel)
             ) {
                 if (loading) {
                     Text(
                         text = "LOADING ${manager.family.tabLabel} PROFILES",
-                        color = Pocket6502Colors.PhosphorMuted,
+                        color = PocketTheme.colors.PhosphorMuted,
                         fontFamily = Pocket6502FontFamily,
                         fontSize = 12.sp,
                         modifier = Modifier.align(Alignment.Center)
@@ -180,7 +180,7 @@ fun CustomProfileManager(
                         } else {
                             "NO MATCHING PROFILES"
                         },
-                        color = Pocket6502Colors.PhosphorMuted,
+                        color = PocketTheme.colors.PhosphorMuted,
                         fontFamily = Pocket6502FontFamily,
                         fontSize = 12.sp,
                         modifier = Modifier.align(Alignment.Center)
@@ -304,11 +304,11 @@ private fun ProfileFamilyTab(
             .fillMaxHeight()
             .clip(RoundedCornerShape(5.dp))
             .background(
-                if (selected) Pocket6502Colors.ActiveFill else Pocket6502Colors.PanelRaised
+                if (selected) PocketTheme.colors.ActiveFill else PocketTheme.colors.PanelRaised
             )
             .border(
                 1.dp,
-                if (selected) Pocket6502Colors.Phosphor else Pocket6502Colors.Divider,
+                if (selected) PocketTheme.colors.Phosphor else PocketTheme.colors.Divider,
                 RoundedCornerShape(5.dp)
             )
             .then(if (enabled) Modifier.phosphorClickable(onClick = onClick) else Modifier),
@@ -317,9 +317,9 @@ private fun ProfileFamilyTab(
         Text(
             text = label,
             color = when {
-                !enabled -> Pocket6502Colors.PhosphorMuted
-                selected -> Pocket6502Colors.PhosphorBright
-                else -> Pocket6502Colors.Phosphor
+                !enabled -> PocketTheme.colors.PhosphorMuted
+                selected -> PocketTheme.colors.PhosphorBright
+                else -> PocketTheme.colors.Phosphor
             },
             fontFamily = Pocket6502FontFamily,
             fontWeight = FontWeight.Bold,
@@ -339,10 +339,10 @@ fun ProfileManagerAction(
         modifier = modifier
             .fillMaxHeight()
             .clip(RoundedCornerShape(5.dp))
-            .background(Pocket6502Colors.PanelRaised)
+            .background(PocketTheme.colors.PanelRaised)
             .border(
                 1.dp,
-                if (enabled) Pocket6502Colors.PhosphorDim else Pocket6502Colors.Divider,
+                if (enabled) PocketTheme.colors.PhosphorDim else PocketTheme.colors.Divider,
                 RoundedCornerShape(5.dp)
             )
             .then(if (enabled) Modifier.phosphorClickable(onClick = onClick) else Modifier),
@@ -350,7 +350,7 @@ fun ProfileManagerAction(
     ) {
         Text(
             text = label,
-            color = if (enabled) Pocket6502Colors.Phosphor else Pocket6502Colors.PhosphorMuted,
+            color = if (enabled) PocketTheme.colors.Phosphor else PocketTheme.colors.PhosphorMuted,
             fontFamily = Pocket6502FontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 9.sp,
@@ -386,16 +386,16 @@ fun ProfileNameDialog(
     }
     Dialog(onDismissRequest = onDismiss) {
         Surface(
-            color = Pocket6502Colors.Panel,
+            color = PocketTheme.colors.Panel,
             shape = RoundedCornerShape(8.dp),
             modifier = Modifier
                 .width(if (existingProfileName != null) 500.dp else 360.dp)
-                .border(1.dp, Pocket6502Colors.Divider, RoundedCornerShape(8.dp))
+                .border(1.dp, PocketTheme.colors.Divider, RoundedCornerShape(8.dp))
         ) {
             Column(modifier = Modifier.padding(18.dp)) {
                 Text(
                     text = title,
-                    color = Pocket6502Colors.PhosphorBright,
+                    color = PocketTheme.colors.PhosphorBright,
                     fontFamily = Pocket6502FontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp
@@ -403,7 +403,7 @@ fun ProfileNameDialog(
                 Spacer(Modifier.height(10.dp))
                 Text(
                     text = if (familyEditable) "PROFILE FAMILY" else "PROFILE FAMILY · FIXED",
-                    color = Pocket6502Colors.PhosphorMuted,
+                    color = PocketTheme.colors.PhosphorMuted,
                     fontFamily = Pocket6502FontFamily,
                     fontSize = 9.sp
                 )
@@ -421,7 +421,7 @@ fun ProfileNameDialog(
                 } else {
                     Text(
                         text = family.tabLabel,
-                        color = Pocket6502Colors.PhosphorBright,
+                        color = PocketTheme.colors.PhosphorBright,
                         fontFamily = Pocket6502FontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 11.sp,
@@ -429,17 +429,17 @@ fun ProfileNameDialog(
                             .fillMaxWidth()
                             .border(
                                 1.dp,
-                                Pocket6502Colors.Divider,
+                                PocketTheme.colors.Divider,
                                 RoundedCornerShape(4.dp)
                             )
-                            .background(Pocket6502Colors.PanelRaised)
+                            .background(PocketTheme.colors.PanelRaised)
                             .padding(horizontal = 10.dp, vertical = 8.dp)
                     )
                 }
                 Spacer(Modifier.height(5.dp))
                 Text(
                     text = keyboards.worksWith(family),
-                    color = Pocket6502Colors.PhosphorMuted,
+                    color = PocketTheme.colors.PhosphorMuted,
                     fontFamily = Pocket6502FontFamily,
                     fontSize = 9.sp
                 )
@@ -452,17 +452,17 @@ fun ProfileNameDialog(
                     singleLine = true,
                     enabled = !busy,
                     textStyle = TextStyle(
-                        color = Pocket6502Colors.PhosphorBright,
+                        color = PocketTheme.colors.PhosphorBright,
                         fontFamily = Pocket6502FontFamily,
                         fontSize = 12.sp
                     ),
-                    cursorBrush = SolidColor(Pocket6502Colors.Phosphor),
+                    cursorBrush = SolidColor(PocketTheme.colors.Phosphor),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { onConfirm() }),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .border(1.dp, Pocket6502Colors.PhosphorDim, RoundedCornerShape(4.dp))
-                        .background(Pocket6502Colors.EditorBg, RoundedCornerShape(4.dp))
+                        .border(1.dp, PocketTheme.colors.PhosphorDim, RoundedCornerShape(4.dp))
+                        .background(PocketTheme.colors.EditorBg, RoundedCornerShape(4.dp))
                         .padding(horizontal = 10.dp, vertical = 9.dp)
                         .focusRequester(focusRequester)
                 )
@@ -470,7 +470,7 @@ fun ProfileNameDialog(
                     Spacer(Modifier.height(8.dp))
                     Text(
                         text = error,
-                        color = Pocket6502Colors.Error,
+                        color = PocketTheme.colors.Error,
                         fontFamily = Pocket6502FontFamily,
                         fontSize = 10.sp
                     )
@@ -512,25 +512,25 @@ fun ConfirmProfileDeleteDialog(
 ) {
     Dialog(onDismissRequest = onDismiss) {
         Surface(
-            color = Pocket6502Colors.Panel,
+            color = PocketTheme.colors.Panel,
             shape = RoundedCornerShape(8.dp),
             modifier = Modifier.border(
                 1.dp,
-                Pocket6502Colors.Divider,
+                PocketTheme.colors.Divider,
                 RoundedCornerShape(8.dp)
             )
         ) {
             Column(modifier = Modifier.padding(18.dp)) {
                 Text(
                     text = "DELETE PROFILE?",
-                    color = Pocket6502Colors.Error,
+                    color = PocketTheme.colors.Error,
                     fontFamily = Pocket6502FontFamily,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
                     text = profileName,
-                    color = Pocket6502Colors.PhosphorBright,
+                    color = PocketTheme.colors.PhosphorBright,
                     fontFamily = Pocket6502FontFamily
                 )
                 if (inUse) {
@@ -538,7 +538,7 @@ fun ConfirmProfileDeleteDialog(
                     Text(
                         text = "This is your selected profile. Custom controls will be " +
                             "turned off until you choose another profile.",
-                        color = Pocket6502Colors.PhosphorBright,
+                        color = PocketTheme.colors.PhosphorBright,
                         fontFamily = Pocket6502FontFamily
                     )
                 }
@@ -574,8 +574,8 @@ private fun ProfileRow(
             .height(44.dp)
             .background(
                 when {
-                    selected -> Pocket6502Colors.ActiveFill
-                    active -> Pocket6502Colors.Phosphor.copy(alpha = 0.08f)
+                    selected -> PocketTheme.colors.ActiveFill
+                    active -> PocketTheme.colors.Phosphor.copy(alpha = 0.08f)
                     else -> Color.Transparent
                 }
             )
@@ -586,9 +586,9 @@ private fun ProfileRow(
         Text(
             text = profile.name,
             color = if (active || selected) {
-                Pocket6502Colors.PhosphorBright
+                PocketTheme.colors.PhosphorBright
             } else {
-                Pocket6502Colors.Phosphor
+                PocketTheme.colors.Phosphor
             },
             fontFamily = Pocket6502FontFamily,
             fontWeight = FontWeight.Bold,
@@ -601,7 +601,7 @@ private fun ProfileRow(
             Spacer(Modifier.width(10.dp))
             Text(
                 text = "BUILT-IN",
-                color = Pocket6502Colors.Phosphor,
+                color = PocketTheme.colors.Phosphor,
                 fontFamily = Pocket6502FontFamily,
                 fontSize = 10.sp
             )
@@ -610,7 +610,7 @@ private fun ProfileRow(
             Spacer(Modifier.width(10.dp))
             Text(
                 text = "ACTIVE",
-                color = Pocket6502Colors.Phosphor,
+                color = PocketTheme.colors.Phosphor,
                 fontFamily = Pocket6502FontFamily,
                 fontSize = 10.sp
             )
@@ -619,7 +619,7 @@ private fun ProfileRow(
             Spacer(Modifier.width(10.dp))
             Text(
                 text = "SELECTED",
-                color = Pocket6502Colors.Amber,
+                color = PocketTheme.colors.Amber,
                 fontFamily = Pocket6502FontFamily,
                 fontSize = 10.sp
             )
@@ -629,7 +629,7 @@ private fun ProfileRow(
         Modifier
             .fillMaxWidth()
             .height(1.dp)
-            .background(Pocket6502Colors.Divider)
+            .background(PocketTheme.colors.Divider)
     )
 }
 
@@ -637,13 +637,13 @@ private fun ProfileRow(
 private fun ProfileSectionHeader(label: String) {
     Text(
         text = label,
-        color = Pocket6502Colors.PhosphorMuted,
+        color = PocketTheme.colors.PhosphorMuted,
         fontFamily = Pocket6502FontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 9.sp,
         modifier = Modifier
             .fillMaxWidth()
-            .background(Pocket6502Colors.PanelRaised)
+            .background(PocketTheme.colors.PanelRaised)
             .padding(horizontal = 14.dp, vertical = 6.dp)
     )
 }
@@ -657,16 +657,16 @@ fun CopyBuiltInDialog(
 ) {
     Dialog(onDismissRequest = onDismiss) {
         Surface(
-            color = Pocket6502Colors.Panel,
+            color = PocketTheme.colors.Panel,
             shape = RoundedCornerShape(8.dp),
             modifier = Modifier
                 .width(400.dp)
-                .border(1.dp, Pocket6502Colors.Divider, RoundedCornerShape(8.dp))
+                .border(1.dp, PocketTheme.colors.Divider, RoundedCornerShape(8.dp))
         ) {
             Column(modifier = Modifier.padding(18.dp)) {
                 Text(
                     text = "BUILT-IN PROFILE",
-                    color = Pocket6502Colors.PhosphorBright,
+                    color = PocketTheme.colors.PhosphorBright,
                     fontFamily = Pocket6502FontFamily,
                     fontWeight = FontWeight.Bold
                 )
@@ -675,7 +675,7 @@ fun CopyBuiltInDialog(
                     text = "\"$profileName\" comes with Pocket6502 and can't be changed. " +
                         "Make your own copy to edit? The built-in one stays as it is " +
                         "and keeps getting updates.",
-                    color = Pocket6502Colors.PhosphorBright,
+                    color = PocketTheme.colors.PhosphorBright,
                     fontFamily = Pocket6502FontFamily,
                     fontSize = 11.sp
                 )
@@ -700,25 +700,25 @@ fun CopyBuiltInDialog(
 fun ProfileErrorDialog(message: String, onDismiss: () -> Unit) {
     Dialog(onDismissRequest = onDismiss) {
         Surface(
-            color = Pocket6502Colors.Panel,
+            color = PocketTheme.colors.Panel,
             shape = RoundedCornerShape(8.dp),
             modifier = Modifier.border(
                 1.dp,
-                Pocket6502Colors.Error,
+                PocketTheme.colors.Error,
                 RoundedCornerShape(8.dp)
             )
         ) {
             Column(modifier = Modifier.padding(18.dp)) {
                 Text(
                     text = "CUSTOM PROFILE ERROR",
-                    color = Pocket6502Colors.Error,
+                    color = PocketTheme.colors.Error,
                     fontFamily = Pocket6502FontFamily,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
                     text = message,
-                    color = Pocket6502Colors.PhosphorBright,
+                    color = PocketTheme.colors.PhosphorBright,
                     fontFamily = Pocket6502FontFamily,
                     fontSize = 11.sp
                 )

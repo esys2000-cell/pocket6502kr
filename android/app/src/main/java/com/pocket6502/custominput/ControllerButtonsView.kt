@@ -62,7 +62,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pocket6502.input.KeyActionRegistry
 import com.pocket6502.ui.components.blockTouchesBehind
-import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.ui.theme.PocketTheme
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
 import com.pocket6502.hints.HintTarget
@@ -104,7 +104,7 @@ internal fun ControllerButtonStrip(
     // stick click and SELECT / START.
     Column(
         modifier = modifier
-            .background(Pocket6502Colors.EditorBg)
+            .background(PocketTheme.colors.EditorBg)
             .padding(horizontal = 6.dp, vertical = 6.dp)
             .alpha(if (usingDefault) 0.55f else 1f),
         verticalArrangement = Arrangement.spacedBy(5.dp)
@@ -258,10 +258,10 @@ private fun ButtonSlot(
             callbacks.onSlotPositioned(slot, it.boundsInRoot())
         }
         .clip(shape)
-        .background(if (flash == slot) Pocket6502Colors.ActiveFill else Pocket6502Colors.PanelRaised)
+        .background(if (flash == slot) PocketTheme.colors.ActiveFill else PocketTheme.colors.PanelRaised)
         .border(
             if (isSelected) 2.dp else 1.dp,
-            if (isSelected) Pocket6502Colors.Phosphor else Pocket6502Colors.PhosphorDim,
+            if (isSelected) PocketTheme.colors.Phosphor else PocketTheme.colors.PhosphorDim,
             shape
         )
         .slotGestures(slot, callbacks, { origin }, touchSlop, canDrag = slot.button?.let { it in map.buttons } == true)
@@ -272,8 +272,8 @@ private fun ButtonSlot(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            SlotText(slot.label, Pocket6502Colors.Amber, 8)
-            SlotText(value, Pocket6502Colors.PhosphorBright, 9)
+            SlotText(slot.label, PocketTheme.colors.Amber, 8)
+            SlotText(value, PocketTheme.colors.PhosphorBright, 9)
         }
         return
     }
@@ -281,9 +281,9 @@ private fun ButtonSlot(
         modifier = body.padding(horizontal = if (look == SlotLook.TRIGGER) 8.dp else 7.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        SlotText(slot.label, Pocket6502Colors.Amber, 8)
+        SlotText(slot.label, PocketTheme.colors.Amber, 8)
         Spacer(Modifier.width(4.dp))
-        SlotText(value, Pocket6502Colors.PhosphorBright, 10, Modifier.weight(1f), TextAlign.End)
+        SlotText(value, PocketTheme.colors.PhosphorBright, 10, Modifier.weight(1f), TextAlign.End)
     }
 }
 
@@ -325,8 +325,8 @@ private fun ColumnScope.DirectionalSlot(
     val which = checkNotNull(slot.directional)
     val setting = map[which]
     val look = DirectionalLook(
-        fill = if (flash == slot) Pocket6502Colors.ActiveFill else Pocket6502Colors.PanelRaised,
-        outline = if (selected == slot) Pocket6502Colors.Phosphor else Pocket6502Colors.PhosphorDim,
+        fill = if (flash == slot) PocketTheme.colors.ActiveFill else PocketTheme.colors.PanelRaised,
+        outline = if (selected == slot) PocketTheme.colors.Phosphor else PocketTheme.colors.PhosphorDim,
         outlineWidth = if (selected == slot) 2.dp else 1.dp
     )
     val keys = setting.mode == PadDirectionalMode.KEYS
@@ -349,9 +349,9 @@ private fun ColumnScope.DirectionalSlot(
                 .slotGestures(slot, callbacks, { origin }, touchSlop, canDrag),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            SlotText(slot.label, Pocket6502Colors.Amber, 8)
+            SlotText(slot.label, PocketTheme.colors.Amber, 8)
             Spacer(Modifier.width(4.dp))
-            SlotText(ControllerMapEdit.slotText(map, slot), Pocket6502Colors.PhosphorBright, 9, Modifier.weight(1f), TextAlign.End)
+            SlotText(ControllerMapEdit.slotText(map, slot), PocketTheme.colors.PhosphorBright, 9, Modifier.weight(1f), TextAlign.End)
             Spacer(Modifier.width(4.dp))
             // The same ⚙ as the touch editor's D-pad: its settings.
             Icon(
@@ -361,8 +361,8 @@ private fun ColumnScope.DirectionalSlot(
                 modifier = Modifier
                     .size(22.dp)
                     .hintTarget(HintTarget.EDITOR_CONTROLLER_GEAR, enabled = cross)
-                    .background(Pocket6502Colors.ButtonActive, CircleShape)
-                    .border(1.dp, Pocket6502Colors.Phosphor, CircleShape)
+                    .background(PocketTheme.colors.ButtonActive, CircleShape)
+                    .border(1.dp, PocketTheme.colors.Phosphor, CircleShape)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -407,7 +407,7 @@ private fun ColumnScope.DirectionalSlot(
                             Modifier
                                 .fillMaxSize()
                                 .background(
-                                    if (flash == slot) Pocket6502Colors.ActiveFill else Color.Transparent,
+                                    if (flash == slot) PocketTheme.colors.ActiveFill else Color.Transparent,
                                     CircleShape
                                 )
                                 .border(look.outlineWidth, look.outline, CircleShape)
@@ -426,16 +426,17 @@ private class DirectionalLook(val fill: Color, val outline: Color, val outlineWi
 /** A stick that's the joystick or does nothing: its well and thumb cap. */
 @Composable
 private fun StickWell(mode: PadDirectionalMode, look: DirectionalLook) {
+    val colors = PocketTheme.colors
     Canvas(Modifier.fillMaxSize().alpha(if (mode == PadDirectionalMode.NONE) 0.5f else 1f)) {
         val well = size.minDimension * 0.48f
         val cap = well * 0.58f
         drawCircle(look.fill, well, center)
         drawCircle(look.outline, well, center, style = Stroke(look.outlineWidth.toPx()))
-        drawCircle(Pocket6502Colors.Panel, cap, center)
-        drawCircle(Pocket6502Colors.PhosphorDim, cap, center, style = Stroke(1.dp.toPx()))
+        drawCircle(colors.Panel, cap, center)
+        drawCircle(colors.PhosphorDim, cap, center, style = Stroke(1.dp.toPx()))
         // The cap's grip ring.
         drawCircle(
-            Pocket6502Colors.PhosphorDim.copy(alpha = 0.6f),
+            colors.PhosphorDim.copy(alpha = 0.6f),
             cap * 0.7f,
             center,
             style = Stroke(1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 2.dp.toPx())))
@@ -450,6 +451,7 @@ private fun StickWell(mode: PadDirectionalMode, look: DirectionalLook) {
  */
 @Composable
 private fun CrossFace(setting: PadDirectionalMap, look: DirectionalLook) {
+    val colors = PocketTheme.colors
     val keys = setting.mode == PadDirectionalMode.KEYS
     BoxWithConstraints(Modifier.fillMaxSize().alpha(if (setting.mode == PadDirectionalMode.NONE) 0.5f else 1f)) {
         val cell = minOf(maxWidth, maxHeight) / 3
@@ -479,22 +481,22 @@ private fun CrossFace(setting: PadDirectionalMap, look: DirectionalLook) {
                         val pad = a * 0.14f
                         val box = Size(a - pad * 2, a - pad * 2)
                         if (setting.keys[sector] != null) {
-                            drawRoundRect(Pocket6502Colors.ActiveFill, at + Offset(pad, pad), box, CornerRadius(a * 0.2f))
+                            drawRoundRect(colors.ActiveFill, at + Offset(pad, pad), box, CornerRadius(a * 0.2f))
                         }
                         drawRoundRect(
-                            Pocket6502Colors.PhosphorDim,
+                            colors.PhosphorDim,
                             at + Offset(pad, pad),
                             box,
                             CornerRadius(a * 0.2f),
                             Stroke(1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 2.dp.toPx())))
                         )
                     } else if (setting.keys[sector] != null) {
-                        drawRect(Pocket6502Colors.ActiveFill, at + Offset(inset, inset), Size(a - inset * 2, a - inset * 2))
+                        drawRect(colors.ActiveFill, at + Offset(inset, inset), Size(a - inset * 2, a - inset * 2))
                     }
                 }
             }
             // The middle: tap it for the settings.
-            drawCircle(Pocket6502Colors.PhosphorDim, a * 0.28f, center, style = Stroke(1.dp.toPx()))
+            drawCircle(colors.PhosphorDim, a * 0.28f, center, style = Stroke(1.dp.toPx()))
         }
         CROSS_DIRECTIONS.forEach { spot ->
             val sector = spot.sector
@@ -511,7 +513,7 @@ private fun CrossFace(setting: PadDirectionalMap, look: DirectionalLook) {
             ) {
                 SlotText(
                     text,
-                    if (action != null) Pocket6502Colors.PhosphorBright else Color.Gray,
+                    if (action != null) colors.PhosphorBright else Color.Gray,
                     if (action != null) 9 else 10
                 )
             }
@@ -566,13 +568,13 @@ internal fun DirectionalSettingsSection(
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 4.dp, bottom = 6.dp)
-            .border(1.dp, Pocket6502Colors.PhosphorDim, RoundedCornerShape(4.dp))
+            .border(1.dp, PocketTheme.colors.PhosphorDim, RoundedCornerShape(4.dp))
             .padding(6.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Text(
             "$label: WHAT IT DOES",
-            color = Pocket6502Colors.Amber,
+            color = PocketTheme.colors.Amber,
             fontFamily = Pocket6502FontFamily,
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold
@@ -599,12 +601,12 @@ internal fun DirectionalSettingsSection(
                     "TAP AN ARROW TO TAKE ITS KEY OFF."
             PadDirectionalMode.NONE -> "DOES NOTHING IN THE GAME."
         }
-        Text(help, color = Pocket6502Colors.PhosphorMuted, fontFamily = Pocket6502FontFamily, fontSize = 9.sp)
+        Text(help, color = PocketTheme.colors.PhosphorMuted, fontFamily = Pocket6502FontFamily, fontSize = 9.sp)
         if (setting.mode == PadDirectionalMode.JOYSTICK && connectedPads.size > 1) {
             // Two controllers: only one drives the Apple joystick (the others' sticks do nothing).
             Text(
                 "WHICH CONTROLLER",
-                color = Pocket6502Colors.Amber,
+                color = PocketTheme.colors.Amber,
                 fontFamily = Pocket6502FontFamily,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold

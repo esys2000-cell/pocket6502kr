@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pocket6502.hints.HintTarget
 import com.pocket6502.hints.hintTarget
-import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.ui.theme.PocketTheme
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
 import kotlinx.coroutines.Dispatchers
@@ -68,14 +68,14 @@ fun ProgramsOnDiskScreen(game: LibraryGame, library: GameLibrary, onDone: () -> 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Pocket6502Colors.Background)
+            .background(PocketTheme.colors.Background)
             // Taps on the empty parts don't reach the browser underneath; they
             // also end typing in a name box.
             .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) { focus.clearFocus() }
             .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
         Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Programs on this disk", color = Pocket6502Colors.PhosphorBright, fontFamily = Pocket6502FontFamily,
+            Text("Programs on this disk", color = PocketTheme.colors.PhosphorBright, fontFamily = Pocket6502FontFamily,
                 fontSize = 13.sp)
             // Two panes, like a file manager: the disk's files on the left, the
             // card's programs on the right. Each scrolls on its own.
@@ -146,10 +146,11 @@ private fun CardPane(
     onLink: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = PocketTheme.colors
     Column(
         modifier = modifier
             .drawBehind {
-                drawLine(Pocket6502Colors.Divider, Offset(0f, 0f), Offset(0f, size.height), strokeWidth = 1.dp.toPx())
+                drawLine(colors.Divider, Offset(0f, 0f), Offset(0f, size.height), strokeWidth = 1.dp.toPx())
             }
             .padding(start = 10.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -162,7 +163,7 @@ private fun CardPane(
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             if (editor.rows.isEmpty()) {
-                Text("No programs listed: the card shows as one title.", color = Pocket6502Colors.PhosphorMuted,
+                Text("No programs listed: the card shows as one title.", color = colors.PhosphorMuted,
                     fontFamily = Pocket6502FontFamily, fontSize = 11.sp)
             }
             // The file icons' hint points at the first that isn't ✓.
@@ -175,7 +176,7 @@ private fun CardPane(
             } ?: -1
             editor.rows.forEachIndexed { i, row ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("${i + 1}", color = Pocket6502Colors.PhosphorMuted, fontFamily = Pocket6502FontFamily,
+                    Text("${i + 1}", color = colors.PhosphorMuted, fontFamily = Pocket6502FontFamily,
                         fontSize = 11.sp, modifier = Modifier.width(20.dp))
                     // Its file for START A PROGRAM: only when the disk has files it could start.
                     if (showLinks) {
@@ -234,7 +235,7 @@ private fun LinkFileDialog(
                 DialogItem(
                     (if (picked) "● " else "○ ") + f.file,
                     sub = programs.typeLabel(f.type) + (if (many) " · ${f.disk}" else ""),
-                    color = if (picked) Pocket6502Colors.PhosphorBright else Pocket6502Colors.Phosphor
+                    color = if (picked) PocketTheme.colors.PhosphorBright else PocketTheme.colors.Phosphor
                 ) { onPick(f) }
                 }
             }
@@ -270,7 +271,7 @@ private fun DiskPane(
             else -> null
         }
         if (message != null) {
-            Text(message, color = Pocket6502Colors.PhosphorMuted, fontFamily = Pocket6502FontFamily,
+            Text(message, color = PocketTheme.colors.PhosphorMuted, fontFamily = Pocket6502FontFamily,
                 fontSize = 11.sp, lineHeight = 14.sp)
         } else {
             Column(
@@ -283,17 +284,17 @@ private fun DiskPane(
                             .fillMaxWidth()
                             .hintTarget(HintTarget.PROGRAMS_DISK_ROW, enabled = index == 0 && !full)
                             .clip(RoundedCornerShape(5.dp))
-                            .background(Pocket6502Colors.Panel)
+                            .background(PocketTheme.colors.Panel)
                             .phosphorClickable(enabled = !full) { onAdd(n) }
                             .padding(horizontal = 10.dp, vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         // One line that scrolls sideways (swipe) when it's longer than the pane;
                         // a tap still moves it across.
-                        Text(n, color = if (full) Pocket6502Colors.PhosphorDim else Pocket6502Colors.Phosphor,
+                        Text(n, color = if (full) PocketTheme.colors.PhosphorDim else PocketTheme.colors.Phosphor,
                             fontFamily = Pocket6502FontFamily, fontSize = 12.sp, maxLines = 1, softWrap = false,
                             modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()))
-                        Text("▶", color = Pocket6502Colors.PhosphorMuted, fontFamily = Pocket6502FontFamily, fontSize = 12.sp)
+                        Text("▶", color = PocketTheme.colors.PhosphorMuted, fontFamily = Pocket6502FontFamily, fontSize = 12.sp)
                     }
                 }
             }
@@ -303,12 +304,12 @@ private fun DiskPane(
 
 @Composable
 private fun PaneHeader(text: String, modifier: Modifier = Modifier) {
-    Text(text, color = Pocket6502Colors.PhosphorBright, fontFamily = Pocket6502FontFamily, fontSize = 11.sp, modifier = modifier)
+    Text(text, color = PocketTheme.colors.PhosphorBright, fontFamily = Pocket6502FontFamily, fontSize = 11.sp, modifier = modifier)
 }
 
 @Composable
 private fun Hint(text: String) {
-    Text(text, color = Pocket6502Colors.PhosphorMuted, fontFamily = Pocket6502FontFamily, fontSize = 10.sp,
+    Text(text, color = PocketTheme.colors.PhosphorMuted, fontFamily = Pocket6502FontFamily, fontSize = 10.sp,
         modifier = Modifier.padding(top = 4.dp))
 }
 
@@ -319,11 +320,11 @@ private fun TextBox(value: String, modifier: Modifier = Modifier, placeholder: S
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(5.dp))
-            .border(1.dp, Pocket6502Colors.PhosphorMuted, RoundedCornerShape(5.dp))
+            .border(1.dp, PocketTheme.colors.PhosphorMuted, RoundedCornerShape(5.dp))
             .padding(horizontal = 8.dp, vertical = 6.dp)
     ) {
         if (value.isEmpty() && placeholder != null) {
-            Text(placeholder, color = Pocket6502Colors.PhosphorDim, fontFamily = Pocket6502FontFamily, fontSize = 12.sp)
+            Text(placeholder, color = PocketTheme.colors.PhosphorDim, fontFamily = Pocket6502FontFamily, fontSize = 12.sp)
         }
         BasicTextField(
             value = value,
@@ -331,8 +332,8 @@ private fun TextBox(value: String, modifier: Modifier = Modifier, placeholder: S
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
-            textStyle = TextStyle(color = Pocket6502Colors.Phosphor, fontFamily = Pocket6502FontFamily, fontSize = 12.sp),
-            cursorBrush = SolidColor(Pocket6502Colors.Phosphor),
+            textStyle = TextStyle(color = PocketTheme.colors.Phosphor, fontFamily = Pocket6502FontFamily, fontSize = 12.sp),
+            cursorBrush = SolidColor(PocketTheme.colors.Phosphor),
             modifier = Modifier.fillMaxWidth()
         )
     }

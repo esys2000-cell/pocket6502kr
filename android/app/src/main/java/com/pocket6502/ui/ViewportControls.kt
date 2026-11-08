@@ -20,7 +20,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.ui.theme.PocketTheme
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
 
@@ -32,15 +32,15 @@ fun ViewportControlButton(label: String, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(4.dp))
-            .background(Pocket6502Colors.Panel)
-            .border(1.dp, Pocket6502Colors.PhosphorDim, RoundedCornerShape(4.dp))
+            .background(PocketTheme.colors.Panel)
+            .border(1.dp, PocketTheme.colors.PhosphorDim, RoundedCornerShape(4.dp))
             .phosphorClickable(onClick = onClick)
             .padding(horizontal = 7.dp, vertical = 5.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = label,
-            color = Pocket6502Colors.Phosphor,
+            color = PocketTheme.colors.Phosphor,
             fontSize = 9.sp,
             fontFamily = Pocket6502FontFamily,
             fontWeight = FontWeight.Bold
@@ -51,13 +51,14 @@ fun ViewportControlButton(label: String, onClick: () -> Unit) {
 /** The padlock: closed while [locked], open (amber) while not. */
 @Composable
 fun ViewportLockControl(locked: Boolean, onClick: () -> Unit) {
+    val colors = PocketTheme.colors
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(4.dp))
-            .background(Pocket6502Colors.Panel)
+            .background(colors.Panel)
             .border(
                 1.dp,
-                if (locked) Pocket6502Colors.PhosphorDim else Pocket6502Colors.Amber,
+                if (locked) colors.PhosphorDim else colors.Amber,
                 RoundedCornerShape(4.dp)
             )
             .phosphorClickable(onClick = onClick)
@@ -65,7 +66,7 @@ fun ViewportLockControl(locked: Boolean, onClick: () -> Unit) {
         contentAlignment = Alignment.Center
     ) {
         Canvas(modifier = Modifier.size(18.dp)) {
-            val iconColor = if (locked) Pocket6502Colors.Phosphor else Pocket6502Colors.Amber
+            val iconColor = if (locked) colors.Phosphor else colors.Amber
             val strokeWidth = 2.dp.toPx()
             drawRoundRect(
                 color = iconColor,

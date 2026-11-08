@@ -56,7 +56,7 @@ import com.pocket6502.hints.HintTarget
 import com.pocket6502.hints.hintTarget
 import com.pocket6502.input.KeyboardLayout
 import com.pocket6502.ui.theme.Pocket6502FontFamily
-import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.ui.theme.PocketTheme
 import com.pocket6502.input.KeyActionRegistry
 import com.pocket6502.input.KeyDef
 import com.pocket6502.ui.theme.phosphorClickable
@@ -256,13 +256,13 @@ internal fun CustomPalette(
             if (status.isNotBlank()) {
                 Text(
                     text = status,
-                    color = Pocket6502Colors.InvalidText,
+                    color = PocketTheme.colors.InvalidText,
                     fontSize = 9.sp,
                     fontFamily = Pocket6502FontFamily,
                     maxLines = 1,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(Pocket6502Colors.InvalidBg, RoundedCornerShape(3.dp))
+                        .background(PocketTheme.colors.InvalidBg, RoundedCornerShape(3.dp))
                         .basicMarquee(iterations = Int.MAX_VALUE)
                         .padding(horizontal = 4.dp, vertical = 3.dp)
                 )
@@ -456,16 +456,16 @@ internal fun PaletteButton(
     val shape = RoundedCornerShape(4.dp)
     val fill = when {
         !enabled -> Color.Transparent
-        primary -> Pocket6502Colors.Phosphor
-        selected -> Pocket6502Colors.ActiveFill
+        primary -> PocketTheme.colors.Phosphor
+        selected -> PocketTheme.colors.ActiveFill
         else -> Color.Transparent
     }
-    val outline = if (enabled) Pocket6502Colors.Phosphor else Pocket6502Colors.BorderMuted
+    val outline = if (enabled) PocketTheme.colors.Phosphor else PocketTheme.colors.BorderMuted
     val textColor = when {
         !enabled -> Color.Gray
         primary -> Color.Black
-        selected -> Pocket6502Colors.PhosphorBright
-        else -> Pocket6502Colors.Phosphor
+        selected -> PocketTheme.colors.PhosphorBright
+        else -> PocketTheme.colors.Phosphor
     }
     Box(
         modifier = modifier
@@ -498,7 +498,7 @@ private fun PaletteSectionTitle(text: String, modifier: Modifier = Modifier) {
     ) {
         Text(
             text = text,
-            color = Pocket6502Colors.Phosphor,
+            color = PocketTheme.colors.Phosphor,
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = Pocket6502FontFamily
@@ -508,7 +508,7 @@ private fun PaletteSectionTitle(text: String, modifier: Modifier = Modifier) {
             Modifier
                 .weight(1f)
                 .height(1.dp)
-                .background(Pocket6502Colors.PhosphorDim)
+                .background(PocketTheme.colors.PhosphorDim)
         )
     }
 }
@@ -518,7 +518,7 @@ private fun PaletteSectionTitle(text: String, modifier: Modifier = Modifier) {
 private fun PaletteGroupLabel(text: String) {
     Text(
         text = text,
-        color = Pocket6502Colors.PhosphorMuted,
+        color = PocketTheme.colors.PhosphorMuted,
         fontSize = 9.sp,
         fontWeight = FontWeight.Bold,
         fontFamily = Pocket6502FontFamily,
@@ -531,7 +531,7 @@ private fun PaletteGroupLabel(text: String) {
 private fun PaletteHelpText(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
-        color = Pocket6502Colors.PhosphorMuted,
+        color = PocketTheme.colors.PhosphorMuted,
         fontSize = 9.sp,
         fontFamily = Pocket6502FontFamily,
         modifier = modifier
@@ -544,7 +544,7 @@ internal fun PencilBadge(modifier: Modifier = Modifier, size: Dp = 14.dp) {
     Box(
         modifier = modifier
             .size(size)
-            .background(Pocket6502Colors.Phosphor, CircleShape),
+            .background(PocketTheme.colors.Phosphor, CircleShape),
         contentAlignment = Alignment.Center
     ) {
         Icon(
@@ -580,7 +580,7 @@ private fun PaletteHintText(hint: String, modifier: Modifier = Modifier) {
         inlineContent = inline,
         // Bright, not muted: this line carries notes the player must not miss
         // (e.g. "L IS ALSO ON THIS STRIP"). Errors on the same line are red.
-        color = Pocket6502Colors.Phosphor,
+        color = PocketTheme.colors.Phosphor,
         fontSize = 9.sp,
         fontFamily = Pocket6502FontFamily,
         maxLines = 1,
@@ -696,12 +696,12 @@ private fun PaletteTile(
             .height(40.dp)
             .onGloballyPositioned { rootOrigin = it.positionInRoot() }
             .background(
-                if (enabled) Pocket6502Colors.PanelRaised else Color.Transparent,
+                if (enabled) PocketTheme.colors.PanelRaised else Color.Transparent,
                 RoundedCornerShape(5.dp)
             )
             .border(
                 1.dp,
-                if (enabled) Pocket6502Colors.PhosphorDim else Pocket6502Colors.BorderMuted,
+                if (enabled) PocketTheme.colors.PhosphorDim else PocketTheme.colors.BorderMuted,
                 RoundedCornerShape(5.dp)
             )
             .pointerInput(template, enabled, touchSlop) {
@@ -750,7 +750,7 @@ private fun PaletteTile(
     ) {
         Text(
             text = template.title,
-            color = if (enabled) Pocket6502Colors.PhosphorBright else Color.Gray,
+            color = if (enabled) PocketTheme.colors.PhosphorBright else Color.Gray,
             textAlign = TextAlign.Center,
             fontSize = 10.sp,
             fontFamily = Pocket6502FontFamily,
@@ -760,7 +760,7 @@ private fun PaletteTile(
         if (usage.isNotBlank()) {
             Text(
                 text = usage,
-                color = Pocket6502Colors.Amber,
+                color = PocketTheme.colors.Amber,
                 fontSize = 7.sp,
                 fontFamily = Pocket6502FontFamily,
                 modifier = Modifier

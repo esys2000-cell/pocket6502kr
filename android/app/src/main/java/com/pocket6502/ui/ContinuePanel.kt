@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.sp
 import com.pocket6502.core.ModelCatalog
 import com.pocket6502.core.MediaSlot
 import com.pocket6502.disk.GameBookmark
-import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.ui.theme.PocketTheme
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
 import java.text.SimpleDateFormat
@@ -58,8 +58,8 @@ fun ContinuePanel(
     Box(
         modifier = modifier
             .widthIn(max = 420.dp)
-            .background(Pocket6502Colors.Panel, shape)
-            .border(1.dp, Pocket6502Colors.Phosphor, shape)
+            .background(PocketTheme.colors.Panel, shape)
+            .border(1.dp, PocketTheme.colors.Phosphor, shape)
             .phosphorClickable(onClick = onContinue)
             .padding(10.dp)
     ) {
@@ -74,7 +74,7 @@ fun ContinuePanel(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     "▶ CONTINUE",
-                    color = Pocket6502Colors.Phosphor,
+                    color = PocketTheme.colors.Phosphor,
                     fontFamily = Pocket6502FontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 12.sp
@@ -83,7 +83,7 @@ fun ContinuePanel(
                 // One line; long names scroll, as in the save state list.
                 Text(
                     session.gameDisplayName.uppercase(),
-                    color = Pocket6502Colors.PhosphorBright,
+                    color = PocketTheme.colors.PhosphorBright,
                     fontFamily = Pocket6502FontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp,
@@ -96,7 +96,7 @@ fun ContinuePanel(
                         model?.fullName?.uppercase(),
                         SimpleDateFormat("d MMM h:mm a", Locale.getDefault()).format(savedAt).uppercase()
                     ).joinToString(" · "),
-                    color = Pocket6502Colors.PhosphorDim,
+                    color = PocketTheme.colors.PhosphorDim,
                     fontFamily = Pocket6502FontFamily,
                     fontSize = 10.sp,
                     maxLines = 1
@@ -106,7 +106,7 @@ fun ContinuePanel(
             Spacer(Modifier.width(6.dp))
             Text(
                 "✕",
-                color = Pocket6502Colors.PhosphorDim,
+                color = PocketTheme.colors.PhosphorDim,
                 fontFamily = Pocket6502FontFamily,
                 fontSize = 14.sp,
                 modifier = Modifier
@@ -127,7 +127,7 @@ fun ContinuePanel(
 fun DriveNotes(bookmark: GameBookmark, slots: List<MediaSlot>) {
     if (bookmark.bootDisk != null && bookmark.noDisksInDrives) {
         // Wraps rather than cutting: next to the picture the column is narrow.
-        Text("No disks in the drives", color = Pocket6502Colors.PhosphorDim,
+        Text("No disks in the drives", color = PocketTheme.colors.PhosphorDim,
             fontFamily = Pocket6502FontFamily, fontSize = 11.sp, maxLines = 2)
         return
     }
@@ -139,7 +139,7 @@ fun DriveNotes(bookmark: GameBookmark, slots: List<MediaSlot>) {
 fun SavedDriveLines(bookmark: GameBookmark, slots: List<MediaSlot>, fontSize: TextUnit) {
     for (slot in slots) {
         val name = bookmark.media[slot.id]?.name ?: continue
-        DriveLine(slot.label, name, color = Pocket6502Colors.Phosphor, fontSize = fontSize)
+        DriveLine(slot.label, name, color = PocketTheme.colors.Phosphor, fontSize = fontSize)
     }
 }
 

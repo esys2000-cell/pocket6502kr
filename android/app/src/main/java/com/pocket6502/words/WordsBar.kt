@@ -51,7 +51,7 @@ import androidx.compose.ui.unit.sp
 import com.pocket6502.hints.HintTarget
 import com.pocket6502.hints.hintTarget
 import com.pocket6502.ui.components.CommandMenuItem
-import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.ui.theme.PocketTheme
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 
 /** How far the start of a line too long for the bar fades out. */
@@ -93,19 +93,19 @@ fun WordsBar(
         val shown = if (!words.running) {
             // Nothing can be typed or sent yet: say why.
             buildAnnotatedString {
-                withStyle(SpanStyle(color = Pocket6502Colors.Phosphor)) { append("START THE MACHINE TO TYPE") }
+                withStyle(SpanStyle(color = PocketTheme.colors.Phosphor)) { append("START THE MACHINE TO TYPE") }
             }
         } else buildAnnotatedString {
-            withStyle(SpanStyle(color = Pocket6502Colors.PhosphorBright)) {
+            withStyle(SpanStyle(color = PocketTheme.colors.PhosphorBright)) {
                 line.done.forEach { append(sent(it)); append(' ') }
             }
             if (line.typing.isNotEmpty()) {
                 withStyle(SpanStyle(
-                    color = Pocket6502Colors.Phosphor,
+                    color = PocketTheme.colors.Phosphor,
                     textDecoration = TextDecoration.Underline
                 )) { append(sent(line.typing)) }
             }
-            withStyle(SpanStyle(color = Pocket6502Colors.Phosphor)) { append("_") }
+            withStyle(SpanStyle(color = PocketTheme.colors.Phosphor)) { append("_") }
         }
         LineEnd(shown, Modifier.weight(1f).fillMaxHeight())
         // Words that can't be sent yet would only squeeze the message.
@@ -129,8 +129,8 @@ private fun ListsButton(lists: WordListChoice, onHaptic: () -> Unit, onToggleLis
             expanded = open,
             onDismissRequest = { open = false },
             modifier = Modifier
-                .background(Pocket6502Colors.Panel)
-                .border(1.dp, Pocket6502Colors.Divider)
+                .background(PocketTheme.colors.Panel)
+                .border(1.dp, PocketTheme.colors.Divider)
         ) {
             BuiltInWordList.entries.forEach { list ->
                 CommandMenuItem(label = list.label, value = if (list in lists) "ON" else "OFF") {
@@ -148,7 +148,7 @@ private fun ListsButton(lists: WordListChoice, onHaptic: () -> Unit, onToggleLis
  */
 @Composable
 private fun BookIcon(lit: Boolean) {
-    val color = if (lit) Pocket6502Colors.Phosphor else Pocket6502Colors.PhosphorMuted
+    val color = if (lit) PocketTheme.colors.Phosphor else PocketTheme.colors.PhosphorMuted
     Canvas(Modifier.size(22.dp)) {
         val u = size.minDimension / 22f
         // One page, from the spine (x 11) to its outer edge: its top and bottom curve like a page.
@@ -184,7 +184,7 @@ private fun BarIconButton(
             .fillMaxHeight()
             .widthIn(min = 40.dp)
             .clip(RoundedCornerShape(6.dp))
-            .background(if (open) Pocket6502Colors.ActiveFill else Color.Black)
+            .background(if (open) PocketTheme.colors.ActiveFill else Color.Black)
             .clickable(onClickLabel = action, onClick = onClick)
             .semantics { contentDescription = name },
         contentAlignment = Alignment.Center
@@ -211,7 +211,7 @@ private fun BarWords(words: WordsInput, onHaptic: () -> Unit) {
         WordChip(
             label = word.uppercase(),
             saved = words.isSaved(word),
-            edge = Pocket6502Colors.Phosphor,
+            edge = PocketTheme.colors.Phosphor,
             edgeWidth = 1.dp,
             fontSize = 13.sp,
             padding = PaddingValues(horizontal = 8.dp),

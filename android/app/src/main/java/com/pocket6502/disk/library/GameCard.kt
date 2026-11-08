@@ -46,18 +46,17 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.ui.theme.PocketTheme
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import androidx.compose.ui.graphics.ImageBitmap
 
 /** The IIgs card's coloured top edge. */
 private val IIGS_EDGE = 3.dp
 
-/** Background and text colour for a generated cover, worked out from the title. */
-private fun coverColors(title: String): Pair<Color, Color> {
+/** Background and text colour for a generated cover, one of [palette]'s, worked out from the title. */
+private fun coverColors(title: String, palette: List<Pair<Color, Color>>): Pair<Color, Color> {
     var h = 0
     for (c in title.lowercase()) h = h * 31 + c.code
-    val palette = Pocket6502Colors.CoverPalette
     return palette[Math.floorMod(h, palette.size)]
 }
 
@@ -78,10 +77,10 @@ fun GameCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(Pocket6502Colors.PanelRaised)
+            .background(PocketTheme.colors.PanelRaised)
             .border(
                 width = 1.dp,
-                color = if (selected) Pocket6502Colors.Phosphor else Pocket6502Colors.Divider,
+                color = if (selected) PocketTheme.colors.Phosphor else PocketTheme.colors.Divider,
                 shape = shape
             )
             .phosphorClickable(onClick = onClick)
@@ -92,7 +91,7 @@ fun GameCard(
             // every card stays the same height.
             if (game.group.badge != null) Box(
                 Modifier.align(Alignment.TopCenter).fillMaxWidth().height(IIGS_EDGE)
-                    .background(Pocket6502Colors.IIgsAccent)
+                    .background(PocketTheme.colors.IIgsAccent)
             )
         }
         // Badges sit on a strip under the picture, not on it, so nothing
@@ -105,7 +104,7 @@ fun GameCard(
             // (DISK_BROWSER_DESIGN.md section 3). The disk in a drive keeps scrolling.
             Text(
                 text = title,
-                color = Pocket6502Colors.Phosphor,
+                color = PocketTheme.colors.Phosphor,
                 fontFamily = Pocket6502FontFamily,
                 fontSize = 12.sp,
                 lineHeight = 14.sp,
@@ -124,7 +123,7 @@ fun GameCard(
             }
             Text(
                 text = info,
-                color = Pocket6502Colors.PhosphorMuted,
+                color = PocketTheme.colors.PhosphorMuted,
                 fontFamily = Pocket6502FontFamily,
                 fontSize = 9.sp,
                 lineHeight = 11.sp,
@@ -166,7 +165,7 @@ fun Cover(game: LibraryGame, picture: java.io.File?, pictureStamp: Long) {
     }
     val name = if (game.contains.size > 1) game.contains.take(3).joinToString("\n") +
         (if (game.contains.size > 3) " …" else "") else game.title
-    val (bg, fg) = coverColors(game.title)
+    val (bg, fg) = coverColors(game.title, PocketTheme.colors.CoverPalette)
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -214,7 +213,7 @@ private fun BadgeStrip(lengths: List<CardBadges>) {
         modifier = Modifier
             .fillMaxWidth()
             .height(STRIP_HEIGHT)
-            .background(Pocket6502Colors.CardBadgeStrip)
+            .background(PocketTheme.colors.CardBadgeStrip)
             .padding(horizontal = STRIP_PADDING),
         contentAlignment = Alignment.CenterStart
     ) {
@@ -234,13 +233,13 @@ private fun BadgeStrip(lengths: List<CardBadges>) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             // Left: the drive and the machine, a gap apart.
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(BADGE_GAP)) {
-                badges.drive?.let { Badge(it, Pocket6502Colors.Amber) }
-                badges.machine?.let { Badge(it, Pocket6502Colors.IIgsAccent) }
+                badges.drive?.let { Badge(it, PocketTheme.colors.Amber) }
+                badges.machine?.let { Badge(it, PocketTheme.colors.IIgsAccent) }
             }
             // Right: the count, at least a gap from them.
             badges.count?.let {
                 if (badges.drive != null || badges.machine != null) Spacer(Modifier.width(BADGE_GAP))
-                Badge(it, if (badges.countsPrograms) Pocket6502Colors.Amber else Pocket6502Colors.Phosphor)
+                Badge(it, if (badges.countsPrograms) PocketTheme.colors.Amber else PocketTheme.colors.Phosphor)
             }
         }
     }
@@ -268,23 +267,23 @@ fun FolderCard(name: String, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(Pocket6502Colors.PanelRaised)
-            .border(1.dp, Pocket6502Colors.Divider, shape)
+            .background(PocketTheme.colors.PanelRaised)
+            .border(1.dp, PocketTheme.colors.Divider, shape)
             .combinedClickable(onClick = onClick)
     ) {
         Box(
-            modifier = Modifier.fillMaxWidth().aspectRatio(1.46f).background(Pocket6502Colors.FolderCardBg),
+            modifier = Modifier.fillMaxWidth().aspectRatio(1.46f).background(PocketTheme.colors.FolderCardBg),
             contentAlignment = Alignment.Center
         ) {
             Text("📁", fontSize = 30.sp)
         }
         // Same empty badge strip as GameCard, so rows line up.
-        Spacer(Modifier.fillMaxWidth().height(STRIP_HEIGHT).background(Pocket6502Colors.CardBadgeStrip))
+        Spacer(Modifier.fillMaxWidth().height(STRIP_HEIGHT).background(PocketTheme.colors.CardBadgeStrip))
         Column(modifier = Modifier.padding(horizontal = 7.dp, vertical = 6.dp)) {
             // Same text block as GameCard (2-line title + 1 info line), so rows line up.
             Text(
                 text = name,
-                color = Pocket6502Colors.Amber,
+                color = PocketTheme.colors.Amber,
                 fontFamily = Pocket6502FontFamily,
                 fontSize = 12.sp,
                 lineHeight = 14.sp,
@@ -294,7 +293,7 @@ fun FolderCard(name: String, onClick: () -> Unit) {
             )
             Text(
                 text = "Folder",
-                color = Pocket6502Colors.PhosphorMuted,
+                color = PocketTheme.colors.PhosphorMuted,
                 fontFamily = Pocket6502FontFamily,
                 fontSize = 9.sp,
                 lineHeight = 11.sp,

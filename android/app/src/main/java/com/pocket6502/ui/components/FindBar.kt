@@ -34,7 +34,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pocket6502.core.FindState
-import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.ui.theme.PocketTheme
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
 
@@ -95,11 +95,11 @@ fun RowScope.FindBar(
             onValueChange = { onChange(find.typed(it)) },
             singleLine = true,
             textStyle = TextStyle(
-                color = Pocket6502Colors.PhosphorBright,
+                color = PocketTheme.colors.PhosphorBright,
                 fontFamily = Pocket6502FontFamily,
                 fontSize = 12.sp
             ),
-            cursorBrush = SolidColor(Pocket6502Colors.Phosphor),
+            cursorBrush = SolidColor(PocketTheme.colors.Phosphor),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = {
                 keyboard?.hide()
@@ -109,8 +109,8 @@ fun RowScope.FindBar(
                 .weight(1f)
                 .height(FIND_BUTTON_HEIGHT)
                 .clip(RoundedCornerShape(5.dp))
-                .border(1.dp, Pocket6502Colors.PhosphorDim, RoundedCornerShape(5.dp))
-                .background(Pocket6502Colors.EditorBg)
+                .border(1.dp, PocketTheme.colors.PhosphorDim, RoundedCornerShape(5.dp))
+                .background(PocketTheme.colors.EditorBg)
                 .focusRequester(focusRequester),
             decorationBox = { inner ->
                 Box(
@@ -120,7 +120,7 @@ fun RowScope.FindBar(
                     if (find.query.isEmpty()) {
                         Text(
                             text = placeholder,
-                            color = Pocket6502Colors.PhosphorDim,
+                            color = PocketTheme.colors.PhosphorDim,
                             fontFamily = Pocket6502FontFamily,
                             fontSize = 11.sp,
                             maxLines = 1
@@ -134,7 +134,7 @@ fun RowScope.FindBar(
             Spacer(Modifier.width(6.dp))
             Text(
                 text = "$shown / $total",
-                color = Pocket6502Colors.PhosphorMuted,
+                color = PocketTheme.colors.PhosphorMuted,
                 fontFamily = Pocket6502FontFamily,
                 fontSize = 10.sp,
                 maxLines = 1,
@@ -156,14 +156,14 @@ private fun FindButton(label: String, modifier: Modifier = Modifier, onClick: ()
         modifier = modifier
             .height(FIND_BUTTON_HEIGHT)
             .clip(RoundedCornerShape(5.dp))
-            .border(1.dp, Pocket6502Colors.PhosphorMuted, RoundedCornerShape(5.dp))
+            .border(1.dp, PocketTheme.colors.PhosphorMuted, RoundedCornerShape(5.dp))
             .phosphorClickable(onClick = onClick)
             .padding(horizontal = 8.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = label,
-            color = Pocket6502Colors.Phosphor,
+            color = PocketTheme.colors.Phosphor,
             fontFamily = Pocket6502FontFamily,
             fontSize = 10.sp,
             maxLines = 1

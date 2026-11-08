@@ -23,7 +23,7 @@ import com.pocket6502.hints.HintTarget
 import com.pocket6502.hints.PopupHintHost
 import com.pocket6502.hints.hintTarget
 import com.pocket6502.ui.components.rememberUniqueKeys
-import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.ui.theme.PocketTheme
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
 
@@ -42,8 +42,8 @@ internal fun DialogFrame(
             modifier = Modifier
                 .widthIn(max = 420.dp)
                 .clip(RoundedCornerShape(8.dp))
-                .background(Pocket6502Colors.PanelRaised)
-                .border(1.dp, Pocket6502Colors.PhosphorDim, RoundedCornerShape(8.dp))
+                .background(PocketTheme.colors.PanelRaised)
+                .border(1.dp, PocketTheme.colors.PhosphorDim, RoundedCornerShape(8.dp))
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
@@ -52,7 +52,7 @@ internal fun DialogFrame(
             // left (weight, fill = false) and scroll, so their last rows and the
             // buttons stay on a landscape screen; 4 still stops a file name of
             // hundreds of characters ("Move … to which title?") taking it all.
-            Text(title, color = Pocket6502Colors.PhosphorBright, fontFamily = Pocket6502FontFamily, fontSize = 13.sp,
+            Text(title, color = PocketTheme.colors.PhosphorBright, fontFamily = Pocket6502FontFamily, fontSize = 13.sp,
                 maxLines = 4, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 4.dp))
             content()
         }
@@ -61,17 +61,17 @@ internal fun DialogFrame(
 }
 
 @Composable
-internal fun DialogItem(label: String, sub: String? = null, color: Color = Pocket6502Colors.Phosphor, onClick: () -> Unit) {
+internal fun DialogItem(label: String, sub: String? = null, color: Color = PocketTheme.colors.Phosphor, onClick: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(5.dp))
-            .background(Pocket6502Colors.Panel)
+            .background(PocketTheme.colors.Panel)
             .phosphorClickable(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 7.dp)
     ) {
         Text(label, color = color, fontFamily = Pocket6502FontFamily, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        if (sub != null) Text(sub, color = Pocket6502Colors.PhosphorMuted, fontFamily = Pocket6502FontFamily, fontSize = 9.sp, maxLines = 1)
+        if (sub != null) Text(sub, color = PocketTheme.colors.PhosphorMuted, fontFamily = Pocket6502FontFamily, fontSize = 9.sp, maxLines = 1)
     }
 }
 
@@ -85,7 +85,7 @@ fun ChoiceDialog(title: String, choices: List<String>, hintChoice: Int? = null, 
         LazyColumn(modifier = Modifier.weight(1f, fill = false).heightIn(max = 300.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             items(choices.size) { i ->
                 Box(Modifier.hintTarget(HintTarget.DIALOG_LIKELY_DISK, enabled = i == hintChoice)) {
-                    DialogItem(choices[i], color = if (i == choices.lastIndex && choices[i] == "CANCEL") Pocket6502Colors.PhosphorMuted else Pocket6502Colors.Phosphor) {
+                    DialogItem(choices[i], color = if (i == choices.lastIndex && choices[i] == "CANCEL") PocketTheme.colors.PhosphorMuted else PocketTheme.colors.Phosphor) {
                         onChoice(i)
                     }
                 }
@@ -121,15 +121,15 @@ fun StartProgramDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(5.dp))
-                        .background(Pocket6502Colors.Panel)
+                        .background(PocketTheme.colors.Panel)
                         .padding(horizontal = 10.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(row.program, color = Pocket6502Colors.PhosphorBright, fontFamily = Pocket6502FontFamily,
+                        Text(row.program, color = PocketTheme.colors.PhosphorBright, fontFamily = Pocket6502FontFamily,
                             fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(row.detail(programs), color = Pocket6502Colors.PhosphorMuted, fontFamily = Pocket6502FontFamily,
+                        Text(row.detail(programs), color = PocketTheme.colors.PhosphorMuted, fontFamily = Pocket6502FontFamily,
                             fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     SmallButton("▶ START") { onStart(row) }
@@ -137,9 +137,9 @@ fun StartProgramDialog(
             }
         }
         Text("Skips the disk's menu. A program that needs the menu to set things up first may not run: use BOOT for it.",
-            color = Pocket6502Colors.PhosphorMuted, fontFamily = Pocket6502FontFamily, fontSize = 10.sp, lineHeight = 13.sp)
+            color = PocketTheme.colors.PhosphorMuted, fontFamily = Pocket6502FontFamily, fontSize = 10.sp, lineHeight = 13.sp)
         for (note in rows.mapNotNull { programs.startNote(it.start.type) }.distinct()) {
-            Text(note, color = Pocket6502Colors.PhosphorMuted, fontFamily = Pocket6502FontFamily, fontSize = 10.sp, lineHeight = 13.sp)
+            Text(note, color = PocketTheme.colors.PhosphorMuted, fontFamily = Pocket6502FontFamily, fontSize = 10.sp, lineHeight = 13.sp)
         }
         // Where to fix the programs that aren't here; fixing happens only in PROGRAMS ON DISK,
         // which marks each one. A count only, however long the names are; wraps to a
@@ -147,7 +147,7 @@ fun StartProgramDialog(
         if (unlinked.isNotEmpty()) {
             val text = if (unlinked.size == 1) "1 program has no file. Link it in PROGRAMS ON DISK."
                 else "${unlinked.size} programs have no file. Link them in PROGRAMS ON DISK."
-            Text(text, color = Pocket6502Colors.Amber, fontFamily = Pocket6502FontFamily, fontSize = 10.sp,
+            Text(text, color = PocketTheme.colors.Amber, fontFamily = Pocket6502FontFamily, fontSize = 10.sp,
                 lineHeight = 13.sp, maxLines = 2)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -174,7 +174,7 @@ fun RenameDialog(current: String, onDone: (String?) -> Unit) {
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(5.dp))
-                .border(1.dp, Pocket6502Colors.PhosphorMuted, RoundedCornerShape(5.dp))
+                .border(1.dp, PocketTheme.colors.PhosphorMuted, RoundedCornerShape(5.dp))
                 .padding(8.dp)
         ) {
             BasicTextField(
@@ -184,8 +184,8 @@ fun RenameDialog(current: String, onDone: (String?) -> Unit) {
                     else new.take(maxOf(MAX_TITLE_LENGTH, text.length))
                 },
                 singleLine = true,
-                textStyle = TextStyle(color = Pocket6502Colors.Phosphor, fontFamily = Pocket6502FontFamily, fontSize = 13.sp),
-                cursorBrush = SolidColor(Pocket6502Colors.Phosphor),
+                textStyle = TextStyle(color = PocketTheme.colors.Phosphor, fontFamily = Pocket6502FontFamily, fontSize = 13.sp),
+                cursorBrush = SolidColor(PocketTheme.colors.Phosphor),
                 modifier = Modifier.fillMaxWidth()
             )
         }
@@ -218,7 +218,7 @@ fun MoveToGameDialog(disk: LibraryDisk, from: LibraryGame, library: GameLibrary,
             LazyColumn(modifier = Modifier.weight(1f, fill = false).heightIn(max = 300.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (moved) {
                     item {
-                        DialogItem("Put back", sub = "Undo the move: back where the catalog puts it", color = Pocket6502Colors.Amber) {
+                        DialogItem("Put back", sub = "Undo the move: back where the catalog puts it", color = PocketTheme.colors.Amber) {
                             library.putBack(disk.fileName)
                             onDone()
                         }
@@ -226,7 +226,7 @@ fun MoveToGameDialog(disk: LibraryDisk, from: LibraryGame, library: GameLibrary,
                 }
                 if (!alone) {
                     item {
-                        DialogItem("New title", sub = "Make this disk a card of its own", color = Pocket6502Colors.Amber) {
+                        DialogItem("New title", sub = "Make this disk a card of its own", color = PocketTheme.colors.Amber) {
                             library.move(disk.fileName, from, null)
                             onDone()
                         }
@@ -252,7 +252,7 @@ fun MoveToGameDialog(disk: LibraryDisk, from: LibraryGame, library: GameLibrary,
                     }
                 }
             }
-            DialogItem("Just add it", sub = "Keep its own name", color = Pocket6502Colors.PhosphorMuted) {
+            DialogItem("Just add it", sub = "Keep its own name", color = PocketTheme.colors.PhosphorMuted) {
                 library.move(disk.fileName, from, picked)
                 onDone()
             }

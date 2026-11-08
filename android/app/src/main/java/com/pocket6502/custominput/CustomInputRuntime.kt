@@ -48,7 +48,7 @@ import com.pocket6502.input.TouchMouse
 import com.pocket6502.input.TouchpadFeel
 import com.pocket6502.input.followTouchpad
 import com.pocket6502.input.rememberIigsTouchpad
-import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.ui.theme.PocketTheme
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -56,11 +56,6 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
-
-private val PhosphorGreen = Pocket6502Colors.Phosphor
-private val PhosphorDim = Pocket6502Colors.PhosphorDim
-private val PhosphorBlack = Pocket6502Colors.Panel
-private val PhosphorPressedFill = Pocket6502Colors.ActiveFill
 
 @Composable
 fun CustomInputStrip(
@@ -79,8 +74,8 @@ fun CustomInputStrip(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxHeight()
-            .background(Pocket6502Colors.ButtonLabel)
-            .border(1.dp, Pocket6502Colors.ButtonLabelDim)
+            .background(PocketTheme.colors.ButtonLabel)
+            .border(1.dp, PocketTheme.colors.ButtonLabelDim)
     ) {
         val density = LocalDensity.current
         val widthPx = constraints.maxWidth.toFloat()
@@ -198,6 +193,7 @@ private fun RuntimeKey(
 /** A key's face, lit while [pressed]: keys, touchpads and mouse buttons on the strips. */
 @Composable
 private fun KeyFace(label: String, pressed: Boolean) {
+    val colors = PocketTheme.colors
     Canvas(Modifier.fillMaxSize()) {
         val inset = if (pressed) 5.dp.toPx() else 3.dp.toPx()
         val topLeft = Offset(inset, inset)
@@ -207,21 +203,21 @@ private fun KeyFace(label: String, pressed: Boolean) {
         )
         val corner = CornerRadius(7.dp.toPx())
         drawRoundRect(
-            color = if (pressed) PhosphorPressedFill else PhosphorBlack,
+            color = if (pressed) colors.ActiveFill else colors.Panel,
             topLeft = topLeft,
             size = faceSize,
             cornerRadius = corner
         )
         if (pressed) {
             drawRoundRect(
-                color = PhosphorGreen.copy(alpha = 0.10f),
+                color = colors.Phosphor.copy(alpha = 0.10f),
                 topLeft = topLeft,
                 size = faceSize,
                 cornerRadius = corner,
                 style = Stroke(10.dp.toPx())
             )
             drawRoundRect(
-                color = PhosphorGreen.copy(alpha = 0.25f),
+                color = colors.Phosphor.copy(alpha = 0.25f),
                 topLeft = topLeft,
                 size = faceSize,
                 cornerRadius = corner,
@@ -229,7 +225,7 @@ private fun KeyFace(label: String, pressed: Boolean) {
             )
         }
         drawRoundRect(
-            color = if (pressed) PhosphorGreen else PhosphorDim,
+            color = if (pressed) colors.Phosphor else colors.PhosphorDim,
             topLeft = topLeft,
             size = faceSize,
             cornerRadius = corner,
@@ -238,7 +234,7 @@ private fun KeyFace(label: String, pressed: Boolean) {
     }
     KeyLabel(
         text = label,
-        color = if (pressed) Pocket6502Colors.PhosphorBright else PhosphorGreen.copy(alpha = 0.82f)
+        color = if (pressed) colors.PhosphorBright else colors.Phosphor.copy(alpha = 0.82f)
     )
 }
 
@@ -419,6 +415,7 @@ internal fun DpadFace(
     /** Its centre settings were changed: a dashed ring says so. */
     customCentre: Boolean = false
 ) {
+    val colors = PocketTheme.colors
     Box(modifier.fillMaxSize()) {
         val assigned = DpadSector.entries.filter { keys[it] != null }.toSet()
         Canvas(Modifier.fillMaxSize()) {
@@ -426,8 +423,8 @@ internal fun DpadFace(
             val center = this.center
             val centerRadius = radius * 0.30f
             val isActive = activeSector != null
-            drawCircle(PhosphorBlack, radius, center)
-            fun fillSlice(sector: DpadSector, color: Color = PhosphorPressedFill) = drawArc(
+            drawCircle(colors.Panel, radius, center)
+            fun fillSlice(sector: DpadSector, color: Color = colors.ActiveFill) = drawArc(
                 color = color,
                 startAngle = dpadAngle(sector) - 22.5f,
                 sweepAngle = 45f,
@@ -438,17 +435,17 @@ internal fun DpadFace(
             if (editing) assigned.filter { it != DpadSector.CENTRE }.forEach { fillSlice(it) }
             activeSector?.takeIf { it != DpadSector.CENTRE }?.let { fillSlice(it) }
             flashSector?.takeIf { it != DpadSector.CENTRE }?.let {
-                fillSlice(it, PhosphorGreen.copy(alpha = 0.55f))
+                fillSlice(it, colors.Phosphor.copy(alpha = 0.55f))
             }
             if (isActive) {
                 drawCircle(
-                    PhosphorGreen.copy(alpha = 0.10f),
+                    colors.Phosphor.copy(alpha = 0.10f),
                     radius,
                     center,
                     style = Stroke(10.dp.toPx())
                 )
                 drawCircle(
-                    PhosphorGreen.copy(alpha = 0.25f),
+                    colors.Phosphor.copy(alpha = 0.25f),
                     radius,
                     center,
                     style = Stroke(5.dp.toPx())
@@ -459,7 +456,7 @@ internal fun DpadFace(
             repeat(8) { index ->
                 val angle = Math.toRadians((index * 45.0) - 90.0 + 22.5)
                 drawLine(
-                    color = PhosphorDim,
+                    color = colors.PhosphorDim,
                     start = Offset(
                         center.x + cos(angle).toFloat() * centerRadius,
                         center.y + sin(angle).toFloat() * centerRadius
@@ -476,26 +473,26 @@ internal fun DpadFace(
                     activeSector == DpadSector.CENTRE ||
                     (editing && DpadSector.CENTRE in assigned)
                 ) {
-                    PhosphorPressedFill
+                    colors.ActiveFill
                 } else {
-                    PhosphorBlack
+                    colors.Panel
                 },
                 radius = centerRadius,
                 center = center
             )
             if (flashSector == DpadSector.CENTRE) {
-                drawCircle(PhosphorGreen.copy(alpha = 0.55f), centerRadius, center)
+                drawCircle(colors.Phosphor.copy(alpha = 0.55f), centerRadius, center)
             }
             if (activeSector == DpadSector.CENTRE) {
                 drawCircle(
-                    PhosphorGreen.copy(alpha = 0.18f),
+                    colors.Phosphor.copy(alpha = 0.18f),
                     centerRadius,
                     center,
                     style = Stroke(8.dp.toPx())
                 )
             }
             drawCircle(
-                color = if (activeSector == DpadSector.CENTRE) PhosphorGreen else PhosphorDim,
+                color = if (activeSector == DpadSector.CENTRE) colors.Phosphor else colors.PhosphorDim,
                 radius = centerRadius,
                 center = center,
                 style = Stroke(if (activeSector == DpadSector.CENTRE) 2.dp.toPx() else 1.dp.toPx())
@@ -504,7 +501,7 @@ internal fun DpadFace(
             // so it isn't mistaken for a normal one.
             if (customCentre) {
                 drawCircle(
-                    color = PhosphorGreen.copy(alpha = 0.8f),
+                    color = colors.Phosphor.copy(alpha = 0.8f),
                     radius = centerRadius + 4.dp.toPx(),
                     center = center,
                     style = Stroke(
@@ -516,7 +513,7 @@ internal fun DpadFace(
                 )
             }
             drawCircle(
-                color = if (isActive) PhosphorGreen else PhosphorDim,
+                color = if (isActive) colors.Phosphor else colors.PhosphorDim,
                 radius = radius,
                 center = center,
                 style = Stroke(if (isActive) 2.dp.toPx() else 1.dp.toPx())
@@ -541,8 +538,8 @@ internal fun DpadFace(
                         ?: if (editing) sectorGlyph(sector) else "",
                     color = when {
                         action == null -> Color.Gray
-                        activeSector == sector || editing -> Pocket6502Colors.PhosphorBright
-                        else -> PhosphorGreen.copy(alpha = 0.75f)
+                        activeSector == sector || editing -> colors.PhosphorBright
+                        else -> colors.Phosphor.copy(alpha = 0.75f)
                     },
                     fontSize = 10.sp,
                     fontWeight = if (action != null) FontWeight.Bold else FontWeight.Normal,
@@ -574,6 +571,7 @@ private fun RuntimeJoystick(
     cancellationKey: Int,
     modifier: Modifier
 ) {
+    val colors = PocketTheme.colors
     var knob by remember { mutableStateOf(Offset.Zero) }
     var pressed by remember { mutableStateOf(false) }
     val latestOnAxesChange by rememberUpdatedState(onAxesChange)
@@ -628,9 +626,9 @@ private fun RuntimeJoystick(
             val center = this.center
             val renderedKnob = Offset(knob.x * 0.70f, knob.y * 0.70f)
             val knobCenter = center + renderedKnob
-            drawCircle(PhosphorBlack, radius, center)
+            drawCircle(colors.Panel, radius, center)
             drawCircle(
-                PhosphorDim.copy(alpha = 0.55f),
+                colors.PhosphorDim.copy(alpha = 0.55f),
                 radius * deadZone.coerceIn(0.05f, 0.95f),
                 center,
                 style = Stroke(1.dp.toPx())
@@ -640,7 +638,7 @@ private fun RuntimeJoystick(
                     atan2(renderedKnob.y.toDouble(), renderedKnob.x.toDouble())
                 ).toFloat()
                 drawArc(
-                    color = PhosphorGreen,
+                    color = colors.Phosphor,
                     startAngle = angle - 22f,
                     sweepAngle = 44f,
                     useCenter = false,
@@ -649,33 +647,33 @@ private fun RuntimeJoystick(
                     style = Stroke(2.dp.toPx())
                 )
                 drawCircle(
-                    PhosphorGreen.copy(alpha = 0.10f),
+                    colors.Phosphor.copy(alpha = 0.10f),
                     radius,
                     center,
                     style = Stroke(10.dp.toPx())
                 )
             }
             drawCircle(
-                if (pressed) PhosphorGreen else PhosphorDim,
+                if (pressed) colors.Phosphor else colors.PhosphorDim,
                 radius,
                 center,
                 style = Stroke(if (pressed) 2.dp.toPx() else 1.dp.toPx())
             )
             if (pressed) {
                 drawCircle(
-                    PhosphorGreen.copy(alpha = 0.18f),
+                    colors.Phosphor.copy(alpha = 0.18f),
                     knobRadius,
                     knobCenter,
                     style = Stroke(10.dp.toPx())
                 )
             }
             drawCircle(
-                if (pressed) PhosphorPressedFill else PhosphorBlack,
+                if (pressed) colors.ActiveFill else colors.Panel,
                 knobRadius,
                 knobCenter
             )
             drawCircle(
-                if (pressed) PhosphorGreen else PhosphorDim,
+                if (pressed) colors.Phosphor else colors.PhosphorDim,
                 knobRadius,
                 knobCenter,
                 style = Stroke(if (pressed) 2.dp.toPx() else 1.dp.toPx())
@@ -692,6 +690,7 @@ private fun RuntimePaddleButton(
     cancellationKey: Int,
     modifier: Modifier
 ) {
+    val colors = PocketTheme.colors
     var pressed by remember { mutableStateOf(false) }
     val buttonMask = if (buttonIndex == 2) 0x3 else 1 shl buttonIndex
     Box(
@@ -724,21 +723,21 @@ private fun RuntimePaddleButton(
             )
             val corner = CornerRadius(faceSize.minDimension / 2f)
             drawRoundRect(
-                if (pressed) PhosphorPressedFill else PhosphorBlack,
+                if (pressed) colors.ActiveFill else colors.Panel,
                 topLeft,
                 faceSize,
                 corner
             )
             if (pressed) {
                 drawRoundRect(
-                    PhosphorGreen.copy(alpha = 0.10f),
+                    colors.Phosphor.copy(alpha = 0.10f),
                     topLeft,
                     faceSize,
                     corner,
                     style = Stroke(12.dp.toPx())
                 )
                 drawRoundRect(
-                    PhosphorGreen.copy(alpha = 0.25f),
+                    colors.Phosphor.copy(alpha = 0.25f),
                     topLeft,
                     faceSize,
                     corner,
@@ -746,7 +745,7 @@ private fun RuntimePaddleButton(
                 )
             }
             drawRoundRect(
-                if (pressed) PhosphorGreen else PhosphorDim,
+                if (pressed) colors.Phosphor else colors.PhosphorDim,
                 topLeft,
                 faceSize,
                 corner,
@@ -755,7 +754,7 @@ private fun RuntimePaddleButton(
         }
         Text(
             text = fireLabel(buttonIndex),
-            color = if (pressed) Pocket6502Colors.PhosphorBright else PhosphorGreen.copy(alpha = 0.82f),
+            color = if (pressed) colors.PhosphorBright else colors.Phosphor.copy(alpha = 0.82f),
             fontWeight = FontWeight.Bold,
             fontFamily = Pocket6502FontFamily,
             fontSize = 10.sp,

@@ -33,7 +33,7 @@ import com.pocket6502.input.KeyboardLayout
 import com.pocket6502.input.PasteText
 import com.pocket6502.input.PreparedPaste
 import com.pocket6502.ui.components.ConfirmDialog
-import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.ui.theme.PocketTheme
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 
 /**
@@ -57,7 +57,7 @@ fun PasteDialog(
 
     ConfirmDialog(
         title = "PASTE",
-        titleColor = Pocket6502Colors.PhosphorBright,
+        titleColor = PocketTheme.colors.PhosphorBright,
         confirmLabel = "PASTE",
         content = {
             Column(modifier = Modifier.widthIn(max = 420.dp)) {
@@ -66,14 +66,14 @@ fun PasteDialog(
                         .fillMaxWidth()
                         .heightIn(max = maxPreviewHeight)
                         .background(androidx.compose.ui.graphics.Color.Black)
-                        .border(1.dp, Pocket6502Colors.Divider)
+                        .border(1.dp, PocketTheme.colors.Divider)
                         .verticalScroll(rememberScrollState())
                         .padding(8.dp)
                 ) {
                     prepared.previewLines.forEach { line ->
                         Text(
                             text = line.ifEmpty { " " },
-                            color = Pocket6502Colors.Phosphor,
+                            color = PocketTheme.colors.Phosphor,
                             fontFamily = Pocket6502FontFamily,
                             fontSize = 12.sp,
                             maxLines = 1,
@@ -83,7 +83,7 @@ fun PasteDialog(
                     if (prepared.lineCount > prepared.previewLines.size) {
                         Text(
                             text = "... ${prepared.lineCount - prepared.previewLines.size} MORE LINES",
-                            color = Pocket6502Colors.PhosphorMuted,
+                            color = PocketTheme.colors.PhosphorMuted,
                             fontFamily = Pocket6502FontFamily,
                             fontSize = 12.sp
                         )
@@ -122,7 +122,7 @@ fun PasteDialog(
                 ) {
                     Text(
                         text = if (uppercase) "[X] UPPERCASE" else "[ ] UPPERCASE",
-                        color = Pocket6502Colors.PhosphorBright,
+                        color = PocketTheme.colors.PhosphorBright,
                         fontFamily = Pocket6502FontFamily
                     )
                 }
@@ -138,7 +138,7 @@ fun PasteDialog(
 private fun PasteInfo(text: String, warning: Boolean = false) {
     Text(
         text = text,
-        color = if (warning) Pocket6502Colors.Warning else Pocket6502Colors.Phosphor,
+        color = if (warning) PocketTheme.colors.Warning else PocketTheme.colors.Phosphor,
         fontFamily = Pocket6502FontFamily,
         fontSize = 12.sp
     )
@@ -150,15 +150,15 @@ fun PasteProgressBar(paste: PasteUi, onCancel: () -> Unit, modifier: Modifier = 
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(Pocket6502Colors.Panel.copy(alpha = 0.92f))
-            .border(1.dp, Pocket6502Colors.Divider)
+            .background(PocketTheme.colors.Panel.copy(alpha = 0.92f))
+            .border(1.dp, PocketTheme.colors.Divider)
             .clickable(onClick = onCancel)
             .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = "PASTING ${paste.typed} / ${paste.total}  ·  TAP TO CANCEL",
-            color = Pocket6502Colors.PhosphorBright,
+            color = PocketTheme.colors.PhosphorBright,
             fontFamily = Pocket6502FontFamily,
             fontSize = 12.sp
         )

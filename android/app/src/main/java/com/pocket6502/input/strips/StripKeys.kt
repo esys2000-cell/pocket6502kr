@@ -43,7 +43,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.ui.theme.PocketTheme
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -166,20 +166,20 @@ fun RowScope.KeyCell(
     val down = pressed.lit
     // Pressed, as TOUCHSCREEN's keys: the face sinks in, glows, and its outline and label brighten.
     val edge = when (look) {
-        KeyLook.ACCENT -> if (down) Pocket6502Colors.PhosphorBright else Pocket6502Colors.Phosphor
-        KeyLook.MACHINE -> Pocket6502Colors.Amber.copy(alpha = if (lit || down) 1f else 0.55f)
-        KeyLook.CHARACTER -> if (down) Pocket6502Colors.Phosphor else Pocket6502Colors.BorderMuted
+        KeyLook.ACCENT -> if (down) PocketTheme.colors.PhosphorBright else PocketTheme.colors.Phosphor
+        KeyLook.MACHINE -> PocketTheme.colors.Amber.copy(alpha = if (lit || down) 1f else 0.55f)
+        KeyLook.CHARACTER -> if (down) PocketTheme.colors.Phosphor else PocketTheme.colors.BorderMuted
     }
     val fill = when {
-        look == KeyLook.ACCENT -> if (down) Pocket6502Colors.PhosphorBright else Pocket6502Colors.Phosphor
-        look == KeyLook.MACHINE && (lit || down) -> Pocket6502Colors.Amber.copy(alpha = if (down) 0.30f else 0.18f)
-        down -> Pocket6502Colors.ActiveFill
-        else -> Pocket6502Colors.DarkPanel
+        look == KeyLook.ACCENT -> if (down) PocketTheme.colors.PhosphorBright else PocketTheme.colors.Phosphor
+        look == KeyLook.MACHINE && (lit || down) -> PocketTheme.colors.Amber.copy(alpha = if (down) 0.30f else 0.18f)
+        down -> PocketTheme.colors.ActiveFill
+        else -> PocketTheme.colors.DarkPanel
     }
     val text = when (look) {
         KeyLook.ACCENT -> Color.Black
-        KeyLook.MACHINE -> Pocket6502Colors.Amber
-        KeyLook.CHARACTER -> if (down) Pocket6502Colors.PhosphorBright else Pocket6502Colors.Phosphor
+        KeyLook.MACHINE -> PocketTheme.colors.Amber
+        KeyLook.CHARACTER -> if (down) PocketTheme.colors.PhosphorBright else PocketTheme.colors.Phosphor
     }
     // The same cell shows another key on another layer: always act as the current one.
     val current by rememberUpdatedState(touch)
@@ -235,8 +235,8 @@ fun RowScope.KeyCell(
             if (lamp) {
                 Box(
                     Modifier.size(8.dp).clip(CircleShape)
-                        .background(if (lit) Pocket6502Colors.Amber else Color.Transparent)
-                        .border(1.5.dp, Pocket6502Colors.Amber, CircleShape)
+                        .background(if (lit) PocketTheme.colors.Amber else Color.Transparent)
+                        .border(1.5.dp, PocketTheme.colors.Amber, CircleShape)
                 )
             }
             BasicText(

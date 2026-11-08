@@ -49,7 +49,7 @@ import com.pocket6502.disk.SaveStateDiskExporter
 import com.pocket6502.ui.components.ConfirmDialog
 import com.pocket6502.ui.components.blockTouchesBehind
 import com.pocket6502.ui.components.rememberUniqueKeys
-import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.ui.theme.PocketTheme
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
 
@@ -96,7 +96,7 @@ fun BookmarksOverlay(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Pocket6502Colors.Background)
+            .background(PocketTheme.colors.Background)
             .blockTouchesBehind()
     ) {
         Column(
@@ -117,7 +117,7 @@ fun BookmarksOverlay(
                 ) {
                     Text(
                         if (selecting) "${ticked.size} SELECTED" else "SAVE STATES",
-                        color = Pocket6502Colors.PhosphorBright,
+                        color = PocketTheme.colors.PhosphorBright,
                         fontFamily = Pocket6502FontFamily,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
@@ -127,13 +127,13 @@ fun BookmarksOverlay(
                 Spacer(Modifier.width(8.dp))
                 Text(
                     "CLOSE",
-                    color = Pocket6502Colors.Phosphor,
+                    color = PocketTheme.colors.Phosphor,
                     fontFamily = Pocket6502FontFamily,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier
-                        .background(Pocket6502Colors.DarkPanel, RoundedCornerShape(4.dp))
-                        .border(1.dp, Pocket6502Colors.Phosphor, RoundedCornerShape(4.dp))
+                        .background(PocketTheme.colors.DarkPanel, RoundedCornerShape(4.dp))
+                        .border(1.dp, PocketTheme.colors.Phosphor, RoundedCornerShape(4.dp))
                         .phosphorClickable(onClick = onClose)
                         .padding(horizontal = 12.dp, vertical = 6.dp)
                 )
@@ -149,7 +149,7 @@ fun BookmarksOverlay(
                     Text(
                         if (bookmarks.isEmpty()) "No save states yet.\nSave from the GAME menu while playing."
                         else "No save states match \"${find.needle}\".",
-                        color = Pocket6502Colors.PhosphorDim,
+                        color = PocketTheme.colors.PhosphorDim,
                         fontFamily = Pocket6502FontFamily,
                         fontSize = 11.sp
                     )
@@ -169,11 +169,11 @@ fun BookmarksOverlay(
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(6.dp))
                                 .background(
-                                    if (isSelected) Pocket6502Colors.ActiveFill else Pocket6502Colors.DarkPanelDeep
+                                    if (isSelected) PocketTheme.colors.ActiveFill else PocketTheme.colors.DarkPanelDeep
                                 )
                                 .border(
                                     1.dp,
-                                    if (isSelected) Pocket6502Colors.Phosphor else Pocket6502Colors.Border,
+                                    if (isSelected) PocketTheme.colors.Phosphor else PocketTheme.colors.Border,
                                     RoundedCornerShape(6.dp)
                                 )
                                 .phosphorClickable {
@@ -203,7 +203,7 @@ fun BookmarksOverlay(
                                     if (bookmark.id == lastSessionId) {
                                         Text(
                                             "AUTOSAVE SESSION",
-                                            color = Pocket6502Colors.Amber,
+                                            color = PocketTheme.colors.Amber,
                                             fontFamily = Pocket6502FontFamily,
                                             fontSize = 10.sp,
                                             fontWeight = FontWeight.Bold,
@@ -212,8 +212,8 @@ fun BookmarksOverlay(
                                     }
                                     Text(
                                         bookmarkTimeLabel(bookmark),
-                                        color = if (isSelected) Pocket6502Colors.PhosphorBright
-                                        else Pocket6502Colors.Phosphor,
+                                        color = if (isSelected) PocketTheme.colors.PhosphorBright
+                                        else PocketTheme.colors.Phosphor,
                                         fontFamily = Pocket6502FontFamily,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
@@ -224,7 +224,7 @@ fun BookmarksOverlay(
                                     if (bookmark.bootDisk != null) {
                                         Text(
                                             bookmark.gameDisplayName,
-                                            color = Pocket6502Colors.PhosphorMuted,
+                                            color = PocketTheme.colors.PhosphorMuted,
                                             fontFamily = Pocket6502FontFamily,
                                             fontSize = 10.sp,
                                             maxLines = 1,
@@ -233,7 +233,7 @@ fun BookmarksOverlay(
                                         if (bookmark.noDisksInDrives) {
                                             Text(
                                                 "No disks in the drives",
-                                                color = Pocket6502Colors.PhosphorDim,
+                                                color = PocketTheme.colors.PhosphorDim,
                                                 fontFamily = Pocket6502FontFamily,
                                                 fontSize = 9.sp,
                                                 maxLines = 2
@@ -347,8 +347,8 @@ internal fun BookmarkThumbnail(
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(4.dp))
-            .background(Pocket6502Colors.DarkSurface)
-            .border(1.dp, Pocket6502Colors.Border, RoundedCornerShape(4.dp)),
+            .background(PocketTheme.colors.DarkSurface)
+            .border(1.dp, PocketTheme.colors.Border, RoundedCornerShape(4.dp)),
         contentAlignment = Alignment.Center
     ) {
         if (bitmap != null) {
@@ -361,7 +361,7 @@ internal fun BookmarkThumbnail(
         } else {
             Text(
                 "NO\nPREVIEW",
-                color = Pocket6502Colors.PhosphorDim,
+                color = PocketTheme.colors.PhosphorDim,
                 fontFamily = Pocket6502FontFamily,
                 fontSize = 8.sp,
                 fontWeight = FontWeight.Bold,
@@ -393,7 +393,7 @@ private fun DeleteStateDialog(
                 Spacer(Modifier.height(8.dp))
                 Text(
                     "${bookmarkTimeLabel(bookmark)} · ${bookmark.gameDisplayName}",
-                    color = Pocket6502Colors.PhosphorDim,
+                    color = PocketTheme.colors.PhosphorDim,
                     fontFamily = Pocket6502FontFamily,
                     fontSize = 10.sp
                 )
@@ -417,11 +417,11 @@ private fun BookmarkAction(
             .fillMaxHeight()
             .clip(RoundedCornerShape(5.dp))
             .background(
-                if (enabled) Pocket6502Colors.PanelRaised else Pocket6502Colors.DarkSurface
+                if (enabled) PocketTheme.colors.PanelRaised else PocketTheme.colors.DarkSurface
             )
             .border(
                 1.dp,
-                if (enabled) Pocket6502Colors.Phosphor else Pocket6502Colors.Divider,
+                if (enabled) PocketTheme.colors.Phosphor else PocketTheme.colors.Divider,
                 RoundedCornerShape(5.dp)
             )
             .then(
@@ -433,7 +433,7 @@ private fun BookmarkAction(
     ) {
         Text(
             label,
-            color = if (enabled) Pocket6502Colors.Phosphor else Pocket6502Colors.PhosphorDim,
+            color = if (enabled) PocketTheme.colors.Phosphor else PocketTheme.colors.PhosphorDim,
             fontFamily = Pocket6502FontFamily,
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold

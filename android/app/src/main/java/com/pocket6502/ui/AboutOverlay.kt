@@ -21,7 +21,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.ui.theme.PocketTheme
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
 import com.pocket6502.BuildConfig
@@ -33,7 +33,7 @@ fun AboutOverlay(onClose: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Pocket6502Colors.Background)
+            .background(PocketTheme.colors.Background)
             .clickable(
                 indication = null,
                 interactionSource = remember { MutableInteractionSource() }
@@ -44,8 +44,8 @@ fun AboutOverlay(onClose: () -> Unit) {
             modifier = Modifier
                 .fillMaxWidth(0.7f)
                 .fillMaxHeight(0.85f)
-                .background(Pocket6502Colors.Panel, RoundedCornerShape(12.dp))
-                .border(1.dp, Pocket6502Colors.Divider, RoundedCornerShape(12.dp))
+                .background(PocketTheme.colors.Panel, RoundedCornerShape(12.dp))
+                .border(1.dp, PocketTheme.colors.Divider, RoundedCornerShape(12.dp))
                 .padding(24.dp)
         ) {
             Row(
@@ -55,20 +55,20 @@ fun AboutOverlay(onClose: () -> Unit) {
             ) {
                 Text(
                     "ABOUT",
-                    color = Pocket6502Colors.PhosphorBright,
+                    color = PocketTheme.colors.PhosphorBright,
                     fontSize = 16.sp,
                     fontFamily = Pocket6502FontFamily,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
                     "CLOSE",
-                    color = Pocket6502Colors.Phosphor,
+                    color = PocketTheme.colors.Phosphor,
                     fontSize = 12.sp,
                     fontFamily = Pocket6502FontFamily,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier
-                        .background(Pocket6502Colors.PanelRaised, RoundedCornerShape(4.dp))
-                        .border(1.dp, Pocket6502Colors.Divider, RoundedCornerShape(4.dp))
+                        .background(PocketTheme.colors.PanelRaised, RoundedCornerShape(4.dp))
+                        .border(1.dp, PocketTheme.colors.Divider, RoundedCornerShape(4.dp))
                         .phosphorClickable { onClose() }
                         .padding(horizontal = 12.dp, vertical = 6.dp)
                 )
@@ -81,7 +81,7 @@ fun AboutOverlay(onClose: () -> Unit) {
             ) {
                 Text(
                     "POCKET6502 v${BuildConfig.VERSION_NAME}",
-                    color = Pocket6502Colors.PhosphorBright,
+                    color = PocketTheme.colors.PhosphorBright,
                     fontSize = 14.sp,
                     fontFamily = Pocket6502FontFamily,
                     fontWeight = FontWeight.Bold
@@ -89,22 +89,22 @@ fun AboutOverlay(onClose: () -> Unit) {
                 Spacer(Modifier.height(8.dp))
                 Text(
                     "Apple II emulator for Android",
-                    color = Pocket6502Colors.PhosphorMuted,
+                    color = PocketTheme.colors.PhosphorMuted,
                     fontSize = 12.sp,
                     fontFamily = Pocket6502FontFamily
                 )
                 Spacer(Modifier.height(16.dp))
                 Text(
                     "OPEN HELP & USER GUIDE  \u203A",
-                    color = Pocket6502Colors.PhosphorBright,
+                    color = PocketTheme.colors.PhosphorBright,
                     fontSize = 12.sp,
                     fontFamily = Pocket6502FontFamily,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(Pocket6502Colors.PanelRaised, RoundedCornerShape(4.dp))
-                        .border(1.dp, Pocket6502Colors.Phosphor, RoundedCornerShape(4.dp))
+                        .background(PocketTheme.colors.PanelRaised, RoundedCornerShape(4.dp))
+                        .border(1.dp, PocketTheme.colors.Phosphor, RoundedCornerShape(4.dp))
                         .phosphorClickable {
                             val intent = Intent(
                                 Intent.ACTION_VIEW,
@@ -117,7 +117,7 @@ fun AboutOverlay(onClose: () -> Unit) {
                 Spacer(Modifier.height(4.dp))
                 Text(
                     "Opens in your browser",
-                    color = Pocket6502Colors.PhosphorDim,
+                    color = PocketTheme.colors.PhosphorDim,
                     fontSize = 10.sp,
                     fontFamily = Pocket6502FontFamily,
                     textAlign = TextAlign.Center,
@@ -126,7 +126,7 @@ fun AboutOverlay(onClose: () -> Unit) {
                 Spacer(Modifier.height(24.dp))
                 Text(
                     "OPEN SOURCE LICENSES",
-                    color = Pocket6502Colors.Phosphor,
+                    color = PocketTheme.colors.Phosphor,
                     fontSize = 13.sp,
                     fontFamily = Pocket6502FontFamily,
                     fontWeight = FontWeight.Bold
@@ -139,14 +139,14 @@ fun AboutOverlay(onClose: () -> Unit) {
                         "Apple IIgs emulator by Kent Dickey (GPLv3). You may redistribute " +
                         "and/or modify it under the terms of the GPL as published by the " +
                         "Free Software Foundation.",
-                    color = Pocket6502Colors.PhosphorMuted,
+                    color = PocketTheme.colors.PhosphorMuted,
                     fontSize = 11.sp,
                     fontFamily = Pocket6502FontFamily
                 )
                 Spacer(Modifier.height(20.dp))
                 Text(
                     "WORD LIST",
-                    color = Pocket6502Colors.Phosphor,
+                    color = PocketTheme.colors.Phosphor,
                     fontSize = 13.sp,
                     fontFamily = Pocket6502FontFamily,
                     fontWeight = FontWeight.Bold
@@ -158,14 +158,14 @@ fun AboutOverlay(onClose: () -> Unit) {
                         "commonest, with verbs, nouns and directions marked. wordfreq's " +
                         "data and this adapted list are under the Creative Commons " +
                         "Attribution-ShareAlike 4.0 licence (CC BY-SA 4.0).",
-                    color = Pocket6502Colors.PhosphorMuted,
+                    color = PocketTheme.colors.PhosphorMuted,
                     fontSize = 11.sp,
                     fontFamily = Pocket6502FontFamily
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
                     "github.com/rspeer/wordfreq \u2197",
-                    color = Pocket6502Colors.PhosphorBright,
+                    color = PocketTheme.colors.PhosphorBright,
                     fontSize = 12.sp,
                     fontFamily = Pocket6502FontFamily,
                     textDecoration = TextDecoration.Underline,
@@ -176,7 +176,7 @@ fun AboutOverlay(onClose: () -> Unit) {
                 Spacer(Modifier.height(6.dp))
                 Text(
                     "creativecommons.org/licenses/by-sa/4.0 \u2197",
-                    color = Pocket6502Colors.PhosphorBright,
+                    color = PocketTheme.colors.PhosphorBright,
                     fontSize = 12.sp,
                     fontFamily = Pocket6502FontFamily,
                     textDecoration = TextDecoration.Underline,
@@ -187,7 +187,7 @@ fun AboutOverlay(onClose: () -> Unit) {
                 Spacer(Modifier.height(20.dp))
                 Text(
                     "SOURCE CODE",
-                    color = Pocket6502Colors.Phosphor,
+                    color = PocketTheme.colors.Phosphor,
                     fontSize = 13.sp,
                     fontFamily = Pocket6502FontFamily,
                     fontWeight = FontWeight.Bold
@@ -196,14 +196,14 @@ fun AboutOverlay(onClose: () -> Unit) {
                 Text(
                     "The complete source code for this application, and the exact " +
                         "AppleWin and KEGS versions it is built from, is available at:",
-                    color = Pocket6502Colors.PhosphorMuted,
+                    color = PocketTheme.colors.PhosphorMuted,
                     fontSize = 11.sp,
                     fontFamily = Pocket6502FontFamily
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
                     "gitlab.com/rainbowdev-studio/pocket6502#source-code \u2197",
-                    color = Pocket6502Colors.PhosphorBright,
+                    color = PocketTheme.colors.PhosphorBright,
                     fontSize = 12.sp,
                     fontFamily = Pocket6502FontFamily,
                     textDecoration = TextDecoration.Underline,
@@ -218,7 +218,7 @@ fun AboutOverlay(onClose: () -> Unit) {
                 Spacer(Modifier.height(24.dp))
                 Text(
                     "TRADEMARK NOTICE",
-                    color = Pocket6502Colors.Phosphor,
+                    color = PocketTheme.colors.Phosphor,
                     fontSize = 13.sp,
                     fontFamily = Pocket6502FontFamily,
                     fontWeight = FontWeight.Bold
@@ -228,14 +228,14 @@ fun AboutOverlay(onClose: () -> Unit) {
                     "Pocket6502 is an independent project and is not affiliated with, " +
                         "endorsed by, or sponsored by Apple Inc. Apple and Apple II are " +
                         "trademarks of Apple Inc.",
-                    color = Pocket6502Colors.PhosphorDim,
+                    color = PocketTheme.colors.PhosphorDim,
                     fontSize = 11.sp,
                     fontFamily = Pocket6502FontFamily
                 )
                 Spacer(Modifier.height(24.dp))
                 Text(
                     "DISCLAIMER",
-                    color = Pocket6502Colors.Phosphor,
+                    color = PocketTheme.colors.Phosphor,
                     fontSize = 13.sp,
                     fontFamily = Pocket6502FontFamily,
                     fontWeight = FontWeight.Bold
@@ -247,7 +247,7 @@ fun AboutOverlay(onClose: () -> Unit) {
                         "that any software they load or download complies with applicable " +
                         "copyright laws in their jurisdiction. The developers do not condone " +
                         "or encourage piracy.",
-                    color = Pocket6502Colors.PhosphorDim,
+                    color = PocketTheme.colors.PhosphorDim,
                     fontSize = 11.sp,
                     fontFamily = Pocket6502FontFamily
                 )

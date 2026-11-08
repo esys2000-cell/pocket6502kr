@@ -57,7 +57,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pocket6502.ui.theme.Pocket6502FontFamily
-import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.ui.theme.PocketTheme
 import com.pocket6502.input.KeyActionRegistry
 import com.pocket6502.input.TouchpadFeel
 import com.pocket6502.hints.HintTarget
@@ -116,10 +116,10 @@ internal fun CustomEditStrip(
     BoxWithConstraints(
         modifier = modifier
             .zIndex(if (crossingControlId != null) 2f else 0f)
-            .background(if (moveActive) Pocket6502Colors.Panel.copy(alpha = 0.85f) else Pocket6502Colors.Panel)
+            .background(if (moveActive) PocketTheme.colors.Panel.copy(alpha = 0.85f) else PocketTheme.colors.Panel)
             .border(
                 width = if (moveActive) 2.dp else 1.dp,
-                color = if (moveActive) Pocket6502Colors.Phosphor.copy(alpha = 0.6f) else Pocket6502Colors.ButtonHover
+                color = if (moveActive) PocketTheme.colors.Phosphor.copy(alpha = 0.6f) else PocketTheme.colors.ButtonHover
             )
             .pointerInput(side, moveActive) {
                 awaitEachGesture {
@@ -469,7 +469,7 @@ internal fun CustomEditStrip(
                         .clip(controlShape)
                         .border(
                             width = if (selectedControlId == control.id) 3.dp else 1.dp,
-                            color = if (selectedControlId == control.id) Pocket6502Colors.Phosphor else Pocket6502Colors.Amber,
+                            color = if (selectedControlId == control.id) PocketTheme.colors.Phosphor else PocketTheme.colors.Amber,
                             shape = controlShape
                         )
                 ) {
@@ -496,12 +496,12 @@ internal fun CustomEditStrip(
                     Icon(
                         imageVector = Icons.Default.Settings,
                         contentDescription = description,
-                        tint = if (changed) Pocket6502Colors.Phosphor else Color.White,
+                        tint = if (changed) PocketTheme.colors.Phosphor else Color.White,
                         modifier = Modifier
                             .align(Alignment.TopEnd)
                             .size(22.dp)
-                            .background(Pocket6502Colors.ButtonActive, CircleShape)
-                            .border(1.dp, Pocket6502Colors.Phosphor, CircleShape)
+                            .background(PocketTheme.colors.ButtonActive, CircleShape)
+                            .border(1.dp, PocketTheme.colors.Phosphor, CircleShape)
                             .hintTarget(HintTarget.EDITOR_TOUCHPAD_GEAR, enabled = control.id == hintedTouchpadId)
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
@@ -526,7 +526,7 @@ internal fun CustomEditStrip(
         if (moveActive) {
             Text(
                 text = "MOVE",
-                color = Pocket6502Colors.Phosphor,
+                color = PocketTheme.colors.Phosphor,
                 fontWeight = FontWeight.Bold,
                 fontFamily = Pocket6502FontFamily,
                 fontSize = 10.sp,
@@ -550,7 +550,7 @@ internal fun CustomEditStrip(
                 fontFamily = Pocket6502FontFamily,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .background(Pocket6502Colors.Overlay, RoundedCornerShape(3.dp))
+                    .background(PocketTheme.colors.Overlay, RoundedCornerShape(3.dp))
                     .padding(horizontal = 4.dp, vertical = 2.dp)
                     .zIndex(3f)
             )
@@ -591,11 +591,11 @@ private fun EditControlVisual(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Pocket6502Colors.PanelRaised, RoundedCornerShape(5.dp))
+                    .background(PocketTheme.colors.PanelRaised, RoundedCornerShape(5.dp))
             ) {
                 KeyLabel(
                     text = settings.text.ifBlank { KeyActionRegistry.displayLabel(settings.action) },
-                    color = Pocket6502Colors.Phosphor
+                    color = PocketTheme.colors.Phosphor
                 )
             }
             if (selected) {
@@ -607,7 +607,7 @@ private fun EditControlVisual(
                 )
             }
             if (flashing) {
-                Box(Modifier.fillMaxSize().background(Pocket6502Colors.Phosphor.copy(alpha = 0.45f)))
+                Box(Modifier.fillMaxSize().background(PocketTheme.colors.Phosphor.copy(alpha = 0.45f)))
             }
         }
         is ControlSettings.Joystick -> {
@@ -615,10 +615,10 @@ private fun EditControlVisual(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(5.dp)
-                    .border(2.dp, Pocket6502Colors.Phosphor, CircleShape),
+                    .border(2.dp, PocketTheme.colors.Phosphor, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                Box(Modifier.size(34.dp).background(Pocket6502Colors.ButtonActive, CircleShape))
+                Box(Modifier.size(34.dp).background(PocketTheme.colors.ButtonActive, CircleShape))
                 Icon(
                     imageVector = Icons.Default.Settings,
                     contentDescription = "Joystick settings",
@@ -719,12 +719,12 @@ private fun ControlFace(label: String, circle: Boolean = false) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Pocket6502Colors.PanelRaised, if (circle) CircleShape else RoundedCornerShape(5.dp)),
+            .background(PocketTheme.colors.PanelRaised, if (circle) CircleShape else RoundedCornerShape(5.dp)),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = label,
-            color = Pocket6502Colors.Phosphor,
+            color = PocketTheme.colors.Phosphor,
             textAlign = TextAlign.Center,
             fontWeight = FontWeight.Bold,
             fontFamily = Pocket6502FontFamily,

@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.sp
 import com.pocket6502.hints.HintTarget
 import com.pocket6502.hints.hintTarget
 import com.pocket6502.ui.components.Pocket6502Slider
-import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.ui.theme.PocketTheme
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
 import kotlin.math.roundToInt
@@ -81,8 +81,8 @@ fun FullKeyboardOverlay(
                         var isPressed by remember { mutableStateOf(false) }
                         val bg = when {
                             isPressed || isActive ->
-                                Pocket6502Colors.ActiveFill.copy(alpha = bgAlpha)
-                            else -> Pocket6502Colors.Panel.copy(alpha = bgAlpha)
+                                PocketTheme.colors.ActiveFill.copy(alpha = bgAlpha)
+                            else -> PocketTheme.colors.Panel.copy(alpha = bgAlpha)
                         }
 
                         Box(
@@ -98,9 +98,9 @@ fun FullKeyboardOverlay(
                                 .border(
                                     if (isPressed || isActive) 2.dp else 1.dp,
                                     if (isPressed || isActive) {
-                                        Pocket6502Colors.Phosphor.copy(alpha = bgAlpha)
+                                        PocketTheme.colors.Phosphor.copy(alpha = bgAlpha)
                                     } else {
-                                        Pocket6502Colors.PhosphorDim.copy(alpha = bgAlpha)
+                                        PocketTheme.colors.PhosphorDim.copy(alpha = bgAlpha)
                                     },
                                     RoundedCornerShape(6.dp)
                                 )
@@ -129,15 +129,15 @@ fun FullKeyboardOverlay(
                         ) {
                             val shiftGlyph = cap.shifted
                             val labelColor = if (isPressed || isActive) {
-                                Pocket6502Colors.PhosphorBright.copy(alpha = bgAlpha)
+                                PocketTheme.colors.PhosphorBright.copy(alpha = bgAlpha)
                             } else {
-                                Pocket6502Colors.Phosphor.copy(alpha = bgAlpha)
+                                PocketTheme.colors.Phosphor.copy(alpha = bgAlpha)
                             }
                             if (shiftGlyph != null) {
                                 Box(modifier = Modifier.fillMaxSize().padding(vertical = 4.dp)) {
                                     Text(
                                         text = shiftGlyph,
-                                        color = Pocket6502Colors.PhosphorDim.copy(alpha = bgAlpha),
+                                        color = PocketTheme.colors.PhosphorDim.copy(alpha = bgAlpha),
                                         fontSize = 9.sp,
                                         fontWeight = FontWeight.Bold,
                                         fontFamily = Pocket6502FontFamily,
@@ -222,11 +222,11 @@ private fun CornerButton(
     modifier: Modifier = Modifier
 ) {
     val shape = RoundedCornerShape(8.dp)
-    val background = if (selected) Pocket6502Colors.DarkPanel else Pocket6502Colors.Panel
-    val border = if (selected) Pocket6502Colors.Phosphor else Pocket6502Colors.PhosphorDim
+    val background = if (selected) PocketTheme.colors.DarkPanel else PocketTheme.colors.Panel
+    val border = if (selected) PocketTheme.colors.Phosphor else PocketTheme.colors.PhosphorDim
     Text(
         text = text,
-        color = Pocket6502Colors.PhosphorBright,
+        color = PocketTheme.colors.PhosphorBright,
         fontSize = 13.sp,
         fontFamily = Pocket6502FontFamily,
         fontWeight = FontWeight.Bold,
@@ -252,8 +252,8 @@ private fun OpacitySliderPanel(
         modifier = modifier
             .width(300.dp)
             .clip(shape)
-            .background(Pocket6502Colors.PanelRaised)
-            .border(1.dp, Pocket6502Colors.PhosphorDim, shape)
+            .background(PocketTheme.colors.PanelRaised)
+            .border(1.dp, PocketTheme.colors.PhosphorDim, shape)
             .padding(horizontal = 14.dp, vertical = 12.dp)
     ) {
         Row(
@@ -263,13 +263,13 @@ private fun OpacitySliderPanel(
         ) {
             Text(
                 "KEYBOARD OPACITY",
-                color = Pocket6502Colors.PhosphorMuted,
+                color = PocketTheme.colors.PhosphorMuted,
                 fontSize = 11.sp,
                 fontFamily = Pocket6502FontFamily
             )
             Text(
                 "$percent%",
-                color = Pocket6502Colors.Phosphor,
+                color = PocketTheme.colors.Phosphor,
                 fontSize = 14.sp,
                 fontFamily = Pocket6502FontFamily
             )
@@ -285,8 +285,8 @@ private fun OpacitySliderPanel(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text("${FullKeyboardOpacity.MIN}%", color = Pocket6502Colors.PhosphorMuted, fontSize = 10.sp, fontFamily = Pocket6502FontFamily)
-            Text("${FullKeyboardOpacity.MAX}%", color = Pocket6502Colors.PhosphorMuted, fontSize = 10.sp, fontFamily = Pocket6502FontFamily)
+            Text("${FullKeyboardOpacity.MIN}%", color = PocketTheme.colors.PhosphorMuted, fontSize = 10.sp, fontFamily = Pocket6502FontFamily)
+            Text("${FullKeyboardOpacity.MAX}%", color = PocketTheme.colors.PhosphorMuted, fontSize = 10.sp, fontFamily = Pocket6502FontFamily)
         }
     }
 }

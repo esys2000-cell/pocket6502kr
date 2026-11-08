@@ -40,7 +40,7 @@ import com.pocket6502.custominput.ProfileNameAction
 import com.pocket6502.disk.DiskBrowserViewModel
 import com.pocket6502.roms.RomSetupOverlay
 import com.pocket6502.ui.components.SlideOverlay
-import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.ui.theme.PocketTheme
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 
 /**
@@ -208,21 +208,21 @@ internal fun MessageDialog(message: String, onDismiss: () -> Unit) {
     val maxMessageHeight = (LocalConfiguration.current.screenHeightDp * 0.45f).dp
     Dialog(onDismissRequest = onDismiss) {
         Surface(
-            color = Pocket6502Colors.Panel,
+            color = PocketTheme.colors.Panel,
             shape = RoundedCornerShape(8.dp),
-            modifier = Modifier.border(1.dp, Pocket6502Colors.Error, RoundedCornerShape(8.dp))
+            modifier = Modifier.border(1.dp, PocketTheme.colors.Error, RoundedCornerShape(8.dp))
         ) {
             Column(modifier = Modifier.padding(18.dp)) {
                 Text(
                     text = "PROBLEM",
-                    color = Pocket6502Colors.Error,
+                    color = PocketTheme.colors.Error,
                     fontFamily = Pocket6502FontFamily,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
                     text = message.replace("\n", "\n\n"),
-                    color = Pocket6502Colors.PhosphorBright,
+                    color = PocketTheme.colors.PhosphorBright,
                     fontFamily = Pocket6502FontFamily,
                     modifier = Modifier
                         .heightIn(max = maxMessageHeight)

@@ -28,7 +28,7 @@ import com.pocket6502.hints.hintTarget
 import com.pocket6502.ui.components.FindBar
 import com.pocket6502.ui.components.FindStateSaver
 import com.pocket6502.ui.components.rememberUniqueKeys
-import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.ui.theme.PocketTheme
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
 import kotlinx.coroutines.launch
@@ -150,7 +150,7 @@ fun GameLibraryPane(
                 ) {
                     Text(
                         text = titleCountText(library.games.size),
-                        color = Pocket6502Colors.PhosphorBright,
+                        color = PocketTheme.colors.PhosphorBright,
                         fontSize = 10.sp,
                         fontFamily = Pocket6502FontFamily,
                         fontWeight = FontWeight.Bold,
@@ -231,7 +231,7 @@ fun GameLibraryPane(
                 }
                 if (library.status == GameLibrary.Status.READY && shown.isEmpty() && find.filtering) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
-                        Text("No title matches \"${find.needle}\"", color = Pocket6502Colors.PhosphorMuted,
+                        Text("No title matches \"${find.needle}\"", color = PocketTheme.colors.PhosphorMuted,
                             fontFamily = Pocket6502FontFamily, fontSize = 12.sp, modifier = Modifier.padding(12.dp))
                     }
                 }
@@ -279,8 +279,8 @@ fun SmallButton(label: String, enabled: Boolean = true, active: Boolean = false,
         modifier = Modifier
             .height(TOP_BAR_BUTTON_HEIGHT)
             .clip(RoundedCornerShape(5.dp))
-            .then(if (active) Modifier.background(Pocket6502Colors.Phosphor) else Modifier)
-            .border(1.dp, if (enabled || active) Pocket6502Colors.PhosphorMuted else Pocket6502Colors.Divider, RoundedCornerShape(5.dp))
+            .then(if (active) Modifier.background(PocketTheme.colors.Phosphor) else Modifier)
+            .border(1.dp, if (enabled || active) PocketTheme.colors.PhosphorMuted else PocketTheme.colors.Divider, RoundedCornerShape(5.dp))
             .phosphorClickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 8.dp),
         contentAlignment = Alignment.Center
@@ -288,9 +288,9 @@ fun SmallButton(label: String, enabled: Boolean = true, active: Boolean = false,
         Text(
             text = label,
             color = when {
-                active -> Pocket6502Colors.Background
-                enabled -> Pocket6502Colors.Phosphor
-                else -> Pocket6502Colors.PhosphorDim
+                active -> PocketTheme.colors.Background
+                enabled -> PocketTheme.colors.Phosphor
+                else -> PocketTheme.colors.PhosphorDim
             },
             fontFamily = Pocket6502FontFamily,
             fontSize = 10.sp,
@@ -307,14 +307,14 @@ fun CloseButton(onClick: () -> Unit) {
         modifier = Modifier
             .height(TOP_BAR_BUTTON_HEIGHT)
             .clip(RoundedCornerShape(4.dp))
-            .background(Pocket6502Colors.ErrorPanelBg)
+            .background(PocketTheme.colors.ErrorPanelBg)
             .phosphorClickable(onClick = onClick)
             .padding(horizontal = 10.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = "✕",
-            color = Pocket6502Colors.ErrorDark,
+            color = PocketTheme.colors.ErrorDark,
             fontSize = 18.sp,
             fontFamily = Pocket6502FontFamily,
             fontWeight = FontWeight.Bold,
@@ -330,21 +330,21 @@ private fun Banner(text: String, button: String?, onClick: () -> Unit, modifier:
             .fillMaxWidth()
             .padding(bottom = 8.dp)
             .clip(RoundedCornerShape(6.dp))
-            .border(1.dp, Pocket6502Colors.Amber.copy(alpha = 0.5f), RoundedCornerShape(6.dp))
+            .border(1.dp, PocketTheme.colors.Amber.copy(alpha = 0.5f), RoundedCornerShape(6.dp))
             .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(text, color = Pocket6502Colors.Amber, fontFamily = Pocket6502FontFamily, fontSize = 11.sp, modifier = Modifier.weight(1f))
+        Text(text, color = PocketTheme.colors.Amber, fontFamily = Pocket6502FontFamily, fontSize = 11.sp, modifier = Modifier.weight(1f))
         if (button != null) {
             Text(
                 text = button,
-                color = Pocket6502Colors.Background,
+                color = PocketTheme.colors.Background,
                 fontFamily = Pocket6502FontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 11.sp,
                 modifier = Modifier
                     .clip(RoundedCornerShape(14.dp))
-                    .background(Pocket6502Colors.Phosphor)
+                    .background(PocketTheme.colors.Phosphor)
                     .phosphorClickable(onClick = onClick)
                     .padding(horizontal = 12.dp, vertical = 5.dp)
             )

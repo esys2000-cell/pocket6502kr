@@ -22,7 +22,7 @@ import com.pocket6502.hints.hintTarget
 import com.pocket6502.disk.DriveContents
 import com.pocket6502.disk.RunningGame
 import com.pocket6502.disk.taking
-import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.ui.theme.PocketTheme
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
 import kotlinx.coroutines.Dispatchers
@@ -145,7 +145,7 @@ fun GamePage(
         Row(modifier = Modifier.fillMaxWidth().height(32.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 "< ALL TITLES",
-                color = Pocket6502Colors.Phosphor,
+                color = PocketTheme.colors.Phosphor,
                 fontFamily = Pocket6502FontFamily,
                 fontSize = 12.sp,
                 modifier = Modifier.phosphorClickable(onClick = onBack).padding(vertical = 4.dp)
@@ -173,7 +173,7 @@ fun GamePage(
                             .fillMaxWidth()
                             .aspectRatio(280f / 192f)
                             .clip(RoundedCornerShape(6.dp))
-                            .border(1.dp, Pocket6502Colors.Divider, RoundedCornerShape(6.dp))
+                            .border(1.dp, PocketTheme.colors.Divider, RoundedCornerShape(6.dp))
                     ) {
                         Cover(game, picture, stamp)
                         // No picture yet: say how to set one, on the placeholder itself.
@@ -183,13 +183,13 @@ fun GamePage(
                                     .align(Alignment.BottomStart)
                                     .fillMaxWidth()
                                     .hintTarget(HintTarget.PAGE_PICTURE)
-                                    .background(Pocket6502Colors.Overlay)
+                                    .background(PocketTheme.colors.Overlay)
                                     .padding(horizontal = 8.dp, vertical = 5.dp)
                             ) {
-                                Text("▣ NO PICTURE YET", color = Pocket6502Colors.Phosphor,
+                                Text("▣ NO PICTURE YET", color = PocketTheme.colors.Phosphor,
                                     fontFamily = Pocket6502FontFamily, fontSize = 10.sp)
                                 Text("While playing, tap GAME ▸ SET AS PICTURE to use the screen.",
-                                    color = Pocket6502Colors.PhosphorBright,
+                                    color = PocketTheme.colors.PhosphorBright,
                                     fontFamily = Pocket6502FontFamily, fontSize = 10.sp, lineHeight = 12.sp)
                             }
                         }
@@ -201,11 +201,11 @@ fun GamePage(
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.weight(1f)) {
                     // At most 2 lines: a compilation's name can list every title;
                     // PROGRAMS ON DISK shows them all.
-                    Text(game.title, color = Pocket6502Colors.Phosphor, fontFamily = Pocket6502FontFamily, fontSize = 20.sp,
+                    Text(game.title, color = PocketTheme.colors.Phosphor, fontFamily = Pocket6502FontFamily, fontSize = 20.sp,
                         lineHeight = 23.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    game.subtitle?.let { Text(it, color = Pocket6502Colors.PhosphorMuted, fontFamily = Pocket6502FontFamily, fontSize = 12.sp) }
+                    game.subtitle?.let { Text(it, color = PocketTheme.colors.PhosphorMuted, fontFamily = Pocket6502FontFamily, fontSize = 12.sp) }
                     if (game.tags.isNotEmpty()) {
-                        Text(game.tags.joinToString(" · "), color = Pocket6502Colors.PhosphorMuted, fontFamily = Pocket6502FontFamily, fontSize = 10.sp)
+                        Text(game.tags.joinToString(" · "), color = PocketTheme.colors.PhosphorMuted, fontFamily = Pocket6502FontFamily, fontSize = 10.sp)
                     }
                     // Extras (work disks, docs, spares) aren't needed to play,
                     // so they don't count; several releases say how many.
@@ -220,7 +220,7 @@ fun GamePage(
                         inDrives.isNotEmpty() -> " · " + inDrives.joinToString(" · ") { "in $it" }
                         else -> ""
                     }
-                    Text(count + status, color = Pocket6502Colors.PhosphorMuted,
+                    Text(count + status, color = PocketTheme.colors.PhosphorMuted,
                         fontFamily = Pocket6502FontFamily, fontSize = 11.sp)
 
                     when {
@@ -258,7 +258,7 @@ fun GamePage(
                     // guess needs saying here, as BOOT will ask.
                     if (game.bootAsks && bootRow != null && bootTarget != null) {
                         Text("BOOT asks which disk · or tap ☆ BOOT on one to choose",
-                            color = Pocket6502Colors.Amber,
+                            color = PocketTheme.colors.Amber,
                             fontFamily = Pocket6502FontFamily, fontSize = 10.sp, lineHeight = 12.sp,
                             modifier = Modifier.padding(top = 2.dp))
                     }
@@ -276,7 +276,7 @@ fun GamePage(
             }
             // A line between the card's info and its list of disks.
             item(key = "disks-divider") {
-                Spacer(Modifier.fillMaxWidth().padding(vertical = 4.dp).height(1.dp).background(Pocket6502Colors.Divider))
+                Spacer(Modifier.fillMaxWidth().padding(vertical = 4.dp).height(1.dp).background(PocketTheme.colors.Divider))
             }
             // Several releases (original, 4am crack, san inc pack…): a heading
             // each, with its own BOOT, and the rows numbered within it.
@@ -290,7 +290,7 @@ fun GamePage(
                     val start = release.bootDisk?.let { d -> reach(d) }
                     Row(modifier = Modifier.fillMaxWidth().padding(top = if (s == 0) 0.dp else 8.dp),
                         verticalAlignment = Alignment.CenterVertically) {
-                        Text(release.name.uppercase(), color = Pocket6502Colors.Amber, fontFamily = Pocket6502FontFamily,
+                        Text(release.name.uppercase(), color = PocketTheme.colors.Amber, fontFamily = Pocket6502FontFamily,
                             fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                         if (start != null) {
                             SmallButton("▶ BOOT") { boot(start) }
@@ -386,12 +386,12 @@ private fun chooseLabel(disk: LibraryDisk, at: Reachable, game: LibraryGame, boo
 private fun Notice(text: String) {
     Text(
         text,
-        color = Pocket6502Colors.Amber,
+        color = PocketTheme.colors.Amber,
         fontFamily = Pocket6502FontFamily,
         fontSize = 11.sp,
         modifier = Modifier
             .clip(RoundedCornerShape(5.dp))
-            .border(1.dp, Pocket6502Colors.Amber.copy(alpha = 0.4f), RoundedCornerShape(5.dp))
+            .border(1.dp, PocketTheme.colors.Amber.copy(alpha = 0.4f), RoundedCornerShape(5.dp))
             .padding(horizontal = 8.dp, vertical = 4.dp)
     )
 }
@@ -415,7 +415,7 @@ private fun RomChoiceRow(
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
         modifier = Modifier.padding(top = 4.dp).hintTarget(HintTarget.PAGE_IIGS_ROM)) {
-        Text("ROM", color = Pocket6502Colors.PhosphorMuted, fontFamily = Pocket6502FontFamily, fontSize = 11.sp)
+        Text("ROM", color = PocketTheme.colors.PhosphorMuted, fontFamily = Pocket6502FontFamily, fontSize = 11.sp)
         SmallButton("AUTO", active = chosen == null) { onChoose(null) }
         for (rom in choices) SmallButton(rom.label, active = chosen == rom) { onChoose(rom) }
     }
@@ -426,10 +426,10 @@ private fun RomChoiceRow(
         chosen == null && needs != null && needs !in available ->
             Notice("This game only runs on ROM ${needs.label}, which isn't in your ROM folder (${fileOf(needs)}). Add it in SYS → ROMS.")
         chosen == null && needs != null ->
-            Text("AUTO starts it on ROM ${needs.label}: it only runs on that one", color = Pocket6502Colors.PhosphorMuted,
+            Text("AUTO starts it on ROM ${needs.label}: it only runs on that one", color = PocketTheme.colors.PhosphorMuted,
                 fontFamily = Pocket6502FontFamily, fontSize = 10.sp)
         chosen == null && auto != null ->
-            Text("AUTO starts it on ROM ${auto.label}", color = Pocket6502Colors.PhosphorMuted,
+            Text("AUTO starts it on ROM ${auto.label}", color = PocketTheme.colors.PhosphorMuted,
                 fontFamily = Pocket6502FontFamily, fontSize = 10.sp)
     }
 }
@@ -443,13 +443,13 @@ private fun Cta(label: String, filled: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .height(CTA_HEIGHT)
             .clip(RoundedCornerShape(18.dp))
-            .then(if (filled) Modifier.background(Pocket6502Colors.Phosphor) else Modifier.border(1.dp, Pocket6502Colors.Phosphor, RoundedCornerShape(18.dp)))
+            .then(if (filled) Modifier.background(PocketTheme.colors.Phosphor) else Modifier.border(1.dp, PocketTheme.colors.Phosphor, RoundedCornerShape(18.dp)))
             .phosphorClickable(onClick = onClick)
             .padding(horizontal = 14.dp)
     ) {
         Text(
             text = label,
-            color = if (filled) Pocket6502Colors.Background else Pocket6502Colors.Phosphor,
+            color = if (filled) PocketTheme.colors.Background else PocketTheme.colors.Phosphor,
             fontFamily = Pocket6502FontFamily,
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
@@ -491,19 +491,19 @@ private fun DiskRow(
             .fillMaxWidth()
             .clip(RoundedCornerShape(6.dp))
             .then(
-                if (missing) Modifier.border(1.dp, Pocket6502Colors.Divider, RoundedCornerShape(6.dp))
-                else Modifier.background(if (inDrive) Pocket6502Colors.ActiveFill else Pocket6502Colors.PanelRaised)
+                if (missing) Modifier.border(1.dp, PocketTheme.colors.Divider, RoundedCornerShape(6.dp))
+                else Modifier.background(if (inDrive) PocketTheme.colors.ActiveFill else PocketTheme.colors.PanelRaised)
             )
             .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text("$number", color = if (dim) Pocket6502Colors.PhosphorDim else Pocket6502Colors.Amber,
+        Text("$number", color = if (dim) PocketTheme.colors.PhosphorDim else PocketTheme.colors.Amber,
             fontFamily = Pocket6502FontFamily, fontSize = 12.sp, modifier = Modifier.width(18.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 disk.label ?: DiskNames.displayTitle(disk.fileName),
-                color = if (dim) Pocket6502Colors.PhosphorDim else Pocket6502Colors.PhosphorBright,
+                color = if (dim) PocketTheme.colors.PhosphorDim else PocketTheme.colors.PhosphorBright,
                 fontFamily = Pocket6502FontFamily, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
             )
             Text(
@@ -513,7 +513,7 @@ private fun DiskRow(
                     target?.elsewhere != null -> "in ${target.elsewhere}"
                     else -> "not in this folder"
                 },
-                color = if (dim) Pocket6502Colors.PhosphorDim else Pocket6502Colors.PhosphorMuted,
+                color = if (dim) PocketTheme.colors.PhosphorDim else PocketTheme.colors.PhosphorMuted,
                 fontFamily = Pocket6502FontFamily, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
             )
         }

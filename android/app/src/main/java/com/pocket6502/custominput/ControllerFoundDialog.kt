@@ -20,7 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.ui.theme.PocketTheme
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 
 /**
@@ -35,16 +35,16 @@ fun ControllerFoundDialog(
 ) {
     Dialog(onDismissRequest = { onAnswer(false) }) {
         Surface(
-            color = Pocket6502Colors.Panel,
+            color = PocketTheme.colors.Panel,
             shape = RoundedCornerShape(8.dp),
             modifier = Modifier
                 .width(400.dp)
-                .border(1.dp, Pocket6502Colors.Divider, RoundedCornerShape(8.dp))
+                .border(1.dp, PocketTheme.colors.Divider, RoundedCornerShape(8.dp))
         ) {
             Column(modifier = Modifier.padding(18.dp)) {
                 Text(
                     text = "CONTROLLER FOUND",
-                    color = Pocket6502Colors.PhosphorBright,
+                    color = PocketTheme.colors.PhosphorBright,
                     fontFamily = Pocket6502FontFamily,
                     fontWeight = FontWeight.Bold
                 )
@@ -52,7 +52,7 @@ fun ControllerFoundDialog(
                     Spacer(Modifier.height(2.dp))
                     Text(
                         text = controllerName.uppercase(),
-                        color = Pocket6502Colors.PhosphorMuted,
+                        color = PocketTheme.colors.PhosphorMuted,
                         fontFamily = Pocket6502FontFamily,
                         fontSize = 10.sp,
                         maxLines = 1
@@ -61,7 +61,7 @@ fun ControllerFoundDialog(
                 Spacer(Modifier.height(8.dp))
                 Text(
                     text = "Use the controller? Switch any time in INPUT → CONTROLLER / TOUCHSCREEN.",
-                    color = Pocket6502Colors.PhosphorBright,
+                    color = PocketTheme.colors.PhosphorBright,
                     fontFamily = Pocket6502FontFamily,
                     fontSize = 11.sp
                 )

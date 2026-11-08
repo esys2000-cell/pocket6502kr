@@ -29,7 +29,7 @@ import androidx.compose.ui.unit.sp
 import androidx.documentfile.provider.DocumentFile
 import com.pocket6502.hints.HintTarget
 import com.pocket6502.hints.hintTarget
-import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.ui.theme.PocketTheme
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
 import com.pocket6502.ui.components.ConfirmDialog
@@ -147,7 +147,7 @@ object AsimovFeature {
 
         Column(
             modifier = modifier
-                .background(Pocket6502Colors.Background)
+                .background(PocketTheme.colors.Background)
                 .padding(12.dp)
         ) {
             Row(
@@ -165,7 +165,7 @@ object AsimovFeature {
                 ) {
                     Text(
                         text = "ASIMOV",
-                        color = Pocket6502Colors.PhosphorBright,
+                        color = PocketTheme.colors.PhosphorBright,
                         fontSize = 10.sp,
                         fontFamily = Pocket6502FontFamily,
                         fontWeight = FontWeight.Bold
@@ -180,7 +180,7 @@ object AsimovFeature {
                                 }
                                 if (queuedDownloadCount > 0) append("$queuedDownloadCount QUEUED")
                             },
-                            color = Pocket6502Colors.AsimovCountText,
+                            color = PocketTheme.colors.AsimovCountText,
                             fontSize = 9.sp,
                             fontFamily = Pocket6502FontFamily
                         )
@@ -189,13 +189,13 @@ object AsimovFeature {
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = "✕",
-                    color = Pocket6502Colors.ErrorDark,
+                    color = PocketTheme.colors.ErrorDark,
                     fontSize = 18.sp,
                     fontFamily = Pocket6502FontFamily,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier
                         .clip(RoundedCornerShape(4.dp))
-                        .background(Pocket6502Colors.ErrorPanelBg)
+                        .background(PocketTheme.colors.ErrorPanelBg)
                         .phosphorClickable(onClick = onClose)
                         .padding(horizontal = 10.dp, vertical = 4.dp)
                 )
@@ -206,7 +206,7 @@ object AsimovFeature {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = "/$pathSuffix/",
-                    color = Pocket6502Colors.PhosphorMuted,
+                    color = PocketTheme.colors.PhosphorMuted,
                     fontSize = 9.sp,
                     fontFamily = Pocket6502FontFamily,
                     maxLines = 1,
@@ -223,7 +223,7 @@ object AsimovFeature {
                     ) {
                         Text(
                             "Loading...",
-                            color = Pocket6502Colors.PhosphorMuted,
+                            color = PocketTheme.colors.PhosphorMuted,
                             fontSize = 13.sp,
                             fontFamily = Pocket6502FontFamily
                         )
@@ -236,7 +236,7 @@ object AsimovFeature {
                     ) {
                         Text(
                             "Error: $errorMsg",
-                            color = Pocket6502Colors.ErrorDark,
+                            color = PocketTheme.colors.ErrorDark,
                             fontSize = 12.sp,
                             fontFamily = Pocket6502FontFamily
                         )
@@ -257,7 +257,7 @@ object AsimovFeature {
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .clip(RoundedCornerShape(4.dp))
-                                            .background(Pocket6502Colors.PanelRaised)
+                                            .background(PocketTheme.colors.PanelRaised)
                                             .phosphorClickable {
                                                 currentUrl = urlStack.last()
                                                 urlStack = urlStack.dropLast(1)
@@ -267,7 +267,7 @@ object AsimovFeature {
                                     ) {
                                         Text(
                                             "←",
-                                            color = Pocket6502Colors.PhosphorDim,
+                                            color = PocketTheme.colors.PhosphorDim,
                                             fontSize = 14.sp,
                                             fontFamily = Pocket6502FontFamily,
                                             fontWeight = FontWeight.Bold
@@ -275,7 +275,7 @@ object AsimovFeature {
                                         Spacer(modifier = Modifier.width(10.dp))
                                         Text(
                                             "..",
-                                            color = Pocket6502Colors.PhosphorDim,
+                                            color = PocketTheme.colors.PhosphorDim,
                                             fontSize = 13.sp,
                                             fontFamily = Pocket6502FontFamily
                                         )
@@ -286,7 +286,7 @@ object AsimovFeature {
                                 item {
                                     Text(
                                         text = "No name matches \"${find.needle}\"",
-                                        color = Pocket6502Colors.PhosphorMuted,
+                                        color = PocketTheme.colors.PhosphorMuted,
                                         fontSize = 12.sp,
                                         fontFamily = Pocket6502FontFamily,
                                         modifier = Modifier.padding(
@@ -312,7 +312,7 @@ object AsimovFeature {
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .clip(RoundedCornerShape(4.dp))
-                                            .background(Pocket6502Colors.Panel)
+                                            .background(PocketTheme.colors.Panel)
                                             .phosphorClickable {
                                                 urlStack = urlStack + currentUrl
                                                 currentUrl = entry.url
@@ -324,7 +324,7 @@ object AsimovFeature {
                                         Spacer(modifier = Modifier.width(10.dp))
                                         Text(
                                             text = entry.name,
-                                            color = Pocket6502Colors.PhosphorMuted,
+                                            color = PocketTheme.colors.PhosphorMuted,
                                             fontSize = 13.sp,
                                             fontFamily = Pocket6502FontFamily,
                                             maxLines = 1,
@@ -380,7 +380,7 @@ object AsimovFeature {
                         names.size == 1 -> "A disk in this zip is already in your folder:"
                         else -> "${names.size} of the disks in this zip are already in your folder:"
                     },
-                    color = Pocket6502Colors.PhosphorBright,
+                    color = PocketTheme.colors.PhosphorBright,
                     fontFamily = Pocket6502FontFamily
                 )
                 if (!whole) {
@@ -389,7 +389,7 @@ object AsimovFeature {
                     names.forEach { name ->
                         Text(
                             text = ZipUnpack.shortName(name, pending.entry.name),
-                            color = Pocket6502Colors.PhosphorMuted,
+                            color = PocketTheme.colors.PhosphorMuted,
                             fontFamily = Pocket6502FontFamily,
                             fontSize = 12.sp,
                             maxLines = 1,
@@ -405,7 +405,7 @@ object AsimovFeature {
                         "REPLACE puts the downloaded disks over yours: any changes saved to them are lost. " +
                             "SKIP keeps yours and saves only the new ones."
                     },
-                    color = Pocket6502Colors.PhosphorBright,
+                    color = PocketTheme.colors.PhosphorBright,
                     fontFamily = Pocket6502FontFamily,
                     fontSize = 12.sp
                 )
@@ -435,6 +435,7 @@ object AsimovFeature {
         zipKeptHintHere: Boolean,
         onDownload: () -> Unit
     ) {
+        val colors = PocketTheme.colors
         val isDone = state is DownloadState.Complete
         val isFailed = state is DownloadState.Failed
         val busy = state?.active == true
@@ -448,15 +449,15 @@ object AsimovFeature {
                 .drawBehind {
                     drawRect(
                         when {
-                            isDone -> Pocket6502Colors.ActiveFill
-                            isFailed -> Pocket6502Colors.AsimovRowFailed
-                            busy -> Pocket6502Colors.AsimovRowQueued
-                            else -> Pocket6502Colors.Panel
+                            isDone -> colors.ActiveFill
+                            isFailed -> colors.AsimovRowFailed
+                            busy -> colors.AsimovRowQueued
+                            else -> colors.Panel
                         }
                     )
                     if (fraction != null) {
                         drawRect(
-                            color = Pocket6502Colors.AsimovProgress,
+                            color = colors.AsimovProgress,
                             size = Size(width = size.width * fraction, height = size.height)
                         )
                     }
@@ -476,10 +477,10 @@ object AsimovFeature {
                         else -> "⬇"
                     },
                     color = when {
-                        isDone -> Pocket6502Colors.Phosphor
-                        isFailed -> Pocket6502Colors.AsimovIconFailed
-                        busy -> Pocket6502Colors.PhosphorBright
-                        else -> Pocket6502Colors.PhosphorMuted
+                        isDone -> colors.Phosphor
+                        isFailed -> colors.AsimovIconFailed
+                        busy -> colors.PhosphorBright
+                        else -> colors.PhosphorMuted
                     },
                     fontSize = 14.sp,
                     fontFamily = Pocket6502FontFamily,
@@ -489,10 +490,10 @@ object AsimovFeature {
                         .clip(RoundedCornerShape(4.dp))
                         .background(
                             when {
-                                isDone -> Pocket6502Colors.AsimovIconDoneBg
-                                isFailed -> Pocket6502Colors.AsimovIconFailedBg
-                                busy -> Pocket6502Colors.AsimovIconQueuedBg
-                                else -> Pocket6502Colors.AsimovIconIdleBg
+                                isDone -> colors.AsimovIconDoneBg
+                                isFailed -> colors.AsimovIconFailedBg
+                                busy -> colors.AsimovIconQueuedBg
+                                else -> colors.AsimovIconIdleBg
                             }
                         )
                         .phosphorClickable(enabled = state == null || isFailed, onClick = onDownload)
@@ -502,7 +503,7 @@ object AsimovFeature {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = entry.name.substringBeforeLast('.'),
-                        color = Pocket6502Colors.PhosphorBright,
+                        color = colors.PhosphorBright,
                         fontSize = 12.sp,
                         fontFamily = Pocket6502FontFamily,
                         maxLines = 1,
@@ -511,7 +512,7 @@ object AsimovFeature {
                     if (state is DownloadState.Failed) {
                         Text(
                             text = state.reason,
-                            color = Pocket6502Colors.AsimovIconFailed,
+                            color = colors.AsimovIconFailed,
                             fontSize = 10.sp,
                             fontFamily = Pocket6502FontFamily
                         )
@@ -523,14 +524,14 @@ object AsimovFeature {
                         // What went into the folder: one line per file, scrolling when long.
                         Text(
                             text = saved.heading,
-                            color = Pocket6502Colors.Phosphor,
+                            color = colors.Phosphor,
                             fontSize = 10.sp,
                             fontFamily = Pocket6502FontFamily
                         )
                         saved.items.forEach { item ->
                             Text(
                                 text = "▸ $item",
-                                color = Pocket6502Colors.Phosphor,
+                                color = colors.Phosphor,
                                 fontSize = 10.sp,
                                 fontFamily = Pocket6502FontFamily,
                                 maxLines = 1,
@@ -540,7 +541,7 @@ object AsimovFeature {
                         if (saved.more > 0) {
                             Text(
                                 text = "and ${saved.more} more",
-                                color = Pocket6502Colors.PhosphorMuted,
+                                color = colors.PhosphorMuted,
                                 fontSize = 10.sp,
                                 fontFamily = Pocket6502FontFamily
                             )
@@ -551,10 +552,10 @@ object AsimovFeature {
                 Text(
                     text = label ?: entry.name.substringAfterLast('.', "").uppercase(),
                     color = when {
-                        isFailed -> Pocket6502Colors.AsimovIconFailed
-                        stalled -> Pocket6502Colors.Warning
-                        busy -> Pocket6502Colors.PhosphorBright
-                        else -> Pocket6502Colors.PhosphorMuted
+                        isFailed -> colors.AsimovIconFailed
+                        stalled -> colors.Warning
+                        busy -> colors.PhosphorBright
+                        else -> colors.PhosphorMuted
                     },
                     fontSize = 9.sp,
                     fontFamily = Pocket6502FontFamily,

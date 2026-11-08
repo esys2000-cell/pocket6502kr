@@ -38,7 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.ui.theme.PocketTheme
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 
 /**
@@ -131,7 +131,7 @@ fun AlphabetStrip(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
-                        .background(if (lit) Pocket6502Colors.ActiveFill else Color.Transparent)
+                        .background(if (lit) PocketTheme.colors.ActiveFill else Color.Transparent)
                         // Touch is handled by the strip; TalkBack still gets a button per letter.
                         .semantics {
                             role = Role.Button
@@ -142,7 +142,7 @@ fun AlphabetStrip(
                 ) {
                     Text(
                         text = if (shown(i) || lit) letter.toString() else "•",
-                        color = if (lit) Pocket6502Colors.Phosphor else Pocket6502Colors.PhosphorMuted,
+                        color = if (lit) PocketTheme.colors.Phosphor else PocketTheme.colors.PhosphorMuted,
                         fontFamily = Pocket6502FontFamily,
                         fontSize = fontSize,
                         lineHeight = fontSize,
@@ -175,13 +175,13 @@ private fun LetterBubble(letter: Char, fingerY: Float) {
                 val left = -(BUBBLE_GAP.roundToPx() + size)
                 layout(0, 0) { placeable.place(left, top) }
             }
-            .background(Pocket6502Colors.Panel, CircleShape)
-            .border(1.5.dp, Pocket6502Colors.Phosphor, CircleShape),
+            .background(PocketTheme.colors.Panel, CircleShape)
+            .border(1.5.dp, PocketTheme.colors.Phosphor, CircleShape),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = letter.toString(),
-            color = Pocket6502Colors.Phosphor,
+            color = PocketTheme.colors.Phosphor,
             fontFamily = Pocket6502FontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = BUBBLE_LETTER_SIZE,

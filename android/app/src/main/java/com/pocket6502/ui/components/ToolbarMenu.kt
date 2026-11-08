@@ -34,7 +34,7 @@ import com.pocket6502.disk.QuickSwapMenu
 import com.pocket6502.hints.HintTarget
 import com.pocket6502.hints.hintTarget
 import com.pocket6502.BuildConfig
-import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.ui.theme.PocketTheme
 
 enum class SystemMenuPage { ROOT, SPEED, AUDIO, MODEL }
 enum class ViewMenuPage { ROOT, VIDEO, SHADER, SHADER_SETTINGS }
@@ -94,7 +94,7 @@ fun EmulatorToolbar(
         modifier = modifier
             .fillMaxWidth()
             .height(toolbarHeight)
-            .background(Pocket6502Colors.PanelRaised)
+            .background(PocketTheme.colors.PanelRaised)
             .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -130,8 +130,8 @@ fun EmulatorToolbar(
                         systemMenuPage = SystemMenuPage.ROOT
                     },
                     modifier = Modifier
-                        .background(Pocket6502Colors.Panel)
-                        .border(1.dp, Pocket6502Colors.Divider)
+                        .background(PocketTheme.colors.Panel)
+                        .border(1.dp, PocketTheme.colors.Divider)
                 ) {
                     SystemMenuContent(
                         page = systemMenuPage,
@@ -170,8 +170,8 @@ fun EmulatorToolbar(
                     expanded = showGameMenu,
                     onDismissRequest = { showGameMenu = false; gameMenuOnStartPage = false },
                     modifier = Modifier
-                        .background(Pocket6502Colors.Panel)
-                        .border(1.dp, Pocket6502Colors.Divider)
+                        .background(PocketTheme.colors.Panel)
+                        .border(1.dp, PocketTheme.colors.Divider)
                 ) {
                     if (gameMenuOnStartPage) {
                         // What the last session (saved on leaving) does when the app starts.
@@ -238,8 +238,8 @@ fun EmulatorToolbar(
                         inputMenuPage = InputMenuPage.ROOT
                     },
                     modifier = Modifier
-                        .background(Pocket6502Colors.Panel)
-                        .border(1.dp, Pocket6502Colors.Divider)
+                        .background(PocketTheme.colors.Panel)
+                        .border(1.dp, PocketTheme.colors.Divider)
                 ) {
                     InputMenuContent(
                         page = inputMenuPage,
@@ -286,8 +286,8 @@ fun EmulatorToolbar(
                         viewMenuPage = ViewMenuPage.ROOT
                     },
                     modifier = Modifier
-                        .background(Pocket6502Colors.Panel)
-                        .border(1.dp, Pocket6502Colors.Divider)
+                        .background(PocketTheme.colors.Panel)
+                        .border(1.dp, PocketTheme.colors.Divider)
                 ) {
                     ViewMenuContent(
                         page = viewMenuPage,
@@ -329,8 +329,8 @@ fun EmulatorToolbar(
                     expanded = showHelpMenu,
                     onDismissRequest = { showHelpMenu = false },
                     modifier = Modifier
-                        .background(Pocket6502Colors.Panel)
-                        .border(1.dp, Pocket6502Colors.Divider)
+                        .background(PocketTheme.colors.Panel)
+                        .border(1.dp, PocketTheme.colors.Divider)
                 ) {
                     // ABOUT has the link to the online help page.
                     CommandMenuItem("ABOUT") { showHelpMenu = false; actions.help.onAbout() }
@@ -408,8 +408,8 @@ fun EmulatorToolbar(
                 expanded = quickSwap != null,
                 onDismissRequest = actions.drives.onQuickSwapDismiss,
                 modifier = Modifier
-                    .background(Pocket6502Colors.Panel)
-                    .border(1.dp, Pocket6502Colors.Divider)
+                    .background(PocketTheme.colors.Panel)
+                    .border(1.dp, PocketTheme.colors.Divider)
             ) {
                 quickSwap?.let { menu ->
                     val writeProtected = emuState.diskActivity.isProtected(menu.drive)

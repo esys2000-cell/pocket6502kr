@@ -10,16 +10,19 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.ui.theme.PocketTheme
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 
 /** The colour a hint is drawn in: amber for a warning, else phosphor green. */
-internal fun HintSpec.accent(): Color = if (warning) Pocket6502Colors.Amber else Pocket6502Colors.Phosphor
+@Composable
+@ReadOnlyComposable
+internal fun HintSpec.accent(): Color = if (warning) PocketTheme.colors.Amber else PocketTheme.colors.Phosphor
 
 /** A hint's bubble: title, text, and how to turn hints off. */
 @Composable
@@ -28,7 +31,7 @@ internal fun HintBubble(spec: HintSpec, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
             .widthIn(max = BUBBLE_MAX_WIDTH)
-            .background(Pocket6502Colors.PanelRaised, shape)
+            .background(PocketTheme.colors.PanelRaised, shape)
             .border(1.5.dp, spec.accent(), shape)
             .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
@@ -42,7 +45,7 @@ internal fun HintBubble(spec: HintSpec, modifier: Modifier = Modifier) {
         Spacer(Modifier.height(4.dp))
         Text(
             spec.text,
-            color = Pocket6502Colors.PhosphorBright,
+            color = PocketTheme.colors.PhosphorBright,
             fontFamily = Pocket6502FontFamily,
             fontSize = 12.sp,
             lineHeight = 16.sp
@@ -50,7 +53,7 @@ internal fun HintBubble(spec: HintSpec, modifier: Modifier = Modifier) {
         Spacer(Modifier.height(6.dp))
         Text(
             "Tap anywhere to close · HELP → HINTS turns hints off",
-            color = Pocket6502Colors.PhosphorMuted,
+            color = PocketTheme.colors.PhosphorMuted,
             fontFamily = Pocket6502FontFamily,
             fontSize = 10.sp
         )

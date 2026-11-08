@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.pocket6502.hints.PopupHintHost
-import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.ui.theme.PocketTheme
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 
 @Composable
@@ -34,7 +34,7 @@ fun ConfirmDialog(
     message: String,
     confirmLabel: String = "CONFIRM",
     cancelLabel: String = "CANCEL",
-    titleColor: Color = Pocket6502Colors.Error,
+    titleColor: Color = PocketTheme.colors.Error,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -43,7 +43,7 @@ fun ConfirmDialog(
         content = {
             Text(
                 text = message,
-                color = Pocket6502Colors.PhosphorBright,
+                color = PocketTheme.colors.PhosphorBright,
                 fontFamily = Pocket6502FontFamily
             )
         },
@@ -73,7 +73,7 @@ fun ConfirmDialog(
     content: @Composable () -> Unit,
     confirmLabel: String = "CONFIRM",
     cancelLabel: String = "CANCEL",
-    titleColor: Color = Pocket6502Colors.Error,
+    titleColor: Color = PocketTheme.colors.Error,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     confirmEnabled: Boolean = true,
@@ -88,12 +88,12 @@ fun ConfirmDialog(
         // none points behind it while it's open.
         PopupHintHost {
         Surface(
-            color = Pocket6502Colors.Panel,
+            color = PocketTheme.colors.Panel,
             shape = RoundedCornerShape(8.dp),
             modifier = Modifier
                 .padding(SCREEN_MARGIN)
                 .widthIn(max = MAX_WIDTH)
-                .border(1.dp, Pocket6502Colors.Divider, RoundedCornerShape(8.dp))
+                .border(1.dp, PocketTheme.colors.Divider, RoundedCornerShape(8.dp))
         ) {
             Column(modifier = Modifier.padding(18.dp)) {
                 Text(

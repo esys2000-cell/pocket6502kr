@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pocket6502.hints.HintTarget
 import com.pocket6502.hints.hintTarget
-import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.ui.theme.PocketTheme
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import kotlin.math.cos
 import kotlin.math.roundToInt
@@ -69,7 +69,7 @@ fun WordWheel(words: WordsInput, onHaptic: () -> Unit, modifier: Modifier = Modi
             WordChip(
                 label = word.uppercase(),
                 saved = words.isSaved(word),
-                edge = Pocket6502Colors.Phosphor,
+                edge = PocketTheme.colors.Phosphor,
                 edgeWidth = if (i == 0) 2.dp else 1.dp,
                 fontSize = 15.sp,
                 padding = PaddingValues(10.dp),
@@ -85,12 +85,12 @@ fun WordWheel(words: WordsInput, onHaptic: () -> Unit, modifier: Modifier = Modi
                 .centredAt(cx, cy)
                 .size(44.dp)
                 .clip(CircleShape)
-                .background(Pocket6502Colors.DarkPanel)
-                .border(1.dp, Pocket6502Colors.BorderMuted, CircleShape)
+                .background(PocketTheme.colors.DarkPanel)
+                .border(1.dp, PocketTheme.colors.BorderMuted, CircleShape)
                 .clickable { words.closeWheel() },
             contentAlignment = Alignment.Center
         ) {
-            Text("×", color = Pocket6502Colors.PhosphorMuted, fontFamily = Pocket6502FontFamily, fontSize = 18.sp)
+            Text("×", color = PocketTheme.colors.PhosphorMuted, fontFamily = Pocket6502FontFamily, fontSize = 18.sp)
         }
     }
 }
@@ -111,7 +111,7 @@ private fun Modifier.centredAt(x: Dp, y: Dp) = layout { measurable, constraints 
  */
 @Composable
 fun WheelIcon(open: Boolean, modifier: Modifier = Modifier) {
-    val color = if (open) Pocket6502Colors.PhosphorBright else Pocket6502Colors.Phosphor
+    val color = if (open) PocketTheme.colors.PhosphorBright else PocketTheme.colors.Phosphor
     Canvas(modifier.size(22.dp)) {
         val r = size.minDimension / 2
         val dot = r * 0.17f

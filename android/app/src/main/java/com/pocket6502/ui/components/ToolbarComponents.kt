@@ -32,7 +32,7 @@ import com.pocket6502.core.DriveStatus
 import com.pocket6502.core.MediaSlot
 import com.pocket6502.core.Pocket6502Constants
 import com.pocket6502.core.SlotId
-import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.ui.theme.PocketTheme
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 
 /** Width of a toolbar menu row: label on the left, value on the right. */
@@ -57,7 +57,7 @@ fun CommandMenuItem(
     opensPage: Boolean = false,
     onClick: () -> Unit
 ) {
-    val valueColor = if (enabled) Pocket6502Colors.Phosphor else Pocket6502Colors.PhosphorMuted
+    val valueColor = if (enabled) PocketTheme.colors.Phosphor else PocketTheme.colors.PhosphorMuted
     DropdownMenuItem(
         text = {
             Row(
@@ -66,7 +66,7 @@ fun CommandMenuItem(
             ) {
                 Text(
                     text = label,
-                    color = if (enabled) Pocket6502Colors.PhosphorBright else Pocket6502Colors.PhosphorMuted,
+                    color = if (enabled) PocketTheme.colors.PhosphorBright else PocketTheme.colors.PhosphorMuted,
                     fontFamily = Pocket6502FontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp,
@@ -121,7 +121,7 @@ fun QuickSwapDiskItem(name: String, inDrive: Boolean, onClick: () -> Unit) {
             ) {
                 Text(
                     text = name,
-                    color = if (inDrive) Pocket6502Colors.Phosphor else Pocket6502Colors.PhosphorBright,
+                    color = if (inDrive) PocketTheme.colors.Phosphor else PocketTheme.colors.PhosphorBright,
                     fontFamily = Pocket6502FontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp,
@@ -133,7 +133,7 @@ fun QuickSwapDiskItem(name: String, inDrive: Boolean, onClick: () -> Unit) {
                 if (inDrive) {
                     Text(
                         text = "IN DRIVE",
-                        color = Pocket6502Colors.PhosphorMuted,
+                        color = PocketTheme.colors.PhosphorMuted,
                         fontFamily = Pocket6502FontFamily,
                         fontSize = 11.sp,
                         maxLines = 1,
@@ -153,11 +153,11 @@ fun CommandMenuSectionHeader(label: String) {
             modifier = Modifier
                 .fillMaxWidth()
                 .height(1.dp)
-                .background(Pocket6502Colors.Divider)
+                .background(PocketTheme.colors.Divider)
         )
         Text(
             text = label,
-            color = Pocket6502Colors.PhosphorMuted,
+            color = PocketTheme.colors.PhosphorMuted,
             fontFamily = Pocket6502FontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 10.sp,
@@ -193,7 +193,7 @@ fun CommandMenuSlider(
         ) {
             Text(
                 text = label,
-                color = if (enabled) Pocket6502Colors.PhosphorBright else Pocket6502Colors.PhosphorMuted,
+                color = if (enabled) PocketTheme.colors.PhosphorBright else PocketTheme.colors.PhosphorMuted,
                 fontFamily = Pocket6502FontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 13.sp,
@@ -201,7 +201,7 @@ fun CommandMenuSlider(
             )
             Text(
                 text = if (unit == "%") "$value%" else "$value $unit",
-                color = if (enabled) Pocket6502Colors.Phosphor else Pocket6502Colors.PhosphorMuted,
+                color = if (enabled) PocketTheme.colors.Phosphor else PocketTheme.colors.PhosphorMuted,
                 fontFamily = Pocket6502FontFamily,
                 fontSize = 11.sp
             )
@@ -223,7 +223,7 @@ fun CommandMenuSlider(
 fun CommandMenuNote(text: String) {
     Text(
         text = text,
-        color = Pocket6502Colors.PhosphorMuted,
+        color = PocketTheme.colors.PhosphorMuted,
         fontFamily = Pocket6502FontFamily,
         fontSize = 10.sp,
         modifier = Modifier
@@ -256,10 +256,11 @@ internal fun DiskActivityChip(
     lights: List<MediaSlot>,
     onDriveTap: ((drive: SlotId) -> Unit)? = null
 ) {
+    val colors = PocketTheme.colors
     fun ledColor(status: DriveStatus): Color = when (status) {
-        DriveStatus.READING -> Pocket6502Colors.Phosphor
-        DriveStatus.WRITING -> Pocket6502Colors.Error
-        DriveStatus.OFF -> Pocket6502Colors.Divider
+        DriveStatus.READING -> colors.Phosphor
+        DriveStatus.WRITING -> colors.Error
+        DriveStatus.OFF -> colors.Divider
     }
 
     fun modeGlyph(status: DriveStatus): String = when (status) {
@@ -273,7 +274,7 @@ internal fun DiskActivityChip(
     Row(
         modifier = Modifier
             .fillMaxHeight()
-            .border(0.5.dp, Pocket6502Colors.Divider, RoundedCornerShape(6.dp))
+            .border(0.5.dp, colors.Divider, RoundedCornerShape(6.dp))
             .padding(horizontal = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(2.dp)
@@ -290,9 +291,9 @@ internal fun DiskActivityChip(
         Text(
             text = drivePillText(activity.track, activity.side, mode),
             color = if (mode.isNotEmpty()) {
-                Pocket6502Colors.Phosphor
+                colors.Phosphor
             } else {
-                Pocket6502Colors.PhosphorMuted
+                colors.PhosphorMuted
             },
             fontFamily = Pocket6502FontFamily,
             fontSize = 9.sp,
@@ -310,7 +311,7 @@ internal fun DiskActivityChip(
  */
 @Composable
 private fun DriveLight(label: String, color: Color, writeProtected: Boolean, onTap: (() -> Unit)?) {
-    val textColor = if (writeProtected) Pocket6502Colors.Background else Pocket6502Colors.PhosphorMuted
+    val textColor = if (writeProtected) PocketTheme.colors.Background else PocketTheme.colors.PhosphorMuted
     Row(
         modifier = Modifier
             .fillMaxHeight()
@@ -332,7 +333,7 @@ private fun DriveLight(label: String, color: Color, writeProtected: Boolean, onT
                 if (writeProtected) {
                     Modifier
                         .padding(vertical = 3.dp)
-                        .background(Pocket6502Colors.Silver, RoundedCornerShape(4.dp))
+                        .background(PocketTheme.colors.Silver, RoundedCornerShape(4.dp))
                 } else Modifier
             )
             .padding(horizontal = 3.dp),
@@ -351,7 +352,7 @@ private fun DriveLight(label: String, color: Color, writeProtected: Boolean, onT
             modifier = Modifier
                 .size(STATUS_DOT_SIZE + 2.dp)
                 .then(
-                    if (writeProtected) Modifier.background(Pocket6502Colors.Background, CircleShape)
+                    if (writeProtected) Modifier.background(PocketTheme.colors.Background, CircleShape)
                     else Modifier
                 ),
             contentAlignment = Alignment.Center
@@ -365,7 +366,7 @@ private fun DriveLight(label: String, color: Color, writeProtected: Boolean, onT
         if (onTap != null) {
             Text(
                 text = "▾",
-                color = if (writeProtected) Pocket6502Colors.Background else Pocket6502Colors.Phosphor,
+                color = if (writeProtected) PocketTheme.colors.Background else PocketTheme.colors.Phosphor,
                 fontSize = 9.sp
             )
         }
@@ -382,14 +383,14 @@ internal fun ToolbarBadge(label: String, contentDescription: String) {
     Box(
         modifier = Modifier
             .fillMaxHeight()
-            .background(Pocket6502Colors.Amber, RoundedCornerShape(6.dp))
+            .background(PocketTheme.colors.Amber, RoundedCornerShape(6.dp))
             .padding(horizontal = 6.dp)
             .semantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = label,
-            color = Pocket6502Colors.Background,
+            color = PocketTheme.colors.Background,
             fontFamily = Pocket6502FontFamily,
             fontSize = 9.sp,
             fontWeight = FontWeight.Bold,
@@ -408,7 +409,7 @@ fun ToolbarCommandButton(
     ToolbarButtonFrame(contentDescription, active, onClick) { lit ->
         Text(
             text = label,
-            color = if (lit) Pocket6502Colors.PhosphorBright else Pocket6502Colors.Phosphor,
+            color = if (lit) PocketTheme.colors.PhosphorBright else PocketTheme.colors.Phosphor,
             fontFamily = Pocket6502FontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 10.sp,
@@ -429,7 +430,7 @@ fun ToolbarKeyboardButton(
 ) {
     ToolbarButtonFrame(contentDescription, active, onClick) { lit ->
         KeyboardIcon(
-            color = if (lit) Pocket6502Colors.PhosphorBright else Pocket6502Colors.Phosphor,
+            color = if (lit) PocketTheme.colors.PhosphorBright else PocketTheme.colors.Phosphor,
             width = 22.dp
         )
     }
@@ -454,12 +455,12 @@ private fun ToolbarButtonFrame(
             .shadow(if (lit) 6.dp else 0.dp, shape)
             .clip(shape)
             .background(
-                if (lit) Pocket6502Colors.ActiveFill
-                else Pocket6502Colors.Panel
+                if (lit) PocketTheme.colors.ActiveFill
+                else PocketTheme.colors.Panel
             )
             .border(
                 width = if (lit) 1.dp else 0.5.dp,
-                color = if (lit) Pocket6502Colors.Phosphor else Pocket6502Colors.Divider,
+                color = if (lit) PocketTheme.colors.Phosphor else PocketTheme.colors.Divider,
                 shape = shape
             )
             .clickable(

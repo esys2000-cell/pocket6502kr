@@ -46,7 +46,7 @@ import com.pocket6502.input.TouchMouse
 import com.pocket6502.ui.components.EmulatorToolbar
 import com.pocket6502.ui.components.SlideOverlay
 import com.pocket6502.ui.components.ToolbarActions
-import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.ui.theme.PocketTheme
 import com.pocket6502.split.SplitKeys
 import com.pocket6502.words.BuiltInWordList
 import com.pocket6502.words.WordsBar
@@ -91,7 +91,7 @@ internal fun GameArea(
     val editor = profileUi.editor
     val editing = editor != null
     BoxWithConstraints(
-        modifier = Modifier.fillMaxSize().background(Pocket6502Colors.Background)
+        modifier = Modifier.fillMaxSize().background(PocketTheme.colors.Background)
     ) {
         val toolbarHeight = Pocket6502Constants.TOOLBAR_HEIGHT
         // WORDS: its bar gets its own row under the picture, so it hides none of the game.
@@ -248,7 +248,7 @@ private fun GamePicture(
         modifier = Modifier
             .fillMaxWidth()
             .height(height)
-            .border(width = if (resizable) 2.dp else 0.dp, color = Pocket6502Colors.Warning)
+            .border(width = if (resizable) 2.dp else 0.dp, color = PocketTheme.colors.Warning)
             .hintTarget(HintTarget.VIEWPORT)
             .pointerInput(resizable) {
                 if (resizable) {

@@ -28,7 +28,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.ui.theme.PocketTheme
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
 
@@ -38,10 +38,8 @@ import com.pocket6502.ui.theme.phosphorClickable
  * file). The mark, not only the colour, tells them apart, so they read without
  * colour too. A page around them was tried and dropped: too busy at 16 dp.
  */
-enum class FileLinkState(val color: Color, val border: Color) {
-    LINKED(Pocket6502Colors.Phosphor, Pocket6502Colors.PhosphorMuted),
-    FIX(Pocket6502Colors.Amber, Pocket6502Colors.Amber),
-    NO_FILE(Pocket6502Colors.PhosphorMuted, Pocket6502Colors.PhosphorMuted);
+enum class FileLinkState {
+    LINKED, FIX, NO_FILE;
 
     companion object {
         fun of(link: StartPrograms.Link): FileLinkState = when (link) {
@@ -52,15 +50,28 @@ enum class FileLinkState(val color: Color, val border: Color) {
     }
 }
 
+/** Its mark's colour and its button's border, from the theme. */
+private class FileLinkLook(val color: Color, val border: Color)
+
+@Composable
+private fun FileLinkState.look(): FileLinkLook {
+    val colors = PocketTheme.colors
+    return when (this) {
+        FileLinkState.LINKED -> FileLinkLook(colors.Phosphor, colors.PhosphorMuted)
+        FileLinkState.FIX -> FileLinkLook(colors.Amber, colors.Amber)
+        FileLinkState.NO_FILE -> FileLinkLook(colors.PhosphorMuted, colors.PhosphorMuted)
+    }
+}
+
 /** The mark on its own, [size] square. Drawn, not a font glyph: the Apple font has none of these. */
 @Composable
 fun FileLinkIcon(state: FileLinkState, size: Dp, modifier: Modifier = Modifier) {
-    Canvas(modifier.size(size)) { drawFileLink(state) }
+    val color = state.look().color
+    Canvas(modifier.size(size)) { drawFileLink(state, color) }
 }
 
-private fun DrawScope.drawFileLink(state: FileLinkState) {
+private fun DrawScope.drawFileLink(state: FileLinkState, color: Color) {
     val s = size.minDimension
-    val color = state.color
     val cx = size.width / 2
     val cy = size.height / 2
     val m = s * 0.3f
@@ -98,7 +109,7 @@ internal fun FileLinkButton(link: StartPrograms.Link, program: String, programs:
         modifier = Modifier
             .size(TOP_BAR_BUTTON_HEIGHT)
             .clip(shape)
-            .border(1.dp, state.border, shape)
+            .border(1.dp, state.look().border, shape)
             .phosphorClickable(onClick = onClick)
             .semantics { contentDescription = spokenLink(program, link, programs) },
         contentAlignment = Alignment.Center
@@ -134,6 +145,6 @@ internal fun FileLinkKey(modifier: Modifier = Modifier) {
             FileLinkIcon(state, 12.dp)
         }
     }
-    Text(text, inlineContent = content, color = Pocket6502Colors.PhosphorMuted,
+    Text(text, inlineContent = content, color = PocketTheme.colors.PhosphorMuted,
         fontFamily = Pocket6502FontFamily, fontSize = 10.sp, modifier = modifier)
 }

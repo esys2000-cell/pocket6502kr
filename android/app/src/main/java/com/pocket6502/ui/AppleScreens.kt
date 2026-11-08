@@ -16,7 +16,7 @@ import com.pocket6502.disk.DiskChoice
 import com.pocket6502.disk.DiskChooser
 import com.pocket6502.disk.DriveStatusRow
 import com.pocket6502.ui.components.ConfirmDialog
-import com.pocket6502.ui.theme.Pocket6502Colors
+import com.pocket6502.ui.theme.PocketTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -66,7 +66,7 @@ class AppleScreens(
             message = question,
             confirmLabel = "CHOOSE DISK",
             cancelLabel = "START WITHOUT",
-            titleColor = Pocket6502Colors.PhosphorBright,
+            titleColor = PocketTheme.colors.PhosphorBright,
             onConfirm = {
                 systemDisk.dismissQuestion()
                 disks.choose(chooseSystemDisk)
