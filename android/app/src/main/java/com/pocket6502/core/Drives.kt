@@ -17,14 +17,6 @@ interface Drives {
     /** The slot BOOT puts a game of [kind] in. */
     fun bootSlot(kind: MediaKind): MediaSlot = slots.first { it.boots && it.kind == kind }
 
-    companion object {
-        /**
-         * Largest disk file read in: the emulator's own limit is a 32 MB hard
-         * disk plus a small header, so anything past 40 MB can't be a disk.
-         */
-        const val MAX_DISK_BYTES = 40L * 1024 * 1024
-    }
-
     /** The disk's file name, or null when [drive] is empty. */
     fun fileName(drive: SlotId): String?
     /** Where the disk sits in the disk folder ("Games/x.dsk"), if known. */
@@ -43,7 +35,8 @@ interface Drives {
     /**
      * Reads the user's file at [uri] for [drive], touching no drive, so a
      * missing file leaves the drive as it was. Throws
-     * [DiskUnavailableException] or [DiskTooLargeException].
+     * [DiskUnavailableException], or [DiskTooLargeException] past the slot's
+     * [MediaSlot.maxBytes].
      */
     fun stage(uri: String, drive: SlotId, fileName: String): Staged
 
@@ -91,9 +84,9 @@ sealed class WriteBackResult {
 class DiskUnavailableException(val fileName: String, cause: Throwable?) :
     IOException("Could not open $fileName", cause)
 
-/** The user's file is bigger than any disk the emulator can use ([Drives.MAX_DISK_BYTES]). */
-class DiskTooLargeException(val fileName: String) :
-    IOException("$fileName is too large for an Apple II disk")
+/** The user's file is bigger than its drive takes ([maxBytes], the slot's [MediaSlot.maxBytes]). */
+class DiskTooLargeException(val fileName: String, val maxBytes: Long) :
+    IOException("$fileName is over $maxBytes bytes")
 
 /** What the user is told when a disk's changes didn't reach their file; null when all is well. */
 fun writeBackMessage(result: WriteBackResult): String? = when (result) {

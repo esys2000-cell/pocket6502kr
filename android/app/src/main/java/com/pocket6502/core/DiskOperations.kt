@@ -69,8 +69,8 @@ class DiskOperations(
             ui.diskUnavailable(fileName)
             null
         } catch (e: DiskTooLargeException) {
-            val limitMb = Drives.MAX_DISK_BYTES / (1024 * 1024)
-            ui.report("$fileName is too large to be an Apple II disk (over $limitMb MB).")
+            val limitMb = e.maxBytes / (1024 * 1024)
+            ui.report("$fileName is too large for the ${drives.slot(drive).label} drive (over $limitMb MB).")
             null
         } catch (e: Exception) {
             log.warn("can't read $fileName", e)

@@ -18,26 +18,23 @@ import java.util.zip.ZipInputStream
  *
  * Unlike [DiskImageDecoder] (5.25" catalogs:
  * decodes `.nib`/`.woz` to sectors, 1 MB cap) this keeps the image as it is
- * and allows IIgs sizes, up to [MAX_BYTES].
+ * and allows IIgs sizes, up to the caller's cap.
  */
 object KegsDiskUnpack {
-    /** A 32 MB hard disk plus headers, as [com.pocket6502.core.Drives.MAX_DISK_BYTES]. */
-    const val MAX_BYTES = 40L * 1024 * 1024
-
     fun isPacked(path: String) = File(path).extension.lowercase() in DiskFormats.PACKED
 
     /**
      * Unpacks [packed] next to itself as `<name>.unpacked.<ext>` (ext of the
      * disk inside) and returns that file. Throws [IOException] when there's
-     * no disk inside or it's bigger than [MAX_BYTES].
+     * no disk inside or it's bigger than [maxBytes].
      */
-    fun unpack(packed: File): File {
+    fun unpack(packed: File, maxBytes: Long): File {
         val (innerName, open) = opener(packed.name) { packed.inputStream() }
         val ext = innerName.substringAfterLast('.', "").lowercase()
         val out = unpackedFile(packed, ext)
         val tmp = File(out.parentFile, out.name + ".tmp")
         try {
-            open().use { input -> tmp.outputStream().use { copyCapped(input, it, packed.name) } }
+            open().use { input -> tmp.outputStream().use { copyCapped(input, it, packed.name, maxBytes) } }
             if (!tmp.renameTo(out)) throw IOException("Can't write ${out.name}")
         } finally {
             tmp.delete()
@@ -55,10 +52,10 @@ object KegsDiskUnpack {
      * and bytes. [open] reads the packed file from the start (a zip is read
      * twice). Throws [IOException] as [unpack] does.
      */
-    fun read(packedName: String, open: () -> InputStream): Pair<String, ByteArray> {
+    fun read(packedName: String, maxBytes: Long, open: () -> InputStream): Pair<String, ByteArray> {
         val (innerName, openInner) = opener(packedName, open)
         val out = java.io.ByteArrayOutputStream()
-        openInner().use { input -> copyCapped(input, out, packedName) }
+        openInner().use { input -> copyCapped(input, out, packedName, maxBytes) }
         return innerName to out.toByteArray()
     }
 
@@ -128,14 +125,14 @@ object KegsDiskUnpack {
             throw ZipException("$zipName has a file name that isn't UTF-8").apply { initCause(e) }
         }
 
-    private fun copyCapped(input: InputStream, output: java.io.OutputStream, what: String) {
+    private fun copyCapped(input: InputStream, output: java.io.OutputStream, what: String, maxBytes: Long) {
         val buf = ByteArray(64 * 1024)
         var total = 0L
         while (true) {
             val n = input.read(buf)
             if (n < 0) break
             total += n
-            if (total > MAX_BYTES) throw IOException("$what unpacks to more than any IIgs disk")
+            if (total > maxBytes) throw IOException("$what unpacks to more than ${maxBytes / (1024 * 1024)} MB")
             output.write(buf, 0, n)
         }
     }

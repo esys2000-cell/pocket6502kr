@@ -4,7 +4,6 @@ import android.content.Context
 import android.net.Uri
 import com.pocket6502.core.DiskTooLargeException
 import com.pocket6502.core.DiskUnavailableException
-import com.pocket6502.core.Drives.Companion.MAX_DISK_BYTES
 import com.pocket6502.core.MediaSlot
 import com.pocket6502.core.SlotId
 import com.pocket6502.core.WriteBackResult
@@ -102,13 +101,14 @@ class DiskSlotManager(
      * touching no drive. Lets a swap read the new disk *before* the old one
      * is taken out, so a missing or unreadable file leaves the drive as it was.
      * Throws [DiskUnavailableException] if the file can't be opened, and
-     * [DiskTooLargeException] past [MAX_DISK_BYTES] (checked up front when
+     * [DiskTooLargeException] past the slot's [MediaSlot.maxBytes] (checked up front when
      * the storage reports a size, and while copying in case it doesn't).
      */
     fun stageFromUri(uri: Uri, drive: SlotId, fileName: String): StagedDisk {
         val staging = File(context.filesDir, "${prefixFor(drive)}_incoming.${workingExtension(fileName)}")
+        val maxBytes = slot(drive).maxBytes
         val reported = reportedSize(uri)
-        if (reported != null && reported > MAX_DISK_BYTES) throw DiskTooLargeException(fileName)
+        if (reported != null && reported > maxBytes) throw DiskTooLargeException(fileName, maxBytes)
         val input = try {
             context.contentResolver.openInputStream(uri)
         } catch (e: Exception) {
@@ -118,7 +118,7 @@ class DiskSlotManager(
         } ?: throw DiskUnavailableException(fileName, null)
         val hash = input.use { stream ->
             writeFileAtomically(staging) { output ->
-                copyWithSha256(stream, output, MAX_DISK_BYTES) { DiskTooLargeException(fileName) }
+                copyWithSha256(stream, output, maxBytes) { DiskTooLargeException(fileName, maxBytes) }
             }
         }
         return StagedDisk(staging, hash)
@@ -290,7 +290,8 @@ class DiskSlotManager(
         SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date()) +
             "-" + java.util.UUID.randomUUID().toString().take(8)
 
-    private fun prefixFor(drive: SlotId) = slots.first { it.id == drive }.filePrefix
+    private fun slot(drive: SlotId) = slots.first { it.id == drive }
+    private fun prefixFor(drive: SlotId) = slot(drive).filePrefix
 
     companion object {
         const val RESCUE_DIR = "unsaved_disks"

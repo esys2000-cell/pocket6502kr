@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.documentfile.provider.DocumentFile
+import com.pocket6502.core.AppleSlots
 import com.pocket6502.disk.openTruncatingOutput
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -368,7 +369,7 @@ class AsimovViewModel(private val context: Context) {
                     val existing = byName[disk.lowercase()]
                     if (existing != null && skipClashes) return@map UnpackedDisk(disk, kept = true)
                     val zipEntry = entries.first { it.name.substringAfterLast('/').substringAfterLast('\\') == disk }
-                    if (zipEntry.size > ZipUnpack.MAX_DISK_BYTES) throw SaveToFolderException(null)
+                    if (zipEntry.size > AppleSlots.LARGEST_DISK_BYTES) throw SaveToFolderException(null)
                     val target = existing ?: targetFolder.createFile("application/octet-stream", disk)
                         ?.also { created += it } ?: throw SaveToFolderException(null)
                     zip.getInputStream(zipEntry).use { input ->
@@ -385,7 +386,7 @@ class AsimovViewModel(private val context: Context) {
         }
     }
 
-    /** Copies at most [ZipUnpack.MAX_DISK_BYTES]: a zip can claim any size. */
+    /** Copies at most [AppleSlots.LARGEST_DISK_BYTES]: a zip can claim any size. */
     private fun copyCapped(input: java.io.InputStream, output: java.io.OutputStream) {
         val buffer = ByteArray(32 * 1024)
         var total = 0L
@@ -393,7 +394,7 @@ class AsimovViewModel(private val context: Context) {
             val n = input.read(buffer)
             if (n < 0) break
             total += n
-            if (total > ZipUnpack.MAX_DISK_BYTES) throw SaveToFolderException(null)
+            if (total > AppleSlots.LARGEST_DISK_BYTES) throw SaveToFolderException(null)
             output.write(buffer, 0, n)
         }
     }

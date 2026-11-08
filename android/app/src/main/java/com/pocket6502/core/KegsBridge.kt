@@ -179,7 +179,7 @@ object KegsBridge : Engine {
     private const val HD_INDEX = 2
 
     /** D1, D2 and HD1, in [placed]'s order. */
-    private val SLOTS = listOf(AppleSlots.D1.id, AppleSlots.D2.id, AppleSlots.HD.id)
+    private val SLOTS = listOf(AppleSlots.D1, AppleSlots.D2, AppleSlots.HD)
 
     override fun start(start: EngineStart): EngineStartResult {
         bridgeError = null
@@ -187,11 +187,11 @@ object KegsBridge : Engine {
         val rom = start.romDirectory?.let { romFile(it, chosen) }
             ?: return notStarted(StartProblem.MissingRom(chosen?.let { listOf(it.fileName) } ?: IigsRom.entries.map { it.fileName }))
         val dir = dataDirectory ?: return notStarted(StartProblem.Failed("No folder for the IIgs's files"))
-        val given = SLOTS.map { start.media[it] }
+        val given = SLOTS.map { start.media[it.id] }
         // What KEGS opens: a .zip/.gz unpacked first.
         dropUnpacked(given.indices)
         val paths = try {
-            given.map { path -> path?.let(::mountable) }
+            given.mapIndexed { i, path -> path?.let { mountable(it, SLOTS[i].maxBytes) } }
         } catch (e: IOException) {
             return notStarted(StartProblem.Failed(e.message.orEmpty()))
         }
@@ -229,13 +229,13 @@ object KegsBridge : Engine {
     }
 
     /**
-     * [path] as KEGS can open it: a .zip/.gz unpacked next to it. Throws an
-     * [IOException] worded for the user when it can't be.
+     * [path] as KEGS can open it: a .zip/.gz unpacked next to it, up to
+     * [maxBytes]. Throws an [IOException] worded for the user when it can't be.
      */
-    private fun mountable(path: String): String {
+    private fun mountable(path: String, maxBytes: Long): String {
         if (!KegsDiskUnpack.isPacked(path)) return path
         return try {
-            KegsDiskUnpack.unpack(File(path)).absolutePath
+            KegsDiskUnpack.unpack(File(path), maxBytes).absolutePath
         } catch (e: IOException) {
             throw IOException("Can't open ${File(path).name} on the IIgs: ${e.message}", e)
         }
@@ -275,15 +275,17 @@ object KegsBridge : Engine {
     override fun copyFrame(bitmap: Bitmap, force: Boolean): FrameCopy = FrameCopy(KegsNative.nativeCopyFrameToBitmap(bitmap, force))
     override fun snapshotFrame(): IntArray? = KegsNative.nativeSnapshotFrame()
 
-    override fun insert(slot: SlotId, path: String): Int = insert(SLOTS.indexOf(slot), path)
-    override fun eject(slot: SlotId): Int = eject(SLOTS.indexOf(slot))
+    override fun insert(slot: SlotId, path: String): Int = insert(indexOf(slot), path)
+    override fun eject(slot: SlotId): Int = eject(indexOf(slot))
+
+    private fun indexOf(slot: SlotId) = SLOTS.indexOfFirst { it.id == slot }
 
     private fun insert(index: Int, path: String): Int {
         bridgeError = null   // a failure below says its own reason
         if (index !in placed.indices) return fail("The IIgs has no drive $index")
         val isPacked = KegsDiskUnpack.isPacked(path)
         val mount = try {
-            mountable(path)
+            mountable(path, SLOTS[index].maxBytes)
         } catch (e: IOException) {
             return fail(e.message.orEmpty())
         }
@@ -327,7 +329,7 @@ object KegsBridge : Engine {
      * [NIB_READ_ONLY], [READ_ONLY_FILE] when asked to turn it off).
      */
     private fun setWriteProtect(slot: SlotId, on: Boolean): Int {
-        val index = SLOTS.indexOf(slot)
+        val index = indexOf(slot)
         if (index != 0 && index != 1) return NOT_SUPPORTED
         val (place, isPacked) = synchronized(placedLock) { placed[index] to packed[index] }
         place ?: return EMPTY_DRIVE

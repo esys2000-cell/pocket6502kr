@@ -12,9 +12,6 @@ import com.pocket6502.disk.DiskFormats
  * No Android code, so it's unit tested.
  */
 object ZipUnpack {
-    /** Largest entry unpacked (a 32 MB 2mg hard disk fits; a zip bomb doesn't). */
-    const val MAX_DISK_BYTES = 40L * 1024 * 1024
-
     fun isZip(fileName: String): Boolean = fileName.substringAfterLast('.', "").equals("zip", ignoreCase = true)
 
     /**

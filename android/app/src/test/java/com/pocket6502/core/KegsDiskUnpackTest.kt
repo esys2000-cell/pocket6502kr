@@ -18,6 +18,8 @@ class KegsDiskUnpackTest {
     @get:Rule
     val temporaryFolder = TemporaryFolder()
 
+    private val MAX = AppleSlots.LARGEST_DISK_BYTES
+
     /** An 800 KB 3.5" image: under 400 KB once packed, but it must still go to slot 5. */
     private val disk800k = ByteArray(819_200) { (it % 7).toByte() }
 
@@ -36,7 +38,7 @@ class KegsDiskUnpackTest {
     fun zipIsUnpackedWithTheInnerFormatAndRealSize() {
         val packed = zip("game.zip", listOf("readme.txt" to "hi".toByteArray(), "dir/Game.2mg" to disk800k))
         assertTrue(packed.length() < 400_000)
-        val out = KegsDiskUnpack.unpack(packed)
+        val out = KegsDiskUnpack.unpack(packed, MAX)
         assertEquals("game.zip.unpacked.2mg", out.name)
         assertArrayEquals(disk800k, out.readBytes())
         assertEquals(KegsDiskPlacement.SLOT_35, KegsDiskPlacement.slotFor(out.length()))
@@ -46,7 +48,7 @@ class KegsDiskUnpackTest {
     fun gzKeepsTheNameUnderIt() {
         val packed = temporaryFolder.newFile("System.po.gz")
         GZIPOutputStream(packed.outputStream()).use { it.write(disk800k) }
-        val out = KegsDiskUnpack.unpack(packed)
+        val out = KegsDiskUnpack.unpack(packed, MAX)
         assertEquals("System.po.gz.unpacked.po", out.name)
         assertArrayEquals(disk800k, out.readBytes())
     }
@@ -57,13 +59,13 @@ class KegsDiskUnpackTest {
         val name = "_d1_cache." + com.pocket6502.disk.DiskSlotManager.workingExtension("1942.2mg.gz")
         val packed = temporaryFolder.newFile(name)
         GZIPOutputStream(packed.outputStream()).use { it.write(disk800k) }
-        assertEquals("_d1_cache.2mg.gz.unpacked.2mg", KegsDiskUnpack.unpack(packed).name)
+        assertEquals("_d1_cache.2mg.gz.unpacked.2mg", KegsDiskUnpack.unpack(packed, MAX).name)
     }
 
     @Test
     fun readGivesTheDiskInsideInMemory() {
         val packed = zip("game.zip", listOf("dir/Game.po" to disk800k))
-        val (name, bytes) = KegsDiskUnpack.read(packed.name) { packed.inputStream() }
+        val (name, bytes) = KegsDiskUnpack.read(packed.name, MAX) { packed.inputStream() }
         assertEquals("Game.po", name)
         assertArrayEquals(disk800k, bytes)
     }
@@ -102,11 +104,23 @@ class KegsDiskUnpackTest {
     fun zipWithNoDiskInsideFails() {
         val packed = zip("docs.zip", listOf("readme.txt" to "hi".toByteArray()))
         try {
-            KegsDiskUnpack.unpack(packed)
+            KegsDiskUnpack.unpack(packed, MAX)
             fail("expected IOException")
         } catch (e: IOException) {
             assertTrue(e.message!!.contains("No disk image"))
         }
+    }
+
+    @Test
+    fun aDiskPastItsDrivesLimitIsntUnpacked() {
+        val packed = zip("big.zip", listOf("Big.po" to disk800k))
+        try {
+            KegsDiskUnpack.unpack(packed, maxBytes = 800 * 1024 - 1)
+            fail("expected IOException")
+        } catch (e: IOException) {
+            assertTrue(e.message!!.contains("big.zip"))
+        }
+        assertEquals(disk800k.size.toLong(), KegsDiskUnpack.unpack(packed, maxBytes = 800 * 1024).length())
     }
 
     /** Old zip tools wrote names in the PC's own code page, which isn't UTF-8. */
@@ -119,7 +133,7 @@ class KegsDiskUnpackTest {
             z.closeEntry()
         }
         for (read in listOf<() -> Unit>(
-            { KegsDiskUnpack.unpack(packed) },
+            { KegsDiskUnpack.unpack(packed, MAX) },
             { KegsDiskUnpack.start(packed.name, 4) { packed.inputStream() } },
         )) {
             try {
@@ -134,7 +148,7 @@ class KegsDiskUnpackTest {
     @Test
     fun deleteUnpackedRemovesTheCopy() {
         val packed = zip("game.zip", listOf("Game.dsk" to ByteArray(143_360)))
-        val out = KegsDiskUnpack.unpack(packed)
+        val out = KegsDiskUnpack.unpack(packed, MAX)
         assertTrue(out.exists())
         KegsDiskUnpack.deleteUnpacked(packed)
         assertFalse(out.exists())

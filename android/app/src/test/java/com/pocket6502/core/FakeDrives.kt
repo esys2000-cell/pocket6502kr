@@ -48,7 +48,7 @@ class FakeDrives : Drives {
     override fun fileNameOf(uri: String) = uri.substringAfterLast('/')
 
     override fun stage(uri: String, drive: SlotId, fileName: String): Drives.Staged {
-        if (uri in tooLarge) throw DiskTooLargeException(fileName)
+        if (uri in tooLarge) throw DiskTooLargeException(fileName, slot(drive).maxBytes)
         if (uri !in userFiles) throw DiskUnavailableException(fileName, null)
         log += "stage ${drive.number} $fileName"
         return object : Drives.Staged {

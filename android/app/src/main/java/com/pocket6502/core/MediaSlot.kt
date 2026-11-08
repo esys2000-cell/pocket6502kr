@@ -29,6 +29,8 @@ data class MediaSlot(
     val hasLight: Boolean,
     /** The user can WRITE PROTECT the disk in it. */
     val takesWriteProtect: Boolean,
+    /** The largest file it takes, packed or unpacked: anything bigger can't be its disk (or is a zip bomb). */
+    val maxBytes: Long,
     /**
      * Its working copy's name begins with this ("_d1" → `_d1_cache.dsk`).
      * Copies already on the phone have it, so it never changes.

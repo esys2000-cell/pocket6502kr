@@ -72,7 +72,7 @@ class DiskSlotManagerHelpersTest {
         try {
             DiskSlotManager.writeFileAtomically(target) { out ->
                 DiskSlotManager.copyWithSha256(ByteArrayInputStream(ByteArray(1001)), out, 1000) {
-                    DiskTooLargeException("big.dsk")
+                    DiskTooLargeException("big.dsk", 1000)
                 }
             }
             fail("expected DiskTooLargeException")

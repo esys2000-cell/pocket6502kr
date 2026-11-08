@@ -67,7 +67,7 @@ class DiskOperationsTest {
         assertFalse(disks.insert(userFile("notes.txt"), null, D1, null))
         val huge = userFile("Huge.dsk").also { drives.tooLarge += it }
         assertFalse(disks.insert(huge, null, D1, null))
-        assertEquals("Unsupported: notes.txt\nHuge.dsk is too large to be an Apple II disk (over 40 MB).", ui.current.errorMsg)
+        assertEquals("Unsupported: notes.txt\nHuge.dsk is too large for the D1 drive (over 40 MB).", ui.current.errorMsg)
         assertFalse(drives.hasDisk(D1))
     }
 

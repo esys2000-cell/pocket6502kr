@@ -22,7 +22,7 @@ internal object ProdosImage {
     fun <T> read(fileName: String, channel: FileChannel, use: (ProdosVolume?) -> T): T =
         if (KegsDiskUnpack.isPacked(fileName)) {
             // From the start each time (a zip is read twice); the caller closes the channel.
-            val (inner, bytes) = KegsDiskUnpack.read(fileName) {
+            val (inner, bytes) = KegsDiskUnpack.read(fileName, AppleSlots.LARGEST_DISK_BYTES) {
                 object : FilterInputStream(Channels.newInputStream(channel.position(0))) {
                     override fun close() {}
                 }
