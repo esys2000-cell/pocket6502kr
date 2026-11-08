@@ -18,17 +18,17 @@ object CheckRoms {
     val directory: File get() = repository.cacheDir
 
     /** The ROM choice [model] starts on when no game chose one (AUTO); null for a model with none. */
-    fun romChoice(model: AppleModel): RomChoice? = AppleRoms.catalog.autoChoice(model.storedId, repository.statuses())
+    fun romChoice(model: AppleModel): RomChoice? = AppleRoms.catalog.autoChoice(model, repository.statuses())
 
     fun assume(model: AppleModel) {
-        val missing = repository.missingFor(model.storedId, withMedia = emptySet(), choice = romChoice(model))
+        val missing = repository.missingFor(model, withMedia = emptySet(), choice = romChoice(model))
         assumeTrue("${model.label}: no ROM ${missing.joinToString { it.spec.canonicalName }}", missing.isEmpty())
     }
 
     /** Skips unless every ROM [model] can choose from is there: with one, AUTO and a choice can't be told apart. */
     fun assumeEveryChoice(model: AppleModel) {
         val valid = repository.statuses().filter { it.state == RomValidationState.VALID }.map { it.spec.canonicalName }
-        val missing = AppleRoms.catalog.choicesFor(model.storedId).filter { it.fileName !in valid }
+        val missing = AppleRoms.catalog.choicesFor(model).filter { it.fileName !in valid }
         assumeTrue("${model.label}: no ROM ${missing.joinToString { it.fileName }}", missing.isEmpty())
     }
 }

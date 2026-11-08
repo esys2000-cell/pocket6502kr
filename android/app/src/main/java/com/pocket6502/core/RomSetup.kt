@@ -4,18 +4,15 @@ import com.pocket6502.roms.RomCatalog
 import com.pocket6502.roms.RomFolderEmptyException
 import com.pocket6502.roms.RomStatus
 
-/** The slots as [RomCatalog] names them: by number. */
-internal fun Set<SlotId>.numbers(): Set<Int> = mapTo(HashSet()) { it.number }
-
 /** Where ROMs come from: [RomRepository][com.pocket6502.roms.RomRepository] in the app; a fake in tests. */
 interface RomSource {
     /** A bundled build: the ROMs marked [RomSpec.bundled][com.pocket6502.roms.RomSpec.bundled] are built in. */
     val bundled: Boolean
     /**
-     * The ROMs [modelId] needs with media in [withMedia] that aren't there;
+     * The ROMs [model] needs with media in [withMedia] that aren't there;
      * [choice]: the one of its alternatives this start needs.
      */
-    fun missingFor(modelId: Int, withMedia: Set<SlotId>, choice: RomChoice? = null): List<RomStatus>
+    fun missingFor(model: MachineModel, withMedia: Set<SlotId>, choice: RomChoice? = null): List<RomStatus>
     fun statuses(): List<RomStatus>
 }
 
@@ -40,21 +37,21 @@ class RomSetup(private val source: RomSource, private val catalog: RomCatalog) {
         val showSetup: String? = null
     )
 
-    fun missingFor(modelId: Int, withMedia: Set<SlotId>, choice: RomChoice? = null): List<RomStatus> =
-        source.missingFor(modelId, withMedia, choice).filterNot { source.bundled && it.spec.bundled }
+    fun missingFor(model: MachineModel, withMedia: Set<SlotId>, choice: RomChoice? = null): List<RomStatus> =
+        source.missingFor(model, withMedia, choice).filterNot { source.bundled && it.spec.bundled }
 
     /**
      * [reimport] reads the user's ROM folder again (null when no folder was
      * chosen); it throws when the folder can't be read.
      */
-    suspend fun beforeBoot(modelId: Int, withMedia: Set<SlotId>, reimport: (suspend () -> List<RomStatus>)?): BootCheck {
-        if (catalog.allBuiltIn(modelId, withMedia.numbers(), source.bundled)) return BootCheck(canBoot = true)
+    suspend fun beforeBoot(model: MachineModel, withMedia: Set<SlotId>, reimport: (suspend () -> List<RomStatus>)?): BootCheck {
+        if (catalog.allBuiltIn(model, withMedia, source.bundled)) return BootCheck(canBoot = true)
         if (reimport == null) return BootCheck(canBoot = true, statuses = source.statuses())
         val result = runCatching { reimport() }
         result.onSuccess { imported -> return BootCheck(canBoot = true, statuses = imported, clearMessage = true) }
         val failure = result.exceptionOrNull()
         val statuses = source.statuses()
-        if (missingFor(modelId, withMedia).isEmpty()) {
+        if (missingFor(model, withMedia).isEmpty()) {
             val why = if (failure is RomFolderEmptyException) "has no ROM files in it" else "can't be opened"
             return BootCheck(
                 canBoot = true,

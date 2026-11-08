@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pocket6502.core.MachineModel
 import com.pocket6502.hints.HintTarget
 import com.pocket6502.hints.hintTarget
 import com.pocket6502.ui.components.blockTouchesBehind
@@ -34,13 +35,10 @@ import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
 
-/** A row of MODEL AVAILABILITY: the model's [id] (its native id) and its name. */
-data class RomSetupModel(val id: Int, val label: String)
-
 @Composable
 fun RomSetupOverlay(
     /** The models SYS → MODEL offers, in its order. */
-    models: List<RomSetupModel>,
+    models: List<MachineModel>,
     catalog: RomCatalog,
     statuses: List<RomStatus>,
     bundledRomsAvailable: Boolean,
@@ -53,8 +51,8 @@ fun RomSetupOverlay(
     onClose: () -> Unit
 ) {
     val context = LocalContext.current
-    fun modelIsReady(modelId: Int): Boolean =
-        catalog.readyFor(modelId, statuses, bundledRomsAvailable)
+    fun modelIsReady(model: MachineModel): Boolean =
+        catalog.readyFor(model, statuses, bundledRomsAvailable)
     fun isBuiltIn(status: RomStatus): Boolean = bundledRomsAvailable && status.spec.bundled
     fun isUsable(status: RomStatus): Boolean = isBuiltIn(status) || status.state == RomValidationState.VALID
     val statusGroups = RomKind.entries.map { kind -> kind.section to statuses.filter { it.spec.kind == kind } }
@@ -134,7 +132,7 @@ fun RomSetupOverlay(
                     fontSize = 9.sp
                 )
                 models.forEach { model ->
-                    val ready = modelIsReady(model.id)
+                    val ready = modelIsReady(model)
                     Row(Modifier.fillMaxWidth()) {
                         Text(
                             model.label,

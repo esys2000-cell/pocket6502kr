@@ -38,7 +38,6 @@ import com.pocket6502.custominput.CustomProfilesUiState
 import com.pocket6502.custominput.CustomProfilesViewModel
 import com.pocket6502.custominput.ProfileNameAction
 import com.pocket6502.disk.DiskBrowserViewModel
-import com.pocket6502.roms.RomSetupModel
 import com.pocket6502.roms.RomSetupOverlay
 import com.pocket6502.ui.components.ConfirmDialog
 import com.pocket6502.ui.components.SlideOverlay
@@ -143,7 +142,7 @@ internal fun ScreenOverlays(
     }
     SlideOverlay(visible = emuState.showRomSetup) {
         RomSetupOverlay(
-            models = emulator.models.all.map { RomSetupModel(it.storedId, it.label) },
+            models = emulator.models.all,
             catalog = AppleRoms.catalog,
             statuses = emuState.romStatuses,
             bundledRomsAvailable = BuildConfig.BUNDLED_ROMS,

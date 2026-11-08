@@ -1,6 +1,8 @@
 package com.pocket6502.roms
 
+import com.pocket6502.core.MachineModel
 import com.pocket6502.core.RomChoice
+import com.pocket6502.core.SlotId
 import android.content.Context
 import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
@@ -29,8 +31,8 @@ class RomRepository(private val context: Context, private val catalog: RomCatalo
     fun statuses(): List<RomStatus> = catalog.statuses(cacheDir)
 
     /** [withMedia]: slot numbers ([RomCatalog.requiredFor]). */
-    fun missingFor(modelId: Int, withMedia: Set<Int>, choice: RomChoice? = null): List<RomStatus> =
-        catalog.missingFor(cacheDir, modelId, withMedia, choice)
+    fun missingFor(model: MachineModel, withMedia: Set<SlotId>, choice: RomChoice? = null): List<RomStatus> =
+        catalog.missingFor(cacheDir, model, withMedia, choice)
 
     /**
      * Makes the ROM cache match the user's ROM folder. Never wipes ROMs it
@@ -77,14 +79,14 @@ class RomRepository(private val context: Context, private val catalog: RomCatalo
                         val stream = context.contentResolver.openInputStream(document.uri)
                         stream?.use { input ->
                             temporary.outputStream().buffered().use { output ->
-                                tooLarge = !copyAtMost(input, output, MAX_ROM_BYTES)
+                                tooLarge = !copyAtMost(input, output, spec.size)
                             }
                         } != null
                     } catch (e: Exception) {
                         false
                     }
                     if (tooLarge) {
-                        // Can't be this ROM (they're all 64 KB or less): stopped copying.
+                        // Bigger than this ROM is, so it can't be it: stopped copying.
                         temporary.delete()
                         target.delete()
                         issues += RomImportIssue(spec.canonicalName, RomValidationState.INVALID_SIZE)
@@ -123,9 +125,6 @@ class RomRepository(private val context: Context, private val catalog: RomCatalo
         }
 
     companion object {
-        /** No ROM is bigger than this (the IIgs ROM 03, 256 KB); a larger file isn't copied in full. */
-        internal const val MAX_ROM_BYTES = 256L * 1024
-
         /** Copies up to [maxBytes]; false (stopping early) if [input] has more. */
         internal fun copyAtMost(input: java.io.InputStream, output: java.io.OutputStream, maxBytes: Long): Boolean {
             val buffer = ByteArray(8 * 1024)

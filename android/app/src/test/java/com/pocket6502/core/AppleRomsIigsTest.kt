@@ -18,14 +18,14 @@ class AppleRomsIigsTest {
     @get:Rule
     val temporaryFolder = TemporaryFolder()
 
-    private val iigs = 4
+    private val iigs = AppleModel.IIGS
     private val iigsNames = IigsRom.entries.map { it.fileName }.toSet()
     private fun spec(rom: IigsRom) = spec(rom.fileName)
     private fun spec(name: String) = requireNotNull(catalog.find(name))
 
     @Test
     fun iigsNeedsOnlyItsOwnRomsNotAppleWinsDiskFirmware() {
-        val names = catalog.requiredFor(modelId = iigs, withMedia = setOf(AppleSlots.HD.id.number)).map(RomSpec::canonicalName)
+        val names = catalog.requiredFor(model = iigs, withMedia = setOf(AppleSlots.HD.id)).map(RomSpec::canonicalName)
         assertEquals(iigsNames, names.toSet())
     }
 
@@ -39,8 +39,8 @@ class AppleRomsIigsTest {
 
     @Test
     fun appleWinModelsDontNeedTheIigsRoms() {
-        for (model in 0..3) {
-            val names = catalog.requiredFor(model, withMedia = setOf(AppleSlots.HD.id.number)).map(RomSpec::canonicalName)
+        for (model in listOf(AppleModel.II, AppleModel.II_PLUS, AppleModel.IIE_ORIGINAL, AppleModel.IIE_ENHANCED)) {
+            val names = catalog.requiredFor(model, withMedia = setOf(AppleSlots.HD.id)).map(RomSpec::canonicalName)
             assertTrue(names.none { it in iigsNames })
             assertTrue("model $model needs its own ROM", names.any { iigs !in spec(it).models && model in spec(it).models })
         }
@@ -48,8 +48,8 @@ class AppleRomsIigsTest {
 
     @Test
     fun appleWinModelsIgnoreAnIigsRomChoice() {
-        for (model in 0..3) {
-            assertEquals(catalog.requiredFor(model, setOf(AppleSlots.HD.id.number)), catalog.requiredFor(model, setOf(AppleSlots.HD.id.number), IigsRom.ROM_01))
+        for (model in listOf(AppleModel.II, AppleModel.II_PLUS, AppleModel.IIE_ORIGINAL, AppleModel.IIE_ENHANCED)) {
+            assertEquals(catalog.requiredFor(model, setOf(AppleSlots.HD.id)), catalog.requiredFor(model, setOf(AppleSlots.HD.id), IigsRom.ROM_01))
         }
     }
 
@@ -84,12 +84,12 @@ class AppleRomsIigsTest {
     /** A bundled build has AppleWin's ROMs built in, never the IIgs's: KEGS reads those from the ROM folder. */
     @Test
     fun aBundledBuildStillNeedsTheIigsRomsFromTheFolder() {
-        assertTrue(catalog.readyFor(3, emptyList(), bundledBuild = true))
+        assertTrue(catalog.readyFor(AppleModel.IIE_ENHANCED, emptyList(), bundledBuild = true))
         assertFalse(catalog.readyFor(iigs, emptyList(), bundledBuild = true))
         assertTrue(catalog.readyFor(iigs, listOf(RomStatus(spec(IigsRom.ROM_01), RomValidationState.VALID)), bundledBuild = true))
-        assertTrue(catalog.allBuiltIn(3, withMedia = setOf(AppleSlots.HD.id.number), bundledBuild = true))
+        assertTrue(catalog.allBuiltIn(AppleModel.IIE_ENHANCED, withMedia = setOf(AppleSlots.HD.id), bundledBuild = true))
         assertFalse(catalog.allBuiltIn(iigs, withMedia = emptySet(), bundledBuild = true))
-        assertFalse(catalog.allBuiltIn(3, withMedia = emptySet(), bundledBuild = false))
+        assertFalse(catalog.allBuiltIn(AppleModel.IIE_ENHANCED, withMedia = emptySet(), bundledBuild = false))
     }
 
     @Test
@@ -121,7 +121,7 @@ class AppleRomsIigsTest {
     @Test
     fun onlyTheIigsHasRomChoicesNewestFirst() {
         assertEquals(IigsRom.entries.toList(), catalog.choicesFor(iigs))
-        for (model in 0..3) assertEquals(emptyList<Any>(), catalog.choicesFor(model))
+        for (model in listOf(AppleModel.II, AppleModel.II_PLUS, AppleModel.IIE_ORIGINAL, AppleModel.IIE_ENHANCED)) assertEquals(emptyList<Any>(), catalog.choicesFor(model))
     }
 
     @Test
@@ -131,7 +131,7 @@ class AppleRomsIigsTest {
         assertEquals(IigsRom.ROM_01, catalog.autoChoice(iigs, listOf(
             status(IigsRom.ROM_03, RomValidationState.INVALID_HASH), status(IigsRom.ROM_01, RomValidationState.VALID))))
         assertNull(catalog.autoChoice(iigs, emptyList()))
-        assertNull("the II has no choices", catalog.autoChoice(0, IigsRom.entries.map { status(it, RomValidationState.VALID) }))
+        assertNull("the II has no choices", catalog.autoChoice(AppleModel.II, IigsRom.entries.map { status(it, RomValidationState.VALID) }))
     }
 
     @Test

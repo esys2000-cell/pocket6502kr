@@ -33,8 +33,8 @@ class FakeBootRoms : BootRoms {
         if (all.isNotEmpty()) showSetup(RomSetup.missingMessage(why, all))
         return all.isEmpty()
     }
-    override fun needsFirmware(model: MachineModel, slot: SlotId) = slot.number in AppleRoms.catalog.firmwareSlots(model.storedId)
-    override fun choicesFor(model: MachineModel) = AppleRoms.catalog.choicesFor(model.storedId)
+    override fun needsFirmware(model: MachineModel, slot: SlotId) = slot in AppleRoms.catalog.firmwareSlots(model)
+    override fun choicesFor(model: MachineModel) = AppleRoms.catalog.choicesFor(model)
     override fun autoChoice(model: MachineModel) = choicesFor(model).firstOrNull { it in iigsRoms }
     override fun showSetup(message: String) { setups += message }
     override fun directoryFor(model: MachineModel): String? = null

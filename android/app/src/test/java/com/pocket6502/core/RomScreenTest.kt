@@ -12,14 +12,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RomScreenTest {
-    private val apple2e = RomSpec("Apple2e.rom", 16_384, "x", setOf(AppleModel.IIE_ORIGINAL.storedId), "IIe ORIGINAL", RomKind.MACHINE, bundled = true)
+    private val apple2e = RomSpec("Apple2e.rom", 16_384, "x", setOf(AppleModel.IIE_ORIGINAL), "IIe ORIGINAL", RomKind.MACHINE, bundled = true)
     private val valid = RomStatus(apple2e, RomValidationState.VALID)
     private val missing = RomStatus(apple2e, RomValidationState.MISSING)
 
     private val roms = object : RomSource, RomFiles {
         var have = false
         override var bundled = false
-        override fun missingFor(modelId: Int, withMedia: Set<SlotId>, choice: RomChoice?) =
+        override fun missingFor(model: MachineModel, withMedia: Set<SlotId>, choice: RomChoice?) =
             if (have) emptyList() else listOf(missing)
         override fun statuses() = listOf(if (have) valid else missing)
 

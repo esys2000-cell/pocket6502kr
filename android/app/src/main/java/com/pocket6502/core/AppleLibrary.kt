@@ -31,7 +31,7 @@ object AppleLibrary {
 
         override fun romChoices(group: ModelGroup?): List<RomChoice> =
             AppleModel.entries.filter { it.group == (group ?: AppleModel.APPLE_II_GROUP) }
-                .flatMap { AppleRoms.catalog.choicesFor(it.nativeId) }
+                .flatMap(AppleRoms.catalog::choicesFor)
                 .distinct()
 
         /** START A PROGRAM is DOS 3.3's: the II / IIe's. */

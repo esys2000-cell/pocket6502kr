@@ -126,7 +126,7 @@ class GameSaves(
         }
         // A save state starts in the drives it was saved with (a IIgs game's
         // System disk already in D1); a bookmark of disks alone boots them.
-        val rom = roms.choice(ui.current.model.storedId, bookmark.romChoice)
+        val rom = roms.choice(ui.current.model, bookmark.romChoice)
         val bootWarnings = boot.withRoms {
             if (statePath != null) boot.start(game, rom, afterInit = applyBookmark)
             else boot.boot(game, rom, afterInit = applyBookmark)
