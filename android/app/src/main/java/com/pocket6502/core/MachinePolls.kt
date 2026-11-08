@@ -44,11 +44,14 @@ class MachinePolls(
         programStartJob?.cancel()
         programStartJob = scope.launch {
             onNotice("Starting ${start.title}… (best effort)")
+            val port = engine.capabilities.programStart ?: run {
+                log.info("start a program $start: this machine has no START A PROGRAM")
+                return@launch
+            }
             while (alive()) {
-                val port = engine.capabilities.programStart
-                val outcome = if (port == null) "no START A PROGRAM" else port.outcome()
-                if (outcome != null) {
-                    log.info("start a program $start: $outcome")
+                val outcome = port.outcome()
+                if (outcome is ProgramStartOutcome.Ended) {
+                    log.info("start a program $start: ${outcome.description}")
                     break
                 }
                 delay(AUTO_START_POLL_MS)

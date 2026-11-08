@@ -121,6 +121,12 @@ interface SoundCardSwitch {
 
 /** START A PROGRAM's progress for the running boot. */
 fun interface ProgramStartPort {
-    /** Null while it's still trying; then how it ended, for the log ("STARTED"). */
-    fun outcome(): String?
+    fun outcome(): ProgramStartOutcome
+}
+
+sealed interface ProgramStartOutcome {
+    /** Still trying. */
+    data object Waiting : ProgramStartOutcome
+    /** Over: how it ended, for the log ("STARTED"). */
+    data class Ended(val description: String) : ProgramStartOutcome
 }

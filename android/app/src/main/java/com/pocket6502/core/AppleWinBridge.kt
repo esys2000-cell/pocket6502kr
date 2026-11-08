@@ -97,7 +97,8 @@ object AppleWinBridge : Engine {
         videoModes = VideoModePort(::nativeSetVideoMode),
         soundCard = SoundCardPort(::nativeSetMockingboardVolume),
         programStart = ProgramStartPort {
-            AutoStart.Result.of(nativeGetAutoStartResult()).takeIf { it != AutoStart.Result.WAITING }?.name
+            val result = AutoStart.Result.of(nativeGetAutoStartResult())
+            if (result == AutoStart.Result.WAITING) ProgramStartOutcome.Waiting else ProgramStartOutcome.Ended(result.name)
         }
     )
 

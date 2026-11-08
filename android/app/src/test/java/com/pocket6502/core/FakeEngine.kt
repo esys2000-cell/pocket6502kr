@@ -9,8 +9,9 @@ import com.pocket6502.words.TextGrid
  * made and on which thread, and can be told to fail a start. Its capabilities
  * call the open functions below, so a test can change one by overriding it.
  * [resetStartsMedia]: false for one like KEGS ([Capabilities.resetStartsMedia]).
+ * [startsPrograms]: false for one with no START A PROGRAM, like KEGS.
  */
-open class FakeEngine(resetStartsMedia: Boolean = true) : Engine {
+open class FakeEngine(resetStartsMedia: Boolean = true, startsPrograms: Boolean = true) : Engine {
     val calls = mutableListOf<String>()
     val threads = mutableListOf<String>()
     var initResult: EngineStartResult = EngineStartResult.Started
@@ -94,6 +95,10 @@ open class FakeEngine(resetStartsMedia: Boolean = true) : Engine {
     open fun setAxes(x: Float, y: Float) = Unit
     override fun releaseAllInput() = Unit
 
+    /** What START A PROGRAM's outcome() answers, one per call; Waiting once they're used up. */
+    val programStartOutcomes = ArrayDeque<ProgramStartOutcome>()
+    var programStartPolls = 0
+
     // Clipboard paste: [pasteRemaining] is what the paste capability's remaining() returns.
     var pasteAccepted = true
     var pasteRemaining = -1
@@ -135,6 +140,10 @@ open class FakeEngine(resetStartsMedia: Boolean = true) : Engine {
                 return 0
             }
         },
+        programStart = if (startsPrograms) ProgramStartPort {
+            programStartPolls++
+            programStartOutcomes.removeFirstOrNull() ?: ProgramStartOutcome.Waiting
+        } else null,
         resetStartsMedia = resetStartsMedia
     )
 }
