@@ -58,7 +58,7 @@ fun IigsTouchpadLayer(touch: TouchMouse, mouse: CapturedMouse, modifier: Modifie
     }
     Box(
         modifier
-            .hintTarget(HintTarget.IIGS_TOUCHPAD)
+            .hintTarget(HintTarget.PICTURE_TOUCHPAD)
             // A real mouse over the picture, for the "use the mouse" hint.
             .pointerInput(mouse) {
                 awaitPointerEventScope {

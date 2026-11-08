@@ -16,5 +16,7 @@ class Pocket6502Application : PocketApplication() {
         profileExtension = ".pocket6502profile"
     )
 
+    override val hints = Pocket6502Hints.CATALOG
+
     override fun createFamily(context: Context) = AppleFamily.create(context)
 }

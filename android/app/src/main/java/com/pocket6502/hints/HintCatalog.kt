@@ -1,9 +1,10 @@
 package com.pocket6502.hints
 
 /**
- * Every hint, in priority order: when several are due, the first shows
- * first. Adding a hint is one entry here (and, for a new target, one
+ * The shared hints, in priority order: when several are due, the first
+ * shows first. Adding a hint is one entry here (and, for a new target, one
  * [hintTarget] tag on screen). Each screen's hints are in their own list.
+ * Each app's catalogue is [with] its family's and features' hints.
  */
 object HintCatalog {
     /** INPUT → WORDS, in the order they come up: each needs WORDS typing (the machine running). */
@@ -184,29 +185,12 @@ object HintCatalog {
             text = "The badge shows the game isn't running at normal speed. SYS → SPEED sets it back."
         ),
         HintSpec(
-            id = HintId.IIGS_TOUCHPAD,
-            target = HintTarget.IIGS_TOUCHPAD,
-            title = "THE APPLE'S SCREEN IS A TOUCHPAD",
-            text = "Drag to move the IIgs pointer from where it is, like a laptop's touchpad. " +
-                "Tap to click, tap twice to double-click, touch and hold to press. " +
-                "Tap, then touch again and drag, to drag. " +
-                "Finger in the way? The Mouse profile (INPUT → TOUCHSCREEN) puts a touchpad and button on the strips.",
-            gesture = HintGesture.TAP
-        ),
-        HintSpec(
             id = HintId.STRIP_TOUCHPAD,
             target = HintTarget.STRIP_TOUCHPAD,
             title = "A TOUCHPAD ON THE STRIP",
             text = "Same as the Apple's screen: drag to move the pointer, tap to click, tap twice to double-click. " +
                 "A MOUSE BUTTON stays pressed while your finger is on it: hold it and drag here to drag.",
             gesture = HintGesture.TAP
-        ),
-        HintSpec(
-            id = HintId.IIGS_KEYS,
-            target = HintTarget.IIGS_RESET_KEY,
-            title = "CTRL-RESET AND OPTION",
-            text = "CTL, then RESET, is the IIgs's Ctrl-Reset: it stops a program. The toolbar's RESET " +
-                "restarts the IIgs instead. OA is the Apple key and OPTION the Option key."
         ),
         HintSpec(
             id = HintId.MOUSE_ON_PICTURE,
@@ -235,7 +219,19 @@ object HintCatalog {
         )
     )
 
-    val ALL: List<HintSpec> = words + game + HintCatalogScreens.library + HintCatalogScreens.editor + HintCatalogScreens.romSetup + HintCatalogScreens.others
+    val SHARED: List<HintSpec> = words + game + HintCatalogScreens.library + HintCatalogScreens.editor + HintCatalogScreens.romSetup + HintCatalogScreens.others
 
-    fun spec(id: HintId): HintSpec = ALL.first { it.id == id }
+    /** [SHARED] with each of [added] just before the shared hint it names, in the order given. */
+    fun with(added: List<PlacedHint>): List<HintSpec> {
+        val unknown = added.map { it.before }.filter { anchor -> SHARED.none { it.id == anchor } }
+        require(unknown.isEmpty()) { "Hints placed before hints the shared catalogue doesn't have: $unknown" }
+        val before = added.groupBy({ it.before }, { it.spec })
+        return SHARED.flatMap { before[it.id].orEmpty() + it }
+    }
 }
+
+/**
+ * A family's or a feature's own hint, shown just [before] that shared hint
+ * when both are due ([HintCatalog.with]).
+ */
+class PlacedHint(val before: HintId, val spec: HintSpec)

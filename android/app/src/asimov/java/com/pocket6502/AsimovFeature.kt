@@ -27,7 +27,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.documentfile.provider.DocumentFile
-import com.pocket6502.hints.HintTarget
+import com.pocket6502.hints.PlacedHint
 import com.pocket6502.hints.hintTarget
 import com.pocket6502.ui.theme.PocketTheme
 import com.pocket6502.ui.theme.phosphorClickable
@@ -38,6 +38,8 @@ import com.pocket6502.disk.FastScrollThumb
 import com.pocket6502.disk.LibraryButton
 
 object AsimovFeature {
+
+    val hints: List<PlacedHint> = AsimovHints.PLACED
 
     suspend fun cleanupTemporaryFiles(context: Context) {
         AsimovViewModel.cleanupTemporaryFiles(context)
@@ -485,7 +487,7 @@ object AsimovFeature {
                     fontFamily = PocketTheme.fontFamily,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier
-                        .hintTarget(HintTarget.ASIMOV_DOWNLOAD, enabled = hintHere)
+                        .hintTarget(AsimovHints.DOWNLOAD_TARGET, enabled = hintHere)
                         .clip(RoundedCornerShape(4.dp))
                         .background(
                             when {
@@ -561,7 +563,7 @@ object AsimovFeature {
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     softWrap = false,
-                    modifier = Modifier.hintTarget(HintTarget.ASIMOV_ZIP_KEPT, enabled = zipKeptHintHere)
+                    modifier = Modifier.hintTarget(AsimovHints.ZIP_KEPT_TARGET, enabled = zipKeptHintHere)
                 )
             }
         }

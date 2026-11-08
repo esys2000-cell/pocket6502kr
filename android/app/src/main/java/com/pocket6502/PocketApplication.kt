@@ -9,15 +9,20 @@ import com.pocket6502.core.settings.AndroidSettingsStores
 import com.pocket6502.core.settings.PreferencesManager
 import com.pocket6502.core.settings.SettingsMigrations
 import com.pocket6502.disk.DiskSlotManager
+import com.pocket6502.hints.HintCatalog
+import com.pocket6502.hints.HintSpec
 
 /**
- * Each app's Application: its [config] and its [family], built once, with
- * the settings and the drives everything else shares. The screens' owners
- * take them from here.
+ * Each app's Application: its [config], its [hints] and its [family], built
+ * once, with the settings and the drives everything else shares. The
+ * screens' owners take them from here.
  */
 abstract class PocketApplication : Application() {
 
     abstract val config: AppConfig
+
+    /** Every hint, in priority order: the shared ones with the family's and features' ([HintCatalog.with]). */
+    abstract val hints: List<HintSpec>
 
     lateinit var family: MachineFamily
         private set

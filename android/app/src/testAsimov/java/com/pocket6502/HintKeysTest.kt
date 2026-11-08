@@ -1,5 +1,6 @@
-package com.pocket6502.hints
+package com.pocket6502
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -11,9 +12,19 @@ import org.junit.Test
  * - New hint: add its key to [EVER].
  * - Hint removed: move its key from [EVER]'s live part to [RETIRED] (it stays
  *   in [EVER]). Never delete a key from either list.
+ *
+ * Over the app's whole catalogue, shared, family and online library hints
+ * together; in the asimov flavour, whose catalogue has every hint.
  */
 class HintKeysTest {
-    private val current = HintId.entries.map { it.key }.toSet()
+    private val keys = Pocket6502Hints.CATALOG.map { it.id.key }
+    private val current = keys.toSet()
+
+    @Test
+    fun noTwoHintsShareAKey() {
+        val shared = keys.groupBy { it }.filterValues { it.size > 1 }.keys
+        assertEquals("Hint keys used by more than one hint", emptySet<String>(), shared)
+    }
 
     @Test
     fun everyKeyIsOneThatWasAddedOnPurpose() {

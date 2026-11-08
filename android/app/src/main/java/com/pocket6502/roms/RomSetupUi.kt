@@ -221,7 +221,7 @@ fun RomSetupOverlay(
                         modifier = Modifier
                             .fillMaxWidth()
                             .hintTarget(HintTarget.ROM_UNUSABLE_ROW, enabled = status.spec.canonicalName == firstUnusable)
-                            .hintTarget(HintTarget.ROM_IIGS_ROW, enabled = status.spec.canonicalName == firstChoice)
+                            .hintTarget(HintTarget.ROM_CHOICE_ROW, enabled = status.spec.canonicalName == firstChoice)
                             .background(PocketTheme.colors.Panel, RoundedCornerShape(5.dp))
                             .border(
                                 1.dp,

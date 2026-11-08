@@ -12,7 +12,7 @@ class HintControllerTest {
         override var enabled = true
         override var seen = emptySet<String>()
     }
-    private val hints = HintController(store)
+    private val hints = HintController(store, HintCatalog.SHARED)
     private var now = 1_000L
 
     private val inController = HintSignals(front = HintLayer.GAME, controllerMode = true, controllerConnected = true)
@@ -159,14 +159,5 @@ class HintControllerTest {
         assertNull(hints.current)
         run(playing, game, ms = 60_000L + 200)
         assertEquals(HintId.SAVE_REMINDER, hints.current?.id)
-    }
-
-    @Test
-    fun everyHintHasItsOwnKey() {
-        val keys = HintId.entries.map { it.key }
-        assertEquals(keys.size, keys.toSet().size)
-        // And every hint is in the catalog exactly once.
-        assertEquals(HintId.entries.toSet(), HintCatalog.ALL.map { it.id }.toSet())
-        assertEquals(HintCatalog.ALL.size, HintId.entries.size)
     }
 }

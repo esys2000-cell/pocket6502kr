@@ -88,7 +88,7 @@ fun FullKeyboardOverlay(
                             modifier = Modifier
                                 .weight(cap.width)
                                 .hintTarget(
-                                    HintTarget.IIGS_RESET_KEY,
+                                    HintTarget.KEYBOARD_HINTED_KEY,
                                     enabled = cap.action == keyboardFamily.hintedKey
                                 )
                                 .height(48.dp)

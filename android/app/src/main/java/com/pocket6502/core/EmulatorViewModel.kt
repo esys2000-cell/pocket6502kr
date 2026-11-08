@@ -205,10 +205,13 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     )
 
     /** HELP → HINTS (HINTS_DESIGN.md); the ViewModel outlives rotations, so no hint shows twice. */
-    val hints = HintController(object : HintStore {
-        override var enabled by prefs::hintsEnabled
-        override var seen by prefs::hintsSeen
-    })
+    val hints = HintController(
+        object : HintStore {
+            override var enabled by prefs::hintsEnabled
+            override var seen by prefs::hintsSeen
+        },
+        app.hints
+    )
 
     // --- The machine's mouse (touchpads, mouse buttons; a real mouse, CapturedMouse) ---
 

@@ -8,12 +8,12 @@ import org.junit.Test
 class WordsHintsTest {
     private val strips = setOf(HintTarget.LEFT_STRIP, HintTarget.RIGHT_STRIP, HintTarget.VIEWPORT)
     private val typing = HintSignals(front = HintLayer.GAME, running = true, wordsTyping = true)
-    private val wordsKeys = HintId.entries.filter { it.name.startsWith("WORDS_") }.map { it.key }.toSet()
+    private val wordsKeys = HintCatalog.SHARED.map { it.id.key }.filter { it.startsWith("words_") }.toSet()
 
     /** The WORDS hint due, with every other hint already seen. */
     private fun next(signals: HintSignals, onScreen: Set<HintTarget> = strips, seen: Set<HintId> = emptySet()): HintId? {
-        val others = HintId.entries.map { it.key }.toSet() - wordsKeys
-        return HintRules.next(signals, onScreen, others + seen.map { it.key })?.id
+        val others = HintCatalog.SHARED.map { it.id.key }.toSet() - wordsKeys
+        return HintRules.next(signals, onScreen, others + seen.map { it.key }, HintCatalog.SHARED)?.id
     }
 
     @Test

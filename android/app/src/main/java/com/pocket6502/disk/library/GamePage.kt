@@ -413,7 +413,7 @@ private fun RomChoiceRow(
     onChoose: (RomChoice?) -> Unit
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
-        modifier = Modifier.padding(top = 4.dp).hintTarget(HintTarget.PAGE_IIGS_ROM)) {
+        modifier = Modifier.padding(top = 4.dp).hintTarget(HintTarget.PAGE_ROM_CHOICE)) {
         Text("ROM", color = PocketTheme.colors.PhosphorMuted, fontFamily = PocketTheme.fontFamily, fontSize = 11.sp)
         SmallButton("AUTO", active = chosen == null) { onChoose(null) }
         for (rom in choices) SmallButton(rom.label, active = chosen == rom) { onChoose(rom) }
