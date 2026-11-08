@@ -423,7 +423,8 @@ fun EmulatorToolbar(
                         maxHeight = menuRoom,
                         top = {
                             Column {
-                                CommandMenuSectionHeader("DRIVE ${menu.drive.number}")
+                                // It opens from a drive light.
+                                CommandMenuSectionHeader(driveLights.first { it.id == menu.drive }.label)
                                 // Stays open, so the ON/OFF change is seen.
                                 CommandMenuItem(
                                     label = "WRITE PROTECT",
