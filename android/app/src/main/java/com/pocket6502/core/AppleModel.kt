@@ -32,7 +32,8 @@ enum class AppleModel(
      */
     IIGS(
         4, "IIgs", AppleKeyboardFamily.APPLE_IIGS, AppleSpeeds.IIGS,
-        soundCard = AppleSoundCards.IIGS_MOCKINGBOARD, videoModes = emptyList(), hasBorder = true
+        soundCard = AppleSoundCards.IIGS_MOCKINGBOARD, videoModes = emptyList(), hasBorder = true,
+        startsPrograms = false
     );
 
     override val storedId: Int get() = nativeId

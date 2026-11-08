@@ -36,9 +36,6 @@ object AppleLibrary {
 
         override fun romFile(choice: RomChoice) = AppleRoms.catalog.specOf(choice).canonicalName
 
-        /** START A PROGRAM is DOS 3.3's: the II / IIe's. */
-        override fun startsPrograms(group: ModelGroup?) = group != AppleModel.IIGS_GROUP
-
         /** A `.2mg` whose header is written backwards ([TwoImgHeader.isBackwards]): no emulator starts it. */
         override fun startProblem(fileName: String, open: () -> InputStream): String? {
             val backwards = runCatching {

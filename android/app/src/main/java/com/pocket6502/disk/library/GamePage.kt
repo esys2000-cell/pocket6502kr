@@ -112,11 +112,11 @@ fun GamePage(
 
     // START A PROGRAM: the programs that can be started, read from the card's
     // disks in this folder (DOS 3.3 only) when the page opens.
-    val startProgram = actions.onStartProgram
+    val startsPrograms = actions.startsPrograms(game.group)
     val startSaved = library.starts(game)
     // The rows, and the card's programs with no file (counted under the list, to say where to link them).
-    val startState by produceState(emptyList<StartPrograms.Row>() to emptyList<String>(), game.id, game.contains, startSaved, startProgram != null) {
-        value = if (startProgram == null || game.contains.size < 2 || !library.rules.startsPrograms(game.group) || game.isHardDisk) emptyList<StartPrograms.Row>() to emptyList()
+    val startState by produceState(emptyList<StartPrograms.Row>() to emptyList<String>(), game.id, game.contains, startSaved, startsPrograms) {
+        value = if (!startsPrograms || game.contains.size < 2 || game.isHardDisk) emptyList<StartPrograms.Row>() to emptyList()
         else withContext(Dispatchers.IO) {
             val dirs = game.presentDisks.mapNotNull { d -> library.readFiles(d.fileName)?.let { d.fileName to it } }.toMap()
             val rows = StartPrograms.rows(game.contains, startSaved, dirs)
@@ -137,7 +137,7 @@ fun GamePage(
     fun startRow(row: StartPrograms.Row) {
         val disk = game.presentDisks.firstOrNull { it.fileName.equals(row.start.disk, ignoreCase = true) } ?: return
         val target = reach(disk) ?: return
-        startProgram?.invoke(game, target.uri, target.name, target.path,
+        actions.onStartProgram(game, target.uri, target.name, target.path,
             library.programs.start(row.start, row.program))
     }
 

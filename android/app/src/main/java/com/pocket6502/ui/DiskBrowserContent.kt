@@ -119,10 +119,8 @@ fun DiskBrowserContent(
                     },
                     onEject = { drive -> emulator.ejectDrive(drive) },
                     onBoot = { game, uri, name, path -> boot(game, uri, name, path, null) },
-                    // A game starts on its group's model ([LastModels.forGame]), even from
-                    // another; one that can't START A PROGRAM (the original Apple II) has none.
-                    onStartProgram = if (!emuState.lastModels.forGame(null).startsPrograms) null
-                        else { game, uri, name, path, target -> boot(game, uri, name, path, target) },
+                    startsPrograms = { group -> emuState.lastModels.forGame(group).startsPrograms },
+                    onStartProgram = { game, uri, name, path, target -> boot(game, uri, name, path, target) },
                     onShowSaves = { game -> onShowSaves(game.presentDisks.map { it.fileName }.toSet()) },
                     onEditPrograms = { game -> editingPrograms = game },
                     onShowList = onShowList,

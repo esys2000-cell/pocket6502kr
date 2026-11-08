@@ -33,9 +33,6 @@ interface GameRules {
     /** [choice]'s file in the ROM folder ([romChoices]'s). */
     fun romFile(choice: RomChoice): String
 
-    /** START A PROGRAM can start a program of a game of [group]. */
-    fun startsPrograms(group: ModelGroup?): Boolean
-
     /**
      * Why the disk [fileName] won't start whatever the user does, read from
      * its first bytes ([open]: a new stream each call, closed by the reader),

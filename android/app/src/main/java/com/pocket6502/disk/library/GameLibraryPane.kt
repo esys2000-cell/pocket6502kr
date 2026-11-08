@@ -1,5 +1,6 @@
 package com.pocket6502.disk.library
 
+import com.pocket6502.core.ModelGroup
 import com.pocket6502.core.RomChoice
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -49,12 +50,13 @@ class LibraryActions(
      */
     val onBoot: (game: LibraryGame, uri: android.net.Uri, name: String, path: List<String>) -> Unit,
     /**
-     * START A PROGRAM: boot this disk and start [target] instead of its menu.
-     * Null when it can't be offered (the original Apple II model, whose ROM
-     * waits at the monitor instead of booting).
+     * START A PROGRAM is offered for a game of [group]: the model it starts on
+     * ([com.pocket6502.core.LastModels.forGame]) can ([com.pocket6502.core.MachineModel.startsPrograms]).
      */
-    val onStartProgram: ((game: LibraryGame, uri: android.net.Uri, name: String, path: List<String>,
-                        target: FamilyStart) -> Unit)? = null,
+    val startsPrograms: (group: ModelGroup?) -> Boolean,
+    /** START A PROGRAM: boot this disk and start [target] instead of its menu. */
+    val onStartProgram: (game: LibraryGame, uri: android.net.Uri, name: String, path: List<String>,
+                        target: FamilyStart) -> Unit,
     val onShowSaves: (LibraryGame) -> Unit,
     /** PROGRAMS ON DISK: the full-screen programs editor for this card. */
     val onEditPrograms: (LibraryGame) -> Unit,

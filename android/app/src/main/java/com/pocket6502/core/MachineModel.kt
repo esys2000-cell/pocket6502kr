@@ -20,7 +20,7 @@ interface MachineModel {
     val hasBorder: Boolean
     /** The sound card beside its own sound (SYS → AUDIO), or null. */
     val soundCard: SoundCard?
-    /** START A PROGRAM can start a program on it (the original Apple II's ROM waits at the Monitor). */
+    /** START A PROGRAM can start a program on it: not the original Apple II (its ROM waits at the Monitor) or the IIgs (DOS 3.3's start is AppleWin's). */
     val startsPrograms: Boolean
 }
 

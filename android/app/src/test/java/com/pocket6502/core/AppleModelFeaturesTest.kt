@@ -27,8 +27,8 @@ class AppleModelFeaturesTest {
     }
 
     @Test
-    fun onlyTheOriginalIICantStartAProgram() {
-        assertEquals(listOf(AppleModel.II), AppleModel.entries.filter { !it.startsPrograms })
+    fun theOriginalIIAndTheIIgsCantStartAProgram() {
+        assertEquals(listOf(AppleModel.II, AppleModel.IIGS), AppleModel.entries.filter { !it.startsPrograms })
     }
 
     @Test

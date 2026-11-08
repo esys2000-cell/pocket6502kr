@@ -42,12 +42,6 @@ class AppleLibraryTest {
     }
 
     @Test
-    fun startAProgramIsTheIIAndIIes() {
-        assertTrue(rules.startsPrograms(null))
-        assertFalse(rules.startsPrograms(IIGS_GROUP))
-    }
-
-    @Test
     fun a35InchDiskIsAIigsDiskBySize() {
         assertEquals(IIGS_GROUP, rules.groupBySize("Arkanoid.po", 819_200L))
         assertNull(rules.groupBySize("Karateka.dsk", 143_360L))
