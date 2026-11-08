@@ -1,7 +1,10 @@
 package com.pocket6502.disk.library
 
-import com.pocket6502.disk.DiskSetMatcher
+import com.pocket6502.core.AppleLibrary
+import com.pocket6502.core.AppleModel.Companion.IIGS_GROUP
 import com.pocket6502.core.IigsRom
+import com.pocket6502.core.ModelGroup
+import com.pocket6502.disk.DiskSetMatcher
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -15,8 +18,13 @@ class GameGrouperTest {
         DiskCatalog.of { File("src/main/assets/$it").readText() }
     }
 
+    private val rules = AppleLibrary.rules
+
     private fun build(vararg names: String, edits: LibraryEdits = LibraryEdits()) =
-        GameGrouper.build(names.toList(), catalog, edits)
+        GameGrouper.build(names.toList(), catalog, rules, edits)
+
+    private fun buildWithGroups(names: List<String>, diskGroups: Map<String, ModelGroup>, edits: LibraryEdits = LibraryEdits()) =
+        GameGrouper.build(names, catalog, rules, edits, diskGroups)
 
     @Test
     fun catalogLoads() {
@@ -33,9 +41,9 @@ class GameGrouperTest {
     @Test
     fun bothCatalogsLoadAsOne() {
         val alienMind = catalog.disk("Alien Mind Dk1.2mg")!!.gameId
-        assertTrue(catalog.game(alienMind)!!.isIIgs)
+        assertEquals("IIgs", catalog.game(alienMind)!!.machine)
         assertEquals(alienMind, catalog.disk("alien mind GS PRODOS (san inc pack).po")?.gameId)
-        assertTrue(catalog.games.values.count { it.isIIgs } > 300)
+        assertTrue(catalog.games.values.count { it.machine == "IIgs" } > 300)
         // A zip of one disk is listed under its own name too: the app runs it unzipped.
         assertEquals(catalog.disk("Arkanoid.2mg")?.gameId, catalog.disk("Arkanoid.zip")?.gameId)
     }
@@ -51,11 +59,11 @@ class GameGrouperTest {
     @Test
     fun aRomOneOnlyReleaseBootsOnRomOne() {
         val game = build("Alien Mind Dk1.2mg", "Alien Mind Dk2.2mg").single()
-        assertEquals(IigsRom.ROM_01, game.iigsRomFor("Alien Mind Dk1.2mg"))
-        val chosen = build("Alien Mind Dk1.2mg", edits = LibraryEdits(roms = mapOf(game.id to IigsRom.ROM_03))).single()
-        assertEquals(IigsRom.ROM_03, chosen.iigsRomFor("Alien Mind Dk1.2mg"))
+        assertEquals(IigsRom.ROM_01, game.romChoiceFor("Alien Mind Dk1.2mg"))
+        val chosen = build("Alien Mind Dk1.2mg", edits = LibraryEdits(roms = mapOf(game.id to "03"))).single()
+        assertEquals(IigsRom.ROM_03, chosen.romChoiceFor("Alien Mind Dk1.2mg"))
         // Another release of the same game, with no mark: AUTO.
-        assertNull(build("alien mind GS PRODOS (san inc pack).po").single().iigsRomFor("alien mind GS PRODOS (san inc pack).po"))
+        assertNull(build("alien mind GS PRODOS (san inc pack).po").single().romChoiceFor("alien mind GS PRODOS (san inc pack).po"))
     }
 
     /** "and" is where a compilation splits, never a title of its own. */
@@ -290,9 +298,9 @@ class GameGrouperTest {
 
     @Test
     fun iigsAndCompilations() {
-        val gs = catalog.games.values.first { it.isIIgs }
+        val gs = catalog.games.values.first { it.machine == "IIgs" }
         val gsDisk = catalog.disksByGame.getValue(gs.id).first()
-        assertTrue(build(gsDisk.fileName).single().isIIgs)
+        assertEquals(IIGS_GROUP, build(gsDisk.fileName).single().group)
 
         val comp = catalog.games.values.first { it.contains.size >= 3 }
         val compDisk = catalog.disksByGame.getValue(comp.id).first()
@@ -303,38 +311,40 @@ class GameGrouperTest {
     @Test
     fun anUnknownIigsDiskMakesAIigsCard() {
         val names = listOf("Mystery GS Game.po", "Homebrew.dsk")
-        val games = GameGrouper.build(names, catalog, iigsDisks = setOf("mystery gs game.po"))
-        assertTrue(games.single { it.title.startsWith("Mystery") }.isIIgs)
-        assertFalse(games.single { it.title.startsWith("Homebrew") }.isIIgs)
+        val games = buildWithGroups(names, mapOf("mystery gs game.po" to IIGS_GROUP))
+        assertEquals(IIGS_GROUP, games.single { it.title.startsWith("Mystery") }.group)
+        assertNull(games.single { it.title.startsWith("Homebrew") }.group)
     }
 
     /** ROM on a IIgs game's page shows on its card; an Apple II card never has one. */
     @Test
     fun aIigsCardShowsItsChosenRom() {
         val names = listOf("Mystery GS Game.po", "Homebrew.dsk")
-        val ids = GameGrouper.build(names, catalog, iigsDisks = setOf("mystery gs game.po")).map { it.id }
-        val edits = LibraryEdits(roms = ids.associateWith { IigsRom.ROM_01 })
-        val games = GameGrouper.build(names, catalog, edits, iigsDisks = setOf("mystery gs game.po"))
-        assertEquals(IigsRom.ROM_01, games.single { it.isIIgs }.iigsRom)
-        assertNull(games.single { !it.isIIgs }.iigsRom)
+        val groups = mapOf("mystery gs game.po" to IIGS_GROUP)
+        val ids = buildWithGroups(names, groups).map { it.id }
+        val edits = LibraryEdits(roms = ids.associateWith { "01" })
+        val games = buildWithGroups(names, groups, edits)
+        assertEquals(IigsRom.ROM_01, games.single { it.group == IIGS_GROUP }.romChoice)
+        assertNull(games.single { it.group == null }.romChoice)
     }
 
     /** A ROM chosen before the card had a saved id moves to the saved id. */
     @Test
     fun pinCarriesTheRomChoice() {
         val names = listOf("Mystery GS Game.po")
-        val card = GameGrouper.build(names, catalog, iigsDisks = setOf("mystery gs game.po")).single()
-        val (pinned, cardId) = LibraryEdits(roms = mapOf(card.id to IigsRom.ROM_01)).pin(card, ::id)
-        assertEquals(mapOf(cardId to IigsRom.ROM_01), pinned.roms)
-        assertEquals(IigsRom.ROM_01, GameGrouper.build(names, catalog, pinned, iigsDisks = setOf("mystery gs game.po")).single().iigsRom)
+        val groups = mapOf("mystery gs game.po" to IIGS_GROUP)
+        val card = buildWithGroups(names, groups).single()
+        val (pinned, cardId) = LibraryEdits(roms = mapOf(card.id to "01")).pin(card, ::id)
+        assertEquals(mapOf(cardId to "01"), pinned.roms)
+        assertEquals(IigsRom.ROM_01, buildWithGroups(names, groups, pinned).single().romChoice)
     }
 
     /** The catalog wins: a catalogued Apple II game stays one whatever its disk looks like. */
     @Test
     fun theCatalogWinsOverTheDisk() {
         val apple2 = catalog.disk("ULTIMA_V_PROGRAM.DSK")!!
-        val game = GameGrouper.build(listOf(apple2.fileName), catalog, iigsDisks = setOf(apple2.fileName.lowercase())).single()
-        assertFalse(game.isIIgs)
+        val game = buildWithGroups(listOf(apple2.fileName), mapOf(apple2.fileName.lowercase() to IIGS_GROUP)).single()
+        assertNull(game.group)
     }
 
     @Test

@@ -24,7 +24,7 @@ import com.pocket6502.disk.library.GameLibraryPane
 import com.pocket6502.disk.library.LibraryActions
 import com.pocket6502.disk.library.LibraryGame
 import com.pocket6502.disk.library.ProgramsOnDiskScreen
-import com.pocket6502.core.IigsRom
+import com.pocket6502.roms.RomCatalog
 import com.pocket6502.ui.components.SlideOverlay
 
 /**
@@ -61,14 +61,14 @@ fun DiskBrowserContent(
             emulator.slots.forEach { if (emuState.diskIn(it.id) in names) add(it.id) }
         }
         scope.launch {
-            // A card the catalog doesn't know may be a IIgs game (IigsDisk):
-            // usually already checked when its page opened.
-            val iigs = browser.library.iigsGame(game)
+            // A card the catalog doesn't know may be for another machine (a
+            // IIgs game): usually already checked when its page opened.
+            val group = browser.library.groupOf(game)
             emulator.bootDisk(GameBoot(
                 uri = uri.toString(), name = name, folderPath = path.joinToString("/"),
                 hardDisk = game.isHardDisk, keepDrives = keep,
                 title = game.fullTitle, gameDisks = game.disks.map { it.fileName }.toSet(),
-                isIIgsGame = iigs, familyStart = start, romChoice = game.iigsRomFor(name)
+                group = group, familyStart = start, romChoice = game.romChoiceFor(name)
             ))
             browser.close()
         }
@@ -111,7 +111,7 @@ fun DiskBrowserContent(
                 currentHdPath = emuState.currentHdPath,
                 machineRunning = emuState.emuRunning,
                 runningGame = emuState.runningGame,
-                iigsRoms = remember(emuState.romStatuses) { IigsRom.availableIn(emuState.romStatuses) },
+                availableRoms = remember(emuState.romStatuses) { RomCatalog.validChoices(emuState.romStatuses) },
                 actions = LibraryActions(
                     onOpenSubfolder = { sub -> browser.openSubfolder(sub.name, sub.documentId) },
                     onBack = { browser.goBack() },

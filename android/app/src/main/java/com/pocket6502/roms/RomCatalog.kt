@@ -67,8 +67,8 @@ class RomCatalog(val specs: List<RomSpec>) {
 
     /** The ROM [modelId] starts on when nothing chose one (AUTO): the first of its choices valid in [statuses]. */
     fun autoChoice(modelId: Int, statuses: List<RomStatus>): RomChoice? {
-        val valid = statuses.filter { it.state == RomValidationState.VALID }.mapTo(HashSet()) { it.spec.canonicalName }
-        return choicesFor(modelId).firstOrNull { it.fileName in valid }
+        val valid = validChoices(statuses)
+        return choicesFor(modelId).firstOrNull { it in valid }
     }
 
     fun statuses(cacheDir: File): List<RomStatus> =
@@ -111,6 +111,10 @@ class RomCatalog(val specs: List<RomSpec>) {
     }
 
     companion object {
+        /** The [RomChoice]s that are there and valid in [statuses]. */
+        fun validChoices(statuses: List<RomStatus>): Set<RomChoice> =
+            statuses.filter { it.state == RomValidationState.VALID }.mapNotNullTo(HashSet()) { it.spec.choice }
+
         fun validate(file: File, spec: RomSpec): RomValidationState {
             if (!file.isFile) return RomValidationState.MISSING
             if (file.length() != spec.size) return RomValidationState.INVALID_SIZE

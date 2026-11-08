@@ -57,7 +57,7 @@ enum class AppleModel(
     companion object {
         /** The II, II Plus and IIe: Apple II games start on the one last used, even from the IIgs. */
         val APPLE_II_GROUP = ModelGroup("apple_ii", settingKey = "apple_ii_model")
-        val IIGS_GROUP = ModelGroup("apple_iigs", settingKey = null)
+        val IIGS_GROUP = ModelGroup("apple_iigs", settingKey = null, badge = "IIgs")
 
         fun fromNativeId(id: Int): AppleModel? = entries.find { it.nativeId == id }
 
@@ -77,14 +77,14 @@ enum class AppleModel(
 
         /**
          * The machine BOOT starts a library game on: the machine follows the
-         * game (decided 2026-11-05). A IIgs game starts the IIgs; any other
-         * starts [appleII], the II/IIe in use or last used, even when the IIgs
-         * is the current machine: the IIgs runs most Apple II games, but too
-         * fast at its stock 2.8 MHz, and without save states.
+         * game (decided 2026-11-05). A IIgs game ([group]) starts the IIgs; any
+         * other starts [appleII], the II/IIe in use or last used, even when the
+         * IIgs is the current machine: the IIgs runs most Apple II games, but
+         * too fast at its stock 2.8 MHz, and without save states.
          */
-        fun forGame(isIIgsGame: Boolean, appleII: AppleModel): AppleModel {
+        fun forGame(group: ModelGroup?, appleII: AppleModel): AppleModel {
             require(appleII.isAppleII) { "$appleII isn't an Apple II model" }
-            return if (isIIgsGame) IIGS else appleII
+            return if (group == IIGS_GROUP) IIGS else appleII
         }
     }
 }

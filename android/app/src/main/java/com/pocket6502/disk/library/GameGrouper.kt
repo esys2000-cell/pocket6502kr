@@ -1,7 +1,8 @@
 package com.pocket6502.disk.library
 
+import com.pocket6502.core.ModelGroup
 import com.pocket6502.disk.DiskSetMatcher
-import com.pocket6502.core.IigsRom
+import com.pocket6502.roms.RomChoice
 
 /** One disk row of a game: a file in the folder, or a catalog disk that isn't there. */
 data class LibraryDisk(
@@ -15,8 +16,8 @@ data class LibraryDisk(
     val extra: Boolean = false,
     /** The name of its release ("4am crack"), when the game has several. */
     val release: String? = null,
-    /** The IIgs ROM its release only runs on (the catalog's [DiskCatalog.Disk.rom]); null: either. */
-    val rom: IigsRom? = null
+    /** The ROM its release only runs on (the catalog's [DiskCatalog.Disk.rom]); null: any. */
+    val rom: RomChoice? = null
 )
 
 /** The disks of one release of a game, for a heading on the game page. */
@@ -43,7 +44,8 @@ data class LibraryGame(
     val disks: List<LibraryDisk>,
     /** The games on a compilation disk; empty for one game. */
     val contains: List<String>,
-    val isIIgs: Boolean,
+    /** The model group BOOT starts it on; null: the family's usual one (nothing says otherwise). */
+    val group: ModelGroup?,
     val inCatalog: Boolean,
     /** The file BOOT uses, or null when it isn't known or isn't in the folder. */
     val bootDisk: String?,
@@ -58,16 +60,16 @@ data class LibraryGame(
     val usualBootDisk: String? = bootDisk,
     /** Whether BOOT would ask without the user's pick. */
     val usualBootAsks: Boolean = false,
-    /** The IIgs ROM the user chose for this IIgs game; null: AUTO, and always for an Apple II game. */
-    val iigsRom: IigsRom? = null
+    /** The ROM the user chose for it ([GameRules.romChoices]); null: AUTO, and always when there's no choice. */
+    val romChoice: RomChoice? = null
 ) {
     /**
-     * The IIgs ROM BOOT starts [fileName] (one of its disks) on: the one the
-     * user chose, else the one that disk's release only runs on (the
-     * catalog's); null: AUTO, whichever is there ([IigsRom.auto]).
+     * The ROM BOOT starts [fileName] (one of its disks) on: the one the user
+     * chose, else the one that disk's release only runs on (the catalog's);
+     * null: AUTO, the first of the choices that's there.
      */
-    fun iigsRomFor(fileName: String): IigsRom? =
-        iigsRom ?: disks.firstOrNull { it.fileName.equals(fileName, ignoreCase = true) }?.rom
+    fun romChoiceFor(fileName: String): RomChoice? =
+        romChoice ?: disks.firstOrNull { it.fileName.equals(fileName, ignoreCase = true) }?.rom
 
     val presentDisks: List<LibraryDisk> get() = disks.filter { it.present }
     val missingDisks: List<LibraryDisk> get() = disks.filter { !it.present }
@@ -147,8 +149,12 @@ data class LibraryEdits(
      * asked which disk; BOOT starts it from then on without asking.
      */
     val boots: Map<String, String> = emptyMap(),
-    /** Game id → the IIgs ROM the user chose for it (ROM on its page); none: AUTO. */
-    val roms: Map<String, IigsRom> = emptyMap()
+    /**
+     * Game id → the label of the ROM the user chose for it (ROM on its page;
+     * [GameRules.romChoice]); none: AUTO. A label this version doesn't know
+     * is AUTO here, and kept.
+     */
+    val roms: Map<String, String> = emptyMap()
 ) {
     fun isMoved(fileName: String): Boolean = fileName.lowercase() in moves
 
@@ -223,15 +229,17 @@ object GameGrouper {
     fun needsPin(id: String) = id.startsWith(LOCAL_PREFIX) && !id.startsWith(CARD_PREFIX)
 
     /**
-     * The folder's cards. [iigsDisks]: file names (lower case) found to be
-     * IIgs disks ([com.pocket6502.core.IigsDisk]); a card the catalog
-     * doesn't know is a IIgs game when one of its disks is.
+     * The folder's cards. [diskGroups]: file name (lower case) → the model
+     * group its disk was found to be for ([GameRules.groupBySize],
+     * [GameRules.groupByContents]); a card the catalog doesn't know starts on
+     * the group of the first of its disks that has one.
      */
     fun build(
         fileNames: List<String>,
         catalog: DiskCatalog,
+        rules: GameRules,
         edits: LibraryEdits = LibraryEdits(),
-        iigsDisks: Set<String> = emptySet()
+        diskGroups: Map<String, ModelGroup> = emptyMap()
     ): List<LibraryGame> {
         val names = fileNames.distinct()
         val gameOf = HashMap<String, String>(names.size * 2)
@@ -267,7 +275,7 @@ object GameGrouper {
         }
 
         return names.groupBy { gameOf.getValue(it) }
-            .map { (id, files) -> gameFor(id, files, catalog, edits, iigsDisks) }
+            .map { (id, files) -> gameFor(id, files, catalog, rules, edits, diskGroups) }
             .sortedWith(compareBy({ sortKey(it.title) }, { it.id }))
     }
 
@@ -280,10 +288,14 @@ object GameGrouper {
         id: String,
         files: List<String>,
         catalog: DiskCatalog,
+        rules: GameRules,
         edits: LibraryEdits,
-        iigsDisks: Set<String>
+        diskGroups: Map<String, ModelGroup>
     ): LibraryGame {
         val game = catalog.game(id)
+        // The catalog wins; else the disks say.
+        val group = if (game != null) game.machine?.let(rules::groupNamed)
+            else files.firstNotNullOfOrNull { diskGroups[it.lowercase()] }
         val matcherBase = files.map(DiskSetMatcher::title).minByOrNull { it.size }.orEmpty()
 
         val present = files.map { name ->
@@ -291,7 +303,7 @@ object GameGrouper {
             val entry = standIn ?: catalog.disk(name)?.takeIf { it.gameId == id }
             if (entry != null) {
                 LibraryDisk(name, entry.label, entry.set, entry.boot && !entry.extra, present = true,
-                    extra = entry.extra, release = game?.releaseName(entry.set), rom = entry.rom)
+                    extra = entry.extra, release = game?.releaseName(entry.set), rom = rules.romChoice(group, entry.rom))
             } else {
                 LibraryDisk(name, DiskNames.diskLabel(name, matcherBase), null, boot = false, present = true)
             }
@@ -310,7 +322,7 @@ object GameGrouper {
                 .filter { it.set in presentSets && it.fileName !in covered && !it.extra }
                 .map {
                     LibraryDisk(it.fileName, it.label, it.set, it.boot, present = false,
-                        release = game.releaseName(it.set), rom = it.rom)
+                        release = game.releaseName(it.set), rom = rules.romChoice(group, it.rom))
                 }
         }
 
@@ -347,8 +359,6 @@ object GameGrouper {
 
         val rawTitle = edits.renames[id] ?: game?.title ?: bestTitle(files)
         val (title, subtitle) = DiskNames.splitSubtitle(rawTitle)
-        // The catalog wins; else the disks say (IigsDisk).
-        val isIIgs = game?.isIIgs ?: files.any { it.lowercase() in iigsDisks }
         return LibraryGame(
             id = id,
             title = title,
@@ -356,7 +366,7 @@ object GameGrouper {
             tags = files.flatMap(DiskNames::tags).distinct().take(3),
             disks = ordered,
             contains = edits.programs[id] ?: game?.contains.orEmpty(),
-            isIIgs = isIIgs,
+            group = group,
             inCatalog = game != null,
             bootDisk = bootDisk,
             bootSure = bootSure,
@@ -365,7 +375,7 @@ object GameGrouper {
             bootChosen = chosen != null,
             usualBootDisk = usualDisk,
             usualBootAsks = usualAsks,
-            iigsRom = edits.roms[id]?.takeIf { isIIgs }
+            romChoice = rules.romChoice(group, edits.roms[id])
         )
     }
 

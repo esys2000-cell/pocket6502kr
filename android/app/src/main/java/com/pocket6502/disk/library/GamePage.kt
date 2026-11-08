@@ -21,7 +21,7 @@ import com.pocket6502.hints.HintTarget
 import com.pocket6502.hints.hintTarget
 import com.pocket6502.core.AutoStart
 import com.pocket6502.disk.RunningGame
-import com.pocket6502.core.IigsRom
+import com.pocket6502.roms.RomChoice
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
 import com.pocket6502.ui.theme.phosphorClickable
@@ -72,8 +72,8 @@ fun GamePage(
     currentHdPath: String?,
     machineRunning: Boolean,
     runningGame: RunningGame?,
-    /** The IIgs ROMs in the ROM folder: what AUTO picks, and which choice can't start. */
-    iigsRoms: Set<IigsRom>,
+    /** The ROM choices in the ROM folder ([RomCatalog.validChoices]): what AUTO picks, and which choice can't start. */
+    availableRoms: Set<RomChoice>,
     actions: LibraryActions,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
@@ -104,9 +104,9 @@ fun GamePage(
         actions.onBoot(game, target.uri, target.name, target.path)
     }
 
-    // A card the catalog doesn't know: is it a IIgs game? (IigsDisk; the
-    // answer is remembered, and the cards rebuilt when it is.)
-    LaunchedEffect(game.id) { library.iigsGame(game) }
+    // A card the catalog doesn't know: which machine is it for? (GameRules;
+    // the answer is remembered, and the cards rebuilt when it has one.)
+    LaunchedEffect(game.id) { library.groupOf(game) }
 
     // ★ BOOT on a row: the disk BOOT starts from now on. The ★ moving to
     // that row is the confirmation.
@@ -121,7 +121,7 @@ fun GamePage(
     val startSaved = library.starts(game)
     // The rows, and the card's programs with no file (counted under the list, to say where to link them).
     val startState by produceState(emptyList<StartPrograms.Row>() to emptyList<String>(), game.id, game.contains, startSaved, startProgram != null) {
-        value = if (startProgram == null || game.contains.size < 2 || game.isIIgs || game.isHardDisk) emptyList<StartPrograms.Row>() to emptyList()
+        value = if (startProgram == null || game.contains.size < 2 || !library.rules.startsPrograms(game.group) || game.isHardDisk) emptyList<StartPrograms.Row>() to emptyList()
         else withContext(Dispatchers.IO) {
             val dirs = game.presentDisks.mapNotNull { d -> library.readDirectory(d.fileName)?.let { d.fileName to it } }.toMap()
             val rows = StartPrograms.rows(game.contains, startSaved, dirs)
@@ -270,9 +270,10 @@ fun GamePage(
                     if (bootBackwards) Box(Modifier.padding(top = 4.dp)) {
                         Notice("This disk is damaged where it came from (its .2mg header is written backwards), so it won't start. Download it again later: a fixed copy starts.")
                     }
-                    if (game.isIIgs) {
-                        IigsRomChoice(chosen = game.iigsRom, needs = bootRow?.rom, available = iigsRoms) {
-                            library.setIigsRom(game, it)
+                    val romChoices = library.rules.romChoices(game.group)
+                    if (romChoices.isNotEmpty()) {
+                        RomChoiceRow(romChoices, chosen = game.romChoice, needs = bootRow?.rom, available = availableRoms) {
+                            library.setRomChoice(game, it)
                         }
                     }
                 }
@@ -403,21 +404,28 @@ private fun Notice(text: String) {
 }
 
 /**
- * ROM on a IIgs game's page: AUTO (no choice), or the one ROM BOOT always
- * starts the game on. AUTO is the ROM the boot disk's release [needs] (the
- * catalog's: it only runs on that one), else ROM 03 if it's there, else 01.
+ * ROM on the page of a game that has [choices] (a IIgs game): AUTO (no
+ * choice), or the one ROM BOOT always starts the game on. AUTO is the ROM
+ * the boot disk's release [needs] (the catalog's: it only runs on that one),
+ * else the first of [choices] that's there (the IIgs's ROM 03, else 01).
  * Says which ROM AUTO will use, and when the one BOOT needs isn't in the
  * ROM folder (BOOT will open SYS → ROMS then).
  */
 @Composable
-private fun IigsRomChoice(chosen: IigsRom?, needs: IigsRom?, available: Set<IigsRom>, onChoose: (IigsRom?) -> Unit) {
+private fun RomChoiceRow(
+    choices: List<RomChoice>,
+    chosen: RomChoice?,
+    needs: RomChoice?,
+    available: Set<RomChoice>,
+    onChoose: (RomChoice?) -> Unit
+) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
         modifier = Modifier.padding(top = 4.dp).hintTarget(HintTarget.PAGE_IIGS_ROM)) {
         Text("ROM", color = Pocket6502Colors.PhosphorMuted, fontFamily = Pocket6502FontFamily, fontSize = 11.sp)
         SmallButton("AUTO", active = chosen == null) { onChoose(null) }
-        for (rom in IigsRom.entries) SmallButton(rom.label, active = chosen == rom) { onChoose(rom) }
+        for (rom in choices) SmallButton(rom.label, active = chosen == rom) { onChoose(rom) }
     }
-    val auto = IigsRom.auto(available)
+    val auto = choices.firstOrNull { it in available }
     when {
         chosen != null && chosen !in available ->
             Notice("ROM ${chosen.label} isn't in your ROM folder (${chosen.fileName}). Add it in SYS → ROMS, or choose AUTO.")

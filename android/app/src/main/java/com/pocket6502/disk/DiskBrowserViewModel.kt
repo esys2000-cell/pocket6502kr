@@ -10,11 +10,13 @@ import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.pocket6502.Pocket6502Application
+import com.pocket6502.core.AppleLibrary
 import com.pocket6502.core.AppleSlots
 import com.pocket6502.core.SlotId
 import com.pocket6502.disk.library.FolderEntry
 import com.pocket6502.disk.library.FolderLister
 import com.pocket6502.disk.library.GameLibrary
+import com.pocket6502.disk.library.LibraryStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -71,7 +73,9 @@ class DiskBrowserViewModel(application: Application) : AndroidViewModel(applicat
     var targetDrive by mutableStateOf(AppleSlots.D1.id)
 
     /** The grid's cards for the folder being shown. */
-    val library = GameLibrary(application, viewModelScope)
+    val library = GameLibrary(
+        application, viewModelScope, AppleLibrary.rules, LibraryStore(application, AppleLibrary.legacyChecks)
+    )
 
     // Listing a folder is a slow cross-process query, so it runs on IO. Only
     // the newest request's result is shown if the user navigates quickly.

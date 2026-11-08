@@ -10,20 +10,20 @@ class GameMachineTest {
     @Test
     fun aIigsGameStartsTheIigs() {
         for (appleII in appleIIModels) {
-            assertEquals(AppleModel.IIGS, AppleModel.forGame(isIIgsGame = true, appleII = appleII))
+            assertEquals(AppleModel.IIGS, AppleModel.forGame(AppleModel.IIGS_GROUP, appleII = appleII))
         }
     }
 
     @Test
     fun anAppleIIGameStartsTheIIOrIIeInUseOrLastUsed() {
         for (appleII in appleIIModels) {
-            assertEquals(appleII, AppleModel.forGame(isIIgsGame = false, appleII = appleII))
+            assertEquals(appleII, AppleModel.forGame(null, appleII = appleII))
         }
     }
 
     @Test(expected = IllegalArgumentException::class)
     fun theIigsIsNeverTheAppleIIGamesMachine() {
-        AppleModel.forGame(isIIgsGame = false, appleII = AppleModel.IIGS)
+        AppleModel.forGame(null, appleII = AppleModel.IIGS)
     }
 
     @Test

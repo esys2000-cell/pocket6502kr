@@ -1,5 +1,6 @@
 package com.pocket6502.disk.library
 
+import com.pocket6502.core.AppleModel
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -9,7 +10,7 @@ class CardBadgesTest {
         LibraryGame(
             id = "g", title = "Game", subtitle = null, tags = emptyList(),
             disks = (1..disks).map { LibraryDisk("disk$it.po", null, null, boot = it == 1, present = true) },
-            contains = programs, isIIgs = iigs, inCatalog = true,
+            contains = programs, group = AppleModel.IIGS_GROUP.takeIf { iigs }, inCatalog = true,
             bootDisk = "disk1.po", bootSure = true, missingBootLabel = null, isHardDisk = hardDisk
         )
 

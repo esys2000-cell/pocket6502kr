@@ -24,8 +24,8 @@ class MachineBootTest {
 
     private fun game(name: String, keep: Set<SlotId> = emptySet(), hardDisk: Boolean = false, iigs: Boolean = false,
                      rom: IigsRom? = null) =
-        GameBoot(rig.userFile(name), name, "Games/$name", hardDisk, keep, name.substringBefore('.'), setOf(name), iigs,
-            romChoice = rom)
+        GameBoot(rig.userFile(name), name, "Games/$name", hardDisk, keep, name.substringBefore('.'), setOf(name),
+            group = AppleModel.IIGS_GROUP.takeIf { iigs }, romChoice = rom)
 
     @Test
     fun aColdBootStartsTheDrivesWithTheKeptWriteProtect() = runBlocking {

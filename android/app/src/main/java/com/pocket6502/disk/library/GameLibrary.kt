@@ -5,11 +5,11 @@ import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.pocket6502.core.IigsDisk
 import com.pocket6502.core.KegsDiskUnpack
+import com.pocket6502.core.ModelGroup
 import com.pocket6502.disk.DiskFormats
 import com.pocket6502.disk.TwoImgHeader
-import com.pocket6502.core.IigsRom
+import com.pocket6502.roms.RomChoice
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -25,7 +25,13 @@ import org.json.JSONObject
  * show the saved cards at once and make one cheap check of whether the
  * folder changed, offering UPDATE. Compose state; touch it on the main thread.
  */
-class GameLibrary(private val context: Context, private val scope: CoroutineScope) {
+class GameLibrary(
+    private val context: Context,
+    private val scope: CoroutineScope,
+    /** The family's: which machine a game starts on, and its ROM choices. */
+    val rules: GameRules,
+    private val store: LibraryStore
+) {
 
     enum class Status { NO_FOLDER, NOT_BUILT, BUILDING, READY }
 
@@ -87,7 +93,6 @@ class GameLibrary(private val context: Context, private val scope: CoroutineScop
     /** [where] reads after "in": `folder "More"` or `your main disk folder`. */
     data class Elsewhere(val where: String, val uri: Uri, val path: List<String>)
 
-    private val store = LibraryStore(context)
     private var catalog: DiskCatalog? = null
     private var edits = LibraryEdits()
     private var job: Job? = null
@@ -138,7 +143,7 @@ class GameLibrary(private val context: Context, private val scope: CoroutineScop
     suspend fun setPicture(treeUri: Uri, diskPath: String, save: suspend (java.io.File) -> Boolean): String {
         // Mid-game the browser is closed: load the catalog just for this, without keeping it.
         val cat = catalog ?: withContext(Dispatchers.IO) { DiskCatalog.load(context) }
-        val lookup = withContext(Dispatchers.IO) { GamePictures.find(context, treeUri, diskPath, cat) }
+        val lookup = withContext(Dispatchers.IO) { GamePictures.find(context, treeUri, diskPath, cat, store, rules) }
         return when (lookup) {
             is GamePictures.Lookup.Problem -> lookup.message
             is GamePictures.Lookup.Found -> {
@@ -218,9 +223,9 @@ class GameLibrary(private val context: Context, private val scope: CoroutineScop
 
     /**
      * Gives the disks of [target]'s saved list that have no size theirs, from
-     * one listing of the folder (BUILD's), and rebuilds the cards: 3.5" IIgs
-     * disks get their badge without an UPDATE. The sizes' one use is
-     * [LibraryStore.Snapshot.iigsDisks].
+     * one listing of the folder (BUILD's), and rebuilds the cards: disks whose
+     * size says their machine (3.5" IIgs disks) get their badge without an
+     * UPDATE. The sizes' one use is [LibraryStore.Snapshot.diskGroups].
      */
     private suspend fun fillMissingSizes(target: Folder) {
         val listed = withContext(Dispatchers.IO) {
@@ -263,18 +268,18 @@ class GameLibrary(private val context: Context, private val scope: CoroutineScop
                 treeUri = target.treeUri.toString(),
                 path = target.path,
                 sizes = sizes,
-                iigsChecks = before?.checksStillValid(sizes).orEmpty()
+                groupChecks = before?.checksStillValid(sizes).orEmpty()
             )
             progress = 0 to disks.size
             val cat = catalog()
-            val iigs = snapshot.iigsDisks()
+            val diskGroups = snapshot.diskGroups(rules)
             // Cards appear as they're ready: group in slices, growing the shown list.
             val names = disks.map { it.name }
             val slice = 400
             var done = 0
             while (done < names.size && folder == target) {
                 done = minOf(names.size, done + slice)
-                val partial = withContext(Dispatchers.Default) { GameGrouper.build(names.take(done), cat, edits, iigs) }
+                val partial = withContext(Dispatchers.Default) { GameGrouper.build(names.take(done), cat, rules, edits, diskGroups) }
                 applyFiles(target, snapshot, partial)
                 progress = done to names.size
             }
@@ -360,13 +365,14 @@ class GameLibrary(private val context: Context, private val scope: CoroutineScop
         }
     }
 
-    /** ROM on a IIgs game's page: the ROM BOOT starts [game] on from now on; null: AUTO (no edit). */
-    fun setIigsRom(game: LibraryGame, rom: IigsRom?) {
+    /** ROM on a game's page: the ROM BOOT starts [game] on from now on; null: AUTO (no edit). */
+    fun setRomChoice(game: LibraryGame, rom: RomChoice?) {
         val key = folder?.key ?: return
-        if (!game.isIIgs) return
+        val choices = rules.romChoices(game.group)
+        if (choices.isEmpty() || (rom != null && rom !in choices)) return
         edit { e0 ->
             val (e, id) = pinned(e0, game, key)
-            e.copy(roms = if (rom == null) e.roms - id else e.roms + (id to rom))
+            e.copy(roms = if (rom == null) e.roms - id else e.roms + (id to rom.label))
         }
     }
 
@@ -456,58 +462,58 @@ class GameLibrary(private val context: Context, private val scope: CoroutineScop
     private suspend fun applySnapshot(target: Folder, snapshot: LibraryStore.Snapshot) {
         val cat = catalog()
         val built = withContext(Dispatchers.Default) {
-            GameGrouper.build(snapshot.files.map { it.first }, cat, edits, snapshot.iigsDisks())
+            GameGrouper.build(snapshot.files.map { it.first }, cat, rules, edits, snapshot.diskGroups(rules))
         }
         applyFiles(target, snapshot, built)
     }
 
     /**
-     * Is [game] a IIgs game? For a card the catalog doesn't know, first runs
-     * [IigsDisk.hasIigsFiles] on each of its disks not checked yet (only
-     * directory blocks are read), remembers the answers in the folder's
-     * snapshot, and rebuilds the cards when one turned out to be a IIgs disk.
+     * The model group [game] starts on (null: the usual one). For a card the
+     * catalog doesn't know, first checks each of its disks not checked yet
+     * ([GameRules.groupByContents]), remembers the answers in the folder's
+     * snapshot, and rebuilds the cards when one turned out to have a group.
      * Called when the card's page opens and before BOOT. The answer is the
      * snapshot's, so it's the same when the other call did the checking,
      * and the cards are rebuilt then too if they don't show it yet.
      */
-    suspend fun iigsGame(game: LibraryGame): Boolean {
-        if (game.inCatalog || game.isIIgs) return game.isIIgs
-        val target = folder ?: return false
+    suspend fun groupOf(game: LibraryGame): ModelGroup? {
+        if (game.inCatalog || game.group != null) return game.group
+        val target = folder ?: return null
         val names = game.presentDisks.map { it.fileName }
         val snapshot = withContext(Dispatchers.IO) {
             saveLock.withLock {
                 val snapshot = store.snapshot(target.key) ?: return@withLock null
-                val looked = names.filter(snapshot::needsIigsCheck)
+                val looked = names.filter { snapshot.needsGroupCheck(it, rules) }
                     .mapNotNull { name -> lookAt(name)?.let { name to it } }.toMap()
                 if (looked.isEmpty()) return@withLock snapshot
                 val updated = snapshot.copy(
                     // statSize is -1 when the storage doesn't say: no size kept then.
                     sizes = snapshot.sizes + looked.mapValues { it.value.size }.filterValues { it > 0 },
-                    iigsChecks = snapshot.iigsChecks + looked
+                    groupChecks = snapshot.groupChecks + looked
                 )
                 store.saveSnapshot(target.key, updated)
                 updated
             }
-        } ?: return false
-        val iigsDisks = snapshot.iigsDisks()
-        val isIIgs = names.any { it.lowercase() in iigsDisks }
-        if (isIIgs && folder == target) applySnapshot(target, snapshot)
-        return isIIgs
+        } ?: return null
+        val diskGroups = snapshot.diskGroups(rules)
+        val group = names.firstNotNullOfOrNull { diskGroups[it.lowercase()] }
+        if (group != null && folder == target) applySnapshot(target, snapshot)
+        return group
     }
 
     /**
      * Opens the folder's disk [fileName] once: its size (a disk listed without
-     * one, from a download or an older folder), and whether it's a IIgs disk:
-     * 3.5" by that size, else by its files ([IigsDisk]). Null when it can't be opened.
+     * one, from a download or an older folder), and the group it's for: by
+     * that size, else by what's on it ([GameRules]). Null when it can't be opened.
      */
-    private fun lookAt(fileName: String): LibraryStore.IigsCheck? {
+    private fun lookAt(fileName: String): LibraryStore.GroupCheck? {
         val uri = fileUri(fileName) ?: return null
         val fd = runCatching { context.contentResolver.openFileDescriptor(uri, "r") }.getOrNull() ?: return null
         // The stream owns the descriptor: closing it closes the descriptor.
         return android.os.ParcelFileDescriptor.AutoCloseInputStream(fd).use { stream ->
             val size = fd.statSize
-            val iigs = IigsDisk.isThreeAndAHalf(fileName, size) || IigsDisk.hasIigsFiles(fileName, stream.channel)
-            LibraryStore.IigsCheck(size, iigs)
+            val group = rules.groupBySize(fileName, size) ?: rules.groupByContents(fileName, stream.channel)
+            LibraryStore.GroupCheck(size, group?.id)
         }
     }
 

@@ -1,6 +1,5 @@
 package com.pocket6502.disk.library
 
-import com.pocket6502.core.IigsRom
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -73,13 +72,13 @@ class LibraryStoreSchemaTest {
         assertEquals(emptyMap<String, String>(), LibraryStore.editsFromJson("""{"schemaVersion":2}""").boots)
     }
 
-    /** A IIgs game's ROM: saved as its label; one this version doesn't know reads as AUTO. */
+    /** A game's ROM: saved as its label, and one this version doesn't know is kept (it's AUTO on the card). */
     @Test
     fun romsRoundTrip() {
-        val text = LibraryStore.editsToJson(LibraryEdits(roms = mapOf("g" to IigsRom.ROM_01)))
-        assertEquals(mapOf("g" to IigsRom.ROM_01), LibraryStore.editsFromJson(text).roms)
-        assertEquals(mapOf("g" to IigsRom.ROM_03),
+        val text = LibraryStore.editsToJson(LibraryEdits(roms = mapOf("g" to "01")))
+        assertEquals(mapOf("g" to "01"), LibraryStore.editsFromJson(text).roms)
+        assertEquals(mapOf("g" to "03", "h" to "02"),
             LibraryStore.editsFromJson("""{"schemaVersion":2,"roms":{"g":"03","h":"02"}}""").roms)
-        assertEquals(emptyMap<String, IigsRom>(), LibraryStore.editsFromJson("""{"schemaVersion":2}""").roms)
+        assertEquals(emptyMap<String, String>(), LibraryStore.editsFromJson("""{"schemaVersion":2}""").roms)
     }
 }

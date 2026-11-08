@@ -1,0 +1,72 @@
+package com.pocket6502.core
+
+import com.pocket6502.core.AppleModel.Companion.APPLE_II_GROUP
+import com.pocket6502.core.AppleModel.Companion.IIGS_GROUP
+import com.pocket6502.disk.library.LibraryStore
+import com.pocket6502.disk.library.LibraryStore.GroupCheck
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Pocket6502's library rules, and folders' disk checks as 0.9.0 kept them. */
+class AppleLibraryTest {
+    private val rules = AppleLibrary.rules
+
+    @Test
+    fun theCatalogsIigsGamesStartOnTheIigs() {
+        assertEquals(IIGS_GROUP, rules.groupNamed("IIgs"))
+        assertNull(rules.groupNamed("C64"))
+        assertEquals(IIGS_GROUP, rules.group(IIGS_GROUP.id))
+        assertEquals(APPLE_II_GROUP, rules.group(APPLE_II_GROUP.id))
+        assertNull(rules.group("amiga"))
+    }
+
+    @Test
+    fun onlyIigsGamesChooseARomNewestFirst() {
+        assertEquals(listOf(IigsRom.ROM_03, IigsRom.ROM_01), rules.romChoices(IIGS_GROUP))
+        assertEquals(emptyList<IigsRom>(), rules.romChoices(null))
+        assertEquals(IigsRom.ROM_01, rules.romChoice(IIGS_GROUP, "01"))
+        assertNull(rules.romChoice(IIGS_GROUP, "02"))
+        assertNull("an Apple II game has no ROM choice", rules.romChoice(null, "01"))
+    }
+
+    @Test
+    fun startAProgramIsTheIIAndIIes() {
+        assertTrue(rules.startsPrograms(null))
+        assertFalse(rules.startsPrograms(IIGS_GROUP))
+    }
+
+    @Test
+    fun a35InchDiskIsAIigsDiskBySize() {
+        assertEquals(IIGS_GROUP, rules.groupBySize("Arkanoid.po", 819_200L))
+        assertNull(rules.groupBySize("Karateka.dsk", 143_360L))
+        assertNull("a hard disk's size says nothing", rules.groupBySize("Total Replay.hdv", 819_200L))
+    }
+
+    @Test
+    fun aFolderSavedBy090KeepsItsChecks() {
+        val old = """{"files":[{"n":"GS Disk.hdv","id":"1","s":33553920},{"n":"Total Replay.hdv","id":"2","s":33553920}],
+            "folders":[],"folderModified":5,"builtAt":6,
+            "iigsChecks":{"GS Disk.hdv":{"s":33553920,"iigs":true},"Total Replay.hdv":{"s":33553920,"iigs":false}}}"""
+        val snapshot = LibraryStore.snapshotFromJson(old, AppleLibrary.legacyChecks)
+        assertEquals(
+            mapOf("GS Disk.hdv" to GroupCheck(33_553_920L, IIGS_GROUP.id), "Total Replay.hdv" to GroupCheck(33_553_920L, null)),
+            snapshot.groupChecks
+        )
+        assertEquals(mapOf("gs disk.hdv" to IIGS_GROUP), snapshot.diskGroups(rules))
+
+        val written = JSONObject(LibraryStore.snapshotToJson("key", snapshot))
+        assertFalse(written.has("iigsChecks"))
+        assertEquals(snapshot, LibraryStore.snapshotFromJson(written.toString(), AppleLibrary.legacyChecks))
+    }
+
+    @Test
+    fun aCheckKeptTheNewWayWinsOverAnOldOne() {
+        val both = """{"files":[{"n":"A.hdv","id":"1","s":10}],"folders":[],
+            "iigsChecks":{"A.hdv":{"s":10,"iigs":true}},"groupChecks":{"A.hdv":{"s":10}}}"""
+        assertEquals(mapOf("A.hdv" to GroupCheck(10L, null)), LibraryStore.snapshotFromJson(both, AppleLibrary.legacyChecks).groupChecks)
+    }
+}

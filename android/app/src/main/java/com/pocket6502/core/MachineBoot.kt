@@ -18,8 +18,8 @@ data class GameBoot(
     val keepDrives: Set<SlotId>,
     val title: String?,
     val gameDisks: Set<String>,
-    /** A IIgs game (the catalog says so): it starts on the IIgs, any other on a II / IIe. */
-    val isIIgsGame: Boolean,
+    /** The model group it starts on (the catalog or its disks say: the IIgs); null: a II / IIe. */
+    val group: ModelGroup?,
     /** START A PROGRAM: start this file instead of the disk's menu ([FamilyStart]). */
     val familyStart: FamilyStart? = null,
     /**
@@ -273,7 +273,7 @@ class MachineBoot(
         // The machine follows the game (AppleModel.forGame). Switching
         // engines stops the old machine first, so the new disk isn't put in
         // a drive that can't take it (an 800K disk in AppleWin's Disk II).
-        val model = AppleModel.forGame(request.isIIgsGame, ui.current.appleIIModel)
+        val model = AppleModel.forGame(request.group, ui.current.appleIIModel)
         // The game's own ROM choice is checked with the model's: a missing one changes nothing.
         val switchTo = if (model == ui.current.appleModel) null
             else checkModel(model, request.hardDisk, ownChoice(model, request.romChoice)) ?: return

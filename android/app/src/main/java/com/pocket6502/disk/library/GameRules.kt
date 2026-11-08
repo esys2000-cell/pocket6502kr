@@ -1,0 +1,38 @@
+package com.pocket6502.disk.library
+
+import com.pocket6502.core.ModelGroup
+import com.pocket6502.roms.RomChoice
+import java.nio.channels.FileChannel
+
+/**
+ * What a family says about its games in the library
+ * (SHARED_MODULES_DESIGN.md 4.8): the model group a game starts on, and the
+ * ROMs it can be started on. A game with no group starts on the family's
+ * usual machine.
+ */
+interface GameRules {
+    /** The group a catalog's `machine` names ("IIgs"); null for one this version doesn't know. */
+    fun groupNamed(machine: String): ModelGroup?
+
+    /** The group with [id] (as a folder's disk checks keep it); null for one this version doesn't know. */
+    fun group(id: String): ModelGroup?
+
+    /** The group of a disk the catalog doesn't know, from its name and [size] (-1: unknown) alone; null when they don't say. */
+    fun groupBySize(fileName: String, size: Long): ModelGroup?
+
+    /**
+     * The same, from what's on the disk, read through [channel] (opened and
+     * closed by the caller); null when it doesn't say or can't be read. Slow.
+     */
+    fun groupByContents(fileName: String, channel: FileChannel): ModelGroup?
+
+    /** The ROMs a game of [group] can be started on, in AUTO's order; empty when there's no choice. */
+    fun romChoices(group: ModelGroup?): List<RomChoice>
+
+    /** START A PROGRAM can start a program of a game of [group]. */
+    fun startsPrograms(group: ModelGroup?): Boolean
+
+    /** [group]'s ROM choice with [label] (as the catalog and edits keep it); null for none, or one this version doesn't know. */
+    fun romChoice(group: ModelGroup?, label: String?): RomChoice? =
+        label?.let { romChoices(group).firstOrNull { choice -> choice.label == it } }
+}

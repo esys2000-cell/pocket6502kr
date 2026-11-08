@@ -35,9 +35,9 @@ object GamePictures {
     /**
      * Finds the card holding the disk at [diskPath] ("Games/Ultima V/u5.dsk",
      * relative to the disk folder [treeUri]). Uses the folder's saved file list
-     * if its cards are built, else reads the folder once. Call off the main thread.
+     * if its cards are built ([store]), else reads the folder once. Call off the main thread.
      */
-    fun find(context: Context, treeUri: Uri, diskPath: String, catalog: DiskCatalog): Lookup {
+    fun find(context: Context, treeUri: Uri, diskPath: String, catalog: DiskCatalog, store: LibraryStore, rules: GameRules): Lookup {
         val parts = diskPath.split('/').filter { it.isNotEmpty() }
         val fileName = parts.lastOrNull() ?: return Lookup.Problem("This disk isn't in your disk folder")
         var folderId = runCatching { DocumentsContract.getTreeDocumentId(treeUri) }.getOrNull()
@@ -49,14 +49,13 @@ object GamePictures {
                 ?: return Lookup.Problem("This disk isn't in your disk folder")
         }
         val folder = GameLibrary.Folder(treeUri, folderId, parts.dropLast(1))
-        val store = LibraryStore(context)
         val names = store.snapshot(folder.key)?.files?.map { it.first }
             ?: FolderLister.list(context, treeUri, folderId)
                 ?.filter { !it.isDirectory && it.extension in DiskFormats.DISKS }
                 ?.map { it.name }
             ?: return Lookup.Problem("Can't read your disk folder")
         if (fileName !in names) return Lookup.Problem("This disk isn't in your disk folder")
-        val game = GameGrouper.build(names, catalog, store.edits(folder.key))
+        val game = GameGrouper.build(names, catalog, rules, store.edits(folder.key))
             .firstOrNull { g -> g.presentDisks.any { it.fileName == fileName } }
             ?: return Lookup.Problem("This disk isn't in your disk folder")
         return Lookup.Found(Target(folder.key, game, game.title))

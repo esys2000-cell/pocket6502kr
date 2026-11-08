@@ -15,6 +15,8 @@ interface MachineModel {
 /**
  * Models a game chooses between by the one last used: BOOT starts an Apple
  * II game on the II or IIe last used. [settingKey] keeps that model; null
- * for a group of one, which has nothing to remember.
+ * for a group of one, which has nothing to remember. [badge] marks its
+ * games' cards in the library ("IIgs"); null for the group a family's
+ * games start on unless something says otherwise.
  */
-class ModelGroup(val id: String, val settingKey: String?)
+class ModelGroup(val id: String, val settingKey: String?, val badge: String? = null)

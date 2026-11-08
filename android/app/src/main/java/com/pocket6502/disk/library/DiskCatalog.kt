@@ -1,7 +1,6 @@
 package com.pocket6502.disk.library
 
 import android.content.Context
-import com.pocket6502.core.IigsRom
 import org.json.JSONObject
 
 /**
@@ -20,7 +19,7 @@ class DiskCatalog(
         val title: String,
         /** The games on a compilation disk, in order; empty for one game. */
         val contains: List<String> = emptyList(),
-        /** "IIgs" for Apple IIgs games (BOOT starts them on the IIgs); null for the Apple II. */
+        /** The machine it runs on ("IIgs": [GameRules.groupNamed]); null for the family's usual one. */
         val machine: String? = null,
         /**
          * Names of the game's releases ("4am crack", "san inc pack · ProDOS",
@@ -28,8 +27,6 @@ class DiskCatalog(
          */
         val releases: List<String> = emptyList()
     ) {
-        val isIIgs: Boolean get() = machine == "IIgs"
-
         fun releaseName(set: Int?): String? = set?.let { releases.getOrNull(it - 1) }
     }
 
@@ -44,11 +41,12 @@ class DiskCatalog(
         /** Not part of playing: a 4am work disk, docs, a spare copy. Never boots, never "missing". */
         val extra: Boolean = false,
         /**
-         * The IIgs ROM its release only runs on (booted on both, it reached
-         * the game on this one alone: tools/asimov/appleiigs/rom_test.py);
-         * null when either does. ROM AUTO picks it.
+         * The label of the ROM its release only runs on ([GameRules.romChoice]):
+         * the IIgs's "01" when, booted on both, it reached the game on that one
+         * alone (tools/asimov/appleiigs/rom_test.py); null when any will do.
+         * ROM AUTO picks it.
          */
-        val rom: IigsRom? = null
+        val rom: String? = null
     )
 
     /** Every catalog disk of each game, in catalog order. */
@@ -110,7 +108,7 @@ class DiskCatalog(
                     label = if (d.has("label")) d.getString("label") else null,
                     boot = d.optBoolean("boot", false),
                     extra = d.optBoolean("extra", false),
-                    rom = IigsRom.fromLabel(d.optString("rom").ifEmpty { null })
+                    rom = d.optString("rom").ifEmpty { null }
                 )
             }
             return DiskCatalog(games, disks)

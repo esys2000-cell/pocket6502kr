@@ -31,7 +31,7 @@ import com.pocket6502.ui.theme.phosphorClickable
 import kotlinx.coroutines.launch
 import com.pocket6502.core.AutoStart
 import com.pocket6502.disk.RunningGame
-import com.pocket6502.core.IigsRom
+import com.pocket6502.roms.RomChoice
 
 /** What the grid and game page ask the app to do. */
 class LibraryActions(
@@ -69,8 +69,8 @@ fun GameLibraryPane(
     currentHdPath: String?,
     machineRunning: Boolean,
     runningGame: RunningGame?,
-    /** The IIgs ROMs in the ROM folder, for a IIgs game's ROM choice ([IigsRom.availableIn]). */
-    iigsRoms: Set<IigsRom>,
+    /** The ROM choices in the ROM folder, for a game's ROM row ([RomCatalog.validChoices]). */
+    availableRoms: Set<RomChoice>,
     actions: LibraryActions,
     modifier: Modifier = Modifier
 ) {
@@ -108,7 +108,7 @@ fun GameLibraryPane(
             currentHdPath = currentHdPath,
             machineRunning = machineRunning,
             runningGame = runningGame,
-            iigsRoms = iigsRoms,
+            availableRoms = availableRoms,
             actions = actions,
             onBack = { openGameId = null },
             modifier = modifier

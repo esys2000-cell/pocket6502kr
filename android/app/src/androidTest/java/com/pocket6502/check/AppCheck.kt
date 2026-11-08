@@ -202,7 +202,7 @@ class AppCheck {
         onEmulator { it.bootDisk(GameBoot(
             uri = Uri.fromFile(disk).toString(), name = disk.name, folderPath = disk.parentFile!!.name,
             hardDisk = false, keepDrives = emptySet(), title = PromptDisk.FILE_STEM, gameDisks = setOf(disk.name),
-            isIIgsGame = true, romChoice = IigsRom.ROM_01
+            group = AppleModel.IIGS_GROUP, romChoice = IigsRom.ROM_01
         )) }
         waitForState("the IIgs running", BOOT_MS) { it.appleModel == AppleModel.IIGS && it.emuRunning }
         waitForAppleLine(PromptDisk.PROMPT, BOOT_MS)

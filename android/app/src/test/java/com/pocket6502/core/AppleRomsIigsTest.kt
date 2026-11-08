@@ -1,5 +1,7 @@
 package com.pocket6502.core
 
+import com.pocket6502.roms.RomChoice
+import com.pocket6502.roms.RomCatalog
 import com.pocket6502.roms.RomSpec
 import com.pocket6502.roms.RomStatus
 import com.pocket6502.roms.RomValidationState
@@ -141,13 +143,13 @@ class AppleRomsIigsTest {
     }
 
     @Test
-    fun onlyValidIigsRomsAreAvailable() {
+    fun onlyValidRomChoicesAreAvailable() {
         val statuses = listOf(
             RomStatus(spec(IigsRom.ROM_03), RomValidationState.INVALID_HASH),
             RomStatus(spec(IigsRom.ROM_01), RomValidationState.VALID),
             RomStatus(spec("DISK2.rom"), RomValidationState.VALID)
         )
-        assertEquals(setOf(IigsRom.ROM_01), IigsRom.availableIn(statuses))
+        assertEquals(setOf<RomChoice>(IigsRom.ROM_01), RomCatalog.validChoices(statuses))
     }
 
     @Test

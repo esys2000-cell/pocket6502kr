@@ -1,46 +1,54 @@
 package com.pocket6502.disk.library
 
-import com.pocket6502.disk.library.LibraryStore.IigsCheck
+import com.pocket6502.core.AppleLibrary
+import com.pocket6502.core.AppleModel.Companion.IIGS_GROUP
+import com.pocket6502.disk.library.LibraryStore.GroupCheck
 import com.pocket6502.disk.library.LibraryStore.Snapshot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Which of a folder's disks are IIgs disks, as its snapshot remembers. */
-class LibrarySnapshotIigsTest {
+/** Which machine a folder's disks are for (Apple's rules: the IIgs), as its snapshot remembers. */
+class LibrarySnapshotGroupsTest {
+    private val rules = AppleLibrary.rules
 
-    private fun snapshot(sizes: Map<String, Long>, checks: Map<String, IigsCheck> = emptyMap()) = Snapshot(
+    private fun snapshot(sizes: Map<String, Long>, checks: Map<String, GroupCheck> = emptyMap()) = Snapshot(
         files = sizes.keys.map { it to "id-$it" }, folders = emptyList(), folderModified = 0, builtAt = 0,
-        sizes = sizes.filterValues { it >= 0 }, iigsChecks = checks
+        sizes = sizes.filterValues { it >= 0 }, groupChecks = checks
     )
+
+    private fun Snapshot.iigsDisks() = diskGroups(rules).filterValues { it == IIGS_GROUP }.keys
+    private fun Snapshot.needsCheck(name: String) = needsGroupCheck(name, rules)
+    private fun iigs(size: Long) = GroupCheck(size, IIGS_GROUP.id)
+    private fun none(size: Long) = GroupCheck(size, null)
 
     @Test
     fun a35InchDiskCountsWithoutBeingRead() {
         val s = snapshot(mapOf("Arkanoid.po" to 819_200L, "Karateka.dsk" to 143_360L))
         assertEquals(setOf("arkanoid.po"), s.iigsDisks())
-        assertFalse(s.needsIigsCheck("Arkanoid.po"))
-        assertTrue(s.needsIigsCheck("Karateka.dsk"))
+        assertFalse(s.needsCheck("Arkanoid.po"))
+        assertTrue(s.needsCheck("Karateka.dsk"))
     }
 
     @Test
     fun aCheckedDiskCountsWhileItsSizeStaysTheSame() {
         val s = snapshot(
             mapOf("GS Disk.hdv" to 33_553_920L, "Total Replay.hdv" to 33_553_920L),
-            mapOf("GS Disk.hdv" to IigsCheck(33_553_920L, iigs = true), "Total Replay.hdv" to IigsCheck(33_553_920L, iigs = false))
+            mapOf("GS Disk.hdv" to iigs(33_553_920L), "Total Replay.hdv" to none(33_553_920L))
         )
         assertEquals(setOf("gs disk.hdv"), s.iigsDisks())
-        assertFalse(s.needsIigsCheck("GS Disk.hdv"))
-        assertFalse(s.needsIigsCheck("Total Replay.hdv"))
+        assertFalse(s.needsCheck("GS Disk.hdv"))
+        assertFalse(s.needsCheck("Total Replay.hdv"))
     }
 
     @Test
     fun aDiskWhoseSizeChangedIsCheckedAgain() {
-        val s = snapshot(mapOf("GS Disk.hdv" to 40_000_000L), mapOf("GS Disk.hdv" to IigsCheck(33_553_920L, iigs = true)))
+        val s = snapshot(mapOf("GS Disk.hdv" to 40_000_000L), mapOf("GS Disk.hdv" to iigs(33_553_920L)))
         assertEquals(emptySet<String>(), s.iigsDisks())
-        assertTrue(s.needsIigsCheck("GS Disk.hdv"))
-        assertEquals(emptyMap<String, IigsCheck>(), s.checksStillValid(mapOf("GS Disk.hdv" to 40_000_000L)))
-        assertEquals(s.iigsChecks, s.checksStillValid(mapOf("GS Disk.hdv" to 33_553_920L)))
+        assertTrue(s.needsCheck("GS Disk.hdv"))
+        assertEquals(emptyMap<String, GroupCheck>(), s.checksStillValid(mapOf("GS Disk.hdv" to 40_000_000L)))
+        assertEquals(s.groupChecks, s.checksStillValid(mapOf("GS Disk.hdv" to 33_553_920L)))
     }
 
     /** A disk added by a download has no size until the next UPDATE: checked, never counted by size. */
@@ -48,8 +56,8 @@ class LibrarySnapshotIigsTest {
     fun aDiskWithoutASizeIsChecked() {
         val s = snapshot(mapOf("Downloaded.po" to -1L))
         assertEquals(emptySet<String>(), s.iigsDisks())
-        assertTrue(s.needsIigsCheck("Downloaded.po"))
-        val checked = s.copy(iigsChecks = mapOf("Downloaded.po" to IigsCheck(-1L, iigs = true)))
+        assertTrue(s.needsCheck("Downloaded.po"))
+        val checked = s.copy(groupChecks = mapOf("Downloaded.po" to iigs(-1L)))
         assertEquals(setOf("downloaded.po"), checked.iigsDisks())
     }
 
@@ -71,6 +79,14 @@ class LibrarySnapshotIigsTest {
         // A size it had stays; a file it didn't list isn't added (that's UPDATE's).
         assertEquals(143_360L, filled.sizeOf("Karateka.dsk"))
         assertEquals(old.files, filled.files)
+    }
+
+    /** A check naming a group this version doesn't know counts as none, and isn't made again at that size. */
+    @Test
+    fun aCheckOfAnUnknownGroupIsNone() {
+        val s = snapshot(mapOf("Future.hdv" to 1_000L), mapOf("Future.hdv" to GroupCheck(1_000L, "amiga")))
+        assertEquals(emptySet<String>(), s.iigsDisks())
+        assertFalse(s.needsCheck("Future.hdv"))
     }
 
     @Test
