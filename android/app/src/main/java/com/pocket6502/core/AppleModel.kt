@@ -71,14 +71,29 @@ enum class AppleModel(
 /** The Apple's sound cards (kept out of [AppleModel]'s companion: its entries are built first). */
 object AppleSoundCards {
     /** Always in slot 4 (AppleWin): SYS → AUDIO has its volume. */
-    val MOCKINGBOARD = SoundCard("Mockingboard", switched = false)
+    val MOCKINGBOARD = SoundCard("Mockingboard", "MB")
     /**
      * Slot 4 is the IIgs's built-in mouse port unless its Control Panel sets
      * it to Your Card, KEGS's Mockingboard. SYS → AUDIO switches it (the
      * IIgs restarts: the ROM reads slot 4 at power-on), and has its volume
      * while it's on.
+     *
+     * On a IIgs every interrupt goes through the ROM first, and some Apple II
+     * games' Mockingboard music doesn't expect it
+     * (KEGS/doc/README.a2.compatibility.txt). On a real IIgs too, so
+     * switching it on warns rather than anything being fixed.
      */
-    val IIGS_MOCKINGBOARD = SoundCard("Mockingboard", switched = true)
+    val IIGS_MOCKINGBOARD = SoundCard(
+        "Mockingboard", "MB",
+        SoundCard.Switch(
+            "The IIgs restarts with a Mockingboard in slot 4, in place of its mouse port. " +
+                "IIgs programs can still use the mouse, but Apple II programs that need one " +
+                "through slot 4 won't find it.\n\n" +
+                "Some Apple II games don't work with a Mockingboard on a IIgs, for example " +
+                "Ultima IV and V. Real IIgs machines have the same problem. If a game crashes " +
+                "or hangs, switch the Mockingboard off, or play the game on the IIe instead."
+        )
+    )
 }
 
 enum class VideoMode(override val index: Int, override val label: String) : VideoModeChoice {

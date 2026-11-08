@@ -33,11 +33,17 @@ interface VideoModeChoice {
 }
 
 /**
- * A sound card a model has (the Apple's Mockingboard). [switched]: it's in
- * only when switched on, from the next power-on ([SoundCardSwitch]); else
- * it's always in.
+ * A sound card a model has (the Apple's Mockingboard): [name] heads its
+ * rows in SYS → AUDIO, [shortName] stands for it where there's little room
+ * ("MB"). With a [switch] it's in only when switched on, from the next
+ * power-on ([SoundCardSwitch]); without one it's always in.
  */
-class SoundCard(val name: String, val switched: Boolean)
+class SoundCard(val name: String, val shortName: String, val switch: Switch? = null) {
+    /** How it's switched in: [warning] is what to know before switching it on. */
+    class Switch(val warning: String)
+
+    val switched: Boolean get() = switch != null
+}
 
 /**
  * Models a game chooses between by the one last used: BOOT starts an Apple

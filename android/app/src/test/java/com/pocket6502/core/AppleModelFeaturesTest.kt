@@ -2,6 +2,7 @@ package com.pocket6502.core
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -34,11 +35,11 @@ class AppleModelFeaturesTest {
     @Test
     fun theSoundCardVolumeShowsWhileTheCardIsIn() {
         for (model in AppleModel.entries - AppleModel.IIGS) {
-            assertTrue(appleUiState(model).hasSoundCard)
+            assertEquals(AppleSoundCards.MOCKINGBOARD, appleUiState(model).soundCardIn)
         }
         val iigs = appleUiState(AppleModel.IIGS)
-        assertFalse("not known yet (no IIgs has run)", iigs.hasSoundCard)
-        assertFalse("slot 4 is the mouse port", iigs.copy(soundCard = SoundCardUi(on = false)).hasSoundCard)
-        assertTrue("slot 4 is Your Card", iigs.copy(soundCard = SoundCardUi(on = true)).hasSoundCard)
+        assertNull("not known yet (no IIgs has run)", iigs.soundCardIn)
+        assertNull("slot 4 is the mouse port", iigs.copy(soundCard = SoundCardUi(on = false)).soundCardIn)
+        assertEquals("slot 4 is Your Card", AppleSoundCards.IIGS_MOCKINGBOARD, iigs.copy(soundCard = SoundCardUi(on = true)).soundCardIn)
     }
 }

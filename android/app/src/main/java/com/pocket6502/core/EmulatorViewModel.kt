@@ -113,9 +113,9 @@ data class EmulatorUiState(
     /** The name of the disk in [drive], or null when it's empty. */
     fun diskIn(drive: SlotId): String? = media[drive]
 
-    /** The model's sound card is in now: always, or a switched one when switched on. */
-    val hasSoundCard: Boolean
-        get() = model.soundCard?.let { !it.switched || soundCard.on == true } ?: false
+    /** The model's sound card if it's in now: always, or a switched one when switched on. */
+    val soundCardIn: SoundCard?
+        get() = model.soundCard?.takeIf { !it.switched || soundCard.on == true }
 }
 
 /**

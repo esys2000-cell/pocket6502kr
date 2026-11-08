@@ -499,18 +499,6 @@ private fun FixedRowsAroundList(
 /** One disk row, so the list never disappears on a very short screen. */
 private val MIN_LIST_HEIGHT = 48.dp
 
-// The IIgs's Mockingboard (KEGS's, in slot 4). On a IIgs every interrupt
-// goes through the ROM first, and some Apple II games' Mockingboard music
-// doesn't expect it (KEGS/doc/README.a2.compatibility.txt). On a real IIgs
-// too, so switching it on warns rather than anything being fixed.
-internal const val MOCKINGBOARD_IIGS_WARNING =
-    "The IIgs restarts with a Mockingboard in slot 4, in place of its mouse port. " +
-        "IIgs programs can still use the mouse, but Apple II programs that need one " +
-        "through slot 4 won't find it.\n\n" +
-        "Some Apple II games don't work with a Mockingboard on a IIgs, for example " +
-        "Ultima IV and V. Real IIgs machines have the same problem. If a game crashes " +
-        "or hangs, switch the Mockingboard off, or play the game on the IIe instead."
-
 @Composable
 private fun SystemMenuContent(
     page: SystemMenuPage,
@@ -538,12 +526,13 @@ private fun SystemMenuContent(
                 value = emuState.model.speeds.label(emuState.speedPercent),
                 opensPage = true
             ) { onPageChange(SystemMenuPage.SPEED) }
+            val card = emuState.soundCardIn
             CommandMenuItem(
                 label = "AUDIO",
                 value = when {
                     emuState.audioMuted -> "MUTED"
-                    emuState.hasSoundCard ->
-                        "S ${emuState.speakerVolumePercent}%  MB ${emuState.soundCard.volumePercent}%"
+                    card != null ->
+                        "S ${emuState.speakerVolumePercent}%  ${card.shortName} ${emuState.soundCard.volumePercent}%"
                     else -> "${emuState.speakerVolumePercent}%"
                 },
                 opensPage = true
@@ -581,37 +570,38 @@ private fun SystemMenuContent(
                 value = emuState.speakerVolumePercent,
                 onValueChange = onSelectSpeakerVolume
             )
-            val switched = emuState.model.soundCard?.switched == true
-            if (switched) {
+            val model = emuState.model
+            val card = model.soundCard
+            val switch = card?.switch
+            if (switch != null) {
                 LaunchedEffect(Unit) { onShowAudio() }
-                // Slot 4: the IIgs's mouse port, or Your Card (the Mockingboard).
-                // Known once a IIgs has run; switching restarts it.
+                // Known once the model has run; switching restarts it.
                 val on = emuState.soundCard.on
-                // Switching it on asks first: some games fail with it (below).
+                // Switching it on asks first, with the card's warning.
                 var confirmOn by remember { mutableStateOf(false) }
                 CommandMenuItem(
-                    label = "MOCKINGBOARD",
+                    label = card.name.uppercase(),
                     value = when (on) {
                         true -> "ON"
                         false -> "OFF"
-                        null -> "START THE IIgs FIRST"
+                        null -> "START THE ${model.label} FIRST"
                     },
                     enabled = on != null
                 ) { if (on == true) onSwitchSoundCard(false) else confirmOn = true }
                 if (confirmOn) {
                     ConfirmDialog(
-                        title = "MOCKINGBOARD ON?",
-                        message = MOCKINGBOARD_IIGS_WARNING,
+                        title = "${card.name.uppercase()} ON?",
+                        message = switch.warning,
                         confirmLabel = "SWITCH ON",
                         onConfirm = { confirmOn = false; onSwitchSoundCard(true) },
                         onDismiss = { confirmOn = false }
                     )
                 }
             }
-            if (emuState.hasSoundCard) {
+            emuState.soundCardIn?.let { inCard ->
                 CommandMenuSlider(
-                    // Under the IIgs's ON / OFF row, which says MOCKINGBOARD.
-                    label = if (switched) "MB VOLUME" else "MOCKINGBOARD",
+                    // Under a switched card's ON / OFF row, which has its name.
+                    label = if (inCard.switched) "${inCard.shortName} VOLUME" else inCard.name.uppercase(),
                     value = emuState.soundCard.volumePercent,
                     onValueChange = onSelectSoundCardVolume
                 )
