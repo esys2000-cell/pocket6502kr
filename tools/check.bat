@@ -28,7 +28,7 @@ set RESULT=pocket6502-check.txt
 set FRESHRESULT=pocket6502-check-fresh.txt
 set FRESHCHECK=com.pocket6502.check.FreshAppCheck
 set CHECKDIR=/sdcard/Android/data/%PKG%/files/check
-set APPCHECKS=com.pocket6502.check.AppCheck,com.pocket6502.check.LibraryCheck,com.pocket6502.check.SystemDiskCheck
+set APPCHECKS=com.pocket6502.check.AppCheck,com.pocket6502.check.LibraryCheck,com.pocket6502.check.SystemDiskCheck,com.pocket6502.check.ProfileCheck
 set FRESH=1
 set WHICH=-e package com.pocket6502.check -e notClass %FRESHCHECK%
 if /i "%~1"=="engines" set WHICH=-e package com.pocket6502.check -e notClass %APPCHECKS%,%FRESHCHECK%

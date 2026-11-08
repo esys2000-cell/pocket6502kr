@@ -2,6 +2,7 @@ package com.pocket6502.screenshots
 
 import android.graphics.Bitmap
 import android.graphics.Rect
+import android.content.Intent
 import android.os.Build
 import android.os.Looper
 import android.util.Log
@@ -66,9 +67,10 @@ class TourDriver(val shotsDir: File) {
     /**
      * Starts the app afresh with the tour's usual settings, then [settings]
      * on top. A fresh start each scene: the screen reads its settings as it
-     * opens, and one scene's menus can't leak into the next.
+     * opens, and one scene's menus can't leak into the next. [opening] is
+     * what another app asks it to open (a profile file), if anything.
      */
-    fun launch(settings: PreferencesManager.() -> Unit = {}) {
+    fun launch(opening: Intent? = null, settings: PreferencesManager.() -> Unit = {}) {
         close()
         prefs.apply {
             // A IIgs scene's model doesn't carry into the next; BOOT picks the game's machine anyway.
@@ -88,7 +90,9 @@ class TourDriver(val shotsDir: File) {
             hintsEnabled = false
             settings()
         }
-        scenario = ActivityScenario.launch(MainActivity::class.java)
+        scenario = ActivityScenario.launch(
+            opening?.setClass(context, MainActivity::class.java) ?: Intent(context, MainActivity::class.java)
+        )
         // A screen that dims and locks mid-tour pauses the app and shoots black.
         device.wakeUp()
         scenario?.onActivity {

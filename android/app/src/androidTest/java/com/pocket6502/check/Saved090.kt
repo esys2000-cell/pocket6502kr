@@ -2,6 +2,7 @@ package com.pocket6502.check
 
 import android.content.Context
 import com.pocket6502.core.AppleSlots
+import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.screenshots.TourError
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -81,6 +82,55 @@ object Saved090 {
         if (found == 0) throw TourError("no folder of the library has a check of $fileName")
     }
 
+    /**
+     * [PROFILE] in the IIgs keyboard's profiles, as 0.9.0 kept it (in
+     * format 3, which this build writes too): the file, to delete after.
+     */
+    fun writeProfile(context: Context): File {
+        val family = File(File(context.filesDir, PROFILES_DIR), AppleKeyboardFamily.APPLE_IIGS.id.lowercase())
+        return File(family.apply { mkdirs() }, "$PROFILE_ID.json").apply { writeText(PROFILE) }
+    }
+
+    /** [PROFILE]'s name in PROFILES. */
+    const val PROFILE_NAME = "Sample v3 mouse"
+    private const val PROFILE_ID = "sample-v3-mouse"
+
+    /** A IIgs profile 0.9.0 saved: src/test/resources/custominput/profile-v3-mouse.json. */
+    private val PROFILE = """
+        {
+          "schemaVersion": 3,
+          "id": "sample-v3-mouse",
+          "name": "Sample v3 mouse",
+          "canvas": {
+            "widthUnits": 12,
+            "heightUnits": 32,
+            "snapUnits": 0.25
+          },
+          "controls": [
+            {
+              "id": "left-pad",
+              "type": "touchpad",
+              "side": "left",
+              "bounds": { "x": 0, "y": 4, "width": 12, "height": 28 }
+            },
+            {
+              "id": "left-esc",
+              "type": "key",
+              "side": "left",
+              "bounds": { "x": 0, "y": 0, "width": 4, "height": 3.5 },
+              "text": "",
+              "action": "ESC"
+            },
+            {
+              "id": "right-click",
+              "type": "mouse_button",
+              "side": "right",
+              "bounds": { "x": 0, "y": 8, "width": 12, "height": 16 }
+            }
+          ]
+        }
+""".trimIndent()
+
     private fun JsonObject.string(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
 
     /** Where GameBookmarkManager keeps the saves, then as now. */
@@ -88,6 +138,8 @@ object Saved090 {
     private const val SAVES_KEY = "bookmarks"
     /** Where LibraryStore keeps each folder's file list and checks. */
     private const val LIBRARY_DIR = "disk_library"
+    /** Where CustomInputProfileStore keeps each keyboard's profiles. */
+    private const val PROFILES_DIR = "input_profiles"
 
     /** This build's names for fields 0.9.0 kept under the Apple's. */
     private val NAMES_090 = mapOf(
