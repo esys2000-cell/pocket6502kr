@@ -5,6 +5,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.pocket6502.core.AppleEngines
 import com.pocket6502.core.AppleModel
 import com.pocket6502.core.AppleSlots
+import com.pocket6502.core.FrameCopy
 import com.pocket6502.core.Capabilities
 import com.pocket6502.core.Engine
 import com.pocket6502.core.EngineStart
@@ -168,8 +169,8 @@ class CheckMachine : AutoCloseable {
 
     class Frame(val size: FrameSize, val bitmap: Bitmap) {
         /** What [Engine.copyFrame] answers for a frame that fits [bitmap]. */
-        val expected = (size.width shl 16) or size.height
-        var answer = 0
+        val expected = FrameCopy.copied(size)
+        var answer = FrameCopy.NONE
     }
 
     fun frameSize(): FrameSize = controller.frameSize(model, showBorder)

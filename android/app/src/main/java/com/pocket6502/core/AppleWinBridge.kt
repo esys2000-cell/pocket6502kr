@@ -49,7 +49,7 @@ object AppleWinBridge : Engine {
     override fun speedLimits(model: MachineModel): IntRange = nativeGetMinSpeedPercent()..nativeGetMaxSpeedPercent()
     /** The screen alone: AppleWin draws no border. */
     override fun frameSize(model: MachineModel, showBorder: Boolean): FrameSize = FrameSize.APPLE_II
-    override fun copyFrame(bitmap: Bitmap, force: Boolean): Int = nativeCopyFrameToBitmap(bitmap, force)
+    override fun copyFrame(bitmap: Bitmap, force: Boolean): FrameCopy = FrameCopy(nativeCopyFrameToBitmap(bitmap, force))
     override fun snapshotFrame(): IntArray? = nativeSnapshotFrame()
     override fun setAudioMuted(muted: Boolean) = nativeSetAudioMuted(muted)
     override fun setVolume(percent: Int): Int = nativeSetSpeakerVolume(percent)

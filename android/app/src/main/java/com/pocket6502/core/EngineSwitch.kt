@@ -34,7 +34,7 @@ class EngineSwitch(private val engineFor: (MachineModel) -> Engine, first: Engin
     override fun speedLimits(model: MachineModel): IntRange = engineFor(model).speedLimits(model)
     override fun frameSize(model: MachineModel, showBorder: Boolean): FrameSize =
         engineFor(model).frameSize(model, showBorder)
-    override fun copyFrame(bitmap: Bitmap, force: Boolean): Int = current.copyFrame(bitmap, force)
+    override fun copyFrame(bitmap: Bitmap, force: Boolean): FrameCopy = current.copyFrame(bitmap, force)
     override fun snapshotFrame(): IntArray? = current.snapshotFrame()
     override fun setAudioMuted(muted: Boolean) = current.setAudioMuted(muted)
     override fun setVolume(percent: Int): Int = current.setVolume(percent)

@@ -78,7 +78,7 @@ open class FakeEngine(resetStartsMedia: Boolean = true) : Engine {
         0.also { record(if (slot == AppleSlots.HD.id) "eject hd" else "eject ${slot.number}") }
     override fun flushMedia(): Int = 0.also { record("flush") }
 
-    override fun copyFrame(bitmap: Bitmap, force: Boolean): Int = 0
+    override fun copyFrame(bitmap: Bitmap, force: Boolean): FrameCopy = FrameCopy.NONE
     /** What the screen shows: a native screen grab ([width, height, pixels…]) and the text on it. */
     var frame: IntArray? = null
     var textScreen: TextGrid? = null

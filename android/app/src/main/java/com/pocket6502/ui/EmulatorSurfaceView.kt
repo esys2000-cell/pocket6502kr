@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.LocalContext
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
+import com.pocket6502.core.FrameCopy
 import com.pocket6502.core.FrameSource
 import com.pocket6502.core.Pocket6502Constants
 
@@ -269,21 +270,19 @@ private class VsyncRenderer(
         var bmp = frameBitmap ?: newFrameBitmap(
             Pocket6502Constants.VIEWPORT_WIDTH, Pocket6502Constants.VIEWPORT_HEIGHT
         )
-        var packed = try {
+        var copy = try {
             state.frames.copyFrame(bmp, force)
-        } catch (_: Exception) { 0 }
-        if (packed < 0) {
+        } catch (_: Exception) { FrameCopy.NONE }
+        if (copy.wrongSize) {
             // Frame size differs from the bitmap: recreate at the reported size, retry once.
-            val dims = -packed
-            val w = dims ushr 16
-            val h = dims and 0xFFFF
-            if (w <= 0 || h <= 0) return false
-            bmp = newFrameBitmap(w, h)
-            packed = try {
+            val size = copy.size ?: return false
+            if (size.width <= 0 || size.height <= 0) return false
+            bmp = newFrameBitmap(size.width, size.height)
+            copy = try {
                 state.frames.copyFrame(bmp, true)
-            } catch (_: Exception) { 0 }
+            } catch (_: Exception) { FrameCopy.NONE }
         }
-        if (packed <= 0) return false
+        if (!copy.copied) return false
         hasPicture = true
         return true
     }

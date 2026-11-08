@@ -24,13 +24,10 @@ interface Engine {
     fun frameSize(model: MachineModel, showBorder: Boolean): FrameSize
 
     /**
-     * Copies the latest frame straight into [bitmap] (ARGB_8888, reused across frames).
-     * Returns (width shl 16) or height when copied, 0 when there is no frame to
-     * deliver, or -((width shl 16) or height) when [bitmap] is the wrong size; recreate
-     * it at that size and retry. [force] delivers the current frame even if it was
-     * already delivered.
+     * Copies the latest frame straight into [bitmap] (ARGB_8888, reused across
+     * frames). [force] delivers the current frame even if it was already delivered.
      */
-    fun copyFrame(bitmap: Bitmap, force: Boolean): Int
+    fun copyFrame(bitmap: Bitmap, force: Boolean): FrameCopy
     /** Non-consuming capture: [width, height, pixels...] of the last presented frame. */
     fun snapshotFrame(): IntArray?
 

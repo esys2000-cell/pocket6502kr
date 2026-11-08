@@ -272,7 +272,7 @@ object KegsBridge : Engine {
     /** On the IIgs SPEAKER is the overall volume: KEGS mixes the speaker, the Ensoniq and the Mockingboard. */
     override fun setVolume(percent: Int): Int = KegsNative.nativeSetSpeakerVolume(percent)
 
-    override fun copyFrame(bitmap: Bitmap, force: Boolean): Int = KegsNative.nativeCopyFrameToBitmap(bitmap, force)
+    override fun copyFrame(bitmap: Bitmap, force: Boolean): FrameCopy = FrameCopy(KegsNative.nativeCopyFrameToBitmap(bitmap, force))
     override fun snapshotFrame(): IntArray? = KegsNative.nativeSnapshotFrame()
 
     override fun insert(slot: SlotId, path: String): Int = insert(SLOTS.indexOf(slot), path)
