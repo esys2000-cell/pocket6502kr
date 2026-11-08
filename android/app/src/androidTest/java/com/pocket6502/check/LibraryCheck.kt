@@ -42,7 +42,7 @@ class LibraryCheck {
 
     /** A IIgs game's card has the IIgs badge, and its page's ROM row says what AUTO starts and keeps a ROM chosen there. */
     @Test
-    fun aIigsGamesCardHasItsBadgeAndItsPageTheRomRow() = with(app.tour) {
+    fun aIigsGamesCardHasItsBadgeAndItsPageTheRomRow() = app.check {
         CheckRoms.assumeEveryChoice(AppleModel.IIGS)
         launch()
         ejectAll()
@@ -70,7 +70,7 @@ class LibraryCheck {
      * way 0.9.0 wrote it.
      */
     @Test
-    fun aDiskTheCatalogDoesntKnowGetsAndKeepsItsIigsBadge() = with(app.tour) {
+    fun aDiskTheCatalogDoesntKnowGetsAndKeepsItsIigsBadge() = app.check {
         val planted = plantDisk(GsosDisk.FILE_NAME, GsosDisk.bytes())
         try {
             launch()
@@ -89,7 +89,7 @@ class LibraryCheck {
 
     /** START A PROGRAM lists a compilation's programs, and starts the one picked: the machine says it started it. */
     @Test
-    fun startAProgramStartsAProgramOfACompilation() = with(app.tour) {
+    fun startAProgramStartsAProgramOfACompilation() = app.check {
         CheckRoms.assume(AppleModel.DEFAULT)
         launch()
         ejectAll()
@@ -104,7 +104,7 @@ class LibraryCheck {
 
     /** PROGRAMS ON DISK reads a compilation's disk: its files on the left, the card's programs linked to theirs. */
     @Test
-    fun programsOnDiskListsWhatsOnTheDisk() = with(app.tour) {
+    fun programsOnDiskListsWhatsOnTheDisk() = app.check {
         launch()
         ejectAll()
         openTitle(COMPILATION)
@@ -121,7 +121,7 @@ class LibraryCheck {
 
     /** A `.2mg` with its header written backwards: its page says it won't start, and why. */
     @Test
-    fun aDamagedDisksPageSaysItWontStart() = with(app.tour) {
+    fun aDamagedDisksPageSaysItWontStart() = app.check {
         launch()
         ejectAll()
         openTitle(DAMAGED_GAME, folder = IIGS_FOLDER)
@@ -132,7 +132,7 @@ class LibraryCheck {
 
     /** A game page's drive buttons put its disk in and, lit, take it out; the drive panel's ⏏ takes it out too. */
     @Test
-    fun aGamePagesDriveButtonsPutItsDiskInAndTakeItOut() = with(app.tour) {
+    fun aGamePagesDriveButtonsPutItsDiskInAndTakeItOut() = app.check {
         launch()
         ejectAll()
         openTitle(COMPILATION)
@@ -148,7 +148,7 @@ class LibraryCheck {
 
     /** In the file list, a drive row tapped is where the next disk tapped goes. */
     @Test
-    fun theFileListPutsADiskInTheDriveTapped() = with(app.tour) {
+    fun theFileListPutsADiskInTheDriveTapped() = app.check {
         launch()
         ejectAll()
         val disk = compilationDisk()
@@ -166,7 +166,7 @@ class LibraryCheck {
 
     /** A program added in PROGRAMS ON DISK and saved is still on the card after the app starts again. */
     @Test
-    fun programsOnDiskEditsAreKeptAfterARestart() = with(app.tour) {
+    fun programsOnDiskEditsAreKeptAfterARestart() = app.check {
         launch()
         ejectAll()
         val before = openProgramsOnDisk()
@@ -192,7 +192,7 @@ class LibraryCheck {
 
     /** D1 on the toolbar, holding a disk from the folder: its quick swap puts the disk picked in D1. */
     @Test
-    fun quickSwapPutsTheDiskPickedInTheDrive() = with(app.tour) {
+    fun quickSwapPutsTheDiskPickedInTheDrive() = app.check {
         launch()
         ejectAll()
         val disk = compilationDisk()
@@ -212,7 +212,7 @@ class LibraryCheck {
 
     /** GAME → SET AS PICTURE, the game in D1 from the library running: the screen is saved as its card's picture. */
     @Test
-    fun setAsPictureSavesTheScreenAsTheCardsPicture() = with(app.tour) {
+    fun setAsPictureSavesTheScreenAsTheCardsPicture() = app.check {
         launch()
         ejectAll()
         compilationDisk()
@@ -235,7 +235,7 @@ class LibraryCheck {
      * the picker's answer is.
      */
     @Test
-    fun aDiskFolderPickedIsListed() = with(app.tour) {
+    fun aDiskFolderPickedIsListed() = app.check {
         val folder = prefs.diskFolderUri ?: throw TourError("this phone has no disk folder chosen")
         try {
             launch { diskFolderUri = null }

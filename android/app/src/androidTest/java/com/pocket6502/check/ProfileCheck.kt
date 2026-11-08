@@ -33,7 +33,7 @@ class ProfileCheck {
 
     /** A profile file as 0.9.0 saved it is listed in PROFILES. */
     @Test
-    fun aProfileSavedBy090IsListed() = with(app.tour) {
+    fun aProfileSavedBy090IsListed() = app.check {
         val file = Saved090.writeProfile(checkContext)
         try {
             launchOnTouchscreen(AppleModel.IIGS)
@@ -46,7 +46,7 @@ class ProfileCheck {
 
     /** NEW, a control added and SAVE; then EDIT, another added and SAVE: both kept, and the profile listed, after restarts. */
     @Test
-    fun aProfileMadeAndEditedIsKeptAfterARestart() = with(app.tour) {
+    fun aProfileMadeAndEditedIsKeptAfterARestart() = app.check {
         makeProfile(MADE)
         close()
         launchOnTouchscreen(AppleModel.IIE_ENHANCED)
@@ -65,7 +65,7 @@ class ProfileCheck {
 
     /** SHARE writes the profile's file; opened again, it's imported, named anew, and kept with its control. */
     @Test
-    fun aSharedProfileOpensAsANewProfile() = with(app.tour) {
+    fun aSharedProfileOpensAsANewProfile() = app.check {
         makeProfile(MADE)
         openProfiles()
         profileRow(MADE).click()

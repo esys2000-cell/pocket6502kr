@@ -29,7 +29,7 @@ class ToolbarCheck {
 
     /** SYS → POWER OFF stops the machine; SYS → RESET starts it again from its disk. */
     @Test
-    fun powerOffStopsTheMachineAndResetStartsIt() = with(app.tour) {
+    fun powerOffStopsTheMachineAndResetStartsIt() = app.check {
         startIIe()
         systemMenu("POWER OFF")
         waitForState("the machine off") { !it.emuRunning }
@@ -40,7 +40,7 @@ class ToolbarCheck {
 
     /** INPUT → HAPTICS: switched on, its sliders set the strength and length kept; switched off again. */
     @Test
-    fun hapticsSwitchOnAndTheirSlidersSetStrengthAndLength() = with(app.tour) {
+    fun hapticsSwitchOnAndTheirSlidersSetStrengthAndLength() = app.check {
         launch()
         tap("INPUT")
         tap("HAPTICS")
@@ -67,7 +67,7 @@ class ToolbarCheck {
      * their sliders and RESET TO DEFAULTS; OFF turns it off.
      */
     @Test
-    fun aShaderChangesThePictureAndItsSettingsFollowTheirSliders() = with(app.tour) {
+    fun aShaderChangesThePictureAndItsSettingsFollowTheirSliders() = app.check {
         startIIe()
         fillScreen()
         val off = screen()
@@ -108,7 +108,7 @@ class ToolbarCheck {
      * The size is read as the app keeps it.
      */
     @Test
-    fun theViewportPinchesSmallerFitsAndLocks() = with(app.tour) {
+    fun theViewportPinchesSmallerFitsAndLocks() = app.check {
         startIIe { gameViewportScale = FULL_SCALE }
         tap("VIEW")
         tap("VIEWPORT")
@@ -133,7 +133,7 @@ class ToolbarCheck {
      * seen; a tap closes it; switched off again.
      */
     @Test
-    fun hintsSwitchedOnShowAndATapClosesThem() = with(app.tour) {
+    fun hintsSwitchedOnShowAndATapClosesThem() = app.check {
         launch()
         tap("HELP")
         tap("HINTS")
@@ -153,7 +153,7 @@ class ToolbarCheck {
 
     /** HELP → ABOUT names the version installed and closes; its help button opens the help in another app. */
     @Test
-    fun aboutNamesTheVersionAndOpensTheHelp() = with(app.tour) {
+    fun aboutNamesTheVersionAndOpensTheHelp() = app.check {
         launch()
         val version = checkContext.packageManager.getPackageInfo(checkContext.packageName, 0).versionName
         tap("HELP")

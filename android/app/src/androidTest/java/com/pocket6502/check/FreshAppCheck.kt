@@ -23,7 +23,7 @@ class FreshAppCheck {
 
     /** SYS → AUDIO on the IIgs: its Mockingboard's switch can't be read or set until the IIgs has run. */
     @Test
-    fun theIigsMockingboardWaitsForTheIigsToStart() = with(app.tour) {
+    fun theIigsMockingboardWaitsForTheIigsToStart() = app.check {
         CheckRoms.assume(AppleModel.IIGS)
         launch { setModel(AppleModel.IIGS) }
         if (state().emuRunning) throw TourError("a machine is running as the app opens")

@@ -33,7 +33,7 @@ class SystemDiskCheck {
 
     /** CHOOSE DISK on the question, then the disk: the game starts again from it, in D2 under it. */
     @Test
-    fun aGameThatNeedsGsosAsksForTheSystemDiskAndStartsFromIt() = with(app.tour) {
+    fun aGameThatNeedsGsosAsksForTheSystemDiskAndStartsFromIt() = app.check {
         val planted = plantDisk(CheckSystemDisk.FILE_NAME, CheckSystemDisk.bytes())
         try {
             startTheGameThatNeedsGsos()
@@ -52,7 +52,7 @@ class SystemDiskCheck {
 
     /** START WITHOUT: the game goes on as it started, alone, and no System disk is chosen. */
     @Test
-    fun startWithoutLeavesTheGameAsItStarted() = with(app.tour) {
+    fun startWithoutLeavesTheGameAsItStarted() = app.check {
         startTheGameThatNeedsGsos()
         tap("START WITHOUT")
         if (has(QUESTION_TITLE, timeoutMs = 0)) throw TourError("the question stayed after START WITHOUT")
@@ -69,7 +69,7 @@ class SystemDiskCheck {
      * folder the row says so, and its eject leaves none chosen.
      */
     @Test
-    fun theGsosRowChoosesSaysWhenTheDiskHasGoneAndEjects() = with(app.tour) {
+    fun theGsosRowChoosesSaysWhenTheDiskHasGoneAndEjects() = app.check {
         val planted = plantDisk(CheckSystemDisk.FILE_NAME, CheckSystemDisk.bytes())
         try {
             launchTheIigs(chooseNone = true)

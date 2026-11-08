@@ -26,7 +26,7 @@ class InputCheck {
 
     /** INPUT → SPLIT: its letters, the 123 layer and RETURN type a line BASIC runs. */
     @Test
-    fun splitTypesALineBasicRuns() = with(app.tour) {
+    fun splitTypesALineBasicRuns() = app.check {
         startIIe { inputSelection = InputSelection.FIRST_LAUNCH.chooseFull() }
         chooseInput("SPLIT", InputMode.SPLIT)
         "PRINT".forEach { tap(it.toString(), settleMs = KEY_MS) }
@@ -38,7 +38,7 @@ class InputCheck {
 
     /** INPUT → WORDS: letters and digits go into its line, and RETURN sends the line. */
     @Test
-    fun wordsSendsTheLineTyped() = with(app.tour) {
+    fun wordsSendsTheLineTyped() = app.check {
         startIIe()
         chooseInput("WORDS", InputMode.WORDS)
         "PRINT".forEach { tap(it.toString(), settleMs = KEY_MS) }
@@ -50,7 +50,7 @@ class InputCheck {
 
     /** INPUT → TOUCHSCREEN: the active profile's keys (The Bard's Tale's digits) type on the Apple. */
     @Test
-    fun touchscreenTypesWithTheProfilesKeys() = with(app.tour) {
+    fun touchscreenTypesWithTheProfilesKeys() = app.check {
         startIIe { setActiveCustomProfileId(AppleKeyboardFamily.APPLE_IIE, TOUCH_PROFILE) }
         chooseInput("TOUCHSCREEN", InputMode.TOUCHSCREEN)
         "12".forEach { tap(it.toString(), settleMs = KEY_MS) }
@@ -63,7 +63,7 @@ class InputCheck {
      * a controller's buttons (MainActivity hands them on there).
      */
     @Test
-    fun controllerStartIsReturn() = with(app.tour) {
+    fun controllerStartIsReturn() = app.check {
         startIIe { setActiveCustomProfileId(AppleKeyboardFamily.APPLE_IIE, CONTROLLER_PROFILE) }
         chooseInput("CONTROLLER", InputMode.CONTROLLER)
         typeOnHardwareKeyboard("PRINT 31")
@@ -76,7 +76,7 @@ class InputCheck {
      * FULL chosen in INPUT it hides and shows the keys.
      */
     @Test
-    fun theKeyboardButtonPullsFullDownAndHidesIt() = with(app.tour) {
+    fun theKeyboardButtonPullsFullDownAndHidesIt() = app.check {
         startIIe()
         tapDesc("Open the full keyboard")
         waitForInput("FULL pulled down from SPLIT") { it.keysShowing && it.returnMode == InputMode.SPLIT }

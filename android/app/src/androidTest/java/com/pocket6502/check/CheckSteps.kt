@@ -19,6 +19,9 @@ import com.pocket6502.screenshots.TourError
 import java.io.File
 
 // Steps the app checks (AppCheck, LibraryCheck, SystemDiskCheck) share.
+// Each app check is `fun aCheck() = app.check { … }` (AppCheck.AppRule.check),
+// never `= with(app.tour) { … }`: that returns its last line, and JUnit
+// won't load a class with a test that returns something.
 
 /** A machine started from its drives reaches what it shows within this. */
 internal const val BOOT_MS = 45_000L

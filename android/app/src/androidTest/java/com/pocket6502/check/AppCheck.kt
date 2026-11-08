@@ -47,7 +47,7 @@ class AppCheck {
     val app = AppRule()
 
     @Test
-    fun iieBootsFromResetAndTakesTheFullKeyboard() = with(app.tour) {
+    fun iieBootsFromResetAndTakesTheFullKeyboard() = app.check {
         CheckRoms.assume(AppleModel.IIE_ENHANCED)
         launch {
             setModel(AppleModel.IIE_ENHANCED)
@@ -60,14 +60,14 @@ class AppCheck {
     }
 
     @Test
-    fun hardwareKeyboardReachesTheMachine() = with(app.tour) {
+    fun hardwareKeyboardReachesTheMachine() = app.check {
         startIIe()
         typeOnHardwareKeyboard("PRINT 66")
         waitForAppleLine("66", ANSWER_MS)
     }
 
     @Test
-    fun pasteFromTheClipboard() = with(app.tour) {
+    fun pasteFromTheClipboard() = app.check {
         startIIe()
         setClipboard("PRINT 7*11\n")
         tap("INPUT")
@@ -78,7 +78,7 @@ class AppCheck {
     }
 
     @Test
-    fun sysSpeedAndViewVideoChangeTheMachine() = with(app.tour) {
+    fun sysSpeedAndViewVideoChangeTheMachine() = app.check {
         startIIe()
         val model = AppleModel.IIE_ENHANCED
         val fastest = state().speedPresets.max()
@@ -105,7 +105,7 @@ class AppCheck {
      * (tapping D1 opens the library instead).
      */
     @Test
-    fun writeProtectShowsOnTheDrivePill() = with(app.tour) {
+    fun writeProtectShowsOnTheDrivePill() = app.check {
         startIIe()
         onEmulator { it.setWriteProtect(AppleSlots.D1.id, true) }
         waitForState("D1 protected") { it.diskActivity.isProtected(AppleSlots.D1.id) }
@@ -120,7 +120,7 @@ class AppCheck {
      * with a row that opens a page, to tell the two apart.
      */
     @Test
-    fun aMenuTapWorksRightAfterHardwareKeys() = with(app.tour) {
+    fun aMenuTapWorksRightAfterHardwareKeys() = app.check {
         startIIe()
         typeOnHardwareKeyboard("PRINT 11")
         waitForAppleLine("11", ANSWER_MS)
@@ -135,7 +135,7 @@ class AppCheck {
     }
 
     @Test
-    fun saveStateLoadsBackWhatWasOnScreen() = with(app.tour) {
+    fun saveStateLoadsBackWhatWasOnScreen() = app.check {
         startIIe()
         typeOnHardwareKeyboard("PRINT 99")
         waitForAppleLine("99", ANSWER_MS)
@@ -155,7 +155,7 @@ class AppCheck {
     }
 
     @Test
-    fun modelSwitchesToTheIIgsAndBack() = with(app.tour) {
+    fun modelSwitchesToTheIIgsAndBack() = app.check {
         CheckRoms.assume(AppleModel.IIGS)
         startIIe()
         for (model in listOf(AppleModel.IIGS, AppleModel.IIE_ENHANCED)) {
@@ -177,7 +177,7 @@ class AppCheck {
 
     /** SYS → ROMS lists every ROM in its section with what it's for, as 0.9.0 did. */
     @Test
-    fun romScreenListsEveryRomWithWhatItsFor() = with(app.tour) {
+    fun romScreenListsEveryRomWithWhatItsFor() = app.check {
         startIIe()
         systemMenu("ROMS")
         val list = listHolding(ROM_SCREEN.first().first)
@@ -199,7 +199,7 @@ class AppCheck {
      * copy is seen; it's put back if the import doesn't.
      */
     @Test
-    fun aRomFolderPickedCopiesItsRomsIn() = with(app.tour) {
+    fun aRomFolderPickedCopiesItsRomsIn() = app.check {
         val model = AppleModel.IIE_ENHANCED
         CheckRoms.assume(model)
         val folder = prefs.romFolderUri
@@ -225,7 +225,7 @@ class AppCheck {
      * 01, though AUTO would start ROM 03.
      */
     @Test
-    fun aGameCardsRomChoiceReachesTheIigs() = with(app.tour) {
+    fun aGameCardsRomChoiceReachesTheIigs() = app.check {
         CheckRoms.assumeEveryChoice(AppleModel.IIGS)
         startIIe()
         val disk = promptDisk()
@@ -242,7 +242,7 @@ class AppCheck {
 
     /** A save made by 0.9.0 (its drives in the fields it had) loads from ▶ LOAD, each disk back in its drive. */
     @Test
-    fun aSaveFrom090LoadsIntoItsDrives() = with(app.tour) {
+    fun aSaveFrom090LoadsIntoItsDrives() = app.check {
         startOnTwoDisks()
         val save = saveState()
         close()
@@ -264,7 +264,7 @@ class AppCheck {
 
     /** A last session left by 0.9.0 is offered by CONTINUE with its drives' disks, and goes on with them. */
     @Test
-    fun aSessionFrom090ContinuesIntoItsDrives() = with(app.tour) {
+    fun aSessionFrom090ContinuesIntoItsDrives() = app.check {
         startOnTwoDisks()
         leaveKeepingSession()
         close()
@@ -280,7 +280,7 @@ class AppCheck {
 
     /** SYS → AUDIO: MUTE, the speaker's and the Mockingboard's sliders, and the AUDIO row's summary of them. */
     @Test
-    fun audioMutesAndSetsTheSpeakerAndCardVolumes() = with(app.tour) {
+    fun audioMutesAndSetsTheSpeakerAndCardVolumes() = app.check {
         startIIe()
         val card = AppleSoundCards.MOCKINGBOARD
         systemMenu("AUDIO")
@@ -306,7 +306,7 @@ class AppCheck {
      * restarts with it and its volume slider shows; switched off, no warning.
      */
     @Test
-    fun theIigsMockingboardSwitchesOnAfterItsWarningAndRestarts() = with(app.tour) {
+    fun theIigsMockingboardSwitchesOnAfterItsWarningAndRestarts() = app.check {
         CheckRoms.assume(AppleModel.IIGS)
         launch { setModel(AppleModel.IIGS) }
         bootPromptDisk()
@@ -342,7 +342,7 @@ class AppCheck {
 
     /** The CONTINUE panel names the model the last session ran on, in full. */
     @Test
-    fun continueNamesTheModelTheSessionRanOn() = with(app.tour) {
+    fun continueNamesTheModelTheSessionRanOn() = app.check {
         startIIe()
         leaveKeepingSession()
         close()
@@ -446,6 +446,16 @@ class AppCheck {
         }
 
         override fun finished(description: Description) = tour.close()
+
+        /**
+         * Runs a check's [steps] on this test's [tour]. Every check is
+         * `fun aCheck() = app.check { … }`: JUnit won't load a class with a
+         * test that returns something, and [steps] returns nothing whatever
+         * its last line is.
+         */
+        fun check(steps: TourDriver.() -> Unit) {
+            tour.steps()
+        }
     }
 
     private companion object {

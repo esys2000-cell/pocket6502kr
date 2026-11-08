@@ -27,7 +27,7 @@ class OnlineCheck {
 
     /** Asimov's folders open from the library, and a disk tapped there is downloaded into the disk folder. */
     @Test
-    fun anAsimovDiskDownloadsIntoTheDiskFolder() = with(app.tour) {
+    fun anAsimovDiskDownloadsIntoTheDiskFolder() = app.check {
         val folder = diskFolder()
         if (folder.find(DISK) != null) throw TourError("$DISK is already in the disk folder: the check won't replace it")
         try {
