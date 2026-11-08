@@ -27,6 +27,7 @@ object AppleLibrary {
     val rules: GameRules = object : GameRules {
         /** The Apple II games, then the IIgs games. */
         override val catalogAssets = listOf("disk_catalog.json", "iigs_catalog.json")
+        override val naming = AppleDiskNaming
 
         override fun groupNamed(machine: String) = AppleModel.IIGS_GROUP.takeIf { machine == "IIgs" }
 

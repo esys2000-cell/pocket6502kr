@@ -2,6 +2,7 @@ package com.pocket6502.disk.library
 
 import com.pocket6502.core.RomChoice
 import com.pocket6502.core.ModelGroup
+import com.pocket6502.disk.DiskNaming
 import java.io.InputStream
 import java.nio.channels.FileChannel
 
@@ -14,6 +15,9 @@ import java.nio.channels.FileChannel
 interface GameRules {
     /** The catalog assets that name the family's games, read as one ([DiskCatalog.of]). */
     val catalogAssets: List<String>
+
+    /** How its disks are named: grouping and labels for disks the catalog doesn't know. */
+    val naming: DiskNaming
 
     /** The group of a game nothing says otherwise about ([com.pocket6502.core.ModelCatalog.gamesGroup]). */
     val gamesGroup: ModelGroup

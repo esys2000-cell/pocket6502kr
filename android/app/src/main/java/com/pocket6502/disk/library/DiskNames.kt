@@ -100,13 +100,6 @@ object DiskNames {
             .distinct()
             .toList()
 
-    /** "Might and Magic: Secret of the Inner Sanctum" → name and subtitle. */
-    fun splitSubtitle(title: String): Pair<String, String?> {
-        val i = title.indexOf(": ")
-        if (i <= 0) return title to null
-        return title.substring(0, i).trim() to title.substring(i + 2).trim().ifEmpty { null }
-    }
-
     /** "Disk 2", "Side B", "Program"... for one disk of a set, or null. */
     fun diskLabel(fileName: String, baseWords: List<String> = emptyList()): String? {
         val low = Regex("""\.[a-z0-9]{1,4}$""").replace(fileName.lowercase(), "")

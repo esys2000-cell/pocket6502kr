@@ -2,7 +2,7 @@ package com.pocket6502.disk.library
 
 import com.pocket6502.core.RomChoice
 import com.pocket6502.core.ModelGroup
-import com.pocket6502.disk.DiskSetMatcher
+import com.pocket6502.disk.DiskNaming
 
 /** One disk row of a game: a file in the folder, or a catalog disk that isn't there. */
 data class LibraryDisk(
@@ -256,7 +256,7 @@ object GameGrouper {
         // 2. Names in the catalog keep their game; 3. the rest are grouped by
         // the matcher. A disk on a home-made card with a saved id stays on
         // it; the group's other new disks join that card.
-        val groups = DiskSetMatcher.groups(free)
+        val groups = rules.naming.groups(free)
         for (group in groups) {
             val members = group.map { free[it] }
             val known = members.filter { catalog.disk(it) != null }
@@ -299,7 +299,6 @@ object GameGrouper {
         val found = if (game != null) game.machine?.let(rules::groupNamed)
             else files.firstNotNullOfOrNull { diskGroups[it.lowercase()] }
         val group = found ?: rules.gamesGroup
-        val matcherBase = files.map(DiskSetMatcher::title).minByOrNull { it.size }.orEmpty()
 
         val present = files.map { name ->
             val standIn = edits.asDisk[name.lowercase()]?.let(catalog::disk)?.takeIf { it.gameId == id }
@@ -308,7 +307,7 @@ object GameGrouper {
                 LibraryDisk(name, entry.label, entry.set, entry.boot && !entry.extra, present = true,
                     extra = entry.extra, release = game?.releaseName(entry.set), rom = rules.romChoice(group, entry.rom))
             } else {
-                LibraryDisk(name, DiskNames.diskLabel(name, matcherBase), null, boot = false, present = true)
+                LibraryDisk(name, rules.naming.diskLabel(name, files), null, boot = false, present = true)
             }
         }
 
@@ -331,7 +330,7 @@ object GameGrouper {
 
         val ordered = (present + missing).sortedWith(
             compareBy<LibraryDisk>({ it.set ?: Int.MAX_VALUE }, { if (it.boot) 0 else 1 }, { if (it.extra) 1 else 0 },
-                { DiskNames.orderKey(it.label, it.fileName) })
+                { rules.naming.orderKey(it.label, it.fileName) })
         )
 
         // Which disk BOOT uses (section 6). Extras never: with several
@@ -351,7 +350,7 @@ object GameGrouper {
             catalogBoot != null -> { bootDisk = catalogBoot.fileName; bootSure = true }
             missing.any { it.boot } -> missingBoot = missing.first { it.boot }.label ?: "Boot"
             candidates.size == 1 -> { bootDisk = candidates[0].fileName; bootSure = true }
-            else -> bootDisk = DiskNames.guessBoot((candidates.ifEmpty { present }).map { it.fileName to it.label })
+            else -> bootDisk = rules.naming.guessBoot((candidates.ifEmpty { present }).map { it.fileName to it.label })
         }
         val usualDisk = bootDisk
         val usualAsks = !bootSure
@@ -360,13 +359,13 @@ object GameGrouper {
         val chosen = edits.boots[id]?.let { pick -> present.firstOrNull { it.fileName.lowercase() == pick } }
         if (chosen != null) { bootDisk = chosen.fileName; bootSure = true; missingBoot = null }
 
-        val rawTitle = edits.renames[id] ?: game?.title ?: bestTitle(files)
-        val (title, subtitle) = DiskNames.splitSubtitle(rawTitle)
+        val rawTitle = edits.renames[id] ?: game?.title ?: bestTitle(files, rules.naming)
+        val (title, subtitle) = splitSubtitle(rawTitle)
         return LibraryGame(
             id = id,
             title = title,
             subtitle = subtitle,
-            tags = files.flatMap(DiskNames::tags).distinct().take(3),
+            tags = files.flatMap(rules.naming::tags).distinct().take(3),
             disks = ordered,
             contains = edits.programs[id] ?: game?.contains.orEmpty(),
             group = group,
@@ -383,9 +382,16 @@ object GameGrouper {
         )
     }
 
+    /** "Might and Magic: Secret of the Inner Sanctum" → name and subtitle. */
+    fun splitSubtitle(title: String): Pair<String, String?> {
+        val i = title.indexOf(": ")
+        if (i <= 0) return title to null
+        return title.substring(0, i).trim() to title.substring(i + 2).trim().ifEmpty { null }
+    }
+
     /** The commonest readable title among the files, preferring ones with spaces. */
-    private fun bestTitle(files: List<String>): String {
-        val counts = files.map(DiskNames::displayTitle).groupingBy { it }.eachCount()
+    private fun bestTitle(files: List<String>, naming: DiskNaming): String {
+        val counts = files.map(naming::displayTitle).groupingBy { it }.eachCount()
         return counts.entries.sortedWith(
             compareByDescending<Map.Entry<String, Int>> { ' ' in it.key }
                 .thenByDescending { it.value }

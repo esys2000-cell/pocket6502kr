@@ -21,11 +21,11 @@ object QuickSwap {
     /**
      * Lists the disks to offer for the disk at [folderPath] inside the disk
      * folder [rootUri]: the same game's other disks, or the whole folder when
-     * none match (see [DiskSetMatcher]). Returns null when the folder or the
+     * none match, as the family's [naming] says. Returns null when the folder or the
      * disk itself can't be found any more, so the caller opens the browser.
      * Slow (several storage queries): call it off the main thread.
      */
-    fun menuFor(context: Context, rootUri: Uri, folderPath: String, drive: SlotId): QuickSwapMenu? {
+    fun menuFor(context: Context, rootUri: Uri, folderPath: String, drive: SlotId, naming: DiskNaming): QuickSwapMenu? {
         val segments = folderPath.split('/').filter { it.isNotEmpty() }
         if (segments.isEmpty()) return null
         // One query per folder level (FolderLister), not one per file.
@@ -45,7 +45,7 @@ object QuickSwap {
             .associate { it.name to it.uri }
         if (currentName !in floppies) return null
 
-        val offered = DiskSetMatcher.disksToOffer(currentName, floppies.keys.toList())
+        val offered = naming.disksToOffer(currentName, floppies.keys.toList())
         return QuickSwapMenu(
             drive = drive,
             disks = offered.map { name ->

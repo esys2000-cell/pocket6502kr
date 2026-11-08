@@ -401,7 +401,7 @@ class GameGrouperTest {
         assertEquals(null, DiskNames.diskLabel("Rocky's Boots 4.0 (4am crack).zip"))
         assertEquals("Disk 2", DiskNames.diskLabel("ultima5 2.dsk"))
         assertEquals("Might and Magic" to "Secret of the Inner Sanctum",
-            DiskNames.splitSubtitle("Might and Magic: Secret of the Inner Sanctum"))
+            GameGrouper.splitSubtitle("Might and Magic: Secret of the Inner Sanctum"))
     }
 
     /**

@@ -305,6 +305,7 @@ fun GamePage(
                 DiskRow(
                     number = index + 1,
                     disk = disk,
+                    name = disk.label ?: library.rules.naming.displayTitle(disk.fileName),
                     target = reach(disk),
                     movedTo = movedTo(disk, game, library),
                     drives = drives.taking(disk.fileName),
@@ -465,6 +466,8 @@ private val CTA_HEIGHT = 36.dp
 private fun DiskRow(
     number: Int,
     disk: LibraryDisk,
+    /** Its label, else a title from its file name. */
+    name: String,
     target: Reachable?,
     /** The card in this folder this missing disk was moved to, if any. */
     movedTo: String?,
@@ -501,7 +504,7 @@ private fun DiskRow(
             fontFamily = PocketTheme.fontFamily, fontSize = 12.sp, modifier = Modifier.width(18.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                disk.label ?: DiskNames.displayTitle(disk.fileName),
+                name,
                 color = if (dim) PocketTheme.colors.PhosphorDim else PocketTheme.colors.PhosphorBright,
                 fontFamily = PocketTheme.fontFamily, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
             )
