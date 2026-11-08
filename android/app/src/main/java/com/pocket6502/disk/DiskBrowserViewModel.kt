@@ -1,6 +1,7 @@
 package com.pocket6502.disk
 
 import android.app.Application
+import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.compose.runtime.getValue
@@ -80,8 +81,12 @@ class DiskBrowserViewModel(application: Application) : AndroidViewModel(applicat
         openRoot(folderUri)
     }
 
-    /** SET FOLDER picked [uri]: it becomes the disk folder, shown from the top. */
-    fun setFolder(uri: Uri) {
+    /** SET FOLDER picked [uri]: kept readable and writable after a restart, it becomes the disk folder, shown from the top. */
+    fun folderPicked(uri: Uri) {
+        context.contentResolver.takePersistableUriPermission(
+            uri,
+            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        )
         folderUri = uri
         prefs.diskFolderUri = uri
         openRoot(uri)

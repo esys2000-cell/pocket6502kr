@@ -1,6 +1,7 @@
 package com.pocket6502.core
 
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import com.pocket6502.core.settings.PreferencesManager
 import com.pocket6502.roms.RomCatalog
@@ -14,6 +15,8 @@ import com.pocket6502.roms.RomStatus
 interface RomFiles {
     /** The ROM folder the user chose (a document tree URI), kept; null if none. */
     var folder: String?
+    /** The folder the user just picked stays readable after a restart (best effort: a refusal leaves it as it was). */
+    fun keepReadable(folder: String)
     /**
      * Copies the ROMs in [folder] into the app's ROM folder; the ROM list
      * after. Throws when the folder can't be read (the earlier copies stay).
@@ -25,7 +28,7 @@ interface RomFiles {
 
 /** [RomSource] and [RomFiles] on [RomRepository] and the app's settings. */
 class AppRoms(
-    context: Context,
+    private val context: Context,
     catalog: RomCatalog,
     private val prefs: PreferencesManager,
     override val bundled: Boolean
@@ -38,6 +41,9 @@ class AppRoms(
     override var folder: String?
         get() = prefs.romFolderUri?.toString()
         set(value) { prefs.romFolderUri = value?.let(Uri::parse) }
+    override fun keepReadable(folder: String) {
+        runCatching { context.contentResolver.takePersistableUriPermission(Uri.parse(folder), Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+    }
     override suspend fun importFolder(folder: String) = repository.importFolder(Uri.parse(folder)).statuses
     override val directory: String get() = repository.cacheDir.absolutePath
 }

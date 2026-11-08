@@ -24,6 +24,10 @@ class RomScreenTest {
         override fun statuses() = listOf(if (have) valid else missing)
 
         override var folder: String? = null
+        val keptReadable = mutableListOf<String>()
+        override fun keepReadable(folder: String) {
+            keptReadable += folder
+        }
         var readable = true
         val imports = mutableListOf<String>()
         override suspend fun importFolder(folder: String): List<RomStatus> {
@@ -40,6 +44,15 @@ class RomScreenTest {
     private val screen = RomScreen(ui, roms, roms, AppleRoms.catalog, exclusive = { queued += it })
 
     private fun runQueued() = runBlocking { queued.forEach { it() }; queued.clear() }
+
+    @Test
+    fun aPickedFolderIsKeptReadableThenImported() {
+        screen.folderPicked("content://tree/ROMs")
+        assertEquals(listOf("content://tree/ROMs"), roms.keptReadable)
+        runQueued()
+        assertEquals(listOf("content://tree/ROMs"), roms.imports)
+        assertEquals("content://tree/ROMs", roms.folder)
+    }
 
     @Test
     fun aChosenFolderIsImportedAndKept() {

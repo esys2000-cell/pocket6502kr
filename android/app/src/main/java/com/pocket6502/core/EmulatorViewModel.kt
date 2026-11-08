@@ -365,6 +365,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     /** The ROM folder chosen, or SYS → ROMS → RESCAN: [folder] is its document tree URI. */
     fun importRomFolder(folder: String) = roms.importFolder(folder)
 
+    /** ROM SETUP's folder picker chose [folder] (see [RomScreen.folderPicked]). */
+    fun romFolderPicked(folder: String) = roms.folderPicked(folder)
+
     fun dismissError() = ui.dismissReport()
 
     // --- Boot & lifecycle (see [MachineBoot]) ---

@@ -1,6 +1,5 @@
 package com.pocket6502.ui
 
-import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -107,13 +106,7 @@ internal fun ScreenOverlays(
     )
 
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
-        uri?.let { treeUri ->
-            context.contentResolver.takePersistableUriPermission(
-                treeUri,
-                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-            )
-            diskBrowser.setFolder(treeUri)
-        }
+        uri?.let(diskBrowser::folderPicked)
     }
     SlideOverlay(visible = diskBrowser.visible) {
         DiskBrowserContent(
@@ -129,12 +122,7 @@ internal fun ScreenOverlays(
     }
 
     val romFolderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
-        uri?.let { treeUri ->
-            runCatching {
-                context.contentResolver.takePersistableUriPermission(treeUri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            emulator.importRomFolder(treeUri.toString())
-        }
+        uri?.let { emulator.romFolderPicked(it.toString()) }
     }
     SlideOverlay(visible = emuState.showRomSetup) {
         RomSetupOverlay(

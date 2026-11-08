@@ -215,7 +215,7 @@ class AppCheck {
             copy.delete()
             systemMenu("ROMS")
             waitForModelRow(model, "MISSING")
-            onEmulator { it.importRomFolder(folder.toString()) }
+            onEmulator { it.romFolderPicked(folder.toString()) }
             waitForModelRow(model, "READY")
             if (!copy.readBytes().contentEquals(kept)) throw TourError("the import didn't copy ${copy.name} back as it was")
             tap("CLOSE")

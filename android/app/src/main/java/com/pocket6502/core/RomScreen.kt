@@ -66,6 +66,12 @@ class RomScreen(
         ) }
     }
 
+    /** ROM SETUP's folder picker chose [folder]: kept readable, then imported. */
+    fun folderPicked(folder: String) {
+        files.keepReadable(folder)
+        importFolder(folder)
+    }
+
     /** Imports the ROMs in [folder] (chosen, or rescanned) and keeps the folder if that worked. */
     fun importFolder(folder: String) {
         // Busy at once, even while a boot holds the machine.

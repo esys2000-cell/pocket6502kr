@@ -241,7 +241,7 @@ class LibraryCheck {
             launch { diskFolderUri = null }
             tap("DISK")
             waitFor("No folder set")
-            onViewModel(DiskBrowserViewModel::class.java) { it.setFolder(folder) }
+            onViewModel(DiskBrowserViewModel::class.java) { it.folderPicked(folder) }
             waitFor("✓ Folder set")
             if (prefs.diskFolderUri != folder) throw TourError("the folder picked wasn't kept (${prefs.diskFolderUri})")
             card(COMPILATION)
