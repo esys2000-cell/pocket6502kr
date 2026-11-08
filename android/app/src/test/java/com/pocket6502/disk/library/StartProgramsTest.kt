@@ -9,7 +9,7 @@ class StartProgramsTest {
     private val programs = AppleLibrary.programs
 
     /** A DOS 3.3 file, as Apple's reader lists it: startable when DOS can start its type. */
-    private fun dos(name: String, type: Char?) = DiskFile(name, type?.takeIf(programs::canStart))
+    private fun dos(name: String, type: Char?) = DiskFile(name, type?.let { FileType(it.toString()) }?.takeIf(programs::canStart))
 
     private val atom = mapOf(
         "Atom 20.dsk" to listOf(
@@ -23,7 +23,7 @@ class StartProgramsTest {
         val rows = StartPrograms.rows(listOf("Oil Baron", "Spy's Demise", "Puck Man"), emptyMap(), atom)
         // "Puck Man" has no file of that name: not offered (no guessing).
         assertEquals(listOf("Oil Baron", "Spy's Demise"), rows.map { it.program })
-        assertEquals(StartFile("atom 20.dsk", "OIL BARON", 'A'), rows[0].start)
+        assertEquals(StartFile("atom 20.dsk", "OIL BARON", FileType("A")), rows[0].start)
         assertEquals("SPYS DEMISE · Binary", rows[1].detail(programs))
     }
 
@@ -36,11 +36,11 @@ class StartProgramsTest {
 
     @Test
     fun aSavedFileWinsAndFollowsTheDisk() {
-        val saved = mapOf("Star Blazer" to StartFile("atom 20.dsk", "SB.OBJ", 'B'))
+        val saved = mapOf("Star Blazer" to StartFile("atom 20.dsk", "SB.OBJ", FileType("B")))
         val rows = StartPrograms.rows(listOf("Star Blazer"), saved, atom)
-        assertEquals(listOf(StartFile("atom 20.dsk", "SB.OBJ", 'B')), rows.map { it.start })
+        assertEquals(listOf(StartFile("atom 20.dsk", "SB.OBJ", FileType("B"))), rows.map { it.start })
         // The file is gone from the disk: not offered.
-        val gone = mapOf("Star Blazer" to StartFile("atom 20.dsk", "MISSING", 'B'))
+        val gone = mapOf("Star Blazer" to StartFile("atom 20.dsk", "MISSING", FileType("B")))
         assertEquals(emptyList<StartPrograms.Row>(), StartPrograms.rows(listOf("Star Blazer"), gone, atom))
     }
 
@@ -61,14 +61,14 @@ class StartProgramsTest {
         )
         val rows = StartPrograms.rows(listOf("Choplifter", "Notes", "Puck", "Readme"), emptyMap(), dirs)
         // Integer BASIC is offered (it says LANGUAGE NOT AVAILABLE on a IIe, as on real hardware).
-        assertEquals(listOf("Puck" to 'I', "Readme" to 'T'), rows.map { it.program to it.start.type })
+        assertEquals(listOf("Puck" to FileType("I"), "Readme" to FileType("T")), rows.map { it.program to it.start.type })
     }
 
     private val files = StartPrograms.startable(atom)
 
     @Test
     fun eachTitleSaysHowItFindsItsFile() {
-        val oil = StartFile("atom 20.dsk", "OIL BARON", 'A')
+        val oil = StartFile("atom 20.dsk", "OIL BARON", FileType("A"))
         // Saved (moved across or linked): kept whatever the title is called.
         assertEquals(StartPrograms.Link.Saved(oil), StartPrograms.link("Oil Baron (1982)", oil, files))
         // Its name only.
@@ -76,7 +76,7 @@ class StartProgramsTest {
         // Nothing of that name.
         assertEquals(StartPrograms.Link.None, StartPrograms.link("Robotron 2084", null, files))
         // A saved file that's gone from the disk.
-        val gone = StartFile("atom 20.dsk", "MISSING", 'B')
+        val gone = StartFile("atom 20.dsk", "MISSING", FileType("B"))
         assertEquals(StartPrograms.Link.Gone(gone), StartPrograms.link("Star Blazer", gone, files))
     }
 
@@ -92,7 +92,7 @@ class StartProgramsTest {
 
     @Test
     fun aLinkedTitleIsOfferedEvenWhenItsNameMatchesNothing() {
-        val sb = StartFile("atom 20.dsk", "SB.OBJ", 'B')
+        val sb = StartFile("atom 20.dsk", "SB.OBJ", FileType("B"))
         val rows = StartPrograms.rows(listOf("Robotron 2084"), mapOf("Robotron 2084" to sb), atom)
         assertEquals(listOf(sb), rows.map { it.start })
     }

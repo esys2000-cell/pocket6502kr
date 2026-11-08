@@ -2,6 +2,7 @@ package com.pocket6502.core
 
 import com.pocket6502.disk.TwoImgHeader
 import com.pocket6502.disk.library.DiskFile
+import com.pocket6502.disk.library.FileType
 import com.pocket6502.disk.library.GameRules
 import com.pocket6502.disk.library.LibraryStore
 import com.pocket6502.disk.library.ProgramReader
@@ -59,22 +60,32 @@ object AppleLibrary {
         /** DOS 3.3's files START A PROGRAM can start; ProDOS's are listed only. */
         override fun files(fileName: String, bytes: ByteArray): List<DiskFile>? =
             DiskDirectory.entries(fileName, bytes)?.map { e ->
-                DiskFile(e.name, e.type?.takeIf { e.dos33 && AutoStart.canStart(it) })
+                DiskFile(e.name, e.type?.takeIf { e.dos33 && AutoStart.canStart(it) }?.let(::dos33Type))
             }
 
         override fun suggestions(names: List<String>) = DiskDirectory.suggestionsFrom(names)
 
-        override fun canStart(type: Char) = AutoStart.canStart(type)
+        override fun canStart(type: FileType) = AutoStart.canStart(type.dos33)
 
-        override fun typeLabel(type: Char) = AutoStart.typeLabel(type)
+        override fun typeLabel(type: FileType) = type.dos33?.let(AutoStart::typeLabel) ?: type.token
 
-        override fun startNote(type: Char): String? =
-            if (AutoStart.startsDirectly(type)) null
+        override fun startNote(type: FileType): String? =
+            if (type.dos33?.let(AutoStart::startsDirectly) != false) null
             else "Integer BASIC programs need Integer BASIC loaded first, and this Apple doesn't have it built in. " +
                 "BOOT works only if the disk's own menu loads it."
 
-        override fun start(file: StartFile, program: String) = AutoStart.Target(file.file, file.type, program)
+        override fun start(file: StartFile, program: String) = AutoStart.Target(
+            file.file,
+            requireNotNull(file.type.dos33) { "${file.type.token} isn't a DOS 3.3 type: only this reader's files start" },
+            program
+        )
     }
+
+    /** DOS 3.3's one-letter type as the library keeps it. */
+    private fun dos33Type(letter: Char) = FileType(letter.toString())
+
+    /** The DOS 3.3 letter [FileType] holds; null for a token that isn't one. */
+    private val FileType.dos33: Char? get() = token.singleOrNull()
 
     /** Folders' disk checks as 0.9.0 kept them: `"iigsChecks": {name: {"s": size, "iigs": true}}`. */
     val legacyChecks = LibraryStore.LegacyChecks { json ->

@@ -11,9 +11,9 @@ import org.junit.Test
 /** PROGRAMS ON DISK's list: each program keeps its file however it's edited. */
 class ProgramsEditorTest {
 
-    private val oil = StartFile("atom.dsk", "OIL BARON", 'A')
-    private val spy = StartFile("atom.dsk", "SPYS DEMISE", 'B')
-    private val sb = StartFile("atom.dsk", "SB.OBJ", 'B')
+    private val oil = StartFile("atom.dsk", "OIL BARON", FileType("A"))
+    private val spy = StartFile("atom.dsk", "SPYS DEMISE", FileType("B"))
+    private val sb = StartFile("atom.dsk", "SB.OBJ", FileType("B"))
 
     private fun editor() = ProgramsEditor.open(
         listOf("Oil Baron", "Spy's Demise", "Star Blazer"),
@@ -85,10 +85,10 @@ class ProgramsEditorTest {
 
     @Test
     fun aFileFromTheDiskBringsItsFile() {
-        val files = DiskFiles.Listed(listOf("Puck"), mapOf("Puck" to StartFile("atom.dsk", "PUCK", 'I')))
+        val files = DiskFiles.Listed(listOf("Puck"), mapOf("Puck" to StartFile("atom.dsk", "PUCK", FileType("I"))))
         val e = editor().addFromDisk("Puck", files)
-        assertEquals(StartFile("atom.dsk", "PUCK", 'I'), e.rows.last().file)
-        assertEquals("already on the card", emptyList<String>(), e.notOnCard(files, listOf(StartFile("atom.dsk", "PUCK", 'I'))))
+        assertEquals(StartFile("atom.dsk", "PUCK", FileType("I")), e.rows.last().file)
+        assertEquals("already on the card", emptyList<String>(), e.notOnCard(files, listOf(StartFile("atom.dsk", "PUCK", FileType("I")))))
     }
 
     @Test
@@ -98,8 +98,8 @@ class ProgramsEditorTest {
     }
 
     // Albert's Arcade 1: the card says "Beach Head", the disk's file is BEACH-HEAD.
-    private val beach = StartFile("albert.dsk", "BEACH-HEAD", 'B')
-    private val westward = StartFile("albert.dsk", "WESTWARD HO", 'B')
+    private val beach = StartFile("albert.dsk", "BEACH-HEAD", FileType("B"))
+    private val westward = StartFile("albert.dsk", "WESTWARD HO", FileType("B"))
     private val albert = DiskFiles.Listed(
         listOf("Beach-head", "Westward Ho"),
         mapOf("Beach-head" to beach, "Westward Ho" to westward)
@@ -121,15 +121,15 @@ class ProgramsEditorTest {
     @Test
     fun aGoneFileIsOfferedAgain() {
         // The program's saved file isn't on the disk any more: the disk's own file is free.
-        val e = ProgramsEditor.open(listOf("Sandy Shores"), mapOf("Sandy Shores" to StartFile("old.dsk", "BEACH-HEAD", 'B')))
+        val e = ProgramsEditor.open(listOf("Sandy Shores"), mapOf("Sandy Shores" to StartFile("old.dsk", "BEACH-HEAD", FileType("B"))))
         assertEquals(listOf("Beach-head", "Westward Ho"), e.notOnCard(albert, listOf(beach, westward)))
     }
 
     @Test
     fun aNameTwoFilesMatchIsNotOfferedAgain() {
         // NIGHT DRIVER on both disks: the program's ! is where one is picked.
-        val d1 = StartFile("disk1.dsk", "NIGHT DRIVER", 'B')
-        val d2 = StartFile("disk2.dsk", "NIGHT DRIVER", 'B')
+        val d1 = StartFile("disk1.dsk", "NIGHT DRIVER", FileType("B"))
+        val d2 = StartFile("disk2.dsk", "NIGHT DRIVER", FileType("B"))
         val files = DiskFiles.Listed(listOf("Night Driver"), mapOf("Night Driver" to d1))
         val e = ProgramsEditor.open(listOf("Night Driver"), emptyMap())
         assertTrue(e.linkOf(0, listOf(d1, d2)) is StartPrograms.Link.Several)
@@ -180,12 +180,12 @@ class ProgramsEditorTest {
     @Test
     fun disksReadSuggestsAndRemembersStartableFiles() {
         val read = DisksRead.from(listOf(
-            "Atom.dsk" to DiskFile("OIL BARON", 'A'),
-            "Atom.dsk" to DiskFile("NOTES", 'T'),
+            "Atom.dsk" to DiskFile("OIL BARON", FileType("A")),
+            "Atom.dsk" to DiskFile("NOTES", FileType("T")),
             "Atom.dsk" to DiskFile("SHAPES", null)
         ), AppleLibrary.programs)
         val files = read.files as DiskFiles.Listed
-        assertEquals(StartFile("atom.dsk", "OIL BARON", 'A'), files.sources.values.firstOrNull { it.file == "OIL BARON" })
+        assertEquals(StartFile("atom.dsk", "OIL BARON", FileType("A")), files.sources.values.firstOrNull { it.file == "OIL BARON" })
         assertTrue("a file with no start type can't be started", read.startable.none { it.file == "SHAPES" })
         assertEquals(DiskFiles.Unreadable, DisksRead.from(emptyList(), AppleLibrary.programs).files)
     }

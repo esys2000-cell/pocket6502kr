@@ -121,7 +121,7 @@ data class LibraryGame(
  * case, a card can have several), [file] the name exactly as in the DOS 3.3
  * catalog, [type] its type letter (A, I, B, T).
  */
-data class StartFile(val disk: String, val file: String, val type: Char)
+data class StartFile(val disk: String, val file: String, val type: FileType)
 
 data class LibraryEdits(
     /** File name (lower case) → the game id it was moved to. */

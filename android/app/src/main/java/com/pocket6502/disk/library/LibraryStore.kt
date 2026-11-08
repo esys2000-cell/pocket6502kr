@@ -221,7 +221,7 @@ class LibraryStore(context: Context, private val legacyChecks: LegacyChecks, pri
                     byTitle.keys().asSequence().mapNotNull { title ->
                         val f = byTitle.optJSONObject(title) ?: return@mapNotNull null
                         val file = f.optString("file").take(programs.maxNameLength)
-                        val type = f.optString("type").firstOrNull()
+                        val type = f.optString("type").ifEmpty { null }?.let(::FileType)
                         val disk = f.optString("disk").lowercase()
                         if (file.isEmpty() || disk.isEmpty() || type == null || !programs.canStart(type)) null
                         else title to StartFile(disk, file, type)
@@ -249,7 +249,7 @@ class LibraryStore(context: Context, private val legacyChecks: LegacyChecks, pri
                     edits.starts.forEach { (id, byTitle) ->
                         put(id, JSONObject().apply {
                             byTitle.forEach { (title, f) ->
-                                put(title, JSONObject().put("disk", f.disk).put("file", f.file).put("type", f.type.toString()))
+                                put(title, JSONObject().put("disk", f.disk).put("file", f.file).put("type", f.type.token))
                             }
                         })
                     }

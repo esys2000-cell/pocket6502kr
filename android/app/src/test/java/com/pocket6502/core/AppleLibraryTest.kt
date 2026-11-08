@@ -2,6 +2,7 @@ package com.pocket6502.core
 
 import com.pocket6502.core.AppleModel.Companion.APPLE_II_GROUP
 import com.pocket6502.core.AppleModel.Companion.IIGS_GROUP
+import com.pocket6502.disk.library.FileType
 import com.pocket6502.disk.library.LibraryStore
 import com.pocket6502.disk.library.LibraryStore.GroupCheck
 import com.pocket6502.disk.library.StartFile
@@ -59,11 +60,11 @@ class AppleLibraryTest {
     @Test
     fun startAProgramRunsDos33Files() {
         val programs = AppleLibrary.programs
-        assertEquals("Applesoft BASIC", programs.typeLabel('A'))
-        assertNull(programs.startNote('B'))
-        assertTrue(programs.startNote('I')!!.startsWith("Integer BASIC"))
-        assertFalse(programs.canStart('S'))
-        assertEquals(AutoStart.Target("OIL BARON", 'A', "Oil Baron"), programs.start(StartFile("atom.dsk", "OIL BARON", 'A'), "Oil Baron"))
+        assertEquals("Applesoft BASIC", programs.typeLabel(FileType("A")))
+        assertNull(programs.startNote(FileType("B")))
+        assertTrue(programs.startNote(FileType("I"))!!.startsWith("Integer BASIC"))
+        assertFalse(programs.canStart(FileType("S")))
+        assertEquals(AutoStart.Target("OIL BARON", 'A', "Oil Baron"), programs.start(StartFile("atom.dsk", "OIL BARON", FileType("A")), "Oil Baron"))
     }
 
     @Test

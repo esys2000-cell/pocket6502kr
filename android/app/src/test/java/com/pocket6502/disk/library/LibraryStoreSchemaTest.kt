@@ -48,13 +48,23 @@ class LibraryStoreSchemaTest {
     /** Schema 2: START A PROGRAM's files, by card and program; bad entries are dropped. */
     @Test
     fun startsRoundTrip() {
-        val starts = mapOf("g" to mapOf("Oil Baron" to StartFile("atom.dsk", "OIL BARON", 'A')))
+        val starts = mapOf("g" to mapOf("Oil Baron" to StartFile("atom.dsk", "OIL BARON", FileType("A"))))
         val text = LibraryStore.editsToJson(LibraryEdits(starts = starts))
         assertEquals(2, LibraryStore.schemaVersion(text))
         assertEquals(starts, read(text).starts)
         val bad = """{"schemaVersion":2,"starts":{"g":{"A":{"disk":"x.dsk","file":"A","type":"S"},
             "B":{"disk":"","file":"B","type":"A"},"C":{"disk":"X.DSK","file":"C","type":"B"}}}}"""
-        assertEquals(mapOf("g" to mapOf("C" to StartFile("x.dsk", "C", 'B'))), read(bad).starts)
+        assertEquals(mapOf("g" to mapOf("C" to StartFile("x.dsk", "C", FileType("B")))), read(bad).starts)
+    }
+
+    /** A family's type is kept whole: a C64's PRG isn't cut to its first letter. */
+    @Test
+    fun aStartsTypeIsKeptWhole() {
+        val c64 = object : ProgramReader by AppleLibrary.programs {
+            override fun canStart(type: FileType) = type == FileType("PRG")
+        }
+        val starts = mapOf("g" to mapOf("Jumpman" to StartFile("jumpman.d64", "JUMPMAN", FileType("PRG"))))
+        assertEquals(starts, LibraryStore.editsFromJson(LibraryStore.editsToJson(LibraryEdits(starts = starts)), c64).starts)
     }
 
     /** A version 1 file has no starts. */

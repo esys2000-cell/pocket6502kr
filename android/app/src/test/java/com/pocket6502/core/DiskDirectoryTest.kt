@@ -1,6 +1,7 @@
 package com.pocket6502.core
 
 import com.pocket6502.disk.library.DiskFile
+import com.pocket6502.disk.library.FileType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -116,7 +117,7 @@ class DiskDirectoryTest {
     @Test
     fun appleProgramsStartOnlyTheDos33FilesDosStarts() {
         val dos = AppleLibrary.programs.files("x.dsk", dos33(listOf("HELLO", "SHAPES", "PUCK"), listOf(0x02, 0x08, 0x01)))
-        assertEquals(listOf(DiskFile("HELLO", 'A'), DiskFile("SHAPES", null), DiskFile("PUCK", 'I')), dos)
+        assertEquals(listOf(DiskFile("HELLO", FileType("A")), DiskFile("SHAPES", null), DiskFile("PUCK", FileType("I"))), dos)
         val pro = AppleLibrary.programs.files("x.po", prodos(listOf("PRODOS", "GAME")))
         assertEquals(listOf(DiskFile("PRODOS", null), DiskFile("GAME", null)), pro)
     }

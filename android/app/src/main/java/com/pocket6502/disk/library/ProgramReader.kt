@@ -3,11 +3,18 @@ package com.pocket6502.disk.library
 import com.pocket6502.core.FamilyStart
 
 /**
+ * A file's type as its family names it (DOS 3.3's "B", a C64's "PRG"):
+ * shown through [ProgramReader.typeLabel], and kept whole in the library.
+ */
+@JvmInline
+value class FileType(val token: String)
+
+/**
  * One file on a disk, as PROGRAMS ON DISK lists it: [name] as the disk's
  * directory has it (subdirectories as "DIR/FILE"); [startType] its type
  * when START A PROGRAM can start it ([ProgramReader.typeLabel]), else null.
  */
-data class DiskFile(val name: String, val startType: Char?)
+data class DiskFile(val name: String, val startType: FileType?)
 
 /**
  * A family's way into its disks' programs (SHARED_MODULES_DESIGN.md 4.8):
@@ -34,13 +41,13 @@ interface ProgramReader {
     fun suggestions(names: List<String>): List<Pair<String, String>>
 
     /** START A PROGRAM can start a file of [type]. */
-    fun canStart(type: Char): Boolean
+    fun canStart(type: FileType): Boolean
 
     /** How [type] is shown on START A PROGRAM's rows ("Applesoft BASIC"). */
-    fun typeLabel(type: Char): String
+    fun typeLabel(type: FileType): String
 
     /** Why a program of [type] may not start this way, for START A PROGRAM; null when it does. */
-    fun startNote(type: Char): String?
+    fun startNote(type: FileType): String?
 
     /** The start that runs [file] as [program] ([FamilyStart.title]). */
     fun start(file: StartFile, program: String): FamilyStart
