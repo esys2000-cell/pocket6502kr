@@ -16,22 +16,33 @@ object PhysicalKeyTokens {
     }
 }
 
+/** Who holds a button down ([HeldButtons]). */
+private sealed interface ButtonHolder {
+    /** A touch or controller key, by its press token. */
+    data class Key(val token: Long) : ButtonHolder
+    /** A physical keyboard key, by its Android key code. */
+    data class PhysicalKey(val keyCode: Int) : ButtonHolder
+    /** A profile's or a controller's button, by the source it names itself. */
+    data class Control(val source: String) : ButtonHolder
+}
+
 /**
- * Who holds each of two buttons (fire buttons 0 / 1, or the machine buttons):
- * one is down while anyone holds it. [send] gets the mask when it changes.
+ * Who holds each button (the fire buttons, or the machine buttons; bit n of a
+ * mask is button n): one is down while anyone holds it. [send] gets the mask
+ * when it changes.
  */
 private class HeldButtons(private val send: (Int) -> Unit) {
-    private val owners = mutableMapOf<Int, MutableSet<String>>()
+    private val holders = mutableMapOf<Int, MutableSet<ButtonHolder>>()
     private var mask = 0
 
-    fun update(affectedMask: Int, source: String, pressed: Boolean) {
-        for (button in 0..1) {
+    fun update(affectedMask: Int, holder: ButtonHolder, pressed: Boolean) {
+        for (button in 0 until Int.SIZE_BITS) {
             if (affectedMask and (1 shl button) == 0) continue
-            val holders = owners.getOrPut(button) { mutableSetOf() }
-            if (pressed) holders += source else holders -= source
+            val held = holders.getOrPut(button) { mutableSetOf() }
+            if (pressed) held += holder else held -= holder
         }
-        val next = (0..1).fold(0) { m, button ->
-            if (owners[button].isNullOrEmpty()) m else m or (1 shl button)
+        val next = holders.entries.fold(0) { m, (button, held) ->
+            if (held.isEmpty()) m else m or (1 shl button)
         }
         if (next != mask) {
             mask = next
@@ -41,7 +52,7 @@ private class HeldButtons(private val send: (Int) -> Unit) {
 
     /** Forget every holder; the engine was already told to let go. */
     fun clear() {
-        owners.clear()
+        holders.clear()
         mask = 0
     }
 }
@@ -136,7 +147,7 @@ class KeyInputHandler(
                 return
             }
             is KeyActionBehavior.MachineButton -> {
-                machineButtons.update(1 shl behavior.index, "key:$pressToken", true)
+                machineButtons.update(1 shl behavior.index, ButtonHolder.Key(pressToken), true)
                 keysDown[pressToken] = behavior
                 return
             }
@@ -155,7 +166,7 @@ class KeyInputHandler(
     /** Undoes [pressKey]'s press [pressToken], whatever the keyboard is now (the model may have changed). */
     fun releaseKey(pressToken: Long) {
         when (val behavior = keysDown.remove(pressToken) ?: return) {
-            is KeyActionBehavior.MachineButton -> machineButtons.update(1 shl behavior.index, "key:$pressToken", false)
+            is KeyActionBehavior.MachineButton -> machineButtons.update(1 shl behavior.index, ButtonHolder.Key(pressToken), false)
             else -> {
                 heldModifierTokens.remove(pressToken)
                 engineKeys?.keyUp(pressToken)
@@ -171,7 +182,7 @@ class KeyInputHandler(
         haptic: Boolean = true
     ) {
         if (pressed && haptic) touchHaptic()
-        fireButtons.update(affectedMask, source, pressed)
+        fireButtons.update(affectedMask, ButtonHolder.Control(source), pressed)
     }
 
     /**
@@ -207,7 +218,7 @@ class KeyInputHandler(
             PhysicalKeyResult.PassThrough -> return false
             PhysicalKeyResult.Swallow -> PhysicalPress.Swallowed
             is PhysicalKeyResult.MachineButton -> {
-                machineButtons.update(1 shl result.button, "keyboard:$keyCode", true)
+                machineButtons.update(1 shl result.button, ButtonHolder.PhysicalKey(keyCode), true)
                 PhysicalPress.MachineButton(result.button)
             }
             is PhysicalKeyResult.Key -> {
@@ -224,7 +235,7 @@ class KeyInputHandler(
         when (val press = physicalKeysDown.remove(keyCode) ?: return false) {
             is PhysicalPress.Key -> engineKeys?.keyUp(press.token)
             is PhysicalPress.MachineButton ->
-                machineButtons.update(1 shl press.button, "keyboard:$keyCode", false)
+                machineButtons.update(1 shl press.button, ButtonHolder.PhysicalKey(keyCode), false)
             PhysicalPress.Swallowed -> Unit
         }
         return true

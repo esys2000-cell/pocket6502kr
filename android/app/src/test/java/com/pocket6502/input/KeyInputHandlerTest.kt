@@ -178,6 +178,18 @@ class KeyInputHandlerTest {
     }
 
     @Test
+    fun aButtonPastTheSecondIsHeldLikeTheOthers() {
+        input.setPaddleButtonMaskSource(0b100, "third", true)
+        input.setPaddleButtonMaskSource(0b101, "both", true)
+        input.setPaddleButtonMaskSource(0b100, "third", false)
+        input.setPaddleButtonMaskSource(0b101, "both", false)
+        assertEquals(
+            listOf(Call.PaddleButtons(0b100), Call.PaddleButtons(0b101), Call.PaddleButtons(0)),
+            engine.inputCalls
+        )
+    }
+
+    @Test
     fun appleKeysAreKeysNotFireButtons() {
         // The engine decides what they are: the IIe's fire buttons, the IIgs's
         // Command and Option. A fire button held meanwhile stays apart.
