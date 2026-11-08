@@ -12,6 +12,7 @@ import com.pocket6502.core.AppleSlots
 import com.pocket6502.core.MediaSlot
 import com.pocket6502.core.AutoStart
 import com.pocket6502.core.IigsRom
+import com.pocket6502.disk.DiskBrowserViewModel
 import com.pocket6502.disk.library.EditsCodec
 import com.pocket6502.screenshots.TourDriver
 import com.pocket6502.screenshots.TourError
@@ -209,7 +210,52 @@ class LibraryCheck {
         waitForState("$name in D1 after the quick swap") { it.diskIn(AppleSlots.D1.id) == name }
     }
 
+    /** GAME → SET AS PICTURE, the game in D1 from the library running: the screen is saved as its card's picture. */
+    @Test
+    fun setAsPictureSavesTheScreenAsTheCardsPicture() = with(app.tour) {
+        launch()
+        ejectAll()
+        compilationDisk()
+        tap("< ALL TITLES")
+        tap(CLOSE)
+        systemMenu("RESET")
+        waitForState("$COMPILATION running", BOOT_MS) { it.emuRunning }
+        val before = pictures()
+        tap("GAME")
+        tap(SET_AS_PICTURE)
+        waitUntil("a picture saved by $SET_AS_PICTURE", READ_MS) {
+            pictures().any { (path, stamp) -> before[path] != stamp }
+        }
+    }
+
+    /**
+     * SET FOLDER: the folder picked, the library lists it. The picker is the
+     * phone's own, so the check starts from what it returns: the phone's
+     * disk folder, which the app may read already, handed to the library as
+     * the picker's answer is.
+     */
+    @Test
+    fun aDiskFolderPickedIsListed() = with(app.tour) {
+        val folder = prefs.diskFolderUri ?: throw TourError("this phone has no disk folder chosen")
+        try {
+            launch { diskFolderUri = null }
+            tap("DISK")
+            waitFor("No folder set")
+            onViewModel(DiskBrowserViewModel::class.java) { it.setFolder(folder) }
+            waitFor("✓ Folder set")
+            if (prefs.diskFolderUri != folder) throw TourError("the folder picked wasn't kept (${prefs.diskFolderUri})")
+            card(COMPILATION)
+        } finally {
+            prefs.diskFolderUri = folder
+        }
+    }
+
     // --- Steps ---
+
+    /** Each picture the library keeps, with when it was last written and its size. */
+    private fun pictures(): Map<String, Pair<Long, Long>> =
+        File(checkContext.filesDir, PICTURES_DIR).walkTopDown().filter { it.isFile }
+            .associate { it.path to (it.lastModified() to it.length()) }
 
     /** The library's game page button labelled [label]: right of the drive panel, which shows D1 and D2 too. */
     private fun TourDriver.pageButton(label: String): UiObject2 {
@@ -360,6 +406,9 @@ class LibraryCheck {
 
         /** Where LibraryStore keeps each folder's files. */
         const val LIBRARY_DIR = "disk_library"
+        /** Where the library keeps the cards' pictures (GamePictures). */
+        const val PICTURES_DIR = "$LIBRARY_DIR/pictures"
+        const val SET_AS_PICTURE = "▣ SET AS PICTURE"
         /** Reading a disk or a folder's checks, and the cards catching up. */
         const val READ_MS = 15_000L
         /** It gives up by itself after about 10 emulated seconds, once the disk has booted. */

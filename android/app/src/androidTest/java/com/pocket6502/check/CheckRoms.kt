@@ -5,6 +5,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.pocket6502.core.AppleModel
 import com.pocket6502.core.AppleRoms
 import com.pocket6502.roms.RomRepository
+import com.pocket6502.roms.RomSpec
 import com.pocket6502.roms.RomValidationState
 import org.junit.Assume.assumeTrue
 import java.io.File
@@ -19,6 +20,10 @@ object CheckRoms {
 
     /** The ROM choice [model] starts on when no game chose one (AUTO); null for a model with none. */
     fun romChoice(model: AppleModel): RomChoice? = AppleRoms.catalog.autoChoice(model, repository.statuses())
+
+    /** The ROMs [model] starts on with no game's choice. */
+    fun required(model: AppleModel): List<RomSpec> =
+        AppleRoms.catalog.requiredFor(model, withMedia = emptySet(), choice = romChoice(model))
 
     fun assume(model: AppleModel) {
         val missing = repository.missingFor(model, withMedia = emptySet(), choice = romChoice(model))

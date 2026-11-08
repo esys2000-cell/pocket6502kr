@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiObject2
 import com.pocket6502.core.AppleModel
 import com.pocket6502.core.AppleSlots
@@ -28,6 +29,11 @@ internal const val POLL_MS = 250L
 internal const val ANSWER_MS = 10_000L
 /** Between taps on the Apple's keys, so each is seen. */
 internal const val KEY_MS = 300L
+
+/** How Compose shows a slider to UiAutomator. */
+internal const val SLIDER = "android.widget.SeekBar"
+/** A 0–100% slider swiped end to end moves its value by at least this. */
+internal const val SLIDER_TRAVEL = 50
 
 internal val checkContext: Context get() = InstrumentationRegistry.getInstrumentation().targetContext
 
@@ -92,6 +98,22 @@ internal fun TourDriver.systemMenu(row: String) {
     tap(row)
 }
 
+/** [slider] swiped to its right end, then its left: the [value] it sets follows it, by [minTravel] at least. */
+internal fun TourDriver.sliderFollows(
+    name: String,
+    slider: UiObject2,
+    minTravel: Int = SLIDER_TRAVEL,
+    value: (EmulatorUiState) -> Int
+) {
+    slider.swipe(Direction.RIGHT, 1f)
+    settle()
+    val high = value(state())
+    slider.swipe(Direction.LEFT, 1f)
+    settle()
+    val low = value(state())
+    if (high - low < minTravel) throw TourError("$name only went from $high to $low across its slider")
+}
+
 internal fun TourDriver.state(): EmulatorUiState = onEmulator { it.state.value }
 
 /** Whether the screen state satisfies [ready] within [timeoutMs]. */
@@ -102,6 +124,15 @@ internal fun TourDriver.stateBecomes(timeoutMs: Long, ready: (EmulatorUiState) -
         settle(POLL_MS)
     }
     return false
+}
+
+/** Waits until [ready], for what the app keeps rather than shows (its settings, its files). */
+internal fun TourDriver.waitUntil(what: String, timeoutMs: Long = STATE_MS, ready: () -> Boolean) {
+    val deadline = System.currentTimeMillis() + timeoutMs
+    while (!ready()) {
+        if (System.currentTimeMillis() >= deadline) throw TourError("not $what within ${timeoutMs / 1000} s")
+        settle(POLL_MS)
+    }
 }
 
 internal fun TourDriver.waitForState(what: String, timeoutMs: Long = STATE_MS, ready: (EmulatorUiState) -> Boolean) {

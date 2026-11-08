@@ -99,13 +99,8 @@ class InputCheck {
     }
 
     /** The input chosen satisfies [ready]: as the app keeps it, which follows what's on screen. */
-    private fun TourDriver.waitForInput(what: String, ready: (InputSelection) -> Boolean) {
-        val deadline = System.currentTimeMillis() + STATE_MS
-        while (!ready(prefs.inputSelection)) {
-            if (System.currentTimeMillis() >= deadline) throw TourError("not $what within ${STATE_MS / 1000} s")
-            settle(POLL_MS)
-        }
-    }
+    private fun TourDriver.waitForInput(what: String, ready: (InputSelection) -> Boolean) =
+        waitUntil(what) { ready(prefs.inputSelection) }
 
     /** A controller's button [keyCode] pressed and let go, as MainActivity passes it on. */
     private fun TourDriver.pressOnController(keyCode: Int) {

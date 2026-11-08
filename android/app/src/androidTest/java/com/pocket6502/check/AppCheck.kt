@@ -6,13 +6,10 @@ import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.Direction
-import androidx.test.uiautomator.UiObject2
 import com.pocket6502.core.AppleSaves
 import com.pocket6502.core.AppleModel
 import com.pocket6502.core.AppleSlots
 import com.pocket6502.core.AppleSoundCards
-import com.pocket6502.core.EmulatorUiState
 import com.pocket6502.core.GameBoot
 import com.pocket6502.core.IigsRom
 import com.pocket6502.core.InputSelection
@@ -23,6 +20,7 @@ import com.pocket6502.disk.GameBookmark
 import com.pocket6502.disk.GameBookmarkManager
 import com.pocket6502.screenshots.TourDriver
 import com.pocket6502.screenshots.TourError
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TestWatcher
@@ -194,6 +192,35 @@ class AppCheck {
     }
 
     /**
+     * SYS → ROMS, a ROM folder picked: its ROMs are copied in. The picker is
+     * the phone's own, so the check starts from what it returns: the phone's
+     * ROM folder, which the app reads already, handed to the app as the
+     * picker's answer is. One ROM the IIe needs is taken out first, so the
+     * copy is seen; it's put back if the import doesn't.
+     */
+    @Test
+    fun aRomFolderPickedCopiesItsRomsIn() = with(app.tour) {
+        val model = AppleModel.IIE_ENHANCED
+        CheckRoms.assume(model)
+        val folder = prefs.romFolderUri
+        assumeTrue("no ROM folder chosen on this phone", folder != null)
+        val copy = File(CheckRoms.directory, CheckRoms.required(model).first().canonicalName)
+        val kept = copy.readBytes()
+        try {
+            launch()
+            copy.delete()
+            systemMenu("ROMS")
+            waitForModelRow(model, "MISSING")
+            onEmulator { it.importRomFolder(folder.toString()) }
+            waitForModelRow(model, "READY")
+            if (!copy.readBytes().contentEquals(kept)) throw TourError("the import didn't copy ${copy.name} back as it was")
+            tap("CLOSE")
+        } finally {
+            if (!copy.exists()) copy.writeBytes(kept)
+        }
+    }
+
+    /**
      * A game card's ROM 01 reaches the IIgs: a save made on it records ROM
      * 01, though AUTO would start ROM 03.
      */
@@ -355,6 +382,20 @@ class AppCheck {
     /** The saves in ▶ LOAD, as the app keeps them. */
     private fun saves(): List<GameBookmark> = GameBookmarkManager(checkContext, AppleSaves.codec).getAll()
 
+    /** ROM SETUP's MODEL AVAILABILITY says [model] is [status] (READY or MISSING) within [STATE_MS]. */
+    private fun TourDriver.waitForModelRow(model: AppleModel, status: String) {
+        val deadline = System.currentTimeMillis() + STATE_MS
+        while (true) {
+            val row = find(By.text(model.label))?.visibleBounds
+                ?: throw TourError("ROM SETUP has no ${model.label} row (on screen: ${textsOnScreen()})")
+            val shown = findAllNow(By.text(Pattern.compile("READY|MISSING")))
+                .firstOrNull { it.visibleBounds.centerY() in row.top..row.bottom }?.text
+            if (shown == status) return
+            if (System.currentTimeMillis() >= deadline) throw TourError("ROM SETUP says ${model.label} is $shown, not $status")
+            settle(POLL_MS)
+        }
+    }
+
     /** SYS → AUDIO, unless its page is open already (a switch's restart leaves it open). */
     private fun TourDriver.audioPage() {
         if (!has("MUTE", timeoutMs = 0)) systemMenu("AUDIO")
@@ -364,17 +405,6 @@ class AppCheck {
     private fun TourDriver.setMuted(muted: Boolean) {
         tap("MUTE")
         waitForState(if (muted) "muted" else "not muted") { it.audioMuted == muted }
-    }
-
-    /** [slider] swiped to its right end, then its left: the [value] it sets follows it each way. */
-    private fun TourDriver.sliderFollows(name: String, slider: UiObject2, value: (EmulatorUiState) -> Int) {
-        slider.swipe(Direction.RIGHT, 1f)
-        settle()
-        val high = value(state())
-        slider.swipe(Direction.LEFT, 1f)
-        settle()
-        val low = value(state())
-        if (high - low < SLIDER_TRAVEL) throw TourError("$name only went from $high% to $low% across its slider")
     }
 
     /**
@@ -422,10 +452,6 @@ class AppCheck {
         /** Under the app's external files: check.bat takes it off the phone. */
         const val CHECK_DIR = "check"
         const val SAVE_MS = 3_000L
-        /** How Compose shows a slider to UiAutomator. */
-        const val SLIDER = "android.widget.SeekBar"
-        /** A slider swiped end to end moves its value by at least this. */
-        const val SLIDER_TRAVEL = 50
         /** A second check disk, for D2. */
         const val SECOND_DISK = "${PromptDisk.FILE_STEM}-d2.dsk"
         /** ▶ LOAD's line over the last session. */

@@ -1,15 +1,20 @@
 package com.pocket6502.screenshots
 
 import android.graphics.Bitmap
+import android.graphics.Point
 import android.graphics.Rect
 import android.content.Intent
 import android.os.Build
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import android.util.LogPrinter
+import android.view.InputDevice
+import android.view.MotionEvent
 import android.view.WindowManager
 import android.view.KeyEvent
 import android.view.ViewTreeObserver
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
@@ -215,12 +220,18 @@ class TourDriver(val shotsDir: File) {
     }
 
     /** Runs [block] with the emulator's ViewModel, on the main thread. */
-    fun <T> onEmulator(block: (EmulatorViewModel) -> T): T {
+    fun <T> onEmulator(block: (EmulatorViewModel) -> T): T = onViewModel(EmulatorViewModel::class.java, block)
+
+    /** Runs [block] with the screen's ViewModel of [type] (the one its composables get), on the main thread. */
+    fun <VM : ViewModel, T> onViewModel(type: Class<VM>, block: (VM) -> T): T {
         val running = scenario ?: throw TourError("the app isn't running")
         var result: Result<T>? = null
-        running.onActivity { result = runCatching { block(ViewModelProvider(it)[EmulatorViewModel::class.java]) } }
+        running.onActivity { result = runCatching { block(ViewModelProvider(it)[type]) } }
         return result!!.getOrThrow()
     }
+
+    /** The app in front: another once the app has opened one (a browser). */
+    val packageInFront: String get() = fresh().currentPackageName
 
     fun ejectAll() {
         onEmulator { vm ->
@@ -577,13 +588,59 @@ class TourDriver(val shotsDir: File) {
     /** Saves the screen as [name].jpg, cut to [crop] if given, after [settleMs] for it to finish drawing. */
     fun shot(name: String, crop: Rect? = null, settleMs: Long = SHOT_SETTLE_MS) {
         settle(settleMs)
-        val screen = instrumentation.uiAutomation.takeScreenshot() ?: throw TourError("the screenshot failed")
+        val screen = screen()
         val picture = crop?.let {
             val box = Rect(it).apply { intersect(0, 0, screen.width, screen.height) }
             Bitmap.createBitmap(screen, box.left, box.top, box.width(), box.height())
         } ?: screen
         File(shotsDir, "$name.jpg").outputStream().use { picture.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
         Log.i(TAG, "saved $name.jpg")
+    }
+
+    /** What the screen shows now, the game's picture included. */
+    fun screen(): Bitmap = instrumentation.uiAutomation.takeScreenshot() ?: throw TourError("the screenshot failed")
+
+    /**
+     * Two fingers either side of [center], level with it, moved from
+     * [fromHalfSpan] to [toHalfSpan] pixels away from it: a pinch in when
+     * the span shrinks. UiAutomator pinches only inside an object it can
+     * find, and the game's picture isn't one.
+     */
+    fun pinch(center: Point, fromHalfSpan: Int, toHalfSpan: Int) {
+        val ui = instrumentation.uiAutomation
+        val downTime = SystemClock.uptimeMillis()
+        fun inject(action: Int, fingers: Int, halfSpan: Int) {
+            val properties = Array(fingers) { i ->
+                MotionEvent.PointerProperties().apply { id = i; toolType = MotionEvent.TOOL_TYPE_FINGER }
+            }
+            val coords = Array(fingers) { i ->
+                MotionEvent.PointerCoords().apply {
+                    x = (center.x + if (i == 0) -halfSpan else halfSpan).toFloat()
+                    y = center.y.toFloat()
+                    pressure = 1f
+                    size = 1f
+                }
+            }
+            val event = MotionEvent.obtain(
+                downTime, SystemClock.uptimeMillis(), action, fingers, properties, coords,
+                0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0
+            )
+            try {
+                if (!ui.injectInputEvent(event, true)) throw TourError("the pinch couldn't be made")
+            } finally {
+                event.recycle()
+            }
+        }
+        val second = 1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT
+        inject(MotionEvent.ACTION_DOWN, 1, fromHalfSpan)
+        inject(MotionEvent.ACTION_POINTER_DOWN or second, 2, fromHalfSpan)
+        for (step in 1..PINCH_STEPS) {
+            inject(MotionEvent.ACTION_MOVE, 2, fromHalfSpan + (toHalfSpan - fromHalfSpan) * step / PINCH_STEPS)
+            SystemClock.sleep(PINCH_STEP_MS)
+        }
+        inject(MotionEvent.ACTION_POINTER_UP or second, 2, toHalfSpan)
+        inject(MotionEvent.ACTION_UP, 1, toHalfSpan)
+        settle(STEP_MS)
     }
 
     /** The toolbar's buttons and drive lights, with a margin: for 02-toolbar. */
@@ -622,5 +679,8 @@ class TourDriver(val shotsDir: File) {
         /** Between RETURNs on a "press a key" screen. */
         private const val RETURN_RETRY_MS = 1_500L
         private const val JPEG_QUALITY = 92
+        /** A pinch's moves, and the time between them: a finger's pace. */
+        private const val PINCH_STEPS = 20
+        private const val PINCH_STEP_MS = 10L
     }
 }
