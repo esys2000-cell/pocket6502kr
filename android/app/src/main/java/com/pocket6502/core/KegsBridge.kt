@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import com.pocket6502.roms.RomChoice
 import com.pocket6502.words.ScreenArea
 import java.io.File
+import java.io.IOException
 
 /**
  * Where a disk goes in the IIgs: [slot] 5 (3.5" drives), 6 (5.25" drives)
@@ -167,18 +168,19 @@ object KegsBridge : Engine {
     /** D1, D2 and HD1, in [placed]'s order. */
     private val SLOTS = listOf(AppleSlots.D1.id, AppleSlots.D2.id, AppleSlots.HD.id)
 
-    override fun start(start: EngineStart): Int {
+    override fun start(start: EngineStart): EngineStartResult {
         bridgeError = null
         val chosen = start.romChoice
         val rom = start.romDirectory?.let { romFile(it, chosen) }
-            ?: return fail("Missing required user-supplied ROM: " +
-                (chosen?.fileName ?: IigsRom.entries.joinToString(" or ") { it.fileName }))
-        val dir = dataDirectory ?: return fail("No folder for the IIgs's files")
+            ?: return notStarted(StartProblem.MissingRom(chosen?.let { listOf(it.fileName) } ?: IigsRom.entries.map { it.fileName }))
+        val dir = dataDirectory ?: return notStarted(StartProblem.Failed("No folder for the IIgs's files"))
         val given = SLOTS.map { start.media[it] }
         // What KEGS opens: a .zip/.gz unpacked first.
         dropUnpacked(given.indices)
-        val paths = given.map { path ->
-            path?.let { mountable(it) ?: return NOT_SUPPORTED }
+        val paths = try {
+            given.map { path -> path?.let(::mountable) }
+        } catch (e: IOException) {
+            return notStarted(StartProblem.Failed(e.message.orEmpty()))
         }
         val slots = paths.mapIndexed { i, path ->
             path?.let { if (i == HD_INDEX) KegsDiskPlacement.SLOT_HARD_DISK else slotOf(it) }
@@ -200,20 +202,29 @@ object KegsBridge : Engine {
             used.map { places[it]!!.slot }.toIntArray(),
             used.map { places[it]!!.drive }.toIntArray()
         )
-        if (result == 0) {
-            for (i in used) if (packed[i]) places[i]?.let { KegsNative.nativeSetWriteProtect(it.slot, it.drive, true) }
-        }
-        return result
+        if (result != 0) return notStarted(StartProblem.Failed(KegsNative.nativeGetLastError()))
+        for (i in used) if (packed[i]) places[i]?.let { KegsNative.nativeSetWriteProtect(it.slot, it.drive, true) }
+        return EngineStartResult.Started
     }
 
-    /** [path] as KEGS can open it: a .zip/.gz unpacked next to it. Null (and the error set) if it can't be. */
-    private fun mountable(path: String): String? {
+    private fun notStarted(problem: StartProblem) = EngineStartResult.NotStarted(problem)
+
+    /** [message] for [lastError], and the result that says to read it. */
+    private fun fail(message: String): Int {
+        bridgeError = message
+        return NOT_SUPPORTED
+    }
+
+    /**
+     * [path] as KEGS can open it: a .zip/.gz unpacked next to it. Throws an
+     * [IOException] worded for the user when it can't be.
+     */
+    private fun mountable(path: String): String {
         if (!KegsDiskUnpack.isPacked(path)) return path
         return try {
             KegsDiskUnpack.unpack(File(path)).absolutePath
-        } catch (e: java.io.IOException) {
-            bridgeError = "Can't open ${File(path).name} on the IIgs: ${e.message}"
-            null
+        } catch (e: IOException) {
+            throw IOException("Can't open ${File(path).name} on the IIgs: ${e.message}", e)
         }
     }
 
@@ -225,11 +236,6 @@ object KegsBridge : Engine {
     }
 
     private fun slotOf(path: String) = KegsDiskPlacement.slotFor(File(path).length())
-
-    private fun fail(message: String): Int {
-        bridgeError = message
-        return NOT_SUPPORTED
-    }
 
     override fun lastError(): String = bridgeError ?: KegsNative.nativeGetLastError()
 
@@ -263,7 +269,11 @@ object KegsBridge : Engine {
         bridgeError = null   // a failure below says its own reason
         if (index !in placed.indices) return fail("The IIgs has no drive $index")
         val isPacked = KegsDiskUnpack.isPacked(path)
-        val mount = mountable(path) ?: return NOT_SUPPORTED
+        val mount = try {
+            mountable(path)
+        } catch (e: IOException) {
+            return fail(e.message.orEmpty())
+        }
         val old = synchronized(placedLock) { unpacked[index].also { unpacked[index] = if (isPacked) File(mount) else null } }
         // A packed disk swapped for one with the same inner name reuses the file.
         if (old != null && old.absolutePath != mount) old.delete()

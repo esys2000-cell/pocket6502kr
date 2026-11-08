@@ -9,8 +9,8 @@ import android.graphics.Bitmap
  * from the render thread ([FrameSource]).
  */
 interface Engine {
-    /** Starts a machine as [start] says: 0, or < 0 with the reason in [lastError]. */
-    fun start(start: EngineStart): Int
+    /** Starts a machine as [start] says. */
+    fun start(start: EngineStart): EngineStartResult
     fun run()
     fun stop()
     fun setPaused(paused: Boolean)
@@ -56,6 +56,20 @@ interface Engine {
 
     /** What this engine can do besides. */
     val capabilities: Capabilities
+}
+
+/** How [Engine.start] went. */
+sealed interface EngineStartResult {
+    data object Started : EngineStartResult
+    data class NotStarted(val problem: StartProblem) : EngineStartResult
+}
+
+/** Why a machine didn't start. */
+sealed interface StartProblem {
+    /** A ROM the user supplies isn't there: any one of [anyOf] (file names) would do. */
+    data class MissingRom(val anyOf: List<String>) : StartProblem
+    /** Anything else, as the engine words it. */
+    data class Failed(val reason: String) : StartProblem
 }
 
 /**

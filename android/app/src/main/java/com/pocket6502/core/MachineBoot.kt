@@ -196,11 +196,13 @@ class MachineBoot(
             romChoice = startRom
         )
         when (val result = machine.start(start, afterInit)) {
-            is StartResult.Failed -> {
+            is StartResult.NotStarted -> {
                 ui.update { it.copy(emuRunning = false) }
-                val nativeErr = result.error
-                if (nativeErr.startsWith("Missing required user-supplied ROM:")) roms.showSetup(nativeErr)
-                else ui.report("Emulator initialization failed: $nativeErr")
+                when (val problem = result.problem) {
+                    is StartProblem.MissingRom ->
+                        roms.showSetup("Missing required user-supplied ROM: ${problem.anyOf.joinToString(" or ")}")
+                    is StartProblem.Failed -> ui.report("Emulator initialization failed: ${problem.reason}")
+                }
                 return emptyList()
             }
             is StartResult.Started -> {

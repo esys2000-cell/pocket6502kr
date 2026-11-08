@@ -19,8 +19,8 @@ enum class PauseReason {
 sealed class StartResult {
     /** Running; [warnings] are worth telling the user (a setting that failed, a save state that didn't load). */
     data class Started(val warnings: List<String>) : StartResult()
-    /** No machine: [error] is the native reason. */
-    data class Failed(val error: String) : StartResult()
+    /** No machine, for [problem]. */
+    data class NotStarted(val problem: StartProblem) : StartResult()
 }
 
 /** What RESET does in the current state. */
@@ -170,7 +170,7 @@ class MachineController(
     suspend fun start(start: EngineStart, afterInit: (Engine.() -> List<String>)? = null): StartResult {
         if (alive) stop()
         val result = withContext(control) { engine.start(start) }
-        if (result != 0) return StartResult.Failed(engine.lastError())
+        if (result is EngineStartResult.NotStarted) return StartResult.NotStarted(result.problem)
 
         val warnings = withContext(control) {
             val messages = mutableListOf<String>()

@@ -25,7 +25,7 @@ class EngineSwitch(private val engineFor: (MachineModel) -> Engine, first: Engin
         return engine
     }
 
-    override fun start(start: EngineStart): Int = select(start.model).start(start)
+    override fun start(start: EngineStart): EngineStartResult = select(start.model).start(start)
     override fun run() = current.run()
     override fun stop() = current.stop()
     override fun setPaused(paused: Boolean) = current.setPaused(paused)

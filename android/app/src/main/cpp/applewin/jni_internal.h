@@ -64,6 +64,17 @@ namespace pocket6502 {
 /** What nativeGetLastError() reports next. */
 void setLastError(const std::string &message);
 
+/** nativeInit's result when a user-supplied ROM is missing (AppleWinBridge.START_MISSING_ROM). */
+constexpr jint kStartMissingRom = -3;
+
+/** A user-supplied ROM the machine needs isn't there: nativeGetMissingRom() names it. */
+class MissingRomError : public std::runtime_error {
+public:
+    explicit MissingRomError(const std::string &name)
+        : std::runtime_error("Missing required user-supplied ROM: " + name), romName(name) {}
+    const std::string romName;
+};
+
 // --- Audio (jni_audio.cpp) ---
 extern std::mutex gAudioMutex;
 extern std::atomic<bool> gAudioMuted;
@@ -104,10 +115,10 @@ public:
             "Missing bundled application resource: " + std::to_string(id));
 #else
         const std::string expected = mRomStore.expectedName(id);
-        throw std::runtime_error(
-            expected.empty()
-                ? "Missing internal application resource: " + std::to_string(id)
-                : "Missing required user-supplied ROM: " + expected);
+        if (expected.empty()) {
+            throw std::runtime_error("Missing internal application resource: " + std::to_string(id));
+        }
+        throw MissingRomError(expected);
 #endif
     }
 

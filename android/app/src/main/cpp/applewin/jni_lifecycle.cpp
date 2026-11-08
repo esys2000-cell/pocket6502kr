@@ -8,6 +8,8 @@ namespace {
 
 static std::mutex gLastErrorMutex;
 static std::string gLastError;
+/** The ROM the last nativeInit missed (MissingRomError); empty when none. */
+static std::string gMissingRom;
 
 std::unique_ptr<LoggerContext> gLoggerContext;
 std::shared_ptr<common2::PTreeRegistry> gRegistry;
@@ -184,6 +186,12 @@ Java_com_pocket6502_core_AppleWinBridge_nativeGetLastError(JNIEnv *env, jobject)
     return env->NewStringUTF(gLastError.c_str());
 }
 
+JNIEXPORT jstring JNICALL
+Java_com_pocket6502_core_AppleWinBridge_nativeGetMissingRom(JNIEnv *env, jobject) {
+    std::lock_guard<std::mutex> lock(gLastErrorMutex);
+    return gMissingRom.empty() ? nullptr : env->NewStringUTF(gMissingRom.c_str());
+}
+
 JNIEXPORT jint JNICALL
 Java_com_pocket6502_core_AppleWinBridge_nativeInit(
     JNIEnv *env,
@@ -202,6 +210,10 @@ Java_com_pocket6502_core_AppleWinBridge_nativeInit(
     LOGI("=== nativeInit START ===");
     std::lock_guard<std::mutex> lifecycle(gLifecycleMutex);
     setLastError("");
+    {
+        std::lock_guard<std::mutex> lock(gLastErrorMutex);
+        gMissingRom.clear();
+    }
     // Only one machine at a time: a second init (e.g. a fast double tap on
     // RESET or a model switch) first shuts the previous one down cleanly.
     if (machineExists()) {
@@ -308,6 +320,16 @@ Java_com_pocket6502_core_AppleWinBridge_nativeInit(
         gPaddleInputEnabled = true;
         LOGI("=== nativeInit SUCCESS ===");
         return 0;
+    } catch (const MissingRomError &e) {
+        {
+            std::lock_guard<std::mutex> lock(gLastErrorMutex);
+            gMissingRom = e.romName;
+        }
+        setLastError(e.what());
+        LOGE("=== nativeInit FAILED: %s ===", e.what());
+        emuLock.unlock();
+        stopEmulatorLocked();
+        return kStartMissingRom;
     } catch (const std::exception &e) {
         setLastError(e.what());
         LOGE("=== nativeInit FAILED: %s ===", e.what());

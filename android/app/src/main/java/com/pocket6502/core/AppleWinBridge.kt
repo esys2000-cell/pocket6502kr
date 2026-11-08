@@ -14,12 +14,12 @@ object AppleWinBridge : Engine {
         System.loadLibrary("pocket6502")
     }
 
-    override fun start(start: EngineStart): Int {
+    override fun start(start: EngineStart): EngineStartResult {
         val d1 = start.media[AppleSlots.D1.id]
         val program = AutoStart.targetOf(start)
         // A binary file on a loader disk starts without DOS; the disk is read here, off the UI thread.
         val direct = AutoStart.withoutDos(d1?.let(::File), program)
-        return nativeInit(
+        val result = nativeInit(
             diskPath = d1,
             disk2Path = start.media[AppleSlots.D2.id],
             hdPath = start.media[AppleSlots.HD.id],
@@ -31,7 +31,15 @@ object AppleWinBridge : Engine {
             startDirectData = direct?.data,
             startDirectTsList = direct?.tsList
         )
+        return when (result) {
+            0 -> EngineStartResult.Started
+            START_MISSING_ROM -> EngineStartResult.NotStarted(StartProblem.MissingRom(listOfNotNull(nativeGetMissingRom())))
+            else -> EngineStartResult.NotStarted(StartProblem.Failed(nativeGetLastError()))
+        }
     }
+
+    /** nativeInit's result when a user-supplied ROM is missing (kStartMissingRom), named by nativeGetMissingRom. */
+    private const val START_MISSING_ROM = -3
 
     override fun run() = nativeRun()
     override fun stop() = nativeStop()
@@ -143,6 +151,8 @@ object AppleWinBridge : Engine {
     private external fun nativeInsertHardDisk(path: String, drive: Int): Int
     private external fun nativeEjectHardDisk(drive: Int): Int
     private external fun nativeGetLastError(): String
+    /** The ROM the last nativeInit missed; null when it missed none. */
+    private external fun nativeGetMissingRom(): String?
     private external fun nativeGetDiskActivity(): IntArray?
     /** Drive 1 or 2. 0 on success, -3 when the drive is empty. */
     private external fun nativeSetWriteProtect(drive: Int, on: Boolean): Int

@@ -13,7 +13,7 @@ import com.pocket6502.words.TextGrid
 open class FakeEngine(resetStartsMedia: Boolean = true) : Engine {
     val calls = mutableListOf<String>()
     val threads = mutableListOf<String>()
-    var initResult = 0
+    var initResult: EngineStartResult = EngineStartResult.Started
     var errorText = ""
     var paused: Boolean? = null
     var running = false
@@ -25,7 +25,7 @@ open class FakeEngine(resetStartsMedia: Boolean = true) : Engine {
 
     /** The IIgs ROM the last machine was started on. */
     var initIigsRom: RomChoice? = null
-    override fun start(start: EngineStart): Int {
+    override fun start(start: EngineStart): EngineStartResult {
         record("init")
         initIigsRom = start.romChoice
         return initResult

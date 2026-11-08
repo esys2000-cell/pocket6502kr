@@ -35,10 +35,10 @@ class MachineControllerTest {
 
     @Test
     fun aFailedStartLeavesNoMachineAndGivesTheReason() = runBlocking {
-        engine.initResult = -1
-        engine.errorText = "Missing required user-supplied ROM: Apple2e.rom"
+        val missing = StartProblem.MissingRom(listOf("Apple2e.rom"))
+        engine.initResult = EngineStartResult.NotStarted(missing)
         val result = machine.start(withD1())
-        assertEquals(StartResult.Failed("Missing required user-supplied ROM: Apple2e.rom"), result)
+        assertEquals(StartResult.NotStarted(missing), result)
         assertFalse(machine.alive)
         assertEquals(listOf("init"), engine.calls)
     }

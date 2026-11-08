@@ -58,11 +58,20 @@ class MachineBootTest {
 
     @Test
     fun aFailedStartSaysWhy() = runBlocking {
-        engine.initResult = -1
-        engine.errorText = "bad disk image"
+        engine.initResult = EngineStartResult.NotStarted(StartProblem.Failed("bad disk image"))
         boot.start(null, romChoice = null)
         assertFalse(ui.current.emuRunning)
         assertEquals("Emulator initialization failed: bad disk image", ui.current.errorMsg)
+        assertTrue(roms.setups.isEmpty())
+    }
+
+    @Test
+    fun aRomTheEngineMissesOpensRomSetupNamingIt() = runBlocking {
+        engine.initResult = EngineStartResult.NotStarted(StartProblem.MissingRom(listOf("ROM3", "ROM1")))
+        boot.start(null, romChoice = null)
+        assertFalse(ui.current.emuRunning)
+        assertEquals(listOf("Missing required user-supplied ROM: ROM3 or ROM1"), roms.setups)
+        assertEquals("", ui.current.errorMsg)
     }
 
     @Test

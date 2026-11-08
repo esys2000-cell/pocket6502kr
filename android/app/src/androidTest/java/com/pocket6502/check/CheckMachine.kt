@@ -77,7 +77,7 @@ class CheckMachine : AutoCloseable {
                 )
             }
         }
-        if (result is StartResult.Failed) fail("${model.label} didn't start: ${result.error}")
+        if (result is StartResult.NotStarted) fail("${model.label} didn't start: ${result.problem}")
         this.model = model
         this.showBorder = showBorder
         waitForScreen("${model.label}'s BASIC prompt", BOOT_MS, PromptDisk::atPrompt)
