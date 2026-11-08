@@ -1,5 +1,6 @@
 package com.pocket6502.screenshots
 
+import android.content.Context
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -8,8 +9,12 @@ import com.pocket6502.core.AppleModel
 import com.pocket6502.core.InputSelection
 import com.pocket6502.core.AppleSpeeds
 import com.pocket6502.core.SessionOnStart
+import com.pocket6502.custominput.BuiltInProfiles
+import com.pocket6502.custominput.CustomInputProfile
+import com.pocket6502.custominput.CustomInputProfileStore
 import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.input.AppleText
+import com.pocket6502.input.KeyboardLayout
 import com.pocket6502.input.PasteText
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -257,18 +262,25 @@ class ScreenshotTour {
             tap("ROMS")
             shot("09-rom-setup")
         },
+        // The tour's own profile, among MY PROFILES: not one of the phone's, which may have gone.
         scene("11-profiles", "06-custom-editor", "07-move-mode") {
-            launch { inputSelection = InputSelection.FIRST_LAUNCH.chooseTouchscreen() }
-            tap("INPUT")
-            tap("PROFILES")
-            tap(EDITOR_PROFILE)
-            shot("11-profiles")
-            tap("EDIT")
-            waitFor("SAVE")
-            shot("06-custom-editor")
-            scrollToAndTap("RIGHT →", inList = "ADD")
-            tap("MOVE")
-            shot("07-move-mode")
+            val (family, profile) = storeEditorProfile()
+            try {
+                launch { inputSelection = InputSelection.FIRST_LAUNCH.chooseTouchscreen() }
+                tap("INPUT")
+                tap("PROFILES")
+                tap(EDITOR_PROFILE)
+                shot("11-profiles")
+                tap("EDIT")
+                waitFor("SAVE")
+                shot("06-custom-editor")
+                scrollToAndTap("RIGHT →", inList = "ADD")
+                tap("MOVE")
+                shot("07-move-mode")
+            } finally {
+                close()
+                CustomInputProfileStore.delete(context, family, profile.id)
+            }
         },
         // A copy of Nox Archaist (never saved): its D-pad's ⚙.
         scene("14-dpad-settings") {
@@ -385,9 +397,25 @@ class ScreenshotTour {
         assertTrue(report.joinToString("\n"), report.isEmpty())
     }
 
+    private val context: Context get() = InstrumentationRegistry.getInstrumentation().targetContext
+
+    /** [EDITOR_PROFILE], a copy of the built-in [EDITOR_PROFILE_SOURCE], stored as the player's own. */
+    private fun storeEditorProfile(): Pair<KeyboardLayout, CustomInputProfile> {
+        val json = context.assets.open("${BuiltInProfiles.ASSET_DIRECTORY}/$EDITOR_PROFILE_SOURCE")
+            .bufferedReader().use { it.readText() }
+        val (family, builtIn) = BuiltInProfiles.parse(json, AppleModel.CATALOG.keyboards)
+        val profile = builtIn.copy(id = EDITOR_PROFILE_ID, name = EDITOR_PROFILE)
+        CustomInputProfileStore.save(context, family, profile).getOrThrow()
+        return family to profile
+    }
+
     private companion object {
         /** MY PROFILES entry for 06, 07 and 11. */
         const val EDITOR_PROFILE = "wasteland"
+        /** Not a built-in's ID (those start with [BuiltInProfiles.ID_PREFIX]). */
+        const val EDITOR_PROFILE_ID = "tour-wasteland"
+        /** A IIe built-in of keys on both strips, as the help's editor shots show. */
+        const val EDITOR_PROFILE_SOURCE = "ultima-iv.json"
         /** Pasting is quick at full speed: shoot early, or it's done before the screenshot. */
         const val PASTE_SHOT_FRACTION = 0.5
         const val PASTE_TIMEOUT_MS = 120_000L
