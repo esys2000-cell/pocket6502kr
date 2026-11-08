@@ -1,5 +1,8 @@
 package com.pocket6502.disk
 
+import com.pocket6502.core.AppleSlots.HD
+import com.pocket6502.core.AppleSlots.D2
+import com.pocket6502.core.AppleSlots.D1
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -19,7 +22,12 @@ class RunningGameTest {
         boot: String? = null,
         disks: List<String>? = null
     ) = GameBookmark(
-        id = "s", diskUri = "", diskName = d1, disk2Name = d2, hdName = hd,
+        id = "s",
+        media = listOfNotNull(
+            d1.takeIf { it.isNotEmpty() }?.let { SavedMedium(D1.id, it, uri = null, hash = null, path = null) },
+            d2?.let { SavedMedium(D2.id, it, uri = null, hash = null, path = null) },
+            hd?.let { SavedMedium(HD.id, it, uri = null, hash = null, path = null) }
+        ),
         gameTitle = title, bootDisk = boot, gameDisks = disks
     )
 

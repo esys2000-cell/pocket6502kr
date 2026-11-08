@@ -406,7 +406,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     // --- Save states (see [GameSaves]) ---
 
-    private val bookmarkManager = GameBookmarkManager(application)
+    private val bookmarkManager = GameBookmarkManager(application, AppleSaves.codec)
 
     /** The save states in ▶ LOAD (null until [refreshSaves] first reads them), newest first. */
     val savedGames: StateFlow<List<GameBookmark>?> get() = bookmarkManager.saves

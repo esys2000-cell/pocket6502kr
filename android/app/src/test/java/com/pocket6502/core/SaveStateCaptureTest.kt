@@ -37,11 +37,12 @@ class SaveStateCaptureTest {
         val game = RunningGame("Nox Archaist", "Nox.hdv", "Games/Nox.hdv", setOf("Nox.hdv"))
         val r = capture.finish("a", null, game, settings, controls, hidden = false, now = 42L)
         val b = (r as SaveStateCapture.Result.Saved).bookmark
-        assertEquals("Bandits.dsk", b.diskName)
-        assertEquals("hash-Bandits.dsk", b.diskHash)
-        assertEquals("Nox.hdv", b.hdName)
-        assertEquals("Games/Nox.hdv", b.hdPath)
-        assertEquals(null, b.disk2Name)
+        assertEquals(listOf(D1, HD), b.media.map { it.slot })
+        assertEquals("Bandits.dsk", b.medium(D1)?.name)
+        assertEquals("hash-Bandits.dsk", b.medium(D1)?.hash)
+        assertEquals("Nox.hdv", b.medium(HD)?.name)
+        assertEquals("Games/Nox.hdv", b.medium(HD)?.path)
+        assertEquals(null, b.medium(D2))
         assertEquals("Nox Archaist", b.gameTitle)
         assertEquals(200, b.speedPercent)
         assertEquals("crt", b.videoShaderId)
@@ -49,8 +50,7 @@ class SaveStateCaptureTest {
         assertEquals(null, b.fullReturnMode)
         assertEquals(42L, b.createdAt)
         assertFalse(b.hidden)
-        assertFalse(b.diskWriteProtected)
-        assertFalse(b.disk2WriteProtected)
+        assertFalse(b.media.any { it.writeProtected })
     }
 
     @Test
@@ -60,8 +60,8 @@ class SaveStateCaptureTest {
         drives.setWriteProtected(D2, true)
         stateWritten("w")
         val b = (capture.finish("w", null, null, settings, controls, hidden = false) as SaveStateCapture.Result.Saved).bookmark
-        assertFalse(b.diskWriteProtected)
-        assertTrue(b.disk2WriteProtected)
+        assertFalse(b.medium(D1)!!.writeProtected)
+        assertTrue(b.medium(D2)!!.writeProtected)
     }
 
     @Test
@@ -91,7 +91,7 @@ class SaveStateCaptureTest {
         stateWritten("b")
         val game = RunningGame("Bandits", "Bandits.dsk", null, setOf("Bandits.dsk"))
         val b = (capture.finish("b", null, game, settings, controls, hidden = true) as SaveStateCapture.Result.Saved).bookmark
-        assertEquals("", b.diskName)
+        assertEquals(emptyList<Any>(), b.media)
         assertTrue(b.noDisksInDrives)
         assertTrue(b.hidden)
     }

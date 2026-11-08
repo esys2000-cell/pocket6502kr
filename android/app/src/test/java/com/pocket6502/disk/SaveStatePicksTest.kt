@@ -1,5 +1,6 @@
 package com.pocket6502.disk
 
+import com.pocket6502.core.AppleSlots.D1
 import com.pocket6502.disk.SaveStatePicks.DAY_MS
 import com.pocket6502.disk.SaveStatePicks.Rule
 import org.junit.Assert.assertEquals
@@ -12,7 +13,7 @@ class SaveStatePicksTest {
 
     private fun save(id: String, game: String, savedDaysAgo: Int?, playedDaysAgo: Int = 0, hidden: Boolean = false) =
         GameBookmark(
-            id = id, diskUri = "", diskName = "$game.dsk", gameTitle = game, hidden = hidden,
+            id = id, media = listOf(SavedMedium(D1.id, "$game.dsk", uri = null, hash = null, path = null)), gameTitle = game, hidden = hidden,
             createdAt = savedDaysAgo?.let { now - it * DAY_MS },
             lastPlayed = now - playedDaysAgo * DAY_MS
         )

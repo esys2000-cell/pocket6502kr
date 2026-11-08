@@ -17,6 +17,7 @@ import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
+import com.pocket6502.core.AppleSaves
 import com.pocket6502.core.AppleModel
 import com.pocket6502.core.EmulatorViewModel
 import com.pocket6502.core.InputSelection
@@ -143,7 +144,7 @@ class TourDriver(val shotsDir: File) {
      * queued when the app left the screen is dropped with it.
      */
     fun leaveKeepingSession() {
-        val sessions = GameBookmarkManager(context)
+        val sessions = GameBookmarkManager(context, AppleSaves.codec)
         val before = sessions.getSession()?.id
         device.pressHome()
         val deadline = System.currentTimeMillis() + SESSION_SAVE_TIMEOUT_MS
@@ -504,7 +505,7 @@ class TourDriver(val shotsDir: File) {
      * user's folder: those aren't in the backup.
      */
     fun resumeOrBoot(title: String, bootWaitMs: Long) {
-        val save = GameBookmarkManager(context).getAll()
+        val save = GameBookmarkManager(context, AppleSaves.codec).getAll()
             .filter { !it.hidden && it.gameDisplayName.contains(title, ignoreCase = true) }
             .maxByOrNull { it.lastPlayed }
         if (save != null) {

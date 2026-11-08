@@ -270,6 +270,7 @@ private fun GamePicture(
             ?.let { session ->
                 ContinuePanel(
                     session = session,
+                    slots = emulator.slots,
                     onContinue = {
                         emulator.closeSessionOffer()
                         saveStates.requestLaunch(session)

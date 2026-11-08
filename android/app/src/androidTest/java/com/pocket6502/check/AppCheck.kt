@@ -7,6 +7,7 @@ import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import com.pocket6502.core.AppleSaves
 import com.pocket6502.core.AppleModel
 import com.pocket6502.core.AppleSlots
 import com.pocket6502.core.EmulatorUiState
@@ -229,7 +230,7 @@ class AppCheck {
         PromptDisk.write(File(File(context.cacheDir, "check").apply { mkdirs() }, PromptDisk.FILE_NAME))
 
     /** The saves in ▶ LOAD, as the app keeps them. */
-    private fun saves(): List<GameBookmark> = GameBookmarkManager(context).getAll()
+    private fun saves(): List<GameBookmark> = GameBookmarkManager(context, AppleSaves.codec).getAll()
 
     /** [PromptDisk] into D1 as a file picked from the phone, then SYS → RESET: BASIC's prompt. */
     private fun TourDriver.bootPromptDisk() {

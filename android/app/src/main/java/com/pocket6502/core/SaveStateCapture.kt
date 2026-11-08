@@ -2,6 +2,7 @@ package com.pocket6502.core
 
 import com.pocket6502.disk.GameBookmark
 import com.pocket6502.disk.RunningGame
+import com.pocket6502.disk.SavedMedium
 import com.pocket6502.roms.RomChoice
 import java.io.File
 
@@ -43,6 +44,14 @@ class SaveStateCapture(private val drives: Drives, private val files: SaveFiles)
 
     fun saveStatePathFor(id: String) = files.saveStatePathFor(id)
 
+    /** What [slot] holds, with its copy's [hash]; null when it's empty. */
+    private fun savedMedium(slot: SlotId, hash: String?): SavedMedium? {
+        val name = drives.fileName(slot)
+        val uri = drives.sourceUri(slot)
+        if (name == null && uri == null && hash == null) return null
+        return SavedMedium(slot, name, uri, hash, drives.folderPath(slot), drives.isWriteProtected(slot))
+    }
+
     /**
      * [frame] is the screen grabbed with the state at [saveStatePathFor] ([id]).
      * [game] is the running game: with no disk anywhere the save is still
@@ -82,20 +91,7 @@ class SaveStateCapture(private val drives: Drives, private val files: SaveFiles)
         return Result.Saved(
             GameBookmark(
                 id = id,
-                diskUri = drives.sourceUri(AppleSlots.D1.id).orEmpty(),
-                diskName = drives.fileName(AppleSlots.D1.id).orEmpty(),
-                disk2Uri = drives.sourceUri(AppleSlots.D2.id),
-                disk2Name = drives.fileName(AppleSlots.D2.id),
-                hdUri = drives.sourceUri(AppleSlots.HD.id),
-                hdName = drives.fileName(AppleSlots.HD.id),
-                diskHash = hashes[AppleSlots.D1.id],
-                disk2Hash = hashes[AppleSlots.D2.id],
-                hdHash = hashes[AppleSlots.HD.id],
-                diskPath = drives.folderPath(AppleSlots.D1.id),
-                disk2Path = drives.folderPath(AppleSlots.D2.id),
-                hdPath = drives.folderPath(AppleSlots.HD.id),
-                diskWriteProtected = drives.isWriteProtected(AppleSlots.D1.id),
-                disk2WriteProtected = drives.isWriteProtected(AppleSlots.D2.id),
+                media = drives.slots.mapNotNull { slot -> savedMedium(slot.id, hashes[slot.id]) },
                 profileId = controls.profileId,
                 inputMode = controls.inputMode,
                 fullReturnMode = controls.fullReturnMode,

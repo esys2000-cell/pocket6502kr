@@ -1,6 +1,7 @@
 package com.pocket6502.core
 
 import com.pocket6502.disk.GameBookmark
+import com.pocket6502.disk.SavedMedium
 
 /**
  * The disk side of loading a save state: which disks it has, whether
@@ -20,27 +21,20 @@ class SaveStateDisks(private val drives: Drives, private val files: SaveFiles) {
         data class Error(val message: String) : Check()
     }
 
-    data class Disk(
-        val drive: SlotId,
-        val fileName: String,
-        val uri: String?,
-        val hash: String?,
-        val folderPath: String?,
-        val writeProtected: Boolean = false
-    )
+    /** One of a save's disks, under the name it's loaded as. */
+    data class Disk(val medium: SavedMedium, val fileName: String) {
+        val drive: SlotId get() = medium.slot
+        val uri: String? get() = medium.uri
+        val hash: String? get() = medium.hash
+    }
 
-    fun disks(bookmark: GameBookmark): List<Disk> = buildList {
-        if (bookmark.hasDisk1) {
-            add(Disk(AppleSlots.D1.id, bookmark.diskName, bookmark.diskUri.takeIf { it.isNotEmpty() },
-                bookmark.diskHash, bookmark.diskPath, bookmark.diskWriteProtected))
-        }
-        bookmark.disk2Uri?.let { uri ->
-            val name = bookmark.disk2Name ?: drives.fileNameOf(uri) ?: "disk2.dsk"
-            add(Disk(AppleSlots.D2.id, name, uri, bookmark.disk2Hash, bookmark.disk2Path, bookmark.disk2WriteProtected))
-        }
-        if (bookmark.hdUri != null || bookmark.hdHash != null) {
-            val name = bookmark.hdName ?: bookmark.hdUri?.let(drives::fileNameOf) ?: "disk.hdv"
-            add(Disk(AppleSlots.HD.id, name, bookmark.hdUri, bookmark.hdHash, bookmark.hdPath))
+    /**
+     * [bookmark]'s disks in the machine's slots. One saved without its name
+     * goes by its file's, else the slot's [MediaSlot.unnamedFile].
+     */
+    fun disks(bookmark: GameBookmark): List<Disk> = drives.slots.mapNotNull { slot ->
+        bookmark.medium(slot.id)?.let { medium ->
+            Disk(medium, medium.name ?: medium.uri?.let(drives::fileNameOf) ?: slot.unnamedFile)
         }
     }
 
@@ -96,7 +90,7 @@ class SaveStateDisks(private val drives: Drives, private val files: SaveFiles) {
                 }
                 val reachableUri = if (userHash != null) disk.uri else null
                 try {
-                    drives.mountCopy(copy, drive, disk.fileName, reachableUri, userHash, disk.folderPath)
+                    drives.mountCopy(copy, drive, disk.fileName, reachableUri, userHash, disk.medium.path)
                 } catch (e: Exception) {
                     return "Could not load the saved disk ${disk.fileName}: ${e.message}"
                 }
@@ -115,13 +109,13 @@ class SaveStateDisks(private val drives: Drives, private val files: SaveFiles) {
             } else {
                 val uri = disk.uri ?: return "Disk file not found: ${disk.fileName}"
                 try {
-                    drives.mount(uri, drive, disk.fileName, disk.folderPath)
+                    drives.mount(uri, drive, disk.fileName, disk.medium.path)
                 } catch (_: Exception) {
                     drives.eject(drive)
                     return "Disk file not found: ${disk.fileName}"
                 }
             }
-            if (disk.writeProtected) drives.setWriteProtected(drive, true)
+            if (disk.medium.writeProtected) drives.setWriteProtected(drive, true)
         }
         return null
     }

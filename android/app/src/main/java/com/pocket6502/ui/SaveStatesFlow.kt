@@ -170,13 +170,14 @@ fun SaveStatesOverlays(
         val names = state.filter
         val all = listOfNotNull(session) + allSaves.orEmpty()
         if (names == null) all else all.filter { b ->
-            b.diskName in names || b.disk2Name in names || b.hdName in names || b.bootDisk in names
+            b.media.any { it.name in names } || b.bootDisk in names
         }
     }
 
     SlideOverlay(visible = state.visible) {
         BookmarksOverlay(
             bookmarks = shown,
+            slots = emulator.slots,
             lastSessionId = session?.id,
             onLaunch = state::launchFromList,
             onExportDisks = state::export,

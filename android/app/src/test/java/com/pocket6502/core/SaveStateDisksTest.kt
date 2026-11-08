@@ -1,5 +1,6 @@
 package com.pocket6502.core
 
+import com.pocket6502.disk.SavedMedium
 import com.pocket6502.disk.GameBookmark
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -22,9 +23,11 @@ class SaveStateDisksTest {
     /** The save's disk copies, by hash. */
     private val snapshots get() = files.copies
 
-    private fun save(d1Hash: String? = "h1", d1Uri: String = "content://games/Karateka.dsk") = GameBookmark(
-        diskUri = d1Uri, diskName = "Karateka.dsk", diskHash = d1Hash
-    )
+    private fun karateka(hash: String? = "h1", uri: String = "content://games/Karateka.dsk") =
+        SavedMedium(D1, "Karateka.dsk", uri, hash, path = null)
+
+    private fun save(d1Hash: String? = "h1", d1Uri: String = "content://games/Karateka.dsk") =
+        GameBookmark(media = listOf(karateka(d1Hash, d1Uri)))
 
     @Test
     fun unchangedFilesNeedNoQuestion() {
@@ -93,7 +96,7 @@ class SaveStateDisksTest {
 
     @Test
     fun unsupportedAndFailedMountsAreReported() {
-        val txt = GameBookmark(diskUri = "content://x/readme.txt", diskName = "readme.txt")
+        val txt = GameBookmark(media = listOf(SavedMedium(D1, "readme.txt", "content://x/readme.txt", hash = null, path = null)))
         assertEquals("Unsupported: readme.txt", disks.mount(txt, false, emptyList(), mutableListOf()))
         snapshots += "h1"
         drives.failMount = true
@@ -102,7 +105,10 @@ class SaveStateDisksTest {
 
     @Test
     fun olderSavesWithoutAStoredNameTakeItFromTheUri() {
-        val b = GameBookmark(diskUri = "", diskName = "", disk2Uri = "content://games/Side%20B/disk2.dsk", hdHash = "hd")
+        val b = GameBookmark(media = listOf(
+            SavedMedium(D2, name = null, uri = "content://games/Side%20B/disk2.dsk", hash = null, path = null),
+            SavedMedium(HD, name = null, uri = null, hash = "hd", path = null)
+        ))
         val found = disks.disks(b)
         assertEquals(listOf(D2 to "disk2.dsk", HD to "disk.hdv"), found.map { it.drive to it.fileName })
     }
@@ -112,10 +118,10 @@ class SaveStateDisksTest {
         userFiles["content://games/Karateka.dsk"] = "h1"
         userFiles["content://games/Side B.dsk"] = "h2"
         snapshots += "h1"
-        val b = save().copy(
-            diskWriteProtected = true,
-            disk2Uri = "content://games/Side B.dsk", disk2Name = "Side B.dsk", disk2WriteProtected = false
-        )
+        val b = GameBookmark(media = listOf(
+            karateka().copy(writeProtected = true),
+            SavedMedium(D2, "Side B.dsk", "content://games/Side B.dsk", hash = null, path = null, writeProtected = false)
+        ))
         assertNull(disks.mount(b, allowRollback = false, confirmedMissing = emptyList(), warnings = mutableListOf()))
         val mounted = drives.log.indexOf("copy 1 Karateka.dsk reach=content://games/Karateka.dsk")
         assertTrue("protected after it's in the drive", mounted >= 0 && mounted < drives.log.indexOf("protect 1 true"))

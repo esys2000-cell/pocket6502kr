@@ -1,5 +1,8 @@
 package com.pocket6502.disk
 
+import com.pocket6502.core.AppleSlots.HD
+import com.pocket6502.core.AppleSlots.D2
+import com.pocket6502.core.AppleSlots.D1
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -20,31 +23,31 @@ class SaveStateDiskExporterTest {
 
     @Test
     fun stateWithoutRecordedPathCannotExport() {
-        val old = GameBookmark(diskUri = "content://x", diskName = "Game.dsk", diskHash = hash1)
+        val old = GameBookmark(media = listOf(SavedMedium(D1.id, "Game.dsk", "content://x", hash1, path = null)))
         assertFalse(SaveStateDiskExporter.canExport(old))
     }
 
     @Test
     fun stateWithoutDiskCopyCannotExport() {
-        val old = GameBookmark(diskUri = "content://x", diskName = "Game.dsk", diskPath = "Game.dsk")
+        val old = GameBookmark(media = listOf(SavedMedium(D1.id, "Game.dsk", "content://x", hash = null, path = "Game.dsk")))
         assertFalse(SaveStateDiskExporter.canExport(old))
     }
 
     @Test
     fun everyDiskNeedsAPathAndCopy() {
-        val partial = GameBookmark(
-            diskUri = "content://x", diskName = "A.dsk", diskHash = hash1, diskPath = "Games/A.dsk",
-            disk2Uri = "content://y", disk2Name = "B.dsk", disk2Hash = hash2
-        )
+        val partial = GameBookmark(media = listOf(
+            SavedMedium(D1.id, "A.dsk", "content://x", hash1, "Games/A.dsk"),
+            SavedMedium(D2.id, "B.dsk", "content://y", hash2, path = null)
+        ))
         assertNull(SaveStateDiskExporter.itemsFor(partial))
     }
 
     @Test
     fun itemsKeepSubfolderAndName() {
-        val bookmark = GameBookmark(
-            diskUri = "content://x", diskName = "A.dsk", diskHash = hash1, diskPath = "Games/Ultima/A.dsk",
-            disk2Uri = "content://y", disk2Name = "B.dsk", disk2Hash = hash2, disk2Path = "B.dsk"
-        )
+        val bookmark = GameBookmark(media = listOf(
+            SavedMedium(D1.id, "A.dsk", "content://x", hash1, "Games/Ultima/A.dsk"),
+            SavedMedium(D2.id, "B.dsk", "content://y", hash2, "B.dsk")
+        ))
         val items = SaveStateDiskExporter.itemsFor(bookmark)!!
         assertTrue(SaveStateDiskExporter.canExport(bookmark))
         assertEquals(listOf("Games", "Ultima"), items[0].folders)
@@ -55,11 +58,10 @@ class SaveStateDiskExporterTest {
 
     @Test
     fun hardDiskOnlyStateExportsJustTheHardDisk() {
-        val bookmark = GameBookmark(
-            diskUri = "", diskName = "",
-            hdUri = "content://h", hdName = "Nox_Archaist.hdv", hdHash = hash1, hdPath = "Games/Nox_Archaist.hdv"
-        )
-        assertFalse(bookmark.hasDisk1)
+        val bookmark = GameBookmark(media = listOf(
+            SavedMedium(HD.id, "Nox_Archaist.hdv", "content://h", hash1, "Games/Nox_Archaist.hdv")
+        ))
+        assertNull(bookmark.medium(D1.id))
         assertEquals("Nox Archaist", bookmark.gameDisplayName)
         val items = SaveStateDiskExporter.itemsFor(bookmark)!!
         assertEquals(1, items.size)
@@ -68,11 +70,10 @@ class SaveStateDiskExporterTest {
 
     @Test
     fun floppyStateStillNamedAfterD1() {
-        val bookmark = GameBookmark(
-            diskUri = "content://x", diskName = "Lode_Runner.dsk", diskHash = hash1,
-            hdName = "Other.hdv", hdHash = hash2
-        )
-        assertTrue(bookmark.hasDisk1)
+        val bookmark = GameBookmark(media = listOf(
+            SavedMedium(D1.id, "Lode_Runner.dsk", "content://x", hash1, path = null),
+            SavedMedium(HD.id, "Other.hdv", uri = null, hash = hash2, path = null)
+        ))
         assertEquals("Lode Runner", bookmark.gameDisplayName)
     }
 
@@ -94,10 +95,10 @@ class SaveStateDiskExporterTest {
         return SaveStateDiskExporter.Item(path, hash)
     }
 
-    private fun twoDiskBookmark(a: SaveStateDiskExporter.Item, b: SaveStateDiskExporter.Item) = GameBookmark(
-        diskUri = "content://x", diskName = a.fileName, diskHash = a.hash, diskPath = a.path,
-        disk2Uri = "content://y", disk2Name = b.fileName, disk2Hash = b.hash, disk2Path = b.path
-    )
+    private fun twoDiskBookmark(a: SaveStateDiskExporter.Item, b: SaveStateDiskExporter.Item) = GameBookmark(media = listOf(
+        SavedMedium(D1.id, a.fileName, "content://x", a.hash, a.path),
+        SavedMedium(D2.id, b.fileName, "content://y", b.hash, b.path)
+    ))
 
     @Test
     fun noFolderChosenIsReported() {

@@ -1,26 +1,27 @@
 package com.pocket6502.disk
 
+import com.pocket6502.core.SlotId
+import org.json.JSONArray
 import org.json.JSONObject
 
-/** A [GameBookmark] as one entry of the stored save list ([GameBookmarkManager]), and back. */
-object BookmarkCodec {
+/**
+ * A save's media as an older version stored it, before [GameBookmark.media]
+ * (the family's own fixed fields, e.g. Apple's `disk*`, `disk2*`, `hd*`).
+ */
+fun interface LegacyMedia {
+    fun read(json: JSONObject): List<SavedMedium>
+}
+
+/**
+ * A [GameBookmark] as one entry of the stored save list ([GameBookmarkManager]),
+ * and back. Saves are written with `media`; one without it is an older save,
+ * read by [legacyMedia].
+ */
+class BookmarkCodec(private val legacyMedia: LegacyMedia) {
     fun encode(b: GameBookmark) = JSONObject().apply {
         put("id", b.id)
         put("name", b.name)
-        put("diskUri", b.diskUri)
-        put("diskName", b.diskName)
-        put("disk2Uri", b.disk2Uri ?: JSONObject.NULL)
-        put("disk2Name", b.disk2Name ?: JSONObject.NULL)
-        put("hdUri", b.hdUri ?: JSONObject.NULL)
-        put("hdName", b.hdName ?: JSONObject.NULL)
-        put("diskHash", b.diskHash ?: JSONObject.NULL)
-        put("disk2Hash", b.disk2Hash ?: JSONObject.NULL)
-        put("hdHash", b.hdHash ?: JSONObject.NULL)
-        put("diskPath", b.diskPath ?: JSONObject.NULL)
-        put("disk2Path", b.disk2Path ?: JSONObject.NULL)
-        put("hdPath", b.hdPath ?: JSONObject.NULL)
-        if (b.diskWriteProtected) put("diskWriteProtected", true)
-        if (b.disk2WriteProtected) put("disk2WriteProtected", true)
+        put("media", JSONArray().apply { b.media.forEach { put(encode(it)) } })
         put("profileId", b.profileId ?: JSONObject.NULL)
         put("inputMode", b.inputMode ?: JSONObject.NULL)
         put("fullReturnMode", b.fullReturnMode ?: JSONObject.NULL)
@@ -40,27 +41,15 @@ object BookmarkCodec {
         b.gameTitle?.let { put("gameTitle", it) }
         b.bootDisk?.let { put("bootDisk", it) }
         b.bootPath?.let { put("bootPath", it) }
-        b.gameDisks?.let { put("gameDisks", org.json.JSONArray(it)) }
+        b.gameDisks?.let { put("gameDisks", JSONArray(it)) }
         b.iigsRom?.let { put("iigsRom", it) }
     }
 
     fun decode(json: JSONObject) = GameBookmark(
         id = json.getString("id"),
         name = json.optString("name", ""),
-        diskUri = json.getString("diskUri"),
-        diskName = json.getString("diskName"),
-        disk2Uri = if (json.has("disk2Uri") && !json.isNull("disk2Uri")) json.getString("disk2Uri") else null,
-        disk2Name = if (json.has("disk2Name") && !json.isNull("disk2Name")) json.getString("disk2Name") else null,
-        hdUri = if (json.has("hdUri") && !json.isNull("hdUri")) json.getString("hdUri") else null,
-        hdName = json.optStringOrNull("hdName"),
-        diskHash = json.optStringOrNull("diskHash"),
-        disk2Hash = json.optStringOrNull("disk2Hash"),
-        hdHash = json.optStringOrNull("hdHash"),
-        diskPath = json.optStringOrNull("diskPath"),
-        disk2Path = json.optStringOrNull("disk2Path"),
-        hdPath = json.optStringOrNull("hdPath"),
-        diskWriteProtected = json.optBoolean("diskWriteProtected", false),
-        disk2WriteProtected = json.optBoolean("disk2WriteProtected", false),
+        media = json.optJSONArray("media")?.let { a -> List(a.length()) { decodeMedium(a.getJSONObject(it)) } }
+            ?: legacyMedia.read(json),
         profileId = if (json.has("profileId") && !json.isNull("profileId")) json.getString("profileId") else null,
         inputMode = if (json.has("inputMode") && !json.isNull("inputMode")) json.getString("inputMode") else null,
         fullReturnMode = json.optStringOrNull("fullReturnMode"),
@@ -84,6 +73,27 @@ object BookmarkCodec {
         iigsRom = json.optStringOrNull("iigsRom")
     )
 
-    private fun JSONObject.optStringOrNull(key: String): String? =
-        if (has(key) && !isNull(key)) getString(key) else null
+    private fun encode(m: SavedMedium) = JSONObject().apply {
+        put("slot", m.slot.number)
+        put("name", m.name ?: JSONObject.NULL)
+        put("uri", m.uri ?: JSONObject.NULL)
+        put("hash", m.hash ?: JSONObject.NULL)
+        put("path", m.path ?: JSONObject.NULL)
+        if (m.writeProtected) put("writeProtected", true)
+    }
+
+    private fun decodeMedium(json: JSONObject) = SavedMedium(
+        slot = SlotId(json.getInt("slot")),
+        name = json.optStringOrNull("name"),
+        uri = json.optStringOrNull("uri"),
+        hash = json.optStringOrNull("hash"),
+        path = json.optStringOrNull("path"),
+        writeProtected = json.optBoolean("writeProtected", false)
+    )
+
+    companion object {
+        /** [key]'s string; null when it's missing or JSON null. For [LegacyMedia] readers too. */
+        fun JSONObject.optStringOrNull(key: String): String? =
+            if (has(key) && !isNull(key)) getString(key) else null
+    }
 }

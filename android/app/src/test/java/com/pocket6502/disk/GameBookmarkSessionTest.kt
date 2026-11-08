@@ -1,12 +1,13 @@
 package com.pocket6502.disk
 
+import com.pocket6502.core.AppleSlots.D1
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GameBookmarkSessionTest {
     private fun bookmark(id: String, hidden: Boolean = false) =
-        GameBookmark(id = id, diskUri = "", diskName = "$id.dsk", hidden = hidden)
+        GameBookmark(id = id, media = listOf(SavedMedium(D1.id, "$id.dsk", uri = null, hash = null, path = null)), hidden = hidden)
 
     @Test
     fun theNewSessionReplacesTheOldOneAndKeepsSaveStates() {

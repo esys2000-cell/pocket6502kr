@@ -2,6 +2,7 @@ package com.pocket6502.disk
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.pocket6502.core.SlotId
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -11,36 +12,8 @@ import org.json.JSONObject
 data class GameBookmark(
     val id: String = java.util.UUID.randomUUID().toString(),
     val name: String = "",
-    val diskUri: String,
-    val diskName: String,
-    val disk2Uri: String? = null,
-    val disk2Name: String? = null,
-    val hdUri: String? = null,
-    val hdName: String? = null,
-    /**
-     * SHA-256 of each disk as it was when the bookmark was made. The bytes are
-     * kept in the bookmark manager's snapshot store under this hash. Null for
-     * bookmarks made before disk snapshots existed.
-     */
-    val diskHash: String? = null,
-    val disk2Hash: String? = null,
-    val hdHash: String? = null,
-    /**
-     * Where each disk sits in the user's disk folder, e.g.
-     * "Games/Lode Runner.dsk" ("/"-separated, relative to the folder). Used to
-     * export the bookmark's disks back to the same place. Null for bookmarks
-     * made before this was recorded, or disks not loaded from the folder.
-     */
-    val diskPath: String? = null,
-    val disk2Path: String? = null,
-    val hdPath: String? = null,
-    /**
-     * WRITE PROTECT on D1 / D2 when the state was saved. AppleWin's own save
-     * state records it but ignores it on load, so it's kept here. False for
-     * saves made before this was recorded.
-     */
-    val diskWriteProtected: Boolean = false,
-    val disk2WriteProtected: Boolean = false,
+    /** What each slot held, in the machine's slot order; a slot that was empty isn't in it. */
+    val media: List<SavedMedium> = emptyList(),
     val profileId: String? = null,
     val inputMode: String? = null,
     /**
@@ -95,38 +68,25 @@ data class GameBookmark(
     val thumbnailPath: String?
         get() = saveStatePath?.replaceAfterLast('.', "jpg")
 
-    /** False for saves of hard-disk-only games, which have nothing in D1. */
-    val hasDisk1: Boolean
-        get() = diskName.isNotEmpty() || diskUri.isNotEmpty() || diskHash != null
-
-    val diskDisplayName: String
-        get() = diskName.substringBeforeLast('.').replace('_', ' ')
-
-    val disk2DisplayName: String?
-        get() = disk2Name?.substringBeforeLast('.')?.replace('_', ' ')
-
-    val hdDisplayName: String?
-        get() = hdName?.substringBeforeLast('.')?.replace('_', ' ')
+    /** What [slot] held; null when it was empty. */
+    fun medium(slot: SlotId): SavedMedium? = media.firstOrNull { it.slot == slot }
 
     /**
      * The game's name for lists: the game that was running; for older saves,
-     * the D1 disk, else D2, else the hard disk.
+     * the first slot's disk.
      */
     val gameDisplayName: String
         get() = gameTitle
             ?: bootDisk?.let(RunningGame::displayName)
-            ?: when {
-                hasDisk1 -> diskDisplayName
-                disk2DisplayName != null -> disk2DisplayName!!
-                else -> hdDisplayName ?: "Hard disk"
-            }
+            ?: media.firstNotNullOfOrNull { it.displayName }
+            ?: "Untitled"
 
     /** True when the save was made with no disk in any drive. */
     val noDisksInDrives: Boolean
-        get() = !hasDisk1 && disk2Name == null && hdName == null
+        get() = media.isEmpty()
 }
 
-class GameBookmarkManager(private val context: Context) {
+class GameBookmarkManager(private val context: Context, private val codec: BookmarkCodec) {
 
     private val prefs: SharedPreferences =
         context.getSharedPreferences("game_bookmarks", Context.MODE_PRIVATE)
@@ -200,7 +160,7 @@ class GameBookmarkManager(private val context: Context) {
         // Never prune against an unreadable list: that would delete every snapshot.
         val stored = loadStored() ?: return@synchronized
         val referenced = stored.bookmarks
-            .flatMap { listOfNotNull(it.diskHash, it.disk2Hash, it.hdHash) }
+            .flatMap { bookmark -> bookmark.media.mapNotNull { it.hash } }
             .toMutableSet()
         // Entries we couldn't read, and lists set aside as unreadable, may
         // still be recovered: keep every snapshot they mention.
@@ -305,7 +265,7 @@ class GameBookmarkManager(private val context: Context) {
         val unreadable = mutableListOf<Any>()
         for (i in 0 until array.length()) {
             val raw = array.opt(i) ?: continue
-            val decoded = (raw as? JSONObject)?.let { runCatching { BookmarkCodec.decode(it) }.getOrNull() }
+            val decoded = (raw as? JSONObject)?.let { runCatching { codec.decode(it) }.getOrNull() }
             if (decoded != null) bookmarks += decoded else unreadable += raw
         }
         return Stored(bookmarks.sortedByDescending { it.lastPlayed }, unreadable)
@@ -383,7 +343,7 @@ class GameBookmarkManager(private val context: Context) {
 
     private fun encodeList(bookmarks: List<GameBookmark>, unreadable: List<Any>): String {
         val array = JSONArray()
-        bookmarks.forEach { array.put(BookmarkCodec.encode(it)) }
+        bookmarks.forEach { array.put(codec.encode(it)) }
         unreadable.forEach { array.put(it) }
         return array.toString()
     }

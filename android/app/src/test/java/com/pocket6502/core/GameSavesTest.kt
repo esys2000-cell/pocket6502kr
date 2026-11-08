@@ -1,5 +1,6 @@
 package com.pocket6502.core
 
+import com.pocket6502.disk.SavedMedium
 import com.pocket6502.disk.GameBookmark
 import com.pocket6502.disk.RunningGame
 import kotlinx.coroutines.Dispatchers
@@ -65,8 +66,9 @@ class GameSavesTest {
     }
 
     private fun saveState(model: AppleModel = AppleModel.IIGS) = GameBookmark(
-        id = "b1", diskUri = rig.userFile("Gate.2mg").also { drives.userHashes[it] = "hash-Gate.2mg" }, diskName = "Gate.2mg",
-        diskHash = "hash-Gate.2mg",
+        id = "b1",
+        media = listOf(SavedMedium(D1, "Gate.2mg", rig.userFile("Gate.2mg").also { drives.userHashes[it] = "hash-Gate.2mg" },
+            hash = "hash-Gate.2mg", path = null)),
         appleModelId = model.nativeId, speedPercent = 200, videoModeIndex = 2,
         saveStatePath = File(tmp.root, "b1.state").path, bootDisk = "Gate.2mg"
     )
@@ -83,8 +85,8 @@ class GameSavesTest {
         assertTrue(result.message, result is GameSaves.BookmarkResult.Created)
         assertEquals(listOf("flush", "saveState"), engine.calls)
         val saved = list.saved.single()
-        assertEquals("Karateka.dsk", saved.diskName)
-        assertEquals("hash-Karateka.dsk", saved.diskHash)
+        assertEquals("Karateka.dsk", saved.medium(D1)?.name)
+        assertEquals("hash-Karateka.dsk", saved.medium(D1)?.hash)
         assertFalse(saved.hidden)
         assertNull("an Apple II save has no IIgs ROM", saved.iigsRom)
     }

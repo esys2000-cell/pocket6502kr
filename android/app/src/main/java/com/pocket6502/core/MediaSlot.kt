@@ -26,5 +26,7 @@ data class MediaSlot(
      * Its working copy's name begins with this ("_d1" → `_d1_cache.dsk`).
      * Copies already on the phone have it, so it never changes.
      */
-    val filePrefix: String
+    val filePrefix: String,
+    /** The name a disk in it goes by when nothing recorded one (saves from before names were kept). */
+    val unnamedFile: String
 )

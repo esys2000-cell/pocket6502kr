@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pocket6502.core.AppleModel
+import com.pocket6502.core.MediaSlot
 import com.pocket6502.disk.GameBookmark
 import com.pocket6502.ui.theme.Pocket6502Colors
 import com.pocket6502.ui.theme.Pocket6502FontFamily
@@ -43,6 +44,8 @@ import java.util.Locale
 @Composable
 fun ContinuePanel(
     session: GameBookmark,
+    /** The machine's slots, for the drive lines' labels. */
+    slots: List<MediaSlot>,
     onContinue: () -> Unit,
     onHide: () -> Unit,
     modifier: Modifier = Modifier
@@ -96,7 +99,7 @@ fun ContinuePanel(
                     fontSize = 10.sp,
                     maxLines = 1
                 )
-                DriveNotes(session)
+                DriveNotes(session, slots)
             }
             Spacer(Modifier.width(6.dp))
             Text(
@@ -119,20 +122,22 @@ fun ContinuePanel(
  * memory), says so. Long names scroll, like the game name above.
  */
 @Composable
-fun DriveNotes(bookmark: GameBookmark) {
+fun DriveNotes(bookmark: GameBookmark, slots: List<MediaSlot>) {
     if (bookmark.bootDisk != null && bookmark.noDisksInDrives) {
         // Wraps rather than cutting: next to the picture the column is narrow.
         Text("No disks in the drives", color = Pocket6502Colors.PhosphorDim,
             fontFamily = Pocket6502FontFamily, fontSize = 11.sp, maxLines = 2)
         return
     }
-    val drives = listOfNotNull(
-        bookmark.diskName.takeIf { it.isNotEmpty() }?.let { "D1" to it },
-        bookmark.disk2Name?.let { "D2" to it },
-        bookmark.hdName?.let { "HD" to it }
-    )
-    for (drive in drives) {
-        DriveLine(drive.first, drive.second, color = Pocket6502Colors.Phosphor, fontSize = 11.sp)
+    SavedDriveLines(bookmark, slots, fontSize = 11.sp)
+}
+
+/** Each of [slots] that [bookmark] has a disk in, in their order: "D1: lode_runner.dsk". */
+@Composable
+fun SavedDriveLines(bookmark: GameBookmark, slots: List<MediaSlot>, fontSize: TextUnit) {
+    for (slot in slots) {
+        val name = bookmark.medium(slot.id)?.name ?: continue
+        DriveLine(slot.label, name, color = Pocket6502Colors.Phosphor, fontSize = fontSize)
     }
 }
 

@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import com.pocket6502.hints.HintTarget
 import com.pocket6502.hints.hintTarget
 import com.pocket6502.core.FindState
+import com.pocket6502.core.MediaSlot
 import com.pocket6502.disk.GameBookmark
 import com.pocket6502.ui.components.FindBar
 import com.pocket6502.disk.SaveStatePicks
@@ -55,6 +56,8 @@ import com.pocket6502.ui.theme.phosphorClickable
 @Composable
 fun BookmarksOverlay(
     bookmarks: List<GameBookmark>,
+    /** The machine's slots, for the drive lines' labels. */
+    slots: List<MediaSlot>,
     onLaunch: (GameBookmark) -> Unit,
     onExportDisks: (GameBookmark) -> Unit,
     onDelete: (GameBookmark) -> Unit,
@@ -72,7 +75,7 @@ fun BookmarksOverlay(
     // hidden is ever deleted.
     var find by remember { mutableStateOf(FindState()) }
     val shown = remember(bookmarks, find) {
-        bookmarks.filter { find.matches(SaveStatePicks.gameOf(it), it.diskName, it.disk2Name, it.hdName) }
+        bookmarks.filter { find.matches(listOf(SaveStatePicks.gameOf(it)) + it.media.map { m -> m.name }) }
     }
     val selectedBookmark = shown.firstOrNull { it.id == selectedId }
     // SELECT: tick several (by hand or with a PICK… rule), then delete them together.
@@ -237,15 +240,7 @@ fun BookmarksOverlay(
                                             )
                                         }
                                     }
-                                    if (bookmark.hasDisk1) {
-                                        DriveLine("D1", bookmark.diskName, Pocket6502Colors.Phosphor, 9.sp)
-                                    }
-                                    bookmark.disk2Name?.let { d2 ->
-                                        DriveLine("D2", d2, Pocket6502Colors.Phosphor, 9.sp)
-                                    }
-                                    bookmark.hdName?.let { hd ->
-                                        DriveLine("HD", hd, Pocket6502Colors.Phosphor, 9.sp)
-                                    }
+                                    SavedDriveLines(bookmark, slots, fontSize = 9.sp)
                                 }
                             }
                         }
