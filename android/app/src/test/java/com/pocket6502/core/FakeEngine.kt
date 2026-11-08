@@ -2,7 +2,7 @@ package com.pocket6502.core
 
 import android.graphics.Bitmap
 import com.pocket6502.roms.RomChoice
-import com.pocket6502.words.ScreenArea
+import com.pocket6502.words.TextGrid
 
 /**
  * A pretend engine for MachineController tests: records the lifecycle calls
@@ -79,12 +79,10 @@ open class FakeEngine(resetStartsMedia: Boolean = true) : Engine {
     override fun flushMedia(): Int = 0.also { record("flush") }
 
     override fun copyFrame(bitmap: Bitmap, force: Boolean): Int = 0
-    /** What the screen shows: a native screen grab ([width, height, pixels…]) and the text screen's codes. */
+    /** What the screen shows: a native screen grab ([width, height, pixels…]) and the text on it. */
     var frame: IntArray? = null
-    var textScreen: IntArray? = null
+    var textScreen: TextGrid? = null
     override fun snapshotFrame(): IntArray? = frame
-    /** Where the fake engine shows the Apple's screen in its picture. */
-    var screenArea: ScreenArea = ScreenArea.WHOLE
 
     // Input: nothing recorded but CAPS LOCK (see FakeInputEngine).
     open fun keyDown(pressToken: Long, code: Int) = Unit
@@ -118,10 +116,7 @@ open class FakeEngine(resetStartsMedia: Boolean = true) : Engine {
             override fun cancel() { pasteCancelled = true }
             override fun remaining(): Int = pasteRemaining
         },
-        textScreen = object : TextScreenPort {
-            override fun read(): IntArray? = textScreen
-            override val area: ScreenArea get() = screenArea
-        },
+        textScreen = TextScreenPort { textScreen },
         mediaActivity = MediaActivity { null },
         writeProtect = WriteProtect { slot, on -> writeProtectResult.also { record("protect ${slot.number} $on") } },
         border = BorderPort(::showBorder),

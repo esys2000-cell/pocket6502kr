@@ -376,7 +376,7 @@ object KegsBridge : Engine {
     private const val TEXT_INSET = 40
     private const val TEXT_WIDTH = 560
 
-    /** The text screen's [TextScreenPort.area] with the border shown or hidden. */
+    /** Where the text screen ([TextScreenPort]) is in the frame, with the border shown or hidden. */
     fun screenAreaFor(showBorder: Boolean): ScreenArea {
         val frame = frameSize(showBorder)
         val left = TEXT_INSET + if (showBorder) BORDER_LEFT else 0
@@ -412,10 +412,7 @@ object KegsBridge : Engine {
             override fun remaining(): Int = KegsNative.nativeGetPasteRemaining()
         },
         // WORDS: the 40/80-column text screen, as AppleWin gives it; flags 0 under graphics or super hi-res.
-        textScreen = object : TextScreenPort {
-            override fun read(): IntArray? = KegsNative.nativeReadTextScreen()
-            override val area: ScreenArea get() = screenAreaFor(showBorder)
-        },
+        textScreen = TextScreenPort { AppleTextScreen.decode(KegsNative.nativeReadTextScreen(), screenAreaFor(showBorder)) },
         mediaActivity = MediaActivity(::diskActivity),
         writeProtect = WriteProtect(::setWriteProtect),
         border = BorderPort(::setShowBorder),

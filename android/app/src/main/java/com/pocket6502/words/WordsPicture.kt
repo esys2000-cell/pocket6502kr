@@ -13,12 +13,12 @@ import kotlinx.coroutines.launch
 
 /**
  * INPUT → WORDS over the picture: tap a word in the game's text to put it in the line
- * (text screen only, see [AppleTextScreen.wordAt]), and the word wheel when open.
+ * (text screen only, see [TextGrid.wordAt]), and the word wheel when open.
  */
 @Composable
 fun WordsPicture(
     words: WordsInput,
-    readScreen: suspend () -> AppleTextScreen?,
+    readScreen: suspend () -> TextGrid?,
     onHaptic: () -> Unit
 ) {
     val read by rememberUpdatedState(readScreen)

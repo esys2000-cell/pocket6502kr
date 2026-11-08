@@ -5,7 +5,7 @@ import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
-import com.pocket6502.input.AppleKeyboardFamily
+import com.pocket6502.input.KeyboardLayout
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
@@ -13,16 +13,16 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** How often the Apple's screen is read for words to suggest. */
+/** How often the machine's screen is read for words to suggest. */
 private const val READ_SCREEN_EVERY_MS = 1000L
 
 /**
  * What [words] draws on, kept up:
- * - the word lists chosen for the machine's keyboard [family] ([lists]);
+ * - the word lists chosen for the machine's [keyboard] ([lists]), and its longest line;
  * - while INPUT → WORDS is [active]: your saved words on first use, then each list that's
  *   on and not loaded yet (built off the main thread); your words saved again each time
  *   they change (a command sent, a word flicked away);
- * - while the machine is [running], the words on the Apple's screen, once a second;
+ * - while the machine is [running], the words on its screen, once a second;
  * - whether it's running and the picture is free for WORDS ([WordsInput.useMachine]).
  * Leaving WORDS clears the line.
  */
@@ -30,15 +30,16 @@ private const val READ_SCREEN_EVERY_MS = 1000L
 fun WordsSession(
     words: WordsInput,
     lists: WordListSettings,
-    family: AppleKeyboardFamily,
+    keyboard: KeyboardLayout,
     active: Boolean,
     running: Boolean,
     pictureFree: Boolean,
     store: UserWordsStore,
     assets: AssetManager,
-    readScreen: suspend () -> AppleTextScreen?
+    readScreen: suspend () -> TextGrid?
 ) {
-    LaunchedEffect(lists, family) { lists.showFamily(family) }
+    LaunchedEffect(lists, keyboard) { lists.showKeyboard(keyboard) }
+    LaunchedEffect(words, keyboard) { words.useLineLength(keyboard.paste.maxLineLength) }
     LaunchedEffect(words, running, pictureFree) { words.useMachine(running, pictureFree) }
     LaunchedEffect(words, active) {
         if (!active) {

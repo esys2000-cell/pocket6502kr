@@ -1,12 +1,13 @@
 package com.pocket6502.core
 
-import com.pocket6502.words.ScreenArea
+import com.pocket6502.words.TextGrid
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -52,17 +53,11 @@ class MachineScreenTest {
     }
 
     @Test
-    fun theTextScreenKnowsWhereTheEngineShowsIt() = runBlocking {
+    fun theTextScreenIsTheEnginesWhileItRuns() = runBlocking {
+        val text = TextGrid(columns = 40, screenRows = 24, firstRow = 0, rows = listOf("LAMP"))
+        rig.engine.textScreen = text
+        assertNull("nothing running", screen.readText())
         running()
-        val raw = IntArray(2 + 24 * 40) { 0xA0 }
-        raw[0] = 1
-        raw[1] = 40
-        "LAMP".forEachIndexed { x, c -> raw[2 + x] = c.code or 0x80 }
-        rig.engine.textScreen = raw
-        // The fake's engine shows the screen in the right half of its picture.
-        rig.engine.screenArea = ScreenArea(0.5f, 0f, 1f, 1f)
-        val text = screen.readText()!!
-        assertNull("left half is border", text.wordAt(0.01f, 0.01f))
-        assertEquals("lamp", text.wordAt(0.51f, 0.01f))
+        assertSame(text, screen.readText())
     }
 }

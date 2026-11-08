@@ -14,7 +14,6 @@ import com.pocket6502.core.StartSettings
 import com.pocket6502.core.StartResult
 import com.pocket6502.input.AppleText
 import com.pocket6502.input.PasteText
-import com.pocket6502.words.AppleTextScreen
 import kotlinx.coroutines.ExecutorCoroutineDispatcher
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.runBlocking
@@ -84,11 +83,10 @@ class CheckMachine : AutoCloseable {
         waitForScreen("${model.label}'s BASIC prompt", BOOT_MS, PromptDisk::atPrompt)
     }
 
-    /** The text screen's 24 lines, or null when there's no text to read (graphics, nothing running). */
+    /** The text screen's lines, or null when there's no text to read (graphics, nothing running). */
     fun screen(): List<String>? {
-        val port = capabilities.textScreen ?: return null
-        val text = AppleTextScreen.from(port.read(), port.area) ?: return null
-        return (0 until AppleTextScreen.ROWS).map(text::line)
+        val text = capabilities.textScreen?.read() ?: return null
+        return (0 until text.screenRows).map(text::line)
     }
 
     /** Waits up to [timeoutMs] for the text screen to satisfy [ready]; fails with what's on it if not. */

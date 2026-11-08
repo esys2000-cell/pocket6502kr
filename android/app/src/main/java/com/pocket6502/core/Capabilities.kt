@@ -1,6 +1,6 @@
 package com.pocket6502.core
 
-import com.pocket6502.words.ScreenArea
+import com.pocket6502.words.TextGrid
 
 /**
  * What an engine can do besides [Engine]'s core. Each is null when the
@@ -70,11 +70,9 @@ interface PastePort {
 }
 
 /** WORDS: the text on the screen. */
-interface TextScreenPort {
-    /** [flags, columns, rows × columns screen bytes] ([com.pocket6502.words.AppleTextScreen]), or null. */
-    fun read(): IntArray?
-    /** Where the text screen sits in this engine's frame (WORDS maps taps with it). */
-    val area: ScreenArea
+fun interface TextScreenPort {
+    /** The text on screen now, placed where it sits in this engine's frame; null when there's none (graphics). */
+    fun read(): TextGrid?
 }
 
 /** The drive pill's lights. */

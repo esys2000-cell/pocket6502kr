@@ -80,10 +80,7 @@ object AppleWinBridge : Engine {
             override fun cancel() = nativeCancelPaste()
             override fun remaining(): Int = nativeGetPasteRemaining()
         },
-        textScreen = object : TextScreenPort {
-            override fun read(): IntArray? = nativeReadTextScreen()
-            override val area: ScreenArea get() = ScreenArea.WHOLE
-        },
+        textScreen = TextScreenPort { AppleTextScreen.decode(nativeReadTextScreen(), ScreenArea.WHOLE) },
         mediaActivity = MediaActivity(::nativeGetDiskActivity),
         writeProtect = WriteProtect { slot, on -> nativeSetWriteProtect(slot.number, on) },
         videoModes = VideoModePort(::nativeSetVideoMode),

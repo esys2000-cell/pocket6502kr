@@ -350,16 +350,31 @@ class WordsInputTest {
     }
 
     @Test
-    fun theLineStopsAtTheLongestTheAppleTakes() {
+    fun theLineStopsAtTheLongestTheMachineTakes() {
         val words = words()
+        words.useLineLength(APPLE_LINE)
         repeat(21) { words.pick("toothpaste") }   // 230 characters
         words.type("x".repeat(20))                 // " xxx…": only 8 more fit
-        assertEquals(WordsInput.MAX_LENGTH, words.length)
+        assertEquals(APPLE_LINE, words.length)
         val full = words.line
         words.type("x")
         assertEquals("full: a press changes nothing", full, words.line)
         words.delete()
-        assertEquals("deleting still works", WordsInput.MAX_LENGTH - 1, words.length)
-        assertEquals(WordsInput.MAX_LENGTH - 1, words.send()!!.length)
+        assertEquals("deleting still works", APPLE_LINE - 1, words.length)
+        assertEquals(APPLE_LINE - 1, words.send()!!.length)
+    }
+
+    @Test
+    fun aShorterLineLengthShortensTheLine() {
+        val words = words()
+        words.useLineLength(SHORT_LINE)
+        words.type("x".repeat(SHORT_LINE + 5))
+        assertEquals(SHORT_LINE, words.length)
+    }
+
+    private companion object {
+        /** The Apple's line input (Applesoft, the Monitor): its keyboard's longest line. */
+        const val APPLE_LINE = 239
+        const val SHORT_LINE = 80
     }
 }

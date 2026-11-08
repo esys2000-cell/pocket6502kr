@@ -3,11 +3,11 @@ package com.pocket6502.core
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import com.pocket6502.words.AppleTextScreen
+import com.pocket6502.words.TextGrid
 import java.io.File
 
 /**
- * What's on the Apple's screen now: as a picture (SET AS PICTURE) and as
+ * What's on the machine's screen now: as a picture (SET AS PICTURE) and as
  * text (WORDS). Read on the control thread; null or false with nothing running.
  */
 class MachineScreen(
@@ -32,10 +32,7 @@ class MachineScreen(
         }
     }
 
-    /** The Apple's text screen now, or null (nothing running, or graphics only). */
-    suspend fun readText(): AppleTextScreen? =
-        machine.onControl {
-            val text = capabilities.textScreen
-            if (machine.alive && text != null) text.read()?.let { AppleTextScreen.from(it, text.area) } else null
-        }
+    /** The machine's text screen now, or null (nothing running, or graphics only). */
+    suspend fun readText(): TextGrid? =
+        machine.onControl { if (machine.alive) capabilities.textScreen?.read() else null }
 }

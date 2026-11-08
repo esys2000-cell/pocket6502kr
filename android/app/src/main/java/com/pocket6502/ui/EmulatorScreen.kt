@@ -116,7 +116,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     WordsSession(
         words = words,
         lists = wordLists,
-        family = keyboardFamily,
+        keyboard = keyboardFamily,
         active = play.mode == InputMode.WORDS,
         running = emuState.emuRunning,
         // Not over the paste bar's cancel button.

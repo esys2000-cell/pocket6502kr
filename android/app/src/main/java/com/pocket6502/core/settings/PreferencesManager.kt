@@ -17,6 +17,7 @@ import com.pocket6502.core.ShaderCatalog
 import com.pocket6502.core.VideoMode
 import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.input.FullKeyboardOpacity
+import com.pocket6502.input.KeyboardLayout
 import com.pocket6502.input.TouchHaptics
 import com.pocket6502.words.WordListChoice
 import com.pocket6502.words.WordListsStore
@@ -110,7 +111,8 @@ class PreferencesManager(context: Context) : MachineSettingsStore, WordListsStor
         // rom_library
         const val ROM_FOLDER = "rom_folder_uri"
 
-        fun family(prefix: String, family: AppleKeyboardFamily) = prefix + family.name.lowercase()
+        /** [prefix] and the keyboard's id in lower case: "words_lists_apple_iie". */
+        fun family(prefix: String, keyboard: KeyboardLayout) = prefix + keyboard.id.lowercase()
     }
 
     private val inputPrefs = context.getSharedPreferences(Files.INPUT, Context.MODE_PRIVATE)
@@ -227,11 +229,11 @@ class PreferencesManager(context: Context) : MachineSettingsStore, WordListsStor
         inputPrefs.save { if (profileId == null) remove(key) else putString(key, profileId) }
     }
 
-    override fun wordLists(family: AppleKeyboardFamily): WordListChoice? =
-        inputPrefs.getString(Keys.family(Keys.WORD_LISTS_PREFIX, family), null)?.let(WordListChoice::parse)
+    override fun wordLists(keyboard: KeyboardLayout): WordListChoice? =
+        inputPrefs.getString(Keys.family(Keys.WORD_LISTS_PREFIX, keyboard), null)?.let(WordListChoice::parse)
 
-    override fun setWordLists(family: AppleKeyboardFamily, choice: WordListChoice) =
-        inputPrefs.save { putString(Keys.family(Keys.WORD_LISTS_PREFIX, family), choice.serialize()) }
+    override fun setWordLists(keyboard: KeyboardLayout, choice: WordListChoice) =
+        inputPrefs.save { putString(Keys.family(Keys.WORD_LISTS_PREFIX, keyboard), choice.serialize()) }
 
     // --- Haptics (touch controls) ---
 

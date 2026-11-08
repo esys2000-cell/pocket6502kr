@@ -8,7 +8,7 @@ import com.pocket6502.input.strips.StripLayer
 
 /**
  * INPUT → WORDS, the state of one screen: the line being built and what it predicts, the
- * words it draws on (the word lists that are on, the Apple's screen, yours), and what the
+ * words it draws on (the word lists that are on, the machine's screen, yours), and what the
  * keys and the wheel show. The strips, the bar, the wheel and taps on the picture all act
  * through it; loading, saving and reading the screen are [WordsSession]'s, choosing the
  * lists [WordListSettings]'.
@@ -25,11 +25,11 @@ class WordsInput {
     /** Lists that are on but not loaded yet ([WordsSession] loads them). */
     val missingLists: Set<BuiltInWordList> by derivedStateOf { lists.on - loaded.keys }
 
-    /** Words on the Apple's screen now and lately, newest first ([seeScreen]). */
+    /** Words on the machine's screen now and lately, newest first ([seeScreen]). */
     var screenWords by mutableStateOf<List<String>>(emptyList())
         private set
 
-    /** The Apple's text screen had words when last read (there are words to tap on it). */
+    /** The machine's text screen had words when last read (there are words to tap on it). */
     var screenHasWords by mutableStateOf(false)
         private set
 
@@ -103,7 +103,16 @@ class WordsInput {
 
     fun useUserWords(saved: UserWords) { userWords = saved }
 
-    /** The words on the Apple's screen now; kept for the next [RECENT] words seen. */
+    /**
+     * The longest line: the machine's own line input takes no more (its keyboard's
+     * [com.pocket6502.input.PasteEncoder.maxLineLength]). Games with their own input
+     * may stop sooner; they ignore the rest. No limit until [WordsSession] says.
+     */
+    private var maxLength = Int.MAX_VALUE
+
+    fun useLineLength(max: Int) { maxLength = max }
+
+    /** The words on the machine's screen now; kept for the next [RECENT] words seen. */
     fun seeScreen(words: List<String>) {
         screenHasWords = words.isNotEmpty()
         if (words.isEmpty()) return
@@ -122,7 +131,7 @@ class WordsInput {
         layer = layer.next
     }
 
-    /** A word tapped in the bar, on the wheel or on the Apple's screen. */
+    /** A word tapped in the bar, on the wheel or on the machine's screen. */
     fun pick(word: String) = change(line.pick(word))
 
     /** SPACE: the word as typed goes in. */
@@ -182,13 +191,13 @@ class WordsInput {
         layer = StripLayer.LETTERS
     }
 
-    /** The line's length as the Apple would get it now (the bar shows it). */
+    /** The line's length as the machine would get it now (the bar shows it). */
     val length: Int get() = line.command.length
 
     /**
      * Every edit of the line comes here.
      * - Nothing edits it while loading or the machine isn't running.
-     * - Nothing can make it longer than [MAX_LENGTH] (shortening always works).
+     * - Nothing can make it longer than [maxLength] (shortening always works).
      * - The wheel helps with one word: it closes when a word goes in, the line empties,
      *   or no word starts with what's typed.
      */
@@ -197,7 +206,7 @@ class WordsInput {
         val before = line
         val lengthBefore = length
         line = next
-        if (length > MAX_LENGTH && length > lengthBefore) {
+        if (length > maxLength && length > lengthBefore) {
             line = before
             return
         }
@@ -207,12 +216,6 @@ class WordsInput {
     companion object {
         const val BAR_SIZE = 3
         const val WHEEL_SIZE = 8
-        /**
-         * The longest line: the Apple's own line input (Applesoft, the Monitor) takes no
-         * more ([com.pocket6502.input.AppleText.MAX_LINE_LENGTH]). Games with their own
-         * input may stop sooner; they ignore the rest.
-         */
-        const val MAX_LENGTH = com.pocket6502.input.AppleText.MAX_LINE_LENGTH
         /** Screen words kept as suggestions: a few screens' worth. */
         const val RECENT = 300
     }

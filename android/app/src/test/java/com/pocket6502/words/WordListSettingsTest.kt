@@ -1,6 +1,7 @@
 package com.pocket6502.words
 
 import com.pocket6502.input.AppleKeyboardFamily
+import com.pocket6502.input.KeyboardLayout
 import com.pocket6502.words.BuiltInWordList.APPLESOFT
 import com.pocket6502.words.BuiltInWordList.DOS33
 import com.pocket6502.words.BuiltInWordList.ENGLISH
@@ -11,9 +12,9 @@ import org.junit.Test
 class WordListSettingsTest {
 
     private class FakeStore : WordListsStore {
-        val kept = HashMap<AppleKeyboardFamily, WordListChoice>()
-        override fun wordLists(family: AppleKeyboardFamily) = kept[family]
-        override fun setWordLists(family: AppleKeyboardFamily, choice: WordListChoice) { kept[family] = choice }
+        val kept = HashMap<KeyboardLayout, WordListChoice>()
+        override fun wordLists(keyboard: KeyboardLayout) = kept[keyboard]
+        override fun setWordLists(keyboard: KeyboardLayout, choice: WordListChoice) { kept[keyboard] = choice }
     }
 
     private val store = FakeStore()
@@ -25,52 +26,52 @@ class WordListSettingsTest {
     private fun lists(vararg on: BuiltInWordList) = WordListChoice(on.toSet())
 
     @Test
-    fun aFamilyWithNothingChosenHasEnglishOnly() {
-        settings.showFamily(ii)
+    fun aKeyboardWithNothingChosenHasEnglishOnly() {
+        settings.showKeyboard(ii)
         assertEquals(WordListChoice.DEFAULT, words.lists)
     }
 
     @Test
-    fun eachFamilyKeepsItsOwnLists() {
+    fun eachKeyboardKeepsItsOwnLists() {
         store.kept[other] = lists(PRODOS)
-        settings.showFamily(ii)
+        settings.showKeyboard(ii)
         settings.toggle(APPLESOFT)
         assertEquals(lists(ENGLISH, APPLESOFT), store.kept[ii])
-        settings.showFamily(other)
+        settings.showKeyboard(other)
         assertEquals(lists(PRODOS), words.lists)
-        settings.showFamily(ii)
+        settings.showKeyboard(ii)
         assertEquals(lists(ENGLISH, APPLESOFT), words.lists)
     }
 
     @Test
     fun englishCanBeSwitchedOffLikeAnyList() {
-        settings.showFamily(ii)
+        settings.showKeyboard(ii)
         settings.toggle(ENGLISH)
         assertEquals(lists(), words.lists)
         assertEquals(lists(), store.kept[ii])
     }
 
     @Test
-    fun nothingIsSwitchedBeforeAFamilyIsShown() {
+    fun nothingIsSwitchedBeforeAKeyboardIsShown() {
         settings.toggle(DOS33)
         assertEquals(WordListChoice.DEFAULT, words.lists)
-        assertEquals(emptyMap<AppleKeyboardFamily, WordListChoice>(), store.kept)
+        assertEquals(emptyMap<KeyboardLayout, WordListChoice>(), store.kept)
     }
 
     @Test
-    fun aSaveStateOfThisFamilyShowsItsListsAtOnce() {
-        settings.showFamily(ii)
+    fun aSaveStateOfThisKeyboardShowsItsListsAtOnce() {
+        settings.showKeyboard(ii)
         settings.restore(lists(DOS33), ii)
         assertEquals(lists(DOS33), words.lists)
         assertEquals(lists(DOS33), store.kept[ii])
     }
 
     @Test
-    fun aSaveStateOfAnotherFamilyShowsItsListsOnceTheMachineChanges() {
-        settings.showFamily(ii)
+    fun aSaveStateOfAnotherKeyboardShowsItsListsOnceTheMachineChanges() {
+        settings.showKeyboard(ii)
         settings.restore(lists(PRODOS), other)
-        assertEquals("not this family's", WordListChoice.DEFAULT, words.lists)
-        settings.showFamily(other)
+        assertEquals("not this keyboard's", WordListChoice.DEFAULT, words.lists)
+        settings.showKeyboard(other)
         assertEquals(lists(PRODOS), words.lists)
     }
 

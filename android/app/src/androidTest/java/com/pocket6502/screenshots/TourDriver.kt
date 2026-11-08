@@ -32,7 +32,6 @@ import com.pocket6502.core.SaveStateDisks
 import com.pocket6502.ui.MainActivity
 import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.input.FullKeyboardOpacity
-import com.pocket6502.words.AppleTextScreen
 import com.pocket6502.words.WordListChoice
 import kotlinx.coroutines.runBlocking
 import java.io.File
@@ -330,13 +329,13 @@ class TourDriver(val shotsDir: File) {
     }
 
     /**
-     * The Apple's text screen, all 24 rows joined by newlines; null while it
+     * The Apple's text screen, all its rows joined by newlines; null while it
      * shows a picture (no text) or nothing is running.
      */
     private fun appleText(): String? {
         val vm = onEmulator { it }
         val screen = runBlocking { vm.screen.readText() } ?: return null
-        return (0 until AppleTextScreen.ROWS).joinToString("\n") { screen.line(it) }
+        return (0 until screen.screenRows).joinToString("\n") { screen.line(it) }
     }
 
     /** Waits until the Apple's text screen shows [text] (any case). */
