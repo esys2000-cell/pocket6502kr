@@ -20,8 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import com.pocket6502.Pocket6502Application
-import com.pocket6502.core.AppleModel
+import com.pocket6502.PocketApplication
 import com.pocket6502.core.EmulatorViewModel
 import com.pocket6502.core.PauseReason
 import com.pocket6502.custominput.CustomProfilesViewModel
@@ -34,8 +33,10 @@ import com.pocket6502.ui.theme.Pocket6502Theme
  * the [EmulatorScreen].
  */
 class MainActivity : ComponentActivity() {
+    private val app get() = application as PocketApplication
     private val customProfilesViewModel: CustomProfilesViewModel by viewModels {
-        CustomProfilesViewModel.factory(applicationContext, AppleModel.CATALOG.keyboards, AppleModel.CATALOG.default.keyboard)
+        val models = app.family.models
+        CustomProfilesViewModel.factory(applicationContext, models.keyboards, models.default.keyboard)
     }
     private val emulatorVm: EmulatorViewModel by viewModels()
     var incomingProfileUri by mutableStateOf<Uri?>(null)
@@ -237,7 +238,7 @@ class MainActivity : ComponentActivity() {
             controller.systemBarsBehavior =
                 WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
-        val config = (application as Pocket6502Application).config
+        val config = app.config
         setContent {
             CompositionLocalProvider(LocalAppConfig provides config) {
                 Pocket6502Theme {

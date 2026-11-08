@@ -9,8 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.pocket6502.Pocket6502Application
-import com.pocket6502.core.AppleLibrary
+import com.pocket6502.PocketApplication
 import com.pocket6502.core.SlotId
 import com.pocket6502.disk.library.FolderEntry
 import com.pocket6502.disk.library.FolderLister
@@ -32,7 +31,8 @@ import kotlinx.coroutines.withContext
 class DiskBrowserViewModel(application: Application) : AndroidViewModel(application) {
 
     private val context get() = getApplication<Application>()
-    private val prefs = (application as Pocket6502Application).preferencesManager
+    private val app = application as PocketApplication
+    private val prefs = app.preferencesManager
 
     /** The disk folder the user picked (SET FOLDER), or null. */
     var folderUri by mutableStateOf(prefs.diskFolderUri); private set
@@ -67,8 +67,8 @@ class DiskBrowserViewModel(application: Application) : AndroidViewModel(applicat
 
     /** The grid's cards for the folder being shown. */
     val library = GameLibrary(
-        application, viewModelScope, AppleLibrary.rules, AppleLibrary.programs,
-        LibraryStore(application, AppleLibrary.snapshots, AppleLibrary.programs)
+        application, viewModelScope, app.family.games, app.family.programs,
+        LibraryStore(application, app.family.librarySnapshots, app.family.programs)
     )
 
     // Listing a folder is a slow cross-process query, so it runs on IO. Only

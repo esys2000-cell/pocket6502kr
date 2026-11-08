@@ -11,7 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.pocket6502.Pocket6502Application
+import com.pocket6502.PocketApplication
 import com.pocket6502.disk.AppDrives
 import com.pocket6502.ui.AppleScreens
 import com.pocket6502.ui.FamilyScreens
@@ -126,18 +126,20 @@ data class SoundCardUi(
 
 class EmulatorViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val app = application as Pocket6502Application
+    private val app = application as PocketApplication
+    /** The machines this app runs, and their parts ([MachineFamily]). */
+    val family: MachineFamily = app.family
     private val prefs = app.preferencesManager
     private val diskSlots = app.diskSlotManager
     private val hapticsStore = AppHapticsStore(prefs)
     private val buzzer: Buzzer = TouchHaptics(application)
-    private val appRoms = AppRoms(application, AppleRoms.catalog, prefs, bundled = app.config.bundledRoms)
+    private val appRoms = AppRoms(application, family.roms, prefs, bundled = app.config.bundledRoms)
 
     /** The models the app runs: SYS → MODEL, and what stored model ids name. */
-    val models: ModelCatalog = AppleModel.CATALOG
+    val models: ModelCatalog = family.models
 
-    /** The native emulator: AppleWin or KEGS, whichever runs the machine started last ([AppleEngines]). */
-    private val engine: Engine = AppleEngines.switch()
+    /** The native emulator: the one that runs the machine started last. */
+    private val engine: Engine = family.createEngine()
 
     /** What the screen is told (see [UiFeedback]). */
     private val ui = UiFeedback(
@@ -273,7 +275,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     val machineSettings = MachineSettingsUi(ui, machine, settings, prefs, AppLog.android(LOG_TAG))
 
     /** SYS → ROMS and the ROM side of every boot (see [RomScreen]). */
-    private val roms = RomScreen(ui, appRoms, appRoms, AppleRoms.catalog, exclusive = { block -> launchMachineOp(block) })
+    private val roms = RomScreen(ui, appRoms, appRoms, family.roms, exclusive = { block -> launchMachineOp(block) })
 
     /** Disks in and out, WRITE PROTECT, write-back (see [DiskOperations]). */
     private val disks = DiskOperations(
@@ -393,7 +395,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     // --- Save states (see [GameSaves]) ---
 
-    private val bookmarkManager = GameBookmarkManager(application, AppleSaves.codec)
+    private val bookmarkManager = GameBookmarkManager(application, family.saves)
 
     /** The save states in ▶ LOAD (null until [refreshSaves] first reads them), newest first. */
     val savedGames: StateFlow<List<GameBookmark>?> get() = bookmarkManager.saves
@@ -420,7 +422,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         capture = SaveStateCapture(drives, saveFiles),
         stateDisks = SaveStateDisks(drives, saveFiles),
         models = models,
-        roms = AppleRoms.catalog,
+        roms = family.roms,
         useModel = machineSettings::useModel,
         sessionSetting = object : SessionSetting {
             override var mode by prefs::sessionOnStart

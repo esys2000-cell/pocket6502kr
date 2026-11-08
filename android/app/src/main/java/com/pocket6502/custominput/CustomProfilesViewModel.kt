@@ -1,7 +1,7 @@
 package com.pocket6502.custominput
 
 import android.content.Context
-import com.pocket6502.Pocket6502Application
+import com.pocket6502.PocketApplication
 import com.pocket6502.core.settings.PreferencesManager
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -777,7 +777,7 @@ class CustomProfilesViewModel(
                     return CustomProfilesViewModel(
                         AndroidCustomProfilesRepository(
                             appContext,
-                            (appContext as Pocket6502Application).preferencesManager,
+                            (appContext as PocketApplication).preferencesManager,
                             keyboards
                         ),
                         keyboards,

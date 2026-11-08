@@ -18,7 +18,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pocket6502.AsimovFeature
-import com.pocket6502.Pocket6502Application
+import com.pocket6502.PocketApplication
 import com.pocket6502.R
 import com.pocket6502.core.EmulatorViewModel
 import com.pocket6502.core.InputMode
@@ -49,7 +49,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     val profiles = customProfilesViewModel
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val prefs = (context.applicationContext as Pocket6502Application).preferencesManager
+    val prefs = (context.applicationContext as PocketApplication).preferencesManager
 
     val emulator: EmulatorViewModel = viewModel()
     val emuState by emulator.state.collectAsState()
