@@ -54,10 +54,14 @@ object AppleWinBridge : Engine {
     override fun setAudioMuted(muted: Boolean) = nativeSetAudioMuted(muted)
     override fun setVolume(percent: Int): Int = nativeSetSpeakerVolume(percent)
 
-    override fun insert(slot: SlotId, path: String): Int =
-        if (slot == AppleSlots.HD.id) nativeInsertHardDisk(path, 1) else nativeInsertDisk(path, slot.number)
-    override fun eject(slot: SlotId): Int =
-        if (slot == AppleSlots.HD.id) nativeEjectHardDisk(1) else nativeEjectDisk(slot.number)
+    override fun insert(slot: SlotId, path: String): Int = when (val drive = AppleWinDrives.of(slot)) {
+        is AppleWinDrives.Floppy -> nativeInsertDisk(path, drive.number)
+        is AppleWinDrives.HardDisk -> nativeInsertHardDisk(path, drive.number)
+    }
+    override fun eject(slot: SlotId): Int = when (val drive = AppleWinDrives.of(slot)) {
+        is AppleWinDrives.Floppy -> nativeEjectDisk(drive.number)
+        is AppleWinDrives.HardDisk -> nativeEjectHardDisk(drive.number)
+    }
     override fun flushMedia(): Int = nativeFlushDisks()
 
     override fun saveState(path: String): SaveStateResult = NativeSaveState.result(nativeSaveState(path), ::nativeGetLastError)
@@ -91,7 +95,9 @@ object AppleWinBridge : Engine {
         textScreen = TextScreenPort { AppleTextScreen.decode(nativeReadTextScreen(), ScreenArea.WHOLE) },
         mediaActivity = MediaActivity { AppleWinDriveLights.of(nativeGetDiskActivity()) },
         writeProtect = WriteProtect { slot, on ->
-            val code = nativeSetWriteProtect(slot.number, on)
+            val drive = AppleWinDrives.of(slot)
+            require(drive is AppleWinDrives.Floppy) { "only a floppy takes WRITE PROTECT, not slot ${slot.number}" }
+            val code = nativeSetWriteProtect(drive.number, on)
             if (code == 0) WriteProtectResult.Set else WriteProtectResult.Failed(code)
         },
         videoModes = VideoModePort(::nativeSetVideoMode),
@@ -166,6 +172,25 @@ object AppleWinBridge : Engine {
     private external fun nativeGetAutoStartResult(): Int
 }
 
+/** Where the app's drives are in AppleWin: Disk II drives 1 and 2 (slot 6), hard disk 1 (slot 7). */
+internal object AppleWinDrives {
+    sealed interface Drive { val number: Int }
+    data class Floppy(override val number: Int) : Drive
+    data class HardDisk(override val number: Int) : Drive
+
+    private val bySlot = mapOf(
+        AppleSlots.D1.id to Floppy(1),
+        AppleSlots.D2.id to Floppy(2),
+        AppleSlots.HD.id to HardDisk(1)
+    )
+
+    /** [slot]'s drive; the shared code only passes the model's slots. */
+    fun of(slot: SlotId): Drive = requireNotNull(bySlot[slot]) { "AppleWin has no drive for slot ${slot.number}" }
+
+    /** The app's slot for Disk II drive [number]; D1 for any other. */
+    fun floppySlot(number: Int): SlotId = bySlot.entries.firstOrNull { it.value == Floppy(number) }?.key ?: AppleSlots.D1.id
+}
+
 /** AppleWin's drive lights (jni_disks.cpp, nativeGetDiskActivity). */
 internal object AppleWinDriveLights {
     /**
@@ -174,14 +199,12 @@ internal object AppleWinDriveLights {
      */
     fun of(raw: IntArray?): DriveActivity? {
         if (raw == null || raw.size < FIELDS) return null
-        val d1 = AppleSlots.D1.id
-        val d2 = AppleSlots.D2.id
         return DriveActivity(
             slots = mapOf(
-                d1 to SlotActivity(status(raw[0]), writeProtected = raw[4] != 0),
-                d2 to SlotActivity(status(raw[1]), writeProtected = raw[5] != 0)
+                AppleWinDrives.floppySlot(1) to SlotActivity(status(raw[0]), writeProtected = raw[4] != 0),
+                AppleWinDrives.floppySlot(2) to SlotActivity(status(raw[1]), writeProtected = raw[5] != 0)
             ),
-            active = if (raw[2] == d2.number) d2 else d1,
+            active = AppleWinDrives.floppySlot(raw[2]),
             track = raw[3]
         )
     }
