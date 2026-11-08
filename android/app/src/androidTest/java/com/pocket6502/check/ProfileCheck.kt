@@ -67,7 +67,6 @@ class ProfileCheck {
     @Test
     fun aSharedProfileOpensAsANewProfile() = app.check {
         makeProfile(MADE)
-        openProfiles()
         profileRow(MADE).click()
         tap("SHARE")
         val shared = waitForSharedFile()
@@ -101,7 +100,7 @@ class ProfileCheck {
         tap("PROFILES")
     }
 
-    /** On the IIe: PROFILES → NEW, named [name], with a B0 button on the left strip, saved. */
+    /** On the IIe: PROFILES → NEW, named [name], with a B0 button on the left strip, saved; back on PROFILES. */
     private fun TourDriver.makeProfile(name: String) {
         forgetCheckProfiles()
         launchOnTouchscreen(AppleModel.IIE_ENHANCED)

@@ -110,6 +110,15 @@ class ToolbarCheck {
     @Test
     fun theViewportPinchesSmallerFitsAndLocks() = app.check {
         startIIe { gameViewportScale = FULL_SCALE }
+        // Back to full size even if the check fails, so the next check's toolbar shows every button.
+        try {
+            pinchAndLock()
+        } finally {
+            prefs.gameViewportScale = FULL_SCALE
+        }
+    }
+
+    private fun TourDriver.pinchAndLock() {
         tap("VIEW")
         tap("VIEWPORT")
         val fit = find(By.text(FIT)) ?: throw TourError("VIEWPORT shows no $FIT (on screen: ${textsOnScreen()})")
@@ -121,7 +130,7 @@ class ToolbarCheck {
         waitUntil("the picture smaller after a second pinch") { prefs.gameViewportScale < PINCHED_SCALE }
         padlock(fit).click()
         waitUntil("$FIT gone with the padlock locked") { !has(FIT, timeoutMs = 0) }
-        tap("VIEW")
+        tapToolbar("VIEW")
         find(By.clickable(true).hasDescendant(By.text("VIEWPORT")).hasDescendant(By.text("LOCKED")))
             ?: throw TourError("VIEWPORT doesn't say LOCKED (on screen: ${textsOnScreen()})")
         tap("MAX VIEWPORT")

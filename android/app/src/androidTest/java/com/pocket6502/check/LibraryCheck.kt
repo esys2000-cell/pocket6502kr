@@ -170,8 +170,8 @@ class LibraryCheck {
         launch()
         ejectAll()
         val before = openProgramsOnDisk()
-        val box = find(By.text(ADD_PLACEHOLDER))?.visibleBounds
-            ?.let { placeholder -> findAllNow(By.clazz(EDIT_TEXT)).firstOrNull { it.visibleBounds.intersect(placeholder) } }
+        // The program names' boxes hold their names; the add box is the empty one (its placeholder isn't its text).
+        val box = findAllNow(By.clazz(EDIT_TEXT)).lastOrNull { it.text.isNullOrEmpty() || it.text == ADD_PLACEHOLDER }
             ?: throw TourError("no \"$ADD_PLACEHOLDER\" box (on screen: ${textsOnScreen()})")
         box.text = CHECK_PROGRAM
         tap("ADD")

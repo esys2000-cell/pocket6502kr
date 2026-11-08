@@ -300,18 +300,26 @@ class TourDriver(val shotsDir: File) {
             .minByOrNull { it.visibleBounds.width() * it.visibleBounds.height() }
             ?: throw TourError("no list with \"$inList\" (on screen: ${textsOnScreen()})")
 
-    /** Scrolls [list] down until [text] shows: it, or null when it never does. */
-    fun scrollTo(text: String, list: UiObject2): UiObject2? = scrollUntil(list) { findText(text, timeoutMs = 0) }
+    /** Scrolls [list] down (or [direction]) until [text] shows: it, or null when it never does. */
+    fun scrollTo(text: String, list: UiObject2, direction: Direction = Direction.DOWN): UiObject2? =
+        scrollUntil(list, direction) { findText(text, timeoutMs = 0) }
+
+    /** A toolbar button, the toolbar dragged sideways to it if the picture's too narrow to show it. */
+    fun tapToolbar(text: String) {
+        scrollTo(text, listHolding("SYS"), Direction.RIGHT)
+            ?: throw TourError("no \"$text\" on the toolbar (on screen: ${textsOnScreen()})")
+        tap(text)
+    }
 
     /** Scrolls [list] down until something matches [selector] (all of it on screen): it, or null when nothing does. */
-    fun scrollTo(selector: BySelector, list: UiObject2): UiObject2? = scrollUntil(list) { findNow(selector) }
+    fun scrollTo(selector: BySelector, list: UiObject2): UiObject2? = scrollUntil(list, Direction.DOWN) { findNow(selector) }
 
-    /** Down to the list's end: where a scroll no longer changes what it shows. */
-    private fun scrollUntil(list: UiObject2, found: () -> UiObject2?): UiObject2? {
+    /** To the list's end in [direction]: where a scroll no longer changes what it shows. */
+    private fun scrollUntil(list: UiObject2, direction: Direction, found: () -> UiObject2?): UiObject2? {
         repeat(MAX_SCROLLS) {
             found()?.let { return it }
             val before = textsIn(list)
-            list.scroll(Direction.DOWN, SCROLL_PERCENT)
+            list.scroll(direction, SCROLL_PERCENT)
             settle(POLL_MS)
             if (textsIn(list) == before) return found()
         }

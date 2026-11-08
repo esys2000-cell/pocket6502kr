@@ -146,8 +146,12 @@ class AppCheck {
         waitForAppleScreen("cleared screen", ANSWER_MS) { lines -> lines.none { it.trim() == "99" } }
         tap("GAME")
         tap("▶ LOAD")
-        val card = find(By.text(Pattern.compile(".*${PromptDisk.FILE_STEM}.*", Pattern.CASE_INSENSITIVE or Pattern.DOTALL)))
-            ?: throw TourError("no save of ${PromptDisk.FILE_STEM} in SAVE STATES (on screen: ${textsOnScreen()})")
+        // The newest save of the disk: not AUTOSAVE SESSION, an earlier check's session of it at the top.
+        val ofTheDisk = By.clickable(true)
+            .hasDescendant(By.text(Pattern.compile(".*${PromptDisk.FILE_STEM}.*", Pattern.CASE_INSENSITIVE or Pattern.DOTALL)))
+        find(ofTheDisk) ?: throw TourError("no save of ${PromptDisk.FILE_STEM} in SAVE STATES (on screen: ${textsOnScreen()})")
+        val card = findAllNow(ofTheDisk).filter { it.findObject(By.text(AUTOSAVE_SESSION)) == null }.minByOrNull { it.visibleBounds.top }
+            ?: throw TourError("only AUTOSAVE SESSION saves ${PromptDisk.FILE_STEM} (on screen: ${textsOnScreen()})")
         card.click()
         settle()
         tap("RESUME")
