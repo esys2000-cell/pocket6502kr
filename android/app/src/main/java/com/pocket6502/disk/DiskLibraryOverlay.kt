@@ -53,18 +53,6 @@ import com.pocket6502.disk.library.FolderEntry
 import com.pocket6502.disk.library.CloseButton
 import com.pocket6502.disk.library.SmallButton
 
-/**
- * The IIgs System disk's row under the drives (IIGS_DESIGN.md section 7):
- * [diskName] (null: none chosen), whether it's [missing], and what tapping
- * the row (choose one) and its eject (forget it) do.
- */
-class SystemDiskRow(
-    val diskName: String?,
-    val missing: Boolean,
-    val onChoose: () -> Unit,
-    val onClear: () -> Unit
-)
-
 @Composable
 fun DiskLibrary(
     diskFolderFiles: List<FolderEntry>,
@@ -88,11 +76,11 @@ fun DiskLibrary(
     onDismiss: () -> Unit,
     /** The game grid (null shows only the file list, as before). */
     gameGrid: (@Composable (Modifier, onShowList: () -> Unit) -> Unit)? = null,
-    /** The IIgs's GS/OS row under the drives; null on other models. */
-    systemDisk: SystemDiskRow? = null,
+    /** The family's rows under the drives (the IIgs's GS/OS row). */
+    familyRows: @Composable () -> Unit = {},
     /**
      * Set when the browser is open to choose a disk for something other than
-     * a drive (the IIgs System disk): what to say in place of the drives,
+     * a drive ([DiskChoice.prompt]): what to say in place of the drives,
      * with CANCEL ([onCancelChoosing]).
      */
     choosingFor: String? = null,
@@ -221,17 +209,7 @@ fun DiskLibrary(
                                 hintPadlock = drive.slot == padlockHint
                             ) { onEjectDrive(id) }
                         }
-                        systemDisk?.let { row ->
-                            Spacer(modifier = Modifier.height(8.dp))
-                            DriveStatusRow(
-                                label = "GS/OS",
-                                diskName = row.diskName?.let { if (row.missing) "$it (missing)" else it },
-                                isActive = false,
-                                onTap = row.onChoose,
-                                emptyLabel = "tap to choose",
-                                onEject = row.onClear
-                            )
-                        }
+                        familyRows()
                     }
                 }
                 Spacer(modifier = Modifier.height(12.dp))

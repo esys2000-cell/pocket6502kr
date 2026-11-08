@@ -25,7 +25,7 @@ class SystemDiskScreenTest {
         override fun canOpen(uri: String) = uri in kinds
     }
     private val starter = IigsSystemDiskStarter(rig.drives, store, AppLog.NONE, Dispatchers.Unconfined)
-    private val screen = SystemDiskScreen(ui, starter, rig.machine, rig.boot)
+    private val screen = SystemDiskScreen(ui, starter, rig.machine) { rig.boot.bootFromDrives() }
     private val system = "content://games/System.po"
 
     @After
@@ -35,7 +35,7 @@ class SystemDiskScreenTest {
     fun aGsosDiskIsChosenAndShown() = runBlocking {
         store.kinds[system] = IigsSystemDisk.Kind.SYSTEM_DISK
         screen.choose(system, "System.po", "GS/System.po")
-        assertEquals(IigsSystemDisk.Ref(system, "System.po", "GS/System.po"), ui.current.iigsSystemDisk)
+        assertEquals(IigsSystemDisk.Ref(system, "System.po", "GS/System.po"), screen.state.value.disk)
         assertEquals("nothing running: nothing restarts", 0, rig.starts)
     }
 
@@ -43,7 +43,7 @@ class SystemDiskScreenTest {
     fun aDiskThatIsntGsosIsRefused() = runBlocking {
         store.kinds[system] = IigsSystemDisk.Kind.OTHER
         screen.choose(system, "Karateka.dsk", null)
-        assertNull(ui.current.iigsSystemDisk)
+        assertNull(screen.state.value.disk)
         assertTrue(ui.current.errorMsg.startsWith("Karateka.dsk doesn't start GS/OS"))
     }
 
@@ -63,19 +63,18 @@ class SystemDiskScreenTest {
     @Test
     fun aSystemDiskGoneFromTheFolderIsShownAndEjectClearsIt() = runBlocking {
         store.chosen = IigsSystemDisk.Ref(system, "System.po", null)
-        ui.update { it.copy(iigsSystemDisk = store.chosen) }
         screen.checkStillThere()
-        assertTrue(ui.current.iigsSystemDiskMissing)
+        assertTrue(screen.state.value.missing)
         screen.clear()
         assertNull(store.chosen)
-        assertNull(ui.current.iigsSystemDisk)
-        assertFalse(ui.current.iigsSystemDiskMissing)
+        assertNull(screen.state.value.disk)
+        assertFalse(screen.state.value.missing)
     }
 
     @Test
     fun theQuestionGoesWhenAnswered() {
-        ui.update { it.copy(iigsSystemDiskQuestion = "needs GS/OS") }
+        screen.started(IigsSystemDiskStarter.Prepared.NoneChosen("Gate.po"))
         screen.dismissQuestion()
-        assertNull(ui.current.iigsSystemDiskQuestion)
+        assertNull(screen.state.value.question)
     }
 }

@@ -3,7 +3,6 @@ package com.pocket6502.ui
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -12,7 +11,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.launch
 import com.pocket6502.hints.HintCover
-import com.pocket6502.core.AppleModel
 import com.pocket6502.core.EmulatorUiState
 import com.pocket6502.core.EmulatorViewModel
 import com.pocket6502.core.FamilyStart
@@ -20,7 +18,6 @@ import com.pocket6502.core.GameBoot
 import com.pocket6502.disk.DiskBrowserViewModel
 import com.pocket6502.disk.DiskLibrary
 import com.pocket6502.disk.DriveContents
-import com.pocket6502.disk.SystemDiskRow
 import com.pocket6502.disk.target
 import com.pocket6502.disk.library.GameLibraryPane
 import com.pocket6502.disk.library.LibraryActions
@@ -43,16 +40,12 @@ fun DiskBrowserContent(
 ) {
     val drives = DriveContents.of(emuState.model.slots, emuState::diskIn)
     val targetDrive = drives.target(browser.targetDrive)
-    val choosingSystemDisk = browser.purpose == DiskBrowserViewModel.Purpose.IIGS_SYSTEM_DISK
-    val filteredFiles = remember(browser.files, targetDrive, choosingSystemDisk) {
-        // Any disk can be the System disk (a GS/OS hard disk image too).
-        if (choosingSystemDisk) browser.files
+    val choosing = browser.choosing
+    val filteredFiles = remember(browser.files, targetDrive, choosing) {
+        if (choosing != null) browser.files
         else emulator.slot(targetDrive).formats.let { formats -> browser.files.filter { it.extension in formats } }
     }
     DisposableEffect(Unit) { onDispose { browser.released() } }
-    val onIigs = emuState.model == AppleModel.IIGS
-    // The GS/OS row says MISSING if the chosen disk has gone since.
-    LaunchedEffect(onIigs) { if (onIigs) emulator.checkIigsSystemDisk() }
     // PROGRAMS ON DISK covers the whole browser (drive panel too), sliding down
     // from the top like the app's other screens.
     var editingPrograms by remember { mutableStateOf<LibraryGame?>(null) }
@@ -87,8 +80,8 @@ fun DiskBrowserContent(
         targetDrive = targetDrive,
         onTargetDriveChange = { browser.targetDrive = it },
         onSelectDocument = { doc ->
-            if (choosingSystemDisk) {
-                emulator.chooseIigsSystemDisk(doc.uri, doc.name, browser.pathOf(doc.name))
+            if (choosing != null) {
+                choosing.onChosen(doc.uri, doc.name, browser.pathOf(doc.name))
                 browser.finishChoosing()
             } else {
                 emulator.loadDiskFromUri(doc.uri, doc.name, targetDrive, browser.pathOf(doc.name))
@@ -102,8 +95,8 @@ fun DiskBrowserContent(
         onSetFolder = onSetFolder,
         onRefreshFolder = { browser.downloadsAdded() },
         onDismiss = { browser.close() },
-        // Choosing the System disk: the plain list, without the game grid.
-        gameGrid = if (choosingSystemDisk) null else { modifier, onShowList ->
+        // Choosing a disk for something else: the plain list, without the game grid.
+        gameGrid = if (choosing != null) null else { modifier, onShowList ->
             GameLibraryPane(
                 library = browser.library,
                 canGoBack = browser.canGoBack,
@@ -129,14 +122,8 @@ fun DiskBrowserContent(
                 modifier = modifier
             )
         },
-        systemDisk = if (onIigs) SystemDiskRow(
-            diskName = emuState.iigsSystemDisk?.name,
-            missing = emuState.iigsSystemDiskMissing,
-            onChoose = { browser.openToChoose(DiskBrowserViewModel.Purpose.IIGS_SYSTEM_DISK) },
-            onClear = emulator::clearIigsSystemDisk
-        ) else null,
-        choosingFor = if (choosingSystemDisk) "CHOOSE THE IIgs SYSTEM DISK\n\nA GS/OS disk, such as System 6.0.1. " +
-            "IIgs games that can't start by themselves start from it." else null,
+        familyRows = { emulator.familyScreens.DriveRows(emuState.model, browser::openToChoose) },
+        choosingFor = choosing?.prompt,
         onCancelChoosing = browser::finishChoosing
     )
     SlideOverlay(target = editingPrograms) { game ->

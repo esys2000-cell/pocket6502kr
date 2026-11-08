@@ -56,14 +56,8 @@ class DiskBrowserViewModel(application: Application) : AndroidViewModel(applicat
     /** The browser is showing. */
     var visible by mutableStateOf(false); private set
 
-    /** What a tapped disk is for: a drive ([targetDrive]), or something else. */
-    enum class Purpose {
-        DRIVES,
-        /** SYS ▸ IIgs SYSTEM DISK ▸ CHOOSE DISK: the disk tapped becomes the System disk. */
-        IIGS_SYSTEM_DISK
-    }
-
-    var purpose by mutableStateOf(Purpose.DRIVES); private set
+    /** What a tapped disk is for: a [DiskChoice], or null for a drive ([targetDrive]). */
+    var choosing by mutableStateOf<DiskChoice?>(null); private set
 
     /** [openToChoose] opened the browser itself, so [finishChoosing] closes it. */
     private var closeAfterChoosing = false
@@ -96,31 +90,31 @@ class DiskBrowserViewModel(application: Application) : AndroidViewModel(applicat
     /** Opens the browser, for [drive] if given. Re-reads the folder. */
     fun open(drive: SlotId? = null) {
         drive?.let { targetDrive = it }
-        purpose = Purpose.DRIVES
+        choosing = null
         show(currentFolder)
         library.browserOpened()
         visible = true
     }
 
     /**
-     * Chooses a disk for [forWhat] instead of a drive: from the drive panel
+     * Chooses a disk for [choice] instead of a drive: from the drive panel
      * (the browser is open) or from elsewhere (it opens).
      * [finishChoosing] then goes back to where that started.
      */
-    fun openToChoose(forWhat: Purpose) {
+    fun openToChoose(choice: DiskChoice) {
         closeAfterChoosing = !visible
         if (!visible) open()
-        purpose = forWhat
+        choosing = choice
     }
 
-    /** A disk was chosen ([openToChoose]): back to the drives, or closed if it opened for this. */
+    /** A disk was chosen ([openToChoose]), or not: back to the drives, or closed if it opened for this. */
     fun finishChoosing() {
-        if (closeAfterChoosing) close() else purpose = Purpose.DRIVES
+        if (closeAfterChoosing) close() else choosing = null
     }
 
     fun close() {
         visible = false
-        purpose = Purpose.DRIVES
+        choosing = null
     }
 
     /** The browser itself went away: the cards let go of the catalog. */

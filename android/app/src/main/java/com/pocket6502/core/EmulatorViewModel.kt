@@ -13,6 +13,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.pocket6502.Pocket6502Application
 import com.pocket6502.disk.AppDrives
+import com.pocket6502.ui.AppleScreens
+import com.pocket6502.ui.FamilyScreens
 import com.pocket6502.disk.DiskSnapshots
 import com.pocket6502.disk.DocumentDiskFolder
 import com.pocket6502.disk.GameBookmark
@@ -99,13 +101,7 @@ data class EmulatorUiState(
      */
     val runningGame: RunningGame? = null,
     /** A real mouse over the picture or captured for the machine (see [CapturedMouse]). */
-    val mouse: MouseUi = MouseUi(),
-    /** The IIgs System disk chosen, or null (IIGS_DESIGN.md section 7). */
-    val iigsSystemDisk: IigsSystemDisk.Ref? = null,
-    /** The chosen System disk wasn't there when last looked for (renamed, moved or deleted). */
-    val iigsSystemDiskMissing: Boolean = false,
-    /** A IIgs game needs the System disk: asks the user to choose it (CHOOSE DISK / START WITHOUT). */
-    val iigsSystemDiskQuestion: String? = null
+    val mouse: MouseUi = MouseUi()
 ) {
     val keyboard: KeyboardLayout
         get() = model.keyboard
@@ -158,7 +154,6 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             romStatuses = appRoms.statuses(),
             romFolder = appRoms.folder,
             sessionOnStart = prefs.sessionOnStart,
-            iigsSystemDisk = prefs.iigsSystemDisk,
             haptics = HapticsSettings.shown(hapticsStore, buzzer)
         )
     )
@@ -300,8 +295,11 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         log = AppLog.android("MachinePolls")
     )
 
+    /** What the user sees of the System disk; a game waiting for it starts again from the drives. */
+    private val systemDiskScreen = SystemDiskScreen(ui, systemDisk, machine) { boot.bootFromDrives() }
+
     /** Boot, RESET, model switch, BOOT a game (see [MachineBoot]). */
-    private val boot = MachineBoot(
+    private val boot: MachineBoot = MachineBoot(
         machine = machine,
         drives = drives,
         disks = disks,
@@ -309,7 +307,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         display = driveDisplay,
         polls = polls,
         roms = roms,
-        startSteps = listOf(IigsSystemDiskStep(systemDisk, ui, driveDisplay), AppleProgramStartStep(drives)),
+        startSteps = listOf(IigsSystemDiskStep(systemDisk, systemDiskScreen, ui, driveDisplay), AppleProgramStartStep(drives)),
         useModel = machineSettings::useModel,
         capsLock = { keyInput.capsLockActive },
         onStarted = machineSettings::readSoundCard
@@ -372,21 +370,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     private fun launchMachineOp(block: suspend () -> Unit): Job =
         viewModelScope.launch { machine.exclusive { block() } }
 
-    // --- IIgs System disk (see [SystemDiskScreen]) ---
-
-    private val systemDiskScreen = SystemDiskScreen(ui, systemDisk, machine, boot)
-
-    fun dismissIigsSystemDiskQuestion() = systemDiskScreen.dismissQuestion()
-
-    fun chooseIigsSystemDisk(uri: Uri, name: String, folderPath: String?) {
-        launchMachineOp { systemDiskScreen.choose(uri.toString(), name, folderPath) }
-    }
-
-    fun clearIigsSystemDisk() = systemDiskScreen.clear()
-
-    fun checkIigsSystemDisk() {
-        viewModelScope.launch { systemDiskScreen.checkStillThere() }
-    }
+    /** The family's rows and dialogs in the shared screens: the IIgs System disk's. */
+    val familyScreens: FamilyScreens = AppleScreens(systemDiskScreen, machine, viewModelScope)
 
     fun resetOrBoot() {
         val action = boot.resetAction()

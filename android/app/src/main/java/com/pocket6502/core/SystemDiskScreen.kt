@@ -1,21 +1,59 @@
 package com.pocket6502.core
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+
+/**
+ * What the user sees of the IIgs System disk: the [disk] chosen (null:
+ * none), whether it was [missing] when last looked for (renamed, moved or
+ * deleted), and the [question] a game that needs GS/OS asks (CHOOSE DISK /
+ * START WITHOUT).
+ */
+data class SystemDiskUi(
+    val disk: IigsSystemDisk.Ref? = null,
+    val missing: Boolean = false,
+    val question: String? = null
+)
+
 /**
  * The IIgs System disk on screen (IIGS_DESIGN.md section 7): the disk
  * browser's GS/OS row (choose, eject, "gone from the folder") and the
- * question asked when a game needs GS/OS. What a disk is and putting it in
- * D1 is [IigsSystemDiskStarter]'s; this is what the user sees of it
- * ([EmulatorUiState.iigsSystemDisk], `iigsSystemDiskMissing`, `iigsSystemDiskQuestion`).
+ * question asked when a game needs GS/OS ([state], drawn by `AppleScreens`).
+ * What a disk is and putting it in D1 is [IigsSystemDiskStarter]'s.
+ * [startAgain] starts the machine again from its drives: the warnings to
+ * show, or null when the ROMs stopped it ([MachineBoot.bootFromDrives]).
  */
 class SystemDiskScreen(
     private val ui: UiFeedback,
     private val starter: IigsSystemDiskStarter,
     private val machine: MachineController,
-    private val boot: MachineBoot
+    private val startAgain: suspend () -> List<String>?
 ) {
+    private val _state = MutableStateFlow(SystemDiskUi(disk = starter.chosen))
+    val state: StateFlow<SystemDiskUi> = _state.asStateFlow()
+
+    /**
+     * A IIgs start prepared the System disk ([IigsSystemDiskStep]): only a
+     * start that used it learns whether it's there, and it may ask for it.
+     */
+    fun started(prepared: IigsSystemDiskStarter.Prepared) {
+        _state.update { now ->
+            now.copy(
+                missing = when (prepared) {
+                    is IigsSystemDiskStarter.Prepared.Missing -> true
+                    IigsSystemDiskStarter.Prepared.Moved -> false
+                    else -> now.missing
+                },
+                question = prepared.question ?: now.question
+            )
+        }
+    }
+
     /** The System disk question was answered (either way): the game goes on as it started. */
     fun dismissQuestion() {
-        ui.update { it.copy(iigsSystemDiskQuestion = null) }
+        _state.update { it.copy(question = null) }
     }
 
     /**
@@ -26,10 +64,10 @@ class SystemDiskScreen(
     suspend fun choose(uri: String, name: String, folderPath: String?) {
         when (starter.choose(uri, name, folderPath)) {
             IigsSystemDiskStarter.Choice.CHOSEN -> {
-                ui.update { it.copy(iigsSystemDisk = starter.chosen, iigsSystemDiskMissing = false) }
+                _state.update { it.copy(disk = starter.chosen, missing = false) }
                 ui.notice("IIgs System disk: $name")
                 if (machine.alive && ui.current.model == AppleModel.IIGS && starter.gameNeedsIt()) {
-                    boot.bootFromDrives()?.let(ui::report)
+                    startAgain()?.let(ui::report)
                 }
             }
             IigsSystemDiskStarter.Choice.NOT_GSOS -> ui.report(
@@ -43,14 +81,14 @@ class SystemDiskScreen(
     /** The GS/OS row's eject: no System disk any more. */
     fun clear() {
         starter.clear()
-        ui.update { it.copy(iigsSystemDisk = null, iigsSystemDiskMissing = false) }
+        _state.update { it.copy(disk = null, missing = false) }
     }
 
-    /** The disk browser opened: says if the chosen System disk has gone since. */
+    /** The disk browser's drives are showing: says if the chosen System disk has gone since. */
     suspend fun checkStillThere() {
         val ref = starter.chosen ?: return
         val missing = !starter.chosenIsThere()
         // Chosen again (or cleared) while this looked: that answer is newer.
-        if (starter.chosen == ref) ui.update { it.copy(iigsSystemDiskMissing = missing) }
+        if (starter.chosen == ref) _state.update { it.copy(missing = missing) }
     }
 }

@@ -24,7 +24,8 @@ class IigsSystemDiskStepTest {
         override fun canOpen(uri: String) = false
     }
     private val starter = IigsSystemDiskStarter(rig.drives, store, AppLog.NONE, Dispatchers.Unconfined)
-    private val step = IigsSystemDiskStep(starter, rig.ui, rig.display)
+    private val screen = SystemDiskScreen(rig.ui, starter, rig.machine) { rig.boot.bootFromDrives() }
+    private val step = IigsSystemDiskStep(starter, screen, rig.ui, rig.display)
     private val system = IigsSystemDisk.Ref("content://games/System.po", "System.po", "GS/System.po")
 
     @After
@@ -53,7 +54,7 @@ class IigsSystemDiskStepTest {
     fun withNoSystemDiskChosenTheUserIsAsked() = runBlocking {
         gateInD1()
         step.beforeStart(AppleModel.IIGS, null)
-        assertTrue(rig.ui.current.iigsSystemDiskQuestion!!.startsWith("Gate.po needs GS/OS"))
+        assertTrue(screen.state.value.question!!.startsWith("Gate.po needs GS/OS"))
     }
 
     @Test
@@ -61,8 +62,8 @@ class IigsSystemDiskStepTest {
         gateInD1()
         store.chosen = system
         step.beforeStart(AppleModel.IIGS, null)
-        assertTrue(rig.ui.current.iigsSystemDiskMissing)
-        assertTrue(rig.ui.current.iigsSystemDiskQuestion!!.contains("isn't in the folder any more"))
+        assertTrue(screen.state.value.missing)
+        assertTrue(screen.state.value.question!!.contains("isn't in the folder any more"))
     }
 
     @Test
@@ -71,7 +72,7 @@ class IigsSystemDiskStepTest {
         store.chosen = system
         rig.drives.userFiles += system.uri
         assertEquals(emptyList<String>(), step.beforeStart(AppleModel.IIGS, null).warnings)
-        assertFalse(rig.ui.current.iigsSystemDiskMissing)
+        assertFalse(screen.state.value.missing)
         assertEquals(D2, step.gameSlot(AppleModel.IIGS))
     }
 }
