@@ -1,8 +1,8 @@
 package com.pocket6502.disk
 
 import com.pocket6502.disk.library.DiskNames
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -14,15 +14,27 @@ import java.io.File
  * rerun it after changing matcher.py or names.py.
  */
 class MatcherParityTest {
-    private val fixture = JSONObject(File("src/test/resources/matcher_parity.json").readText())
-    private val names = fixture.getJSONArray("names").strings()
+    /** The fixture: every catalog disk name, and Python's answer for each (null: none). */
+    @Serializable
+    private class Fixture(
+        /** How it was made (parity_fixture.py). */
+        val about: String,
+        val names: List<String>,
+        val titles: List<String?>,
+        val displayTitles: List<String?>,
+        val diskLabels: List<String?>,
+        val workPrefixes: List<String?>,
+        /** Indexes into [names] of the disks Python counts as the same game. */
+        val sameGamePairs: List<List<Int>>
+    )
 
-    private fun JSONArray.strings(): List<String?> = (0 until length()).map { if (isNull(it)) null else getString(it) }
+    private val fixture = Json.decodeFromString<Fixture>(File("src/test/resources/matcher_parity.json").readText())
+    private val names = fixture.names
 
     /** Up to 10 disagreements, readably, so a failure says what to fix. */
     private fun check(what: String, expected: List<String?>, actual: (String) -> String?) {
         val wrong = names.indices.mapNotNull { i ->
-            val name = names[i]!!
+            val name = names[i]
             val got = actual(name)
             if (got == expected[i]) null else "  $name\n    python: ${expected[i]}\n    kotlin: $got"
         }
@@ -34,25 +46,24 @@ class MatcherParityTest {
 
     @Test
     fun titlesMatch() =
-        check("DiskSetMatcher.title", fixture.getJSONArray("titles").strings()) { DiskSetMatcher.title(it).joinToString(" ") }
+        check("DiskSetMatcher.title", fixture.titles) { DiskSetMatcher.title(it).joinToString(" ") }
 
     @Test
     fun displayTitlesMatch() =
-        check("DiskNames.displayTitle", fixture.getJSONArray("displayTitles").strings(), DiskNames::displayTitle)
+        check("DiskNames.displayTitle", fixture.displayTitles, DiskNames::displayTitle)
 
     @Test
     fun diskLabelsMatch() =
-        check("DiskNames.diskLabel", fixture.getJSONArray("diskLabels").strings()) { DiskNames.diskLabel(it) }
+        check("DiskNames.diskLabel", fixture.diskLabels) { DiskNames.diskLabel(it) }
 
     @Test
     fun workPrefixesMatch() =
-        check("DiskSetMatcher.workPrefix", fixture.getJSONArray("workPrefixes").strings(), DiskSetMatcher::workPrefix)
+        check("DiskSetMatcher.workPrefix", fixture.workPrefixes, DiskSetMatcher::workPrefix)
 
     @Test
     fun sameGameMatches() {
-        val pairs = fixture.getJSONArray("sameGamePairs")
-        val expected = (0 until pairs.length()).map { pairs.getJSONArray(it).let { p -> p.getInt(0) to p.getInt(1) } }.toSet()
-        val titles = names.map { DiskSetMatcher.title(it!!) }
+        val expected = fixture.sameGamePairs.map { (i, j) -> i to j }.toSet()
+        val titles = names.map(DiskSetMatcher::title)
         // The same candidate pairs Python compares: titles that share a first word.
         val actual = mutableSetOf<Pair<Int, Int>>()
         titles.indices.filter { titles[it].isNotEmpty() }.groupBy { titles[it][0] }.values.forEach { members ->

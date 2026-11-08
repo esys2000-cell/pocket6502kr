@@ -3,8 +3,19 @@ package com.pocket6502.check
 import android.content.Context
 import com.pocket6502.core.AppleSlots
 import com.pocket6502.screenshots.TourError
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
+import kotlinx.serialization.json.put
 import java.io.File
 
 /**
@@ -22,27 +33,24 @@ object Saved090 {
      */
     fun rewriteSaves(context: Context, ids: Set<String>) {
         val prefs = context.getSharedPreferences(SAVES_PREFS, Context.MODE_PRIVATE)
-        val saves = JSONArray(prefs.getString(SAVES_KEY, null) ?: throw TourError("no saves stored"))
-        val rewritten = (0 until saves.length()).mapNotNull { saves.optJSONObject(it) }
-            .filter { it.optString("id") in ids }
-            .onEach(::as090)
-        if (rewritten.size != ids.size) throw TourError("only ${rewritten.size} of the ${ids.size} saves are stored")
-        if (!prefs.edit().putString(SAVES_KEY, saves.toString()).commit()) throw TourError("the saves couldn't be written")
+        val saves = Json.parseToJsonElement(prefs.getString(SAVES_KEY, null) ?: throw TourError("no saves stored")).jsonArray
+        fun JsonElement.chosen() = this is JsonObject && string("id") in ids
+        val found = saves.count { it.chosen() }
+        if (found != ids.size) throw TourError("only $found of the ${ids.size} saves are stored")
+        val rewritten = JsonArray(saves.map { save -> if (save.chosen()) as090(save.jsonObject) else save })
+        if (!prefs.edit().putString(SAVES_KEY, rewritten.toString()).commit()) throw TourError("the saves couldn't be written")
     }
 
-    private fun as090(save: JSONObject) {
-        save.remove("formatVersion")
-        for ((now, then) in NAMES_090) save.opt(now)?.let { save.remove(now); save.put(then, it) }
-        val media = save.optJSONObject("media") ?: throw TourError("save ${save.optString("id")} has no media")
-        save.remove("media")
-        for (slot in media.keys()) {
-            val medium = media.getJSONObject(slot)
+    private fun as090(save: JsonObject): JsonObject {
+        val media = save["media"] as? JsonObject ?: throw TourError("save ${save.string("id")} has no media")
+        val drives = media.entries.flatMap { (slot, medium) ->
+            val m = medium.jsonObject
             val prefix = DRIVE_PREFIXES[slot.toInt()] ?: throw TourError("0.9.0 had no drive for slot $slot")
-            for (field in listOf("name", "uri", "hash", "path")) {
-                save.put(prefix + field.replaceFirstChar(Char::uppercase), medium.opt(field) ?: JSONObject.NULL)
-            }
-            save.put("${prefix}WriteProtected", medium.optBoolean("writeProtected", false))
+            listOf("name", "uri", "hash", "path").map { field -> prefix + field.replaceFirstChar(Char::uppercase) to (m[field] ?: JsonNull) } +
+                ("${prefix}WriteProtected" to (m["writeProtected"] ?: JsonPrimitive(false)))
         }
+        val renamed = save.mapKeys { (key, _) -> NAMES_090[key] ?: key }
+        return JsonObject(renamed - "formatVersion" - "media" + drives)
     }
 
     /**
@@ -56,17 +64,24 @@ object Saved090 {
             .listFiles { f -> f.name.endsWith(".json") && !f.name.endsWith(".edits.json") }.orEmpty()
         var found = 0
         for (file in snapshots) {
-            val json = JSONObject(file.readText())
-            val check = json.optJSONObject("groupChecks")?.optJSONObject(fileName) ?: continue
-            json.getJSONObject("groupChecks").remove(fileName)
-            json.remove("schemaVersion")
-            val old = json.optJSONObject("iigsChecks") ?: JSONObject().also { json.put("iigsChecks", it) }
-            old.put(fileName, JSONObject().put("s", check.getLong("s")).put("iigs", check.has("g")))
-            file.writeText(json.toString())
+            val json = Json.parseToJsonElement(file.readText()).jsonObject
+            val checks = json["groupChecks"] as? JsonObject ?: continue
+            val check = checks[fileName] as? JsonObject ?: continue
+            val old = buildJsonObject {
+                put("s", check.getValue("s").jsonPrimitive.long)
+                put("iigs", "g" in check)
+            }
+            val iigsChecks = (json["iigsChecks"] as? JsonObject ?: JsonObject(emptyMap())) + (fileName to old)
+            val rewritten = JsonObject(
+                json - "schemaVersion" + ("groupChecks" to JsonObject(checks - fileName)) + ("iigsChecks" to JsonObject(iigsChecks))
+            )
+            file.writeText(rewritten.toString())
             found++
         }
         if (found == 0) throw TourError("no folder of the library has a check of $fileName")
     }
+
+    private fun JsonObject.string(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
 
     /** Where GameBookmarkManager keeps the saves, then as now. */
     private const val SAVES_PREFS = "game_bookmarks"
