@@ -34,10 +34,10 @@ data class TouchpadFeel(val sensitivity: Float = 1f, val acceleration: Float = 3
 }
 
 /**
- * The picture as a laptop touchpad for the IIgs mouse (IIGS_DESIGN.md
- * section 6; the spike's ScreenView.padTouch):
+ * The picture as a laptop touchpad for the machine's mouse (the IIgs's:
+ * IIGS_DESIGN.md section 6; the spike's ScreenView.padTouch):
  *
- * | Gesture | IIgs |
+ * | Gesture | Mouse |
  * |---|---|
  * | Drag | Pointer moves from where it is; fast swipes go further, up to [feel]'s acceleration |
  * | Tap | Click (the release waits [TAP_MS] in case a drag follows) |
@@ -49,7 +49,7 @@ data class TouchpadFeel(val sensitivity: Float = 1f, val acceleration: Float = 3
  * without a device. [mouse] gets relative moves in frame pixels and the
  * button; [sync] is called as a finger lands with no button held.
  */
-class IigsTouchpad(
+class PictureTouchpad(
     private val mouse: (dx: Int, dy: Int, down: Boolean) -> Unit,
     private val sync: () -> Unit,
     private val buzz: () -> Unit,

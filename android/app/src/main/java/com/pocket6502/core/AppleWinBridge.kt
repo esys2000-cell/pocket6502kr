@@ -9,6 +9,9 @@ import com.pocket6502.words.ScreenArea
  * so it keeps its name and their `native…` names.
  */
 object AppleWinBridge : AppleEngine {
+    /** AppleWin's frame: the Apple II's 560 × 384 screen. */
+    val FRAME = FrameSize(560, 384)
+
     init {
         System.loadLibrary("pocket6502")
     }
@@ -44,7 +47,7 @@ object AppleWinBridge : AppleEngine {
     override fun setSpeedPercent(percent: Int): Int = nativeSetSpeedPercent(percent)
     override fun speedLimits(model: MachineModel): IntRange = nativeGetMinSpeedPercent()..nativeGetMaxSpeedPercent()
     /** The screen alone: AppleWin draws no border. */
-    override fun frameSize(model: MachineModel, showBorder: Boolean): FrameSize = FrameSize.APPLE_II
+    override fun frameSize(model: MachineModel, showBorder: Boolean): FrameSize = FRAME
     override fun copyFrame(bitmap: Bitmap, force: Boolean): FrameCopy = FrameCopy(nativeCopyFrameToBitmap(bitmap, force))
     override fun snapshotFrame(): IntArray? = nativeSnapshotFrame()
     override fun setAudioMuted(muted: Boolean) = nativeSetAudioMuted(muted)

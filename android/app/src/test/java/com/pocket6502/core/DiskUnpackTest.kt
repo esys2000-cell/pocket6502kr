@@ -14,7 +14,7 @@ import java.util.zip.GZIPOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
-class KegsDiskUnpackTest {
+class DiskUnpackTest {
     @get:Rule
     val temporaryFolder = TemporaryFolder()
 
@@ -38,7 +38,7 @@ class KegsDiskUnpackTest {
     fun zipIsUnpackedWithTheInnerFormatAndRealSize() {
         val packed = zip("game.zip", listOf("readme.txt" to "hi".toByteArray(), "dir/Game.2mg" to disk800k))
         assertTrue(packed.length() < 400_000)
-        val out = KegsDiskUnpack.unpack(packed, MAX)
+        val out = DiskUnpack.unpack(packed, MAX)
         assertEquals("game.zip.unpacked.2mg", out.name)
         assertArrayEquals(disk800k, out.readBytes())
         assertEquals(KegsDiskPlacement.SLOT_35, KegsDiskPlacement.slotFor(out.length()))
@@ -48,7 +48,7 @@ class KegsDiskUnpackTest {
     fun gzKeepsTheNameUnderIt() {
         val packed = temporaryFolder.newFile("System.po.gz")
         GZIPOutputStream(packed.outputStream()).use { it.write(disk800k) }
-        val out = KegsDiskUnpack.unpack(packed, MAX)
+        val out = DiskUnpack.unpack(packed, MAX)
         assertEquals("System.po.gz.unpacked.po", out.name)
         assertArrayEquals(disk800k, out.readBytes())
     }
@@ -59,13 +59,13 @@ class KegsDiskUnpackTest {
         val name = "_d1_cache." + com.pocket6502.disk.DiskSlotManager.workingExtension("1942.2mg.gz")
         val packed = temporaryFolder.newFile(name)
         GZIPOutputStream(packed.outputStream()).use { it.write(disk800k) }
-        assertEquals("_d1_cache.2mg.gz.unpacked.2mg", KegsDiskUnpack.unpack(packed, MAX).name)
+        assertEquals("_d1_cache.2mg.gz.unpacked.2mg", DiskUnpack.unpack(packed, MAX).name)
     }
 
     @Test
     fun readGivesTheDiskInsideInMemory() {
         val packed = zip("game.zip", listOf("dir/Game.po" to disk800k))
-        val (name, bytes) = KegsDiskUnpack.read(packed.name, MAX) { packed.inputStream() }
+        val (name, bytes) = DiskUnpack.read(packed.name, MAX) { packed.inputStream() }
         assertEquals("Game.po", name)
         assertArrayEquals(disk800k, bytes)
     }
@@ -73,16 +73,16 @@ class KegsDiskUnpackTest {
     @Test
     fun startGivesTheFirstBytesOfThePackedDiskOrOfAPlainFile() {
         val zipped = zip("game.zip", listOf("readme.txt" to "hi".toByteArray(), "dir/Game.2mg" to disk800k))
-        val (zName, zStart) = KegsDiskUnpack.start(zipped.name, 4) { zipped.inputStream() }
+        val (zName, zStart) = DiskUnpack.start(zipped.name, 4) { zipped.inputStream() }
         assertEquals("Game.2mg", zName)
         assertArrayEquals(disk800k.copyOf(4), zStart)
 
         val gz = temporaryFolder.newFile("System.po.gz")
         GZIPOutputStream(gz.outputStream()).use { it.write(disk800k) }
-        assertEquals("System.po", KegsDiskUnpack.start(gz.name, 4) { gz.inputStream() }.first)
+        assertEquals("System.po", DiskUnpack.start(gz.name, 4) { gz.inputStream() }.first)
 
         val plain = temporaryFolder.newFile("Game.2mg").apply { writeBytes(disk800k) }
-        val (pName, pStart) = KegsDiskUnpack.start(plain.name, 4) { plain.inputStream() }
+        val (pName, pStart) = DiskUnpack.start(plain.name, 4) { plain.inputStream() }
         assertEquals("Game.2mg", pName)
         assertArrayEquals(disk800k.copyOf(4), pStart)
     }
@@ -91,20 +91,20 @@ class KegsDiskUnpackTest {
     @Test
     fun startOfAShortFileIsWhatItHas() {
         val tiny = temporaryFolder.newFile("Tiny.2mg").apply { writeBytes(byteArrayOf(1, 2)) }
-        assertArrayEquals(byteArrayOf(1, 2), KegsDiskUnpack.start(tiny.name, 4) { tiny.inputStream() }.second)
+        assertArrayEquals(byteArrayOf(1, 2), DiskUnpack.start(tiny.name, 4) { tiny.inputStream() }.second)
     }
 
     @Test(expected = IOException::class)
     fun startOfAZipWithNoDiskFails() {
         val packed = zip("docs.zip", listOf("readme.txt" to "hi".toByteArray()))
-        KegsDiskUnpack.start(packed.name, 4) { packed.inputStream() }
+        DiskUnpack.start(packed.name, 4) { packed.inputStream() }
     }
 
     @Test
     fun zipWithNoDiskInsideFails() {
         val packed = zip("docs.zip", listOf("readme.txt" to "hi".toByteArray()))
         try {
-            KegsDiskUnpack.unpack(packed, MAX)
+            DiskUnpack.unpack(packed, MAX)
             fail("expected IOException")
         } catch (e: IOException) {
             assertTrue(e.message!!.contains("No disk image"))
@@ -115,12 +115,12 @@ class KegsDiskUnpackTest {
     fun aDiskPastItsDrivesLimitIsntUnpacked() {
         val packed = zip("big.zip", listOf("Big.po" to disk800k))
         try {
-            KegsDiskUnpack.unpack(packed, maxBytes = 800 * 1024 - 1)
+            DiskUnpack.unpack(packed, maxBytes = 800 * 1024 - 1)
             fail("expected IOException")
         } catch (e: IOException) {
             assertTrue(e.message!!.contains("big.zip"))
         }
-        assertEquals(disk800k.size.toLong(), KegsDiskUnpack.unpack(packed, maxBytes = 800 * 1024).length())
+        assertEquals(disk800k.size.toLong(), DiskUnpack.unpack(packed, maxBytes = 800 * 1024).length())
     }
 
     /** Old zip tools wrote names in the PC's own code page, which isn't UTF-8. */
@@ -133,8 +133,8 @@ class KegsDiskUnpackTest {
             z.closeEntry()
         }
         for (read in listOf<() -> Unit>(
-            { KegsDiskUnpack.unpack(packed, MAX) },
-            { KegsDiskUnpack.start(packed.name, 4) { packed.inputStream() } },
+            { DiskUnpack.unpack(packed, MAX) },
+            { DiskUnpack.start(packed.name, 4) { packed.inputStream() } },
         )) {
             try {
                 read()
@@ -148,18 +148,18 @@ class KegsDiskUnpackTest {
     @Test
     fun deleteUnpackedRemovesTheCopy() {
         val packed = zip("game.zip", listOf("Game.dsk" to ByteArray(143_360)))
-        val out = KegsDiskUnpack.unpack(packed, MAX)
+        val out = DiskUnpack.unpack(packed, MAX)
         assertTrue(out.exists())
-        KegsDiskUnpack.deleteUnpacked(packed)
+        DiskUnpack.deleteUnpacked(packed)
         assertFalse(out.exists())
         assertTrue(packed.exists())
     }
 
     @Test
     fun onlyZipAndGzArePacked() {
-        assertTrue(KegsDiskUnpack.isPacked("/x/a.ZIP"))
-        assertTrue(KegsDiskUnpack.isPacked("/x/a.po.gz"))
-        assertFalse(KegsDiskUnpack.isPacked("/x/a.2mg"))
-        assertFalse(KegsDiskUnpack.isPacked("/x/a.woz"))
+        assertTrue(DiskUnpack.isPacked("/x/a.ZIP"))
+        assertTrue(DiskUnpack.isPacked("/x/a.po.gz"))
+        assertFalse(DiskUnpack.isPacked("/x/a.2mg"))
+        assertFalse(DiskUnpack.isPacked("/x/a.woz"))
     }
 }

@@ -52,7 +52,7 @@ open class FakeEngine(resetStartsMedia: Boolean = true, startsPrograms: Boolean 
     var speedPercent: Int? = null
     override fun setSpeedPercent(percent: Int): Int = percent.also { record("speed"); speedPercent = it }
     override fun speedLimits(model: MachineModel): IntRange = 50..390
-    override fun frameSize(model: MachineModel, showBorder: Boolean): FrameSize = FrameSize.APPLE_II
+    override fun frameSize(model: MachineModel, showBorder: Boolean): FrameSize = FrameSize(560, 384)
     override fun setVolume(percent: Int): Int = percent.also { record("speaker") }
     override fun setAudioMuted(muted: Boolean) = record("muted")
     open fun setVideoMode(index: Int): Int = 0.also { record("video") }

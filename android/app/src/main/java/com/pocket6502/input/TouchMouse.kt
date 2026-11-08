@@ -23,15 +23,15 @@ import kotlin.coroutines.cancellation.CancellationException
  */
 data class TouchMouse(val mouse: MachineMouse, val frameScale: Float, val buzz: () -> Unit)
 
-/** An [IigsTouchpad] on [touch]'s mouse that moves with [feel], with a hand of its own; let go when it leaves the screen. */
+/** An [PictureTouchpad] on [touch]'s mouse that moves with [feel], with a hand of its own; let go when it leaves the screen. */
 @Composable
-fun rememberIigsTouchpad(touch: TouchMouse, feel: TouchpadFeel = TouchpadFeel.DEFAULT): IigsTouchpad {
+fun rememberPictureTouchpad(touch: TouchMouse, feel: TouchpadFeel = TouchpadFeel.DEFAULT): PictureTouchpad {
     val density = LocalDensity.current.density
     val touchSlop = LocalViewConfiguration.current.touchSlop
     val pad = remember(touch.mouse, density, touchSlop) {
         val hand = touch.mouse.hand()
         val handler = Handler(Looper.getMainLooper())
-        IigsTouchpad(
+        PictureTouchpad(
             mouse = { dx, dy, down -> hand.move(dx, dy, MouseButtons.primary(down)) },
             sync = hand::sync,
             buzz = touch.buzz,
@@ -58,7 +58,7 @@ fun rememberIigsTouchpad(touch: TouchMouse, feel: TouchpadFeel = TouchpadFeel.DE
  * cancelled the touch, as a back swipe from the edge does), the pad lets go.
  * Compose delivers a cancelled touch as an up that is already consumed.
  */
-suspend fun AwaitPointerEventScope.followTouchpad(pad: IigsTouchpad, first: PointerInputChange) {
+suspend fun AwaitPointerEventScope.followTouchpad(pad: PictureTouchpad, first: PointerInputChange) {
     pad.down(first.position.x, first.position.y, first.uptimeMillis)
     try {
         while (true) {

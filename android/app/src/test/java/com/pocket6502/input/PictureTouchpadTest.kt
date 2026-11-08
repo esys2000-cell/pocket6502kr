@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class IigsTouchpadTest {
+class PictureTouchpadTest {
     private data class Ev(val dx: Int, val dy: Int, val down: Boolean)
 
     /** Timers run by hand: [advance] fires what's due. */
@@ -26,7 +26,7 @@ class IigsTouchpadTest {
     private var syncs = 0
     private var buzzes = 0
     private val timers = FakeTimers()
-    private val pad = IigsTouchpad(
+    private val pad = PictureTouchpad(
         mouse = { dx, dy, down -> events += Ev(dx, dy, down) },
         sync = { syncs++ },
         buzz = { buzzes++ },
@@ -42,7 +42,7 @@ class IigsTouchpadTest {
         pad.down(100f, 100f, 0); at(50)
         pad.up(50)
         assertEquals(listOf(Ev(0, 0, true)), events)
-        at(50 + IigsTouchpad.TAP_MS)
+        at(50 + PictureTouchpad.TAP_MS)
         assertEquals(listOf(Ev(0, 0, true), Ev(0, 0, false)), events)
         assertEquals(1, syncs)
     }
@@ -120,7 +120,7 @@ class IigsTouchpadTest {
     @Test
     fun touchAndHoldStillPressesAndBuzzes() {
         pad.down(0f, 0f, 0)
-        at(IigsTouchpad.LONG_PRESS_MS)
+        at(PictureTouchpad.LONG_PRESS_MS)
         assertEquals(listOf(Ev(0, 0, true)), events)
         assertEquals(1, buzzes)
         pad.move(20f, 0f, 500)
@@ -141,7 +141,7 @@ class IigsTouchpadTest {
     @Test
     fun cancelLetsGoOfAHeldButton() {
         pad.down(0f, 0f, 0)
-        at(IigsTouchpad.LONG_PRESS_MS)
+        at(PictureTouchpad.LONG_PRESS_MS)
         pad.cancel()
         assertEquals(listOf(Ev(0, 0, true), Ev(0, 0, false)), events)
     }

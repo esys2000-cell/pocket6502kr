@@ -7,7 +7,7 @@ import org.junit.Test
 class GameLayoutTest {
     // 560×384 picture: aspect 35/24.
     private val toolbar = 36f
-    private val appleII = FrameSize.APPLE_II.aspect
+    private val appleII = FrameSize(560, 384).aspect
 
     @Test fun `the IIgs's picture is its own shape, wider than the Apple II's`() {
         val iigs = FrameSize(704, 462).aspect

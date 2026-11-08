@@ -35,7 +35,7 @@ class CapturedMouse(
     private val gameInput: () -> Boolean,
     /** Moves the machine's pointer by [dx], [dy] (its pixels) with its buttons [held]. */
     private val move: (dx: Int, dy: Int, held: MouseButtons) -> Unit,
-    /** The pointer starts from where the machine shows it (see IigsTouchpad's sync). */
+    /** The pointer starts from where the machine shows it (see PictureTouchpad's sync). */
     private val sync: () -> Unit,
     /** What the screen shows: the MOUSE badge, the "use the mouse" hint. */
     private val shown: (MouseUi) -> Unit,

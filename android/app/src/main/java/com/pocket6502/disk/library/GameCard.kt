@@ -51,7 +51,7 @@ import com.pocket6502.ui.theme.PocketTheme
 import androidx.compose.ui.graphics.ImageBitmap
 
 /** The IIgs card's coloured top edge. */
-private val IIGS_EDGE = 3.dp
+private val GROUP_EDGE = 3.dp
 
 /** Background and text colour for a generated cover, one of [palette]'s, worked out from the title. */
 private fun coverColors(title: String, palette: List<Pair<Color, Color>>): Pair<Color, Color> {
@@ -87,11 +87,11 @@ fun GameCard(
     ) {
         Box(modifier = Modifier.fillMaxWidth().aspectRatio(1.46f)) {
             Cover(game, picture, pictureStamp)
-            // A IIgs game: an edge in the IIgs colour, over the picture so
-            // every card stays the same height.
+            // A game of a group with a badge (the IIgs's): an edge in the
+            // badge colour, over the picture so every card stays the same height.
             if (game.group.badge != null) Box(
-                Modifier.align(Alignment.TopCenter).fillMaxWidth().height(IIGS_EDGE)
-                    .background(PocketTheme.colors.IIgsAccent)
+                Modifier.align(Alignment.TopCenter).fillMaxWidth().height(GROUP_EDGE)
+                    .background(PocketTheme.colors.GroupBadge)
             )
         }
         // Badges sit on a strip under the picture, not on it, so nothing
@@ -235,7 +235,7 @@ private fun BadgeStrip(lengths: List<CardBadges>) {
             // Left: the drive and the machine, a gap apart.
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(BADGE_GAP)) {
                 badges.drive?.let { Badge(it, PocketTheme.colors.Amber) }
-                badges.machine?.let { Badge(it, PocketTheme.colors.IIgsAccent) }
+                badges.machine?.let { Badge(it, PocketTheme.colors.GroupBadge) }
             }
             // Right: the count, at least a gap from them.
             badges.count?.let {

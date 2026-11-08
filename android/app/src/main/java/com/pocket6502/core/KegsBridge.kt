@@ -158,7 +158,7 @@ object KegsBridge : Engine {
 
     /** Where each of the app's drives is in the running IIgs (D1, D2, HD1). */
     private val placed = arrayOfNulls<KegsPlace>(3)
-    /** The drive's disk is a .zip/.gz the IIgs runs unpacked ([KegsDiskUnpack]): always protected. */
+    /** The drive's disk is a .zip/.gz the IIgs runs unpacked ([DiskUnpack]): always protected. */
     private val packed = BooleanArray(3)
     /** The unpacked copy KEGS has open for each drive; deleted when the disk comes out. */
     private val unpacked = arrayOfNulls<File>(3)
@@ -173,7 +173,7 @@ object KegsBridge : Engine {
     const val READ_ONLY_FILE = -4
     /** A `.nib`: KEGS only reads them. */
     const val NIB_READ_ONLY = -5
-    /** A packed disk ([KegsDiskUnpack]): its saves would have nowhere to go. */
+    /** A packed disk ([DiskUnpack]): its saves would have nowhere to go. */
     const val PACKED_DISK = -6
     private const val HD_INDEX = 2
 
@@ -202,7 +202,7 @@ object KegsBridge : Engine {
         synchronized(placedLock) {
             for (i in placed.indices) {
                 placed[i] = places[i]
-                packed[i] = given[i]?.let(KegsDiskUnpack::isPacked) == true
+                packed[i] = given[i]?.let(DiskUnpack::isPacked) == true
                 unpacked[i] = if (packed[i]) paths[i]?.let(::File) else null
             }
         }
@@ -232,9 +232,9 @@ object KegsBridge : Engine {
      * [maxBytes]. Throws an [IOException] worded for the user when it can't be.
      */
     private fun mountable(path: String, maxBytes: Long): String {
-        if (!KegsDiskUnpack.isPacked(path)) return path
+        if (!DiskUnpack.isPacked(path)) return path
         return try {
-            KegsDiskUnpack.unpack(File(path), maxBytes).absolutePath
+            DiskUnpack.unpack(File(path), maxBytes).absolutePath
         } catch (e: IOException) {
             throw IOException("Can't open ${File(path).name} on the IIgs: ${e.message}", e)
         }
@@ -283,7 +283,7 @@ object KegsBridge : Engine {
     private fun insert(index: Int, path: String): Int {
         bridgeError = null   // a failure below says its own reason
         if (index !in placed.indices) return fail("The IIgs has no drive $index")
-        val isPacked = KegsDiskUnpack.isPacked(path)
+        val isPacked = DiskUnpack.isPacked(path)
         val mount = try {
             mountable(path, SLOTS[index].maxBytes)
         } catch (e: IOException) {

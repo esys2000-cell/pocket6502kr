@@ -47,7 +47,7 @@ object AppleLibrary {
         /** A `.2mg` whose header is written backwards ([TwoImgHeader.isBackwards]): no emulator starts it. */
         override fun startProblem(fileName: String, open: () -> InputStream): String? {
             val backwards = runCatching {
-                val (name, start) = KegsDiskUnpack.start(fileName, TwoImgHeader.MAGIC_SIZE, open)
+                val (name, start) = DiskUnpack.start(fileName, TwoImgHeader.MAGIC_SIZE, open)
                 TwoImgHeader.isBackwards(name, start)
             }.getOrDefault(false)
             return if (backwards) BACKWARDS_2MG else null

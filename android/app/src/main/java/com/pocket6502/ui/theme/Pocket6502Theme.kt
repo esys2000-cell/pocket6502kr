@@ -85,8 +85,8 @@ class PocketColors(
     /** The strip under a card's picture that holds its badges. */
     val CardBadgeStrip: Color,
     val FolderCardBg: Color,
-    /** Apple IIgs games: the badge and top edge of their cards. */
-    val IIgsAccent: Color,
+    /** Games of a model group with a badge (the IIgs's): the badge and top edge of their cards. */
+    val GroupBadge: Color,
 
     // Asimov download browser.
     val AsimovCountText: Color,
@@ -153,7 +153,7 @@ val Pocket6502Palette = PocketColors(
     RomErrorDeep = Color(0xFF883333),
     CardBadgeStrip = Color(0xFF050A06),
     FolderCardBg = Color(0xFF151B10),
-    IIgsAccent = Color(0xFFC78BFF),
+    GroupBadge = Color(0xFFC78BFF),
     AsimovCountText = Color(0xFF88AA88),
     AsimovProgress = Color(0xFF2E7D4F),
     AsimovRowFailed = Color(0xFF2A1616),

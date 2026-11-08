@@ -10,17 +10,17 @@ import java.util.zip.ZipException
 import java.util.zip.ZipInputStream
 
 /**
- * `.zip` / `.gz` disks for the IIgs. KEGS can't boot a `.zip` without the
- * name of the disk inside, and opens a `.gz` read-only, so the app unpacks
- * them: the disk inside goes next to the working copy, keeping its own
- * format (KEGS reads `.woz`, `.nib`, `.2mg` itself), and [KegsBridge] mounts
- * that write-protected. A game's saves aren't written back into the archive.
+ * `.zip` / `.gz` disks, for engines that can't run them packed (KEGS can't
+ * boot a `.zip` without the name of the disk inside, and opens a `.gz`
+ * read-only). The disk inside goes next to the working copy, keeping its
+ * own format, and the engine mounts that write-protected ([KegsBridge]): a
+ * game's saves aren't written back into the archive.
  *
  * Unlike [DiskImageDecoder] (5.25" catalogs:
- * decodes `.nib`/`.woz` to sectors, 1 MB cap) this keeps the image as it is
- * and allows IIgs sizes, up to the caller's cap.
+ * decodes `.nib`/`.woz` to sectors, 1 MB cap) this keeps the image as it is,
+ * up to the caller's cap.
  */
-object KegsDiskUnpack {
+object DiskUnpack {
     fun isPacked(path: String) = File(path).extension.lowercase() in DiskFormats.PACKED
 
     /**

@@ -47,7 +47,7 @@ import com.pocket6502.input.PhysicalKeyTokens
 import com.pocket6502.input.TouchMouse
 import com.pocket6502.input.TouchpadFeel
 import com.pocket6502.input.followTouchpad
-import com.pocket6502.input.rememberIigsTouchpad
+import com.pocket6502.input.rememberPictureTouchpad
 import com.pocket6502.ui.theme.PocketTheme
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -237,10 +237,10 @@ private fun KeyFace(label: String, pressed: Boolean) {
     )
 }
 
-/** The picture's touchpad gestures (IigsTouchpad) on a strip, moving with its own [feel]; lit while a finger is on it. */
+/** The picture's touchpad gestures (PictureTouchpad) on a strip, moving with its own [feel]; lit while a finger is on it. */
 @Composable
 private fun RuntimeTouchpad(touch: TouchMouse, feel: TouchpadFeel, cancellationKey: Int, modifier: Modifier) {
-    val pad = rememberIigsTouchpad(touch, feel)
+    val pad = rememberPictureTouchpad(touch, feel)
     var touched by remember { mutableStateOf(false) }
     Box(
         modifier = modifier

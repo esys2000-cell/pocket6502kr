@@ -6,7 +6,7 @@ import android.view.View
 
 /**
  * The view a captured mouse talks to: plain, invisible, over the IIgs
- * picture ([IigsTouchpadLayer]).
+ * picture ([PictureTouchpadLayer]).
  *
  * Android sends a captured mouse's events only to the focused view, and the
  * app's Compose view refuses focus in touch mode. The 2026-11-06 log showed

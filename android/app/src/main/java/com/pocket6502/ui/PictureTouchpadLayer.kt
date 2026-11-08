@@ -21,19 +21,19 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.pocket6502.hints.HintTarget
 import com.pocket6502.hints.hintTarget
 import com.pocket6502.input.CapturedMouse
-import com.pocket6502.input.IigsTouchpad
+import com.pocket6502.input.PictureTouchpad
 import com.pocket6502.input.TouchMouse
 import com.pocket6502.input.followTouchpad
-import com.pocket6502.input.rememberIigsTouchpad
+import com.pocket6502.input.rememberPictureTouchpad
 
 /**
- * The IIgs picture as a touchpad for its mouse ([IigsTouchpad]). One finger,
- * moving the pointer at [touch]'s scale. A real mouse clicked on it is
- * captured for the IIgs ([mouse]).
+ * The picture as a touchpad for the machine's mouse ([PictureTouchpad]). One
+ * finger, moving the pointer at [touch]'s scale. A real mouse clicked on it
+ * is captured for the machine ([mouse]).
  */
 @Composable
-fun IigsTouchpadLayer(touch: TouchMouse, mouse: CapturedMouse, modifier: Modifier = Modifier) {
-    val pad = rememberIigsTouchpad(touch)
+fun PictureTouchpadLayer(touch: TouchMouse, mouse: CapturedMouse, modifier: Modifier = Modifier) {
+    val pad = rememberPictureTouchpad(touch)
     // A captured mouse: its events go to the machine through a view of its
     // own (CapturedMouseView: Android sends them to the focused view only),
     // and the capture ends when CapturedMouse says so or the picture goes.

@@ -26,7 +26,7 @@ abstract class AppleWinCheck(model: AppleModel) : EngineCheck(model) {
         assertNotNull("video modes", capabilities.videoModes)
         assertNotNull("START A PROGRAM", capabilities.programStart)
         assertTrue("reset starts the disks", machine.controller.resetStartsDisks)
-        assertEquals("frame size", FrameSize.APPLE_II, machine.frameSize())
+        assertEquals("frame size", FrameSize(560, 384), machine.frameSize())
     }
 
     @Test

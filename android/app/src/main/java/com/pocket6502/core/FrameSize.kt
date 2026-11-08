@@ -10,9 +10,4 @@ data class FrameSize(val width: Int, val height: Int) {
 
     /** Frame pixels per screen pixel with the frame drawn fit-centred in [widthPx] × [heightPx]. */
     fun scaleIn(widthPx: Float, heightPx: Float): Float = maxOf(width / widthPx, height / heightPx)
-
-    companion object {
-        /** AppleWin's frame: the Apple II's 560 × 384 screen. */
-        val APPLE_II = FrameSize(Pocket6502Constants.VIEWPORT_WIDTH, Pocket6502Constants.VIEWPORT_HEIGHT)
-    }
 }

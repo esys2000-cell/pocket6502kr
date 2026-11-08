@@ -11,7 +11,7 @@ import com.pocket6502.core.MouseButtons
  *
  * Plain Kotlin, main thread. [send] moves the pointer by [dx], [dy] (frame
  * pixels) with the buttons [held]; [sync] starts the pointer from where the
- * machine shows it (see IigsTouchpad's sync).
+ * machine shows it (see PictureTouchpad's sync).
  */
 class MachineMouse(
     private val send: (dx: Int, dy: Int, held: MouseButtons) -> Unit,
