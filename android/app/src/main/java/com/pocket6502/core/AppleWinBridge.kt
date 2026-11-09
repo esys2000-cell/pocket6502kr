@@ -13,7 +13,6 @@ import com.rainbowdev.pocket.core.KeyboardPort
 import com.rainbowdev.pocket.core.MachineButtons
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.MediaActivity
-import com.rainbowdev.pocket.core.NativeSaveState
 import com.rainbowdev.pocket.core.PastePort
 import com.rainbowdev.pocket.core.ProgramStartOutcome
 import com.rainbowdev.pocket.core.ProgramStartPort

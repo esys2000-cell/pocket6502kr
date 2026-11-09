@@ -6,15 +6,16 @@ import org.junit.Test
 import java.io.File
 
 /**
- * The files going to the shared modules name no machine
- * (SHARED_MODULES_DESIGN.md section 5): every main and test file whose
- * module in [ModulePlan] is shared, which its package says. The tests'
- * machine is the Orb, which no app has.
+ * The shared modules' files name no machine (SHARED_MODULES_DESIGN.md
+ * section 5): every file in a shared module's folder ([ModulePlan.sharedSourceFolders]),
+ * and every main and test file still in the app whose module in
+ * [ModulePlan] is shared, which its package says. The tests' machine is
+ * the Orb, which no app has.
  *
  * Only code and its texts are read: a comment may give a machine as an
  * example. The flavours' folders (`src/asimov`, `src/offline`,
  * `src/testAsimov`) are Apple's or the app's, so only `src/main` and
- * `src/test` are read.
+ * `src/test` are read there.
  */
 class NoMachineNamesTest {
     private val main = File("src/main/java")
@@ -22,8 +23,14 @@ class NoMachineNamesTest {
 
     @Test
     fun noSharedFileNamesAMachine() {
-        val found = names(main, ModulePlan.APP, "") + names(test, ModulePlan.APP_TESTS, "test:")
+        val found = names(main, ModulePlan.APP, "") + names(test, ModulePlan.APP_TESTS, "test:") +
+            ModulePlan.sharedSourceFolders().flatMap { names(it, emptyList(), "${it.relativeTo(ModulePlan.SHARED_MODULES).invariantSeparatorsPath}:") }
         assertEquals("Shared files that name a machine", emptyList<String>(), found.sorted())
+    }
+
+    @Test
+    fun theSharedModulesAreRead() {
+        assertTrue("no shared modules at ${ModulePlan.SHARED_MODULES.absolutePath}", ModulePlan.sharedSourceFolders().isNotEmpty())
     }
 
     @Test

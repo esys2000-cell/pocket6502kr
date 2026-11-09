@@ -1,5 +1,7 @@
 package com.pocket6502
 
+import java.io.File
+
 /**
  * Where stage B puts each file (SHARED_MODULES_DESIGN.md sections 3 and
  * 5), main and test alike. A shared file's package names its module:
@@ -53,5 +55,14 @@ object ModulePlan {
     )
 
     const val SHARED = "com/rainbowdev/pocket/"
+
+    /** The shared modules' folders, from the app's (a unit test's working folder). */
+    val SHARED_MODULES = File("../shared")
+
+    /** Every Kotlin source folder of the shared modules moved out so far: main, test and test fixtures. */
+    fun sharedSourceFolders(): List<File> =
+        SHARED_MODULES.listFiles().orEmpty().sorted()
+            .flatMap { module -> File(module, "src").listFiles().orEmpty().sorted().map { File(it, "java") } }
+            .filter { it.isDirectory }
     const val OWN = "com/pocket6502/"
 }

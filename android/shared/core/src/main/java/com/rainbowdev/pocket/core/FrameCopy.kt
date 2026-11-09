@@ -7,7 +7,7 @@ package com.rainbowdev.pocket.core
  * allocates nothing.
  */
 @JvmInline
-value class FrameCopy internal constructor(private val raw: Int) {
+value class FrameCopy(private val raw: Int) {
     /** The frame is in the bitmap. */
     val copied: Boolean get() = raw > 0
 

@@ -1,5 +1,6 @@
-package com.rainbowdev.pocket.core
+package com.pocket6502.core
 
+import com.rainbowdev.pocket.core.SaveStateResult
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

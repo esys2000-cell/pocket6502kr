@@ -15,6 +15,10 @@ gradlePlugin {
             id = libs.plugins.pocket.android.app.get().pluginId
             implementationClass = "AndroidAppConventionPlugin"
         }
+        register("androidLibrary") {
+            id = libs.plugins.pocket.android.library.get().pluginId
+            implementationClass = "AndroidLibraryConventionPlugin"
+        }
         register("androidCompose") {
             id = libs.plugins.pocket.android.compose.get().pluginId
             implementationClass = "AndroidComposeConventionPlugin"

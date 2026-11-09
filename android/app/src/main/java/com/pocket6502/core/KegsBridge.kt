@@ -17,7 +17,6 @@ import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.MediaActivity
 import com.rainbowdev.pocket.core.MouseButtons
 import com.rainbowdev.pocket.core.MousePort
-import com.rainbowdev.pocket.core.NativeSaveState
 import com.rainbowdev.pocket.core.PastePort
 import com.rainbowdev.pocket.core.RomChoice
 import com.rainbowdev.pocket.core.SaveStateResult

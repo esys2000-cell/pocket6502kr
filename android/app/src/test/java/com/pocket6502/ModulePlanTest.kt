@@ -11,8 +11,9 @@ import java.io.File
  * a main file uses main files, and a test file main and test files (its
  * modules' test fixtures). Until the modules exist the compiler can't hold
  * the boundaries; this test does, by name: a file uses another's top-level
- * declaration when it names it and shares its package or imports it. Once
- * Gradle holds them, stage B deletes this test.
+ * declaration when it names it and shares its package or imports it. It
+ * reads the app's folders and the shared modules moved out so far. Once
+ * Gradle holds every boundary, stage B deletes this test.
  */
 class ModulePlanTest {
     /** A source folder, and the app's own files in it. */
@@ -21,7 +22,7 @@ class ModulePlanTest {
     private val roots = listOf(
         Root(File("src/main/java"), ModulePlan.APP, test = false),
         Root(File("src/test/java"), ModulePlan.APP_TESTS, test = true)
-    )
+    ) + ModulePlan.sharedSourceFolders().map { Root(it, emptyList(), test = it.parentFile.name != "main") }
 
     private class Source(val path: String, code: String, val root: Root) {
         val module: Module? = ModulePlan.moduleOf(path, root.app)
