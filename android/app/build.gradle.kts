@@ -76,6 +76,7 @@ android {
 dependencies {
     implementation(project(":shared:core"))
     implementation(project(":shared:design"))
+    implementation(project(":shared:media"))
     implementation(libs.compose.ui)
     implementation(libs.compose.ui.graphics)
     implementation(libs.compose.material3)
@@ -90,6 +91,7 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(testFixtures(project(":shared:core")))
     testImplementation(testFixtures(project(":shared:design")))
+    testImplementation(testFixtures(project(":shared:media")))
     testImplementation(libs.json)
     // On-device smoke tests (src/androidTest): test APK only, not in the app.
     androidTestImplementation(libs.androidx.test.runner)
