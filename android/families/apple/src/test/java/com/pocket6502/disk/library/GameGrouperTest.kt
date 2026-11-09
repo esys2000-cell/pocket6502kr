@@ -1,10 +1,12 @@
 package com.pocket6502.disk.library
 
 import com.pocket6502.core.AppleLibrary
+import com.pocket6502.core.AppleSlots
 import com.pocket6502.core.AppleModel.Companion.APPLE_II_GROUP
 import com.pocket6502.core.AppleModel.Companion.IIGS_GROUP
 import com.pocket6502.core.IigsRom
 import com.pocket6502.disk.DiskSetMatcher
+import com.rainbowdev.pocket.core.MediaKind
 import com.rainbowdev.pocket.core.ModelGroup
 import com.rainbowdev.pocket.library.DiskCatalog
 import com.rainbowdev.pocket.library.GameGrouper
@@ -27,10 +29,10 @@ class GameGrouperTest {
     private val rules = AppleLibrary.rules
 
     private fun build(vararg names: String, edits: LibraryEdits = LibraryEdits()) =
-        GameGrouper.build(names.toList(), catalog, rules, edits)
+        GameGrouper.build(names.toList(), catalog, rules, AppleSlots.ALL, edits)
 
     private fun buildWithGroups(names: List<String>, diskGroups: Map<String, ModelGroup>, edits: LibraryEdits = LibraryEdits()) =
-        GameGrouper.build(names, catalog, rules, edits, diskGroups)
+        GameGrouper.build(names, catalog, rules, AppleSlots.ALL, edits, diskGroups)
 
     @Test
     fun catalogLoads() {
@@ -55,6 +57,14 @@ class GameGrouperTest {
     }
 
     /** Two catalogs that both list a disk are a build mistake, not a merge. */
+    /** A card's kind is where BOOT puts its disk: a hard disk's slot for a .hdv, D1's for a floppy. */
+    @Test
+    fun aCardsKindIsTheBootSlotOfItsDisk() {
+        assertEquals(MediaKind.HARD_DISK, build("Total Replay.hdv").single().bootKind)
+        assertEquals(MediaKind.FLOPPY, build("Karateka.dsk").single().bootKind)
+        assertEquals(MediaKind.FLOPPY, build("Karateka.dsk.zip").single().bootKind)
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun overlappingCatalogsFail() {
         val one = DiskCatalog(mapOf("g" to DiskCatalog.Game("g", "G")), mapOf("g.dsk" to DiskCatalog.Disk("g.dsk", "g")))

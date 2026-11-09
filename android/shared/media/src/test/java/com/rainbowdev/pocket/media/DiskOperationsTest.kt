@@ -140,6 +140,6 @@ class DiskOperationsTest {
         startMachine()
         disks.writeBackAll()
         assertEquals(listOf("flush"), engine.calls)
-        assertEquals(listOf("writeBack 1", "writeBack 2", "writeBack 7"), drives.log)
+        assertEquals(listOf("writeBack 1", "writeBack 2", "writeBack 7", "writeBack 8", "writeBack 10"), drives.log)
     }
 }

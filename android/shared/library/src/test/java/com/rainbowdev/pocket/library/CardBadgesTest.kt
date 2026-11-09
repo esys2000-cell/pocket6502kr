@@ -1,18 +1,20 @@
 package com.rainbowdev.pocket.library
 
+import com.rainbowdev.pocket.core.MediaKind
 import com.rainbowdev.pocket.core.OrbModel
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class CardBadgesTest {
 
-    private fun game(disks: Int = 1, programs: List<String> = emptyList(), grand: Boolean = false, hardDisk: Boolean = false) =
+    private fun game(disks: Int = 1, programs: List<String> = emptyList(), grand: Boolean = false,
+                     kind: MediaKind? = MediaKind.FLOPPY) =
         LibraryGame(
             id = "g", title = "Game", subtitle = null, tags = emptyList(),
             disks = (1..disks).map { LibraryDisk("disk$it.po", null, null, boot = it == 1, present = true) },
             contains = programs, group = if (grand) OrbModel.GRAND_GROUP else OrbModel.MARK_GROUP,
             groupSure = true, inCatalog = true,
-            bootDisk = "disk1.po", bootSure = true, missingBootLabel = null, isHardDisk = hardDisk
+            bootDisk = "disk1.po", bootSure = true, missingBootLabel = null, bootKind = kind
         )
 
     private fun labels(game: LibraryGame, drive: String?) = CardBadges.lengths(game, drive).map { it.labels }
@@ -39,9 +41,17 @@ class CardBadgesTest {
     /** Lengths that come out the same are listed once. */
     @Test
     fun sameLengthsAreListedOnce() {
-        assertEquals(listOf(listOf("HD")), labels(game(hardDisk = true), null))
-        assertEquals(listOf(listOf("IN HD", "HD"), listOf("HD", "HD")), labels(game(hardDisk = true), "HD"))
+        assertEquals(listOf(listOf("HD")), labels(game(kind = MediaKind.HARD_DISK), null))
+        assertEquals(listOf(listOf("IN HD", "HD"), listOf("HD", "HD")), labels(game(kind = MediaKind.HARD_DISK), "HD"))
         assertEquals(listOf(emptyList<String>()), labels(game(), null))
+    }
+
+    /** A game that isn't on floppies says what it's on, in place of its disk count. */
+    @Test
+    fun aGameOffFloppiesShowsItsKind() {
+        assertEquals("TAPE", CardBadges.lengths(game(disks = 3, kind = MediaKind.TAPE), null).first().count)
+        assertEquals("CART", CardBadges.lengths(game(kind = MediaKind.CARTRIDGE), null).first().count)
+        assertEquals("3 DISKS", CardBadges.lengths(game(disks = 3, kind = null), null).first().count)
     }
 
     @Test

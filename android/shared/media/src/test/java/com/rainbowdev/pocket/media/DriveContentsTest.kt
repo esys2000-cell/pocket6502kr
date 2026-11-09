@@ -23,8 +23,8 @@ class DriveContentsTest {
 
     @Test
     fun eachSlotInOrderWithItsDisk() {
-        assertEquals(listOf("D1", "D2", "HD"), drives.map { it.slot.label })
-        assertEquals(listOf(null, "Side B.dsk", "Total Replay.hdv"), drives.map { it.diskName })
+        assertEquals(listOf("D1", "D2", "HD", "T", "C"), drives.map { it.slot.label })
+        assertEquals(listOf(null, "Side B.dsk", "Total Replay.hdv", null, null), drives.map { it.diskName })
     }
 
     @Test

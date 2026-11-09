@@ -12,6 +12,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.media.AppDiskFolderStore
 import com.rainbowdev.pocket.media.DiskChoice
@@ -35,6 +36,8 @@ class DiskBrowserViewModel(
     private val folderStore: AppDiskFolderStore,
     /** The family's: which machine a game starts on, and its ROM choices. */
     rules: GameRules,
+    /** The family's: where BOOT puts each game's disk. */
+    slots: List<MediaSlot>,
     /** The family's: its disks' programs. */
     programs: ProgramReaders,
     /** The family's: how the library's cards are kept. */
@@ -76,7 +79,7 @@ class DiskBrowserViewModel(
 
     /** The grid's cards for the folder being shown. */
     val library = GameLibrary(
-        application, viewModelScope, rules, programs,
+        application, viewModelScope, rules, slots, programs,
         LibraryStore(application, snapshots, programs)
     )
 
@@ -220,6 +223,7 @@ class DiskBrowserViewModel(
             application: Application,
             folderStore: AppDiskFolderStore,
             rules: GameRules,
+            slots: List<MediaSlot>,
             programs: ProgramReaders,
             snapshots: SnapshotCodec
         ): ViewModelProvider.Factory =
@@ -227,7 +231,7 @@ class DiskBrowserViewModel(
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
                     require(modelClass.isAssignableFrom(DiskBrowserViewModel::class.java))
-                    return DiskBrowserViewModel(application, folderStore, rules, programs, snapshots) as T
+                    return DiskBrowserViewModel(application, folderStore, rules, slots, programs, snapshots) as T
                 }
             }
     }

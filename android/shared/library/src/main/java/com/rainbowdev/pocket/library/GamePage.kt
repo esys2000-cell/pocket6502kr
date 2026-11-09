@@ -110,12 +110,13 @@ fun GamePage(
     }
 
     // START A PROGRAM: the programs that can be started, read from the card's
-    // disks in this folder (DOS 3.3 only) when the page opens.
+    // disks in this folder (those a disk reader reads) when the page opens.
     val startsPrograms = actions.startsPrograms(game.group)
     val startSaved = library.starts(game)
+    val readable = game.presentDisks.any { library.programs.forDisk(it.fileName) != null }
     // The rows, and the card's programs with no file (counted under the list, to say where to link them).
     val startState by produceState(emptyList<StartPrograms.Row>() to emptyList<String>(), game.id, game.contains, startSaved, startsPrograms) {
-        value = if (!startsPrograms || game.contains.size < 2 || game.isHardDisk) emptyList<StartPrograms.Row>() to emptyList()
+        value = if (!startsPrograms || game.contains.size < 2 || !readable) emptyList<StartPrograms.Row>() to emptyList()
         else withContext(Dispatchers.IO) {
             val dirs = game.presentDisks.mapNotNull { d -> library.readFiles(d.fileName)?.let { d.fileName to it } }.toMap()
             val rows = StartPrograms.rows(game.contains, startSaved, dirs)

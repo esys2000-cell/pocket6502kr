@@ -1,7 +1,10 @@
 package com.rainbowdev.pocket.library
 
+import com.rainbowdev.pocket.core.MediaKind
+import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.ModelGroup
 import com.rainbowdev.pocket.core.RomChoice
+import com.rainbowdev.pocket.core.bootSlotFor
 import com.rainbowdev.pocket.media.DiskNaming
 
 /** One disk row of a game: a file in the folder, or a catalog disk that isn't there. */
@@ -55,7 +58,8 @@ data class LibraryGame(
     val bootSure: Boolean,
     /** The label of the catalog's boot disk when it isn't in the folder. */
     val missingBootLabel: String?,
-    val isHardDisk: Boolean,
+    /** The kind of the booting slot its boot disk goes in ([bootSlotFor]); null when no booting slot takes it. */
+    val bootKind: MediaKind?,
     /** True when [bootDisk] is the disk the user picked (★ BOOT, or answering BOOT): it never asks then. */
     val bootChosen: Boolean = false,
     /** The disk BOOT would start without the user's pick (null: none, e.g. the boot disk is missing). */
@@ -240,6 +244,7 @@ object GameGrouper {
         fileNames: List<String>,
         catalog: DiskCatalog,
         rules: GameRules,
+        slots: List<MediaSlot>,
         edits: LibraryEdits = LibraryEdits(),
         diskGroups: Map<String, ModelGroup> = emptyMap()
     ): List<LibraryGame> {
@@ -277,7 +282,7 @@ object GameGrouper {
         }
 
         return names.groupBy { gameOf.getValue(it) }
-            .map { (id, files) -> gameFor(id, files, catalog, rules, edits, diskGroups) }
+            .map { (id, files) -> gameFor(id, files, catalog, rules, slots, edits, diskGroups) }
             .sortedWith(compareBy({ sortKey(it.title) }, { it.id }))
     }
 
@@ -291,6 +296,7 @@ object GameGrouper {
         files: List<String>,
         catalog: DiskCatalog,
         rules: GameRules,
+        slots: List<MediaSlot>,
         edits: LibraryEdits,
         diskGroups: Map<String, ModelGroup>
     ): LibraryGame {
@@ -358,6 +364,9 @@ object GameGrouper {
         // catalog and the rest, while it's still on the card.
         val chosen = edits.boots[id]?.let { pick -> present.firstOrNull { it.fileName.lowercase() == pick } }
         if (chosen != null) { bootDisk = chosen.fileName; bootSure = true; missingBoot = null }
+        // Its kind: where BOOT puts its disk (when that isn't known yet, its first one would go).
+        val bootKind = (bootDisk ?: playable.firstOrNull()?.fileName ?: present.firstOrNull()?.fileName)
+            ?.let { slots.bootSlotFor(it)?.kind }
 
         val rawTitle = edits.renames[id] ?: game?.title ?: bestTitle(files, rules.naming)
         val (title, subtitle) = splitSubtitle(rawTitle)
@@ -374,7 +383,7 @@ object GameGrouper {
             bootDisk = bootDisk,
             bootSure = bootSure,
             missingBootLabel = missingBoot,
-            isHardDisk = files.any { it.substringAfterLast('.', "").lowercase() == "hdv" },
+            bootKind = bootKind,
             bootChosen = chosen != null,
             usualBootDisk = usualDisk,
             usualBootAsks = usualAsks,

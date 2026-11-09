@@ -3,6 +3,7 @@ package com.rainbowdev.pocket.saves
 import com.rainbowdev.pocket.core.D1
 import com.rainbowdev.pocket.core.D2
 import com.rainbowdev.pocket.core.HD
+import com.rainbowdev.pocket.core.OrbSlots
 import com.rainbowdev.pocket.media.FakeDrives
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -64,7 +65,8 @@ class SaveStateDisksTest {
         val warnings = mutableListOf<String>()
         assertNull(disks.mount(save(), allowRollback = false, confirmedMissing = emptyList(), warnings = warnings))
         assertEquals(
-            listOf("copy 1 Karateka.dsk reach=content://games/Karateka.dsk", "eject 2", "eject ${HD.number}"),
+            listOf("copy 1 Karateka.dsk reach=content://games/Karateka.dsk", "eject 2", "eject ${HD.number}") +
+                listOf(OrbSlots.TAPE, OrbSlots.CARTRIDGE).map { "eject ${it.id.number}" },
             drives.log
         )
         assertTrue(warnings.isEmpty())

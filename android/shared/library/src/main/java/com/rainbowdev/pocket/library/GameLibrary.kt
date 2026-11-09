@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.ModelGroup
 import com.rainbowdev.pocket.core.RomChoice
 import com.rainbowdev.pocket.media.DiskFormats
@@ -27,6 +28,8 @@ class GameLibrary(
     private val scope: CoroutineScope,
     /** The family's: which machine a game starts on, and its ROM choices. */
     val rules: GameRules,
+    /** The family's slots: where BOOT puts each card's disk ([LibraryGame.bootKind]). */
+    private val slots: List<MediaSlot>,
     /** The family's: its disks' programs, by disk system (PROGRAMS ON DISK, START A PROGRAM). */
     val programs: ProgramReaders,
     private val store: LibraryStore
@@ -142,7 +145,7 @@ class GameLibrary(
     suspend fun setPicture(treeUri: Uri, diskPath: String, save: suspend (java.io.File) -> Boolean): String {
         // Mid-game the browser is closed: load the catalog just for this, without keeping it.
         val cat = catalog ?: withContext(Dispatchers.IO) { DiskCatalog.load(context, rules.catalogAssets) }
-        val lookup = withContext(Dispatchers.IO) { GamePictures.find(context, treeUri, diskPath, cat, store, rules) }
+        val lookup = withContext(Dispatchers.IO) { GamePictures.find(context, treeUri, diskPath, cat, store, rules, slots) }
         return when (lookup) {
             is GamePictures.Lookup.Problem -> lookup.message
             is GamePictures.Lookup.Found -> {
@@ -278,7 +281,7 @@ class GameLibrary(
             var done = 0
             while (done < names.size && folder == target) {
                 done = minOf(names.size, done + slice)
-                val partial = withContext(Dispatchers.Default) { GameGrouper.build(names.take(done), cat, rules, edits, diskGroups) }
+                val partial = withContext(Dispatchers.Default) { GameGrouper.build(names.take(done), cat, rules, slots, edits, diskGroups) }
                 applyFiles(target, snapshot, partial)
                 progress = done to names.size
             }
@@ -461,7 +464,7 @@ class GameLibrary(
     private suspend fun applySnapshot(target: Folder, snapshot: LibraryStore.Snapshot) {
         val cat = catalog()
         val built = withContext(Dispatchers.Default) {
-            GameGrouper.build(snapshot.files.map { it.first }, cat, rules, edits, snapshot.diskGroups(rules))
+            GameGrouper.build(snapshot.files.map { it.first }, cat, rules, slots, edits, snapshot.diskGroups(rules))
         }
         applyFiles(target, snapshot, built)
     }

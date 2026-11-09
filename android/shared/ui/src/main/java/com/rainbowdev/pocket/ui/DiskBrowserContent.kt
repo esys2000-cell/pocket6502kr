@@ -60,7 +60,7 @@ fun DiskBrowserContent(
             val group = browser.library.groupOf(game)
             emulator.bootDisk(GameBoot(
                 uri = uri.toString(), name = name, folderPath = path.joinToString("/"),
-                hardDisk = game.isHardDisk, keepDrives = keep,
+                keepDrives = keep,
                 title = game.fullTitle, gameDisks = game.disks.map { it.fileName }.toSet(),
                 group = group, familyStart = start, romChoice = game.romChoiceFor(name)
             ))

@@ -2,14 +2,18 @@ package com.rainbowdev.pocket.core
 
 /*
  * The Orb: a machine family no app has, for the shared modules' tests
- * ([FAKE_TERMS] and [GRAND_TERMS] are its words). It has what a real family has, so the
- * shared code is tested on every case without one family's data: two
- * groups of models, three keyboards (one with capitals only, one with a
- * mouse), two floppies and a hard disk, two speed tables, a sound card
- * that's switched and one that isn't.
+ * ([FAKE_TERMS] and [GRAND_TERMS] are its words). It has what a real
+ * family has, so the shared code is tested on every case without one
+ * family's data: two groups of models, three keyboards (one with capitals
+ * only, one with a mouse), two floppies, a hard disk, a tape deck and a
+ * cartridge port, two speed tables, a sound card that's switched and one
+ * that isn't.
  */
 
-/** The Orb's drives: two floppies, the first booting, and a hard disk that takes media only at start. */
+/**
+ * The Orb's drives: two floppies, the first booting; a hard disk and a
+ * cartridge port that take media only at start; a tape deck.
+ */
 object OrbSlots {
     private const val MAX_BYTES = 40L * 1024 * 1024
 
@@ -30,7 +34,18 @@ object OrbSlots {
         filePrefix = "_hd", unnamedFile = "disk.hdv"
     )
 
-    val ALL = listOf(D1, D2, HD)
+    /** A tape deck: a tape game boots from it. */
+    val TAPE = MediaSlot(
+        SlotId(8), MediaKind.TAPE, "T", setOf("tap"), boots = true,
+        hasLight = false, takesWriteProtect = false, maxBytes = MAX_BYTES, filePrefix = "_t", unnamedFile = "tape.tap"
+    )
+    /** A cartridge port: a cartridge goes in with the machine off. */
+    val CARTRIDGE = MediaSlot(
+        SlotId(10), MediaKind.CARTRIDGE, "C", setOf("crt"), boots = true, onlyAtStart = true,
+        hasLight = false, takesWriteProtect = false, maxBytes = MAX_BYTES, filePrefix = "_c", unnamedFile = "cart.crt"
+    )
+
+    val ALL = listOf(D1, D2, HD, TAPE, CARTRIDGE)
 }
 
 /** The Orb's drives' IDs, by the names the tests use. */

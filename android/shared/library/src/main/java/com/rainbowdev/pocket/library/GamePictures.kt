@@ -3,6 +3,7 @@ package com.rainbowdev.pocket.library
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
+import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.media.DiskFormats
 import java.io.File
 import java.security.MessageDigest
@@ -37,7 +38,7 @@ object GamePictures {
      * relative to the disk folder [treeUri]). Uses the folder's saved file list
      * if its cards are built ([store]), else reads the folder once. Call off the main thread.
      */
-    fun find(context: Context, treeUri: Uri, diskPath: String, catalog: DiskCatalog, store: LibraryStore, rules: GameRules): Lookup {
+    fun find(context: Context, treeUri: Uri, diskPath: String, catalog: DiskCatalog, store: LibraryStore, rules: GameRules, slots: List<MediaSlot>): Lookup {
         val parts = diskPath.split('/').filter { it.isNotEmpty() }
         val fileName = parts.lastOrNull() ?: return Lookup.Problem("This disk isn't in your disk folder")
         var folderId = runCatching { DocumentsContract.getTreeDocumentId(treeUri) }.getOrNull()
@@ -55,7 +56,7 @@ object GamePictures {
                 ?.map { it.name }
             ?: return Lookup.Problem("Can't read your disk folder")
         if (fileName !in names) return Lookup.Problem("This disk isn't in your disk folder")
-        val game = GameGrouper.build(names, catalog, rules, store.edits(folder.key))
+        val game = GameGrouper.build(names, catalog, rules, slots, store.edits(folder.key))
             .firstOrNull { g -> g.presentDisks.any { it.fileName == fileName } }
             ?: return Lookup.Problem("This disk isn't in your disk folder")
         return Lookup.Found(Target(folder.key, game, game.title))

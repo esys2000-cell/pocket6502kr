@@ -4,6 +4,7 @@ import com.rainbowdev.pocket.core.Engine
 import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.ModelCatalog
+import com.rainbowdev.pocket.core.requireOneBootSlotPerFormat
 import com.rainbowdev.pocket.core.settings.FamilySettings
 import com.rainbowdev.pocket.design.hints.FamilyHints
 import com.rainbowdev.pocket.library.GameRules
@@ -23,7 +24,7 @@ class MachineFamily(
     /** "apple": stable, for logs and stored names. */
     val id: String,
     val models: ModelCatalog,
-    /** Every media slot any of its models has, as the drives keep them. */
+    /** Every media slot any of its models has, as the drives keep them; no two booting ones take the same format. */
     val slots: List<MediaSlot>,
     /** A new engine for a screen: one that runs whichever model is started. */
     val createEngine: () -> Engine,
@@ -45,4 +46,8 @@ class MachineFamily(
     val librarySnapshots: SnapshotCodec,
     /** Its own owners for a screen, built on the shared ones ([FamilyWiring]). */
     val createOwners: (FamilyWiring) -> FamilyOwners
-)
+) {
+    init {
+        requireOneBootSlotPerFormat(slots)
+    }
+}

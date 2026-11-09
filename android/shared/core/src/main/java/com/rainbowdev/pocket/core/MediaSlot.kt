@@ -11,7 +11,16 @@ import kotlinx.serialization.Serializable
 @JvmInline
 value class SlotId(val number: Int)
 
-enum class MediaKind { FLOPPY, HARD_DISK }
+/**
+ * What a slot takes. A game card names a kind other than a floppy with its
+ * [badge], so a hard disk, tape or cartridge game stands out.
+ */
+enum class MediaKind(val badge: String?) {
+    FLOPPY(null),
+    HARD_DISK("HD"),
+    TAPE("TAPE"),
+    CARTRIDGE("CART")
+}
 
 /** One of the machine's slots and what it takes. */
 data class MediaSlot(
@@ -41,4 +50,17 @@ data class MediaSlot(
 ) {
     /** It takes the disk named [fileName]: its extension is one of [formats]. */
     fun takes(fileName: String): Boolean = fileName.substringAfterLast('.', "").lowercase() in formats
+}
+
+/**
+ * The booting slot of these that takes [fileName]: where BOOT puts that
+ * disk, and so what kind of game it is. Null when no booting slot takes it.
+ */
+fun List<MediaSlot>.bootSlotFor(fileName: String): MediaSlot? = firstOrNull { it.boots && it.takes(fileName) }
+
+/** No two booting slots take the same format, so [bootSlotFor] has one answer for every file. */
+fun requireOneBootSlotPerFormat(slots: List<MediaSlot>) {
+    val shared = slots.filter { it.boots }.flatMap { s -> s.formats.map { it to s.label } }
+        .groupBy({ it.first }, { it.second }).filterValues { it.size > 1 }
+    require(shared.isEmpty()) { "Booting slots that take the same formats: $shared" }
 }

@@ -11,6 +11,7 @@ import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.MachinePolls
 import com.rainbowdev.pocket.core.MachineUi
 import com.rainbowdev.pocket.core.MediaKind
+import com.rainbowdev.pocket.core.bootSlotFor
 import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.ModelGroup
 import com.rainbowdev.pocket.core.ResetAction
@@ -35,7 +36,6 @@ data class GameBoot(
     val uri: String,
     val name: String,
     val folderPath: String?,
-    val hardDisk: Boolean,
     /** Drives whose disks belong to this game and stay in. */
     val keepDrives: Set<SlotId>,
     val title: String?,
@@ -301,7 +301,8 @@ class MachineBoot(
         roms.ensure(model, withMedia, romChoice, if (romChoice != null) "This game runs on ${romChoice.title}. Missing: " else prefix)
 
     /**
-     * BOOT a game: puts the disk in D1 (or the hard disk), takes out disks of
+     * BOOT a game: puts the disk in the booting slot that takes it
+     * ([bootSlotFor]: a floppy's, a hard disk's), takes out disks of
      * other games from the other drives (those not in [GameBoot.keepDrives]),
      * then restarts the machine, or starts it if it isn't running. A hard
      * disk left in slot 7 would boot instead of D1, so it's taken out too.
@@ -309,7 +310,8 @@ class MachineBoot(
      * are named after it whatever is swapped in.
      */
     suspend fun bootGame(request: GameBoot) {
-        val slot = drives.bootSlot(if (request.hardDisk) MediaKind.HARD_DISK else MediaKind.FLOPPY)
+        val slot = drives.slots.bootSlotFor(request.name)
+            ?: return ui.report("${request.name} can't be booted: none of the machine's drives takes it.")
         val drive = slot.id
         // The machine follows the game ([LastModels.forGame]). Switching
         // engines stops the old machine first, so the new disk isn't put in

@@ -6,6 +6,7 @@ import com.rainbowdev.pocket.core.EngineStartResult
 import com.rainbowdev.pocket.core.HD
 import com.rainbowdev.pocket.core.OrbModel
 import com.rainbowdev.pocket.core.OrbRom
+import com.rainbowdev.pocket.core.OrbSlots
 import com.rainbowdev.pocket.core.OrbVideoMode
 import com.rainbowdev.pocket.core.ResetAction
 import com.rainbowdev.pocket.core.SlotId
@@ -34,9 +35,8 @@ class MachineBootTest {
     @After
     fun tearDown() = rig.close()
 
-    private fun game(name: String, keep: Set<SlotId> = emptySet(), hardDisk: Boolean = false, grand: Boolean = false,
-                     rom: OrbRom? = null) =
-        GameBoot(rig.userFile(name), name, "Games/$name", hardDisk, keep, name.substringBefore('.'), setOf(name),
+    private fun game(name: String, keep: Set<SlotId> = emptySet(), grand: Boolean = false, rom: OrbRom? = null) =
+        GameBoot(rig.userFile(name), name, "Games/$name", keep, name.substringBefore('.'), setOf(name),
             group = if (grand) OrbModel.GRAND_GROUP else OrbModel.MARK_GROUP, romChoice = rom)
 
     @Test
@@ -141,6 +141,53 @@ class MachineBootTest {
         boot.bootGame(game("Ultima Side A.dsk", keep = setOf(D2)))
         assertEquals("Ultima Side B.dsk", drives.fileName(D2))
         assertTrue(machine.alive)
+    }
+
+    /** The disk goes to the booting slot that takes it: a hard disk's, which only starts at power on. */
+    @Test
+    fun aHardDiskGameGoesInTheHardDiskAndRestarts() = runBlocking {
+        drives.insert(D1, "Karateka.dsk")
+        boot.bootDrives(null, romChoice = null)
+        engine.calls.clear()
+        boot.bootGame(game("Total Replay.hdv"))
+        assertEquals("Total Replay.hdv", drives.fileName(HD))
+        assertFalse(drives.hasDisk(D1))
+        assertTrue("reset" !in engine.calls)
+        assertTrue("stop" in engine.calls && "init" in engine.calls)
+    }
+
+    @Test
+    fun aTapeGameGoesInTheTapeDeck() = runBlocking {
+        drives.insert(D1, "Karateka.dsk")
+        boot.bootDrives(null, romChoice = null)
+        engine.calls.clear()
+        boot.bootGame(game("Pitfall.tap"))
+        assertEquals("Pitfall.tap", drives.fileName(OrbSlots.TAPE.id))
+        assertFalse(drives.hasDisk(D1))
+        assertTrue("reset" in engine.calls)
+    }
+
+    /** The cartridge port takes media only at power on, so the machine restarts. */
+    @Test
+    fun aCartridgeGoesInThePortAndRestarts() = runBlocking {
+        drives.insert(D1, "Karateka.dsk")
+        boot.bootDrives(null, romChoice = null)
+        engine.calls.clear()
+        boot.bootGame(game("Gorf.crt"))
+        assertEquals("Gorf.crt", drives.fileName(OrbSlots.CARTRIDGE.id))
+        assertTrue("reset" !in engine.calls)
+        assertTrue("stop" in engine.calls && "init" in engine.calls)
+    }
+
+    @Test
+    fun aDiskNoBootingSlotTakesIsSaidAndChangesNothing() = runBlocking {
+        drives.insert(D1, "Karateka.dsk")
+        boot.bootDrives(null, romChoice = null)
+        engine.calls.clear()
+        boot.bootGame(game("Notes.txt"))
+        assertEquals("Karateka.dsk", drives.fileName(D1))
+        assertEquals(emptyList<String>(), engine.calls)
+        assertEquals("Notes.txt can't be booted: none of the machine's drives takes it.", dialog.current)
     }
 
     @Test
