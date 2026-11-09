@@ -1,6 +1,5 @@
 package com.rainbowdev.pocket.design
 
-import com.rainbowdev.pocket.core.PocketConstants
 
 /**
  * One search box's state, the same on every screen that has FIND (disk
@@ -13,7 +12,7 @@ import com.rainbowdev.pocket.core.PocketConstants
 data class FindState(
     /** The box is showing. */
     val open: Boolean = false,
-    /** What's typed, at most [PocketConstants.MAX_SEARCH_LENGTH] characters. */
+    /** What's typed, at most [MAX_LENGTH] characters. */
     val query: String = ""
 ) {
     /** The typed text without spaces at the ends: what's matched. */
@@ -27,7 +26,7 @@ data class FindState(
 
     /** The box's text changed; longer text is cut to the limit. */
     fun typed(text: String): FindState =
-        copy(query = text.take(PocketConstants.MAX_SEARCH_LENGTH))
+        copy(query = text.take(MAX_LENGTH))
 
     /** CLEAR: empty and close the box. */
     fun cleared(): FindState = FindState()
@@ -42,5 +41,10 @@ data class FindState(
         val n = needle
         if (n.isEmpty()) return true
         return texts.any { it != null && it.contains(n, ignoreCase = true) }
+    }
+
+    companion object {
+        /** The longest text the box takes. */
+        const val MAX_LENGTH = 80
     }
 }

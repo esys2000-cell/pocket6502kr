@@ -29,12 +29,12 @@ import androidx.compose.ui.unit.sp
 import com.rainbowdev.pocket.core.DriveActivity
 import com.rainbowdev.pocket.core.DriveStatus
 import com.rainbowdev.pocket.core.MediaSlot
-import com.rainbowdev.pocket.core.PocketConstants
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.design.theme.PocketTheme
 import kotlin.math.roundToInt
 
 /** Width of a toolbar menu row: label on the left, value on the right. */
+private val MENU_WIDTH = 252.dp
 private val MENU_ITEM_WIDTH = 220.dp
 private val MENU_SECTION_TOP_PADDING = 7.dp
 /** The drive light next to D1 / D2 / HD. */
@@ -115,7 +115,7 @@ fun QuickSwapDiskItem(name: String, inDrive: Boolean, onClick: () -> Unit) {
     DropdownMenuItem(
         text = {
             Row(
-                modifier = Modifier.width(PocketConstants.MENU_WIDTH),
+                modifier = Modifier.width(MENU_WIDTH),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
@@ -147,7 +147,7 @@ fun QuickSwapDiskItem(name: String, inDrive: Boolean, onClick: () -> Unit) {
 
 @Composable
 fun CommandMenuSectionHeader(label: String) {
-    Column(modifier = Modifier.width(PocketConstants.MENU_WIDTH)) {
+    Column(modifier = Modifier.width(MENU_WIDTH)) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -183,7 +183,7 @@ fun CommandMenuSlider(
 ) {
     Column(
         modifier = Modifier
-            .width(PocketConstants.MENU_WIDTH)
+            .width(MENU_WIDTH)
             .padding(horizontal = 16.dp, vertical = 4.dp)
     ) {
         Row(
@@ -226,7 +226,7 @@ fun CommandMenuNote(text: String) {
         fontFamily = PocketTheme.fontFamily,
         fontSize = 10.sp,
         modifier = Modifier
-            .width(PocketConstants.MENU_WIDTH)
+            .width(MENU_WIDTH)
             .padding(horizontal = 16.dp, vertical = 4.dp)
     )
 }

@@ -1,7 +1,6 @@
 package com.rainbowdev.pocket.input
 
 import com.rainbowdev.pocket.core.Engine
-import com.rainbowdev.pocket.core.PocketConstants
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -25,6 +24,9 @@ enum class PasteStyle(val shown: Boolean, val fast: Boolean) {
     COMMAND(shown = false, fast = false)
 }
 
+/** How often a paste checks whether the machine has taken all the text. */
+private const val PASTE_POLL_MS = 100L
+
 /** Progress of a paste: [typed] of [total] characters taken so far. */
 data class PasteUi(val typed: Int, val total: Int, val style: PasteStyle = PasteStyle.CLIPBOARD) {
     val shown get() = style.shown
@@ -41,7 +43,7 @@ class ClipboardPaste(
     private val fastestSpeedPercent: () -> Int,
     private val userSpeedPercent: () -> Int,
     private val onProgress: (PasteUi?) -> Unit,
-    private val pollMs: Long = PocketConstants.PASTE_POLL_MS
+    private val pollMs: Long = PASTE_POLL_MS
 ) {
     private var job: Job? = null
     private var style = PasteStyle.CLIPBOARD

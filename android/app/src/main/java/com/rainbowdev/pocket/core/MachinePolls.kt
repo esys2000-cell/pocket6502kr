@@ -29,7 +29,7 @@ class MachinePolls(
         diskActivityJob = scope.launch {
             while (alive()) {
                 engine.capabilities.mediaActivity?.snapshot()?.let(onDiskActivity)
-                delay(PocketConstants.DISK_ACTIVITY_POLL_MS)
+                delay(DISK_ACTIVITY_POLL_MS)
             }
         }
     }
@@ -67,6 +67,7 @@ class MachinePolls(
     }
 
     private companion object {
+        const val DISK_ACTIVITY_POLL_MS = 250L
         const val AUTO_START_POLL_MS = 250L
     }
 }

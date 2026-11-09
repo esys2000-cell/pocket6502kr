@@ -38,7 +38,7 @@ class AppViewStore(context: Context) : ShaderStore {
     }
 
     var gameViewportScale: Float
-        get() = input.getFloat(VIEWPORT_SCALE, 1f).coerceIn(PocketConstants.VIEWPORT_SCALE_RANGE)
+        get() = input.getFloat(VIEWPORT_SCALE, 1f).coerceIn(VIEWPORT_SCALE_RANGE)
         set(value) = input.save { putFloat(VIEWPORT_SCALE, value) }
 
     private companion object {

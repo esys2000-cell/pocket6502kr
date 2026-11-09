@@ -3,7 +3,6 @@ package com.rainbowdev.pocket.saves
 import com.rainbowdev.pocket.core.D1
 import com.rainbowdev.pocket.core.OrbModel
 import com.rainbowdev.pocket.core.OrbRom
-import com.rainbowdev.pocket.core.PocketConstants
 import com.rainbowdev.pocket.core.SaveStateResult
 import com.rainbowdev.pocket.roms.OrbRoms
 import org.junit.After
@@ -138,7 +137,7 @@ class GameSavesTest {
     @Test
     fun theSaveLimitIsKept() = runBlocking {
         runGame()
-        repeat(PocketConstants.MAX_BOOKMARKS) { list.saved += saveState() }
+        repeat(GameSaves.MAX_BOOKMARKS) { list.saved += saveState() }
         assertTrue(saves.saveGame(controls) is GameSaves.BookmarkResult.Error)
     }
 

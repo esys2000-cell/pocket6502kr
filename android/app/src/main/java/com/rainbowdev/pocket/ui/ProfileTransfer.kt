@@ -18,7 +18,6 @@ import com.rainbowdev.pocket.controls.ProfileNameAction
 import com.rainbowdev.pocket.core.AppConfig
 import com.rainbowdev.pocket.core.KeyboardCatalog
 import com.rainbowdev.pocket.core.KeyboardLayout
-import com.rainbowdev.pocket.core.PocketConstants
 import com.rainbowdev.pocket.design.LocalAppConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -26,6 +25,9 @@ import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InputStream
+
+/** The largest profile file IMPORT reads (1 MB). */
+private const val MAX_PROFILE_IMPORT_BYTES = 1_048_576
 
 /** What IMPORT offers in the file picker: the app's own type, and plain JSON or text. */
 private fun importMimeTypes(config: AppConfig) =
@@ -60,7 +62,7 @@ fun rememberProfileTransfer(
             val result = withContext(Dispatchers.IO) {
                 runCatching {
                     val json = context.contentResolver.openInputStream(uri)?.use { stream ->
-                        stream.readLimitedText(PocketConstants.MAX_PROFILE_IMPORT_BYTES)
+                        stream.readLimitedText(MAX_PROFILE_IMPORT_BYTES)
                     } ?: error("Could not open profile")
                     CustomInputProfileStore.parseExport(json, profiles.keyboards)
                 }
