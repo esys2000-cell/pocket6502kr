@@ -80,6 +80,7 @@ dependencies {
     implementation(project(":shared:roms"))
     implementation(project(":shared:input"))
     implementation(project(":shared:saves"))
+    implementation(project(":shared:library"))
     implementation(libs.compose.ui)
     implementation(libs.compose.ui.graphics)
     implementation(libs.compose.material3)
@@ -98,6 +99,7 @@ dependencies {
     testImplementation(testFixtures(project(":shared:roms")))
     testImplementation(testFixtures(project(":shared:input")))
     testImplementation(testFixtures(project(":shared:saves")))
+    testImplementation(testFixtures(project(":shared:library")))
     testImplementation(libs.json)
     // On-device smoke tests (src/androidTest): test APK only, not in the app.
     androidTestImplementation(libs.androidx.test.runner)
