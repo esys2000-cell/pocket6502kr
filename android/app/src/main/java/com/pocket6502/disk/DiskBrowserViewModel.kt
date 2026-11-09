@@ -9,13 +9,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.pocket6502.PocketApplication
 import com.pocket6502.core.SlotId
 import com.pocket6502.disk.library.FolderEntry
 import com.pocket6502.disk.library.FolderLister
 import com.pocket6502.disk.library.GameLibrary
+import com.pocket6502.disk.library.GameRules
 import com.pocket6502.disk.library.LibraryStore
+import com.pocket6502.disk.library.ProgramReader
+import com.pocket6502.disk.library.SnapshotCodec
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -29,11 +33,18 @@ import kotlinx.coroutines.withContext
  * rebuilds the screen (a keyboard attached, split screen, a fold): the open
  * folder stays open and a BUILD in progress carries on.
  */
-class DiskBrowserViewModel(application: Application) : AndroidViewModel(application) {
+class DiskBrowserViewModel(
+    application: Application,
+    private val folderStore: AppDiskFolderStore,
+    /** The family's: which machine a game starts on, and its ROM choices. */
+    rules: GameRules,
+    /** The family's: its disks' programs. */
+    programs: ProgramReader,
+    /** The family's: how the library's cards are kept. */
+    snapshots: SnapshotCodec
+) : AndroidViewModel(application) {
 
     private val context get() = getApplication<Application>()
-    private val app = application as PocketApplication
-    private val folderStore = app.settings.diskFolder
 
     /** The disk folder the user picked (SET FOLDER), or null. */
     var folderUri by mutableStateOf(folderStore.diskFolderUri); private set
@@ -68,8 +79,8 @@ class DiskBrowserViewModel(application: Application) : AndroidViewModel(applicat
 
     /** The grid's cards for the folder being shown. */
     val library = GameLibrary(
-        application, viewModelScope, app.family.games, app.family.programs,
-        LibraryStore(application, app.family.librarySnapshots, app.family.programs)
+        application, viewModelScope, rules, programs,
+        LibraryStore(application, snapshots, programs)
     )
 
     // Listing a folder is a slow cross-process query, so it runs on IO. Only
@@ -205,5 +216,22 @@ class DiskBrowserViewModel(application: Application) : AndroidViewModel(applicat
             subfolders = dirs
             files = disks
         }
+    }
+
+    companion object {
+        fun factory(
+            application: Application,
+            folderStore: AppDiskFolderStore,
+            rules: GameRules,
+            programs: ProgramReader,
+            snapshots: SnapshotCodec
+        ): ViewModelProvider.Factory =
+            object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                    require(modelClass.isAssignableFrom(DiskBrowserViewModel::class.java))
+                    return DiskBrowserViewModel(application, folderStore, rules, programs, snapshots) as T
+                }
+            }
     }
 }

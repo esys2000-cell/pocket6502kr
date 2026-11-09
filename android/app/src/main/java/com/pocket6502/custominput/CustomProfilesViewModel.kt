@@ -1,7 +1,6 @@
 package com.pocket6502.custominput
 
 import android.content.Context
-import com.pocket6502.PocketApplication
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -765,6 +764,7 @@ class CustomProfilesViewModel(
     companion object {
         fun factory(
             context: Context,
+            controls: AppControlsStore,
             keyboards: KeyboardCatalog,
             startKeyboard: KeyboardLayout
         ): ViewModelProvider.Factory =
@@ -772,13 +772,8 @@ class CustomProfilesViewModel(
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
                     require(modelClass.isAssignableFrom(CustomProfilesViewModel::class.java))
-                    val appContext = context.applicationContext
                     return CustomProfilesViewModel(
-                        AndroidCustomProfilesRepository(
-                            appContext,
-                            (appContext as PocketApplication).settings.controls,
-                            keyboards
-                        ),
+                        AndroidCustomProfilesRepository(context.applicationContext, controls, keyboards),
                         keyboards,
                         startKeyboard
                     ) as T

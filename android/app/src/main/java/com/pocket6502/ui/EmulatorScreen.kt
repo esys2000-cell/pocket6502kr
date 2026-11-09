@@ -1,5 +1,6 @@
 package com.pocket6502.ui
 
+import android.app.Application
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -89,7 +90,12 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     LaunchedEffect(Unit) { emulator.refreshSaves() }
 
     // --- Disks: the browser (state in DiskBrowserViewModel), save states, the toolbar's drives ---
-    val diskBrowser: DiskBrowserViewModel = viewModel()
+    val diskBrowser: DiskBrowserViewModel = viewModel(
+        factory = DiskBrowserViewModel.factory(
+            context.applicationContext as Application, settings.diskFolder,
+            emulator.family.games, emulator.family.programs, emulator.family.librarySnapshots
+        )
+    )
     val saveStates = rememberSaveStatesState(emulator, scope) { bookmark, allowRollback, missing ->
         play.restore(bookmark)
         bookmark.viewportScale?.let { gameViewport.gameViewportScale = it }

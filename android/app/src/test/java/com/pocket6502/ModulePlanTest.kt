@@ -50,18 +50,6 @@ class ModulePlanTest {
                 .groupBy({ it.first }, { it.second })
                 .map { (used, names) -> "${user.path} -> ${used.path}: ${names.sorted().joinToString()}" }
         }.sorted()
-        assertEquals(
-            "Uses across the plan's boundaries (fix them, then shorten KNOWN)",
-            KNOWN.joinToString("\n"),
-            found.joinToString("\n")
-        )
-    }
-
-    private companion object {
-        /** Today's, each to be fixed before stage B moves its files. */
-        val KNOWN = listOf(
-            "custominput/CustomProfilesViewModel.kt -> PocketApplication.kt: PocketApplication",
-            "disk/DiskBrowserViewModel.kt -> PocketApplication.kt: PocketApplication"
-        )
+        assertEquals("Uses across the plan's boundaries", "", found.joinToString("\n"))
     }
 }

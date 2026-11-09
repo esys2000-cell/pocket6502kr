@@ -36,7 +36,7 @@ class MainActivity : ComponentActivity() {
     private val app get() = application as PocketApplication
     private val customProfilesViewModel: CustomProfilesViewModel by viewModels {
         val models = app.family.models
-        CustomProfilesViewModel.factory(applicationContext, models.keyboards, models.default.keyboard)
+        CustomProfilesViewModel.factory(applicationContext, app.settings.controls, models.keyboards, models.default.keyboard)
     }
     private val emulatorVm: EmulatorViewModel by viewModels()
     var incomingProfileUri by mutableStateOf<Uri?>(null)
