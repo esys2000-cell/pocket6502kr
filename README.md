@@ -59,30 +59,36 @@ cd android
 ## Architecture
 
 ```
-com.pocket6502/
-├── core/        EmulatorViewModel (wiring only) and the classes that own each job:
-│   │            MachineController (the one control thread), MachineBoot, DiskOperations,
-│   │            GameSaves, MachineSettingsUi, RomScreen, HapticsSettings, UiFeedback;
-│   │            ports (Drives, SaveFiles, RomFiles, ...) with App* adapters over Android;
-│   │            EngineBridge, which picks AppleWinBridge or KegsBridge by model
-│   └── settings/ PreferencesManager (every saved setting), numbered settings migrations
-├── disk/        DiskSlotManager (working copies, two-step mount), DiskBrowserViewModel,
-│   │            DiskSetMatcher, QuickSwap, save-state bookmarks, EXPORT DISKS
-│   └── library/ Title cards: DiskCatalog, GameGrouper, GameLibrary, GamePage, pictures
-├── input/       KeyInputHandler, AppleKeyboards, strips (key grid), paste, haptics,
-│                IIgs touchpad
-├── words/       INPUT → WORDS: words from the text screen, word bar and wheel, predictor
-├── split/       INPUT → SPLIT: layers of Apple keys beside the picture
-├── hints/       First-use hints: catalog, rules, placement, bubbles
-├── ui/          MainActivity, EmulatorSurfaceView (AndroidExternalSurface + GL renderer),
-│   │            save states flow, disk library wiring, overlays
-│   ├── theme/   Colors, shapes, type scale, spacing tokens
-│   └── components/  Toolbar (ToolbarActions), SlideOverlay, ConfirmDialog, FindBar
-├── custominput/ Profile editor (editor, palette, canvas, inspector), runtime controls,
-│                built-in profiles, D-pad/joystick math
-└── roms/        ROM repository, catalog, setup UI
+android/
+├── build-logic/       Convention plugins: pocket.android.app, .library, .compose, .native
+├── shared/            Machine-neutral modules (com.rainbowdev.pocket.<module>); their tests
+│   │                  run on the Orb, a fake machine in core's test fixtures
+│   ├── core/          The machine contracts (Engine, MachineModel, AppConfig...),
+│   │                  MachineController (the one control thread), settings stores, formats
+│   ├── design/        Theme, components and the hint engine every screen is built with
+│   ├── media/         Media slots, working copies and write-back, disk formats
+│   ├── roms/          ROM specs and checks, ROM SETUP
+│   ├── input/         Keyboards, SPLIT, the mouse and touchpad, joystick response, haptics
+│   ├── saves/         Save states, bookmarks, the session, CONTINUE, EXPORT DISKS
+│   ├── library/       The game library, title cards, programs on a disk, the online library slot
+│   ├── words/         INPUT → WORDS, with the English word list
+│   ├── controls/      Custom input profiles: editor, strips, controllers, built-in profiles
+│   └── ui/            MachineFamily, PocketApplication, PocketActivity, EmulatorViewModel,
+│                      the game screen, toolbar, overlays, shaders and the GL renderer
+├── families/
+│   ├── apple/         The Apple II family (com.pocket6502): models, ROMs, keyboards, disks,
+│   │                  catalogues, built-in profiles, and both engines' native code (cpp/)
+│   └── apple-asimov/  The Asimov online library; only the asimov flavour has it
+└── apps/
+    └── pocket6502/    The app: its Application, Activity, palette and font, hint texts,
+                       settings migration steps
+```
 
-Kotlin/Compose UI ←→ EmulatorViewModel ←→ EmulatorBridgeApi (EngineBridge)
+Each module's `build.gradle.kts` names the modules it uses, so Gradle holds the boundaries:
+a module sees only what's below it.
+
+```
+Kotlin/Compose UI ←→ EmulatorViewModel ←→ MachineController ←→ Engine (AppleEngines)
                                               ↙                 ↘
               AppleWinBridge (II, II+, IIe)              KegsBridge (IIgs)
                      ↕                                         ↕
@@ -92,21 +98,23 @@ Kotlin/Compose UI ←→ EmulatorViewModel ←→ EmulatorBridgeApi (EngineBridg
                                                    loaded only when the IIgs is chosen
 ```
 
-The disk catalog is two assets read as one: `app/src/main/assets/disk_catalog.json` (Apple II
-games, built by `tools/asimov/appleii/build_catalog.py`) and `iigs_catalog.json` (IIgs games,
-by `tools/asimov/appleiigs/build_catalog.py`, with the ROM each needs from `rom_test.py`), each
+The disk catalog is two assets read as one:
+`families/apple/src/main/assets/disk_catalog.json` (Apple II games, built by
+`tools/asimov/appleii/build_catalog.py`) and `iigs_catalog.json` (IIgs games, by
+`tools/asimov/appleiigs/build_catalog.py`, with the ROM each needs from `rom_test.py`), each
 built from a crawl of the Asimov archive and checked with its `check_catalog.py`.
 They hold only names, disk labels, boot disks and ROM marks: no disk images or artwork.
 
 ## Tests
 
 ```bash
-./gradlew :app:testExternalAsimovDebugUnitTest      # JVM unit tests
+# JVM unit tests: the shared modules, the Apple family and the app.
+./gradlew testDebugUnitTest testExternalDebugUnitTest testExternalAsimovDebugUnitTest
 
 # Native tests (keyboard state, and the IIgs engine: input, disks, relaunch, save states).
 # Needs KEGS/; the IIgs tests also need your own ROMs and disks (listed in
-# app/src/test/cpp/kegs/CMakeLists.txt) and show as skipped without them.
-cmake -S app/src/test/cpp -B build/native-tests -G Ninja
+# families/apple/src/test/cpp/kegs/CMakeLists.txt) and show as skipped without them.
+cmake -S families/apple/src/test/cpp -B build/native-tests -G Ninja
 cmake --build build/native-tests
 ctest --test-dir build/native-tests --output-on-failure
 ```
@@ -114,7 +122,7 @@ ctest --test-dir build/native-tests --output-on-failure
 Most rules live in plain Kotlin classes behind small interfaces, so the JVM tests use
 in-memory fakes rather than Android or the emulator.
 
-The on-device smoke test (`app/src/androidTest/.../LaunchSmokeTest.kt`) starts the app,
+The on-device smoke test (`apps/pocket6502/src/androidTest/.../LaunchSmokeTest.kt`) starts the app,
 rebuilds the screen and checks the render thread pauses and resumes. Build both APKs with
 `./gradlew assembleExternalAsimovDebug assembleExternalAsimovDebugAndroidTest`, put them next
 to `adb` with `tools/smoke.bat`, and run it. It installs over the existing app, so saves and
