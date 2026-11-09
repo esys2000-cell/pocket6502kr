@@ -3,6 +3,7 @@ package com.pocket6502
 import android.content.Context
 import com.pocket6502.core.AboutTexts
 import com.pocket6502.core.AppConfig
+import com.pocket6502.core.settings.SettingsMigrationSteps
 
 /** Pocket6502: the Apple II family, and the only reader of its BuildConfig. */
 class Pocket6502Application : PocketApplication() {
@@ -38,6 +39,8 @@ class Pocket6502Application : PocketApplication() {
     )
 
     override val hints = Pocket6502Hints.CATALOG
+
+    override val settingsSteps = SettingsMigrationSteps.ALL
 
     override fun createFamily(context: Context) = AppleFamily.create(context)
 }

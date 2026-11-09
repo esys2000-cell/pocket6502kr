@@ -7,6 +7,7 @@ import com.pocket6502.core.AppConfig
 import com.pocket6502.core.MachineFamily
 import com.pocket6502.core.settings.AndroidSettingsStores
 import com.pocket6502.core.settings.PreferencesManager
+import com.pocket6502.core.settings.SettingsMigration
 import com.pocket6502.core.settings.SettingsMigrations
 import com.pocket6502.disk.DiskSlotManager
 import com.pocket6502.hints.HintCatalog
@@ -24,6 +25,9 @@ abstract class PocketApplication : Application() {
     /** Every hint, in priority order: the shared ones with the family's and features' ([HintCatalog.with]). */
     abstract val hints: List<HintSpec>
 
+    /** Its settings' history: every step that converts settings older versions saved, numbered 1, 2, 3, …. */
+    protected abstract val settingsSteps: List<SettingsMigration>
+
     lateinit var family: MachineFamily
         private set
 
@@ -38,7 +42,7 @@ abstract class PocketApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         // Before anything reads a setting: convert ones saved by older versions.
-        SettingsMigrations.runPending(AndroidSettingsStores(this), config.versionName) { message, error ->
+        SettingsMigrations.runPending(AndroidSettingsStores(this), config.versionName, settingsSteps) { message, error ->
             if (error == null) Log.i(LOG_TAG, message) else Log.w(LOG_TAG, message, error)
         }
         family = createFamily(this)

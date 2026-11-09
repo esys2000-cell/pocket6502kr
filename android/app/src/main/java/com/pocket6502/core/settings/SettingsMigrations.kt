@@ -4,7 +4,7 @@ package com.pocket6502.core.settings
  * Converts saved settings when a new version changes how they're stored, like
  * Alembic does for databases. See SETTINGS_MIGRATIONS_DESIGN.md.
  *
- * [SettingsMigrationSteps.ALL] is a numbered list of steps (1, 2, 3, …).
+ * Each app keeps its own numbered list of steps (1, 2, 3, …).
  * "settings_version" in the "settings_meta" file is the last step that ran;
  * at start every newer step runs once, in order.
  */
@@ -54,7 +54,7 @@ object SettingsMigrations {
     fun runPending(
         stores: SettingsStores,
         appVersion: String,
-        steps: List<SettingsMigration> = SettingsMigrationSteps.ALL,
+        steps: List<SettingsMigration>,
         log: (message: String, error: Throwable?) -> Unit
     ): Result {
         val meta = stores.file(META_FILE)

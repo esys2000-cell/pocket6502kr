@@ -73,7 +73,6 @@ class ModulePlanTest {
             "core/settings/PreferencesManager.kt -> input/FullKeyboardOpacity.kt: FullKeyboardOpacity",
             "core/settings/PreferencesManager.kt -> input/TouchHaptics.kt: TouchHaptics",
             "core/settings/PreferencesManager.kt -> words/WordListSettings.kt: WordListsStore",
-            "core/settings/SettingsMigrations.kt -> core/settings/SettingsMigrationSteps.kt: SettingsMigrationSteps",
             "custominput/CustomProfilesViewModel.kt -> PocketApplication.kt: PocketApplication",
             "disk/DiskBrowserViewModel.kt -> PocketApplication.kt: PocketApplication"
         )
