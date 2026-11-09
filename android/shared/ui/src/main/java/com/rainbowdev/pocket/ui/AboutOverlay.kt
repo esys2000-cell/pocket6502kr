@@ -148,10 +148,14 @@ fun AboutOverlay(onClose: () -> Unit) {
                 Spacer(Modifier.height(8.dp))
                 Text(
                     "The English words in INPUT \u2192 WORDS, and how common each is, " +
-                        "are adapted from wordfreq by Robyn Speer: cut to the 50,000 " +
-                        "commonest, with verbs, nouns and directions marked. wordfreq's " +
-                        "data and this adapted list are under the Creative Commons " +
-                        "Attribution-ShareAlike 4.0 licence (CC BY-SA 4.0).",
+                        "are adapted from wordfreq, copyright 2022 Robyn Speer: cut to " +
+                        "the 50,000 commonest, with verbs, nouns and directions marked. " +
+                        "wordfreq's data and this adapted list are under the Creative " +
+                        "Commons Attribution-ShareAlike 4.0 licence (CC BY-SA 4.0). " +
+                        "wordfreq's data includes the SUBTLEX word lists by Marc " +
+                        "Brysbaert et al. (freely available data), OpenSubtitles, " +
+                        "Wikipedia, the Leeds Internet Corpus, ParaCrawl and Google " +
+                        "Books Ngrams.",
                     color = PocketTheme.colors.PhosphorMuted,
                     fontSize = 11.sp,
                     fontFamily = PocketTheme.fontFamily

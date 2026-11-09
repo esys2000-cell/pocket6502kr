@@ -2,8 +2,9 @@
 """Build the English word list for INPUT -> WORDS.
 
 The 50,000 commonest English words, ranked by English word frequency (pip package
-`wordfreq`, needed at build time only). The data is wordfreq's, under CC BY-SA 4.0:
-credited in the app's ABOUT (AboutOverlay.kt). Each word may carry kinds (verb, direction, noun...)
+`wordfreq`, needed at build time only). The data is wordfreq's, under CC BY-SA 4.0, with
+the source credits its NOTICE.md asks for: kept in english-LICENSE.txt beside the list and
+in the app's ABOUT (AboutOverlay.kt). Each word may carry kinds (verb, direction, noun...)
 from a hand-written adventure list and, with --disks, from the parsers of scanned games
 (Infocom's Z-machine dictionary in Infidel and Deadline, Sherwood Forest's word table).
 Size measured in TEXT_INPUT_RESEARCH.md.
