@@ -1,8 +1,8 @@
 package com.rainbowdev.pocket.core
 
 /**
- * The ROM side of a boot, as the machine code sees it ([RomScreen] in the
- * app; a fake in tests). Only core types cross it: the ROM code depends on
+ * The ROM side of a boot, as the machine code sees it (the ROM module's
+ * screen in the app; a fake in tests). Only core types cross it: the ROM code depends on
  * core, not the other way round.
  */
 interface BootRoms {

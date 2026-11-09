@@ -16,7 +16,7 @@ import com.rainbowdev.pocket.words.AppWordListsStore
  * Every user setting the app saves, by the module that owns it: each store
  * keeps its own keys and lists them ([com.rainbowdev.pocket.core.settings.SettingsFiles]).
  * Not here: a family's own settings, kept by its owners (for Pocket6502,
- * the IIgs System disk in [com.pocket6502.core.AppSystemDiskStore]).
+ * the IIgs System disk in `AppSystemDiskStore`).
  */
 class AppSettings(context: Context, family: FamilySettings) {
     /** Model, video mode, border, speeds and sound. */

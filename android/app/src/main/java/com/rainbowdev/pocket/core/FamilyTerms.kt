@@ -3,7 +3,7 @@ package com.rainbowdev.pocket.core
 /**
  * How the shared texts name a family's machine, in the family's words: the
  * hints, notices and dialogs every family has. A text about only one
- * family's machine is that family's ([com.rainbowdev.pocket.design.hints.HintCatalog.FAMILY_WRITTEN]).
+ * family's machine is that family's.
  */
 class FamilyTerms(
     /** The machine, short: "Keys go straight to the Apple". */

@@ -28,8 +28,7 @@ data class StartSettings(
     val soundCardVolumePercent: Int,
     val audioMuted: Boolean,
     /**
-     * The app's CAPS LOCK ([com.rainbowdev.pocket.input.KeyInputHandler.capsLockActive]),
-     * given to every new machine: a new IIgs starts with its CAPS LOCK key up,
+     * The app's CAPS LOCK, given to every new machine: a new IIgs starts with its CAPS LOCK key up,
      * and programs that read the key ($C025) must see what the app shows.
      */
     val capsLock: Boolean = true,
@@ -39,7 +38,7 @@ data class StartSettings(
 
 /**
  * Something a family's engines do at start that shared code doesn't know
- * of: the Apple's START A PROGRAM ([AppleStart]). Built by the family's
+ * of: the Apple's START A PROGRAM (`AppleStart`). Built by the family's
  * screens, read only by its engines; shared code passes it through.
  */
 interface FamilyStart {

@@ -1,9 +1,9 @@
 package com.rainbowdev.pocket.core
 
 /**
- * One of the ROM alternatives a model can start on: its [RomSpec.choice][com.rainbowdev.pocket.roms.RomSpec.choice]
- * (the IIgs's ROM 01 or 03). A game can need one in particular; with none
- * chosen, the model starts on AUTO's ([RomCatalog.autoChoice][com.rainbowdev.pocket.roms.RomCatalog.autoChoice]).
+ * One of the ROM alternatives a model can start on (the IIgs's ROM 01 or
+ * 03). A game can need one in particular; with none chosen, the model
+ * starts on AUTO's.
  */
 interface RomChoice {
     /** The alternatives a model needs only one of ("iigs"). */

@@ -5,7 +5,7 @@ package com.rainbowdev.pocket.core
  * ([MachineUi]), applied to the machine ([MachineSettings]) and kept
  * ([MachineSettingsStore]). Nothing here restarts the machine: a model
  * switch or a sound card switched says when the machine must restart, and
- * the caller restarts it ([MachineBoot.restart]).
+ * the caller restarts it.
  */
 class MachineSettingsUi(
     private val shown: ScreenPart<MachineUi>,

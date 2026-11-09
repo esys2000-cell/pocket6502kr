@@ -81,9 +81,8 @@ class InputSelection private constructor(
         if (mode == InputMode.TOUCHSCREEN) of(InputMode.SPLIT, keysHidden, null) else this
 
     /**
-     * A save state's input ([SavedControls.inputMode] and
-     * [SavedControls.fullReturnMode]); unknown or missing names keep the
-     * current input. A pulled-down keyboard comes back with its keys showing.
+     * A save state's input: its input mode's and full keyboard's Return
+     * mode's names. Unknown or missing names keep the current input. A pulled-down keyboard comes back with its keys showing.
      */
     fun restored(savedMode: String?, savedReturn: String?): InputSelection {
         val mode = parseSaveState(savedMode) ?: return this

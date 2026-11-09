@@ -4,7 +4,7 @@ package com.rainbowdev.pocket.core
  * A machine's keyboard, as the shared input code sees it: which actions it
  * has, the key codes they send, and what its profiles are called. Each
  * keyboard is one object, so == tells keyboards apart. The Apple keyboards
- * are [AppleKeyboardFamily].
+ * are `AppleKeyboardFamily`.
  */
 interface KeyboardLayout {
     /** Stored in profiles, their folder names and setting keys: "APPLE_IIE" stays "APPLE_IIE". */
@@ -70,7 +70,7 @@ sealed interface PhysicalKeyResult {
     data object PassThrough : PhysicalKeyResult
 }
 
-/** Turns pasted text into the machine's key codes ([PasteText]). */
+/** Turns pasted text into the machine's key codes. */
 interface PasteEncoder {
     /** The longest line the machine's BASIC takes; longer ones are flagged. */
     val maxLineLength: Int

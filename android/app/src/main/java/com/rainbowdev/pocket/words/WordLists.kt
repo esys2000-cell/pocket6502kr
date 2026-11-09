@@ -3,7 +3,7 @@ package com.rainbowdev.pocket.words
 /**
  * A word list shipped with the app (`assets/word_lists/<key>.txt`) that WORDS can
  * suggest from. English is shared, built by `tools/words/build_word_lists.py`; a
- * family adds its machines' command lists ([com.rainbowdev.pocket.ui.MachineFamily.wordLists]).
+ * family adds its machines' command lists.
  *
  * @property key saved (settings, save states) and the asset's name: never change one.
  * @property label in the menu.

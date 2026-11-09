@@ -98,7 +98,7 @@ fun interface BorderPort {
     fun show(on: Boolean)
 }
 
-/** The engine's CRT colour modes ([VideoMode]): VIEW → VIDEO. */
+/** The engine's CRT colour modes (`VideoMode`): VIEW → VIDEO. */
 fun interface VideoModePort {
     /** The mode now shown, or < 0 if refused. */
     fun set(index: Int): Int

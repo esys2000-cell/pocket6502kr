@@ -40,7 +40,7 @@ data class GameBoot(
     val keepDrives: Set<SlotId>,
     val title: String?,
     val gameDisks: Set<String>,
-    /** The model group it starts on ([com.rainbowdev.pocket.library.LibraryGame.group]). */
+    /** The model group it starts on. */
     val group: ModelGroup,
     /** START A PROGRAM: start this file instead of the disk's menu ([FamilyStart]). */
     val familyStart: FamilyStart? = null,

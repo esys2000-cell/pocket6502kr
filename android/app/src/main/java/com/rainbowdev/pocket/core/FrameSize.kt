@@ -2,7 +2,7 @@ package com.rainbowdev.pocket.core
 
 /**
  * The size of the frames an engine draws, in pixels: the picture's shape
- * on screen ([com.rainbowdev.pocket.ui.GameLayout]) and the save pictures'.
+ * on screen and the save pictures'.
  */
 data class FrameSize(val width: Int, val height: Int) {
     /** Width over height. */

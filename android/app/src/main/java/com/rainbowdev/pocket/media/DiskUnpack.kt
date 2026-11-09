@@ -12,10 +12,10 @@ import java.util.zip.ZipInputStream
  * `.zip` / `.gz` disks, for engines that can't run them packed (KEGS can't
  * boot a `.zip` without the name of the disk inside, and opens a `.gz`
  * read-only). The disk inside goes next to the working copy, keeping its
- * own format, and the engine mounts that write-protected ([KegsBridge]): a
+ * own format, and the engine mounts that write-protected (`KegsBridge`): a
  * game's saves aren't written back into the archive.
  *
- * Unlike [DiskImageDecoder] (5.25" catalogs:
+ * Unlike `DiskImageDecoder` (5.25" catalogs:
  * decodes `.nib`/`.woz` to sectors, 1 MB cap) this keeps the image as it is,
  * up to the caller's cap.
  */

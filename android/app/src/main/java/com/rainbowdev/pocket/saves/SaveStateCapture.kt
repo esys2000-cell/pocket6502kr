@@ -25,7 +25,7 @@ data class SavedControls(
     val viewportScale: Float?,
     /** FULL pulled down with the keyboard button: the input it goes back to. */
     val fullReturnMode: String? = null,
-    /** WORDS's word lists on ([com.rainbowdev.pocket.words.WordListChoice.serialize]). */
+    /** WORDS's word lists on, as WORDS writes them. */
     val wordLists: String? = null
 )
 

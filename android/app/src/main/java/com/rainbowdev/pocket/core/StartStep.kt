@@ -3,7 +3,7 @@ package com.rainbowdev.pocket.core
 /**
  * Work a family does before one of its machines powers on from the drives,
  * with no machine running (the IIgs System disk, START A PROGRAM's disk).
- * [MachineBoot] runs, in order, each step that [appliesTo] the model.
+ * Before such a start, each step that [appliesTo] the model runs, in order.
  */
 interface StartStep {
     /** It's for [model]. */

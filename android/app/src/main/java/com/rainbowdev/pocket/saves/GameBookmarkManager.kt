@@ -33,8 +33,8 @@ data class GameBookmark(
      */
     val fullReturnMode: String? = null,
     /**
-     * WORDS's word lists on when the state was saved, as
-     * [com.rainbowdev.pocket.words.WordListChoice.serialize] gives them. Null for saves
+     * WORDS's word lists on when the state was saved, as WORDS writes
+     * them. Null for saves
      * made before this was recorded.
      */
     val wordLists: String? = null,

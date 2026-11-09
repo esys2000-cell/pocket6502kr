@@ -9,7 +9,7 @@ package com.rainbowdev.pocket.core
  *
  * Each machine keeps its own pick ([settingKey]): 3X on the IIe doesn't
  * start the IIgs fast, nor 1 MHz on the IIgs the IIe slow. The Apple
- * machines' are [AppleSpeeds].
+ * machines' are `AppleSpeeds`.
  */
 class MachineSpeeds(
     /** The choices, slowest first; any the engine can't run are left out at run time. */

@@ -10,7 +10,7 @@ object DiskFormats {
     /** Sector images: 5.25" (DOS or ProDOS order), 3.5", or a hard disk as a big `po`. */
     val SECTORS = setOf("dsk", "do", "po")
 
-    /** Disk images with a 2IMG header ([TwoImgHeader]): 3.5" or a hard disk, sometimes 5.25". */
+    /** Disk images with a 2IMG header (`TwoImgHeader`): 3.5" or a hard disk, sometimes 5.25". */
     val TWO_IMG = setOf("2mg", "2img")
 
     /** Track-level images: `nib` is 5.25" only, `woz` 5.25" or 3.5". */

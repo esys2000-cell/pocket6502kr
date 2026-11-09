@@ -11,7 +11,7 @@ import java.io.File
  */
 class MachineScreen(
     private val machine: MachineController,
-    /** Writes a native screen grab as a JPEG at the path; false if nothing was written ([writeScreenThumbnail]). */
+    /** Writes a native screen grab as a JPEG at the path; false if nothing was written. */
     private val writePicture: (frame: IntArray, path: String) -> Boolean,
     private val io: CoroutineDispatcher = Dispatchers.IO
 ) {

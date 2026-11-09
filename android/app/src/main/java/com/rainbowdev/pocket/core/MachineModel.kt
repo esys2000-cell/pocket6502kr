@@ -1,6 +1,6 @@
 package com.rainbowdev.pocket.core
 
-/** A machine the app runs, as the shared code sees it. The Apple machines are [AppleModel]. */
+/** A machine the app runs, as the shared code sees it. The Apple machines are `AppleModel`. */
 interface MachineModel {
     /** Kept in settings and saves. Unique within the app; never reused. */
     val storedId: Int
