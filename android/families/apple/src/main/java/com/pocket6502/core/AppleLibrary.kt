@@ -43,7 +43,7 @@ object AppleLibrary {
         override fun groupByContents(fileName: String, channel: FileChannel) =
             AppleModel.IIGS_GROUP.takeIf { IigsDisk.hasIigsFiles(fileName, channel) }
 
-        override val gamesGroup: ModelGroup = AppleModel.CATALOG.gamesGroup
+        override fun gamesGroupFor(fileName: String): ModelGroup = AppleModel.CATALOG.gamesGroup
 
         override fun romChoices(group: ModelGroup): List<RomChoice> =
             AppleModel.entries.filter { it.group == group }

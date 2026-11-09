@@ -10,7 +10,7 @@ import java.nio.channels.FileChannel
  * What a family says about its games in the library
  * (SHARED_MODULES_DESIGN.md 4.8): the model group a game starts on, and the
  * ROMs it can be started on. A game nothing says otherwise about is of
- * [gamesGroup].
+ * [gamesGroupFor] its disks.
  */
 interface GameRules {
     /** The catalog assets that name the family's games, read as one ([DiskCatalog.of]). */
@@ -19,8 +19,11 @@ interface GameRules {
     /** How its disks are named: grouping and labels for disks the catalog doesn't know. */
     val naming: DiskNaming
 
-    /** The group of a game nothing says otherwise about ([com.rainbowdev.pocket.core.ModelCatalog.gamesGroup]). */
-    val gamesGroup: ModelGroup
+    /**
+     * The group of a game nothing says otherwise about, from one of its disks'
+     * names ([com.rainbowdev.pocket.core.ModelCatalog.gamesGroup] for a family's own).
+     */
+    fun gamesGroupFor(fileName: String): ModelGroup
 
     /** The group a catalog's `machine` names ("IIgs"); null for one this version doesn't know. */
     fun groupNamed(machine: String): ModelGroup?

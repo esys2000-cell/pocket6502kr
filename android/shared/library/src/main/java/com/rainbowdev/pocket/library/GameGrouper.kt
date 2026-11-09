@@ -47,7 +47,7 @@ data class LibraryGame(
     val disks: List<LibraryDisk>,
     /** The games on a compilation disk; empty for one game. */
     val contains: List<String>,
-    /** The model group BOOT starts it on ([GameRules.gamesGroup] when nothing says otherwise). */
+    /** The model group BOOT starts it on ([GameRules.gamesGroupFor] when nothing says otherwise). */
     val group: ModelGroup,
     /** The catalog or one of its disks says [group]; false: nothing has yet, so a disk check may still ([GameLibrary.groupOf]). */
     val groupSure: Boolean,
@@ -304,7 +304,7 @@ object GameGrouper {
         // The catalog wins; else the disks say.
         val found = if (game != null) game.machine?.let(rules::groupNamed)
             else files.firstNotNullOfOrNull { diskGroups[it.lowercase()] }
-        val group = found ?: rules.gamesGroup
+        val group = found ?: rules.gamesGroupFor(files.first())
 
         val present = files.map { name ->
             val standIn = edits.asDisk[name.lowercase()]?.let(catalog::disk)?.takeIf { it.gameId == id }
