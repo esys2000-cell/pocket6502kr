@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).parent
-CATALOG = HERE.parents[2] / "android" / "app" / "src" / "main" / "assets" / "disk_catalog.json"
+CATALOG = HERE.parents[2] / "android" / "families" / "apple" / "src" / "main" / "assets" / "disk_catalog.json"
 cat = json.loads(CATALOG.read_text())
 G, D = cat["games"], cat["disks"]
 fails = []

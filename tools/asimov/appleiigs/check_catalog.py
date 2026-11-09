@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).parent
-ASSETS = HERE.parents[2] / "android" / "app" / "src" / "main" / "assets"
+ASSETS = HERE.parents[2] / "android" / "families" / "apple" / "src" / "main" / "assets"
 C = json.loads((ASSETS / "iigs_catalog.json").read_text())
 APPLE_II = json.loads((ASSETS / "disk_catalog.json").read_text())
 G, D = C["games"], C["disks"]

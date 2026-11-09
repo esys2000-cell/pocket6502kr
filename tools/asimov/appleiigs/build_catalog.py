@@ -38,7 +38,7 @@ from iigs_in_appleii import is_iigs  # noqa: E402
 from matcher import title as matcher_title, same_game  # noqa: E402
 from names import display_title, disk_label, split_camel  # noqa: E402
 
-CATALOG = HERE.parents[2] / "android" / "app" / "src" / "main" / "assets" / "iigs_catalog.json"
+CATALOG = HERE.parents[2] / "android" / "families" / "apple" / "src" / "main" / "assets" / "iigs_catalog.json"
 APPLE_II = HERE.parent / "appleii"
 AREAS = ("games", "educational")
 DISK_EXTS = (".2mg", ".2img", ".po", ".hdv", ".dsk", ".do", ".woz", ".nib")

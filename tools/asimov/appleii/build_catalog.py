@@ -36,7 +36,7 @@ from matcher import title, same_game, is_work_of, work_prefix  # noqa: E402
 from names import display_title, disk_label, pretty_folder, LABEL_WORDS  # noqa: E402
 
 # The one copy of the catalog: in the app's assets, so it goes into the APK.
-CATALOG = HERE.parents[2] / "android" / "app" / "src" / "main" / "assets" / "disk_catalog.json"
+CATALOG = HERE.parents[2] / "android" / "families" / "apple" / "src" / "main" / "assets" / "disk_catalog.json"
 DISK_EXTS = (".dsk", ".do", ".po", ".nib", ".woz", ".2mg", ".hdv", ".d13")
 # Crawls read, in this order: games first, so a later area never takes a file
 # name or a title the reviewed games already have.
