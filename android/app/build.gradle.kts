@@ -74,15 +74,8 @@ android {
 }
 
 dependencies {
-    implementation(project(":shared:core"))
-    implementation(project(":shared:design"))
-    implementation(project(":shared:media"))
-    implementation(project(":shared:roms"))
-    implementation(project(":shared:input"))
-    implementation(project(":shared:saves"))
-    implementation(project(":shared:library"))
-    implementation(project(":shared:words"))
-    implementation(project(":shared:controls"))
+    // ui reaches every shared module.
+    implementation(project(":shared:ui"))
     implementation(libs.compose.ui)
     implementation(libs.compose.ui.graphics)
     implementation(libs.compose.material3)
@@ -95,15 +88,10 @@ dependencies {
     implementation(libs.documentfile)
     implementation(libs.kotlinx.serialization.json)
     testImplementation(libs.junit)
-    testImplementation(testFixtures(project(":shared:core")))
-    testImplementation(testFixtures(project(":shared:design")))
-    testImplementation(testFixtures(project(":shared:media")))
-    testImplementation(testFixtures(project(":shared:roms")))
-    testImplementation(testFixtures(project(":shared:input")))
-    testImplementation(testFixtures(project(":shared:saves")))
-    testImplementation(testFixtures(project(":shared:library")))
-    testImplementation(testFixtures(project(":shared:words")))
+    // The fakes of everything below ui come with these.
     testImplementation(testFixtures(project(":shared:controls")))
+    testImplementation(testFixtures(project(":shared:words")))
+    testImplementation(testFixtures(project(":shared:library")))
     testImplementation(libs.json)
     // On-device smoke tests (src/androidTest): test APK only, not in the app.
     androidTestImplementation(libs.androidx.test.runner)

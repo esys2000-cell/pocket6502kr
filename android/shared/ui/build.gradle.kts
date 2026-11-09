@@ -1,0 +1,20 @@
+plugins {
+    alias(libs.plugins.pocket.android.library)
+    alias(libs.plugins.pocket.android.compose)
+}
+
+android {
+    namespace = "com.rainbowdev.pocket.ui"
+}
+
+dependencies {
+    api(project(":shared:controls"))
+    api(project(":shared:words"))
+    api(project(":shared:library"))
+    implementation(libs.activity.compose)
+    implementation(libs.lifecycle.viewmodel.compose)
+    implementation(libs.lifecycle.runtime.compose)
+    implementation(libs.core.ktx)
+    implementation(libs.androidx.annotation)
+    testImplementation(libs.junit)
+}

@@ -1,7 +1,7 @@
 package com.rainbowdev.pocket.ui
 
 import androidx.annotation.RawRes
-import com.pocket6502.R
+import com.rainbowdev.pocket.ui.R
 
 /**
  * One adjustable shader setting, shown as a 0–100% slider. [key] is what

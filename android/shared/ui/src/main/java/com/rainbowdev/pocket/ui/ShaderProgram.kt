@@ -4,7 +4,7 @@ import android.content.Context
 import android.opengl.GLES20
 import android.util.Log
 import androidx.annotation.RawRes
-import com.pocket6502.R
+import com.rainbowdev.pocket.ui.R
 import java.nio.FloatBuffer
 
 /** A compiled shader program, used on the render thread only. */
