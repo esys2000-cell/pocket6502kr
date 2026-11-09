@@ -10,7 +10,7 @@ Size measured in TEXT_INPUT_RESEARCH.md.
 
 Usage:
   python3 tools/words/build_word_lists.py --disks /tmp/vocabscan
-Writes android/app/src/main/assets/word_lists/english.txt
+Writes android/shared/words/src/main/assets/word_lists/english.txt
 """
 import argparse
 import json
@@ -20,7 +20,7 @@ from pathlib import Path
 
 from wordfreq import top_n_list, zipf_frequency
 
-OUT = Path(__file__).resolve().parents[2] / "android/app/src/main/assets/word_lists"
+OUT = Path(__file__).resolve().parents[2] / "android/shared/words/src/main/assets/word_lists"
 ENGLISH = [w for w in top_n_list("en", 120000, wordlist="large")
            if re.fullmatch("[a-z]+", w) and zipf_frequency(w, "en") >= 1.8]
 
