@@ -9,14 +9,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.pocket6502.core.AppleModel
-import com.pocket6502.core.MachineController
-import com.pocket6502.core.MachineModel
 import com.pocket6502.core.SystemDiskScreen
-import com.pocket6502.disk.DiskChoice
-import com.pocket6502.disk.DiskChooser
-import com.pocket6502.disk.DriveStatusRow
-import com.pocket6502.ui.components.ConfirmDialog
-import com.pocket6502.ui.theme.PocketTheme
+import com.rainbowdev.pocket.core.MachineController
+import com.rainbowdev.pocket.core.MachineModel
+import com.rainbowdev.pocket.design.components.ConfirmDialog
+import com.rainbowdev.pocket.design.theme.PocketTheme
+import com.rainbowdev.pocket.library.DriveStatusRow
+import com.rainbowdev.pocket.media.DiskChoice
+import com.rainbowdev.pocket.media.DiskChooser
+import com.rainbowdev.pocket.ui.FamilyScreens
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 

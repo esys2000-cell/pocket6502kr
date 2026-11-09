@@ -1,7 +1,7 @@
 package com.pocket6502.core
 
-import com.pocket6502.words.ScreenArea
-import com.pocket6502.words.TextGrid
+import com.rainbowdev.pocket.core.ScreenArea
+import com.rainbowdev.pocket.core.TextGrid
 
 /**
  * The Apple's text screen as AppleWin and KEGS give it (`nativeReadTextScreen`):

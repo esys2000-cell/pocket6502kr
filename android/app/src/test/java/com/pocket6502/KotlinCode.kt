@@ -50,7 +50,7 @@ object KotlinCode {
     fun packageOf(code: String): String =
         PACKAGE.find(code)?.groupValues?.get(1) ?: error("no package")
 
-    /** What [code] imports by name: "com.pocket6502.core.Engine". */
+    /** What [code] imports by name: "com.rainbowdev.pocket.core.Engine". */
     fun importsOf(code: String): Set<String> =
         IMPORT.findAll(code).map { it.groupValues[1] }.toSet()
 

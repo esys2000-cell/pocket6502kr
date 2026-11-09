@@ -4,12 +4,12 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
 import android.os.ParcelFileDescriptor
-import com.pocket6502.core.settings.SettingsFiles
+import com.rainbowdev.pocket.core.settings.SettingsFiles
 
 /**
  * [SystemDiskStore] on the app's settings and the user's files (the content
  * resolver). The setting is Apple's own, so it's kept here, beside the
- * shared ones ([com.pocket6502.core.settings.SettingsFiles]):
+ * shared ones ([com.rainbowdev.pocket.core.settings.SettingsFiles]):
  *
  * | Setting | File | Key | Default |
  * |---|---|---|---|

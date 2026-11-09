@@ -1,12 +1,12 @@
 package com.pocket6502
 
-import com.pocket6502.hints.FamilyHintTexts
-import com.pocket6502.hints.HintGesture
-import com.pocket6502.hints.HintId
-import com.pocket6502.hints.HintSpec
-import com.pocket6502.hints.HintTarget
-import com.pocket6502.hints.PlacedHint
 import com.pocket6502.input.AppleText
+import com.rainbowdev.pocket.design.hints.FamilyHintTexts
+import com.rainbowdev.pocket.design.hints.HintGesture
+import com.rainbowdev.pocket.design.hints.HintId
+import com.rainbowdev.pocket.design.hints.HintSpec
+import com.rainbowdev.pocket.design.hints.HintTarget
+import com.rainbowdev.pocket.design.hints.PlacedHint
 
 /**
  * The Apple family's hints: the shared ones in its words ([TEXTS]), and its

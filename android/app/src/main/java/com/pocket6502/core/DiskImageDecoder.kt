@@ -1,6 +1,6 @@
 package com.pocket6502.core
 
-import com.pocket6502.disk.DiskFormats
+import com.rainbowdev.pocket.media.DiskFormats
 import java.io.ByteArrayInputStream
 import java.io.InputStream
 import java.util.zip.GZIPInputStream

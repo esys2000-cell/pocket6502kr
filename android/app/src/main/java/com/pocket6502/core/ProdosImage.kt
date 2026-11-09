@@ -1,8 +1,9 @@
 package com.pocket6502.core
 
-import com.pocket6502.disk.DiskFormats
 import com.pocket6502.disk.ProdosVolume
 import com.pocket6502.disk.TwoImgHeader
+import com.rainbowdev.pocket.media.DiskFormats
+import com.rainbowdev.pocket.media.DiskUnpack
 import java.io.FilterInputStream
 import java.nio.ByteBuffer
 import java.nio.channels.Channels

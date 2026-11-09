@@ -1,0 +1,293 @@
+package com.rainbowdev.pocket.input
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.rainbowdev.pocket.core.KeyDef
+import com.rainbowdev.pocket.core.KeyboardLayout
+import com.rainbowdev.pocket.design.components.Pocket6502Slider
+import com.rainbowdev.pocket.design.hints.HintTarget
+import com.rainbowdev.pocket.design.hints.hintTarget
+import com.rainbowdev.pocket.design.theme.PocketTheme
+import com.rainbowdev.pocket.design.theme.phosphorClickable
+import kotlin.math.roundToInt
+
+@Composable
+fun FullKeyboardOverlay(
+    keyboardFamily: KeyboardLayout,
+    onKeyDown: (Long, KeyDef) -> Unit,
+    onKeyUp: (Long) -> Unit,
+    cancellationKey: Int,
+    ctrlActive: Boolean,
+    shiftActive: Boolean,
+    capsActive: Boolean,
+    /** 30–100, see [FullKeyboardOpacity]. */
+    opacityPercent: Int,
+    /** Called live while the slider moves. */
+    onOpacityChange: (Int) -> Unit,
+    /** Called once when the finger lets go of the slider (save here). */
+    onOpacityChangeFinished: () -> Unit,
+    /**
+     * A toolbar menu is open (the game is paused): everything here (keys,
+     * button, slider) steps aside until it closes.
+     */
+    menuOpen: Boolean = false
+) {
+    val bgAlpha = FullKeyboardOpacity.coerce(opacityPercent) / 100f
+    var pickingOpacity by remember { mutableStateOf(false) }
+    // A toolbar menu opening closes the slider, so it's shut when the menu closes.
+    LaunchedEffect(menuOpen) { if (menuOpen) pickingOpacity = false }
+    // Drawing nothing removes the keys too, so held keys are released.
+    if (menuOpen) return
+    val latestOnKeyDown by rememberUpdatedState(onKeyDown)
+    val latestOnKeyUp by rememberUpdatedState(onKeyUp)
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(8.dp),
+            verticalArrangement = Arrangement.Bottom
+        ) {
+            keyboardFamily.keys.rows.forEach { row ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    row.forEach { cap ->
+                        val keyDef = KeyDef(id = cap.action, text = cap.label, action = cap.action)
+                        val isActive = when (cap.action) {
+                            "CTRL" -> ctrlActive
+                            "LSHIFT", "RSHIFT" -> shiftActive
+                            "CAPS" -> capsActive
+                            else -> false
+                        }
+                        var isPressed by remember { mutableStateOf(false) }
+                        val bg = when {
+                            isPressed || isActive ->
+                                PocketTheme.colors.ActiveFill.copy(alpha = bgAlpha)
+                            else -> PocketTheme.colors.Panel.copy(alpha = bgAlpha)
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .weight(cap.width)
+                                .hintTarget(
+                                    HintTarget.KEYBOARD_HINTED_KEY,
+                                    enabled = cap.action == keyboardFamily.hintedKey
+                                )
+                                .height(48.dp)
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(bg)
+                                .border(
+                                    if (isPressed || isActive) 2.dp else 1.dp,
+                                    if (isPressed || isActive) {
+                                        PocketTheme.colors.Phosphor.copy(alpha = bgAlpha)
+                                    } else {
+                                        PocketTheme.colors.PhosphorDim.copy(alpha = bgAlpha)
+                                    },
+                                    RoundedCornerShape(6.dp)
+                                )
+                                .pointerInput(keyDef, cancellationKey) {
+                                    awaitEachGesture {
+                                        val down = awaitFirstDown(requireUnconsumed = false)
+                                        val token = PhysicalKeyTokens.next()
+                                        isPressed = true
+                                        latestOnKeyDown(token, keyDef)
+                                        try {
+                                            while (true) {
+                                                val event = awaitPointerEvent()
+                                                val change = event.changes
+                                                    .firstOrNull { it.id == down.id }
+                                                    ?: break
+                                                change.consume()
+                                                if (!change.pressed) break
+                                            }
+                                        } finally {
+                                            isPressed = false
+                                            latestOnKeyUp(token)
+                                        }
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            val shiftGlyph = cap.shifted
+                            val labelColor = if (isPressed || isActive) {
+                                PocketTheme.colors.PhosphorBright.copy(alpha = bgAlpha)
+                            } else {
+                                PocketTheme.colors.Phosphor.copy(alpha = bgAlpha)
+                            }
+                            if (shiftGlyph != null) {
+                                Box(modifier = Modifier.fillMaxSize().padding(vertical = 4.dp)) {
+                                    Text(
+                                        text = shiftGlyph,
+                                        color = PocketTheme.colors.PhosphorDim.copy(alpha = bgAlpha),
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        fontFamily = PocketTheme.fontFamily,
+                                        modifier = Modifier.align(Alignment.TopCenter)
+                                    )
+                                    Text(
+                                        text = cap.label,
+                                        color = labelColor,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        fontFamily = PocketTheme.fontFamily,
+                                        modifier = Modifier
+                                            .align(Alignment.BottomCenter)
+                                            .padding(bottom = 2.dp)
+                                    )
+                                }
+                            } else {
+                                Text(
+                                    text = if (cap.action == "SPC") "␣" else cap.label,
+                                    color = labelColor,
+                                    fontSize = if (cap.label.length > 2) 11.sp else 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = PocketTheme.fontFamily
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+        }
+
+        if (pickingOpacity) {
+            // A tap outside the slider closes it and never types a key underneath.
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .pointerInput(Unit) {
+                        awaitEachGesture {
+                            awaitFirstDown(requireUnconsumed = false).consume()
+                            do {
+                                val event = awaitPointerEvent()
+                                event.changes.forEach { it.consume() }
+                            } while (event.changes.any { it.pressed })
+                            pickingOpacity = false
+                        }
+                    }
+            )
+            OpacitySliderPanel(
+                percent = FullKeyboardOpacity.coerce(opacityPercent),
+                onPercentChange = onOpacityChange,
+                onChangeFinished = onOpacityChangeFinished,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 62.dp, end = 12.dp)
+            )
+        }
+
+        Row(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            CornerButton(
+                text = "◑ ${FullKeyboardOpacity.coerce(opacityPercent)}%",
+                selected = pickingOpacity,
+                onClick = { pickingOpacity = !pickingOpacity },
+                modifier = Modifier.hintTarget(HintTarget.FULL_OPACITY)
+            )
+        }
+    }
+}
+
+@Composable
+private fun CornerButton(
+    text: String,
+    onClick: () -> Unit,
+    selected: Boolean = false,
+    modifier: Modifier = Modifier
+) {
+    val shape = RoundedCornerShape(8.dp)
+    val background = if (selected) PocketTheme.colors.DarkPanel else PocketTheme.colors.Panel
+    val border = if (selected) PocketTheme.colors.Phosphor else PocketTheme.colors.PhosphorDim
+    Text(
+        text = text,
+        color = PocketTheme.colors.PhosphorBright,
+        fontSize = 13.sp,
+        fontFamily = PocketTheme.fontFamily,
+        fontWeight = FontWeight.Bold,
+        modifier = modifier
+            .clip(shape)
+            .background(background)
+            .border(1.dp, border, shape)
+            .phosphorClickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+    )
+}
+
+/** KEYBOARD OPACITY slider, 30–100 % in 5 % steps; the keys preview live. */
+@Composable
+private fun OpacitySliderPanel(
+    percent: Int,
+    onPercentChange: (Int) -> Unit,
+    onChangeFinished: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val shape = RoundedCornerShape(10.dp)
+    Column(
+        modifier = modifier
+            .width(300.dp)
+            .clip(shape)
+            .background(PocketTheme.colors.PanelRaised)
+            .border(1.dp, PocketTheme.colors.PhosphorDim, shape)
+            .padding(horizontal = 14.dp, vertical = 12.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "KEYBOARD OPACITY",
+                color = PocketTheme.colors.PhosphorMuted,
+                fontSize = 11.sp,
+                fontFamily = PocketTheme.fontFamily
+            )
+            Text(
+                "$percent%",
+                color = PocketTheme.colors.Phosphor,
+                fontSize = 14.sp,
+                fontFamily = PocketTheme.fontFamily
+            )
+        }
+        Pocket6502Slider(
+            value = percent.toFloat(),
+            onValueChange = { onPercentChange(FullKeyboardOpacity.coerce(it.roundToInt())) },
+            onValueChangeFinished = onChangeFinished,
+            valueRange = FullKeyboardOpacity.MIN.toFloat()..FullKeyboardOpacity.MAX.toFloat(),
+            steps = FullKeyboardOpacity.SLIDER_STEPS
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text("${FullKeyboardOpacity.MIN}%", color = PocketTheme.colors.PhosphorMuted, fontSize = 10.sp, fontFamily = PocketTheme.fontFamily)
+            Text("${FullKeyboardOpacity.MAX}%", color = PocketTheme.colors.PhosphorMuted, fontSize = 10.sp, fontFamily = PocketTheme.fontFamily)
+        }
+    }
+}

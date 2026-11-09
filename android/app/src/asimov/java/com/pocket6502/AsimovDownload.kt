@@ -1,6 +1,6 @@
 package com.pocket6502
 
-import com.pocket6502.disk.DiskFormats
+import com.rainbowdev.pocket.media.DiskFormats
 import java.net.ConnectException
 import java.net.NoRouteToHostException
 import java.net.SocketTimeoutException

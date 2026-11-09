@@ -1,8 +1,9 @@
 package com.pocket6502.core
 
-import com.pocket6502.roms.RomCatalog
-import com.pocket6502.roms.RomKind
-import com.pocket6502.roms.RomSpec
+import com.rainbowdev.pocket.core.MachineModel
+import com.rainbowdev.pocket.roms.RomCatalog
+import com.rainbowdev.pocket.roms.RomKind
+import com.rainbowdev.pocket.roms.RomSpec
 
 /**
  * The ROMs Pocket6502's models start from: AppleWin's for the II and IIe

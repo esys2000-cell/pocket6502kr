@@ -5,11 +5,11 @@ import android.graphics.Point
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiObject2
-import com.pocket6502.core.ShaderCatalog
-import com.pocket6502.input.TouchHaptics
 import com.pocket6502.screenshots.TourDriver
 import com.pocket6502.screenshots.TourError
-import com.pocket6502.ui.VIEWPORT_LOCK
+import com.rainbowdev.pocket.input.TouchHaptics
+import com.rainbowdev.pocket.ui.ShaderCatalog
+import com.rainbowdev.pocket.ui.VIEWPORT_LOCK
 import org.junit.Assume.assumeFalse
 import org.junit.Rule
 import org.junit.Test

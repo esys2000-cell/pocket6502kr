@@ -2,12 +2,12 @@ package com.pocket6502.check
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
-import com.pocket6502.disk.DiskFolder
-import com.pocket6502.disk.DiskFolderAccess
-import com.pocket6502.disk.DiskFolderEntry
-import com.pocket6502.disk.DocumentDiskFolder
 import com.pocket6502.screenshots.TourDriver
 import com.pocket6502.screenshots.TourError
+import com.rainbowdev.pocket.media.DiskFolder
+import com.rainbowdev.pocket.media.DiskFolderAccess
+import com.rainbowdev.pocket.media.DiskFolderEntry
+import com.rainbowdev.pocket.media.DocumentDiskFolder
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith

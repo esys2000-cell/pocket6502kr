@@ -14,7 +14,7 @@ import java.io.File
  * stage B deletes this test.
  */
 class ModulePlanTest {
-    private val root = File("src/main/java/com/pocket6502")
+    private val root = File("src/main/java")
 
     private class Source(val path: String, code: String) {
         val module: Module? = ModulePlan.moduleOf(path)

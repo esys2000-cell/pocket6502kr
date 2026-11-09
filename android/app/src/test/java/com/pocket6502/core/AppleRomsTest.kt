@@ -1,8 +1,8 @@
 package com.pocket6502.core
 
-import com.pocket6502.roms.RomSpec
-import com.pocket6502.roms.RomStatus
-import com.pocket6502.roms.RomValidationState
+import com.rainbowdev.pocket.roms.RomSpec
+import com.rainbowdev.pocket.roms.RomStatus
+import com.rainbowdev.pocket.roms.RomValidationState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

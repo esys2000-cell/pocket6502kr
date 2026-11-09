@@ -1,9 +1,9 @@
 package com.pocket6502.core
 
-import com.pocket6502.disk.DiskFormats
 import com.pocket6502.disk.ProdosVolume
 import com.pocket6502.disk.TwoImgHeader
-import com.pocket6502.disk.library.ProgramSuggestion
+import com.rainbowdev.pocket.library.ProgramSuggestion
+import com.rainbowdev.pocket.media.DiskFormats
 
 /**
  * The file names on a disk image, for PROGRAMS ON DISK suggestions

@@ -1,5 +1,11 @@
 package com.pocket6502.core
 
+import com.rainbowdev.pocket.core.Engine
+import com.rainbowdev.pocket.core.EngineStart
+import com.rainbowdev.pocket.core.EngineStartResult
+import com.rainbowdev.pocket.core.EngineSwitch
+import com.rainbowdev.pocket.core.MachineModel
+
 /**
  * An Apple engine that reads the Apple's own start (AppleWin, for START A
  * PROGRAM): it gets it typed and [AppleStart.Ready], the step before every

@@ -1,5 +1,8 @@
 package com.pocket6502.core
 
+import com.rainbowdev.pocket.core.WriteProtect
+import com.rainbowdev.pocket.core.WriteProtectResult
+
 /** Why the IIgs keeps a disk write-protected ([KegsBridge]'s codes), apart from the native library so it's testable. */
 object KegsWriteProtect {
     // One line break: MessageDialog shows each line as its own paragraph.

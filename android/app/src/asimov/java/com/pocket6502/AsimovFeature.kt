@@ -4,7 +4,6 @@ package com.pocket6502
 
 import android.content.Context
 import android.os.SystemClock
-import kotlinx.coroutines.delay
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
@@ -27,15 +26,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.documentfile.provider.DocumentFile
-import com.pocket6502.hints.PlacedHint
-import com.pocket6502.hints.hintTarget
-import com.pocket6502.ui.theme.PocketTheme
-import com.pocket6502.ui.theme.phosphorClickable
-import com.pocket6502.ui.components.ConfirmDialog
-import com.pocket6502.core.FindState
-import com.pocket6502.ui.components.FindBar
-import com.pocket6502.disk.FastScrollThumb
-import com.pocket6502.disk.LibraryButton
+import com.rainbowdev.pocket.design.FindState
+import com.rainbowdev.pocket.design.components.ConfirmDialog
+import com.rainbowdev.pocket.design.components.FindBar
+import com.rainbowdev.pocket.design.hints.PlacedHint
+import com.rainbowdev.pocket.design.hints.hintTarget
+import com.rainbowdev.pocket.design.theme.PocketTheme
+import com.rainbowdev.pocket.design.theme.phosphorClickable
+import com.rainbowdev.pocket.library.FastScrollThumb
+import com.rainbowdev.pocket.library.LibraryButton
+import kotlinx.coroutines.delay
 
 object AsimovFeature {
 

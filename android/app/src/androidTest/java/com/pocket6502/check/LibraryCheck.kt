@@ -1,6 +1,5 @@
 package com.pocket6502.check
 
-import com.pocket6502.core.RomChoice
 import android.os.ParcelFileDescriptor
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -9,13 +8,14 @@ import androidx.test.uiautomator.UiObject2
 import com.pocket6502.core.AppleLibrary
 import com.pocket6502.core.AppleModel
 import com.pocket6502.core.AppleSlots
-import com.pocket6502.core.MediaSlot
 import com.pocket6502.core.AutoStart
 import com.pocket6502.core.IigsRom
-import com.pocket6502.disk.DiskBrowserViewModel
-import com.pocket6502.disk.library.EditsCodec
 import com.pocket6502.screenshots.TourDriver
 import com.pocket6502.screenshots.TourError
+import com.rainbowdev.pocket.core.MediaSlot
+import com.rainbowdev.pocket.core.RomChoice
+import com.rainbowdev.pocket.library.DiskBrowserViewModel
+import com.rainbowdev.pocket.library.EditsCodec
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith

@@ -1,5 +1,9 @@
 package com.pocket6502.core
 
+import com.rainbowdev.pocket.core.SlotId
+import com.rainbowdev.pocket.media.D1
+import com.rainbowdev.pocket.media.D2
+import com.rainbowdev.pocket.media.HD
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test

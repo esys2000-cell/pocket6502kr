@@ -1,5 +1,6 @@
 package com.pocket6502.core
 
+import com.rainbowdev.pocket.core.MachineSpeeds
 import java.util.Locale
 import kotlin.math.roundToInt
 

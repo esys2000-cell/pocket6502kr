@@ -1,10 +1,10 @@
 package com.pocket6502.check
 
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.pocket6502.core.AppleModel
 import com.pocket6502.core.AppleSlots
-import com.pocket6502.core.SaveStateResult
-import com.pocket6502.core.WriteProtectResult
-import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.rainbowdev.pocket.core.SaveStateResult
+import com.rainbowdev.pocket.core.WriteProtectResult
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals

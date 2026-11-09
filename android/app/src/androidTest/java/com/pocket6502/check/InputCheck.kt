@@ -2,12 +2,12 @@ package com.pocket6502.check
 
 import android.view.KeyEvent
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.pocket6502.core.InputMode
-import com.pocket6502.core.InputSelection
 import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.screenshots.TourDriver
 import com.pocket6502.screenshots.TourError
-import com.pocket6502.ui.ControllerEvents
+import com.rainbowdev.pocket.input.InputMode
+import com.rainbowdev.pocket.input.InputSelection
+import com.rainbowdev.pocket.ui.ControllerEvents
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith

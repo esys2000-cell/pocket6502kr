@@ -1,0 +1,366 @@
+package com.rainbowdev.pocket.library
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.rainbowdev.pocket.core.FamilyStart
+import com.rainbowdev.pocket.core.ModelGroup
+import com.rainbowdev.pocket.core.RomChoice
+import com.rainbowdev.pocket.core.SlotId
+import com.rainbowdev.pocket.design.FindState
+import com.rainbowdev.pocket.design.components.FindBar
+import com.rainbowdev.pocket.design.components.FindStateSaver
+import com.rainbowdev.pocket.design.components.rememberUniqueKeys
+import com.rainbowdev.pocket.design.hints.HintTarget
+import com.rainbowdev.pocket.design.hints.hintTarget
+import com.rainbowdev.pocket.design.theme.PocketTheme
+import com.rainbowdev.pocket.design.theme.phosphorClickable
+import com.rainbowdev.pocket.media.DriveContents
+import com.rainbowdev.pocket.media.holding
+import com.rainbowdev.pocket.saves.RunningGame
+import kotlinx.coroutines.launch
+
+/** What the grid and game page ask the app to do. */
+class LibraryActions(
+    val onOpenSubfolder: (GameLibrary.SubFolder) -> Unit,
+    val onBack: () -> Unit,
+    /** Put one disk in a drive, from this folder or another. */
+    val onInsert: (uri: android.net.Uri, name: String, path: List<String>, drive: SlotId) -> Unit,
+    /** Take the disk out of a drive. */
+    val onEject: (drive: SlotId) -> Unit,
+    /**
+     * BOOT: start this disk now. No "a game is running" question, decided
+     * 2026-10-23: tapping BOOT means you want to play that game now.
+     */
+    val onBoot: (game: LibraryGame, uri: android.net.Uri, name: String, path: List<String>) -> Unit,
+    /**
+     * START A PROGRAM is offered for a game of [group]: the model it starts on
+     * ([com.rainbowdev.pocket.core.LastModels.forGame]) can ([com.rainbowdev.pocket.core.MachineModel.startsPrograms]).
+     */
+    val startsPrograms: (group: ModelGroup) -> Boolean,
+    /** START A PROGRAM: boot this disk and start [target] instead of its menu. */
+    val onStartProgram: (game: LibraryGame, uri: android.net.Uri, name: String, path: List<String>,
+                        target: FamilyStart) -> Unit,
+    val onShowSaves: (LibraryGame) -> Unit,
+    /** PROGRAMS ON DISK: the full-screen programs editor for this card. */
+    val onEditPrograms: (LibraryGame) -> Unit,
+    val onShowList: () -> Unit,
+    val onDismiss: () -> Unit
+)
+
+@Composable
+fun GameLibraryPane(
+    library: GameLibrary,
+    canGoBack: Boolean,
+    /** The machine's drives, with what's in them. */
+    drives: List<DriveContents>,
+    machineRunning: Boolean,
+    runningGame: RunningGame?,
+    /** The ROM choices in the ROM folder, for a game's ROM row ([RomCatalog.validChoices]). */
+    availableRoms: Set<RomChoice>,
+    actions: LibraryActions,
+    modifier: Modifier = Modifier
+) {
+    var openGameId by rememberSaveable(library.folder) { mutableStateOf<String?>(null) }
+    // Mid-game, open on the running game's page once per browser opening
+    // (GameLibrary.takeRunningGamePage), not on every folder or LIST → GRID.
+    LaunchedEffect(library.folder, library.shownFolder, library.status, library.games, runningGame) {
+        if (library.runningGamePageFor == null) return@LaunchedEffect
+        if (!machineRunning || library.folder != library.runningGamePageFor) {
+            library.takeRunningGamePage(null)
+            return@LaunchedEffect
+        }
+        // Wait until this folder's saved cards are shown (or there are none).
+        if (library.shownFolder != library.folder) return@LaunchedEffect
+        when (library.status) {
+            GameLibrary.Status.READY -> Unit
+            GameLibrary.Status.NOT_BUILT, GameLibrary.Status.NO_FOLDER -> { library.takeRunningGamePage(null); return@LaunchedEffect }
+            GameLibrary.Status.BUILDING -> return@LaunchedEffect
+        }
+        if (!library.takeRunningGamePage(library.folder)) return@LaunchedEffect
+        // The running game is the one last booted, not whatever is in a drive it boots from.
+        val running = runningGame?.bootDisk
+            ?: drives.firstOrNull { it.slot.boots && it.diskName != null }?.diskName
+            ?: return@LaunchedEffect
+        val game = library.games.firstOrNull { g -> g.presentDisks.size > 1 && g.presentDisks.any { it.fileName == running } }
+        if (game != null) openGameId = game.id
+    }
+
+    // currentId: a home-made card gets a saved id when it's first edited; the page follows it.
+    val openGame = openGameId?.let { id -> library.games.firstOrNull { it.id == library.currentId(id) } }
+    if (openGame != null) {
+        GamePage(
+            game = openGame,
+            library = library,
+            drives = drives,
+            machineRunning = machineRunning,
+            runningGame = runningGame,
+            availableRoms = availableRoms,
+            actions = actions,
+            onBack = { openGameId = null },
+            modifier = modifier
+        )
+        return
+    }
+
+    var find by rememberSaveable(library.folder, stateSaver = FindStateSaver) { mutableStateOf(FindState()) }
+    val gridState = rememberLazyGridState()
+    val scope = rememberCoroutineScope()
+    val shown = remember(library.games, find) {
+        if (!find.filtering) library.games else library.games.filter { g ->
+            find.matches(listOf(g.fullTitle) + g.contains + g.presentDisks.map { it.fileName })
+        }
+    }
+    // One copy for the count, the keys and the cards: the grid reads its items
+    // later than this, and library.subfolders may have changed by then (going
+    // back up a folder), which made the keys too short and crashed.
+    val subfolders = library.subfolders
+    val folderCount = if (!find.filtering) subfolders.size + (if (canGoBack) 1 else 0) else 0
+    val gameKeys = rememberUniqueKeys(shown, what = "card", prefix = "game:") { it.id }
+    val folderKeys = rememberUniqueKeys(subfolders, what = "folder", prefix = "dir:") { it.documentId }
+
+    Column(modifier = modifier.padding(start = 12.dp, end = 8.dp, top = 12.dp)) {
+        // Top bar. No folder name: a long one pushed the count off screen, and
+        // the cards below already show where you are.
+        Row(modifier = Modifier.fillMaxWidth().height(32.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (library.status == GameLibrary.Status.READY) {
+                FindBar(
+                    find = find,
+                    onChange = { find = it },
+                    placeholder = "SEARCH TITLES",
+                    shown = shown.size,
+                    total = library.games.size,
+                    findModifier = Modifier.hintTarget(HintTarget.LIBRARY_FIND)
+                ) {
+                    Text(
+                        text = titleCountText(library.games.size),
+                        color = PocketTheme.colors.PhosphorBright,
+                        fontSize = 10.sp,
+                        fontFamily = PocketTheme.fontFamily,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+                Spacer(Modifier.width(6.dp))
+                SmallButton("REFRESH") { library.build() }
+            } else {
+                Spacer(Modifier.weight(1f))
+            }
+            Spacer(Modifier.width(6.dp))
+            SmallButton("☰ LIST", onClick = actions.onShowList)
+            Spacer(Modifier.width(6.dp))
+            CloseButton(onClick = actions.onDismiss)
+        }
+        Spacer(Modifier.height(6.dp))
+
+        when (library.status) {
+            GameLibrary.Status.NOT_BUILT -> {
+                val count = library.fileCountHint
+                Banner(
+                    text = "Title cards aren't built for this folder yet.",
+                    button = if (count == null) "BUILD" else "BUILD ($count DISKS)",
+                    onClick = { library.build() }
+                )
+            }
+            GameLibrary.Status.BUILDING -> {
+                val (done, total) = library.progress
+                Banner(
+                    text = if (total > 0) "Reading your disks… $done of $total" else "Reading your disks…",
+                    button = null,
+                    onClick = {},
+                    modifier = Modifier.hintTarget(HintTarget.LIBRARY_BUILDING)
+                )
+            }
+            GameLibrary.Status.READY -> if (library.folderChanged) {
+                Banner(
+                    text = "Folder changed.",
+                    button = "UPDATE",
+                    onClick = { library.build() },
+                    modifier = Modifier.hintTarget(HintTarget.LIBRARY_UPDATE)
+                )
+            }
+            GameLibrary.Status.NO_FOLDER -> Banner(text = "No folder set.", button = null, onClick = {})
+        }
+
+        Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(4),
+                state = gridState,
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(bottom = 12.dp)
+            ) {
+                if (canGoBack && !find.filtering) {
+                    item(key = "..") { FolderCard(".. (back)", actions.onBack) }
+                }
+                if (!find.filtering) {
+                    items(subfolders.size, key = { folderKeys[it] }) { index ->
+                        val sub = subfolders[index]
+                        FolderCard(sub.name) { actions.onOpenSubfolder(sub) }
+                    }
+                }
+                // Card ids come from saved edits too: never let a repeat crash the grid.
+                items(shown.size, key = { gameKeys[it] }) { index ->
+                    val game = shown[index]
+                    val drive = drives.holding(game.presentDisks.mapTo(HashSet()) { it.fileName })?.slot?.label
+                    GameCard(
+                        game = game,
+                        inDrive = drive,
+                        picture = library.pictureFile(game),
+                        pictureStamp = library.pictureStamp(game),
+                        onClick = { onCardTap(game) { openGameId = it } }
+                    )
+                }
+                if (library.status == GameLibrary.Status.READY && shown.isEmpty() && find.filtering) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        Text("No title matches \"${find.needle}\"", color = PocketTheme.colors.PhosphorMuted,
+                            fontFamily = PocketTheme.fontFamily, fontSize = 12.sp, modifier = Modifier.padding(12.dp))
+                    }
+                }
+            }
+            // A–Z jump strip: tap or slide; a bubble shows the letter.
+            if (library.status == GameLibrary.Status.READY && shown.size > 24) {
+                val letters = remember(shown) {
+                    val firstIndex = LinkedHashMap<Char, Int>()
+                    shown.forEachIndexed { i, g ->
+                        val c = g.title.removePrefix("The ").firstOrNull()?.uppercaseChar() ?: '#'
+                        firstIndex.putIfAbsent(if (c in 'A'..'Z') c else '#', i)
+                    }
+                    firstIndex.toList()
+                }
+                AlphabetStrip(
+                    letters = letters,
+                    onJump = { index -> scope.launch { gridState.scrollToItem(index + folderCount) } },
+                    modifier = Modifier.hintTarget(HintTarget.LIBRARY_AZ)
+                )
+            }
+        }
+    }
+
+}
+
+private fun onCardTap(
+    game: LibraryGame,
+    openPage: (String) -> Unit
+) {
+    // Every card opens its game page, even with one disk: the page is where
+    // BOOT, the D1/D2 buttons and the picture are. Booting is one more tap.
+    openPage(game.id)
+}
+
+/**
+ * Top-bar buttons are all [TOP_BAR_BUTTON_HEIGHT] tall, whatever the label.
+ * Symbols the Phosphor font lacks (☰ ▦ ✕ …) are drawn in a system font with
+ * a taller line, which made "☰ LIST" taller than "REFRESH".
+ */
+val TOP_BAR_BUTTON_HEIGHT = 26.dp
+
+@Composable
+fun SmallButton(label: String, enabled: Boolean = true, active: Boolean = false, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .height(TOP_BAR_BUTTON_HEIGHT)
+            .clip(RoundedCornerShape(5.dp))
+            .then(if (active) Modifier.background(PocketTheme.colors.Phosphor) else Modifier)
+            .border(1.dp, if (enabled || active) PocketTheme.colors.PhosphorMuted else PocketTheme.colors.Divider, RoundedCornerShape(5.dp))
+            .phosphorClickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 8.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            color = when {
+                active -> PocketTheme.colors.Background
+                enabled -> PocketTheme.colors.Phosphor
+                else -> PocketTheme.colors.PhosphorDim
+            },
+            fontFamily = PocketTheme.fontFamily,
+            fontSize = 10.sp,
+            fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+            maxLines = 1
+        )
+    }
+}
+
+/** The red ✕ that closes the library, its list view and a game's page. */
+@Composable
+fun CloseButton(onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .height(TOP_BAR_BUTTON_HEIGHT)
+            .clip(RoundedCornerShape(4.dp))
+            .background(PocketTheme.colors.ErrorPanelBg)
+            .phosphorClickable(onClick = onClick)
+            .padding(horizontal = 10.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = "✕",
+            color = PocketTheme.colors.ErrorDark,
+            fontSize = 18.sp,
+            fontFamily = PocketTheme.fontFamily,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+private fun Banner(text: String, button: String?, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(bottom = 8.dp)
+            .clip(RoundedCornerShape(6.dp))
+            .border(1.dp, PocketTheme.colors.Amber.copy(alpha = 0.5f), RoundedCornerShape(6.dp))
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(text, color = PocketTheme.colors.Amber, fontFamily = PocketTheme.fontFamily, fontSize = 11.sp, modifier = Modifier.weight(1f))
+        if (button != null) {
+            Text(
+                text = button,
+                color = PocketTheme.colors.Background,
+                fontFamily = PocketTheme.fontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 11.sp,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(PocketTheme.colors.Phosphor)
+                    .phosphorClickable(onClick = onClick)
+                    .padding(horizontal = 12.dp, vertical = 5.dp)
+            )
+        }
+    }
+}
+
+/** Most the top bar counts to; past it, "9999+". */
+internal const val MAX_SHOWN_TITLE_COUNT = 9999
+
+/**
+ * "1 TITLE", "28 TITLES", "9999+ TITLES": never longer than 12 characters, so
+ * it always fits however many cards a folder has. "TITLES", not "GAMES":
+ * cards can be utilities, demos or data disks.
+ */
+internal fun titleCountText(count: Int): String = when {
+    count == 1 -> "1 TITLE"
+    count > MAX_SHOWN_TITLE_COUNT -> "$MAX_SHOWN_TITLE_COUNT+ TITLES"
+    else -> "${count.coerceAtLeast(0)} TITLES"
+}

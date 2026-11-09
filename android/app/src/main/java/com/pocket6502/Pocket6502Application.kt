@@ -1,9 +1,10 @@
 package com.pocket6502
 
 import android.content.Context
-import com.pocket6502.core.AboutTexts
-import com.pocket6502.core.AppConfig
 import com.pocket6502.core.settings.SettingsMigrationSteps
+import com.rainbowdev.pocket.core.AboutTexts
+import com.rainbowdev.pocket.core.AppConfig
+import com.rainbowdev.pocket.ui.PocketApplication
 
 /** Pocket6502: the Apple II family, and the only reader of its BuildConfig. */
 class Pocket6502Application : PocketApplication() {

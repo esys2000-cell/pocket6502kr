@@ -1,0 +1,38 @@
+package com.rainbowdev.pocket.core
+
+/**
+ * The models a family runs, in menu order (SYS → MODEL, the ROM screen), the
+ * one it starts on when nothing chose one, their groups, and what a stored
+ * model id names.
+ */
+class ModelCatalog(val all: List<MachineModel>, val default: MachineModel) {
+    init {
+        require(default in all) { "${default.label} isn't one of the models" }
+        require(all.distinctBy { it.storedId }.size == all.size) { "two models share a stored id" }
+    }
+
+    /** Their keyboards (see [KeyboardCatalog]). */
+    val keyboards = KeyboardCatalog(all)
+
+    /** Their groups, in menu order. */
+    val groups: List<ModelGroup> = all.map { it.group }.distinct()
+
+    /** The group of a game nothing says otherwise about: [default]'s. */
+    val gamesGroup: ModelGroup get() = default.group
+
+    /** The model [group] (one of [groups]) starts on when none was used: [default] if it's in it, else its first. */
+    fun defaultOf(group: ModelGroup): MachineModel =
+        default.takeIf { it.group == group } ?: all.first { it.group == group }
+
+    /** Every model's VIEW → VIDEO modes, once each: the ones a kept mode index can name. */
+    val videoModes: List<VideoModeChoice> = all.flatMap { it.videoModes }.distinct()
+
+    /** The mode kept as [index] in settings, or null if none of these is. */
+    fun videoModeOf(index: Int): VideoModeChoice? = videoModes.firstOrNull { it.index == index }
+
+    /** The model kept as [id] in settings and saves, or null if none is. */
+    fun byStoredId(id: Int): MachineModel? = all.firstOrNull { it.storedId == id }
+
+    /** The model kept as [id], or [default] when nothing is kept or none of these is. */
+    fun byStoredIdOrDefault(id: Int?): MachineModel = id?.let(::byStoredId) ?: default
+}

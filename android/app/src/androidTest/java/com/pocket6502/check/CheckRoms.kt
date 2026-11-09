@@ -1,12 +1,12 @@
 package com.pocket6502.check
 
-import com.pocket6502.core.RomChoice
 import androidx.test.platform.app.InstrumentationRegistry
 import com.pocket6502.core.AppleModel
 import com.pocket6502.core.AppleRoms
-import com.pocket6502.roms.RomRepository
-import com.pocket6502.roms.RomSpec
-import com.pocket6502.roms.RomValidationState
+import com.rainbowdev.pocket.core.RomChoice
+import com.rainbowdev.pocket.roms.RomRepository
+import com.rainbowdev.pocket.roms.RomSpec
+import com.rainbowdev.pocket.roms.RomValidationState
 import org.junit.Assume.assumeTrue
 import java.io.File
 

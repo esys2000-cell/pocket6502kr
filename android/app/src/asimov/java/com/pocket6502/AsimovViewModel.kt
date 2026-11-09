@@ -9,7 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.documentfile.provider.DocumentFile
 import com.pocket6502.core.AppleSlots
-import com.pocket6502.disk.openTruncatingOutput
+import com.rainbowdev.pocket.media.openTruncatingOutput
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope

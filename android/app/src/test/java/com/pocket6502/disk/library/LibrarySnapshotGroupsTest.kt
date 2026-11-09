@@ -2,8 +2,8 @@ package com.pocket6502.disk.library
 
 import com.pocket6502.core.AppleLibrary
 import com.pocket6502.core.AppleModel.Companion.IIGS_GROUP
-import com.pocket6502.disk.library.LibraryStore.GroupCheck
-import com.pocket6502.disk.library.LibraryStore.Snapshot
+import com.rainbowdev.pocket.library.LibraryStore.GroupCheck
+import com.rainbowdev.pocket.library.LibraryStore.Snapshot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

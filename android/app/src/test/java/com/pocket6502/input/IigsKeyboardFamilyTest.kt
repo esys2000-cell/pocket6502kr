@@ -1,11 +1,11 @@
 package com.pocket6502.input
 
-import com.pocket6502.core.AppleModel
-import com.pocket6502.core.KeyboardCatalog
-import com.pocket6502.custominput.ControllerMap
-import com.pocket6502.split.splitLabel
-import com.pocket6502.input.strips.StripLayer
 import android.view.KeyEvent
+import com.pocket6502.core.AppleModel
+import com.rainbowdev.pocket.controls.ControllerMap
+import com.rainbowdev.pocket.core.KeyboardCatalog
+import com.rainbowdev.pocket.core.StripLayer
+import com.rainbowdev.pocket.input.split.splitLabel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

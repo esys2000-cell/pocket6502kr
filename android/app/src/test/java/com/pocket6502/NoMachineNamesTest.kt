@@ -8,15 +8,14 @@ import java.io.File
 /**
  * The files going to the shared modules name no machine
  * (SHARED_MODULES_DESIGN.md section 5): every main file whose module in
- * [ModulePlan] is shared. Stage B moves the files; until then, the plan
- * says who owns them.
+ * [ModulePlan] is shared, which its package says.
  *
  * Only code and its texts are read: a comment may give a machine as an
  * example. The flavours' folders (`src/asimov`, `src/offline`) are Apple's
  * or the app's, so only `src/main` is read.
  */
 class NoMachineNamesTest {
-    private val root = File("src/main/java/com/pocket6502")
+    private val root = File("src/main/java")
 
     @Test
     fun noSharedFileNamesAMachine() {
@@ -34,9 +33,9 @@ class NoMachineNamesTest {
     }
 
     @Test
-    fun everyFileTheListsNameIsThere() {
-        val gone = (ModulePlan.APPLE + ModulePlan.APP).filterNot { File(root, it).isFile }
-        assertEquals("Files on the lists that aren't there (moved or renamed?)", emptyList<String>(), gone)
+    fun everyFileTheAppListsIsThere() {
+        val gone = ModulePlan.APP.filterNot { File(root, ModulePlan.OWN + it).isFile }
+        assertEquals("Files on the app's list that aren't there (moved or renamed?)", emptyList<String>(), gone)
     }
 
     private companion object {

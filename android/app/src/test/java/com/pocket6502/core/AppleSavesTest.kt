@@ -1,8 +1,11 @@
 package com.pocket6502.core
 
-import com.pocket6502.disk.BookmarkCodec
-import com.pocket6502.disk.GameBookmark
-import com.pocket6502.disk.SavedMedium
+import com.rainbowdev.pocket.media.D1
+import com.rainbowdev.pocket.media.D2
+import com.rainbowdev.pocket.media.HD
+import com.rainbowdev.pocket.saves.BookmarkCodec
+import com.rainbowdev.pocket.saves.GameBookmark
+import com.rainbowdev.pocket.saves.SavedMedium
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.addJsonObject

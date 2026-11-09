@@ -1,7 +1,14 @@
 package com.pocket6502.core
 
 import com.pocket6502.input.AppleKeyboardFamily
-import com.pocket6502.input.KeyboardLayout
+import com.rainbowdev.pocket.core.KeyboardLayout
+import com.rainbowdev.pocket.core.MachineModel
+import com.rainbowdev.pocket.core.MachineSpeeds
+import com.rainbowdev.pocket.core.MediaSlot
+import com.rainbowdev.pocket.core.ModelCatalog
+import com.rainbowdev.pocket.core.ModelGroup
+import com.rainbowdev.pocket.core.SoundCard
+import com.rainbowdev.pocket.core.VideoModeChoice
 
 enum class AppleModel(
     val nativeId: Int,

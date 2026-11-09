@@ -1,11 +1,11 @@
 package com.pocket6502
 
-import com.pocket6502.hints.HintGesture
-import com.pocket6502.hints.HintId
-import com.pocket6502.hints.HintLayer
-import com.pocket6502.hints.HintSpec
-import com.pocket6502.hints.HintTarget
-import com.pocket6502.hints.PlacedHint
+import com.rainbowdev.pocket.design.hints.HintGesture
+import com.rainbowdev.pocket.design.hints.HintId
+import com.rainbowdev.pocket.design.hints.HintLayer
+import com.rainbowdev.pocket.design.hints.HintSpec
+import com.rainbowdev.pocket.design.hints.HintTarget
+import com.rainbowdev.pocket.design.hints.PlacedHint
 
 /** The Asimov browser's hints, first among the library's. */
 internal object AsimovHints {

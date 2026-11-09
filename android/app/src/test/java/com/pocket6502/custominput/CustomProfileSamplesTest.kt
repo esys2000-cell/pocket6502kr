@@ -2,6 +2,15 @@ package com.pocket6502.custominput
 
 import com.pocket6502.core.AppleModel
 import com.pocket6502.input.AppleKeyboardFamily
+import com.rainbowdev.pocket.controls.CUSTOM_SCHEMA_VERSION
+import com.rainbowdev.pocket.controls.ControlSettings
+import com.rainbowdev.pocket.controls.CustomInputProfile
+import com.rainbowdev.pocket.controls.CustomInputProfileStore
+import com.rainbowdev.pocket.controls.CustomInputValidator
+import com.rainbowdev.pocket.controls.DpadSector
+import com.rainbowdev.pocket.controls.JoystickShape
+import com.rainbowdev.pocket.controls.LogicalBounds
+import com.rainbowdev.pocket.controls.ProfileCodec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

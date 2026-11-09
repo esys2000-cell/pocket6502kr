@@ -1,5 +1,7 @@
 package com.pocket6502.disk
 
+import com.rainbowdev.pocket.media.DiskFormats
+
 /**
  * A `.2mg` / `.2img` header: where the disk's data starts, how long it is,
  * and its order. Shared by everything that reads inside disk images.

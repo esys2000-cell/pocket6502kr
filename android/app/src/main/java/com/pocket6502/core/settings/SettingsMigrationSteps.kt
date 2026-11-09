@@ -1,5 +1,7 @@
 package com.pocket6502.core.settings
 
+import com.rainbowdev.pocket.core.settings.SettingsMigration
+
 /**
  * Every settings migration step, oldest first. Rules (SETTINGS_MIGRATIONS_DESIGN.md):
  *

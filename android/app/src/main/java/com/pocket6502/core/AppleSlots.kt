@@ -1,6 +1,9 @@
 package com.pocket6502.core
 
-import com.pocket6502.disk.DiskFormats
+import com.rainbowdev.pocket.core.MediaKind
+import com.rainbowdev.pocket.core.MediaSlot
+import com.rainbowdev.pocket.core.SlotId
+import com.rainbowdev.pocket.media.DiskFormats
 
 /** The Apple II's drives: D1 and D2 (the floppies in slot 6) and the hard disk in slot 7. */
 object AppleSlots {

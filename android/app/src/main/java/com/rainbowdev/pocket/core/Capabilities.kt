@@ -1,0 +1,130 @@
+package com.rainbowdev.pocket.core
+
+/**
+ * What an engine can do besides [Engine]'s core. Each is null when the
+ * engine hasn't got it, so "has it?" is a null check, not a magic result.
+ */
+class Capabilities(
+    val keyboard: KeyboardPort? = null,
+    val machineButtons: MachineButtons? = null,
+    val analogueJoystick: AnalogueJoystick? = null,
+    val mouse: MousePort? = null,
+    val paste: PastePort? = null,
+    val textScreen: TextScreenPort? = null,
+    val mediaActivity: MediaActivity? = null,
+    val writeProtect: WriteProtect? = null,
+    val border: BorderPort? = null,
+    val videoModes: VideoModePort? = null,
+    val soundCard: SoundCardPort? = null,
+    val soundCardSwitch: SoundCardSwitch? = null,
+    val programStart: ProgramStartPort? = null,
+    /**
+     * A reset starts what's in the drives (AppleWin). False on the IIgs:
+     * KEGS's reset is the IIgs's Ctrl-Reset, which goes back to what's running.
+     */
+    val resetStartsMedia: Boolean = true
+)
+
+interface KeyboardPort {
+    /** [code] (the keyboard's, [com.rainbowdev.pocket.core.KeyboardLayout.encode]) goes down; [pressToken] lets it up. */
+    fun keyDown(pressToken: Long, code: Int)
+    fun keyUp(pressToken: Long)
+    fun releaseAll()
+    fun setCapsLock(on: Boolean)
+}
+
+/**
+ * The machine's buttons apart from its joystick's, held as a mask (bit 0 is
+ * button 0). The Apple's Open and Solid Apple: the IIe wires them to its
+ * fire-button inputs, the IIgs has them as its Command and Option keys.
+ */
+fun interface MachineButtons {
+    fun set(mask: Int)
+}
+
+/** The Apple's paddles: two axes and their buttons. */
+interface AnalogueJoystick {
+    /** Each axis from -1 to 1. */
+    fun setAxes(x: Float, y: Float)
+    /** Fire buttons held, as a mask (bit 0 is button 0). */
+    fun setButtons(mask: Int)
+}
+
+interface MousePort {
+    /** How many buttons it has (the IIgs's: 1). */
+    val buttons: Int
+    /** Moves the pointer by [dx], [dy] (the machine's pixels) with [held] down. */
+    fun move(dx: Int, dy: Int, held: MouseButtons)
+    /** A finger touched the touchpad: the pointer starts from where the machine shows it. */
+    fun sync()
+}
+
+interface PastePort {
+    /** Starts typing [keys] (the keyboard's codes, [com.rainbowdev.pocket.core.PasteEncoder]). The count, or < 0. */
+    fun start(keys: ByteArray): Int
+    fun cancel()
+    /** Characters not yet taken by the program, or -1 when no paste is running. */
+    fun remaining(): Int
+}
+
+/** WORDS: the text on the screen. */
+fun interface TextScreenPort {
+    /** The text on screen now, placed where it sits in this engine's frame; null when there's none (graphics). */
+    fun read(): TextGrid?
+}
+
+/** The drive pill's lights. */
+fun interface MediaActivity {
+    /** The drives' lights now; null when nothing is running. */
+    fun snapshot(): DriveActivity?
+}
+
+/** WRITE PROTECT for a disk until it's ejected or swapped. */
+fun interface WriteProtect {
+    fun set(slot: SlotId, on: Boolean): WriteProtectResult
+}
+
+/** How [WriteProtect.set] went. */
+sealed interface WriteProtectResult {
+    data object Set : WriteProtectResult
+    /** The disk stays protected whatever was asked (one the engine can't write back); [reason] is what the user is told. */
+    data class StaysOn(val reason: String) : WriteProtectResult
+    /** Nothing changed, for the engine's [code] (an empty drive, say): for the log. */
+    data class Failed(val code: Int) : WriteProtectResult
+}
+
+/** VIEW → BORDER: frames from now on show the screen's border, or only the screen. */
+fun interface BorderPort {
+    fun show(on: Boolean)
+}
+
+/** The engine's CRT colour modes ([VideoMode]): VIEW → VIDEO. */
+fun interface VideoModePort {
+    /** The mode now shown, or < 0 if refused. */
+    fun set(index: Int): Int
+}
+
+/** A sound card beside the machine's own sound (the Apple's Mockingboard). */
+fun interface SoundCardPort {
+    fun setVolume(percent: Int): Int
+}
+
+/** A sound card that can be switched in or out (the IIgs's slot 4). */
+interface SoundCardSwitch {
+    /** In, out, or null while it isn't known (no machine with it has run yet). */
+    fun isOn(): Boolean?
+    /** From the next power-on (not a reset). 0, or < 0 if it can't be switched now. */
+    fun set(on: Boolean): Int
+}
+
+/** START A PROGRAM's progress for the running boot. */
+fun interface ProgramStartPort {
+    fun outcome(): ProgramStartOutcome
+}
+
+sealed interface ProgramStartOutcome {
+    /** Still trying. */
+    data object Waiting : ProgramStartOutcome
+    /** Over: how it ended, for the log ("STARTED"). */
+    data class Ended(val description: String) : ProgramStartOutcome
+}

@@ -1,7 +1,9 @@
 package com.pocket6502.custominput
 
 import com.pocket6502.input.AppleKeyboardFamily
-import com.pocket6502.input.KeyDef
+import com.rainbowdev.pocket.controls.PaletteKeyMode
+import com.rainbowdev.pocket.controls.paletteKeysFor
+import com.rainbowdev.pocket.core.KeyDef
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test

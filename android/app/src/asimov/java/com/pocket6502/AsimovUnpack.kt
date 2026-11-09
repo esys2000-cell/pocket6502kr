@@ -1,6 +1,6 @@
 package com.pocket6502
 
-import com.pocket6502.disk.DiskFormats
+import com.rainbowdev.pocket.media.DiskFormats
 
 /**
  * A `.zip` from Asimov is unpacked: the disks in it are saved into the

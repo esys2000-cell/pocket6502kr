@@ -1,5 +1,7 @@
 package com.pocket6502.core
 
+import com.rainbowdev.pocket.core.RomChoice
+
 
 /**
  * The Apple IIgs ROMs KEGS runs (IIGS_DESIGN.md section 7), newest first.

@@ -1,10 +1,10 @@
 package com.pocket6502.input
 
 import android.view.KeyEvent
-import com.pocket6502.input.PhysicalKeyResult.MachineButton
-import com.pocket6502.input.PhysicalKeyResult.Key
-import com.pocket6502.input.PhysicalKeyResult.PassThrough
-import com.pocket6502.input.PhysicalKeyResult.Swallow
+import com.rainbowdev.pocket.core.PhysicalKeyResult.Key
+import com.rainbowdev.pocket.core.PhysicalKeyResult.MachineButton
+import com.rainbowdev.pocket.core.PhysicalKeyResult.PassThrough
+import com.rainbowdev.pocket.core.PhysicalKeyResult.Swallow
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

@@ -1,7 +1,7 @@
 package com.pocket6502.core
 
-import com.pocket6502.disk.DiskFormats
 import com.pocket6502.disk.ProdosVolume
+import com.rainbowdev.pocket.media.DiskFormats
 import java.nio.channels.FileChannel
 
 /**
@@ -14,7 +14,7 @@ import java.nio.channels.FileChannel
  *   $B3) at the top or in `SYSTEM/`, or GS/OS itself (`SYSTEM/START.GS.OS`).
  *   So an Apple II hard disk such as Total Replay stays on the II / IIe.
  *
- * The catalog wins over both ([com.pocket6502.disk.library.GameGrouper]).
+ * The catalog wins over both ([com.rainbowdev.pocket.library.GameGrouper]).
  */
 object IigsDisk {
 

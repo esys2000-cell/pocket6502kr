@@ -1,6 +1,6 @@
 package com.pocket6502
 
-import com.pocket6502.words.BuiltInWordList
+import com.rainbowdev.pocket.words.BuiltInWordList
 
 /** The Apple II's command word lists for WORDS, written by hand, in the book's order. */
 object AppleWordLists {

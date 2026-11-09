@@ -5,16 +5,16 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.pocket6502.core.AppleEngines
 import com.pocket6502.core.AppleModel
 import com.pocket6502.core.AppleSlots
-import com.pocket6502.core.FrameCopy
-import com.pocket6502.core.Capabilities
-import com.pocket6502.core.Engine
-import com.pocket6502.core.EngineStart
-import com.pocket6502.core.FrameSize
-import com.pocket6502.core.MachineController
-import com.pocket6502.core.StartSettings
-import com.pocket6502.core.StartResult
 import com.pocket6502.input.AppleText
-import com.pocket6502.input.PasteText
+import com.rainbowdev.pocket.core.Capabilities
+import com.rainbowdev.pocket.core.Engine
+import com.rainbowdev.pocket.core.EngineStart
+import com.rainbowdev.pocket.core.FrameCopy
+import com.rainbowdev.pocket.core.FrameSize
+import com.rainbowdev.pocket.core.MachineController
+import com.rainbowdev.pocket.core.StartResult
+import com.rainbowdev.pocket.core.StartSettings
+import com.rainbowdev.pocket.input.PasteText
 import kotlinx.coroutines.ExecutorCoroutineDispatcher
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.runBlocking
@@ -49,7 +49,7 @@ class CheckMachine : AutoCloseable {
     var showBorder = true
         private set
 
-    /** Each key press's own token ([com.pocket6502.core.KeyboardPort.keyDown]). */
+    /** Each key press's own token ([com.rainbowdev.pocket.core.KeyboardPort.keyDown]). */
     private var nextToken = 1L
 
     val capabilities: Capabilities get() = engine.capabilities

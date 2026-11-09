@@ -1,5 +1,9 @@
 package com.pocket6502.core
 
+import com.rainbowdev.pocket.core.AppLog
+import com.rainbowdev.pocket.media.D1
+import com.rainbowdev.pocket.media.D2
+import com.rainbowdev.pocket.saves.MachineRig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After

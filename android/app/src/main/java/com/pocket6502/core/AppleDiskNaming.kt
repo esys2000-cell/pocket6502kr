@@ -1,8 +1,8 @@
 package com.pocket6502.core
 
-import com.pocket6502.disk.DiskNaming
 import com.pocket6502.disk.DiskSetMatcher
 import com.pocket6502.disk.library.DiskNames
+import com.rainbowdev.pocket.media.DiskNaming
 
 /**
  * How Apple II disks are named, as on the Asimov archive: [DiskSetMatcher]

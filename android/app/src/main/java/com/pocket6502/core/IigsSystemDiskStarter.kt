@@ -1,5 +1,8 @@
 package com.pocket6502.core
 
+import com.rainbowdev.pocket.core.AppLog
+import com.rainbowdev.pocket.core.SlotId
+import com.rainbowdev.pocket.media.Drives
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

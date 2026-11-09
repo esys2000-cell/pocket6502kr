@@ -1,5 +1,6 @@
 package com.pocket6502.core.settings
 
+import com.rainbowdev.pocket.core.settings.FakeSettingsStores
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

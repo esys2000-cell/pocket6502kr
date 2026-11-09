@@ -1,13 +1,16 @@
 package com.pocket6502.input
 
-import com.pocket6502.input.strips.LEFT_DIGITS
-import com.pocket6502.input.strips.LEFT_LETTERS
-import com.pocket6502.input.strips.NONE
-import com.pocket6502.input.strips.RARE_CHARACTERS
-import com.pocket6502.input.strips.RIGHT_DIGITS
-import com.pocket6502.input.strips.RIGHT_LETTERS
-import com.pocket6502.input.strips.StripLayer
-import com.pocket6502.input.strips.characters
+import com.rainbowdev.pocket.core.KeyActionRegistry
+import com.rainbowdev.pocket.core.KeyCap
+import com.rainbowdev.pocket.core.KeyboardKeys
+import com.rainbowdev.pocket.core.LEFT_DIGITS
+import com.rainbowdev.pocket.core.LEFT_LETTERS
+import com.rainbowdev.pocket.core.NONE
+import com.rainbowdev.pocket.core.RARE_CHARACTERS
+import com.rainbowdev.pocket.core.RIGHT_DIGITS
+import com.rainbowdev.pocket.core.RIGHT_LETTERS
+import com.rainbowdev.pocket.core.StripLayer
+import com.rainbowdev.pocket.core.characters
 
 /**
  * The keys of [family]'s keyboard as the screen shows them. A II / II+ has no

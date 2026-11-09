@@ -1,7 +1,8 @@
 package com.pocket6502.core
 
-import com.pocket6502.core.storage.FormatUpgrade
-import com.pocket6502.disk.BookmarkCodec
+import com.rainbowdev.pocket.core.SlotId
+import com.rainbowdev.pocket.core.storage.FormatUpgrade
+import com.rainbowdev.pocket.saves.BookmarkCodec
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject

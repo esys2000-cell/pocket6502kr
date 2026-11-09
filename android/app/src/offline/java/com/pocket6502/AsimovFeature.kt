@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.documentfile.provider.DocumentFile
-import com.pocket6502.hints.PlacedHint
+import com.rainbowdev.pocket.design.hints.PlacedHint
 
 @Suppress("UNUSED_PARAMETER")
 object AsimovFeature {

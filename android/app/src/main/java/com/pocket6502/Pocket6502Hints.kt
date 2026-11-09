@@ -1,7 +1,7 @@
 package com.pocket6502
 
-import com.pocket6502.hints.HintCatalog
-import com.pocket6502.hints.HintSpec
+import com.rainbowdev.pocket.design.hints.HintCatalog
+import com.rainbowdev.pocket.design.hints.HintSpec
 
 /** Pocket6502's hints: the shared ones, the Apple family's and the online library's (none offline). */
 object Pocket6502Hints {

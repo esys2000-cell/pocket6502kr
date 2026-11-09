@@ -4,8 +4,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.pocket6502.core.EmulatorViewModel
-import com.pocket6502.ui.MainActivity
+import com.rainbowdev.pocket.ui.EmulatorViewModel
+import com.rainbowdev.pocket.ui.MainActivity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

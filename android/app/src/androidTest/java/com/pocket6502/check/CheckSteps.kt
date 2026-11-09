@@ -8,14 +8,14 @@ import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiObject2
 import com.pocket6502.core.AppleModel
 import com.pocket6502.core.AppleSlots
-import com.pocket6502.core.EmulatorUiState
-import com.pocket6502.ui.AppSettings
-import com.pocket6502.disk.DiskFolderAccess
-import com.pocket6502.disk.DiskFolderEntry
-import com.pocket6502.disk.DiskFolderFile
-import com.pocket6502.disk.DocumentDiskFolder
 import com.pocket6502.screenshots.TourDriver
 import com.pocket6502.screenshots.TourError
+import com.rainbowdev.pocket.media.DiskFolderAccess
+import com.rainbowdev.pocket.media.DiskFolderEntry
+import com.rainbowdev.pocket.media.DiskFolderFile
+import com.rainbowdev.pocket.media.DocumentDiskFolder
+import com.rainbowdev.pocket.ui.AppSettings
+import com.rainbowdev.pocket.ui.EmulatorUiState
 import java.io.File
 
 // Steps the app checks (AppCheck, LibraryCheck, SystemDiskCheck) share.

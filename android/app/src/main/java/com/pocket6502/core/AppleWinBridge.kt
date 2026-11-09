@@ -1,7 +1,32 @@
 package com.pocket6502.core
 
 import android.graphics.Bitmap
-import com.pocket6502.words.ScreenArea
+import com.rainbowdev.pocket.core.AnalogueJoystick
+import com.rainbowdev.pocket.core.Capabilities
+import com.rainbowdev.pocket.core.DriveActivity
+import com.rainbowdev.pocket.core.DriveStatus
+import com.rainbowdev.pocket.core.EngineStart
+import com.rainbowdev.pocket.core.EngineStartResult
+import com.rainbowdev.pocket.core.FrameCopy
+import com.rainbowdev.pocket.core.FrameSize
+import com.rainbowdev.pocket.core.KeyboardPort
+import com.rainbowdev.pocket.core.MachineButtons
+import com.rainbowdev.pocket.core.MachineModel
+import com.rainbowdev.pocket.core.MediaActivity
+import com.rainbowdev.pocket.core.NativeSaveState
+import com.rainbowdev.pocket.core.PastePort
+import com.rainbowdev.pocket.core.ProgramStartOutcome
+import com.rainbowdev.pocket.core.ProgramStartPort
+import com.rainbowdev.pocket.core.SaveStateResult
+import com.rainbowdev.pocket.core.ScreenArea
+import com.rainbowdev.pocket.core.SlotActivity
+import com.rainbowdev.pocket.core.SlotId
+import com.rainbowdev.pocket.core.SoundCardPort
+import com.rainbowdev.pocket.core.StartProblem
+import com.rainbowdev.pocket.core.TextScreenPort
+import com.rainbowdev.pocket.core.VideoModePort
+import com.rainbowdev.pocket.core.WriteProtect
+import com.rainbowdev.pocket.core.WriteProtectResult
 
 /**
  * The Apple II engine (AppleWin): the II, II Plus and IIe. Its JNI functions

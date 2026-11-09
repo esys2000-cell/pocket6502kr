@@ -2,10 +2,10 @@ package com.pocket6502.core
 
 import com.pocket6502.core.AppleModel.Companion.APPLE_II_GROUP
 import com.pocket6502.core.AppleModel.Companion.IIGS_GROUP
-import com.pocket6502.disk.library.FileType
-import com.pocket6502.disk.library.LibraryStore.GroupCheck
-import com.pocket6502.disk.library.SnapshotCodec
-import com.pocket6502.disk.library.StartFile
+import com.rainbowdev.pocket.library.FileType
+import com.rainbowdev.pocket.library.LibraryStore.GroupCheck
+import com.rainbowdev.pocket.library.SnapshotCodec
+import com.rainbowdev.pocket.library.StartFile
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals

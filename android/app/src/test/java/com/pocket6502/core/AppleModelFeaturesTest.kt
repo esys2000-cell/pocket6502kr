@@ -1,5 +1,6 @@
 package com.pocket6502.core
 
+import com.rainbowdev.pocket.core.SoundCardUi
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

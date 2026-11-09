@@ -4,6 +4,8 @@ import com.pocket6502.core.AppleSaves
 import com.pocket6502.core.AppleSlots.D1
 import com.pocket6502.core.AppleSlots.D2
 import com.pocket6502.core.AppleSlots.HD
+import com.rainbowdev.pocket.saves.BookmarkCodec
+import com.rainbowdev.pocket.saves.GameBookmark
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.int

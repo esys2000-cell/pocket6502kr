@@ -1,8 +1,8 @@
 package com.pocket6502.core
 
-import com.pocket6502.disk.library.ProgramSuggestion
-import com.pocket6502.disk.library.DiskFile
-import com.pocket6502.disk.library.FileType
+import com.rainbowdev.pocket.library.DiskFile
+import com.rainbowdev.pocket.library.FileType
+import com.rainbowdev.pocket.library.ProgramSuggestion
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
