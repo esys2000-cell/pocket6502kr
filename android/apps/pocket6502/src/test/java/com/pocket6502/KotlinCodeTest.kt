@@ -23,27 +23,4 @@ class KotlinCodeTest {
             code.lines().map { it.trim() }
         )
     }
-
-    @Test
-    fun topLevelNamesAreTheOnesOtherFilesCanUse() {
-        val code = """
-            package a.b
-
-            data class Shown(val x: Int)
-            sealed interface Result
-            fun interface Listener { fun heard() }
-            internal fun Project.configure() = Unit
-            fun <T> List<T>.second(): T = this[1]
-            @JvmInline value class Id(val raw: String)
-            const val LIMIT = 3
-            typealias Names = List<String>
-            private fun hidden() = Unit
-            class Outer { fun member() = Unit }
-        """.trimIndent()
-        assertEquals(
-            setOf("Shown", "Result", "Listener", "configure", "second", "Id", "LIMIT", "Names", "Outer"),
-            KotlinCode.topLevelNamesOf(code)
-        )
-        assertEquals("a.b", KotlinCode.packageOf(code))
-    }
 }

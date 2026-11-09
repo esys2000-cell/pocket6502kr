@@ -1,6 +1,6 @@
 package com.pocket6502
 
-/** Reads a Kotlin source file's code, for the tests over the sources' shape. */
+/** Reads a Kotlin source file's code, without its comments, for [NoMachineNamesTest]. */
 object KotlinCode {
 
     /**
@@ -45,37 +45,6 @@ object KotlinCode {
         }
         return out.toString()
     }
-
-    /** [code]'s package. */
-    fun packageOf(code: String): String =
-        PACKAGE.find(code)?.groupValues?.get(1) ?: error("no package")
-
-    /** What [code] imports by name: "com.rainbowdev.pocket.core.Engine". */
-    fun importsOf(code: String): Set<String> =
-        IMPORT.findAll(code).map { it.groupValues[1] }.toSet()
-
-    /**
-     * The names [code] declares at the top level that other files can use:
-     * classes, objects, interfaces, functions (extensions by their own
-     * name), properties and type aliases, but not private ones.
-     */
-    fun topLevelNamesOf(code: String): Set<String> =
-        TOP_LEVEL.findAll(code).map { it.groupValues[1] }.toSet()
-
-    /** Every identifier [code] mentions. */
-    fun namesIn(code: String): Set<String> =
-        IDENTIFIER.findAll(code).map { it.value }.toSet()
-
-    private val PACKAGE = Regex("""^package ([\w.]+)""", RegexOption.MULTILINE)
-    private val IMPORT = Regex("""^import ([\w.]+)\s*$""", RegexOption.MULTILINE)
-    private val IDENTIFIER = Regex("""\b[A-Za-z_]\w*\b""")
-
-    /** A declaration at column 0, after any annotations and modifiers; a receiver or type parameters before the name. */
-    private val TOP_LEVEL = Regex(
-        """^(?:@\w+(?:\([^)]*\))?\s+)*(?!private )(?:(?:public|internal|data|sealed|enum|abstract|open|inline|value|annotation|const|operator|infix|suspend|fun)\s+)*""" +
-            """(?:class|interface|object|fun|val|var|typealias)\s+(?:<[^>]*>\s*)?(?:[\w.<>, ?*]+\.)?(\w+)""",
-        RegexOption.MULTILINE
-    )
 
     /** Where the block comment at [start] ends (Kotlin's nest). */
     private fun blockCommentEnd(source: String, start: Int): Int {
