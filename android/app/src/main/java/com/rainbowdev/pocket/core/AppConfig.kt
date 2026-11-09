@@ -1,5 +1,7 @@
 package com.rainbowdev.pocket.core
 
+import androidx.annotation.DrawableRes
+
 /**
  * What the shared code needs to know about the app it's in. Built once by
  * the Application, the only place that reads `BuildConfig` (in a library
@@ -16,6 +18,8 @@ class AppConfig(
     /** A shared profile file's type, and its name's extension (with the dot). */
     val profileMimeType: String,
     val profileExtension: String,
+    /** The picture on the game screen before a machine starts: the app's artwork. */
+    @DrawableRes val splash: Int,
     val about: AboutTexts
 ) {
     /** The help's section [anchor]. */

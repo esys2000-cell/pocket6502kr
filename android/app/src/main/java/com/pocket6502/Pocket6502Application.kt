@@ -17,6 +17,7 @@ class Pocket6502Application : PocketApplication() {
         // The same as the manifest's intent filters for opening a profile.
         profileMimeType = "application/vnd.pocket6502.profile+json",
         profileExtension = ".pocket6502profile",
+        splash = R.drawable.splash,
         about = AboutTexts(
             tagline = "Apple II emulator for Android",
             licence = "This application is licensed under the GNU General Public " +

@@ -18,11 +18,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.pocket6502.R
 import com.rainbowdev.pocket.controls.CustomProfileDestination
 import com.rainbowdev.pocket.controls.CustomProfileDialog
 import com.rainbowdev.pocket.controls.CustomProfilesViewModel
 import com.rainbowdev.pocket.core.PauseReason
+import com.rainbowdev.pocket.design.LocalAppConfig
 import com.rainbowdev.pocket.design.hints.HintSignals
 import com.rainbowdev.pocket.input.InputMode
 import com.rainbowdev.pocket.input.PasteStyle
@@ -60,8 +60,9 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
 
     // The game's picture: the splash until the machine starts, then its frames and shader.
     val surfaceState = rememberEmulatorSurfaceState(emulator.frames, emulator.family.startFrame)
+    val splash = LocalAppConfig.current.splash
     LaunchedEffect(Unit) {
-        surfaceState.setSplash(createSplashBitmap(context.resources, R.drawable.splash, emulator.family.startFrame))
+        surfaceState.setSplash(createSplashBitmap(context.resources, splash, emulator.family.startFrame))
     }
     LaunchedEffect(emuState.machine.emuRunning) { surfaceState.setRunning(emuState.machine.emuRunning) }
     LaunchedEffect(emuState.machine.nativeReady) { surfaceState.setNativeReady(emuState.machine.nativeReady) }
