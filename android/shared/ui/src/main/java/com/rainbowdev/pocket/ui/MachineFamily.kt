@@ -7,7 +7,7 @@ import com.rainbowdev.pocket.core.ModelCatalog
 import com.rainbowdev.pocket.core.settings.FamilySettings
 import com.rainbowdev.pocket.design.hints.FamilyHints
 import com.rainbowdev.pocket.library.GameRules
-import com.rainbowdev.pocket.library.ProgramReader
+import com.rainbowdev.pocket.library.ProgramReaders
 import com.rainbowdev.pocket.library.SnapshotCodec
 import com.rainbowdev.pocket.roms.RomCatalog
 import com.rainbowdev.pocket.saves.BookmarkCodec
@@ -36,7 +36,7 @@ class MachineFamily(
     val saves: BookmarkCodec,
     /** Which model a game starts on, and what a disk's programs are. */
     val games: GameRules,
-    val programs: ProgramReader,
+    val programs: ProgramReaders,
     /** WORDS's lists of its machines' commands, after English in the book ([com.rainbowdev.pocket.words.WordListCatalog]). */
     val wordLists: List<BuiltInWordList>,
     /** Its texts for the shared hints about its machine alone, and its own hints ([com.rainbowdev.pocket.design.hints.HintCatalogs]). */

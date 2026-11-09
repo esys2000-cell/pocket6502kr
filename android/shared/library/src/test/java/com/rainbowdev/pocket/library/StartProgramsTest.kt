@@ -5,10 +5,10 @@ import org.junit.Test
 
 class StartProgramsTest {
 
-    private val programs = OrbPrograms
+    private val programs = ORB_READERS
 
     /** A file as the Orb's reader lists it: startable when the Orb can start its type. */
-    private fun orb(name: String, type: Char?) = DiskFile(name, type?.let { FileType(it.toString()) }?.takeIf(programs::canStart))
+    private fun orb(name: String, type: Char?) = DiskFile(name, type?.let { FileType(it.toString()) }?.takeIf(OrbPrograms::canStart))
 
     private val atom = mapOf(
         "Atom 20.dsk" to listOf(

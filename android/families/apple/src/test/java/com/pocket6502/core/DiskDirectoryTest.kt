@@ -100,7 +100,7 @@ class DiskDirectoryTest {
     fun hardDisksAreNotRead() {
         val po = prodos(listOf("PRODOS", "GAME"))
         val hd = po + ByteArray(32 * 1024 * 1024 - size)
-        assertEquals(false, DiskDirectory.canRead("games.hdv"))
+        assertEquals(false, "hdv" in DiskDirectory.EXTENSIONS)
         assertNull(DiskDirectory.files("games.hdv", hd))
         assertNull(DiskDirectory.files("games.po", hd))
         val header = ByteArray(64).also {

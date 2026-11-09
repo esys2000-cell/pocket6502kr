@@ -25,9 +25,8 @@ object DiskDirectory {
     /** The physical sector a ProDOS block's halves are on, in a DOS-order image. */
     private val dosOrderHalves = arrayOf(0 to 14, 13 to 12, 11 to 10, 9 to 8, 7 to 6, 5 to 4, 3 to 2, 1 to 15)
 
-    /** True for the extensions [files] can read (5.25" disks; never `.hdv`). */
-    fun canRead(fileName: String): Boolean =
-        DiskFormats.extension(fileName) in DiskFormats.SECTORS + DiskFormats.TWO_IMG + DiskImageDecoder.EXTENSIONS
+    /** The extensions [files] can read (5.25" disks; never `.hdv`). */
+    val EXTENSIONS: Set<String> = DiskFormats.SECTORS + DiskFormats.TWO_IMG + DiskImageDecoder.EXTENSIONS
 
     /**
      * One directory entry: [name] as the catalog has it (ProDOS paths as

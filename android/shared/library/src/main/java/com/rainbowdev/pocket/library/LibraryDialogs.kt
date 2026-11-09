@@ -104,7 +104,7 @@ internal const val MAX_TITLE_LENGTH = LibraryEdits.MAX_TITLE_CHARS
 @Composable
 fun StartProgramDialog(
     rows: List<StartPrograms.Row>,
-    programs: ProgramReader,
+    programs: ProgramReaders,
     unlinked: List<String> = emptyList(),
     onStart: (StartPrograms.Row) -> Unit,
     /** PROGRAMS ON DISK, shown with the amber line: closes this and opens the card's programs. */
@@ -137,7 +137,7 @@ fun StartProgramDialog(
         }
         Text("Skips the disk's menu. A program that needs the menu to set things up first may not run: use BOOT for it.",
             color = PocketTheme.colors.PhosphorMuted, fontFamily = PocketTheme.fontFamily, fontSize = 10.sp, lineHeight = 13.sp)
-        for (note in rows.mapNotNull { programs.startNote(it.start.type) }.distinct()) {
+        for (note in rows.mapNotNull { programs.startNote(it.start) }.distinct()) {
             Text(note, color = PocketTheme.colors.PhosphorMuted, fontFamily = PocketTheme.fontFamily, fontSize = 10.sp, lineHeight = 13.sp)
         }
         // Where to fix the programs that aren't here; fixing happens only in PROGRAMS ON DISK,

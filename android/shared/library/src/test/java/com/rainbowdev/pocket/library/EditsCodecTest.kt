@@ -11,7 +11,7 @@ import org.junit.Test
 
 /** The library edits file: every version read, a newer app's file never written over. */
 class EditsCodecTest {
-    private val codec = EditsCodec(OrbPrograms)
+    private val codec = EditsCodec(ORB_READERS)
     private fun read(text: String) = codec.decode(text)
     private fun versionOf(text: String) = Json.parseToJsonElement(text).jsonObject.getValue("schemaVersion").jsonPrimitive.int
 
@@ -73,15 +73,29 @@ class EditsCodecTest {
         assertEquals(mapOf("g" to mapOf("C" to StartFile("x.dsk", "C", FileType("B")))), read(bad).starts)
     }
 
-    /** A family's type is kept whole: a C64's PRG isn't cut to its first letter. */
+    /** A disk system's type is kept whole: the Grand's PRG isn't cut to its first letter. */
     @Test
     fun aStartsTypeIsKeptWhole() {
-        val wholeTypes = object : ProgramReader by OrbPrograms {
-            override fun canStart(type: FileType) = type == FileType("PRG")
-        }
-        val starts = mapOf("g" to mapOf("Jumpman" to StartFile("jumpman.d64", "JUMPMAN", FileType("PRG"))))
-        val wholeCodec = EditsCodec(wholeTypes)
-        assertEquals(starts, wholeCodec.decode(wholeCodec.encode(LibraryEdits(starts = starts))).starts)
+        val starts = mapOf("g" to mapOf("Jumpman" to StartFile("jumpman.gdk", "JUMPMAN", FileType("PRG"))))
+        assertEquals(starts, read(codec.encode(LibraryEdits(starts = starts))).starts)
+    }
+
+    /** Each start is checked by its disk's reader: its types and its longest name. */
+    @Test
+    fun eachStartIsReadByItsDisksReader() {
+        val text = """{"schemaVersion":2,"starts":{"g":{
+            "Orb":{"disk":"a.dsk","file":"OIL BARON","type":"A"},
+            "Grand":{"disk":"b.gdk","file":"A NAME LONGER THAN SIXTEEN","type":"PRG"},
+            "PRG on an Orb disk":{"disk":"a.dsk","file":"X","type":"PRG"},
+            "A on a Grand disk":{"disk":"b.gdk","file":"X","type":"A"},
+            "No reader":{"disk":"c.hdv","file":"X","type":"A"}}}}"""
+        assertEquals(
+            mapOf("g" to mapOf(
+                "Orb" to StartFile("a.dsk", "OIL BARON", FileType("A")),
+                "Grand" to StartFile("b.gdk", "A NAME LONGER TH", FileType("PRG"))
+            )),
+            read(text).starts
+        )
     }
 
     /** A version 1 file has no starts. */

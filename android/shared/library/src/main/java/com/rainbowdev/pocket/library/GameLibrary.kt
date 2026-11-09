@@ -27,8 +27,8 @@ class GameLibrary(
     private val scope: CoroutineScope,
     /** The family's: which machine a game starts on, and its ROM choices. */
     val rules: GameRules,
-    /** The family's: its disks' programs (PROGRAMS ON DISK, START A PROGRAM). */
-    val programs: ProgramReader,
+    /** The family's: its disks' programs, by disk system (PROGRAMS ON DISK, START A PROGRAM). */
+    val programs: ProgramReaders,
     private val store: LibraryStore
 ) {
 
@@ -385,23 +385,23 @@ class GameLibrary(
     /**
      * The files on the folder's disk [fileName] (PROGRAMS ON DISK, START A
      * PROGRAM), or null when it can't be read. Slow: call off the main thread.
-     * At most [ProgramReader.maxBytes] are read, so a hard disk never is.
+     * At most its reader's [ProgramReader.maxBytes] are read, so a hard disk never is.
      */
     fun readFiles(fileName: String): List<DiskFile>? {
-        if (!programs.canRead(fileName)) return null
+        val reader = programs.forDisk(fileName) ?: return null
         val uri = fileUri(fileName) ?: return null
         return runCatching {
             context.contentResolver.openInputStream(uri)?.use { input ->
                 val out = java.io.ByteArrayOutputStream()
                 val buf = ByteArray(64 * 1024)
-                val limit = programs.maxBytes + 1
+                val limit = reader.maxBytes + 1
                 while (out.size() < limit) {
                     val n = input.read(buf, 0, minOf(buf.size, limit - out.size()))
                     if (n < 0) break
                     out.write(buf, 0, n)
                 }
                 val bytes = out.toByteArray()
-                if (bytes.size > programs.maxBytes) null else programs.files(fileName, bytes)
+                if (bytes.size > reader.maxBytes) null else reader.files(fileName, bytes)
             }
         }.getOrNull()
     }

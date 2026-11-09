@@ -43,7 +43,7 @@ object AppleFamily {
             roms = AppleRoms.catalog,
             saves = AppleSaves.codec,
             games = AppleLibrary.rules,
-            programs = AppleLibrary.programs,
+            programs = AppleLibrary.readers,
             wordLists = AppleWordLists.ALL,
             hints = AppleHints.FAMILY,
             librarySnapshots = AppleLibrary.snapshots,

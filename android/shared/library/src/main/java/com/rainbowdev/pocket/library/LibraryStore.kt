@@ -13,7 +13,7 @@ import java.security.MessageDigest
  * [snapshots] reads and writes a folder's file list; [programs] says which
  * saved START A PROGRAM files can still be started.
  */
-class LibraryStore(context: Context, private val snapshots: SnapshotCodec, private val programs: ProgramReader) {
+class LibraryStore(context: Context, private val snapshots: SnapshotCodec, private val programs: ProgramReaders) {
 
     private val dir = File(context.filesDir, "disk_library").apply { mkdirs() }
     private val editsCodec = EditsCodec(programs)

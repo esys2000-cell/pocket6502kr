@@ -20,8 +20,10 @@ data class DiskFile(val name: String, val startType: FileType?)
 data class ProgramSuggestion(val title: String, val file: String)
 
 /**
- * A family's way into its disks' programs (SHARED_MODULES_DESIGN.md 4.8):
- * PROGRAMS ON DISK's suggestions, and the files START A PROGRAM starts.
+ * One disk system's way into its disks' programs (SHARED_MODULES_DESIGN.md
+ * 4.8): PROGRAMS ON DISK's suggestions, and the files START A PROGRAM
+ * starts. Its [FileType]s are its own; a family has one per disk system
+ * ([ProgramReaders]), each reading the disks with its [extensions].
  */
 interface ProgramReader {
     /** The largest disk image [files] is given, in bytes. */
@@ -33,8 +35,8 @@ interface ProgramReader {
     /** The disk formats [files] reads, as the user knows them ("DOS 3.3 / ProDOS"). */
     val formats: String
 
-    /** True for the disks [files] can read, by name. */
-    fun canRead(fileName: String): Boolean
+    /** The disk images [files] reads, by extension (lower case): no other reader of the family's reads them. */
+    val extensions: Set<String>
 
     /** The files on the disk [fileName], from its [bytes], in directory order; null when it can't be read. */
     fun files(fileName: String, bytes: ByteArray): List<DiskFile>?

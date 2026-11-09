@@ -15,8 +15,8 @@ object OrbPrograms : ProgramReader {
     override val maxBytes = 1 shl 20
     override val maxNameLength = 30
     override val formats = "ORB DOS"
+    override val extensions = setOf("dsk")
 
-    override fun canRead(fileName: String) = false
     override fun files(fileName: String, bytes: ByteArray): List<DiskFile>? = null
     override fun suggestions(names: List<String>) = names.map { name ->
         ProgramSuggestion(name.lowercase().split(' ').joinToString(" ") { it.replaceFirstChar(Char::uppercase) }, name)
@@ -27,3 +27,26 @@ object OrbPrograms : ProgramReader {
     override fun startNote(type: FileType) = if (type == FileType("I")) "Old BASIC needs its language loaded first." else null
     override fun start(file: StartFile, program: String) = OrbStart(program)
 }
+
+/**
+ * The Grand's own disk system, on `.gdk` disks: whole-word types, programs
+ * (PRG) that start and data (SEQ) that doesn't; names of 16 characters at
+ * most. It suggests files under their own names, as they are.
+ */
+object GrandPrograms : ProgramReader {
+    override val maxBytes = 1 shl 20
+    override val maxNameLength = 16
+    override val formats = "GRAND DOS"
+    override val extensions = setOf("gdk")
+
+    override fun files(fileName: String, bytes: ByteArray): List<DiskFile>? = null
+    override fun suggestions(names: List<String>) = names.map { ProgramSuggestion(it, it) }
+
+    override fun canStart(type: FileType) = type == FileType("PRG")
+    override fun typeLabel(type: FileType) = if (type == FileType("PRG")) "Program" else type.token
+    override fun startNote(type: FileType): String? = null
+    override fun start(file: StartFile, program: String) = OrbStart("Grand: $program")
+}
+
+/** The Orb family's readers: ORB DOS's `.dsk` and GRAND DOS's `.gdk`. */
+val ORB_READERS = ProgramReaders(listOf(OrbPrograms, GrandPrograms))

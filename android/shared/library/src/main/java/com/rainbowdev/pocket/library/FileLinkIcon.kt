@@ -101,7 +101,7 @@ private fun DrawScope.drawFileLink(state: FileLinkState, color: Color) {
  * A tap opens Start "…" from which file?.
  */
 @Composable
-internal fun FileLinkButton(link: StartPrograms.Link, program: String, programs: ProgramReader, onClick: () -> Unit) {
+internal fun FileLinkButton(link: StartPrograms.Link, program: String, programs: ProgramReaders, onClick: () -> Unit) {
     val state = FileLinkState.of(link)
     val shape = RoundedCornerShape(5.dp)
     Box(
@@ -118,8 +118,8 @@ internal fun FileLinkButton(link: StartPrograms.Link, program: String, programs:
 }
 
 /** For screen readers: what the icon means and what a tap does. */
-private fun spokenLink(program: String, link: StartPrograms.Link, programs: ProgramReader): String = when (link) {
-    is StartPrograms.Link.Saved -> "$program starts from ${link.file.file}, ${programs.typeLabel(link.file.type)}. Tap to change."
+private fun spokenLink(program: String, link: StartPrograms.Link, programs: ProgramReaders): String = when (link) {
+    is StartPrograms.Link.Saved -> "$program starts from ${link.file.file}, ${programs.typeLabel(link.file)}. Tap to change."
     is StartPrograms.Link.ByName -> "$program starts from ${link.file.file}, found by name. Tap to change."
     is StartPrograms.Link.Several -> "$program: ${link.files.size} files match. Tap to pick one."
     is StartPrograms.Link.Gone -> "$program: its file ${link.file.file} is no longer on disk. Tap to pick another."

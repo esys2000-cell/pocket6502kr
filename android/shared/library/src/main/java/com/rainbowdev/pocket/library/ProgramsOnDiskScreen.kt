@@ -79,7 +79,7 @@ fun ProgramsOnDiskScreen(game: LibraryGame, library: GameLibrary, onDone: () -> 
             // Two panes, like a file manager: the disk's files on the left, the
             // card's programs on the right. Each scrolls on its own.
             Row(modifier = Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                DiskPane(read.files, editor.notOnCard(read.files, read.startable), library.programs.formats, full = editor.full, many = game.presentDisks.size > 1,
+                DiskPane(read.files, editor.notOnCard(read.files, read.startable), library.programs.formats(game.presentDisks.map { it.fileName }), full = editor.full, many = game.presentDisks.size > 1,
                     onAdd = { editor = editor.addFromDisk(it, read.files) }, modifier = Modifier.weight(1f).fillMaxHeight())
                 CardPane(
                     editor, showLinks = read.startable.isNotEmpty(), startable = read.startable, programs = library.programs,
@@ -138,7 +138,7 @@ private fun CardPane(
     editor: ProgramsEditor,
     showLinks: Boolean,
     startable: List<StartFile>,
-    programs: ProgramReader,
+    programs: ProgramReaders,
     adding: String,
     onAdding: (String) -> Unit,
     onChange: (ProgramsEditor) -> Unit,
@@ -216,7 +216,7 @@ private fun LinkFileDialog(
     program: String,
     files: List<StartFile>,
     current: StartFile?,
-    programs: ProgramReader,
+    programs: ProgramReaders,
     many: Boolean,
     onPick: (StartFile) -> Unit,
     onDismiss: () -> Unit
@@ -233,7 +233,7 @@ private fun LinkFileDialog(
                 Box(Modifier.hintTarget(HintTarget.DIALOG_START_FILE, enabled = i == hintAt)) {
                 DialogItem(
                     (if (picked) "● " else "○ ") + f.file,
-                    sub = programs.typeLabel(f.type) + (if (many) " · ${f.disk}" else ""),
+                    sub = programs.typeLabel(f) + (if (many) " · ${f.disk}" else ""),
                     color = if (picked) PocketTheme.colors.PhosphorBright else PocketTheme.colors.Phosphor
                 ) { onPick(f) }
                 }

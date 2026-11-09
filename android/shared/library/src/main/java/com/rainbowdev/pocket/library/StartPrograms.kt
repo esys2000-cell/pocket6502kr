@@ -10,16 +10,16 @@ package com.rainbowdev.pocket.library
  *    any case (*Spy's Demise* and `SPYS DEMISE`). Only when exactly one file
  *    matches: a guess could start the wrong program.
  *
- * Only files the family's [ProgramReader] can start ([DiskFile.startType]:
- * DOS 3.3's A, I, B and T); a file no longer on the disk isn't offered.
+ * Only files their disk's [ProgramReader] can start ([DiskFile.startType]);
+ * a file no longer on the disk isn't offered.
  */
 object StartPrograms {
 
     data class Row(val program: String, val start: StartFile) {
         /** "OIL BARON · Applesoft BASIC"; "HAUNTED HOUSE · Integer BASIC · won't start directly" */
-        fun detail(programs: ProgramReader): String = buildString {
-            append("${start.file} · ${programs.typeLabel(start.type)}")
-            if (programs.startNote(start.type) != null) append(" · won't start directly")
+        fun detail(programs: ProgramReaders): String = buildString {
+            append("${start.file} · ${programs.typeLabel(start)}")
+            if (programs.startNote(start) != null) append(" · won't start directly")
         }
     }
 

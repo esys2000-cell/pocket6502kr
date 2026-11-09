@@ -128,12 +128,13 @@ data class DisksRead(val files: DiskFiles, val startable: List<StartFile>) {
     companion object {
         /**
          * From each readable disk's directory ([read]: disk file name and file;
-         * a two-sided compilation has programs on both sides), with [programs]'
-         * suggestions. Suggestions only; the user's list is the answer.
+         * a two-sided compilation has programs on both sides), with each disk
+         * system's suggestions ([ProgramReaders.suggestions]). Suggestions
+         * only; the user's list is the answer.
          */
-        fun from(read: List<Pair<String, DiskFile>>, programs: ProgramReader): DisksRead {
+        fun from(read: List<Pair<String, DiskFile>>, programs: ProgramReaders): DisksRead {
             val startable = StartPrograms.startable(read.groupBy({ it.first }, { it.second }))
-            val suggested = programs.suggestions(read.map { it.second.name })
+            val suggested = programs.suggestions(read)
             val byName = read.associateBy({ it.second.name }, { it })
             // A file START A PROGRAM can start: remember it for the program.
             val sources = suggested.mapNotNull { suggestion ->

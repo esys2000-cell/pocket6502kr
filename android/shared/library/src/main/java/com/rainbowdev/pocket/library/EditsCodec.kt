@@ -9,10 +9,10 @@ import kotlinx.serialization.json.jsonObject
 /**
  * A folder's [LibraryEdits] as its edits file keeps them, and back
  * ([VersionedFormat]). A newer app's file is read as far as this one
- * understands it, and never written over. A saved start [programs] can't
- * start is dropped.
+ * understands it, and never written over. A saved start its disk's reader
+ * can't start is dropped ([ProgramReaders]).
  */
-class EditsCodec(private val programs: ProgramReader) {
+class EditsCodec(private val programs: ProgramReaders) {
     private val format = VersionedFormat(
         StoredEdits.serializer(), CURRENT_VERSION,
         // Neither step converts anything: 1 added `titles`, 2 `starts`.
@@ -60,16 +60,17 @@ private data class StoredEdits(
     @Serializable
     data class Start(val disk: String = "", val file: String = "", val type: String = "")
 
-    fun toEdits(programs: ProgramReader) = LibraryEdits(
+    fun toEdits(programs: ProgramReaders) = LibraryEdits(
         moves = moves, asDisk = asDisk, renames = renames, cards = cards,
         programs = titles.mapValues { (_, list) -> LibraryEdits.cleanPrograms(list) },
         starts = starts.mapValues { (_, byTitle) ->
             byTitle.mapNotNull { (title, s) ->
                 val type = s.type.ifEmpty { null }?.let(::FileType)
-                val file = s.file.take(programs.maxNameLength)
                 val disk = s.disk.lowercase()
-                if (file.isEmpty() || disk.isEmpty() || type == null || !programs.canStart(type)) null
-                else title to StartFile(disk, file, type)
+                val reader = programs.forDisk(disk)
+                if (reader == null || type == null || !reader.canStart(type)) return@mapNotNull null
+                val file = s.file.take(reader.maxNameLength)
+                if (file.isEmpty()) null else title to StartFile(disk, file, type)
             }.toMap()
         }.filterValues { it.isNotEmpty() },
         boots = boots.mapValues { it.value.lowercase() }.filterValues { it.isNotEmpty() },

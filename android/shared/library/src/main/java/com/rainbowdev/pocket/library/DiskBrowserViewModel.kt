@@ -36,7 +36,7 @@ class DiskBrowserViewModel(
     /** The family's: which machine a game starts on, and its ROM choices. */
     rules: GameRules,
     /** The family's: its disks' programs. */
-    programs: ProgramReader,
+    programs: ProgramReaders,
     /** The family's: how the library's cards are kept. */
     snapshots: SnapshotCodec
 ) : AndroidViewModel(application) {
@@ -220,7 +220,7 @@ class DiskBrowserViewModel(
             application: Application,
             folderStore: AppDiskFolderStore,
             rules: GameRules,
-            programs: ProgramReader,
+            programs: ProgramReaders,
             snapshots: SnapshotCodec
         ): ViewModelProvider.Factory =
             object : ViewModelProvider.Factory {

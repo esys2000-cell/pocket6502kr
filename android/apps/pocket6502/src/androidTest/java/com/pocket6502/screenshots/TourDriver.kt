@@ -578,9 +578,9 @@ class TourDriver(val shotsDir: File) {
     fun forgetBootPicks() {
         val dir = File(context.filesDir, "disk_library")
         dir.listFiles { f -> f.name.endsWith(".edits.json") }?.forEach { file ->
-            val edits = EditsCodec(AppleLibrary.programs).decode(file.readText())
+            val edits = EditsCodec(AppleLibrary.readers).decode(file.readText())
             if (edits.boots.isNotEmpty()) {
-                file.writeText(EditsCodec(AppleLibrary.programs).encode(edits.copy(boots = emptyMap())))
+                file.writeText(EditsCodec(AppleLibrary.readers).encode(edits.copy(boots = emptyMap())))
                 Log.i(TAG, "forgot ${edits.boots.size} boot pick(s) in ${file.name}")
             }
         }

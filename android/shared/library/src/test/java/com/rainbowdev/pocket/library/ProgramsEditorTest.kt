@@ -182,10 +182,10 @@ class ProgramsEditorTest {
             "Atom.dsk" to DiskFile("OIL BARON", FileType("A")),
             "Atom.dsk" to DiskFile("NOTES", FileType("T")),
             "Atom.dsk" to DiskFile("SHAPES", null)
-        ), OrbPrograms)
+        ), ORB_READERS)
         val files = read.files as DiskFiles.Listed
         assertEquals(StartFile("atom.dsk", "OIL BARON", FileType("A")), files.sources.values.firstOrNull { it.file == "OIL BARON" })
         assertTrue("a file with no start type can't be started", read.startable.none { it.file == "SHAPES" })
-        assertEquals(DiskFiles.Unreadable, DisksRead.from(emptyList(), OrbPrograms).files)
+        assertEquals(DiskFiles.Unreadable, DisksRead.from(emptyList(), ORB_READERS).files)
     }
 }

@@ -8,6 +8,7 @@ import com.rainbowdev.pocket.library.DiskFile
 import com.rainbowdev.pocket.library.FileType
 import com.rainbowdev.pocket.library.GameRules
 import com.rainbowdev.pocket.library.ProgramReader
+import com.rainbowdev.pocket.library.ProgramReaders
 import com.rainbowdev.pocket.library.SnapshotCodec
 import com.rainbowdev.pocket.library.StartFile
 import com.rainbowdev.pocket.media.DiskUnpack
@@ -23,7 +24,7 @@ import java.nio.channels.FileChannel
 /**
  * Pocket6502's library ([GameRules]): IIgs games start on the IIgs, and
  * choose between its ROMs; every other game starts on the II / IIe. Its
- * [programs] are DOS 3.3's and ProDOS's ([DiskDirectory], [AutoStart]).
+ * one disk reader, [programs], reads DOS 3.3 and ProDOS ([DiskDirectory], [AutoStart]).
  */
 object AppleLibrary {
 
@@ -69,7 +70,7 @@ object AppleLibrary {
         override val maxNameLength = AutoStart.MAX_NAME
         override val formats = "DOS 3.3 / ProDOS"
 
-        override fun canRead(fileName: String) = DiskDirectory.canRead(fileName)
+        override val extensions = DiskDirectory.EXTENSIONS
 
         /** DOS 3.3's files START A PROGRAM can start; ProDOS's are listed only. */
         override fun files(fileName: String, bytes: ByteArray): List<DiskFile>? =
@@ -94,6 +95,9 @@ object AppleLibrary {
             program
         ))
     }
+
+    /** The family's disk readers: DOS 3.3 and ProDOS share their disk images, so one reads both. */
+    val readers = ProgramReaders(listOf(programs))
 
     /** DOS 3.3's one-letter type as the library keeps it. */
     private fun dos33Type(letter: Char) = FileType(letter.toString())
