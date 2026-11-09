@@ -1,19 +1,14 @@
 package com.rainbowdev.pocket.core
 
-import com.pocket6502.core.AppleModel
-import com.pocket6502.core.AppleSlots
-import com.rainbowdev.pocket.media.D1
-import com.rainbowdev.pocket.media.D2
-import com.rainbowdev.pocket.media.HD
-import kotlinx.coroutines.asCoroutineDispatcher
-import kotlinx.coroutines.async
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
 import java.util.concurrent.Executors
 
 class MachineControllerTest {
@@ -24,7 +19,7 @@ class MachineControllerTest {
     @After
     fun tearDown() = executor.shutdown()
 
-    private fun withD1(hd: String? = null, model: AppleModel = AppleModel.II, protectedSlots: List<MediaSlot> = emptyList()) =
+    private fun withD1(hd: String? = null, model: OrbModel = OrbModel.MARK_I, protectedSlots: List<MediaSlot> = emptyList()) =
         engineStart(model, media = mapOf(D1 to "d1.dsk") + listOfNotNull(hd?.let { HD to it }), protectedSlots = protectedSlots)
 
     @Test
@@ -32,7 +27,7 @@ class MachineControllerTest {
         val result = machine.start(withD1())
         assertTrue(result is StartResult.Started)
         assertTrue(machine.alive)
-        assertEquals(listOf("init", "video", "speed", "speaker", "mockingboard", "muted", "caps=true", "paused=false", "run", "paused=false"),
+        assertEquals(listOf("init", "video", "speed", "speaker", "soundCard", "muted", "caps=true", "paused=false", "run", "paused=false"),
             engine.calls)
         // The pause applied after start-up may come from any thread; the rest are on the control thread.
         assertTrue("${engine.calls} ${engine.threads}", engine.threads.dropLast(1).all { it.startsWith("EmulatorControl") })
@@ -40,7 +35,7 @@ class MachineControllerTest {
 
     @Test
     fun aFailedStartLeavesNoMachineAndGivesTheReason() = runBlocking {
-        val missing = StartProblem.MissingRom(listOf("Apple2e.rom"))
+        val missing = StartProblem.MissingRom(listOf("mark3.rom"))
         engine.initResult = EngineStartResult.NotStarted(missing)
         val result = machine.start(withD1())
         assertEquals(StartResult.NotStarted(missing), result)
@@ -188,18 +183,18 @@ class MachineControllerTest {
         assertEquals(ResetAction.RESTART, machine.resetAction(running = true, withMedia = setOf(D1, HD)))
     }
 
-    /** Two engines as the Apple has them: one for the IIgs whose reset doesn't start the disks, like KEGS. */
-    private val appleII = FakeEngine()
-    private val iigs = FakeEngine(resetStartsMedia = false)
+    /** Two engines, as a family can have: the Grand's reset doesn't start the disks (like KEGS's). */
+    private val mark = FakeEngine()
+    private val grand = FakeEngine(resetStartsMedia = false)
     private val switched = MachineController(
-        EngineSwitch({ if (it == AppleModel.IIGS) iigs else appleII }, first = appleII),
+        EngineSwitch({ if (it == OrbModel.GRAND) grand else mark }, first = mark),
         executor.asCoroutineDispatcher()
     )
 
-    /** KEGS's reset is the IIgs's Ctrl-Reset, which doesn't start the disks: restart instead. */
+    /** The Grand's reset doesn't start the disks: restart instead. */
     @Test
-    fun resetOfAIigsRestarts() = runBlocking {
-        switched.start(withD1(model = AppleModel.IIGS))
+    fun resetOfAGrandRestarts() = runBlocking {
+        switched.start(withD1(model = OrbModel.GRAND))
         assertFalse(switched.resetStartsDisks)
         assertEquals(ResetAction.RESTART, switched.resetAction(running = true, withMedia = setOf(D1)))
         switched.start(withD1())
@@ -209,12 +204,12 @@ class MachineControllerTest {
 
     @Test
     fun theSwitchStartsTheModelsEngineAndStopsTheOtherFirst() = runBlocking {
-        switched.start(withD1(model = AppleModel.IIGS))
-        assertEquals(listOf("init"), iigs.calls.take(1))
-        assertTrue(appleII.calls.toString(), "init" !in appleII.calls)
+        switched.start(withD1(model = OrbModel.GRAND))
+        assertEquals(listOf("init"), grand.calls.take(1))
+        assertTrue(mark.calls.toString(), "init" !in mark.calls)
         switched.start(withD1())
-        assertTrue("the IIgs stopped before the II started", "stop" in iigs.calls)
-        assertEquals("init", appleII.calls.first { it != "stop" })
+        assertTrue("the Grand stopped before the Mark I started", "stop" in grand.calls)
+        assertEquals("init", mark.calls.first { it != "stop" })
     }
 
     @Test
@@ -227,7 +222,7 @@ class MachineControllerTest {
     /** Loading a state puts the disks in again, taking WRITE PROTECT from the file. */
     @Test
     fun writeProtectIsSetAfterASaveStateLoads() = runBlocking {
-        machine.start(withD1(protectedSlots = listOf(AppleSlots.D2))) { loadState("x.yaml"); emptyList() }
+        machine.start(withD1(protectedSlots = listOf(OrbSlots.D2))) { loadState("x.yaml"); emptyList() }
         val protect = engine.calls.indexOf("protect 2 true")
         assertTrue(engine.calls.toString(), engine.calls.indexOf("loadState") < protect && protect < engine.calls.indexOf("run"))
         assertTrue("D1 left alone", "protect 1 true" !in engine.calls)

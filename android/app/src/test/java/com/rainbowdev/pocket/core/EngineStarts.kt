@@ -1,10 +1,9 @@
 package com.rainbowdev.pocket.core
 
-import com.pocket6502.core.AppleModel
 
 /** An [EngineStart] for tests: stock speed, half volumes, sound on, no ROM folder. */
 fun engineStart(
-    model: MachineModel = AppleModel.II,
+    model: MachineModel = OrbModel.MARK_I,
     media: Map<SlotId, String> = emptyMap(),
     showBorder: Boolean = true,
     protectedSlots: List<MediaSlot> = emptyList(),

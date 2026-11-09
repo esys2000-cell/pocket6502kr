@@ -1,7 +1,7 @@
 package com.rainbowdev.pocket.input.split
 
-import com.pocket6502.input.AppleKeyboardFamily
 import com.rainbowdev.pocket.core.NONE
+import com.rainbowdev.pocket.core.OrbKeyboard
 import com.rainbowdev.pocket.core.StripLayer
 import com.rainbowdev.pocket.input.FakeInputEngine
 import com.rainbowdev.pocket.input.FakeInputEngine.Call
@@ -13,7 +13,7 @@ import org.junit.Test
 
 class SplitKeysTest {
     private val engine = FakeInputEngine()
-    private var family = AppleKeyboardFamily.APPLE_IIE
+    private var family = OrbKeyboard.FULL
     private val keys = KeyInputHandler(engine, { family })
     private val split = SplitKeys(keys)
 
@@ -92,13 +92,13 @@ class SplitKeysTest {
 
     // --- Layers ----------------------------------------------------------------
 
-    private fun everyKey(family: AppleKeyboardFamily) = StripLayer.entries.flatMap { layer ->
+    private fun everyKey(family: OrbKeyboard) = StripLayer.entries.flatMap { layer ->
         family.keys.split(layer, left = true) + family.keys.split(layer, left = false)
     }
 
     @Test
     fun everyLayerIsFifteenValidKeysAStrip() {
-        for (f in AppleKeyboardFamily.entries) for (layer in StripLayer.entries) for (left in listOf(true, false)) {
+        for (f in OrbKeyboard.entries) for (layer in StripLayer.entries) for (left in listOf(true, false)) {
             val keys = f.keys.split(layer, left)
             assertEquals("$f $layer", 15, keys.size)
             assertTrue("$f $layer: $keys", keys.all { it == NONE || f.has(it) })
@@ -108,30 +108,30 @@ class SplitKeysTest {
     @Test
     fun everyKeyOfTheIIeIsOnALayerOrTheBottomRow() {
         val bottom = listOf("←", "SPC", "RET")
-        val all = everyKey(AppleKeyboardFamily.APPLE_IIE) + bottom
+        val all = everyKey(OrbKeyboard.FULL) + bottom
         val missing = ('!'..'~').filter { !it.isLowerCase() && it.toString() !in all } +
-            listOf("ESC", "TAB", "DEL", "CTRL", SHIFT, "CAPS", "OPEN_APPLE", "SOLID_APPLE", "↑", "↓", "←", "→")
+            listOf("ESC", "TAB", "DEL", "CTRL", SHIFT, "CAPS", "ORB_A", "ORB_B", "↑", "↓", "←", "→")
                 .filter { it !in all }
         assertTrue("missing: $missing", missing.isEmpty())
     }
 
     @Test
     fun theLettersEndWithTheKeysThatGoWithThem() {
-        val iie = AppleKeyboardFamily.APPLE_IIE
-        assertEquals(listOf("M", "CTRL", "ESC"), iie.keys.split(StripLayer.LETTERS, left = true).takeLast(3))
-        assertEquals(listOf("Z", SHIFT, "CAPS"), iie.keys.split(StripLayer.LETTERS, left = false).takeLast(3))
+        val full = OrbKeyboard.FULL
+        assertEquals(listOf("M", "CTRL", "ESC"), full.keys.split(StripLayer.LETTERS, left = true).takeLast(3))
+        assertEquals(listOf("Z", SHIFT, "CAPS"), full.keys.split(StripLayer.LETTERS, left = false).takeLast(3))
         assertEquals(
             listOf("Z", "'", "REPT"),
-            AppleKeyboardFamily.APPLE_II.keys.split(StripLayer.LETTERS, left = false).takeLast(3)
+            OrbKeyboard.SMALL.keys.split(StripLayer.LETTERS, left = false).takeLast(3)
         )
     }
 
     @Test
     fun theIIPlusHasRepeatAndNoIIeKeys() {
-        val all = everyKey(AppleKeyboardFamily.APPLE_II)
+        val all = everyKey(OrbKeyboard.SMALL)
         assertTrue("REPT" in all)
-        assertTrue("' stays on the letters", "'" in AppleKeyboardFamily.APPLE_II.keys.split(StripLayer.LETTERS, left = false))
-        for (iieOnly in listOf("TAB", "DEL", "CAPS", "OPEN_APPLE", "SOLID_APPLE", "↑", "↓", SHIFT)) {
+        assertTrue("' stays on the letters", "'" in OrbKeyboard.SMALL.keys.split(StripLayer.LETTERS, left = false))
+        for (iieOnly in listOf("TAB", "DEL", "CAPS", "ORB_A", "ORB_B", "↑", "↓", SHIFT)) {
             assertFalse(iieOnly, iieOnly in all)
         }
     }

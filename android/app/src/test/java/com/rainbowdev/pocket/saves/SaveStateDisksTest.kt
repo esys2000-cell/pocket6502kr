@@ -1,9 +1,9 @@
 package com.rainbowdev.pocket.saves
 
-import com.rainbowdev.pocket.media.D1
-import com.rainbowdev.pocket.media.D2
+import com.rainbowdev.pocket.core.D1
+import com.rainbowdev.pocket.core.D2
+import com.rainbowdev.pocket.core.HD
 import com.rainbowdev.pocket.media.FakeDrives
-import com.rainbowdev.pocket.media.HD
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue

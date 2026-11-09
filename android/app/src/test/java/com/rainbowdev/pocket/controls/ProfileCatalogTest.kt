@@ -1,13 +1,13 @@
 package com.rainbowdev.pocket.controls
 
-import com.pocket6502.input.AppleKeyboardFamily
 import com.rainbowdev.pocket.core.KeyboardLayout
+import com.rainbowdev.pocket.core.OrbKeyboard
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ProfileCatalogTest {
-    private val iie = AppleKeyboardFamily.APPLE_IIE
+    private val full = OrbKeyboard.FULL
 
     private val shippedUltima = CustomInputProfile(id = "game-ultima-v", name = "Ultima V")
 
@@ -16,7 +16,7 @@ class ProfileCatalogTest {
         val mine = CustomInputProfile(id = "8c1e-uuid", name = "Pacman")
         val catalog = ProfileCatalog(FakeStorage(listOf(mine))) { listOf(shippedUltima) }
 
-        val loaded = catalog.load(iie).getOrThrow()
+        val loaded = catalog.load(full).getOrThrow()
 
         assertEquals(listOf(mine, shippedUltima), loaded.profiles)
         assertEquals(setOf("game-ultima-v"), loaded.builtInIds)
@@ -27,7 +27,7 @@ class ProfileCatalogTest {
         val oldCopy = shippedUltima.copy(name = "Ultima V (old dev build)")
         val catalog = ProfileCatalog(FakeStorage(listOf(oldCopy))) { listOf(shippedUltima) }
 
-        val loaded = catalog.load(iie).getOrThrow()
+        val loaded = catalog.load(full).getOrThrow()
 
         assertEquals(listOf(shippedUltima), loaded.profiles)
     }
@@ -37,7 +37,7 @@ class ProfileCatalogTest {
         val mine = CustomInputProfile(id = "8c1e-uuid", name = "Pacman")
         val catalog = ProfileCatalog(FakeStorage(listOf(mine))) { error("bad asset") }
 
-        val loaded = catalog.load(iie).getOrThrow()
+        val loaded = catalog.load(full).getOrThrow()
 
         assertEquals(listOf(mine), loaded.profiles)
         assertTrue(loaded.builtInIds.isEmpty())
@@ -48,8 +48,8 @@ class ProfileCatalogTest {
         val storage = FakeStorage(emptyList())
         val catalog = ProfileCatalog(storage) { listOf(shippedUltima) }
 
-        assertTrue(catalog.save(iie, shippedUltima).isFailure)
-        assertTrue(catalog.delete(iie, shippedUltima.id).isFailure)
+        assertTrue(catalog.save(full, shippedUltima).isFailure)
+        assertTrue(catalog.delete(full, shippedUltima.id).isFailure)
         assertTrue(storage.saved.isEmpty())
         assertTrue(storage.deleted.isEmpty())
     }
@@ -60,8 +60,8 @@ class ProfileCatalogTest {
         val storage = FakeStorage(emptyList())
         val catalog = ProfileCatalog(storage) { emptyList() }
 
-        assertTrue(catalog.save(iie, mine).isSuccess)
-        assertTrue(catalog.delete(iie, mine.id).isSuccess)
+        assertTrue(catalog.save(full, mine).isSuccess)
+        assertTrue(catalog.delete(full, mine.id).isSuccess)
         assertEquals(listOf(mine), storage.saved)
         assertEquals(listOf(mine.id), storage.deleted)
     }

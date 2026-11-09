@@ -1,8 +1,8 @@
 package com.rainbowdev.pocket.controls
 
-import com.pocket6502.core.AppleModel
-import com.pocket6502.input.AppleKeyboardFamily
 import com.rainbowdev.pocket.core.KeyboardLayout
+import com.rainbowdev.pocket.core.OrbKeyboard
+import com.rainbowdev.pocket.core.OrbModel
 import com.rainbowdev.pocket.design.FindState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -18,7 +18,7 @@ class CustomProfilesViewModelTest {
         val repository = FakeRepository(listOf(pacman, lodeRunner), pacman.id)
         val viewModel = viewModel(repository)
 
-        viewModel.loadFamily(AppleKeyboardFamily.APPLE_IIE)
+        viewModel.loadFamily(OrbKeyboard.FULL)
         viewModel.openManager()
         viewModel.selectManagerProfile(lodeRunner.id)
         viewModel.updateManagerFind(FindState().opened().typed("runner"))
@@ -43,7 +43,7 @@ class CustomProfilesViewModelTest {
         val repository = FakeRepository(listOf(pacman), pacman.id)
         val viewModel = viewModel(repository)
 
-        viewModel.loadFamily(AppleKeyboardFamily.APPLE_IIE)
+        viewModel.loadFamily(OrbKeyboard.FULL)
         viewModel.openManager()
         viewModel.updateManagerFind(FindState().opened().typed("pac"))
         viewModel.beginNameAction(ProfileNameAction.NEW)
@@ -65,7 +65,7 @@ class CustomProfilesViewModelTest {
         val pacman = profile("pacman", "Pacman")
         val viewModel = viewModel(FakeRepository(listOf(pacman), pacman.id))
 
-        viewModel.loadFamily(AppleKeyboardFamily.APPLE_IIE)
+        viewModel.loadFamily(OrbKeyboard.FULL)
         viewModel.beginNameAction(ProfileNameAction.NEW)
         viewModel.updateNameInput("PACMAN")
 
@@ -88,7 +88,7 @@ class CustomProfilesViewModelTest {
             FakeRepository(listOf(pacman, lodeRunner), pacman.id)
         )
 
-        viewModel.loadFamily(AppleKeyboardFamily.APPLE_IIE)
+        viewModel.loadFamily(OrbKeyboard.FULL)
         viewModel.openManager()
         viewModel.requestDelete(lodeRunner.id)
         viewModel.confirmDelete()
@@ -104,7 +104,7 @@ class CustomProfilesViewModelTest {
         val repository = FakeRepository(listOf(pacman, lodeRunner), pacman.id)
         val viewModel = viewModel(repository)
 
-        viewModel.loadFamily(AppleKeyboardFamily.APPLE_IIE)
+        viewModel.loadFamily(OrbKeyboard.FULL)
         viewModel.openManager()
         viewModel.requestDelete(pacman.id)
         viewModel.confirmDelete()
@@ -114,7 +114,7 @@ class CustomProfilesViewModelTest {
 
         // A restart must not quietly pick Lode Runner.
         val restarted = viewModel(repository)
-        restarted.loadFamily(AppleKeyboardFamily.APPLE_IIE)
+        restarted.loadFamily(OrbKeyboard.FULL)
         assertEquals(null, restarted.state.value.activeProfileId)
 
         // Choosing one again works as usual.
@@ -127,7 +127,7 @@ class CustomProfilesViewModelTest {
         val pacman = profile("pacman", "Pacman")
         val viewModel = viewModel(FakeRepository(listOf(pacman), pacman.id))
 
-        viewModel.loadFamily(AppleKeyboardFamily.APPLE_IIE)
+        viewModel.loadFamily(OrbKeyboard.FULL)
         viewModel.editProfile(pacman.id)
         assertTrue(viewModel.state.value.shouldPauseEmulator)
 
@@ -144,7 +144,7 @@ class CustomProfilesViewModelTest {
         val pacman = profile("pacman", "Pacman")
         val viewModel = viewModel(FakeRepository(listOf(pacman), pacman.id))
 
-        viewModel.loadFamily(AppleKeyboardFamily.APPLE_IIE)
+        viewModel.loadFamily(OrbKeyboard.FULL)
         viewModel.openManager()
         assertTrue(viewModel.state.value.shouldPauseEmulator)
 
@@ -160,11 +160,11 @@ class CustomProfilesViewModelTest {
         val pacman = profile("pacman", "Pacman")
         val viewModel = viewModel(FakeRepository(listOf(pacman), pacman.id))
 
-        viewModel.loadFamily(AppleKeyboardFamily.APPLE_IIE)
+        viewModel.loadFamily(OrbKeyboard.FULL)
         viewModel.openManager()
         viewModel.updateManagerFind(FindState().opened().typed("pac"))
 
-        viewModel.loadFamily(AppleKeyboardFamily.APPLE_IIE)
+        viewModel.loadFamily(OrbKeyboard.FULL)
 
         val manager =
             viewModel.state.value.destination as CustomProfileDestination.Manager
@@ -173,27 +173,27 @@ class CustomProfilesViewModelTest {
 
     @Test
     fun managerCanBrowseAnotherFamilyWithoutChangingEmulatorFamily() {
-        val appleIIProfile = profile("ii-game", "Apple II Game")
+        val smallProfile = profile("small-game", "Orb Mark I Game")
         val repository = FakeRepository(
             profiles = emptyList(),
             activeId = null,
-            appleIIProfiles = listOf(appleIIProfile),
-            appleIIActiveId = appleIIProfile.id
+            smallProfiles = listOf(smallProfile),
+            smallActiveId = smallProfile.id
         )
         val viewModel = viewModel(repository)
 
-        viewModel.loadFamily(AppleKeyboardFamily.APPLE_IIE)
+        viewModel.loadFamily(OrbKeyboard.FULL)
         viewModel.openManager()
-        viewModel.selectManagerFamily(AppleKeyboardFamily.APPLE_II)
+        viewModel.selectManagerFamily(OrbKeyboard.SMALL)
 
         val state = viewModel.state.value
         val manager = state.destination as CustomProfileDestination.Manager
-        assertEquals(AppleKeyboardFamily.APPLE_IIE, state.emulatorFamily)
-        assertEquals(AppleKeyboardFamily.APPLE_II, state.family)
-        assertEquals(AppleKeyboardFamily.APPLE_II, manager.family)
-        assertEquals(listOf(appleIIProfile), state.profiles)
+        assertEquals(OrbKeyboard.FULL, state.emulatorFamily)
+        assertEquals(OrbKeyboard.SMALL, state.family)
+        assertEquals(OrbKeyboard.SMALL, manager.family)
+        assertEquals(listOf(smallProfile), state.profiles)
 
-        viewModel.useProfile(appleIIProfile.id)
+        viewModel.useProfile(smallProfile.id)
         assertTrue(viewModel.state.value.dialog is CustomProfileDialog.Error)
         assertTrue(viewModel.state.value.destination is CustomProfileDestination.Manager)
     }
@@ -202,23 +202,23 @@ class CustomProfilesViewModelTest {
     fun newProfileFamilyIsExplicitAndFixedInEditor() {
         val viewModel = viewModel(FakeRepository(emptyList(), null))
 
-        viewModel.loadFamily(AppleKeyboardFamily.APPLE_IIE)
+        viewModel.loadFamily(OrbKeyboard.FULL)
         viewModel.openManager()
         viewModel.beginNameAction(ProfileNameAction.NEW)
-        viewModel.updateNameFamily(AppleKeyboardFamily.APPLE_II)
+        viewModel.updateNameFamily(OrbKeyboard.SMALL)
         viewModel.updateNameInput("Integer Basic")
         viewModel.confirmName()
 
         val editor = viewModel.state.value.editor!!
-        assertEquals(AppleKeyboardFamily.APPLE_II, editor.family)
+        assertEquals(OrbKeyboard.SMALL, editor.family)
 
         viewModel.saveEditor()
 
         val state = viewModel.state.value
         val manager = state.destination as CustomProfileDestination.Manager
-        assertEquals(AppleKeyboardFamily.APPLE_II, manager.family)
+        assertEquals(OrbKeyboard.SMALL, manager.family)
         assertEquals("Integer Basic", state.profiles.single().name)
-        assertEquals(AppleKeyboardFamily.APPLE_IIE, state.emulatorFamily)
+        assertEquals(OrbKeyboard.FULL, state.emulatorFamily)
     }
 
     @Test
@@ -226,46 +226,46 @@ class CustomProfilesViewModelTest {
         val pacman = profile("pacman", "Pacman")
         val viewModel = viewModel(FakeRepository(listOf(pacman), pacman.id))
 
-        viewModel.loadFamily(AppleKeyboardFamily.APPLE_IIE)
+        viewModel.loadFamily(OrbKeyboard.FULL)
         viewModel.openManager()
-        viewModel.loadFamily(AppleKeyboardFamily.APPLE_II)
+        viewModel.loadFamily(OrbKeyboard.SMALL)
 
         val state = viewModel.state.value
         val manager = state.destination as CustomProfileDestination.Manager
-        assertEquals(AppleKeyboardFamily.APPLE_IIE, manager.family)
-        assertEquals(AppleKeyboardFamily.APPLE_II, state.emulatorFamily)
+        assertEquals(OrbKeyboard.FULL, manager.family)
+        assertEquals(OrbKeyboard.SMALL, state.emulatorFamily)
         assertEquals(listOf(pacman), state.profiles)
     }
 
     private fun viewModel(repository: FakeRepository) = CustomProfilesViewModel(
         repository = repository,
-        keyboards = AppleModel.CATALOG.keyboards,
-        startKeyboard = AppleKeyboardFamily.APPLE_IIE,
+        keyboards = OrbModel.CATALOG.keyboards,
+        startKeyboard = OrbKeyboard.FULL,
         ioDispatcher = Dispatchers.Unconfined,
         scopeOverride = CoroutineScope(Dispatchers.Unconfined)
     )
 
     @Test
     fun bookmarkProfileForAnotherFamilyIsActiveOnceThatFamilyLoads() {
-        val iieDefault = profile("iie", "IIe controls")
-        val iiDefault = profile("ii-default", "II default")
-        val iiSaved = profile("ii-saved", "II from bookmark")
+        val fullDefault = profile("full", "Mark III controls")
+        val smallDefault = profile("small-default", "Mark I default")
+        val smallSaved = profile("small-saved", "Mark I from bookmark")
         val viewModel = viewModel(
             FakeRepository(
-                listOf(iieDefault), iieDefault.id,
-                appleIIProfiles = listOf(iiDefault, iiSaved),
-                appleIIActiveId = iiDefault.id
+                listOf(fullDefault), fullDefault.id,
+                smallProfiles = listOf(smallDefault, smallSaved),
+                smallActiveId = smallDefault.id
             )
         )
-        viewModel.loadFamily(AppleKeyboardFamily.APPLE_IIE)
+        viewModel.loadFamily(OrbKeyboard.FULL)
 
-        // Loading a bookmark made on a II: the profile is asked for before
-        // the II catalog has loaded.
-        viewModel.activateProfileById(AppleKeyboardFamily.APPLE_II, iiSaved.id)
-        viewModel.loadFamily(AppleKeyboardFamily.APPLE_II)
+        // Loading a bookmark made on a Mark I: the profile is asked for before
+        // its keyboard's catalog has loaded.
+        viewModel.activateProfileById(OrbKeyboard.SMALL, smallSaved.id)
+        viewModel.loadFamily(OrbKeyboard.SMALL)
 
-        assertEquals(AppleKeyboardFamily.APPLE_II, viewModel.state.value.family)
-        assertEquals(iiSaved.id, viewModel.state.value.activeProfileId)
+        assertEquals(OrbKeyboard.SMALL, viewModel.state.value.family)
+        assertEquals(smallSaved.id, viewModel.state.value.activeProfileId)
     }
 
     @Test
@@ -274,7 +274,7 @@ class CustomProfilesViewModelTest {
         val repository = FakeRepository(listOf(ultima), ultima.id)
         val viewModel = viewModel(repository)
 
-        viewModel.loadFamily(AppleKeyboardFamily.APPLE_IIE)
+        viewModel.loadFamily(OrbKeyboard.FULL)
         viewModel.editProfile(ultima.id)
         assertTrue(viewModel.state.value.dialog is CustomProfileDialog.CopyBuiltIn)
         assertTrue(viewModel.state.value.editor == null)
@@ -298,7 +298,7 @@ class CustomProfilesViewModelTest {
         val ultima = profile("game-ultima-v", "Ultima V")
         val viewModel = viewModel(FakeRepository(listOf(ultima), ultima.id))
 
-        viewModel.loadFamily(AppleKeyboardFamily.APPLE_IIE)
+        viewModel.loadFamily(OrbKeyboard.FULL)
         viewModel.beginNameAction(ProfileNameAction.RENAME, ultima.id)
         assertTrue(viewModel.state.value.dialog is CustomProfileDialog.None)
         viewModel.requestDelete(ultima.id)
@@ -311,16 +311,16 @@ class CustomProfilesViewModelTest {
     private class FakeRepository(
         profiles: List<CustomInputProfile>,
         activeId: String?,
-        appleIIProfiles: List<CustomInputProfile> = emptyList(),
-        appleIIActiveId: String? = null
+        smallProfiles: List<CustomInputProfile> = emptyList(),
+        smallActiveId: String? = null
     ) : CustomProfilesRepository {
         private val profilesByFamily = mutableMapOf<KeyboardLayout, MutableList<CustomInputProfile>>(
-            AppleKeyboardFamily.APPLE_IIE to profiles.toMutableList(),
-            AppleKeyboardFamily.APPLE_II to appleIIProfiles.toMutableList()
+            OrbKeyboard.FULL to profiles.toMutableList(),
+            OrbKeyboard.SMALL to smallProfiles.toMutableList()
         )
         private val activeByFamily = mutableMapOf<KeyboardLayout, String?>(
-            AppleKeyboardFamily.APPLE_IIE to activeId,
-            AppleKeyboardFamily.APPLE_II to appleIIActiveId
+            OrbKeyboard.FULL to activeId,
+            OrbKeyboard.SMALL to smallActiveId
         )
 
         override fun load(family: KeyboardLayout) = Result.success(

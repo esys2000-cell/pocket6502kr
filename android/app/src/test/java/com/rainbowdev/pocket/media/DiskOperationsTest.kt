@@ -1,18 +1,20 @@
 package com.rainbowdev.pocket.media
 
-import com.pocket6502.core.AppleModel
+import com.rainbowdev.pocket.core.D1
+import com.rainbowdev.pocket.core.D2
+import com.rainbowdev.pocket.core.HD
+import com.rainbowdev.pocket.core.OrbModel
 import com.rainbowdev.pocket.core.WriteProtectResult
 import com.rainbowdev.pocket.core.engineStart
-import com.rainbowdev.pocket.saves.MachineRig
-import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlinx.coroutines.runBlocking
 
 class DiskOperationsTest {
-    private val rig = MachineRig()
+    private val rig = DiskRig()
     private val engine = rig.engine
     private val machine = rig.machine
     private val drives = rig.drives
@@ -24,7 +26,7 @@ class DiskOperationsTest {
     fun tearDown() = rig.close()
 
     private fun startMachine() = runBlocking {
-        machine.start(engineStart(AppleModel.IIE_ENHANCED))
+        machine.start(engineStart(OrbModel.MARK_III_PLUS))
         engine.calls.clear()
     }
 
@@ -81,7 +83,7 @@ class DiskOperationsTest {
         val rom = rig.roms.missingOne()
         assertFalse(disks.insert(userFile("Total Replay.hdv"), null, HD, null))
         assertTrue(drives.log.isEmpty())
-        assertEquals(listOf("The HD drive requires: ${rom.spec.canonicalName}"), rig.roms.setups)
+        assertEquals(listOf("The HD drive requires: $rom"), rig.roms.setups)
     }
 
     @Test

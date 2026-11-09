@@ -1,6 +1,5 @@
 package com.rainbowdev.pocket.library
 
-import com.pocket6502.core.AppleLibrary
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -138,7 +137,7 @@ class ProgramsEditorTest {
 
     @Test
     fun aDiskThatCantStartFilesComparesNamesTheSameWay() {
-        // ProDOS: files are listed, none can be started, so there are no links.
+        // Files with no start type are listed, but none can be started, so there are no links.
         val files = DiskFiles.Listed(listOf("Beach-head", "Bruce Lee"))
         val e = ProgramsEditor.open(listOf("Beach Head"), emptyMap())
         assertEquals(listOf("Bruce Lee"), e.notOnCard(files, emptyList()))
@@ -183,10 +182,10 @@ class ProgramsEditorTest {
             "Atom.dsk" to DiskFile("OIL BARON", FileType("A")),
             "Atom.dsk" to DiskFile("NOTES", FileType("T")),
             "Atom.dsk" to DiskFile("SHAPES", null)
-        ), AppleLibrary.programs)
+        ), OrbPrograms)
         val files = read.files as DiskFiles.Listed
         assertEquals(StartFile("atom.dsk", "OIL BARON", FileType("A")), files.sources.values.firstOrNull { it.file == "OIL BARON" })
         assertTrue("a file with no start type can't be started", read.startable.none { it.file == "SHAPES" })
-        assertEquals(DiskFiles.Unreadable, DisksRead.from(emptyList(), AppleLibrary.programs).files)
+        assertEquals(DiskFiles.Unreadable, DisksRead.from(emptyList(), OrbPrograms).files)
     }
 }

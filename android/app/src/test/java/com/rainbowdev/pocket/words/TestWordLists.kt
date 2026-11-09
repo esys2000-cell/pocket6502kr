@@ -2,12 +2,12 @@ package com.rainbowdev.pocket.words
 
 import java.io.File
 
-/** The real word lists, each loaded once for all the words tests. */
+/** The word lists the words tests load, each once: words' own from its assets, and the Orb's ([OrbWordLists]). */
 object TestWordLists {
     private val loaded = HashMap<BuiltInWordList, WordList>()
 
     operator fun get(list: BuiltInWordList): WordList = synchronized(loaded) {
-        loaded.getOrPut(list) { WordList.parse(File("src/main/assets/${list.asset}").readText()) }
+        loaded.getOrPut(list) { WordList.parse(OrbWordLists.text[list] ?: File("src/main/assets/${list.asset}").readText()) }
     }
 
     val english: WordList get() = this[BuiltInWordList.ENGLISH]

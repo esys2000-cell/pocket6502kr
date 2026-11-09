@@ -9,3 +9,8 @@ fun appleMachineUi(model: AppleModel = AppleModel.DEFAULT) = MachineUi(
     lastModels = LastModels.of(AppleModel.CATALOG, { null }, model.nativeId),
     videoMode = VideoMode.DEFAULT
 )
+
+/** Apple's drives' IDs, by the names the tests use. */
+val D1 = AppleSlots.D1.id
+val D2 = AppleSlots.D2.id
+val HD = AppleSlots.HD.id

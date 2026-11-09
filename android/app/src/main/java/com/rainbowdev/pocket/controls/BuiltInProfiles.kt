@@ -28,9 +28,9 @@ object BuiltInProfiles {
      * A built-in's ID is permanent: bookmarks and the "profile in use"
      * setting store it, so renaming or removing a shipped ID silently breaks
      * them for every player. To retire a game, keep its file. To fix one,
-     * change the file but keep the ID. The list of shipped IDs in
-     * BuiltInProfilesTest fails the build if one disappears; add each new
-     * game's ID there.
+     * change the file but keep the ID. The family's tests list every
+     * shipped ID, and fail the build if one disappears; add each new game's
+     * ID there.
      */
     const val ID_PREFIX = "game-"
 

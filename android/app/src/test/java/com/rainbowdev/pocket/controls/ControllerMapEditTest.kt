@@ -1,6 +1,6 @@
 package com.rainbowdev.pocket.controls
 
-import com.pocket6502.input.AppleKeyboardFamily
+import com.rainbowdev.pocket.core.OrbKeyboard
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -8,7 +8,7 @@ import org.junit.Test
 
 /** The CONTROLLER view's rules (CONTROLLER_INPUT_DESIGN.md, Part 6). */
 class ControllerMapEditTest {
-    private val default = ControllerMap.default(AppleKeyboardFamily.APPLE_IIE)
+    private val default = ControllerMap.default(OrbKeyboard.FULL)
 
     @Test
     fun theDpadCrossReadsItsThreeByThreeGrid() {
@@ -24,7 +24,7 @@ class ControllerMapEditTest {
 
     @Test
     fun aProfileWithoutButtonsShowsTheDefault() {
-        assertEquals(default, ControllerMapEdit.shown(CustomInputProfile(), AppleKeyboardFamily.APPLE_IIE))
+        assertEquals(default, ControllerMapEdit.shown(CustomInputProfile(), OrbKeyboard.FULL))
     }
 
     @Test
@@ -81,7 +81,7 @@ class ControllerMapEditTest {
         assertEquals(PadDirectionalMode.JOYSTICK, map.rightStick.mode)
         assertEquals(PadDirectionalMode.NONE, map.leftStick.mode)
         assertEquals("JOYSTICK MOVED FROM L STICK", edit.message)
-        assertTrue(CustomInputValidator.validate(CustomInputProfile(controller = map), AppleKeyboardFamily.APPLE_IIE).isEmpty())
+        assertTrue(CustomInputValidator.validate(CustomInputProfile(controller = map), OrbKeyboard.FULL).isEmpty())
     }
 
     @Test

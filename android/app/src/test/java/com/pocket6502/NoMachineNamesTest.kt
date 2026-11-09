@@ -7,35 +7,44 @@ import java.io.File
 
 /**
  * The files going to the shared modules name no machine
- * (SHARED_MODULES_DESIGN.md section 5): every main file whose module in
- * [ModulePlan] is shared, which its package says.
+ * (SHARED_MODULES_DESIGN.md section 5): every main and test file whose
+ * module in [ModulePlan] is shared, which its package says. The tests'
+ * machine is the Orb, which no app has.
  *
  * Only code and its texts are read: a comment may give a machine as an
- * example. The flavours' folders (`src/asimov`, `src/offline`) are Apple's
- * or the app's, so only `src/main` is read.
+ * example. The flavours' folders (`src/asimov`, `src/offline`,
+ * `src/testAsimov`) are Apple's or the app's, so only `src/main` and
+ * `src/test` are read.
  */
 class NoMachineNamesTest {
-    private val root = File("src/main/java")
+    private val main = File("src/main/java")
+    private val test = File("src/test/java")
 
     @Test
     fun noSharedFileNamesAMachine() {
-        assertTrue("no sources at ${root.absolutePath}", root.isDirectory)
-        val found = root.walk().filter { it.extension == "kt" }
-            .map { it.relativeTo(root).invariantSeparatorsPath to it }
-            .filter { (path, _) -> ModulePlan.moduleOf(path)?.shared ?: true }
-            .flatMap { (path, file) ->
-                KotlinCode.codeOf(file.readText()).lines().withIndex()
-                    .filter { MACHINE.containsMatchIn(it.value) }
-                    .map { "$path:${it.index + 1}: ${it.value.trim()}" }
-            }
-            .sorted().toList()
-        assertEquals("Shared files that name a machine", emptyList<String>(), found)
+        val found = names(main, ModulePlan.APP, "") + names(test, ModulePlan.APP_TESTS, "test:")
+        assertEquals("Shared files that name a machine", emptyList<String>(), found.sorted())
     }
 
     @Test
     fun everyFileTheAppListsIsThere() {
-        val gone = ModulePlan.APP.filterNot { File(root, ModulePlan.OWN + it).isFile }
-        assertEquals("Files on the app's list that aren't there (moved or renamed?)", emptyList<String>(), gone)
+        val gone = ModulePlan.APP.filterNot { File(main, ModulePlan.OWN + it).isFile } +
+            ModulePlan.APP_TESTS.filterNot { File(test, ModulePlan.OWN + it).isFile }.map { "test:$it" }
+        assertEquals("Files on the app's lists that aren't there (moved or renamed?)", emptyList<String>(), gone)
+    }
+
+    /** Each line in [root]'s shared files that names a machine, as "path:line: code" after [label]. */
+    private fun names(root: File, app: List<String>, label: String): List<String> {
+        assertTrue("no sources at ${root.absolutePath}", root.isDirectory)
+        return root.walk().filter { it.extension == "kt" }
+            .map { it.relativeTo(root).invariantSeparatorsPath to it }
+            .filter { (path, _) -> ModulePlan.moduleOf(path, app)?.shared ?: true }
+            .flatMap { (path, file) ->
+                KotlinCode.codeOf(file.readText()).lines().withIndex()
+                    .filter { MACHINE.containsMatchIn(it.value) }
+                    .map { "$label$path:${it.index + 1}: ${it.value.trim()}" }
+            }
+            .toList()
     }
 
     private companion object {

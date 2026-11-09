@@ -1,8 +1,8 @@
 package com.rainbowdev.pocket.input
 
-import com.pocket6502.input.AppleKeyCodes
-import com.pocket6502.input.AppleKeyboardFamily
 import com.rainbowdev.pocket.core.KeyDef
+import com.rainbowdev.pocket.core.OrbKeyCodes
+import com.rainbowdev.pocket.core.OrbKeyboard
 import com.rainbowdev.pocket.input.FakeInputEngine.Call
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -16,7 +16,7 @@ import org.junit.Test
  */
 class KeyInputHandlerTest {
     private val engine = FakeInputEngine()
-    private var family = AppleKeyboardFamily.APPLE_IIE
+    private var family = OrbKeyboard.FULL
     private var buzzes = 0
     private val input = KeyInputHandler(engine, { family }, touchHaptic = { buzzes++ })
 
@@ -42,8 +42,8 @@ class KeyInputHandlerTest {
     }
 
     @Test
-    fun appleIIHasNoCapsLockAndStaysUpperCase() {
-        family = AppleKeyboardFamily.APPLE_II
+    fun aKeyboardWithoutLowerCaseHasNoCapsLockAndStaysUpperCase() {
+        family = OrbKeyboard.SMALL
         press(1, "CAPS")
         press(2, "A")
         assertTrue(input.capsLockActive)
@@ -55,30 +55,30 @@ class KeyInputHandlerTest {
         assertTrue(input.typesCapitals)
         press(1, "CAPS")
         assertFalse(input.typesCapitals)
-        family = AppleKeyboardFamily.APPLE_II   // no lower case at all
+        family = OrbKeyboard.SMALL   // no lower case at all
         assertTrue(input.typesCapitals)
     }
 
     @Test
     fun capsIsOnlyOnTheIIe() {
         assertTrue(input.isSupported("CAPS"))
-        family = AppleKeyboardFamily.APPLE_II
+        family = OrbKeyboard.SMALL
         assertFalse(input.isSupported("CAPS"))
         assertTrue(input.isSupported("A"))
     }
 
     @Test
-    fun namedKeysSendTheirAppleCodes() {
+    fun namedKeysSendTheirCodes() {
         listOf(
-            "←" to AppleKeyCodes.LEFT_ARROW,
-            "→" to AppleKeyCodes.RIGHT_ARROW,
-            "↑" to AppleKeyCodes.UP_ARROW,
-            "↓" to AppleKeyCodes.DOWN_ARROW,
-            "SPC" to AppleKeyCodes.SPACE,
-            "RET" to AppleKeyCodes.RETURN,
-            "ESC" to AppleKeyCodes.ESCAPE,
-            "TAB" to AppleKeyCodes.TAB,
-            "DEL" to AppleKeyCodes.DELETE
+            "←" to OrbKeyCodes.LEFT_ARROW,
+            "→" to OrbKeyCodes.RIGHT_ARROW,
+            "↑" to OrbKeyCodes.UP_ARROW,
+            "↓" to OrbKeyCodes.DOWN_ARROW,
+            "SPC" to OrbKeyCodes.SPACE,
+            "RET" to OrbKeyCodes.RETURN,
+            "ESC" to OrbKeyCodes.ESCAPE,
+            "TAB" to OrbKeyCodes.TAB,
+            "DEL" to OrbKeyCodes.DELETE
         ).forEachIndexed { index, (action, code) ->
             engine.inputCalls.clear()
             press(index.toLong() + 1, action)
@@ -88,8 +88,8 @@ class KeyInputHandlerTest {
 
     @Test
     fun keyMissingOnThisModelIsIgnored() {
-        // The Apple II has no up arrow.
-        family = AppleKeyboardFamily.APPLE_II
+        // The Mark I has no up arrow.
+        family = OrbKeyboard.SMALL
         press(1, "↑")
         assertEquals(emptyList<Call>(), engine.inputCalls)
     }
@@ -138,7 +138,7 @@ class KeyInputHandlerTest {
         assertTrue(input.activeShiftKeys.isEmpty())
     }
 
-    // --- Fire buttons and Apple keys --------------------------------------
+    // --- Fire buttons and machine buttons ---------------------------------
 
     @Test
     fun fireButtonStaysDownUntilEveryHolderLetsGo() {
@@ -160,14 +160,14 @@ class KeyInputHandlerTest {
 
     @Test
     fun aKeyComesUpAsItWentDownWhenTheKeyboardChangedMeanwhile() {
-        // The II has no Open Apple and no TAB: their releases still undo the IIe's presses.
-        press(1, "OPEN_APPLE")
+        // The Mark I has no A* and no TAB: their releases still undo the Mark III's presses.
+        press(1, "ORB_A")
         press(2, "TAB")
-        family = AppleKeyboardFamily.APPLE_II
+        family = OrbKeyboard.SMALL
         release(1)
         release(2)
         assertEquals(
-            listOf(Call.AppleKeys(0b01), Call.KeyDown(2, AppleKeyCodes.TAB), Call.AppleKeys(0), Call.KeyUp(2)),
+            listOf(Call.MachineButtons(0b01), Call.KeyDown(2, OrbKeyCodes.TAB), Call.MachineButtons(0), Call.KeyUp(2)),
             engine.inputCalls
         )
     }
@@ -193,19 +193,19 @@ class KeyInputHandlerTest {
     }
 
     @Test
-    fun appleKeysAreKeysNotFireButtons() {
-        // The engine decides what they are: the IIe's fire buttons, the IIgs's
-        // Command and Option. A fire button held meanwhile stays apart.
-        press(1, "OPEN_APPLE")
+    fun machineButtonsAreKeysNotFireButtons() {
+        // The engine decides what they are (the Apple IIe's are fire buttons, the
+        // IIgs's Command and Option). A fire button held meanwhile stays apart.
+        press(1, "ORB_A")
         input.setPaddleButtonMaskSource(1, "b0-button", true)
-        press(2, "SOLID_APPLE")
+        press(2, "ORB_B")
         release(1)
         assertEquals(
             listOf(
-                Call.AppleKeys(0b01),
+                Call.MachineButtons(0b01),
                 Call.PaddleButtons(1),
-                Call.AppleKeys(0b11),
-                Call.AppleKeys(0b10)
+                Call.MachineButtons(0b11),
+                Call.MachineButtons(0b10)
             ),
             engine.inputCalls
         )
@@ -216,14 +216,14 @@ class KeyInputHandlerTest {
     @Test
     fun resetAloneIsJustTheResetKey() {
         press(1, "RESET")
-        assertEquals(listOf(Call.KeyDown(1, AppleKeyCodes.RESET)), engine.inputCalls)
+        assertEquals(listOf(Call.KeyDown(1, OrbKeyCodes.RESET)), engine.inputCalls)
     }
 
     @Test
     fun ctrlAndResetIsACtrlReset() {
         press(1, "CTRL")
         press(2, "RESET")
-        assertEquals(Call.KeyDown(2, AppleKeyCodes.CTRL_RESET), engine.inputCalls.last())
+        assertEquals(Call.KeyDown(2, OrbKeyCodes.CTRL_RESET), engine.inputCalls.last())
     }
 
     @Test
@@ -231,7 +231,7 @@ class KeyInputHandlerTest {
         val printScreen = android.view.KeyEvent.KEYCODE_SYSRQ
         assertFalse(input.physicalKeyDown(printScreen, 0, false, false))
         assertTrue(input.physicalKeyDown(printScreen, 0, true, false))
-        assertEquals(AppleKeyCodes.CTRL_RESET, (engine.inputCalls.single() as Call.KeyDown).code)
+        assertEquals(OrbKeyCodes.CTRL_RESET, (engine.inputCalls.single() as Call.KeyDown).code)
     }
 
     // --- Joystick ----------------------------------------------------------
@@ -291,11 +291,11 @@ class KeyInputHandlerTest {
     }
 
     @Test
-    fun altHoldsTheAppleKeyAlongsideTouch() {
+    fun altHoldsAMachineButtonAlongsideTouch() {
         input.physicalKeyDown(android.view.KeyEvent.KEYCODE_ALT_LEFT, 0, false, false)
-        press(1, "OPEN_APPLE")
+        press(1, "ORB_A")
         input.physicalKeyUp(android.view.KeyEvent.KEYCODE_ALT_LEFT)
-        assertEquals(listOf(Call.AppleKeys(1)), engine.inputCalls)
+        assertEquals(listOf(Call.MachineButtons(1)), engine.inputCalls)
     }
 
     @Test
@@ -316,7 +316,7 @@ class KeyInputHandlerTest {
         press(1, "A")
         release(1)
         press(2, "LSHIFT")
-        press(3, "OPEN_APPLE")
+        press(3, "ORB_A")
         input.setPaddleButtonMaskSource(2, "b1", true)
         input.setPaddleButtonMaskSource(2, "b1", false)
         assertEquals(4, buzzes)
@@ -325,7 +325,7 @@ class KeyInputHandlerTest {
     @Test
     fun keysThatDoNothingDontBuzz() {
         press(1, "NONE")
-        family = AppleKeyboardFamily.APPLE_II
+        family = OrbKeyboard.SMALL
         press(2, "↑")
         assertEquals(0, buzzes)
     }
@@ -367,7 +367,7 @@ class KeyInputHandlerTest {
                 Call.ReleaseAll,
                 Call.PaddleAxes(0f, 0f),
                 Call.PaddleButtons(0),
-                Call.AppleKeys(0)
+                Call.MachineButtons(0)
             ),
             engine.inputCalls
         )

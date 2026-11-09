@@ -1,6 +1,9 @@
 package com.rainbowdev.pocket.media
 
-import com.pocket6502.core.AppleSlots
+import com.rainbowdev.pocket.core.D1
+import com.rainbowdev.pocket.core.D2
+import com.rainbowdev.pocket.core.HD
+import com.rainbowdev.pocket.core.OrbSlots
 import com.rainbowdev.pocket.core.SlotId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -10,10 +13,10 @@ import org.junit.Test
 
 /** The drives as the library and browser show them. */
 class DriveContentsTest {
-    private val drives = DriveContents.of(AppleSlots.ALL) { id ->
+    private val drives = DriveContents.of(OrbSlots.ALL) { id ->
         when (id) {
-            AppleSlots.D2.id -> "Side B.dsk"
-            AppleSlots.HD.id -> "Total Replay.hdv"
+            OrbSlots.D2.id -> "Side B.dsk"
+            OrbSlots.HD.id -> "Total Replay.hdv"
             else -> null
         }
     }
@@ -28,7 +31,7 @@ class DriveContentsTest {
     fun aDiskIsFoundInWhicheverDriveHoldsIt() {
         assertTrue(drives.holds("Side B.dsk"))
         assertFalse(drives.holds("Side A.dsk"))
-        assertEquals(AppleSlots.HD, drives.holding(setOf("Total Replay.hdv", "x.dsk"))?.slot)
+        assertEquals(OrbSlots.HD, drives.holding(setOf("Total Replay.hdv", "x.dsk"))?.slot)
         assertNull(drives.holding(setOf("Side A.dsk")))
     }
 
@@ -42,8 +45,8 @@ class DriveContentsTest {
 
     @Test
     fun theTargetIsThePickedDriveWhenTheMachineHasIt() {
-        assertEquals(AppleSlots.D2.id, drives.target(AppleSlots.D2.id))
-        assertEquals(AppleSlots.D1.id, drives.target(null))
-        assertEquals(AppleSlots.D1.id, drives.target(SlotId(9)))
+        assertEquals(OrbSlots.D2.id, drives.target(OrbSlots.D2.id))
+        assertEquals(OrbSlots.D1.id, drives.target(null))
+        assertEquals(OrbSlots.D1.id, drives.target(SlotId(9)))
     }
 }

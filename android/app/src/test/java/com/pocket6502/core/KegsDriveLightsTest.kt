@@ -6,8 +6,6 @@ import com.rainbowdev.pocket.core.DriveStatus.READING
 import com.rainbowdev.pocket.core.DriveStatus.WRITING
 import com.rainbowdev.pocket.core.SlotActivity
 import com.rainbowdev.pocket.core.SlotId
-import com.rainbowdev.pocket.media.D1
-import com.rainbowdev.pocket.media.D2
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

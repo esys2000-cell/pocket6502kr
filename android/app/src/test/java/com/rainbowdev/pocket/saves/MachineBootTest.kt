@@ -1,23 +1,23 @@
 package com.rainbowdev.pocket.saves
 
-import com.pocket6502.core.AppleModel
-import com.pocket6502.core.IigsRom
-import com.pocket6502.core.VideoMode
+import com.rainbowdev.pocket.core.D1
+import com.rainbowdev.pocket.core.D2
 import com.rainbowdev.pocket.core.EngineStartResult
+import com.rainbowdev.pocket.core.HD
+import com.rainbowdev.pocket.core.OrbModel
+import com.rainbowdev.pocket.core.OrbRom
+import com.rainbowdev.pocket.core.OrbVideoMode
 import com.rainbowdev.pocket.core.ResetAction
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.StartProblem
-import com.rainbowdev.pocket.media.D1
-import com.rainbowdev.pocket.media.D2
-import com.rainbowdev.pocket.media.HD
 import com.rainbowdev.pocket.media.WriteBackResult
-import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlinx.coroutines.runBlocking
 
 class MachineBootTest {
     private val rig = MachineRig()
@@ -34,10 +34,10 @@ class MachineBootTest {
     @After
     fun tearDown() = rig.close()
 
-    private fun game(name: String, keep: Set<SlotId> = emptySet(), hardDisk: Boolean = false, iigs: Boolean = false,
-                     rom: IigsRom? = null) =
+    private fun game(name: String, keep: Set<SlotId> = emptySet(), hardDisk: Boolean = false, grand: Boolean = false,
+                     rom: OrbRom? = null) =
         GameBoot(rig.userFile(name), name, "Games/$name", hardDisk, keep, name.substringBefore('.'), setOf(name),
-            group = if (iigs) AppleModel.IIGS_GROUP else AppleModel.APPLE_II_GROUP, romChoice = rom)
+            group = if (grand) OrbModel.GRAND_GROUP else OrbModel.MARK_GROUP, romChoice = rom)
 
     @Test
     fun aColdBootStartsTheDrivesWithTheKeptWriteProtect() = runBlocking {
@@ -54,10 +54,10 @@ class MachineBootTest {
 
     @Test
     fun aBootGivesTheModelItsVideoModeAndAModelWithNoneNone() = runBlocking {
-        machineUi.update { it.copy(videoMode = VideoMode.GREEN) }
+        machineUi.update { it.copy(videoMode = OrbVideoMode.AMBER) }
         boot.boot(null, romChoice = null)
-        assertEquals(VideoMode.GREEN, engine.lastStart?.settings?.videoMode)
-        machineUi.update { it.copy(model = AppleModel.IIGS) }
+        assertEquals(OrbVideoMode.AMBER, engine.lastStart?.settings?.videoMode)
+        machineUi.update { it.copy(model = OrbModel.GRAND) }
         boot.boot(null, romChoice = null)
         assertEquals(null, engine.lastStart?.settings?.videoMode)
     }
@@ -75,7 +75,7 @@ class MachineBootTest {
         val rom = roms.missingOne()
         boot.start(null, romChoice = null)
         assertFalse(machine.alive)
-        assertEquals(listOf("Missing required ROMs: ${rom.spec.canonicalName}"), roms.setups)
+        assertEquals(listOf("Missing required ROMs: $rom"), roms.setups)
     }
 
     @Test
@@ -98,10 +98,10 @@ class MachineBootTest {
 
     @Test
     fun aStartStepRunsBeforeABootOfItsModelsOnly() = runBlocking {
-        rig.stepWarnings = listOf("Couldn't put the IIgs System disk in D1")
+        rig.stepWarnings = listOf("Couldn't put the Grand System disk in D1")
         assertEquals(emptyList<String>(), boot.boot(null, romChoice = null))
         assertEquals(0, rig.stepRuns)
-        machineUi.update { it.copy(model = AppleModel.IIGS) }
+        machineUi.update { it.copy(model = OrbModel.GRAND) }
         assertEquals(rig.stepWarnings, boot.boot(null, romChoice = null))
         // A save state starts its own drives: no start step.
         assertEquals(emptyList<String>(), boot.start(null, romChoice = null))
@@ -109,16 +109,16 @@ class MachineBootTest {
     }
 
     @Test
-    fun aIigsRestartWithTheSystemDiskInD1KeepsTheGameInD2Running() = runBlocking {
-        machineUi.update { it.copy(model = AppleModel.IIGS) }
+    fun aGrandRestartWithTheSystemDiskInD1KeepsTheGameInD2Running() = runBlocking {
+        machineUi.update { it.copy(model = OrbModel.GRAND) }
         val gate = RunningGame("Gate", "Gate.po", "Games/Gate.po", setOf("Gate.po"))
         running.update { gate }
         drives.insert(D1, "System.po")
         drives.insert(D2, "Gate.po", "Games/Gate.po")
         rig.gameDrive = D2
         assertEquals(gate, boot.gameFromDrives())
-        // On the II and IIe, D1 is what starts.
-        machineUi.update { it.copy(model = AppleModel.IIE_ENHANCED) }
+        // On a Mark, D1 is what starts.
+        machineUi.update { it.copy(model = OrbModel.MARK_III_PLUS) }
         assertEquals("System.po", boot.gameFromDrives()?.bootDisk)
     }
 
@@ -155,49 +155,49 @@ class MachineBootTest {
     }
 
     @Test
-    fun aIigsGameSwitchesTheModelAndStartsANewMachine() = runBlocking {
-        boot.bootGame(game("Gate.2mg", iigs = true))
-        assertEquals(listOf(AppleModel.IIGS), models)
+    fun aGrandGameSwitchesTheModelAndStartsANewMachine() = runBlocking {
+        boot.bootGame(game("Gate.2mg", grand = true))
+        assertEquals(listOf(OrbModel.GRAND), models)
         assertTrue(machine.alive)
-        assertEquals(AppleModel.IIGS.nativeId, machineUi.current.model.storedId)
+        assertEquals(OrbModel.GRAND.storedId, machineUi.current.model.storedId)
     }
 
     @Test
-    fun aIigsGameStartsOnTheRomItsCardChose() = runBlocking {
-        boot.bootGame(game("Alien Mind.2mg", iigs = true, rom = IigsRom.ROM_01))
-        assertEquals(IigsRom.ROM_01, roms.romsAsked.last())
-        assertEquals(IigsRom.ROM_01, engine.lastStart?.romChoice)
-        assertEquals(IigsRom.ROM_01, machine.romChoice)
+    fun aGrandGameStartsOnTheRomItsCardChose() = runBlocking {
+        boot.bootGame(game("Alien Mind.2mg", grand = true, rom = OrbRom.ROM_A))
+        assertEquals(OrbRom.ROM_A, roms.romsAsked.last())
+        assertEquals(OrbRom.ROM_A, engine.lastStart?.romChoice)
+        assertEquals(OrbRom.ROM_A, machine.romChoice)
     }
 
     @Test
-    fun aIigsGameWithNoChoiceStartsOnAutosRomAndKeepsIt() = runBlocking {
-        roms.iigsRoms = setOf(IigsRom.ROM_01)
-        boot.bootGame(game("Gate.2mg", iigs = true))
+    fun aGrandGameWithNoChoiceStartsOnAutosRomAndKeepsIt() = runBlocking {
+        roms.grandRoms = setOf(OrbRom.ROM_A)
+        boot.bootGame(game("Gate.2mg", grand = true))
         assertNull("AUTO: either ROM will do", roms.romsAsked.last())
-        assertEquals(IigsRom.ROM_01, engine.lastStart?.romChoice)
+        assertEquals(OrbRom.ROM_A, engine.lastStart?.romChoice)
         // Its saves and RESET use the ROM it started on, whatever is added later.
-        assertEquals(IigsRom.ROM_01, machine.romChoice)
+        assertEquals(OrbRom.ROM_A, machine.romChoice)
     }
 
     @Test
     fun aChosenRomThatIsntThereOpensRomSetupSayingSo() = runBlocking {
-        roms.iigsRoms = setOf(IigsRom.ROM_03)
-        boot.bootGame(game("Alien Mind.2mg", iigs = true, rom = IigsRom.ROM_01))
+        roms.grandRoms = setOf(OrbRom.ROM_B)
+        boot.bootGame(game("Alien Mind.2mg", grand = true, rom = OrbRom.ROM_A))
         assertFalse(machine.alive)
-        assertEquals(listOf("This game runs on IIgs ROM 01. Missing: AppleIIgs_ROM01.rom"), roms.setups)
+        assertEquals(listOf("This game runs on Grand ROM A. Missing: Grand_A.rom"), roms.setups)
     }
 
     @Test
     fun aMissingChosenRomChangesNothingWhenTheModelWouldSwitch() = runBlocking {
         drives.insert(D1, "Karateka.dsk")
         boot.bootFromDrives()
-        roms.iigsRoms = setOf(IigsRom.ROM_03)
-        boot.bootGame(game("Alien Mind.2mg", iigs = true, rom = IigsRom.ROM_01))
+        roms.grandRoms = setOf(OrbRom.ROM_B)
+        boot.bootGame(game("Alien Mind.2mg", grand = true, rom = OrbRom.ROM_A))
         assertTrue("no model switch", models.isEmpty())
-        assertTrue("the Apple II game still runs", machine.alive)
+        assertTrue("the Orb Mark I game still runs", machine.alive)
         assertEquals("Karateka.dsk", drives.fileName(D1))
-        assertEquals(listOf("This game runs on IIgs ROM 01. Missing: AppleIIgs_ROM01.rom"), roms.setups)
+        assertEquals(listOf("This game runs on Grand ROM A. Missing: Grand_A.rom"), roms.setups)
     }
 
     @Test
@@ -205,9 +205,9 @@ class MachineBootTest {
         drives.insert(D1, "Karateka.dsk")
         boot.bootFromDrives()
         val before = running.current
-        boot.bootGame(game("Gate.2mg", iigs = true).copy(uri = "content://games/Gone.2mg"))
+        boot.bootGame(game("Gate.2mg", grand = true).copy(uri = "content://games/Gone.2mg"))
         assertTrue("no model switch", models.isEmpty())
-        assertTrue("the Apple II game still runs", machine.alive)
+        assertTrue("the Orb Mark I game still runs", machine.alive)
         assertEquals(before, running.current)
         assertEquals("Karateka.dsk", drives.fileName(D1))
         assertTrue(dialog.current.startsWith("Gate.2mg isn't in the folder any more."))
@@ -215,28 +215,28 @@ class MachineBootTest {
 
     @Test
     fun aRestartKeepsTheRomTheGameRunsOn() = runBlocking {
-        boot.bootGame(game("Alien Mind.2mg", iigs = true, rom = IigsRom.ROM_01))
+        boot.bootGame(game("Alien Mind.2mg", grand = true, rom = OrbRom.ROM_A))
         engine.lastStart = null
         boot.restart()
-        assertEquals(IigsRom.ROM_01, engine.lastStart?.romChoice)
-        assertEquals(IigsRom.ROM_01, machine.romChoice)
+        assertEquals(OrbRom.ROM_A, engine.lastStart?.romChoice)
+        assertEquals(OrbRom.ROM_A, machine.romChoice)
     }
 
     /** RESET starts what's in the drives on the ROM the machine is on, whatever AUTO would pick now. */
     @Test
     fun aResetStaysOnTheRomTheMachineIsOn() = runBlocking {
-        machineUi.update { it.copy(model = AppleModel.IIGS) }
-        roms.iigsRoms = setOf(IigsRom.ROM_01)
+        machineUi.update { it.copy(model = OrbModel.GRAND) }
+        roms.grandRoms = setOf(OrbRom.ROM_A)
         boot.bootFromDrives()
-        roms.iigsRoms = setOf(IigsRom.ROM_01, IigsRom.ROM_03)
+        roms.grandRoms = setOf(OrbRom.ROM_A, OrbRom.ROM_B)
         drives.insert(D1, "Other.2mg")
         boot.bootForReset(ResetAction.RESTART)
-        assertEquals(IigsRom.ROM_01, engine.lastStart?.romChoice)
+        assertEquals(OrbRom.ROM_A, engine.lastStart?.romChoice)
     }
 
     @Test
-    fun anAppleIIStartHasNoIigsRom() = runBlocking {
-        boot.bootGame(game("Karateka.dsk", rom = IigsRom.ROM_01))
+    fun aMarkStartHasNoGrandRom() = runBlocking {
+        boot.bootGame(game("Karateka.dsk", rom = OrbRom.ROM_A))
         assertNull(roms.romsAsked.last())
         assertNull(engine.lastStart?.romChoice)
         assertNull(machine.romChoice)
@@ -245,14 +245,14 @@ class MachineBootTest {
     @Test
     fun aModelWithoutItsRomsIsNotSwitchedTo() = runBlocking {
         roms.missingOne()
-        assertFalse(boot.switchModel(AppleModel.II, withMedia = emptySet()))
+        assertFalse(boot.switchModel(OrbModel.MARK_I, withMedia = emptySet()))
         assertTrue(models.isEmpty())
-        assertTrue(roms.setups.single().startsWith("The II requires: "))
+        assertTrue(roms.setups.single().startsWith("The Mark I requires: "))
     }
 
     @Test
     fun theSettingsAreReadBackOnlyAfterASaveStateLoads() = runBlocking {
-        // A load can change what the machine has (the IIgs Mockingboard):
+        // A load can change what the machine has (the Grand's Chime):
         // SYS > AUDIO reads it in onStarted, so that must come after afterInit.
         var startsAtLoad = -1
         boot.start(null, romChoice = null, afterInit = { startsAtLoad = rig.starts; emptyList() })
@@ -262,14 +262,14 @@ class MachineBootTest {
 
     @Test
     fun choosingAModelRestartsOnlyARunningMachine() = runBlocking {
-        boot.chooseModel(AppleModel.II)
-        assertEquals(listOf(AppleModel.II), models)
+        boot.chooseModel(OrbModel.MARK_I)
+        assertEquals(listOf(OrbModel.MARK_I), models)
         assertEquals("nothing was running", 0, rig.starts)
         boot.bootDrives(null, romChoice = null)
-        boot.chooseModel(AppleModel.II)
+        boot.chooseModel(OrbModel.MARK_I)
         assertEquals("already the model: nothing to do", 1, rig.starts)
-        boot.chooseModel(AppleModel.IIGS)
-        assertEquals(listOf(AppleModel.II, AppleModel.IIGS), models)
+        boot.chooseModel(OrbModel.GRAND)
+        assertEquals(listOf(OrbModel.MARK_I, OrbModel.GRAND), models)
         assertEquals(2, rig.starts)
         assertTrue(machine.alive)
     }

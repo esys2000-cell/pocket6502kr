@@ -1,17 +1,15 @@
 package com.rainbowdev.pocket.core
 
-import com.pocket6502.core.AppleModel
-import com.rainbowdev.pocket.saves.MachineRig
-import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlinx.coroutines.runBlocking
 
 class MachineSettingsUiTest {
-    private val rig = MachineRig()
+    private val rig = EngineRig()
     private val ui = rig.ui
     private val machineUi = rig.machineUi
     private val dialog = rig.dialog
@@ -38,56 +36,56 @@ class MachineSettingsUiTest {
     @After
     fun tearDown() = rig.close()
 
-    private val appleII = AppleModel.entries.first { it.isAppleII && it != AppleModel.DEFAULT }
+    private val mark = OrbModel.entries.first { (it.group == OrbModel.MARK_GROUP) && it != OrbModel.DEFAULT }
 
     @Test
     fun aModelIsKeptWithItsOwnSpeeds() {
-        store.speeds[AppleModel.IIGS.speeds] = AppleModel.IIGS.speeds.presets.last()
-        settings.useModel(AppleModel.IIGS)
-        assertEquals(AppleModel.IIGS, machineUi.current.model)
-        assertEquals(AppleModel.IIGS.nativeId, store.modelId)
-        assertEquals(listOf<MachineModel>(AppleModel.IIGS), store.keptModels)
-        assertEquals(AppleModel.IIGS.speeds.presets.last(), machineUi.current.speedPercent)
-        settings.useModel(appleII)
-        assertEquals(appleII.storedId, store.lastModelId(AppleModel.APPLE_II_GROUP))
-        assertEquals(appleII, machineUi.current.lastModels.forGame(AppleModel.APPLE_II_GROUP))
+        store.speeds[OrbModel.GRAND.speeds] = OrbModel.GRAND.speeds.presets.last()
+        settings.useModel(OrbModel.GRAND)
+        assertEquals(OrbModel.GRAND, machineUi.current.model)
+        assertEquals(OrbModel.GRAND.storedId, store.modelId)
+        assertEquals(listOf<MachineModel>(OrbModel.GRAND), store.keptModels)
+        assertEquals(OrbModel.GRAND.speeds.presets.last(), machineUi.current.speedPercent)
+        settings.useModel(mark)
+        assertEquals(mark.storedId, store.lastModelId(OrbModel.MARK_GROUP))
+        assertEquals(mark, machineUi.current.lastModels.forGame(OrbModel.MARK_GROUP))
     }
 
     @Test
     fun aSpeedIsShownAndKeptForItsModel() = runBlocking {
-        settings.useModel(AppleModel.DEFAULT)
+        settings.useModel(OrbModel.DEFAULT)
         val preset = machineUi.current.speedPresets.last { it != machineUi.current.speedPercent }
         settings.selectSpeed(preset)
         assertEquals(preset, machineUi.current.speedPercent)
-        assertEquals(preset, store.speeds[AppleModel.DEFAULT.speeds])
+        assertEquals(preset, store.speeds[OrbModel.DEFAULT.speeds])
     }
 
     @Test
-    fun theMockingboardIsReadOnlyOnTheIigs() = runBlocking {
-        engine.mockingboard = 1
+    fun theChimeIsReadOnlyOnTheGrand() = runBlocking {
+        engine.soundCardIn = 1
         settings.readSoundCard()
-        assertNull("the II/IIe Mockingboard isn't in a Control Panel", machineUi.current.soundCard.on)
-        settings.useModel(AppleModel.IIGS)
+        assertNull("the Mark I/Mark III Chime isn't in a Control Panel", machineUi.current.soundCard.on)
+        settings.useModel(OrbModel.GRAND)
         settings.readSoundCard()
         assertEquals(true, machineUi.current.soundCard.on)
     }
 
     @Test
-    fun switchingTheMockingboardBeforeTheIigsRanSaysToStartIt() = runBlocking {
-        settings.useModel(AppleModel.IIGS)
+    fun switchingTheChimeBeforeTheGrandRanSaysToStartIt() = runBlocking {
+        settings.useModel(OrbModel.GRAND)
         assertFalse(settings.switchSoundCard(true))
-        assertEquals("Start the IIgs once, then switch the Mockingboard.", dialog.current)
+        assertEquals("Start the Grand once, then switch the Chime.", dialog.current)
     }
 
     @Test
-    fun switchingTheMockingboardOnARunningIigsAsksForARestart() = runBlocking {
-        settings.useModel(AppleModel.IIGS)
-        rig.boot.bootDrives(null, romChoice = null)
-        engine.mockingboard = 0
+    fun switchingTheChimeOnARunningGrandAsksForARestart() = runBlocking {
+        settings.useModel(OrbModel.GRAND)
+        rig.start()
+        engine.soundCardIn = 0
         settings.readSoundCard()
         assertTrue(settings.switchSoundCard(true))
         assertEquals(true, machineUi.current.soundCard.on)
-        assertTrue("set mockingboard true" in engine.calls)
+        assertTrue("set soundCard true" in engine.calls)
         assertFalse("already on: nothing to do", settings.switchSoundCard(true))
     }
 }

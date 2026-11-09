@@ -1,8 +1,5 @@
 package com.rainbowdev.pocket.core
 
-import com.rainbowdev.pocket.saves.MachineRig
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -12,13 +9,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import java.io.File
 
 class MachineScreenTest {
     @get:Rule
     val tmp = TemporaryFolder()
 
-    private val rig = MachineRig()
+    private val rig = EngineRig()
     /** Writes the frame's size as the "JPEG", or nothing when [failWrite]. */
     private var failWrite = false
     private val screen = MachineScreen(rig.machine, writePicture = { frame, path ->
@@ -29,7 +28,7 @@ class MachineScreenTest {
     fun tearDown() = rig.close()
 
     private fun running() = runBlocking {
-        rig.boot.bootDrives(null, romChoice = null)
+        rig.start()
         rig.engine.frame = intArrayOf(2, 1, 0, 0)
     }
 

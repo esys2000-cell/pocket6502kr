@@ -1,6 +1,6 @@
 package com.rainbowdev.pocket.saves
 
-import com.pocket6502.core.AppleSlots.D1
+import com.rainbowdev.pocket.core.OrbSlots.D1
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

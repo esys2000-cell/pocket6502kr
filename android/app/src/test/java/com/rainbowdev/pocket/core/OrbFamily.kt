@@ -1,0 +1,110 @@
+package com.rainbowdev.pocket.core
+
+/*
+ * The Orb: a machine family no app has, for the shared modules' tests
+ * ([FAKE_TERMS] are its words). It has what a real family has, so the
+ * shared code is tested on every case without one family's data: two
+ * groups of models, three keyboards (one with capitals only, one with a
+ * mouse), two floppies and a hard disk, two speed tables, a sound card
+ * that's switched and one that isn't.
+ */
+
+/** The Orb's drives: two floppies, the first booting, and a hard disk that takes media only at start. */
+object OrbSlots {
+    private const val MAX_BYTES = 40L * 1024 * 1024
+
+    val HARD_DISKS = setOf("hdv")
+    val FLOPPIES = setOf("dsk", "do", "po", "2mg", "2img", "nib", "woz", "zip", "gz")
+
+    val D1 = MediaSlot(
+        SlotId(1), MediaKind.FLOPPY, "D1", FLOPPIES, boots = true,
+        hasLight = true, takesWriteProtect = true, maxBytes = MAX_BYTES, filePrefix = "_d1", unnamedFile = "disk1.dsk"
+    )
+    val D2 = MediaSlot(
+        SlotId(2), MediaKind.FLOPPY, "D2", FLOPPIES, boots = false,
+        hasLight = true, takesWriteProtect = true, maxBytes = MAX_BYTES, filePrefix = "_d2", unnamedFile = "disk2.dsk"
+    )
+    val HD = MediaSlot(
+        SlotId(7), MediaKind.HARD_DISK, "HD", HARD_DISKS,
+        boots = true, onlyAtStart = true, hasLight = false, takesWriteProtect = false, maxBytes = MAX_BYTES,
+        filePrefix = "_hd", unnamedFile = "disk.hdv"
+    )
+
+    val ALL = listOf(D1, D2, HD)
+}
+
+/** The Orb's drives' IDs, by the names the tests use. */
+val D1 = OrbSlots.D1.id
+val D2 = OrbSlots.D2.id
+val HD = OrbSlots.HD.id
+
+/** The Orb's speeds: multiples on the Marks, MHz on the Grand. */
+object OrbSpeeds {
+    val MARK = MachineSpeeds(listOf(50, 100, 200, 300), "speed_percent") { "${it / 100f}X".replace(".0X", "X") }
+    val GRAND = MachineSpeeds(listOf(37, MachineSpeeds.STOCK_PERCENT, 286), "speed_percent_grand") { "${it * 28 / 1000f} MHz" }
+}
+
+/** The Orb's colour modes. */
+enum class OrbVideoMode(override val index: Int, override val label: String) : VideoModeChoice {
+    SHARP(0, "SHARP"),
+    TV(2, "TV"),
+    AMBER(4, "AMBER")
+}
+
+/** The Orb's own start: a program to run once it's on. */
+data class OrbStart(override val title: String) : FamilyStart
+
+/** The Grand's two ROMs, newest first, and each one's [file]: either starts it, and a game can need one. */
+enum class OrbRom(override val label: String, val file: String) : RomChoice {
+    ROM_B("B", "Grand_B.rom"),
+    ROM_A("A", "Grand_A.rom");
+
+    override val group: String get() = "grand"
+    override val title: String get() = "Grand ROM $label"
+}
+
+object OrbSoundCards {
+    /** Always in. */
+    val CHIME = SoundCard("Chime", "CH")
+    /** In only when switched on. */
+    val GRAND_CHIME = SoundCard("Chime", "CH", SoundCard.Switch("The Grand restarts with its Chime in."))
+}
+
+enum class OrbModel(
+    override val storedId: Int,
+    override val label: String,
+    val keyboardLayout: OrbKeyboard,
+    override val speeds: MachineSpeeds = OrbSpeeds.MARK,
+    override val soundCard: SoundCard? = OrbSoundCards.CHIME,
+    override val videoModes: List<VideoModeChoice> = OrbVideoMode.entries,
+    override val hasBorder: Boolean = false,
+    override val startsPrograms: Boolean = true
+) : MachineModel {
+    MARK_I(0, "Mark I", OrbKeyboard.SMALL, startsPrograms = false),
+    MARK_II(1, "Mark II", OrbKeyboard.SMALL),
+    MARK_III(2, "Mark III", OrbKeyboard.FULL),
+    MARK_III_PLUS(3, "Mark III Plus", OrbKeyboard.FULL),
+    GRAND(
+        4, "Grand", OrbKeyboard.GRAND, OrbSpeeds.GRAND, OrbSoundCards.GRAND_CHIME,
+        videoModes = emptyList(), hasBorder = true, startsPrograms = false
+    );
+
+    override val fullName: String get() = "Orb $label"
+    override val slots: List<MediaSlot> get() = OrbSlots.ALL
+    override val keyboard: KeyboardLayout get() = keyboardLayout
+    override val group: ModelGroup get() = if (this == GRAND) GRAND_GROUP else MARK_GROUP
+
+    companion object {
+        val MARK_GROUP = ModelGroup("orb_mark", settingKey = "orb_mark_model")
+        val GRAND_GROUP = ModelGroup("orb_grand", settingKey = null, badge = "Grand")
+        val DEFAULT = MARK_III_PLUS
+        val CATALOG = ModelCatalog(entries, DEFAULT)
+    }
+}
+
+/** The machine as the screen shows it on [model], as an app starts it on an Orb. */
+fun orbMachineUi(model: OrbModel = OrbModel.DEFAULT) = MachineUi(
+    model = model,
+    lastModels = LastModels.of(OrbModel.CATALOG, { null }, model.storedId),
+    videoMode = OrbVideoMode.SHARP
+)

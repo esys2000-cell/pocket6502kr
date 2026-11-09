@@ -1,7 +1,6 @@
 package com.rainbowdev.pocket.media
 
-import com.pocket6502.core.AppleSlots
-import com.pocket6502.core.KegsDiskPlacement
+import com.rainbowdev.pocket.core.OrbSlots
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -20,9 +19,9 @@ class DiskUnpackTest {
     @get:Rule
     val temporaryFolder = TemporaryFolder()
 
-    private val MAX = AppleSlots.LARGEST_DISK_BYTES
+    private val MAX = OrbSlots.ALL.maxOf { it.maxBytes }
 
-    /** An 800 KB 3.5" image: under 400 KB once packed, but it must still go to slot 5. */
+    /** An 800 KB image: under 400 KB once packed, so only its real size tells a family where it goes. */
     private val disk800k = ByteArray(819_200) { (it % 7).toByte() }
 
     private fun zip(name: String, entries: List<Pair<String, ByteArray>>): File =
@@ -43,7 +42,7 @@ class DiskUnpackTest {
         val out = DiskUnpack.unpack(packed, MAX)
         assertEquals("game.zip.unpacked.2mg", out.name)
         assertArrayEquals(disk800k, out.readBytes())
-        assertEquals(KegsDiskPlacement.SLOT_35, KegsDiskPlacement.slotFor(out.length()))
+        assertEquals(disk800k.size.toLong(), out.length())
     }
 
     @Test

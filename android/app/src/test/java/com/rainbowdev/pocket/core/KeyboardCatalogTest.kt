@@ -1,39 +1,37 @@
 package com.rainbowdev.pocket.core
 
-import com.pocket6502.core.AppleModel
-import com.pocket6502.input.AppleKeyboardFamily
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Test
 
 class KeyboardCatalogTest {
-    private val apple = AppleModel.CATALOG.keyboards
+    private val orb = OrbModel.CATALOG.keyboards
 
     @Test
     fun theTabsAreTheModelsKeyboardsInModelOrder() {
         assertEquals(
-            listOf(AppleKeyboardFamily.APPLE_II, AppleKeyboardFamily.APPLE_IIE, AppleKeyboardFamily.APPLE_IIGS),
-            apple.all
+            listOf(OrbKeyboard.SMALL, OrbKeyboard.FULL, OrbKeyboard.GRAND),
+            orb.all
         )
     }
 
     @Test
     fun aStoredIdNamesItsKeyboard() {
-        AppleKeyboardFamily.entries.forEach { assertSame(it, apple.byId(it.name)) }
-        assertNull(apple.byId("APPLE_IIC"))
+        OrbKeyboard.entries.forEach { assertSame(it, orb.byId(it.name)) }
+        assertNull(orb.byId("MINI"))
     }
 
     @Test
     fun aKeyboardWorksWithTheModelsThatHaveIt() {
-        assertEquals("Works with II and II Plus", apple.worksWith(AppleKeyboardFamily.APPLE_II))
-        assertEquals("Works with IIe Original and IIe Enhanced", apple.worksWith(AppleKeyboardFamily.APPLE_IIE))
-        assertEquals("Works with IIgs", apple.worksWith(AppleKeyboardFamily.APPLE_IIGS))
+        assertEquals("Works with Mark I and Mark II", orb.worksWith(OrbKeyboard.SMALL))
+        assertEquals("Works with Mark III and Mark III Plus", orb.worksWith(OrbKeyboard.FULL))
+        assertEquals("Works with Grand", orb.worksWith(OrbKeyboard.GRAND))
     }
 
     @Test
     fun moreThanTwoModelsAreListedWithCommas() {
-        val threeOnOneKeyboard = KeyboardCatalog(listOf(AppleModel.II, AppleModel.II_PLUS, AppleModel.II))
-        assertEquals("Works with II, II Plus and II", threeOnOneKeyboard.worksWith(AppleKeyboardFamily.APPLE_II))
+        val threeOnOneKeyboard = KeyboardCatalog(listOf(OrbModel.MARK_I, OrbModel.MARK_II, OrbModel.MARK_I))
+        assertEquals("Works with Mark I, Mark II and Mark I", threeOnOneKeyboard.worksWith(OrbKeyboard.SMALL))
     }
 }

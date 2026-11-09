@@ -3,11 +3,7 @@ package com.pocket6502.core
 import com.pocket6502.core.IigsSystemDiskStarter.Choice
 import com.pocket6502.core.IigsSystemDiskStarter.Prepared
 import com.rainbowdev.pocket.core.AppLog
-import com.rainbowdev.pocket.media.D1
-import com.rainbowdev.pocket.media.D2
 import com.rainbowdev.pocket.media.FakeDrives
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -15,6 +11,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import java.io.File
 
 class IigsSystemDiskStarterTest {

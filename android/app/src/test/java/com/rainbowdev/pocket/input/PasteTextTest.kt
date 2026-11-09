@@ -1,6 +1,6 @@
 package com.rainbowdev.pocket.input
 
-import com.pocket6502.input.AppleText
+import com.rainbowdev.pocket.core.OrbText
 import com.rainbowdev.pocket.core.PasteEncoder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -11,27 +11,27 @@ class PasteTextTest {
 
     @Test
     fun lineEndingsBecomeReturn() {
-        val p = PasteText.prepare("10 HOME\r\n20 END\n30 REM\r", uppercase = false, AppleText)
+        val p = PasteText.prepare("10 HOME\r\n20 END\n30 REM\r", uppercase = false, OrbText)
         assertEquals("10 HOME\r20 END\r30 REM\r", typed(p))
         assertEquals(3, p.lineCount)
     }
 
     @Test
     fun lastLineWithoutBreakStillCounts() {
-        val p = PasteText.prepare("PRINT 1\nPRINT 2", uppercase = false, AppleText)
+        val p = PasteText.prepare("PRINT 1\nPRINT 2", uppercase = false, OrbText)
         assertEquals(2, p.lineCount)
         assertEquals(listOf("PRINT 1", "PRINT 2"), p.previewLines)
     }
 
     @Test
     fun uppercaseOnlyWhenAsked() {
-        assertEquals("PRINT \"HI\"", typed(PasteText.prepare("print \"hi\"", uppercase = true, AppleText)))
-        assertEquals("print \"hi\"", typed(PasteText.prepare("print \"hi\"", uppercase = false, AppleText)))
+        assertEquals("PRINT \"HI\"", typed(PasteText.prepare("print \"hi\"", uppercase = true, OrbText)))
+        assertEquals("print \"hi\"", typed(PasteText.prepare("print \"hi\"", uppercase = false, OrbText)))
     }
 
     @Test
     fun smartPunctuationIsConvertedAndCounted() {
-        val p = PasteText.prepare("\u201CHI\u201D \u2014 IT\u2019S\tOK\u2026", uppercase = false, AppleText)
+        val p = PasteText.prepare("\u201CHI\u201D \u2014 IT\u2019S\tOK\u2026", uppercase = false, OrbText)
         assertEquals("\"HI\" - IT'S OK...", typed(p))
         assertEquals(6, p.convertedCount)
         assertEquals(0, p.droppedCount)
@@ -39,34 +39,34 @@ class PasteTextTest {
 
     @Test
     fun untypeableCharactersAreDropped() {
-        val p = PasteText.prepare("A\u00E9B\uD83D\uDE00C\uFEFF", uppercase = false, AppleText)
+        val p = PasteText.prepare("A\u00E9B\uD83D\uDE00C\uFEFF", uppercase = false, OrbText)
         assertEquals("ABC", typed(p))
         assertEquals(2, p.droppedCount)
     }
 
     @Test
     fun longLinesAreReported() {
-        val long = "X".repeat(AppleText.MAX_LINE_LENGTH + 1)
-        val ok = "Y".repeat(AppleText.MAX_LINE_LENGTH)
-        val p = PasteText.prepare("$ok\n$long\nZ", uppercase = false, AppleText)
+        val long = "X".repeat(OrbText.MAX_LINE_LENGTH + 1)
+        val ok = "Y".repeat(OrbText.MAX_LINE_LENGTH)
+        val p = PasteText.prepare("$ok\n$long\nZ", uppercase = false, OrbText)
         assertEquals(listOf(2), p.longLines)
     }
 
     @Test
     fun emptyTextHasNoLines() {
-        val p = PasteText.prepare("", uppercase = true, AppleText)
+        val p = PasteText.prepare("", uppercase = true, OrbText)
         assertEquals(0, p.charCount)
         assertEquals(0, p.lineCount)
     }
 
     @Test
     fun previewIsCappedAndEveryByteIsSevenBit() {
-        val p = PasteText.prepare((1..20).joinToString("\n") { "$it REM" }, uppercase = true, AppleText)
+        val p = PasteText.prepare((1..20).joinToString("\n") { "$it REM" }, uppercase = true, OrbText)
         assertEquals(PasteText.PREVIEW_LINES, p.previewLines.size)
         assertTrue(p.keys.all { it in 0x0d..0x7e })
     }
 
-    /** Capitals only, a newline of its own and short lines: not the Apple's rules. */
+    /** Capitals only, a newline of its own and short lines: not the Orb's rules. */
     private val otherMachine = object : PasteEncoder {
         override val maxLineLength = 4
         override val newline: Byte = 0x7F

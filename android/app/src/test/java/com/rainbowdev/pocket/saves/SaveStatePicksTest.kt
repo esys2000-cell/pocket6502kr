@@ -1,6 +1,6 @@
 package com.rainbowdev.pocket.saves
 
-import com.pocket6502.core.AppleSlots.D1
+import com.rainbowdev.pocket.core.OrbSlots.D1
 import com.rainbowdev.pocket.saves.SaveStatePicks.DAY_MS
 import com.rainbowdev.pocket.saves.SaveStatePicks.Rule
 import org.junit.Assert.assertEquals

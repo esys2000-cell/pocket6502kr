@@ -1,6 +1,5 @@
 package com.rainbowdev.pocket.core
 
-import com.pocket6502.core.AppleModel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
@@ -8,38 +7,38 @@ import org.junit.Test
 
 class ModelCatalogTest {
 
-    private val apple = AppleModel.CATALOG
+    private val orb = OrbModel.CATALOG
 
     @Test
     fun aStoredIdNamesItsModel() {
-        assertEquals(AppleModel.IIGS, apple.byStoredId(AppleModel.IIGS.storedId))
-        assertNull(apple.byStoredId(99))
+        assertEquals(OrbModel.GRAND, orb.byStoredId(OrbModel.GRAND.storedId))
+        assertNull(orb.byStoredId(99))
     }
 
     @Test
     fun nothingKeptOrAnUnknownIdGivesTheDefault() {
-        assertEquals(AppleModel.DEFAULT, apple.byStoredIdOrDefault(null))
-        assertEquals(AppleModel.DEFAULT, apple.byStoredIdOrDefault(99))
-        assertEquals(AppleModel.II, apple.byStoredIdOrDefault(AppleModel.II.storedId))
+        assertEquals(OrbModel.DEFAULT, orb.byStoredIdOrDefault(null))
+        assertEquals(OrbModel.DEFAULT, orb.byStoredIdOrDefault(99))
+        assertEquals(OrbModel.MARK_I, orb.byStoredIdOrDefault(OrbModel.MARK_I.storedId))
     }
 
     @Test
     fun theModelsAreInMenuOrderWithTheirKeyboards() {
-        assertEquals(AppleModel.entries, apple.all)
-        assertEquals(AppleModel.entries.map { it.keyboard }.distinct(), apple.keyboards.all)
+        assertEquals(OrbModel.entries, orb.all)
+        assertEquals(OrbModel.entries.map { it.keyboard }.distinct(), orb.keyboards.all)
     }
 
     @Test
     fun theDefaultMustBeOneOfTheModels() {
         assertThrows(IllegalArgumentException::class.java) {
-            ModelCatalog(listOf(AppleModel.II), AppleModel.IIGS)
+            ModelCatalog(listOf(OrbModel.MARK_I), OrbModel.GRAND)
         }
     }
 
     @Test
     fun twoModelsCantShareAStoredId() {
         assertThrows(IllegalArgumentException::class.java) {
-            ModelCatalog(listOf(AppleModel.II, AppleModel.II), AppleModel.II)
+            ModelCatalog(listOf(OrbModel.MARK_I, OrbModel.MARK_I), OrbModel.MARK_I)
         }
     }
 }

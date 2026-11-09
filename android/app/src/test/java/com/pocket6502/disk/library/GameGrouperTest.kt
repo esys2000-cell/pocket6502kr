@@ -1,12 +1,15 @@
-package com.rainbowdev.pocket.library
+package com.pocket6502.disk.library
 
 import com.pocket6502.core.AppleLibrary
 import com.pocket6502.core.AppleModel.Companion.APPLE_II_GROUP
 import com.pocket6502.core.AppleModel.Companion.IIGS_GROUP
 import com.pocket6502.core.IigsRom
 import com.pocket6502.disk.DiskSetMatcher
-import com.pocket6502.disk.library.DiskNames
 import com.rainbowdev.pocket.core.ModelGroup
+import com.rainbowdev.pocket.library.DiskCatalog
+import com.rainbowdev.pocket.library.GameGrouper
+import com.rainbowdev.pocket.library.LibraryDisk
+import com.rainbowdev.pocket.library.LibraryEdits
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -14,6 +17,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
+/** The library's cards on Pocket6502's catalogs and disk names: Asimov's Apple II and IIgs games as players have them. */
 class GameGrouperTest {
 
     private val catalog: DiskCatalog by lazy {
@@ -73,18 +77,6 @@ class GameGrouperTest {
     fun compilationAndIsNotATitle() {
         val game = build("Spyhunter_and_mario.dsk").single()
         assertEquals(listOf("Spy Hunter", "Mario"), game.contains)
-    }
-
-    /** The top bar count stays short however many titles there are. */
-    @Test
-    fun titleCountIsCapped() {
-        assertEquals("1 TITLE", titleCountText(1))
-        assertEquals("0 TITLES", titleCountText(0))
-        assertEquals("28 TITLES", titleCountText(28))
-        assertEquals("9999 TITLES", titleCountText(9999))
-        assertEquals("9999+ TITLES", titleCountText(10000))
-        assertEquals("9999+ TITLES", titleCountText(Int.MAX_VALUE))
-        assertTrue(titleCountText(Int.MAX_VALUE).length <= 12)
     }
 
     /** Buckets give the same groups as comparing every pair (as build_catalog.py does),

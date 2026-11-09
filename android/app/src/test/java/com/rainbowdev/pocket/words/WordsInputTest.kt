@@ -1,8 +1,8 @@
 package com.rainbowdev.pocket.words
 
-import com.pocket6502.AppleWordLists
 import com.rainbowdev.pocket.core.LEFT_DIGITS
 import com.rainbowdev.pocket.core.LEFT_LETTERS
+import com.rainbowdev.pocket.core.OrbKeyboard
 import com.rainbowdev.pocket.core.RIGHT_DIGITS
 import com.rainbowdev.pocket.core.RIGHT_LETTERS
 import com.rainbowdev.pocket.core.StripLayer
@@ -62,22 +62,22 @@ class WordsInputTest {
         val words = WordsInput()
         words.useMachine(running = true, pictureFree = true)
         words.useUserWords(UserWords())
-        words.useLists(WordListChoice(setOf(BuiltInWordList.ENGLISH, AppleWordLists.DOS33)))
+        words.useLists(WordListChoice(setOf(BuiltInWordList.ENGLISH, OrbWordLists.DOS)))
         words.useList(BuiltInWordList.ENGLISH, TestWordLists.english)
-        assertEquals(setOf(AppleWordLists.DOS33), words.missingLists)
+        assertEquals(setOf(OrbWordLists.DOS), words.missingLists)
         assertNull(words.predicted)
-        words.useList(AppleWordLists.DOS33, TestWordLists[AppleWordLists.DOS33])
+        words.useList(OrbWordLists.DOS, TestWordLists[OrbWordLists.DOS])
         words.type("ca")
         assertEquals("catalog", words.suggestions.first())
     }
 
     @Test
     fun aListSwitchedOffIsLetGoAndALateLoadOfItIsDropped() {
-        val words = loaded(WordListChoice(setOf(BuiltInWordList.ENGLISH, AppleWordLists.DOS33)))
+        val words = loaded(WordListChoice(setOf(BuiltInWordList.ENGLISH, OrbWordLists.DOS)))
         words.useLists(WordListChoice.DEFAULT)
-        words.useList(AppleWordLists.DOS33, TestWordLists[AppleWordLists.DOS33])
-        words.useLists(WordListChoice(setOf(BuiltInWordList.ENGLISH, AppleWordLists.DOS33)))
-        assertEquals("loaded again when switched back on", setOf(AppleWordLists.DOS33), words.missingLists)
+        words.useList(OrbWordLists.DOS, TestWordLists[OrbWordLists.DOS])
+        words.useLists(WordListChoice(setOf(BuiltInWordList.ENGLISH, OrbWordLists.DOS)))
+        assertEquals("loaded again when switched back on", setOf(OrbWordLists.DOS), words.missingLists)
     }
 
     @Test
@@ -91,14 +91,14 @@ class WordsInputTest {
 
     @Test
     fun yourWordsAreLearntAgainstTheListsThatAreOn() {
-        // With only DOS 3.3 on, English words are new; DOS's aren't.
-        val dosOnly = words(WordListChoice(setOf(AppleWordLists.DOS33)))
+        // With only the DOS list on, English words are new; DOS's aren't.
+        val dosOnly = words(WordListChoice(setOf(OrbWordLists.DOS)))
         dosOnly.sendWords("take lamp")
         assertEquals(setOf("take", "lamp"), dosOnly.userWords!!.saved)
         dosOnly.sendWords("catalog")
         assertFalse(dosOnly.isSaved("catalog"))
         // With English on as well, neither is.
-        val both = words(WordListChoice(setOf(BuiltInWordList.ENGLISH, AppleWordLists.DOS33)))
+        val both = words(WordListChoice(setOf(BuiltInWordList.ENGLISH, OrbWordLists.DOS)))
         both.sendWords("take catalog")
         assertTrue(both.userWords!!.saved.isEmpty())
     }
@@ -179,7 +179,7 @@ class WordsInputTest {
     }
 
     @Test
-    fun everyCharacterTheAppleTypesIsOnALayer() {
+    fun everyPrintableCharacterIsOnALayer() {
         val layers = StripLayer.entries.flatMap { wordsKeys(it, left = true) + wordsKeys(it, left = false) }
         val missing = ('!'..'~').filter { it.toString() !in layers && !it.isLowerCase() }
         assertTrue("missing: $missing", missing.isEmpty())
@@ -190,7 +190,7 @@ class WordsInputTest {
         for (layer in StripLayer.entries) for (left in listOf(true, false)) {
             val keys = wordsKeys(layer, left)
             assertEquals("$layer left=$left", 15, keys.size)
-            assertTrue("$layer: $keys", keys.all { com.pocket6502.input.AppleKeyboardFamily.APPLE_IIE.has(it) })
+            assertTrue("$layer: $keys", keys.all { OrbKeyboard.FULL.has(it) })
         }
     }
 
@@ -352,16 +352,16 @@ class WordsInputTest {
     @Test
     fun theLineStopsAtTheLongestTheMachineTakes() {
         val words = words()
-        words.useLineLength(APPLE_LINE)
+        words.useLineLength(LONG_LINE)
         repeat(21) { words.pick("toothpaste") }   // 230 characters
         words.type("x".repeat(20))                 // " xxx…": only 8 more fit
-        assertEquals(APPLE_LINE, words.length)
+        assertEquals(LONG_LINE, words.length)
         val full = words.line
         words.type("x")
         assertEquals("full: a press changes nothing", full, words.line)
         words.delete()
-        assertEquals("deleting still works", APPLE_LINE - 1, words.length)
-        assertEquals(APPLE_LINE - 1, words.send()!!.length)
+        assertEquals("deleting still works", LONG_LINE - 1, words.length)
+        assertEquals(LONG_LINE - 1, words.send()!!.length)
     }
 
     @Test
@@ -373,8 +373,8 @@ class WordsInputTest {
     }
 
     private companion object {
-        /** The Apple's line input (Applesoft, the Monitor): its keyboard's longest line. */
-        const val APPLE_LINE = 239
+        /** A family's line input: its keyboard's longest line. */
+        const val LONG_LINE = 239
         const val SHORT_LINE = 80
     }
 }

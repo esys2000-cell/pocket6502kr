@@ -1,20 +1,16 @@
 package com.rainbowdev.pocket.media
 
-import com.pocket6502.core.AppleSlots
+import com.rainbowdev.pocket.core.MediaSlot
+import com.rainbowdev.pocket.core.OrbSlots
 import com.rainbowdev.pocket.core.SlotId
 import java.io.File
 
 /**
- * Pretend drives for the boot, disk and save tests: disks by file name, user
- * files by URI, and a [log] of what was done to them in order.
+ * Pretend drives for the boot, disk and save tests, the Orb's unless
+ * [slots] says: disks by file name, user files by URI, and a [log] of what
+ * was done to them in order.
  */
-/** Apple's drives, by the names the tests use. */
-val D1 = AppleSlots.D1.id
-val D2 = AppleSlots.D2.id
-val HD = AppleSlots.HD.id
-
-class FakeDrives : Drives {
-    override val slots = AppleSlots.ALL
+class FakeDrives(override val slots: List<MediaSlot> = OrbSlots.ALL) : Drives {
 
     class Disk(val name: String, val uri: String, val folderPath: String?, var protected: Boolean = false)
 

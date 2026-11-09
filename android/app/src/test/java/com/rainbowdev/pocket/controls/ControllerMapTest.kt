@@ -1,7 +1,7 @@
 package com.rainbowdev.pocket.controls
 
-import com.pocket6502.core.AppleModel
-import com.pocket6502.input.AppleKeyboardFamily
+import com.rainbowdev.pocket.core.OrbKeyboard
+import com.rainbowdev.pocket.core.OrbModel
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -16,7 +16,7 @@ class ControllerMapTest {
     @Test
     fun sampleWithAControllerSectionLoads() {
         val profile = ProfileCodec.decode(sample("profile-v2-controller.json"))
-        assertTrue(CustomInputValidator.validate(profile, AppleKeyboardFamily.APPLE_IIE).isEmpty())
+        assertTrue(CustomInputValidator.validate(profile, OrbKeyboard.FULL).isEmpty())
         val map = requireNotNull(profile.controller)
         assertEquals(PadButtonAction.Fire(0), map.buttons[PadButton.A])
         assertEquals(PadButtonAction.Key("CTRL"), map.buttons[PadButton.L1])
@@ -41,8 +41,8 @@ class ControllerMapTest {
     @Test
     fun itSurvivesExportAndImport() {
         val profile = ProfileCodec.decode(sample("profile-v2-controller.json"))
-        val exported = ProfileCodec.encodeExport(AppleKeyboardFamily.APPLE_IIE, profile)
-        val (_, imported) = CustomInputProfileStore.parseExport(exported.toString(), AppleModel.CATALOG.keyboards)
+        val exported = ProfileCodec.encodeExport(OrbKeyboard.FULL, profile)
+        val (_, imported) = CustomInputProfileStore.parseExport(exported.toString(), OrbModel.CATALOG.keyboards)
         assertEquals(profile.controller, imported.controller)
         // No schema bump: an older app reads this export and ignores the section.
         assertEquals(1, exported.exportedProfileVersion)
@@ -50,21 +50,21 @@ class ControllerMapTest {
 
     @Test
     fun defaultMapIsValidForBothFamilies() {
-        AppleKeyboardFamily.entries.forEach { family ->
+        OrbKeyboard.entries.forEach { family ->
             val profile = CustomInputProfile(controller = ControllerMap.default(family))
             assertEquals(emptyList<String>(), CustomInputValidator.validate(profile, family))
         }
     }
 
     @Test
-    fun appleIIRejectsUpArrowOnAButton() {
+    fun aKeyboardWithoutUpArrowRejectsItOnAButton() {
         val profile = CustomInputProfile(
             controller = ControllerMap(buttons = mapOf(PadButton.X to PadButtonAction.Key("↑")))
         )
-        assertTrue(CustomInputValidator.validate(profile, AppleKeyboardFamily.APPLE_IIE).isEmpty())
+        assertTrue(CustomInputValidator.validate(profile, OrbKeyboard.FULL).isEmpty())
         assertEquals(
             listOf("Controller X has an unsupported key action"),
-            CustomInputValidator.validate(profile, AppleKeyboardFamily.APPLE_II)
+            CustomInputValidator.validate(profile, OrbKeyboard.SMALL)
         )
     }
 
@@ -78,7 +78,7 @@ class ControllerMapTest {
         )
         assertEquals(
             listOf("Only one of the D-pad and sticks can be the joystick"),
-            CustomInputValidator.validate(profile, AppleKeyboardFamily.APPLE_IIE)
+            CustomInputValidator.validate(profile, OrbKeyboard.FULL)
         )
     }
 
@@ -90,7 +90,7 @@ class ControllerMapTest {
                 leftStick = PadDirectionalMap(mode = PadDirectionalMode.JOYSTICK, shape = JoystickShape(deadZone = 0.9f))
             )
         )
-        val errors = CustomInputValidator.validate(profile, AppleKeyboardFamily.APPLE_IIE)
+        val errors = CustomInputValidator.validate(profile, OrbKeyboard.FULL)
         assertEquals(2, errors.size)
     }
 

@@ -1,6 +1,5 @@
 package com.rainbowdev.pocket.library
 
-import com.pocket6502.core.AppleLibrary
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
@@ -12,7 +11,7 @@ import org.junit.Test
 
 /** The library edits file: every version read, a newer app's file never written over. */
 class EditsCodecTest {
-    private val codec = EditsCodec(AppleLibrary.programs)
+    private val codec = EditsCodec(OrbPrograms)
     private fun read(text: String) = codec.decode(text)
     private fun versionOf(text: String) = Json.parseToJsonElement(text).jsonObject.getValue("schemaVersion").jsonPrimitive.int
 
@@ -77,12 +76,12 @@ class EditsCodecTest {
     /** A family's type is kept whole: a C64's PRG isn't cut to its first letter. */
     @Test
     fun aStartsTypeIsKeptWhole() {
-        val c64 = object : ProgramReader by AppleLibrary.programs {
+        val wholeTypes = object : ProgramReader by OrbPrograms {
             override fun canStart(type: FileType) = type == FileType("PRG")
         }
         val starts = mapOf("g" to mapOf("Jumpman" to StartFile("jumpman.d64", "JUMPMAN", FileType("PRG"))))
-        val c64Codec = EditsCodec(c64)
-        assertEquals(starts, c64Codec.decode(c64Codec.encode(LibraryEdits(starts = starts))).starts)
+        val wholeCodec = EditsCodec(wholeTypes)
+        assertEquals(starts, wholeCodec.decode(wholeCodec.encode(LibraryEdits(starts = starts))).starts)
     }
 
     /** A version 1 file has no starts. */

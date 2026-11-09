@@ -141,7 +141,7 @@ class CapturedMouseTest {
     }
 
     @Test
-    fun onTheIigsTheRightAndMiddleButtonsFreeTheMouse() {
+    fun onTheGrandTheRightAndMiddleButtonsFreeTheMouse() {
         val m = mouse(1)
         m.captureChanged(true)
         assertTrue(releaseAsked(m) { m.motion(0f, 0f, right) })

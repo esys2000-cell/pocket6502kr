@@ -1,14 +1,11 @@
 package com.rainbowdev.pocket.saves
 
-import com.pocket6502.core.AppleModel
-import com.pocket6502.core.AppleRoms
-import com.pocket6502.core.IigsRom
+import com.rainbowdev.pocket.core.D1
+import com.rainbowdev.pocket.core.OrbModel
+import com.rainbowdev.pocket.core.OrbRom
 import com.rainbowdev.pocket.core.Pocket6502Constants
 import com.rainbowdev.pocket.core.SaveStateResult
-import com.rainbowdev.pocket.media.D1
-import com.rainbowdev.pocket.ui.ShaderCatalog
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
+import com.rainbowdev.pocket.roms.OrbRoms
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -17,6 +14,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import java.io.File
 
 class GameSavesTest {
@@ -59,13 +58,13 @@ class GameSavesTest {
         set(value) { session.update { it.copy(onStart = value) } }
     /** The picture's shader: what loads put back. */
     private val shader = object : SavedShader {
-        override var id = ShaderCatalog.OFF.id
+        override var id = "off"
         val restored = mutableListOf<String?>()
         override fun restore(id: String?) { restored += id }
     }
     private val saves by lazy { GameSaves(
         machine, boot, rig.disks, machineUi, session, ui, display, shader, list, SaveStateCapture(drives, files), SaveStateDisks(drives, files),
-        models = AppleModel.CATALOG, roms = AppleRoms.catalog, useModel = rig.useModel, sessionSetting = setting, io = Dispatchers.Unconfined
+        models = OrbModel.CATALOG, roms = OrbRoms.catalog, useModel = rig.useModel, sessionSetting = setting, io = Dispatchers.Unconfined
     ) }
     private val controls = SavedControls("p1", "TOUCHSCREEN", 1f)
 
@@ -79,11 +78,11 @@ class GameSavesTest {
         engine.calls.clear()
     }
 
-    private fun saveState(model: AppleModel = AppleModel.IIGS) = GameBookmark(
+    private fun saveState(model: OrbModel = OrbModel.GRAND) = GameBookmark(
         id = "b1",
         media = mapOf(D1 to SavedMedium("Gate.2mg", rig.userFile("Gate.2mg").also { drives.userHashes[it] = "hash-Gate.2mg" },
             hash = "hash-Gate.2mg", path = null)),
-        modelId = model.nativeId, speedPercent = 200, videoModeIndex = 2, videoShaderId = "crt",
+        modelId = model.storedId, speedPercent = 200, videoModeIndex = 2, videoShaderId = "crt",
         saveStatePath = File(tmp.root, "b1.state").path, bootDisk = "Gate.2mg"
     )
 
@@ -102,30 +101,30 @@ class GameSavesTest {
         assertEquals("Karateka.dsk", saved.media[D1]?.name)
         assertEquals("hash-Karateka.dsk", saved.media[D1]?.hash)
         assertFalse(saved.hidden)
-        assertNull("an Apple II save has no IIgs ROM", saved.romChoice)
+        assertNull("an Orb Mark I save has no Grand ROM", saved.romChoice)
     }
 
     @Test
-    fun aIigsSaveRecordsTheRomItRunsOn() = runBlocking {
-        machineUi.update { it.copy(model = AppleModel.IIGS) }
-        rig.roms.iigsRoms = setOf(IigsRom.ROM_01)
+    fun aGrandSaveRecordsTheRomItRunsOn() = runBlocking {
+        machineUi.update { it.copy(model = OrbModel.GRAND) }
+        rig.roms.grandRoms = setOf(OrbRom.ROM_A)
         runGame("Gate.2mg")
         saves.saveGame(controls)
-        assertEquals(IigsRom.ROM_01.label, list.saved.single().romChoice)
+        assertEquals(OrbRom.ROM_A.label, list.saved.single().romChoice)
     }
 
-    /** An IIgs started with empty drives runs no game, but still runs on a ROM. */
+    /** A Grand started with empty drives runs no game, but still runs on a ROM. */
     @Test
-    fun aIigsStartedWithNoGameRecordsTheRomItRunsOn() = runBlocking {
-        machineUi.update { it.copy(model = AppleModel.IIGS) }
-        rig.roms.iigsRoms = setOf(IigsRom.ROM_01)
+    fun aGrandStartedWithNoGameRecordsTheRomItRunsOn() = runBlocking {
+        machineUi.update { it.copy(model = OrbModel.GRAND) }
+        rig.roms.grandRoms = setOf(OrbRom.ROM_A)
         boot.bootFromDrives()
         drives.insert(D1, "Gate.2mg", "Games/Gate.2mg")
         display.disksChanged()
         assertNull(running.current)
         val result = saves.saveGame(controls)
         assertTrue(result.message, result is GameSaves.BookmarkResult.Created)
-        assertEquals(IigsRom.ROM_01.label, list.saved.single().romChoice)
+        assertEquals(OrbRom.ROM_A.label, list.saved.single().romChoice)
     }
 
     @Test
@@ -147,7 +146,7 @@ class GameSavesTest {
     fun aSaveStateStartsItsDrivesOnItsModelWithItsSettings() = runBlocking {
         saves.launch(saveState(), allowRollback = false, confirmedMissing = emptyList())
         assertTrue(machine.alive)
-        assertEquals(listOf(AppleModel.IIGS), rig.models)
+        assertEquals(listOf(OrbModel.GRAND), rig.models)
         assertEquals("Gate.2mg", drives.fileName(D1))
         // Started with its drives as saved: no System disk step.
         assertEquals(0, rig.stepRuns)
@@ -155,24 +154,24 @@ class GameSavesTest {
         assertEquals(200, machineUi.current.speedPercent)
         assertEquals(listOf("crt"), shader.restored)
         assertEquals(RunningGame(null, "Gate.2mg", null), running.current)
-        assertEquals("a save from before the ROM was recorded starts on AUTO's", IigsRom.ROM_03, machine.romChoice)
+        assertEquals("a save from before the ROM was recorded starts on AUTO's", OrbRom.ROM_B, machine.romChoice)
         assertEquals(listOf("b1"), list.played)
         assertEquals("", dialog.current)
     }
 
     /** KEGS refuses a save state from another ROM: it must start on the ROM it was saved on. */
     @Test
-    fun aSaveStateStartsOnTheIigsRomItWasMadeOn() = runBlocking {
-        saves.launch(saveState().copy(romChoice = IigsRom.ROM_01.label), allowRollback = false, confirmedMissing = emptyList())
-        assertEquals(IigsRom.ROM_01, engine.lastStart?.romChoice)
-        assertEquals(IigsRom.ROM_01, machine.romChoice)
+    fun aSaveStateStartsOnTheGrandRomItWasMadeOn() = runBlocking {
+        saves.launch(saveState().copy(romChoice = OrbRom.ROM_A.label), allowRollback = false, confirmedMissing = emptyList())
+        assertEquals(OrbRom.ROM_A, engine.lastStart?.romChoice)
+        assertEquals(OrbRom.ROM_A, machine.romChoice)
     }
 
     /** A save made with no game running (only its disks) still starts on its ROM. */
     @Test
-    fun aSaveStateWithNoGameStartsOnTheIigsRomItWasMadeOn() = runBlocking {
-        saves.launch(saveState().copy(bootDisk = null, romChoice = IigsRom.ROM_01.label), allowRollback = false, confirmedMissing = emptyList())
-        assertEquals(IigsRom.ROM_01, engine.lastStart?.romChoice)
+    fun aSaveStateWithNoGameStartsOnTheGrandRomItWasMadeOn() = runBlocking {
+        saves.launch(saveState().copy(bootDisk = null, romChoice = OrbRom.ROM_A.label), allowRollback = false, confirmedMissing = emptyList())
+        assertEquals(OrbRom.ROM_A, engine.lastStart?.romChoice)
     }
 
     @Test

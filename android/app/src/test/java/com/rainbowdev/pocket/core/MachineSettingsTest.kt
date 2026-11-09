@@ -1,7 +1,5 @@
 package com.rainbowdev.pocket.core
 
-import com.pocket6502.core.AppleModel
-import com.pocket6502.core.AppleSpeeds
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -41,7 +39,7 @@ class MachineSettingsTest {
         override fun setAudioMuted(muted: Boolean) { applied += "muted $muted" }
         override fun showBorder(on: Boolean) { applied += "border $on" }
         override fun speedLimits(model: MachineModel): IntRange =
-            if (model == AppleModel.IIGS) 37..286 else 50..390
+            if (model == OrbModel.GRAND) 37..286 else 50..390
     }
 
     private val executor = Executors.newSingleThreadExecutor()
@@ -49,8 +47,8 @@ class MachineSettingsTest {
     private val machine = MachineController(engine, executor.asCoroutineDispatcher())
     private val store = MemoryStore()
     private val settings = MachineSettings(machine, store)
-    private val iie = AppleModel.IIE_ENHANCED
-    private val iigs = AppleModel.IIGS
+    private val full = OrbModel.MARK_III_PLUS
+    private val grand = OrbModel.GRAND
 
     @After
     fun tearDown() = executor.shutdown()
@@ -62,40 +60,40 @@ class MachineSettingsTest {
 
     @Test
     fun withNothingRunningAChangeIsOnlyStored() {
-        assertEquals(MachineSettings.Change.Saved, settings.speed(iie, 200))
-        assertEquals(200, settings.speedPercent(iie))
+        assertEquals(MachineSettings.Change.Saved, settings.speed(full, 200))
+        assertEquals(200, settings.speedPercent(full))
         assertTrue(engine.applied.isEmpty())
     }
 
     @Test
     fun aRunningMachineGetsTheChangeAndItIsStored() {
         startMachine()
-        assertEquals(MachineSettings.Change.Saved, settings.speed(iie, 200))
+        assertEquals(MachineSettings.Change.Saved, settings.speed(full, 200))
         assertEquals(listOf("speed 200"), engine.applied)
-        assertEquals(200, settings.speedPercent(iie))
+        assertEquals(200, settings.speedPercent(full))
     }
 
     @Test
     fun aRefusedChangeIsNotStored() {
         startMachine()
-        val change = settings.speed(iie, 999)
+        val change = settings.speed(full, 999)
         assertEquals(MachineSettings.Change.Failed("Speed change failed (code -1)"), change)
-        assertEquals(100, settings.speedPercent(iie))
+        assertEquals(100, settings.speedPercent(full))
     }
 
     @Test
     fun eachMachineKeepsItsOwnSpeed() {
-        settings.speed(iie, 300)
-        settings.speed(iigs, 286)
-        assertEquals(300, settings.speedPercent(iie))
-        assertEquals("the II Plus shares the II/IIe's speeds", 300, settings.speedPercent(AppleModel.II_PLUS))
-        assertEquals(286, settings.speedPercent(iigs))
+        settings.speed(full, 300)
+        settings.speed(grand, 286)
+        assertEquals(300, settings.speedPercent(full))
+        assertEquals("the Mark II shares the Mark I/Mark III's speeds", 300, settings.speedPercent(OrbModel.MARK_II))
+        assertEquals(286, settings.speedPercent(grand))
     }
 
     @Test
-    fun theIigsStartsAtStockSpeed() {
-        settings.speed(iie, 50)
-        assertEquals("2.8 MHz, not the IIe's 0.5X", MachineSpeeds.STOCK_PERCENT, settings.speedPercent(iigs))
+    fun theGrandStartsAtStockSpeed() {
+        settings.speed(full, 50)
+        assertEquals("2.8 MHz, not the Mark III's 0.5X", MachineSpeeds.STOCK_PERCENT, settings.speedPercent(grand))
     }
 
     @Test
@@ -140,19 +138,19 @@ class MachineSettingsTest {
     @Test
     fun presetsOutsideTheCoresLimitsAreLeftOut() {
         val slow = MachineSettings(MachineController(SlowCoreEngine(), executor.asCoroutineDispatcher()), store)
-        assertEquals(listOf(50, 100, 200), slow.speedPresets(iie))
-        assertEquals(listOf(300), slow.rejectedSpeedPresets(iie))
-        assertEquals(200, slow.fastestSpeedPercent(iie))
+        assertEquals(listOf(50, 100, 200), slow.speedPresets(full))
+        assertEquals(listOf(300), slow.rejectedSpeedPresets(full))
+        assertEquals(200, slow.fastestSpeedPercent(full))
     }
 
     @Test
     fun theShippedPresetsAllFitTheLimitsTheirEngineReports() {
-        assertEquals(AppleSpeeds.II.presets, settings.speedPresets(iie))
-        assertTrue(settings.rejectedSpeedPresets(iie).isEmpty())
-        assertEquals("pasting runs at AppleWin's top speed", 390, settings.fastestSpeedPercent(iie))
+        assertEquals(OrbSpeeds.MARK.presets, settings.speedPresets(full))
+        assertTrue(settings.rejectedSpeedPresets(full).isEmpty())
+        assertEquals("pasting runs at the engine's top speed", 390, settings.fastestSpeedPercent(full))
 
-        assertEquals(listOf(37, 100, 286), settings.speedPresets(iigs))
-        assertTrue(settings.rejectedSpeedPresets(iigs).isEmpty())
-        assertEquals("pasting on the IIgs runs at 8 MHz", 286, settings.fastestSpeedPercent(iigs))
+        assertEquals(listOf(37, 100, 286), settings.speedPresets(grand))
+        assertTrue(settings.rejectedSpeedPresets(grand).isEmpty())
+        assertEquals("pasting on the Grand runs at 8 MHz", 286, settings.fastestSpeedPercent(grand))
     }
 }

@@ -1,5 +1,8 @@
 package com.rainbowdev.pocket.media
 
+import com.rainbowdev.pocket.core.D1
+import com.rainbowdev.pocket.core.D2
+import com.rainbowdev.pocket.core.HD
 import com.rainbowdev.pocket.core.ScreenPart
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

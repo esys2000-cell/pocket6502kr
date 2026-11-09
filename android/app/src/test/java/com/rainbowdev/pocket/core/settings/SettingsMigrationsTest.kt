@@ -1,6 +1,5 @@
 package com.rainbowdev.pocket.core.settings
 
-import com.pocket6502.core.settings.SettingsMigrationSteps
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -116,11 +115,5 @@ class SettingsMigrationsTest {
         assertNotNull(SettingsMigrations.numberingProblem(listOf(step(2))))
         assertNotNull(SettingsMigrations.numberingProblem(listOf(step(1), step(1))))
         assertNotNull(SettingsMigrations.numberingProblem(listOf(step(2), step(1))))
-    }
-
-    /** Catches two branches both adding the same step number. */
-    @Test
-    fun theRealStepListIsNumberedOneTwoThree() {
-        assertNull(SettingsMigrations.numberingProblem(SettingsMigrationSteps.ALL))
     }
 }

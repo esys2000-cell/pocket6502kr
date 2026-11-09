@@ -1,7 +1,5 @@
 package com.rainbowdev.pocket.core
 
-import com.rainbowdev.pocket.media.D1
-import com.rainbowdev.pocket.media.D2
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

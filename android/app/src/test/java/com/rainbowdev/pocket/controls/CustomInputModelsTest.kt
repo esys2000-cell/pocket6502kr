@@ -1,8 +1,8 @@
 package com.rainbowdev.pocket.controls
 
-import com.pocket6502.core.AppleModel
-import com.pocket6502.input.AppleKeyboardFamily
 import com.rainbowdev.pocket.core.KeyActionRegistry
+import com.rainbowdev.pocket.core.OrbKeyboard
+import com.rainbowdev.pocket.core.OrbModel
 import com.rainbowdev.pocket.input.TouchpadFeel
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
@@ -44,7 +44,7 @@ class CustomInputModelsTest {
         )
 
         assertEquals(profile, parsed)
-        assertTrue(CustomInputValidator.validate(parsed, AppleKeyboardFamily.APPLE_IIE).isEmpty())
+        assertTrue(CustomInputValidator.validate(parsed, OrbKeyboard.FULL).isEmpty())
     }
 
     @Test
@@ -57,38 +57,38 @@ class CustomInputModelsTest {
 
         val (family, parsed) = CustomInputProfileStore.parseExport(
             ProfileCodec.encodeExport(
-                AppleKeyboardFamily.APPLE_IIE,
+                OrbKeyboard.FULL,
                 profile
             ).toString(),
-            AppleModel.CATALOG.keyboards
+            OrbModel.CATALOG.keyboards
         )
 
-        assertEquals(AppleKeyboardFamily.APPLE_IIE, family)
+        assertEquals(OrbKeyboard.FULL, family)
         assertEquals(profile, parsed)
     }
 
     @Test
     fun sharedProfileForAnUnknownKeyboardIsRejected() {
         val exported = ProfileCodec.encodeExport(
-            AppleKeyboardFamily.APPLE_IIE,
+            OrbKeyboard.FULL,
             CustomInputProfile()
-        ).with("keyboardFamily", "APPLE_IIC")
+        ).with("keyboardFamily", "MINI")
 
         val error = assertThrows(IllegalArgumentException::class.java) {
-            CustomInputProfileStore.parseExport(exported.toString(), AppleModel.CATALOG.keyboards)
+            CustomInputProfileStore.parseExport(exported.toString(), OrbModel.CATALOG.keyboards)
         }
-        assertEquals("Unknown keyboard family APPLE_IIC", error.message)
+        assertEquals("Unknown keyboard family MINI", error.message)
     }
 
     @Test
     fun sharedProfileRejectsUnknownFormat() {
         val exported = ProfileCodec.encodeExport(
-            AppleKeyboardFamily.APPLE_IIE,
+            OrbKeyboard.FULL,
             CustomInputProfile()
         ).with("format", "some-other-app")
 
         assertThrows(IllegalArgumentException::class.java) {
-            CustomInputProfileStore.parseExport(exported.toString(), AppleModel.CATALOG.keyboards)
+            CustomInputProfileStore.parseExport(exported.toString(), OrbModel.CATALOG.keyboards)
         }
     }
 
@@ -101,7 +101,7 @@ class CustomInputModelsTest {
             )
         )
 
-        assertTrue(CustomInputValidator.validate(profile, AppleKeyboardFamily.APPLE_IIE).isEmpty())
+        assertTrue(CustomInputValidator.validate(profile, OrbKeyboard.FULL).isEmpty())
     }
 
     @Test
@@ -110,28 +110,28 @@ class CustomInputModelsTest {
             controls = listOf(key("left-rept", CustomSide.LEFT, "REPT"))
         )
 
-        assertTrue(CustomInputValidator.validate(profile, AppleKeyboardFamily.APPLE_II).isEmpty())
+        assertTrue(CustomInputValidator.validate(profile, OrbKeyboard.SMALL).isEmpty())
     }
 
     @Test
     fun validationRejectsActionsFromAnotherKeyboardFamily() {
-        val appleIIeOnly = CustomInputProfile(
+        val fullOnly = CustomInputProfile(
             controls = listOf(key("left-caps", CustomSide.LEFT, "CAPS"))
         )
-        val appleIIOnly = CustomInputProfile(
+        val smallOnly = CustomInputProfile(
             controls = listOf(key("left-rept", CustomSide.LEFT, "REPT"))
         )
 
         assertTrue(
             CustomInputValidator.validate(
-                appleIIeOnly,
-                AppleKeyboardFamily.APPLE_II
+                fullOnly,
+                OrbKeyboard.SMALL
             ).any { "Unsupported key action" in it }
         )
         assertTrue(
             CustomInputValidator.validate(
-                appleIIOnly,
-                AppleKeyboardFamily.APPLE_IIE
+                smallOnly,
+                OrbKeyboard.FULL
             ).any { "Unsupported key action" in it }
         )
     }
@@ -150,7 +150,7 @@ class CustomInputModelsTest {
             )
         )
 
-        assertTrue(CustomInputValidator.validate(profile, AppleKeyboardFamily.APPLE_IIE).isEmpty())
+        assertTrue(CustomInputValidator.validate(profile, OrbKeyboard.FULL).isEmpty())
     }
 
     @Test
@@ -163,7 +163,7 @@ class CustomInputModelsTest {
             )
         )
 
-        assertTrue(CustomInputValidator.validate(profile, AppleKeyboardFamily.APPLE_IIE).isEmpty())
+        assertTrue(CustomInputValidator.validate(profile, OrbKeyboard.FULL).isEmpty())
         val parsed = ProfileCodec.decode(
             ProfileCodec.encode(profile).toString()
         )
@@ -188,7 +188,7 @@ class CustomInputModelsTest {
             )
         )
 
-        assertTrue(CustomInputValidator.validate(profile, AppleKeyboardFamily.APPLE_IIE).isEmpty())
+        assertTrue(CustomInputValidator.validate(profile, OrbKeyboard.FULL).isEmpty())
     }
 
     @Test
@@ -208,12 +208,12 @@ class CustomInputModelsTest {
     @Test
     fun newerExportVersionAsksTheUserToUpdate() {
         val exported = ProfileCodec.encodeExport(
-            AppleKeyboardFamily.APPLE_IIE,
+            OrbKeyboard.FULL,
             CustomInputProfile()
         ).with("exportVersion", CUSTOM_PROFILE_EXPORT_VERSION + 1).without("keyboardFamily")
 
         val error = assertThrows(IllegalArgumentException::class.java) {
-            CustomInputProfileStore.parseExport(exported.toString(), AppleModel.CATALOG.keyboards)
+            CustomInputProfileStore.parseExport(exported.toString(), OrbModel.CATALOG.keyboards)
         }
         assertEquals(CustomProfileVersions.NEWER_VERSION_MESSAGE, error.message)
     }
@@ -232,7 +232,7 @@ class CustomInputModelsTest {
         val profile = CustomInputProfile(
             controls = listOf(key("left-s", CustomSide.LEFT, "S"))
         )
-        val exported = ProfileCodec.encodeExport(AppleKeyboardFamily.APPLE_IIE, profile)
+        val exported = ProfileCodec.encodeExport(OrbKeyboard.FULL, profile)
 
         assertEquals(
             CustomProfileVersions.minimumSchemaVersion(profile),
@@ -251,7 +251,7 @@ class CustomInputModelsTest {
         )
 
         assertTrue(
-            CustomInputValidator.validate(profile, AppleKeyboardFamily.APPLE_IIE)
+            CustomInputValidator.validate(profile, OrbKeyboard.FULL)
                 .any { "one D-pad" in it }
         )
     }
@@ -266,7 +266,7 @@ class CustomInputModelsTest {
                 button("b0-right", CustomSide.RIGHT, 0)
             )
         )
-        val errors = CustomInputValidator.validate(profile, AppleKeyboardFamily.APPLE_IIE)
+        val errors = CustomInputValidator.validate(profile, OrbKeyboard.FULL)
 
         assertTrue(errors.any { "one analog joystick" in it })
         assertTrue(errors.any { "Button 0" in it })
@@ -282,7 +282,7 @@ class CustomInputModelsTest {
             )
         )
 
-        assertTrue(CustomInputValidator.validate(profile, AppleKeyboardFamily.APPLE_IIE).isEmpty())
+        assertTrue(CustomInputValidator.validate(profile, OrbKeyboard.FULL).isEmpty())
     }
 
     @Test
@@ -317,12 +317,12 @@ class CustomInputModelsTest {
             ProfileCodec.encode(profile).toString()
         )
         assertEquals(ControlSettings.Key("L", "LOOKAROU\nHERE"), parsed.controls.single().settings)
-        assertTrue(CustomInputValidator.validate(parsed, AppleKeyboardFamily.APPLE_IIE).isEmpty())
+        assertTrue(CustomInputValidator.validate(parsed, OrbKeyboard.FULL).isEmpty())
     }
 
     @Test
     fun shiftedKeysGetShiftArrowLabels() {
-        val keys = AppleKeyboardFamily.APPLE_IIE.keys
+        val keys = OrbKeyboard.FULL.keys
         assertEquals("⇧1", keys.paletteName("!"))
         assertEquals("⇧0", keys.paletteName(")"))
         assertEquals("⇧8", keys.paletteName("*"))
@@ -345,7 +345,7 @@ class CustomInputModelsTest {
         assertEquals("^Z", KeyActionRegistry.displayLabel("\u001a"))
         assertEquals("!", KeyActionRegistry.displayLabel("!"))
         assertEquals("ESC", KeyActionRegistry.displayLabel("ESC"))
-        AppleKeyboardFamily.entries.forEach { family ->
+        OrbKeyboard.entries.forEach { family ->
             assertTrue(family.has("\u0013"))
             family.keys.shiftedKeys.forEach { key ->
                 assertTrue("${key.action} on $family", family.has(key.action))
@@ -355,10 +355,10 @@ class CustomInputModelsTest {
 
     @Test
     fun shiftTypesTwentyOneCharactersOnTheIIeAndAllButTildeOnTheII() {
-        val iie = AppleKeyboardFamily.APPLE_IIE.keys.shiftedKeys.map { it.action }
-        assertEquals(21, iie.size)
-        assertEquals(21, iie.toSet().size)
-        assertEquals(iie - "~", AppleKeyboardFamily.APPLE_II.keys.shiftedKeys.map { it.action })
+        val full = OrbKeyboard.FULL.keys.shiftedKeys.map { it.action }
+        assertEquals(21, full.size)
+        assertEquals(21, full.toSet().size)
+        assertEquals(full - "~", OrbKeyboard.SMALL.keys.shiftedKeys.map { it.action })
     }
 
     @Test
@@ -374,8 +374,8 @@ class CustomInputModelsTest {
         )
         assertEquals(ControlSettings.Key("\u0013", "^S"), parsed.controls[0].settings)
         assertEquals(ControlSettings.Key("!", "!"), parsed.controls[1].settings)
-        assertTrue(CustomInputValidator.validate(parsed, AppleKeyboardFamily.APPLE_II).isEmpty())
-        assertTrue(CustomInputValidator.validate(parsed, AppleKeyboardFamily.APPLE_IIE).isEmpty())
+        assertTrue(CustomInputValidator.validate(parsed, OrbKeyboard.SMALL).isEmpty())
+        assertTrue(CustomInputValidator.validate(parsed, OrbKeyboard.FULL).isEmpty())
     }
 
     @Test
@@ -383,7 +383,7 @@ class CustomInputModelsTest {
         val profile = CustomInputProfile(
             controls = listOf(dpad("left-pad", CustomSide.LEFT, 20f))
         )
-        val exported = ProfileCodec.encodeExport(AppleKeyboardFamily.APPLE_IIE, profile)
+        val exported = ProfileCodec.encodeExport(OrbKeyboard.FULL, profile)
         val pad = exported.getValue("profile").jsonObject.getValue("controls").jsonArray[0].jsonObject
 
         // An older app (0.4.1) can import it, and nothing new is written.
@@ -397,13 +397,13 @@ class CustomInputModelsTest {
         listOf(false to true, true to false, false to false).forEach { (lift, slide) ->
             val pad = dpad("left-pad", CustomSide.LEFT, 20f, ControlSettings.Dpad(centreOnLift = lift, centreOnSlide = slide))
             val exported = ProfileCodec.encodeExport(
-                AppleKeyboardFamily.APPLE_IIE,
+                OrbKeyboard.FULL,
                 CustomInputProfile(controls = listOf(pad))
             )
 
             // An older app would ignore the settings, so it must refuse the file.
             assertEquals("lift=$lift slide=$slide", 2, exported.exportedProfileVersion)
-            val (_, imported) = CustomInputProfileStore.parseExport(exported.toString(), AppleModel.CATALOG.keyboards)
+            val (_, imported) = CustomInputProfileStore.parseExport(exported.toString(), OrbModel.CATALOG.keyboards)
             assertEquals(pad.settings, imported.controls.single().settings)
         }
     }
@@ -425,11 +425,11 @@ class CustomInputModelsTest {
     @Test
     fun mouseControlsExportAsVersionThree() {
         val profile = CustomInputProfile(controls = listOf(touchpad("pad", CustomSide.LEFT, LogicalBounds(0f, 0f, 12f, 32f))))
-        val exported = ProfileCodec.encodeExport(AppleKeyboardFamily.APPLE_IIGS, profile)
+        val exported = ProfileCodec.encodeExport(OrbKeyboard.GRAND, profile)
 
         // An older app can't read the type, so it must say "please update" instead.
         assertEquals(3, exported.exportedProfileVersion)
-        val (_, imported) = CustomInputProfileStore.parseExport(exported.toString(), AppleModel.CATALOG.keyboards)
+        val (_, imported) = CustomInputProfileStore.parseExport(exported.toString(), OrbModel.CATALOG.keyboards)
         assertEquals(profile.controls, imported.controls)
     }
 
@@ -437,10 +437,10 @@ class CustomInputModelsTest {
     fun mouseControlsNeedAMachineWithAMouse() {
         val profile = CustomInputProfile(controls = listOf(mouseButton("click", CustomSide.RIGHT, LogicalBounds(0f, 0f, 4f, 4f))))
 
-        assertTrue(CustomInputValidator.validate(profile, AppleKeyboardFamily.APPLE_IIGS).isEmpty())
+        assertTrue(CustomInputValidator.validate(profile, OrbKeyboard.GRAND).isEmpty())
         assertEquals(
             listOf("This machine has no mouse"),
-            CustomInputValidator.validate(profile, AppleKeyboardFamily.APPLE_IIE)
+            CustomInputValidator.validate(profile, OrbKeyboard.FULL)
         )
     }
 
@@ -455,7 +455,7 @@ class CustomInputModelsTest {
             )
         )
 
-        assertTrue(CustomInputValidator.validate(profile, AppleKeyboardFamily.APPLE_IIGS).isEmpty())
+        assertTrue(CustomInputValidator.validate(profile, OrbKeyboard.GRAND).isEmpty())
     }
 
     @Test
@@ -479,7 +479,7 @@ class CustomInputModelsTest {
 
         assertEquals(
             listOf("Touchpad acceleration must be between 1.0 and 5.0"),
-            CustomInputValidator.validate(CustomInputProfile(controls = listOf(tooFast)), AppleKeyboardFamily.APPLE_IIGS)
+            CustomInputValidator.validate(CustomInputProfile(controls = listOf(tooFast)), OrbKeyboard.GRAND)
         )
     }
 
@@ -489,7 +489,7 @@ class CustomInputModelsTest {
 
         assertEquals(
             listOf("JOYSTICK must be square"),
-            CustomInputValidator.validate(CustomInputProfile(controls = listOf(stretched)), AppleKeyboardFamily.APPLE_IIE)
+            CustomInputValidator.validate(CustomInputProfile(controls = listOf(stretched)), OrbKeyboard.FULL)
         )
     }
 

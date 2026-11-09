@@ -1,7 +1,7 @@
 package com.rainbowdev.pocket.controls
 
-import com.pocket6502.input.AppleKeyCodes
-import com.pocket6502.input.AppleKeyboardFamily
+import com.rainbowdev.pocket.core.OrbKeyCodes
+import com.rainbowdev.pocket.core.OrbKeyboard
 import com.rainbowdev.pocket.input.FakeInputEngine
 import com.rainbowdev.pocket.input.FakeInputEngine.Call
 import com.rainbowdev.pocket.input.KeyInputHandler
@@ -13,7 +13,7 @@ import org.junit.Test
 /** The rules for game controllers (CONTROLLER_INPUT_DESIGN.md, edge cases). */
 class ControllerInputTest {
     private val engine = FakeInputEngine()
-    private var family = AppleKeyboardFamily.APPLE_IIE
+    private var family = OrbKeyboard.FULL
     private var buzzes = 0
     private val keys = KeyInputHandler(engine, { family }, touchHaptic = { buzzes++ })
     private val pad = ControllerInput(keys)
@@ -55,7 +55,7 @@ class ControllerInputTest {
         up(codeA)
         assertEquals(0, lastButtons())
         down(codeStart, start)
-        assertEquals(AppleKeyCodes.RETURN, keyDowns().single().code)
+        assertEquals(OrbKeyCodes.RETURN, keyDowns().single().code)
         up(codeStart)
         assertEquals(keyDowns().single().token, keyUps().single().token)
     }
@@ -70,15 +70,15 @@ class ControllerInputTest {
     }
 
     @Test
-    fun appleIIDpadHasNoUpKey() {
-        family = AppleKeyboardFamily.APPLE_II
+    fun aKeyboardWithoutUpArrowsDpadHasNoUpKey() {
+        family = OrbKeyboard.SMALL
         pad.setMap(defaultMap)
         down(codeUp, dpadUp)
         assertTrue(keyDowns().isEmpty())
         down(codeRight, dpadRight) // now north-east: nothing assigned either
         assertTrue(keyDowns().isEmpty())
         up(codeUp) // east only
-        assertEquals(AppleKeyCodes.RIGHT_ARROW, keyDowns().single().code)
+        assertEquals(OrbKeyCodes.RIGHT_ARROW, keyDowns().single().code)
     }
 
     // --- Off: FULL, SPLIT, pulled-down keyboard ---------------------------
@@ -200,7 +200,7 @@ class ControllerInputTest {
         pad.setMap(defaultMap)
         down(codeUp, dpadUp)
         pad.motion(1, PadAxes(hatY = -1f), gameScreen = true)
-        assertEquals(listOf(AppleKeyCodes.UP_ARROW), keyDowns().map { it.code })
+        assertEquals(listOf(OrbKeyCodes.UP_ARROW), keyDowns().map { it.code })
         up(codeUp)
         assertTrue(keyUps().isEmpty())
         pad.motion(1, PadAxes(), gameScreen = true)
@@ -213,11 +213,11 @@ class ControllerInputTest {
         // Up, then roll onto up + right (no key there): ↑ stays held.
         pad.motion(1, PadAxes(hatY = -1f), gameScreen = true)
         pad.motion(1, PadAxes(hatX = 1f, hatY = -1f), gameScreen = true)
-        assertEquals(listOf(AppleKeyCodes.UP_ARROW), keyDowns().map { it.code })
+        assertEquals(listOf(OrbKeyCodes.UP_ARROW), keyDowns().map { it.code })
         assertTrue(keyUps().isEmpty())
         // On to just right: ↑ lets go, → goes down.
         pad.motion(1, PadAxes(hatX = 1f), gameScreen = true)
-        assertEquals(listOf(AppleKeyCodes.UP_ARROW, AppleKeyCodes.RIGHT_ARROW), keyDowns().map { it.code })
+        assertEquals(listOf(OrbKeyCodes.UP_ARROW, OrbKeyCodes.RIGHT_ARROW), keyDowns().map { it.code })
         assertEquals(1, keyUps().size)
     }
 
@@ -226,7 +226,7 @@ class ControllerInputTest {
         pad.setMap(defaultMap.copy(dpad = defaultMap.dpad.copy(keys = defaultMap.dpad.keys + (DpadSector.NORTH_EAST to "SPC"))))
         pad.motion(1, PadAxes(hatY = -1f), gameScreen = true)
         pad.motion(1, PadAxes(hatX = 1f, hatY = -1f), gameScreen = true)
-        assertEquals(listOf(AppleKeyCodes.UP_ARROW, AppleKeyCodes.SPACE), keyDowns().map { it.code })
+        assertEquals(listOf(OrbKeyCodes.UP_ARROW, OrbKeyCodes.SPACE), keyDowns().map { it.code })
     }
 
     @Test

@@ -18,17 +18,17 @@ class SnapshotCodecTest {
     private val codec = SnapshotCodec(listOf(FormatUpgrade.unchanged(SnapshotCodec.UNVERSIONED)))
 
     /** As LibraryStore wrote it before the format had a version. */
-    private val unversioned = """{"meta":{"key":"k","tree":"content://t","path":"Games/Apple"},
+    private val unversioned = """{"meta":{"key":"k","tree":"content://t","path":"Games/Orb"},
         "files":[{"n":"A.dsk","id":"1","s":143360},{"n":"B.po","id":"2"}],"folders":[{"n":"Sub","id":"3"}],
-        "folderModified":5,"builtAt":6,"groupChecks":{"B.po":{"s":-1,"g":"apple_iigs"},"A.dsk":{"s":143360}}}"""
+        "folderModified":5,"builtAt":6,"groupChecks":{"B.po":{"s":-1,"g":"orb_grand"},"A.dsk":{"s":143360}}}"""
 
     private val snapshot = Snapshot(
         files = listOf("A.dsk" to "1", "B.po" to "2"),
         folders = listOf("Sub" to "3"),
         folderModified = 5, builtAt = 6,
-        treeUri = "content://t", path = listOf("Games", "Apple"),
+        treeUri = "content://t", path = listOf("Games", "Orb"),
         sizes = mapOf("A.dsk" to 143_360L),
-        groupChecks = mapOf("B.po" to GroupCheck(-1, "apple_iigs"), "A.dsk" to GroupCheck(143_360L, null))
+        groupChecks = mapOf("B.po" to GroupCheck(-1, "orb_grand"), "A.dsk" to GroupCheck(143_360L, null))
     )
 
     @Test

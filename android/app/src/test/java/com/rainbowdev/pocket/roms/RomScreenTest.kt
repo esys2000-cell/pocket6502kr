@@ -1,23 +1,22 @@
 package com.rainbowdev.pocket.roms
 
-import com.pocket6502.core.AppleModel
-import com.pocket6502.core.AppleRoms
+import com.rainbowdev.pocket.core.HD
 import com.rainbowdev.pocket.core.MachineModel
+import com.rainbowdev.pocket.core.OrbModel
 import com.rainbowdev.pocket.core.RomChoice
 import com.rainbowdev.pocket.core.ScreenPart
 import com.rainbowdev.pocket.core.SlotId
-import com.rainbowdev.pocket.media.HD
-import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlinx.coroutines.runBlocking
 
 class RomScreenTest {
-    private val apple2e = RomSpec("Apple2e.rom", 16_384, "x", setOf(AppleModel.IIE_ORIGINAL), "IIe ORIGINAL", RomKind.MACHINE, bundled = true)
-    private val valid = RomStatus(apple2e, RomValidationState.VALID)
-    private val missing = RomStatus(apple2e, RomValidationState.MISSING)
+    private val mark3 = RomSpec("Mark3.rom", 16_384, "x", setOf(OrbModel.MARK_III), "MARK III", RomKind.MACHINE, bundled = true)
+    private val valid = RomStatus(mark3, RomValidationState.VALID)
+    private val missing = RomStatus(mark3, RomValidationState.MISSING)
 
     private val roms = object : RomSource, RomFiles {
         var have = false
@@ -44,7 +43,7 @@ class RomScreenTest {
     private val romUi = ScreenPart.of(RomUi())
     /** Imports queued as the ViewModel would (in machine.exclusive), run when the test says. */
     private val queued = mutableListOf<suspend () -> Unit>()
-    private val screen = RomScreen(romUi, roms, roms, AppleRoms.catalog, exclusive = { queued += it })
+    private val screen = RomScreen(romUi, roms, roms, OrbRoms.catalog, exclusive = { queued += it })
 
     private fun runQueued() = runBlocking { queued.forEach { it() }; queued.clear() }
 
@@ -83,7 +82,7 @@ class RomScreenTest {
     @Test
     fun beforeABootTheKeptFolderIsRescanned() = runBlocking {
         romUi.update { it.copy(folder = "content://tree/ROMs", message = "old news") }
-        val check = screen.beforeBoot(AppleModel.IIE_ENHANCED, withMedia = emptySet())
+        val check = screen.beforeBoot(OrbModel.MARK_III_PLUS, withMedia = emptySet())
         assertTrue(check.canBoot)
         assertEquals(listOf("content://tree/ROMs"), roms.imports)
         assertEquals(listOf(valid), romUi.current.statuses)
@@ -95,7 +94,7 @@ class RomScreenTest {
     fun aRescanThatFailsWithoutEnoughRomsOpensTheRomScreen() = runBlocking {
         romUi.update { it.copy(folder = "content://tree/ROMs") }
         roms.readable = false
-        val check = screen.beforeBoot(AppleModel.IIE_ENHANCED, withMedia = emptySet())
+        val check = screen.beforeBoot(OrbModel.MARK_III_PLUS, withMedia = emptySet())
         assertFalse(check.canBoot)
         assertTrue(romUi.current.showSetup)
         assertEquals("Could not rescan the ROM folder: can't be read", romUi.current.message)
@@ -104,10 +103,10 @@ class RomScreenTest {
     @Test
     fun atStartTheRomScreenOpensOnlyWhenRomsAreMissing() {
         roms.have = true
-        screen.showIfMissing(AppleModel.IIE_ENHANCED)
+        screen.showIfMissing(OrbModel.MARK_III_PLUS)
         assertFalse(romUi.current.showSetup)
         roms.have = false
-        screen.showIfMissing(AppleModel.IIE_ENHANCED)
+        screen.showIfMissing(OrbModel.MARK_III_PLUS)
         assertTrue(romUi.current.showSetup)
         assertEquals("ROM setup is required before this model can boot.", romUi.current.message)
         screen.dismiss()
@@ -115,10 +114,10 @@ class RomScreenTest {
     }
 
     @Test
-    fun bundledRomsNeedNoFolderButTheIigsStillReadsOne() {
+    fun bundledRomsNeedNoFolderButTheGrandStillReadsOne() {
         roms.bundled = true
-        assertNull(screen.directoryFor(AppleModel.DEFAULT))
-        assertEquals("/data/roms", screen.directoryFor(AppleModel.IIGS))
-        assertTrue(screen.missing(AppleModel.IIE_ENHANCED, withMedia = setOf(HD)).isEmpty())
+        assertNull(screen.directoryFor(OrbModel.DEFAULT))
+        assertEquals("/data/roms", screen.directoryFor(OrbModel.GRAND))
+        assertTrue(screen.missing(OrbModel.MARK_III_PLUS, withMedia = setOf(HD)).isEmpty())
     }
 }

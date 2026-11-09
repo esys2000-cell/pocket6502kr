@@ -1,11 +1,13 @@
 package com.pocket6502.core
 
-import com.rainbowdev.pocket.media.D1
-import com.rainbowdev.pocket.media.D2
-import com.rainbowdev.pocket.media.HD
 import com.rainbowdev.pocket.saves.BookmarkCodec
 import com.rainbowdev.pocket.saves.GameBookmark
 import com.rainbowdev.pocket.saves.SavedMedium
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.addJsonObject
@@ -16,11 +18,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
 
 /** The Apple's save upgrades: 0.9.0's fixed drive fields and names in, the current format out. */
 class AppleSavesTest {

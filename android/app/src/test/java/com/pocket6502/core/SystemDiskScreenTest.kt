@@ -1,10 +1,7 @@
 package com.pocket6502.core
 
 import com.rainbowdev.pocket.core.AppLog
-import com.rainbowdev.pocket.media.D1
 import com.rainbowdev.pocket.saves.MachineRig
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -13,13 +10,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import java.io.File
 
 class SystemDiskScreenTest {
     @get:Rule
     val tmp = TemporaryFolder()
 
-    private val rig = MachineRig()
+    private val rig = MachineRig(appleMachineUi(), AppleSlots.ALL)
     private val ui = rig.ui
     private val dialog = rig.dialog
     private val machineUi = rig.machineUi

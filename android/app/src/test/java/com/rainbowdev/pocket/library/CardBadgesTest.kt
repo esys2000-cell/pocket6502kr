@@ -1,16 +1,16 @@
 package com.rainbowdev.pocket.library
 
-import com.pocket6502.core.AppleModel
+import com.rainbowdev.pocket.core.OrbModel
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class CardBadgesTest {
 
-    private fun game(disks: Int = 1, programs: List<String> = emptyList(), iigs: Boolean = false, hardDisk: Boolean = false) =
+    private fun game(disks: Int = 1, programs: List<String> = emptyList(), grand: Boolean = false, hardDisk: Boolean = false) =
         LibraryGame(
             id = "g", title = "Game", subtitle = null, tags = emptyList(),
             disks = (1..disks).map { LibraryDisk("disk$it.po", null, null, boot = it == 1, present = true) },
-            contains = programs, group = if (iigs) AppleModel.IIGS_GROUP else AppleModel.APPLE_II_GROUP,
+            contains = programs, group = if (grand) OrbModel.GRAND_GROUP else OrbModel.MARK_GROUP,
             groupSure = true, inCatalog = true,
             bootDisk = "disk1.po", bootSure = true, missingBootLabel = null, isHardDisk = hardDisk
         )
@@ -18,14 +18,14 @@ class CardBadgesTest {
     private fun labels(game: LibraryGame, drive: String?) = CardBadges.lengths(game, drive).map { it.labels }
 
     @Test
-    fun aIigsGameInADriveWithManyDisksHasThreeLengths() {
+    fun aGrandGameInADriveWithManyDisksHasThreeLengths() {
         assertEquals(
             listOf(
-                listOf("IN D1", "IIgs", "10 DISKS"),
-                listOf("D1", "IIgs", "10 DSKS"),
-                listOf("D1", "IIgs", "10")
+                listOf("IN D1", "Grand", "10 DISKS"),
+                listOf("D1", "Grand", "10 DSKS"),
+                listOf("D1", "Grand", "10")
             ),
-            labels(game(disks = 10, iigs = true), "D1")
+            labels(game(disks = 10, grand = true), "D1")
         )
     }
 
@@ -46,11 +46,11 @@ class CardBadgesTest {
 
     @Test
     fun theLongestThatFitsIsShown() {
-        val sets = listOf("IN D1 IIgs 10 DISKS", "D1 IIgs 10 DSKS", "D1 IIgs 10")
-        assertEquals("IN D1 IIgs 10 DISKS", sets.longestThatFits(100) { it.length })
-        assertEquals("D1 IIgs 10 DSKS", sets.longestThatFits(16) { it.length })
-        assertEquals("D1 IIgs 10", sets.longestThatFits(10) { it.length })
+        val sets = listOf("IN D1 Grand 10 DISKS", "D1 Grand 10 DSKS", "D1 Grand 10")
+        assertEquals("IN D1 Grand 10 DISKS", sets.longestThatFits(100) { it.length })
+        assertEquals("D1 Grand 10 DSKS", sets.longestThatFits(16) { it.length })
+        assertEquals("D1 Grand 10", sets.longestThatFits(10) { it.length })
         // Nothing fits: the shortest.
-        assertEquals("D1 IIgs 10", sets.longestThatFits(3) { it.length })
+        assertEquals("D1 Grand 10", sets.longestThatFits(3) { it.length })
     }
 }

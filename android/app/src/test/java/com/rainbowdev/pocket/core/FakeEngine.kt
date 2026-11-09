@@ -1,7 +1,6 @@
 package com.rainbowdev.pocket.core
 
 import android.graphics.Bitmap
-import com.pocket6502.core.AppleSlots
 
 /**
  * A pretend engine for MachineController tests: records the lifecycle calls
@@ -56,11 +55,11 @@ open class FakeEngine(resetStartsMedia: Boolean = true, startsPrograms: Boolean 
     override fun setVolume(percent: Int): Int = percent.also { record("speaker") }
     override fun setAudioMuted(muted: Boolean) = record("muted")
     open fun setVideoMode(index: Int): Int = 0.also { record("video") }
-    open fun setMockingboardVolume(percent: Int): Int = percent.also { record("mockingboard") }
+    open fun setSoundCardVolume(percent: Int): Int = percent.also { record("soundCard") }
     open fun showBorder(on: Boolean) = Unit
 
-    /** Slot 4 in the IIgs battery RAM: 1 Mockingboard, 0 mouse port, -1 no IIgs to ask. */
-    var mockingboard = -1
+    /** The switched sound card, as the machine's settings keep it: 1 in, 0 out, -1 no switch to ask. */
+    var soundCardIn = -1
 
     /** What loadState / saveState return. */
     var loadStateResult: SaveStateResult = SaveStateResult.Done
@@ -73,9 +72,9 @@ open class FakeEngine(resetStartsMedia: Boolean = true, startsPrograms: Boolean 
     /** What insert returns (0 = in). */
     var insertResult = 0
     override fun insert(slot: SlotId, path: String): Int =
-        insertResult.also { record(if (slot == AppleSlots.HD.id) "insert hd" else "insert ${slot.number}") }
+        insertResult.also { record(if (slot == OrbSlots.HD.id) "insert hd" else "insert ${slot.number}") }
     override fun eject(slot: SlotId): Int =
-        0.also { record(if (slot == AppleSlots.HD.id) "eject hd" else "eject ${slot.number}") }
+        0.also { record(if (slot == OrbSlots.HD.id) "eject hd" else "eject ${slot.number}") }
     override fun flushMedia(): Int = 0.also { record("flush") }
 
     override fun copyFrame(bitmap: Bitmap, force: Boolean): FrameCopy = FrameCopy.NONE
@@ -125,17 +124,17 @@ open class FakeEngine(resetStartsMedia: Boolean = true, startsPrograms: Boolean 
         writeProtect = WriteProtect { slot, on -> writeProtectResult.also { record("protect ${slot.number} $on") } },
         border = BorderPort(::showBorder),
         videoModes = VideoModePort(::setVideoMode),
-        soundCard = SoundCardPort(::setMockingboardVolume),
+        soundCard = SoundCardPort(::setSoundCardVolume),
         soundCardSwitch = object : SoundCardSwitch {
-            override fun isOn(): Boolean? = when (mockingboard) {
+            override fun isOn(): Boolean? = when (soundCardIn) {
                 1 -> true
                 0 -> false
                 else -> null
             }
             override fun set(on: Boolean): Int {
-                if (mockingboard < 0) return -1
-                mockingboard = if (on) 1 else 0
-                record("set mockingboard $on")
+                if (soundCardIn < 0) return -1
+                soundCardIn = if (on) 1 else 0
+                record("set soundCard $on")
                 return 0
             }
         },

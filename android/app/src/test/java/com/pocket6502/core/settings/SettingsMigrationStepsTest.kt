@@ -1,8 +1,10 @@
 package com.pocket6502.core.settings
 
 import com.rainbowdev.pocket.core.settings.FakeSettingsStores
+import com.rainbowdev.pocket.core.settings.SettingsMigrations
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -199,5 +201,11 @@ class SettingsMigrationStepsTest {
         runStep(5)
         runStep(5)
         assertEquals(mapOf<String, Any>("input_mode" to "SPLIT"), input.values)
+    }
+
+    /** Catches two branches both adding the same step number. */
+    @Test
+    fun theRealStepListIsNumberedOneTwoThree() {
+        assertNull(SettingsMigrations.numberingProblem(SettingsMigrationSteps.ALL))
     }
 }

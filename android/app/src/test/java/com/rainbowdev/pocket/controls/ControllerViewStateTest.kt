@@ -3,8 +3,8 @@ package com.rainbowdev.pocket.controls
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import com.pocket6502.input.AppleKeyboardFamily
 import com.rainbowdev.pocket.core.KeyDef
+import com.rainbowdev.pocket.core.OrbKeyboard
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -20,7 +20,7 @@ class ControllerViewStateTest {
     private val profile = mutableStateOf(CustomInputProfile())
     private val state = ControllerViewState(
         profile,
-        mutableStateOf(AppleKeyboardFamily.APPLE_IIE),
+        mutableStateOf(OrbKeyboard.FULL),
         mutableStateOf({ next: CustomInputProfile -> profile.value = next }),
         Blink()
     )
