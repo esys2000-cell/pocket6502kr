@@ -18,7 +18,7 @@ rem (FreshAppCheck): they run first, on their own (pocket6502-check-fresh.txt).
 rem The checks keep the screen on themselves while they run (a locked phone
 rem hides the app); no phone setting is changed.
 rem
-rem   check.bat           everything (about 10 minutes; leave the phone alone)
+rem   check.bat           everything (about 20 minutes; leave the phone alone)
 rem   check.bat engines   the engines only (about 4 minutes)
 rem   check.bat app       the app's screens and the library only
 rem   check.bat online    the Asimov Library against the live mirror only (needs the internet;
@@ -53,7 +53,7 @@ rem The checks keep the screen on themselves once they run; it has to be on, and
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
 
-echo Started at %TIME:~0,8%. Checking (up to about 10 minutes; leave the phone alone).
+echo Started at %TIME:~0,8%. Checking (about 20 minutes; leave the phone alone).
 echo The engine checks have no screen: the phone shows nothing and the app won't open until they end.
 adb shell rm -rf %CHECKDIR%
 adb logcat -c
