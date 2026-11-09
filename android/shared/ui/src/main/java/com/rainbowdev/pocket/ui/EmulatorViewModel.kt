@@ -20,6 +20,7 @@ import com.rainbowdev.pocket.core.MachinePolls
 import com.rainbowdev.pocket.core.MachineScreen
 import com.rainbowdev.pocket.core.MachineSettings
 import com.rainbowdev.pocket.core.MachineSettingsUi
+import com.rainbowdev.pocket.core.MachineTerms
 import com.rainbowdev.pocket.core.MachineUi
 import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.ModelCatalog
@@ -77,9 +78,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
@@ -147,6 +151,10 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     )
     val state: StateFlow<EmulatorUiState> = screenState.asStateFlow()
 
+    /** How the shared texts name the machine chosen now: every screen's LocalMachineTerms. */
+    val machineTerms: StateFlow<MachineTerms> = state.map { it.machine.model.terms }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, screenState.value.machine.model.terms)
+
     private val machineUi = screenState.part({ it.machine }) { s, part -> s.copy(machine = part) }
     private val drivesUi = screenState.part({ it.drives }) { s, part -> s.copy(drives = part) }
     private val romUi = screenState.part({ it.roms }) { s, part -> s.copy(roms = part) }
@@ -204,7 +212,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     )
 
     /** HELP → HINTS (HINTS_DESIGN.md); the ViewModel outlives rotations, so no hint shows twice. */
-    val hints = HintController(appSettings.hints, app.hints)
+    val hints = HintController(appSettings.hints) { app.hints.of(machineUi.current.model) }
 
     // --- The machine's mouse (touchpads, mouse buttons; a real mouse, CapturedMouse) ---
 
@@ -256,7 +264,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         sync = capturedMouseHand::sync,
         shown = { mouse -> screenState.update { it.copy(mouse = mouse) } },
         notice = { text -> ui.notice(text, long = true) },
-        terms = family.terms
+        terms = { machineUi.current.model.terms }
     )
 
     /** Speed, sound and video mode: applied to the machine and kept (see [MachineSettings]). */

@@ -40,7 +40,7 @@ class Pocket6502Application : PocketApplication() {
         )
     )
 
-    override val hints = Pocket6502Hints.CATALOG
+    override val featureHints = AsimovFeature.hints
 
     override val onlineLibrary = AsimovFeature.library
 

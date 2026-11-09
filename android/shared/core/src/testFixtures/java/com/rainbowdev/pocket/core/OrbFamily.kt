@@ -2,7 +2,7 @@ package com.rainbowdev.pocket.core
 
 /*
  * The Orb: a machine family no app has, for the shared modules' tests
- * ([FAKE_TERMS] are its words). It has what a real family has, so the
+ * ([FAKE_TERMS] and [GRAND_TERMS] are its words). It has what a real family has, so the
  * shared code is tested on every case without one family's data: two
  * groups of models, three keyboards (one with capitals only, one with a
  * mouse), two floppies and a hard disk, two speed tables, a sound card
@@ -90,6 +90,7 @@ enum class OrbModel(
     );
 
     override val fullName: String get() = "Orb $label"
+    override val terms: MachineTerms get() = if (this == GRAND) GRAND_TERMS else FAKE_TERMS
     override val slots: List<MediaSlot> get() = OrbSlots.ALL
     override val keyboard: KeyboardLayout get() = keyboardLayout
     override val group: ModelGroup get() = if (this == GRAND) GRAND_GROUP else MARK_GROUP

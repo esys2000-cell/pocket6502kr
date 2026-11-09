@@ -2,7 +2,7 @@ package com.rainbowdev.pocket.design.hints
 
 /** The hints for the library, title pages, save states, the editor and popups ([HintCatalog]). */
 internal object HintCatalogScreens {
-    fun library(family: FamilyHintTexts) = listOf(
+    fun library(wording: HintWording) = listOf(
         HintSpec(
             id = HintId.LIBRARY_BUILDING,
             target = HintTarget.LIBRARY_BUILDING,
@@ -65,7 +65,7 @@ internal object HintCatalogScreens {
             id = HintId.PAGE_NO_PICTURE,
             target = HintTarget.PAGE_PICTURE,
             title = "ADD A PICTURE",
-            text = "While playing, GAME → SET AS PICTURE uses ${family.terms.screen} as this card's picture."
+            text = "While playing, GAME → SET AS PICTURE uses ${wording.terms.screen} as this card's picture."
         ),
         HintSpec(
             id = HintId.PAGE_MOVE_TO_TITLE,
@@ -164,7 +164,7 @@ internal object HintCatalogScreens {
     )
 
     /** ROM setup: where the ROMs come from, what's wrong with one, and where to read more. */
-    fun romSetup(family: FamilyHintTexts) = listOf(
+    fun romSetup(wording: HintWording) = listOf(
         HintSpec(
             id = HintId.ROM_PICK_FOLDER,
             target = HintTarget.ROM_SELECT_FOLDER,
@@ -185,7 +185,7 @@ internal object HintCatalogScreens {
             id = HintId.ROM_HELP,
             target = HintTarget.ROM_HELP_LINK,
             title = "MORE ABOUT ROMS",
-            text = family.written.getValue(HintId.ROM_HELP),
+            text = wording.written.getValue(HintId.ROM_HELP),
             gesture = HintGesture.TAP
         ),
         HintSpec(
@@ -196,7 +196,7 @@ internal object HintCatalogScreens {
         )
     )
 
-    fun others(family: FamilyHintTexts) = listOf(
+    fun others(wording: HintWording) = listOf(
         HintSpec(
             id = HintId.SAVES_SELECT,
             target = HintTarget.SAVES_SELECT,
@@ -233,7 +233,7 @@ internal object HintCatalogScreens {
             id = HintId.DIALOG_PASTE_LONG_LINE,
             target = HintTarget.DIALOG_PASTE_WARNING,
             title = "LINE TOO LONG",
-            text = family.written.getValue(HintId.DIALOG_PASTE_LONG_LINE),
+            text = wording.written.getValue(HintId.DIALOG_PASTE_LONG_LINE),
             warning = true
         ),
         HintSpec(

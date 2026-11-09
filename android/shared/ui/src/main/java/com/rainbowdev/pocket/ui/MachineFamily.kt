@@ -1,11 +1,11 @@
 package com.rainbowdev.pocket.ui
 
 import com.rainbowdev.pocket.core.Engine
-import com.rainbowdev.pocket.core.FamilyTerms
 import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.ModelCatalog
 import com.rainbowdev.pocket.core.settings.FamilySettings
+import com.rainbowdev.pocket.design.hints.FamilyHints
 import com.rainbowdev.pocket.library.GameRules
 import com.rainbowdev.pocket.library.ProgramReader
 import com.rainbowdev.pocket.library.SnapshotCodec
@@ -27,8 +27,6 @@ class MachineFamily(
     val slots: List<MediaSlot>,
     /** A new engine for a screen: one that runs whichever model is started. */
     val createEngine: () -> Engine,
-    /** How the shared texts name its machine. */
-    val terms: FamilyTerms,
     /** Where its answers to the settings every family has are stored. */
     val settings: FamilySettings,
     /** The picture before a machine runs: the splash's size, and the first guess at a frame's. */
@@ -41,6 +39,8 @@ class MachineFamily(
     val programs: ProgramReader,
     /** WORDS's lists of its machines' commands, after English in the book ([com.rainbowdev.pocket.words.WordListCatalog]). */
     val wordLists: List<BuiltInWordList>,
+    /** Its texts for the shared hints about its machine alone, and its own hints ([com.rainbowdev.pocket.design.hints.HintCatalogs]). */
+    val hints: FamilyHints,
     /** The library's stored snapshots, with the family's own upgrades. */
     val librarySnapshots: SnapshotCodec,
     /** Its own owners for a screen, built on the shared ones ([FamilyWiring]). */

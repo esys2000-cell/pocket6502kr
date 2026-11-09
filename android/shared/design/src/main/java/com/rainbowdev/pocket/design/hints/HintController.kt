@@ -18,9 +18,10 @@ import androidx.compose.runtime.setValue
  *   which still does what it does), or as soon as it's no longer due.
  * - After one goes, the next waits at least [GAP_MS].
  *
- * [catalog]: the app's hints, in priority order ([HintCatalog.with]).
+ * [catalog]: the hints of the machine chosen now, in priority order
+ * ([HintCatalogs.of]); read each [tick], so they follow a model switch.
  */
-class HintController(private val store: HintStore, private val catalog: List<HintSpec>) {
+class HintController(private val store: HintStore, private val catalog: () -> List<HintSpec>) {
 
     /** HELP → HINTS is on. */
     var enabled: Boolean by mutableStateOf(store.enabled)
@@ -77,7 +78,7 @@ class HintController(private val store: HintStore, private val catalog: List<Hin
             return
         }
         closedAt?.let { if (now - it < GAP_MS) return }
-        val next = HintRules.next(signals, onScreenNow, store.seen, catalog)
+        val next = HintRules.next(signals, onScreenNow, store.seen, catalog())
         if (next == null) {
             pending = null
             return

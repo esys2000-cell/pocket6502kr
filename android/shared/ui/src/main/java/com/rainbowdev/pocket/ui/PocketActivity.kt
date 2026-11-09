@@ -14,6 +14,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -24,7 +25,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import com.rainbowdev.pocket.controls.CustomProfilesViewModel
 import com.rainbowdev.pocket.core.PauseReason
 import com.rainbowdev.pocket.design.LocalAppConfig
-import com.rainbowdev.pocket.design.LocalFamilyTerms
+import com.rainbowdev.pocket.design.LocalMachineTerms
 import com.rainbowdev.pocket.design.hints.HintHost
 import com.rainbowdev.pocket.design.theme.PocketColors
 import com.rainbowdev.pocket.design.theme.PocketTheme
@@ -248,12 +249,12 @@ abstract class PocketActivity : ComponentActivity() {
                 WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
         val config = app.config
-        val terms = app.family.terms
         val onlineLibrary = app.onlineLibrary
         setContent {
+            val terms by emulatorVm.machineTerms.collectAsState()
             CompositionLocalProvider(
                 LocalAppConfig provides config,
-                LocalFamilyTerms provides terms,
+                LocalMachineTerms provides terms,
                 LocalOnlineLibrary provides onlineLibrary
             ) {
                 PocketTheme(colors, font) {

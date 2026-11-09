@@ -17,7 +17,6 @@ import com.pocket6502.core.SystemDiskScreen
 import com.pocket6502.core.VideoMode
 import com.pocket6502.ui.AppleScreens
 import com.rainbowdev.pocket.core.AppLog
-import com.rainbowdev.pocket.core.FamilyTerms
 import com.rainbowdev.pocket.core.settings.FamilySettings
 import com.rainbowdev.pocket.ui.FamilyOwners
 import com.rainbowdev.pocket.ui.FamilyWiring
@@ -26,9 +25,6 @@ import java.io.File
 
 /** The Apple II family (II, II Plus, IIe, IIe Enhanced, IIgs) as a [MachineFamily]: its parts, wired. */
 object AppleFamily {
-    /** How the shared texts name it. */
-    val TERMS = FamilyTerms(machine = "Apple", machineInFull = "Apple II")
-
     fun create(context: Context): MachineFamily {
         // The IIgs's own files (config.kegs with battery RAM, kegs.log).
         // Only a path: libkegs.so isn't loaded until the IIgs first starts.
@@ -38,7 +34,6 @@ object AppleFamily {
             models = AppleModel.CATALOG,
             slots = AppleSlots.ALL,
             createEngine = AppleEngines::switch,
-            terms = TERMS,
             settings = FamilySettings(
                 modelKey = "apple_model",
                 soundCardVolumeKey = "mockingboard_volume_percent",
@@ -50,6 +45,7 @@ object AppleFamily {
             games = AppleLibrary.rules,
             programs = AppleLibrary.programs,
             wordLists = AppleWordLists.ALL,
+            hints = AppleHints.FAMILY,
             librarySnapshots = AppleLibrary.snapshots,
             createOwners = ::owners
         )

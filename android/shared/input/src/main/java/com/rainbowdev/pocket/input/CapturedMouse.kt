@@ -2,14 +2,14 @@ package com.rainbowdev.pocket.input
 
 import android.view.KeyEvent
 import android.view.MotionEvent
-import com.rainbowdev.pocket.core.FamilyTerms
+import com.rainbowdev.pocket.core.MachineTerms
 import com.rainbowdev.pocket.core.MouseButtons
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 
 /**
- * A real mouse (USB or Bluetooth) given to the machine: clicking the Apple's screen
+ * A real mouse (USB or Bluetooth) given to the machine: clicking the machine's screen
  * captures it (Android's pointer capture), so its moves and buttons go to the
  * machine's mouse and Android's arrow is gone, as on a PC emulator.
  *
@@ -42,8 +42,8 @@ class CapturedMouse(
     private val shown: (MouseUi) -> Unit,
     /** A short note over the game: how to free the mouse. */
     private val notice: (String) -> Unit,
-    /** How the notes name the machine. */
-    private val terms: FamilyTerms
+    /** How the notes name the machine chosen now. */
+    private val terms: () -> MachineTerms
 ) {
     private var ui = MouseUi()
 
@@ -104,7 +104,7 @@ class CapturedMouse(
     /** The screen couldn't take the capture [requests] asked for. */
     fun captureFailed() {
         clickHeld = 0
-        notice("The mouse couldn't be captured. Touch ${terms.screen} to move the pointer.")
+        notice("The mouse couldn't be captured. Touch ${terms().screen} to move the pointer.")
     }
 
     /** A mouse (not captured) came over the machine's screen, or left it. */

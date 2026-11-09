@@ -1,5 +1,7 @@
 package com.pocket6502
 
+import com.pocket6502.core.AppleModel
+import com.rainbowdev.pocket.design.hints.HintCatalogs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -13,16 +15,17 @@ import org.junit.Test
  * - Hint removed: move its key from [EVER]'s live part to [RETIRED] (it stays
  *   in [EVER]). Never delete a key from either list.
  *
- * Over the app's whole catalogue, shared, family and online library hints
- * together; in the asimov flavour, whose catalogue has every hint.
+ * Over each of the app's machines' catalogues, shared, family and online
+ * library hints together, as the application builds them; in the asimov
+ * flavour, whose catalogues have every hint.
  */
 class HintKeysTest {
-    private val keys = Pocket6502Hints.CATALOG.map { it.id.key }
-    private val current = keys.toSet()
+    private val catalogs = HintCatalogs(AppleModel.CATALOG, AppleHints.FAMILY, AsimovFeature.hints).all
+    private val current = catalogs.flatMap { catalog -> catalog.map { it.id.key } }.toSet()
 
     @Test
     fun noTwoHintsShareAKey() {
-        val shared = keys.groupBy { it }.filterValues { it.size > 1 }.keys
+        val shared = catalogs.flatMap { catalog -> catalog.groupBy { it.id.key }.filterValues { it.size > 1 }.keys }.toSet()
         assertEquals("Hint keys used by more than one hint", emptySet<String>(), shared)
     }
 

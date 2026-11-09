@@ -7,22 +7,22 @@ import com.rainbowdev.pocket.core.AppConfig
 import com.rainbowdev.pocket.core.settings.AndroidSettingsStores
 import com.rainbowdev.pocket.core.settings.SettingsMigration
 import com.rainbowdev.pocket.core.settings.SettingsMigrations
-import com.rainbowdev.pocket.design.hints.HintCatalog
-import com.rainbowdev.pocket.design.hints.HintSpec
+import com.rainbowdev.pocket.design.hints.HintCatalogs
+import com.rainbowdev.pocket.design.hints.PlacedHint
 import com.rainbowdev.pocket.library.OnlineLibrary
 import com.rainbowdev.pocket.media.DiskSlotManager
 
 /**
- * Each app's Application: its [config], its [hints], its [onlineLibrary]
- * and its [family], built once, with the settings and the drives everything
- * else shares. The screens' owners take them from here.
+ * Each app's Application: its [config], its [onlineLibrary] and its
+ * [family], built once, with the [hints], the settings and the drives
+ * everything else shares. The screens' owners take them from here.
  */
 abstract class PocketApplication : Application() {
 
     abstract val config: AppConfig
 
-    /** Every hint, in priority order: the shared ones with the family's and features' ([HintCatalog.with]). */
-    abstract val hints: List<HintSpec>
+    /** Its features' own hints, placed among the shared and the family's ([HintCatalogs]). */
+    protected abstract val featureHints: List<PlacedHint>
 
     /** Its online library, null when it has none (SHARED_MODULES_DESIGN.md section 4.15). */
     abstract val onlineLibrary: OnlineLibrary?
@@ -31,6 +31,10 @@ abstract class PocketApplication : Application() {
     protected abstract val settingsSteps: List<SettingsMigration>
 
     lateinit var family: MachineFamily
+        private set
+
+    /** Each of its machines' hints, in that machine's words. */
+    lateinit var hints: HintCatalogs
         private set
 
     lateinit var settings: AppSettings
@@ -48,6 +52,7 @@ abstract class PocketApplication : Application() {
             if (error == null) Log.i(LOG_TAG, message) else Log.w(LOG_TAG, message, error)
         }
         family = createFamily(this)
+        hints = HintCatalogs(family.models, family.hints, featureHints)
         settings = AppSettings(this, family.settings)
         diskSlotManager = DiskSlotManager(this, family.slots)
     }

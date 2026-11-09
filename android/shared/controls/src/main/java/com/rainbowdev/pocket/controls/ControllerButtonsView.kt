@@ -59,7 +59,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rainbowdev.pocket.core.KeyActionRegistry
-import com.rainbowdev.pocket.design.LocalFamilyTerms
+import com.rainbowdev.pocket.design.LocalMachineTerms
 import com.rainbowdev.pocket.design.hints.HintTarget
 import com.rainbowdev.pocket.design.hints.hintTarget
 import com.rainbowdev.pocket.design.theme.PocketTheme
@@ -592,7 +592,7 @@ internal fun DirectionalSettingsSection(
         val side = if (ControllerSlot.of(which).left) "LEFT" else "RIGHT"
         val help = when (setting.mode) {
             PadDirectionalMode.JOYSTICK ->
-                "DRIVES THE ${LocalFamilyTerms.current.machine.uppercase()} JOYSTICK. ONLY ONE OF THE D-PAD AND STICKS CAN."
+                "DRIVES THE ${LocalMachineTerms.current.machine.uppercase()} JOYSTICK. ONLY ONE OF THE D-PAD AND STICKS CAN."
             PadDirectionalMode.KEYS ->
                 "DRAG A KEY FROM BELOW ONTO ONE OF THE $label'S ARROWS ON THE $side STRIP. " +
                     "TAP AN ARROW TO TAKE ITS KEY OFF."

@@ -27,7 +27,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rainbowdev.pocket.core.KeyboardLayout
-import com.rainbowdev.pocket.design.LocalFamilyTerms
+import com.rainbowdev.pocket.design.LocalMachineTerms
 import com.rainbowdev.pocket.design.components.ConfirmDialog
 import com.rainbowdev.pocket.design.hints.HintTarget
 import com.rainbowdev.pocket.design.hints.hintTarget
@@ -54,7 +54,7 @@ fun PasteDialog(
     val tooLong = prepared.charCount > PasteText.MAX_CHARS
     val canPaste = prepared.charCount > 0 && !tooLong
     val maxPreviewHeight = (LocalConfiguration.current.screenHeightDp * 0.35f).dp
-    val machine = LocalFamilyTerms.current.machineInFull.uppercase()
+    val machine = LocalMachineTerms.current.machineInFull.uppercase()
 
     ConfirmDialog(
         title = "PASTE",

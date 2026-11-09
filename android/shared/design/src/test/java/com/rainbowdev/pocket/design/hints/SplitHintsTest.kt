@@ -12,8 +12,8 @@ class SplitHintsTest {
 
     /** The SPLIT hint due, with every other hint already seen. */
     private fun next(signals: HintSignals, seen: Set<HintId> = emptySet()): HintId? {
-        val others = FakeHintTexts.SHARED.map { it.id.key }.toSet() - splitKeys
-        return HintRules.next(signals, strips, others + seen.map { it.key }, FakeHintTexts.SHARED)?.id
+        val others = FakeHints.SHARED.map { it.id.key }.toSet() - splitKeys
+        return HintRules.next(signals, strips, others + seen.map { it.key }, FakeHints.SHARED)?.id
     }
 
     @Test

@@ -12,7 +12,7 @@ class HintControllerTest {
         override var enabled = true
         override var seen = emptySet<String>()
     }
-    private val hints = HintController(store, FakeHintTexts.SHARED)
+    private val hints = HintController(store) { FakeHints.SHARED }
     private var now = 1_000L
 
     private val inController = HintSignals(front = HintLayer.GAME, controllerMode = true, controllerConnected = true)

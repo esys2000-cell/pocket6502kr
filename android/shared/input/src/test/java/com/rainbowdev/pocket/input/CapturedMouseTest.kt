@@ -3,6 +3,7 @@ package com.rainbowdev.pocket.input
 import android.view.KeyEvent
 import android.view.MotionEvent
 import com.rainbowdev.pocket.core.FAKE_TERMS
+import com.rainbowdev.pocket.core.GRAND_TERMS
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.launch
@@ -20,6 +21,7 @@ class CapturedMouseTest {
     private val shown = mutableListOf<MouseUi>()
     private var syncs = 0
     private var gameInput = true
+    private var terms = FAKE_TERMS
 
     /** A mouse in a window that has focus, unless [focused] is false. */
     private fun mouse(buttons: Int = 1, focused: Boolean = true) = CapturedMouse(
@@ -29,7 +31,7 @@ class CapturedMouseTest {
         sync = { syncs++ },
         shown = { shown += it },
         notice = { notices += it },
-        terms = FAKE_TERMS
+        terms = { terms }
     ).apply { if (focused) windowFocusChanged(true) }
 
     private val left = MotionEvent.BUTTON_PRIMARY
@@ -108,6 +110,16 @@ class CapturedMouseTest {
         assertFalse(m.captured)
         assertEquals(listOf("The mouse couldn't be captured. Touch the Orb's screen to move the pointer."), notices)
         assertTrue(captureAsked(m) { m.click(left) })
+    }
+
+    /** The note names the machine chosen when it's said, not when the mouse was made. */
+    @Test
+    fun aFailedCaptureNamesTheMachineChosenNow() {
+        val m = mouse(1)
+        terms = GRAND_TERMS
+        m.click(left)
+        m.captureFailed()
+        assertEquals(listOf("The mouse couldn't be captured. Touch the Grand's screen to move the pointer."), notices)
     }
 
     @Test

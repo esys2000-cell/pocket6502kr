@@ -4,6 +4,7 @@ import com.pocket6502.input.AppleKeyboardFamily
 import com.rainbowdev.pocket.core.KeyboardLayout
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.MachineSpeeds
+import com.rainbowdev.pocket.core.MachineTerms
 import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.ModelCatalog
 import com.rainbowdev.pocket.core.ModelGroup
@@ -47,6 +48,8 @@ enum class AppleModel(
 
     override val fullName: String get() = "Apple $label"
 
+    override val terms: MachineTerms get() = TERMS
+
     override val slots: List<MediaSlot> get() = AppleSlots.ALL
 
     override val keyboard: KeyboardLayout get() = keyboardFamily
@@ -71,6 +74,9 @@ enum class AppleModel(
             fromNativeId(id) ?: DEFAULT
 
         val DEFAULT = IIE_ENHANCED
+
+        /** Every model's: the shared texts say "the Apple" and "Apple II" on the IIgs too. */
+        val TERMS = MachineTerms(machine = "Apple", machineInFull = "Apple II")
 
         /** SYS → MODEL's models, and their keyboards (the PROFILES tabs). */
         val CATALOG = ModelCatalog(entries, DEFAULT, profileFormat = "pocket6502-custom-profile")

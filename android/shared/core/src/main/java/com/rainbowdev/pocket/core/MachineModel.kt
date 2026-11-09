@@ -8,6 +8,8 @@ interface MachineModel {
     val label: String
     /** "Apple IIe Enhanced": where it's named on its own, as on a saved session. */
     val fullName: String
+    /** How the shared hints, notices and dialogs name it ("the Apple's screen"). */
+    val terms: MachineTerms
     val speeds: MachineSpeeds
     /** Its drives, in the order the screens list them. */
     val slots: List<MediaSlot>
