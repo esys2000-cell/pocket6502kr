@@ -166,8 +166,9 @@ class PlayInput internal constructor(
         restoredModel?.let(emulator::setModelForRestore)
         val restored = selection.restored(bookmark.inputMode, bookmark.fullReturnMode)
         // A profile in use, or to go back to from a pulled-down keyboard: bring it back.
-        if (restored.usesProfile && bookmark.profileId != null) {
-            profiles.activateProfileById(restoredFamily, bookmark.profileId)
+        val profileId = bookmark.profileId
+        if (restored.usesProfile && profileId != null) {
+            profiles.activateProfileById(restoredFamily, profileId)
         }
         bookmark.wordLists?.let { wordLists.restore(it, restoredFamily) }
         selection = restored
