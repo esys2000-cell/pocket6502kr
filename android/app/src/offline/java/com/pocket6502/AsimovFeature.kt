@@ -1,33 +1,11 @@
 package com.pocket6502
 
-import android.content.Context
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.documentfile.provider.DocumentFile
 import com.rainbowdev.pocket.design.hints.PlacedHint
+import com.rainbowdev.pocket.library.OnlineLibrary
 
-@Suppress("UNUSED_PARAMETER")
+/** The offline flavour adds nothing: no online library, so no network code. */
 object AsimovFeature {
     val hints: List<PlacedHint> = emptyList()
 
-    suspend fun cleanupTemporaryFiles(context: Context) = Unit
-
-    @Composable
-    fun LaunchButton(
-        hasDiskFolder: Boolean,
-        onOpen: () -> Unit,
-        onRequireFolder: () -> Unit
-    ) = Unit
-
-    @Composable
-    fun BrowserPanel(
-        visible: Boolean,
-        downloadFolder: DocumentFile?,
-        onRefreshFolder: () -> Unit,
-        onClose: () -> Unit,
-        modifier: Modifier = Modifier
-    ) {
-        Spacer(modifier = modifier)
-    }
+    val library: OnlineLibrary? = null
 }

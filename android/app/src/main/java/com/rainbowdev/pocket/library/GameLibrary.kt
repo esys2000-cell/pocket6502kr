@@ -291,7 +291,7 @@ class GameLibrary(
     }
 
     /**
-     * The Asimov Library just saved [added] (name, document id) into this
+     * The online library just saved [added] (name, document id) into this
      * folder: add them without an UPDATE, all in one save (a zip's disks
      * arrive together).
      */

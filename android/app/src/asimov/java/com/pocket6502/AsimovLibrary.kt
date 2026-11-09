@@ -29,42 +29,29 @@ import androidx.documentfile.provider.DocumentFile
 import com.rainbowdev.pocket.design.FindState
 import com.rainbowdev.pocket.design.components.ConfirmDialog
 import com.rainbowdev.pocket.design.components.FindBar
-import com.rainbowdev.pocket.design.hints.PlacedHint
 import com.rainbowdev.pocket.design.hints.hintTarget
 import com.rainbowdev.pocket.design.theme.PocketTheme
 import com.rainbowdev.pocket.design.theme.phosphorClickable
 import com.rainbowdev.pocket.library.FastScrollThumb
-import com.rainbowdev.pocket.library.LibraryButton
+import com.rainbowdev.pocket.library.OnlineLibrary
 import kotlinx.coroutines.delay
 
-object AsimovFeature {
+/** The Asimov archive's Apple II disks, browsed and downloaded into the disk folder. */
+object AsimovLibrary : OnlineLibrary {
 
-    val hints: List<PlacedHint> = AsimovHints.PLACED
+    override val name = "Asimov Library"
 
-    suspend fun cleanupTemporaryFiles(context: Context) {
+    override suspend fun cleanupTemporaryFiles(context: Context) {
         AsimovViewModel.cleanupTemporaryFiles(context)
     }
 
     @Composable
-    fun LaunchButton(
-        hasDiskFolder: Boolean,
-        onOpen: () -> Unit,
-        onRequireFolder: () -> Unit
-    ) {
-        LibraryButton(
-            if (hasDiskFolder) "Asimov Library" else "Asimov Library · Set Folder"
-        ) {
-            if (hasDiskFolder) onOpen() else onRequireFolder()
-        }
-    }
-
-    @Composable
-    fun BrowserPanel(
+    override fun BrowserPanel(
         visible: Boolean,
         downloadFolder: DocumentFile?,
         onRefreshFolder: () -> Unit,
         onClose: () -> Unit,
-        modifier: Modifier = Modifier
+        modifier: Modifier
     ) {
         val context = LocalContext.current
         val viewModel = remember { AsimovViewModel(context) }

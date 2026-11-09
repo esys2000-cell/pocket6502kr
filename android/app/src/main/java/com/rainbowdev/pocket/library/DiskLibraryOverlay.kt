@@ -35,7 +35,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.documentfile.provider.DocumentFile
-import com.pocket6502.AsimovFeature
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.design.components.LockIcon
 import com.rainbowdev.pocket.design.components.blockTouchesBehind
@@ -88,7 +87,8 @@ fun DiskLibrary(
 ) {
     val colors = PocketTheme.colors
     var downloadMode by remember { mutableStateOf(false) }
-    var showAsimov by remember { mutableStateOf(false) }
+    val onlineLibrary = LocalOnlineLibrary.current
+    var showOnline by remember { mutableStateOf(false) }
     var showGrid by rememberSaveable { mutableStateOf(true) }
     val panelScrollState = rememberScrollState()
     val localListState = rememberLazyListState()
@@ -123,8 +123,8 @@ fun DiskLibrary(
         val halfWidthPx = containerWidth / 2
         val halfWidth = with(LocalDensity.current) { halfWidthPx.toDp() }
         // With the game grid, the drive panel is narrower so four cards fit a
-        // row (DISK_BROWSER_DESIGN.md section 3). The Asimov browser still
-        // slides in over half the screen.
+        // row (DISK_BROWSER_DESIGN.md section 3). The online library's browser
+        // still slides in over half the screen.
         val gridMode = gameGrid != null && showGrid && !downloadMode
         val drivePanelWidth = if (gridMode) minOf(halfWidth, maxOf(260.dp, maxWidth * 0.29f)) else halfWidth
         val listWidth = if (gridMode) maxWidth - drivePanelWidth else halfWidth
@@ -141,7 +141,7 @@ fun DiskLibrary(
                     value = 0,
                     animationSpec = spring(dampingRatio = 0.9f, stiffness = 300f)
                 )
-                showAsimov = false
+                showOnline = false
             }
         }
 
@@ -225,14 +225,16 @@ fun DiskLibrary(
                         if (hasDiskFolder) "Change Folder" else "Set Folder",
                         onSetFolder
                     )
-                    AsimovFeature.LaunchButton(
-                        hasDiskFolder = hasDiskFolder,
-                        onOpen = {
-                            showAsimov = true
-                            downloadMode = true
-                        },
-                        onRequireFolder = onSetFolder
-                    )
+                    if (onlineLibrary != null) {
+                        LibraryButton(if (hasDiskFolder) onlineLibrary.name else "${onlineLibrary.name} · Set Folder") {
+                            if (hasDiskFolder) {
+                                showOnline = true
+                                downloadMode = true
+                            } else {
+                                onSetFolder()
+                            }
+                        }
+                    }
                 }
             }
 
@@ -388,8 +390,8 @@ fun DiskLibrary(
                 }
             }
 
-            AsimovFeature.BrowserPanel(
-                visible = showAsimov,
+            onlineLibrary?.BrowserPanel(
+                visible = showOnline,
                 downloadFolder = downloadFolder,
                 onRefreshFolder = onRefreshFolder,
                 onClose = { downloadMode = false },

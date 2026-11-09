@@ -41,6 +41,8 @@ class Pocket6502Application : PocketApplication() {
 
     override val hints = Pocket6502Hints.CATALOG
 
+    override val onlineLibrary = AsimovFeature.library
+
     override val settingsSteps = SettingsMigrationSteps.ALL
 
     override fun createFamily(context: Context) = AppleFamily.create(context)

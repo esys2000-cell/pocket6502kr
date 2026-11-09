@@ -26,6 +26,7 @@ import com.rainbowdev.pocket.design.LocalAppConfig
 import com.rainbowdev.pocket.design.LocalFamilyTerms
 import com.rainbowdev.pocket.design.hints.HintHost
 import com.rainbowdev.pocket.design.theme.Pocket6502Theme
+import com.rainbowdev.pocket.library.LocalOnlineLibrary
 
 /**
  * Each app's one Activity: its life (pause, background saves), physical
@@ -241,8 +242,13 @@ abstract class PocketActivity : ComponentActivity() {
         }
         val config = app.config
         val terms = app.family.terms
+        val onlineLibrary = app.onlineLibrary
         setContent {
-            CompositionLocalProvider(LocalAppConfig provides config, LocalFamilyTerms provides terms) {
+            CompositionLocalProvider(
+                LocalAppConfig provides config,
+                LocalFamilyTerms provides terms,
+                LocalOnlineLibrary provides onlineLibrary
+            ) {
                 Pocket6502Theme {
                     // Hints are drawn over the whole screen, from one place.
                     HintHost(emulatorVm.hints) {

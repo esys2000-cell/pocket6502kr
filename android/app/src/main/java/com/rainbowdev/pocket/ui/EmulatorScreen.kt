@@ -18,7 +18,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.pocket6502.AsimovFeature
 import com.pocket6502.R
 import com.rainbowdev.pocket.controls.CustomProfileDestination
 import com.rainbowdev.pocket.controls.CustomProfileDialog
@@ -29,6 +28,7 @@ import com.rainbowdev.pocket.input.InputMode
 import com.rainbowdev.pocket.input.PasteStyle
 import com.rainbowdev.pocket.input.PasteText
 import com.rainbowdev.pocket.library.DiskBrowserViewModel
+import com.rainbowdev.pocket.library.LocalOnlineLibrary
 import com.rainbowdev.pocket.words.UserWordsStore
 import com.rainbowdev.pocket.words.WordListCatalog
 import com.rainbowdev.pocket.words.WordListSettings
@@ -55,7 +55,8 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     val keyboardFamily = emuState.machine.keyboard
     val profileUi by profiles.state.collectAsState()
 
-    LaunchedEffect(Unit) { AsimovFeature.cleanupTemporaryFiles(context) }
+    val onlineLibrary = LocalOnlineLibrary.current
+    LaunchedEffect(Unit) { onlineLibrary?.cleanupTemporaryFiles(context) }
 
     // The game's picture: the splash until the machine starts, then its frames and shader.
     val surfaceState = rememberEmulatorSurfaceState(emulator.frames, emulator.family.startFrame)

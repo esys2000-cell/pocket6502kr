@@ -161,7 +161,7 @@ class DiskBrowserViewModel(
     }
 
     /**
-     * The Asimov Library saved a file here: the list re-reads; the cards add
+     * The online library ([OnlineLibrary]) saved a file here: the list re-reads; the cards add
      * the new disks without an UPDATE (section 9).
      */
     fun downloadsAdded() {
