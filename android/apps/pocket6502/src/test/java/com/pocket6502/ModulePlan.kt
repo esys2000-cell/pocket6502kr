@@ -57,7 +57,7 @@ object ModulePlan {
     const val SHARED = "com/rainbowdev/pocket/"
 
     /** The shared modules' folders, from the app's (a unit test's working folder). */
-    val SHARED_MODULES = File("../shared")
+    val SHARED_MODULES = File("../../shared")
 
     /** Every Kotlin source folder of the shared modules moved out so far: main, test and test fixtures. */
     fun sharedSourceFolders(): List<File> =

@@ -15,7 +15,7 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "Pocket6502"
-include(":app")
+include(":apps:pocket6502")
 include(":shared:core")
 include(":shared:design")
 include(":shared:media")
