@@ -4,7 +4,7 @@ import com.pocket6502.core.VideoModeChoice
 
 /**
  * Where a family's answers to the settings every family has are stored, and
- * their defaults ([PreferencesManager]). A setting only the family has, it
+ * their defaults ([AppMachineSettingsStore]). A setting only the family has, it
  * keeps itself. A stored name never changes: that would lose the setting.
  */
 class FamilySettings(

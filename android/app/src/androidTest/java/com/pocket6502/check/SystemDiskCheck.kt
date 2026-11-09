@@ -98,7 +98,7 @@ class SystemDiskCheck {
     private fun TourDriver.launchTheIigs(chooseNone: Boolean) {
         CheckRoms.assume(AppleModel.IIGS)
         launch {
-            setModel(AppleModel.IIGS)
+            machine.setModel(AppleModel.IIGS)
             if (chooseNone) systemDisk.chosen = null
         }
         ejectAll()

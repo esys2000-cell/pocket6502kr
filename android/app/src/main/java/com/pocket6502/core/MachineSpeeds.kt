@@ -14,7 +14,7 @@ package com.pocket6502.core
 class MachineSpeeds(
     /** The choices, slowest first; any the engine can't run are left out at run time. */
     val presets: List<Int>,
-    /** Where the pick is kept (PreferencesManager). */
+    /** Where the pick is kept ([com.pocket6502.core.settings.AppMachineSettingsStore]). */
     val settingKey: String,
     /** How a percent is shown in the menu and on the toolbar badge ("2X", "8 MHz"). */
     private val labelOf: (percent: Int) -> String

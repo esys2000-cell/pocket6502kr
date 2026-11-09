@@ -98,21 +98,21 @@ class UpgradeCheck {
 
     private fun TourDriver.settings() {
         val wrong = listOfNotNull(
-            mismatch("model", AppleModel.IIGS.storedId, prefs.modelId),
-            mismatch("II / IIe model", AppleModel.II_PLUS.storedId, prefs.lastModelId(AppleModel.II_PLUS.group)),
-            mismatch("video mode", VideoMode.AMBER.index, prefs.videoModeIndex),
-            mismatch("II / IIe speed", Seeded.Settings.SPEED_II, prefs.speedPercent(AppleSpeeds.II)),
-            mismatch("IIgs speed", Seeded.Settings.SPEED_IIGS, prefs.speedPercent(AppleSpeeds.IIGS)),
-            mismatch("speaker volume", Seeded.Settings.SPEAKER_VOLUME, prefs.speakerVolumePercent),
-            mismatch("Mockingboard volume", Seeded.Settings.SOUND_CARD_VOLUME, prefs.soundCardVolumePercent),
-            mismatch("haptics", true, prefs.hapticsEnabled),
-            mismatch("haptic strength", Seeded.Settings.HAPTIC_STRENGTH, prefs.hapticStrengthPercent),
-            mismatch("haptic length", Seeded.Settings.HAPTIC_LENGTH_MS, prefs.hapticLengthMs),
-            mismatch("hints", true, prefs.hintsEnabled),
-            mismatch("last session on start", SessionOnStart.CONTINUE, prefs.sessionOnStart),
-            mismatch("input", InputMode.TOUCHSCREEN, prefs.inputSelection.mode),
-            mismatch("IIe's word lists", "english,dos33", prefs.wordLists(AppleKeyboardFamily.APPLE_IIE)),
-            mismatch("disk folder", seeded.prefs["disk_library"]?.get("disk_folder_uri"), prefs.diskFolderUri?.toString())
+            mismatch("model", AppleModel.IIGS.storedId, settings.machine.modelId),
+            mismatch("II / IIe model", AppleModel.II_PLUS.storedId, settings.machine.lastModelId(AppleModel.II_PLUS.group)),
+            mismatch("video mode", VideoMode.AMBER.index, settings.machine.videoModeIndex),
+            mismatch("II / IIe speed", Seeded.Settings.SPEED_II, settings.machine.speedPercent(AppleSpeeds.II)),
+            mismatch("IIgs speed", Seeded.Settings.SPEED_IIGS, settings.machine.speedPercent(AppleSpeeds.IIGS)),
+            mismatch("speaker volume", Seeded.Settings.SPEAKER_VOLUME, settings.machine.speakerVolumePercent),
+            mismatch("Mockingboard volume", Seeded.Settings.SOUND_CARD_VOLUME, settings.machine.soundCardVolumePercent),
+            mismatch("haptics", true, settings.haptics.enabled),
+            mismatch("haptic strength", Seeded.Settings.HAPTIC_STRENGTH, settings.haptics.strengthPercent),
+            mismatch("haptic length", Seeded.Settings.HAPTIC_LENGTH_MS, settings.haptics.lengthMs),
+            mismatch("hints", true, settings.hints.enabled),
+            mismatch("last session on start", SessionOnStart.CONTINUE, settings.session.mode),
+            mismatch("input", InputMode.TOUCHSCREEN, settings.input.inputSelection.mode),
+            mismatch("IIe's word lists", "english,dos33", settings.wordLists.wordLists(AppleKeyboardFamily.APPLE_IIE)),
+            mismatch("disk folder", seeded.prefs["disk_library"]?.get("disk_folder_uri"), settings.diskFolder.diskFolderUri?.toString())
         )
         if (wrong.isNotEmpty()) throw TourError(wrong.joinToString("; "))
     }
@@ -126,7 +126,7 @@ class UpgradeCheck {
             val found = CustomInputProfileStore.list(checkContext, family).getOrThrow().profiles.firstOrNull { it.id == profile.id }
                 ?: throw TourError("no ${profile.id} in ${profile.family}'s profiles")
             if (found.name != profile.name) throw TourError("${profile.id} is named ${found.name}, not ${profile.name}")
-            if (prefs.activeCustomProfileId(family) != profile.id) throw TourError("${profile.family}'s active profile is ${prefs.activeCustomProfileId(family)}")
+            if (settings.controls.activeCustomProfileId(family) != profile.id) throw TourError("${profile.family}'s active profile is ${settings.controls.activeCustomProfileId(family)}")
         }
     }
 
@@ -142,7 +142,7 @@ class UpgradeCheck {
     private fun TourDriver.hintsSeen() {
         val stored = seeded.prefs["input_system"]?.get("hints_seen") as? Set<*> ?: throw TourError("0.9.0 stored none")
         if (stored.size < Seeded.Settings.HINTS_SEEN) throw TourError("0.9.0 stored only $stored")
-        if (prefs.hintsSeen != stored) throw TourError("${prefs.hintsSeen}, not $stored")
+        if (settings.hints.seen != stored) throw TourError("${settings.hints.seen}, not $stored")
     }
 
     private fun words() {
@@ -161,7 +161,7 @@ class UpgradeCheck {
 
     /** The picture SET AS PICTURE gave the seed's disk's card, and the ROM the IIgs game's page chose. */
     private fun TourDriver.library() {
-        val tree = prefs.diskFolderUri ?: throw TourError("no disk folder")
+        val tree = settings.diskFolder.diskFolderUri ?: throw TourError("no disk folder")
         val family = (checkContext.applicationContext as PocketApplication).family
         val store = LibraryStore(checkContext, family.librarySnapshots, family.programs)
         val rootKey = folderKey(tree, DocumentsContract.getTreeDocumentId(tree))
@@ -228,7 +228,7 @@ class UpgradeCheck {
     }
 
     private fun TourDriver.takeDisksOut() {
-        val root = prefs.diskFolderUri?.let { DocumentFile.fromTreeUri(checkContext, it) } ?: return
+        val root = settings.diskFolder.diskFolderUri?.let { DocumentFile.fromTreeUri(checkContext, it) } ?: return
         seeded.disks.forEach { root.findFile(it)?.delete() }
     }
 

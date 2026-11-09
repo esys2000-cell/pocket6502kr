@@ -4,18 +4,19 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
 import android.os.ParcelFileDescriptor
+import com.pocket6502.core.settings.SettingsFiles
 
 /**
  * [SystemDiskStore] on the app's settings and the user's files (the content
  * resolver). The setting is Apple's own, so it's kept here, beside the
- * shared ones ([com.pocket6502.core.settings.PreferencesManager]):
+ * shared ones ([com.pocket6502.core.settings.SettingsFiles]):
  *
  * | Setting | File | Key | Default |
  * |---|---|---|---|
  * | IIgs System disk (disk browser, GS/OS row) | disk_library | iigs_system_disk_uri / _name / _path | none |
  */
 class AppSystemDiskStore(private val context: Context) : SystemDiskStore {
-    private val prefs = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+    private val prefs = SettingsFiles.open(context, SettingsFiles.DISK)
 
     /**
      * The GS/OS disk the IIgs starts a game that can't start itself with
@@ -54,8 +55,7 @@ class AppSystemDiskStore(private val context: Context) : SystemDiskStore {
         runCatching { context.contentResolver.openFileDescriptor(Uri.parse(uri), "r") }.getOrNull()
 
     private companion object {
-        /** The disk library's settings file and keys. Changing one loses the setting. */
-        const val FILE = "disk_library"
+        /** The keys, in the disk library's settings file. Changing one loses the setting. */
         const val URI = "iigs_system_disk_uri"
         const val NAME = "iigs_system_disk_name"
         const val PATH = "iigs_system_disk_path"

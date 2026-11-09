@@ -48,18 +48,18 @@ class ToolbarCheck {
         assumeFalse("this phone can't vibrate", has(CANT_VIBRATE, timeoutMs = 0))
         tap("HAPTICS")
         waitForState("haptics on") { it.haptics.enabled }
-        waitUntil("haptics on kept") { prefs.hapticsEnabled }
+        waitUntil("haptics on kept") { settings.haptics.enabled }
         val sliders = findAllNow(By.clazz(SLIDER)).sortedBy { it.visibleBounds.top }
         if (sliders.size != 2) throw TourError("HAPTICS has ${sliders.size} sliders, not STRENGTH and LENGTH")
         if (state().haptics.strengthAdjustable) {
             sliderFollows("STRENGTH", sliders[0]) { it.haptics.strengthPercent }
-            waitUntil("STRENGTH kept") { prefs.hapticStrengthPercent == state().haptics.strengthPercent }
+            waitUntil("STRENGTH kept") { settings.haptics.strengthPercent == state().haptics.strengthPercent }
         }
         sliderFollows("LENGTH", sliders[1], minTravel = LENGTH_TRAVEL_MS) { it.haptics.lengthMs }
-        waitUntil("LENGTH kept") { prefs.hapticLengthMs == state().haptics.lengthMs }
+        waitUntil("LENGTH kept") { settings.haptics.lengthMs == state().haptics.lengthMs }
         tap("HAPTICS")
         waitForState("haptics off") { !it.haptics.enabled }
-        waitUntil("haptics off kept") { !prefs.hapticsEnabled }
+        waitUntil("haptics off kept") { !settings.haptics.enabled }
     }
 
     /**
@@ -79,7 +79,7 @@ class ToolbarCheck {
         tap("SHADER")
         tap(shader.label)
         waitForState("${shader.label} on") { it.shader.spec == shader }
-        waitUntil("${shader.label} kept") { prefs.videoShaderId == shader.id }
+        waitUntil("${shader.label} kept") { settings.view.videoShaderId == shader.id }
         val sliders = findAllNow(By.clazz(SLIDER)).sortedBy { it.visibleBounds.top }
         if (sliders.size != shader.settings.size) {
             throw TourError("${shader.label} has ${sliders.size} sliders, not ${shader.settings.size}")
@@ -110,12 +110,12 @@ class ToolbarCheck {
      */
     @Test
     fun theViewportPinchesSmallerFitsAndLocks() = app.check {
-        startIIe { gameViewportScale = FULL_SCALE }
+        startIIe { view.gameViewportScale = FULL_SCALE }
         // Back to full size even if the check fails, so the next check's toolbar shows every button.
         try {
             pinchAndLock()
         } finally {
-            prefs.gameViewportScale = FULL_SCALE
+            settings.view.gameViewportScale = FULL_SCALE
         }
     }
 
@@ -124,18 +124,18 @@ class ToolbarCheck {
         tap("VIEWPORT")
         val fit = find(By.text(FIT)) ?: throw TourError("VIEWPORT shows no $FIT (on screen: ${textsOnScreen()})")
         pinchPicture(fit)
-        waitUntil("the picture smaller after a pinch") { prefs.gameViewportScale < PINCHED_SCALE }
+        waitUntil("the picture smaller after a pinch") { settings.view.gameViewportScale < PINCHED_SCALE }
         tap(FIT)
-        waitUntil("the picture as big as it goes after $FIT") { prefs.gameViewportScale == FULL_SCALE }
+        waitUntil("the picture as big as it goes after $FIT") { settings.view.gameViewportScale == FULL_SCALE }
         pinchPicture(fit)
-        waitUntil("the picture smaller after a second pinch") { prefs.gameViewportScale < PINCHED_SCALE }
+        waitUntil("the picture smaller after a second pinch") { settings.view.gameViewportScale < PINCHED_SCALE }
         padlock().click()
         waitUntil("$FIT gone with the padlock locked") { !has(FIT, timeoutMs = 0) }
         tapToolbar("VIEW")
         find(By.clickable(true).hasDescendant(By.text("VIEWPORT")).hasDescendant(By.text("LOCKED")))
             ?: throw TourError("VIEWPORT doesn't say LOCKED (on screen: ${textsOnScreen()})")
         tap("MAX VIEWPORT")
-        waitUntil("the picture as big as it goes after MAX VIEWPORT") { prefs.gameViewportScale == FULL_SCALE }
+        waitUntil("the picture as big as it goes after MAX VIEWPORT") { settings.view.gameViewportScale == FULL_SCALE }
     }
 
     /**
@@ -147,18 +147,18 @@ class ToolbarCheck {
         launch()
         tap("HELP")
         tap("HINTS")
-        waitUntil("hints on kept") { prefs.hintsEnabled }
+        waitUntil("hints on kept") { settings.hints.enabled }
         find(By.clickable(true).hasDescendant(By.text("HINTS")).hasDescendant(By.text("ON")))
             ?: throw TourError("HINTS doesn't say ON (on screen: ${textsOnScreen()})")
         tap("RESET HINTS")
-        waitUntil("every hint unseen") { prefs.hintsSeen.isEmpty() }
+        waitUntil("every hint unseen") { settings.hints.seen.isEmpty() }
         val bubble = find(By.text(HINT_FOOTER), HINT_MS) ?: throw TourError("no hint showed (on screen: ${textsOnScreen()})")
-        if (prefs.hintsSeen.isEmpty()) throw TourError("the hint showing wasn't kept as seen")
+        if (settings.hints.seen.isEmpty()) throw TourError("the hint showing wasn't kept as seen")
         bubble.click()
         waitUntil("the hint closed after a tap") { !has(HINT_FOOTER, timeoutMs = 0) }
         tap("HELP")
         tap("HINTS")
-        waitUntil("hints off kept") { !prefs.hintsEnabled }
+        waitUntil("hints off kept") { !settings.hints.enabled }
     }
 
     /** HELP → ABOUT names the version installed and closes; its help button opens the help in another app. */

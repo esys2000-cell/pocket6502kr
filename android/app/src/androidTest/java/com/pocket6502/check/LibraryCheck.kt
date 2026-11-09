@@ -236,17 +236,17 @@ class LibraryCheck {
      */
     @Test
     fun aDiskFolderPickedIsListed() = app.check {
-        val folder = prefs.diskFolderUri ?: throw TourError("this phone has no disk folder chosen")
+        val folder = settings.diskFolder.diskFolderUri ?: throw TourError("this phone has no disk folder chosen")
         try {
-            launch { diskFolderUri = null }
+            launch { diskFolder.diskFolderUri = null }
             tap("DISK")
             waitFor("No folder set")
             onViewModel(DiskBrowserViewModel::class.java) { it.folderPicked(folder) }
             waitFor("✓ Folder set")
-            if (prefs.diskFolderUri != folder) throw TourError("the folder picked wasn't kept (${prefs.diskFolderUri})")
+            if (settings.diskFolder.diskFolderUri != folder) throw TourError("the folder picked wasn't kept (${settings.diskFolder.diskFolderUri})")
             card(COMPILATION)
         } finally {
-            prefs.diskFolderUri = folder
+            settings.diskFolder.diskFolderUri = folder
         }
     }
 

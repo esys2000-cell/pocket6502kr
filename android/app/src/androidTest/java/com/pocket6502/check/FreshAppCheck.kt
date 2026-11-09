@@ -25,7 +25,7 @@ class FreshAppCheck {
     @Test
     fun theIigsMockingboardWaitsForTheIigsToStart() = app.check {
         CheckRoms.assume(AppleModel.IIGS)
-        launch { setModel(AppleModel.IIGS) }
+        launch { machine.setModel(AppleModel.IIGS) }
         if (state().machine.emuRunning) throw TourError("a machine is running as the app opens")
         systemMenu("AUDIO")
         val card = AppleSoundCards.IIGS_MOCKINGBOARD

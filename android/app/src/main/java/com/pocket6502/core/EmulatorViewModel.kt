@@ -4,7 +4,6 @@ import android.app.Application
 import com.pocket6502.custominput.ControllerInput
 import com.pocket6502.custominput.ControllerPrompt
 import com.pocket6502.hints.HintController
-import com.pocket6502.hints.HintStore
 import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -69,11 +68,11 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     private val app = application as PocketApplication
     /** The machines this app runs, and their parts ([MachineFamily]). */
     val family: MachineFamily = app.family
-    private val prefs = app.preferencesManager
+    private val appSettings = app.settings
+    private val machineStore = appSettings.machine
     private val diskSlots = app.diskSlotManager
-    private val hapticsStore = AppHapticsStore(prefs)
     private val buzzer: Buzzer = TouchHaptics(application)
-    private val appRoms = AppRoms(application, family.roms, prefs, bundled = app.config.bundledRoms)
+    private val appRoms = AppRoms(application, family.roms, appSettings.romFolder, bundled = app.config.bundledRoms)
 
     /** The models the app runs: SYS → MODEL, and what stored model ids name. */
     val models: ModelCatalog = family.models
@@ -85,18 +84,18 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     private val screenState = MutableStateFlow(
         EmulatorUiState(
             machine = MachineUi(
-                audioMuted = prefs.audioMuted,
-                speakerVolumePercent = prefs.speakerVolumePercent,
-                soundCard = SoundCardUi(volumePercent = prefs.soundCardVolumePercent),
-                model = models.byStoredIdOrDefault(prefs.modelId),
-                lastModels = LastModels.of(models, prefs::lastModelId, prefs.modelId),
-                videoMode = models.videoModeOf(prefs.videoModeIndex) ?: family.settings.defaultVideoMode,
-                showBorder = prefs.showBorder
+                audioMuted = machineStore.audioMuted,
+                speakerVolumePercent = machineStore.speakerVolumePercent,
+                soundCard = SoundCardUi(volumePercent = machineStore.soundCardVolumePercent),
+                model = models.byStoredIdOrDefault(machineStore.modelId),
+                lastModels = LastModels.of(models, machineStore::lastModelId, machineStore.modelId),
+                videoMode = models.videoModeOf(machineStore.videoModeIndex) ?: family.settings.defaultVideoMode,
+                showBorder = machineStore.showBorder
             ),
             roms = RomUi(statuses = appRoms.statuses(), folder = appRoms.folder),
-            session = SessionUi(onStart = prefs.sessionOnStart),
-            haptics = HapticsSettings.shown(hapticsStore, buzzer),
-            shader = ShaderSettingsUi.shown(prefs)
+            session = SessionUi(onStart = appSettings.session.mode),
+            haptics = HapticsSettings.shown(appSettings.haptics, buzzer),
+            shader = ShaderSettingsUi.shown(appSettings.view)
         )
     )
     val state: StateFlow<EmulatorUiState> = screenState.asStateFlow()
@@ -111,10 +110,10 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     private val ui = UiFeedback(screenState.part({ it.errorMsg }) { s, part -> s.copy(errorMsg = part) })
 
     /** SYS → HAPTICS (see [HapticsSettings]). */
-    val haptics = HapticsSettings(screenState.part({ it.haptics }) { s, part -> s.copy(haptics = part) }, hapticsStore, buzzer)
+    val haptics = HapticsSettings(screenState.part({ it.haptics }) { s, part -> s.copy(haptics = part) }, appSettings.haptics, buzzer)
 
     /** VIEW → SHADER and its settings (see [ShaderSettingsUi]). */
-    val shaderSettings = ShaderSettingsUi(screenState.part({ it.shader }) { s, part -> s.copy(shader = part) }, prefs)
+    val shaderSettings = ShaderSettingsUi(screenState.part({ it.shader }) { s, part -> s.copy(shader = part) }, appSettings.view)
 
     /** The drives as boot, disk and save code see them (see [Drives]). */
     private val drives: Drives = AppDrives(diskSlots) { machineUi.current.model }
@@ -153,18 +152,12 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     /** The "Controller found" dialog; NO lasts for this run (the ViewModel outlives rotations). */
     val controllerPrompt = ControllerPrompt(
-        loadAsked = { prefs.controllersAsked },
-        saveAsked = { prefs.controllersAsked = it }
+        loadAsked = { appSettings.controls.controllersAsked },
+        saveAsked = { appSettings.controls.controllersAsked = it }
     )
 
     /** HELP → HINTS (HINTS_DESIGN.md); the ViewModel outlives rotations, so no hint shows twice. */
-    val hints = HintController(
-        object : HintStore {
-            override var enabled by prefs::hintsEnabled
-            override var seen by prefs::hintsSeen
-        },
-        app.hints
-    )
+    val hints = HintController(appSettings.hints, app.hints)
 
     // --- The machine's mouse (touchpads, mouse buttons; a real mouse, CapturedMouse) ---
 
@@ -220,10 +213,10 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     )
 
     /** Speed, sound and video mode: applied to the machine and kept (see [MachineSettings]). */
-    private val settings = MachineSettings(machine, prefs)
+    private val settings = MachineSettings(machine, machineStore)
 
     /** SYS → MODEL, SPEED, AUDIO and VIDEO (see [MachineSettingsUi]). */
-    val machineSettings = MachineSettingsUi(machineUi, ui, machine, settings, prefs, AppLog.android(LOG_TAG))
+    val machineSettings = MachineSettingsUi(machineUi, ui, machine, settings, machineStore, AppLog.android(LOG_TAG))
 
     /** SYS → ROMS and the ROM side of every boot (see [RomScreen]). */
     private val roms = RomScreen(romUi, appRoms, appRoms, family.roms, exclusive = { block -> launchMachineOp(block) })
@@ -367,7 +360,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     private val saveFiles = AppSaveFiles(bookmarkManager)
 
     private val diskExporter = SaveStateDiskExporter(
-        openFolder = { DocumentDiskFolder.open(getApplication(), prefs.diskFolderUri) },
+        openFolder = { DocumentDiskFolder.open(getApplication(), appSettings.diskFolder.diskFolderUri) },
         snapshots = DiskSnapshots { bookmarkManager.diskSnapshotFile(it) }
     )
 
@@ -387,9 +380,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         models = models,
         roms = family.roms,
         useModel = machineSettings::useModel,
-        sessionSetting = object : SessionSetting {
-            override var mode by prefs::sessionOnStart
-        }
+        sessionSetting = appSettings.session
     )
 
     /** See [GameSaves.prepareLaunch]. The caller keeps the emulator paused until the launch or its cancel. */

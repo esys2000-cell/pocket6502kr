@@ -1,6 +1,8 @@
 package com.pocket6502.core
 
-import com.pocket6502.core.settings.PreferencesManager
+import android.content.Context
+import com.pocket6502.core.settings.SettingsFiles
+import com.pocket6502.core.settings.save
 import com.pocket6502.input.TouchHaptics
 
 /** The phone's vibration motor ([TouchHaptics] in the app). */
@@ -80,9 +82,35 @@ class HapticsSettings(
     }
 }
 
-/** [HapticsStore] in the app's settings. */
-class AppHapticsStore(private val prefs: PreferencesManager) : HapticsStore {
-    override var enabled by prefs::hapticsEnabled
-    override var strengthPercent by prefs::hapticStrengthPercent
-    override var lengthMs by prefs::hapticLengthMs
+/**
+ * [HapticsStore] in the app's settings.
+ *
+ * | Setting | File | Key | Default |
+ * |---|---|---|---|
+ * | Haptics on | input_system | haptics_enabled | off |
+ * | Haptic strength | input_system | haptic_strength_percent | [TouchHaptics.DEFAULT_STRENGTH_PERCENT] |
+ * | Haptic length | input_system | haptic_length_ms | [TouchHaptics.DEFAULT_LENGTH_MS] |
+ */
+class AppHapticsStore(context: Context) : HapticsStore {
+    private val input = SettingsFiles.open(context, SettingsFiles.INPUT)
+
+    /** Off until the user turns it on, so updating doesn't suddenly start buzzing. */
+    override var enabled: Boolean
+        get() = input.getBoolean(ENABLED, false)
+        set(value) = input.save { putBoolean(ENABLED, value) }
+
+    override var strengthPercent: Int
+        get() = input.getInt(STRENGTH, TouchHaptics.DEFAULT_STRENGTH_PERCENT).coerceIn(Pocket6502Constants.PERCENT_RANGE)
+        set(value) = input.save { putInt(STRENGTH, value) }
+
+    override var lengthMs: Int
+        get() = input.getInt(LENGTH, TouchHaptics.DEFAULT_LENGTH_MS).coerceIn(TouchHaptics.MIN_LENGTH_MS, TouchHaptics.MAX_LENGTH_MS)
+        set(value) = input.save { putInt(LENGTH, value) }
+
+    private companion object {
+        // Changing a key loses that setting unless a migration step moves it.
+        const val ENABLED = "haptics_enabled"
+        const val STRENGTH = "haptic_strength_percent"
+        const val LENGTH = "haptic_length_ms"
+    }
 }

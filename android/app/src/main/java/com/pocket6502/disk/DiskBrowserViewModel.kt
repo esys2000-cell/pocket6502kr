@@ -33,10 +33,10 @@ class DiskBrowserViewModel(application: Application) : AndroidViewModel(applicat
 
     private val context get() = getApplication<Application>()
     private val app = application as PocketApplication
-    private val prefs = app.preferencesManager
+    private val folderStore = app.settings.diskFolder
 
     /** The disk folder the user picked (SET FOLDER), or null. */
-    var folderUri by mutableStateOf(prefs.diskFolderUri); private set
+    var folderUri by mutableStateOf(folderStore.diskFolderUri); private set
 
     /** The folder being shown, and the plain list's contents of it. */
     var currentFolder by mutableStateOf<DocumentFile?>(null); private set
@@ -88,7 +88,7 @@ class DiskBrowserViewModel(application: Application) : AndroidViewModel(applicat
             Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
         )
         folderUri = uri
-        prefs.diskFolderUri = uri
+        folderStore.diskFolderUri = uri
         openRoot(uri)
     }
 

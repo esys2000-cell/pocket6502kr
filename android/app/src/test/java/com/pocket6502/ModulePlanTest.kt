@@ -60,13 +60,6 @@ class ModulePlanTest {
     private companion object {
         /** Today's, each to be fixed before stage B moves its files. */
         val KNOWN = listOf(
-            "core/settings/PreferencesManager.kt -> core/InputSelection.kt: InputSelection",
-            "core/settings/PreferencesManager.kt -> core/SessionOnStart.kt: SessionOnStart",
-            "core/settings/PreferencesManager.kt -> core/ShaderSettingsUi.kt: ShaderStore",
-            "core/settings/PreferencesManager.kt -> core/VideoShader.kt: ShaderCatalog",
-            "core/settings/PreferencesManager.kt -> input/FullKeyboardOpacity.kt: FullKeyboardOpacity",
-            "core/settings/PreferencesManager.kt -> input/TouchHaptics.kt: TouchHaptics",
-            "core/settings/PreferencesManager.kt -> words/WordListSettings.kt: WordListsStore",
             "custominput/CustomProfilesViewModel.kt -> PocketApplication.kt: PocketApplication",
             "disk/DiskBrowserViewModel.kt -> PocketApplication.kt: PocketApplication"
         )

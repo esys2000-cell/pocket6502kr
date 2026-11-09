@@ -32,7 +32,7 @@ import com.pocket6502.core.EmulatorUiState
 import com.pocket6502.core.EmulatorViewModel
 import com.pocket6502.core.InputMode
 import com.pocket6502.core.Pocket6502Constants
-import com.pocket6502.core.settings.PreferencesManager
+import com.pocket6502.input.AppInputStore
 import com.pocket6502.core.usesProfile
 import com.pocket6502.custominput.CustomInputEditor
 import com.pocket6502.custominput.CustomInputProfile
@@ -78,7 +78,7 @@ internal fun GameArea(
     toolbarActions: ToolbarActions,
     drives: DriveSwap,
     menuOpen: Boolean,
-    prefs: PreferencesManager,
+    inputStore: AppInputStore,
     onWordsReturn: () -> Unit,
     /** The WORDS bar's book: a word list on or off. */
     wordLists: List<BuiltInWordList>,
@@ -205,7 +205,7 @@ internal fun GameArea(
                         }
                     }
                 }
-                FullKeyboard(emulator, emuState, prefs, visible = input.keysShowing, menuOpen = menuOpen, toolbarHeight = toolbarHeight)
+                FullKeyboard(emulator, emuState, inputStore, visible = input.keysShowing, menuOpen = menuOpen, toolbarHeight = toolbarHeight)
             }
             SlideOverlay(visible = inputMode.usesProfile && editing) {
                 CustomInputEditor(
@@ -325,13 +325,13 @@ private fun BoxScope.ResizeControls(gameViewport: GameViewportState) {
 private fun FullKeyboard(
     emulator: EmulatorViewModel,
     emuState: EmulatorUiState,
-    prefs: PreferencesManager,
+    inputStore: AppInputStore,
     visible: Boolean,
     menuOpen: Boolean,
     toolbarHeight: Dp
 ) {
     val keys = emulator.keyInput
-    var opacityPercent by rememberSaveable { mutableStateOf(prefs.fullKeyboardOpacityPercent) }
+    var opacityPercent by rememberSaveable { mutableStateOf(inputStore.fullKeyboardOpacityPercent) }
     SlideOverlay(visible = visible, modifier = Modifier.padding(bottom = toolbarHeight)) {
         FullKeyboardOverlay(
             keyboardFamily = emuState.machine.keyboard,
@@ -344,7 +344,7 @@ private fun FullKeyboard(
             capsActive = keys.capsLockActive,
             opacityPercent = opacityPercent,
             onOpacityChange = { opacityPercent = it },
-            onOpacityChangeFinished = { prefs.fullKeyboardOpacityPercent = opacityPercent },
+            onOpacityChangeFinished = { inputStore.fullKeyboardOpacityPercent = opacityPercent },
             menuOpen = menuOpen
         )
     }

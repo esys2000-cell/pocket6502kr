@@ -9,7 +9,7 @@ import androidx.test.uiautomator.UiObject2
 import com.pocket6502.core.AppleModel
 import com.pocket6502.core.AppleSlots
 import com.pocket6502.core.EmulatorUiState
-import com.pocket6502.core.settings.PreferencesManager
+import com.pocket6502.ui.AppSettings
 import com.pocket6502.disk.DiskFolderAccess
 import com.pocket6502.disk.DiskFolderEntry
 import com.pocket6502.disk.DiskFolderFile
@@ -48,7 +48,7 @@ internal fun checkDisk(name: String): File = File(File(checkContext.cacheDir, "c
  * by a run that stopped halfway: the file, to delete after.
  */
 internal fun TourDriver.plantDisk(name: String, bytes: ByteArray): DiskFolderFile {
-    val folder = when (val access = DocumentDiskFolder.open(checkContext, prefs.diskFolderUri)) {
+    val folder = when (val access = DocumentDiskFolder.open(checkContext, settings.diskFolder.diskFolderUri)) {
         is DiskFolderAccess.Ready -> access.folder
         else -> throw TourError("the check can't write to the disk folder ($access)")
     }
@@ -72,12 +72,12 @@ internal fun TourDriver.browserFileList(panelText: String): UiObject2 =
         .maxByOrNull { it.visibleBounds.width() * it.visibleBounds.height() }
         ?: throw TourError("the browser has no file list (on screen: ${textsOnScreen()})")
 
-/** The IIe Enhanced at BASIC's prompt; on the split keyboard unless [settings] say otherwise. */
-internal fun TourDriver.startIIe(settings: PreferencesManager.() -> Unit = {}) {
+/** The IIe Enhanced at BASIC's prompt; on the split keyboard unless [setUp] says otherwise. */
+internal fun TourDriver.startIIe(setUp: AppSettings.() -> Unit = {}) {
     CheckRoms.assume(AppleModel.IIE_ENHANCED)
     launch {
-        setModel(AppleModel.IIE_ENHANCED)
-        settings()
+        machine.setModel(AppleModel.IIE_ENHANCED)
+        setUp()
     }
     bootPromptDisk()
 }

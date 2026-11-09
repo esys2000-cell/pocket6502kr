@@ -50,7 +50,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     val profiles = customProfilesViewModel
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val prefs = (context.applicationContext as PocketApplication).preferencesManager
+    val settings = (context.applicationContext as PocketApplication).settings
 
     val emulator: EmulatorViewModel = viewModel()
     val emuState by emulator.state.collectAsState()
@@ -72,11 +72,11 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     }
 
     // Keyboard layouts, their cameras and the game's size (see GameViewportState).
-    val gameViewport = rememberGameViewportState(prefs)
+    val gameViewport = rememberGameViewportState(settings.view)
     // WORDS's state, and the word lists chosen for each keyboard family (kept in save states too).
     val words = remember { WordsInput() }
-    val wordLists = remember(words) { WordListSettings(prefs, words, WordListCatalog(emulator.family.wordLists)) }
-    val play = rememberPlayInput(prefs, emulator, profiles, wordLists, keyboardFamily)
+    val wordLists = remember(words) { WordListSettings(settings.wordLists, words, WordListCatalog(emulator.family.wordLists)) }
+    val play = rememberPlayInput(settings.input, emulator, profiles, wordLists, keyboardFamily)
     // Keep the session save's copy of the controls current. Read here, not in the SideEffect,
     // so a change to any of them (a word list switched in the bar) composes this again.
     val sessionControls = play.savedControls(gameViewport.gameViewportScale)
@@ -232,7 +232,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         ),
         drives = drives,
         menuOpen = menu.isOpen,
-        prefs = prefs,
+        inputStore = settings.input,
         onWordsReturn = ::sendWordsCommand,
         wordLists = wordLists.catalog.lists,
         onToggleWordList = wordLists::toggle

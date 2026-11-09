@@ -27,7 +27,7 @@ class InputCheck {
     /** INPUT → SPLIT: its letters, the 123 layer and RETURN type a line BASIC runs. */
     @Test
     fun splitTypesALineBasicRuns() = app.check {
-        startIIe { inputSelection = InputSelection.FIRST_LAUNCH.chooseFull() }
+        startIIe { input.inputSelection = InputSelection.FIRST_LAUNCH.chooseFull() }
         chooseInput("SPLIT", InputMode.SPLIT)
         "PRINT".forEach { tap(it.toString(), settleMs = KEY_MS) }
         tap(DIGITS_LAYER)
@@ -51,7 +51,7 @@ class InputCheck {
     /** INPUT → TOUCHSCREEN: the active profile's keys (The Bard's Tale's digits) type on the Apple. */
     @Test
     fun touchscreenTypesWithTheProfilesKeys() = app.check {
-        startIIe { setActiveCustomProfileId(AppleKeyboardFamily.APPLE_IIE, TOUCH_PROFILE) }
+        startIIe { controls.setActiveCustomProfileId(AppleKeyboardFamily.APPLE_IIE, TOUCH_PROFILE) }
         chooseInput("TOUCHSCREEN", InputMode.TOUCHSCREEN)
         "12".forEach { tap(it.toString(), settleMs = KEY_MS) }
         waitForAppleLine("${PromptDisk.PROMPT}12", ANSWER_MS)
@@ -64,7 +64,7 @@ class InputCheck {
      */
     @Test
     fun controllerStartIsReturn() = app.check {
-        startIIe { setActiveCustomProfileId(AppleKeyboardFamily.APPLE_IIE, CONTROLLER_PROFILE) }
+        startIIe { controls.setActiveCustomProfileId(AppleKeyboardFamily.APPLE_IIE, CONTROLLER_PROFILE) }
         chooseInput("CONTROLLER", InputMode.CONTROLLER)
         typeOnHardwareKeyboard("PRINT 31")
         pressOnController(KeyEvent.KEYCODE_BUTTON_START)
@@ -100,7 +100,7 @@ class InputCheck {
 
     /** The input chosen satisfies [ready]: as the app keeps it, which follows what's on screen. */
     private fun TourDriver.waitForInput(what: String, ready: (InputSelection) -> Boolean) =
-        waitUntil(what) { ready(prefs.inputSelection) }
+        waitUntil(what) { ready(settings.input.inputSelection) }
 
     /** A controller's button [keyCode] pressed and let go, as MainActivity passes it on. */
     private fun TourDriver.pressOnController(keyCode: Int) {

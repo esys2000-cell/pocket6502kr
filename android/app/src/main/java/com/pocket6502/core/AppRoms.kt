@@ -3,7 +3,7 @@ package com.pocket6502.core
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import com.pocket6502.core.settings.PreferencesManager
+import com.pocket6502.roms.AppRomFolderStore
 import com.pocket6502.roms.RomCatalog
 import com.pocket6502.roms.RomRepository
 import com.pocket6502.roms.RomStatus
@@ -30,7 +30,7 @@ interface RomFiles {
 class AppRoms(
     private val context: Context,
     catalog: RomCatalog,
-    private val prefs: PreferencesManager,
+    private val folderStore: AppRomFolderStore,
     override val bundled: Boolean
 ) : RomSource, RomFiles {
     private val repository = RomRepository(context, catalog)
@@ -39,8 +39,8 @@ class AppRoms(
     override fun statuses() = repository.statuses()
 
     override var folder: String?
-        get() = prefs.romFolderUri?.toString()
-        set(value) { prefs.romFolderUri = value?.let(Uri::parse) }
+        get() = folderStore.romFolderUri?.toString()
+        set(value) { folderStore.romFolderUri = value?.let(Uri::parse) }
     override fun keepReadable(folder: String) {
         runCatching { context.contentResolver.takePersistableUriPermission(Uri.parse(folder), Intent.FLAG_GRANT_READ_URI_PERMISSION) }
     }

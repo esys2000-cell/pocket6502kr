@@ -1,6 +1,6 @@
 package com.pocket6502.core
 
-/** Where the machine settings are kept between runs (PreferencesManager; a map in tests). */
+/** Where the machine settings are kept between runs ([com.pocket6502.core.settings.AppMachineSettingsStore]; a map in tests). */
 interface MachineSettingsStore {
     /** The pick kept for machines with these [speeds]: one of its presets, normal if none was. */
     fun speedPercent(speeds: MachineSpeeds): Int

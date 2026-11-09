@@ -90,8 +90,8 @@ class ProfileCheck {
     private fun TourDriver.launchOnTouchscreen(model: AppleModel, opening: Intent? = null) {
         CheckRoms.assume(model)
         launch(opening) {
-            setModel(model)
-            inputSelection = InputSelection.FIRST_LAUNCH.chooseTouchscreen()
+            machine.setModel(model)
+            input.inputSelection = InputSelection.FIRST_LAUNCH.chooseTouchscreen()
         }
     }
 

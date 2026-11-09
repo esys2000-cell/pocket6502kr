@@ -45,9 +45,9 @@ class ScreenshotTour {
         // Wavy Navy's title with The Bard's Tale profile on the strips, at 2X.
         scene("01-main-screen", "02-toolbar", "32-input-menu", "34-use-controller", "03-disk-browser") {
             launch {
-                inputSelection = InputSelection.FIRST_LAUNCH.chooseTouchscreen()
-                setActiveCustomProfileId(AppleKeyboardFamily.APPLE_IIE, "game-bards-tale")
-                setSpeedPercent(AppleSpeeds.II, 200)
+                input.inputSelection = InputSelection.FIRST_LAUNCH.chooseTouchscreen()
+                controls.setActiveCustomProfileId(AppleKeyboardFamily.APPLE_IIE, "game-bards-tale")
+                machine.setSpeedPercent(AppleSpeeds.II, 200)
             }
             boot("Wavy Navy", waitMs = 12_000)
             shot("01-main-screen")
@@ -73,8 +73,8 @@ class ScreenshotTour {
         },
         scene("05-full-keyboard") {
             launch {
-                inputSelection = InputSelection.FIRST_LAUNCH.chooseFull()
-                fullKeyboardOpacityPercent = 45
+                input.inputSelection = InputSelection.FIRST_LAUNCH.chooseFull()
+                input.fullKeyboardOpacityPercent = 45
             }
             // DOS lists the disk and BRUNs TAIPAN first.
             boot("Taipan", waitMs = 25_000)
@@ -83,14 +83,14 @@ class ScreenshotTour {
         },
         scene("10-nox-archaist") {
             launch {
-                inputSelection = InputSelection.FIRST_LAUNCH.chooseTouchscreen()
-                setActiveCustomProfileId(AppleKeyboardFamily.APPLE_IIE, "game-nox-archaist")
+                input.inputSelection = InputSelection.FIRST_LAUNCH.chooseTouchscreen()
+                controls.setActiveCustomProfileId(AppleKeyboardFamily.APPLE_IIE, "game-nox-archaist")
             }
             resumeOrBoot("Nox Archaist", bootWaitMs = 25_000)
             shot("10-nox-archaist")
         },
         scene("12-shader-curved-ultima") {
-            launch { videoShaderId = "curved_crt" }
+            launch { view.videoShaderId = "curved_crt" }
             // Origin's logo, then the intro (still drawing at 45 s, 2026-11-02):
             // SPACE skips it to the title's menu.
             boot("Ultima V", waitMs = 45_000)
@@ -99,7 +99,7 @@ class ScreenshotTour {
             shot("12-shader-curved-ultima")
         },
         scene("13-shader-curved-boulder-dash") {
-            launch { videoShaderId = "curved_crt" }
+            launch { view.videoShaderId = "curved_crt" }
             resumeOrBoot("Boulder Dash", bootWaitMs = 15_000)
             shot("13-shader-curved-boulder-dash")
         },
@@ -111,7 +111,7 @@ class ScreenshotTour {
         },
         // OFFER ON START so the AUTOSAVE SESSION page shows it ACTIVE.
         scene("21-game-menu", "30-autosave-session", "08-save-states") {
-            launch { sessionOnStart = SessionOnStart.CONTINUE }
+            launch { session.mode = SessionOnStart.CONTINUE }
             // Its crack screen (text) waits for a key, but not straight away: RETURN until
             // it goes (2026-11-02 one RETURN at 8 s was missed). Then the title picture loads.
             boot("Bard's Tale III", waitMs = 2_000)
@@ -130,7 +130,7 @@ class ScreenshotTour {
         // WORDS at BASIC's ] prompt: CATALOG typed and sent, then R U: the bar's words, then the
         // wheel's, then the book's word lists with DOS 3.3 switched on beside English.
         scene("37-words", "38-word-wheel", "39-word-lists") {
-            launch { inputSelection = InputSelection.FIRST_LAUNCH.chooseWords() }
+            launch { input.inputSelection = InputSelection.FIRST_LAUNCH.chooseWords() }
             boot("Apple DOS 3.3", waitMs = 15_000)
             "CATALOG".forEach { tap(it.toString(), settleMs = WORDS_KEY_MS) }
             tap("RETURN", settleMs = 3_000)
@@ -146,9 +146,9 @@ class ScreenshotTour {
         },
         scene("15-haptics") {
             launch {
-                hapticsEnabled = true
-                hapticStrengthPercent = 23
-                hapticLengthMs = 21
+                haptics.enabled = true
+                haptics.strengthPercent = 23
+                haptics.lengthMs = 21
             }
             // What the main thread does on each screen. The close from the HAPTICS
             // page (the next scene's launch, or the tour's end) is timed: it hung
@@ -252,7 +252,7 @@ class ScreenshotTour {
             launch()
             boot("Autobahn", waitMs = 10_000)
             leaveKeepingSession()
-            launch { sessionOnStart = SessionOnStart.CONTINUE }
+            launch { session.mode = SessionOnStart.CONTINUE }
             waitFor("▶ CONTINUE")
             shot("19-continue")
         },
@@ -266,7 +266,7 @@ class ScreenshotTour {
         scene("11-profiles", "06-custom-editor", "07-move-mode") {
             val (family, profile) = storeEditorProfile()
             try {
-                launch { inputSelection = InputSelection.FIRST_LAUNCH.chooseTouchscreen() }
+                launch { input.inputSelection = InputSelection.FIRST_LAUNCH.chooseTouchscreen() }
                 tap("INPUT")
                 tap("PROFILES")
                 tap(EDITOR_PROFILE)
@@ -285,8 +285,8 @@ class ScreenshotTour {
         // A copy of Nox Archaist (never saved): its D-pad's ⚙.
         scene("14-dpad-settings") {
             launch {
-                inputSelection = InputSelection.FIRST_LAUNCH.chooseTouchscreen()
-                setActiveCustomProfileId(AppleKeyboardFamily.APPLE_IIE, "game-nox-archaist")
+                input.inputSelection = InputSelection.FIRST_LAUNCH.chooseTouchscreen()
+                controls.setActiveCustomProfileId(AppleKeyboardFamily.APPLE_IIE, "game-nox-archaist")
             }
             editActiveBuiltIn()
             tapDesc("D-pad settings")
@@ -295,8 +295,8 @@ class ScreenshotTour {
         // A copy of Gamepad (never saved) in the controller view, the L stick's settings open.
         scene("33-controller-editor") {
             launch {
-                inputSelection = InputSelection.FIRST_LAUNCH.chooseController()
-                setActiveCustomProfileId(AppleKeyboardFamily.APPLE_IIE, "game-controller")
+                input.inputSelection = InputSelection.FIRST_LAUNCH.chooseController()
+                controls.setActiveCustomProfileId(AppleKeyboardFamily.APPLE_IIE, "game-controller")
             }
             editActiveBuiltIn()
             tapDesc("L STICK settings")
@@ -309,9 +309,9 @@ class ScreenshotTour {
         // which drops TOUCHSCREEN (that machine's profile isn't the IIgs's).
         scene("40-iigs-mouse-profile", "41-iigs-system-disk") {
             launch {
-                setModel(AppleModel.IIGS)
-                inputSelection = InputSelection.FIRST_LAUNCH.chooseTouchscreen()
-                setActiveCustomProfileId(AppleKeyboardFamily.APPLE_IIGS, IIGS_MOUSE_PROFILE)
+                machine.setModel(AppleModel.IIGS)
+                input.inputSelection = InputSelection.FIRST_LAUNCH.chooseTouchscreen()
+                controls.setActiveCustomProfileId(AppleKeyboardFamily.APPLE_IIGS, IIGS_MOUSE_PROFILE)
             }
             boot("Arkanoid", waitMs = IIGS_BOOT_MS, folder = IIGS_FOLDER)
             shot("40-iigs-mouse-profile")
@@ -327,7 +327,7 @@ class ScreenshotTour {
         },
         // The Full keyboard on the IIgs: CTL, RESET, OA and OPTION.
         scene("43-iigs-keyboard") {
-            launch { inputSelection = InputSelection.FIRST_LAUNCH.chooseFull() }
+            launch { input.inputSelection = InputSelection.FIRST_LAUNCH.chooseFull() }
             boot("Battle Chess", waitMs = IIGS_BOOT_MS, folder = IIGS_FOLDER)
             shot("43-iigs-keyboard")
         },
@@ -335,9 +335,9 @@ class ScreenshotTour {
         // profiles of the model in use, so the IIgs is chosen first.
         scene("44-touchpad-settings") {
             launch {
-                setModel(AppleModel.IIGS)
-                inputSelection = InputSelection.FIRST_LAUNCH.chooseTouchscreen()
-                setActiveCustomProfileId(AppleKeyboardFamily.APPLE_IIGS, IIGS_MOUSE_PROFILE)
+                machine.setModel(AppleModel.IIGS)
+                input.inputSelection = InputSelection.FIRST_LAUNCH.chooseTouchscreen()
+                controls.setActiveCustomProfileId(AppleKeyboardFamily.APPLE_IIGS, IIGS_MOUSE_PROFILE)
             }
             editActiveBuiltIn()
             tapDesc("Touchpad settings")

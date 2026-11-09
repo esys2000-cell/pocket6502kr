@@ -18,7 +18,7 @@ import com.pocket6502.core.EmulatorViewModel
 import com.pocket6502.core.InputMode
 import com.pocket6502.core.InputSelection
 import com.pocket6502.core.SavedControls
-import com.pocket6502.core.settings.PreferencesManager
+import com.pocket6502.input.AppInputStore
 import com.pocket6502.core.usesProfile
 import com.pocket6502.custominput.ControllerMap
 import com.pocket6502.custominput.CustomInputProfile
@@ -201,13 +201,13 @@ class PlayInput internal constructor(
  */
 @Composable
 fun rememberPlayInput(
-    prefs: PreferencesManager,
+    store: AppInputStore,
     emulator: EmulatorViewModel,
     profiles: CustomProfilesViewModel,
     wordLists: WordListSettings,
     family: KeyboardLayout
 ): PlayInput {
-    val selection = rememberSaveable(stateSaver = InputSelectionSaver) { mutableStateOf(prefs.inputSelection) }
+    val selection = rememberSaveable(stateSaver = InputSelectionSaver) { mutableStateOf(store.inputSelection) }
     val restoring = rememberSaveable { mutableStateOf(false) }
     val profilesState = profiles.state.collectAsState()
     val currentFamily by rememberUpdatedState(family)
@@ -215,7 +215,7 @@ fun rememberPlayInput(
         PlayInput(selection, restoring, profilesState, { currentFamily }, profiles, wordLists, emulator)
     }
 
-    LaunchedEffect(play.selection) { prefs.inputSelection = play.selection }
+    LaunchedEffect(play.selection) { store.inputSelection = play.selection }
 
     // The machine the controls were last set up for. Saved, so a rebuilt
     // screen sees the same machine and keeps TOUCHSCREEN instead of resetting.

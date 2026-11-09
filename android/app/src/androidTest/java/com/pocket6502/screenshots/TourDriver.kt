@@ -32,10 +32,10 @@ import com.pocket6502.core.InputSelection
 import com.pocket6502.core.AppleSpeeds
 import com.pocket6502.core.MachineSpeeds
 import com.pocket6502.core.SessionOnStart
-import com.pocket6502.core.settings.PreferencesManager
 import com.pocket6502.disk.GameBookmarkManager
 import com.pocket6502.disk.library.EditsCodec
 import com.pocket6502.core.SaveStateDisks
+import com.pocket6502.ui.AppSettings
 import com.pocket6502.ui.MainActivity
 import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.input.FullKeyboardOpacity
@@ -63,7 +63,7 @@ class TourDriver(val shotsDir: File) {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val device: UiDevice = UiDevice.getInstance(instrumentation)
     private val context = instrumentation.targetContext
-    val prefs = (context.applicationContext as PocketApplication).preferencesManager
+    val settings = (context.applicationContext as PocketApplication).settings
     private var scenario: ActivityScenario<MainActivity>? = null
     /** The open screen, to finish it directly if [close] hangs. */
     private var activity: MainActivity? = null
@@ -71,30 +71,30 @@ class TourDriver(val shotsDir: File) {
     // --- The app ---
 
     /**
-     * Starts the app afresh with the tour's usual settings, then [settings]
+     * Starts the app afresh with the tour's usual settings, then [setUp]
      * on top. A fresh start each scene: the screen reads its settings as it
      * opens, and one scene's menus can't leak into the next. [opening] is
      * what another app asks it to open (a profile file), if anything.
      */
-    fun launch(opening: Intent? = null, settings: PreferencesManager.() -> Unit = {}) {
+    fun launch(opening: Intent? = null, setUp: AppSettings.() -> Unit = {}) {
         close()
-        prefs.apply {
+        settings.apply {
             // A IIgs scene's model doesn't carry into the next; BOOT picks the game's machine anyway.
-            setModel(AppleModel.DEFAULT)
-            inputSelection = InputSelection.FIRST_LAUNCH.chooseSplit()
-            fullKeyboardOpacityPercent = FullKeyboardOpacity.DEFAULT
-            videoShaderId = "off"
-            showBorder = true
-            setSpeedPercent(AppleSpeeds.II, MachineSpeeds.STOCK_PERCENT)
-            setSpeedPercent(AppleSpeeds.IIGS, MachineSpeeds.STOCK_PERCENT)
+            machine.setModel(AppleModel.DEFAULT)
+            input.inputSelection = InputSelection.FIRST_LAUNCH.chooseSplit()
+            input.fullKeyboardOpacityPercent = FullKeyboardOpacity.DEFAULT
+            view.videoShaderId = "off"
+            machine.showBorder = true
+            machine.setSpeedPercent(AppleSpeeds.II, MachineSpeeds.STOCK_PERCENT)
+            machine.setSpeedPercent(AppleSpeeds.IIGS, MachineSpeeds.STOCK_PERCENT)
             // Leaving saves the session (see leaveKeepingSession) but no CONTINUE panel shows.
-            sessionOnStart = SessionOnStart.DONT_OFFER
-            hapticsEnabled = false
+            session.mode = SessionOnStart.DONT_OFFER
+            haptics.enabled = false
             // WORDS's lists as a new install has them (English only), whatever the phone had.
-            AppleKeyboardFamily.entries.forEach { setWordLists(it, WordListChoice.DEFAULT.serialize()) }
+            AppleKeyboardFamily.entries.forEach { wordLists.setWordLists(it, WordListChoice.DEFAULT.serialize()) }
             // No hint bubbles over the screenshots.
-            hintsEnabled = false
-            settings()
+            hints.enabled = false
+            setUp()
         }
         scenario = ActivityScenario.launch(
             opening?.setClass(context, MainActivity::class.java) ?: Intent(context, MainActivity::class.java)

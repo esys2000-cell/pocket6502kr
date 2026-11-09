@@ -50,8 +50,8 @@ class AppCheck {
     fun iieBootsFromResetAndTakesTheFullKeyboard() = app.check {
         CheckRoms.assume(AppleModel.IIE_ENHANCED)
         launch {
-            setModel(AppleModel.IIE_ENHANCED)
-            inputSelection = InputSelection.FIRST_LAUNCH.chooseFull()
+            machine.setModel(AppleModel.IIE_ENHANCED)
+            input.inputSelection = InputSelection.FIRST_LAUNCH.chooseFull()
         }
         bootPromptDisk()
         "PRINT66".forEach { tap(it.toString(), settleMs = KEY_MS) }
@@ -206,7 +206,7 @@ class AppCheck {
     fun aRomFolderPickedCopiesItsRomsIn() = app.check {
         val model = AppleModel.IIE_ENHANCED
         CheckRoms.assume(model)
-        val folder = prefs.romFolderUri
+        val folder = settings.romFolder.romFolderUri
         assumeTrue("no ROM folder chosen on this phone", folder != null)
         val copy = File(CheckRoms.directory, CheckRoms.required(model).first().canonicalName)
         val kept = copy.readBytes()
@@ -272,9 +272,9 @@ class AppCheck {
         startOnTwoDisks()
         leaveKeepingSession()
         close()
-        val session = GameBookmarkManager(checkContext, AppleSaves.codec).getSession() ?: throw TourError("no last session")
-        Saved090.rewriteSaves(checkContext, setOf(session.id))
-        launch { sessionOnStart = SessionOnStart.CONTINUE }
+        val lastSession = GameBookmarkManager(checkContext, AppleSaves.codec).getSession() ?: throw TourError("no last session")
+        Saved090.rewriteSaves(checkContext, setOf(lastSession.id))
+        launch { session.mode = SessionOnStart.CONTINUE }
         waitFor("▶ CONTINUE")
         if (!has(SECOND_DISK)) throw TourError("CONTINUE doesn't name D2's $SECOND_DISK (on screen: ${textsOnScreen()})")
         tap("▶ CONTINUE")
@@ -312,7 +312,7 @@ class AppCheck {
     @Test
     fun theIigsMockingboardSwitchesOnAfterItsWarningAndRestarts() = app.check {
         CheckRoms.assume(AppleModel.IIGS)
-        launch { setModel(AppleModel.IIGS) }
+        launch { machine.setModel(AppleModel.IIGS) }
         bootPromptDisk()
         val card = AppleSoundCards.IIGS_MOCKINGBOARD
         val row = card.name.uppercase()
@@ -350,7 +350,7 @@ class AppCheck {
         startIIe()
         leaveKeepingSession()
         close()
-        launch { sessionOnStart = SessionOnStart.CONTINUE }
+        launch { session.mode = SessionOnStart.CONTINUE }
         waitFor("▶ CONTINUE")
         val model = AppleModel.IIE_ENHANCED.fullName.uppercase()
         find(By.textStartsWith("$model · ")) ?: throw TourError("CONTINUE doesn't name the $model (on screen: ${textsOnScreen()})")

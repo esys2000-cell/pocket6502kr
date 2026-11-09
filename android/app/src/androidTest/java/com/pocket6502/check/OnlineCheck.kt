@@ -55,7 +55,7 @@ class OnlineCheck {
     // --- Steps ---
 
     private fun TourDriver.diskFolder(): DiskFolder =
-        when (val access = DocumentDiskFolder.open(checkContext, prefs.diskFolderUri)) {
+        when (val access = DocumentDiskFolder.open(checkContext, settings.diskFolder.diskFolderUri)) {
             is DiskFolderAccess.Ready -> access.folder
             else -> throw TourError("the check can't write to the disk folder ($access)")
         }

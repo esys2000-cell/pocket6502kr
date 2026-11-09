@@ -6,12 +6,12 @@ import android.util.Log
 import com.pocket6502.core.AppConfig
 import com.pocket6502.core.MachineFamily
 import com.pocket6502.core.settings.AndroidSettingsStores
-import com.pocket6502.core.settings.PreferencesManager
 import com.pocket6502.core.settings.SettingsMigration
 import com.pocket6502.core.settings.SettingsMigrations
 import com.pocket6502.disk.DiskSlotManager
 import com.pocket6502.hints.HintCatalog
 import com.pocket6502.hints.HintSpec
+import com.pocket6502.ui.AppSettings
 
 /**
  * Each app's Application: its [config], its [hints] and its [family], built
@@ -31,7 +31,7 @@ abstract class PocketApplication : Application() {
     lateinit var family: MachineFamily
         private set
 
-    lateinit var preferencesManager: PreferencesManager
+    lateinit var settings: AppSettings
         private set
 
     lateinit var diskSlotManager: DiskSlotManager
@@ -46,7 +46,7 @@ abstract class PocketApplication : Application() {
             if (error == null) Log.i(LOG_TAG, message) else Log.w(LOG_TAG, message, error)
         }
         family = createFamily(this)
-        preferencesManager = PreferencesManager(this, family.settings)
+        settings = AppSettings(this, family.settings)
         diskSlotManager = DiskSlotManager(this, family.slots)
     }
 

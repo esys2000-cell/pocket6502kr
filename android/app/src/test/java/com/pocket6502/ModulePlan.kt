@@ -101,6 +101,7 @@ object ModulePlan {
             "core/InputSelection.kt" to Module.INPUT,
 
             "core/AppSaveFiles.kt" to Module.SAVES,
+            "core/AppSessionSetting.kt" to Module.SAVES,
             "core/GameSaves.kt" to Module.SAVES,
             "core/MachineBoot.kt" to Module.SAVES,
             "core/SaveFiles.kt" to Module.SAVES,

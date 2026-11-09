@@ -2,7 +2,6 @@ package com.pocket6502.custominput
 
 import android.content.Context
 import com.pocket6502.PocketApplication
-import com.pocket6502.core.settings.PreferencesManager
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -121,7 +120,7 @@ interface CustomProfilesRepository {
 
 private class AndroidCustomProfilesRepository(
     private val context: Context,
-    private val preferences: PreferencesManager,
+    private val controls: AppControlsStore,
     private val keyboards: KeyboardCatalog
 ) : CustomProfilesRepository {
     private val catalog = ProfileCatalog(
@@ -145,13 +144,13 @@ private class AndroidCustomProfilesRepository(
         catalog.delete(family, profileId)
 
     override fun activeProfileId(family: KeyboardLayout): String? =
-        preferences.activeCustomProfileId(family)
+        controls.activeCustomProfileId(family)
 
     override fun setActiveProfileId(
         family: KeyboardLayout,
         profileId: String?
     ) {
-        preferences.setActiveCustomProfileId(family, profileId)
+        controls.setActiveCustomProfileId(family, profileId)
     }
 }
 
@@ -777,7 +776,7 @@ class CustomProfilesViewModel(
                     return CustomProfilesViewModel(
                         AndroidCustomProfilesRepository(
                             appContext,
-                            (appContext as PocketApplication).preferencesManager,
+                            (appContext as PocketApplication).settings.controls,
                             keyboards
                         ),
                         keyboards,
