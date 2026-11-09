@@ -118,7 +118,7 @@ class RomCatalog(val specs: List<RomSpec>) {
         bundledBuild && requiredFor(model, withMedia).all { it.bundled }
 
     /** Of the required ROMs [checked], the ones still missing (see [RomSpec.choice]). */
-    internal fun missingAmong(checked: List<RomStatus>): List<RomStatus> {
+    fun missingAmong(checked: List<RomStatus>): List<RomStatus> {
         val groupsPresent = checked
             .filter { it.state == RomValidationState.VALID }
             .mapNotNull { it.spec.choice?.group }
