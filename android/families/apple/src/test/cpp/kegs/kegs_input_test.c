@@ -2,7 +2,7 @@
 // picture, keyboard input and battery RAM, on a real KEGS boot.
 //
 // Usage: kegs_input_test <rom03> <scratch dir>
-// Run by ctest (android/app/src/test/cpp); skipped when the ROM isn't there.
+// Run by ctest (android/families/apple/src/test/cpp); skipped when the ROM isn't there.
 // Build with -DNDK_KEYCODES_H='"<ndk>/.../android/keycodes.h"' to also check
 // the Android key table against the NDK header (CMake does this when it
 // finds an NDK).

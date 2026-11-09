@@ -23,8 +23,8 @@ import matcher  # noqa: E402
 import names  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(HERE))
-CATALOGS = [os.path.join(ROOT, "android/app/src/main/assets", a) for a in ("disk_catalog.json", "iigs_catalog.json")]
-FIXTURE = os.path.join(ROOT, "android/app/src/test/resources/matcher_parity.json")
+CATALOGS = [os.path.join(ROOT, "android/families/apple/src/main/assets", a) for a in ("disk_catalog.json", "iigs_catalog.json")]
+FIXTURE = os.path.join(ROOT, "android/families/apple/src/test/resources/matcher_parity.json")
 
 
 def build():

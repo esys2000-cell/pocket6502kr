@@ -1,14 +1,8 @@
 plugins {
     alias(libs.plugins.pocket.android.app)
     alias(libs.plugins.pocket.android.compose)
-    alias(libs.plugins.pocket.android.native)
     alias(libs.plugins.kotlin.serialization)
 }
-
-// The emulators' sources, put in the repository root by tools/fetch-engines.sh.
-val repositoryRoot: File = rootDir.parentFile
-val appleWinSource: File = repositoryRoot.resolve("AppleWin-audetto")
-val kegsSource: File = repositoryRoot.resolve("KEGS/src")
 
 android {
     namespace = "com.pocket6502"
@@ -17,22 +11,6 @@ android {
         applicationId = "com.pocket6502"
         versionCode = 28
         versionName = "0.9.0"
-
-        externalNativeBuild {
-            cmake {
-                arguments += listOf(
-                    "-DENABLE_NETWORKING=OFF",
-                    "-DAPPLEWIN_SRC=${appleWinSource.absolutePath}",
-                    "-DKEGS_SRC=${kegsSource.absolutePath}"
-                )
-            }
-        }
-    }
-
-    externalNativeBuild {
-        cmake {
-            path = file("src/main/cpp/CMakeLists.txt")
-        }
     }
 
     flavorDimensions += listOf("romPackaging", "onlineLibrary")
@@ -40,22 +18,12 @@ android {
         create("external") {
             dimension = "romPackaging"
             buildConfigField("boolean", "BUNDLED_ROMS", "false")
-            externalNativeBuild {
-                cmake {
-                    arguments += "-DPOCKET6502_BUNDLE_ROMS=OFF"
-                }
-            }
         }
         create("bundled") {
             dimension = "romPackaging"
             applicationIdSuffix = ".bundled"
             versionNameSuffix = "-bundled"
             buildConfigField("boolean", "BUNDLED_ROMS", "true")
-            externalNativeBuild {
-                cmake {
-                    arguments += "-DPOCKET6502_BUNDLE_ROMS=ON"
-                }
-            }
         }
         create("offline") {
             dimension = "onlineLibrary"
@@ -74,8 +42,8 @@ android {
 }
 
 dependencies {
-    // ui reaches every shared module.
-    implementation(project(":shared:ui"))
+    // The Apple family, and through it every shared module.
+    implementation(project(":families:apple"))
     implementation(libs.compose.ui)
     implementation(libs.compose.ui.graphics)
     implementation(libs.compose.material3)
@@ -88,10 +56,7 @@ dependencies {
     implementation(libs.documentfile)
     implementation(libs.kotlinx.serialization.json)
     testImplementation(libs.junit)
-    // The fakes of everything below ui come with these.
-    testImplementation(testFixtures(project(":shared:controls")))
-    testImplementation(testFixtures(project(":shared:words")))
-    testImplementation(testFixtures(project(":shared:library")))
+    testImplementation(testFixtures(project(":shared:core")))
     testImplementation(libs.json)
     // On-device smoke tests (src/androidTest): test APK only, not in the app.
     androidTestImplementation(libs.androidx.test.runner)

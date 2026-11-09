@@ -5,7 +5,7 @@
 Reads   asimov_games.json, asimov_educational.json   raw crawls (../crawl.py)
         overrides.json     everything a person checked: folder kinds, titles,
                            what goes together, boot disks, compilation contents
-Writes  android/app/src/main/assets/disk_catalog.json
+Writes  android/families/apple/src/main/assets/disk_catalog.json
                            what the app ships, bundled in the APK like the
                            built-in key profiles (DISK_BROWSER_DESIGN.md section 9)
         review.txt         every game and its disks, to check by eye

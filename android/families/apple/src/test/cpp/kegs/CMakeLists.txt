@@ -11,12 +11,12 @@
 # or give other paths with -DKEGS_TEST_ROM03= / -DKEGS_TEST_ROM01= /
 # -DKEGS_TEST_DISK=. A test whose files aren't there shows as skipped.
 #
-#   cmake -G Ninja -B build-tests -S android/app/src/test/cpp
+#   cmake -G Ninja -B build-tests -S android/families/apple/src/test/cpp
 #   cmake --build build-tests && ctest --test-dir build-tests --output-on-failure
 
 enable_language(C)
 
-get_filename_component(REPO_ROOT "${CMAKE_CURRENT_LIST_DIR}/../../../../../.." ABSOLUTE)
+get_filename_component(REPO_ROOT "${CMAKE_CURRENT_LIST_DIR}/../../../../../../.." ABSOLUTE)
 set(KEGS_TEST_ROM03 "${REPO_ROOT}/roms/AppleIIgs_ROM03.rom" CACHE FILEPATH "IIgs ROM 03 (256 KB) for the KEGS tests")
 set(KEGS_TEST_ROM01 "${REPO_ROOT}/roms/AppleIIgs_ROM01.rom" CACHE FILEPATH "IIgs ROM 01 (128 KB) for kegs_relaunch")
 set(KEGS_TEST_DISK "${REPO_ROOT}/disks/GSOS-System601.po" CACHE FILEPATH "Boot disk for kegs_relaunch (- for none)")

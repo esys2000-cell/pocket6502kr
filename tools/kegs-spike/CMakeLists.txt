@@ -14,16 +14,16 @@ get_filename_component(KEGS_SRC "${KEGS_SRC}" ABSOLUTE)
 option(KEGS_ANDROID_DRIVERS "Use our Android sound/serial/joystick files" ${ANDROID})
 
 # The KEGS core and our glue (kegs_core, kegs_machine), shared with the app.
-include("${CMAKE_CURRENT_LIST_DIR}/../../android/app/src/main/cpp/kegs/kegs_core.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../../android/families/apple/src/main/cpp/kegs/kegs_core.cmake")
 
 option(KEGS_SPIKE_TOOLS "Build kegs_headless and the bare libkegs.so" ON)
 if(KEGS_SPIKE_TOOLS)
   add_executable(kegs_headless kegs_headless.c)
   target_link_libraries(kegs_headless kegs_core)
 
-  # The PC tests moved to the app (android/app/src/test/cpp/kegs, run by
+  # The PC tests moved to the Apple family (android/families/apple/src/test/cpp/kegs, run by
   # ctest there); built here too for the spike's experiments.
-  set(APP_KEGS_TESTS "${CMAKE_CURRENT_LIST_DIR}/../../android/app/src/test/cpp/kegs")
+  set(APP_KEGS_TESTS "${CMAKE_CURRENT_LIST_DIR}/../../android/families/apple/src/test/cpp/kegs")
   add_executable(kegs_relaunch "${APP_KEGS_TESTS}/kegs_relaunch.c" "${APP_KEGS_TESTS}/kegs_dump.c")
   target_link_libraries(kegs_relaunch kegs_machine)
 

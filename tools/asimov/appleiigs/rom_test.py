@@ -2,7 +2,7 @@
 app's KEGS core (kegs_boot_probe, a PC build of it), to find the games
 that only run on one ROM.
 
-    cmake -G Ninja -B build-tests -S android/app/src/test/cpp   # once
+    cmake -G Ninja -B build-tests -S android/families/apple/src/test/cpp   # once
     cmake --build build-tests --target kegs_boot_probe
     python3 tools/asimov/appleiigs/rom_test.py          # -> rom_tests.json, pictures
     python3 tools/asimov/appleiigs/build_catalog.py     # marks "rom" from it
