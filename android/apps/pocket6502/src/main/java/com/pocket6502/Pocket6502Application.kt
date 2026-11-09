@@ -46,5 +46,5 @@ class Pocket6502Application : PocketApplication() {
 
     override val settingsSteps = SettingsMigrationSteps.ALL
 
-    override fun createFamily(context: Context) = AppleFamily.create(context)
+    override fun createFamilies(context: Context) = listOf(AppleFamily.create(context))
 }

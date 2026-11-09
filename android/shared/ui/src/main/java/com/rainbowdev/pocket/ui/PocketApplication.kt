@@ -14,7 +14,7 @@ import com.rainbowdev.pocket.media.DiskSlotManager
 
 /**
  * Each app's Application: its [config], its [onlineLibrary] and its
- * [family], built once, with the [hints], the settings and the drives
+ * [machines], built once, with the [hints], the settings and the drives
  * everything else shares. The screens' owners take them from here.
  */
 abstract class PocketApplication : Application() {
@@ -30,7 +30,7 @@ abstract class PocketApplication : Application() {
     /** Its settings' history: every step that converts settings older versions saved, numbered 1, 2, 3, …. */
     protected abstract val settingsSteps: List<SettingsMigration>
 
-    lateinit var family: MachineFamily
+    lateinit var machines: AppMachines
         private set
 
     /** Each of its machines' hints, in that machine's words. */
@@ -43,7 +43,8 @@ abstract class PocketApplication : Application() {
     lateinit var diskSlotManager: DiskSlotManager
         private set
 
-    protected abstract fun createFamily(context: Context): MachineFamily
+    /** Its machine families, the first the app's own: its default model and settings ([AppMachines]). */
+    protected abstract fun createFamilies(context: Context): List<MachineFamily>
 
     override fun onCreate() {
         super.onCreate()
@@ -51,10 +52,10 @@ abstract class PocketApplication : Application() {
         SettingsMigrations.runPending(AndroidSettingsStores(this), config.versionName, settingsSteps) { message, error ->
             if (error == null) Log.i(LOG_TAG, message) else Log.w(LOG_TAG, message, error)
         }
-        family = createFamily(this)
-        hints = HintCatalogs(listOf(HintCatalogs.Family(family.models, family.hints)), featureHints)
-        settings = AppSettings(this, family.settings)
-        diskSlotManager = DiskSlotManager(this, family.slots)
+        machines = AppMachines(createFamilies(this))
+        hints = HintCatalogs(machines.families.map { HintCatalogs.Family(it.models, it.hints) }, featureHints)
+        settings = AppSettings(this, machines.settings)
+        diskSlotManager = DiskSlotManager(this, machines.slots)
     }
 
     private companion object {

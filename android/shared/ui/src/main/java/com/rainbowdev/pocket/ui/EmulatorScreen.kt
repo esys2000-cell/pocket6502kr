@@ -59,10 +59,10 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     LaunchedEffect(Unit) { onlineLibrary?.cleanupTemporaryFiles(context) }
 
     // The game's picture: the splash until the machine starts, then its frames and shader.
-    val surfaceState = rememberEmulatorSurfaceState(emulator.frames, emulator.family.startFrame)
+    val surfaceState = rememberEmulatorSurfaceState(emulator.frames, emulator.machines.startFrame)
     val splash = LocalAppConfig.current.splash
     LaunchedEffect(Unit) {
-        surfaceState.setSplash(createSplashBitmap(context.resources, splash, emulator.family.startFrame))
+        surfaceState.setSplash(createSplashBitmap(context.resources, splash, emulator.machines.startFrame))
     }
     LaunchedEffect(emuState.machine.emuRunning) { surfaceState.setRunning(emuState.machine.emuRunning) }
     LaunchedEffect(emuState.machine.nativeReady) { surfaceState.setNativeReady(emuState.machine.nativeReady) }
@@ -75,7 +75,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     val gameViewport = rememberGameViewportState(settings.view)
     // WORDS's state, and the word lists chosen for each keyboard family (kept in save states too).
     val words = remember { WordsInput() }
-    val wordLists = remember(words) { WordListSettings(settings.wordLists, words, WordListCatalog(emulator.family.wordLists)) }
+    val wordLists = remember(words) { WordListSettings(settings.wordLists, words, WordListCatalog(emulator.machines.wordLists)) }
     val play = rememberPlayInput(settings.input, emulator, profiles, wordLists, keyboardFamily)
     // Keep the session save's copy of the controls current. Read here, not in the SideEffect,
     // so a change to any of them (a word list switched in the bar) composes this again.
@@ -92,7 +92,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     val diskBrowser: DiskBrowserViewModel = viewModel(
         factory = DiskBrowserViewModel.factory(
             context.applicationContext as Application, settings.diskFolder,
-            emulator.family.games, emulator.family.slots, emulator.family.programs, emulator.family.librarySnapshots
+            emulator.machines.games, emulator.machines.slots, emulator.machines.programs, emulator.machines.librarySnapshots
         )
     )
     val saveStates = rememberSaveStatesState(emulator, scope) { bookmark, allowRollback, missing ->

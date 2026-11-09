@@ -6,17 +6,16 @@ import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.ModelCatalog
 import com.rainbowdev.pocket.core.requireOneBootSlotPerFormat
 import com.rainbowdev.pocket.core.settings.FamilySettings
+import com.rainbowdev.pocket.core.storage.FormatUpgrade
 import com.rainbowdev.pocket.design.hints.FamilyHints
 import com.rainbowdev.pocket.library.GameRules
 import com.rainbowdev.pocket.library.ProgramReaders
-import com.rainbowdev.pocket.library.SnapshotCodec
 import com.rainbowdev.pocket.roms.RomCatalog
-import com.rainbowdev.pocket.saves.BookmarkCodec
 import com.rainbowdev.pocket.words.BuiltInWordList
 
 /**
  * One family of machines an app runs: its parts, built once by the app's
- * Application ([com.rainbowdev.pocket.ui.PocketApplication]) and passed down. A
+ * Application and combined with the app's other families ([AppMachines]). A
  * plain class holding parts, each small and separately tested, not an
  * interface with logic (SHARED_MODULES_DESIGN.md section 4.1).
  */
@@ -33,8 +32,8 @@ class MachineFamily(
     /** The picture before a machine runs: the splash's size, and the first guess at a frame's. */
     val startFrame: FrameSize,
     val roms: RomCatalog,
-    /** Its save states, with the family's own fields and upgrades. */
-    val saves: BookmarkCodec,
+    /** Its steps upgrading its own fields in saves ([com.rainbowdev.pocket.saves.BookmarkCodec]). */
+    val saveUpgrades: List<FormatUpgrade>,
     /** Which model a game starts on, and what a disk's programs are. */
     val games: GameRules,
     val programs: ProgramReaders,
@@ -42,8 +41,8 @@ class MachineFamily(
     val wordLists: List<BuiltInWordList>,
     /** Its texts for the shared hints about its machine alone, and its own hints ([com.rainbowdev.pocket.design.hints.HintCatalogs]). */
     val hints: FamilyHints,
-    /** The library's stored snapshots, with the family's own upgrades. */
-    val librarySnapshots: SnapshotCodec,
+    /** Its steps upgrading its own fields in the library's snapshots ([com.rainbowdev.pocket.library.SnapshotCodec]). */
+    val librarySnapshotUpgrades: List<FormatUpgrade>,
     /** Its own owners for a screen, built on the shared ones ([FamilyWiring]). */
     val createOwners: (FamilyWiring) -> FamilyOwners
 ) {

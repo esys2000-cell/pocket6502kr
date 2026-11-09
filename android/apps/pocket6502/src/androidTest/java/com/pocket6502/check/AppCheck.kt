@@ -7,17 +7,16 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import com.pocket6502.core.AppleModel
-import com.pocket6502.core.AppleSaves
 import com.pocket6502.core.AppleSlots
 import com.pocket6502.core.AppleSoundCards
 import com.pocket6502.core.IigsRom
 import com.pocket6502.core.VideoMode
 import com.pocket6502.screenshots.TourDriver
 import com.pocket6502.screenshots.TourError
+import com.pocket6502.screenshots.appSaves
 import com.rainbowdev.pocket.core.MachineSpeeds
 import com.rainbowdev.pocket.input.InputSelection
 import com.rainbowdev.pocket.saves.GameBookmark
-import com.rainbowdev.pocket.saves.GameBookmarkManager
 import com.rainbowdev.pocket.saves.GameBoot
 import com.rainbowdev.pocket.saves.SessionOnStart
 import org.junit.Assume.assumeTrue
@@ -272,7 +271,7 @@ class AppCheck {
         startOnTwoDisks()
         leaveKeepingSession()
         close()
-        val lastSession = GameBookmarkManager(checkContext, AppleSaves.codec).getSession() ?: throw TourError("no last session")
+        val lastSession = appSaves(checkContext).getSession() ?: throw TourError("no last session")
         Saved090.rewriteSaves(checkContext, setOf(lastSession.id))
         launch { session.mode = SessionOnStart.CONTINUE }
         waitFor("▶ CONTINUE")
@@ -384,7 +383,7 @@ class AppCheck {
     }
 
     /** The saves in ▶ LOAD, as the app keeps them. */
-    private fun saves(): List<GameBookmark> = GameBookmarkManager(checkContext, AppleSaves.codec).getAll()
+    private fun saves(): List<GameBookmark> = appSaves(checkContext).getAll()
 
     /** ROM SETUP's MODEL AVAILABILITY says [model] is [status] (READY or MISSING) within [STATE_MS]. */
     private fun TourDriver.waitForModelRow(model: AppleModel, status: String) {

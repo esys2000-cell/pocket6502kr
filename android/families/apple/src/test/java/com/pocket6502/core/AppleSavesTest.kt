@@ -21,7 +21,7 @@ import kotlinx.serialization.json.putJsonArray
 
 /** The Apple's save upgrades: 0.9.0's fixed drive fields and names in, the current format out. */
 class AppleSavesTest {
-    private val codec = AppleSaves.codec
+    private val codec = BookmarkCodec(AppleSaves.upgrades)
 
     /** An unversioned save with [fields]. */
     private fun old(fields: JsonObjectBuilder.() -> Unit): GameBookmark =

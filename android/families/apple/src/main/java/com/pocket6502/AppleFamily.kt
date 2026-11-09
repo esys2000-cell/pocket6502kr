@@ -41,12 +41,12 @@ object AppleFamily {
             ),
             startFrame = AppleWinBridge.FRAME,
             roms = AppleRoms.catalog,
-            saves = AppleSaves.codec,
+            saveUpgrades = AppleSaves.upgrades,
             games = AppleLibrary.rules,
             programs = AppleLibrary.readers,
             wordLists = AppleWordLists.ALL,
             hints = AppleHints.FAMILY,
-            librarySnapshots = AppleLibrary.snapshots,
+            librarySnapshotUpgrades = AppleLibrary.snapshotUpgrades,
             createOwners = ::owners
         )
     }

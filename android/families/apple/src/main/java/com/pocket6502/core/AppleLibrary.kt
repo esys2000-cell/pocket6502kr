@@ -125,6 +125,6 @@ object AppleLibrary {
         JsonObject(snapshot - "iigsChecks" + ("groupChecks" to JsonObject(converted + kept)))
     }
 
-    /** Folders' snapshots, with 0.9.0's IIgs checks read as group checks. */
-    val snapshots = SnapshotCodec(listOf(IigsChecksAsGroupChecks))
+    /** The steps that upgrade folders' snapshots: 0.9.0's IIgs checks read as group checks. */
+    val snapshotUpgrades = listOf(IigsChecksAsGroupChecks)
 }

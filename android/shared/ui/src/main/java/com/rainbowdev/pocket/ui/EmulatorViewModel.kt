@@ -117,19 +117,19 @@ data class EmulatorUiState(
 class EmulatorViewModel(application: Application) : AndroidViewModel(application) {
 
     private val app = application as PocketApplication
-    /** The machines this app runs, and their parts ([MachineFamily]). */
-    val family: MachineFamily = app.family
+    /** The machines this app runs, and their parts ([AppMachines]). */
+    val machines: AppMachines = app.machines
     private val appSettings = app.settings
     private val machineStore = appSettings.machine
     private val diskSlots = app.diskSlotManager
     private val buzzer: Buzzer = TouchHaptics(application)
-    private val appRoms = AppRoms(application, family.roms, appSettings.romFolder, bundled = app.config.bundledRoms)
+    private val appRoms = AppRoms(application, machines.roms, appSettings.romFolder, bundled = app.config.bundledRoms)
 
     /** The models the app runs: SYS → MODEL, and what stored model ids name. */
-    val models: ModelCatalog = family.models
+    val models: ModelCatalog = machines.models
 
     /** The native emulator: the one that runs the machine started last. */
-    private val engine: Engine = family.createEngine()
+    private val engine: Engine = machines.createEngine()
 
     /** What the screen shows, as the settings left it; each owner changes only its own part. */
     private val screenState = MutableStateFlow(
@@ -140,7 +140,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 soundCard = SoundCardUi(volumePercent = machineStore.soundCardVolumePercent),
                 model = models.byStoredIdOrDefault(machineStore.modelId),
                 lastModels = LastModels.of(models, machineStore::lastModelId, machineStore.modelId),
-                videoMode = models.videoModeOf(machineStore.videoModeIndex) ?: family.settings.defaultVideoMode,
+                videoMode = models.videoModeOf(machineStore.videoModeIndex) ?: machines.settings.defaultVideoMode,
                 showBorder = machineStore.showBorder
             ),
             roms = RomUi(statuses = appRoms.statuses(), folder = appRoms.folder),
@@ -274,7 +274,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     val machineSettings = MachineSettingsUi(machineUi, ui, machine, settings, machineStore, AppLog.android(LOG_TAG))
 
     /** SYS → ROMS and the ROM side of every boot (see [RomScreen]). */
-    private val roms = RomScreen(romUi, appRoms, appRoms, family.roms, exclusive = { block -> launchMachineOp(block) })
+    private val roms = RomScreen(romUi, appRoms, appRoms, machines.roms, exclusive = { block -> launchMachineOp(block) })
 
     /** Disks in and out, WRITE PROTECT, write-back (see [DiskOperations]). */
     private val disks = DiskOperations(
@@ -297,8 +297,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         log = AppLog.android("MachinePolls")
     )
 
-    /** The family's own owners: its start steps and its parts of the screens. */
-    private val familyOwners = family.createOwners(
+    /** The families' own owners: their start steps and their parts of the screens. */
+    private val familyOwners = machines.createOwners(
         FamilyWiring(application, drives, { machineUi.current.model }, ui, driveDisplay, machine, viewModelScope) { boot.bootFromDrives() }
     )
 
@@ -380,7 +380,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     private fun launchMachineOp(block: suspend () -> Unit): Job =
         viewModelScope.launch { machine.exclusive { block() } }
 
-    /** The family's rows and dialogs in the shared screens. */
+    /** The families' rows and dialogs in the shared screens. */
     val familyScreens: FamilyScreens get() = familyOwners.screens
 
     fun resetOrBoot() {
@@ -403,7 +403,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     // --- Save states (see [GameSaves]) ---
 
-    private val bookmarkManager = GameBookmarkManager(application, family.saves)
+    private val bookmarkManager = GameBookmarkManager(application, machines.saves)
 
     /** The save states in ▶ LOAD (null until [refreshSaves] first reads them), newest first. */
     val savedGames: StateFlow<List<GameBookmark>?> get() = bookmarkManager.saves
@@ -433,7 +433,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         capture = SaveStateCapture(drives, saveFiles),
         stateDisks = SaveStateDisks(drives, saveFiles),
         models = models,
-        roms = family.roms,
+        roms = machines.roms,
         useModel = machineSettings::useModel,
         sessionSetting = appSettings.session
     )

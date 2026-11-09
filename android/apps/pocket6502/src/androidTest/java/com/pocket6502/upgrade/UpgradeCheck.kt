@@ -9,12 +9,12 @@ import com.pocket6502.check.checkContext
 import com.pocket6502.check.waitForState
 import com.pocket6502.core.AppleModel
 import com.pocket6502.core.AppleRoms
-import com.pocket6502.core.AppleSaves
 import com.pocket6502.core.AppleSpeeds
 import com.pocket6502.core.VideoMode
 import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.screenshots.TourDriver
 import com.pocket6502.screenshots.TourError
+import com.pocket6502.screenshots.appSaves
 import com.rainbowdev.pocket.controls.CustomInputProfileStore
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.input.InputMode
@@ -23,7 +23,6 @@ import com.rainbowdev.pocket.library.LibraryStore
 import com.rainbowdev.pocket.roms.RomRepository
 import com.rainbowdev.pocket.roms.RomValidationState
 import com.rainbowdev.pocket.saves.GameBookmark
-import com.rainbowdev.pocket.saves.GameBookmarkManager
 import com.rainbowdev.pocket.saves.SaveStateDisks
 import com.rainbowdev.pocket.saves.SessionOnStart
 import com.rainbowdev.pocket.ui.PocketApplication
@@ -162,8 +161,8 @@ class UpgradeCheck {
     /** The picture SET AS PICTURE gave the seed's disk's card, and the ROM the IIgs game's page chose. */
     private fun TourDriver.library() {
         val tree = settings.diskFolder.diskFolderUri ?: throw TourError("no disk folder")
-        val family = (checkContext.applicationContext as PocketApplication).family
-        val store = LibraryStore(checkContext, family.librarySnapshots, family.programs)
+        val machines = (checkContext.applicationContext as PocketApplication).machines
+        val store = LibraryStore(checkContext, machines.librarySnapshots, machines.programs)
         val rootKey = folderKey(tree, DocumentsContract.getTreeDocumentId(tree))
         val cardId = store.edits(rootKey).cards[seeded.picturedDisk.lowercase()]
             ?: throw TourError("no card kept for ${seeded.picturedDisk}")
@@ -201,10 +200,10 @@ class UpgradeCheck {
                     save.media.all { (slot, name) -> state.drives.diskIn(SlotId(slot)) == name }
             }
         }
-        val count = GameBookmarkManager(checkContext, AppleSaves.codec).getAll().size
+        val count = appSaves(checkContext).getAll().size
         tap("GAME")
         tap("★ SAVE")
-        waitForState("★ SAVE made a save", SAVE_MS) { GameBookmarkManager(checkContext, AppleSaves.codec).getAll().size > count }
+        waitForState("★ SAVE made a save", SAVE_MS) { appSaves(checkContext).getAll().size > count }
         val kept = JSONArray(checkContext.getSharedPreferences(SAVES_PREFS, 0).getString(SAVES_KEY, null) ?: "[]")
         val oldForm = (0 until kept.length()).map(kept::getJSONObject)
             .filter { it.optString("id") in seeded.saves.map(Seeded.Save::id) && !it.has("media") }
@@ -213,7 +212,7 @@ class UpgradeCheck {
     }
 
     private fun stored(save: Seeded.Save): GameBookmark =
-        GameBookmarkManager(checkContext, AppleSaves.codec).getAll().firstOrNull { it.id == save.id }
+        appSaves(checkContext).getAll().firstOrNull { it.id == save.id }
             ?: throw TourError("the save of ${save.what} isn't in ▶ LOAD")
 
     private fun readsAsSaved(save: Seeded.Save) {

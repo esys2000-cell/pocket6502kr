@@ -10,7 +10,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 
-/** Pocket6502's saves ([BookmarkCodec]), with the upgrades that know the Apple's old fields. */
+/** The steps that upgrade the Apple's old fields in saves ([BookmarkCodec]). */
 object AppleSaves {
     /**
      * 0 → 1. Saves up to 0.9.0 kept D1, D2 and the hard disk in fixed fields
@@ -34,8 +34,8 @@ object AppleSaves {
         JsonObject(save.mapKeys { (key, _) -> RENAMED[key] ?: key })
     }
 
-    /** After the steps it runs: an object's properties are set in order. */
-    val codec = BookmarkCodec(listOf(DrivesAsMedia, SharedNames))
+    /** After the steps they use: an object's properties are set in order. */
+    val upgrades = listOf(DrivesAsMedia, SharedNames)
 
     private val RENAMED = mapOf(
         "appleModelId" to "modelId",

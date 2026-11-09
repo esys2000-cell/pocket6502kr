@@ -24,7 +24,7 @@ import org.junit.Test
  * (SHARED_MODULES_DESIGN.md section 6).
  */
 class SavedSamplesTest {
-    private val codec = AppleSaves.codec
+    private val codec = BookmarkCodec(AppleSaves.upgrades)
 
     private fun json(name: String): JsonObject =
         Json.parseToJsonElement(requireNotNull(javaClass.classLoader?.getResource("saves/$name")).readText()).jsonObject

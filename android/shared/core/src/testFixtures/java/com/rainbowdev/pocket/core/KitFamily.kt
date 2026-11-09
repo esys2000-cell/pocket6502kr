@@ -3,7 +3,8 @@ package com.rainbowdev.pocket.core
 /*
  * The Kit: a second family no app has, beside the Orb, for what changes
  * when an app has several families. One model, with its own words, its own
- * keyboard (the Orb Mark I's keys under another id) and a cartridge port.
+ * keyboard (the Orb Mark I's keys under another id), a cartridge port, a
+ * colour mode and a ROM.
  */
 
 /** The Kit's words: named apart from the Orb's, so a test sees whose words are used. */
@@ -27,6 +28,18 @@ object KitKeyboard : KeyboardLayout by OrbKeyboard.SMALL {
     override val gamepadProfileId: String get() = "kit-pad"
 }
 
+/** The Kit's one colour mode: its index is the Orb's none. */
+enum class KitVideoMode(override val index: Int, override val label: String) : VideoModeChoice {
+    LCD(10, "LCD")
+}
+
+/** The Kit's one ROM, a choice of one. */
+object KitRom : RomChoice {
+    override val group = "kit"
+    override val label = "1"
+    override val title = "Kit ROM 1"
+}
+
 enum class KitModel(override val storedId: Int, override val label: String) : MachineModel {
     ONE(100, "One");
 
@@ -36,7 +49,7 @@ enum class KitModel(override val storedId: Int, override val label: String) : Ma
     override val slots: List<MediaSlot> get() = KitSlots.ALL
     override val group: ModelGroup get() = GROUP
     override val keyboard: KeyboardLayout get() = KitKeyboard
-    override val videoModes: List<VideoModeChoice> get() = emptyList()
+    override val videoModes: List<VideoModeChoice> get() = KitVideoMode.entries
     override val hasBorder: Boolean get() = false
     override val soundCard: SoundCard? get() = null
     override val startsPrograms: Boolean get() = false

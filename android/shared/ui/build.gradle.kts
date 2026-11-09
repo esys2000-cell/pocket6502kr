@@ -18,4 +18,5 @@ dependencies {
     implementation(libs.core.ktx)
     implementation(libs.androidx.annotation)
     testImplementation(libs.junit)
+    testImplementation(testFixtures(project(":shared:library")))
 }

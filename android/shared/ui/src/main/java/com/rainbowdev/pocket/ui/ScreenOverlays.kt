@@ -126,7 +126,7 @@ internal fun ScreenOverlays(
     SlideOverlay(visible = emuState.roms.showSetup) {
         RomSetupOverlay(
             models = emulator.models.all,
-            catalog = emulator.family.roms,
+            catalog = emulator.machines.roms,
             statuses = emuState.roms.statuses,
             bundledRomsAvailable = LocalAppConfig.current.bundledRoms,
             folderLabel = emuState.roms.folder?.let { Uri.parse(it).lastPathSegment }?.let { segment ->

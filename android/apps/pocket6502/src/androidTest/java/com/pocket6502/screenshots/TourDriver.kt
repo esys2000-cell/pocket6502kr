@@ -1,5 +1,6 @@
 package com.pocket6502.screenshots
 
+import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Point
@@ -25,7 +26,6 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import com.pocket6502.core.AppleLibrary
 import com.pocket6502.core.AppleModel
-import com.pocket6502.core.AppleSaves
 import com.pocket6502.core.AppleSpeeds
 import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.ui.MainActivity
@@ -49,6 +49,10 @@ import java.util.regex.Pattern
 
 /** A step of the tour couldn't be done: the shot is skipped, the tour goes on. */
 class TourError(message: String) : Exception(message)
+
+/** The save states on the phone, read as the app reads them. */
+internal fun appSaves(context: Context): GameBookmarkManager =
+    GameBookmarkManager(context, (context.applicationContext as PocketApplication).machines.saves)
 
 /**
  * Drives the real app for [ScreenshotTour]: starts it with chosen settings,
@@ -159,7 +163,7 @@ class TourDriver(val shotsDir: File) {
      * queued when the app left the screen is dropped with it.
      */
     fun leaveKeepingSession() {
-        val sessions = GameBookmarkManager(context, AppleSaves.codec)
+        val sessions = appSaves(context)
         val before = sessions.getSession()?.id
         device.pressHome()
         val deadline = System.currentTimeMillis() + SESSION_SAVE_TIMEOUT_MS
@@ -553,7 +557,7 @@ class TourDriver(val shotsDir: File) {
      * user's folder: those aren't in the backup.
      */
     fun resumeOrBoot(title: String, bootWaitMs: Long) {
-        val save = GameBookmarkManager(context, AppleSaves.codec).getAll()
+        val save = appSaves(context).getAll()
             .filter { !it.hidden && it.gameDisplayName.contains(title, ignoreCase = true) }
             .maxByOrNull { it.lastPlayed }
         if (save != null) {

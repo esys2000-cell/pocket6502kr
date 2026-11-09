@@ -9,7 +9,7 @@ import com.rainbowdev.pocket.media.DiskFormats
  * what's asked about a file goes to that reader; a saved start keeps its
  * disk's name, so nothing more is stored.
  */
-class ProgramReaders(private val readers: List<ProgramReader>) {
+class ProgramReaders(val readers: List<ProgramReader>) {
 
     init {
         require(readers.isNotEmpty()) { "A family reads at least one disk system" }
