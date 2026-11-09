@@ -1,7 +1,7 @@
 package com.rainbowdev.pocket.input
 
 import com.rainbowdev.pocket.core.Engine
-import com.rainbowdev.pocket.core.Pocket6502Constants
+import com.rainbowdev.pocket.core.PocketConstants
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -41,7 +41,7 @@ class ClipboardPaste(
     private val fastestSpeedPercent: () -> Int,
     private val userSpeedPercent: () -> Int,
     private val onProgress: (PasteUi?) -> Unit,
-    private val pollMs: Long = Pocket6502Constants.PASTE_POLL_MS
+    private val pollMs: Long = PocketConstants.PASTE_POLL_MS
 ) {
     private var job: Job? = null
     private var style = PasteStyle.CLIPBOARD

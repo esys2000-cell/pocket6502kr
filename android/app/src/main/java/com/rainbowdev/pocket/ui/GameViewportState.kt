@@ -8,7 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.rainbowdev.pocket.core.Pocket6502Constants
+import com.rainbowdev.pocket.core.PocketConstants
 import kotlinx.coroutines.delay
 
 /** The game picture's size (VIEW → VIEWPORT: pinch to resize), saved shortly after it stops changing. */
@@ -28,7 +28,7 @@ fun rememberGameViewportState(store: AppViewStore): GameViewportState {
     val unlocked = remember { mutableStateOf(false) }
     val state = remember { GameViewportState(scale, unlocked) }
     LaunchedEffect(scale.value) {
-        delay(Pocket6502Constants.DEBOUNCE_SAVE_MS)
+        delay(PocketConstants.DEBOUNCE_SAVE_MS)
         store.gameViewportScale = scale.value
     }
     return state

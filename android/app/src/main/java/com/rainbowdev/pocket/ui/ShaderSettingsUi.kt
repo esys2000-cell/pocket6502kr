@@ -1,6 +1,6 @@
 package com.rainbowdev.pocket.ui
 
-import com.rainbowdev.pocket.core.Pocket6502Constants
+import com.rainbowdev.pocket.core.PocketConstants
 import com.rainbowdev.pocket.core.ScreenPart
 import com.rainbowdev.pocket.saves.SavedShader
 
@@ -47,7 +47,7 @@ class ShaderSettingsUi(
 
     /** Saved while dragging, so it survives the app closing mid-adjustment. */
     fun setSettingPercent(key: String, percent: Int) {
-        val value = percent.coerceIn(Pocket6502Constants.PERCENT_RANGE)
+        val value = percent.coerceIn(PocketConstants.PERCENT_RANGE)
         if (shown.current.settingPercents[key] == value) return
         shown.update { it.copy(settingPercents = it.settingPercents + (key to value)) }
         store.setShaderSettingPercent(key, value)

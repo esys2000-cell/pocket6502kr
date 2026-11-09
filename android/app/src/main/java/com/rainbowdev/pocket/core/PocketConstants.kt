@@ -2,7 +2,7 @@ package com.rainbowdev.pocket.core
 
 import androidx.compose.ui.unit.dp
 
-object Pocket6502Constants {
+object PocketConstants {
     const val DISK_ACTIVITY_POLL_MS = 250L
     const val DEBOUNCE_SAVE_MS = 250L
     const val MAX_BOOKMARKS = 128

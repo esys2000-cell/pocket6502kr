@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rainbowdev.pocket.core.KeyDef
 import com.rainbowdev.pocket.core.KeyboardLayout
-import com.rainbowdev.pocket.design.components.Pocket6502Slider
+import com.rainbowdev.pocket.design.components.PocketSlider
 import com.rainbowdev.pocket.design.hints.HintTarget
 import com.rainbowdev.pocket.design.hints.hintTarget
 import com.rainbowdev.pocket.design.theme.PocketTheme
@@ -275,7 +275,7 @@ private fun OpacitySliderPanel(
                 fontFamily = PocketTheme.fontFamily
             )
         }
-        Pocket6502Slider(
+        PocketSlider(
             value = percent.toFloat(),
             onValueChange = { onPercentChange(FullKeyboardOpacity.coerce(it.roundToInt())) },
             onValueChangeFinished = onChangeFinished,

@@ -33,8 +33,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rainbowdev.pocket.core.KeyActionRegistry
-import com.rainbowdev.pocket.design.components.Pocket6502Slider
-import com.rainbowdev.pocket.design.components.Pocket6502SliderDefaults
+import com.rainbowdev.pocket.design.components.PocketSlider
+import com.rainbowdev.pocket.design.components.PocketSliderDefaults
 import com.rainbowdev.pocket.design.components.blockTouchesBehind
 import com.rainbowdev.pocket.design.theme.PocketTheme
 import com.rainbowdev.pocket.input.TouchpadFeel
@@ -195,12 +195,12 @@ private fun TuningSlider(
         fontSize = 10.sp
     )
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Pocket6502Slider(
+        PocketSlider(
             value = value,
             onValueChange = onChange,
             valueRange = range,
             steps = steps,
-            colors = Pocket6502SliderDefaults.colors(
+            colors = PocketSliderDefaults.colors(
                 thumb = PocketTheme.colors.Phosphor,
                 activeTrack = PocketTheme.colors.Phosphor,
                 inactiveTrack = PocketTheme.colors.EditorBorder

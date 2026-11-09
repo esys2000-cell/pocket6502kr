@@ -9,7 +9,7 @@ data class MachineUi(
     /** The current model's speed menu choices its engine can run (see MachineSettings.speedPresets). */
     val speedPresets: List<Int> = emptyList(),
     val audioMuted: Boolean = false,
-    val speakerVolumePercent: Int = Pocket6502Constants.DEFAULT_VOLUME_PERCENT,
+    val speakerVolumePercent: Int = PocketConstants.DEFAULT_VOLUME_PERCENT,
     /** The model's sound card ([MachineModel.soundCard]): its volume, and whether a switched one is in. */
     val soundCard: SoundCardUi = SoundCardUi(),
     val model: MachineModel,
@@ -34,6 +34,6 @@ data class MachineUi(
  * with it has run since the app started).
  */
 data class SoundCardUi(
-    val volumePercent: Int = Pocket6502Constants.DEFAULT_VOLUME_PERCENT,
+    val volumePercent: Int = PocketConstants.DEFAULT_VOLUME_PERCENT,
     val on: Boolean? = null
 )

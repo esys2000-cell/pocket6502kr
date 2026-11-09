@@ -1,7 +1,7 @@
 package com.rainbowdev.pocket.ui
 
 import android.content.Context
-import com.rainbowdev.pocket.core.Pocket6502Constants
+import com.rainbowdev.pocket.core.PocketConstants
 import com.rainbowdev.pocket.core.settings.SettingsFiles
 import com.rainbowdev.pocket.core.settings.save
 
@@ -28,17 +28,17 @@ class AppViewStore(context: Context) : ShaderStore {
             put(
                 key,
                 input.getInt(SHADER_SETTING_PREFIX + key, setting.defaultPercent)
-                    .coerceIn(Pocket6502Constants.PERCENT_RANGE)
+                    .coerceIn(PocketConstants.PERCENT_RANGE)
             )
         }
     }
 
     override fun setShaderSettingPercent(key: String, percent: Int) {
-        input.save { putInt(SHADER_SETTING_PREFIX + key, percent.coerceIn(Pocket6502Constants.PERCENT_RANGE)) }
+        input.save { putInt(SHADER_SETTING_PREFIX + key, percent.coerceIn(PocketConstants.PERCENT_RANGE)) }
     }
 
     var gameViewportScale: Float
-        get() = input.getFloat(VIEWPORT_SCALE, 1f).coerceIn(Pocket6502Constants.VIEWPORT_SCALE_RANGE)
+        get() = input.getFloat(VIEWPORT_SCALE, 1f).coerceIn(PocketConstants.VIEWPORT_SCALE_RANGE)
         set(value) = input.save { putFloat(VIEWPORT_SCALE, value) }
 
     private companion object {

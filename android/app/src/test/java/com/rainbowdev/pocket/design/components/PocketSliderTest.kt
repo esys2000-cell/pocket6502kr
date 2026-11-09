@@ -3,7 +3,7 @@ package com.rainbowdev.pocket.design.components
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-class Pocket6502SliderTest {
+class PocketSliderTest {
 
     @Test
     fun `fraction is where the value sits in the range`() {

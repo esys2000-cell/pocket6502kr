@@ -17,7 +17,7 @@ import com.rainbowdev.pocket.controls.CustomProfilesViewModel
 import com.rainbowdev.pocket.controls.ProfileNameAction
 import com.rainbowdev.pocket.core.AppConfig
 import com.rainbowdev.pocket.core.KeyboardLayout
-import com.rainbowdev.pocket.core.Pocket6502Constants
+import com.rainbowdev.pocket.core.PocketConstants
 import com.rainbowdev.pocket.design.LocalAppConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -59,7 +59,7 @@ fun rememberProfileTransfer(
             val result = withContext(Dispatchers.IO) {
                 runCatching {
                     val json = context.contentResolver.openInputStream(uri)?.use { stream ->
-                        stream.readLimitedText(Pocket6502Constants.MAX_PROFILE_IMPORT_BYTES)
+                        stream.readLimitedText(PocketConstants.MAX_PROFILE_IMPORT_BYTES)
                     } ?: error("Could not open profile")
                     CustomInputProfileStore.parseExport(json, profiles.keyboards)
                 }

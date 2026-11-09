@@ -5,7 +5,7 @@ import com.rainbowdev.pocket.core.MachineController
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.MachineUi
 import com.rainbowdev.pocket.core.ModelCatalog
-import com.rainbowdev.pocket.core.Pocket6502Constants
+import com.rainbowdev.pocket.core.PocketConstants
 import com.rainbowdev.pocket.core.SaveStateResult
 import com.rainbowdev.pocket.core.ScreenPart
 import com.rainbowdev.pocket.core.UiFeedback
@@ -197,9 +197,9 @@ class GameSaves(
         if (!machine.alive) return BookmarkResult.Error("Emulator not running")
         // D1 can be empty: hard-disk games boot from HD with no floppy.
         if (!anyDiskMounted()) return BookmarkResult.Error("No disk loaded")
-        if (withContext(io) { list.count() } >= Pocket6502Constants.MAX_BOOKMARKS) {
+        if (withContext(io) { list.count() } >= PocketConstants.MAX_BOOKMARKS) {
             return BookmarkResult.Error(
-                "Save state limit reached (${Pocket6502Constants.MAX_BOOKMARKS} max). Delete old states to save new ones."
+                "Save state limit reached (${PocketConstants.MAX_BOOKMARKS} max). Delete old states to save new ones."
             )
         }
         return when (val captured = captureGame(UUID.randomUUID().toString(), controls, hidden = false)) {

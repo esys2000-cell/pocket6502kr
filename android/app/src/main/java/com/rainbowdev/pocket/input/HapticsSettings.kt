@@ -1,7 +1,7 @@
 package com.rainbowdev.pocket.input
 
 import android.content.Context
-import com.rainbowdev.pocket.core.Pocket6502Constants
+import com.rainbowdev.pocket.core.PocketConstants
 import com.rainbowdev.pocket.core.ScreenPart
 import com.rainbowdev.pocket.core.settings.SettingsFiles
 import com.rainbowdev.pocket.core.settings.save
@@ -48,7 +48,7 @@ class HapticsSettings(
     }
 
     fun setStrength(percent: Int) {
-        val value = percent.coerceIn(Pocket6502Constants.PERCENT_RANGE)
+        val value = percent.coerceIn(PocketConstants.PERCENT_RANGE)
         shown.update { it.copy(strengthPercent = value) }
         store.strengthPercent = value
     }
@@ -101,7 +101,7 @@ class AppHapticsStore(context: Context) : HapticsStore {
         set(value) = input.save { putBoolean(ENABLED, value) }
 
     override var strengthPercent: Int
-        get() = input.getInt(STRENGTH, TouchHaptics.DEFAULT_STRENGTH_PERCENT).coerceIn(Pocket6502Constants.PERCENT_RANGE)
+        get() = input.getInt(STRENGTH, TouchHaptics.DEFAULT_STRENGTH_PERCENT).coerceIn(PocketConstants.PERCENT_RANGE)
         set(value) = input.save { putInt(STRENGTH, value) }
 
     override var lengthMs: Int

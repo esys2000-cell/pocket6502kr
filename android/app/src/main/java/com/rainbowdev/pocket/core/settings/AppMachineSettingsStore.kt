@@ -6,7 +6,7 @@ import com.rainbowdev.pocket.core.MachineSettingsStore
 import com.rainbowdev.pocket.core.MachineSpeeds
 import com.rainbowdev.pocket.core.ModelCatalog
 import com.rainbowdev.pocket.core.ModelGroup
-import com.rainbowdev.pocket.core.Pocket6502Constants
+import com.rainbowdev.pocket.core.PocketConstants
 
 /**
  * [MachineSettingsStore] in the app's settings, under the [family]'s names
@@ -20,8 +20,8 @@ import com.rainbowdev.pocket.core.Pocket6502Constants
  * | Border | input_system | show_border | on |
  * | Speed, for each family of speeds | emulator_settings | [MachineSpeeds.settingKey] (`speed_percent`, `speed_percent_iigs`) | [MachineSpeeds.STOCK_PERCENT] |
  * | Mute | emulator_settings | audio_muted | off |
- * | Speaker volume | emulator_settings | speaker_volume_percent | [Pocket6502Constants.DEFAULT_VOLUME_PERCENT] |
- * | Sound card volume | emulator_settings | [FamilySettings.soundCardVolumeKey] (`mockingboard_volume_percent`) | [Pocket6502Constants.DEFAULT_VOLUME_PERCENT] |
+ * | Speaker volume | emulator_settings | speaker_volume_percent | [PocketConstants.DEFAULT_VOLUME_PERCENT] |
+ * | Sound card volume | emulator_settings | [FamilySettings.soundCardVolumeKey] (`mockingboard_volume_percent`) | [PocketConstants.DEFAULT_VOLUME_PERCENT] |
  */
 class AppMachineSettingsStore(context: Context, private val family: FamilySettings) : MachineSettingsStore {
     private val input = SettingsFiles.open(context, SettingsFiles.INPUT)
@@ -61,13 +61,13 @@ class AppMachineSettingsStore(context: Context, private val family: FamilySettin
         set(value) = emulator.save { putBoolean(AUDIO_MUTED, value) }
 
     override var speakerVolumePercent: Int
-        get() = emulator.getInt(SPEAKER_VOLUME, Pocket6502Constants.DEFAULT_VOLUME_PERCENT)
-            .coerceIn(Pocket6502Constants.PERCENT_RANGE)
+        get() = emulator.getInt(SPEAKER_VOLUME, PocketConstants.DEFAULT_VOLUME_PERCENT)
+            .coerceIn(PocketConstants.PERCENT_RANGE)
         set(value) = emulator.save { putInt(SPEAKER_VOLUME, value) }
 
     override var soundCardVolumePercent: Int
-        get() = emulator.getInt(family.soundCardVolumeKey, Pocket6502Constants.DEFAULT_VOLUME_PERCENT)
-            .coerceIn(Pocket6502Constants.PERCENT_RANGE)
+        get() = emulator.getInt(family.soundCardVolumeKey, PocketConstants.DEFAULT_VOLUME_PERCENT)
+            .coerceIn(PocketConstants.PERCENT_RANGE)
         set(value) = emulator.save { putInt(family.soundCardVolumeKey, value) }
 
     private companion object {

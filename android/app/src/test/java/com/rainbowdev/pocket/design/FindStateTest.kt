@@ -1,6 +1,6 @@
 package com.rainbowdev.pocket.design
 
-import com.rainbowdev.pocket.core.Pocket6502Constants
+import com.rainbowdev.pocket.core.PocketConstants
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -54,8 +54,8 @@ class FindStateTest {
 
     @Test
     fun typingStopsAtTheLimit() {
-        val find = FindState().typed("x".repeat(Pocket6502Constants.MAX_SEARCH_LENGTH + 20))
-        assertEquals(Pocket6502Constants.MAX_SEARCH_LENGTH, find.query.length)
+        val find = FindState().typed("x".repeat(PocketConstants.MAX_SEARCH_LENGTH + 20))
+        assertEquals(PocketConstants.MAX_SEARCH_LENGTH, find.query.length)
     }
 
     @Test

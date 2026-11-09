@@ -27,11 +27,11 @@ import androidx.compose.ui.unit.dp
 import com.rainbowdev.pocket.design.theme.PocketTheme
 
 /**
- * The colours of a [Pocket6502Slider]; the disabled ones are used when it's
+ * The colours of a [PocketSlider]; the disabled ones are used when it's
  * off, the ticks are the step dots on either side of the thumb.
- * [Pocket6502SliderDefaults.colors] gives the theme's.
+ * [PocketSliderDefaults.colors] gives the theme's.
  */
-data class Pocket6502SliderColors(
+data class PocketSliderColors(
     val thumb: Color,
     val activeTrack: Color,
     val inactiveTrack: Color,
@@ -42,7 +42,7 @@ data class Pocket6502SliderColors(
     val inactiveTick: Color
 )
 
-object Pocket6502SliderDefaults {
+object PocketSliderDefaults {
     /** The theme's slider colours; Material3 1.1's steps are onPrimary / onSurfaceVariant at 38%. */
     @Composable
     fun colors(
@@ -54,7 +54,7 @@ object Pocket6502SliderDefaults {
         disabledInactiveTrack: Color = PocketTheme.colors.Divider,
         activeTick: Color = PocketTheme.colors.Background.copy(alpha = 0.38f),
         inactiveTick: Color = PocketTheme.colors.PhosphorMuted.copy(alpha = 0.38f)
-    ) = Pocket6502SliderColors(
+    ) = PocketSliderColors(
         thumb, activeTrack, inactiveTrack, disabledThumb, disabledActiveTrack, disabledInactiveTrack,
         activeTick, inactiveTick
     )
@@ -72,7 +72,7 @@ object Pocket6502SliderDefaults {
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun Pocket6502Slider(
+fun PocketSlider(
     value: Float,
     onValueChange: (Float) -> Unit,
     modifier: Modifier = Modifier,
@@ -80,7 +80,7 @@ fun Pocket6502Slider(
     steps: Int = 0,
     enabled: Boolean = true,
     onValueChangeFinished: (() -> Unit)? = null,
-    colors: Pocket6502SliderColors = Pocket6502SliderDefaults.colors()
+    colors: PocketSliderColors = PocketSliderDefaults.colors()
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     Slider(
@@ -111,7 +111,7 @@ private fun RoundThumb(interactionSource: MutableInteractionSource, color: Color
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ThinTrack(state: SliderState, colors: Pocket6502SliderColors, enabled: Boolean) {
+private fun ThinTrack(state: SliderState, colors: PocketSliderColors, enabled: Boolean) {
     val active = if (enabled) colors.activeTrack else colors.disabledActiveTrack
     val inactive = if (enabled) colors.inactiveTrack else colors.disabledInactiveTrack
     val fraction = fractionOf(state.value, state.valueRange)

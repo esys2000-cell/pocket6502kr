@@ -1,13 +1,13 @@
 package com.rainbowdev.pocket.saves
 
 import android.graphics.Bitmap
-import com.rainbowdev.pocket.core.Pocket6502Constants
+import com.rainbowdev.pocket.core.PocketConstants
 import java.io.File
 import java.io.FileOutputStream
 
 /**
  * Writes a native screen grab ([width, height, pixels…]) as a save-slot
- * picture: a JPEG [Pocket6502Constants.SAVE_THUMB_HEIGHT] high, as wide as
+ * picture: a JPEG [PocketConstants.SAVE_THUMB_HEIGHT] high, as wide as
  * the frame's shape makes it (280 for the Apple II; the IIgs's is wider,
  * not squashed). Returns false if nothing was written.
  */
@@ -19,11 +19,11 @@ fun writeScreenThumbnail(frame: IntArray?, path: String): Boolean {
     return try {
         val full = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         full.setPixels(frame, 2, w, 0, 0, w, h)
-        val thumbHeight = Pocket6502Constants.SAVE_THUMB_HEIGHT
+        val thumbHeight = PocketConstants.SAVE_THUMB_HEIGHT
         val thumb = Bitmap.createScaledBitmap(full, thumbnailWidth(w, h), thumbHeight, true)
         full.recycle()
         FileOutputStream(path).use {
-            thumb.compress(Bitmap.CompressFormat.JPEG, Pocket6502Constants.SAVE_THUMB_JPEG_QUALITY, it)
+            thumb.compress(Bitmap.CompressFormat.JPEG, PocketConstants.SAVE_THUMB_JPEG_QUALITY, it)
         }
         thumb.recycle()
         true
@@ -32,9 +32,9 @@ fun writeScreenThumbnail(frame: IntArray?, path: String): Boolean {
     }
 }
 
-/** A save picture's width for a [width] × [height] frame: its shape at [Pocket6502Constants.SAVE_THUMB_HEIGHT] high. */
+/** A save picture's width for a [width] × [height] frame: its shape at [PocketConstants.SAVE_THUMB_HEIGHT] high. */
 internal fun thumbnailWidth(width: Int, height: Int): Int =
-    Math.round(width.toFloat() * Pocket6502Constants.SAVE_THUMB_HEIGHT / height)
+    Math.round(width.toFloat() * PocketConstants.SAVE_THUMB_HEIGHT / height)
 
 /** [SaveFiles] in the app's save list folders. */
 class AppSaveFiles(private val saves: GameBookmarkManager) : SaveFiles {

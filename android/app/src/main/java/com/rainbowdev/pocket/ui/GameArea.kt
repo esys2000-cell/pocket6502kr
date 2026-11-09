@@ -33,7 +33,7 @@ import com.rainbowdev.pocket.controls.CustomInputProfile
 import com.rainbowdev.pocket.controls.CustomProfileDialog
 import com.rainbowdev.pocket.controls.CustomProfilesUiState
 import com.rainbowdev.pocket.controls.CustomProfilesViewModel
-import com.rainbowdev.pocket.core.Pocket6502Constants
+import com.rainbowdev.pocket.core.PocketConstants
 import com.rainbowdev.pocket.design.components.SlideOverlay
 import com.rainbowdev.pocket.design.hints.HintTarget
 import com.rainbowdev.pocket.design.hints.hintTarget
@@ -90,7 +90,7 @@ internal fun GameArea(
     BoxWithConstraints(
         modifier = Modifier.fillMaxSize().background(PocketTheme.colors.Background)
     ) {
-        val toolbarHeight = Pocket6502Constants.TOOLBAR_HEIGHT
+        val toolbarHeight = PocketConstants.TOOLBAR_HEIGHT
         // WORDS: its bar gets its own row under the picture, so it hides none of the game.
         val wordsBarHeight = if (inputMode == InputMode.WORDS) WORDS_BAR_HEIGHT else 0.dp
         // The Full keyboard's keys are up, over the picture: the biggest
@@ -251,7 +251,7 @@ private fun GamePicture(
             .pointerInput(resizable) {
                 if (resizable) {
                     detectTransformGestures { _, _, zoom, _ ->
-                        gameViewport.gameViewportScale = (gameViewport.gameViewportScale * zoom).coerceIn(Pocket6502Constants.VIEWPORT_SCALE_RANGE)
+                        gameViewport.gameViewportScale = (gameViewport.gameViewportScale * zoom).coerceIn(PocketConstants.VIEWPORT_SCALE_RANGE)
                     }
                 }
             }

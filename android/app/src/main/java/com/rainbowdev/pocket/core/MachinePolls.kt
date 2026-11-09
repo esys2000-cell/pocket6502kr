@@ -29,7 +29,7 @@ class MachinePolls(
         diskActivityJob = scope.launch {
             while (alive()) {
                 engine.capabilities.mediaActivity?.snapshot()?.let(onDiskActivity)
-                delay(Pocket6502Constants.DISK_ACTIVITY_POLL_MS)
+                delay(PocketConstants.DISK_ACTIVITY_POLL_MS)
             }
         }
     }

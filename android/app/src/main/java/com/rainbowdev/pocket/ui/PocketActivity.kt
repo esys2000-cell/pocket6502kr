@@ -17,6 +17,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.font.FontFamily
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -25,16 +26,22 @@ import com.rainbowdev.pocket.core.PauseReason
 import com.rainbowdev.pocket.design.LocalAppConfig
 import com.rainbowdev.pocket.design.LocalFamilyTerms
 import com.rainbowdev.pocket.design.hints.HintHost
-import com.rainbowdev.pocket.design.theme.Pocket6502Theme
+import com.rainbowdev.pocket.design.theme.PocketColors
+import com.rainbowdev.pocket.design.theme.PocketTheme
 import com.rainbowdev.pocket.library.LocalOnlineLibrary
 
 /**
  * Each app's one Activity: its life (pause, background saves), physical
  * keyboards and game controllers, profile files opened from other apps, and
- * the [EmulatorScreen]. Each app declares its own under the name its
- * launcher icon was made with, as it does its [PocketApplication].
+ * the [EmulatorScreen], drawn in the app's look. Each app declares its own
+ * under the name its launcher icon was made with, as it does its
+ * [PocketApplication], and gives it its [colors] and [font].
  */
 abstract class PocketActivity : ComponentActivity() {
+    /** The app's look: the colours and the one font its screens are drawn in. */
+    protected abstract val colors: PocketColors
+    protected abstract val font: FontFamily
+
     private val app get() = application as PocketApplication
     private val customProfilesViewModel: CustomProfilesViewModel by viewModels {
         val models = app.family.models
@@ -249,7 +256,7 @@ abstract class PocketActivity : ComponentActivity() {
                 LocalFamilyTerms provides terms,
                 LocalOnlineLibrary provides onlineLibrary
             ) {
-                Pocket6502Theme {
+                PocketTheme(colors, font) {
                     // Hints are drawn over the whole screen, from one place.
                     HintHost(emulatorVm.hints) {
                         EmulatorScreen(customProfilesViewModel)

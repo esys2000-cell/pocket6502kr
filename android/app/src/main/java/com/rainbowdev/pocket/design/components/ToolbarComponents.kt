@@ -29,7 +29,7 @@ import androidx.compose.ui.unit.sp
 import com.rainbowdev.pocket.core.DriveActivity
 import com.rainbowdev.pocket.core.DriveStatus
 import com.rainbowdev.pocket.core.MediaSlot
-import com.rainbowdev.pocket.core.Pocket6502Constants
+import com.rainbowdev.pocket.core.PocketConstants
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.design.theme.PocketTheme
 import kotlin.math.roundToInt
@@ -115,7 +115,7 @@ fun QuickSwapDiskItem(name: String, inDrive: Boolean, onClick: () -> Unit) {
     DropdownMenuItem(
         text = {
             Row(
-                modifier = Modifier.width(Pocket6502Constants.MENU_WIDTH),
+                modifier = Modifier.width(PocketConstants.MENU_WIDTH),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
@@ -147,7 +147,7 @@ fun QuickSwapDiskItem(name: String, inDrive: Boolean, onClick: () -> Unit) {
 
 @Composable
 fun CommandMenuSectionHeader(label: String) {
-    Column(modifier = Modifier.width(Pocket6502Constants.MENU_WIDTH)) {
+    Column(modifier = Modifier.width(PocketConstants.MENU_WIDTH)) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -183,7 +183,7 @@ fun CommandMenuSlider(
 ) {
     Column(
         modifier = Modifier
-            .width(Pocket6502Constants.MENU_WIDTH)
+            .width(PocketConstants.MENU_WIDTH)
             .padding(horizontal = 16.dp, vertical = 4.dp)
     ) {
         Row(
@@ -205,7 +205,7 @@ fun CommandMenuSlider(
                 fontSize = 11.sp
             )
         }
-        Pocket6502Slider(
+        PocketSlider(
             value = value.toFloat(),
             onValueChange = { onValueChange(it.roundToInt()) },
             onValueChangeFinished = onValueChangeFinished,
@@ -226,7 +226,7 @@ fun CommandMenuNote(text: String) {
         fontFamily = PocketTheme.fontFamily,
         fontSize = 10.sp,
         modifier = Modifier
-            .width(Pocket6502Constants.MENU_WIDTH)
+            .width(PocketConstants.MENU_WIDTH)
             .padding(horizontal = 16.dp, vertical = 4.dp)
     )
 }
