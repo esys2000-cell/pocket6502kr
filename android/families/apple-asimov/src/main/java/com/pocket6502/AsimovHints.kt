@@ -8,7 +8,7 @@ import com.rainbowdev.pocket.design.hints.HintTarget
 import com.rainbowdev.pocket.design.hints.PlacedHint
 
 /** The Asimov browser's hints, first among the library's. */
-internal object AsimovHints {
+object AsimovHints {
     /** The ⬇ of the first file not downloaded yet. */
     val DOWNLOAD_TARGET = HintTarget("ASIMOV_DOWNLOAD", HintLayer.LIBRARY)
     /** The ZIP KEPT of the first zip kept whole (no disks in it). */

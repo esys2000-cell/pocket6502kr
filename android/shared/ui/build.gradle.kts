@@ -11,7 +11,8 @@ dependencies {
     api(project(":shared:controls"))
     api(project(":shared:words"))
     api(project(":shared:library"))
-    implementation(libs.activity.compose)
+    // Each app's activity extends PocketActivity, a ComponentActivity.
+    api(libs.activity.compose)
     implementation(libs.lifecycle.viewmodel.compose)
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.core.ktx)

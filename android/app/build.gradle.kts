@@ -1,7 +1,5 @@
 plugins {
     alias(libs.plugins.pocket.android.app)
-    alias(libs.plugins.pocket.android.compose)
-    alias(libs.plugins.kotlin.serialization)
 }
 
 android {
@@ -44,20 +42,10 @@ android {
 dependencies {
     // The Apple family, and through it every shared module.
     implementation(project(":families:apple"))
-    implementation(libs.compose.ui)
-    implementation(libs.compose.ui.graphics)
-    implementation(libs.compose.material3)
-    implementation(libs.compose.material.icons.core)
-    implementation(libs.compose.foundation)
-    implementation(libs.activity.compose)
-    implementation(libs.lifecycle.viewmodel.compose)
-    implementation(libs.lifecycle.runtime.compose)
-    implementation(libs.core.ktx)
-    implementation(libs.documentfile)
-    implementation(libs.kotlinx.serialization.json)
+    // Its online library: only the asimov flavour has it.
+    "asimovImplementation"(project(":families:apple-asimov"))
     testImplementation(libs.junit)
     testImplementation(testFixtures(project(":shared:core")))
-    testImplementation(libs.json)
     // On-device smoke tests (src/androidTest): test APK only, not in the app.
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.core.ktx)
