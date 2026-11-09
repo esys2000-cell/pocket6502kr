@@ -119,7 +119,7 @@ internal sealed interface PaletteTemplate {
 }
 
 /** The KEYS palette selector. Only one mode at a time; resets to NORMAL each time the editor opens. */
-internal enum class PaletteKeyMode(val label: String) {
+enum class PaletteKeyMode(val label: String) {
     NORMAL("NORMAL"),
     SHIFT("⇧ SHIFT"),
     CTRL("CTRL")
@@ -134,7 +134,7 @@ internal enum class PaletteKeyMode(val label: String) {
  *   no ` key, so no ~.
  * - CTRL: ^A–^Z, each sending its raw control code in one tap.
  */
-internal fun paletteKeysFor(
+fun paletteKeysFor(
     mode: PaletteKeyMode,
     regularKeys: List<KeyDef>,
     family: KeyboardLayout

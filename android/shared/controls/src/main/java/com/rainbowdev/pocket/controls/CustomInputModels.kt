@@ -22,7 +22,7 @@ import java.util.UUID
  *   ([CustomProfileVersions.minimumSchemaVersion]), so older apps can still
  *   import profiles that don't use newer features. Files kept on the phone are
  *   only read by this app, so they are saved at the current version.
- * - Keep a sample file for every version in the test resources
+ * - Keep a sample file for every version in the test fixtures' resources
  *   (custominput/profile-v*.json) so old profiles keep loading.
  *
  * Version history:
@@ -468,7 +468,7 @@ object CustomInputProfileStore {
         ProfileCodec.text(ProfileCodec.encodeExport(keyboards.profileFormat, keyboardFamily, profile))
 
     /** Reads and checks an exported profile; [keyboards] knows the keyboard it names. */
-    internal fun parseExport(json: String, keyboards: KeyboardCatalog): Pair<KeyboardLayout, CustomInputProfile> {
+    fun parseExport(json: String, keyboards: KeyboardCatalog): Pair<KeyboardLayout, CustomInputProfile> {
         val export = ProfileCodec.decodeExport(json, keyboards.profileFormat)
         val family = requireNotNull(keyboards.byId(export.familyId)) { "Unknown keyboard family ${export.familyId}" }
         val errors = CustomInputValidator.validate(export.profile, family)

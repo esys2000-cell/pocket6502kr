@@ -18,7 +18,7 @@ import kotlinx.serialization.json.jsonObject
  * The format's version history is at [CUSTOM_SCHEMA_VERSION]. Reading throws
  * [IllegalArgumentException], with a message that says why.
  */
-internal object ProfileCodec {
+object ProfileCodec {
     private val profiles = VersionedFormat(
         StoredProfile.serializer(), CUSTOM_SCHEMA_VERSION,
         // Neither step converts anything: 2 added optional D-pad fields, 3 new control types.

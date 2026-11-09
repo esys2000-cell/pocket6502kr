@@ -82,6 +82,7 @@ dependencies {
     implementation(project(":shared:saves"))
     implementation(project(":shared:library"))
     implementation(project(":shared:words"))
+    implementation(project(":shared:controls"))
     implementation(libs.compose.ui)
     implementation(libs.compose.ui.graphics)
     implementation(libs.compose.material3)
@@ -102,6 +103,7 @@ dependencies {
     testImplementation(testFixtures(project(":shared:saves")))
     testImplementation(testFixtures(project(":shared:library")))
     testImplementation(testFixtures(project(":shared:words")))
+    testImplementation(testFixtures(project(":shared:controls")))
     testImplementation(libs.json)
     // On-device smoke tests (src/androidTest): test APK only, not in the app.
     androidTestImplementation(libs.androidx.test.runner)
