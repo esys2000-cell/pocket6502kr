@@ -101,7 +101,7 @@ internal fun GameArea(
         // picture, at the bottom, no strips, no resizing. Full with its keys
         // hidden is laid out like CONTROLLER (blank strips, the user's size).
         val keysOverPicture = input.keysShowing
-        val frame = emulator.frameSize(emuState.model, emuState.showBorder)
+        val frame = emulator.frameSize(emuState.machine.model, emuState.machine.showBorder)
         val layout = GameLayout(
             screenWidth = maxWidth.value,
             screenHeight = maxHeight.value,
@@ -129,7 +129,7 @@ internal fun GameArea(
                         if (inputMode == InputMode.WORDS) {
                             WordsLeftStrip(words = words, keys = keys, width = stripWidth, onHaptic = emulator.haptics::keyPressed)
                         } else {
-                            GameSideStrip(left = true, customProfile = stripProfile, split = split, family = emuState.keyboard, keys = keys, touchMouse = touchMouse, width = stripWidth, onHaptic = emulator.haptics::keyPressed, blank = stripsBlank)
+                            GameSideStrip(left = true, customProfile = stripProfile, split = split, family = emuState.machine.keyboard, keys = keys, touchMouse = touchMouse, width = stripWidth, onHaptic = emulator.haptics::keyPressed, blank = stripsBlank)
                         }
                     }
 
@@ -201,7 +201,7 @@ internal fun GameArea(
                             WordsRightStrip(words = words, keys = keys, width = stripWidth,
                                 onHaptic = emulator.haptics::keyPressed, onReturn = onWordsReturn)
                         } else {
-                            GameSideStrip(left = false, customProfile = stripProfile, split = split, family = emuState.keyboard, keys = keys, touchMouse = touchMouse, width = stripWidth, onHaptic = emulator.haptics::keyPressed, blank = stripsBlank)
+                            GameSideStrip(left = false, customProfile = stripProfile, split = split, family = emuState.machine.keyboard, keys = keys, touchMouse = touchMouse, width = stripWidth, onHaptic = emulator.haptics::keyPressed, blank = stripsBlank)
                         }
                     }
                 }
@@ -210,7 +210,7 @@ internal fun GameArea(
             SlideOverlay(visible = inputMode.usesProfile && editing) {
                 CustomInputEditor(
                     profile = editor?.draft ?: play.profile ?: CustomInputProfile(),
-                    profileFamily = editor?.family ?: emuState.keyboard,
+                    profileFamily = editor?.family ?: emuState.machine.keyboard,
                     errorMessage = (profileUi.dialog as? CustomProfileDialog.Error)?.message.orEmpty(),
                     saving = profileUi.saving,
                     sideWidth = stripWidth,
@@ -262,13 +262,13 @@ private fun GamePicture(
     ) {
         EmulatorSurfaceView(surfaceState = surfaceState, modifier = Modifier.fillMaxSize())
         // A machine with a mouse (the IIgs): the picture is its touchpad (not while pinch-resizing).
-        if (emuState.emuRunning && emuState.keyboard.hasMouse && !resizable) {
+        if (emuState.machine.emuRunning && emuState.machine.keyboard.hasMouse && !resizable) {
             PictureTouchpadLayer(touchMouse, emulator.capturedMouse, Modifier.fillMaxSize())
         }
         // AUTOSAVE SESSION: CONTINUE, on the start screen. Nothing
         // waits for it; starting anything hides it.
-        emuState.sessionOffer
-            ?.takeIf { !it.atOnce && !emuState.emuRunning && !emuState.showRomSetup }?.session
+        emuState.session.offer
+            ?.takeIf { !it.atOnce && !emuState.machine.emuRunning && !emuState.roms.showSetup }?.session
             ?.let { session ->
                 ContinuePanel(
                     session = session,
@@ -334,7 +334,7 @@ private fun FullKeyboard(
     var opacityPercent by rememberSaveable { mutableStateOf(prefs.fullKeyboardOpacityPercent) }
     SlideOverlay(visible = visible, modifier = Modifier.padding(bottom = toolbarHeight)) {
         FullKeyboardOverlay(
-            keyboardFamily = emuState.keyboard,
+            keyboardFamily = emuState.machine.keyboard,
             onKeyDown = keys::pressKey,
             onKeyUp = keys::releaseKey,
             // Goes up on every cancel: a gesture in progress is dropped.

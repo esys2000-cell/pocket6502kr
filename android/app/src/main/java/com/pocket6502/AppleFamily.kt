@@ -42,7 +42,7 @@ object AppleFamily {
             settings = FamilySettings(
                 modelKey = "apple_model",
                 soundCardVolumeKey = "mockingboard_volume_percent",
-                defaultVideoMode = VideoMode.DEFAULT.index
+                defaultVideoMode = VideoMode.DEFAULT
             ),
             startFrame = AppleWinBridge.FRAME,
             roms = AppleRoms.catalog,
@@ -62,7 +62,7 @@ object AppleFamily {
      */
     private fun owners(wiring: FamilyWiring): FamilyOwners = with(wiring) {
         val starter = IigsSystemDiskStarter(drives, AppSystemDiskStore(context), AppLog.android("IigsSystemDisk"))
-        val screen = SystemDiskScreen(ui, starter, machine, startAgain)
+        val screen = SystemDiskScreen(ui, currentModel, starter, machine, startAgain)
         FamilyOwners(
             startSteps = listOf(IigsSystemDiskStep(starter, screen, ui, display), AppleProgramStartStep(drives)),
             screens = AppleScreens(screen, machine, scope)

@@ -19,9 +19,6 @@ interface MachineSettingsStore {
     fun lastModelId(group: ModelGroup): Int?
     /** Keeps [model] as its group's last used (a group of one keeps nothing). */
     fun setLastModel(model: MachineModel)
-    var videoShaderId: String
-    /** A shader setting's slider value, keyed by [ShaderCatalog.settingKey]. */
-    fun setShaderSettingPercent(key: String, percent: Int)
 }
 
 /**

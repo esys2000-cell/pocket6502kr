@@ -26,6 +26,28 @@ interface SessionSetting {
     var mode: SessionOnStart
 }
 
+/** The last session on offer: [atOnce] loads it straight away (AUTO RESUME), else the CONTINUE panel shows it. */
+data class SessionOffer(val session: GameBookmark, val atOnce: Boolean)
+
+/** GAME → AUTOSAVE SESSION and the last session, as the screen shows them. */
+data class SessionUi(
+    /** The last session, offered after the app was closed (CONTINUE, or resumed at once). */
+    val offer: SessionOffer? = null,
+    val onStart: SessionOnStart = SessionOnStart.DEFAULT
+)
+
+/**
+ * The picture's shader, kept by its owner above the saves: a save records
+ * its [id] and puts it back.
+ */
+interface SavedShader {
+    /** The shader shown now. */
+    val id: String
+
+    /** Shows the shader [id] names; an older save's null, or an id from a newer version, keeps the current one. */
+    fun restore(id: String?)
+}
+
 /** Why the last session is being offered: RESUME AT ONCE only applies when the app starts. */
 enum class OfferOccasion {
     /** The app was opened: AUTOSAVE SESSION's setting applies as it is. */
@@ -44,8 +66,12 @@ class GameSaves(
     private val machine: MachineController,
     private val boot: MachineBoot,
     private val disks: DiskOperations,
+    /** The machine as shown: a save records it, and loading one puts its settings back. */
+    private val machineUi: ScreenPart<MachineUi>,
+    private val shown: ScreenPart<SessionUi>,
     private val ui: UiFeedback,
     private val display: DriveDisplay,
+    private val shader: SavedShader,
     private val list: SaveList,
     private val capture: SaveStateCapture,
     private val stateDisks: SaveStateDisks,
@@ -72,7 +98,7 @@ class GameSaves(
     var sessionControls = SavedControls(null, null, null)
 
     /** AUTOSAVE SESSION saves the game when the app leaves or the machine is switched off. */
-    val savesSessions: Boolean get() = ui.current.sessionOnStart.saves
+    val savesSessions: Boolean get() = shown.current.onStart.saves
 
     /**
      * Saves the current game's disks, then checks whether loading [bookmark]
@@ -105,7 +131,7 @@ class GameSaves(
 
         bookmark.modelId?.let { modelId -> useModel(models.byStoredIdOrDefault(modelId)) }
         // A speed the model doesn't offer (a bookmark from another machine) keeps the model's own.
-        val bookmarkSpeed = bookmark.speedPercent?.takeIf { it in ui.current.speedPresets }
+        val bookmarkSpeed = bookmark.speedPercent?.takeIf { it in machineUi.current.speedPresets }
         val statePath = bookmark.saveStatePath
         val game = boot.gameFromBookmark(bookmark)
         val applyBookmark: Engine.() -> List<String> = {
@@ -126,7 +152,7 @@ class GameSaves(
         }
         // A save state starts in the drives it was saved with (a IIgs game's
         // System disk already in D1); a bookmark of disks alone boots them.
-        val rom = roms.choice(ui.current.model, bookmark.romChoice)
+        val rom = roms.choice(machineUi.current.model, bookmark.romChoice)
         val bootWarnings = boot.withRoms {
             if (statePath != null) boot.start(game, rom, afterInit = applyBookmark)
             else boot.boot(game, rom, afterInit = applyBookmark)
@@ -139,15 +165,14 @@ class GameSaves(
         }
         warnings += bootWarnings
         if (machine.alive) {
-            ui.update { it.copy(
+            machineUi.update { it.copy(
                 videoMode = bookmark.videoModeIndex?.let { idx -> it.model.videoModes.firstOrNull { mode -> mode.index == idx } } ?: it.videoMode,
-                // Older saves, and ids from a newer version, keep the current shader.
-                videoShader = ShaderCatalog.byId(bookmark.videoShaderId) ?: it.videoShader,
                 speedPercent = bookmarkSpeed ?: it.speedPercent,
                 speakerVolumePercent = bookmark.speakerVolume ?: it.speakerVolumePercent,
                 soundCard = bookmark.soundCardVolume?.let { volume -> it.soundCard.copy(volumePercent = volume) } ?: it.soundCard,
                 audioMuted = bookmark.audioMuted ?: it.audioMuted
             ) }
+            shader.restore(bookmark.videoShaderId)
             withContext(io) { list.markPlayed(bookmark.id) }
         }
         ui.report(warnings)
@@ -216,13 +241,13 @@ class GameSaves(
      * it only reads the save list.
      */
     suspend fun offerSession(occasion: OfferOccasion) {
-        val mode = ui.current.sessionOnStart
+        val mode = shown.current.onStart
         if (!mode.offers) return
         val atOnce = mode == SessionOnStart.RESUME_AT_ONCE && occasion == OfferOccasion.APP_START
         val session = withContext(io) { list.session() }
         // Only with nothing running: never over a game that's already going.
-        if (session != null && !machine.alive && !ui.current.emuRunning) {
-            ui.update { it.copy(sessionOffer = SessionOffer(session, atOnce = atOnce)) }
+        if (session != null && !machine.alive && !machineUi.current.emuRunning) {
+            shown.update { it.copy(offer = SessionOffer(session, atOnce = atOnce)) }
         }
     }
 
@@ -231,12 +256,12 @@ class GameSaves(
      * saved where it is: it's in ▶ LOAD as AUTOSAVE SESSION, to resume or delete.
      */
     fun setSessionOnStart(mode: SessionOnStart) {
-        if (mode == ui.current.sessionOnStart) return
+        if (mode == shown.current.onStart) return
         sessionSetting.mode = mode
-        ui.update { it.copy(
-            sessionOnStart = mode,
+        shown.update { it.copy(
+            onStart = mode,
             // Only CONTINUE shows the panel; switching away hides it.
-            sessionOffer = it.sessionOffer?.takeIf { _ -> mode == SessionOnStart.CONTINUE }?.copy(atOnce = false)
+            offer = it.offer?.takeIf { _ -> mode == SessionOnStart.CONTINUE }?.copy(atOnce = false)
         ) }
     }
 
@@ -246,7 +271,7 @@ class GameSaves(
      * AUTOSAVE SESSION.
      */
     fun closeSessionOffer() {
-        ui.update { it.copy(sessionOffer = null) }
+        shown.update { it.copy(offer = null) }
     }
 
     /**
@@ -255,8 +280,7 @@ class GameSaves(
      * some games run from memory with no disk in any drive).
      */
     private fun anyDiskMounted(): Boolean {
-        val s = ui.current
-        return s.media.values.any { it.isNotEmpty() } || s.runningGame != null
+        return display.anyDisk || boot.runningGame != null
     }
 
     /**
@@ -265,7 +289,7 @@ class GameSaves(
      * list. On failure nothing is left behind. Keeps the machine paused.
      */
     private suspend fun captureGame(id: String, controls: SavedControls, hidden: Boolean): SaveStateCapture.Result {
-        val s = ui.current
+        val s = machineUi.current
         val saveStatePath = capture.saveStatePathFor(id)
         // Flush so the working disk files match the machine state captured
         // with them, then save the state and grab the picture.
@@ -283,13 +307,13 @@ class GameSaves(
             modelId = s.model.storedId,
             romChoice = machine.romChoice,
             videoModeIndex = s.videoMode.index,
-            videoShaderId = s.videoShader.id,
+            videoShaderId = shader.id,
             speedPercent = s.speedPercent,
             speakerVolume = s.speakerVolumePercent,
             soundCardVolume = s.soundCard.volumePercent,
             audioMuted = s.audioMuted
         )
-        return withContext(io) { capture.finish(id, frame, s.runningGame, settings, controls, hidden) }
+        return withContext(io) { capture.finish(id, frame, boot.runningGame, settings, controls, hidden) }
     }
 
     private fun loadFailure(failed: SaveStateResult.Failed): String = when (failed) {

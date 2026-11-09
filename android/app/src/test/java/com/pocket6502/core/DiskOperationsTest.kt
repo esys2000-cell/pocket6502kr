@@ -12,7 +12,8 @@ class DiskOperationsTest {
     private val engine = rig.engine
     private val machine = rig.machine
     private val drives = rig.drives
-    private val ui = rig.ui
+    private val drivesUi = rig.drivesUi
+    private val dialog = rig.dialog
     private val disks = rig.disks
 
     @After
@@ -32,7 +33,7 @@ class DiskOperationsTest {
         assertTrue(disks.insert(userFile("Side B.dsk"), null, D1, "Games/Side B.dsk"))
         assertEquals(listOf("stage 1 Side B.dsk", "writeBack 1", "mount 1 Side B.dsk"), drives.log)
         assertEquals(listOf("eject 1", "insert 1"), engine.calls)
-        assertEquals("Side B.dsk", ui.current.diskIn(D1))
+        assertEquals("Side B.dsk", drivesUi.current.diskIn(D1))
         assertEquals("Games/Side B.dsk", drives.folderPath(D1))
     }
 
@@ -59,7 +60,7 @@ class DiskOperationsTest {
         assertFalse(disks.insert("content://games/Gone.dsk", null, D1, null))
         assertEquals("Side A.dsk", drives.fileName(D1))
         assertTrue(drives.log.isEmpty())
-        assertTrue(ui.current.errorMsg.startsWith("Gone.dsk isn't in the folder any more."))
+        assertTrue(dialog.current.startsWith("Gone.dsk isn't in the folder any more."))
     }
 
     @Test
@@ -67,7 +68,7 @@ class DiskOperationsTest {
         assertFalse(disks.insert(userFile("notes.txt"), null, D1, null))
         val huge = userFile("Huge.dsk").also { drives.tooLarge += it }
         assertFalse(disks.insert(huge, null, D1, null))
-        assertEquals("Unsupported: notes.txt\nHuge.dsk is too large for the D1 drive (over 40 MB).", ui.current.errorMsg)
+        assertEquals("Unsupported: notes.txt\nHuge.dsk is too large for the D1 drive (over 40 MB).", dialog.current)
         assertFalse(drives.hasDisk(D1))
     }
 
@@ -93,7 +94,7 @@ class DiskOperationsTest {
         engine.errorText = "no free drive"
         assertFalse(disks.insert(userFile("Game.po"), null, D2, null))
         assertFalse(drives.hasDisk(D2))
-        assertEquals("Couldn't put Game.po in D2: no free drive.", ui.current.errorMsg)
+        assertEquals("Couldn't put Game.po in D2: no free drive.", dialog.current)
     }
 
     @Test
@@ -104,7 +105,7 @@ class DiskOperationsTest {
         disks.eject(D2)
         assertEquals(listOf("eject 2"), engine.calls)
         assertEquals(listOf("writeBack 2", "eject 2"), drives.log)
-        assertEquals("Couldn't save changes to Data.dsk: read-only folder", ui.current.errorMsg)
+        assertEquals("Couldn't save changes to Data.dsk: read-only folder", dialog.current)
     }
 
     @Test
@@ -115,8 +116,8 @@ class DiskOperationsTest {
         engine.writeProtectResult = WriteProtectResult.StaysOn("This disk is zipped.")
         disks.setWriteProtect(D1, false)
         assertTrue(drives.isWriteProtected(D1))
-        assertTrue(ui.current.diskActivity.isProtected(D1))
-        assertEquals("This disk is zipped.", ui.current.errorMsg)
+        assertTrue(drivesUi.current.diskActivity.isProtected(D1))
+        assertEquals("This disk is zipped.", dialog.current)
     }
 
     @Test
@@ -124,7 +125,7 @@ class DiskOperationsTest {
         drives.insert(D2, "Data.dsk")
         disks.setWriteProtect(D2, true)
         assertTrue(drives.isWriteProtected(D2))
-        assertTrue(ui.current.diskActivity.isProtected(D2))
+        assertTrue(drivesUi.current.diskActivity.isProtected(D2))
         assertTrue(engine.calls.isEmpty())
     }
 

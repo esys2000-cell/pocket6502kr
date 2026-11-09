@@ -139,11 +139,11 @@ class LibraryCheck {
         pageButton("D2").click()
         val disk = waitForADiskIn(AppleSlots.D2)
         pageButton("D2").click()
-        waitForState("D2 empty after its lit button") { it.diskIn(AppleSlots.D2.id) == null }
+        waitForState("D2 empty after its lit button") { it.drives.diskIn(AppleSlots.D2.id) == null }
         pageButton("D1").click()
-        waitForState("$disk in D1") { it.diskIn(AppleSlots.D1.id) == disk }
+        waitForState("$disk in D1") { it.drives.diskIn(AppleSlots.D1.id) == disk }
         drivePanelEject("D1").click()
-        waitForState("D1 empty after its ⏏") { it.diskIn(AppleSlots.D1.id) == null }
+        waitForState("D1 empty after its ⏏") { it.drives.diskIn(AppleSlots.D1.id) == null }
     }
 
     /** In the file list, a drive row tapped is where the next disk tapped goes. */
@@ -161,7 +161,7 @@ class LibraryCheck {
         val row = scrollTo(By.clickable(true).hasDescendant(By.text(disk.substringBeforeLast('.'))), browserFileList(panelText = "DRIVES"))
             ?: throw TourError("no $disk in the file list (on screen: ${textsOnScreen()})")
         row.click()
-        waitForState("$disk in D2, not D1") { it.diskIn(AppleSlots.D2.id) == disk && it.diskIn(AppleSlots.D1.id) == null }
+        waitForState("$disk in D2, not D1") { it.drives.diskIn(AppleSlots.D2.id) == disk && it.drives.diskIn(AppleSlots.D1.id) == null }
     }
 
     /** A program added in PROGRAMS ON DISK and saved is still on the card after the app starts again. */
@@ -207,7 +207,7 @@ class LibraryCheck {
             ?: throw TourError("D1's quick swap offers no disk but $disk (on screen: ${textsOnScreen()})")
         val name = other.findObject(By.text(Pattern.compile(".+"))).text
         other.click()
-        waitForState("$name in D1 after the quick swap") { it.diskIn(AppleSlots.D1.id) == name }
+        waitForState("$name in D1 after the quick swap") { it.drives.diskIn(AppleSlots.D1.id) == name }
     }
 
     /** GAME → SET AS PICTURE, the game in D1 from the library running: the screen is saved as its card's picture. */
@@ -219,7 +219,7 @@ class LibraryCheck {
         tap("< ALL TITLES")
         tap(CLOSE)
         systemMenu("RESET")
-        waitForState("$COMPILATION running", BOOT_MS) { it.emuRunning }
+        waitForState("$COMPILATION running", BOOT_MS) { it.machine.emuRunning }
         val before = pictures()
         tap("GAME")
         tap(SET_AS_PICTURE)
@@ -282,8 +282,8 @@ class LibraryCheck {
 
     /** The disk that just went in [drive], once it has: its file name. */
     private fun TourDriver.waitForADiskIn(drive: MediaSlot): String {
-        waitForState("a disk in ${drive.label}") { it.diskIn(drive.id) != null }
-        return state().diskIn(drive.id)!!
+        waitForState("a disk in ${drive.label}") { it.drives.diskIn(drive.id) != null }
+        return state().drives.diskIn(drive.id)!!
     }
 
     /** [COMPILATION]'s page, its disk put in D1 there: the disk's file name (the page stays open). */

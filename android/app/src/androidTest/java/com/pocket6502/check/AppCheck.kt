@@ -81,20 +81,20 @@ class AppCheck {
     fun sysSpeedAndViewVideoChangeTheMachine() = app.check {
         startIIe()
         val model = AppleModel.IIE_ENHANCED
-        val fastest = state().speedPresets.max()
+        val fastest = state().machine.speedPresets.max()
         systemMenu("SPEED")
         tap(model.speeds.label(fastest))
-        waitForState("speed ${model.speeds.label(fastest)}") { it.speedPercent == fastest }
+        waitForState("speed ${model.speeds.label(fastest)}") { it.machine.speedPercent == fastest }
         back()
         systemMenu("SPEED")
         tap(model.speeds.label(MachineSpeeds.STOCK_PERCENT))
-        waitForState("stock speed") { it.speedPercent == MachineSpeeds.STOCK_PERCENT }
+        waitForState("stock speed") { it.machine.speedPercent == MachineSpeeds.STOCK_PERCENT }
         back()
 
         tap("VIEW")
         tap("VIDEO")
         tap(VideoMode.MON.label)
-        waitForState("video ${VideoMode.MON.label}") { it.videoMode == VideoMode.MON }
+        waitForState("video ${VideoMode.MON.label}") { it.machine.videoMode == VideoMode.MON }
         typeOnHardwareKeyboard("PRINT 88")
         waitForAppleLine("88", ANSWER_MS)
     }
@@ -108,9 +108,9 @@ class AppCheck {
     fun writeProtectShowsOnTheDrivePill() = app.check {
         startIIe()
         onEmulator { it.setWriteProtect(AppleSlots.D1.id, true) }
-        waitForState("D1 protected") { it.diskActivity.isProtected(AppleSlots.D1.id) }
+        waitForState("D1 protected") { it.drives.diskActivity.isProtected(AppleSlots.D1.id) }
         onEmulator { it.setWriteProtect(AppleSlots.D1.id, false) }
-        waitForState("D1 unprotected") { !it.diskActivity.isProtected(AppleSlots.D1.id) }
+        waitForState("D1 unprotected") { !it.drives.diskActivity.isProtected(AppleSlots.D1.id) }
     }
 
     /**
@@ -131,7 +131,7 @@ class AppCheck {
             throw TourError("VIDEO's first tap after hardware keys did nothing (on screen: ${textsOnScreen()})")
         }
         tap(VideoMode.MON.label)
-        waitForState("video ${VideoMode.MON.label}") { it.videoMode == VideoMode.MON }
+        waitForState("video ${VideoMode.MON.label}") { it.machine.videoMode == VideoMode.MON }
     }
 
     @Test
@@ -165,7 +165,7 @@ class AppCheck {
         for (model in listOf(AppleModel.IIGS, AppleModel.IIE_ENHANCED)) {
             systemMenu("MODEL")
             tap(model.label)
-            waitForState("${model.label} running", BOOT_MS) { it.model == model && it.emuRunning }
+            waitForState("${model.label} running", BOOT_MS) { it.machine.model == model && it.machine.emuRunning }
             waitForAppleLine("]", BOOT_MS)
             val answer = if (model == AppleModel.IIGS) "55" else "44"
             typeOnHardwareKeyboard("PRINT $answer")
@@ -238,7 +238,7 @@ class AppCheck {
             hardDisk = false, keepDrives = emptySet(), title = PromptDisk.FILE_STEM, gameDisks = setOf(disk.name),
             group = AppleModel.IIGS_GROUP, romChoice = IigsRom.ROM_01
         )) }
-        waitForState("the IIgs running", BOOT_MS) { it.model == AppleModel.IIGS && it.emuRunning }
+        waitForState("the IIgs running", BOOT_MS) { it.machine.model == AppleModel.IIGS && it.machine.emuRunning }
         waitForAppleLine(PromptDisk.PROMPT, BOOT_MS)
         val save = saveState()
         if (save.romChoice != IigsRom.ROM_01.label) throw TourError("the save is on IIgs ROM ${save.romChoice}, not ${IigsRom.ROM_01.label}")
@@ -288,7 +288,7 @@ class AppCheck {
         startIIe()
         val card = AppleSoundCards.MOCKINGBOARD
         systemMenu("AUDIO")
-        if (state().audioMuted) setMuted(false)
+        if (state().machine.audioMuted) setMuted(false)
         setMuted(true)
         tap("<  SYSTEM")
         find(By.text("MUTED")) ?: throw TourError("the AUDIO row doesn't say MUTED (on screen: ${textsOnScreen()})")
@@ -297,11 +297,11 @@ class AppCheck {
         if (!has("SPEAKER") || !has(card.name.uppercase())) throw TourError("AUDIO has no SPEAKER and ${card.name.uppercase()} (on screen: ${textsOnScreen()})")
         val sliders = findAllNow(By.clazz(SLIDER)).sortedBy { it.visibleBounds.top }
         if (sliders.size != 2) throw TourError("AUDIO has ${sliders.size} sliders, not the speaker's and the ${card.name}'s")
-        sliderFollows("SPEAKER", sliders[0]) { it.speakerVolumePercent }
-        sliderFollows(card.name.uppercase(), sliders[1]) { it.soundCard.volumePercent }
+        sliderFollows("SPEAKER", sliders[0]) { it.machine.speakerVolumePercent }
+        sliderFollows(card.name.uppercase(), sliders[1]) { it.machine.soundCard.volumePercent }
         val now = state()
         tap("<  SYSTEM")
-        val summary = "S ${now.speakerVolumePercent}%  ${card.shortName} ${now.soundCard.volumePercent}%"
+        val summary = "S ${now.machine.speakerVolumePercent}%  ${card.shortName} ${now.machine.soundCard.volumePercent}%"
         find(By.text(summary)) ?: throw TourError("the AUDIO row doesn't say \"$summary\" (on screen: ${textsOnScreen()})")
     }
 
@@ -317,10 +317,10 @@ class AppCheck {
         val card = AppleSoundCards.IIGS_MOCKINGBOARD
         val row = card.name.uppercase()
         audioPage()
-        waitForState("the ${card.name}'s switch read") { it.soundCard.on != null }
-        if (state().soundCard.on == true) {
+        waitForState("the ${card.name}'s switch read") { it.machine.soundCard.on != null }
+        if (state().machine.soundCard.on == true) {
             tap(row)
-            waitForState("the ${card.name} off", BOOT_MS) { it.soundCard.on == false && it.emuRunning }
+            waitForState("the ${card.name} off", BOOT_MS) { it.machine.soundCard.on == false && it.machine.emuRunning }
         }
         // Closed for the keyboard; with nothing open, back would leave the app.
         if (has("MUTE", timeoutMs = 0)) back()
@@ -332,7 +332,7 @@ class AppCheck {
         find(By.text("$row ON?")) ?: throw TourError("no \"$row ON?\" question (on screen: ${textsOnScreen()})")
         find(By.text(card.switch!!.warning)) ?: throw TourError("the question doesn't give the ${card.name}'s warning (on screen: ${textsOnScreen()})")
         tapButton("SWITCH ON")
-        waitForState("the ${card.name} on") { it.soundCard.on == true }
+        waitForState("the ${card.name} on") { it.machine.soundCard.on == true }
         waitForAppleScreen("the IIgs restarted", BOOT_MS) { lines ->
             lines.none { it.trim() == "12" } && lines.any { it.trim() == PromptDisk.PROMPT }
         }
@@ -341,7 +341,7 @@ class AppCheck {
 
         tap(row)
         if (has("$row ON?", timeoutMs = 0)) throw TourError("switching the ${card.name} off asked first")
-        waitForState("the ${card.name} off", BOOT_MS) { it.soundCard.on == false }
+        waitForState("the ${card.name} off", BOOT_MS) { it.machine.soundCard.on == false }
     }
 
     /** The CONTINUE panel names the model the last session ran on, in full. */
@@ -363,7 +363,7 @@ class AppCheck {
         startIIe()
         val second = PromptDisk.write(checkDisk(SECOND_DISK))
         onEmulator { it.loadDiskFromUri(Uri.fromFile(second), second.name, AppleSlots.D2.id) }
-        waitForState("${second.name} in D2") { it.diskIn(AppleSlots.D2.id) != null }
+        waitForState("${second.name} in D2") { it.drives.diskIn(AppleSlots.D2.id) != null }
         typeOnHardwareKeyboard("PRINT 99")
         waitForAppleLine("99", ANSWER_MS)
     }
@@ -371,7 +371,7 @@ class AppCheck {
     /** [startOnTwoDisks]' disks back in their drives. */
     private fun TourDriver.waitForBothDisks() =
         waitForState("${PromptDisk.FILE_NAME} in D1 and $SECOND_DISK in D2") {
-            it.diskIn(AppleSlots.D1.id) == PromptDisk.FILE_NAME && it.diskIn(AppleSlots.D2.id) == SECOND_DISK
+            it.drives.diskIn(AppleSlots.D1.id) == PromptDisk.FILE_NAME && it.drives.diskIn(AppleSlots.D2.id) == SECOND_DISK
         }
 
     /** GAME → ★ SAVE: the save it made. */
@@ -408,7 +408,7 @@ class AppCheck {
     /** AUDIO's MUTE tapped until the machine is [muted]. */
     private fun TourDriver.setMuted(muted: Boolean) {
         tap("MUTE")
-        waitForState(if (muted) "muted" else "not muted") { it.audioMuted == muted }
+        waitForState(if (muted) "muted" else "not muted") { it.machine.audioMuted == muted }
     }
 
     /**
@@ -418,12 +418,12 @@ class AppCheck {
      */
     private fun TourDriver.toggleBorder(shown: Boolean) {
         val what = if (shown) "border shown" else "border hidden"
-        if (state().showBorder == shown) throw TourError("BORDER was already ${if (shown) "SHOW" else "HIDE"} before the tap")
+        if (state().machine.showBorder == shown) throw TourError("BORDER was already ${if (shown) "SHOW" else "HIDE"} before the tap")
         tap("BORDER", settleMs = 0)
-        if (stateBecomes(STATE_MS) { it.showBorder == shown }) return
+        if (stateBecomes(STATE_MS) { it.machine.showBorder == shown }) return
         shot("DIAG-border-first-tap", settleMs = 0)
         tap("BORDER", settleMs = 0)
-        val second = stateBecomes(STATE_MS) { it.showBorder == shown }
+        val second = stateBecomes(STATE_MS) { it.machine.showBorder == shown }
         throw TourError("BORDER's first tap did nothing ($what wanted); a second tap ${if (second) "worked" else "did nothing too"}")
     }
 

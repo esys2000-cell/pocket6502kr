@@ -24,8 +24,6 @@ class MachineSettingsTest {
         override fun setModel(model: MachineModel) { modelId = model.storedId }
         override fun lastModelId(group: ModelGroup): Int? = null
         override fun setLastModel(model: MachineModel) = Unit
-        override var videoShaderId = ShaderCatalog.OFF.id
-        override fun setShaderSettingPercent(key: String, percent: Int) = Unit
     }
 
     /**

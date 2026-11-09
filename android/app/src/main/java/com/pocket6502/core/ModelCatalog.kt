@@ -24,6 +24,12 @@ class ModelCatalog(val all: List<MachineModel>, val default: MachineModel) {
     fun defaultOf(group: ModelGroup): MachineModel =
         default.takeIf { it.group == group } ?: all.first { it.group == group }
 
+    /** Every model's VIEW → VIDEO modes, once each: the ones a kept mode index can name. */
+    val videoModes: List<VideoModeChoice> = all.flatMap { it.videoModes }.distinct()
+
+    /** The mode kept as [index] in settings, or null if none of these is. */
+    fun videoModeOf(index: Int): VideoModeChoice? = videoModes.firstOrNull { it.index == index }
+
     /** The model kept as [id] in settings and saves, or null if none is. */
     fun byStoredId(id: Int): MachineModel? = all.firstOrNull { it.storedId == id }
 

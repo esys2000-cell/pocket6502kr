@@ -74,9 +74,9 @@ internal fun gameToolbarActions(
                 // screen now becomes the picture of the running game's card:
                 // the game last booted, not whatever disk was swapped into D1.
                 val tree = diskBrowser.folderUri
-                val drives = emulator.state.value
-                val path = drives.runningGame?.bootPath
-                    ?: emulator.slots.filter { it.boots }.firstNotNullOfOrNull { drives.driveFolderPaths[it.id] }
+                val shown = emulator.state.value
+                val path = shown.runningGame?.bootPath
+                    ?: emulator.slots.filter { it.boots }.firstNotNullOfOrNull { shown.drives.driveFolderPaths[it.id] }
                 scope.launch {
                     val message = if (tree == null || path == null) {
                         "This disk isn't in your disk folder"
@@ -115,9 +115,9 @@ internal fun gameToolbarActions(
             onViewportMax = { gameViewport.gameViewportScale = 1f },
             onSelectVideoMode = emulator.machineSettings::selectVideoMode,
             onSetShowBorder = emulator.machineSettings::setShowBorder,
-            onSelectVideoShader = emulator.machineSettings::selectVideoShader,
-            onShaderSettingChange = emulator.machineSettings::setShaderSettingPercent,
-            onResetShaderSettings = emulator.machineSettings::resetShaderSettings
+            onSelectVideoShader = emulator.shaderSettings::select,
+            onShaderSettingChange = emulator.shaderSettings::setSettingPercent,
+            onResetShaderSettings = emulator.shaderSettings::resetSettings
         ),
         drives = DriveActions(
             onDriveTap = drives::tap,

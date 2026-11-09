@@ -27,6 +27,7 @@ data class SystemDiskUi(
  */
 class SystemDiskScreen(
     private val ui: UiFeedback,
+    private val currentModel: () -> MachineModel,
     private val starter: IigsSystemDiskStarter,
     private val machine: MachineController,
     private val startAgain: suspend () -> List<String>?
@@ -66,7 +67,7 @@ class SystemDiskScreen(
             IigsSystemDiskStarter.Choice.CHOSEN -> {
                 _state.update { it.copy(disk = starter.chosen, missing = false) }
                 ui.notice("IIgs System disk: $name")
-                if (machine.alive && ui.current.model == AppleModel.IIGS && starter.gameNeedsIt()) {
+                if (machine.alive && currentModel() == AppleModel.IIGS && starter.gameNeedsIt()) {
                     startAgain()?.let(ui::report)
                 }
             }

@@ -18,6 +18,8 @@ class SystemDiskScreenTest {
 
     private val rig = MachineRig()
     private val ui = rig.ui
+    private val dialog = rig.dialog
+    private val machineUi = rig.machineUi
     private val store = object : SystemDiskStore {
         override var chosen: IigsSystemDisk.Ref? = null
         val kinds = mutableMapOf<String, IigsSystemDisk.Kind>()
@@ -25,7 +27,7 @@ class SystemDiskScreenTest {
         override fun canOpen(uri: String) = uri in kinds
     }
     private val starter = IigsSystemDiskStarter(rig.drives, store, AppLog.NONE, Dispatchers.Unconfined)
-    private val screen = SystemDiskScreen(ui, starter, rig.machine) { rig.boot.bootFromDrives() }
+    private val screen = SystemDiskScreen(ui, { machineUi.current.model }, starter, rig.machine) { rig.boot.bootFromDrives() }
     private val system = "content://games/System.po"
 
     @After
@@ -44,12 +46,12 @@ class SystemDiskScreenTest {
         store.kinds[system] = IigsSystemDisk.Kind.OTHER
         screen.choose(system, "Karateka.dsk", null)
         assertNull(screen.state.value.disk)
-        assertTrue(ui.current.errorMsg.startsWith("Karateka.dsk doesn't start GS/OS"))
+        assertTrue(dialog.current.startsWith("Karateka.dsk doesn't start GS/OS"))
     }
 
     @Test
     fun aIigsGameWaitingForGsosStartsAgainWithIt() = runBlocking {
-        ui.update { it.copy(model = AppleModel.IIGS) }
+        machineUi.update { it.copy(model = AppleModel.IIGS) }
         rig.drives.insert(D1, "Gate.po")
         rig.drives.workingCopies[D1] =
             File(tmp.root, "Gate.po").apply { writeBytes(ProdosTestImages.needsSystemDisk()) }

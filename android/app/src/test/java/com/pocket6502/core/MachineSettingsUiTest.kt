@@ -11,6 +11,8 @@ import org.junit.Test
 class MachineSettingsUiTest {
     private val rig = MachineRig()
     private val ui = rig.ui
+    private val machineUi = rig.machineUi
+    private val dialog = rig.dialog
     private val engine = rig.engine
 
     private val store = object : MachineSettingsStore {
@@ -28,11 +30,8 @@ class MachineSettingsUiTest {
         val keptModels = mutableListOf<MachineModel>()
         override fun lastModelId(group: ModelGroup): Int? = keptModels.lastOrNull { it.group == group }?.storedId
         override fun setLastModel(model: MachineModel) { keptModels += model }
-        override var videoShaderId = ShaderCatalog.OFF.id
-        val shaderSettings = mutableMapOf<String, Int>()
-        override fun setShaderSettingPercent(key: String, percent: Int) { shaderSettings[key] = percent }
     }
-    private val settings = MachineSettingsUi(ui, rig.machine, MachineSettings(rig.machine, store), store, AppLog.NONE)
+    private val settings = MachineSettingsUi(machineUi, ui, rig.machine, MachineSettings(rig.machine, store), store, AppLog.NONE)
 
     @After
     fun tearDown() = rig.close()
@@ -43,53 +42,39 @@ class MachineSettingsUiTest {
     fun aModelIsKeptWithItsOwnSpeeds() {
         store.speeds[AppleModel.IIGS.speeds] = AppleModel.IIGS.speeds.presets.last()
         settings.useModel(AppleModel.IIGS)
-        assertEquals(AppleModel.IIGS, ui.current.model)
+        assertEquals(AppleModel.IIGS, machineUi.current.model)
         assertEquals(AppleModel.IIGS.nativeId, store.modelId)
         assertEquals(listOf<MachineModel>(AppleModel.IIGS), store.keptModels)
-        assertEquals(AppleModel.IIGS.speeds.presets.last(), ui.current.speedPercent)
+        assertEquals(AppleModel.IIGS.speeds.presets.last(), machineUi.current.speedPercent)
         settings.useModel(appleII)
         assertEquals(appleII.storedId, store.lastModelId(AppleModel.APPLE_II_GROUP))
-        assertEquals(appleII, ui.current.lastModels.forGame(AppleModel.APPLE_II_GROUP))
+        assertEquals(appleII, machineUi.current.lastModels.forGame(AppleModel.APPLE_II_GROUP))
     }
 
     @Test
     fun aSpeedIsShownAndKeptForItsModel() = runBlocking {
         settings.useModel(AppleModel.DEFAULT)
-        val preset = ui.current.speedPresets.last { it != ui.current.speedPercent }
+        val preset = machineUi.current.speedPresets.last { it != machineUi.current.speedPercent }
         settings.selectSpeed(preset)
-        assertEquals(preset, ui.current.speedPercent)
+        assertEquals(preset, machineUi.current.speedPercent)
         assertEquals(preset, store.speeds[AppleModel.DEFAULT.speeds])
-    }
-
-    @Test
-    fun shaderSettingsAreKeptInRangeAndReset() {
-        val spec = ShaderCatalog.all.first { it.settings.isNotEmpty() }
-        val setting = spec.settings.first()
-        val key = ShaderCatalog.settingKey(spec, setting)
-        settings.selectVideoShader(spec.id)
-        assertEquals(spec, ui.current.videoShader)
-        assertEquals(spec.id, store.videoShaderId)
-        settings.setShaderSettingPercent(key, 250)
-        assertEquals(100, ui.current.shaderSettingPercents[key])
-        settings.resetShaderSettings(spec.id)
-        assertEquals(setting.defaultPercent, store.shaderSettings[key])
     }
 
     @Test
     fun theMockingboardIsReadOnlyOnTheIigs() = runBlocking {
         engine.mockingboard = 1
         settings.readSoundCard()
-        assertNull("the II/IIe Mockingboard isn't in a Control Panel", ui.current.soundCard.on)
+        assertNull("the II/IIe Mockingboard isn't in a Control Panel", machineUi.current.soundCard.on)
         settings.useModel(AppleModel.IIGS)
         settings.readSoundCard()
-        assertEquals(true, ui.current.soundCard.on)
+        assertEquals(true, machineUi.current.soundCard.on)
     }
 
     @Test
     fun switchingTheMockingboardBeforeTheIigsRanSaysToStartIt() = runBlocking {
         settings.useModel(AppleModel.IIGS)
         assertFalse(settings.switchSoundCard(true))
-        assertEquals("Start the IIgs once, then switch the Mockingboard.", ui.current.errorMsg)
+        assertEquals("Start the IIgs once, then switch the Mockingboard.", dialog.current)
     }
 
     @Test
@@ -99,7 +84,7 @@ class MachineSettingsUiTest {
         engine.mockingboard = 0
         settings.readSoundCard()
         assertTrue(settings.switchSoundCard(true))
-        assertEquals(true, ui.current.soundCard.on)
+        assertEquals(true, machineUi.current.soundCard.on)
         assertTrue("set mockingboard true" in engine.calls)
         assertFalse("already on: nothing to do", settings.switchSoundCard(true))
     }

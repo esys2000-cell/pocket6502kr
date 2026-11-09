@@ -67,7 +67,7 @@ internal fun ScreenOverlays(
             builtInIds = profileUi.builtInIds,
             activeProfileId = profileUi.activeProfileId,
             keyboards = profiles.keyboards,
-            emulatorFamily = emuState.keyboard,
+            emulatorFamily = emuState.machine.keyboard,
             loading = profileUi.loading,
             manager = manager,
             onUse = play::play,
@@ -124,24 +124,24 @@ internal fun ScreenOverlays(
     val romFolderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
         uri?.let { emulator.romFolderPicked(it.toString()) }
     }
-    SlideOverlay(visible = emuState.showRomSetup) {
+    SlideOverlay(visible = emuState.roms.showSetup) {
         RomSetupOverlay(
             models = emulator.models.all,
             catalog = emulator.family.roms,
-            statuses = emuState.romStatuses,
+            statuses = emuState.roms.statuses,
             bundledRomsAvailable = LocalAppConfig.current.bundledRoms,
-            folderLabel = emuState.romFolder?.let { Uri.parse(it).lastPathSegment }?.let { segment ->
+            folderLabel = emuState.roms.folder?.let { Uri.parse(it).lastPathSegment }?.let { segment ->
                 segment.substringAfter(':', segment)
             }?.ifEmpty { null },
-            busy = emuState.romSetupBusy,
-            message = emuState.romSetupMessage,
+            busy = emuState.roms.busy,
+            message = emuState.roms.message,
             canClose = true,
             onSelectFolder = {
                 activity?.markPickerOpening()
                 romFolderPicker.launch(null)
             },
             onRescan = {
-                val selected = emuState.romFolder
+                val selected = emuState.roms.folder
                 if (selected == null) {
                     emulator.showRomSetup("Select a ROM folder first.")
                 } else {
@@ -161,13 +161,13 @@ internal fun ScreenOverlays(
     SaveStatesOverlays(
         state = saveStates,
         emulator = emulator,
-        resumeAtOnce = emuState.sessionOffer?.takeIf { it.atOnce && !emuState.showRomSetup }?.session
+        resumeAtOnce = emuState.session.offer?.takeIf { it.atOnce && !emuState.roms.showSetup }?.session
     )
 
     emulator.pastePreview?.let { text ->
         PasteDialog(
             clipboardText = text,
-            keyboard = emuState.keyboard,
+            keyboard = emuState.machine.keyboard,
             onPaste = { prepared ->
                 emulator.pastePreview = null
                 if (!emulator.startPaste(prepared)) {

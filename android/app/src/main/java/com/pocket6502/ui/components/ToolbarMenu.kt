@@ -179,7 +179,7 @@ fun EmulatorToolbar(
                         SessionOnStart.entries.forEach { mode ->
                             CommandMenuItem(
                                 label = mode.label,
-                                value = if (mode == emuState.sessionOnStart) "ACTIVE" else ""
+                                value = if (mode == emuState.session.onStart) "ACTIVE" else ""
                             ) {
                                 showGameMenu = false
                                 gameMenuOnStartPage = false
@@ -192,12 +192,12 @@ fun EmulatorToolbar(
                     CommandMenuItem("▶ LOAD") { showGameMenu = false; actions.game.onLoad() }
                     CommandMenuItem(
                         "▣ SET AS PICTURE",
-                        enabled = emuState.emuRunning && (emuState.runningGame != null ||
-                            emuState.media.isNotEmpty())
+                        enabled = emuState.machine.emuRunning && (emuState.runningGame != null ||
+                            emuState.drives.media.isNotEmpty())
                     ) { showGameMenu = false; actions.game.onSetPicture() }
                     CommandMenuItem(
                         label = "AUTOSAVE SESSION",
-                        value = emuState.sessionOnStart.shortLabel,
+                        value = emuState.session.onStart.shortLabel,
                         opensPage = true
                     ) { gameMenuOnStartPage = true }
                 }
@@ -258,7 +258,7 @@ fun EmulatorToolbar(
                         onTouchscreen = { showInputMenu = false; actions.input.onTouchscreen() },
                         onWords = { showInputMenu = false; actions.input.onWords() },
                         onProfiles = { showInputMenu = false; actions.input.onProfiles() },
-                        canPaste = emuState.emuRunning,
+                        canPaste = emuState.machine.emuRunning,
                         onPaste = { showInputMenu = false; actions.input.onPaste() }
                     )
                 }
@@ -291,12 +291,12 @@ fun EmulatorToolbar(
                 ) {
                     ViewMenuContent(
                         page = viewMenuPage,
-                        videoMode = emuState.videoMode,
-                        videoModes = emuState.model.videoModes,
-                        hasBorder = emuState.model.hasBorder,
-                        showBorder = emuState.showBorder,
-                        videoShader = emuState.videoShader,
-                        shaderSettingPercents = emuState.shaderSettingPercents,
+                        videoMode = emuState.machine.videoMode,
+                        videoModes = emuState.machine.model.videoModes,
+                        hasBorder = emuState.machine.model.hasBorder,
+                        showBorder = emuState.machine.showBorder,
+                        videoShader = emuState.shader.spec,
+                        shaderSettingPercents = emuState.shader.settingPercents,
                         gameViewportUnlocked = gameViewportUnlocked,
                         viewportAdjustable = !keysOverPicture,
                         onPageChange = { viewMenuPage = it },
@@ -350,8 +350,8 @@ fun EmulatorToolbar(
 
         Spacer(modifier = Modifier.width(8.dp))
         // The paste bar already explains the temporary top speed.
-        if (emuState.speedPercent != MachineSpeeds.STOCK_PERCENT && emuState.paste == null) {
-            val speed = emuState.model.speeds.label(emuState.speedPercent)
+        if (emuState.machine.speedPercent != MachineSpeeds.STOCK_PERCENT && emuState.paste == null) {
+            val speed = emuState.machine.model.speeds.label(emuState.machine.speedPercent)
             Box(Modifier.fillMaxHeight().hintTarget(HintTarget.SPEED_BADGE)) {
                 ToolbarBadge(label = speed, contentDescription = "Speed $speed")
             }
@@ -393,7 +393,7 @@ fun EmulatorToolbar(
                 .onGloballyPositioned { driveLightsTopPx = it.positionInWindow().y.roundToInt() }
         ) {
             DiskActivityChip(
-                activity = emuState.diskActivity,
+                activity = emuState.drives.diskActivity,
                 lights = driveLights,
                 onDriveTap = { drive: SlotId ->
                     showSystemMenu = false
@@ -412,7 +412,7 @@ fun EmulatorToolbar(
                     .border(1.dp, PocketTheme.colors.Divider)
             ) {
                 quickSwap?.let { menu ->
-                    val writeProtected = emuState.diskActivity.isProtected(menu.drive)
+                    val writeProtected = emuState.drives.diskActivity.isProtected(menu.drive)
                     // Room for the menu: from the screen's top margin down to
                     // the drive lights it opens above, less its own padding.
                     val menuRoom = with(LocalDensity.current) { driveLightsTopPx.toDp() } -
@@ -520,26 +520,26 @@ private fun SystemMenuContent(
         SystemMenuPage.ROOT -> {
             CommandMenuItem("RESET") { onReset() }
             // Greyed out with nothing running: there's nothing to switch off.
-            CommandMenuItem("POWER OFF", enabled = emuState.emuRunning) { onPowerOff() }
+            CommandMenuItem("POWER OFF", enabled = emuState.machine.emuRunning) { onPowerOff() }
             CommandMenuItem(
                 label = "SPEED",
-                value = emuState.model.speeds.label(emuState.speedPercent),
+                value = emuState.machine.model.speeds.label(emuState.machine.speedPercent),
                 opensPage = true
             ) { onPageChange(SystemMenuPage.SPEED) }
-            val card = emuState.soundCardIn
+            val card = emuState.machine.soundCardIn
             CommandMenuItem(
                 label = "AUDIO",
                 value = when {
-                    emuState.audioMuted -> "MUTED"
+                    emuState.machine.audioMuted -> "MUTED"
                     card != null ->
-                        "S ${emuState.speakerVolumePercent}%  ${card.shortName} ${emuState.soundCard.volumePercent}%"
-                    else -> "${emuState.speakerVolumePercent}%"
+                        "S ${emuState.machine.speakerVolumePercent}%  ${card.shortName} ${emuState.machine.soundCard.volumePercent}%"
+                    else -> "${emuState.machine.speakerVolumePercent}%"
                 },
                 opensPage = true
             ) { onPageChange(SystemMenuPage.AUDIO) }
             CommandMenuItem(
                 label = "MODEL",
-                value = emuState.model.label,
+                value = emuState.machine.model.label,
                 opensPage = true
             ) { onPageChange(SystemMenuPage.MODEL) }
             if (!LocalAppConfig.current.bundledRoms) {
@@ -552,10 +552,10 @@ private fun SystemMenuContent(
         }
         SystemMenuPage.SPEED -> {
             CommandMenuItem("<  SYSTEM") { onPageChange(SystemMenuPage.ROOT) }
-            emuState.speedPresets.forEach { percent ->
+            emuState.machine.speedPresets.forEach { percent ->
                 CommandMenuItem(
-                    label = emuState.model.speeds.label(percent),
-                    value = if (percent == emuState.speedPercent) "ACTIVE" else ""
+                    label = emuState.machine.model.speeds.label(percent),
+                    value = if (percent == emuState.machine.speedPercent) "ACTIVE" else ""
                 ) { onSelectSpeed(percent) }
             }
         }
@@ -563,20 +563,20 @@ private fun SystemMenuContent(
             CommandMenuItem("<  SYSTEM") { onPageChange(SystemMenuPage.ROOT) }
             CommandMenuItem(
                 label = "MUTE",
-                value = if (emuState.audioMuted) "ON" else "OFF"
-            ) { onSetAudioMuted(!emuState.audioMuted) }
+                value = if (emuState.machine.audioMuted) "ON" else "OFF"
+            ) { onSetAudioMuted(!emuState.machine.audioMuted) }
             CommandMenuSlider(
                 label = "SPEAKER",
-                value = emuState.speakerVolumePercent,
+                value = emuState.machine.speakerVolumePercent,
                 onValueChange = onSelectSpeakerVolume
             )
-            val model = emuState.model
+            val model = emuState.machine.model
             val card = model.soundCard
             val switch = card?.switch
             if (switch != null) {
                 LaunchedEffect(Unit) { onShowAudio() }
                 // Known once the model has run; switching restarts it.
-                val on = emuState.soundCard.on
+                val on = emuState.machine.soundCard.on
                 // Switching it on asks first, with the card's warning.
                 var confirmOn by remember { mutableStateOf(false) }
                 CommandMenuItem(
@@ -598,11 +598,11 @@ private fun SystemMenuContent(
                     )
                 }
             }
-            emuState.soundCardIn?.let { inCard ->
+            emuState.machine.soundCardIn?.let { inCard ->
                 CommandMenuSlider(
                     // Under a switched card's ON / OFF row, which has its name.
                     label = if (inCard.switched) "${inCard.shortName} VOLUME" else inCard.name.uppercase(),
-                    value = emuState.soundCard.volumePercent,
+                    value = emuState.machine.soundCard.volumePercent,
                     onValueChange = onSelectSoundCardVolume
                 )
             }
@@ -612,7 +612,7 @@ private fun SystemMenuContent(
             models.forEach { model ->
                 CommandMenuItem(
                     label = model.label,
-                    value = if (model == emuState.model) "ACTIVE" else ""
+                    value = if (model == emuState.machine.model) "ACTIVE" else ""
                 ) { onSelectModel(model) }
             }
         }

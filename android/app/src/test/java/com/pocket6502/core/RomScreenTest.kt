@@ -38,10 +38,10 @@ class RomScreenTest {
         }
         override val directory = "/data/roms"
     }
-    private val ui = UiFeedback(appleUiState())
+    private val romUi = ScreenPart.of(RomUi())
     /** Imports queued as the ViewModel would (in machine.exclusive), run when the test says. */
     private val queued = mutableListOf<suspend () -> Unit>()
-    private val screen = RomScreen(ui, roms, roms, AppleRoms.catalog, exclusive = { queued += it })
+    private val screen = RomScreen(romUi, roms, roms, AppleRoms.catalog, exclusive = { queued += it })
 
     private fun runQueued() = runBlocking { queued.forEach { it() }; queued.clear() }
 
@@ -57,13 +57,13 @@ class RomScreenTest {
     @Test
     fun aChosenFolderIsImportedAndKept() {
         screen.importFolder("content://tree/ROMs")
-        assertTrue("busy before the import runs", ui.current.romSetupBusy)
+        assertTrue("busy before the import runs", romUi.current.busy)
         runQueued()
         assertEquals("content://tree/ROMs", roms.folder)
-        assertEquals("content://tree/ROMs", ui.current.romFolder)
-        assertEquals(listOf(valid), ui.current.romStatuses)
-        assertFalse(ui.current.romSetupBusy)
-        assertNull(ui.current.romSetupMessage)
+        assertEquals("content://tree/ROMs", romUi.current.folder)
+        assertEquals(listOf(valid), romUi.current.statuses)
+        assertFalse(romUi.current.busy)
+        assertNull(romUi.current.message)
     }
 
     @Test
@@ -72,43 +72,43 @@ class RomScreenTest {
         screen.importFolder("content://tree/Gone")
         runQueued()
         assertNull(roms.folder)
-        assertEquals("ROM import failed: can't be read", ui.current.romSetupMessage)
-        assertEquals(listOf(missing), ui.current.romStatuses)
-        assertFalse(ui.current.romSetupBusy)
+        assertEquals("ROM import failed: can't be read", romUi.current.message)
+        assertEquals(listOf(missing), romUi.current.statuses)
+        assertFalse(romUi.current.busy)
     }
 
     @Test
     fun beforeABootTheKeptFolderIsRescanned() = runBlocking {
-        ui.update { it.copy(romFolder = "content://tree/ROMs", romSetupMessage = "old news") }
+        romUi.update { it.copy(folder = "content://tree/ROMs", message = "old news") }
         val check = screen.beforeBoot(AppleModel.IIE_ENHANCED, withMedia = emptySet())
         assertTrue(check.canBoot)
         assertEquals(listOf("content://tree/ROMs"), roms.imports)
-        assertEquals(listOf(valid), ui.current.romStatuses)
-        assertNull(ui.current.romSetupMessage)
-        assertFalse(ui.current.romSetupBusy)
+        assertEquals(listOf(valid), romUi.current.statuses)
+        assertNull(romUi.current.message)
+        assertFalse(romUi.current.busy)
     }
 
     @Test
     fun aRescanThatFailsWithoutEnoughRomsOpensTheRomScreen() = runBlocking {
-        ui.update { it.copy(romFolder = "content://tree/ROMs") }
+        romUi.update { it.copy(folder = "content://tree/ROMs") }
         roms.readable = false
         val check = screen.beforeBoot(AppleModel.IIE_ENHANCED, withMedia = emptySet())
         assertFalse(check.canBoot)
-        assertTrue(ui.current.showRomSetup)
-        assertEquals("Could not rescan the ROM folder: can't be read", ui.current.romSetupMessage)
+        assertTrue(romUi.current.showSetup)
+        assertEquals("Could not rescan the ROM folder: can't be read", romUi.current.message)
     }
 
     @Test
     fun atStartTheRomScreenOpensOnlyWhenRomsAreMissing() {
         roms.have = true
         screen.showIfMissing(AppleModel.IIE_ENHANCED)
-        assertFalse(ui.current.showRomSetup)
+        assertFalse(romUi.current.showSetup)
         roms.have = false
         screen.showIfMissing(AppleModel.IIE_ENHANCED)
-        assertTrue(ui.current.showRomSetup)
-        assertEquals("ROM setup is required before this model can boot.", ui.current.romSetupMessage)
+        assertTrue(romUi.current.showSetup)
+        assertEquals("ROM setup is required before this model can boot.", romUi.current.message)
         screen.dismiss()
-        assertFalse(ui.current.showRomSetup)
+        assertFalse(romUi.current.showSetup)
     }
 
     @Test

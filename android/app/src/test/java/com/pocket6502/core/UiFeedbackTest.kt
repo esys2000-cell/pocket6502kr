@@ -8,22 +8,23 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class UiFeedbackTest {
-    private val ui = UiFeedback(appleUiState())
+    private val dialog = ScreenPart.of("")
+    private val ui = UiFeedback(dialog)
 
     @Test
     fun reportsAddUpLineByLineWithoutRepeats() {
         ui.report("Couldn't save A.dsk")
         ui.report(listOf("Couldn't save A.dsk", "Line one\nLine two", " "))
-        assertEquals("Couldn't save A.dsk\nLine one\nLine two", ui.current.errorMsg)
+        assertEquals("Couldn't save A.dsk\nLine one\nLine two", dialog.current)
     }
 
     @Test
     fun onlyOkClearsTheMessages() {
         ui.report("Something")
         ui.report(emptyList())
-        assertEquals("Something", ui.current.errorMsg)
+        assertEquals("Something", dialog.current)
         ui.dismissReport()
-        assertEquals("", ui.current.errorMsg)
+        assertEquals("", dialog.current)
     }
 
     @Test

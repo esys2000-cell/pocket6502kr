@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import android.net.Uri
 import com.pocket6502.core.InputSelection
 import com.pocket6502.core.MachineSettingsStore
+import com.pocket6502.core.ShaderStore
 import com.pocket6502.core.MachineModel
 import com.pocket6502.core.ModelCatalog
 import com.pocket6502.core.MachineSpeeds
@@ -60,7 +61,7 @@ import com.pocket6502.words.WordListsStore
  * Getters also tidy what they read (clamp to range, unknown → default), so a
  * bad saved value never breaks the app.
  */
-class PreferencesManager(context: Context, private val family: FamilySettings) : MachineSettingsStore, WordListsStore {
+class PreferencesManager(context: Context, private val family: FamilySettings) : MachineSettingsStore, ShaderStore, WordListsStore {
 
     /** Settings file names. Changing one loses everything saved in it. */
     private object Files {
@@ -131,7 +132,7 @@ class PreferencesManager(context: Context, private val family: FamilySettings) :
     }
 
     override var videoModeIndex: Int
-        get() = inputPrefs.getInt(Keys.VIDEO_MODE, family.defaultVideoMode)
+        get() = inputPrefs.getInt(Keys.VIDEO_MODE, family.defaultVideoMode.index)
         set(value) = inputPrefs.save { putInt(Keys.VIDEO_MODE, value) }
 
     override var showBorder: Boolean
@@ -144,7 +145,7 @@ class PreferencesManager(context: Context, private val family: FamilySettings) :
         set(value) = inputPrefs.save { putString(Keys.VIDEO_SHADER, value) }
 
     /** Every shader setting's slider value in percent, keyed by [ShaderCatalog.settingKey]. */
-    fun shaderSettingPercents(): Map<String, Int> = buildMap {
+    override fun shaderSettingPercents(): Map<String, Int> = buildMap {
         for (spec in ShaderCatalog.all) for (setting in spec.settings) {
             val key = ShaderCatalog.settingKey(spec, setting)
             put(

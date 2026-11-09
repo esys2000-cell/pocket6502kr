@@ -197,8 +197,8 @@ class UpgradeCheck {
                 else -> throw TourError("the save of ${save.what} doesn't load: $check")
             }
             waitForState("the save of ${save.what} running", BOOT_MS) { state ->
-                state.emuRunning && state.model.storedId == save.model &&
-                    save.media.all { (slot, name) -> state.diskIn(SlotId(slot)) == name }
+                state.machine.emuRunning && state.machine.model.storedId == save.model &&
+                    save.media.all { (slot, name) -> state.drives.diskIn(SlotId(slot)) == name }
             }
         }
         val count = GameBookmarkManager(checkContext, AppleSaves.codec).getAll().size

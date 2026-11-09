@@ -13,6 +13,8 @@ import kotlinx.coroutines.CoroutineScope
 class FamilyWiring(
     val context: Context,
     val drives: Drives,
+    /** The machine chosen now, running or not. */
+    val currentModel: () -> MachineModel,
     val ui: UiFeedback,
     val display: DriveDisplay,
     val machine: MachineController,

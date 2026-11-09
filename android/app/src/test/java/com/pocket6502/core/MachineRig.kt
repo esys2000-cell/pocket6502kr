@@ -1,5 +1,6 @@
 package com.pocket6502.core
 
+import com.pocket6502.disk.RunningGame
 import com.pocket6502.roms.RomStatus
 import com.pocket6502.roms.RomValidationState
 import kotlinx.coroutines.CoroutineScope
@@ -52,10 +53,16 @@ class MachineRig : AutoCloseable {
     val engine = FakeEngine()
     val machine = MachineController(engine, executor.asCoroutineDispatcher())
     val drives = FakeDrives()
-    val ui = UiFeedback(appleUiState().copy(speedPresets = listOf(100, 200)))
-    val display = DriveDisplay(drives, ui) { machine.alive }
+    val machineUi = ScreenPart.of(appleMachineUi().copy(speedPresets = listOf(100, 200)))
+    val drivesUi = ScreenPart.of(DrivesUi())
+    val running = ScreenPart.of<RunningGame?>(null)
+    val session = ScreenPart.of(SessionUi())
+    /** The error dialog's text ([UiFeedback.report]). */
+    val dialog = ScreenPart.of("")
+    val ui = UiFeedback(dialog)
+    val display = DriveDisplay(drives, drivesUi) { machine.alive }
     val roms = FakeBootRoms()
-    val disks = DiskOperations(machine, drives, ui, display, roms, AppLog.NONE, Dispatchers.Unconfined)
+    val disks = DiskOperations(machine, drives, { machineUi.current.model }, ui, display, roms, AppLog.NONE, Dispatchers.Unconfined)
 
     /** What the IIgs System disk step does next, how often it ran, and the drive it says the game is in. */
     /** What the IIgs's start step says, how often it ran, and where it says the game is. */
@@ -64,11 +71,11 @@ class MachineRig : AutoCloseable {
     var gameDrive = D1
     /** Models made current, in order. */
     val models = mutableListOf<MachineModel>()
-    val useModel: (MachineModel) -> Unit = { model -> models += model; ui.update { it.copy(model = model) } }
+    val useModel: (MachineModel) -> Unit = { model -> models += model; machineUi.update { it.copy(model = model) } }
     var starts = 0
 
     val boot = MachineBoot(
-        machine, drives, disks, ui, display,
+        machine, drives, disks, machineUi, running, session, ui, display,
         MachinePolls(engine, pollScope, { false }, {}, {}, AppLog.NONE),
         roms,
         startSteps = listOf(object : GameSlotStep {

@@ -24,7 +24,7 @@ class IigsSystemDiskStepTest {
         override fun canOpen(uri: String) = false
     }
     private val starter = IigsSystemDiskStarter(rig.drives, store, AppLog.NONE, Dispatchers.Unconfined)
-    private val screen = SystemDiskScreen(rig.ui, starter, rig.machine) { rig.boot.bootFromDrives() }
+    private val screen = SystemDiskScreen(rig.ui, { rig.machineUi.current.model }, starter, rig.machine) { rig.boot.bootFromDrives() }
     private val step = IigsSystemDiskStep(starter, screen, rig.ui, rig.display)
     private val system = IigsSystemDisk.Ref("content://games/System.po", "System.po", "GS/System.po")
 

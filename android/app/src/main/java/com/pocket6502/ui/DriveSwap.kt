@@ -70,7 +70,7 @@ class DriveSwap(
     }
 
     fun tap(drive: SlotId) {
-        val drives = emulator.state.value
+        val drives = emulator.state.value.drives
         val folderPath = drives.driveFolderPaths[drive]
         val root = browser.folderUri
         if (drives.diskIn(drive) == null || folderPath == null || root == null) {

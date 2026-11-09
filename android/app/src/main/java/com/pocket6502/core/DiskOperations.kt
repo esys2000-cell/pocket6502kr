@@ -13,6 +13,8 @@ import kotlinx.coroutines.withContext
 class DiskOperations(
     private val machine: MachineController,
     private val drives: Drives,
+    /** The model a disk is read for, unless one is given. */
+    private val currentModel: () -> MachineModel,
     private val ui: UiFeedback,
     private val display: DriveDisplay,
     /** A hard disk needs its firmware ROM. */
@@ -47,7 +49,7 @@ class DiskOperations(
      * drive comes out of it first, what the game wrote to it saved, and the
      * new copy is read with those writes.
      */
-    suspend fun read(uri: String, name: String?, drive: SlotId, model: MachineModel = ui.current.model): ReadDisk? {
+    suspend fun read(uri: String, name: String?, drive: SlotId, model: MachineModel = currentModel()): ReadDisk? {
         val fileName = name ?: drives.fileNameOf(uri) ?: "disk.dsk"
         if (!drives.isSupported(fileName)) {
             ui.report("Unsupported: $fileName")

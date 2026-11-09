@@ -86,7 +86,7 @@ internal fun TourDriver.startIIe(settings: PreferencesManager.() -> Unit = {}) {
 internal fun TourDriver.bootPromptDisk() {
     val disk = promptDisk()
     onEmulator { it.loadDiskFromUri(Uri.fromFile(disk), disk.name, AppleSlots.D1.id) }
-    waitForState("${disk.name} in D1") { it.diskIn(AppleSlots.D1.id) != null }
+    waitForState("${disk.name} in D1") { it.drives.diskIn(AppleSlots.D1.id) != null }
     systemMenu("RESET")
     waitForAppleLine(PromptDisk.PROMPT, BOOT_MS)
 }

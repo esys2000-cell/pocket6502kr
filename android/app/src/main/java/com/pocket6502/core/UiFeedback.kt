@@ -1,31 +1,19 @@
 package com.pocket6502.core
 
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 
 /** A toast over the game: [long] stays about 3.5 s, else about 2 s. */
 data class Notice(val text: String, val long: Boolean = false)
 
 /**
- * What the emulator screen is told: its state, the OK dialog's messages and
- * the toasts. The ViewModel and the parts it hands work to (boot, disks,
- * saves) all speak to the screen through this one object, so none of them
- * needs the others to show something.
+ * What every owner tells the user: the OK dialog's messages ([dialog], its
+ * part of the screen's state) and the toasts. The ViewModel and the parts
+ * it hands work to (boot, disks, saves) all report through this one
+ * object, so none of them needs the others to show something.
  */
-class UiFeedback(initial: EmulatorUiState) {
-
-    private val _state = MutableStateFlow(initial)
-    val state: StateFlow<EmulatorUiState> = _state.asStateFlow()
-
-    /** The state now. */
-    val current: EmulatorUiState get() = _state.value
-
-    fun update(change: (EmulatorUiState) -> EmulatorUiState) = _state.update(change)
+class UiFeedback(private val dialog: ScreenPart<String>) {
 
     /**
      * Adds [messages] to the OK dialog. Messages are only ever added (a line
@@ -35,16 +23,16 @@ class UiFeedback(initial: EmulatorUiState) {
     fun report(messages: List<String>) {
         val lines = messages.flatMap { it.lines() }.filter { it.isNotBlank() }
         if (lines.isEmpty()) return
-        _state.update { s ->
-            val showing = s.errorMsg.lines().filter { it.isNotBlank() }
-            s.copy(errorMsg = (showing + lines.filter { it !in showing }).joinToString("\n"))
+        dialog.update { text ->
+            val showing = text.lines().filter { it.isNotBlank() }
+            (showing + lines.filter { it !in showing }).joinToString("\n")
         }
     }
 
     fun report(message: String) = report(listOf(message))
 
     /** OK was tapped. */
-    fun dismissReport() = _state.update { it.copy(errorMsg = "") }
+    fun dismissReport() = dialog.update { "" }
 
     private val _notices = MutableSharedFlow<Notice>(extraBufferCapacity = 4)
 

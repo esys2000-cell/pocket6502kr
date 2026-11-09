@@ -14,7 +14,9 @@ class MachineBootTest {
     private val engine = rig.engine
     private val machine = rig.machine
     private val drives = rig.drives
-    private val ui = rig.ui
+    private val machineUi = rig.machineUi
+    private val running = rig.running
+    private val dialog = rig.dialog
     private val roms = rig.roms
     private val models = rig.models
     private val boot = rig.boot
@@ -34,18 +36,18 @@ class MachineBootTest {
         drives.setWriteProtected(D2, true)
         assertEquals(emptyList<String>(), boot.bootFromDrives())
         assertTrue(machine.alive)
-        assertTrue(ui.current.emuRunning)
-        assertEquals("Karateka.dsk", ui.current.runningGame?.bootDisk)
+        assertTrue(machineUi.current.emuRunning)
+        assertEquals("Karateka.dsk", running.current?.bootDisk)
         assertTrue("protect 2 true" in engine.calls)
         assertEquals(1, rig.starts)
     }
 
     @Test
     fun aBootGivesTheModelItsVideoModeAndAModelWithNoneNone() = runBlocking {
-        ui.update { it.copy(videoMode = VideoMode.GREEN) }
+        machineUi.update { it.copy(videoMode = VideoMode.GREEN) }
         boot.boot(null, romChoice = null)
         assertEquals(VideoMode.GREEN, engine.lastStart?.settings?.videoMode)
-        ui.update { it.copy(model = AppleModel.IIGS) }
+        machineUi.update { it.copy(model = AppleModel.IIGS) }
         boot.boot(null, romChoice = null)
         assertEquals(null, engine.lastStart?.settings?.videoMode)
     }
@@ -70,8 +72,8 @@ class MachineBootTest {
     fun aFailedStartSaysWhy() = runBlocking {
         engine.initResult = EngineStartResult.NotStarted(StartProblem.Failed("bad disk image"))
         boot.start(null, romChoice = null)
-        assertFalse(ui.current.emuRunning)
-        assertEquals("Emulator initialization failed: bad disk image", ui.current.errorMsg)
+        assertFalse(machineUi.current.emuRunning)
+        assertEquals("Emulator initialization failed: bad disk image", dialog.current)
         assertTrue(roms.setups.isEmpty())
     }
 
@@ -79,9 +81,9 @@ class MachineBootTest {
     fun aRomTheEngineMissesOpensRomSetupNamingIt() = runBlocking {
         engine.initResult = EngineStartResult.NotStarted(StartProblem.MissingRom(listOf("ROM3", "ROM1")))
         boot.start(null, romChoice = null)
-        assertFalse(ui.current.emuRunning)
+        assertFalse(machineUi.current.emuRunning)
         assertEquals(listOf("Missing required user-supplied ROM: ROM3 or ROM1"), roms.setups)
-        assertEquals("", ui.current.errorMsg)
+        assertEquals("", dialog.current)
     }
 
     @Test
@@ -89,7 +91,7 @@ class MachineBootTest {
         rig.stepWarnings = listOf("Couldn't put the IIgs System disk in D1")
         assertEquals(emptyList<String>(), boot.boot(null, romChoice = null))
         assertEquals(0, rig.stepRuns)
-        ui.update { it.copy(model = AppleModel.IIGS) }
+        machineUi.update { it.copy(model = AppleModel.IIGS) }
         assertEquals(rig.stepWarnings, boot.boot(null, romChoice = null))
         // A save state starts its own drives: no start step.
         assertEquals(emptyList<String>(), boot.start(null, romChoice = null))
@@ -98,15 +100,15 @@ class MachineBootTest {
 
     @Test
     fun aIigsRestartWithTheSystemDiskInD1KeepsTheGameInD2Running() = runBlocking {
-        ui.update { it.copy(model = AppleModel.IIGS) }
+        machineUi.update { it.copy(model = AppleModel.IIGS) }
         val gate = RunningGame("Gate", "Gate.po", "Games/Gate.po", setOf("Gate.po"))
-        ui.update { it.copy(runningGame = gate) }
+        running.update { gate }
         drives.insert(D1, "System.po")
         drives.insert(D2, "Gate.po", "Games/Gate.po")
         rig.gameDrive = D2
         assertEquals(gate, boot.gameFromDrives())
         // On the II and IIe, D1 is what starts.
-        ui.update { it.copy(model = AppleModel.IIE_ENHANCED) }
+        machineUi.update { it.copy(model = AppleModel.IIE_ENHANCED) }
         assertEquals("System.po", boot.gameFromDrives()?.bootDisk)
     }
 
@@ -120,7 +122,7 @@ class MachineBootTest {
         assertFalse(drives.hasDisk(D2))
         assertEquals("Karateka.dsk", drives.fileName(D1))
         assertEquals(listOf("eject 1", "insert 1", "eject 2", "reset"), engine.calls)
-        assertEquals("Karateka", ui.current.runningGame?.title)
+        assertEquals("Karateka", running.current?.title)
     }
 
     @Test
@@ -147,7 +149,7 @@ class MachineBootTest {
         boot.bootGame(game("Gate.2mg", iigs = true))
         assertEquals(listOf(AppleModel.IIGS), models)
         assertTrue(machine.alive)
-        assertEquals(AppleModel.IIGS.nativeId, ui.current.model.storedId)
+        assertEquals(AppleModel.IIGS.nativeId, machineUi.current.model.storedId)
     }
 
     @Test
@@ -192,13 +194,13 @@ class MachineBootTest {
     fun aDiskGoneFromTheFolderChangesNothingWhenTheModelWouldSwitch() = runBlocking {
         drives.insert(D1, "Karateka.dsk")
         boot.bootFromDrives()
-        val running = ui.current.runningGame
+        val before = running.current
         boot.bootGame(game("Gate.2mg", iigs = true).copy(uri = "content://games/Gone.2mg"))
         assertTrue("no model switch", models.isEmpty())
         assertTrue("the Apple II game still runs", machine.alive)
-        assertEquals(running, ui.current.runningGame)
+        assertEquals(before, running.current)
         assertEquals("Karateka.dsk", drives.fileName(D1))
-        assertTrue(ui.current.errorMsg.startsWith("Gate.2mg isn't in the folder any more."))
+        assertTrue(dialog.current.startsWith("Gate.2mg isn't in the folder any more."))
     }
 
     @Test
@@ -213,7 +215,7 @@ class MachineBootTest {
     /** RESET starts what's in the drives on the ROM the machine is on, whatever AUTO would pick now. */
     @Test
     fun aResetStaysOnTheRomTheMachineIsOn() = runBlocking {
-        ui.update { it.copy(model = AppleModel.IIGS) }
+        machineUi.update { it.copy(model = AppleModel.IIGS) }
         roms.iigsRoms = setOf(IigsRom.ROM_01)
         boot.bootFromDrives()
         roms.iigsRoms = setOf(IigsRom.ROM_01, IigsRom.ROM_03)
@@ -270,7 +272,7 @@ class MachineBootTest {
         assertEquals(ResetAction.WARM_RESET, boot.resetAction())
         drives.insert(D1, "Lode Runner.dsk")
         boot.warmReset()
-        assertEquals("Lode Runner.dsk", ui.current.runningGame?.bootDisk)
+        assertEquals("Lode Runner.dsk", running.current?.bootDisk)
         // A start already made by something else isn't made again.
         engine.calls.clear()
         boot.bootForReset(ResetAction.COLD_BOOT)
@@ -299,6 +301,6 @@ class MachineBootTest {
             WriteBackResult.Failed("Data.dsk", "folder gone")
         assertEquals(listOf("Couldn't save changes to Data.dsk: folder gone"), boot.stopAndWriteBack())
         assertFalse(machine.alive)
-        assertNull(ui.current.runningGame)
+        assertNull(running.current)
     }
 }

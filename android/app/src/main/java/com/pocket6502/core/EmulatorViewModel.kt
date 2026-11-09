@@ -21,106 +21,47 @@ import com.pocket6502.disk.GameBookmarkManager
 import com.pocket6502.disk.QuickSwapMenu
 import com.pocket6502.disk.RunningGame
 import com.pocket6502.disk.SaveStateDiskExporter
-import com.pocket6502.input.KeyboardLayout
 import com.pocket6502.input.CapturedMouse
 import com.pocket6502.input.MachineMouse
 import com.pocket6502.input.MouseUi
 import com.pocket6502.input.KeyInputHandler
 import com.pocket6502.input.PreparedPaste
 import com.pocket6502.input.TouchHaptics
-import com.pocket6502.roms.RomStatus
 import java.util.concurrent.Executors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.withContext
 
-/** Touch-control vibration settings, shown in INPUT → HAPTICS. */
-data class HapticsUi(
-    val enabled: Boolean = false,
-    val strengthPercent: Int = TouchHaptics.DEFAULT_STRENGTH_PERCENT,
-    val lengthMs: Int = TouchHaptics.DEFAULT_LENGTH_MS,
-    /** False on devices with no vibration motor: the menu says so. */
-    val available: Boolean = true,
-    /** False when the phone can only buzz at one strength: STRENGTH is greyed out. */
-    val strengthAdjustable: Boolean = true
-)
-
-/** The last session on offer: [atOnce] loads it straight away (AUTO RESUME), else the CONTINUE panel shows it. */
-data class SessionOffer(val session: GameBookmark, val atOnce: Boolean)
-
+/**
+ * What the screen shows: each owner's part ([ScreenPart]), held in one
+ * value so a frame never shows half a change.
+ */
 data class EmulatorUiState(
-    val emuRunning: Boolean = false,
-    val nativeReady: Boolean = false,
-    val errorMsg: String = "",
-    /** The current model's speed: percent of its stock speed ([MachineSpeeds]). */
-    val speedPercent: Int = MachineSpeeds.STOCK_PERCENT,
-    /** The current model's speed menu choices its engine can run (see MachineSettings.speedPresets). */
-    val speedPresets: List<Int> = emptyList(),
-    val audioMuted: Boolean = false,
-    val speakerVolumePercent: Int = Pocket6502Constants.DEFAULT_VOLUME_PERCENT,
-    /** The model's sound card ([MachineModel.soundCard]): its volume, and whether a switched one is in. */
-    val soundCard: SoundCardUi = SoundCardUi(),
-    val model: MachineModel,
-    /** Each group's model in use or last used: a game starts on its group's. */
-    val lastModels: LastModels,
-    /** VIEW → VIDEO's pick, kept for the models that have modes ([MachineModel.videoModes]). */
-    val videoMode: VideoModeChoice,
-    /** VIEW → BORDER, on a model with one ([MachineModel.hasBorder]). */
-    val showBorder: Boolean = true,
-    val videoShader: ShaderSpec = ShaderCatalog.OFF,
-    /** Slider percent per shader setting, keyed by [ShaderCatalog.settingKey]. */
-    val shaderSettingPercents: Map<String, Int> = emptyMap(),
-    /** The name of the disk in each drive that has one. */
-    val media: Map<SlotId, String> = emptyMap(),
-    /** Where each drive's disk sits in the disk folder ("Games/x.dsk"), by drive, when known. */
-    val driveFolderPaths: Map<SlotId, String> = emptyMap(),
-    val diskActivity: DriveActivity = DriveActivity.IDLE,
-    /** Every ROM's state, as the ROM screen lists them. */
-    val romStatuses: List<RomStatus> = emptyList(),
-    val showRomSetup: Boolean = false,
-    val romSetupBusy: Boolean = false,
-    val romSetupMessage: String? = null,
-    /** The ROM folder the user chose (a document tree URI), or null. */
-    val romFolder: String? = null,
-    val haptics: HapticsUi = HapticsUi(),
-    /** Set while clipboard text is being typed into the machine. */
-    val paste: PasteUi? = null,
-    /** The last session, offered after the app was closed (CONTINUE, or resumed at once). */
-    val sessionOffer: SessionOffer? = null,
-    /** GAME → AUTOSAVE SESSION. */
-    val sessionOnStart: SessionOnStart = SessionOnStart.DEFAULT,
+    val machine: MachineUi,
+    val drives: DrivesUi = DrivesUi(),
+    val roms: RomUi = RomUi(),
+    val session: SessionUi = SessionUi(),
     /**
      * The game last started by BOOT, RESET or a load; null when nothing
      * runs. Disk swaps don't change it. See [RunningGame].
      */
     val runningGame: RunningGame? = null,
+    val haptics: HapticsUi = HapticsUi(),
+    val shader: ShaderUi = ShaderUi(),
+    /** Set while clipboard text is being typed into the machine. */
+    val paste: PasteUi? = null,
     /** A real mouse over the picture or captured for the machine (see [CapturedMouse]). */
-    val mouse: MouseUi = MouseUi()
-) {
-    val keyboard: KeyboardLayout
-        get() = model.keyboard
-
-    /** The name of the disk in [drive], or null when it's empty. */
-    fun diskIn(drive: SlotId): String? = media[drive]
-
-    /** The model's sound card if it's in now: always, or a switched one when switched on. */
-    val soundCardIn: SoundCard?
-        get() = model.soundCard?.takeIf { !it.switched || soundCard.on == true }
-}
-
-/**
- * SYS → AUDIO's sound card: [volumePercent] (one setting for every model's
- * card), and whether a switched card is in: null when not known (no model
- * with it has run since the app started).
- */
-data class SoundCardUi(
-    val volumePercent: Int = Pocket6502Constants.DEFAULT_VOLUME_PERCENT,
-    val on: Boolean? = null
+    val mouse: MouseUi = MouseUi(),
+    /** The error dialog's text; empty when none shows ([UiFeedback.report]). */
+    val errorMsg: String = ""
 )
 
 class EmulatorViewModel(application: Application) : AndroidViewModel(application) {
@@ -140,31 +81,43 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     /** The native emulator: the one that runs the machine started last. */
     private val engine: Engine = family.createEngine()
 
-    /** What the screen is told (see [UiFeedback]). */
-    private val ui = UiFeedback(
+    /** What the screen shows, as the settings left it; each owner changes only its own part. */
+    private val screenState = MutableStateFlow(
         EmulatorUiState(
-            audioMuted = prefs.audioMuted,
-            speakerVolumePercent = prefs.speakerVolumePercent,
-            soundCard = SoundCardUi(volumePercent = prefs.soundCardVolumePercent),
-            model = models.byStoredIdOrDefault(prefs.modelId),
-            lastModels = LastModels.of(models, prefs::lastModelId, prefs.modelId),
-            videoMode = VideoMode.fromIndexOrDefault(prefs.videoModeIndex),
-            showBorder = prefs.showBorder,
-            videoShader = ShaderCatalog.byIdOrOff(prefs.videoShaderId),
-            shaderSettingPercents = prefs.shaderSettingPercents(),
-            romStatuses = appRoms.statuses(),
-            romFolder = appRoms.folder,
-            sessionOnStart = prefs.sessionOnStart,
-            haptics = HapticsSettings.shown(hapticsStore, buzzer)
+            machine = MachineUi(
+                audioMuted = prefs.audioMuted,
+                speakerVolumePercent = prefs.speakerVolumePercent,
+                soundCard = SoundCardUi(volumePercent = prefs.soundCardVolumePercent),
+                model = models.byStoredIdOrDefault(prefs.modelId),
+                lastModels = LastModels.of(models, prefs::lastModelId, prefs.modelId),
+                videoMode = models.videoModeOf(prefs.videoModeIndex) ?: family.settings.defaultVideoMode,
+                showBorder = prefs.showBorder
+            ),
+            roms = RomUi(statuses = appRoms.statuses(), folder = appRoms.folder),
+            session = SessionUi(onStart = prefs.sessionOnStart),
+            haptics = HapticsSettings.shown(hapticsStore, buzzer),
+            shader = ShaderSettingsUi.shown(prefs)
         )
     )
-    val state: StateFlow<EmulatorUiState> = ui.state
+    val state: StateFlow<EmulatorUiState> = screenState.asStateFlow()
+
+    private val machineUi = screenState.part({ it.machine }) { s, part -> s.copy(machine = part) }
+    private val drivesUi = screenState.part({ it.drives }) { s, part -> s.copy(drives = part) }
+    private val romUi = screenState.part({ it.roms }) { s, part -> s.copy(roms = part) }
+    private val sessionUi = screenState.part({ it.session }) { s, part -> s.copy(session = part) }
+    private val runningGame = screenState.part({ it.runningGame }) { s, part -> s.copy(runningGame = part) }
+
+    /** Reports, toasts and unavailable disks (see [UiFeedback]). */
+    private val ui = UiFeedback(screenState.part({ it.errorMsg }) { s, part -> s.copy(errorMsg = part) })
 
     /** SYS → HAPTICS (see [HapticsSettings]). */
-    val haptics = HapticsSettings(ui, hapticsStore, buzzer)
+    val haptics = HapticsSettings(screenState.part({ it.haptics }) { s, part -> s.copy(haptics = part) }, hapticsStore, buzzer)
+
+    /** VIEW → SHADER and its settings (see [ShaderSettingsUi]). */
+    val shaderSettings = ShaderSettingsUi(screenState.part({ it.shader }) { s, part -> s.copy(shader = part) }, prefs)
 
     /** The drives as boot, disk and save code see them (see [Drives]). */
-    private val drives: Drives = AppDrives(diskSlots) { ui.current.model }
+    private val drives: Drives = AppDrives(diskSlots) { machineUi.current.model }
 
     /** The machine's drives, for the screens. */
     val slots: List<MediaSlot> get() = drives.slots
@@ -175,7 +128,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     val driveLights: List<MediaSlot> get() = drives.slots.filter { it.hasLight }
 
     /** What the drive bar shows between drive-light polls (see [DriveDisplay]). */
-    private val driveDisplay = DriveDisplay(drives, ui, running = { nativeAlive })
+    private val driveDisplay = DriveDisplay(drives, drivesUi, running = { nativeAlive })
 
     /** Toasts over the game (see [UiFeedback.notices]). */
     val notices: SharedFlow<Notice> = ui.notices
@@ -191,7 +144,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
      */
     val keyInput = KeyInputHandler(
         engine = engine,
-        keyboard = { ui.current.keyboard },
+        keyboard = { machineUi.current.keyboard },
         touchHaptic = haptics::keyPressed
     )
 
@@ -261,7 +214,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         gameInput = machine::acceptsGameKeys,
         move = capturedMouseHand::move,
         sync = capturedMouseHand::sync,
-        shown = { mouse -> ui.update { it.copy(mouse = mouse) } },
+        shown = { mouse -> screenState.update { it.copy(mouse = mouse) } },
         notice = { text -> ui.notice(text, long = true) },
         terms = family.terms
     )
@@ -270,15 +223,16 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     private val settings = MachineSettings(machine, prefs)
 
     /** SYS → MODEL, SPEED, AUDIO and VIDEO (see [MachineSettingsUi]). */
-    val machineSettings = MachineSettingsUi(ui, machine, settings, prefs, AppLog.android(LOG_TAG))
+    val machineSettings = MachineSettingsUi(machineUi, ui, machine, settings, prefs, AppLog.android(LOG_TAG))
 
     /** SYS → ROMS and the ROM side of every boot (see [RomScreen]). */
-    private val roms = RomScreen(ui, appRoms, appRoms, family.roms, exclusive = { block -> launchMachineOp(block) })
+    private val roms = RomScreen(romUi, appRoms, appRoms, family.roms, exclusive = { block -> launchMachineOp(block) })
 
     /** Disks in and out, WRITE PROTECT, write-back (see [DiskOperations]). */
     private val disks = DiskOperations(
         machine = machine,
         drives = drives,
+        currentModel = { machineUi.current.model },
         ui = ui,
         display = driveDisplay,
         roms = roms,
@@ -290,14 +244,14 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         engine = engine,
         scope = viewModelScope + Dispatchers.Default,
         alive = { nativeAlive },
-        onDiskActivity = { activity -> ui.update { it.copy(diskActivity = activity) } },
+        onDiskActivity = driveDisplay::showActivity,
         onNotice = { text -> ui.notice(text, long = true) },
         log = AppLog.android("MachinePolls")
     )
 
     /** The family's own owners: its start steps and its parts of the screens. */
     private val familyOwners = family.createOwners(
-        FamilyWiring(application, drives, ui, driveDisplay, machine, viewModelScope) { boot.bootFromDrives() }
+        FamilyWiring(application, drives, { machineUi.current.model }, ui, driveDisplay, machine, viewModelScope) { boot.bootFromDrives() }
     )
 
     /** Boot, RESET, model switch, BOOT a game (see [MachineBoot]). */
@@ -305,6 +259,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         machine = machine,
         drives = drives,
         disks = disks,
+        machineUi = machineUi,
+        running = runningGame,
+        session = sessionUi,
         ui = ui,
         display = driveDisplay,
         polls = polls,
@@ -419,8 +376,11 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         machine = machine,
         boot = boot,
         disks = disks,
+        machineUi = machineUi,
+        shown = sessionUi,
         ui = ui,
         display = driveDisplay,
+        shader = shaderSettings,
         list = AppSaveList(bookmarkManager),
         capture = SaveStateCapture(drives, saveFiles),
         stateDisks = SaveStateDisks(drives, saveFiles),
@@ -592,9 +552,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         engine = engine,
         scope = viewModelScope + Dispatchers.Default,
         alive = { nativeAlive },
-        fastestSpeedPercent = { settings.fastestSpeedPercent(ui.current.model) },
-        userSpeedPercent = { ui.current.speedPercent },
-        onProgress = { progress -> ui.update { it.copy(paste = progress) } }
+        fastestSpeedPercent = { settings.fastestSpeedPercent(machineUi.current.model) },
+        userSpeedPercent = { machineUi.current.speedPercent },
+        onProgress = { progress -> screenState.update { it.copy(paste = progress) } }
     )
 
     /**
@@ -623,7 +583,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         super.onCleared()
         polls.stop()
         machine.abandon()
-        ui.update { it.copy(romSetupBusy = false, nativeReady = false, emuRunning = false) }
+        romUi.update { it.copy(busy = false) }
+        machineUi.update { it.copy(nativeReady = false, emuRunning = false) }
         // Queued on the control thread, so it runs after any native start
         // that was already in flight when the scope was cancelled. Always
         // stop: a cancelled boot may have created a machine without marking
@@ -641,10 +602,10 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     // bookmarkManager, ...) must already be declared above it.
     init {
         // The kept model's speeds and its speed pick (the state above starts at normal speed).
-        machineSettings.useModel(ui.current.model)
+        machineSettings.useModel(machineUi.current.model)
         // The drives outlive the ViewModel (they're the app's): show what they hold.
         driveDisplay.disksChanged()
-        roms.showIfMissing(ui.current.model)
+        roms.showIfMissing(machineUi.current.model)
         // A new ViewModel means the app was closed: offer the last session.
         offerSessionIfAny(OfferOccasion.APP_START)
     }

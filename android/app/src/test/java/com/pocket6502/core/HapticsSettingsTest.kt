@@ -18,12 +18,12 @@ class HapticsSettingsTest {
         val buzzes = mutableListOf<Pair<Int, Int>>()
         override fun buzz(strengthPercent: Int, lengthMs: Int) { buzzes += strengthPercent to lengthMs }
     }
-    private val ui = UiFeedback(appleUiState().copy(haptics = HapticsSettings.shown(store, buzzer)))
-    private val haptics = HapticsSettings(ui, store, buzzer)
+    private val hapticsUi = ScreenPart.of(HapticsSettings.shown(store, buzzer))
+    private val haptics = HapticsSettings(hapticsUi, store, buzzer)
 
     @Test
     fun startsWithTheKeptSettingsAndWhatTheMotorCanDo() {
-        assertEquals(HapticsUi(false, 60, 20, available = true, strengthAdjustable = false), ui.current.haptics)
+        assertEquals(HapticsUi(false, 60, 20, available = true, strengthAdjustable = false), hapticsUi.current)
     }
 
     @Test
@@ -41,12 +41,12 @@ class HapticsSettingsTest {
     fun strengthAndLengthAreKeptWithinTheirRange() {
         haptics.setStrength(150)
         haptics.setLength(1)
-        assertEquals(100, ui.current.haptics.strengthPercent)
-        assertEquals(TouchHaptics.MIN_LENGTH_MS, ui.current.haptics.lengthMs)
+        assertEquals(100, hapticsUi.current.strengthPercent)
+        assertEquals(TouchHaptics.MIN_LENGTH_MS, hapticsUi.current.lengthMs)
         assertEquals(100, store.strengthPercent)
         assertEquals(TouchHaptics.MIN_LENGTH_MS, store.lengthMs)
         haptics.test()
         assertEquals(listOf(100 to TouchHaptics.MIN_LENGTH_MS), buzzer.buzzes)
-        assertFalse(ui.current.haptics.enabled)
+        assertFalse(hapticsUi.current.enabled)
     }
 }

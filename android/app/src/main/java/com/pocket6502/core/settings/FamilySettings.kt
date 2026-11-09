@@ -1,5 +1,7 @@
 package com.pocket6502.core.settings
 
+import com.pocket6502.core.VideoModeChoice
+
 /**
  * Where a family's answers to the settings every family has are stored, and
  * their defaults ([PreferencesManager]). A setting only the family has, it
@@ -11,5 +13,5 @@ class FamilySettings(
     /** SYS → AUDIO's sound card volume (emulator_settings). */
     val soundCardVolumeKey: String,
     /** VIEW → VIDEO's mode before one is chosen. */
-    val defaultVideoMode: Int
+    val defaultVideoMode: VideoModeChoice
 )

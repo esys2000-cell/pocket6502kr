@@ -54,7 +54,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
 
     val emulator: EmulatorViewModel = viewModel()
     val emuState by emulator.state.collectAsState()
-    val keyboardFamily = emuState.keyboard
+    val keyboardFamily = emuState.machine.keyboard
     val profileUi by profiles.state.collectAsState()
 
     LaunchedEffect(Unit) { AsimovFeature.cleanupTemporaryFiles(context) }
@@ -64,11 +64,11 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     LaunchedEffect(Unit) {
         surfaceState.setSplash(createSplashBitmap(context.resources, R.drawable.splash, emulator.family.startFrame))
     }
-    LaunchedEffect(emuState.emuRunning) { surfaceState.setRunning(emuState.emuRunning) }
-    LaunchedEffect(emuState.nativeReady) { surfaceState.setNativeReady(emuState.nativeReady) }
-    LaunchedEffect(emuState.videoShader, emuState.shaderSettingPercents) {
-        val spec = emuState.videoShader
-        surfaceState.setShader(spec.id, ShaderCatalog.uniformValues(spec, emuState.shaderSettingPercents))
+    LaunchedEffect(emuState.machine.emuRunning) { surfaceState.setRunning(emuState.machine.emuRunning) }
+    LaunchedEffect(emuState.machine.nativeReady) { surfaceState.setNativeReady(emuState.machine.nativeReady) }
+    LaunchedEffect(emuState.shader.spec, emuState.shader.settingPercents) {
+        val spec = emuState.shader.spec
+        surfaceState.setShader(spec.id, ShaderCatalog.uniformValues(spec, emuState.shader.settingPercents))
     }
 
     // Keyboard layouts, their cameras and the game's size (see GameViewportState).
@@ -119,7 +119,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         lists = wordLists,
         keyboard = keyboardFamily,
         active = play.mode == InputMode.WORDS,
-        running = emuState.emuRunning,
+        running = emuState.machine.emuRunning,
         // Not over the paste bar's cancel button.
         pictureFree = emuState.paste?.shown != true,
         store = userWordsStore,
@@ -150,8 +150,8 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     }
     // Registered last so it wins while ROM SETUP covers the screen.
     // Ignored while an import runs, matching the disabled CLOSE button.
-    BackHandler(enabled = emuState.showRomSetup) {
-        if (!emuState.romSetupBusy) emulator.dismissRomSetup()
+    BackHandler(enabled = emuState.roms.showSetup) {
+        if (!emuState.roms.busy) emulator.dismissRomSetup()
     }
 
     // --- What covers the game: pausing, and hints (HINTS_DESIGN.md) ---
@@ -165,8 +165,8 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         profileManager = profileManagerShowing,
         profileEditor = profileEditing,
         diskLibrary = diskBrowser.visible,
-        romSetup = emuState.showRomSetup,
-        romSetupBusy = emuState.romSetupBusy,
+        romSetup = emuState.roms.showSetup,
+        romSetupBusy = emuState.roms.busy,
         about = showAbout,
         saveStates = saveStates.visible,
         saveStatesBusy = saveStates.busy,
@@ -186,9 +186,9 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         fullKeysHidden = inputMode == InputMode.FULL_KEYBOARD && play.selection.keysHidden,
         keysShowing = play.selection.keysShowing,
         touchscreenMode = inputMode == InputMode.TOUCHSCREEN,
-        writeProtected = emuState.diskActivity.anyProtected,
-        playingDisk = emuState.emuRunning && emulator.driveLights.firstOrNull()?.let { emuState.diskIn(it.id) } != null,
-        running = emuState.emuRunning && emuState.runningGame != null,
+        writeProtected = emuState.drives.diskActivity.anyProtected,
+        playingDisk = emuState.machine.emuRunning && emulator.driveLights.firstOrNull()?.let { emuState.drives.diskIn(it.id) } != null,
+        running = emuState.machine.emuRunning && emuState.runningGame != null,
         viewportUnlocked = resizingViewport,
         wordsTyping = inputMode == InputMode.WORDS && words.running,
         wordsLineEmpty = words.line.isEmpty,

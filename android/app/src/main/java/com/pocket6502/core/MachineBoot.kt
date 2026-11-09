@@ -38,6 +38,12 @@ class MachineBoot(
     private val machine: MachineController,
     private val drives: Drives,
     private val disks: DiskOperations,
+    /** The machine as shown: which model, and whether it runs. */
+    private val machineUi: ScreenPart<MachineUi>,
+    /** The game last started by BOOT, RESET or a load; null when nothing runs. Disk swaps don't change it. */
+    private val running: ScreenPart<RunningGame?>,
+    /** The CONTINUE offer, done with once a game starts. */
+    private val session: ScreenPart<SessionUi>,
     private val ui: UiFeedback,
     private val display: DriveDisplay,
     private val polls: MachinePolls,
@@ -52,10 +58,14 @@ class MachineBoot(
     private val onStarted: suspend () -> Unit,
     private val io: CoroutineDispatcher = Dispatchers.IO
 ) {
+    /** The game last started (see [RunningGame]). */
+    val runningGame: RunningGame? get() = running.current
+
     /** Stops the running machine, if any. */
     suspend fun stop() {
         polls.stop()
-        ui.update { it.copy(nativeReady = false, emuRunning = false, runningGame = null) }
+        machineUi.update { it.copy(nativeReady = false, emuRunning = false) }
+        running.update { null }
         machine.stop()
         // The poll's last word was "idle": show what the disks keep instead.
         display.showKeptWriteProtect()
@@ -73,13 +83,13 @@ class MachineBoot(
 
     /** What a cold boot or RESET starts (see [RunningGame.fromDrives]). */
     fun gameFromDrives(): RunningGame? {
-        val model = ui.current.model
+        val model = machineUi.current.model
         val gameDrive = gameSlotStep(model)?.gameSlot(model) ?: drives.bootSlot(MediaKind.FLOPPY).id
         val hardDisk = hardDiskSlot()?.id
         return RunningGame.fromDrives(
             hdDisk = hardDisk?.let(drives::fileName), hdPath = hardDisk?.let(drives::folderPath),
             gameDisk = drives.fileName(gameDrive), gamePath = drives.folderPath(gameDrive),
-            current = ui.current.runningGame
+            current = running.current
         )
     }
 
@@ -91,7 +101,7 @@ class MachineBoot(
      * there needs some (the hard disk's controller); what it found is shown.
      */
     suspend fun refreshFirmware(slot: SlotId) {
-        val model = ui.current.model
+        val model = machineUi.current.model
         if (!roms.needsFirmware(model, slot)) return
         roms.beforeBoot(model, setOf(slot)).warning?.let(ui::report)
     }
@@ -102,7 +112,7 @@ class MachineBoot(
      * stop it.
      */
     suspend fun withRoms(start: suspend () -> List<String>): List<String>? {
-        val romSync = roms.beforeBoot(ui.current.model, slotsWithMedia())
+        val romSync = roms.beforeBoot(machineUi.current.model, slotsWithMedia())
         if (!romSync.canBoot) return null
         return listOfNotNull(romSync.warning) + start()
     }
@@ -132,7 +142,7 @@ class MachineBoot(
     ): List<String> {
         // The steps read and move the drives' disks: no machine may have them open.
         if (machine.alive) stop()
-        val model = ui.current.model
+        val model = machineUi.current.model
         var ready = familyStart
         val stepWarnings = startSteps.filter { it.appliesTo(model) }.flatMap { step ->
             step.beforeStart(model, ready).also { ready = it.familyStart }.warnings
@@ -156,7 +166,7 @@ class MachineBoot(
      * its ROMs aren't there (ROM setup opens). What to tell the user.
      */
     suspend fun chooseModel(model: MachineModel): List<String> {
-        if (model == ui.current.model) return emptyList()
+        if (model == machineUi.current.model) return emptyList()
         if (!switchModel(model, slotsWithMedia())) return emptyList()
         return if (machine.alive) restart() else emptyList()
     }
@@ -181,14 +191,14 @@ class MachineBoot(
         afterInit: (Engine.() -> List<String>)? = null
     ): List<String> {
         if (machine.alive) stop()
-        val model = ui.current.model
+        val model = machineUi.current.model
         val chosen = ownChoice(model, romChoice)
         if (!hasRoms(model, slotsWithMedia(), chosen, "Missing required ROMs: ")) {
-            ui.update { it.copy(emuRunning = false) }
+            machineUi.update { it.copy(emuRunning = false) }
             return emptyList()
         }
         val startRom = chosen ?: roms.autoChoice(model)
-        val current = ui.current
+        val current = machineUi.current
         val start = EngineStart(
             model = model,
             media = drives.slots.mapNotNull { slot -> drives.workingCopy(slot.id)?.let { slot.id to it.absolutePath } }.toMap(),
@@ -208,7 +218,7 @@ class MachineBoot(
         )
         when (val result = machine.start(start, afterInit)) {
             is StartResult.NotStarted -> {
-                ui.update { it.copy(emuRunning = false) }
+                machineUi.update { it.copy(emuRunning = false) }
                 when (val problem = result.problem) {
                     is StartProblem.MissingRom ->
                         roms.showSetup("Missing required user-supplied ROM: ${problem.anyOf.joinToString(" or ")}")
@@ -219,10 +229,9 @@ class MachineBoot(
             is StartResult.Started -> {
                 // A game is running: the CONTINUE offer has had its chance
                 // (the session is still in ▶ LOAD as AUTOSAVE SESSION).
-                ui.update { it.copy(
-                    nativeReady = true, emuRunning = true, runningGame = game,
-                    sessionOffer = null
-                ) }
+                machineUi.update { it.copy(nativeReady = true, emuRunning = true) }
+                running.update { game }
+                session.update { it.copy(offer = null) }
                 polls.startDiskActivity()
                 familyStart?.let(polls::watchProgramStart)
                 onStarted()
@@ -281,9 +290,9 @@ class MachineBoot(
         // The machine follows the game ([LastModels.forGame]). Switching
         // engines stops the old machine first, so the new disk isn't put in
         // a drive that can't take it (an 800K disk in AppleWin's Disk II).
-        val model = ui.current.lastModels.forGame(request.group)
+        val model = machineUi.current.lastModels.forGame(request.group)
         // The game's own ROM choice is checked with the model's: a missing one changes nothing.
-        val switchTo = if (model == ui.current.model) null
+        val switchTo = if (model == machineUi.current.model) null
             else checkModel(model, setOf(drive), ownChoice(model, request.romChoice)) ?: return
         val switching = switchTo != null
         if (!switching) refreshFirmware(drive)
@@ -310,7 +319,7 @@ class MachineBoot(
         val game = RunningGame(request.title, request.name, request.folderPath, request.gameDisks)
         if (machine.alive && !restart) {
             machine.warmReset()
-            ui.update { it.copy(runningGame = game) }
+            running.update { game }
         } else if (switching) {
             // switchModel checked the new model's ROMs just now.
             ui.report(boot(game, request.romChoice, request.familyStart))
@@ -320,11 +329,11 @@ class MachineBoot(
     }
 
     /** What RESET does now (see [MachineController.resetAction]). */
-    fun resetAction(): ResetAction = machine.resetAction(running = ui.current.emuRunning, withMedia = slotsWithMedia())
+    fun resetAction(): ResetAction = machine.resetAction(running = machineUi.current.emuRunning, withMedia = slotsWithMedia())
 
     /** RESET on a running machine. It starts what's in the drives: that becomes the running game. */
     suspend fun warmReset() {
-        ui.update { it.copy(runningGame = gameFromDrives()) }
+        running.update { gameFromDrives() }
         machine.warmReset()
     }
 
@@ -334,7 +343,7 @@ class MachineBoot(
      * (a save state) started a machine while it waited its turn.
      */
     suspend fun bootForReset(action: ResetAction) {
-        if (action == ResetAction.COLD_BOOT && ui.current.emuRunning) return
+        if (action == ResetAction.COLD_BOOT && machineUi.current.emuRunning) return
         bootFromDrives()?.let(ui::report)
     }
 

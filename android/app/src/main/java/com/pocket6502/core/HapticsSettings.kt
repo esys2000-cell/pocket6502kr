@@ -11,6 +11,17 @@ interface Buzzer {
     fun buzz(strengthPercent: Int, lengthMs: Int)
 }
 
+/** Touch-control vibration settings, shown in INPUT → HAPTICS. */
+data class HapticsUi(
+    val enabled: Boolean = false,
+    val strengthPercent: Int = TouchHaptics.DEFAULT_STRENGTH_PERCENT,
+    val lengthMs: Int = TouchHaptics.DEFAULT_LENGTH_MS,
+    /** False on devices with no vibration motor: the menu says so. */
+    val available: Boolean = true,
+    /** False when the phone can only buzz at one strength: STRENGTH is greyed out. */
+    val strengthAdjustable: Boolean = true
+)
+
 /** Where the haptics settings are kept (the app's settings; a fake in tests). */
 interface HapticsStore {
     var enabled: Boolean
@@ -20,40 +31,40 @@ interface HapticsStore {
 
 /**
  * SYS → HAPTICS: a buzz on on-screen key presses, its strength and length,
- * kept and shown on the screen ([EmulatorUiState.haptics]).
+ * kept and shown on the screen ([shown]).
  */
 class HapticsSettings(
-    private val ui: UiFeedback,
+    private val shown: ScreenPart<HapticsUi>,
     private val store: HapticsStore,
     private val buzzer: Buzzer
 ) {
     fun setEnabled(enabled: Boolean) {
-        ui.update { it.copy(haptics = it.haptics.copy(enabled = enabled)) }
+        shown.update { it.copy(enabled = enabled) }
         store.enabled = enabled
         if (enabled) test()
     }
 
     fun setStrength(percent: Int) {
         val value = percent.coerceIn(Pocket6502Constants.PERCENT_RANGE)
-        ui.update { it.copy(haptics = it.haptics.copy(strengthPercent = value)) }
+        shown.update { it.copy(strengthPercent = value) }
         store.strengthPercent = value
     }
 
     fun setLength(ms: Int) {
         val value = ms.coerceIn(TouchHaptics.MIN_LENGTH_MS, TouchHaptics.MAX_LENGTH_MS)
-        ui.update { it.copy(haptics = it.haptics.copy(lengthMs = value)) }
+        shown.update { it.copy(lengthMs = value) }
         store.lengthMs = value
     }
 
     /** One buzz with the current settings, e.g. when a slider is let go. */
     fun test() {
-        val h = ui.current.haptics
+        val h = shown.current
         buzzer.buzz(h.strengthPercent, h.lengthMs)
     }
 
     /** One on-screen key press outside the Apple keyboard (INPUT → WORDS), if haptics are on. */
     fun keyPressed() {
-        val h = ui.current.haptics
+        val h = shown.current
         if (h.enabled) buzzer.buzz(h.strengthPercent, h.lengthMs)
     }
 

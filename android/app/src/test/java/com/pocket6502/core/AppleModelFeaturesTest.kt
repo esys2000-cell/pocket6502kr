@@ -41,9 +41,9 @@ class AppleModelFeaturesTest {
     @Test
     fun theSoundCardVolumeShowsWhileTheCardIsIn() {
         for (model in AppleModel.entries - AppleModel.IIGS) {
-            assertEquals(AppleSoundCards.MOCKINGBOARD, appleUiState(model).soundCardIn)
+            assertEquals(AppleSoundCards.MOCKINGBOARD, appleMachineUi(model).soundCardIn)
         }
-        val iigs = appleUiState(AppleModel.IIGS)
+        val iigs = appleMachineUi(AppleModel.IIGS)
         assertNull("not known yet (no IIgs has run)", iigs.soundCardIn)
         assertNull("slot 4 is the mouse port", iigs.copy(soundCard = SoundCardUi(on = false)).soundCardIn)
         assertEquals("slot 4 is Your Card", AppleSoundCards.IIGS_MOCKINGBOARD, iigs.copy(soundCard = SoundCardUi(on = true)).soundCardIn)

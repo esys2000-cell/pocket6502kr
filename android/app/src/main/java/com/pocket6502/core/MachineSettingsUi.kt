@@ -2,12 +2,13 @@ package com.pocket6502.core
 
 /**
  * SYS → MODEL, SPEED, AUDIO and VIDEO: what each shows
- * ([EmulatorUiState]), applied to the machine ([MachineSettings]) and kept
+ * ([MachineUi]), applied to the machine ([MachineSettings]) and kept
  * ([MachineSettingsStore]). Nothing here restarts the machine: a model
  * switch or a sound card switched says when the machine must restart, and
  * the caller restarts it ([MachineBoot.restart]).
  */
 class MachineSettingsUi(
+    private val shown: ScreenPart<MachineUi>,
     private val ui: UiFeedback,
     private val machine: MachineController,
     private val settings: MachineSettings,
@@ -28,7 +29,7 @@ class MachineSettingsUi(
                     "${machine.speedLimits(model)}; left out of the menu"
             )
         }
-        ui.update { it.copy(
+        shown.update { it.copy(
             model = model,
             lastModels = it.lastModels.using(model),
             speedPresets = settings.speedPresets(model),
@@ -37,59 +38,36 @@ class MachineSettingsUi(
     }
 
     fun selectVideoMode(modeIndex: Int) {
-        if (modeIndex == ui.current.videoMode.index) return
-        val mode = ui.current.model.videoModes.firstOrNull { it.index == modeIndex } ?: return
-        ui.update { it.copy(videoMode = mode) }
+        if (modeIndex == shown.current.videoMode.index) return
+        val mode = shown.current.model.videoModes.firstOrNull { it.index == modeIndex } ?: return
+        shown.update { it.copy(videoMode = mode) }
         val change = settings.videoMode(modeIndex)
         if (change is MachineSettings.Change.Failed) ui.report(change.message)
     }
 
-    fun selectVideoShader(id: String) {
-        val spec = ShaderCatalog.byIdOrOff(id)
-        if (spec == ui.current.videoShader) return
-        ui.update { it.copy(videoShader = spec) }
-        store.videoShaderId = spec.id
-    }
-
-    /** Saved while dragging, so it survives the app closing mid-adjustment. */
-    fun setShaderSettingPercent(key: String, percent: Int) {
-        val value = percent.coerceIn(Pocket6502Constants.PERCENT_RANGE)
-        if (ui.current.shaderSettingPercents[key] == value) return
-        ui.update { it.copy(shaderSettingPercents = it.shaderSettingPercents + (key to value)) }
-        store.setShaderSettingPercent(key, value)
-    }
-
-    /** Puts every setting of [shaderId] back to its default. */
-    fun resetShaderSettings(shaderId: String) {
-        val spec = ShaderCatalog.byId(shaderId) ?: return
-        for (setting in spec.settings) {
-            setShaderSettingPercent(ShaderCatalog.settingKey(spec, setting), setting.defaultPercent)
-        }
-    }
-
     fun selectSpeed(percent: Int) {
-        if (percent == ui.current.speedPercent) return
-        show(settings.speed(ui.current.model, percent)) { it.copy(speedPercent = percent) }
+        if (percent == shown.current.speedPercent) return
+        show(settings.speed(shown.current.model, percent)) { it.copy(speedPercent = percent) }
     }
 
     fun setAudioMuted(muted: Boolean) {
-        ui.update { it.copy(audioMuted = muted) }
+        shown.update { it.copy(audioMuted = muted) }
         settings.audioMuted(muted)
     }
 
     fun setShowBorder(show: Boolean) {
-        if (show == ui.current.showBorder) return
-        ui.update { it.copy(showBorder = show) }
+        if (show == shown.current.showBorder) return
+        shown.update { it.copy(showBorder = show) }
         settings.showBorder(show)
     }
 
     fun selectSpeakerVolume(percent: Int) {
-        if (percent == ui.current.speakerVolumePercent) return
+        if (percent == shown.current.speakerVolumePercent) return
         show(settings.speakerVolume(percent)) { it.copy(speakerVolumePercent = percent) }
     }
 
     fun selectSoundCardVolume(percent: Int) {
-        if (percent == ui.current.soundCard.volumePercent) return
+        if (percent == shown.current.soundCard.volumePercent) return
         show(settings.soundCardVolume(percent)) { it.copy(soundCard = it.soundCard.copy(volumePercent = percent)) }
     }
 
@@ -99,9 +77,9 @@ class MachineSettingsUi(
      * Control Panel sets slot 4 in its battery RAM).
      */
     suspend fun readSoundCard() {
-        if (ui.current.model.soundCard?.switched != true) return
+        if (shown.current.model.soundCard?.switched != true) return
         val on = machine.onControl { capabilities.soundCardSwitch?.isOn() }
-        ui.update { it.copy(soundCard = it.soundCard.copy(on = on)) }
+        shown.update { it.copy(soundCard = it.soundCard.copy(on = on)) }
     }
 
     /**
@@ -112,25 +90,25 @@ class MachineSettingsUi(
      * start. Inside [MachineController.exclusive].
      */
     suspend fun switchSoundCard(on: Boolean): Boolean {
-        val model = ui.current.model
+        val model = shown.current.model
         val card = model.soundCard?.takeIf { it.switched } ?: return false
-        if (ui.current.soundCard.on == on) return false
+        if (shown.current.soundCard.on == on) return false
         val result = machine.onControl { capabilities.soundCardSwitch?.set(on) }
         if (result == null || result < 0) {
             ui.report("Start the ${model.label} once, then switch the ${card.name}.")
             return false
         }
-        ui.update { it.copy(soundCard = it.soundCard.copy(on = on)) }
+        shown.update { it.copy(soundCard = it.soundCard.copy(on = on)) }
         if (!machine.alive) return false
         ui.notice("${card.name} ${if (on) "on" else "off"}: restarting the ${model.label}")
         return true
     }
 
     /** Shows [change]: the new value, or why the machine refused it. */
-    private fun show(change: MachineSettings.Change, saved: (EmulatorUiState) -> EmulatorUiState) {
+    private fun show(change: MachineSettings.Change, saved: (MachineUi) -> MachineUi) {
         when (change) {
             is MachineSettings.Change.Failed -> ui.report(change.message)
-            MachineSettings.Change.Saved -> ui.update(saved)
+            MachineSettings.Change.Saved -> shown.update(saved)
         }
     }
 }

@@ -124,6 +124,7 @@ object ModulePlan {
             "core/MachineFamily.kt" to Module.UI,
             "ui/components/ToolbarActions.kt" to Module.UI,
             "ui/components/ToolbarMenu.kt" to Module.UI,
+            "core/ShaderSettingsUi.kt" to Module.UI,
             "core/VideoShader.kt" to Module.UI,
             "PocketApplication.kt" to Module.UI
         )

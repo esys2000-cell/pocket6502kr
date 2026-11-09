@@ -3,14 +3,24 @@ package com.pocket6502.core
 import com.pocket6502.roms.RomCatalog
 import com.pocket6502.roms.RomStatus
 
+/** SYS → ROMS as the screen shows it. */
+data class RomUi(
+    /** Every ROM's state, as the ROM screen lists them. */
+    val statuses: List<RomStatus> = emptyList(),
+    val showSetup: Boolean = false,
+    val busy: Boolean = false,
+    val message: String? = null,
+    /** The ROM folder the user chose (a document tree URI), or null. */
+    val folder: String? = null
+)
+
 /**
  * SYS → ROMS: the ROM screen (the ROM list, choosing and rescanning the
  * ROM folder) and the ROM side of every boot ([BootRoms]), with the rules
- * in [RomSetup]. What it shows is in [EmulatorUiState] (`romStatuses`,
- * `showRomSetup`, `romSetupBusy`, `romSetupMessage`, `romFolder`).
+ * in [RomSetup]. What it shows is [shown].
  */
 class RomScreen(
-    private val ui: UiFeedback,
+    private val shown: ScreenPart<RomUi>,
     private val source: RomSource,
     private val files: RomFiles,
     private val catalog: RomCatalog,
@@ -46,23 +56,23 @@ class RomScreen(
     /** Opens the ROM screen, with [message] if there's something to say. */
     fun show(message: String? = null) {
         refresh()
-        ui.update { it.copy(showRomSetup = true, romSetupMessage = message) }
+        shown.update { it.copy(showSetup = true, message = message) }
     }
 
     fun dismiss() {
-        ui.update { it.copy(showRomSetup = false) }
+        shown.update { it.copy(showSetup = false) }
     }
 
     fun refresh() {
-        ui.update { it.copy(romStatuses = source.statuses()) }
+        shown.update { it.copy(statuses = source.statuses()) }
     }
 
     /** At app start: opens the ROM screen if [model] can't boot without ROMs set up. */
     fun showIfMissing(model: MachineModel) {
         if (missing(model, withMedia = emptySet()).isEmpty()) return
-        ui.update { it.copy(
-            romSetupMessage = "ROM setup is required before this model can boot.",
-            showRomSetup = true
+        shown.update { it.copy(
+            message = "ROM setup is required before this model can boot.",
+            showSetup = true
         ) }
     }
 
@@ -75,22 +85,22 @@ class RomScreen(
     /** Imports the ROMs in [folder] (chosen, or rescanned) and keeps the folder if that worked. */
     fun importFolder(folder: String) {
         // Busy at once, even while a boot holds the machine.
-        ui.update { it.copy(romSetupBusy = true, romSetupMessage = null) }
+        shown.update { it.copy(busy = true, message = null) }
         exclusive {
             runCatching { files.importFolder(folder) }
                 .onSuccess { statuses ->
                     files.folder = folder
-                    ui.update { it.copy(
-                        romFolder = folder,
-                        romStatuses = statuses,
-                        romSetupMessage = null,
-                        romSetupBusy = false
+                    shown.update { it.copy(
+                        folder = folder,
+                        statuses = statuses,
+                        message = null,
+                        busy = false
                     ) }
                 }.onFailure { failure ->
                     refresh()
-                    ui.update { it.copy(
-                        romSetupMessage = "ROM import failed: ${failure.message}",
-                        romSetupBusy = false
+                    shown.update { it.copy(
+                        message = "ROM import failed: ${failure.message}",
+                        busy = false
                     ) }
                 }
         }
@@ -102,19 +112,19 @@ class RomScreen(
      */
     override suspend fun beforeBoot(model: MachineModel, withMedia: Set<SlotId>): RomCheck {
         val reimport: (suspend () -> List<RomStatus>)? =
-            ui.current.romFolder?.let { folder -> suspend { files.importFolder(folder) } }
+            shown.current.folder?.let { folder -> suspend { files.importFolder(folder) } }
         val rescanning = reimport != null && !catalog.allBuiltIn(model, withMedia, source.bundled)
-        if (rescanning) ui.update { it.copy(romSetupBusy = true) }
+        if (rescanning) shown.update { it.copy(busy = true) }
         val check = setup.beforeBoot(model, withMedia, reimport)
-        ui.update { s -> s.copy(
-            romStatuses = check.statuses ?: s.romStatuses,
-            romSetupMessage = when {
+        shown.update { s -> s.copy(
+            statuses = check.statuses ?: s.statuses,
+            message = when {
                 check.showSetup != null -> check.showSetup
                 check.clearMessage -> null
-                else -> s.romSetupMessage
+                else -> s.message
             },
-            showRomSetup = s.showRomSetup || check.showSetup != null,
-            romSetupBusy = if (rescanning) false else s.romSetupBusy
+            showSetup = s.showSetup || check.showSetup != null,
+            busy = if (rescanning) false else s.busy
         ) }
         return RomCheck(check.canBoot, check.warning)
     }

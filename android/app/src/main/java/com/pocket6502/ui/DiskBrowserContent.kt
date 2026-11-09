@@ -38,7 +38,7 @@ fun DiskBrowserContent(
     onSetFolder: () -> Unit,
     onShowSaves: (diskNames: Set<String>) -> Unit
 ) {
-    val drives = DriveContents.of(emuState.model.slots, emuState::diskIn)
+    val drives = DriveContents.of(emuState.machine.model.slots, emuState.drives::diskIn)
     val targetDrive = drives.target(browser.targetDrive)
     val choosing = browser.choosing
     val filteredFiles = remember(browser.files, targetDrive, choosing) {
@@ -54,7 +54,7 @@ fun DiskBrowserContent(
         // Keep only drives holding disks of this same game.
         val names = game.presentDisks.map { it.fileName }.toSet()
         val keep = buildSet {
-            emulator.slots.forEach { if (emuState.diskIn(it.id) in names) add(it.id) }
+            emulator.slots.forEach { if (emuState.drives.diskIn(it.id) in names) add(it.id) }
         }
         scope.launch {
             // A card the catalog doesn't know may be for another machine (a
@@ -90,7 +90,7 @@ fun DiskBrowserContent(
         onNavigateInto = { folder -> browser.openSubfolder(folder.name, folder.documentId) },
         onNavigateBack = { browser.goBack() },
         onEjectDrive = { drive -> emulator.ejectDrive(drive) },
-        isWriteProtected = { drive -> emuState.diskActivity.isProtected(drive) },
+        isWriteProtected = { drive -> emuState.drives.diskActivity.isProtected(drive) },
         onWriteProtect = emulator::setWriteProtect,
         onSetFolder = onSetFolder,
         onRefreshFolder = { browser.downloadsAdded() },
@@ -101,9 +101,9 @@ fun DiskBrowserContent(
                 library = browser.library,
                 canGoBack = browser.canGoBack,
                 drives = drives,
-                machineRunning = emuState.emuRunning,
+                machineRunning = emuState.machine.emuRunning,
                 runningGame = emuState.runningGame,
-                availableRoms = remember(emuState.romStatuses) { RomCatalog.validChoices(emuState.romStatuses) },
+                availableRoms = remember(emuState.roms.statuses) { RomCatalog.validChoices(emuState.roms.statuses) },
                 actions = LibraryActions(
                     onOpenSubfolder = { sub -> browser.openSubfolder(sub.name, sub.documentId) },
                     onBack = { browser.goBack() },
@@ -112,7 +112,7 @@ fun DiskBrowserContent(
                     },
                     onEject = { drive -> emulator.ejectDrive(drive) },
                     onBoot = { game, uri, name, path -> boot(game, uri, name, path, null) },
-                    startsPrograms = { group -> emuState.lastModels.forGame(group).startsPrograms },
+                    startsPrograms = { group -> emuState.machine.lastModels.forGame(group).startsPrograms },
                     onStartProgram = { game, uri, name, path, target -> boot(game, uri, name, path, target) },
                     onShowSaves = { game -> onShowSaves(game.presentDisks.map { it.fileName }.toSet()) },
                     onEditPrograms = { game -> editingPrograms = game },
@@ -122,7 +122,7 @@ fun DiskBrowserContent(
                 modifier = modifier
             )
         },
-        familyRows = { emulator.familyScreens.DriveRows(emuState.model, browser::openToChoose) },
+        familyRows = { emulator.familyScreens.DriveRows(emuState.machine.model, browser::openToChoose) },
         choosingFor = choosing?.prompt,
         onCancelChoosing = browser::finishChoosing
     )

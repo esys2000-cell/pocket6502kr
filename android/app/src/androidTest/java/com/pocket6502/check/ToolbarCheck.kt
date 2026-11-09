@@ -33,9 +33,9 @@ class ToolbarCheck {
     fun powerOffStopsTheMachineAndResetStartsIt() = app.check {
         startIIe()
         systemMenu("POWER OFF")
-        waitForState("the machine off") { !it.emuRunning }
+        waitForState("the machine off") { !it.machine.emuRunning }
         systemMenu("RESET")
-        waitForState("the machine on again", BOOT_MS) { it.emuRunning }
+        waitForState("the machine on again", BOOT_MS) { it.machine.emuRunning }
         waitForAppleLine(PromptDisk.PROMPT, BOOT_MS)
     }
 
@@ -78,7 +78,7 @@ class ToolbarCheck {
         tap("VIEW")
         tap("SHADER")
         tap(shader.label)
-        waitForState("${shader.label} on") { it.videoShader == shader }
+        waitForState("${shader.label} on") { it.shader.spec == shader }
         waitUntil("${shader.label} kept") { prefs.videoShaderId == shader.id }
         val sliders = findAllNow(By.clazz(SLIDER)).sortedBy { it.visibleBounds.top }
         if (sliders.size != shader.settings.size) {
@@ -86,11 +86,11 @@ class ToolbarCheck {
         }
         shader.settings.zip(sliders).forEach { (setting, slider) ->
             val key = ShaderCatalog.settingKey(shader, setting)
-            sliderFollows(setting.label, slider) { it.shaderSettingPercents[key] ?: setting.defaultPercent }
+            sliderFollows(setting.label, slider) { it.shader.settingPercents[key] ?: setting.defaultPercent }
         }
         tap("RESET TO DEFAULTS")
         waitForState("${shader.label}'s settings back to their defaults") { now ->
-            shader.settings.all { now.shaderSettingPercents[ShaderCatalog.settingKey(shader, it)] == it.defaultPercent }
+            shader.settings.all { now.shader.settingPercents[ShaderCatalog.settingKey(shader, it)] == it.defaultPercent }
         }
         back()
         val changed = changedPixels(off, screen())
@@ -100,7 +100,7 @@ class ToolbarCheck {
         tap("VIEW")
         tap("SHADER")
         tap(ShaderCatalog.OFF.label)
-        waitForState("the shader off") { it.videoShader == ShaderCatalog.OFF }
+        waitForState("the shader off") { it.shader.spec == ShaderCatalog.OFF }
     }
 
     /**

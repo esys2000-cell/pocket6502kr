@@ -40,8 +40,8 @@ class SystemDiskCheck {
             tap("CHOOSE DISK")
             chooseTheCheckSystemDisk()
             waitForState("the System disk in D1 and the game in D2, running", BOOT_MS) {
-                it.emuRunning && it.diskIn(AppleSlots.D1.id) == CheckSystemDisk.FILE_NAME &&
-                    it.diskIn(AppleSlots.D2.id) == NeedsGsosGame.FILE_NAME
+                it.machine.emuRunning && it.drives.diskIn(AppleSlots.D1.id) == CheckSystemDisk.FILE_NAME &&
+                    it.drives.diskIn(AppleSlots.D2.id) == NeedsGsosGame.FILE_NAME
             }
             val chosen = systemDisk.chosen?.name
             if (chosen != CheckSystemDisk.FILE_NAME) throw TourError("the System disk kept is $chosen, not ${CheckSystemDisk.FILE_NAME}")
@@ -57,8 +57,8 @@ class SystemDiskCheck {
         tap("START WITHOUT")
         if (has(QUESTION_TITLE, timeoutMs = 0)) throw TourError("the question stayed after START WITHOUT")
         val now = state()
-        if (!now.emuRunning || now.diskIn(AppleSlots.D1.id) != NeedsGsosGame.FILE_NAME || now.diskIn(AppleSlots.D2.id) != null) {
-            throw TourError("not the game alone in D1, running (D1 ${now.diskIn(AppleSlots.D1.id)}, D2 ${now.diskIn(AppleSlots.D2.id)})")
+        if (!now.machine.emuRunning || now.drives.diskIn(AppleSlots.D1.id) != NeedsGsosGame.FILE_NAME || now.drives.diskIn(AppleSlots.D2.id) != null) {
+            throw TourError("not the game alone in D1, running (D1 ${now.drives.diskIn(AppleSlots.D1.id)}, D2 ${now.drives.diskIn(AppleSlots.D2.id)})")
         }
         tapDesc("Disk library")
         gsosRowSays(NONE_CHOSEN)
@@ -109,7 +109,7 @@ class SystemDiskCheck {
         launchTheIigs(chooseNone = true)
         val game = checkDisk(NeedsGsosGame.FILE_NAME).apply { writeBytes(NeedsGsosGame.bytes()) }
         onEmulator { it.loadDiskFromUri(Uri.fromFile(game), game.name, AppleSlots.D1.id) }
-        waitForState("${game.name} in D1") { it.diskIn(AppleSlots.D1.id) == game.name }
+        waitForState("${game.name} in D1") { it.drives.diskIn(AppleSlots.D1.id) == game.name }
         systemMenu("RESET")
         find(By.text(QUESTION_TITLE), BOOT_MS) ?: throw TourError("no System disk question (on screen: ${textsOnScreen()})")
         find(By.textContains("${game.name} needs GS/OS to start"))

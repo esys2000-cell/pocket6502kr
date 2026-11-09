@@ -1,7 +1,7 @@
 package com.pocket6502.core
 
-/** The screen's state on [model], as the app starts it on an Apple. */
-fun appleUiState(model: AppleModel = AppleModel.DEFAULT) = EmulatorUiState(
+/** The machine as the screen shows it on [model], as the app starts it on an Apple. */
+fun appleMachineUi(model: AppleModel = AppleModel.DEFAULT) = MachineUi(
     model = model,
     lastModels = LastModels.of(AppleModel.CATALOG, { null }, model.nativeId),
     videoMode = VideoMode.DEFAULT
