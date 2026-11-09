@@ -249,7 +249,7 @@ internal fun drivePillText(track: Int, side: Int?, mode: String): String = build
 }
 
 @Composable
-internal fun DiskActivityChip(
+fun DiskActivityChip(
     activity: DriveActivity,
     /** The drives with a light, in order. */
     lights: List<MediaSlot>,
@@ -378,7 +378,7 @@ private fun DriveLight(label: String, color: Color, writeProtected: Boolean, onT
  * or a captured mouse ("MOUSE"). Display only.
  */
 @Composable
-internal fun ToolbarBadge(label: String, contentDescription: String) {
+fun ToolbarBadge(label: String, contentDescription: String) {
     Box(
         modifier = Modifier
             .fillMaxHeight()

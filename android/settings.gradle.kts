@@ -17,3 +17,4 @@ dependencyResolutionManagement {
 rootProject.name = "Pocket6502"
 include(":app")
 include(":shared:core")
+include(":shared:design")
