@@ -12,6 +12,16 @@ class FormatUpgrade(val from: Int, val upgrade: (JsonObject) -> JsonObject) {
     companion object {
         /** A step that converts nothing: the next version only added what older files can do without. */
         fun unchanged(from: Int) = FormatUpgrade(from) { it }
+
+        /**
+         * Several families' steps for one format, as one chain: the step from
+         * a version runs each family's step from it, in the order [chains]
+         * come. Each family's step changes only what that family wrote.
+         */
+        fun combined(chains: List<List<FormatUpgrade>>): List<FormatUpgrade> =
+            chains.flatten().groupBy { it.from }.map { (from, steps) ->
+                steps.singleOrNull() ?: FormatUpgrade(from) { json -> steps.fold(json) { j, step -> step.upgrade(j) } }
+            }
     }
 }
 

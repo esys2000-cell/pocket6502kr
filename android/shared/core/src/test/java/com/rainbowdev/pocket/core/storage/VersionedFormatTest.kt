@@ -84,4 +84,23 @@ class VersionedFormatTest {
             VersionedFormat(Note.serializer(), 3, steps + FormatUpgrade.unchanged(3), VersionedFormat.Newer.ReadKnown, "note")
         }
     }
+
+    /** Two families' steps from one version run as one, in family order, each on what it wrote. */
+    @Test
+    fun familiesStepsFromOneVersionRunAsOne() {
+        val first = listOf(FormatUpgrade(from = 1) { file -> JsonObject(file - "body" + ("text" to (file["body"] ?: JsonPrimitive("")))) })
+        val second = listOf(
+            FormatUpgrade(from = 1) { file -> JsonObject(file + ("pinned" to JsonPrimitive(file["star"] != null)) - "star") },
+            FormatUpgrade.unchanged(from = 2)
+        )
+        val combined = FormatUpgrade.combined(listOf(first, second))
+        assertEquals(listOf(1, 2), combined.map { it.from })
+        val format = VersionedFormat(Note.serializer(), current = 3, combined, VersionedFormat.Newer.ReadKnown, "note")
+        assertEquals(Note("hi", pinned = true), format.decode(stored(1) { put("body", "hi"); put("star", 1) }))
+    }
+
+    @Test
+    fun oneFamilysStepsCombinedAloneAreTheSameSteps() {
+        assertEquals(steps, FormatUpgrade.combined(listOf(steps)))
+    }
 }
