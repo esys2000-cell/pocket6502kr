@@ -19,7 +19,7 @@ disks/
 /roms/
 
 # Android/Gradle generated and machine-local files.
-android/.gradle/
+android/**/.gradle/
 android/local.properties
 android/**/build/
 android/**/.cxx/

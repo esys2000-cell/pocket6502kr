@@ -8,9 +8,9 @@ project(pocket6502-android C CXX)
 #
 # This file must stay the top-level CMakeLists: AppleWin's own CMake copies
 # its debugger symbol files from ${CMAKE_SOURCE_DIR}/bin (bin/ here).
-
-# 16KB page alignment (required on Android 15+), for every library.
-add_link_options("-Wl,-z,max-page-size=16384")
+#
+# 16 KB page alignment (required on Android 15+) is the NDK's default from
+# r28; Gradle's convention plugins pin the NDK for every module.
 
 add_subdirectory(applewin)
 add_subdirectory(kegs)

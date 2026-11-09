@@ -1,0 +1,27 @@
+plugins {
+    `kotlin-dsl`
+}
+
+// compileOnly: the root build puts AGP and Kotlin on the classpath (its
+// `apply false` plugins), so every module and these plugins share one copy.
+dependencies {
+    compileOnly(libs.android.gradlePlugin)
+    compileOnly(libs.kotlin.gradlePlugin)
+}
+
+gradlePlugin {
+    plugins {
+        register("androidApp") {
+            id = libs.plugins.pocket.android.app.get().pluginId
+            implementationClass = "AndroidAppConventionPlugin"
+        }
+        register("androidCompose") {
+            id = libs.plugins.pocket.android.compose.get().pluginId
+            implementationClass = "AndroidComposeConventionPlugin"
+        }
+        register("androidNative") {
+            id = libs.plugins.pocket.android.native.get().pluginId
+            implementationClass = "AndroidNativeConventionPlugin"
+        }
+    }
+}

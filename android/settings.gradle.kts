@@ -1,4 +1,6 @@
 pluginManagement {
+    // The convention plugins: the Android settings every module shares.
+    includeBuild("build-logic")
     repositories {
         google()
         mavenCentral()
