@@ -31,7 +31,7 @@ class KeyboardCatalogTest {
 
     @Test
     fun moreThanTwoModelsAreListedWithCommas() {
-        val threeOnOneKeyboard = KeyboardCatalog(listOf(OrbModel.MARK_I, OrbModel.MARK_II, OrbModel.MARK_I))
+        val threeOnOneKeyboard = KeyboardCatalog(listOf(OrbModel.MARK_I, OrbModel.MARK_II, OrbModel.MARK_I), OrbModel.CATALOG.keyboards.profileFormat)
         assertEquals("Works with Mark I, Mark II and Mark I", threeOnOneKeyboard.worksWith(OrbKeyboard.SMALL))
     }
 }

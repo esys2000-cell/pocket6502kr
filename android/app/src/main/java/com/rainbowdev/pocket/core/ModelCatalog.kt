@@ -3,16 +3,17 @@ package com.rainbowdev.pocket.core
 /**
  * The models a family runs, in menu order (SYS → MODEL, the ROM screen), the
  * one it starts on when nothing chose one, their groups, and what a stored
- * model id names.
+ * model id names. [profileFormat] is the format id its keyboards' profile
+ * files carry (see [KeyboardCatalog.profileFormat]).
  */
-class ModelCatalog(val all: List<MachineModel>, val default: MachineModel) {
+class ModelCatalog(val all: List<MachineModel>, val default: MachineModel, profileFormat: String) {
     init {
         require(default in all) { "${default.label} isn't one of the models" }
         require(all.distinctBy { it.storedId }.size == all.size) { "two models share a stored id" }
     }
 
     /** Their keyboards (see [KeyboardCatalog]). */
-    val keyboards = KeyboardCatalog(all)
+    val keyboards = KeyboardCatalog(all, profileFormat)
 
     /** Their groups, in menu order. */
     val groups: List<ModelGroup> = all.map { it.group }.distinct()

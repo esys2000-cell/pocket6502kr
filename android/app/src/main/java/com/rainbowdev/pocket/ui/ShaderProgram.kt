@@ -50,7 +50,7 @@ internal class ShaderProgram private constructor(
     fun release() = GLES20.glDeleteProgram(program)
 
     companion object {
-        private const val TAG = "Pocket6502GL"
+        private const val TAG = "PocketGL"
         private const val STRIDE = 4 * 4
 
         /** Compiles [spec] with the shared vertex shader, or returns null. */

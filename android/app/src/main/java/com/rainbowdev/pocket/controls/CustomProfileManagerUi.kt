@@ -671,7 +671,7 @@ fun CopyBuiltInDialog(
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    text = "\"$profileName\" comes with Pocket6502 and can't be changed. " +
+                    text = "\"$profileName\" comes with the app and can't be changed. " +
                         "Make your own copy to edit? The built-in one stays as it is " +
                         "and keeps getting updates.",
                     color = PocketTheme.colors.PhosphorBright,

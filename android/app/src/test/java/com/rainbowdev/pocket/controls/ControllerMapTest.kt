@@ -41,7 +41,7 @@ class ControllerMapTest {
     @Test
     fun itSurvivesExportAndImport() {
         val profile = ProfileCodec.decode(sample("profile-v2-controller.json"))
-        val exported = ProfileCodec.encodeExport(OrbKeyboard.FULL, profile)
+        val exported = ProfileCodec.encodeExport(OrbModel.CATALOG.keyboards.profileFormat, OrbKeyboard.FULL, profile)
         val (_, imported) = CustomInputProfileStore.parseExport(exported.toString(), OrbModel.CATALOG.keyboards)
         assertEquals(profile.controller, imported.controller)
         // No schema bump: an older app reads this export and ignores the section.

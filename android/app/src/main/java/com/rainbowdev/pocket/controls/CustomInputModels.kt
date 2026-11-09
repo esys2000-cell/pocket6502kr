@@ -37,7 +37,6 @@ import java.util.UUID
  */
 const val CUSTOM_SCHEMA_VERSION = 3
 const val CUSTOM_PROFILE_EXPORT_VERSION = 1
-const val CUSTOM_PROFILE_EXPORT_FORMAT = "pocket6502-custom-profile"
 const val CUSTOM_CANVAS_WIDTH = 12f
 const val CUSTOM_CANVAS_HEIGHT = 32f
 const val CUSTOM_SNAP_UNITS = 0.25f
@@ -366,7 +365,7 @@ object CustomInputValidator {
 
 object CustomProfileVersions {
     const val NEWER_VERSION_MESSAGE =
-        "This profile was made with a newer version of Pocket6502 — please update"
+        "This profile was made with a newer version of the app — please update"
 
     /** Lowest version that describes [profile]; exports are written at this version. */
     fun minimumSchemaVersion(profile: CustomInputProfile): Int =
@@ -464,13 +463,13 @@ object CustomInputProfileStore {
         }
     }
 
-    /** [profile] as an export file holds it ([ProfileCodec.encodeExport]). */
-    fun exportText(keyboardFamily: KeyboardLayout, profile: CustomInputProfile): String =
-        ProfileCodec.text(ProfileCodec.encodeExport(keyboardFamily, profile))
+    /** [profile] as an export file holds it ([ProfileCodec.encodeExport]), in [keyboards]' format. */
+    fun exportText(keyboards: KeyboardCatalog, keyboardFamily: KeyboardLayout, profile: CustomInputProfile): String =
+        ProfileCodec.text(ProfileCodec.encodeExport(keyboards.profileFormat, keyboardFamily, profile))
 
     /** Reads and checks an exported profile; [keyboards] knows the keyboard it names. */
     internal fun parseExport(json: String, keyboards: KeyboardCatalog): Pair<KeyboardLayout, CustomInputProfile> {
-        val export = ProfileCodec.decodeExport(json)
+        val export = ProfileCodec.decodeExport(json, keyboards.profileFormat)
         val family = requireNotNull(keyboards.byId(export.familyId)) { "Unknown keyboard family ${export.familyId}" }
         val errors = CustomInputValidator.validate(export.profile, family)
         require(errors.isEmpty()) { errors.joinToString("; ") }

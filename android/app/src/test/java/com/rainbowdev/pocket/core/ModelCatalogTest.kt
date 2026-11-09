@@ -31,14 +31,14 @@ class ModelCatalogTest {
     @Test
     fun theDefaultMustBeOneOfTheModels() {
         assertThrows(IllegalArgumentException::class.java) {
-            ModelCatalog(listOf(OrbModel.MARK_I), OrbModel.GRAND)
+            ModelCatalog(listOf(OrbModel.MARK_I), OrbModel.GRAND, OrbModel.CATALOG.keyboards.profileFormat)
         }
     }
 
     @Test
     fun twoModelsCantShareAStoredId() {
         assertThrows(IllegalArgumentException::class.java) {
-            ModelCatalog(listOf(OrbModel.MARK_I, OrbModel.MARK_I), OrbModel.MARK_I)
+            ModelCatalog(listOf(OrbModel.MARK_I, OrbModel.MARK_I), OrbModel.MARK_I, OrbModel.CATALOG.keyboards.profileFormat)
         }
     }
 }

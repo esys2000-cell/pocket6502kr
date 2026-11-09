@@ -57,6 +57,7 @@ class CustomInputModelsTest {
 
         val (family, parsed) = CustomInputProfileStore.parseExport(
             ProfileCodec.encodeExport(
+                OrbModel.CATALOG.keyboards.profileFormat,
                 OrbKeyboard.FULL,
                 profile
             ).toString(),
@@ -70,6 +71,7 @@ class CustomInputModelsTest {
     @Test
     fun sharedProfileForAnUnknownKeyboardIsRejected() {
         val exported = ProfileCodec.encodeExport(
+            OrbModel.CATALOG.keyboards.profileFormat,
             OrbKeyboard.FULL,
             CustomInputProfile()
         ).with("keyboardFamily", "MINI")
@@ -83,6 +85,7 @@ class CustomInputModelsTest {
     @Test
     fun sharedProfileRejectsUnknownFormat() {
         val exported = ProfileCodec.encodeExport(
+            OrbModel.CATALOG.keyboards.profileFormat,
             OrbKeyboard.FULL,
             CustomInputProfile()
         ).with("format", "some-other-app")
@@ -208,6 +211,7 @@ class CustomInputModelsTest {
     @Test
     fun newerExportVersionAsksTheUserToUpdate() {
         val exported = ProfileCodec.encodeExport(
+            OrbModel.CATALOG.keyboards.profileFormat,
             OrbKeyboard.FULL,
             CustomInputProfile()
         ).with("exportVersion", CUSTOM_PROFILE_EXPORT_VERSION + 1).without("keyboardFamily")
@@ -232,7 +236,7 @@ class CustomInputModelsTest {
         val profile = CustomInputProfile(
             controls = listOf(key("left-s", CustomSide.LEFT, "S"))
         )
-        val exported = ProfileCodec.encodeExport(OrbKeyboard.FULL, profile)
+        val exported = ProfileCodec.encodeExport(OrbModel.CATALOG.keyboards.profileFormat, OrbKeyboard.FULL, profile)
 
         assertEquals(
             CustomProfileVersions.minimumSchemaVersion(profile),
@@ -383,7 +387,7 @@ class CustomInputModelsTest {
         val profile = CustomInputProfile(
             controls = listOf(dpad("left-pad", CustomSide.LEFT, 20f))
         )
-        val exported = ProfileCodec.encodeExport(OrbKeyboard.FULL, profile)
+        val exported = ProfileCodec.encodeExport(OrbModel.CATALOG.keyboards.profileFormat, OrbKeyboard.FULL, profile)
         val pad = exported.getValue("profile").jsonObject.getValue("controls").jsonArray[0].jsonObject
 
         // An older app (0.4.1) can import it, and nothing new is written.
@@ -397,6 +401,7 @@ class CustomInputModelsTest {
         listOf(false to true, true to false, false to false).forEach { (lift, slide) ->
             val pad = dpad("left-pad", CustomSide.LEFT, 20f, ControlSettings.Dpad(centreOnLift = lift, centreOnSlide = slide))
             val exported = ProfileCodec.encodeExport(
+                OrbModel.CATALOG.keyboards.profileFormat,
                 OrbKeyboard.FULL,
                 CustomInputProfile(controls = listOf(pad))
             )
@@ -425,7 +430,7 @@ class CustomInputModelsTest {
     @Test
     fun mouseControlsExportAsVersionThree() {
         val profile = CustomInputProfile(controls = listOf(touchpad("pad", CustomSide.LEFT, LogicalBounds(0f, 0f, 12f, 32f))))
-        val exported = ProfileCodec.encodeExport(OrbKeyboard.GRAND, profile)
+        val exported = ProfileCodec.encodeExport(OrbModel.CATALOG.keyboards.profileFormat, OrbKeyboard.GRAND, profile)
 
         // An older app can't read the type, so it must say "please update" instead.
         assertEquals(3, exported.exportedProfileVersion)

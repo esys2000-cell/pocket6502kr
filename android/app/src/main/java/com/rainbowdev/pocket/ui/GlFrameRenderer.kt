@@ -114,7 +114,7 @@ internal class GlFrameRenderer private constructor(
     }
 
     companion object {
-        private const val TAG = "Pocket6502GL"
+        private const val TAG = "PocketGL"
         private val NO_VALUES = FloatArray(0)
 
         /** x, y (clip space), u, v (texture, top left = 0,0). */

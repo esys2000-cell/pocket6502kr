@@ -111,7 +111,7 @@ class LibraryStore(context: Context, private val snapshots: SnapshotCodec, priva
     fun saveEdits(folderKey: String, edits: LibraryEdits): Boolean {
         val f = editsFile(folderKey)
         if (f.exists() && !runCatching { editsCodec.mayWriteOver(f.readText()) }.getOrDefault(true)) {
-            android.util.Log.w("Pocket6502Library", "edits file is newer than ${EditsCodec.CURRENT_VERSION}: not overwritten")
+            android.util.Log.w("PocketLibrary", "edits file is newer than ${EditsCodec.CURRENT_VERSION}: not overwritten")
             return false
         }
         writeAtomically(f, editsCodec.encode(edits))

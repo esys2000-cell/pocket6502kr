@@ -67,6 +67,12 @@ class ShippedProfilesTest {
         }
     }
 
+    /** Every profile file Pocket6502 has ever written or shipped carries this id: a new one would refuse them all. */
+    @Test
+    fun theProfileFormatIdNeverChanges() {
+        assertEquals("pocket6502-custom-profile", AppleModel.CATALOG.keyboards.profileFormat)
+    }
+
     @Test
     fun everyShippedBuiltInIdStillExists() {
         val ids = bundledFiles().map { BuiltInProfiles.parse(it.readText(), AppleModel.CATALOG.keyboards).second.id }.toSet()

@@ -73,7 +73,7 @@ enum class AppleModel(
         val DEFAULT = IIE_ENHANCED
 
         /** SYS → MODEL's models, and their keyboards (the PROFILES tabs). */
-        val CATALOG = ModelCatalog(entries, DEFAULT)
+        val CATALOG = ModelCatalog(entries, DEFAULT, profileFormat = "pocket6502-custom-profile")
     }
 }
 

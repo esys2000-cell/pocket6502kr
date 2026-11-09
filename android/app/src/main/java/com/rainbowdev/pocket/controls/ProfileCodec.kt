@@ -49,13 +49,14 @@ internal object ProfileCodec {
     fun decodeStored(text: String): Stored = decodeStored(StoredJson.format.parseToJsonElement(text).jsonObject)
 
     /** Exports are written at the lowest version that describes the profile, so older apps can read them. */
-    fun encodeExport(family: KeyboardLayout, profile: CustomInputProfile): JsonObject = exports.encode(
-        StoredExport(CUSTOM_PROFILE_EXPORT_FORMAT, family.id, encode(profile, CustomProfileVersions.minimumSchemaVersion(profile)))
+    fun encodeExport(format: String, family: KeyboardLayout, profile: CustomInputProfile): JsonObject = exports.encode(
+        StoredExport(format, family.id, encode(profile, CustomProfileVersions.minimumSchemaVersion(profile)))
     )
 
-    fun decodeExport(text: String): Export {
+    /** Reads an export, refusing one whose "format" isn't [format] (see [com.rainbowdev.pocket.core.KeyboardCatalog.profileFormat]). */
+    fun decodeExport(text: String, format: String): Export {
         val root = StoredJson.format.parseToJsonElement(text).jsonObject
-        require((root["format"] as? JsonPrimitive)?.contentOrNull == CUSTOM_PROFILE_EXPORT_FORMAT) { "Not a Pocket6502 custom profile" }
+        require((root["format"] as? JsonPrimitive)?.contentOrNull == format) { "Not a custom profile this app can open" }
         val export = exports.decode(root)
         return Export(export.keyboardFamily, decodeStored(export.profile).profile)
     }

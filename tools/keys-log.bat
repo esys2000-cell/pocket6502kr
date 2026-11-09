@@ -22,7 +22,7 @@ echo Then come back here.
 echo.
 pause
 
-adb logcat -d -v time -s Pocket6502Keys:* Pocket6502:* > pocket6502-keys.txt
+adb logcat -d -v time -s Pocket6502Keys:* Pocket:* > pocket6502-keys.txt
 echo.
 echo Saved to pocket6502-keys.txt
 goto :end

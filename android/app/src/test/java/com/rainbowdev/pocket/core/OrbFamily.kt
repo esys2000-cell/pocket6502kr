@@ -98,7 +98,7 @@ enum class OrbModel(
         val MARK_GROUP = ModelGroup("orb_mark", settingKey = "orb_mark_model")
         val GRAND_GROUP = ModelGroup("orb_grand", settingKey = null, badge = "Grand")
         val DEFAULT = MARK_III_PLUS
-        val CATALOG = ModelCatalog(entries, DEFAULT)
+        val CATALOG = ModelCatalog(entries, DEFAULT, profileFormat = "orb-custom-profile")
     }
 }
 

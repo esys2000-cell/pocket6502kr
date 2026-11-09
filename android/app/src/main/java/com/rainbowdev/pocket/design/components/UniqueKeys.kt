@@ -46,7 +46,7 @@ fun <T> rememberUniqueKeys(items: List<T>, what: String, prefix: String = "", id
     remember(items) {
         UniqueKeys.of(items, prefix, id).also { result ->
             if (result.repeated.isNotEmpty()) {
-                Log.w("Pocket6502", "Repeated $what id(s) in a list, shown anyway: ${result.repeated}")
+                Log.w("Pocket", "Repeated $what id(s) in a list, shown anyway: ${result.repeated}")
             }
         }.keys
     }

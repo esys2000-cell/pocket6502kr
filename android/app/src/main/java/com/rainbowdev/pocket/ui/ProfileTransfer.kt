@@ -16,6 +16,7 @@ import com.rainbowdev.pocket.controls.CustomInputProfileStore
 import com.rainbowdev.pocket.controls.CustomProfilesViewModel
 import com.rainbowdev.pocket.controls.ProfileNameAction
 import com.rainbowdev.pocket.core.AppConfig
+import com.rainbowdev.pocket.core.KeyboardCatalog
 import com.rainbowdev.pocket.core.KeyboardLayout
 import com.rainbowdev.pocket.core.PocketConstants
 import com.rainbowdev.pocket.design.LocalAppConfig
@@ -96,7 +97,7 @@ fun rememberProfileTransfer(
         pickFileToImport = { picker.launch(importMimeTypes(config)) },
         share = { profile, family ->
             scope.launch {
-                withContext(Dispatchers.IO) { runCatching { writeShareFile(context, config, profile, family) } }
+                withContext(Dispatchers.IO) { runCatching { writeShareFile(context, config, profiles.keyboards, profile, family) } }
                     .onSuccess { uri -> context.startActivity(shareIntent(config, profile.name, uri)) }
                     .onFailure { profiles.showError("Could not share profile: ${it.message}") }
             }
@@ -105,13 +106,19 @@ fun rememberProfileTransfer(
 }
 
 /** Writes [profile] to a fresh file the share sheet can read. */
-private fun writeShareFile(context: Context, config: AppConfig, profile: CustomInputProfile, family: KeyboardLayout): Uri {
+private fun writeShareFile(
+    context: Context,
+    config: AppConfig,
+    keyboards: KeyboardCatalog,
+    profile: CustomInputProfile,
+    family: KeyboardLayout
+): Uri {
     val directory = File(context.cacheDir, "shared_profiles").apply { mkdirs() }
     directory.listFiles()?.forEach { it.delete() }
     val safeName = profile.name.lowercase()
         .replace(Regex("[^a-z0-9]+"), "-").trim('-').ifEmpty { "custom" }
     val file = File(directory, "${config.appName.lowercase()}-$safeName${config.profileExtension}")
-    file.writeText(CustomInputProfileStore.exportText(family, profile))
+    file.writeText(CustomInputProfileStore.exportText(keyboards, family, profile))
     return FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
 }
 

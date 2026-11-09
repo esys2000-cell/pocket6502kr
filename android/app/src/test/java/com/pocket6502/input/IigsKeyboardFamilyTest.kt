@@ -81,12 +81,12 @@ class IigsKeyboardFamilyTest {
     fun aFamilyIsATabWhereOneOfItsModelsIsOffered() {
         assertEquals(
             listOf(AppleKeyboardFamily.APPLE_II, iie),
-            KeyboardCatalog(AppleModel.entries - AppleModel.IIGS).all
+            KeyboardCatalog(AppleModel.entries - AppleModel.IIGS, AppleModel.CATALOG.keyboards.profileFormat).all
         )
         assertEquals(
             listOf(AppleKeyboardFamily.APPLE_II, iie, iigs),
-            KeyboardCatalog(AppleModel.entries.toList()).all
+            KeyboardCatalog(AppleModel.entries.toList(), AppleModel.CATALOG.keyboards.profileFormat).all
         )
-        assertFalse(iigs in KeyboardCatalog(listOf(AppleModel.II)).all)
+        assertFalse(iigs in KeyboardCatalog(listOf(AppleModel.II), AppleModel.CATALOG.keyboards.profileFormat).all)
     }
 }

@@ -36,7 +36,7 @@ class BuiltInProfilesTest {
 
     @Test
     fun builtInFileMustUseTheBuiltInIdPrefix() {
-        val json = ProfileCodec.encodeExport(full, game("not-builtin", "X")).toString()
+        val json = ProfileCodec.encodeExport(OrbModel.CATALOG.keyboards.profileFormat, full, game("not-builtin", "X")).toString()
 
         val result = runCatching { BuiltInProfiles.parse(json, OrbModel.CATALOG.keyboards) }
 

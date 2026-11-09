@@ -314,7 +314,7 @@ private class VsyncRenderer(
     }
 
     private companion object {
-        const val TAG = "Pocket6502Render"
+        const val TAG = "PocketRender"
         /** About half a second at 60 Hz. */
         const val MAX_RESIZE_REDRAWS = 30
     }
