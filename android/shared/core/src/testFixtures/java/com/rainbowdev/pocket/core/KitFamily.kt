@@ -1,0 +1,49 @@
+package com.rainbowdev.pocket.core
+
+/*
+ * The Kit: a second family no app has, beside the Orb, for what changes
+ * when an app has several families. One model, with its own words, its own
+ * keyboard (the Orb Mark I's keys under another id) and a cartridge port.
+ */
+
+/** The Kit's words: named apart from the Orb's, so a test sees whose words are used. */
+val KIT_TERMS = MachineTerms(machine = "Kit", machineInFull = "Kit One")
+
+object KitSlots {
+    /** A cartridge port: the Kit's only drive. */
+    val CARTRIDGE = MediaSlot(
+        SlotId(20), MediaKind.CARTRIDGE, "K", setOf("kit"), boots = true, onlyAtStart = true,
+        hasLight = false, takesWriteProtect = false, maxBytes = 1024L * 1024, filePrefix = "_k", unnamedFile = "cart.kit"
+    )
+
+    val ALL = listOf(CARTRIDGE)
+}
+
+/** The Kit's keyboard: the Orb Mark I's keys, with profiles of its own. */
+object KitKeyboard : KeyboardLayout by OrbKeyboard.SMALL {
+    override val id: String get() = "KIT"
+    override val title: String get() = "Kit One"
+    override val tabLabel: String get() = "KIT"
+    override val gamepadProfileId: String get() = "kit-pad"
+}
+
+enum class KitModel(override val storedId: Int, override val label: String) : MachineModel {
+    ONE(100, "One");
+
+    override val fullName: String get() = "Kit $label"
+    override val terms: MachineTerms get() = KIT_TERMS
+    override val speeds: MachineSpeeds get() = SPEEDS
+    override val slots: List<MediaSlot> get() = KitSlots.ALL
+    override val group: ModelGroup get() = GROUP
+    override val keyboard: KeyboardLayout get() = KitKeyboard
+    override val videoModes: List<VideoModeChoice> get() = emptyList()
+    override val hasBorder: Boolean get() = false
+    override val soundCard: SoundCard? get() = null
+    override val startsPrograms: Boolean get() = false
+
+    companion object {
+        val GROUP = ModelGroup("kit", settingKey = "kit_model")
+        val SPEEDS = MachineSpeeds(listOf(MachineSpeeds.STOCK_PERCENT, 200), "speed_percent_kit") { "${it / 100}X" }
+        val CATALOG = ModelCatalog(entries, ONE, profileFormat = "kit-custom-profile")
+    }
+}

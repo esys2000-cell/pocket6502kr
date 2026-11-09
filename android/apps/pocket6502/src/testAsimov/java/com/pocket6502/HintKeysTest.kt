@@ -20,12 +20,12 @@ import org.junit.Test
  * flavour, whose catalogues have every hint.
  */
 class HintKeysTest {
-    private val catalogs = HintCatalogs(AppleModel.CATALOG, AppleHints.FAMILY, AsimovFeature.hints).all
-    private val current = catalogs.flatMap { catalog -> catalog.map { it.id.key } }.toSet()
+    private val catalogs = HintCatalogs(listOf(HintCatalogs.Family(AppleModel.CATALOG, AppleHints.FAMILY)), AsimovFeature.hints).all
+    private val current = catalogs.flatMap { catalog -> catalog.map { it.seenKey } }.toSet()
 
     @Test
     fun noTwoHintsShareAKey() {
-        val shared = catalogs.flatMap { catalog -> catalog.groupBy { it.id.key }.filterValues { it.size > 1 }.keys }.toSet()
+        val shared = catalogs.flatMap { catalog -> catalog.groupBy { it.seenKey }.filterValues { it.size > 1 }.keys }.toSet()
         assertEquals("Hint keys used by more than one hint", emptySet<String>(), shared)
     }
 

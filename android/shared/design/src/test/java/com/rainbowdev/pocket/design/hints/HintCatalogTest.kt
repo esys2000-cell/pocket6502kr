@@ -31,13 +31,13 @@ class HintCatalogTest {
 
     @Test
     fun aFamilyThatLeavesOutAHintsTextIsRefused() {
-        val short = FamilyHints(family.written - HintId.ROM_HELP, placed = emptyList())
+        val short = FamilyHints(family.written - HintId.ROM_HELP, placed = emptyList(), seenTag = null)
         assertThrows(IllegalArgumentException::class.java) { HintCatalog.shared(FAKE_TERMS, short) }
     }
 
     @Test
     fun aFamilyThatWritesAHintTheCatalogueWritesItselfIsRefused() {
-        val extra = FamilyHints(family.written + (HintId.SAVE_REMINDER to "Save!"), placed = emptyList())
+        val extra = FamilyHints(family.written + (HintId.SAVE_REMINDER to "Save!"), placed = emptyList(), seenTag = null)
         assertThrows(IllegalArgumentException::class.java) { HintCatalog.shared(FAKE_TERMS, extra) }
     }
 
@@ -50,7 +50,7 @@ class HintCatalogTest {
     fun eachGoesJustBeforeItsHintInTheOrderGiven() {
         val ids = HintCatalog.with(
             FAKE_TERMS,
-            FamilyHints(family.written, listOf(placed("first", HintId.SAVE_REMINDER))),
+            FamilyHints(family.written, listOf(placed("first", HintId.SAVE_REMINDER)), seenTag = null),
             listOf(placed("second", HintId.SAVE_REMINDER), placed("other", HintId.ROM_HELP))
         ).map { it.id }
         val reminder = ids.indexOf(HintId.SAVE_REMINDER)

@@ -52,7 +52,7 @@ abstract class PocketApplication : Application() {
             if (error == null) Log.i(LOG_TAG, message) else Log.w(LOG_TAG, message, error)
         }
         family = createFamily(this)
-        hints = HintCatalogs(family.models, family.hints, featureHints)
+        hints = HintCatalogs(listOf(HintCatalogs.Family(family.models, family.hints)), featureHints)
         settings = AppSettings(this, family.settings)
         diskSlotManager = DiskSlotManager(this, family.slots)
     }

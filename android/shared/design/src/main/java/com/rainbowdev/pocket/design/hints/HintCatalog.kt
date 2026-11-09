@@ -62,7 +62,8 @@ object HintCatalog {
             id = HintId.WORDS_LAYER_KEY,
             target = HintTarget.LAYER_KEY,
             title = "DIGITS AND SYMBOLS",
-            text = wording.written.getValue(HintId.WORDS_LAYER_KEY),
+            text = wording.written(HintId.WORDS_LAYER_KEY),
+            seenKey = wording.seenKey(HintId.WORDS_LAYER_KEY),
             gesture = HintGesture.TAP,
             due = { it.wordsTyping }
         ),
@@ -70,7 +71,8 @@ object HintCatalog {
             id = HintId.WORDS_LISTS,
             target = HintTarget.WORDS_LISTS_BUTTON,
             title = "WORD LISTS",
-            text = wording.written.getValue(HintId.WORDS_LISTS),
+            text = wording.written(HintId.WORDS_LISTS),
+            seenKey = wording.seenKey(HintId.WORDS_LISTS),
             gesture = HintGesture.TAP,
             due = { it.wordsTyping }
         )
@@ -197,7 +199,8 @@ object HintCatalog {
             id = HintId.MOUSE_ON_PICTURE,
             target = HintTarget.VIEWPORT,
             title = "USE THE MOUSE",
-            text = wording.written.getValue(HintId.MOUSE_ON_PICTURE),
+            text = wording.written(HintId.MOUSE_ON_PICTURE),
+            seenKey = wording.seenKey(HintId.MOUSE_ON_PICTURE),
             gesture = HintGesture.TAP,
             due = { it.mouseOnPicture }
         ),
@@ -238,7 +241,7 @@ object HintCatalog {
         require(missing.isEmpty()) { "The family gives no text for $missing" }
         val notLeftToIt = family.written.keys - FAMILY_WRITTEN
         require(notLeftToIt.isEmpty()) { "The family writes hints the shared catalogue writes itself: $notLeftToIt" }
-        val wording = HintWording(terms, family.written)
+        val wording = HintWording(terms, family)
         return words(wording) + game(wording) + HintCatalogScreens.library(wording) + HintCatalogScreens.editor +
             HintCatalogScreens.romSetup(wording) + HintCatalogScreens.others(wording)
     }
@@ -263,5 +266,10 @@ object HintCatalog {
  */
 class PlacedHint(val before: HintId, val spec: HintSpec)
 
-/** What the shared hints say about a machine: its [terms], and its family's [written] texts. */
-internal class HintWording(val terms: MachineTerms, val written: Map<HintId, String>)
+/** What the shared hints say about a machine: its [terms], and its [family]'s texts. */
+internal class HintWording(val terms: MachineTerms, private val family: FamilyHints) {
+    fun written(id: HintId): String = family.written.getValue(id)
+
+    /** A family-written hint is seen apart from other families' wording of it. */
+    fun seenKey(id: HintId): String = family.seenTag?.let { "${id.key}.$it" } ?: id.key
+}

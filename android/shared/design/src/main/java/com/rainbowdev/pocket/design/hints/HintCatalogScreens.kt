@@ -185,7 +185,8 @@ internal object HintCatalogScreens {
             id = HintId.ROM_HELP,
             target = HintTarget.ROM_HELP_LINK,
             title = "MORE ABOUT ROMS",
-            text = wording.written.getValue(HintId.ROM_HELP),
+            text = wording.written(HintId.ROM_HELP),
+            seenKey = wording.seenKey(HintId.ROM_HELP),
             gesture = HintGesture.TAP
         ),
         HintSpec(
@@ -233,7 +234,8 @@ internal object HintCatalogScreens {
             id = HintId.DIALOG_PASTE_LONG_LINE,
             target = HintTarget.DIALOG_PASTE_WARNING,
             title = "LINE TOO LONG",
-            text = wording.written.getValue(HintId.DIALOG_PASTE_LONG_LINE),
+            text = wording.written(HintId.DIALOG_PASTE_LONG_LINE),
+            seenKey = wording.seenKey(HintId.DIALOG_PASTE_LONG_LINE),
             warning = true
         ),
         HintSpec(

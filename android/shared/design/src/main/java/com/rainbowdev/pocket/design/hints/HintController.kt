@@ -110,7 +110,7 @@ class HintController(private val store: HintStore, private val catalog: () -> Li
     }
 
     private fun show(spec: HintSpec, now: Long) {
-        store.seen = store.seen + spec.id.key
+        store.seen = store.seen + spec.seenKey
         current = spec
         shownAt = now
         pending = null

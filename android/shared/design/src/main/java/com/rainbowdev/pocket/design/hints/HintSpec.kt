@@ -24,6 +24,8 @@ enum class HintGesture {
  * the two, with an arrow to each (both strips in CONTROLLER).
  * [warning]: drawn in amber (something isn't working yet).
  * [waitMs]: how long it must stay due before it shows.
+ * [seenKey]: what it's kept as once seen; its [id]'s key, unless each
+ * family's own wording of it is seen apart.
  */
 class HintSpec(
     val id: HintId,
@@ -34,7 +36,8 @@ class HintSpec(
     val warning: Boolean = false,
     val alsoTarget: HintTarget? = null,
     val waitMs: Long = HintController.SETTLE_MS,
-    val due: (HintSignals) -> Boolean = { true }
+    val due: (HintSignals) -> Boolean = { true },
+    val seenKey: String = id.key
 ) {
     /** Everything it points at; all must be on screen for it to show. */
     val targets: List<HintTarget> get() = listOfNotNull(target, alsoTarget)

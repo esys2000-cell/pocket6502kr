@@ -73,5 +73,6 @@ object AppleHints {
         )
     )
 
-    val FAMILY = FamilyHints(WRITTEN, PLACED)
+    /** The bare keys: the Apple's hints were seen before the app had other families. */
+    val FAMILY = FamilyHints(WRITTEN, PLACED, seenTag = null)
 }

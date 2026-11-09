@@ -12,7 +12,7 @@ object HintRules {
         seen: Set<String>,
         catalog: List<HintSpec>
     ): HintSpec? = catalog.firstOrNull { spec ->
-        spec.id.key !in seen && stillDue(spec, signals, onScreen)
+        spec.seenKey !in seen && stillDue(spec, signals, onScreen)
     }
 
     /**
