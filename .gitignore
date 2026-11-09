@@ -23,6 +23,8 @@ android/**/.gradle/
 android/local.properties
 android/**/build/
 android/**/.cxx/
+# Kotlin's per-build caches (Gradle 9's Kotlin daemon sessions and errors).
+android/**/.kotlin/
 # KEGS test APK project (tools/kegs-spike/android).
 tools/kegs-spike/android/.gradle/
 tools/kegs-spike/android/**/build/
