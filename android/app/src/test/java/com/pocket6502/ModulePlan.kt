@@ -41,9 +41,9 @@ object ModulePlan {
         else -> null
     }
 
-    /** Pocket6502's own files, from [OWN]: its Application, its hint catalogue and its settings' history. */
+    /** Pocket6502's own files, from [OWN]: its Application and Activity, its hint catalogue and its settings' history. */
     val APP = listOf(
-        "Pocket6502Application.kt", "Pocket6502Hints.kt", "core/settings/SettingsMigrationSteps.kt"
+        "Pocket6502Application.kt", "Pocket6502Hints.kt", "core/settings/SettingsMigrationSteps.kt", "ui/MainActivity.kt"
     )
 
     const val SHARED = "com/rainbowdev/pocket/"

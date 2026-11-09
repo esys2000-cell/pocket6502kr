@@ -58,7 +58,7 @@ internal fun ScreenOverlays(
 ) {
     val context = LocalContext.current
     // A system picker hides the app; that isn't the user leaving (no session save).
-    val activity = context as? MainActivity
+    val activity = context as? PocketActivity
 
     SlideOverlay(target = profileUi.destination as? CustomProfileDestination.Manager) { manager ->
         CustomProfileManager(

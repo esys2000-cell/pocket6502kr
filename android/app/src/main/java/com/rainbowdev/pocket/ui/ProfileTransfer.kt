@@ -42,7 +42,7 @@ class ProfileTransfer internal constructor(
  * Wires profile IMPORT and SHARE. An imported profile must be for
  * [targetFamily] (the PROFILES tab, or the running machine's keyboard);
  * then the user names it. A profile opened from another app
- * ([MainActivity.incomingProfileUri]) is imported once profiles are [loaded].
+ * ([PocketActivity.incomingProfileUri]) is imported once profiles are [loaded].
  */
 @Composable
 fun rememberProfileTransfer(
@@ -83,7 +83,7 @@ fun rememberProfileTransfer(
         uri?.let(::import)
     }
 
-    val activity = context as? MainActivity
+    val activity = context as? PocketActivity
     val incoming = activity?.incomingProfileUri
     LaunchedEffect(incoming, loaded) {
         if (incoming != null && loaded) {

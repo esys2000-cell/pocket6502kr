@@ -28,6 +28,7 @@ import com.pocket6502.core.AppleModel
 import com.pocket6502.core.AppleSaves
 import com.pocket6502.core.AppleSpeeds
 import com.pocket6502.input.AppleKeyboardFamily
+import com.pocket6502.ui.MainActivity
 import com.rainbowdev.pocket.core.MachineSpeeds
 import com.rainbowdev.pocket.input.FullKeyboardOpacity
 import com.rainbowdev.pocket.input.InputSelection
@@ -37,7 +38,6 @@ import com.rainbowdev.pocket.saves.SaveStateDisks
 import com.rainbowdev.pocket.saves.SessionOnStart
 import com.rainbowdev.pocket.ui.AppSettings
 import com.rainbowdev.pocket.ui.EmulatorViewModel
-import com.rainbowdev.pocket.ui.MainActivity
 import com.rainbowdev.pocket.ui.PocketApplication
 import com.rainbowdev.pocket.words.WordListChoice
 import kotlinx.coroutines.runBlocking

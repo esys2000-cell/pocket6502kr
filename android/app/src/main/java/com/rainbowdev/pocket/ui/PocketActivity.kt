@@ -28,11 +28,12 @@ import com.rainbowdev.pocket.design.hints.HintHost
 import com.rainbowdev.pocket.design.theme.Pocket6502Theme
 
 /**
- * The app's one Activity: its life (pause, background saves), physical
+ * Each app's one Activity: its life (pause, background saves), physical
  * keyboards and game controllers, profile files opened from other apps, and
- * the [EmulatorScreen].
+ * the [EmulatorScreen]. Each app declares its own under the name its
+ * launcher icon was made with, as it does its [PocketApplication].
  */
-class MainActivity : ComponentActivity() {
+abstract class PocketActivity : ComponentActivity() {
     private val app get() = application as PocketApplication
     private val customProfilesViewModel: CustomProfilesViewModel by viewModels {
         val models = app.family.models
