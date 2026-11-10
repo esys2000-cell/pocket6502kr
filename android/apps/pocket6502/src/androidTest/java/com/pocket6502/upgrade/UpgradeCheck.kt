@@ -4,6 +4,7 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.documentfile.provider.DocumentFile
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.pocket6502.BuildConfig
 import com.pocket6502.check.AppCheck
 import com.pocket6502.check.checkContext
 import com.pocket6502.check.waitForState
@@ -17,6 +18,7 @@ import com.pocket6502.screenshots.TourError
 import com.pocket6502.screenshots.appSaves
 import com.rainbowdev.pocket.controls.CustomInputProfileStore
 import com.rainbowdev.pocket.core.SlotId
+import com.rainbowdev.pocket.core.settings.SettingsMigrations
 import com.rainbowdev.pocket.input.InputMode
 import com.rainbowdev.pocket.library.GamePictures
 import com.rainbowdev.pocket.library.LibraryStore
@@ -55,7 +57,7 @@ class UpgradeCheck {
     @Test
     fun whatTheSeedStoredReadsAsBefore() = app.check {
         try {
-            // Before anything opens: the app starting must not have changed a thing.
+            // Before anything opens: the app starting must have changed nothing but the version it records.
             row("stored as 0.9.0 left it") { storedAsLeft() }
             row("settings") { settings() }
             row("custom profiles") { profiles() }
@@ -73,12 +75,17 @@ class UpgradeCheck {
         if (problems.isNotEmpty()) throw AssertionError(problems.joinToString("\n", "${problems.size} rows differ:\n"))
     }
 
-    /** Every setting and every file as 0.9.0 left them, the settings migrations' version among them. */
+    /**
+     * Every setting and every file as 0.9.0 left them, the settings migrations' version among them,
+     * but for the last app version that ran: the app records its own as it starts.
+     */
     private fun storedAsLeft() {
         val settings = { prefs: Map<String, Map<String, Any>> ->
             prefs.flatMap { (file, values) -> values.map { (key, value) -> "$file/$key" to value } }.toMap()
         }
-        val differences = differences("setting", settings(seeded.prefs), settings(Seeded.prefsOf(checkContext))) { was, now -> ": $was → $now" } +
+        val expected = settings(seeded.prefs) +
+            ("${SettingsMigrations.META_FILE}/${SettingsMigrations.LAST_APP_VERSION_KEY}" to BuildConfig.VERSION_NAME)
+        val differences = differences("setting", expected, settings(Seeded.prefsOf(checkContext))) { was, now -> ": $was → $now" } +
             differences("file", seeded.files, Seeded.filesOf(checkContext)) { _, _ -> " changed" }
         if (differences.isNotEmpty()) throw TourError(differences.joinToString("; "))
     }
