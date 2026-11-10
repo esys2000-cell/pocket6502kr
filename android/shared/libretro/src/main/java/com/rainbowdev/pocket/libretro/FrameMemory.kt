@@ -38,9 +38,11 @@ internal class FrameMemory private constructor(private var handle: Long) {
         }
 
         /** Maps [frames] ([size] bytes), closing it; null if it isn't the frames' memory. */
-        fun attach(frames: ParcelFileDescriptor, size: Long): FrameMemory? = frames.use {
-            nativeAttach(it.fd, size).takeIf { handle -> handle != 0L }?.let(::FrameMemory)
-        }
+        fun attach(frames: ParcelFileDescriptor, size: Long): FrameMemory? = frames.use { map(it.fd, size) }
+
+        /** Maps the frames' memory at [fd] ([size] bytes), which stays its owner's to close; null as [attach]. */
+        fun map(fd: Int, size: Long): FrameMemory? =
+            nativeAttach(fd, size).takeIf { handle -> handle != 0L }?.let(::FrameMemory)
 
         @JvmStatic private external fun nativeAttach(fd: Int, size: Long): Long
         @JvmStatic private external fun nativeCopy(handle: Long, bitmap: Bitmap, force: Boolean): Int

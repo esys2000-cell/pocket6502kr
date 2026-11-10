@@ -17,6 +17,9 @@ class TypingTable(val strokes: List<TypingStroke>) {
         }
     }
 
+    /** The strokes as the host takes them (engine_jni.c): key, then modifier, for each byte. */
+    internal fun hostPairs(): IntArray = strokes.flatMap { listOf(it.key, it.modifier) }.toIntArray()
+
     companion object {
         const val SIZE = 256
         /** libretro's keys, RETROK_FIRST + 1 until RETROK_LAST (libretro.h). */

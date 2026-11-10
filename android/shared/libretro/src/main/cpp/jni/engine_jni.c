@@ -2,9 +2,10 @@
 // emulator thread, its sound and the frames' shared memory, for
 // LibretroService. Work that must be the emulator thread's (a reset, a disk,
 // a state) goes through runner_call; files are read and written on the
-// caller's thread, so a frame never waits on storage.
-#include <android/log.h>
-#include <android/sharedmem.h>
+// caller's thread, so a frame never waits on storage. The same on the phone
+// and in the PC tests: what differs is platform.h's and sound_out.h's.
+#define _POSIX_C_SOURCE 200809L
+
 #include <errno.h>
 #include <fcntl.h>
 #include <jni.h>
@@ -17,11 +18,10 @@
 
 #include "frame_buffer.h"
 #include "lr_host.h"
+#include "platform.h"
 #include "runner.h"
 #include "sound_out.h"
 #include "typing.h"
-
-#define TAG "libretro"
 
 // Beyond lr_result: what LibretroHost.load can say besides.
 enum { LOAD_NO_FRAME_MEMORY = 100 };
@@ -36,8 +36,7 @@ static pthread_mutex_t message_lock = PTHREAD_MUTEX_INITIALIZER;
 static char last_message[512];
 
 static void on_log(lr_log_level level, const char *message) {
-    static const int priorities[] = {ANDROID_LOG_DEBUG, ANDROID_LOG_INFO, ANDROID_LOG_WARN, ANDROID_LOG_ERROR};
-    __android_log_write(priorities[level], TAG, message);
+    platform_log(level, message);
     if (level < LR_LOG_WARN) return;
     pthread_mutex_lock(&message_lock);
     snprintf(last_message, sizeof last_message, "%s", message);
@@ -52,7 +51,7 @@ static void clear_message(void) {
 
 static bool make_frame_memory(void) {
     frames_size = lr_frame_region_size();
-    frames_fd = ASharedMemory_create("pocket-frames", frames_size);
+    frames_fd = platform_shared_memory("pocket-frames", frames_size);
     if (frames_fd < 0) return false;
     frames_memory = mmap(NULL, frames_size, PROT_READ | PROT_WRITE, MAP_SHARED, frames_fd, 0);
     if (frames_memory == MAP_FAILED) {

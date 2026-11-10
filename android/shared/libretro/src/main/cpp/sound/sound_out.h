@@ -1,6 +1,7 @@
 // The engine process's sound: the core's samples go into a sound ring on
 // the emulator thread, and the device's audio callback (AAudio) plays them
-// at the volume and mute set from any thread.
+// at the volume and mute set from any thread (sound_out.c). The PC tests
+// have no device, and drop them (sound_out_silent.c).
 #pragma once
 
 #include <stdbool.h>

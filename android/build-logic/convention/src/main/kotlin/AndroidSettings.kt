@@ -5,6 +5,12 @@ import org.gradle.kotlin.dsl.configure
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension
 
+/** The Java every module is compiled for, and the PC tests run on. */
+internal const val JAVA_RELEASE = 17
+
+/** The SDK's CMake, for every module's native code and the PC tests'. */
+internal const val CMAKE_VERSION = "3.22.1"
+
 /** The Android settings every module shares, apps and libraries alike. */
 internal fun Project.configureAndroid(android: CommonExtension) {
     android.apply {
@@ -23,12 +29,12 @@ internal fun Project.configureAndroid(android: CommonExtension) {
         }
 
         compileOptions.apply {
-            sourceCompatibility = JavaVersion.VERSION_17
-            targetCompatibility = JavaVersion.VERSION_17
+            sourceCompatibility = JavaVersion.toVersion(JAVA_RELEASE)
+            targetCompatibility = JavaVersion.toVersion(JAVA_RELEASE)
         }
     }
 
     extensions.configure<KotlinAndroidProjectExtension> {
-        compilerOptions.jvmTarget.set(JvmTarget.JVM_17)
+        compilerOptions.jvmTarget.set(JvmTarget.fromTarget(JAVA_RELEASE.toString()))
     }
 }

@@ -54,3 +54,5 @@ pocket-android-app = { id = "pocket.android.app" }
 pocket-android-library = { id = "pocket.android.library" }
 pocket-android-compose = { id = "pocket.android.compose" }
 pocket-android-native = { id = "pocket.android.native" }
+pocket-libretro-pc-host = { id = "pocket.libretro.pc-host" }
+pocket-libretro-pc-tests = { id = "pocket.libretro.pc-tests" }

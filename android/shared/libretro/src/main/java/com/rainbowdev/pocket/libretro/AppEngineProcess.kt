@@ -35,17 +35,9 @@ internal class AppEngineProcess(
             load.saveFolder,
             options.map { it.key }.toTypedArray(),
             options.map { it.value }.toTypedArray(),
-            load.typing.strokes.flatMap { listOf(it.key, it.modifier) }.toIntArray()
+            load.typing.hostPairs()
         )
-        when (code) {
-            HostCodes.OK -> attachFrames()
-            HostCodes.NO_CORE -> notLoaded(LoadProblem.NO_CORE)
-            HostCodes.NOT_A_CORE -> notLoaded(LoadProblem.NOT_A_CORE)
-            HostCodes.UNREADABLE -> notLoaded(LoadProblem.UNREADABLE)
-            HostCodes.REFUSED -> notLoaded(LoadProblem.REFUSED)
-            HostCodes.NO_FRAME_MEMORY -> notLoaded(LoadProblem.NO_FRAME_MEMORY)
-            else -> error("the engine process answered a load with $code")
-        }
+        HostCodes.loadProblem(code)?.let { LoadResult.NotLoaded(it, engine.lastMessage()) } ?: attachFrames()
     }
 
     private fun attachFrames(): LoadResult {
@@ -55,8 +47,6 @@ internal class AppEngineProcess(
         return LoadResult.Loaded
     }
 
-    private fun notLoaded(problem: LoadProblem) = LoadResult.NotLoaded(problem, engine.lastMessage())
-
     override fun run() = across(Unit) { engine.run() }
     override fun setPaused(paused: Boolean) = across(Unit) { engine.setPaused(paused) }
     override fun reset() = across(Unit) { engine.reset() }
@@ -65,25 +55,17 @@ internal class AppEngineProcess(
     override fun setMuted(muted: Boolean) = across(Unit) { engine.setMuted(muted) }
     override fun setOption(key: String, value: String) = across(Unit) { engine.setOption(key, value) }
 
-    override fun insert(path: String): MediaResult = across(MediaResult.Gone) { media(engine.insert(path)) }
-    override fun eject(): MediaResult = across(MediaResult.Gone) { media(engine.eject()) }
+    override fun insert(path: String): MediaResult =
+        across(MediaResult.Gone) { HostCodes.mediaResult(engine.insert(path), engine::lastMessage) }
 
-    private fun media(code: Int): MediaResult =
-        if (code == HostCodes.OK) MediaResult.Done else MediaResult.Refused(engine.lastMessage())
+    override fun eject(): MediaResult =
+        across(MediaResult.Gone) { HostCodes.mediaResult(engine.eject(), engine::lastMessage) }
 
     override fun saveState(path: String): SaveStateResult =
-        across(SaveStateResult.NotRunning) { state(engine.saveState(path)) }
+        across(SaveStateResult.NotRunning) { HostCodes.stateResult(engine.saveState(path), engine::lastMessage) }
 
     override fun loadState(path: String): SaveStateResult =
-        across(SaveStateResult.NotRunning) { state(engine.loadState(path)) }
-
-    private fun state(code: Int): SaveStateResult = when (code) {
-        HostCodes.STATE_DONE -> SaveStateResult.Done
-        HostCodes.STATE_NO_FILE -> SaveStateResult.NoFile
-        HostCodes.STATE_REFUSED -> SaveStateResult.Refused(engine.lastMessage())
-        HostCodes.STATE_NOT_WRITTEN -> SaveStateResult.NotWritten(engine.lastMessage())
-        else -> error("the engine process answered a state with $code")
-    }
+        across(SaveStateResult.NotRunning) { HostCodes.stateResult(engine.loadState(path), engine::lastMessage) }
 
     override fun key(code: Int, down: Boolean) = across(Unit) { engine.key(code, down) }
     override fun joypad(port: Int, buttons: Int) = across(Unit) { engine.joypad(port, buttons) }

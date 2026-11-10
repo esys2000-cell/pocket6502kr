@@ -1,25 +1,18 @@
 // The app process's side of the frames (FrameMemory.kt): the engine
-// process's shared memory mapped read-only, with one reader for the screen
-// (the render thread) and one for snapshots (the control thread), so
-// neither takes the other's frames.
-#include <android/bitmap.h>
+// process's shared memory mapped read-only. Copying into a bitmap is the
+// phone's alone (frames_bitmap_jni.c); the rest runs in the PC tests too.
+#define _POSIX_C_SOURCE 200809L
+
 #include <jni.h>
 #include <stdlib.h>
 #include <sys/mman.h>
 #include <time.h>
 
-#include "frame_buffer.h"
+#include "frame_memory.h"
 
 // A snapshot finding the writer in its frame tries this many times, a
 // millisecond apart: a frame takes well under one to write.
 #define SNAPSHOT_TRIES 5
-
-typedef struct {
-    void *memory;
-    size_t size;
-    fb_reader *screen;
-    fb_reader *snapshot;
-} frame_memory;
 
 static void detach(frame_memory *frames) {
     fb_reader_close(frames->screen);
@@ -51,31 +44,6 @@ JNIEXPORT jlong JNICALL Java_com_rainbowdev_pocket_libretro_FrameMemory_nativeAt
         return 0;
     }
     return (jlong)(intptr_t)frames;
-}
-
-static jint packed(unsigned width, unsigned height) { return (jint)((width << 16) | height); }
-
-JNIEXPORT jint JNICALL Java_com_rainbowdev_pocket_libretro_FrameMemory_nativeCopy(JNIEnv *env, jclass type,
-                                                                                  jlong handle, jobject bitmap,
-                                                                                  jboolean force) {
-    (void)type;
-    frame_memory *frames = (frame_memory *)(intptr_t)handle;
-    AndroidBitmapInfo info;
-    void *pixels;
-    if (AndroidBitmap_getInfo(env, bitmap, &info) != ANDROID_BITMAP_RESULT_SUCCESS ||
-        info.format != ANDROID_BITMAP_FORMAT_RGBA_8888 ||
-        AndroidBitmap_lockPixels(env, bitmap, &pixels) != ANDROID_BITMAP_RESULT_SUCCESS) {
-        return 0;
-    }
-    unsigned width, height;
-    fb_read_result read =
-        fb_read(frames->screen, pixels, info.width, info.height, info.stride, force, &width, &height);
-    AndroidBitmap_unlockPixels(env, bitmap);
-    switch (read) {
-    case FB_COPIED: return packed(width, height);
-    case FB_WRONG_SIZE: return -packed(width, height);
-    default: return 0;
-    }
 }
 
 static void rest_a_millisecond(void) {

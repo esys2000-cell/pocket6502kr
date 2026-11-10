@@ -1,6 +1,8 @@
 plugins {
     alias(libs.plugins.pocket.android.library)
     alias(libs.plugins.pocket.android.native)
+    alias(libs.plugins.pocket.libretro.pc.host)
+    alias(libs.plugins.pocket.libretro.pc.tests)
 }
 
 android {

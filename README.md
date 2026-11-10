@@ -119,6 +119,13 @@ They hold only names, disk labels, boot disks and ROM marks: no disk images or a
 cmake -S families/apple/src/test/cpp -B build/native-tests -G Ninja
 cmake --build build/native-tests
 ctest --test-dir build/native-tests --output-on-failure
+
+# The libretro host's C, with the sanitizers (shared/libretro's fake core).
+shared/libretro/src/test/native/run-tests.sh
+
+# The libretro engine's own native code built for the PC and run in the JVM,
+# a JVM per test class (the tests marked PcHostTest).
+./gradlew pcTest
 ```
 
 Most rules live in plain Kotlin classes behind small interfaces, so the JVM tests use

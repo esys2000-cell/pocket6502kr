@@ -27,5 +27,13 @@ gradlePlugin {
             id = libs.plugins.pocket.android.native.get().pluginId
             implementationClass = "AndroidNativeConventionPlugin"
         }
+        register("libretroPcHost") {
+            id = libs.plugins.pocket.libretro.pc.host.get().pluginId
+            implementationClass = "LibretroPcHostConventionPlugin"
+        }
+        register("libretroPcTests") {
+            id = libs.plugins.pocket.libretro.pc.tests.get().pluginId
+            implementationClass = "LibretroPcTestsConventionPlugin"
+        }
     }
 }

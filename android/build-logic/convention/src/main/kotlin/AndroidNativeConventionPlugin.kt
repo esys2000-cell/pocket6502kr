@@ -15,7 +15,7 @@ class AndroidNativeConventionPlugin : Plugin<Project> {
             // share the app's one libc++_shared.so.
             defaultConfig.externalNativeBuild.cmake.arguments += "-DANDROID_STL=c++_shared"
             defaultConfig.externalNativeBuild.ndkBuild.arguments += "APP_STL=c++_shared"
-            externalNativeBuild.cmake.version = "3.22.1"
+            externalNativeBuild.cmake.version = CMAKE_VERSION
         }
     }
 }
