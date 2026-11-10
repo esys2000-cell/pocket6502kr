@@ -12,8 +12,10 @@ rem Models whose ROMs aren't in the app are skipped.
 rem
 rem It changes settings and adds save states, so your app data is backed up
 rem first (pocket6502-backup.tar, kept here) and put back after.
-rem Stopped halfway (Ctrl+C)? Run restore.bat to put it back, and delete
-rem pocketgscheck.po and pocketsyscheck.po from the disk folder if they're still there.
+rem Its window closed, or the USB link never came back? Run check.bat again (the same
+rem way): it offers to pick that check up from the phone, then puts your data back.
+rem To give up on it instead, run restore.bat, and delete pocketgscheck.po and
+rem pocketsyscheck.po from the disk folder if they're still there.
 rem A few app checks need the app just opened, before any machine has run in it
 rem (FreshAppCheck): they run first, on their own (pocket6502-check-fresh.txt).
 rem The checks keep the screen on themselves while they run (a locked phone
@@ -41,14 +43,25 @@ if /i "%~1"=="app" set WHICH=-e class %APPCHECKS%
 if /i "%~1"=="online" set WHICH=-e class %ONLINECHECK%
 if /i "%~1"=="online" set FRESH=
 
-del /q %RESULT% %FRESHRESULT% pocket6502-crash.txt 2>nul
 if not exist instrument.bat (
     echo FAIL - instrument.bat isn't here. Not running.
     goto :end
 )
+rem Left by a run whose data wasn't put back: its check may still be on the phone.
+set REJOIN=
+if exist pocket6502-restore-pending (
+    echo The last run didn't put your data back: its check may still be on the phone.
+    choice /m "Pick that check up from the phone (N: stop; restore.bat gives up on it)"
+    if errorlevel 2 goto :end
+    set REJOIN=rejoin
+)
+rem A part whose report is here is done: started again, it would end the part still running.
+if not defined REJOIN del /q %RESULT% %FRESHRESULT% 2>nul
+del /q pocket6502-crash.txt 2>nul
 
 echo Waiting for the phone (plug it in / allow USB debugging; Ctrl+C to give up)...
 adb wait-for-device
+if defined REJOIN goto :rejoin
 call backup.bat || goto :nobackup
 
 echo Installing app and test APKs...
@@ -63,9 +76,17 @@ echo Started at %TIME:~0,8%. Checking (about 20 minutes; leave the phone alone).
 echo The engine checks have no screen: the phone shows nothing and the app won't open until they end.
 adb shell rm -rf %CHECKDIR%
 adb logcat -c
+goto :run
+
+:rejoin
+echo Picking the check up from the phone at %TIME:~0,8% (leave the phone alone).
+adb shell input keyevent KEYCODE_WAKEUP
+adb shell wm dismiss-keyguard
+
+:run
 rem Each am instrument starts the app's process afresh.
-if defined FRESH call instrument.bat %FRESHRESULT% 10 "--user 0 -e class %FRESHCHECK% %RUNNER%"
-call instrument.bat %RESULT% 60 "--user 0 %WHICH% %RUNNER%"
+if defined FRESH if not exist %FRESHRESULT% call instrument.bat %FRESHRESULT% 10 "--user 0 -e class %FRESHCHECK% %RUNNER%" %REJOIN%
+if not exist %RESULT% call instrument.bat %RESULT% 60 "--user 0 %WHICH% %RUNNER%" %REJOIN%
 
 rem What a failed test saw: FAILED-<test>.jpg and .xml.
 if exist check rmdir /s /q check
