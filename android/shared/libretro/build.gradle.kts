@@ -6,6 +6,7 @@ plugins {
 android {
     namespace = "com.rainbowdev.pocket.libretro"
     testFixtures.enable = true
+    buildFeatures.aidl = true
 
     externalNativeBuild {
         cmake {

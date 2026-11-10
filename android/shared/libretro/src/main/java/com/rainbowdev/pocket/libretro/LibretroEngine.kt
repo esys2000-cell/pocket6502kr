@@ -231,6 +231,7 @@ class LibretroEngine(
         LoadProblem.NOT_A_CORE -> "The machine's core isn't one this app can run"
         LoadProblem.UNREADABLE -> "The game's file couldn't be read"
         LoadProblem.REFUSED -> "The machine wouldn't take the game"
+        LoadProblem.NO_FRAME_MEMORY -> "The game's picture couldn't be shared with the app"
     } + if (result.detail.isEmpty()) "." else ": ${result.detail}"
 
     internal companion object {

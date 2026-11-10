@@ -70,7 +70,9 @@ enum class LoadProblem {
     /** The game's file couldn't be read. */
     UNREADABLE,
     /** The core said no. */
-    REFUSED
+    REFUSED,
+    /** The memory the frames are shared through couldn't be made. */
+    NO_FRAME_MEMORY
 }
 
 sealed interface MediaResult {
