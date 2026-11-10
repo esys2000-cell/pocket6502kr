@@ -163,7 +163,7 @@ class LibraryCheck {
         drivePanelRow("D2").click()
         settle()
         // The list shows names without their extension.
-        val row = scrollTo(By.clickable(true).hasDescendant(By.text(disk.substringBeforeLast('.'))), browserFileList(panelText = "DRIVES"))
+        val row = fileListRow(By.clickable(true).hasDescendant(By.text(disk.substringBeforeLast('.'))), panelText = "DRIVES")
             ?: throw TourError("no $disk in the file list (on screen: ${textsOnScreen()})")
         row.click()
         waitForState("$disk in D2, not D1") { it.drives.diskIn(AppleSlots.D2.id) == disk && it.drives.diskIn(AppleSlots.D1.id) == null }
@@ -318,9 +318,9 @@ class LibraryCheck {
         for (name in listOf(CHECK_FOLDER, RENAMED_FOLDER)) disks.child(disks.rootId, name)?.let { disks.delete(it.documentId) }
     }
 
-    /** The file list's row showing [name], scrolled to. */
+    /** The file list's row showing [name], scrolled to if need be. */
     private fun TourDriver.listRow(name: String): UiObject2 =
-        scrollTo(By.text(name), browserFileList(panelText = "DRIVES"))
+        fileListRow(By.text(name), panelText = "DRIVES")
             ?: throw TourError("no $name in the file list (on screen: ${textsOnScreen()})")
 
     /** Each picture the library keeps, with when it was last written and its size. */

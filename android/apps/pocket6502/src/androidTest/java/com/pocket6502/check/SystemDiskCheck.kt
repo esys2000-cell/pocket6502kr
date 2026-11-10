@@ -119,9 +119,8 @@ class SystemDiskCheck {
     /** The disk browser, open to choose the System disk: taps [CheckSystemDisk] in its file list. */
     private fun TourDriver.chooseTheCheckSystemDisk() {
         find(By.textStartsWith(CHOOSE_PROMPT)) ?: throw TourError("the browser isn't asking for the System disk (on screen: ${textsOnScreen()})")
-        val list = browserFileList(panelText = CHOOSE_PROMPT)
         // The list shows names without their extension.
-        val disk = scrollTo(By.clickable(true).hasDescendant(By.text(CheckSystemDisk.FILE_STEM)), list)
+        val disk = fileListRow(By.clickable(true).hasDescendant(By.text(CheckSystemDisk.FILE_STEM)), panelText = CHOOSE_PROMPT)
             ?: throw TourError("no ${CheckSystemDisk.FILE_STEM} in the disk folder's list (on screen: ${textsOnScreen()})")
         disk.click()
         settle()

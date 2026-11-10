@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiObject2
 import com.pocket6502.core.AppleModel
@@ -81,6 +82,14 @@ internal fun TourDriver.browserFileList(panelText: String): UiObject2 =
         .filterNot { it.hasObject(By.textStartsWith(panelText)) }
         .maxByOrNull { it.visibleBounds.width() * it.visibleBounds.height() }
         ?: throw TourError("the browser has no file list (on screen: ${textsOnScreen()})")
+
+/**
+ * The disk browser's row matching [row]: on screen already, or scrolled to in
+ * [browserFileList]. A list too short to scroll isn't scrollable to UiAutomator,
+ * so it's only looked for when the row isn't showing.
+ */
+internal fun TourDriver.fileListRow(row: BySelector, panelText: String): UiObject2? =
+    findAllNow(row).firstOrNull() ?: scrollTo(row, browserFileList(panelText))
 
 /** The IIe Enhanced at BASIC's prompt; on the split keyboard unless [setUp] says otherwise. */
 internal fun TourDriver.startIIe(setUp: AppSettings.() -> Unit = {}) {
