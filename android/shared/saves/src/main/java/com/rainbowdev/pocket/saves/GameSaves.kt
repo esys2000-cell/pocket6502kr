@@ -179,7 +179,8 @@ class GameSaves(
                 speedPercent = bookmarkSpeed ?: it.speedPercent,
                 speakerVolumePercent = bookmark.speakerVolume ?: it.speakerVolumePercent,
                 soundCard = bookmark.soundCardVolume?.let { volume -> it.soundCard.copy(volumePercent = volume) } ?: it.soundCard,
-                audioMuted = bookmark.audioMuted ?: it.audioMuted
+                audioMuted = bookmark.audioMuted ?: it.audioMuted,
+                pickedJoystickPort = bookmark.joystickPort ?: it.pickedJoystickPort
             ) }
             shader.restore(bookmark.videoShaderId)
             withContext(io) { list.markPlayed(bookmark.id) }
@@ -320,7 +321,8 @@ class GameSaves(
             speedPercent = s.speedPercent,
             speakerVolume = s.speakerVolumePercent,
             soundCardVolume = s.soundCard.volumePercent,
-            audioMuted = s.audioMuted
+            audioMuted = s.audioMuted,
+            joystickPort = s.joystickPort
         )
         return withContext(io) { capture.finish(id, frame, boot.runningGame, settings, controls, hidden) }
     }

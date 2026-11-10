@@ -127,6 +127,34 @@ class GameSavesTest {
     }
 
     @Test
+    fun aSaveRecordsThePortTheStickDrives() = runBlocking {
+        machineUi.update { it.copy(model = OrbModel.GRAND, pickedJoystickPort = 0) }
+        runGame("Gate.2mg")
+        saves.saveGame(controls)
+        assertEquals(0, list.saved.single().joystickPort)
+    }
+
+    @Test
+    fun aSaveOnAModelWithNoChoiceOfPortsRecordsNone() = runBlocking {
+        runGame()
+        saves.saveGame(controls)
+        assertNull(list.saved.single().joystickPort)
+    }
+
+    @Test
+    fun aSaveStatePutsTheStickBackOnItsPort() = runBlocking {
+        saves.launch(saveState().copy(joystickPort = 0), allowRollback = false, confirmedMissing = emptyList())
+        assertEquals(0, machineUi.current.joystickPort)
+    }
+
+    @Test
+    fun aSaveFromBeforeThePortWasRecordedKeepsThePortInUse() = runBlocking {
+        machineUi.update { it.copy(pickedJoystickPort = 0) }
+        saves.launch(saveState(), allowRollback = false, confirmedMissing = emptyList())
+        assertEquals(0, machineUi.current.joystickPort)
+    }
+
+    @Test
     fun aFailedStateWriteSaysWhyAndKeepsNothing() = runBlocking {
         runGame()
         engine.saveStateResult = SaveStateResult.NotWritten("disk full")

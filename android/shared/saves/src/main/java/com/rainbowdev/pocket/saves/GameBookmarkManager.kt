@@ -48,6 +48,12 @@ data class GameBookmark(
     /** The sound card's volume, on a model with one. */
     val soundCardVolume: Int? = null,
     val audioMuted: Boolean? = null,
+    /**
+     * The port the stick drove (0 is PORT 1), on a model with a choice
+     * ([com.rainbowdev.pocket.core.MachineModel.joystickPorts]). Null
+     * otherwise, and for saves made before this was recorded.
+     */
+    val joystickPort: Int? = null,
     val viewportScale: Float? = null,
     val saveStatePath: String? = null,
     /** When the save state (and its disk snapshots) was made. Null for older bookmarks. */

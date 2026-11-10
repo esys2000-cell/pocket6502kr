@@ -109,12 +109,14 @@ enum class OrbModel(
     override val slots: List<MediaSlot> get() = OrbSlots.ALL
     override val keyboard: KeyboardLayout get() = keyboardLayout
     override val group: ModelGroup get() = if (this == GRAND) GRAND_GROUP else MARK_GROUP
-    override val joystickPorts: JoystickPorts? get() = null
+    override val joystickPorts: JoystickPorts? get() = if (this == GRAND) GRAND_PORTS else null
 
     companion object {
         val MARK_GROUP = ModelGroup("orb_mark", settingKey = "orb_mark_model")
         val GRAND_GROUP = ModelGroup("orb_grand", settingKey = null, badge = "Grand")
         val DEFAULT = MARK_III_PLUS
+        /** The Grand's two joystick ports, the second the stick's to begin with. */
+        val GRAND_PORTS = JoystickPorts(count = 2, default = 1)
         val CATALOG = ModelCatalog(entries, DEFAULT, profileFormat = "orb-custom-profile", defaultVideoMode = OrbVideoMode.SHARP)
     }
 }
