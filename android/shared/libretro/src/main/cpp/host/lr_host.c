@@ -1,0 +1,592 @@
+#define _POSIX_C_SOURCE 200809L
+
+#include "lr_host.h"
+
+#include <dlfcn.h>
+#include <pthread.h>
+#include <stdarg.h>
+#include <stdatomic.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+
+#include "libretro.h"
+
+// ---- the core's entry points ----
+
+typedef struct {
+    void *lib;
+    unsigned (*api_version)(void);
+    void (*set_environment)(retro_environment_t);
+    void (*set_video_refresh)(retro_video_refresh_t);
+    void (*set_audio_sample)(retro_audio_sample_t);
+    void (*set_audio_sample_batch)(retro_audio_sample_batch_t);
+    void (*set_input_poll)(retro_input_poll_t);
+    void (*set_input_state)(retro_input_state_t);
+    void (*set_controller_port_device)(unsigned, unsigned);
+    void (*init)(void);
+    void (*deinit)(void);
+    void (*get_system_info)(struct retro_system_info *);
+    void (*get_system_av_info)(struct retro_system_av_info *);
+    bool (*load_game)(const struct retro_game_info *);
+    void (*unload_game)(void);
+    void (*run)(void);
+    size_t (*serialize_size)(void);
+    bool (*serialize)(void *, size_t);
+    bool (*unserialize)(const void *, size_t);
+    void *(*get_memory_data)(unsigned);
+    size_t (*get_memory_size)(unsigned);
+} core_api;
+
+static core_api core;
+static lr_config config;
+static bool game_loaded;
+static struct retro_system_av_info av;
+static enum retro_pixel_format pixel_format = RETRO_PIXEL_FORMAT_0RGB1555;
+static struct retro_keyboard_callback keyboard_cb;
+// The core's disk control; a core with only the older interface fills the
+// first seven callbacks.
+static struct retro_disk_control_ext_callback disk_cb;
+
+static void logf_(lr_log_level level, const char *fmt, ...) {
+    char buf[1024];
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(buf, sizeof buf, fmt, ap);
+    va_end(ap);
+    config.log(level, buf);
+}
+
+// ---- core options ----
+// The core declares its options with SET_VARIABLES ("Description; default|
+// other|..."); GET_VARIABLE answers with an override from lr_set_option or
+// else that default. The strings live until lr_close.
+
+#define MAX_OPTIONS 512
+
+typedef struct {
+    char *key;
+    char *value;
+} option;
+
+static option defaults[MAX_OPTIONS];
+static size_t n_defaults;
+static option overrides[MAX_OPTIONS];
+static size_t n_overrides;
+
+static void set_in(option *list, size_t *n, const char *key, const char *value) {
+    for (size_t i = 0; i < *n; i++) {
+        if (strcmp(list[i].key, key) == 0) {
+            free(list[i].value);
+            list[i].value = strdup(value);
+            return;
+        }
+    }
+    if (*n == MAX_OPTIONS) {
+        logf_(LR_LOG_WARN, "too many core options; %s dropped", key);
+        return;
+    }
+    list[*n].key = strdup(key);
+    list[*n].value = strdup(value);
+    (*n)++;
+}
+
+static const char *find_in(const option *list, size_t n, const char *key) {
+    for (size_t i = 0; i < n; i++)
+        if (strcmp(list[i].key, key) == 0) return list[i].value;
+    return NULL;
+}
+
+static void free_options(option *list, size_t *n) {
+    for (size_t i = 0; i < *n; i++) {
+        free(list[i].key);
+        free(list[i].value);
+    }
+    *n = 0;
+}
+
+// Set by lr_set_option, reported (and cleared) by GET_VARIABLE_UPDATE.
+static bool options_changed;
+
+void lr_set_option(const char *key, const char *value) {
+    set_in(overrides, &n_overrides, key, value);
+    options_changed = true;
+}
+
+static void declare_variables(const struct retro_variable *vars) {
+    for (; vars && vars->key; vars++) {
+        const char *values = strstr(vars->value, "; ");
+        if (!values) continue;
+        values += 2;
+        size_t len = strcspn(values, "|");
+        char first[256];
+        if (len >= sizeof first) len = sizeof first - 1;
+        memcpy(first, values, len);
+        first[len] = '\0';
+        set_in(defaults, &n_defaults, vars->key, first);
+    }
+}
+
+// ---- frames ----
+
+static pthread_mutex_t frame_lock = PTHREAD_MUTEX_INITIALIZER;
+static uint8_t *frame_rgba;
+static unsigned frame_w, frame_h;
+static size_t frame_capacity;
+static uint32_t frame_seq;
+
+static void to_rgba(uint8_t *out, const void *row, unsigned width) {
+    switch (pixel_format) {
+    case RETRO_PIXEL_FORMAT_XRGB8888: {
+        const uint32_t *p = row;
+        for (unsigned x = 0; x < width; x++, out += 4) {
+            uint32_t c = p[x];
+            out[0] = (uint8_t)(c >> 16);
+            out[1] = (uint8_t)(c >> 8);
+            out[2] = (uint8_t)c;
+            out[3] = 0xff;
+        }
+        break;
+    }
+    case RETRO_PIXEL_FORMAT_RGB565: {
+        const uint16_t *p = row;
+        for (unsigned x = 0; x < width; x++, out += 4) {
+            uint16_t c = p[x];
+            out[0] = (uint8_t)(((c >> 11) & 0x1f) * 255 / 31);
+            out[1] = (uint8_t)(((c >> 5) & 0x3f) * 255 / 63);
+            out[2] = (uint8_t)((c & 0x1f) * 255 / 31);
+            out[3] = 0xff;
+        }
+        break;
+    }
+    default: {  // 0RGB1555
+        const uint16_t *p = row;
+        for (unsigned x = 0; x < width; x++, out += 4) {
+            uint16_t c = p[x];
+            out[0] = (uint8_t)(((c >> 10) & 0x1f) * 255 / 31);
+            out[1] = (uint8_t)(((c >> 5) & 0x1f) * 255 / 31);
+            out[2] = (uint8_t)((c & 0x1f) * 255 / 31);
+            out[3] = 0xff;
+        }
+        break;
+    }
+    }
+}
+
+static void video_refresh(const void *data, unsigned width, unsigned height, size_t pitch) {
+    if (!data) return;  // the same frame again
+    pthread_mutex_lock(&frame_lock);
+    size_t need = (size_t)width * height * 4;
+    if (need > frame_capacity) {
+        uint8_t *grown = realloc(frame_rgba, need);
+        if (!grown) {
+            pthread_mutex_unlock(&frame_lock);
+            logf_(LR_LOG_ERROR, "no memory for a %ux%u frame", width, height);
+            return;
+        }
+        frame_rgba = grown;
+        frame_capacity = need;
+    }
+    for (unsigned y = 0; y < height; y++)
+        to_rgba(frame_rgba + (size_t)y * width * 4, (const uint8_t *)data + y * pitch, width);
+    frame_w = width;
+    frame_h = height;
+    frame_seq++;
+    pthread_mutex_unlock(&frame_lock);
+}
+
+uint32_t lr_take_frame(uint8_t *dst, unsigned width, unsigned height, size_t stride, uint32_t last_seq) {
+    pthread_mutex_lock(&frame_lock);
+    uint32_t seq = last_seq;
+    if (frame_seq != last_seq && frame_w == width && frame_h == height) {
+        for (unsigned y = 0; y < height; y++)
+            memcpy(dst + y * stride, frame_rgba + (size_t)y * width * 4, (size_t)width * 4);
+        seq = frame_seq;
+    }
+    pthread_mutex_unlock(&frame_lock);
+    return seq;
+}
+
+void lr_frame_size(unsigned *width, unsigned *height) {
+    pthread_mutex_lock(&frame_lock);
+    *width = frame_w;
+    *height = frame_h;
+    pthread_mutex_unlock(&frame_lock);
+}
+
+// ---- sound ----
+
+static void audio_sample(int16_t left, int16_t right) {
+    int16_t s[2] = {left, right};
+    if (config.audio) config.audio(s, 1);
+}
+
+static size_t audio_sample_batch(const int16_t *data, size_t frames) {
+    if (config.audio) config.audio(data, frames);
+    return frames;
+}
+
+// ---- input ----
+// Keys arrive from any thread into a queue; lr_run_frame hands them to the
+// core (its keyboard callback) on the emulation thread before each frame,
+// and keeps each key's state for the core's polling (its hotkeys).
+
+#define KEY_QUEUE 256
+
+static pthread_mutex_t key_lock = PTHREAD_MUTEX_INITIALIZER;
+static struct { unsigned code; bool down; } key_queue[KEY_QUEUE];
+static size_t key_head, key_count;
+static bool key_state[RETROK_LAST];
+#define JOYPAD_PORTS 4
+static _Atomic uint16_t joypad[JOYPAD_PORTS];
+
+void lr_key(unsigned retrok, bool down) {
+    if (retrok == 0 || retrok >= RETROK_LAST) return;
+    pthread_mutex_lock(&key_lock);
+    if (key_count < KEY_QUEUE) {
+        size_t tail = (key_head + key_count) % KEY_QUEUE;
+        key_queue[tail].code = retrok;
+        key_queue[tail].down = down;
+        key_count++;
+    }
+    pthread_mutex_unlock(&key_lock);
+}
+
+void lr_set_joypad(unsigned port, uint16_t buttons) {
+    if (port < JOYPAD_PORTS) atomic_store(&joypad[port], buttons);
+}
+
+static void deliver_keys(void) {
+    pthread_mutex_lock(&key_lock);
+    while (key_count > 0) {
+        unsigned code = key_queue[key_head].code;
+        bool down = key_queue[key_head].down;
+        key_head = (key_head + 1) % KEY_QUEUE;
+        key_count--;
+        key_state[code] = down;
+        if (keyboard_cb.callback) keyboard_cb.callback(down, code, 0, 0);
+    }
+    pthread_mutex_unlock(&key_lock);
+}
+
+static void input_poll(void) {}
+
+static int16_t input_state(unsigned port, unsigned device, unsigned index, unsigned id) {
+    (void)index;
+    switch (device) {
+    case RETRO_DEVICE_JOYPAD: {
+        uint16_t buttons = port < JOYPAD_PORTS ? atomic_load(&joypad[port]) : 0;
+        if (id == RETRO_DEVICE_ID_JOYPAD_MASK) return (int16_t)buttons;
+        return id < 16 ? (buttons >> id) & 1 : 0;
+    }
+    case RETRO_DEVICE_KEYBOARD:
+        return id < RETROK_LAST && key_state[id];
+    default:
+        return 0;
+    }
+}
+
+// ---- what the core asks for ----
+
+static void core_log(enum retro_log_level level, const char *fmt, ...) {
+    char buf[1024];
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(buf, sizeof buf, fmt, ap);
+    va_end(ap);
+    size_t n = strlen(buf);
+    if (n > 0 && buf[n - 1] == '\n') buf[n - 1] = '\0';
+    static const lr_log_level levels[] = {LR_LOG_DEBUG, LR_LOG_INFO, LR_LOG_WARN, LR_LOG_ERROR};
+    config.log(level <= RETRO_LOG_ERROR ? levels[level] : LR_LOG_ERROR, buf);
+}
+
+// Commands the host doesn't answer, each logged once.
+static unsigned unanswered[64];
+static size_t n_unanswered;
+
+static void note_unanswered(unsigned cmd) {
+    for (size_t i = 0; i < n_unanswered; i++)
+        if (unanswered[i] == cmd) return;
+    if (n_unanswered < sizeof unanswered / sizeof unanswered[0]) unanswered[n_unanswered++] = cmd;
+    logf_(LR_LOG_DEBUG, "not answered: environment command %u%s", cmd & 0xffff,
+          (cmd & RETRO_ENVIRONMENT_EXPERIMENTAL) ? " (experimental)" : "");
+}
+
+static bool environment(unsigned cmd, void *data) {
+    switch (cmd) {
+    case RETRO_ENVIRONMENT_GET_LOG_INTERFACE:
+        ((struct retro_log_callback *)data)->log = core_log;
+        return true;
+    case RETRO_ENVIRONMENT_SET_PIXEL_FORMAT: {
+        enum retro_pixel_format f = *(const enum retro_pixel_format *)data;
+        if (f != RETRO_PIXEL_FORMAT_XRGB8888 && f != RETRO_PIXEL_FORMAT_RGB565 && f != RETRO_PIXEL_FORMAT_0RGB1555)
+            return false;
+        pixel_format = f;
+        return true;
+    }
+    case RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY:
+        *(const char **)data = config.system_dir;
+        return true;
+    case RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY:
+        *(const char **)data = config.save_dir;
+        return true;
+    case RETRO_ENVIRONMENT_SET_VARIABLES:
+        declare_variables(data);
+        return true;
+    case RETRO_ENVIRONMENT_GET_VARIABLE: {
+        struct retro_variable *var = data;
+        const char *v = find_in(overrides, n_overrides, var->key);
+        if (!v) v = find_in(defaults, n_defaults, var->key);
+        var->value = v;
+        return v != NULL;
+    }
+    case RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE:
+        *(bool *)data = options_changed;
+        options_changed = false;
+        return true;
+    case RETRO_ENVIRONMENT_SET_CORE_OPTIONS_DISPLAY:
+    case RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS:
+    case RETRO_ENVIRONMENT_SET_CONTROLLER_INFO:
+    case RETRO_ENVIRONMENT_SET_MEMORY_MAPS:
+    case RETRO_ENVIRONMENT_SET_SUPPORT_NO_GAME:
+        return true;
+    case RETRO_ENVIRONMENT_GET_INPUT_BITMASKS:
+        return true;
+    case RETRO_ENVIRONMENT_GET_LANGUAGE:
+        *(unsigned *)data = RETRO_LANGUAGE_ENGLISH;
+        return true;
+    case RETRO_ENVIRONMENT_SET_KEYBOARD_CALLBACK:
+        keyboard_cb = *(const struct retro_keyboard_callback *)data;
+        return true;
+    case RETRO_ENVIRONMENT_GET_DISK_CONTROL_INTERFACE_VERSION:
+        *(unsigned *)data = 1;
+        return true;
+    case RETRO_ENVIRONMENT_SET_DISK_CONTROL_EXT_INTERFACE:
+        disk_cb = *(const struct retro_disk_control_ext_callback *)data;
+        return true;
+    case RETRO_ENVIRONMENT_SET_DISK_CONTROL_INTERFACE: {
+        const struct retro_disk_control_callback *old = data;
+        disk_cb = (struct retro_disk_control_ext_callback){
+            .set_eject_state = old->set_eject_state,
+            .get_eject_state = old->get_eject_state,
+            .get_image_index = old->get_image_index,
+            .set_image_index = old->set_image_index,
+            .get_num_images = old->get_num_images,
+            .replace_image_index = old->replace_image_index,
+            .add_image_index = old->add_image_index,
+        };
+        return true;
+    }
+    case RETRO_ENVIRONMENT_SET_MESSAGE:
+        logf_(LR_LOG_INFO, "core message: %s", ((const struct retro_message *)data)->msg);
+        return true;
+    case RETRO_ENVIRONMENT_SET_MESSAGE_EXT:
+        logf_(LR_LOG_INFO, "core message: %s", ((const struct retro_message_ext *)data)->msg);
+        return true;
+    case RETRO_ENVIRONMENT_SET_GEOMETRY:
+        av.geometry = *(const struct retro_game_geometry *)data;
+        return true;
+    case RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO:
+        av = *(const struct retro_system_av_info *)data;
+        logf_(LR_LOG_INFO, "machine timing now %.4f fps, %.0f Hz", av.timing.fps, av.timing.sample_rate);
+        return true;
+    case RETRO_ENVIRONMENT_SHUTDOWN:
+        logf_(LR_LOG_WARN, "the core asked to shut down");
+        return true;
+    default:
+        note_unanswered(cmd);
+        return false;
+    }
+}
+
+// ---- open, load, run ----
+
+static void *must_find(const char *name, int *missing) {
+    void *f = dlsym(core.lib, name);
+    if (!f) {
+        logf_(LR_LOG_ERROR, "the core has no %s", name);
+        (*missing)++;
+    }
+    return f;
+}
+
+lr_result lr_open(const lr_config *c) {
+    config = *c;
+    config.options = NULL;
+    config.n_options = 0;
+    core.lib = dlopen(config.core_path, RTLD_NOW | RTLD_LOCAL);
+    if (!core.lib) {
+        logf_(LR_LOG_ERROR, "can't open %s: %s", config.core_path, dlerror());
+        return LR_NO_CORE;
+    }
+    int missing = 0;
+    core.api_version = must_find("retro_api_version", &missing);
+    core.set_environment = must_find("retro_set_environment", &missing);
+    core.set_video_refresh = must_find("retro_set_video_refresh", &missing);
+    core.set_audio_sample = must_find("retro_set_audio_sample", &missing);
+    core.set_audio_sample_batch = must_find("retro_set_audio_sample_batch", &missing);
+    core.set_input_poll = must_find("retro_set_input_poll", &missing);
+    core.set_input_state = must_find("retro_set_input_state", &missing);
+    core.set_controller_port_device = must_find("retro_set_controller_port_device", &missing);
+    core.init = must_find("retro_init", &missing);
+    core.deinit = must_find("retro_deinit", &missing);
+    core.get_system_info = must_find("retro_get_system_info", &missing);
+    core.get_system_av_info = must_find("retro_get_system_av_info", &missing);
+    core.load_game = must_find("retro_load_game", &missing);
+    core.unload_game = must_find("retro_unload_game", &missing);
+    core.run = must_find("retro_run", &missing);
+    core.serialize_size = must_find("retro_serialize_size", &missing);
+    core.serialize = must_find("retro_serialize", &missing);
+    core.unserialize = must_find("retro_unserialize", &missing);
+    core.get_memory_data = must_find("retro_get_memory_data", &missing);
+    core.get_memory_size = must_find("retro_get_memory_size", &missing);
+    if (missing) {
+        dlclose(core.lib);
+        core.lib = NULL;
+        return LR_NOT_A_CORE;
+    }
+    if (core.api_version() != RETRO_API_VERSION) {
+        logf_(LR_LOG_ERROR, "the core speaks libretro API %u, the host %u", core.api_version(), RETRO_API_VERSION);
+        dlclose(core.lib);
+        core.lib = NULL;
+        return LR_NOT_A_CORE;
+    }
+    struct retro_system_info info = {0};
+    core.get_system_info(&info);
+    logf_(LR_LOG_INFO, "core: %s %s", info.library_name, info.library_version);
+
+    for (size_t i = 0; i < c->n_options; i++) set_in(overrides, &n_overrides, c->options[i].key, c->options[i].value);
+    core.set_environment(environment);
+    core.set_video_refresh(video_refresh);
+    core.set_audio_sample(audio_sample);
+    core.set_audio_sample_batch(audio_sample_batch);
+    core.set_input_poll(input_poll);
+    core.set_input_state(input_state);
+    core.init();
+    return LR_OK;
+}
+
+static void *read_file(const char *path, size_t *size) {
+    FILE *f = fopen(path, "rb");
+    if (!f) return NULL;
+    fseek(f, 0, SEEK_END);
+    long n = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    void *buf = n > 0 ? malloc((size_t)n) : NULL;
+    if (buf && fread(buf, 1, (size_t)n, f) != (size_t)n) {
+        free(buf);
+        buf = NULL;
+    }
+    fclose(f);
+    *size = buf ? (size_t)n : 0;
+    return buf;
+}
+
+lr_result lr_load_game(const char *path) {
+    if (game_loaded) {
+        logf_(LR_LOG_ERROR, "a game is already loaded; a new game needs a new process");
+        return LR_ALREADY_LOADED;
+    }
+    if (access(path, R_OK) != 0) {
+        logf_(LR_LOG_ERROR, "can't read %s", path);
+        return LR_UNREADABLE;
+    }
+    struct retro_system_info info = {0};
+    core.get_system_info(&info);
+    struct retro_game_info game = {.path = path};
+    void *data = NULL;
+    if (!info.need_fullpath) {
+        data = read_file(path, &game.size);
+        if (!data) {
+            logf_(LR_LOG_ERROR, "can't read %s", path);
+            return LR_UNREADABLE;
+        }
+        game.data = data;
+    }
+    bool ok = core.load_game(&game);
+    free(data);
+    if (!ok) {
+        logf_(LR_LOG_ERROR, "the core didn't load %s", path);
+        return LR_REFUSED;
+    }
+    game_loaded = true;
+    // A core reads no controller on a port until it's told what's plugged
+    // in (vice-libretro starts every port at RETRO_DEVICE_NONE).
+    for (unsigned port = 0; port < JOYPAD_PORTS; port++) core.set_controller_port_device(port, RETRO_DEVICE_JOYPAD);
+    core.get_system_av_info(&av);
+    logf_(LR_LOG_INFO, "loaded %s: %ux%u (max %ux%u), %.4f fps, %.0f Hz", path, av.geometry.base_width,
+          av.geometry.base_height, av.geometry.max_width, av.geometry.max_height, av.timing.fps,
+          av.timing.sample_rate);
+    return LR_OK;
+}
+
+double lr_fps(void) { return av.timing.fps; }
+double lr_sample_rate(void) { return av.timing.sample_rate; }
+
+void lr_run_frame(void) {
+    deliver_keys();
+    core.run();
+}
+
+// ---- media, save states, memory ----
+
+unsigned lr_disk_count(void) {
+    return disk_cb.get_num_images ? disk_cb.get_num_images() : 0;
+}
+
+int lr_disk_index(void) {
+    return disk_cb.get_image_index && lr_disk_count() > 0 ? (int)disk_cb.get_image_index() : -1;
+}
+
+lr_result lr_insert_disk(unsigned index) {
+    if (index >= lr_disk_count()) return LR_NO_SUCH_DISK;
+    if (!disk_cb.set_eject_state || !disk_cb.set_image_index || !disk_cb.set_eject_state(true) ||
+        !disk_cb.set_image_index(index) || !disk_cb.set_eject_state(false)) {
+        logf_(LR_LOG_ERROR, "the core didn't insert disk %u", index);
+        return LR_REFUSED;
+    }
+    return LR_OK;
+}
+
+void lr_disk_label(unsigned index, char *out, size_t size) {
+    if (size == 0) return;
+    out[0] = '\0';
+    if (disk_cb.get_image_label) disk_cb.get_image_label(index, out, size);
+}
+
+size_t lr_state_size(void) {
+    return core.serialize_size();
+}
+
+lr_result lr_save_state(void *data, size_t size) {
+    return core.serialize(data, size) ? LR_OK : LR_REFUSED;
+}
+
+lr_result lr_load_state(const void *data, size_t size) {
+    return core.unserialize(data, size) ? LR_OK : LR_REFUSED;
+}
+
+const uint8_t *lr_system_ram(size_t *size) {
+    *size = core.get_memory_size(RETRO_MEMORY_SYSTEM_RAM);
+    return *size ? core.get_memory_data(RETRO_MEMORY_SYSTEM_RAM) : NULL;
+}
+
+void lr_close(void) {
+    if (!core.lib) return;
+    if (game_loaded) core.unload_game();
+    game_loaded = false;
+    core.deinit();
+    dlclose(core.lib);
+    core.lib = NULL;
+    keyboard_cb = (struct retro_keyboard_callback){0};
+    disk_cb = (struct retro_disk_control_ext_callback){0};
+    free_options(defaults, &n_defaults);
+    free_options(overrides, &n_overrides);
+    options_changed = false;
+    pthread_mutex_lock(&frame_lock);
+    free(frame_rgba);
+    frame_rgba = NULL;
+    frame_capacity = frame_w = frame_h = 0;
+    pthread_mutex_unlock(&frame_lock);
+}

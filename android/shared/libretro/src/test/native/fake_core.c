@@ -1,0 +1,185 @@
+// The pretend core (fake_core.h): what a real core does with the host, in
+// the smallest way that lets a test see it was done.
+#define _POSIX_C_SOURCE 200809L
+
+#include "fake_core.h"
+
+#include <stdio.h>
+#include <string.h>
+
+#include "libretro.h"
+
+static retro_environment_t environment;
+static retro_video_refresh_t video_refresh;
+static retro_audio_sample_batch_t audio_batch;
+static retro_input_poll_t input_poll;
+static retro_input_state_t input_state;
+
+static fake_ram ram;
+static char disks[FAKE_MAX_DISKS][64];
+static unsigned n_disks, disk_index;
+static bool tray_open;
+
+// A row is wider than the picture, so the host must follow the pitch.
+#define PITCH_PIXELS (FAKE_WIDTH + 4)
+static uint32_t picture[FAKE_HEIGHT * PITCH_PIXELS];
+static int16_t sound[FAKE_SAMPLES_PER_FRAME * 2];
+
+static void read_option(void) {
+    struct retro_variable var = {.key = FAKE_OPTION};
+    if (environment(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
+        snprintf(ram.option, sizeof ram.option, "%s", var.value);
+}
+
+static void keyboard_event(bool down, unsigned keycode, uint32_t character, uint16_t modifiers) {
+    (void)character;
+    (void)modifiers;
+    if (ram.n_keys == FAKE_MAX_KEYS) return;
+    ram.keys[ram.n_keys++] = (fake_key){.code = (uint16_t)keycode, .down = down, .frame = ram.frames};
+}
+
+// ---- disk control ----
+
+static bool set_eject_state(bool ejected) {
+    tray_open = ejected;
+    return true;
+}
+static bool get_eject_state(void) { return tray_open; }
+static unsigned get_image_index(void) { return disk_index; }
+static bool set_image_index(unsigned index) {
+    if (!tray_open || index >= n_disks) return false;
+    disk_index = index;
+    return true;
+}
+static unsigned get_num_images(void) { return n_disks; }
+static bool replace_image_index(unsigned index, const struct retro_game_info *info) {
+    (void)index;
+    (void)info;
+    return false;
+}
+static bool add_image_index(void) { return false; }
+static bool set_initial_image(unsigned index, const char *path) {
+    (void)index;
+    (void)path;
+    return false;
+}
+static bool get_image_path(unsigned index, char *path, size_t len) {
+    (void)index;
+    (void)path;
+    (void)len;
+    return false;
+}
+static bool get_image_label(unsigned index, char *label, size_t len) {
+    if (index >= n_disks) return false;
+    snprintf(label, len, "%s", disks[index]);
+    return true;
+}
+
+static const struct retro_disk_control_ext_callback disk_control = {
+    .set_eject_state = set_eject_state,
+    .get_eject_state = get_eject_state,
+    .get_image_index = get_image_index,
+    .set_image_index = set_image_index,
+    .get_num_images = get_num_images,
+    .replace_image_index = replace_image_index,
+    .add_image_index = add_image_index,
+    .set_initial_image = set_initial_image,
+    .get_image_path = get_image_path,
+    .get_image_label = get_image_label,
+};
+
+// ---- the libretro API ----
+
+RETRO_API unsigned retro_api_version(void) { return RETRO_API_VERSION; }
+
+RETRO_API void retro_set_environment(retro_environment_t cb) {
+    environment = cb;
+    static const struct retro_variable variables[] = {{FAKE_OPTION, "Colour; red|green"}, {NULL, NULL}};
+    environment(RETRO_ENVIRONMENT_SET_VARIABLES, (void *)variables);
+}
+RETRO_API void retro_set_video_refresh(retro_video_refresh_t cb) { video_refresh = cb; }
+RETRO_API void retro_set_audio_sample(retro_audio_sample_t cb) { (void)cb; }
+RETRO_API void retro_set_audio_sample_batch(retro_audio_sample_batch_t cb) { audio_batch = cb; }
+RETRO_API void retro_set_input_poll(retro_input_poll_t cb) { input_poll = cb; }
+RETRO_API void retro_set_input_state(retro_input_state_t cb) { input_state = cb; }
+
+RETRO_API void retro_set_controller_port_device(unsigned port, unsigned device) {
+    if (port < FAKE_PORTS) ram.port_device[port] = device;
+}
+
+RETRO_API void retro_init(void) { memset(&ram, 0, sizeof ram); }
+RETRO_API void retro_deinit(void) {}
+
+RETRO_API void retro_get_system_info(struct retro_system_info *info) {
+    *info = (struct retro_system_info){
+        .library_name = "fake", .library_version = "1", .valid_extensions = "txt", .need_fullpath = true};
+}
+
+RETRO_API void retro_get_system_av_info(struct retro_system_av_info *info) {
+    *info = (struct retro_system_av_info){
+        .geometry = {FAKE_WIDTH, FAKE_HEIGHT, FAKE_WIDTH, FAKE_HEIGHT, 0},
+        .timing = {FAKE_FPS, FAKE_SAMPLE_RATE},
+    };
+}
+
+RETRO_API bool retro_load_game(const struct retro_game_info *game) {
+    FILE *f = game && game->path ? fopen(game->path, "r") : NULL;
+    if (!f) return false;
+    char line[64];
+    n_disks = 0;
+    while (n_disks < FAKE_MAX_DISKS && fgets(line, sizeof line, f)) {
+        line[strcspn(line, "\r\n")] = '\0';
+        if (line[0]) snprintf(disks[n_disks++], sizeof disks[0], "%s", line);
+    }
+    fclose(f);
+    if (n_disks > 0 && strcmp(disks[0], "refuse") == 0) return false;
+
+    enum retro_pixel_format format = RETRO_PIXEL_FORMAT_XRGB8888;
+    environment(RETRO_ENVIRONMENT_SET_PIXEL_FORMAT, &format);
+    struct retro_keyboard_callback keyboard = {keyboard_event};
+    environment(RETRO_ENVIRONMENT_SET_KEYBOARD_CALLBACK, &keyboard);
+    environment(RETRO_ENVIRONMENT_SET_DISK_CONTROL_EXT_INTERFACE, (void *)&disk_control);
+    read_option();
+    return true;
+}
+
+RETRO_API void retro_unload_game(void) {}
+
+// Each pixel: the frame's number (12 bits) above its own place in the picture.
+static void draw(void) {
+    for (unsigned y = 0; y < FAKE_HEIGHT; y++)
+        for (unsigned x = 0; x < FAKE_WIDTH; x++)
+            picture[y * PITCH_PIXELS + x] = ((ram.frames & 0xfff) << 12) | (y * FAKE_WIDTH + x);
+}
+
+RETRO_API void retro_run(void) {
+    bool changed = false;
+    if (environment(RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE, &changed) && changed) read_option();
+    input_poll();
+    for (unsigned port = 0; port < FAKE_PORTS; port++)
+        ram.joypad[port] = ram.port_device[port] == RETRO_DEVICE_JOYPAD
+            ? (uint16_t)input_state(port, RETRO_DEVICE_JOYPAD, 0, RETRO_DEVICE_ID_JOYPAD_MASK)
+            : 0;
+    ram.frames++;
+    draw();
+    video_refresh(picture, FAKE_WIDTH, FAKE_HEIGHT, PITCH_PIXELS * sizeof picture[0]);
+    for (unsigned i = 0; i < FAKE_SAMPLES_PER_FRAME * 2; i++) sound[i] = (int16_t)ram.frames;
+    audio_batch(sound, FAKE_SAMPLES_PER_FRAME);
+}
+
+RETRO_API void retro_reset(void) {}
+
+RETRO_API size_t retro_serialize_size(void) { return sizeof ram; }
+RETRO_API bool retro_serialize(void *data, size_t size) {
+    if (size < sizeof ram) return false;
+    memcpy(data, &ram, sizeof ram);
+    return true;
+}
+RETRO_API bool retro_unserialize(const void *data, size_t size) {
+    if (size < sizeof ram) return false;
+    memcpy(&ram, data, sizeof ram);
+    return true;
+}
+
+RETRO_API void *retro_get_memory_data(unsigned id) { return id == RETRO_MEMORY_SYSTEM_RAM ? &ram : NULL; }
+RETRO_API size_t retro_get_memory_size(unsigned id) { return id == RETRO_MEMORY_SYSTEM_RAM ? sizeof ram : 0; }
