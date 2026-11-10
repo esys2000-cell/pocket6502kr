@@ -5,6 +5,7 @@
 #include "fake_core.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "libretro.h"
@@ -52,9 +53,11 @@ static bool set_image_index(unsigned index) {
     return true;
 }
 static unsigned get_num_images(void) { return n_disks; }
-// A replaced image is named by its file's path.
+// A replaced image is named by its file's path; one named FAKE_CRASH crashes the core.
 static bool replace_image_index(unsigned index, const struct retro_game_info *info) {
     if (!tray_open || index >= n_disks || !info || !info->path) return false;
+    const char *slash = strrchr(info->path, '/');
+    if (strcmp(slash ? slash + 1 : info->path, FAKE_CRASH) == 0) abort();
     snprintf(disks[index], sizeof disks[0], "%s", info->path);
     return true;
 }

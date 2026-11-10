@@ -28,7 +28,8 @@ class LibretroService : Service() {
             optionValues: Array<String>,
             typing: IntArray
         ): Int {
-            val core = File(applicationInfo.nativeLibraryDir, File(coreLibrary).name).path
+            // By name alone: the app's libraries stay in its APK, where the linker finds them.
+            val core = File(coreLibrary).name
             return LibretroHost.nativeLoad(core, content, systemFolder, saveFolder, optionKeys, optionValues, typing)
         }
 

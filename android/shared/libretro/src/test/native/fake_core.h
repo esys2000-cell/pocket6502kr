@@ -3,7 +3,8 @@
 // lr_system_ram, and it is that RAM which a save state holds.
 //
 // Its game is a text file, one disk image's name per line; a first line of
-// "refuse" makes it refuse the game.
+// "refuse" makes it refuse the game. Inserting a file named FAKE_CRASH
+// crashes it, as a real core's bug would.
 #pragma once
 
 #include <stdint.h>
@@ -19,6 +20,7 @@
 #define FAKE_MAX_DISKS 8
 // Its option: FAKE_OPTION, "red" by default, or "green".
 #define FAKE_OPTION "fake_colour"
+#define FAKE_CRASH "crash"
 
 typedef struct {
     uint16_t code;  // a RETROK_ code
