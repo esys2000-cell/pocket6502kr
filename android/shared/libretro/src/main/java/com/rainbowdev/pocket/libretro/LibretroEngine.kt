@@ -16,6 +16,8 @@ import com.rainbowdev.pocket.core.KeyboardPort
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.MediaActivity
 import com.rainbowdev.pocket.core.PastePort
+import com.rainbowdev.pocket.core.ProgramStartOutcome
+import com.rainbowdev.pocket.core.ProgramStartPort
 import com.rainbowdev.pocket.core.SaveStateResult
 import com.rainbowdev.pocket.core.SlotActivity
 import com.rainbowdev.pocket.core.SlotId
@@ -223,6 +225,7 @@ class LibretroEngine(
             }
             override fun remaining(): Int = process?.typingRemaining() ?: -1
         },
+        programStart = ProgramStartPort { ProgramStartOutcome.Ended(PROGRAM_STARTED_BY_CORE) },
         resetStartsMedia = machine.resetStartsMedia
     )
 
@@ -289,6 +292,12 @@ class LibretroEngine(
         const val LAST_STILL_CLOSING = "The last machine is still closing; try again."
         const val NO_PROCESS = "The machine's process didn't start."
         const val SLOT_ONLY_AT_START = "This drive's media changes only when the machine starts."
+
+        /**
+         * START A PROGRAM's outcome: the machine puts the program in the game
+         * it writes ([LibretroMachine.game]), and the core starts it, saying nothing back.
+         */
+        const val PROGRAM_STARTED_BY_CORE = "given to the core with the game"
 
         /** [held] as RetroPad buttons: the directions, and fire as B. */
         fun retroPad(held: JoystickState): Int {

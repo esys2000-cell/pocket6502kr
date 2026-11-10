@@ -7,6 +7,8 @@ import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.JoystickState
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.OrbSlots
+import com.rainbowdev.pocket.core.OrbStart
+import com.rainbowdev.pocket.core.ProgramStartOutcome
 import com.rainbowdev.pocket.core.SaveStateResult
 import com.rainbowdev.pocket.core.SlotActivity
 import com.rainbowdev.pocket.core.SlotId
@@ -33,6 +35,7 @@ class LibretroEngineTest {
      */
     private class OrbLibretroMachine : LibretroMachine {
         var cantStart: StartProblem? = null
+        var given: EngineStart? = null
         override val coreLibrary = "liborb_libretro.so"
         override val typing = TypingTable.of(mapOf('a'.code to KeyStroke(97)))
         override val joystickPads = listOf(1, 0)
@@ -42,6 +45,7 @@ class LibretroEngineTest {
         override fun speedLimits(model: MachineModel) = 50..300
         override fun frameSize(model: MachineModel, showBorder: Boolean) = FrameSize(384, 272)
         override fun game(start: EngineStart, folder: File): GamePlan {
+            given = start
             cantStart?.let { return GamePlan.CantStart(it) }
             val list = File(folder, "orb.m3u").apply { writeText(start.media.values.joinToString("\n")) }
             return GamePlan.Ready(LibretroGame(list.path, mapOf("orb_chime" to "on"), "/roms", MediaSwap(OrbSlots.D1.id, setOf("dsk"))))
@@ -168,6 +172,16 @@ class LibretroEngineTest {
         assertEquals(0, engine.eject(OrbSlots.D1.id))
         assertEquals(0, engine.insert(OrbSlots.D1.id, "/disks/game.woz"))  // a format the core can't swap in
         assertEquals(listOf("eject"), process.mediaCalls())
+    }
+
+    @Test
+    fun startAProgramGoesToTheMachinesGameAndTheCoreStartsIt() {
+        assertEquals(EngineStartResult.Started, engine.start(engineStart(familyStart = OrbStart("Oil Baron"))))
+        assertEquals(OrbStart("Oil Baron"), machine.given?.familyStart)
+        assertEquals(
+            ProgramStartOutcome.Ended(LibretroEngine.PROGRAM_STARTED_BY_CORE),
+            engine.capabilities.programStart?.outcome()
+        )
     }
 
     @Test
