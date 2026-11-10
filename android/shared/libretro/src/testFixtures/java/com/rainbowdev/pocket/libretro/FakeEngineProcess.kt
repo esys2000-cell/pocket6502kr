@@ -1,0 +1,82 @@
+package com.rainbowdev.pocket.libretro
+
+import android.graphics.Bitmap
+import com.rainbowdev.pocket.core.FrameCopy
+import com.rainbowdev.pocket.core.SaveStateResult
+
+/**
+ * A pretend engine process: records what it's asked, answers as told, and
+ * can [crash]. Made by [FakeProcessLauncher], which hears of its death.
+ */
+class FakeEngineProcess(private val onGone: () -> Unit, private val diesWhenClosed: Boolean) : EngineProcess {
+    private val record = mutableListOf<String>()
+    val calls: List<String> get() = synchronized(record) { record.toList() }
+
+    var loadResult: LoadResult = LoadResult.Loaded
+    var mediaResult: MediaResult = MediaResult.Done
+    var stateResult: SaveStateResult = SaveStateResult.Done
+    var typingRemaining = -1
+    var lastLoad: GameLoad? = null
+
+    @Volatile override var gone = false
+        private set
+
+    /** The process dies by itself, as when its core crashes. */
+    fun crash() = die()
+
+    private fun die() {
+        if (gone) return
+        gone = true
+        onGone()
+    }
+
+    private fun note(call: String) = synchronized(record) { record += call }
+
+    override fun load(load: GameLoad): LoadResult {
+        note("load")
+        lastLoad = load
+        return if (gone) LoadResult.Gone else loadResult
+    }
+    override fun run() = note("run")
+    override fun setPaused(paused: Boolean) = note("paused=$paused")
+    override fun reset() = note("reset")
+    override fun setSpeedPercent(percent: Int) = note("speed=$percent")
+    override fun setVolume(percent: Int) = note("volume=$percent")
+    override fun setMuted(muted: Boolean) = note("muted=$muted")
+    override fun insert(path: String): MediaResult = mediaResult.also { note("insert $path") }
+    override fun eject(): MediaResult = mediaResult.also { note("eject") }
+    override fun saveState(path: String): SaveStateResult = stateResult.also { note("save $path") }
+    override fun loadState(path: String): SaveStateResult = stateResult.also { note("restore $path") }
+    override fun key(code: Int, down: Boolean) = note("key $code ${if (down) "down" else "up"}")
+    override fun joypad(port: Int, buttons: Int) = note("joypad $port=$buttons")
+    override fun type(keys: ByteArray): Int = keys.size.also { note("type ${String(keys, Charsets.ISO_8859_1)}") }
+    override fun cancelTyping() = note("cancel typing")
+    override fun typingRemaining(): Int = typingRemaining
+    override fun copyFrame(bitmap: Bitmap, force: Boolean): FrameCopy = FrameCopy.NONE
+    override fun snapshotFrame(): IntArray? = null
+    override fun close() {
+        note("close")
+        if (diesWhenClosed) die()
+    }
+}
+
+/**
+ * Launches [FakeEngineProcess]es. [diesWhenClosed]: false for a process that
+ * hangs instead of ending after its game is closed.
+ */
+class FakeProcessLauncher(var diesWhenClosed: Boolean = true) : ProcessLauncher {
+    /** Every process launched, the newest last. */
+    val launched = mutableListOf<FakeEngineProcess>()
+    /** When false, the next launch fails. */
+    var starts = true
+    /** What the processes launched from now on answer to a load. */
+    var loadResult: LoadResult = LoadResult.Loaded
+
+    override fun launch(onGone: () -> Unit): EngineProcess? {
+        if (!starts) return null
+        return FakeEngineProcess(onGone, diesWhenClosed).also {
+            it.loadResult = loadResult
+            launched += it
+        }
+    }
+}

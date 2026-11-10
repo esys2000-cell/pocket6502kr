@@ -1,0 +1,263 @@
+package com.rainbowdev.pocket.libretro
+
+import android.graphics.Bitmap
+import com.rainbowdev.pocket.core.Capabilities
+import com.rainbowdev.pocket.core.DigitalJoysticks
+import com.rainbowdev.pocket.core.Engine
+import com.rainbowdev.pocket.core.EngineStart
+import com.rainbowdev.pocket.core.EngineStartResult
+import com.rainbowdev.pocket.core.FrameCopy
+import com.rainbowdev.pocket.core.FrameSize
+import com.rainbowdev.pocket.core.JoystickState
+import com.rainbowdev.pocket.core.KeyboardPort
+import com.rainbowdev.pocket.core.MachineModel
+import com.rainbowdev.pocket.core.PastePort
+import com.rainbowdev.pocket.core.SaveStateResult
+import com.rainbowdev.pocket.core.SlotId
+import com.rainbowdev.pocket.core.StartProblem
+import java.io.File
+import java.util.concurrent.ConcurrentHashMap
+
+/**
+ * The [Engine] for every libretro machine (SHARED_MODULES_DESIGN.md 9.10).
+ * Its core runs in an engine process of its own, a fresh one each game, so
+ * nothing the core does can take the app with it. What's the machine's comes
+ * from [machine], the process from [processes].
+ *
+ * When the process dies by itself, the picture stays as it was and every
+ * call after it fails, [lastError] saying the machine stopped.
+ */
+class LibretroEngine(
+    private val machine: LibretroMachine,
+    private val processes: EngineProcesses,
+    /** The engine's own folder for the files a game starts with, emptied at each start. */
+    private val gameFolder: File,
+    /** Where the core writes what it saves; kept from game to game. */
+    private val saveFolder: File
+) : Engine {
+    /** The game's process while one runs; read from any thread. */
+    @Volatile private var process: EngineProcess? = null
+    @Volatile private var game: LibretroGame? = null
+    @Volatile private var model: MachineModel? = null
+    @Volatile private var error = ""
+    /** The keys down, by their press token. */
+    private val heldKeys = ConcurrentHashMap<Long, Int>()
+
+    override fun start(start: EngineStart): EngineStartResult {
+        stop()
+        error = ""
+        gameFolder.deleteRecursively()
+        gameFolder.mkdirs()
+        val ready = when (val plan = machine.game(start, gameFolder)) {
+            is GamePlan.CantStart -> return EngineStartResult.NotStarted(plan.problem)
+            is GamePlan.Ready -> plan.game
+        }
+        val opened = when (val result = processes.open()) {
+            is OpenResult.Opened -> result.process
+            OpenResult.LastStillClosing -> return notStarted(LAST_STILL_CLOSING)
+            OpenResult.CouldntStart -> return notStarted(NO_PROCESS)
+        }
+        saveFolder.mkdirs()
+        when (val loaded = opened.load(GameLoad(machine.coreLibrary, ready, saveFolder.path, machine.typing))) {
+            LoadResult.Loaded -> Unit
+            is LoadResult.NotLoaded -> {
+                opened.close()
+                return notStarted(wordsFor(loaded))
+            }
+            LoadResult.Gone -> return notStarted(STOPPED)
+        }
+        process = opened
+        game = ready
+        model = start.model
+        return EngineStartResult.Started
+    }
+
+    override fun run() {
+        process?.run()
+    }
+
+    override fun stop() {
+        val closing = process ?: return
+        process = null
+        game = null
+        heldKeys.clear()
+        closing.close()
+    }
+
+    override fun setPaused(paused: Boolean) {
+        process?.setPaused(paused)
+    }
+
+    override fun reset() {
+        process?.reset()
+    }
+
+    override fun setSpeedPercent(percent: Int): Int {
+        val running = live() ?: return NOT_RUNNING
+        val limits = machine.speedLimits(model ?: return NOT_RUNNING)
+        val set = percent.coerceIn(limits)
+        running.setSpeedPercent(set)
+        return set
+    }
+
+    override fun speedLimits(model: MachineModel): IntRange = machine.speedLimits(model)
+
+    override fun frameSize(model: MachineModel, showBorder: Boolean): FrameSize = machine.frameSize(model, showBorder)
+
+    override fun copyFrame(bitmap: Bitmap, force: Boolean): FrameCopy = process?.copyFrame(bitmap, force) ?: FrameCopy.NONE
+
+    override fun snapshotFrame(): IntArray? = process?.snapshotFrame()
+
+    override fun setAudioMuted(muted: Boolean) {
+        process?.setMuted(muted)
+    }
+
+    override fun setVolume(percent: Int): Int {
+        val running = live() ?: return NOT_RUNNING
+        val set = percent.coerceIn(0, 100)
+        running.setVolume(set)
+        return set
+    }
+
+    override fun insert(slot: SlotId, path: String): Int {
+        val running = live() ?: return NOT_RUNNING
+        if (slot != game?.swapSlot) return refuse(SLOT_ONLY_AT_START)
+        return codeFor(running.insert(path))
+    }
+
+    override fun eject(slot: SlotId): Int {
+        val running = live() ?: return NOT_RUNNING
+        if (slot != game?.swapSlot) return refuse(SLOT_ONLY_AT_START)
+        return codeFor(running.eject())
+    }
+
+    /** A core writes its media itself, as it changes them and at close; nothing is pending here. */
+    override fun flushMedia(): Int = 0
+
+    override fun saveState(path: String): SaveStateResult {
+        val running = live() ?: return SaveStateResult.NotRunning
+        return running.saveState(path).also { noteGone(running) }
+    }
+
+    override fun loadState(path: String): SaveStateResult {
+        val running = live() ?: return SaveStateResult.NotRunning
+        return running.loadState(path).also { noteGone(running) }
+    }
+
+    override fun lastError(): String = error
+
+    override fun releaseAllInput() {
+        val running = process ?: return
+        releaseKeys(running)
+        repeat(machine.joystickPorts) { running.joypad(it, 0) }
+    }
+
+    override val capabilities = Capabilities(
+        keyboard = object : KeyboardPort {
+            override fun keyDown(pressToken: Long, code: Int) {
+                val running = process ?: return
+                heldKeys[pressToken] = code
+                running.key(code, true)
+            }
+
+            override fun keyUp(pressToken: Long) {
+                val code = heldKeys.remove(pressToken) ?: return
+                process?.key(code, false)
+            }
+
+            override fun releaseAll() {
+                releaseKeys(process ?: return)
+            }
+
+            /** The machine keeps its own lock keys: a libretro core has no CAPS LOCK of the app's to follow. */
+            override fun setCapsLock(on: Boolean) = Unit
+        },
+        digitalJoysticks = object : DigitalJoysticks {
+            override val ports = machine.joystickPorts
+            override fun set(port: Int, held: JoystickState) {
+                if (port in 0 until ports) process?.joypad(port, retroPad(held))
+            }
+        },
+        paste = object : PastePort {
+            override fun start(keys: ByteArray): Int = process?.type(keys) ?: NOT_RUNNING
+            override fun cancel() {
+                process?.cancelTyping()
+            }
+            override fun remaining(): Int = process?.typingRemaining() ?: -1
+        },
+        resetStartsMedia = true
+    )
+
+    private fun releaseKeys(running: EngineProcess) {
+        heldKeys.keys.toList().forEach { token -> heldKeys.remove(token)?.let { running.key(it, false) } }
+    }
+
+    /** The process, if it's running and hasn't died; otherwise null, with [error] saying why. */
+    private fun live(): EngineProcess? {
+        val running = process
+        if (running == null) {
+            error = NOTHING_RUNNING
+            return null
+        }
+        if (running.gone) {
+            error = STOPPED
+            return null
+        }
+        return running
+    }
+
+    private fun noteGone(running: EngineProcess) {
+        if (running.gone) error = STOPPED
+    }
+
+    private fun codeFor(result: MediaResult): Int = when (result) {
+        MediaResult.Done -> 0
+        is MediaResult.Refused -> refuse(result.reason)
+        MediaResult.Gone -> refuse(STOPPED)
+    }
+
+    private fun refuse(reason: String): Int {
+        error = reason
+        return REFUSED
+    }
+
+    private fun notStarted(reason: String): EngineStartResult {
+        error = reason
+        return EngineStartResult.NotStarted(StartProblem.Failed(reason))
+    }
+
+    private fun wordsFor(result: LoadResult.NotLoaded): String = when (result.problem) {
+        LoadProblem.NO_CORE -> "The machine's core isn't in the app"
+        LoadProblem.NOT_A_CORE -> "The machine's core isn't one this app can run"
+        LoadProblem.UNREADABLE -> "The game's file couldn't be read"
+        LoadProblem.REFUSED -> "The machine wouldn't take the game"
+    } + if (result.detail.isEmpty()) "." else ": ${result.detail}"
+
+    internal companion object {
+        const val NOT_RUNNING = -1
+        const val REFUSED = -2
+        const val STOPPED = "The machine stopped."
+        const val NOTHING_RUNNING = "No machine is running."
+        const val LAST_STILL_CLOSING = "The last machine is still closing; try again."
+        const val NO_PROCESS = "The machine's process didn't start."
+        const val SLOT_ONLY_AT_START = "This drive's media changes only when the machine starts."
+
+        /** [held] as RetroPad buttons: the directions, and fire as B. */
+        fun retroPad(held: JoystickState): Int {
+            var buttons = 0
+            if (held.isHeld(JoystickState.FIRE)) buttons = buttons or (1 shl JOYPAD_B)
+            if (held.isHeld(JoystickState.UP)) buttons = buttons or (1 shl JOYPAD_UP)
+            if (held.isHeld(JoystickState.DOWN)) buttons = buttons or (1 shl JOYPAD_DOWN)
+            if (held.isHeld(JoystickState.LEFT)) buttons = buttons or (1 shl JOYPAD_LEFT)
+            if (held.isHeld(JoystickState.RIGHT)) buttons = buttons or (1 shl JOYPAD_RIGHT)
+            return buttons
+        }
+
+        // RETRO_DEVICE_ID_JOYPAD_* (libretro.h).
+        private const val JOYPAD_B = 0
+        private const val JOYPAD_UP = 4
+        private const val JOYPAD_DOWN = 5
+        private const val JOYPAD_LEFT = 6
+        private const val JOYPAD_RIGHT = 7
+    }
+}

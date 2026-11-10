@@ -1,0 +1,80 @@
+package com.rainbowdev.pocket.libretro
+
+import android.graphics.Bitmap
+import com.rainbowdev.pocket.core.FrameCopy
+import com.rainbowdev.pocket.core.SaveStateResult
+
+/**
+ * One engine process, as [LibretroEngine] needs it: it takes one game, and
+ * ends when [close]d. Every call may come after the process has gone (a
+ * core crash): results then say [LoadResult.Gone] and the like, the rest do
+ * nothing, and [gone] is true. Frames come from memory both processes map,
+ * so [copyFrame] makes no call across.
+ */
+interface EngineProcess {
+    /** The process has died, by itself or after [close]. */
+    val gone: Boolean
+
+    fun load(load: GameLoad): LoadResult
+    /** Starts the process's emulator thread; returns at once. */
+    fun run()
+    fun setPaused(paused: Boolean)
+    fun reset()
+    fun setSpeedPercent(percent: Int)
+    fun setVolume(percent: Int)
+    fun setMuted(muted: Boolean)
+
+    /** Puts [path] in the game's swappable unit. */
+    fun insert(path: String): MediaResult
+    fun eject(): MediaResult
+    fun saveState(path: String): SaveStateResult
+    fun loadState(path: String): SaveStateResult
+
+    /** A RETROK key down or up. */
+    fun key(code: Int, down: Boolean)
+    /** [port]'s RetroPad buttons, bit n being RETRO_DEVICE_ID_JOYPAD_n. */
+    fun joypad(port: Int, buttons: Int)
+    /** As [com.rainbowdev.pocket.core.PastePort]. */
+    fun type(keys: ByteArray): Int
+    fun cancelTyping()
+    fun typingRemaining(): Int
+
+    fun copyFrame(bitmap: Bitmap, force: Boolean): FrameCopy
+    fun snapshotFrame(): IntArray?
+
+    /** Stops the game; the process ends by itself after. */
+    fun close()
+}
+
+/** What an engine process loads. */
+data class GameLoad(
+    val coreLibrary: String,
+    val game: LibretroGame,
+    /** Where the core writes what it saves. */
+    val saveFolder: String,
+    val typing: TypingTable
+)
+
+sealed interface LoadResult {
+    data object Loaded : LoadResult
+    data class NotLoaded(val problem: LoadProblem, val detail: String) : LoadResult
+    data object Gone : LoadResult
+}
+
+/** Why a game didn't load: lr_host.h's results. */
+enum class LoadProblem {
+    /** The core library couldn't be opened. */
+    NO_CORE,
+    /** It opened, but isn't a libretro core the host speaks to. */
+    NOT_A_CORE,
+    /** The game's file couldn't be read. */
+    UNREADABLE,
+    /** The core said no. */
+    REFUSED
+}
+
+sealed interface MediaResult {
+    data object Done : MediaResult
+    data class Refused(val reason: String) : MediaResult
+    data object Gone : MediaResult
+}

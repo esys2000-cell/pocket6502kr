@@ -1,0 +1,197 @@
+package com.rainbowdev.pocket.libretro
+
+import com.rainbowdev.pocket.core.EngineStart
+import com.rainbowdev.pocket.core.EngineStartResult
+import com.rainbowdev.pocket.core.FrameSize
+import com.rainbowdev.pocket.core.JoystickState
+import com.rainbowdev.pocket.core.MachineModel
+import com.rainbowdev.pocket.core.OrbSlots
+import com.rainbowdev.pocket.core.SaveStateResult
+import com.rainbowdev.pocket.core.StartProblem
+import com.rainbowdev.pocket.core.engineStart
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+import kotlin.concurrent.thread
+
+/** The libretro engine's rules, against pretend processes and an Orb family. */
+class LibretroEngineTest {
+    @get:Rule val folders = TemporaryFolder()
+
+    /** The Orb as a libretro family would describe it: drive 1 swaps during play. */
+    private class OrbLibretroMachine : LibretroMachine {
+        var cantStart: StartProblem? = null
+        override val coreLibrary = "liborb_libretro.so"
+        override val typing = TypingTable.of(mapOf('a'.code to TypingStroke(97)))
+        override val joystickPorts = 2
+        override fun speedLimits(model: MachineModel) = 50..300
+        override fun frameSize(model: MachineModel, showBorder: Boolean) = FrameSize(384, 272)
+        override fun game(start: EngineStart, folder: File): GamePlan {
+            cantStart?.let { return GamePlan.CantStart(it) }
+            val list = File(folder, "orb.m3u").apply { writeText(start.media.values.joinToString("\n")) }
+            return GamePlan.Ready(LibretroGame(list.path, mapOf("orb_chime" to "on"), "/roms", swapSlot = OrbSlots.D1.id))
+        }
+    }
+
+    private val machine = OrbLibretroMachine()
+    private val launcher = FakeProcessLauncher()
+    private val processes = EngineProcesses(launcher, closingTimeoutMs = 2_000)
+    private val gameFolder by lazy { File(folders.root, "game") }
+    private val saveFolder by lazy { File(folders.root, "saves") }
+    private val engine by lazy { newEngine() }
+
+    private fun newEngine() = LibretroEngine(machine, processes, gameFolder, saveFolder)
+
+    private fun started(): FakeEngineProcess {
+        assertEquals(EngineStartResult.Started, engine.start(engineStart(media = mapOf(OrbSlots.D1.id to "/disks/one.dsk"))))
+        return launcher.launched.last()
+    }
+
+    @Test
+    fun aStartLoadsTheFamilysGameInAFreshProcess() {
+        val process = started()
+        val load = process.lastLoad!!
+        assertEquals("liborb_libretro.so", load.coreLibrary)
+        assertEquals("/disks/one.dsk", File(load.game.content).readText())
+        assertEquals(mapOf("orb_chime" to "on"), load.game.options)
+        assertEquals(saveFolder.path, load.saveFolder)
+        assertEquals(machine.typing, load.typing)
+    }
+
+    @Test
+    fun aGameThatCantStartLaunchesNoProcess() {
+        machine.cantStart = StartProblem.MissingRom(listOf("orb.rom"))
+        assertEquals(
+            EngineStartResult.NotStarted(StartProblem.MissingRom(listOf("orb.rom"))),
+            engine.start(engineStart())
+        )
+        assertTrue(launcher.launched.isEmpty())
+    }
+
+    @Test
+    fun aGameTheProcessWontLoadSaysWhyAndClosesIt() {
+        launcher.loadResult = LoadResult.NotLoaded(LoadProblem.NO_CORE, "no liborb_libretro.so")
+        val reason = "The machine's core isn't in the app: no liborb_libretro.so"
+        assertEquals(EngineStartResult.NotStarted(StartProblem.Failed(reason)), engine.start(engineStart()))
+        assertEquals(reason, engine.lastError())
+        assertEquals(listOf("load", "close"), launcher.launched.single().calls)
+    }
+
+    @Test
+    fun theNextGameGetsANewProcessOnceTheLastIsClosed() {
+        val first = started()
+        engine.stop()
+        val second = started()
+        assertTrue(first !== second)
+        assertEquals("close", first.calls.last())
+        assertTrue(first.gone)
+    }
+
+    @Test
+    fun twoEnginesInOneAppTakeTurnsWithTheProcess() {
+        launcher.diesWhenClosed = true
+        started()
+        val other = newEngine()
+        var otherStarted: EngineStartResult? = null
+        val starter = thread { otherStarted = other.start(engineStart()) }
+        Thread.sleep(200)
+        assertTrue("the second engine started while the first's process lived", starter.isAlive)
+
+        engine.stop()
+        starter.join(2_000)
+        assertEquals(EngineStartResult.Started, otherStarted)
+        assertEquals(2, launcher.launched.size)
+    }
+
+    @Test
+    fun afterACrashCallsFailSayingTheMachineStopped() {
+        val process = started()
+        process.crash()
+        assertTrue(engine.insert(OrbSlots.D1.id, "/disks/two.dsk") < 0)
+        assertEquals(LibretroEngine.STOPPED, engine.lastError())
+        assertEquals(SaveStateResult.NotRunning, engine.saveState("/states/a"))
+        assertTrue(engine.setSpeedPercent(100) < 0)
+    }
+
+    @Test
+    fun aNewGameAfterACrashGetsAFreshProcess() {
+        started().crash()
+        val next = started()
+        assertFalse(next.gone)
+        assertEquals(2, launcher.launched.size)
+    }
+
+    @Test
+    fun onlyTheSwapSlotTakesMediaDuringPlay() {
+        val process = started()
+        assertEquals(0, engine.insert(OrbSlots.D1.id, "/disks/two.dsk"))
+        assertTrue(engine.insert(OrbSlots.D2.id, "/disks/three.dsk") < 0)
+        assertEquals(LibretroEngine.SLOT_ONLY_AT_START, engine.lastError())
+        process.mediaResult = MediaResult.Refused("not a disk")
+        assertTrue(engine.eject(OrbSlots.D1.id) < 0)
+        assertEquals("not a disk", engine.lastError())
+        assertEquals(listOf("insert /disks/two.dsk", "eject"), process.calls.filter { it.startsWith("insert") || it == "eject" })
+    }
+
+    @Test
+    fun speedStaysWithinTheMachinesLimits() {
+        val process = started()
+        assertEquals(300, engine.setSpeedPercent(900))
+        assertEquals(50, engine.setSpeedPercent(10))
+        assertEquals(listOf("speed=300", "speed=50"), process.calls.filter { it.startsWith("speed") })
+    }
+
+    @Test
+    fun aKeyGoesUpByItsPressToken() {
+        val process = started()
+        val keyboard = engine.capabilities.keyboard!!
+        keyboard.keyDown(pressToken = 7, code = 97)
+        keyboard.keyUp(pressToken = 7)
+        keyboard.keyUp(pressToken = 7)  // already up
+        assertEquals(listOf("key 97 down", "key 97 up"), process.calls.filter { it.startsWith("key") })
+    }
+
+    @Test
+    fun releasingAllInputLetsGoOfKeysAndSticks() {
+        val process = started()
+        engine.capabilities.keyboard!!.keyDown(pressToken = 1, code = 97)
+        engine.capabilities.digitalJoysticks!!.set(1, JoystickState.FIRE)
+        engine.releaseAllInput()
+        assertEquals(
+            listOf("key 97 down", "joypad 1=1", "key 97 up", "joypad 0=0", "joypad 1=0"),
+            process.calls.filter { it.startsWith("key") || it.startsWith("joypad") }
+        )
+    }
+
+    @Test
+    fun aJoystickBecomesRetroPadButtonsOnItsOwnPortsOnly() {
+        val process = started()
+        val sticks = engine.capabilities.digitalJoysticks!!
+        assertEquals(2, sticks.ports)
+        sticks.set(0, JoystickState.UP + JoystickState.RIGHT + JoystickState.FIRE)
+        sticks.set(2, JoystickState.DOWN)  // no such port
+        assertEquals(listOf("joypad 0=${(1 shl 4) or (1 shl 7) or 1}"), process.calls.filter { it.startsWith("joypad") })
+    }
+
+    @Test
+    fun typingGoesToTheProcess() {
+        assertEquals(-1, engine.capabilities.paste!!.remaining())
+        val process = started()
+        process.typingRemaining = 3
+        assertEquals(3, engine.capabilities.paste!!.start("abc".toByteArray()))
+        assertEquals(3, engine.capabilities.paste!!.remaining())
+        assertEquals("type abc", process.calls.last())
+    }
+
+    @Test
+    fun theGameFolderStartsEmptyEachGame() {
+        gameFolder.mkdirs()
+        File(gameFolder, "left-over.m3u").writeText("old")
+        started()
+        assertEquals(listOf("orb.m3u"), gameFolder.list()!!.toList())
+    }
+}
