@@ -6,6 +6,8 @@ enum class HintGesture {
     NONE,
     /** A hand taps the target, with a ring pulsing round it. */
     TAP,
+    /** A hand presses and holds the target, a ring filling round its fingertip as it's held. */
+    HOLD,
     /** A hand slides up and down the target. */
     SLIDE_VERTICAL,
     /** A hand pinches in the middle of the target. */

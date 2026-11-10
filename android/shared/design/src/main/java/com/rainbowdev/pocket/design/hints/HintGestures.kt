@@ -33,7 +33,8 @@ import kotlin.math.roundToInt
 /**
  * Drawn over the host, at [target] (the host's pixels): a frame round the
  * target, plus the hint's gesture when [showGesture]: a hand (Material
- * Symbols touch_app / swipe_vertical / pinch) tapping, sliding or pinching.
+ * Symbols touch_app / swipe_vertical / pinch) tapping, holding, sliding or
+ * pinching.
  */
 @Composable
 internal fun HintGestureLayer(spec: HintSpec, target: HintRect, modifier: Modifier = Modifier, showGesture: Boolean = true) {
@@ -70,11 +71,26 @@ internal fun HintGestureLayer(spec: HintSpec, target: HintRect, modifier: Modifi
                 style = Stroke(width = 3.dp.toPx())
             )
         }
+        // A ring round the fingertip filling as the press is held, like a long press's progress.
+        if (gesture == HintGesture.HOLD) {
+            val radius = HOLD_RING_RADIUS.toPx()
+            drawArc(
+                color = accent.copy(alpha = 0.9f),
+                startAngle = -90f,
+                sweepAngle = 360f * pulse,
+                useCenter = false,
+                topLeft = Offset(target.centerX - radius, target.centerY - radius),
+                size = Size(radius * 2, radius * 2),
+                style = Stroke(width = 3.dp.toPx())
+            )
+        }
     }
     when (gesture) {
         HintGesture.NONE -> Unit
         // Presses in time with the ring: smallest as each ring starts.
         HintGesture.TAP -> Hand(R.drawable.hint_hand_tap, target.centerX, target.centerY, scale = 0.86f + 0.14f * pulse)
+        // Pressed the whole time the ring fills.
+        HintGesture.HOLD -> Hand(R.drawable.hint_hand_tap, target.centerX, target.centerY, scale = 0.86f)
         HintGesture.SLIDE_VERTICAL -> Hand(R.drawable.hint_hand_swipe, target.centerX, target.top + target.height * swing)
         HintGesture.PINCH -> Hand(R.drawable.hint_hand_pinch, target.centerX, target.centerY, scale = 0.8f + 0.4f * swing)
         // From the target's middle to well past its left edge, again and again.
@@ -132,10 +148,10 @@ private const val HAND_MAX_SCALE = 1.2f
 /**
  * Where [gesture]'s hand is drawn on [target] (host pixels), at its biggest,
  * for a bubble to keep clear of; null when there's no hand or it moves
- * over the whole target. TAP, PINCH, DRAG_LEFT and FLICK start at the middle.
+ * over the whole target. TAP, HOLD, PINCH, DRAG_LEFT and FLICK start at the middle.
  */
 internal fun handZone(gesture: HintGesture, target: HintRect, density: Float): HintRect? {
-    if (gesture != HintGesture.TAP && gesture != HintGesture.PINCH &&
+    if (gesture != HintGesture.TAP && gesture != HintGesture.HOLD && gesture != HintGesture.PINCH &&
         gesture != HintGesture.DRAG_LEFT && gesture != HintGesture.FLICK) return null
     val s = HAND_SIZE.value * density * HAND_MAX_SCALE
     return HintRect(
@@ -145,6 +161,8 @@ internal fun handZone(gesture: HintGesture, target: HintRect, density: Float): H
         target.centerY + s * (1f - TIP_Y)
     )
 }
+/** HOLD's ring, round the fingertip. */
+private val HOLD_RING_RADIUS = 20.dp
 /** How far past the target's left edge DRAG_LEFT's hand goes. */
 private val DRAG_REACH = 80.dp
 /** How far up and right FLICK's hand goes. */

@@ -35,6 +35,11 @@ value class HintId(val key: String) {
         val LIBRARY_UPDATE = HintId("library_update")
         val DRIVE_PADLOCK = HintId("drive_padlock")
 
+        // The disk library's file list
+        val LIBRARY_LIST = HintId("library_list")
+        val LIST_HOLD_TO_SELECT = HintId("list_hold_to_select")
+        val LIST_SELECTED = HintId("list_selected")
+
         // A game's title page
         val PAGE_BOOT_MARK = HintId("page_boot_mark")
         val PAGE_BOOT_ASKS = HintId("page_boot_asks")
@@ -167,6 +172,12 @@ class HintTarget(val name: String, val layer: HintLayer) {
         val LIBRARY_UPDATE = HintTarget("LIBRARY_UPDATE", HintLayer.LIBRARY)
         /** The write-protect padlock on the library's first drive row. */
         val DRIVE_PADLOCK = HintTarget("DRIVE_PADLOCK", HintLayer.LIBRARY)
+        /** The card view's ☰ LIST. */
+        val LIBRARY_LIST = HintTarget("LIBRARY_LIST", HintLayer.LIBRARY)
+        /** The file list's first folder or disk, while rows can be selected and none is. */
+        val LIST_FIRST_ROW = HintTarget("LIST_FIRST_ROW", HintLayer.LIBRARY)
+        /** The file list's top bar while rows are selected. */
+        val LIST_SELECTION_BAR = HintTarget("LIST_SELECTION_BAR", HintLayer.LIBRARY)
 
         // A game's title page
         val PAGE_BOOT = HintTarget("PAGE_BOOT", HintLayer.LIBRARY)

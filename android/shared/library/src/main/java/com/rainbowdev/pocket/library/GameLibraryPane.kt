@@ -163,7 +163,9 @@ fun GameLibraryPane(
                 Spacer(Modifier.weight(1f))
             }
             Spacer(Modifier.width(6.dp))
-            SmallButton("☰ LIST", onClick = actions.onShowList)
+            Box(Modifier.hintTarget(HintTarget.LIBRARY_LIST)) {
+                SmallButton("☰ LIST", onClick = actions.onShowList)
+            }
             Spacer(Modifier.width(6.dp))
             CloseButton(onClick = actions.onDismiss)
         }

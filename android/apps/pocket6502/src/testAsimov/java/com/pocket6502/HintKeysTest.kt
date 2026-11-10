@@ -89,7 +89,9 @@ class HintKeysTest {
             // 2026-11 (feat/iigs-kegs): strip touchpads, their ⚙, the two IIgs ROMs
             "strip_touchpad", "editor_touchpad_gear", "rom_iigs_two",
             // 2026-11 (feat/iigs-kegs): WORDS's word lists (the bar's book)
-            "words_lists"
+            "words_lists",
+            // 2026-11 (feat/shared-modules): the file list's RENAME and DELETE
+            "library_list", "list_hold_to_select", "list_selected"
         )
 
         /** Keys of hints that were removed: never to be used again. Only ever added to. */

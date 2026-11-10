@@ -39,6 +39,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rainbowdev.pocket.design.components.ConfirmDialog
+import com.rainbowdev.pocket.design.hints.HintTarget
+import com.rainbowdev.pocket.design.hints.hintTarget
 import com.rainbowdev.pocket.design.theme.PocketTheme
 import com.rainbowdev.pocket.design.theme.phosphorClickable
 import com.rainbowdev.pocket.media.DiskDocument
@@ -112,6 +114,8 @@ internal fun DiskFileListPane(
         val totalCount = list.files.size + list.subfolders.size
         val editing = list.editing?.takeIf { !downloading }
         val selection = editing?.takeIf { it.selected.isNotEmpty() }
+        val holdHintAt = (list.subfolders.firstOrNull() ?: list.files.firstOrNull())
+            ?.documentId?.takeIf { editing != null && selection == null }
         editing?.problem?.let { MessageDialog(it, editing.onProblemSeen) }
         if (selection != null) SelectionBar(selection, list.subfolders + list.files)
         else Row(
@@ -159,6 +163,7 @@ internal fun DiskFileListPane(
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(if (isSelected) colors.ActiveFill else colors.Panel)
                                 .listRowClicks(editing, isSelected, folder) { list.onOpenFolder(folder) }
+                                .hintTarget(HintTarget.LIST_FIRST_ROW, enabled = folder.documentId == holdHintAt)
                                 .padding(horizontal = 10.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -187,6 +192,7 @@ internal fun DiskFileListPane(
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(if (isCurrent || isSelected) colors.ActiveFill else colors.Panel)
                                 .listRowClicks(editing, isSelected, doc, enabled = !downloading) { list.onOpenFile(doc) }
+                                .hintTarget(HintTarget.LIST_FIRST_ROW, enabled = doc.documentId == holdHintAt)
                                 .padding(horizontal = 10.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -268,7 +274,8 @@ private fun SelectionBar(editing: ListEditing, entries: List<DiskDocument>) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(32.dp),
+            .height(32.dp)
+            .hintTarget(HintTarget.LIST_SELECTION_BAR),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(

@@ -23,6 +23,28 @@ internal object HintCatalogScreens {
             text = "Type a few letters of a name and the cards narrow down as you type."
         ),
         HintSpec(
+            id = HintId.LIBRARY_LIST,
+            target = HintTarget.LIBRARY_LIST,
+            title = "YOUR FILES BY NAME",
+            text = "☰ LIST shows this folder's disks and folders by name. That's where you rename folders, " +
+                "and delete disks and folders.",
+            gesture = HintGesture.TAP
+        ),
+        HintSpec(
+            id = HintId.LIST_HOLD_TO_SELECT,
+            target = HintTarget.LIST_FIRST_ROW,
+            title = "HOLD TO SELECT",
+            text = "Press and hold a folder or a disk to select it, then RENAME or DELETE it at the top.",
+            gesture = HintGesture.HOLD
+        ),
+        HintSpec(
+            id = HintId.LIST_SELECTED,
+            target = HintTarget.LIST_SELECTION_BAR,
+            title = "SELECT MORE",
+            text = "Tap other folders and disks to select them too, and DELETE them all at once. " +
+                "RENAME is for one folder: a disk keeps its name, as that's how the library knows its game."
+        ),
+        HintSpec(
             id = HintId.DRIVE_PADLOCK,
             target = HintTarget.DRIVE_PADLOCK,
             title = "WRITE PROTECT",
