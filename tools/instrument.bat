@@ -17,8 +17,16 @@ set REMOTE=/data/local/tmp/pocket6502-instrument.txt
 rem Checked every 15 seconds.
 set /a LEFT=%MINUTES%*4
 
-adb shell rm -f %REMOTE% %REMOTE%.done
-adb shell "nohup sh -c 'am instrument -w %ARGS% > %REMOTE% 2>&1; touch %REMOTE%.done' > /dev/null 2>&1 &"
+rem The link can drop as the run starts, too: each step waits for the phone and is
+rem tried again until it's done. .started, made before the run, means a second try
+rem never starts a second run.
+:clear
+adb wait-for-device
+adb shell rm -f %REMOTE% %REMOTE%.started %REMOTE%.done || goto :clear
+:start
+adb wait-for-device
+adb shell "[ -e %REMOTE%.started ] || { touch %REMOTE%.started; nohup sh -c 'am instrument -w %ARGS% > %REMOTE% 2>&1; touch %REMOTE%.done' > /dev/null 2>&1 & }"
+adb shell ls %REMOTE%.started >nul 2>&1 || goto :start
 
 :wait
 timeout /t 15 /nobreak >nul
@@ -32,5 +40,5 @@ exit /b 1
 
 :finished
 adb pull %REMOTE% "%REPORT%" >nul || exit /b 1
-adb shell rm -f %REMOTE% %REMOTE%.done
+adb shell rm -f %REMOTE% %REMOTE%.started %REMOTE%.done
 exit /b 0
