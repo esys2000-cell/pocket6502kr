@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.pocket.android.library)
     alias(libs.plugins.pocket.android.native)
+    alias(libs.plugins.pocket.libretro.pc.tests)
 }
 
 // vice-libretro, put in the repository root by tools/fetch-engines.sh.
@@ -23,4 +24,36 @@ android {
             path = file("src/main/cpp/Android.mk")
         }
     }
+}
+
+dependencies {
+    testImplementation(libs.junit)
+    testImplementation(testFixtures(project(":shared:libretro")))
+}
+
+// The core built for the PC, for pcTest: vice-libretro's own Makefile, with
+// our config.h ahead of theirs as on the phone (src/main/cpp/include), and
+// everything it writes kept out of the checkout. make decides what to rebuild.
+val pcCore: Provider<RegularFile> = layout.buildDirectory.file("pc-core/vice_x64sc_libretro.so")
+val buildPcCore = tasks.register<Exec>("buildPcCore") {
+    description = "Builds vice-libretro's x64sc for the PC, for pcTest."
+    onlyIf("vice-libretro is fetched (tools/fetch-engines.sh)") { viceSource.isDirectory }
+    val ours = "-I" + file("src/main/cpp/include").absolutePath
+    environment("CFLAGS", ours)
+    environment("CXXFLAGS", ours)
+    workingDir(viceSource)
+    commandLine(
+        "make", "-s", "-j${Runtime.getRuntime().availableProcessors()}", "EMUTYPE=x64sc", "platform=unix",
+        "OBJDIR=" + layout.buildDirectory.dir("pc-core/objects").get().asFile.path,
+        "TARGET=" + pcCore.get().asFile.path
+    )
+    outputs.file(pcCore)
+    outputs.upToDateWhen { false }
+}
+
+// The tests skip, saying so, without the core or the ROMs (never in the repository).
+tasks.named<Test>("pcTest") {
+    dependsOn(buildPcCore)
+    systemProperty("pocket.vice.core", pcCore.get().asFile.path)
+    systemProperty("pocket.c64.roms", rootDir.parentFile.resolve("roms/c64").path)
 }
