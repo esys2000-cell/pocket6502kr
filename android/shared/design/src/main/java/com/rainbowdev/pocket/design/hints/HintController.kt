@@ -123,7 +123,7 @@ class HintController(private val store: HintStore, private val catalog: () -> Li
 
     companion object {
         const val SETTLE_MS = 700L
-        const val SHOW_MS = 15_000L
+        const val SHOW_MS = 30_000L
         const val GAP_MS = 1_500L
     }
 }
