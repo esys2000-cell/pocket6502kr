@@ -8,14 +8,16 @@
 // doesn't start a second game loaded into a running core, and doesn't free
 // its machine on retro_deinit). A new game gets a new process.
 //
-// Threads: lr_open, lr_load_game, lr_run_frame and the media, state and
-// option calls run on one emulator thread. lr_take_frame, lr_frame_size,
-// lr_key and lr_set_joypad may be called from any thread.
+// Threads: everything runs on one emulator thread but lr_key and
+// lr_set_joypad, which may be called from any thread. Frames are read from
+// their region (frame_buffer.h), not through the host.
 #pragma once
 
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+
+#include "frame_buffer.h"
 
 // What a host call did. The bridge turns these into named results.
 typedef enum {
@@ -66,13 +68,15 @@ double lr_sample_rate(void);
 void lr_run_frame(void);
 void lr_close(void);
 
-// The newest frame as RGBA bytes (Android's ARGB_8888 bitmap layout).
-// Copies it into `dst` (`width` x `height`, `stride` bytes per row) when
-// its sequence number is past `last_seq`; returns the new sequence number,
-// or `last_seq` when there's no newer frame or it doesn't fit.
-uint32_t lr_take_frame(uint8_t *dst, unsigned width, unsigned height, size_t stride, uint32_t last_seq);
-// The size of the newest frame; 0 x 0 before the first.
-void lr_frame_size(unsigned *width, unsigned *height);
+// ---- frames: written as RGBA (Android's ARGB_8888 bitmap layout) ----
+
+// After lr_load_game: the bytes a frame region needs for the core's
+// biggest frame.
+size_t lr_frame_region_size(void);
+// Where each frame goes from now on (fb_init'd, lr_frame_region_size
+// bytes); until there's one, frames are dropped. The caller owns it; the
+// host writes to it until lr_close or the next lr_set_frame_region.
+void lr_set_frame_region(fb_region *region);
 
 // ---- media: the core's disk control (one tray, a list of images) ----
 

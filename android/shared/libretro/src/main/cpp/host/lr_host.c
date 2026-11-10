@@ -11,6 +11,7 @@
 #include <string.h>
 #include <unistd.h>
 
+#include "frame_buffer.h"
 #include "libretro.h"
 
 // ---- the core's entry points ----
@@ -130,11 +131,8 @@ static void declare_variables(const struct retro_variable *vars) {
 
 // ---- frames ----
 
-static pthread_mutex_t frame_lock = PTHREAD_MUTEX_INITIALIZER;
-static uint8_t *frame_rgba;
-static unsigned frame_w, frame_h;
-static size_t frame_capacity;
-static uint32_t frame_seq;
+static fb_region *frames;
+static bool told_frame_too_big;
 
 static void to_rgba(uint8_t *out, const void *row, unsigned width) {
     switch (pixel_format) {
@@ -175,44 +173,24 @@ static void to_rgba(uint8_t *out, const void *row, unsigned width) {
 }
 
 static void video_refresh(const void *data, unsigned width, unsigned height, size_t pitch) {
-    if (!data) return;  // the same frame again
-    pthread_mutex_lock(&frame_lock);
-    size_t need = (size_t)width * height * 4;
-    if (need > frame_capacity) {
-        uint8_t *grown = realloc(frame_rgba, need);
-        if (!grown) {
-            pthread_mutex_unlock(&frame_lock);
-            logf_(LR_LOG_ERROR, "no memory for a %ux%u frame", width, height);
-            return;
-        }
-        frame_rgba = grown;
-        frame_capacity = need;
+    if (!data || !frames) return;  // the same frame again, or nowhere to put it
+    uint8_t *out = fb_begin_write(frames, width, height);
+    if (!out) {
+        if (!told_frame_too_big) logf_(LR_LOG_ERROR, "a %ux%u frame is bigger than the core said it would be", width, height);
+        told_frame_too_big = true;
+        return;
     }
     for (unsigned y = 0; y < height; y++)
-        to_rgba(frame_rgba + (size_t)y * width * 4, (const uint8_t *)data + y * pitch, width);
-    frame_w = width;
-    frame_h = height;
-    frame_seq++;
-    pthread_mutex_unlock(&frame_lock);
+        to_rgba(out + (size_t)y * width * 4, (const uint8_t *)data + y * pitch, width);
+    fb_end_write(frames);
 }
 
-uint32_t lr_take_frame(uint8_t *dst, unsigned width, unsigned height, size_t stride, uint32_t last_seq) {
-    pthread_mutex_lock(&frame_lock);
-    uint32_t seq = last_seq;
-    if (frame_seq != last_seq && frame_w == width && frame_h == height) {
-        for (unsigned y = 0; y < height; y++)
-            memcpy(dst + y * stride, frame_rgba + (size_t)y * width * 4, (size_t)width * 4);
-        seq = frame_seq;
-    }
-    pthread_mutex_unlock(&frame_lock);
-    return seq;
+size_t lr_frame_region_size(void) {
+    return fb_region_size(av.geometry.max_width, av.geometry.max_height);
 }
 
-void lr_frame_size(unsigned *width, unsigned *height) {
-    pthread_mutex_lock(&frame_lock);
-    *width = frame_w;
-    *height = frame_h;
-    pthread_mutex_unlock(&frame_lock);
+void lr_set_frame_region(fb_region *region) {
+    frames = region;
 }
 
 // ---- sound ----
@@ -584,9 +562,6 @@ void lr_close(void) {
     free_options(defaults, &n_defaults);
     free_options(overrides, &n_overrides);
     options_changed = false;
-    pthread_mutex_lock(&frame_lock);
-    free(frame_rgba);
-    frame_rgba = NULL;
-    frame_capacity = frame_w = frame_h = 0;
-    pthread_mutex_unlock(&frame_lock);
+    frames = NULL;
+    told_frame_too_big = false;
 }

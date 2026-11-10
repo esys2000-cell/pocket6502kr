@@ -106,21 +106,26 @@ static void a_process_has_one_game(void) {
     CHECK(lr_load_game(game("other.txt", "disk-b\n")) == LR_ALREADY_LOADED);
 }
 
-static void a_frame_is_copied_as_rgba_following_the_cores_pitch(void) {
+static void a_frame_is_written_as_rgba_following_the_cores_pitch(void) {
     start("disk-a\n");
-    unsigned w = 1, h = 1;
-    lr_frame_size(&w, &h);
-    CHECK(w == 0 && h == 0);
+    size_t size = lr_frame_region_size();
+    CHECK(size == fb_region_size(FAKE_WIDTH, FAKE_HEIGHT));
+    void *memory = malloc(size);
+    fb_region *region = fb_init(memory, size);
+    fb_reader *reader = fb_reader_open(region);
+    CHECK(region != NULL && reader != NULL);
 
-    for (int i = 0; i < 3; i++) lr_run_frame();
-    lr_frame_size(&w, &h);
-    CHECK(w == FAKE_WIDTH && h == FAKE_HEIGHT);
-
-    // Rows wider than the picture, as an Android bitmap's may be.
-    enum { STRIDE = FAKE_WIDTH * 4 + 8 };
+    lr_run_frame();  // no region yet: dropped
+    lr_set_frame_region(region);
+    enum { STRIDE = FAKE_WIDTH * 4 + 8 };  // rows wider than the picture, as a bitmap's may be
     static uint8_t bitmap[FAKE_HEIGHT * STRIDE];
-    uint32_t seq = lr_take_frame(bitmap, FAKE_WIDTH, FAKE_HEIGHT, STRIDE, 0);
-    CHECK(seq != 0);
+    unsigned w = 0, h = 0;
+    CHECK(fb_read(reader, bitmap, FAKE_WIDTH, FAKE_HEIGHT, STRIDE, true, &w, &h) == FB_NO_NEW_FRAME);
+
+    lr_run_frame();
+    lr_run_frame();
+    CHECK(fb_read(reader, bitmap, FAKE_WIDTH, FAKE_HEIGHT, STRIDE, false, &w, &h) == FB_COPIED);
+    CHECK(w == FAKE_WIDTH && h == FAKE_HEIGHT);
     for (unsigned y = 0; y < FAKE_HEIGHT; y++) {
         for (unsigned x = 0; x < FAKE_WIDTH; x++) {
             uint32_t want = (3u << 12) | (y * FAKE_WIDTH + x);
@@ -129,14 +134,9 @@ static void a_frame_is_copied_as_rgba_following_the_cores_pitch(void) {
             CHECK(p[3] == 0xff);
         }
     }
-    // No newer frame: nothing copied, the same number back.
-    memset(bitmap, 0, sizeof bitmap);
-    CHECK(lr_take_frame(bitmap, FAKE_WIDTH, FAKE_HEIGHT, STRIDE, seq) == seq);
-    CHECK(bitmap[3] == 0);
-    // The wrong size: nothing copied.
-    lr_run_frame();
-    CHECK(lr_take_frame(bitmap, FAKE_WIDTH + 1, FAKE_HEIGHT, STRIDE, seq) == seq);
-    CHECK(bitmap[3] == 0);
+    lr_close();
+    fb_reader_close(reader);
+    free(memory);
 }
 
 static void the_cores_sound_is_played(void) {
@@ -236,7 +236,7 @@ static const test_case cases[] = {
     CASE(a_missing_game_is_unreadable),
     CASE(a_game_the_core_refuses_is_refused),
     CASE(a_process_has_one_game),
-    CASE(a_frame_is_copied_as_rgba_following_the_cores_pitch),
+    CASE(a_frame_is_written_as_rgba_following_the_cores_pitch),
     CASE(the_cores_sound_is_played),
     CASE(keys_reach_the_core_in_order_before_the_next_frame),
     CASE(every_port_is_a_joypad_once_the_game_is_in),
