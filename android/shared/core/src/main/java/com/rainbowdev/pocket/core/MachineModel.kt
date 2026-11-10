@@ -22,8 +22,25 @@ interface MachineModel {
     val hasBorder: Boolean
     /** The sound card beside its own sound (SYS → AUDIO), or null. */
     val soundCard: SoundCard?
+    /** The joystick ports the stick can drive (SYS → JOYSTICK PORT); null when there's no choice. */
+    val joystickPorts: JoystickPorts?
     /** START A PROGRAM can start a program on it: not the original Apple II (its ROM waits at the Monitor) or the IIgs (DOS 3.3's start is AppleWin's). */
     val startsPrograms: Boolean
+}
+
+/**
+ * A machine's joystick ports, [count] of them numbered from 0 (PORT 1):
+ * the stick drives [default] until the user picks another (the C64's
+ * PORT 2, which most games read).
+ */
+class JoystickPorts(val count: Int, val default: Int) {
+    init {
+        require(count >= 2) { "a choice of ports is between two or more" }
+        require(default in 0 until count) { "the default port is one of the ports" }
+    }
+
+    /** The port the stick drives: the one [picked], if it's one of these, else the default. */
+    fun inUse(picked: Int?): Int = picked?.takeIf { it in 0 until count } ?: default
 }
 
 /** One of VIEW → VIDEO's colour modes. */

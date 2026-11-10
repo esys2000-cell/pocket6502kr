@@ -24,6 +24,8 @@ class MachineSettingsUiTest {
         override var soundCardVolumePercent = 50
         override var videoModeIndex = 0
         override var showBorder = true
+        override var joystickPort: Int? = null
+        override fun setJoystickPort(port: Int) { joystickPort = port }
         override var modelId: Int? = null
         override fun setModel(model: MachineModel) { modelId = model.storedId }
         /** The models kept as their group's last used, in order. */
@@ -87,5 +89,23 @@ class MachineSettingsUiTest {
         assertEquals(true, machineUi.current.soundCard.on)
         assertTrue("set soundCard true" in engine.calls)
         assertFalse("already on: nothing to do", settings.switchSoundCard(true))
+    }
+
+    @Test
+    fun aJoystickPortIsShownAndKeptForTheModelsWithAChoice() {
+        machineUi.update { it.copy(model = KitModel.ONE) }
+        assertEquals(KitModel.PORTS.default, machineUi.current.joystickPort)
+        settings.selectJoystickPort(0)
+        assertEquals(0, machineUi.current.joystickPort)
+        assertEquals(0, store.joystickPort)
+        settings.selectJoystickPort(2)  // no such port
+        assertEquals(0, machineUi.current.joystickPort)
+    }
+
+    @Test
+    fun aModelWithNoChoiceOfPortsTakesNoPick() {
+        settings.selectJoystickPort(0)
+        assertNull(machineUi.current.joystickPort)
+        assertNull(store.joystickPort)
     }
 }

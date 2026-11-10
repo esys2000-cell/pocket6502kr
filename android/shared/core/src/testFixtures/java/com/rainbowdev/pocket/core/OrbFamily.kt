@@ -109,6 +109,7 @@ enum class OrbModel(
     override val slots: List<MediaSlot> get() = OrbSlots.ALL
     override val keyboard: KeyboardLayout get() = keyboardLayout
     override val group: ModelGroup get() = if (this == GRAND) GRAND_GROUP else MARK_GROUP
+    override val joystickPorts: JoystickPorts? get() = null
 
     companion object {
         val MARK_GROUP = ModelGroup("orb_mark", settingKey = "orb_mark_model")

@@ -29,4 +29,42 @@ class JoystickStateTest {
         assertEquals(31, each.fold(JoystickState.NONE, JoystickState::plus).mask)
         assertTrue(each.none { it.mask and (it.mask - 1) != 0 })
     }
+
+    @Test
+    fun aStickIsEightWaysInSlicesCentredOnEachDirection() {
+        fun at(degrees: Double) = Math.toRadians(degrees).let { JoystickState.ofAxes(kotlin.math.cos(it).toFloat(), kotlin.math.sin(it).toFloat()) }
+        assertEquals(JoystickState.RIGHT, at(0.0))
+        assertEquals(JoystickState.RIGHT, at(22.0))
+        assertEquals(JoystickState.DOWN + JoystickState.RIGHT, at(23.0))
+        assertEquals(JoystickState.DOWN, at(90.0))
+        assertEquals(JoystickState.DOWN + JoystickState.LEFT, at(135.0))
+        assertEquals(JoystickState.LEFT, at(180.0))
+        assertEquals(JoystickState.UP + JoystickState.LEFT, at(225.0))
+        assertEquals(JoystickState.UP, at(270.0))
+        assertEquals(JoystickState.UP + JoystickState.RIGHT, at(315.0))
+        assertEquals(JoystickState.RIGHT, at(338.0))
+    }
+
+    @Test
+    fun aCentredStickHoldsNothing() {
+        assertEquals(JoystickState.NONE, JoystickState.ofAxes(0f, 0f))
+    }
+
+    @Test
+    fun theStickDrivesThePortPickedIfItsOneElseTheDefault() {
+        val ports = JoystickPorts(count = 2, default = 1)
+        assertEquals(1, ports.inUse(null))
+        assertEquals(0, ports.inUse(0))
+        assertEquals(1, ports.inUse(5))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun aDefaultPortIsOneOfThePorts() {
+        JoystickPorts(count = 2, default = 2)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun oneJoystickPortIsNoChoice() {
+        JoystickPorts(count = 1, default = 0)
+    }
 }

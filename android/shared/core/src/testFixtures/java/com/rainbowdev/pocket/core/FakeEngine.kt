@@ -8,8 +8,13 @@ import android.graphics.Bitmap
  * call the open functions below, so a test can change one by overriding it.
  * [resetStartsMedia]: false for one like KEGS ([Capabilities.resetStartsMedia]).
  * [startsPrograms]: false for one with no START A PROGRAM, like KEGS.
+ * [hasAnalogueJoystick]: false for one whose stick is digital only, like the C64's.
  */
-open class FakeEngine(resetStartsMedia: Boolean = true, startsPrograms: Boolean = true) : Engine {
+open class FakeEngine(
+    resetStartsMedia: Boolean = true,
+    startsPrograms: Boolean = true,
+    hasAnalogueJoystick: Boolean = true
+) : Engine {
     val calls = mutableListOf<String>()
     val threads = mutableListOf<String>()
     var initResult: EngineStartResult = EngineStartResult.Started
@@ -111,7 +116,7 @@ open class FakeEngine(resetStartsMedia: Boolean = true, startsPrograms: Boolean 
             override fun setCapsLock(on: Boolean) = this@FakeEngine.setCapsLock(on)
         },
         machineButtons = MachineButtons(::setMachineButtons),
-        analogueJoystick = object : AnalogueJoystick {
+        analogueJoystick = if (!hasAnalogueJoystick) null else object : AnalogueJoystick {
             override fun setAxes(x: Float, y: Float) = this@FakeEngine.setAxes(x, y)
             override fun setButtons(mask: Int) = setFireButtons(mask)
         },

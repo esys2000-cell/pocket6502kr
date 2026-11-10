@@ -18,10 +18,16 @@ data class MachineUi(
     /** VIEW → VIDEO's pick, kept for the models that have modes ([MachineModel.videoModes]). */
     val videoMode: VideoModeChoice,
     /** VIEW → BORDER, on a model with one ([MachineModel.hasBorder]). */
-    val showBorder: Boolean = true
+    val showBorder: Boolean = true,
+    /** SYS → JOYSTICK PORT's pick, kept for the models with a choice ([MachineModel.joystickPorts]); null before one was. */
+    val pickedJoystickPort: Int? = null
 ) {
     val keyboard: KeyboardLayout
         get() = model.keyboard
+
+    /** The port the stick drives (0 is PORT 1); null on a model with no choice of ports. */
+    val joystickPort: Int?
+        get() = model.joystickPorts?.inUse(pickedJoystickPort)
 
     /** The model's sound card if it's in now: always, or a switched one when switched on. */
     val soundCardIn: SoundCard?

@@ -1,6 +1,7 @@
 package com.pocket6502.core
 
 import com.pocket6502.input.AppleKeyboardFamily
+import com.rainbowdev.pocket.core.JoystickPorts
 import com.rainbowdev.pocket.core.KeyboardLayout
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.MachineSpeeds
@@ -53,6 +54,9 @@ enum class AppleModel(
     override val slots: List<MediaSlot> get() = AppleSlots.ALL
 
     override val keyboard: KeyboardLayout get() = keyboardFamily
+
+    /** One game port, analogue. */
+    override val joystickPorts: JoystickPorts? get() = null
 
     override val group: ModelGroup get() = if (this == IIGS) IIGS_GROUP else APPLE_II_GROUP
 

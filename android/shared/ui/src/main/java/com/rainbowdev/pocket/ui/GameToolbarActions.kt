@@ -41,6 +41,7 @@ internal fun gameToolbarActions(
             onSetAudioMuted = emulator.machineSettings::setAudioMuted,
             onSelectSpeakerVolume = emulator.machineSettings::selectSpeakerVolume,
             onSelectSoundCardVolume = emulator.machineSettings::selectSoundCardVolume,
+            onSelectJoystickPort = emulator.machineSettings::selectJoystickPort,
             onSwitchSoundCard = { on ->
                 releaseHeld()
                 emulator.switchSoundCard(on)

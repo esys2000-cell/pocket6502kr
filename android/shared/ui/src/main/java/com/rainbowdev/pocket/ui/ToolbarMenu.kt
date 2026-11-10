@@ -151,6 +151,7 @@ fun EmulatorToolbar(
                         onSetAudioMuted = actions.system.onSetAudioMuted,
                         onSelectSpeakerVolume = actions.system.onSelectSpeakerVolume,
                         onSelectSoundCardVolume = actions.system.onSelectSoundCardVolume,
+                        onSelectJoystickPort = actions.system.onSelectJoystickPort,
                         onSwitchSoundCard = { showSystemMenu = false; actions.system.onSwitchSoundCard(it) },
                         onShowAudio = actions.system.onShowAudio,
                         onSelectModel = { showSystemMenu = false; actions.system.onSelectModel(it) },
@@ -518,6 +519,7 @@ private fun SystemMenuContent(
     onSetAudioMuted: (Boolean) -> Unit,
     onSelectSpeakerVolume: (Int) -> Unit,
     onSelectSoundCardVolume: (Int) -> Unit,
+    onSelectJoystickPort: (Int) -> Unit,
     onSwitchSoundCard: (Boolean) -> Unit,
     onShowAudio: () -> Unit,
     onSelectModel: (MachineModel) -> Unit,
@@ -544,6 +546,14 @@ private fun SystemMenuContent(
                 },
                 opensPage = true
             ) { onPageChange(SystemMenuPage.AUDIO) }
+            val ports = emuState.machine.model.joystickPorts
+            val port = emuState.machine.joystickPort
+            if (ports != null && port != null) {
+                CommandMenuItem(
+                    label = "JOYSTICK PORT",
+                    value = "PORT ${port + 1}"
+                ) { onSelectJoystickPort((port + 1) % ports.count) }
+            }
             CommandMenuItem(
                 label = "MODEL",
                 value = emuState.machine.model.label,

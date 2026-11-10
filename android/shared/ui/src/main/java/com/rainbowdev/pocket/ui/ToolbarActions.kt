@@ -30,7 +30,7 @@ class HelpActions(
     val onResetHints: () -> Unit
 )
 
-/** SYS: RESET, POWER OFF, speed, sound, model, ROMs. */
+/** SYS: RESET, POWER OFF, speed, sound, joystick port, model, ROMs. */
 class SystemActions(
     val onReset: () -> Unit,
     /** Switches the Apple II off (the game kept as the session), back to the start screen. */
@@ -39,6 +39,8 @@ class SystemActions(
     val onSetAudioMuted: (Boolean) -> Unit,
     val onSelectSpeakerVolume: (Int) -> Unit,
     val onSelectSoundCardVolume: (Int) -> Unit,
+    /** The joystick port the stick drives, 0 for PORT 1 (a model with a choice). */
+    val onSelectJoystickPort: (Int) -> Unit,
     /** A switched sound card in or out (the IIgs's Mockingboard; the machine restarts). */
     val onSwitchSoundCard: (Boolean) -> Unit,
     /** SYS → AUDIO opened: the machine may have switched its sound card itself (the IIgs's Control Panel). */

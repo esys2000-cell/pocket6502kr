@@ -61,6 +61,14 @@ class MachineSettingsUi(
         settings.showBorder(show)
     }
 
+    /** SYS → JOYSTICK PORT: the stick drives [port] from its next move, on every model with a choice. */
+    fun selectJoystickPort(port: Int) {
+        val ports = shown.current.model.joystickPorts ?: return
+        if (port !in 0 until ports.count || port == shown.current.joystickPort) return
+        shown.update { it.copy(pickedJoystickPort = port) }
+        store.setJoystickPort(port)
+    }
+
     fun selectSpeakerVolume(percent: Int) {
         if (percent == shown.current.speakerVolumePercent) return
         show(settings.speakerVolume(percent)) { it.copy(speakerVolumePercent = percent) }

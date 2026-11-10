@@ -53,8 +53,11 @@ enum class KitModel(override val storedId: Int, override val label: String) : Ma
     override val hasBorder: Boolean get() = false
     override val soundCard: SoundCard? get() = null
     override val startsPrograms: Boolean get() = false
+    override val joystickPorts: JoystickPorts? get() = PORTS
 
     companion object {
+        /** Two digital ports, the second the stick's to begin with (as the C64's). */
+        val PORTS = JoystickPorts(count = 2, default = 1)
         val GROUP = ModelGroup("kit", settingKey = "kit_model")
         val SPEEDS = MachineSpeeds(listOf(MachineSpeeds.STOCK_PERCENT, 200), "speed_percent_kit") { "${it / 100}X" }
         val CATALOG = ModelCatalog(entries, ONE, profileFormat = "kit-custom-profile", defaultVideoMode = KitVideoMode.LCD)

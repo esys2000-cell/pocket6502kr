@@ -142,7 +142,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 lastModels = LastModels.of(models, machineStore::lastModelId, machineStore.modelId),
                 videoMode = models.videoModeOf(machineStore.videoModeIndex)
                     ?: checkNotNull(models.defaultVideoMode) { "the app's machines have no video modes" },
-                showBorder = machineStore.showBorder
+                showBorder = machineStore.showBorder,
+                pickedJoystickPort = machineStore.joystickPort
             ),
             roms = RomUi(statuses = appRoms.statuses(), folder = appRoms.folder),
             session = SessionUi(onStart = appSettings.session.mode),
@@ -203,6 +204,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     val keyInput = KeyInputHandler(
         engine = engine,
         keyboard = { machineUi.current.keyboard },
+        joystickPort = { machineUi.current.joystickPort },
         touchHaptic = haptics::keyPressed
     )
 

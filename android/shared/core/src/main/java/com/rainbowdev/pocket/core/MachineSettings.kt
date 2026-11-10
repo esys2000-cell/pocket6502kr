@@ -12,6 +12,9 @@ interface MachineSettingsStore {
     var videoModeIndex: Int
     /** VIEW → BORDER: the border shown (true, the default) or hidden, on a model with one. */
     var showBorder: Boolean
+    /** SYS → JOYSTICK PORT's pick (0 is PORT 1); null before one was. */
+    val joystickPort: Int?
+    fun setJoystickPort(port: Int)
     /** The machine last chosen ([MachineModel.storedId]); null before one was. */
     val modelId: Int?
     fun setModel(model: MachineModel)
