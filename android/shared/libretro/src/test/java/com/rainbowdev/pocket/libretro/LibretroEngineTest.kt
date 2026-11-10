@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.libretro
 
+import com.rainbowdev.pocket.core.DriveStatus
 import com.rainbowdev.pocket.core.EngineStart
 import com.rainbowdev.pocket.core.EngineStartResult
 import com.rainbowdev.pocket.core.FrameSize
@@ -7,10 +8,12 @@ import com.rainbowdev.pocket.core.JoystickState
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.OrbSlots
 import com.rainbowdev.pocket.core.SaveStateResult
+import com.rainbowdev.pocket.core.SlotActivity
 import com.rainbowdev.pocket.core.StartProblem
 import com.rainbowdev.pocket.core.engineStart
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -22,12 +25,18 @@ import kotlin.concurrent.thread
 class LibretroEngineTest {
     @get:Rule val folders = TemporaryFolder()
 
-    /** The Orb as a libretro family would describe it: drive 1 swaps during play. */
+    /**
+     * The Orb as a libretro family would describe it: drive 1 swaps during
+     * play, its first joystick port is RetroPad 1 (as a C64's port 1 is),
+     * and one light is both drives'.
+     */
     private class OrbLibretroMachine : LibretroMachine {
         var cantStart: StartProblem? = null
         override val coreLibrary = "liborb_libretro.so"
         override val typing = TypingTable.of(mapOf('a'.code to TypingStroke(97)))
-        override val joystickPorts = 2
+        override val joystickPads = listOf(1, 0)
+        override var border: BorderOption? = BorderOption("orb_border", shown = "full", hidden = "none")
+        override var lights = mapOf(DRIVE_LIGHT to listOf(OrbSlots.D1.id, OrbSlots.D2.id))
         override fun speedLimits(model: MachineModel) = 50..300
         override fun frameSize(model: MachineModel, showBorder: Boolean) = FrameSize(384, 272)
         override fun game(start: EngineStart, folder: File): GamePlan {
@@ -57,7 +66,7 @@ class LibretroEngineTest {
         val load = process.lastLoad!!
         assertEquals("liborb_libretro.so", load.coreLibrary)
         assertEquals("/disks/one.dsk", File(load.game.content).readText())
-        assertEquals(mapOf("orb_chime" to "on"), load.game.options)
+        assertEquals(mapOf("orb_chime" to "on", "orb_border" to "full"), load.game.options)
         assertEquals(saveFolder.path, load.saveFolder)
         assertEquals(machine.typing, load.typing)
     }
@@ -162,19 +171,57 @@ class LibretroEngineTest {
         engine.capabilities.digitalJoysticks!!.set(1, JoystickState.FIRE)
         engine.releaseAllInput()
         assertEquals(
-            listOf("key 97 down", "joypad 1=1", "key 97 up", "joypad 0=0", "joypad 1=0"),
+            listOf("key 97 down", "joypad 0=1", "key 97 up", "joypad 1=0", "joypad 0=0"),
             process.calls.filter { it.startsWith("key") || it.startsWith("joypad") }
         )
     }
 
     @Test
-    fun aJoystickBecomesRetroPadButtonsOnItsOwnPortsOnly() {
+    fun aJoystickBecomesRetroPadButtonsOnItsPortsPadOnly() {
         val process = started()
         val sticks = engine.capabilities.digitalJoysticks!!
         assertEquals(2, sticks.ports)
         sticks.set(0, JoystickState.UP + JoystickState.RIGHT + JoystickState.FIRE)
         sticks.set(2, JoystickState.DOWN)  // no such port
-        assertEquals(listOf("joypad 0=${(1 shl 4) or (1 shl 7) or 1}"), process.calls.filter { it.startsWith("joypad") })
+        assertEquals(listOf("joypad 1=${(1 shl 4) or (1 shl 7) or 1}"), process.calls.filter { it.startsWith("joypad") })
+    }
+
+    @Test
+    fun theBorderStartsAsTheSettingsHaveItAndChangesAsACoreOption() {
+        assertEquals(EngineStartResult.Started, engine.start(engineStart(showBorder = false)))
+        val process = launcher.launched.last()
+        assertEquals("none", process.lastLoad!!.game.options["orb_border"])
+        engine.capabilities.border!!.show(true)
+        assertEquals(listOf("option orb_border=full"), process.calls.filter { it.startsWith("option") })
+    }
+
+    @Test
+    fun aCoreWithNoBorderToHideHasNoBorderPort() {
+        machine.border = null
+        assertNull(engine.capabilities.border)
+        assertEquals(mapOf("orb_chime" to "on"), started().lastLoad!!.game.options)
+    }
+
+    @Test
+    fun aLightShowsOnItsSlotsWithMediaIn() {
+        val drives = engine.capabilities.mediaActivity!!
+        assertNull(drives.snapshot())
+        val process = started()
+        process.lightsOn = 1 shl DRIVE_LIGHT
+        assertEquals(mapOf(OrbSlots.D1.id to SlotActivity(DriveStatus.READING)), drives.snapshot()!!.slots)
+        process.lightsOn = 1 shl (DRIVE_LIGHT + 1)  // another light
+        assertEquals(mapOf(OrbSlots.D1.id to SlotActivity(DriveStatus.OFF)), drives.snapshot()!!.slots)
+
+        assertEquals(0, engine.eject(OrbSlots.D1.id))
+        assertEquals(emptyMap<Any, Any>(), drives.snapshot()!!.slots)
+        assertEquals(0, engine.insert(OrbSlots.D1.id, "/disks/two.dsk"))
+        assertEquals(setOf(OrbSlots.D1.id), drives.snapshot()!!.slots.keys)
+    }
+
+    @Test
+    fun aCoreWithNoLightsHasNoDrivePill() {
+        machine.lights = emptyMap()
+        assertNull(engine.capabilities.mediaActivity)
     }
 
     @Test
@@ -193,5 +240,9 @@ class LibretroEngineTest {
         File(gameFolder, "left-over.m3u").writeText("old")
         started()
         assertEquals(listOf("orb.m3u"), gameFolder.list()!!.toList())
+    }
+
+    private companion object {
+        const val DRIVE_LIGHT = 1
     }
 }

@@ -16,6 +16,8 @@ class FakeEngineProcess(private val onGone: () -> Unit, private val diesWhenClos
     var mediaResult: MediaResult = MediaResult.Done
     var stateResult: SaveStateResult = SaveStateResult.Done
     var typingRemaining = -1
+    /** What [lights] answers. */
+    @Volatile var lightsOn = 0
     var lastLoad: GameLoad? = null
 
     @Volatile override var gone = false
@@ -43,6 +45,7 @@ class FakeEngineProcess(private val onGone: () -> Unit, private val diesWhenClos
     override fun setSpeedPercent(percent: Int) = note("speed=$percent")
     override fun setVolume(percent: Int) = note("volume=$percent")
     override fun setMuted(muted: Boolean) = note("muted=$muted")
+    override fun setOption(key: String, value: String) = note("option $key=$value")
     override fun insert(path: String): MediaResult = mediaResult.also { note("insert $path") }
     override fun eject(): MediaResult = mediaResult.also { note("eject") }
     override fun saveState(path: String): SaveStateResult = stateResult.also { note("save $path") }
@@ -54,6 +57,7 @@ class FakeEngineProcess(private val onGone: () -> Unit, private val diesWhenClos
     override fun typingRemaining(): Int = typingRemaining
     override fun copyFrame(bitmap: Bitmap, force: Boolean): FrameCopy = FrameCopy.NONE
     override fun snapshotFrame(): IntArray? = null
+    override fun lights(): Int = lightsOn
     override fun close() {
         note("close")
         if (diesWhenClosed) die()

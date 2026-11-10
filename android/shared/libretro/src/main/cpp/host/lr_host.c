@@ -134,6 +134,7 @@ static void declare_variables(const struct retro_variable *vars) {
 
 static fb_region *frames;
 static bool told_frame_too_big;
+static uint32_t lights;
 
 static void to_rgba(uint8_t *out, const void *row, unsigned width) {
     switch (pixel_format) {
@@ -192,6 +193,17 @@ size_t lr_frame_region_size(void) {
 
 void lr_set_frame_region(fb_region *region) {
     frames = region;
+    if (frames) fb_set_lights(frames, lights);
+}
+
+// ---- lights ----
+// The core's LEDs, kept beside the frame for the app's process to read.
+
+static void set_led_state(int led, int state) {
+    if (led < 0 || led >= 32) return;
+    uint32_t bit = 1u << led;
+    lights = state ? lights | bit : lights & ~bit;
+    if (frames) fb_set_lights(frames, lights);
 }
 
 // ---- sound ----
@@ -331,6 +343,9 @@ static bool environment(unsigned cmd, void *data) {
     case RETRO_ENVIRONMENT_SET_SUPPORT_NO_GAME:
         return true;
     case RETRO_ENVIRONMENT_GET_INPUT_BITMASKS:
+        return true;
+    case RETRO_ENVIRONMENT_GET_LED_INTERFACE:
+        ((struct retro_led_interface *)data)->set_led_state = set_led_state;
         return true;
     case RETRO_ENVIRONMENT_GET_LANGUAGE:
         *(unsigned *)data = RETRO_LANGUAGE_ENGLISH;
@@ -602,4 +617,5 @@ void lr_close(void) {
     options_changed = false;
     frames = NULL;
     told_frame_too_big = false;
+    lights = 0;
 }

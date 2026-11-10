@@ -86,6 +86,9 @@ class EngineProcessPhoneTest {
             listOf(RETROK_LSHIFT to true, RETROK_A to true, RETROK_A to false, RETROK_LSHIFT to false),
             ram.keys.filter { it.first != RETROK_RETURN }
         )
+
+        process.setOption("fake_colour", "red")
+        eventually { ram().takeIf { it.option == "red" } }
     }
 
     @Test
@@ -105,14 +108,16 @@ class EngineProcessPhoneTest {
     }
 
     @Test
-    fun media_goes_in_and_out_of_the_core() {
+    fun media_goes_in_and_out_of_the_core_and_its_light_reaches_the_app() {
         assertEquals(LoadResult.Loaded, process.load(game()))
         process.run()
+        eventually { process.lights().takeIf { it == 1 shl FAKE_DRIVE_LIGHT } }
         val disk = File(folder, "two.d64").apply { writeText("a disk") }
 
         assertEquals(MediaResult.Done, process.insert(disk.path))
         assertTrue(process.insert(File(folder, "missing.d64").path) is MediaResult.Refused)
         assertEquals(MediaResult.Done, process.eject())
+        eventually { process.lights().takeIf { it == 0 } }
     }
 
     @Test
@@ -181,6 +186,7 @@ class EngineProcessPhoneTest {
         const val FAKE_CORE = "libfake_libretro.so"
         const val FAKE_WIDTH = 16
         const val FAKE_HEIGHT = 8
+        const val FAKE_DRIVE_LIGHT = 1
         const val RETROK_RETURN = 13
         const val RETROK_A = 97
         const val RETROK_LSHIFT = 304

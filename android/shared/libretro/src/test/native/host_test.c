@@ -143,6 +143,25 @@ static void a_frame_is_written_as_rgba_following_the_cores_pitch(void) {
     free(memory);
 }
 
+static void the_cores_lights_are_kept_beside_the_frame(void) {
+    start("disk-a\n");
+    size_t size = lr_frame_region_size();
+    void *memory = malloc(size);
+    fb_region *region = fb_init(memory, size);
+    fb_reader *reader = fb_reader_open(region);
+    CHECK(region != NULL && reader != NULL);
+
+    lr_run_frame();  // the light goes on with no region to keep it in yet
+    lr_set_frame_region(region);
+    CHECK(fb_lights(reader) == 1u << FAKE_DRIVE_LIGHT);
+    CHECK(lr_eject() == LR_OK);
+    lr_run_frame();
+    CHECK(fb_lights(reader) == 0);
+    lr_close();
+    fb_reader_close(reader);
+    free(memory);
+}
+
 static void the_cores_sound_is_played(void) {
     start("disk-a\n");
     lr_run_frame();
@@ -353,6 +372,7 @@ static const test_case cases[] = {
     CASE(a_game_the_core_refuses_is_refused),
     CASE(a_process_has_one_game),
     CASE(a_frame_is_written_as_rgba_following_the_cores_pitch),
+    CASE(the_cores_lights_are_kept_beside_the_frame),
     CASE(the_cores_sound_is_played),
     CASE(keys_reach_the_core_in_order_before_the_next_frame),
     CASE(every_port_is_a_joypad_once_the_game_is_in),

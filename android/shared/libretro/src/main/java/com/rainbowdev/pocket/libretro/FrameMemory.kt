@@ -22,6 +22,11 @@ internal class FrameMemory private constructor(private var handle: Long) {
         if (handle == 0L) null else nativeSnapshot(handle)
     }
 
+    /** The machine's lights, bit n the core's LED n; as they last were, after the process has gone. */
+    fun lights(): Int = synchronized(lock) {
+        if (handle == 0L) 0 else nativeLights(handle)
+    }
+
     fun detach() = synchronized(lock) {
         if (handle != 0L) nativeDetach(handle)
         handle = 0L
@@ -40,6 +45,7 @@ internal class FrameMemory private constructor(private var handle: Long) {
         @JvmStatic private external fun nativeAttach(fd: Int, size: Long): Long
         @JvmStatic private external fun nativeCopy(handle: Long, bitmap: Bitmap, force: Boolean): Int
         @JvmStatic private external fun nativeSnapshot(handle: Long): IntArray?
+        @JvmStatic private external fun nativeLights(handle: Long): Int
         @JvmStatic private external fun nativeDetach(handle: Long)
     }
 }

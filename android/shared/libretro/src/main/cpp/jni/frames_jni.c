@@ -125,6 +125,13 @@ JNIEXPORT jintArray JNICALL Java_com_rainbowdev_pocket_libretro_FrameMemory_nati
     return result;
 }
 
+JNIEXPORT jint JNICALL Java_com_rainbowdev_pocket_libretro_FrameMemory_nativeLights(JNIEnv *env, jclass type,
+                                                                                    jlong handle) {
+    (void)env;
+    (void)type;
+    return (jint)fb_lights(((frame_memory *)(intptr_t)handle)->screen);
+}
+
 JNIEXPORT void JNICALL Java_com_rainbowdev_pocket_libretro_FrameMemory_nativeDetach(JNIEnv *env, jclass type,
                                                                                    jlong handle) {
     (void)env;

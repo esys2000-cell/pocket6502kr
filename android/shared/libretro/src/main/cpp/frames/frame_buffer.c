@@ -17,7 +17,8 @@ struct fb_region {
     _Atomic uint32_t seq;
     _Atomic uint32_t width;
     _Atomic uint32_t height;
-    uint8_t reserved[44];
+    _Atomic uint32_t lights;
+    uint8_t reserved[40];
     uint8_t pixels[];  // RGBA, width * 4 bytes a row
 };
 // The pixels start on a cache line of their own, whatever the memory's
@@ -42,6 +43,7 @@ fb_region *fb_init(void *memory, size_t size) {
     atomic_init(&region->seq, 0);
     atomic_init(&region->width, 0);
     atomic_init(&region->height, 0);
+    atomic_init(&region->lights, 0);
     return region;
 }
 
@@ -68,6 +70,10 @@ uint8_t *fb_begin_write(fb_region *region, unsigned width, unsigned height) {
 void fb_end_write(fb_region *region) {
     uint32_t seq = atomic_load_explicit(&region->seq, memory_order_relaxed);
     atomic_store_explicit(&region->seq, seq + 1, memory_order_release);
+}
+
+void fb_set_lights(fb_region *region, uint32_t lights) {
+    atomic_store_explicit(&region->lights, lights, memory_order_relaxed);
 }
 
 // ---- readers ----
@@ -114,4 +120,8 @@ fb_read_result fb_read(fb_reader *reader, uint8_t *dst, unsigned width, unsigned
     for (unsigned y = 0; y < h; y++) memcpy(dst + y * stride, reader->copy + (size_t)y * w * 4, (size_t)w * 4);
     reader->seen = before;
     return FB_COPIED;
+}
+
+uint32_t fb_lights(const fb_reader *reader) {
+    return atomic_load_explicit(&reader->region->lights, memory_order_relaxed);
 }

@@ -1,8 +1,11 @@
 package com.rainbowdev.pocket.libretro
 
 import android.graphics.Bitmap
+import com.rainbowdev.pocket.core.BorderPort
 import com.rainbowdev.pocket.core.Capabilities
 import com.rainbowdev.pocket.core.DigitalJoysticks
+import com.rainbowdev.pocket.core.DriveActivity
+import com.rainbowdev.pocket.core.DriveStatus
 import com.rainbowdev.pocket.core.Engine
 import com.rainbowdev.pocket.core.EngineStart
 import com.rainbowdev.pocket.core.EngineStartResult
@@ -11,8 +14,10 @@ import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.JoystickState
 import com.rainbowdev.pocket.core.KeyboardPort
 import com.rainbowdev.pocket.core.MachineModel
+import com.rainbowdev.pocket.core.MediaActivity
 import com.rainbowdev.pocket.core.PastePort
 import com.rainbowdev.pocket.core.SaveStateResult
+import com.rainbowdev.pocket.core.SlotActivity
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.StartProblem
 import java.io.File
@@ -39,6 +44,8 @@ class LibretroEngine(
     @Volatile private var process: EngineProcess? = null
     @Volatile private var game: LibretroGame? = null
     @Volatile private var model: MachineModel? = null
+    /** The slots with media in, for their lights. */
+    @Volatile private var loaded: Set<SlotId> = emptySet()
     @Volatile private var error = ""
     /** The keys down, by their press token. */
     private val heldKeys = ConcurrentHashMap<Long, Int>()
@@ -48,10 +55,13 @@ class LibretroEngine(
         error = ""
         gameFolder.deleteRecursively()
         gameFolder.mkdirs()
-        val ready = when (val plan = machine.game(start, gameFolder)) {
+        val planned = when (val plan = machine.game(start, gameFolder)) {
             is GamePlan.CantStart -> return EngineStartResult.NotStarted(plan.problem)
             is GamePlan.Ready -> plan.game
         }
+        val ready = machine.border?.let { border ->
+            planned.copy(options = planned.options + (border.key to border.valueFor(start.settings.showBorder)))
+        } ?: planned
         val opened = when (val result = processes.open()) {
             is OpenResult.Opened -> result.process
             OpenResult.LastStillClosing -> return notStarted(LAST_STILL_CLOSING)
@@ -69,6 +79,7 @@ class LibretroEngine(
         process = opened
         game = ready
         model = start.model
+        loaded = start.media.keys
         return EngineStartResult.Started
     }
 
@@ -80,6 +91,7 @@ class LibretroEngine(
         val closing = process ?: return
         process = null
         game = null
+        loaded = emptySet()
         heldKeys.clear()
         closing.close()
     }
@@ -122,13 +134,17 @@ class LibretroEngine(
     override fun insert(slot: SlotId, path: String): Int {
         val running = live() ?: return NOT_RUNNING
         if (slot != game?.swapSlot) return refuse(SLOT_ONLY_AT_START)
-        return codeFor(running.insert(path))
+        val result = running.insert(path)
+        if (result == MediaResult.Done) loaded += slot
+        return codeFor(result)
     }
 
     override fun eject(slot: SlotId): Int {
         val running = live() ?: return NOT_RUNNING
         if (slot != game?.swapSlot) return refuse(SLOT_ONLY_AT_START)
-        return codeFor(running.eject())
+        val result = running.eject()
+        if (result == MediaResult.Done) loaded -= slot
+        return codeFor(result)
     }
 
     /** A core writes its media itself, as it changes them and at close; nothing is pending here. */
@@ -149,7 +165,7 @@ class LibretroEngine(
     override fun releaseAllInput() {
         val running = process ?: return
         releaseKeys(running)
-        repeat(machine.joystickPorts) { running.joypad(it, 0) }
+        machine.joystickPads.forEach { running.joypad(it, 0) }
     }
 
     override val capabilities = Capabilities(
@@ -173,10 +189,17 @@ class LibretroEngine(
             override fun setCapsLock(on: Boolean) = Unit
         },
         digitalJoysticks = object : DigitalJoysticks {
-            override val ports = machine.joystickPorts
+            override val ports = machine.joystickPads.size
             override fun set(port: Int, held: JoystickState) {
-                if (port in 0 until ports) process?.joypad(port, retroPad(held))
+                val pad = machine.joystickPads.getOrNull(port) ?: return
+                process?.joypad(pad, retroPad(held))
             }
+        },
+        mediaActivity = machine.lights.takeIf { it.isNotEmpty() }?.let { lights ->
+            MediaActivity { process?.let { lit(lights, it.lights()) } }
+        },
+        border = machine.border?.let { border ->
+            BorderPort { show -> process?.setOption(border.key, border.valueFor(show)) }
         },
         paste = object : PastePort {
             override fun start(keys: ByteArray): Int = process?.type(keys) ?: NOT_RUNNING
@@ -187,6 +210,15 @@ class LibretroEngine(
         },
         resetStartsMedia = true
     )
+
+    /** Each slot with media in, its light as [on] (bit n for LED n) has it. */
+    private fun lit(lights: Map<Int, List<SlotId>>, on: Int): DriveActivity {
+        val inSlots = loaded
+        return DriveActivity(slots = lights.flatMap { (led, slots) ->
+            val status = if (on and (1 shl led) != 0) DriveStatus.READING else DriveStatus.OFF
+            slots.filter { it in inSlots }.map { it to SlotActivity(status) }
+        }.toMap())
+    }
 
     private fun releaseKeys(running: EngineProcess) {
         heldKeys.keys.toList().forEach { token -> heldKeys.remove(token)?.let { running.key(it, false) } }

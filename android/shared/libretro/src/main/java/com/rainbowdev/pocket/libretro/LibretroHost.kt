@@ -29,6 +29,7 @@ internal object LibretroHost {
     external fun nativeSetSpeed(percent: Int)
     external fun nativeSetVolume(percent: Int)
     external fun nativeSetMuted(muted: Boolean)
+    external fun nativeSetOption(key: String, value: String)
     external fun nativeReset()
     external fun nativeInsert(path: String): Int
     external fun nativeEject(): Int

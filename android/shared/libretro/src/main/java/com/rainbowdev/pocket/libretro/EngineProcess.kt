@@ -9,7 +9,7 @@ import com.rainbowdev.pocket.core.SaveStateResult
  * ends when [close]d. Every call may come after the process has gone (a
  * core crash): results then say [LoadResult.Gone] and the like, the rest do
  * nothing, and [gone] is true. Frames come from memory both processes map,
- * so [copyFrame] makes no call across.
+ * so [copyFrame] and [lights] make no call across.
  */
 interface EngineProcess {
     /** The process has died, by itself or after [close]. */
@@ -23,6 +23,8 @@ interface EngineProcess {
     fun setSpeedPercent(percent: Int)
     fun setVolume(percent: Int)
     fun setMuted(muted: Boolean)
+    /** A core option, as [LibretroGame.options]'s, changed from the next frame. */
+    fun setOption(key: String, value: String)
 
     /** Puts [path] in the game's swappable unit. */
     fun insert(path: String): MediaResult
@@ -41,6 +43,8 @@ interface EngineProcess {
 
     fun copyFrame(bitmap: Bitmap, force: Boolean): FrameCopy
     fun snapshotFrame(): IntArray?
+    /** The machine's lights now, bit n the core's LED n; from the frames' memory, as [copyFrame]. */
+    fun lights(): Int
 
     /** Stops the game; the process ends by itself after. */
     fun close()

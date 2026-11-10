@@ -18,8 +18,16 @@ interface LibretroMachine {
     val coreLibrary: String
     /** How each of the keyboard's bytes ([com.rainbowdev.pocket.core.PasteEncoder]) is typed. */
     val typing: TypingTable
-    /** The machine's joystick ports. */
-    val joystickPorts: Int
+    /** The RetroPad each of the machine's joystick ports is, its first port first. */
+    val joystickPads: List<Int>
+    /** VIEW → BORDER, as a core option; null when the core has no border to hide. */
+    val border: BorderOption?
+    /**
+     * The slots each of the core's lights (libretro's LED numbers) is for:
+     * a light shows on those of its slots with media in. Empty when the
+     * core has no lights to show.
+     */
+    val lights: Map<Int, List<SlotId>>
 
     /** As [com.rainbowdev.pocket.core.Engine.speedLimits]. */
     fun speedLimits(model: MachineModel): IntRange
@@ -31,6 +39,11 @@ interface LibretroMachine {
      * and the engine's own); or why it can't start (a ROM that isn't there).
      */
     fun game(start: EngineStart, folder: File): GamePlan
+}
+
+/** The core option that shows the border ([shown]) or hides it ([hidden]). */
+data class BorderOption(val key: String, val shown: String, val hidden: String) {
+    fun valueFor(show: Boolean): String = if (show) shown else hidden
 }
 
 /** What [LibretroMachine.game] made of a start. */

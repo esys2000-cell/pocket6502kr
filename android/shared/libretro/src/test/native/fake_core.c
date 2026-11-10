@@ -20,6 +20,8 @@ static fake_ram ram;
 static char disks[FAKE_MAX_DISKS][512];  // names, or a replaced image's path
 static unsigned n_disks, disk_index;
 static bool tray_open;
+static retro_set_led_state_t set_led;
+static int drive_light;  // as last set; -1 before
 
 // A row is wider than the picture, so the host must follow the pitch.
 #define PITCH_PIXELS (FAKE_WIDTH + 4)
@@ -147,6 +149,9 @@ RETRO_API bool retro_load_game(const struct retro_game_info *game) {
     struct retro_keyboard_callback keyboard = {keyboard_event};
     environment(RETRO_ENVIRONMENT_SET_KEYBOARD_CALLBACK, &keyboard);
     environment(RETRO_ENVIRONMENT_SET_DISK_CONTROL_EXT_INTERFACE, (void *)&disk_control);
+    struct retro_led_interface led = {0};
+    set_led = environment(RETRO_ENVIRONMENT_GET_LED_INTERFACE, &led) ? led.set_led_state : NULL;
+    drive_light = -1;
     read_option();
     return true;
 }
@@ -168,6 +173,10 @@ RETRO_API void retro_run(void) {
         ram.joypad[port] = ram.port_device[port] == RETRO_DEVICE_JOYPAD
             ? (uint16_t)input_state(port, RETRO_DEVICE_JOYPAD, 0, RETRO_DEVICE_ID_JOYPAD_MASK)
             : 0;
+    if (set_led && drive_light != !tray_open) {
+        drive_light = !tray_open;
+        set_led(FAKE_DRIVE_LIGHT, drive_light);
+    }
     ram.frames++;
     draw();
     video_refresh(picture, FAKE_WIDTH, FAKE_HEIGHT, PITCH_PIXELS * sizeof picture[0]);

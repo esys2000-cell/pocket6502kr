@@ -20,6 +20,8 @@ interface ILibretroEngine {
     void setSpeedPercent(int percent);
     void setVolume(int percent);
     void setMuted(boolean muted);
+    // A core option, as the game's, changed from the next frame.
+    void setOption(String key, String value);
 
     int insert(String path);
     int eject();

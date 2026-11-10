@@ -9,6 +9,9 @@
 // bitmap; otherwise it's FB_BUSY and the reader tries on its next vsync.
 // So a bitmap never gets a torn frame, and the writer never waits. One
 // writer, any number of readers (each with its own fb_reader).
+//
+// Beside the frame, the machine's lights (a drive's, a tape's): a word of
+// bits, bit n the core's LED n, written and read whole with no count.
 #pragma once
 
 #include <stdbool.h>
@@ -32,6 +35,8 @@ fb_region *fb_attach(void *memory, size_t size);
 uint8_t *fb_begin_write(fb_region *region, unsigned width, unsigned height);
 // The frame begun is whole: readers may copy it.
 void fb_end_write(fb_region *region);
+// The lights now on, bit n for LED n.
+void fb_set_lights(fb_region *region, uint32_t lights);
 
 // ---- readers ----
 
@@ -55,3 +60,5 @@ typedef enum {
 // `*frame_width` x `*frame_height` is the frame's size. Never waits.
 fb_read_result fb_read(fb_reader *reader, uint8_t *dst, unsigned width, unsigned height, size_t stride, bool force,
                        unsigned *frame_width, unsigned *frame_height);
+// The lights the writer last set; none before it set any.
+uint32_t fb_lights(const fb_reader *reader);

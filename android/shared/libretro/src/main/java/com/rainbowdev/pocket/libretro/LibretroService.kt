@@ -46,6 +46,7 @@ class LibretroService : Service() {
         override fun setSpeedPercent(percent: Int) = LibretroHost.nativeSetSpeed(percent)
         override fun setVolume(percent: Int) = LibretroHost.nativeSetVolume(percent)
         override fun setMuted(muted: Boolean) = LibretroHost.nativeSetMuted(muted)
+        override fun setOption(key: String, value: String) = LibretroHost.nativeSetOption(key, value)
 
         override fun insert(path: String): Int = LibretroHost.nativeInsert(path)
         override fun eject(): Int = LibretroHost.nativeEject()

@@ -177,6 +177,21 @@ typedef struct {
 } test_case;
 
 #define CASE(f) {#f, f}
+static void the_lights_are_read_as_last_set_whatever_the_frame(void) {
+    void *memory;
+    fb_region *region = region_for(W, H, &memory);
+    fb_reader *reader = fb_reader_open(fb_attach(memory, fb_region_size(W, H)));
+    CHECK(fb_lights(reader) == 0);
+    fb_set_lights(region, 1u << 2 | 1u << 1);
+    CHECK(fb_lights(reader) == (1u << 2 | 1u << 1));
+    CHECK(fb_begin_write(region, W, H) != NULL);  // a frame half written doesn't hide them
+    fb_set_lights(region, 1u << 2);
+    CHECK(fb_lights(reader) == 1u << 2);
+    fb_end_write(region);
+    fb_reader_close(reader);
+    free(memory);
+}
+
 static const test_case cases[] = {
     CASE(another_process_finds_the_region_and_nothing_else),
     CASE(a_frame_is_copied_once_unless_forced),
@@ -185,6 +200,7 @@ static const test_case cases[] = {
     CASE(a_frame_bigger_than_the_region_is_refused),
     CASE(a_frame_being_written_is_busy_and_the_bitmap_untouched),
     CASE(a_reader_never_sees_a_torn_frame),
+    CASE(the_lights_are_read_as_last_set_whatever_the_frame),
 };
 
 int main(int argc, char **argv) {
