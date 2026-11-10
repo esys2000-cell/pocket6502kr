@@ -147,6 +147,7 @@ the emulators' own files are used unmodified.
 | Release | Built from commit |
 |---|---|
 | 0.9.0 (versionCode 28) | `2cee53de22bdd02140c5e6b739014e6d19f51b10` |
+| 0.9.1 (versionCode 29) | `6f8de8f28847d7bf04eaf7d7c23f636b8599c78f` |
 
 | Part | Version | Where |
 |---|---|---|
@@ -154,7 +155,7 @@ the emulators' own files are used unmodified.
 | AppleWin (audetto's Linux port) | commit `2045a52d89363005476e670e45df048655edccf7` | [github.com/audetto/AppleWin](https://github.com/audetto/AppleWin), checked out as `AppleWin-audetto/` |
 | KEGS | 1.38, `kegs.1.38.zip`, sha256 `d54c04cef80cc2d0dbd605210130047c03c5c2a89edc13745b74d16aa97d97ff` | [kegs.sourceforge.net](https://kegs.sourceforge.net/), unpacked as `KEGS/` |
 
-0.9.0 was built from a local AppleWin checkout one commit past `2045a52d`.
+0.9.0 and 0.9.1 were built from a local AppleWin checkout one commit past `2045a52d`.
 That commit changes only `source/frontends/sdl/sdlframe.cpp`, AppleWin's
 desktop front end, which the Android build doesn't compile, so building
 from `2045a52d` gives the same app.
