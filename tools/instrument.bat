@@ -2,7 +2,7 @@
 rem Runs the phone's tests so a dropped USB link doesn't end them: am instrument
 rem runs detached on the phone and writes its report there; this waits for it to
 rem finish, waiting out any drop, then copies the report here.
-rem check.bat, upgrade.bat and screenshots.bat call it; the phone must already be connected.
+rem check.bat, upgrade.bat, screenshots.bat and smoke.bat call it; the phone must already be connected.
 rem
 rem   call instrument.bat <report file> <minutes to wait at most> "<am instrument arguments>"
 rem
