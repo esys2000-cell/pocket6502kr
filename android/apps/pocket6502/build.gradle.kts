@@ -53,3 +53,11 @@ dependencies {
     // The help screenshot tour (tools/screenshots.bat) taps the app's buttons by their text.
     androidTestImplementation(libs.androidx.test.uiautomator)
 }
+
+// NoMachineNamesTest reads the shared modules' sources from disk: they're
+// its inputs, so a change to any of them runs it again.
+tasks.withType<Test>().configureEach {
+    inputs.files(fileTree(rootDir.resolve("shared")) { include("*/src/**") })
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+        .withPropertyName("sharedSources")
+}
