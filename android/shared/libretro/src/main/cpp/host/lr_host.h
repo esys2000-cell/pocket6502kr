@@ -66,6 +66,8 @@ lr_result lr_load_game(const char *path);
 double lr_fps(void);
 double lr_sample_rate(void);
 void lr_run_frame(void);
+// The machine's reset (retro_reset).
+void lr_reset(void);
 void lr_close(void);
 
 // ---- frames: written as RGBA (Android's ARGB_8888 bitmap layout) ----
@@ -88,6 +90,11 @@ int lr_disk_index(void);
 // Opens the tray, selects image `index` and closes it: LR_OK,
 // LR_NO_SUCH_DISK or LR_REFUSED.
 lr_result lr_insert_disk(unsigned index);
+// Puts the file at `path` in the tray, as a new image at the list's end:
+// LR_OK, LR_UNREADABLE or LR_REFUSED (the core can't add images).
+lr_result lr_insert_file(const char *path);
+// Opens the tray, leaving it empty: LR_OK or LR_REFUSED.
+lr_result lr_eject(void);
 // The image's label (or "" if the core gives none) into `out`.
 void lr_disk_label(unsigned index, char *out, size_t size);
 

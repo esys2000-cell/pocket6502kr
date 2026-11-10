@@ -33,6 +33,7 @@ typedef struct {
     bool (*load_game)(const struct retro_game_info *);
     void (*unload_game)(void);
     void (*run)(void);
+    void (*reset)(void);
     size_t (*serialize_size)(void);
     bool (*serialize)(void *, size_t);
     bool (*unserialize)(const void *, size_t);
@@ -414,6 +415,7 @@ lr_result lr_open(const lr_config *c) {
     core.load_game = must_find("retro_load_game", &missing);
     core.unload_game = must_find("retro_unload_game", &missing);
     core.run = must_find("retro_run", &missing);
+    core.reset = must_find("retro_reset", &missing);
     core.serialize_size = must_find("retro_serialize_size", &missing);
     core.serialize = must_find("retro_serialize", &missing);
     core.unserialize = must_find("retro_unserialize", &missing);
@@ -507,6 +509,10 @@ void lr_run_frame(void) {
     core.run();
 }
 
+void lr_reset(void) {
+    core.reset();
+}
+
 // ---- media, save states, memory ----
 
 unsigned lr_disk_count(void) {
@@ -522,6 +528,38 @@ lr_result lr_insert_disk(unsigned index) {
     if (!disk_cb.set_eject_state || !disk_cb.set_image_index || !disk_cb.set_eject_state(true) ||
         !disk_cb.set_image_index(index) || !disk_cb.set_eject_state(false)) {
         logf_(LR_LOG_ERROR, "the core didn't insert disk %u", index);
+        return LR_REFUSED;
+    }
+    return LR_OK;
+}
+
+lr_result lr_insert_file(const char *path) {
+    if (access(path, R_OK) != 0) {
+        logf_(LR_LOG_ERROR, "can't read %s", path);
+        return LR_UNREADABLE;
+    }
+    if (!disk_cb.set_eject_state || !disk_cb.add_image_index || !disk_cb.replace_image_index ||
+        !disk_cb.set_image_index || !disk_cb.get_num_images) {
+        logf_(LR_LOG_ERROR, "the core can't take a new image");
+        return LR_REFUSED;
+    }
+    struct retro_game_info info = {.path = path};
+    if (!disk_cb.set_eject_state(true) || !disk_cb.add_image_index()) {
+        logf_(LR_LOG_ERROR, "the core didn't add an image for %s", path);
+        return LR_REFUSED;
+    }
+    unsigned index = disk_cb.get_num_images() - 1;
+    if (!disk_cb.replace_image_index(index, &info) || !disk_cb.set_image_index(index) ||
+        !disk_cb.set_eject_state(false)) {
+        logf_(LR_LOG_ERROR, "the core didn't insert %s", path);
+        return LR_REFUSED;
+    }
+    return LR_OK;
+}
+
+lr_result lr_eject(void) {
+    if (!disk_cb.set_eject_state || !disk_cb.set_eject_state(true)) {
+        logf_(LR_LOG_ERROR, "the core didn't eject");
         return LR_REFUSED;
     }
     return LR_OK;

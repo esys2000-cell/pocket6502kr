@@ -29,6 +29,7 @@ typedef struct {
 
 typedef struct {
     uint32_t frames;                       // retro_run calls
+    uint32_t resets;                       // retro_reset calls
     uint32_t port_device[FAKE_PORTS];      // retro_set_controller_port_device's last word
     uint16_t joypad[FAKE_PORTS];           // the buttons read on the last frame (only a JOYPAD port is read)
     char option[16];                       // FAKE_OPTION's value, as last read

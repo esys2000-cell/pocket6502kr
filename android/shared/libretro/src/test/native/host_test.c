@@ -7,13 +7,17 @@
 // does (lr_host.h). run-tests.sh runs every case.
 #define _POSIX_C_SOURCE 200809L
 
+#include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #include "fake_core.h"
 #include "libretro.h"
 #include "lr_host.h"
+#include "runner.h"
+#include "typing.h"
 
 #define CHECK(cond)                                                     \
     do {                                                                \
@@ -223,6 +227,118 @@ static void a_games_disks_can_be_swapped(void) {
     CHECK(lr_disk_index() == 2);
 }
 
+static void a_new_file_goes_in_the_tray_as_a_new_image(void) {
+    start("disk-a\n");
+    const char *path = game("disk-new.txt", "");
+    CHECK(lr_insert_file(path) == LR_OK);
+    CHECK(lr_disk_count() == 2);
+    CHECK(lr_disk_index() == 1);
+    char label[512];
+    lr_disk_label(1, label, sizeof label);
+    CHECK(strcmp(label, path) == 0);
+    CHECK(lr_insert_file("/nowhere/disk.txt") == LR_UNREADABLE);
+    CHECK(lr_disk_count() == 2);
+}
+
+static void ejecting_opens_the_tray(void) {
+    start("disk-a\ndisk-b\n");
+    CHECK(lr_eject() == LR_OK);
+    CHECK(lr_insert_disk(1) == LR_OK);
+    CHECK(lr_disk_index() == 1);
+}
+
+static void a_reset_reaches_the_core(void) {
+    start("disk-a\n");
+    lr_reset();
+    CHECK(ram()->resets == 1);
+}
+
+// ---- the emulator thread (runner.h) ----
+
+static void sleep_ms(long ms) {
+    nanosleep(&(struct timespec){ms / 1000, (ms % 1000) * 1000000L}, NULL);
+}
+
+typedef struct {
+    uint32_t frames;
+    pthread_t thread;
+} looked;
+
+static void look(void *context) {
+    looked *seen = context;
+    seen->frames = ram()->frames;
+    seen->thread = pthread_self();
+}
+
+static uint32_t frames_now(void) {
+    looked seen;
+    runner_call(look, &seen);
+    return seen.frames;
+}
+
+static void frames_run_at_the_cores_rate(void) {
+    start("disk-a\n");
+    runner_start();
+    sleep_ms(400);
+    runner_stop();
+    uint32_t frames = frames_now();
+    CHECK(frames >= 14 && frames <= 26);  // 20 at 50 a second
+}
+
+static void a_faster_speed_runs_more_frames(void) {
+    start("disk-a\n");
+    runner_set_speed(200);
+    runner_start();
+    sleep_ms(400);
+    runner_stop();
+    uint32_t frames = frames_now();
+    CHECK(frames >= 30 && frames <= 50);  // 40
+}
+
+static void paused_it_runs_no_frames_but_still_does_jobs(void) {
+    start("disk-a\n");
+    runner_set_paused(true);
+    runner_start();
+    sleep_ms(200);
+    looked seen;
+    runner_call(look, &seen);
+    CHECK(seen.frames == 0);
+    CHECK(!pthread_equal(seen.thread, pthread_self()));
+    runner_set_paused(false);
+    sleep_ms(200);
+    CHECK(frames_now() > 0);
+    runner_stop();
+}
+
+static void a_job_runs_on_the_emulator_thread_and_here_when_none_runs(void) {
+    start("disk-a\n");
+    looked seen;
+    runner_call(look, &seen);
+    CHECK(pthread_equal(seen.thread, pthread_self()));
+    runner_start();
+    runner_call(look, &seen);
+    CHECK(!pthread_equal(seen.thread, pthread_self()));
+    runner_stop();
+    runner_call(look, &seen);
+    CHECK(pthread_equal(seen.thread, pthread_self()));
+}
+
+static void typing_moves_on_a_step_before_each_frame(void) {
+    start("disk-a\n");
+    static typing_stroke table[TYPING_TABLE_SIZE];
+    table['a'] = (typing_stroke){RETROK_a, 0};
+    typing_init(table, lr_key);
+    CHECK(typing_start((const uint8_t *)"a", 1) == 1);
+    runner_start();
+    sleep_ms(300);
+    runner_stop();
+    const fake_ram *r = ram();
+    CHECK(r->n_keys == 2);
+    CHECK(r->keys[0].code == RETROK_a && r->keys[0].down);
+    CHECK(r->keys[1].code == RETROK_a && !r->keys[1].down && r->keys[1].frame - r->keys[0].frame == 3);
+    typing_close();
+}
+
 typedef struct {
     const char *name;
     void (*run)(void);
@@ -245,6 +361,14 @@ static const test_case cases[] = {
     CASE(an_option_not_given_is_the_cores_default),
     CASE(a_state_puts_the_machine_back),
     CASE(a_games_disks_can_be_swapped),
+    CASE(a_new_file_goes_in_the_tray_as_a_new_image),
+    CASE(ejecting_opens_the_tray),
+    CASE(a_reset_reaches_the_core),
+    CASE(frames_run_at_the_cores_rate),
+    CASE(a_faster_speed_runs_more_frames),
+    CASE(paused_it_runs_no_frames_but_still_does_jobs),
+    CASE(a_job_runs_on_the_emulator_thread_and_here_when_none_runs),
+    CASE(typing_moves_on_a_step_before_each_frame),
 };
 
 int main(int argc, char **argv) {

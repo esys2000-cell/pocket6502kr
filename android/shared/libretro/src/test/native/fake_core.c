@@ -16,7 +16,7 @@ static retro_input_poll_t input_poll;
 static retro_input_state_t input_state;
 
 static fake_ram ram;
-static char disks[FAKE_MAX_DISKS][64];
+static char disks[FAKE_MAX_DISKS][512];  // names, or a replaced image's path
 static unsigned n_disks, disk_index;
 static bool tray_open;
 
@@ -52,12 +52,17 @@ static bool set_image_index(unsigned index) {
     return true;
 }
 static unsigned get_num_images(void) { return n_disks; }
+// A replaced image is named by its file's path.
 static bool replace_image_index(unsigned index, const struct retro_game_info *info) {
-    (void)index;
-    (void)info;
-    return false;
+    if (!tray_open || index >= n_disks || !info || !info->path) return false;
+    snprintf(disks[index], sizeof disks[0], "%s", info->path);
+    return true;
 }
-static bool add_image_index(void) { return false; }
+static bool add_image_index(void) {
+    if (!tray_open || n_disks == FAKE_MAX_DISKS) return false;
+    disks[n_disks++][0] = '\0';
+    return true;
+}
 static bool set_initial_image(unsigned index, const char *path) {
     (void)index;
     (void)path;
@@ -167,7 +172,7 @@ RETRO_API void retro_run(void) {
     audio_batch(sound, FAKE_SAMPLES_PER_FRAME);
 }
 
-RETRO_API void retro_reset(void) {}
+RETRO_API void retro_reset(void) { ram.resets++; }
 
 RETRO_API size_t retro_serialize_size(void) { return sizeof ram; }
 RETRO_API bool retro_serialize(void *data, size_t size) {
