@@ -23,9 +23,11 @@ echo Backing up the app's data to %BACKUP%...
 adb shell am force-stop %PKG%
 adb exec-out run-as %PKG% tar -cf - shared_prefs files > %BACKUP%
 rem A backup that doesn't read back would put nothing back.
-rem Windows' tar reads an empty file as a good (empty) archive, so check the size, and that
-rem the settings are in it.
+rem Windows' tar reads an empty file as a good (empty) archive, so check the size, that it
+rem reads to the end (one cut off by a USB drop lists its first files before tar fails),
+rem and that the settings are in it.
 for %%A in (%BACKUP%) do if %%~zA==0 goto :nobackup
+tar -tf %BACKUP% >nul 2>&1 || goto :nobackup
 tar -tf %BACKUP% 2>nul | findstr /b /c:"shared_prefs" >nul || goto :nobackup
 echo %DATE% %TIME% > pocket6502-restore-pending
 exit /b 0
