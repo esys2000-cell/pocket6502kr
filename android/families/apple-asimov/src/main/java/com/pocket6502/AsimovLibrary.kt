@@ -25,7 +25,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.documentfile.provider.DocumentFile
 import com.rainbowdev.pocket.design.FindState
 import com.rainbowdev.pocket.design.components.ConfirmDialog
 import com.rainbowdev.pocket.design.components.FindBar
@@ -34,6 +33,7 @@ import com.rainbowdev.pocket.design.theme.PocketTheme
 import com.rainbowdev.pocket.design.theme.phosphorClickable
 import com.rainbowdev.pocket.library.FastScrollThumb
 import com.rainbowdev.pocket.library.OnlineLibrary
+import com.rainbowdev.pocket.media.DiskPlace
 import kotlinx.coroutines.delay
 
 /** The Asimov archive's Apple II disks, browsed and downloaded into the disk folder. */
@@ -48,7 +48,7 @@ object AsimovLibrary : OnlineLibrary {
     @Composable
     override fun BrowserPanel(
         visible: Boolean,
-        downloadFolder: DocumentFile?,
+        downloadFolder: DiskPlace?,
         onRefreshFolder: () -> Unit,
         onClose: () -> Unit,
         modifier: Modifier
@@ -87,7 +87,7 @@ object AsimovLibrary : OnlineLibrary {
     @Composable
     private fun AsimovBrowser(
         viewModel: AsimovViewModel,
-        downloadFolder: DocumentFile?,
+        downloadFolder: DiskPlace?,
         onRefreshFolder: () -> Unit,
         onClose: () -> Unit,
         modifier: Modifier = Modifier

@@ -4,10 +4,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
 import com.pocket6502.screenshots.TourDriver
 import com.pocket6502.screenshots.TourError
-import com.rainbowdev.pocket.media.DiskFolder
-import com.rainbowdev.pocket.media.DiskFolderAccess
-import com.rainbowdev.pocket.media.DiskFolderEntry
-import com.rainbowdev.pocket.media.DocumentDiskFolder
+import com.rainbowdev.pocket.media.DiskDocument
+import com.rainbowdev.pocket.media.child
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -28,8 +26,9 @@ class OnlineCheck {
     /** Asimov's folders open from the library, and a disk tapped there is downloaded into the disk folder. */
     @Test
     fun anAsimovDiskDownloadsIntoTheDiskFolder() = app.check {
-        val folder = diskFolder()
-        if (folder.find(DISK) != null) throw TourError("$DISK is already in the disk folder: the check won't replace it")
+        val folder = writableDiskFolder()
+        fun downloaded(): DiskDocument? = folder.child(folder.rootId, DISK)?.takeIf { !it.isDirectory }
+        if (folder.child(folder.rootId, DISK) != null) throw TourError("$DISK is already in the disk folder: the check won't replace it")
         try {
             launch()
             openLibrary()
@@ -45,20 +44,14 @@ class OnlineCheck {
                 ?.visibleBounds ?: throw TourError("no $DISK_SHOWN in Asimov's ${PATH.last().name} (on screen: ${textsOnScreen()})")
             findAllNow(By.text(DOWNLOAD)).firstOrNull { it.visibleBounds.centerY() in name.top..name.bottom }
                 ?.click() ?: throw TourError("$DISK_SHOWN's row has no $DOWNLOAD")
-            waitUntil("$DISK downloaded into the disk folder", DOWNLOAD_MS) { folder.find(DISK) is DiskFolderEntry.File }
+            waitUntil("$DISK downloaded into the disk folder", DOWNLOAD_MS) { downloaded() != null }
             find(By.text(DONE)) ?: throw TourError("$DISK_SHOWN's row doesn't say $DONE (on screen: ${textsOnScreen()})")
         } finally {
-            (folder.find(DISK) as? DiskFolderEntry.File)?.file?.delete()
+            downloaded()?.let { folder.delete(it.documentId) }
         }
     }
 
     // --- Steps ---
-
-    private fun TourDriver.diskFolder(): DiskFolder =
-        when (val access = DocumentDiskFolder.open(checkContext, settings.diskFolder.diskFolderUri)) {
-            is DiskFolderAccess.Ready -> access.folder
-            else -> throw TourError("the check can't write to the disk folder ($access)")
-        }
 
     /** An Asimov folder's listing has come from the mirror: [firstListed] shows at its top. */
     private fun TourDriver.waitListed(firstListed: String) {

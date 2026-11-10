@@ -1,7 +1,6 @@
 package com.pocket6502.check
 
 import android.os.ParcelFileDescriptor
-import androidx.documentfile.provider.DocumentFile
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -17,6 +16,10 @@ import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.RomChoice
 import com.rainbowdev.pocket.library.DiskBrowserViewModel
 import com.rainbowdev.pocket.library.EditsCodec
+import com.rainbowdev.pocket.media.DiskDocument
+import com.rainbowdev.pocket.media.DiskFolder
+import com.rainbowdev.pocket.media.child
+import com.rainbowdev.pocket.media.folderAt
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -239,10 +242,10 @@ class LibraryCheck {
     fun theFileListRenamesAFolderAndDeletesIt() = app.check {
         launch()
         ejectAll()
-        val root = DocumentFile.fromTreeUri(checkContext, settings.diskFolder.diskFolderUri ?: throw TourError("this phone has no disk folder chosen"))
-            ?: throw TourError("can't open the disk folder")
+        val disks = writableDiskFolder()
+        fun inDiskFolder(name: String): DiskDocument? = disks.child(disks.rootId, name)
         try {
-            plantCheckFolder(root)
+            plantCheckFolder(disks)
             openLibrary()
             tap(LIST)
             listRow(CHECK_FOLDER).longClick()
@@ -252,7 +255,8 @@ class LibraryCheck {
             box.text = RENAMED_FOLDER
             tap("SAVE")
             waitUntil("$CHECK_FOLDER renamed $RENAMED_FOLDER, its disk with it", READ_MS) {
-                root.findFile(CHECK_FOLDER) == null && root.findFile(RENAMED_FOLDER)?.findFile(CHECK_DISK) != null
+                inDiskFolder(CHECK_FOLDER) == null &&
+                    disks.folderAt(listOf(RENAMED_FOLDER))?.let { disks.child(it, CHECK_DISK) } != null
             }
 
             listRow(RENAMED_FOLDER).click()
@@ -264,16 +268,16 @@ class LibraryCheck {
             tapButton("DELETE")
             waitFor("$RENAMED_FOLDER holds $CHECK_DISK, which is in D1. Eject it first.")
             tapButton("OK")
-            if (root.findFile(RENAMED_FOLDER) == null) throw TourError("$RENAMED_FOLDER was deleted with its disk in D1")
+            if (inDiskFolder(RENAMED_FOLDER) == null) throw TourError("$RENAMED_FOLDER was deleted with its disk in D1")
 
             // Still selected after the refusal.
             ejectAll()
             tap("DELETE")
             tapButton("DELETE")
-            waitUntil("$RENAMED_FOLDER deleted", READ_MS) { root.findFile(RENAMED_FOLDER) == null }
+            waitUntil("$RENAMED_FOLDER deleted", READ_MS) { inDiskFolder(RENAMED_FOLDER) == null }
         } finally {
             ejectAll()
-            for (name in listOf(CHECK_FOLDER, RENAMED_FOLDER)) root.findFile(name)?.delete()
+            removeCheckFolders(disks)
         }
     }
 
@@ -301,13 +305,17 @@ class LibraryCheck {
 
     // --- Steps ---
 
-    /** [CHECK_FOLDER] in the disk folder [root], holding a blank [CHECK_DISK]; any left by a run that stopped halfway goes first. */
-    private fun plantCheckFolder(root: DocumentFile) {
-        for (name in listOf(CHECK_FOLDER, RENAMED_FOLDER)) root.findFile(name)?.delete()
-        val folder = root.createDirectory(CHECK_FOLDER) ?: throw TourError("couldn't add $CHECK_FOLDER to the disk folder")
-        val disk = folder.createFile("application/octet-stream", CHECK_DISK) ?: throw TourError("couldn't add $CHECK_DISK to $CHECK_FOLDER")
-        checkContext.contentResolver.openOutputStream(disk.uri)?.use { it.write(ByteArray(BLANK_DISK_BYTES)) }
-            ?: throw TourError("couldn't write $CHECK_DISK")
+    /** [CHECK_FOLDER] in [disks], holding a blank [CHECK_DISK]; any left by a run that stopped halfway goes first. */
+    private fun plantCheckFolder(disks: DiskFolder) {
+        removeCheckFolders(disks)
+        val folder = disks.createFolder(disks.rootId, CHECK_FOLDER) ?: throw TourError("couldn't add $CHECK_FOLDER to the disk folder")
+        val disk = disks.createFile(folder, CHECK_DISK) ?: throw TourError("couldn't add $CHECK_DISK to $CHECK_FOLDER")
+        disks.openTruncating(disk).use { it.write(ByteArray(BLANK_DISK_BYTES)) }
+    }
+
+    /** [CHECK_FOLDER] and [RENAMED_FOLDER], with what's in them, out of [disks]. */
+    private fun removeCheckFolders(disks: DiskFolder) {
+        for (name in listOf(CHECK_FOLDER, RENAMED_FOLDER)) disks.child(disks.rootId, name)?.let { disks.delete(it.documentId) }
     }
 
     /** The file list's row showing [name], scrolled to. */

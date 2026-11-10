@@ -3,12 +3,10 @@ package com.rainbowdev.pocket.saves
 import com.rainbowdev.pocket.core.OrbSlots.D1
 import com.rainbowdev.pocket.core.OrbSlots.D2
 import com.rainbowdev.pocket.core.OrbSlots.HD
-import com.rainbowdev.pocket.media.DiskFolder
 import com.rainbowdev.pocket.media.DiskFolderAccess
-import com.rainbowdev.pocket.media.DiskFolderEntry
-import com.rainbowdev.pocket.media.DiskFolderFile
 import com.rainbowdev.pocket.media.DiskSlotManager
 import com.rainbowdev.pocket.media.DiskSnapshots
+import com.rainbowdev.pocket.media.FakeDiskFolder
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -17,10 +15,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
-import java.io.OutputStream
 
 class SaveStateDiskExporterTest {
 
@@ -88,7 +84,7 @@ class SaveStateDiskExporterTest {
     @get:Rule
     val temp = TemporaryFolder()
 
-    private val root = FakeFolder()
+    private val root = FakeDiskFolder()
     private var access: DiskFolderAccess = DiskFolderAccess.Ready(root)
     private val exporter by lazy {
         SaveStateDiskExporter({ access }, DiskSnapshots { File(temp.root, it) })
@@ -130,11 +126,11 @@ class SaveStateDiskExporterTest {
     fun checkListsWhatWouldBeReplacedAndChangesNothing() {
         val a = snapshot("Games/A.dsk", byteArrayOf(1))
         val b = snapshot("Games/B.dsk", byteArrayOf(2))
-        root.createFolder("Games").createFile("A.dsk")
+        root.add("Games/A.dsk")
         val check = exporter.check(twoDiskBookmark(a, b)) as SaveStateDiskExporter.Check.Ready
         assertEquals(listOf(a, b), check.items)
         assertEquals(listOf("Games/A.dsk"), check.existing)
-        assertEquals(setOf("A.dsk"), root.folder("Games").files.keys)
+        assertEquals(setOf("Games", "Games/A.dsk"), root.paths)
     }
 
     @Test
@@ -143,7 +139,7 @@ class SaveStateDiskExporterTest {
             twoDiskBookmark(snapshot("Games/Ultima/A.dsk", byteArrayOf(1)), snapshot("B.dsk", byteArrayOf(2)))
         ) as SaveStateDiskExporter.Check.Ready
         assertEquals(emptyList<String>(), check.existing)
-        assertTrue(root.folders.isEmpty())
+        assertTrue(root.paths.isEmpty())
     }
 
     @Test
@@ -152,18 +148,19 @@ class SaveStateDiskExporterTest {
             listOf(snapshot("Games/Ultima/A.dsk", byteArrayOf(1, 2, 3)), snapshot("B.dsk", byteArrayOf(4)))
         )
         assertEquals(SaveStateDiskExporter.Result.Saved(2), result)
-        assertArrayEquals(byteArrayOf(1, 2, 3), root.folder("Games").folder("Ultima").files.getValue("A.dsk").bytes)
-        assertArrayEquals(byteArrayOf(4), root.files.getValue("B.dsk").bytes)
+        assertArrayEquals(byteArrayOf(1, 2, 3), root.bytes("Games/Ultima/A.dsk"))
+        assertArrayEquals(byteArrayOf(4), root.bytes("B.dsk"))
     }
 
     @Test
     fun exportReplacesTheWholeOfAnExistingDisk() {
-        root.createFile("A.dsk").bytes = ByteArray(140) { 9 }
+        root.add("A.dsk")
+        root.openTruncating(root.idOf("A.dsk")).use { it.write(ByteArray(140) { 9 }) }
         assertEquals(
             SaveStateDiskExporter.Result.Saved(1),
             exporter.export(listOf(snapshot("A.dsk", byteArrayOf(1, 2))))
         )
-        assertArrayEquals(byteArrayOf(1, 2), root.files.getValue("A.dsk").bytes)
+        assertArrayEquals(byteArrayOf(1, 2), root.bytes("A.dsk"))
     }
 
     @Test
@@ -181,12 +178,12 @@ class SaveStateDiskExporterTest {
             ),
             result
         )
-        assertEquals(setOf("A.dsk"), root.files.keys)
+        assertEquals(setOf("A.dsk"), root.paths)
     }
 
     @Test
     fun fileInTheWayOfASubfolderIsReported() {
-        root.createFile("Games")
+        root.add("Games")
         assertEquals(
             SaveStateDiskExporter.Result.Problem("Couldn't create folder \"Games\"."),
             exporter.export(listOf(snapshot("Games/A.dsk", byteArrayOf(1))))
@@ -195,7 +192,7 @@ class SaveStateDiskExporterTest {
 
     @Test
     fun folderInTheWayOfTheDiskIsReported() {
-        root.createFolder("A.dsk")
+        root.add("A.dsk/")
         assertEquals(
             SaveStateDiskExporter.Result.Problem("Couldn't save A.dsk."),
             exporter.export(listOf(snapshot("A.dsk", byteArrayOf(1))))
@@ -209,18 +206,18 @@ class SaveStateDiskExporterTest {
             SaveStateDiskExporter.Result.Problem("Not enough space to save A.dsk."),
             exporter.export(listOf(snapshot("A.dsk", byteArrayOf(1))))
         )
-        assertTrue(root.files.isEmpty())
+        assertTrue(root.paths.isEmpty())
     }
 
     @Test
     fun failedWriteLeavesAnExistingFileInPlace() {
-        root.createFile("A.dsk")
+        root.add("A.dsk")
         root.writeFailure = IOException("broken pipe")
         assertEquals(
             SaveStateDiskExporter.Result.Problem("Couldn't save A.dsk."),
             exporter.export(listOf(snapshot("A.dsk", byteArrayOf(1))))
         )
-        assertEquals(setOf("A.dsk"), root.files.keys)
+        assertEquals(setOf("A.dsk"), root.paths)
     }
 
     @Test
@@ -230,45 +227,10 @@ class SaveStateDiskExporterTest {
             SaveStateDiskExporter.Result.Problem(NO_ACCESS),
             exporter.export(listOf(snapshot("A.dsk", byteArrayOf(1))))
         )
-        assertTrue(root.files.isEmpty())
+        assertTrue(root.paths.isEmpty())
     }
 
     private companion object {
         const val NO_ACCESS = "Can't reach your disk folder. Choose it again in DISK."
-    }
-}
-
-/** In-memory [DiskFolder]. [writeFailure] is thrown when a file in it is opened for writing. */
-private class FakeFolder : DiskFolder {
-    val folders = linkedMapOf<String, FakeFolder>()
-    val files = linkedMapOf<String, FakeFile>()
-    var writeFailure: Exception? = null
-
-    fun folder(name: String): FakeFolder = folders.getValue(name)
-
-    override fun find(name: String): DiskFolderEntry? =
-        folders[name]?.let { DiskFolderEntry.Folder(it) }
-            ?: files[name]?.let { DiskFolderEntry.File(it) }
-
-    override fun createFolder(name: String): FakeFolder = FakeFolder().also { folders[name] = it }
-
-    override fun createFile(name: String): FakeFile = FakeFile(this, name).also { files[name] = it }
-}
-
-private class FakeFile(private val parent: FakeFolder, private val name: String) : DiskFolderFile {
-    var bytes = ByteArray(0)
-
-    override fun openTruncating(): OutputStream {
-        parent.writeFailure?.let { throw it }
-        bytes = ByteArray(0)
-        return object : ByteArrayOutputStream() {
-            override fun close() {
-                bytes = toByteArray()
-            }
-        }
-    }
-
-    override fun delete() {
-        parent.files.remove(name)
     }
 }

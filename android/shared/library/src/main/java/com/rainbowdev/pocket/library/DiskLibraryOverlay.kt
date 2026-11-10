@@ -35,7 +35,6 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.documentfile.provider.DocumentFile
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.design.components.LockIcon
 import com.rainbowdev.pocket.design.components.blockTouchesBehind
@@ -44,6 +43,8 @@ import com.rainbowdev.pocket.design.hints.hintTarget
 import com.rainbowdev.pocket.design.theme.PocketTheme
 import com.rainbowdev.pocket.design.theme.phosphorClickable
 import com.rainbowdev.pocket.media.DiskChoice
+import com.rainbowdev.pocket.media.DiskDocument
+import com.rainbowdev.pocket.media.DiskPlace
 import com.rainbowdev.pocket.media.DriveContents
 import com.rainbowdev.pocket.media.holds
 import com.rainbowdev.pocket.media.target
@@ -64,26 +65,26 @@ class ListEditing(
     val selected: Set<String>,
     val busy: Boolean,
     val problem: String?,
-    val onToggle: (FolderEntry) -> Unit,
+    val onToggle: (DiskDocument) -> Unit,
     val onClear: () -> Unit,
     val onProblemSeen: () -> Unit,
-    val onRename: (folder: FolderEntry, name: String) -> Unit,
-    val onDelete: (List<FolderEntry>) -> Unit
+    val onRename: (folder: DiskDocument, name: String) -> Unit,
+    val onDelete: (List<DiskDocument>) -> Unit
 )
 
 @Composable
 fun DiskLibrary(
-    diskFolderFiles: List<FolderEntry>,
-    diskFolderSubdirs: List<FolderEntry>,
+    diskFolderFiles: List<DiskDocument>,
+    diskFolderSubdirs: List<DiskDocument>,
     canGoBack: Boolean,
-    downloadFolder: DocumentFile?,
+    downloadFolder: DiskPlace?,
     /** The machine's drives, a row each. */
     drives: List<DriveContents>,
     hasDiskFolder: Boolean,
     targetDrive: SlotId,
     onTargetDriveChange: (SlotId) -> Unit,
-    onSelectDocument: (FolderEntry) -> Unit,
-    onNavigateInto: (FolderEntry) -> Unit,
+    onSelectDocument: (DiskDocument) -> Unit,
+    onNavigateInto: (DiskDocument) -> Unit,
     onNavigateBack: () -> Unit,
     onEjectDrive: (SlotId) -> Unit,
     /** For the drives that take WRITE PROTECT. */
@@ -440,7 +441,7 @@ fun DiskLibrary(
 private fun Modifier.listRowClicks(
     editing: ListEditing?,
     isSelected: Boolean,
-    entry: FolderEntry,
+    entry: DiskDocument,
     enabled: Boolean = true,
     onOpen: () -> Unit
 ): Modifier = semantics { selected = isSelected }.phosphorClickable(
@@ -462,12 +463,12 @@ private fun SelectedMark() {
  * folder), DELETE and CANCEL, and their dialogs. [entries]: the rows shown.
  */
 @Composable
-private fun SelectionBar(editing: ListEditing, entries: List<FolderEntry>) {
+private fun SelectionBar(editing: ListEditing, entries: List<DiskDocument>) {
     val chosen = entries.filter { it.documentId in editing.selected }
     val renamable = chosen.singleOrNull()?.takeIf { it.isDirectory && it.canRename }
     val deletable = chosen.isNotEmpty() && chosen.all { it.canDelete }
-    var renaming by remember { mutableStateOf<FolderEntry?>(null) }
-    var deleting by remember { mutableStateOf<List<FolderEntry>?>(null) }
+    var renaming by remember { mutableStateOf<DiskDocument?>(null) }
+    var deleting by remember { mutableStateOf<List<DiskDocument>?>(null) }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -499,7 +500,7 @@ private fun SelectionBar(editing: ListEditing, entries: List<FolderEntry>) {
     }
     deleting?.let { items ->
         ConfirmDialog(
-            DiskFolderEditor.deleteQuestion(items.map { it.asChild }),
+            DiskFolderEditor.deleteQuestion(items),
             note = "This can't be undone.",
             confirm = "DELETE"
         ) { yes ->

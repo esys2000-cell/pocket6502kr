@@ -1,10 +1,10 @@
 package com.rainbowdev.pocket.library
 
 import android.content.Context
-import android.net.Uri
-import android.provider.DocumentsContract
 import com.rainbowdev.pocket.core.MediaSlot
+import com.rainbowdev.pocket.media.DiskFolder
 import com.rainbowdev.pocket.media.DiskFormats
+import com.rainbowdev.pocket.media.DiskPlace
 import java.io.File
 import java.security.MessageDigest
 
@@ -37,30 +37,29 @@ object GamePictures {
 
     /**
      * Finds the card holding the disk at [diskPath] ("Games/Ultima V/u5.dsk",
-     * relative to the disk folder [treeUri]). Uses the folder's saved file list
-     * if its cards are built ([store]), else reads the folder once. Call off the main thread.
+     * relative to [disks]). Uses the folder's saved file list if its cards
+     * are built ([store]), else reads the folder once. Call off the main thread.
      */
-    fun find(context: Context, treeUri: Uri, diskPath: String, catalog: DiskCatalog, store: LibraryStore, rules: GameRules, slots: List<MediaSlot>): Lookup {
+    fun find(disks: DiskFolder, diskPath: String, catalog: DiskCatalog, store: LibraryStore, rules: GameRules, slots: List<MediaSlot>): Lookup {
         val parts = diskPath.split('/').filter { it.isNotEmpty() }
         val fileName = parts.lastOrNull() ?: return Lookup.Problem("This disk isn't in your disk folder")
-        var folderId = runCatching { DocumentsContract.getTreeDocumentId(treeUri) }.getOrNull()
-            ?: return Lookup.Problem("Can't read your disk folder")
+        var folder = DiskPlace.root(disks)
         for (name in parts.dropLast(1)) {
-            val entries = FolderLister.list(context, treeUri, folderId)
+            val entries = disks.list(folder.documentId)
                 ?: return Lookup.Problem("Can't read your disk folder")
-            folderId = entries.firstOrNull { it.isDirectory && it.name == name }?.documentId
+            val sub = entries.firstOrNull { it.isDirectory && it.name == name }
                 ?: return Lookup.Problem("This disk isn't in your disk folder")
+            folder = folder.inside(name, sub.documentId)
         }
-        val folder = GameLibrary.Folder(treeUri, folderId, parts.dropLast(1))
-        val names = store.snapshot(folder.key)?.files?.map { it.first }
-            ?: FolderLister.list(context, treeUri, folderId)
+        val names = store.snapshot(folder.libraryKey)?.files?.map { it.first }
+            ?: disks.list(folder.documentId)
                 ?.filter { !it.isDirectory && it.extension in DiskFormats.DISKS }
                 ?.map { it.name }
             ?: return Lookup.Problem("Can't read your disk folder")
         if (fileName !in names) return Lookup.Problem("This disk isn't in your disk folder")
-        val game = GameGrouper.build(names, catalog, rules, slots, store.edits(folder.key))
+        val game = GameGrouper.build(names, catalog, rules, slots, store.edits(folder.libraryKey))
             .firstOrNull { g -> g.presentDisks.any { it.fileName == fileName } }
             ?: return Lookup.Problem("This disk isn't in your disk folder")
-        return Lookup.Found(Target(folder.key, game, game.title))
+        return Lookup.Found(Target(folder.libraryKey, game, game.title))
     }
 }

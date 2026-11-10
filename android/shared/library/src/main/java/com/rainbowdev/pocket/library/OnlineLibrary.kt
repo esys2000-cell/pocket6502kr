@@ -4,7 +4,7 @@ import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.documentfile.provider.DocumentFile
+import com.rainbowdev.pocket.media.DiskPlace
 
 /**
  * An online library an app has (SHARED_MODULES_DESIGN.md section 4.15):
@@ -27,7 +27,7 @@ interface OnlineLibrary {
     @Composable
     fun BrowserPanel(
         visible: Boolean,
-        downloadFolder: DocumentFile?,
+        downloadFolder: DiskPlace?,
         onRefreshFolder: () -> Unit,
         onClose: () -> Unit,
         modifier: Modifier

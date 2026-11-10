@@ -1,6 +1,5 @@
 package com.rainbowdev.pocket.ui
 
-import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -8,7 +7,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
 import com.rainbowdev.pocket.core.PauseReason
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.library.DiskBrowserViewModel
@@ -52,7 +50,6 @@ fun rememberToolbarMenuState(emulator: EmulatorViewModel) = remember(emulator) {
  */
 @Stable
 class DriveSwap(
-    private val context: Context,
     private val scope: CoroutineScope,
     private val emulator: EmulatorViewModel,
     private val browser: DiskBrowserViewModel,
@@ -71,14 +68,14 @@ class DriveSwap(
     fun tap(drive: SlotId) {
         val drives = emulator.state.value.drives
         val folderPath = drives.driveFolderPaths[drive]
-        val root = browser.folderUri
+        val root = browser.disks
         if (drives.diskIn(drive) == null || folderPath == null || root == null) {
             browse(drive)
             return
         }
         scope.launch {
             val found = withContext(Dispatchers.IO) {
-                runCatching { QuickSwap.menuFor(context, root, folderPath, drive, emulator.machines.games.naming) }.getOrNull()
+                runCatching { QuickSwap.menuFor(root, folderPath, drive, emulator.machines.games.naming) }.getOrNull()
             }
             if (found == null) {
                 // The disk or its folder is gone: browse for one instead.
@@ -108,7 +105,6 @@ fun rememberDriveSwap(
     browser: DiskBrowserViewModel,
     menu: ToolbarMenuState
 ): DriveSwap {
-    val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
-    return remember(emulator, browser, menu) { DriveSwap(context, scope, emulator, browser, menu) }
+    return remember(emulator, browser, menu) { DriveSwap(scope, emulator, browser, menu) }
 }

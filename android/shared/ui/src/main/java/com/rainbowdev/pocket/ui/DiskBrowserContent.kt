@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.ui
 
+import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -20,7 +21,6 @@ import com.rainbowdev.pocket.library.LibraryActions
 import com.rainbowdev.pocket.library.LibraryGame
 import com.rainbowdev.pocket.library.ListEditing
 import com.rainbowdev.pocket.library.ProgramsOnDiskScreen
-import com.rainbowdev.pocket.library.SafFolderDocuments
 import com.rainbowdev.pocket.media.DriveContents
 import com.rainbowdev.pocket.media.target
 import com.rainbowdev.pocket.roms.RomCatalog
@@ -72,24 +72,24 @@ fun DiskBrowserContent(
     }
     fun disksInUse(drives: List<DriveContents>): List<DiskInUse> = drives.mapNotNull { drive ->
         val name = drive.diskName ?: return@mapNotNull null
-        emulator.diskSource(drive.slot.id)?.let { SafFolderDocuments.diskInUse(drive.slot.label, name, it) }
+        emulator.diskSource(drive.slot.id)?.let { DiskInUse(drive.slot.label, name, it) }
     }
     Box {
     DiskLibrary(
         diskFolderFiles = filteredFiles,
         diskFolderSubdirs = browser.subfolders,
         canGoBack = browser.canGoBack,
-        downloadFolder = browser.currentFolder,
+        downloadFolder = browser.place,
         drives = drives,
-        hasDiskFolder = browser.folderUri != null,
+        hasDiskFolder = browser.disks != null,
         targetDrive = targetDrive,
         onTargetDriveChange = { browser.targetDrive = it },
         onSelectDocument = { doc ->
             if (choosing != null) {
-                choosing.onChosen(doc.uri, doc.name, browser.pathOf(doc.name))
+                choosing.onChosen(Uri.parse(doc.uri), doc.name, browser.pathOf(doc.name))
                 browser.finishChoosing()
             } else {
-                emulator.loadDiskFromUri(doc.uri, doc.name, targetDrive, browser.pathOf(doc.name))
+                emulator.loadDiskFromUri(Uri.parse(doc.uri), doc.name, targetDrive, browser.pathOf(doc.name))
             }
         },
         onNavigateInto = { folder -> browser.openSubfolder(folder.name, folder.documentId) },

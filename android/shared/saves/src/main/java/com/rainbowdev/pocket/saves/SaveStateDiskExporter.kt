@@ -2,11 +2,10 @@ package com.rainbowdev.pocket.saves
 
 import com.rainbowdev.pocket.media.DiskFolder
 import com.rainbowdev.pocket.media.DiskFolderAccess
-import com.rainbowdev.pocket.media.DiskFolderEntry
-import com.rainbowdev.pocket.media.DiskFolderFile
 import com.rainbowdev.pocket.media.DiskSlotManager
 import com.rainbowdev.pocket.media.DiskSnapshots
-import com.rainbowdev.pocket.media.target
+import com.rainbowdev.pocket.media.child
+import com.rainbowdev.pocket.media.folderAt
 import java.io.IOException
 
 /**
@@ -44,14 +43,10 @@ class SaveStateDiskExporter(
             is Access.Denied -> return Check.Problem(access.message)
             is Access.Granted -> access.root
         }
-        return try {
-            val existing = items.filter { item ->
-                findExisting(root, item.folders)?.find(item.fileName) != null
-            }.map { it.path }
-            Check.Ready(items, existing)
-        } catch (_: SecurityException) {
-            Check.Problem(NO_ACCESS)
-        }
+        val existing = items.filter { item ->
+            root.folderAt(item.folders)?.let { root.child(it, item.fileName) } != null
+        }.map { it.path }
+        return Check.Ready(items, existing)
     }
 
     /** Writes every item; the ones that fail are reported together. */
@@ -87,32 +82,31 @@ class SaveStateDiskExporter(
         }
         if (!intact) return "This save state's copy of $name is missing or damaged."
 
-        var created: DiskFolderFile? = null
+        var dir = root.rootId
+        for (folder in item.folders) {
+            val found = root.child(dir, folder)
+            dir = when {
+                found == null -> root.createFolder(dir, folder) ?: return "Couldn't create folder \"$folder\"."
+                found.isDirectory -> found.documentId
+                else -> return "Couldn't create folder \"$folder\"."
+            }
+        }
+        val found = root.child(dir, name)
+        if (found?.isDirectory == true) return "Couldn't save $name."
+        var created: String? = null
+        val target = found?.documentId
+            ?: root.createFile(dir, name)?.also { created = it }
+            ?: return "Couldn't save $name."
         return try {
-            var dir = root
-            for (folder in item.folders) {
-                dir = when (val found = dir.find(folder)) {
-                    null -> dir.createFolder(folder)
-                        ?: return "Couldn't create folder \"$folder\"."
-                    is DiskFolderEntry.Folder -> found.folder
-                    is DiskFolderEntry.File -> return "Couldn't create folder \"$folder\"."
-                }
-            }
-            val target = when (val found = dir.find(name)) {
-                null -> dir.createFile(name)?.also { created = it }
-                    ?: return "Couldn't save $name."
-                is DiskFolderEntry.File -> found.file
-                is DiskFolderEntry.Folder -> return "Couldn't save $name."
-            }
-            target.openTruncating().use { output ->
+            root.openTruncating(target).use { output ->
                 snapshot.inputStream().use { input -> input.copyTo(output) }
             }
             null
         } catch (_: SecurityException) {
-            created?.delete()
+            created?.let(root::delete)
             NO_ACCESS
         } catch (e: Exception) {
-            created?.delete()
+            created?.let(root::delete)
             if (isOutOfSpace(e)) "Not enough space to save $name." else "Couldn't save $name."
         }
     }
@@ -126,15 +120,6 @@ class SaveStateDiskExporter(
         is DiskFolderAccess.Ready -> Access.Granted(access.folder)
         DiskFolderAccess.NotChosen -> Access.Denied("Choose a disk folder first.")
         DiskFolderAccess.Unreachable -> Access.Denied(NO_ACCESS)
-    }
-
-    /** The folder at [folders] under [root], or null if any part is missing. */
-    private fun findExisting(root: DiskFolder, folders: List<String>): DiskFolder? {
-        var dir = root
-        for (folder in folders) {
-            dir = (dir.find(folder) as? DiskFolderEntry.Folder)?.folder ?: return null
-        }
-        return dir
     }
 
     private fun isOutOfSpace(e: Throwable): Boolean {

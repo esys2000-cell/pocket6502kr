@@ -8,7 +8,10 @@ import androidx.compose.runtime.setValue
 import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.ModelGroup
 import com.rainbowdev.pocket.core.RomChoice
+import com.rainbowdev.pocket.media.DiskFolder
 import com.rainbowdev.pocket.media.DiskFormats
+import com.rainbowdev.pocket.media.DiskPlace
+import com.rainbowdev.pocket.media.DocumentDiskFolder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -36,17 +39,6 @@ class GameLibrary(
 
     enum class Status { NO_FOLDER, NOT_BUILT, BUILDING, READY }
 
-    /** The folder being browsed: tree, its document id, and a stable key for storage. */
-    data class Folder(val treeUri: Uri, val documentId: String, val path: List<String>) {
-        val key: String get() = keyOf(treeUri.toString(), documentId)
-        val name: String get() = path.lastOrNull() ?: "Disk folder"
-
-        companion object {
-            /** The key of the folder [documentId] of the disk folder [treeUri]. */
-            fun keyOf(treeUri: String, documentId: String): String = "$treeUri|$documentId"
-        }
-    }
-
     /** A disk file of the folder, as listed. */
     data class FileRef(val name: String, val uri: Uri)
 
@@ -54,16 +46,16 @@ class GameLibrary(
     data class SubFolder(val name: String, val documentId: String)
 
     var status by mutableStateOf(Status.NO_FOLDER); private set
-    var folder by mutableStateOf<Folder?>(null); private set
+    var folder by mutableStateOf<DiskPlace?>(null); private set
     /** The folder [games] and [status] are for; lags [folder] while a folder loads. */
-    var shownFolder by mutableStateOf<Folder?>(null); private set
+    var shownFolder by mutableStateOf<DiskPlace?>(null); private set
 
     /**
      * Mid-game, the browser starts on the running game's page (section 4a):
      * once per opening of the browser, for the folder it opened on. Kept here,
      * not in the grid, so switching LIST → GRID doesn't open the page again.
      */
-    var runningGamePageFor: Folder? = null; private set
+    var runningGamePageFor: DiskPlace? = null; private set
 
     /** Call when the disk browser opens. */
     fun browserOpened() {
@@ -71,7 +63,7 @@ class GameLibrary(
     }
 
     /** True once, for the folder the browser opened on; then false until it opens again. */
-    fun takeRunningGamePage(forFolder: Folder?): Boolean {
+    fun takeRunningGamePage(forFolder: DiskPlace?): Boolean {
         if (forFolder == null || forFolder != runningGamePageFor) {
             runningGamePageFor = null
             return false
@@ -125,7 +117,7 @@ class GameLibrary(
 
     /** The picture file for [game] in the folder being browsed (it may not exist). */
     fun pictureFile(game: LibraryGame): java.io.File? =
-        folder?.let { store.pictureFile(it.key, game.id) }
+        folder?.let { store.pictureFile(it.libraryKey, game.id) }
 
     /** The ids of a folder's cards, from its [snapshot] and [edits]: whose pictures go with the folder. */
     suspend fun cardIds(snapshot: LibraryStore.Snapshot, edits: LibraryEdits): List<String> {
@@ -144,13 +136,13 @@ class GameLibrary(
     }
 
     /**
-     * SET AS PICTURE: finds the card of the disk at [diskPath]; [save] writes
-     * the picture to the given file. Returns the message to show.
+     * SET AS PICTURE: finds the card of the disk at [diskPath] in [disks];
+     * [save] writes the picture to the given file. Returns the message to show.
      */
-    suspend fun setPicture(treeUri: Uri, diskPath: String, save: suspend (java.io.File) -> Boolean): String {
+    suspend fun setPicture(disks: DiskFolder, diskPath: String, save: suspend (java.io.File) -> Boolean): String {
         // Mid-game the browser is closed: load the catalog just for this, without keeping it.
         val cat = catalog ?: withContext(Dispatchers.IO) { DiskCatalog.load(context, rules.catalogAssets) }
-        val lookup = withContext(Dispatchers.IO) { GamePictures.find(context, treeUri, diskPath, cat, store, rules, slots) }
+        val lookup = withContext(Dispatchers.IO) { GamePictures.find(disks, diskPath, cat, store, rules, slots) }
         return when (lookup) {
             is GamePictures.Lookup.Problem -> lookup.message
             is GamePictures.Lookup.Found -> {
@@ -159,14 +151,14 @@ class GameLibrary(
                 // stays with it when files are added or renamed.
                 var id = target.game.id
                 if (GameGrouper.needsPin(id)) {
-                    val current = folder?.takeIf { it.key == target.folderKey }
+                    val current = folder?.takeIf { it.libraryKey == target.folderKey }
                     val before = if (current != null) edits else withContext(Dispatchers.IO) { store.edits(target.folderKey) }
                     val (after, newId) = pinned(before, target.game, target.folderKey)
                     id = newId
                     withContext(Dispatchers.IO) { store.writes.withLock { store.saveEdits(target.folderKey, after) } }
                     if (current != null && folder == current) {
                         edits = after
-                        withContext(Dispatchers.IO) { store.snapshot(current.key) }?.let { applySnapshot(current, it) }
+                        withContext(Dispatchers.IO) { store.snapshot(current.libraryKey) }?.let { applySnapshot(current, it) }
                     }
                 }
                 val file = store.pictureFile(target.folderKey, id)
@@ -184,7 +176,7 @@ class GameLibrary(
     }
 
     /** Opens [newFolder]: shows its saved cards, or the BUILD banner if it has none. */
-    fun open(newFolder: Folder?) {
+    fun open(newFolder: DiskPlace?) {
         job?.cancel()
         folder = newFolder
         folderChanged = false
@@ -196,15 +188,15 @@ class GameLibrary(
             return
         }
         job = scope.launch {
-            val snapshot = withContext(Dispatchers.IO) { store.snapshot(newFolder.key) }
-            edits = withContext(Dispatchers.IO) { store.edits(newFolder.key) }
+            val snapshot = withContext(Dispatchers.IO) { store.snapshot(newFolder.libraryKey) }
+            edits = withContext(Dispatchers.IO) { store.edits(newFolder.libraryKey) }
             if (snapshot == null) {
                 games = emptyList(); files = emptyMap()
                 status = Status.NOT_BUILT
                 shownFolder = newFolder
                 // Subfolders are still shown, so the user can go into one.
                 val entries = withContext(Dispatchers.IO) {
-                    FolderLister.list(context, newFolder.treeUri, newFolder.documentId)
+                    newFolder.disks.list(newFolder.documentId)
                 }.orEmpty()
                 if (folder != newFolder) return@launch
                 subfolders = entries.filter { it.isDirectory }.map { SubFolder(it.name, it.documentId) }
@@ -217,7 +209,7 @@ class GameLibrary(
             shownFolder = newFolder
             loadElsewhere(newFolder)
             val modified = withContext(Dispatchers.IO) {
-                FolderLister.lastModified(context, newFolder.treeUri, newFolder.documentId)
+                newFolder.disks.lastModified(newFolder.documentId)
             }
             if (folder == newFolder && modified != 0L && snapshot.folderModified != 0L &&
                 modified != snapshot.folderModified
@@ -234,13 +226,13 @@ class GameLibrary(
      * size says their machine (3.5" IIgs disks) get their badge without an
      * UPDATE. The sizes' one use is [LibraryStore.Snapshot.diskGroups].
      */
-    private suspend fun fillMissingSizes(target: Folder) {
+    private suspend fun fillMissingSizes(target: DiskPlace) {
         val listed = withContext(Dispatchers.IO) {
-            FolderLister.list(context, target.treeUri, target.documentId)
+            target.disks.list(target.documentId)
         }?.filter { !it.isDirectory }?.associate { it.name to it.size } ?: return
         val updated = withContext(Dispatchers.IO) {
             store.writes.withLock {
-                store.snapshot(target.key)?.withListedSizes(listed)?.also { store.saveSnapshot(target.key, it) }
+                store.snapshot(target.libraryKey)?.withListedSizes(listed)?.also { store.saveSnapshot(target.libraryKey, it) }
             }
         } ?: return
         if (folder == target) applySnapshot(target, updated)
@@ -255,24 +247,24 @@ class GameLibrary(
             folderChanged = false
             progress = 0 to (fileCountHint ?: 0)
             val entries = withContext(Dispatchers.IO) {
-                FolderLister.list(context, target.treeUri, target.documentId)
+                target.disks.list(target.documentId)
             }
             if (entries == null) {
                 status = if (games.isEmpty()) Status.NOT_BUILT else Status.READY
                 return@launch
             }
             val modified = withContext(Dispatchers.IO) {
-                FolderLister.lastModified(context, target.treeUri, target.documentId)
+                target.disks.lastModified(target.documentId)
             }
             val disks = entries.filter { !it.isDirectory && isDisk(it.name) }
             val sizes = disks.associate { it.name to it.size }
-            val before = withContext(Dispatchers.IO) { store.snapshot(target.key) }
+            val before = withContext(Dispatchers.IO) { store.snapshot(target.libraryKey) }
             val snapshot = LibraryStore.Snapshot(
                 files = disks.map { it.name to it.documentId },
                 folders = entries.filter { it.isDirectory }.map { it.name to it.documentId },
                 folderModified = modified,
                 builtAt = System.currentTimeMillis(),
-                treeUri = target.treeUri.toString(),
+                treeUri = target.disks.treeUri,
                 path = target.path,
                 sizes = sizes,
                 groupChecks = before?.checksStillValid(sizes).orEmpty()
@@ -291,7 +283,7 @@ class GameLibrary(
                 progress = done to names.size
             }
             if (folder != target) return@launch
-            withContext(Dispatchers.IO) { store.writes.withLock { store.saveSnapshot(target.key, snapshot) } }
+            withContext(Dispatchers.IO) { store.writes.withLock { store.saveSnapshot(target.libraryKey, snapshot) } }
             status = Status.READY
             shownFolder = target
             loadElsewhere(target)
@@ -309,17 +301,17 @@ class GameLibrary(
         if (status != Status.READY || disks.isEmpty()) return
         scope.launch {
             val updated = store.writes.withLock {
-                val snapshot = withContext(Dispatchers.IO) { store.snapshot(target.key) } ?: return@launch
+                val snapshot = withContext(Dispatchers.IO) { store.snapshot(target.libraryKey) } ?: return@launch
                 val have = snapshot.files.mapTo(HashSet()) { it.first }
                 val new = disks.filter { (name, _) -> name !in have }.distinctBy { it.first }
                 if (new.isEmpty()) return@launch
                 val updated = snapshot.copy(
                     files = snapshot.files + new,
                     folderModified = withContext(Dispatchers.IO) {
-                        FolderLister.lastModified(context, target.treeUri, target.documentId)
+                        target.disks.lastModified(target.documentId)
                     }
                 )
-                withContext(Dispatchers.IO) { store.saveSnapshot(target.key, updated) }
+                withContext(Dispatchers.IO) { store.saveSnapshot(target.libraryKey, updated) }
                 updated
             }
             if (folder == target) applySnapshot(target, updated)
@@ -327,7 +319,7 @@ class GameLibrary(
     }
 
     fun rename(game: LibraryGame, title: String?) {
-        val key = folder?.key ?: return
+        val key = folder?.libraryKey ?: return
         edit { e0 ->
             val (e, id) = pinned(e0, game, key)
             val renames = e.renames.toMutableMap()
@@ -341,7 +333,7 @@ class GameLibrary(
      * it a single title); null brings back the catalog's list.
      */
     fun setPrograms(game: LibraryGame, programs: List<String>?, starts: Map<String, StartFile> = starts(game)) {
-        val key = folder?.key ?: return
+        val key = folder?.libraryKey ?: return
         edit { e0 ->
             val (e, id) = pinned(e0, game, key)
             val clean = programs?.let(LibraryEdits::cleanPrograms)
@@ -363,7 +355,7 @@ class GameLibrary(
      * the answer when BOOT asked). The disk BOOT starts anyway keeps no edit.
      */
     fun setBoot(game: LibraryGame, fileName: String) {
-        val key = folder?.key ?: return
+        val key = folder?.libraryKey ?: return
         val pick = game.bootPick(fileName)
         edit { e0 ->
             val (e, id) = pinned(e0, game, key)
@@ -374,7 +366,7 @@ class GameLibrary(
 
     /** ROM on a game's page: the ROM BOOT starts [game] on from now on; null: AUTO (no edit). */
     fun setRomChoice(game: LibraryGame, rom: RomChoice?) {
-        val key = folder?.key ?: return
+        val key = folder?.libraryKey ?: return
         val choices = rules.romChoices(game.group)
         if (choices.isEmpty() || (rom != null && rom !in choices)) return
         edit { e0 ->
@@ -420,7 +412,7 @@ class GameLibrary(
      * id first, so the move doesn't change which card is which.
      */
     fun move(fileName: String, from: LibraryGame, to: LibraryGame?, asCatalogDisk: String? = null) {
-        val folderKey = folder?.key ?: return
+        val folderKey = folder?.libraryKey ?: return
         edit { e0 ->
             var e = pinned(e0, from, folderKey).first
             val toId = if (to == null) GameGrouper.newCardId() else pinned(e, to, folderKey).also { e = it.first }.second
@@ -460,13 +452,13 @@ class GameLibrary(
         edits = change(edits)
         val saved = edits
         scope.launch {
-            withContext(Dispatchers.IO) { store.writes.withLock { store.saveEdits(target.key, saved) } }
-            val snapshot = withContext(Dispatchers.IO) { store.snapshot(target.key) } ?: return@launch
+            withContext(Dispatchers.IO) { store.writes.withLock { store.saveEdits(target.libraryKey, saved) } }
+            val snapshot = withContext(Dispatchers.IO) { store.snapshot(target.libraryKey) } ?: return@launch
             if (folder == target) applySnapshot(target, snapshot)
         }
     }
 
-    private suspend fun applySnapshot(target: Folder, snapshot: LibraryStore.Snapshot) {
+    private suspend fun applySnapshot(target: DiskPlace, snapshot: LibraryStore.Snapshot) {
         val cat = catalog()
         val built = withContext(Dispatchers.Default) {
             GameGrouper.build(snapshot.files.map { it.first }, cat, rules, slots, edits, snapshot.diskGroups(rules))
@@ -489,7 +481,7 @@ class GameLibrary(
         val names = game.presentDisks.map { it.fileName }
         val snapshot = withContext(Dispatchers.IO) {
             store.writes.withLock {
-                val snapshot = store.snapshot(target.key) ?: return@withLock null
+                val snapshot = store.snapshot(target.libraryKey) ?: return@withLock null
                 val looked = names.filter { snapshot.needsGroupCheck(it, rules) }
                     .mapNotNull { name -> lookAt(name)?.let { name to it } }.toMap()
                 if (looked.isEmpty()) return@withLock snapshot
@@ -498,7 +490,7 @@ class GameLibrary(
                     sizes = snapshot.sizes + looked.mapValues { it.value.size }.filterValues { it > 0 },
                     groupChecks = snapshot.groupChecks + looked
                 )
-                store.saveSnapshot(target.key, updated)
+                store.saveSnapshot(target.libraryKey, updated)
                 updated
             }
         } ?: return game.group
@@ -536,10 +528,10 @@ class GameLibrary(
         }
     }
 
-    private fun applyFiles(target: Folder, snapshot: LibraryStore.Snapshot, built: List<LibraryGame>) {
+    private fun applyFiles(target: DiskPlace, snapshot: LibraryStore.Snapshot, built: List<LibraryGame>) {
         if (folder != target) return
         files = snapshot.files.associate { (name, id) ->
-            name to FileRef(name, android.provider.DocumentsContract.buildDocumentUriUsingTree(target.treeUri, id))
+            name to FileRef(name, Uri.parse(target.disks.uri(id)))
         }
         subfolders = snapshot.folders.map { SubFolder(it.first, it.second) }.sortedBy { it.name.lowercase() }
         games = built
@@ -549,23 +541,20 @@ class GameLibrary(
      * Disks in other built folders (DISK_BROWSER_DESIGN.md section 4, "A disk
      * in another folder"), from their saved file lists. No folder is read.
      */
-    private suspend fun loadElsewhere(current: Folder) {
+    private suspend fun loadElsewhere(current: DiskPlace) {
         val found = withContext(Dispatchers.IO) {
             val out = HashMap<String, Elsewhere>()
             // A folder listed before its tree was kept can't give a disk's URI.
-            for (snapshot in store.otherSnapshots(current.key).filter { it.treeUri.isNotEmpty() }) {
+            for (snapshot in store.otherSnapshots(current.libraryKey).filter { it.treeUri.isNotEmpty() }) {
                 runCatching {
-                    val tree = Uri.parse(snapshot.treeUri)
-                    val name = (snapshot.path.lastOrNull() ?: treeFolderName(tree))
+                    val disks = if (snapshot.treeUri == current.disks.treeUri) current.disks
+                        else DocumentDiskFolder(context, Uri.parse(snapshot.treeUri))
+                    val name = (snapshot.path.lastOrNull() ?: treeFolderName(disks))
                         ?.let { "folder \"$it\"" } ?: "your main disk folder"
                     for ((n, id) in snapshot.files) {
                         out.putIfAbsent(
                             n.lowercase(),
-                            Elsewhere(
-                                name,
-                                android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, id),
-                                snapshot.path + n
-                            )
+                            Elsewhere(name, Uri.parse(disks.uri(id)), snapshot.path + n)
                         )
                     }
                 }
@@ -576,13 +565,12 @@ class GameLibrary(
     }
 
     /**
-     * The picked folder's own name, read from its tree id without asking the
+     * The picked folder's own name, read from its root id without asking the
      * provider. Phone storage ids look like "primary:Apple2/Games" (-> "Games");
      * some providers use opaque ids like "msf:1234", which give null.
      */
-    private fun treeFolderName(tree: Uri): String? {
-        val id = runCatching { android.provider.DocumentsContract.getTreeDocumentId(tree) }.getOrNull()
-            ?: return null
+    private fun treeFolderName(disks: DiskFolder): String? {
+        val id = disks.rootId
         val rest = id.substringAfter(':', id)
         if (rest.isEmpty() || rest.all { it.isDigit() }) return null
         return rest.split('/').lastOrNull { it.isNotEmpty() }

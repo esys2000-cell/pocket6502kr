@@ -65,15 +65,15 @@ internal fun gameToolbarActions(
                 // SET AS PICTURE (DISK_BROWSER_DESIGN.md section 7): the
                 // screen now becomes the picture of the running game's card:
                 // the game last booted, not whatever disk was swapped into D1.
-                val tree = diskBrowser.folderUri
+                val disks = diskBrowser.disks
                 val shown = emulator.state.value
                 val path = shown.runningGame?.bootPath
                     ?: emulator.slots.filter { it.boots }.firstNotNullOfOrNull { shown.drives.driveFolderPaths[it.id] }
                 scope.launch {
-                    val message = if (tree == null || path == null) {
+                    val message = if (disks == null || path == null) {
                         "This disk isn't in your disk folder"
                     } else {
-                        diskBrowser.library.setPicture(tree, path) { file ->
+                        diskBrowser.library.setPicture(disks, path) { file ->
                             emulator.screen.savePicture(file.path)
                         }
                     }

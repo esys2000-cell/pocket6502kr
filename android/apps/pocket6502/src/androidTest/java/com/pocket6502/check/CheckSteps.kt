@@ -10,10 +10,10 @@ import com.pocket6502.core.AppleModel
 import com.pocket6502.core.AppleSlots
 import com.pocket6502.screenshots.TourDriver
 import com.pocket6502.screenshots.TourError
+import com.rainbowdev.pocket.media.DiskFolder
 import com.rainbowdev.pocket.media.DiskFolderAccess
-import com.rainbowdev.pocket.media.DiskFolderEntry
-import com.rainbowdev.pocket.media.DiskFolderFile
 import com.rainbowdev.pocket.media.DocumentDiskFolder
+import com.rainbowdev.pocket.media.child
 import com.rainbowdev.pocket.ui.AppSettings
 import com.rainbowdev.pocket.ui.EmulatorUiState
 import java.io.File
@@ -43,23 +43,33 @@ internal val checkContext: Context get() = InstrumentationRegistry.getInstrument
 /** Where the check's own disk [name] goes on the phone (not the disk folder). */
 internal fun checkDisk(name: String): File = File(File(checkContext.cacheDir, "check").apply { mkdirs() }, name)
 
-/**
- * [bytes] written into the phone's disk folder as [name], replacing one left
- * by a run that stopped halfway: the file, to delete after.
- */
-internal fun TourDriver.plantDisk(name: String, bytes: ByteArray): DiskFolderFile {
-    val folder = when (val access = DocumentDiskFolder.open(checkContext, settings.diskFolder.diskFolderUri)) {
+/** The phone's disk folder, which the check writes to. */
+internal fun TourDriver.writableDiskFolder(): DiskFolder =
+    when (val access = DocumentDiskFolder.open(checkContext, settings.diskFolder.diskFolderUri)) {
         is DiskFolderAccess.Ready -> access.folder
         else -> throw TourError("the check can't write to the disk folder ($access)")
     }
-    when (val left = folder.find(name)) {
-        is DiskFolderEntry.File -> left.file.delete()
-        is DiskFolderEntry.Folder -> throw TourError("the disk folder has a folder called $name")
-        null -> {}
+
+/** A file a check put in the disk folder, to delete after. */
+internal class PlantedFile(private val disks: DiskFolder, private val documentId: String) {
+    fun delete() {
+        disks.delete(documentId)
     }
-    val file = folder.createFile(name) ?: throw TourError("couldn't add $name to the disk folder")
-    file.openTruncating().use { it.write(bytes) }
-    return file
+}
+
+/**
+ * [bytes] written into the phone's disk folder as [name], replacing one left
+ * by a run that stopped halfway.
+ */
+internal fun TourDriver.plantDisk(name: String, bytes: ByteArray): PlantedFile {
+    val disks = writableDiskFolder()
+    disks.child(disks.rootId, name)?.let { left ->
+        if (left.isDirectory) throw TourError("the disk folder has a folder called $name")
+        disks.delete(left.documentId)
+    }
+    val id = disks.createFile(disks.rootId, name) ?: throw TourError("couldn't add $name to the disk folder")
+    disks.openTruncating(id).use { it.write(bytes) }
+    return PlantedFile(disks, id)
 }
 
 /**

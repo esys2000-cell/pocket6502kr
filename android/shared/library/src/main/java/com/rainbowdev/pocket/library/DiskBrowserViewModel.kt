@@ -3,11 +3,9 @@ package com.rainbowdev.pocket.library
 import android.app.Application
 import android.content.Intent
 import android.net.Uri
-import android.provider.DocumentsContract
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -16,7 +14,11 @@ import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.media.AppDiskFolderStore
 import com.rainbowdev.pocket.media.DiskChoice
+import com.rainbowdev.pocket.media.DiskDocument
+import com.rainbowdev.pocket.media.DiskFolder
 import com.rainbowdev.pocket.media.DiskFormats
+import com.rainbowdev.pocket.media.DiskPlace
+import com.rainbowdev.pocket.media.DocumentDiskFolder
 import com.rainbowdev.pocket.media.DriveContents
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -47,21 +49,19 @@ class DiskBrowserViewModel(
     private val context get() = getApplication<Application>()
 
     /** The disk folder the user picked (SET FOLDER), or null. */
-    var folderUri by mutableStateOf(folderStore.diskFolderUri); private set
-
-    /** The folder being shown, and the plain list's contents of it. */
-    var currentFolder by mutableStateOf<DocumentFile?>(null); private set
-    var files by mutableStateOf<List<FolderEntry>>(emptyList()); private set
-    var subfolders by mutableStateOf<List<FolderEntry>>(emptyList()); private set
-
-    /** Folders above [currentFolder], for back. */
-    private var stack by mutableStateOf<List<DocumentFile>>(emptyList())
+    var disks by mutableStateOf(folderStore.diskFolderUri?.let(::disksAt)); private set
 
     /**
-     * Names of the subfolders from the disk folder down to [currentFolder], so
-     * a loaded disk remembers where it lives (for EXPORT DISKS).
+     * The folder being shown, with its path from [disks] so a loaded disk
+     * remembers where it lives (for EXPORT DISKS), and the plain list's
+     * contents of it.
      */
-    var path by mutableStateOf<List<String>>(emptyList()); private set
+    var place by mutableStateOf<DiskPlace?>(null); private set
+    var files by mutableStateOf<List<DiskDocument>>(emptyList()); private set
+    var subfolders by mutableStateOf<List<DiskDocument>>(emptyList()); private set
+
+    /** Folders above [place], for back. */
+    private var stack by mutableStateOf<List<DiskPlace>>(emptyList())
 
     val canGoBack: Boolean get() = stack.isNotEmpty()
 
@@ -82,6 +82,9 @@ class DiskBrowserViewModel(
     /** The grid's cards for the folder being shown. */
     val library = GameLibrary(application, viewModelScope, rules, slots, programs, store)
 
+    /** The plain list's RENAME and DELETE. */
+    private val editor = DiskFolderEditor(store, library::cardIds)
+
     /** The plain list's selected rows (a long press starts selecting), by document id. */
     var selected by mutableStateOf<Set<String>>(emptySet()); private set
 
@@ -97,7 +100,7 @@ class DiskBrowserViewModel(
     private var listJob: Job? = null
 
     init {
-        openRoot(folderUri)
+        openRoot()
     }
 
     /** SET FOLDER picked [uri]: kept readable and writable after a restart, it becomes the disk folder, shown from the top. */
@@ -106,16 +109,16 @@ class DiskBrowserViewModel(
             uri,
             Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
         )
-        folderUri = uri
+        disks = disksAt(uri)
         folderStore.diskFolderUri = uri
-        openRoot(uri)
+        openRoot()
     }
 
     /** Opens the browser, for [drive] if given. Re-reads the folder. */
     fun open(drive: SlotId? = null) {
         drive?.let { targetDrive = it }
         choosing = null
-        show(currentFolder)
+        show(place)
         library.browserOpened()
         visible = true
     }
@@ -145,18 +148,14 @@ class DiskBrowserViewModel(
     fun released() = library.release()
 
     fun openSubfolder(name: String, documentId: String) {
-        val tree = folderUri ?: return
-        val sub = DocumentFile.fromTreeUri(context, DocumentsContract.buildDocumentUriUsingTree(tree, documentId))
-            ?: return
-        currentFolder?.let { stack = stack + it }
-        path = path + name
-        show(sub)
+        val here = place ?: return
+        stack = stack + here
+        show(here.inside(name, documentId))
     }
 
     fun goBack() {
         val parent = stack.lastOrNull() ?: return
         stack = stack.dropLast(1)
-        path = path.dropLast(1)
         show(parent)
     }
 
@@ -167,7 +166,7 @@ class DiskBrowserViewModel(
      */
     fun appResumed() {
         if (!visible) return
-        show(currentFolder, reopenCards = false)
+        show(place, reopenCards = false)
         library.folder?.let(library::open)
     }
 
@@ -176,11 +175,10 @@ class DiskBrowserViewModel(
      * the new disks without an UPDATE (section 9).
      */
     fun downloadsAdded() {
-        show(currentFolder, reopenCards = false)
-        val tree = folderUri ?: return
-        val folderId = currentFolder?.let(FolderLister::documentId) ?: return
+        show(place, reopenCards = false)
+        val here = place ?: return
         viewModelScope.launch {
-            val entries = withContext(Dispatchers.IO) { FolderLister.list(context, tree, folderId) }.orEmpty()
+            val entries = withContext(Dispatchers.IO) { here.disks.list(here.documentId) }.orEmpty()
             val known = library.files.keys
             library.addDownloaded(
                 entries.filter { !it.isDirectory && it.name !in known }.map { it.name to it.documentId }
@@ -190,15 +188,17 @@ class DiskBrowserViewModel(
 
     /** Where [fileName] in the current folder sits in the disk folder ("Games/x.dsk"). */
     fun pathOf(fileName: String): String? =
-        (path + fileName).takeIf { parts -> parts.none(String::isEmpty) }?.joinToString("/")
+        (place?.path.orEmpty() + fileName).takeIf { parts -> parts.none(String::isEmpty) }?.joinToString("/")
 
-    private fun openRoot(uri: Uri?) {
+    private fun openRoot() {
         stack = emptyList()
-        path = emptyList()
-        show(uri?.let { DocumentFile.fromTreeUri(context, it) })
+        show(disks?.let(DiskPlace::root))
     }
 
-    fun toggleSelected(entry: FolderEntry) {
+    /** The disk folder at [uri], or null when it isn't one the document service can give. */
+    private fun disksAt(uri: Uri): DiskFolder? = runCatching { DocumentDiskFolder(context, uri) }.getOrNull()
+
+    fun toggleSelected(entry: DiskDocument) {
         selected = if (entry.documentId in selected) selected - entry.documentId else selected + entry.documentId
     }
 
@@ -211,25 +211,22 @@ class DiskBrowserViewModel(
     }
 
     /** RENAME on the folder [folder] of the list: to [name], unless it holds a disk of [inUse]. */
-    fun rename(folder: FolderEntry, name: String, inUse: List<DiskInUse>) =
-        edit { editor, place -> editor.rename(folder.asChild, name, place, inUse) }
+    fun rename(folder: DiskDocument, name: String, inUse: List<DiskInUse>) =
+        edit { here -> editor.rename(folder, name, here, inUse) }
 
     /** DELETE on the list's [entries], unless one is or holds a disk of [inUse]. */
-    fun delete(entries: List<FolderEntry>, inUse: List<DiskInUse>) =
-        edit { editor, place -> editor.delete(entries.map { it.asChild }, place, inUse) }
+    fun delete(entries: List<DiskDocument>, inUse: List<DiskInUse>) =
+        edit { here -> editor.delete(entries, here, inUse) }
 
     /** Runs [change] on the folder being shown, then shows it again, its cards too. */
-    private fun edit(change: suspend (DiskFolderEditor, DiskFolderEditor.Place) -> String?) {
-        val tree = folderUri ?: return
-        val folder = currentFolder ?: return
-        val place = DiskFolderEditor.Place(FolderLister.documentId(folder) ?: return, path)
+    private fun edit(change: suspend (DiskPlace) -> String?) {
+        val here = place ?: return
         if (editing) return
         editing = true
         viewModelScope.launch {
-            val editor = DiskFolderEditor(SafFolderDocuments(context, tree), store, tree.toString(), library::cardIds)
             problem = withContext(Dispatchers.IO) {
                 try {
-                    change(editor, place)
+                    change(here)
                 } catch (e: java.io.IOException) {
                     "Done, but the library couldn't keep its cards here: tap BUILD in the grid."
                 }
@@ -237,21 +234,17 @@ class DiskBrowserViewModel(
             editing = false
             // Refused ("eject it first"): the rows stay selected for another go.
             if (problem == null) selected = emptySet()
-            if (currentFolder == folder) show(folder)
+            if (place == here) show(here)
         }
     }
 
-    /** Shows [folder] in the plain list (one query, FolderLister) and, if [reopenCards], the grid. */
-    private fun show(folder: DocumentFile?, reopenCards: Boolean = true) {
-        if (folder?.uri != currentFolder?.uri) selected = emptySet()
-        currentFolder = folder
+    /** Shows [folder] in the plain list (one query) and, if [reopenCards], the grid. */
+    private fun show(folder: DiskPlace?, reopenCards: Boolean = true) {
+        if (folder != place) selected = emptySet()
+        place = folder
         val request = ++generation
-        val tree = folderUri
-        val folderId = folder?.let(FolderLister::documentId)
-        if (reopenCards) {
-            library.open(if (tree != null && folderId != null) GameLibrary.Folder(tree, folderId, path) else null)
-        }
-        if (tree == null || folderId == null) {
+        if (reopenCards) library.open(folder)
+        if (folder == null) {
             listJob?.cancel()
             files = emptyList()
             subfolders = emptyList()
@@ -260,7 +253,7 @@ class DiskBrowserViewModel(
         listJob = viewModelScope.launch {
             val extensions = DiskFormats.DISKS
             val (dirs, disks) = withContext(Dispatchers.IO) {
-                val entries = FolderLister.list(context, tree, folderId).orEmpty()
+                val entries = folder.disks.list(folder.documentId).orEmpty()
                 entries.filter { it.isDirectory }.sortedBy { it.name.lowercase() } to
                     entries.filter { !it.isDirectory && it.extension in extensions }.sortedBy { it.name.lowercase() }
             }

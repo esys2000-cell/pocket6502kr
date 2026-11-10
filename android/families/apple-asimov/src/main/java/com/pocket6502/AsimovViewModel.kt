@@ -7,9 +7,9 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateMap
-import androidx.documentfile.provider.DocumentFile
 import com.pocket6502.core.AppleSlots
-import com.rainbowdev.pocket.media.openTruncatingOutput
+import com.rainbowdev.pocket.media.DiskPlace
+import com.rainbowdev.pocket.media.child
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -70,7 +70,7 @@ class AsimovViewModel(private val context: Context) {
     var errorMsg by mutableStateOf<String?>(null)
 
     /** A download waiting on REPLACE FILE?: the file is already in the folder. */
-    data class PendingReplace(val entry: AsimovEntry, val folder: DocumentFile, val onRefreshFolder: () -> Unit)
+    data class PendingReplace(val entry: AsimovEntry, val folder: DiskPlace, val onRefreshFolder: () -> Unit)
 
     var pendingReplace by mutableStateOf<PendingReplace?>(null)
         private set
@@ -79,7 +79,7 @@ class AsimovViewModel(private val context: Context) {
      * DOWNLOAD tapped: asks first if a file of that name is already in
      * [targetFolder], instead of Android saving a "name (1).dsk" copy.
      */
-    fun requestDownload(entry: AsimovEntry, targetFolder: DocumentFile, onRefreshFolder: () -> Unit) {
+    fun requestDownload(entry: AsimovEntry, targetFolder: DiskPlace, onRefreshFolder: () -> Unit) {
         val key = entry.url
         if (downloadStates[key]?.active == true) return
         // Shown at once: the folder check below can take a second or two.
@@ -92,7 +92,7 @@ class AsimovViewModel(private val context: Context) {
         }
         scope.launch {
             val exists = withContext(Dispatchers.IO) {
-                runCatching { targetFolder.findFile(entry.name)?.isFile == true }.getOrDefault(false)
+                targetFolder.disks.child(targetFolder.documentId, entry.name)?.isDirectory == false
             }
             if (exists) {
                 downloadStates.remove(key)
@@ -161,7 +161,7 @@ class AsimovViewModel(private val context: Context) {
 
     private fun startDownload(
         entry: AsimovEntry,
-        targetFolder: DocumentFile,
+        targetFolder: DiskPlace,
         onRefreshFolder: () -> Unit,
         replace: Boolean
     ) {
@@ -172,7 +172,7 @@ class AsimovViewModel(private val context: Context) {
         downloadStates[key] = DownloadState.Queued
         scope.launch {
             // Only a file this download made is deleted on failure, never the user's.
-            var outputDocument: DocumentFile? = null
+            var outputDocument: String? = null
             val temporaryFile = File(
                 context.cacheDir,
                 "$TEMPORARY_FILE_PREFIX${key.hashCode()}_${System.nanoTime()}$TEMPORARY_FILE_SUFFIX"
@@ -270,11 +270,11 @@ class AsimovViewModel(private val context: Context) {
                 }
                 onRefreshFolder()
             } catch (e: CancellationException) {
-                outputDocument?.delete()
+                outputDocument?.let(targetFolder.disks::delete)
                 downloadStates.remove(key)
                 throw e
             } catch (e: Exception) {
-                outputDocument?.delete()
+                outputDocument?.let(targetFolder.disks::delete)
                 downloadStates[key] = DownloadState.Failed(AsimovDownloadText.failureReason(e))
             } finally {
                 temporaryFile.delete()
@@ -309,11 +309,11 @@ class AsimovViewModel(private val context: Context) {
         }
     }
 
-    /** The folder's files by name: one listing instead of a findFile per disk. */
-    private fun folderFiles(folder: DocumentFile): Map<String, DocumentFile> =
-        runCatching {
-            folder.listFiles().filter { it.isFile }.mapNotNull { f -> f.name?.let { it to f } }.toMap()
-        }.getOrDefault(emptyMap())
+    /** The folder's files' document ids by name: one listing instead of a lookup per disk. */
+    private fun folderFiles(folder: DiskPlace): Map<String, String> =
+        folder.disks.list(folder.documentId).orEmpty()
+            .filter { !it.isDirectory }
+            .associate { it.name to it.documentId }
 
     /** The files in a downloaded zip ([ZipUnpack.fileNames]); null if it can't be read. */
     private fun zipFileNames(zipFile: File): List<String>? = runCatching {
@@ -328,18 +328,21 @@ class AsimovViewModel(private val context: Context) {
     /** Saves the whole download under its own name (anything but a zip with disks). */
     private fun saveWhole(
         entry: AsimovEntry,
-        targetFolder: DocumentFile,
+        targetFolder: DiskPlace,
         temporaryFile: File,
         replace: Boolean,
-        onCreated: (DocumentFile) -> Unit
+        onCreated: (documentId: String) -> Unit
     ) {
+        val disks = targetFolder.disks
         // Downloaded to a temp file first, so the user's file is
         // only touched once the whole disk is here.
         try {
-            val current = if (replace) targetFolder.findFile(entry.name)?.takeIf { it.isFile } else null
-            val target = current ?: targetFolder.createFile("application/octet-stream", entry.name)
+            val current = if (replace) {
+                disks.child(targetFolder.documentId, entry.name)?.takeIf { !it.isDirectory }?.documentId
+            } else null
+            val target = current ?: disks.createFile(targetFolder.documentId, entry.name)
                 ?.also(onCreated) ?: throw SaveToFolderException(null)
-            val outputStream = context.contentResolver.openTruncatingOutput(target.uri)
+            val outputStream = disks.openTruncating(target)
             temporaryFile.inputStream().use { input -> outputStream.use { output -> input.copyTo(output) } }
         } catch (e: SaveToFolderException) {
             throw e
@@ -356,12 +359,13 @@ class AsimovViewModel(private val context: Context) {
     private fun unpack(
         zipFile: File,
         disks: List<String>,
-        targetFolder: DocumentFile,
-        inFolder: Map<String, DocumentFile>,
+        targetFolder: DiskPlace,
+        inFolder: Map<String, String>,
         skipClashes: Boolean
     ): List<UnpackedDisk> {
-        val byName = inFolder.entries.associate { (name, file) -> name.lowercase() to file }
-        val created = mutableListOf<DocumentFile>()
+        val disksHere = targetFolder.disks
+        val byName = inFolder.entries.associate { (name, id) -> name.lowercase() to id }
+        val created = mutableListOf<String>()
         try {
             openZip(zipFile).use { zip ->
                 val entries = zip.entries().toList().filterNot { it.isDirectory }
@@ -370,10 +374,10 @@ class AsimovViewModel(private val context: Context) {
                     if (existing != null && skipClashes) return@map UnpackedDisk(disk, kept = true)
                     val zipEntry = entries.first { it.name.substringAfterLast('/').substringAfterLast('\\') == disk }
                     if (zipEntry.size > AppleSlots.LARGEST_DISK_BYTES) throw SaveToFolderException(null)
-                    val target = existing ?: targetFolder.createFile("application/octet-stream", disk)
+                    val target = existing ?: disksHere.createFile(targetFolder.documentId, disk)
                         ?.also { created += it } ?: throw SaveToFolderException(null)
                     zip.getInputStream(zipEntry).use { input ->
-                        context.contentResolver.openTruncatingOutput(target.uri).use { output ->
+                        disksHere.openTruncating(target).use { output ->
                             copyCapped(input, output)
                         }
                     }
@@ -381,7 +385,7 @@ class AsimovViewModel(private val context: Context) {
                 }
             }
         } catch (e: Exception) {
-            created.forEach { runCatching { it.delete() } }
+            created.forEach(disksHere::delete)
             throw if (e is SaveToFolderException) e else SaveToFolderException(e)
         }
     }

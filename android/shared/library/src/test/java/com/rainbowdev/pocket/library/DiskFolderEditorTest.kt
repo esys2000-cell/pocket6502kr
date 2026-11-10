@@ -1,7 +1,9 @@
 package com.rainbowdev.pocket.library
 
 import com.rainbowdev.pocket.core.storage.FormatUpgrade
-import com.rainbowdev.pocket.library.FolderDocuments.Child
+import com.rainbowdev.pocket.media.DiskPlace
+import com.rainbowdev.pocket.media.FakeDiskFolder
+import com.rainbowdev.pocket.media.child
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -17,16 +19,16 @@ class DiskFolderEditorTest {
     @get:Rule
     val temp = TemporaryFolder()
 
-    private val tree = "content://fake/tree/root"
-    private val docs = FakeFolderDocuments(
+    private val docs = FakeDiskFolder(
         "Games/Ultima/u1.dsk", "Games/Ultima/u2.dsk", "Games/karateka.dsk", "Games/Empty/",
         "choplifter.dsk", "Other/"
     )
     private lateinit var store: LibraryStore
-    private val root = DiskFolderEditor.Place(docs.idOf(""), emptyList())
+    private val tree = docs.treeUri
+    private val root = DiskPlace.root(docs)
 
     /** Each card is one disk here: "card:" + its file name. */
-    private val editor get() = DiskFolderEditor(docs, store, tree) { snapshot, _ -> snapshot.files.map { "card:" + it.first } }
+    private val editor get() = DiskFolderEditor(store) { snapshot, _ -> snapshot.files.map { "card:" + it.first } }
 
     @Before
     fun setUp() {
@@ -37,9 +39,12 @@ class DiskFolderEditorTest {
         )
     }
 
-    private fun key(path: String) = GameLibrary.Folder.keyOf(tree, docs.idOf(path))
+    private fun key(path: String) = LibraryStore.keyOf(tree, docs.idOf(path))
 
-    private fun child(path: String) = Child(path.substringAfterLast('/'), docs.idOf(path), !path.endsWith(".dsk"))
+    /** [path] as the list shows it. */
+    private fun child(path: String) = docs.child(docs.idOf(path.substringBeforeLast('/', "")), path.substringAfterLast('/'))!!
+
+    private fun inDrive(drive: String, path: String) = DiskInUse(drive, path.substringAfterLast('/'), docs.uri(docs.idOf(path)))
 
     /** [path]'s cards as BUILD makes them, up to date: returns its key. */
     private fun build(path: String): String {
@@ -111,7 +116,7 @@ class DiskFolderEditorTest {
     @Test
     fun aFolderHoldingADriveDiskIsNotRenamedOrDeleted() = runBlocking {
         val games = build("Games/Ultima")
-        val inUse = listOf(DiskInUse("D1", "u2.dsk", docs.idOf("Games/Ultima/u2.dsk")))
+        val inUse = listOf(inDrive("D1", "Games/Ultima/u2.dsk"))
         val expected = "Games holds u2.dsk, which is in D1. Eject it first."
         assertEquals(expected, editor.rename(child("Games"), "Old Games", root, inUse))
         assertEquals(expected, editor.delete(listOf(child("choplifter.dsk"), child("Games")), root, inUse))
@@ -122,9 +127,16 @@ class DiskFolderEditorTest {
 
     @Test
     fun aDriveDiskItselfIsNotDeleted() = runBlocking {
-        val inUse = listOf(DiskInUse("D2", "choplifter.dsk", docs.idOf("choplifter.dsk")))
+        val inUse = listOf(inDrive("D2", "choplifter.dsk"))
         assertEquals("choplifter.dsk is in D2. Eject it first.", editor.delete(listOf(child("choplifter.dsk")), root, inUse))
         assertTrue(docs.exists("choplifter.dsk"))
+    }
+
+    @Test
+    fun aDriveDiskFromElsewhereDoesNotStopAnything() = runBlocking {
+        val inUse = listOf(DiskInUse("D1", "u2.dsk", "content://other/document/root:Games/Ultima/u2.dsk"))
+        assertNull(editor.delete(listOf(child("Games")), root, inUse))
+        assertFalse(docs.exists("Games"))
     }
 
     @Test

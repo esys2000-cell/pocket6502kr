@@ -2,6 +2,8 @@ package com.rainbowdev.pocket.library
 
 import android.content.Context
 import com.rainbowdev.pocket.core.ModelGroup
+import com.rainbowdev.pocket.media.DiskDocument
+import com.rainbowdev.pocket.media.DiskPlace
 import kotlinx.coroutines.sync.Mutex
 import java.io.File
 import java.security.MessageDigest
@@ -97,7 +99,7 @@ class LibraryStore(private val dir: File, private val snapshots: SnapshotCodec, 
          * longer there go, and its subfolders are [listed]'s. No disk is
          * added: that's UPDATE's, which makes their cards.
          */
-        fun relisted(listed: List<FolderDocuments.Child>): Snapshot {
+        fun relisted(listed: List<DiskDocument>): Snapshot {
             val ids = listed.filter { !it.isDirectory }.associate { it.name to it.documentId }
             val kept = files.mapNotNull { (name, _) -> ids[name]?.let { name to it } }
             val names = kept.mapTo(HashSet()) { it.first }
@@ -158,6 +160,9 @@ class LibraryStore(private val dir: File, private val snapshots: SnapshotCodec, 
 
         /** Where the app keeps the library, in app storage. */
         fun directory(context: Context) = File(context.filesDir, "disk_library")
+
+        /** The key of the folder [documentId] of the disk folder [treeUri]. */
+        fun keyOf(treeUri: String, documentId: String): String = "$treeUri|$documentId"
     }
 
     /** The picture file of the card [gameId] in the folder [folderKey] (it may not exist). */
@@ -223,3 +228,6 @@ class LibraryStore(private val dir: File, private val snapshots: SnapshotCodec, 
         dir.listFiles { f -> f.name.endsWith(TMP_SUFFIX) }?.forEach { it.delete() }
     }
 }
+
+/** What the library keeps [this] folder's files under ([LibraryStore]). */
+val DiskPlace.libraryKey: String get() = LibraryStore.keyOf(disks.treeUri, documentId)
