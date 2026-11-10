@@ -42,8 +42,9 @@ adb shell run-as %PKG% sh -c "'rm -rf %BEFORE% cache && mkdir %BEFORE% && mv sha
 adb shell rm -rf %SEEDDIR% %CHECKDIR%
 
 echo Installing 0.9.0 and its seed...
-adb install --user 0 -r pocket6502-0.9.0-debug.apk || goto :failed
-adb install --user 0 -r -t pocket6502-0.9.0-seed.apk || goto :failed
+rem 0.9.0 is an older version than this build: -d lets it in (debug builds only).
+adb install --user 0 -r -d pocket6502-0.9.0-debug.apk || goto :failed
+adb install --user 0 -r -d -t pocket6502-0.9.0-seed.apk || goto :failed
 
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
