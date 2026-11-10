@@ -25,9 +25,10 @@ if not defined QUIET (
     echo Anything saved in the app since then is replaced.
     choice /m "Put it back"
     if errorlevel 2 goto :cancelled
-    echo Waiting for the phone...
-    adb wait-for-device
 )
+rem The USB link may have dropped at the end of a run: wait for it to come back.
+echo Waiting for the phone...
+adb wait-for-device
 
 echo Putting your data back...
 adb shell am force-stop %PKG%

@@ -69,6 +69,8 @@ call instrument.bat %RESULT% 60 "--user 0 %WHICH% %RUNNER%"
 
 rem What a failed test saw: FAILED-<test>.jpg and .xml.
 if exist check rmdir /s /q check
+rem The USB link may have dropped as the run ended: wait for it to come back.
+adb wait-for-device
 adb pull %CHECKDIR% check >nul 2>&1 && adb shell rm -rf %CHECKDIR%
 set PASSED=1
 findstr /C:"OK (" %RESULT% >nul || set PASSED=
