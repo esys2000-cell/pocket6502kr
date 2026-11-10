@@ -1,6 +1,7 @@
 @echo off
 rem Pocket6502 help screenshots (src/androidTest/.../screenshots/ScreenshotTour.kt).
-rem Put next to adb.exe with backup.bat, restore.bat, pocket6502-debug.apk and pocket6502-test.apk.
+rem Put next to adb.exe with backup.bat, restore.bat, instrument.bat, pocket6502-debug.apk and
+rem pocket6502-test.apk. A dropped USB link only pauses the tour (instrument.bat).
 rem The tour drives the app on your phone, using the games in your library,
 rem and saves each docs/help.html screenshot under its own file name in .\screenshots.
 rem
@@ -17,6 +18,10 @@ set SHOTS=%*
 if defined SHOTS set ARGS=-e shots %SHOTS: =,%
 
 del /q pocket6502-tour.txt 2>nul
+if not exist instrument.bat (
+    echo FAIL - instrument.bat isn't here. Not running.
+    goto :end
+)
 
 echo Waiting for the phone (plug it in / allow USB debugging; Ctrl+C to give up)...
 adb wait-for-device
@@ -29,10 +34,10 @@ adb install --user 0 -r -t pocket6502-test.apk || goto :failed
 echo Taking screenshots (several minutes; leave the phone alone)...
 rem Cleared so tour-log.txt has this run only.
 adb logcat -c
-adb shell am instrument -w --user 0 %ARGS% -e class com.pocket6502.screenshots.ScreenshotTour com.pocket6502.dev.test/androidx.test.runner.AndroidJUnitRunner > pocket6502-tour.txt 2>&1
+call instrument.bat pocket6502-tour.txt 40 "--user 0 %ARGS% -e class com.pocket6502.screenshots.ScreenshotTour %PKG%.test/androidx.test.runner.AndroidJUnitRunner"
 
-rem The phone has dropped off USB here (2026-10-29, twice): wait for it, try
-rem again, and only take the shots off the phone once they're on the PC.
+rem The phone has dropped off USB here before (2026-10-29, twice): wait for it,
+rem try again, and only take the shots off the phone once they're on the PC.
 set SHOTDIR=/sdcard/Android/data/%PKG%/files/screenshots
 set PULLS=0
 :pull
