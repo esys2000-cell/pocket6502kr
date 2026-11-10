@@ -11,9 +11,10 @@ add_library(pocketlibretro SHARED
     host/lr_host.c
     frames/frame_buffer.c
     typing/typing.c
+    strokes/strokes.c
     runner/runner.c
     jni/engine_jni.c)
-target_include_directories(pocketlibretro PRIVATE include host frames typing runner sound platform)
+target_include_directories(pocketlibretro PRIVATE include host frames typing strokes runner sound platform)
 target_compile_options(pocketlibretro PRIVATE -std=c11 -Wall -Wextra -Werror)
 
 # The app process's library: it only reads the frames the engine process writes.

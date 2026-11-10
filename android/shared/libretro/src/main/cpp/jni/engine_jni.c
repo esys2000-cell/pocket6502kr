@@ -21,6 +21,7 @@
 #include "platform.h"
 #include "runner.h"
 #include "sound_out.h"
+#include "strokes.h"
 #include "typing.h"
 
 // Beyond lr_result: what LibretroHost.load can say besides.
@@ -119,13 +120,14 @@ JNIEXPORT jint JNICALL Java_com_rainbowdev_pocket_libretro_LibretroHost_nativeLo
     }
 
     typing_stroke table[TYPING_TABLE_SIZE];
-    jint *strokes = (*env)->GetIntArrayElements(env, typing, NULL);
+    jint *pairs = (*env)->GetIntArrayElements(env, typing, NULL);
     for (int i = 0; i < TYPING_TABLE_SIZE; i++) {
-        table[i].key = (uint16_t)strokes[2 * i];
-        table[i].modifier = (uint16_t)strokes[2 * i + 1];
+        table[i].key = (uint16_t)pairs[2 * i];
+        table[i].modifier = (uint16_t)pairs[2 * i + 1];
     }
-    (*env)->ReleaseIntArrayElements(env, typing, strokes, JNI_ABORT);
+    (*env)->ReleaseIntArrayElements(env, typing, pairs, JNI_ABORT);
     typing_init(table, lr_key);
+    strokes_init(lr_key);
     sound_out_open(lr_sample_rate());
     return LR_OK;
 }
@@ -343,7 +345,7 @@ JNIEXPORT void JNICALL Java_com_rainbowdev_pocket_libretro_LibretroHost_nativeKe
                                                                                  jboolean down) {
     (void)env;
     (void)self;
-    lr_key((unsigned)code, down);
+    strokes_key((uint32_t)code, down);
 }
 
 JNIEXPORT void JNICALL Java_com_rainbowdev_pocket_libretro_LibretroHost_nativeJoypad(JNIEnv *env, jobject self,
@@ -381,6 +383,7 @@ JNIEXPORT void JNICALL Java_com_rainbowdev_pocket_libretro_LibretroHost_nativeCl
     (void)self;
     runner_stop();
     typing_close();
+    strokes_close();
     sound_out_close();
     lr_close();
     free_frame_memory();

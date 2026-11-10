@@ -7,6 +7,7 @@
 #include <time.h>
 
 #include "lr_host.h"
+#include "strokes.h"
 #include "typing.h"
 
 // Further behind than this, the pace starts again from now rather than
@@ -79,6 +80,7 @@ static void *emulate(void *unused) {
         if (now - next > MAX_BEHIND_NS) next = now;
         next += frame_ns();
         pthread_mutex_unlock(&lock);
+        strokes_step();
         typing_step();
         lr_run_frame();
         pthread_mutex_lock(&lock);

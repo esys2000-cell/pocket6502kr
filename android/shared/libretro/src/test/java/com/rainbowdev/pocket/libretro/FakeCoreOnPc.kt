@@ -16,7 +16,7 @@ class FakeCoreOnPc(private val folder: File) {
     fun load(options: Map<String, String> = emptyMap(), lines: List<String> = listOf("one", "two")): LoadResult {
         val content = File(folder, "game.txt").apply { writeText(lines.joinToString("\n", postfix = "\n")) }
         val saves = File(folder, "saves").apply { mkdirs() }
-        val typing = TypingTable.of(mapOf('A'.code to TypingStroke(RETROK_A, RETROK_LSHIFT)))
+        val typing = TypingTable.of(mapOf('A'.code to KeyStroke(RETROK_A, RETROK_LSHIFT)))
         val core = PcHost.library(FakeCore.LIBRARY).path
         return process.load(GameLoad(core, LibretroGame(content.path, options, folder.path, null), saves.path, typing))
     }

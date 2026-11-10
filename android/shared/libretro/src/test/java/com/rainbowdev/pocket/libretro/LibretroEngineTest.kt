@@ -33,7 +33,7 @@ class LibretroEngineTest {
     private class OrbLibretroMachine : LibretroMachine {
         var cantStart: StartProblem? = null
         override val coreLibrary = "liborb_libretro.so"
-        override val typing = TypingTable.of(mapOf('a'.code to TypingStroke(97)))
+        override val typing = TypingTable.of(mapOf('a'.code to KeyStroke(97)))
         override val joystickPads = listOf(1, 0)
         override var border: BorderOption? = BorderOption("orb_border", shown = "full", hidden = "none")
         override var lights = mapOf(DRIVE_LIGHT to listOf(OrbSlots.D1.id, OrbSlots.D2.id))

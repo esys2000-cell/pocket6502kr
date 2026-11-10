@@ -157,7 +157,7 @@ class EngineProcessPhoneTest {
     private fun game(options: Map<String, String> = emptyMap()): GameLoad {
         val content = File(folder, "game.txt").apply { writeText("one\ntwo\n") }
         val saves = File(folder, "saves").apply { mkdirs() }
-        val typing = TypingTable.of(mapOf('A'.code to TypingStroke(RETROK_A, RETROK_LSHIFT)))
+        val typing = TypingTable.of(mapOf('A'.code to KeyStroke(RETROK_A, RETROK_LSHIFT)))
         return GameLoad(FakeCore.LIBRARY, LibretroGame(content.path, options, folder.path, null), saves.path, typing)
     }
 

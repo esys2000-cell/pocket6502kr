@@ -28,6 +28,8 @@ object FakeCore {
         val keys = List(ram.getInt(48)) { i ->
             (ram.getShort(52 + 8 * i).toInt() and 0xFFFF) to (bytes[54 + 8 * i] != 0.toByte())
         }
+        /** The frame each of [keys] arrived before. */
+        val keyFrames = List(keys.size) { i -> ram.getInt(56 + 8 * i) }
     }
 }
 
