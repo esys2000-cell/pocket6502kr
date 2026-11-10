@@ -43,6 +43,7 @@ object C64Keyboard : KeyboardLayout {
     override val title: String = "Commodore 64"
     override val tabLabel: String = "C64"
     override val gamepadProfileId: String = "game-controller-c64"
+    override val stopKey: String = "RUN_STOP"
     override val hintedKey: String? = null
 
     override val actions = KeyActions(KeyActionRegistry.SHARED.filter { it.action !in setOf("ESC", "TAB", "CAPS") } + C64_ACTIONS)

@@ -19,6 +19,8 @@ interface KeyboardLayout {
     val tabLabel: String
     /** The built-in Gamepad profile for this keyboard (empty strips, the default buttons). */
     val gamepadProfileId: String
+    /** The key that stops a program or backs out of one (ESC, RUN/STOP): the Gamepad's SELECT. */
+    val stopKey: String
     /** The Full keyboard's key its hint points at (the IIgs's RESET, for Ctrl-Reset), or null. */
     val hintedKey: String?
 

@@ -91,8 +91,9 @@ data class ControllerMap(
     companion object {
         /**
          * The built-in default, used when the active profile has no
-         * controller section: things that are safe in most games. The
-         * II / II+ has no ↑ / ↓, so its D-pad has only ← / →.
+         * controller section: things that are safe in most games. SELECT
+         * is the keyboard's stop key. The II / II+ has no ↑ / ↓, so its
+         * D-pad has only ← / →.
          */
         fun default(family: KeyboardLayout): ControllerMap {
             val arrows = buildMap {
@@ -108,7 +109,7 @@ data class ControllerMap(
                     PadButton.A to PadButtonAction.Fire(0),
                     PadButton.B to PadButtonAction.Fire(1),
                     PadButton.START to PadButtonAction.Key("RET"),
-                    PadButton.SELECT to PadButtonAction.Key("ESC")
+                    PadButton.SELECT to PadButtonAction.Key(family.stopKey)
                 ),
                 dpad = PadDirectionalMap(mode = PadDirectionalMode.KEYS, keys = arrows),
                 leftStick = PadDirectionalMap.JOYSTICK

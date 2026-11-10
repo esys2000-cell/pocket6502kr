@@ -21,6 +21,7 @@ enum class OrbKeyboard(
     GRAND("Orb Grand", "GRAND", hasLowerCase = true, "orb-pad-grand", hasMouse = true, hintedKey = "RESET", lacks = setOf("REPT"));
 
     override val id: String get() = name
+    override val stopKey: String get() = "ESC"
 
     override val actions = KeyActions((KeyActionRegistry.SHARED + ORB_ACTIONS).filter { it.action !in lacks })
 

@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.controls
 
+import com.rainbowdev.pocket.core.KeyboardLayout
 import com.rainbowdev.pocket.core.OrbKeyboard
 import com.rainbowdev.pocket.core.OrbModel
 import kotlinx.serialization.json.Json
@@ -54,6 +55,16 @@ class ControllerMapTest {
             val profile = CustomInputProfile(controller = ControllerMap.default(family))
             assertEquals(emptyList<String>(), CustomInputValidator.validate(profile, family))
         }
+    }
+
+    @Test
+    fun selectIsTheKeyboardsStopKey() {
+        val stopsWithTab = object : KeyboardLayout by OrbKeyboard.FULL {
+            override val stopKey = "TAB"
+        }
+        val map = ControllerMap.default(stopsWithTab)
+        assertEquals(PadButtonAction.Key("TAB"), map.buttons[PadButton.SELECT])
+        assertEquals(emptyList<String>(), CustomInputValidator.validate(CustomInputProfile(controller = map), stopsWithTab))
     }
 
     @Test

@@ -58,6 +58,7 @@ enum class AppleKeyboardFamily(
     );
 
     override val id: String get() = name
+    override val stopKey: String get() = "ESC"
 
     override val actions = KeyActions((KeyActionRegistry.SHARED + APPLE_ACTIONS).filter { it.action !in lacks })
 
