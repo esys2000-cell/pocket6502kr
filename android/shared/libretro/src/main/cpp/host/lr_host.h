@@ -90,8 +90,9 @@ int lr_disk_index(void);
 // Opens the tray, selects image `index` and closes it: LR_OK,
 // LR_NO_SUCH_DISK or LR_REFUSED.
 lr_result lr_insert_disk(unsigned index);
-// Puts the file at `path` in the tray, as a new image at the list's end:
-// LR_OK, LR_UNREADABLE or LR_REFUSED (the core can't add images).
+// Puts the file at `path` in the tray, as a new image at the list's end, or
+// as the image the list already holds for it: LR_OK, LR_UNREADABLE or
+// LR_REFUSED (the core can't add images).
 lr_result lr_insert_file(const char *path);
 // Opens the tray, leaving it empty: LR_OK or LR_REFUSED.
 lr_result lr_eject(void);

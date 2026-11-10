@@ -3,6 +3,7 @@
 #include "lr_host.h"
 
 #include <dlfcn.h>
+#include <limits.h>
 #include <pthread.h>
 #include <stdarg.h>
 #include <stdatomic.h>
@@ -548,6 +549,15 @@ lr_result lr_insert_disk(unsigned index) {
     return LR_OK;
 }
 
+// The image the core's list holds for `path`, or the list's size if none.
+static unsigned image_of(const char *path) {
+    unsigned n = disk_cb.get_num_images();
+    char listed[PATH_MAX];
+    for (unsigned i = 0; disk_cb.get_image_path && i < n; i++)
+        if (disk_cb.get_image_path(i, listed, sizeof listed) && strcmp(listed, path) == 0) return i;
+    return n;
+}
+
 lr_result lr_insert_file(const char *path) {
     if (access(path, R_OK) != 0) {
         logf_(LR_LOG_ERROR, "can't read %s", path);
@@ -563,8 +573,15 @@ lr_result lr_insert_file(const char *path) {
         logf_(LR_LOG_ERROR, "the core didn't add an image for %s", path);
         return LR_REFUSED;
     }
-    unsigned index = disk_cb.get_num_images() - 1;
-    if (!disk_cb.replace_image_index(index, &info) || !disk_cb.set_image_index(index) ||
+    unsigned added = disk_cb.get_num_images() - 1;
+    if (!disk_cb.replace_image_index(added, &info)) {
+        logf_(LR_LOG_ERROR, "the core didn't take %s", path);
+        return LR_REFUSED;
+    }
+    // A core may keep one image per file, dropping the new one when its list
+    // already holds the file.
+    unsigned index = disk_cb.get_num_images() > added ? added : image_of(path);
+    if (index == disk_cb.get_num_images() || !disk_cb.set_image_index(index) ||
         !disk_cb.set_eject_state(false)) {
         logf_(LR_LOG_ERROR, "the core didn't insert %s", path);
         return LR_REFUSED;

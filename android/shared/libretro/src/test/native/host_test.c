@@ -259,6 +259,16 @@ static void a_new_file_goes_in_the_tray_as_a_new_image(void) {
     CHECK(lr_disk_count() == 2);
 }
 
+static void a_file_the_list_holds_goes_in_as_that_image(void) {
+    start("disk-a\n");
+    const char *path = game("disk-new.txt", "");
+    CHECK(lr_insert_file(path) == LR_OK);
+    CHECK(lr_insert_disk(0) == LR_OK);
+    CHECK(lr_insert_file(path) == LR_OK);
+    CHECK(lr_disk_count() == 2);
+    CHECK(lr_disk_index() == 1);
+}
+
 static void ejecting_opens_the_tray(void) {
     start("disk-a\ndisk-b\n");
     CHECK(lr_eject() == LR_OK);
@@ -382,6 +392,7 @@ static const test_case cases[] = {
     CASE(a_state_puts_the_machine_back),
     CASE(a_games_disks_can_be_swapped),
     CASE(a_new_file_goes_in_the_tray_as_a_new_image),
+    CASE(a_file_the_list_holds_goes_in_as_that_image),
     CASE(ejecting_opens_the_tray),
     CASE(a_reset_reaches_the_core),
     CASE(frames_run_at_the_cores_rate),

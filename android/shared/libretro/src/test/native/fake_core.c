@@ -55,11 +55,23 @@ static bool set_image_index(unsigned index) {
     return true;
 }
 static unsigned get_num_images(void) { return n_disks; }
+static void drop_image(unsigned index) {
+    memmove(disks[index], disks[index + 1], (n_disks - index - 1) * sizeof disks[0]);
+    n_disks--;
+}
 // A replaced image is named by its file's path; one named FAKE_CRASH crashes the core.
+// Like vice, the core keeps one image per file: a file the list already holds
+// drops the image being replaced.
 static bool replace_image_index(unsigned index, const struct retro_game_info *info) {
     if (!tray_open || index >= n_disks || !info || !info->path) return false;
     const char *slash = strrchr(info->path, '/');
     if (strcmp(slash ? slash + 1 : info->path, FAKE_CRASH) == 0) abort();
+    for (unsigned i = 0; i < n_disks; i++) {
+        if (i != index && strcmp(disks[i], info->path) == 0) {
+            drop_image(index);
+            return true;
+        }
+    }
     snprintf(disks[index], sizeof disks[0], "%s", info->path);
     return true;
 }
@@ -74,10 +86,9 @@ static bool set_initial_image(unsigned index, const char *path) {
     return false;
 }
 static bool get_image_path(unsigned index, char *path, size_t len) {
-    (void)index;
-    (void)path;
-    (void)len;
-    return false;
+    if (index >= n_disks) return false;
+    snprintf(path, len, "%s", disks[index]);
+    return true;
 }
 static bool get_image_label(unsigned index, char *label, size_t len) {
     if (index >= n_disks) return false;
