@@ -286,18 +286,6 @@ fun FolderRenameDialog(current: String, problemOf: (String) -> String?, onDone: 
     }
 }
 
-/** A yes-or-no question: [onDone] gets true for [confirm], false for CANCEL. */
-@Composable
-fun ConfirmDialog(question: String, note: String, confirm: String, onDone: (Boolean) -> Unit) {
-    DialogFrame(question, onDismiss = { onDone(false) }) {
-        Text(note, color = PocketTheme.colors.PhosphorMuted, fontFamily = PocketTheme.fontFamily, fontSize = 10.sp, lineHeight = 13.sp)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SmallButton(confirm) { onDone(true) }
-            SmallButton("CANCEL") { onDone(false) }
-        }
-    }
-}
-
 /** Something to tell the user, with OK. */
 @Composable
 fun MessageDialog(message: String, onDismiss: () -> Unit) {

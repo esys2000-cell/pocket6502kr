@@ -14,8 +14,10 @@ import com.rainbowdev.pocket.core.FamilyStart
 import com.rainbowdev.pocket.design.components.SlideOverlay
 import com.rainbowdev.pocket.design.hints.HintCover
 import com.rainbowdev.pocket.library.DiskBrowserViewModel
+import com.rainbowdev.pocket.library.DiskFileList
 import com.rainbowdev.pocket.library.DiskInUse
 import com.rainbowdev.pocket.library.DiskLibrary
+import com.rainbowdev.pocket.library.DriveControls
 import com.rainbowdev.pocket.library.GameLibraryPane
 import com.rainbowdev.pocket.library.LibraryActions
 import com.rainbowdev.pocket.library.LibraryGame
@@ -76,27 +78,42 @@ fun DiskBrowserContent(
     }
     Box {
     DiskLibrary(
-        diskFolderFiles = filteredFiles,
-        diskFolderSubdirs = browser.subfolders,
-        canGoBack = browser.canGoBack,
-        downloadFolder = browser.place,
-        drives = drives,
+        list = DiskFileList(
+            subfolders = browser.subfolders,
+            files = filteredFiles,
+            canGoBack = browser.canGoBack,
+            onOpenFile = { doc ->
+                if (choosing != null) {
+                    choosing.onChosen(Uri.parse(doc.uri), doc.name, browser.pathOf(doc.name))
+                    browser.finishChoosing()
+                } else {
+                    emulator.loadDiskFromUri(Uri.parse(doc.uri), doc.name, targetDrive, browser.pathOf(doc.name))
+                }
+            },
+            onOpenFolder = { folder -> browser.openSubfolder(folder.name, folder.documentId) },
+            onBack = { browser.goBack() },
+            // Choosing a disk for something else: no RENAME or DELETE.
+            editing = if (choosing != null) null else ListEditing(
+                selected = browser.selected,
+                busy = browser.editing,
+                problem = browser.problem,
+                onToggle = browser::toggleSelected,
+                onClear = browser::clearSelection,
+                onProblemSeen = browser::problemSeen,
+                onRename = { folder, name -> browser.rename(folder, name, disksInUse(drives)) },
+                onDelete = { entries -> browser.delete(entries, disksInUse(drives)) }
+            )
+        ),
+        drives = DriveControls(
+            drives = drives,
+            targetDrive = targetDrive,
+            onTargetDriveChange = { browser.targetDrive = it },
+            onEject = { drive -> emulator.ejectDrive(drive) },
+            isWriteProtected = { drive -> emuState.drives.diskActivity.isProtected(drive) },
+            onWriteProtect = emulator::setWriteProtect
+        ),
         hasDiskFolder = browser.disks != null,
-        targetDrive = targetDrive,
-        onTargetDriveChange = { browser.targetDrive = it },
-        onSelectDocument = { doc ->
-            if (choosing != null) {
-                choosing.onChosen(Uri.parse(doc.uri), doc.name, browser.pathOf(doc.name))
-                browser.finishChoosing()
-            } else {
-                emulator.loadDiskFromUri(Uri.parse(doc.uri), doc.name, targetDrive, browser.pathOf(doc.name))
-            }
-        },
-        onNavigateInto = { folder -> browser.openSubfolder(folder.name, folder.documentId) },
-        onNavigateBack = { browser.goBack() },
-        onEjectDrive = { drive -> emulator.ejectDrive(drive) },
-        isWriteProtected = { drive -> emuState.drives.diskActivity.isProtected(drive) },
-        onWriteProtect = emulator::setWriteProtect,
+        downloadFolder = browser.place,
         onSetFolder = onSetFolder,
         onRefreshFolder = { browser.downloadsAdded() },
         onDismiss = { browser.close() },
@@ -129,18 +146,7 @@ fun DiskBrowserContent(
         },
         familyRows = { emulator.familyScreens.DriveRows(emuState.machine.model, browser::openToChoose) },
         choosingFor = choosing?.prompt,
-        onCancelChoosing = browser::finishChoosing,
-        // Choosing a disk for something else: no RENAME or DELETE.
-        editing = if (choosing != null) null else ListEditing(
-            selected = browser.selected,
-            busy = browser.editing,
-            problem = browser.problem,
-            onToggle = browser::toggleSelected,
-            onClear = browser::clearSelection,
-            onProblemSeen = browser::problemSeen,
-            onRename = { folder, name -> browser.rename(folder, name, disksInUse(drives)) },
-            onDelete = { entries -> browser.delete(entries, disksInUse(drives)) }
-        )
+        onCancelChoosing = browser::finishChoosing
     )
     SlideOverlay(target = editingPrograms) { game ->
         // Keyed so a second card's editor starts fresh.
