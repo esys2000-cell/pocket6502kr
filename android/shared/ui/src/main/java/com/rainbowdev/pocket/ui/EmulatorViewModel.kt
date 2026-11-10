@@ -140,7 +140,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 soundCard = SoundCardUi(volumePercent = machineStore.soundCardVolumePercent),
                 model = models.byStoredIdOrDefault(machineStore.modelId),
                 lastModels = LastModels.of(models, machineStore::lastModelId, machineStore.modelId),
-                videoMode = models.videoModeOf(machineStore.videoModeIndex) ?: machines.settings.defaultVideoMode,
+                videoMode = models.videoModeOf(machineStore.videoModeIndex)
+                    ?: checkNotNull(models.defaultVideoMode) { "the app's machines have no video modes" },
                 showBorder = machineStore.showBorder
             ),
             roms = RomUi(statuses = appRoms.statuses(), folder = appRoms.folder),

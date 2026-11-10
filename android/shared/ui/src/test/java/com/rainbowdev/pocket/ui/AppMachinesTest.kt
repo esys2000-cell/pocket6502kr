@@ -58,18 +58,28 @@ class AppMachinesTest {
     )
 
     private val orb = family(
-        "orb", OrbModel.CATALOG, OrbSlots.ALL, FamilySettings("orb_model", "orb_chime", OrbVideoMode.SHARP),
+        "orb", OrbModel.CATALOG, OrbSlots.ALL, FamilySettings("orb_model"),
         ORB_GAMES, ORB_READERS, listOf(BuiltInWordList("orb_basic", "ORB BASIC", commands = true))
     )
     private fun kit(
         slots: List<MediaSlot> = KitSlots.ALL,
         wordLists: List<BuiltInWordList> = listOf(BuiltInWordList("kit_basic", "KIT BASIC", commands = true))
     ) = family(
-        "kit", KitModel.CATALOG, slots, FamilySettings("kit_model", "kit_beeper", KitVideoMode.LCD),
+        "kit", KitModel.CATALOG, slots, FamilySettings("kit_model"),
         KIT_GAMES, KIT_READERS, wordLists, createEngine = { kitEngines++; FakeEngine() }
     )
 
     private val machines = AppMachines(listOf(orb, kit()))
+
+    @Test
+    fun theDefaultVideoModeIsTheFirstFamilysThatHasModes() {
+        assertEquals(OrbVideoMode.SHARP, machines.models.defaultVideoMode)
+        val grandOnly = family(
+            "orb", ModelCatalog(listOf(OrbModel.GRAND), OrbModel.GRAND, "orb-custom-profile", defaultVideoMode = null),
+            OrbSlots.ALL, FamilySettings("orb_model"), ORB_GAMES, ORB_READERS, emptyList()
+        )
+        assertEquals(KitVideoMode.LCD, AppMachines(listOf(grandOnly, kit())).models.defaultVideoMode)
+    }
 
     @Test
     fun theModelsAreEveryFamilysWithTheFirstsAsTheApps() {

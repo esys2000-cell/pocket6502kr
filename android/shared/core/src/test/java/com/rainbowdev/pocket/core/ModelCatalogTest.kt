@@ -31,14 +31,39 @@ class ModelCatalogTest {
     @Test
     fun theDefaultMustBeOneOfTheModels() {
         assertThrows(IllegalArgumentException::class.java) {
-            ModelCatalog(listOf(OrbModel.MARK_I), OrbModel.GRAND, OrbModel.CATALOG.keyboards.profileFormat)
+            ModelCatalog(listOf(OrbModel.MARK_I), OrbModel.GRAND, OrbModel.CATALOG.keyboards.profileFormat, OrbVideoMode.SHARP)
         }
     }
 
     @Test
     fun twoModelsCantShareAStoredId() {
         assertThrows(IllegalArgumentException::class.java) {
-            ModelCatalog(listOf(OrbModel.MARK_I, OrbModel.MARK_I), OrbModel.MARK_I, OrbModel.CATALOG.keyboards.profileFormat)
+            ModelCatalog(listOf(OrbModel.MARK_I, OrbModel.MARK_I), OrbModel.MARK_I, OrbModel.CATALOG.keyboards.profileFormat, OrbVideoMode.SHARP)
         }
     }
+
+    @Test
+    fun theDefaultVideoModeIsOneOfTheModelsModes() {
+        assertEquals(OrbVideoMode.SHARP, orb.defaultVideoMode)
+        assertThrows(IllegalArgumentException::class.java) {
+            ModelCatalog(OrbModel.entries, OrbModel.DEFAULT, profileFormat, KitVideoMode.LCD)
+        }
+    }
+
+    @Test
+    fun modelsWithVideoModesNameTheirDefault() {
+        assertThrows(IllegalArgumentException::class.java) {
+            ModelCatalog(OrbModel.entries, OrbModel.DEFAULT, profileFormat, defaultVideoMode = null)
+        }
+    }
+
+    @Test
+    fun modelsWithNoVideoModesNameNone() {
+        assertNull(ModelCatalog(listOf(OrbModel.GRAND), OrbModel.GRAND, profileFormat, null).defaultVideoMode)
+        assertThrows(IllegalArgumentException::class.java) {
+            ModelCatalog(listOf(OrbModel.GRAND), OrbModel.GRAND, profileFormat, OrbVideoMode.SHARP)
+        }
+    }
+
+    private val profileFormat = OrbModel.CATALOG.keyboards.profileFormat
 }

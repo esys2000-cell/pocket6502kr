@@ -43,7 +43,12 @@ class AppMachines(val families: List<MachineFamily>) {
 
     private val first = families.first()
 
-    val models = ModelCatalog(families.flatMap { it.models.all }, first.models.default, first.models.keyboards.profileFormat)
+    val models = ModelCatalog(
+        families.flatMap { it.models.all },
+        first.models.default,
+        first.models.keyboards.profileFormat,
+        defaultVideoMode = families.firstNotNullOfOrNull { it.models.defaultVideoMode }
+    )
 
     /** Every drive any model has, as the drives keep them. */
     val slots: List<MediaSlot> = families.flatMap { it.slots }

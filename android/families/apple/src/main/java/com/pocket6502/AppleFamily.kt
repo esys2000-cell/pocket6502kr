@@ -14,7 +14,6 @@ import com.pocket6502.core.IigsSystemDiskStarter
 import com.pocket6502.core.IigsSystemDiskStep
 import com.pocket6502.core.KegsBridge
 import com.pocket6502.core.SystemDiskScreen
-import com.pocket6502.core.VideoMode
 import com.pocket6502.ui.AppleScreens
 import com.rainbowdev.pocket.core.AppLog
 import com.rainbowdev.pocket.core.settings.FamilySettings
@@ -34,11 +33,7 @@ object AppleFamily {
             models = AppleModel.CATALOG,
             slots = AppleSlots.ALL,
             createEngine = AppleEngines::switch,
-            settings = FamilySettings(
-                modelKey = "apple_model",
-                soundCardVolumeKey = "mockingboard_volume_percent",
-                defaultVideoMode = VideoMode.DEFAULT
-            ),
+            settings = FamilySettings(modelKey = "apple_model", soundCardVolumeKey = "mockingboard_volume_percent"),
             startFrame = AppleWinBridge.FRAME,
             roms = AppleRoms.catalog,
             saveUpgrades = AppleSaves.upgrades,

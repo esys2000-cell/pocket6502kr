@@ -79,7 +79,9 @@ enum class AppleModel(
         val TERMS = MachineTerms(machine = "Apple", machineInFull = "Apple II")
 
         /** SYS → MODEL's models, and their keyboards (the PROFILES tabs). */
-        val CATALOG = ModelCatalog(entries, DEFAULT, profileFormat = "pocket6502-custom-profile")
+        val CATALOG = ModelCatalog(
+            entries, DEFAULT, profileFormat = "pocket6502-custom-profile", defaultVideoMode = VideoMode.DEFAULT
+        )
     }
 }
 

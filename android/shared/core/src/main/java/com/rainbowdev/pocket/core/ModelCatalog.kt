@@ -4,9 +4,16 @@ package com.rainbowdev.pocket.core
  * The models a family runs, in menu order (SYS → MODEL, the ROM screen), the
  * one it starts on when nothing chose one, their groups, and what a stored
  * model id names. [profileFormat] is the format id its keyboards' profile
- * files carry (see [KeyboardCatalog.profileFormat]).
+ * files carry (see [KeyboardCatalog.profileFormat]). [defaultVideoMode] is
+ * VIEW → VIDEO's mode before one is chosen: one of [videoModes], or null
+ * when no model has any.
  */
-class ModelCatalog(val all: List<MachineModel>, val default: MachineModel, profileFormat: String) {
+class ModelCatalog(
+    val all: List<MachineModel>,
+    val default: MachineModel,
+    profileFormat: String,
+    val defaultVideoMode: VideoModeChoice?
+) {
     init {
         require(default in all) { "${default.label} isn't one of the models" }
         require(all.distinctBy { it.storedId }.size == all.size) { "two models share a stored id" }
@@ -27,6 +34,12 @@ class ModelCatalog(val all: List<MachineModel>, val default: MachineModel, profi
 
     /** Every model's VIEW → VIDEO modes, once each: the ones a kept mode index can name. */
     val videoModes: List<VideoModeChoice> = all.flatMap { it.videoModes }.distinct()
+
+    init {
+        require(if (videoModes.isEmpty()) defaultVideoMode == null else defaultVideoMode in videoModes) {
+            "the default video mode is one of the models' modes, and there's one only if they have any"
+        }
+    }
 
     /** The mode kept as [index] in settings, or null if none of these is. */
     fun videoModeOf(index: Int): VideoModeChoice? = videoModes.firstOrNull { it.index == index }

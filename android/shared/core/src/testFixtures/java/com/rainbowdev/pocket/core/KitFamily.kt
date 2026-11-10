@@ -57,6 +57,6 @@ enum class KitModel(override val storedId: Int, override val label: String) : Ma
     companion object {
         val GROUP = ModelGroup("kit", settingKey = "kit_model")
         val SPEEDS = MachineSpeeds(listOf(MachineSpeeds.STOCK_PERCENT, 200), "speed_percent_kit") { "${it / 100}X" }
-        val CATALOG = ModelCatalog(entries, ONE, profileFormat = "kit-custom-profile")
+        val CATALOG = ModelCatalog(entries, ONE, profileFormat = "kit-custom-profile", defaultVideoMode = KitVideoMode.LCD)
     }
 }

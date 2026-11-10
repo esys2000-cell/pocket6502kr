@@ -16,7 +16,7 @@ import com.rainbowdev.pocket.core.PocketConstants
  * |---|---|---|---|
  * | Model | input_system | [FamilySettings.modelKey] (`apple_model`) | none: the catalog's default ([ModelCatalog.default]) |
  * | Each group's last model (what its games start on) | input_system | [ModelGroup.settingKey] (`apple_ii_model`) | [com.rainbowdev.pocket.core.LastModels.of] |
- * | Video mode | input_system | video_mode | [FamilySettings.defaultVideoMode] |
+ * | Video mode | input_system | video_mode | none: the catalog's ([ModelCatalog.defaultVideoMode]) |
  * | Border | input_system | show_border | on |
  * | Speed, for each family of speeds | emulator_settings | [MachineSpeeds.settingKey] (`speed_percent`, `speed_percent_iigs`) | [MachineSpeeds.STOCK_PERCENT] |
  * | Mute | emulator_settings | audio_muted | off |
@@ -42,7 +42,7 @@ class AppMachineSettingsStore(context: Context, private val family: FamilySettin
     }
 
     override var videoModeIndex: Int
-        get() = input.getInt(VIDEO_MODE, family.defaultVideoMode.index)
+        get() = input.getInt(VIDEO_MODE, NONE_CHOSEN)
         set(value) = input.save { putInt(VIDEO_MODE, value) }
 
     override var showBorder: Boolean
@@ -66,9 +66,12 @@ class AppMachineSettingsStore(context: Context, private val family: FamilySettin
         set(value) = emulator.save { putInt(SPEAKER_VOLUME, value) }
 
     override var soundCardVolumePercent: Int
-        get() = emulator.getInt(family.soundCardVolumeKey, PocketConstants.DEFAULT_VOLUME_PERCENT)
-            .coerceIn(PocketConstants.PERCENT_RANGE)
-        set(value) = emulator.save { putInt(family.soundCardVolumeKey, value) }
+        get() = family.soundCardVolumeKey?.let { emulator.getInt(it, PocketConstants.DEFAULT_VOLUME_PERCENT) }
+            ?.coerceIn(PocketConstants.PERCENT_RANGE) ?: PocketConstants.DEFAULT_VOLUME_PERCENT
+        set(value) {
+            val key = checkNotNull(family.soundCardVolumeKey) { "no model has a sound card to set the volume of" }
+            emulator.save { putInt(key, value) }
+        }
 
     private companion object {
         // Changing a key loses that setting unless a migration step moves it.
@@ -76,5 +79,6 @@ class AppMachineSettingsStore(context: Context, private val family: FamilySettin
         const val SHOW_BORDER = "show_border"
         const val AUDIO_MUTED = "audio_muted"
         const val SPEAKER_VOLUME = "speaker_volume_percent"
+        const val NONE_CHOSEN = -1
     }
 }
