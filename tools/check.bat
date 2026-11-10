@@ -1,7 +1,8 @@
 @echo off
 rem Pocket6502 on-device check (src/androidTest/.../check): drives the real
 rem engines and the real app on your phone and checks what BASIC prints back.
-rem Put next to adb.exe with backup.bat, restore.bat, pocket6502-debug.apk and pocket6502-test.apk.
+rem Put next to adb.exe with backup.bat, restore.bat, instrument.bat, pocket6502-debug.apk and
+rem pocket6502-test.apk. A dropped USB link only pauses the checks (instrument.bat).
 rem Most checks boot their own little disk to BASIC's ] prompt. The library
 rem checks use games from your disk folder, as screenshots.bat does: Alien Mind
 rem and GS Invaders in its IIgs subfolder, and Autobahn's compilation. Two add
@@ -25,6 +26,7 @@ rem   check.bat online    the Asimov Library against the live mirror only (needs
 rem                       downloads a2sudoku.dsk into the disk folder and deletes it after)
 setlocal
 set PKG=com.pocket6502.dev
+set RUNNER=%PKG%.test/androidx.test.runner.AndroidJUnitRunner
 set RESULT=pocket6502-check.txt
 set FRESHRESULT=pocket6502-check-fresh.txt
 set FRESHCHECK=com.pocket6502.check.FreshAppCheck
@@ -40,6 +42,10 @@ if /i "%~1"=="online" set WHICH=-e class %ONLINECHECK%
 if /i "%~1"=="online" set FRESH=
 
 del /q %RESULT% %FRESHRESULT% pocket6502-crash.txt 2>nul
+if not exist instrument.bat (
+    echo FAIL - instrument.bat isn't here. Not running.
+    goto :end
+)
 
 echo Waiting for the phone (plug it in / allow USB debugging; Ctrl+C to give up)...
 adb wait-for-device
@@ -58,8 +64,8 @@ echo The engine checks have no screen: the phone shows nothing and the app won't
 adb shell rm -rf %CHECKDIR%
 adb logcat -c
 rem Each am instrument starts the app's process afresh.
-if defined FRESH adb shell am instrument -w --user 0 -e class %FRESHCHECK% %PKG%.test/androidx.test.runner.AndroidJUnitRunner > %FRESHRESULT% 2>&1
-adb shell am instrument -w --user 0 %WHICH% %PKG%.test/androidx.test.runner.AndroidJUnitRunner > %RESULT% 2>&1
+if defined FRESH call instrument.bat %FRESHRESULT% 10 "--user 0 -e class %FRESHCHECK% %RUNNER%"
+call instrument.bat %RESULT% 60 "--user 0 %WHICH% %RUNNER%"
 
 rem What a failed test saw: FAILED-<test>.jpg and .xml.
 if exist check rmdir /s /q check

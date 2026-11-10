@@ -3,7 +3,7 @@ rem Pocket6502 upgrade check: this build installed over what 0.9.0 stored
 rem (SHARED_MODULES_DESIGN.md section 6). 0.9.0 makes the data itself
 rem (UpgradeSeed: settings, profiles, saves, the library, ROMs, words), then this
 rem build goes on over it and checks each of them reads as before (UpgradeCheck).
-rem Put next to adb.exe with backup.bat, restore.bat, pocket6502-debug.apk and
+rem Put next to adb.exe with backup.bat, restore.bat, instrument.bat, pocket6502-debug.apk and
 rem pocket6502-test.apk (this build), and pocket6502-0.9.0-debug.apk and
 rem pocket6502-0.9.0-seed.apk (tools/build_upgrade_seed.sh).
 rem
@@ -11,6 +11,7 @@ rem Your app data is backed up first (pocket6502-backup.tar, kept here) and put 
 rem after. The seed puts three disks of its own into your disk folder
 rem (pocket6502-upgrade-*); the check takes them out again. It uses Alien Mind in
 rem the IIgs subfolder, as check.bat does, and needs both IIgs ROMs.
+rem A dropped USB link only pauses the checks (instrument.bat).
 rem Stopped halfway (Ctrl+C)? Install pocket6502-debug.apk, then run restore.bat.
 rem About 3 minutes (building 0.9.0's title cards is most of it); leave the phone alone.
 setlocal
@@ -24,7 +25,7 @@ rem Where the seed finds what the phone had (its disk folder, its ROMs): Upgrade
 set BEFORE=upgrade_before
 
 del /q %SEEDRESULT% %RESULT% pocket6502-crash.txt 2>nul
-for %%F in (pocket6502-0.9.0-debug.apk pocket6502-0.9.0-seed.apk pocket6502-debug.apk pocket6502-test.apk) do (
+for %%F in (instrument.bat pocket6502-0.9.0-debug.apk pocket6502-0.9.0-seed.apk pocket6502-debug.apk pocket6502-test.apk) do (
     if not exist %%F (
         echo FAIL - %%F isn't here. Not running.
         goto :end
@@ -48,7 +49,7 @@ adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
 echo Started at %TIME:~0,8%. 0.9.0 is making its data (about a minute)...
 adb logcat -c
-adb shell am instrument -w --user 0 -e class com.pocket6502.upgrade.UpgradeSeed %RUNNER% > %SEEDRESULT% 2>&1
+call instrument.bat %SEEDRESULT% 15 "--user 0 -e class com.pocket6502.upgrade.UpgradeSeed %RUNNER%"
 adb shell run-as %PKG% rm -rf %BEFORE%
 findstr /C:"OK (" %SEEDRESULT% >nul || goto :seedfailed
 
@@ -56,7 +57,7 @@ echo Installing this build over it...
 adb install --user 0 -r pocket6502-debug.apk || goto :failed
 adb install --user 0 -r -t pocket6502-test.apk || goto :failed
 echo Checking what 0.9.0 stored (under a minute)...
-adb shell am instrument -w --user 0 -e class com.pocket6502.upgrade.UpgradeCheck %RUNNER% > %RESULT% 2>&1
+call instrument.bat %RESULT% 15 "--user 0 -e class com.pocket6502.upgrade.UpgradeCheck %RUNNER%"
 
 if exist check rmdir /s /q check
 adb pull %CHECKDIR% check >nul 2>&1 && adb shell rm -rf %CHECKDIR%
