@@ -51,6 +51,8 @@ adb shell wm dismiss-keyguard
 echo Started at %TIME:~0,8%. 0.9.0 is making its data (about a minute)...
 adb logcat -c
 call instrument.bat %SEEDRESULT% 15 "--user 0 -e class com.pocket6502.upgrade.UpgradeSeed %RUNNER%"
+rem The USB link may have dropped as the seed ended: wait for it to come back.
+adb wait-for-device
 adb shell run-as %PKG% rm -rf %BEFORE%
 findstr /C:"OK (" %SEEDRESULT% >nul || goto :seedfailed
 
@@ -93,6 +95,7 @@ goto :end
 rem This build back on, then the backup: 0.9.0 can't read what this build stored.
 :putback
 echo Putting this build and your data back...
+adb wait-for-device
 adb install --user 0 -r pocket6502-debug.apk || goto :putbackfailed
 call restore.bat /quiet || goto :putbackfailed
 exit /b 0
