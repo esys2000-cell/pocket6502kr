@@ -2,6 +2,8 @@
 AppleWin-audetto/
 # KEGS 1.38 (Apple IIgs), unpacked from kegs.sourceforge.net/kegs.1.38.zip.
 KEGS/
+# vice-libretro (the C64), a git checkout at the pinned commit.
+vice-libretro/
 
 # Project-internal docs (not for public repo). They live in notes/, a
 # clone of the private rainbowdev-studio/private repo; the two .md rules

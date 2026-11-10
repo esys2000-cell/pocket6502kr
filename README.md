@@ -45,7 +45,7 @@ Requires:
 
 The emulators' sources are not in this repository. `tools/fetch-engines.sh`
 puts the exact versions listed under [Source code](#source-code) into
-`AppleWin-audetto/` and `KEGS/`:
+`AppleWin-audetto/`, `KEGS/` and `vice-libretro/`:
 
 ```bash
 tools/fetch-engines.sh
@@ -78,7 +78,9 @@ android/
 ├── families/
 │   ├── apple/         The Apple II family (com.pocket6502): models, ROMs, keyboards, disks,
 │   │                  catalogues, built-in profiles, and both engines' native code (cpp/)
-│   └── apple-asimov/  The Asimov online library; only the asimov flavour has it
+│   ├── apple-asimov/  The Asimov online library; only the asimov flavour has it
+│   └── commodore/     The Commodore family (com.rainbowdev.pocket.commodore): the C64 on
+│                      vice-libretro, built here with an Android.mk of ours; in no app yet
 └── apps/
     └── pocket6502/    The app: its Application, Activity, palette and font, hint texts,
                        settings migration steps
@@ -140,9 +142,9 @@ See [LICENSE](LICENSE) for the full text.
 
 The complete source code of every Pocket6502 release (what GPLv3 calls the
 Corresponding Source) is this repository at the commit that release was
-built from, plus the two emulators below at the exact versions listed. Our
-changes to them are files in this repository that replace or wrap theirs;
-the emulators' own files are used unmodified.
+built from, plus the emulators below that it includes, at the exact
+versions listed. Our changes to them are files in this repository that
+replace or wrap theirs; the emulators' own files are used unmodified.
 
 | Release | Built from commit |
 |---|---|
@@ -154,6 +156,7 @@ the emulators' own files are used unmodified.
 | Pocket6502 (app, Android glue, build scripts) | the release's commit, in the table above | this repository |
 | AppleWin (audetto's Linux port) | commit `2045a52d89363005476e670e45df048655edccf7` | [github.com/audetto/AppleWin](https://github.com/audetto/AppleWin), checked out as `AppleWin-audetto/` |
 | KEGS | 1.38, `kegs.1.38.zip`, sha256 `d54c04cef80cc2d0dbd605210130047c03c5c2a89edc13745b74d16aa97d97ff` | [kegs.sourceforge.net](https://kegs.sourceforge.net/), unpacked as `KEGS/` |
+| vice-libretro (VICE's libretro port; the C64, in no release yet) | commit `76cde0b2cc4e52106618f2cc5d9d1112d9205c89` | [github.com/libretro/vice-libretro](https://github.com/libretro/vice-libretro), checked out as `vice-libretro/` |
 
 0.9.0 and 0.9.1 were built from a local AppleWin checkout one commit past `2045a52d`.
 That commit changes only `source/frontends/sdl/sdlframe.cpp`, AppleWin's
@@ -161,10 +164,10 @@ desktop front end, which the Android build doesn't compile, so building
 from `2045a52d` gives the same app.
 
 To build: clone this repository, run `tools/fetch-engines.sh` (it fetches
-AppleWin at the commit above and KEGS 1.38, checking the zip's SHA-256),
-then build as described under [Build](#build).
+AppleWin and vice-libretro at the commits above and KEGS 1.38, checking
+the zip's SHA-256), then build as described under [Build](#build).
 
-When AppleWin or KEGS is updated, this table and the pins in
+When an emulator is updated, this table and the pins in
 `tools/fetch-engines.sh` are updated in the same commit.
 
 ## Privacy and terms
