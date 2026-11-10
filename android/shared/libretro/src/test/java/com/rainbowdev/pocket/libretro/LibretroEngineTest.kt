@@ -9,6 +9,7 @@ import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.OrbSlots
 import com.rainbowdev.pocket.core.SaveStateResult
 import com.rainbowdev.pocket.core.SlotActivity
+import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.StartProblem
 import com.rainbowdev.pocket.core.engineStart
 import org.junit.Assert.assertEquals
@@ -26,9 +27,9 @@ class LibretroEngineTest {
     @get:Rule val folders = TemporaryFolder()
 
     /**
-     * The Orb as a libretro family would describe it: drive 1 swaps during
-     * play, its first joystick port is RetroPad 1 (as a C64's port 1 is),
-     * and one light is both drives'.
+     * The Orb as a libretro family would describe it: drive 1 swaps disks
+     * during play, its first joystick port is RetroPad 1 (as a C64's port 1
+     * is), and one light is both drives'.
      */
     private class OrbLibretroMachine : LibretroMachine {
         var cantStart: StartProblem? = null
@@ -37,12 +38,13 @@ class LibretroEngineTest {
         override val joystickPads = listOf(1, 0)
         override var border: BorderOption? = BorderOption("orb_border", shown = "full", hidden = "none")
         override var lights = mapOf(DRIVE_LIGHT to listOf(OrbSlots.D1.id, OrbSlots.D2.id))
+        override var resetStartsMedia = true
         override fun speedLimits(model: MachineModel) = 50..300
         override fun frameSize(model: MachineModel, showBorder: Boolean) = FrameSize(384, 272)
         override fun game(start: EngineStart, folder: File): GamePlan {
             cantStart?.let { return GamePlan.CantStart(it) }
             val list = File(folder, "orb.m3u").apply { writeText(start.media.values.joinToString("\n")) }
-            return GamePlan.Ready(LibretroGame(list.path, mapOf("orb_chime" to "on"), "/roms", swapSlot = OrbSlots.D1.id))
+            return GamePlan.Ready(LibretroGame(list.path, mapOf("orb_chime" to "on"), "/roms", MediaSwap(OrbSlots.D1.id, setOf("dsk"))))
         }
     }
 
@@ -55,10 +57,12 @@ class LibretroEngineTest {
 
     private fun newEngine() = LibretroEngine(machine, processes, gameFolder, saveFolder)
 
-    private fun started(): FakeEngineProcess {
-        assertEquals(EngineStartResult.Started, engine.start(engineStart(media = mapOf(OrbSlots.D1.id to "/disks/one.dsk"))))
+    private fun started(media: Map<SlotId, String> = mapOf(OrbSlots.D1.id to "/disks/one.dsk")): FakeEngineProcess {
+        assertEquals(EngineStartResult.Started, engine.start(engineStart(media = media)))
         return launcher.launched.last()
     }
+
+    private fun FakeEngineProcess.mediaCalls() = calls.filter { it.startsWith("insert") || it == "eject" }
 
     @Test
     fun aStartLoadsTheFamilysGameInAFreshProcess() {
@@ -143,7 +147,45 @@ class LibretroEngineTest {
         process.mediaResult = MediaResult.Refused("not a disk")
         assertTrue(engine.eject(OrbSlots.D1.id) < 0)
         assertEquals("not a disk", engine.lastError())
-        assertEquals(listOf("insert /disks/two.dsk", "eject"), process.calls.filter { it.startsWith("insert") || it == "eject" })
+        assertEquals(listOf("insert /disks/two.dsk", "eject"), process.mediaCalls())
+    }
+
+    @Test
+    fun aSlotThatTakesMediaOnlyAtStartTakesItForTheNextStart() {
+        val process = started(mapOf(OrbSlots.D1.id to "/disks/one.dsk", OrbSlots.HD.id to "/disks/big.hdv"))
+        assertEquals(0, engine.insert(OrbSlots.HD.id, "/disks/other.hdv"))
+        assertEquals(0, engine.eject(OrbSlots.HD.id))
+        assertEquals(emptyList<String>(), process.mediaCalls())
+    }
+
+    @Test
+    fun whenResetStartsANewMachineWhatTheCoreCantSwapWaitsForIt() {
+        machine.resetStartsMedia = false
+        val process = started(mapOf(OrbSlots.D1.id to "/disks/one.dsk", OrbSlots.D2.id to "/disks/two.dsk"))
+        assertFalse(engine.capabilities.resetStartsMedia)
+        assertEquals(0, engine.insert(OrbSlots.D2.id, "/disks/three.dsk"))
+        assertEquals(0, engine.eject(OrbSlots.D2.id))
+        assertEquals(0, engine.eject(OrbSlots.D1.id))
+        assertEquals(0, engine.insert(OrbSlots.D1.id, "/disks/game.woz"))  // a format the core can't swap in
+        assertEquals(listOf("eject"), process.mediaCalls())
+    }
+
+    @Test
+    fun aFileTheCoreCantSwapInIsRefusedWhenResetKeepsTheMachine() {
+        val process = started()
+        assertTrue(engine.insert(OrbSlots.D1.id, "/disks/game.woz") < 0)
+        assertEquals(LibretroEngine.SLOT_ONLY_AT_START, engine.lastError())
+        assertEquals(emptyList<String>(), process.mediaCalls())
+    }
+
+    @Test
+    fun anEjectTakesOutOnlyWhatTheCoreHolds() {
+        machine.resetStartsMedia = false
+        val process = started(mapOf(OrbSlots.D1.id to "/disks/game.woz"))  // started with, but not the core's to swap
+        assertEquals(0, engine.eject(OrbSlots.D1.id))
+        assertEquals(0, engine.insert(OrbSlots.D1.id, "/disks/two.dsk"))
+        assertEquals(0, engine.eject(OrbSlots.D1.id))
+        assertEquals(listOf("insert /disks/two.dsk", "eject"), process.mediaCalls())
     }
 
     @Test

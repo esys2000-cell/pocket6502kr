@@ -44,7 +44,7 @@ class LibretroEngine(
     @Volatile private var process: EngineProcess? = null
     @Volatile private var game: LibretroGame? = null
     @Volatile private var model: MachineModel? = null
-    /** The slots with media in, for their lights. */
+    /** The slots whose media the core holds: their lights, and what an eject takes out of it. */
     @Volatile private var loaded: Set<SlotId> = emptySet()
     @Volatile private var error = ""
     /** The keys down, by their press token. */
@@ -79,7 +79,8 @@ class LibretroEngine(
         process = opened
         game = ready
         model = start.model
-        loaded = start.media.keys
+        val swap = ready.swap
+        loaded = start.media.filter { (slot, path) -> swap == null || slot != swap.slot || swap.takes(path) }.keys
         return EngineStartResult.Started
     }
 
@@ -131,21 +132,35 @@ class LibretroEngine(
         return set
     }
 
+    /** The core swaps it in if it can; otherwise it waits for the next start, if one will take it. */
     override fun insert(slot: SlotId, path: String): Int {
         val running = live() ?: return NOT_RUNNING
-        if (slot != game?.swapSlot) return refuse(SLOT_ONLY_AT_START)
+        val swap = game?.swap
+        if (swap == null || slot != swap.slot || !swap.takes(path)) {
+            return if (waitsForStart(slot)) 0 else refuse(SLOT_ONLY_AT_START)
+        }
         val result = running.insert(path)
         if (result == MediaResult.Done) loaded += slot
         return codeFor(result)
     }
 
+    /** As [insert]: the core takes it out if it can, and has it. */
     override fun eject(slot: SlotId): Int {
         val running = live() ?: return NOT_RUNNING
-        if (slot != game?.swapSlot) return refuse(SLOT_ONLY_AT_START)
+        if (slot !in loaded) return 0
+        if (slot != game?.swap?.slot) return if (waitsForStart(slot)) 0 else refuse(SLOT_ONLY_AT_START)
         val result = running.eject()
         if (result == MediaResult.Done) loaded -= slot
         return codeFor(result)
     }
+
+    /**
+     * What's put in [slot] during play, or taken out, takes effect at the
+     * next start, and there will be one: RESET starts a new machine, or the
+     * slot's media only ever changes then ([com.rainbowdev.pocket.core.MediaSlot.onlyAtStart]).
+     */
+    private fun waitsForStart(slot: SlotId): Boolean =
+        !machine.resetStartsMedia || model?.slots?.firstOrNull { it.id == slot }?.onlyAtStart == true
 
     /** A core writes its media itself, as it changes them and at close; nothing is pending here. */
     override fun flushMedia(): Int = 0
@@ -208,7 +223,7 @@ class LibretroEngine(
             }
             override fun remaining(): Int = process?.typingRemaining() ?: -1
         },
-        resetStartsMedia = true
+        resetStartsMedia = machine.resetStartsMedia
     )
 
     /** Each slot with media in, its light as [on] (bit n for LED n) has it. */

@@ -28,6 +28,14 @@ interface LibretroMachine {
      * core has no lights to show.
      */
     val lights: Map<Int, List<SlotId>>
+    /**
+     * The core's reset starts what's in the drives now
+     * ([com.rainbowdev.pocket.core.Capabilities.resetStartsMedia]). When it
+     * doesn't (it starts the game's first media again), RESET and BOOT start
+     * a new machine, and media the core can't change during play waits for
+     * that start.
+     */
+    val resetStartsMedia: Boolean
 
     /** As [com.rainbowdev.pocket.core.Engine.speedLimits]. */
     fun speedLimits(model: MachineModel): IntRange
@@ -60,6 +68,11 @@ data class LibretroGame(
     val options: Map<String, String>,
     /** The ROMs and data the core reads. */
     val systemFolder: String,
-    /** The slot whose media the core can change during play; null when none can. */
-    val swapSlot: SlotId?
+    /** What the core can change during play; null when it can change nothing. */
+    val swap: MediaSwap?
 )
+
+/** The slot whose media the core changes during play, and the files ([formats], by extension) it changes to. */
+data class MediaSwap(val slot: SlotId, val formats: Set<String>) {
+    fun takes(path: String): Boolean = path.substringAfterLast('/').substringAfterLast('.', "").lowercase() in formats
+}
