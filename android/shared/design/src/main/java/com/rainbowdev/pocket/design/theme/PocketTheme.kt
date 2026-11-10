@@ -1,6 +1,6 @@
 package com.rainbowdev.pocket.design.theme
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.material3.MaterialTheme
@@ -162,8 +162,14 @@ fun PocketTheme(colors: PocketColors, font: FontFamily, content: @Composable () 
     }
 }
 
+/**
+ * Tappable, drawn lit while pressed. [onLongClick], when given, is a long
+ * press too, which screen readers offer as [onLongClickLabel].
+ */
 fun Modifier.phosphorClickable(
     enabled: Boolean = true,
+    onLongClick: (() -> Unit)? = null,
+    onLongClickLabel: String? = null,
     onClick: () -> Unit
 ): Modifier = composed {
     val colors = PocketTheme.colors
@@ -188,10 +194,12 @@ fun Modifier.phosphorClickable(
                 style = Stroke(2.dp.toPx())
             )
         }
-    }.clickable(
+    }.combinedClickable(
         interactionSource = interactionSource,
         indication = null,
         enabled = enabled,
+        onLongClickLabel = onLongClickLabel,
+        onLongClick = onLongClick,
         onClick = onClick
     )
 }

@@ -2,6 +2,7 @@ package com.rainbowdev.pocket.library
 
 import android.content.Context
 import com.rainbowdev.pocket.core.ModelGroup
+import kotlinx.coroutines.sync.Mutex
 import java.io.File
 import java.security.MessageDigest
 
@@ -11,12 +12,27 @@ import java.security.MessageDigest
  * the user's RENAME / MOVE TO TITLE… edits. Cards are rebuilt from the file
  * list in memory, which is quick; reading the folder is the slow part.
  * [snapshots] reads and writes a folder's file list; [programs] says which
- * saved START A PROGRAM files can still be started.
+ * saved START A PROGRAM files can still be started. A folder's pictures
+ * ([GamePictures]) are kept here too, in [dir]'s pictures folder.
  */
-class LibraryStore(context: Context, private val snapshots: SnapshotCodec, private val programs: ProgramReaders) {
+class LibraryStore(private val dir: File, private val snapshots: SnapshotCodec, private val programs: ProgramReaders) {
 
-    private val dir = File(context.filesDir, "disk_library").apply { mkdirs() }
+    constructor(context: Context, snapshots: SnapshotCodec, programs: ProgramReaders) :
+        this(directory(context), snapshots, programs)
+
+    init {
+        dir.mkdirs()
+    }
+
     private val editsCodec = EditsCodec(programs)
+
+    /**
+     * Every read-change-save of the files here waits its turn, so two at
+     * once (several downloads ending together, a zip's disks, a folder
+     * renamed during a BUILD) can't read the same old file and save over
+     * each other.
+     */
+    val writes = Mutex()
 
     data class Snapshot(
         /** Disk files (name, document id), as listed at the last BUILD / UPDATE. */
@@ -74,6 +90,24 @@ class LibraryStore(context: Context, private val snapshots: SnapshotCodec, priva
             }
             return if (found.isEmpty()) null else copy(sizes = sizes + found)
         }
+
+        /**
+         * This after the folder was renamed or had things deleted, from
+         * [listed] (a listing now): its disks take their ids there, those no
+         * longer there go, and its subfolders are [listed]'s. No disk is
+         * added: that's UPDATE's, which makes their cards.
+         */
+        fun relisted(listed: List<FolderDocuments.Child>): Snapshot {
+            val ids = listed.filter { !it.isDirectory }.associate { it.name to it.documentId }
+            val kept = files.mapNotNull { (name, _) -> ids[name]?.let { name to it } }
+            val names = kept.mapTo(HashSet()) { it.first }
+            return copy(
+                files = kept,
+                folders = listed.filter { it.isDirectory }.map { it.name to it.documentId },
+                sizes = sizes.filterKeys { it in names },
+                groupChecks = groupChecks.filterKeys { it in names }
+            )
+        }
     }
 
     /** One disk's check: its size when checked, and the [ModelGroup.id] it's for (null: none in particular). */
@@ -121,14 +155,52 @@ class LibraryStore(context: Context, private val snapshots: SnapshotCodec, priva
     companion object {
         /** Ends every half-written save; never a name the library reads. */
         private const val TMP_SUFFIX = ".tmp"
+
+        /** Where the app keeps the library, in app storage. */
+        fun directory(context: Context) = File(context.filesDir, "disk_library")
     }
+
+    /** The picture file of the card [gameId] in the folder [folderKey] (it may not exist). */
+    fun pictureFile(folderKey: String, gameId: String): File = GamePictures.file(dir, folderKey, gameId)
+
+    /** Every built folder's snapshot that can be read, with its key. */
+    private fun allSnapshots(): List<SnapshotCodec.FolderSnapshot> =
+        dir.listFiles { f -> f.name.endsWith(".json") && !f.name.endsWith(".edits.json") }.orEmpty()
+            .mapNotNull { f -> runCatching { snapshots.decode(f.readText()) }.getOrNull() }
 
     /** Every other built folder's snapshot (one it can read), for finding a missing disk there. */
     fun otherSnapshots(folderKey: String): List<Snapshot> =
-        dir.listFiles { f -> f.name.endsWith(".json") && !f.name.endsWith(".edits.json") }.orEmpty()
-            .mapNotNull { f -> runCatching { snapshots.decode(f.readText()) }.getOrNull() }
-            .filter { it.folderKey != folderKey }
-            .map { it.snapshot }
+        allSnapshots().filter { it.folderKey != folderKey }.map { it.snapshot }
+
+    /** The built folders of the disk folder [treeUri] at [path] or inside it. */
+    fun snapshotsUnder(treeUri: String, path: List<String>): List<SnapshotCodec.FolderSnapshot> =
+        allSnapshots().filter { it.snapshot.treeUri == treeUri && it.snapshot.path.take(path.size) == path }
+
+    /**
+     * A folder was renamed, so its key is now [to]: [snapshot] (its listing
+     * there) is saved under it, and its edits and the pictures of [cardIds]
+     * move over.
+     */
+    fun moveFolder(from: String, to: String, snapshot: Snapshot, cardIds: Collection<String>) {
+        saveSnapshot(to, snapshot)
+        if (from == to) return
+        moveIfThere(editsFile(from), editsFile(to))
+        for (id in cardIds) moveIfThere(pictureFile(from, id), pictureFile(to, id))
+        snapshotFile(from).delete()
+    }
+
+    /** A folder was deleted: its snapshot, edits and the pictures of [cardIds] go. */
+    fun forgetFolder(folderKey: String, cardIds: Collection<String>) {
+        for (id in cardIds) pictureFile(folderKey, id).delete()
+        editsFile(folderKey).delete()
+        snapshotFile(folderKey).delete()
+    }
+
+    private fun moveIfThere(from: File, to: File) {
+        if (!from.exists()) return
+        to.parentFile?.mkdirs()
+        if (!from.renameTo(to)) throw java.io.IOException("Couldn't move ${from.name}")
+    }
 
     private fun writeAtomically(target: File, text: String) {
         // A new, unique temp file each time (createTempFile never hands out a

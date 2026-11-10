@@ -77,11 +77,19 @@ class DiskBrowserViewModel(
     /** The drive the user picked for disks; null for the machine's first ([DriveContents.target]). */
     var targetDrive by mutableStateOf<SlotId?>(null)
 
+    private val store = LibraryStore(application, snapshots, programs)
+
     /** The grid's cards for the folder being shown. */
-    val library = GameLibrary(
-        application, viewModelScope, rules, slots, programs,
-        LibraryStore(application, snapshots, programs)
-    )
+    val library = GameLibrary(application, viewModelScope, rules, slots, programs, store)
+
+    /** The plain list's selected rows (a long press starts selecting), by document id. */
+    var selected by mutableStateOf<Set<String>>(emptySet()); private set
+
+    /** A RENAME or DELETE is under way. */
+    var editing by mutableStateOf(false); private set
+
+    /** What the last RENAME or DELETE couldn't do, until [problemSeen]. */
+    var problem by mutableStateOf<String?>(null); private set
 
     // Listing a folder is a slow cross-process query, so it runs on IO. Only
     // the newest request's result is shown if the user navigates quickly.
@@ -190,8 +198,52 @@ class DiskBrowserViewModel(
         show(uri?.let { DocumentFile.fromTreeUri(context, it) })
     }
 
+    fun toggleSelected(entry: FolderEntry) {
+        selected = if (entry.documentId in selected) selected - entry.documentId else selected + entry.documentId
+    }
+
+    fun clearSelection() {
+        selected = emptySet()
+    }
+
+    fun problemSeen() {
+        problem = null
+    }
+
+    /** RENAME on the folder [folder] of the list: to [name], unless it holds a disk of [inUse]. */
+    fun rename(folder: FolderEntry, name: String, inUse: List<DiskInUse>) =
+        edit { editor, place -> editor.rename(folder.asChild, name, place, inUse) }
+
+    /** DELETE on the list's [entries], unless one is or holds a disk of [inUse]. */
+    fun delete(entries: List<FolderEntry>, inUse: List<DiskInUse>) =
+        edit { editor, place -> editor.delete(entries.map { it.asChild }, place, inUse) }
+
+    /** Runs [change] on the folder being shown, then shows it again, its cards too. */
+    private fun edit(change: suspend (DiskFolderEditor, DiskFolderEditor.Place) -> String?) {
+        val tree = folderUri ?: return
+        val folder = currentFolder ?: return
+        val place = DiskFolderEditor.Place(FolderLister.documentId(folder) ?: return, path)
+        if (editing) return
+        editing = true
+        viewModelScope.launch {
+            val editor = DiskFolderEditor(SafFolderDocuments(context, tree), store, tree.toString(), library::cardIds)
+            problem = withContext(Dispatchers.IO) {
+                try {
+                    change(editor, place)
+                } catch (e: java.io.IOException) {
+                    "Done, but the library couldn't keep its cards here: tap BUILD in the grid."
+                }
+            }
+            editing = false
+            // Refused ("eject it first"): the rows stay selected for another go.
+            if (problem == null) selected = emptySet()
+            if (currentFolder == folder) show(folder)
+        }
+    }
+
     /** Shows [folder] in the plain list (one query, FolderLister) and, if [reopenCards], the grid. */
     private fun show(folder: DocumentFile?, reopenCards: Boolean = true) {
+        if (folder?.uri != currentFolder?.uri) selected = emptySet()
         currentFolder = folder
         val request = ++generation
         val tree = folderUri

@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -51,6 +52,24 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+
+/**
+ * RENAME and DELETE in the plain list: a long press selects a row, and taps
+ * then select or drop rows. RENAME takes one folder (a file's name is how
+ * the catalog and the library's edits know its disk); DELETE takes any,
+ * after asking. [selected]: the selected rows' document ids; [busy]: one is
+ * under way; [problem]: what the last one couldn't do.
+ */
+class ListEditing(
+    val selected: Set<String>,
+    val busy: Boolean,
+    val problem: String?,
+    val onToggle: (FolderEntry) -> Unit,
+    val onClear: () -> Unit,
+    val onProblemSeen: () -> Unit,
+    val onRename: (folder: FolderEntry, name: String) -> Unit,
+    val onDelete: (List<FolderEntry>) -> Unit
+)
 
 @Composable
 fun DiskLibrary(
@@ -83,7 +102,9 @@ fun DiskLibrary(
      * with CANCEL ([onCancelChoosing]).
      */
     choosingFor: String? = null,
-    onCancelChoosing: () -> Unit = {}
+    onCancelChoosing: () -> Unit = {},
+    /** RENAME and DELETE in the plain list; null: rows can't be selected. */
+    editing: ListEditing? = null
 ) {
     val colors = PocketTheme.colors
     var downloadMode by remember { mutableStateOf(false) }
@@ -253,7 +274,11 @@ fun DiskLibrary(
                     .padding(start = 12.dp, end = 12.dp, top = 12.dp)
             ) {
                 val totalCount = diskFolderFiles.size + diskFolderSubdirs.size
-                Row(
+                val listEditing = editing?.takeIf { !downloadMode }
+                val selection = listEditing?.takeIf { it.selected.isNotEmpty() }
+                listEditing?.problem?.let { MessageDialog(it, listEditing.onProblemSeen) }
+                if (selection != null) SelectionBar(selection, diskFolderSubdirs + diskFolderFiles)
+                else Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(32.dp),
@@ -305,12 +330,13 @@ fun DiskLibrary(
                         }
                         items(diskFolderSubdirs.size) { index ->
                             val folder = diskFolderSubdirs[index]
+                            val isSelected = selection != null && folder.documentId in selection.selected
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(4.dp))
-                                    .background(colors.Panel)
-                                    .phosphorClickable { onNavigateInto(folder) }
+                                    .background(if (isSelected) colors.ActiveFill else colors.Panel)
+                                    .listRowClicks(listEditing, isSelected, folder) { onNavigateInto(folder) }
                                     .padding(horizontal = 10.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -326,6 +352,7 @@ fun DiskLibrary(
                                         .weight(1f)
                                         .basicMarquee()
                                 )
+                                if (isSelected) SelectedMark()
                             }
                         }
                         items(diskFolderFiles.size) { index ->
@@ -334,12 +361,13 @@ fun DiskLibrary(
                             val ext = fullName.substringAfterLast('.', "").lowercase()
                             val displayName = fullName.substringBeforeLast('.')
                             val isCurrent = !downloadMode && drives.holds(fullName)
+                            val isSelected = selection != null && doc.documentId in selection.selected
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(4.dp))
-                                    .background(if (isCurrent) colors.ActiveFill else colors.Panel)
-                                    .phosphorClickable(enabled = !downloadMode) { onSelectDocument(doc) }
+                                    .background(if (isCurrent || isSelected) colors.ActiveFill else colors.Panel)
+                                    .listRowClicks(listEditing, isSelected, doc, enabled = !downloadMode) { onSelectDocument(doc) }
                                     .padding(horizontal = 10.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -365,6 +393,7 @@ fun DiskLibrary(
                                         .weight(1f)
                                         .basicMarquee()
                                 )
+                                if (isSelected) SelectedMark()
                             }
                         }
                         }
@@ -399,6 +428,83 @@ fun DiskLibrary(
                     .width(halfWidth)
                     .fillMaxHeight()
             )
+        }
+    }
+}
+
+/**
+ * A list row's taps: [onOpen] (into the folder, the disk into the drive),
+ * or while rows are selected, selecting or dropping it. A long press does
+ * that too. Without [editing], only [onOpen].
+ */
+private fun Modifier.listRowClicks(
+    editing: ListEditing?,
+    isSelected: Boolean,
+    entry: FolderEntry,
+    enabled: Boolean = true,
+    onOpen: () -> Unit
+): Modifier = semantics { selected = isSelected }.phosphorClickable(
+    enabled = enabled,
+    onLongClick = editing?.let { { it.onToggle(entry) } },
+    onLongClickLabel = editing?.let { if (isSelected) "Deselect" else "Select" }
+) {
+    if (editing != null && editing.selected.isNotEmpty()) editing.onToggle(entry) else onOpen()
+}
+
+@Composable
+private fun SelectedMark() {
+    Spacer(modifier = Modifier.width(8.dp))
+    Text("✓", color = PocketTheme.colors.Phosphor, fontSize = 14.sp, fontFamily = PocketTheme.fontFamily, fontWeight = FontWeight.Bold)
+}
+
+/**
+ * The list's top bar while rows are selected: how many, RENAME (one
+ * folder), DELETE and CANCEL, and their dialogs. [entries]: the rows shown.
+ */
+@Composable
+private fun SelectionBar(editing: ListEditing, entries: List<FolderEntry>) {
+    val chosen = entries.filter { it.documentId in editing.selected }
+    val renamable = chosen.singleOrNull()?.takeIf { it.isDirectory && it.canRename }
+    val deletable = chosen.isNotEmpty() && chosen.all { it.canDelete }
+    var renaming by remember { mutableStateOf<FolderEntry?>(null) }
+    var deleting by remember { mutableStateOf<List<FolderEntry>?>(null) }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(32.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = "${chosen.size} SELECTED",
+            color = PocketTheme.colors.PhosphorBright,
+            fontSize = 10.sp,
+            fontFamily = PocketTheme.fontFamily,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(modifier = Modifier.weight(1f))
+        if (renamable != null) {
+            SmallButton("RENAME", enabled = !editing.busy) { renaming = renamable }
+            Spacer(modifier = Modifier.width(6.dp))
+        }
+        SmallButton("DELETE", enabled = deletable && !editing.busy) { deleting = chosen }
+        Spacer(modifier = Modifier.width(6.dp))
+        SmallButton("CANCEL", onClick = editing.onClear)
+    }
+    renaming?.let { folder ->
+        val others = entries.filter { it.documentId != folder.documentId }.map { it.name }
+        FolderRenameDialog(folder.name, problemOf = { FolderName.problem(it, others) }) { name ->
+            renaming = null
+            if (name != null) editing.onRename(folder, name)
+        }
+    }
+    deleting?.let { items ->
+        ConfirmDialog(
+            DiskFolderEditor.deleteQuestion(items.map { it.asChild }),
+            note = "This can't be undone.",
+            confirm = "DELETE"
+        ) { yes ->
+            deleting = null
+            if (yes) editing.onDelete(items)
         }
     }
 }

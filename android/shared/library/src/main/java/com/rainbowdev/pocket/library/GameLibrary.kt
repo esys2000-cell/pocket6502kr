@@ -13,7 +13,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
@@ -39,8 +38,13 @@ class GameLibrary(
 
     /** The folder being browsed: tree, its document id, and a stable key for storage. */
     data class Folder(val treeUri: Uri, val documentId: String, val path: List<String>) {
-        val key: String get() = treeUri.toString() + "|" + documentId
+        val key: String get() = keyOf(treeUri.toString(), documentId)
         val name: String get() = path.lastOrNull() ?: "Disk folder"
+
+        companion object {
+            /** The key of the folder [documentId] of the disk folder [treeUri]. */
+            fun keyOf(treeUri: String, documentId: String): String = "$treeUri|$documentId"
+        }
     }
 
     /** A disk file of the folder, as listed. */
@@ -99,16 +103,9 @@ class GameLibrary(
     private var edits = LibraryEdits()
     private var job: Job? = null
 
-    /**
-     * Every read-change-save of the saved file list and edits waits its turn,
-     * so two at once (several downloads ending together, a zip's disks) can't
-     * read the same old list and save over each other.
-     */
-    private val saveLock = Mutex()
-
     init {
         // Under the lock: never deletes the temp file of a save in progress.
-        scope.launch(Dispatchers.IO) { saveLock.withLock { store.deleteLeftoverTemps() } }
+        scope.launch(Dispatchers.IO) { store.writes.withLock { store.deleteLeftoverTemps() } }
     }
 
     private suspend fun catalog(): DiskCatalog =
@@ -128,7 +125,15 @@ class GameLibrary(
 
     /** The picture file for [game] in the folder being browsed (it may not exist). */
     fun pictureFile(game: LibraryGame): java.io.File? =
-        folder?.let { GamePictures.file(context, it.key, game.id) }
+        folder?.let { store.pictureFile(it.key, game.id) }
+
+    /** The ids of a folder's cards, from its [snapshot] and [edits]: whose pictures go with the folder. */
+    suspend fun cardIds(snapshot: LibraryStore.Snapshot, edits: LibraryEdits): List<String> {
+        val cat = catalog()
+        return withContext(Dispatchers.Default) {
+            GameGrouper.build(snapshot.files.map { it.first }, cat, rules, slots, edits, snapshot.diskGroups(rules)).map { it.id }
+        }
+    }
 
     fun clearPicture(game: LibraryGame) {
         val file = pictureFile(game) ?: return
@@ -158,13 +163,13 @@ class GameLibrary(
                     val before = if (current != null) edits else withContext(Dispatchers.IO) { store.edits(target.folderKey) }
                     val (after, newId) = pinned(before, target.game, target.folderKey)
                     id = newId
-                    withContext(Dispatchers.IO) { saveLock.withLock { store.saveEdits(target.folderKey, after) } }
+                    withContext(Dispatchers.IO) { store.writes.withLock { store.saveEdits(target.folderKey, after) } }
                     if (current != null && folder == current) {
                         edits = after
                         withContext(Dispatchers.IO) { store.snapshot(current.key) }?.let { applySnapshot(current, it) }
                     }
                 }
-                val file = GamePictures.file(context, target.folderKey, id)
+                val file = store.pictureFile(target.folderKey, id)
                 if (save(file)) {
                     touchPicture(id)
                     "Picture set for ${target.title}"
@@ -234,7 +239,7 @@ class GameLibrary(
             FolderLister.list(context, target.treeUri, target.documentId)
         }?.filter { !it.isDirectory }?.associate { it.name to it.size } ?: return
         val updated = withContext(Dispatchers.IO) {
-            saveLock.withLock {
+            store.writes.withLock {
                 store.snapshot(target.key)?.withListedSizes(listed)?.also { store.saveSnapshot(target.key, it) }
             }
         } ?: return
@@ -286,7 +291,7 @@ class GameLibrary(
                 progress = done to names.size
             }
             if (folder != target) return@launch
-            withContext(Dispatchers.IO) { saveLock.withLock { store.saveSnapshot(target.key, snapshot) } }
+            withContext(Dispatchers.IO) { store.writes.withLock { store.saveSnapshot(target.key, snapshot) } }
             status = Status.READY
             shownFolder = target
             loadElsewhere(target)
@@ -303,7 +308,7 @@ class GameLibrary(
         val disks = added.filter { (name, _) -> isDisk(name) }
         if (status != Status.READY || disks.isEmpty()) return
         scope.launch {
-            val updated = saveLock.withLock {
+            val updated = store.writes.withLock {
                 val snapshot = withContext(Dispatchers.IO) { store.snapshot(target.key) } ?: return@launch
                 val have = snapshot.files.mapTo(HashSet()) { it.first }
                 val new = disks.filter { (name, _) -> name !in have }.distinctBy { it.first }
@@ -437,8 +442,8 @@ class GameLibrary(
         val (out, id) = e.pin(game)
         if (id != game.id) {
             pinnedIds = pinnedIds + (game.id to id)
-            val old = GamePictures.file(context, folderKey, game.id)
-            if (old.exists()) old.renameTo(GamePictures.file(context, folderKey, id))
+            val old = store.pictureFile(folderKey, game.id)
+            if (old.exists()) old.renameTo(store.pictureFile(folderKey, id))
             touchPicture(id)
         }
         return out to id
@@ -455,7 +460,7 @@ class GameLibrary(
         edits = change(edits)
         val saved = edits
         scope.launch {
-            withContext(Dispatchers.IO) { saveLock.withLock { store.saveEdits(target.key, saved) } }
+            withContext(Dispatchers.IO) { store.writes.withLock { store.saveEdits(target.key, saved) } }
             val snapshot = withContext(Dispatchers.IO) { store.snapshot(target.key) } ?: return@launch
             if (folder == target) applySnapshot(target, snapshot)
         }
@@ -483,7 +488,7 @@ class GameLibrary(
         val target = folder ?: return game.group
         val names = game.presentDisks.map { it.fileName }
         val snapshot = withContext(Dispatchers.IO) {
-            saveLock.withLock {
+            store.writes.withLock {
                 val snapshot = store.snapshot(target.key) ?: return@withLock null
                 val looked = names.filter { snapshot.needsGroupCheck(it, rules) }
                     .mapNotNull { name -> lookAt(name)?.let { name to it } }.toMap()

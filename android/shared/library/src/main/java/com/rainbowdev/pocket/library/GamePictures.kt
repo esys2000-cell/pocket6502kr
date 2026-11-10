@@ -16,11 +16,13 @@ import java.security.MessageDigest
  */
 object GamePictures {
 
-    private fun dir(context: Context) = File(context.filesDir, "disk_library/pictures")
+    fun file(context: Context, folderKey: String, gameId: String): File =
+        file(LibraryStore.directory(context), folderKey, gameId)
 
-    fun file(context: Context, folderKey: String, gameId: String): File {
+    /** The picture file in the library kept in [libraryDir] ([LibraryStore]). */
+    internal fun file(libraryDir: File, folderKey: String, gameId: String): File {
         val digest = MessageDigest.getInstance("SHA-256").digest("$folderKey\n$gameId".toByteArray())
-        return File(dir(context), digest.take(16).joinToString("") { "%02x".format(it) } + ".jpg")
+        return File(File(libraryDir, "pictures"), digest.take(16).joinToString("") { "%02x".format(it) } + ".jpg")
     }
 
     /** The card a picture goes to. */

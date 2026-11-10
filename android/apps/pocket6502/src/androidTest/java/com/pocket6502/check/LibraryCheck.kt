@@ -1,6 +1,7 @@
 package com.pocket6502.check
 
 import android.os.ParcelFileDescriptor
+import androidx.documentfile.provider.DocumentFile
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -32,6 +33,7 @@ import java.util.regex.Pattern
  *
  * One check adds a disk of its own to the disk folder while it runs
  * ([GsosDisk]) and deletes it after; the library then offers UPDATE once.
+ * Another adds a folder of its own ([CHECK_FOLDER]), renames and deletes it.
  * check.bat backs up the app's data first and puts it back after, as for [AppCheck].
  */
 @RunWith(AndroidJUnit4::class)
@@ -229,6 +231,53 @@ class LibraryCheck {
     }
 
     /**
+     * The file list's RENAME and DELETE, on a folder of the check's own
+     * holding [CHECK_DISK]: renamed, it keeps its disk; while that disk is
+     * in D1 it isn't deleted; deleted, it goes with its disk.
+     */
+    @Test
+    fun theFileListRenamesAFolderAndDeletesIt() = app.check {
+        launch()
+        ejectAll()
+        val root = DocumentFile.fromTreeUri(checkContext, settings.diskFolder.diskFolderUri ?: throw TourError("this phone has no disk folder chosen"))
+            ?: throw TourError("can't open the disk folder")
+        try {
+            plantCheckFolder(root)
+            openLibrary()
+            tap(LIST)
+            listRow(CHECK_FOLDER).longClick()
+            waitFor("1 SELECTED")
+            tap("RENAME")
+            val box = find(By.clazz(EDIT_TEXT)) ?: throw TourError("RENAME has no name box (on screen: ${textsOnScreen()})")
+            box.text = RENAMED_FOLDER
+            tap("SAVE")
+            waitUntil("$CHECK_FOLDER renamed $RENAMED_FOLDER, its disk with it", READ_MS) {
+                root.findFile(CHECK_FOLDER) == null && root.findFile(RENAMED_FOLDER)?.findFile(CHECK_DISK) != null
+            }
+
+            listRow(RENAMED_FOLDER).click()
+            listRow(CHECK_DISK.substringBeforeLast('.')).click()
+            waitForState("$CHECK_DISK in D1") { it.drives.diskIn(AppleSlots.D1.id) == CHECK_DISK }
+            tap("..")
+            listRow(RENAMED_FOLDER).longClick()
+            tap("DELETE")
+            tapButton("DELETE")
+            waitFor("$RENAMED_FOLDER holds $CHECK_DISK, which is in D1. Eject it first.")
+            tapButton("OK")
+            if (root.findFile(RENAMED_FOLDER) == null) throw TourError("$RENAMED_FOLDER was deleted with its disk in D1")
+
+            // Still selected after the refusal.
+            ejectAll()
+            tap("DELETE")
+            tapButton("DELETE")
+            waitUntil("$RENAMED_FOLDER deleted", READ_MS) { root.findFile(RENAMED_FOLDER) == null }
+        } finally {
+            ejectAll()
+            for (name in listOf(CHECK_FOLDER, RENAMED_FOLDER)) root.findFile(name)?.delete()
+        }
+    }
+
+    /**
      * SET FOLDER: the folder picked, the library lists it. The picker is the
      * phone's own, so the check starts from what it returns: the phone's
      * disk folder, which the app may read already, handed to the library as
@@ -251,6 +300,20 @@ class LibraryCheck {
     }
 
     // --- Steps ---
+
+    /** [CHECK_FOLDER] in the disk folder [root], holding a blank [CHECK_DISK]; any left by a run that stopped halfway goes first. */
+    private fun plantCheckFolder(root: DocumentFile) {
+        for (name in listOf(CHECK_FOLDER, RENAMED_FOLDER)) root.findFile(name)?.delete()
+        val folder = root.createDirectory(CHECK_FOLDER) ?: throw TourError("couldn't add $CHECK_FOLDER to the disk folder")
+        val disk = folder.createFile("application/octet-stream", CHECK_DISK) ?: throw TourError("couldn't add $CHECK_DISK to $CHECK_FOLDER")
+        checkContext.contentResolver.openOutputStream(disk.uri)?.use { it.write(ByteArray(BLANK_DISK_BYTES)) }
+            ?: throw TourError("couldn't write $CHECK_DISK")
+    }
+
+    /** The file list's row showing [name], scrolled to. */
+    private fun TourDriver.listRow(name: String): UiObject2 =
+        scrollTo(By.text(name), browserFileList(panelText = "DRIVES"))
+            ?: throw TourError("no $name in the file list (on screen: ${textsOnScreen()})")
 
     /** Each picture the library keeps, with when it was last written and its size. */
     private fun pictures(): Map<String, Pair<Long, Long>> =
@@ -373,6 +436,12 @@ class LibraryCheck {
         const val ON_THE_CARD_PREFIX = "ON THE CARD"
         val ON_THE_CARD: Pattern = Pattern.compile("ON THE CARD \\((\\d+)\\)")
         const val ADD_PLACEHOLDER = "Add a program…"
+        /** The file list check's own folder, its name after RENAME, and its disk: names a user's disk folder won't have. */
+        const val CHECK_FOLDER = "pocketcheckdir"
+        const val RENAMED_FOLDER = "pocketcheckdir2"
+        const val CHECK_DISK = "pocketcheckdisk.dsk"
+        /** A 5.25" disk's size. */
+        const val BLANK_DISK_BYTES = 143_360
         /** A program no catalog lists, added by the check and taken off again. */
         const val CHECK_PROGRAM = "POCKETCHECK"
         const val EDIT_TEXT = "android.widget.EditText"

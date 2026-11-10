@@ -13,11 +13,14 @@ import com.rainbowdev.pocket.core.FamilyStart
 import com.rainbowdev.pocket.design.components.SlideOverlay
 import com.rainbowdev.pocket.design.hints.HintCover
 import com.rainbowdev.pocket.library.DiskBrowserViewModel
+import com.rainbowdev.pocket.library.DiskInUse
 import com.rainbowdev.pocket.library.DiskLibrary
 import com.rainbowdev.pocket.library.GameLibraryPane
 import com.rainbowdev.pocket.library.LibraryActions
 import com.rainbowdev.pocket.library.LibraryGame
+import com.rainbowdev.pocket.library.ListEditing
 import com.rainbowdev.pocket.library.ProgramsOnDiskScreen
+import com.rainbowdev.pocket.library.SafFolderDocuments
 import com.rainbowdev.pocket.media.DriveContents
 import com.rainbowdev.pocket.media.target
 import com.rainbowdev.pocket.roms.RomCatalog
@@ -66,6 +69,10 @@ fun DiskBrowserContent(
             ))
             browser.close()
         }
+    }
+    fun disksInUse(drives: List<DriveContents>): List<DiskInUse> = drives.mapNotNull { drive ->
+        val name = drive.diskName ?: return@mapNotNull null
+        emulator.diskSource(drive.slot.id)?.let { SafFolderDocuments.diskInUse(drive.slot.label, name, it) }
     }
     Box {
     DiskLibrary(
@@ -122,7 +129,18 @@ fun DiskBrowserContent(
         },
         familyRows = { emulator.familyScreens.DriveRows(emuState.machine.model, browser::openToChoose) },
         choosingFor = choosing?.prompt,
-        onCancelChoosing = browser::finishChoosing
+        onCancelChoosing = browser::finishChoosing,
+        // Choosing a disk for something else: no RENAME or DELETE.
+        editing = if (choosing != null) null else ListEditing(
+            selected = browser.selected,
+            busy = browser.editing,
+            problem = browser.problem,
+            onToggle = browser::toggleSelected,
+            onClear = browser::clearSelection,
+            onProblemSeen = browser::problemSeen,
+            onRename = { folder, name -> browser.rename(folder, name, disksInUse(drives)) },
+            onDelete = { entries -> browser.delete(entries, disksInUse(drives)) }
+        )
     )
     SlideOverlay(target = editingPrograms) { game ->
         // Keyed so a second card's editor starts fresh.

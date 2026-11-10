@@ -178,6 +178,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     fun slot(id: SlotId): MediaSlot = drives.slot(id)
 
+    /** The user's file [drive]'s disk came from (and writes back to); null when empty or a save's private copy. */
+    fun diskSource(drive: SlotId): String? = drives.sourceUri(drive)
+
     /** The drives with a light on the drive pill. */
     val driveLights: List<MediaSlot> get() = drives.slots.filter { it.hasLight }
 

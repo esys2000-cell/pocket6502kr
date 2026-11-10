@@ -169,24 +169,9 @@ fun StartProgramDialog(
 fun RenameDialog(current: String, onDone: (String?) -> Unit) {
     var text by remember { mutableStateOf(current) }
     DialogFrame("Name shown for this title (your files aren't changed)", onDismiss = { onDone(null) }) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(5.dp))
-                .border(1.dp, PocketTheme.colors.PhosphorMuted, RoundedCornerShape(5.dp))
-                .padding(8.dp)
-        ) {
-            BasicTextField(
-                value = text,
-                onValueChange = { new ->
-                    text = if (new.length <= MAX_TITLE_LENGTH || new.length < text.length) new
-                    else new.take(maxOf(MAX_TITLE_LENGTH, text.length))
-                },
-                singleLine = true,
-                textStyle = TextStyle(color = PocketTheme.colors.Phosphor, fontFamily = PocketTheme.fontFamily, fontSize = 13.sp),
-                cursorBrush = SolidColor(PocketTheme.colors.Phosphor),
-                modifier = Modifier.fillMaxWidth()
-            )
+        NameBox(text) { new ->
+            text = if (new.length <= MAX_TITLE_LENGTH || new.length < text.length) new
+            else new.take(maxOf(MAX_TITLE_LENGTH, text.length))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             SmallButton("SAVE", enabled = text.isNotBlank()) { onDone(if (text == current) null else text) }
@@ -256,5 +241,67 @@ fun MoveToGameDialog(disk: LibraryDisk, from: LibraryGame, library: GameLibrary,
                 onDone()
             }
         }
+    }
+}
+
+/** The one-line box a name is typed in. */
+@Composable
+private fun NameBox(text: String, onChange: (String) -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(5.dp))
+            .border(1.dp, PocketTheme.colors.PhosphorMuted, RoundedCornerShape(5.dp))
+            .padding(8.dp)
+    ) {
+        BasicTextField(
+            value = text,
+            onValueChange = onChange,
+            singleLine = true,
+            textStyle = TextStyle(color = PocketTheme.colors.Phosphor, fontFamily = PocketTheme.fontFamily, fontSize = 13.sp),
+            cursorBrush = SolidColor(PocketTheme.colors.Phosphor),
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+/**
+ * RENAME on a folder in the plain list: its new name. [problemOf] says
+ * what's wrong with a name ([FolderName]); SAVE waits until nothing is.
+ * [onDone] gets the name, or null for CANCEL.
+ */
+@Composable
+fun FolderRenameDialog(current: String, problemOf: (String) -> String?, onDone: (String?) -> Unit) {
+    var text by remember { mutableStateOf(current) }
+    val problem = if (text.trim() == current) null else problemOf(text)
+    DialogFrame("New name for the folder $current", onDismiss = { onDone(null) }) {
+        NameBox(text) { text = it }
+        if (problem != null) {
+            Text(problem, color = PocketTheme.colors.Amber, fontFamily = PocketTheme.fontFamily, fontSize = 10.sp, lineHeight = 13.sp)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SmallButton("SAVE", enabled = problem == null) { onDone(text) }
+            SmallButton("CANCEL") { onDone(null) }
+        }
+    }
+}
+
+/** A yes-or-no question: [onDone] gets true for [confirm], false for CANCEL. */
+@Composable
+fun ConfirmDialog(question: String, note: String, confirm: String, onDone: (Boolean) -> Unit) {
+    DialogFrame(question, onDismiss = { onDone(false) }) {
+        Text(note, color = PocketTheme.colors.PhosphorMuted, fontFamily = PocketTheme.fontFamily, fontSize = 10.sp, lineHeight = 13.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SmallButton(confirm) { onDone(true) }
+            SmallButton("CANCEL") { onDone(false) }
+        }
+    }
+}
+
+/** Something to tell the user, with OK. */
+@Composable
+fun MessageDialog(message: String, onDismiss: () -> Unit) {
+    DialogFrame(message, onDismiss = onDismiss) {
+        SmallButton("OK", onClick = onDismiss)
     }
 }
