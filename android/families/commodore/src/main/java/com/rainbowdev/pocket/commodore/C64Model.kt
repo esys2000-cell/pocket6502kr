@@ -38,8 +38,8 @@ enum class C64Model(
     override val hasBorder: Boolean get() = true
     override val soundCard: SoundCard? get() = null
     override val joystickPorts: JoystickPorts get() = PORTS
-    /** START A PROGRAM comes with the C64's program reader. */
-    override val startsPrograms: Boolean get() = false
+    /** Drive 8's programs, by name ([C64Programs], [C64Start]). */
+    override val startsPrograms: Boolean get() = true
 
     companion object {
         val TERMS = MachineTerms(machine = "C64", machineInFull = "Commodore 64")

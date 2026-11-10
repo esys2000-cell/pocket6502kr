@@ -23,6 +23,9 @@ import java.io.File
  * swaps during play. On the command line a bare file name is what starts
  * the machine: a cartridge starts itself; without one, drive 8's first
  * program, else the tape's; with nothing in, the C64 waits at BASIC.
+ * START A PROGRAM ([C64Start]) names drive 8's program to start, as VICE's
+ * `disk.d64:NAME`, on both lines: the core starts the command line's, and
+ * keeps it only when the list's disk names it too.
  */
 class C64Machine(
     /** The core: the library packed in the app, or the PC tests' build of it. */
@@ -56,7 +59,7 @@ class C64Machine(
         // The app checked them before the start (BootRoms); here they need only be there.
         needed.firstOrNull { !File(roms, it.canonicalName).isFile }?.let { return missingRom(it) }
 
-        val slots = InSlots(start.media)
+        val slots = InSlots(start.media, C64Start.of(start.familyStart))
         slots.problem()?.let { return GamePlan.CantStart(StartProblem.Failed(it)) }
         val content = File(folder, GAME_FILE).apply { writeText(slots.m3u(model)) }
 
@@ -71,17 +74,23 @@ class C64Machine(
     private fun missingRom(rom: RomSpec) = GamePlan.CantStart(StartProblem.MissingRom(listOf(rom.canonicalName)))
 
     /** What a start put in drive 8, the tape deck and the cartridge port, as the core's game. */
-    private class InSlots(media: Map<SlotId, String>) {
+    private class InSlots(media: Map<SlotId, String>, private val run: C64Start?) {
         private val disk = media[C64Slots.DRIVE_8.id]
         private val tape = media[C64Slots.TAPE.id]
         private val cartridge = media[C64Slots.CARTRIDGE.id]
         private val program = disk?.takeIf { fileExtension(it) in C64Slots.PROGRAMS }
 
+        /** Drive 8's disk (never a program), with START A PROGRAM's file after it. */
+        private val namedDisk = disk?.takeIf { it != program }?.let { path -> run?.let { "$path:${loadName(it.file)}" } ?: path }
+
         /** A cartridge starts itself; without one, drive 8 does, else the tape. */
         private val starts = if (cartridge != null) null else disk ?: tape
 
+        /** What starts, on the command line. */
+        private val startArgument = if (starts == disk) namedDisk ?: disk else starts
+
         /** Drive 8's disk, never a program: the core's list puts one in the cartridge port, and taking it out resets the C64. */
-        private val list = listOfNotNull(disk?.takeIf { it != program })
+        private val list = listOfNotNull(namedDisk)
 
         /**
          * Drive 8 swaps when the core's list is its disks. Given an empty one,
@@ -95,8 +104,11 @@ class C64Machine(
             listOfNotNull(disk, tape, cartridge).firstOrNull { '"' in it }?.let { path ->
                 return "The C64 can't open ${File(path).name}: a file name with \" in it doesn't fit its command line."
             }
-            if (program != null && cartridge != null) {
+            if ((program != null || run != null) && cartridge != null) {
                 return "A program in drive 8 doesn't start with a cartridge in. Take the cartridge out to run it."
+            }
+            if (run != null && (disk == null || program != null)) {
+                return "${run.title} is on a disk, and drive 8 hasn't got one in."
             }
             return null
         }
@@ -108,12 +120,32 @@ class C64Machine(
                 if (cartridge != null) add("-cartcrt ${quoted(cartridge)}")
                 if (tape != null && tape != starts) add("-1 ${quoted(tape)}")
                 if (disk != null && disk != starts) add("-8 ${quoted(disk)}")
-                if (starts != null) add(quoted(starts))
+                if (startArgument != null) add(quoted(startArgument))
             }
             return (listOf("#COMMAND:" + command.joinToString(" ")) + list).joinToString("\n", postfix = "\n")
         }
 
         private fun quoted(path: String) = "\"$path\""
+
+        /**
+         * [name], as [D64Directory] shows it, in the ASCII the core turns back
+         * into the C64's: capitals as unshifted letters (lower case), `£ ↑ ←`
+         * as `\ ^ _`. The core types the name into `LOAD"NAME",8,1`, so what
+         * would end the command or mean something to the 1541 (`" , : * =`),
+         * a `$` (the core reads `$41` as a byte), and any character the C64
+         * can't be given this way go as `?`, the 1541's any one character.
+         */
+        private fun loadName(name: String) = name.map { c ->
+            when (c) {
+                in 'A'..'Z' -> c.lowercaseChar()
+                '£' -> '\\'
+                '↑' -> '^'
+                '←' -> '_'
+                '"', ',', ':', '*', '=', '$' -> '?'
+                in ' '..'@', '[', ']' -> c
+                else -> '?'
+            }
+        }.joinToString("")
     }
 
     companion object {

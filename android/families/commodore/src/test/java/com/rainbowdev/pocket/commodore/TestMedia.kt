@@ -9,15 +9,27 @@ import java.nio.ByteOrder
  * content and need no games.
  */
 object TestMedia {
-    /** A program to put on media: [name] as a directory shows it, and its `.prg` ([TestPrograms]). */
-    class Program(val name: String, val prg: ByteArray)
+    /**
+     * A program to put on media: [name] as a directory shows it, and its `.prg`
+     * ([TestPrograms]). On a disk, [petscii] is the name's bytes (by default
+     * [name]'s, unshifted), and [type] its directory entry's type byte.
+     */
+    class Program(
+        val name: String,
+        val prg: ByteArray,
+        val petscii: ByteArray = name.uppercase().toByteArray(Charsets.US_ASCII),
+        val type: Int = CLOSED_PRG
+    )
+
+    /** A closed program's type byte; a sequential file's is $81, a deleted one's $00. */
+    const val CLOSED_PRG = 0x82
 
     // ---- .d64: a 1541 disk of 35 tracks ----
 
-    /** A disk named [name] with ID [id] (two characters), holding [programs] (8 at most: one directory sector). */
+    /** A disk named [name] with ID [id] (two characters), holding [programs] (eight to a directory sector, as the 1541 chains them). */
     fun d64(name: String, id: String, programs: List<Program>): ByteArray {
         require(id.length == 2) { "a disk ID is two characters" }
-        require(programs.size <= 8) { "this writer fills one directory sector: 8 programs at most" }
+        require(programs.size <= 8 * DIRECTORY_SECTORS.size) { "a 1541 directory holds ${8 * DIRECTORY_SECTORS.size} files" }
         val image = ByteArray(sectorOffset(TRACKS + 1, 0))
         val used = (1..TRACKS).associateWith { mutableSetOf<Int>() }
         val free = sequence {
@@ -43,18 +55,23 @@ object TestMedia {
                 }
                 chunk.forEachIndexed { j, b -> image[at + 2 + j] = b }
             }
-            Triple(program.name, places.first(), chunks.size)
+            Triple(program, places.first(), chunks.size)
         }
 
-        used.getValue(DIRECTORY_TRACK) += listOf(0, 1)
-        val directory = sectorOffset(DIRECTORY_TRACK, 1)
-        image[directory + 1] = 0xFF.toByte()
-        entries.forEachIndexed { i, (fileName, place, blocks) ->
-            val at = directory + i * 32
-            image[at + 2] = 0x82.toByte()
+        val sectors = DIRECTORY_SECTORS.take(maxOf(1, (entries.size + 7) / 8))
+        used.getValue(DIRECTORY_TRACK) += listOf(0) + sectors
+        sectors.forEachIndexed { i, sector ->
+            val at = sectorOffset(DIRECTORY_TRACK, sector)
+            val next = sectors.getOrNull(i + 1)
+            image[at] = if (next != null) DIRECTORY_TRACK.toByte() else 0
+            image[at + 1] = (next ?: 0xFF).toByte()
+        }
+        entries.forEachIndexed { i, (program, place, blocks) ->
+            val at = sectorOffset(DIRECTORY_TRACK, sectors[i / 8]) + (i % 8) * 32
+            image[at + 2] = program.type.toByte()
             image[at + 3] = place.first.toByte()
             image[at + 4] = place.second.toByte()
-            padded(fileName, 16).copyInto(image, at + 5)
+            padded(program.petscii, 16).copyInto(image, at + 5)
             image[at + 30] = (blocks and 0xFF).toByte()
             image[at + 31] = (blocks shr 8).toByte()
         }
@@ -68,7 +85,7 @@ object TestMedia {
             image[at] = freeSectors.size.toByte()
             for (k in 0 until 3) image[at + 1 + k] = (bits shr (8 * k)).toByte()
         }
-        padded(name, 16).copyInto(image, bam + 0x90)
+        padded(name.uppercase().toByteArray(Charsets.US_ASCII), 16).copyInto(image, bam + 0x90)
         (byteArrayOf(PAD, PAD) + id.uppercase().toByteArray(Charsets.US_ASCII) + PAD + "2A".toByteArray() +
             ByteArray(4) { PAD }).copyInto(image, bam + 0xA0)
         return image
@@ -76,6 +93,8 @@ object TestMedia {
 
     private const val TRACKS = 35
     private const val DIRECTORY_TRACK = 18
+    /** The 1541's order for directory sectors on track 18: three apart. */
+    private val DIRECTORY_SECTORS = listOf(1, 4, 7, 10, 13, 16, 2, 5, 8, 11, 14, 17, 3, 6, 9, 12, 15, 18)
 
     private fun sectorsIn(track: Int) = when {
         track <= 17 -> 21
@@ -222,10 +241,7 @@ object TestMedia {
     /** CBM DOS pads names with shifted spaces. */
     private const val PAD = 0xA0.toByte()
 
-    private fun padded(name: String, length: Int): ByteArray {
-        val raw = name.uppercase().toByteArray(Charsets.US_ASCII).take(length)
-        return ByteArray(length) { raw.getOrElse(it) { PAD } }
-    }
+    private fun padded(name: ByteArray, length: Int): ByteArray = ByteArray(length) { name.getOrElse(it) { PAD } }
 
     private fun spaced(name: String, length: Int): ByteArray {
         val raw = name.uppercase().toByteArray(Charsets.US_ASCII).take(length)

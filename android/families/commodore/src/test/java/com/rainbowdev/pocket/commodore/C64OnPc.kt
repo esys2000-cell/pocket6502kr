@@ -1,6 +1,7 @@
 package com.rainbowdev.pocket.commodore
 
 import com.rainbowdev.pocket.core.EngineStartResult
+import com.rainbowdev.pocket.core.FamilyStart
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.engineStart
 import com.rainbowdev.pocket.libretro.EngineProcesses
@@ -22,10 +23,10 @@ class C64OnPc : PcC64() {
         started?.stop()
     }
 
-    fun start(media: Map<SlotId, File> = emptyMap(), model: C64Model = C64Model.C64) {
+    fun start(media: Map<SlotId, File> = emptyMap(), model: C64Model = C64Model.C64, familyStart: FamilyStart? = null) {
         val engine = LibretroEngine(C64Machine(core.path), EngineProcesses(PcProcessLauncher()), File(folder, "game"), File(folder, "saves"))
         started = engine
-        val start = engineStart(model = model, media = media.mapValues { it.value.path }, romDirectory = roms.path)
+        val start = engineStart(model = model, media = media.mapValues { it.value.path }, romDirectory = roms.path, familyStart = familyStart)
         assertEquals(EngineStartResult.Started, engine.start(start))
         engine.setSpeedPercent(model.speeds.presets.last())
         engine.run()

@@ -3,6 +3,7 @@ package com.rainbowdev.pocket.commodore
 import com.rainbowdev.pocket.commodore.C64Slots.CARTRIDGE
 import com.rainbowdev.pocket.commodore.C64Slots.DRIVE_8
 import com.rainbowdev.pocket.commodore.C64Slots.TAPE
+import com.rainbowdev.pocket.core.FamilyStart
 import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.SlotId
@@ -13,6 +14,7 @@ import com.rainbowdev.pocket.libretro.LibretroGame
 import com.rainbowdev.pocket.libretro.MediaSwap
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -26,15 +28,23 @@ class C64MachineTest {
     private val machine = C64Machine()
     private val roms by lazy { folders.newFolder("roms").also { dir -> C64Roms.catalog.specs.forEach { File(dir, it.canonicalName).writeText(it.usage) } } }
 
-    private fun plan(media: Map<SlotId, String>, model: MachineModel = C64Model.C64, romDirectory: String? = roms.path): GamePlan =
+    private fun plan(
+        media: Map<SlotId, String>,
+        model: MachineModel = C64Model.C64,
+        romDirectory: String? = roms.path,
+        familyStart: FamilyStart? = null
+    ): GamePlan =
         // Each start's own empty folder, as the engine gives it.
-        machine.game(engineStart(model = model, media = media, romDirectory = romDirectory), folders.newFolder())
+        machine.game(engineStart(model = model, media = media, romDirectory = romDirectory, familyStart = familyStart), folders.newFolder())
 
-    private fun ready(media: Map<SlotId, String>, model: MachineModel = C64Model.C64): LibretroGame =
-        (plan(media, model) as GamePlan.Ready).game
+    private fun ready(media: Map<SlotId, String>, model: MachineModel = C64Model.C64, familyStart: FamilyStart? = null): LibretroGame =
+        (plan(media, model, familyStart = familyStart) as GamePlan.Ready).game
 
-    private fun m3u(media: Map<SlotId, String>, model: MachineModel = C64Model.C64): String =
-        File(ready(media, model).content).readText()
+    private fun m3u(media: Map<SlotId, String>, model: MachineModel = C64Model.C64, familyStart: FamilyStart? = null): String =
+        File(ready(media, model, familyStart).content).readText()
+
+    private fun refusal(media: Map<SlotId, String>, familyStart: FamilyStart? = null): String =
+        ((plan(media, familyStart = familyStart) as GamePlan.CantStart).problem as StartProblem.Failed).reason
 
     @Test
     fun withNothingInTheC64WaitsAtBasic() {
@@ -77,8 +87,38 @@ class C64MachineTest {
 
     @Test
     fun aProgramDoesntStartWithACartridgeIn() {
-        val plan = plan(mapOf(DRIVE_8.id to PROGRAM, CARTRIDGE.id to CART)) as GamePlan.CantStart
-        assertTrue((plan.problem as StartProblem.Failed).reason.startsWith("A program in drive 8"))
+        assertTrue(refusal(mapOf(DRIVE_8.id to PROGRAM, CARTRIDGE.id to CART)).startsWith("A program in drive 8"))
+        assertTrue(refusal(mapOf(DRIVE_8.id to DISK, CARTRIDGE.id to CART), SPY).startsWith("A program in drive 8"))
+    }
+
+    @Test
+    fun startAProgramStartsTheDisksFileByName() {
+        // The core keeps the command line's name only when the list's disk names it too.
+        assertEquals("#COMMAND:-model c64 \"$DISK:spy vs spy\"\n$DISK:spy vs spy\n", m3u(mapOf(DRIVE_8.id to DISK), familyStart = SPY))
+        assertEquals(
+            "#COMMAND:-model c64 -1 \"$TAPE_FILE\" \"$DISK:spy vs spy\"\n$DISK:spy vs spy\n",
+            m3u(mapOf(DRIVE_8.id to DISK, TAPE.id to TAPE_FILE), familyStart = SPY)
+        )
+    }
+
+    @Test
+    fun startAProgramsNameIsTheCoresAsciiWithAnyCharacterForWhatCantBeTyped() {
+        // Capitals unshifted; £ ↑ ← as the core's \ ^ _; what ends LOAD"…",8,1 or means something to the 1541,
+        // a $ (the core reads $41 as a byte), and a byte D64Directory showed as ? go as the 1541's any character.
+        val start = C64Start("A1 £↑←[]@!\",:*=\$?", "Odd")
+        assertEquals("#COMMAND:-model c64 \"$DISK:a1 \\^_[]@!???????\"\n$DISK:a1 \\^_[]@!???????\n", m3u(mapOf(DRIVE_8.id to DISK), familyStart = start))
+    }
+
+    @Test
+    fun startAProgramNeedsADiskInDriveEight() {
+        assertEquals("Spy vs Spy is on a disk, and drive 8 hasn't got one in.", refusal(emptyMap(), SPY))
+        assertEquals("Spy vs Spy is on a disk, and drive 8 hasn't got one in.", refusal(mapOf(DRIVE_8.id to PROGRAM), SPY))
+    }
+
+    @Test
+    fun anotherFamilysStartIsAMistake() {
+        val apples = object : FamilyStart { override val title = "an Apple start" }
+        assertThrows(IllegalArgumentException::class.java) { plan(mapOf(DRIVE_8.id to DISK), familyStart = apples) }
     }
 
     @Test
@@ -173,5 +213,6 @@ class C64MachineTest {
         const val PROGRAM = "/media/_8_cache.prg"
         const val TAPE_FILE = "/media/my tape.t64"
         const val CART = "/media/_cart_cache.crt"
+        val SPY = C64Start("SPY VS SPY", "Spy vs Spy")
     }
 }
