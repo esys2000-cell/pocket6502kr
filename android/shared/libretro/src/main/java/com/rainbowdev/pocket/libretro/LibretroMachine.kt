@@ -5,6 +5,7 @@ import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.StartProblem
+import com.rainbowdev.pocket.core.fileExtension
 import java.io.File
 
 /**
@@ -74,5 +75,5 @@ data class LibretroGame(
 
 /** The slot whose media the core changes during play, and the files ([formats], by extension) it changes to. */
 data class MediaSwap(val slot: SlotId, val formats: Set<String>) {
-    fun takes(path: String): Boolean = path.substringAfterLast('/').substringAfterLast('.', "").lowercase() in formats
+    fun takes(path: String): Boolean = fileExtension(path) in formats
 }

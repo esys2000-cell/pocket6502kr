@@ -1,0 +1,131 @@
+package com.rainbowdev.pocket.commodore
+
+import com.rainbowdev.pocket.core.EngineStart
+import com.rainbowdev.pocket.core.FrameSize
+import com.rainbowdev.pocket.core.MachineModel
+import com.rainbowdev.pocket.core.SlotId
+import com.rainbowdev.pocket.core.StartProblem
+import com.rainbowdev.pocket.core.fileExtension
+import com.rainbowdev.pocket.libretro.BorderOption
+import com.rainbowdev.pocket.libretro.GamePlan
+import com.rainbowdev.pocket.libretro.LibretroGame
+import com.rainbowdev.pocket.libretro.LibretroMachine
+import com.rainbowdev.pocket.libretro.MediaSwap
+import com.rainbowdev.pocket.libretro.TypingTable
+import com.rainbowdev.pocket.roms.RomSpec
+import java.io.File
+
+/**
+ * vice-libretro's C64 (x64sc) for the libretro engine (SHARED_MODULES_DESIGN.md 9.11).
+ *
+ * A start is one `.m3u`: a `#COMMAND:` line with the model and the file in
+ * each slot, then drive 8's disk as the list's one line, so drive 8 is what
+ * swaps during play. On the command line a bare file name is what starts
+ * the machine: a cartridge starts itself; without one, drive 8's first
+ * program, else the tape's; with nothing in, the C64 waits at BASIC.
+ */
+class C64Machine(
+    /** The core: the library packed in the app, or the PC tests' build of it. */
+    override val coreLibrary: String = CORE_LIBRARY
+) : LibretroMachine {
+    override val typing: TypingTable get() = C64Keyboard.typing
+
+    /** PORT 1 and PORT 2: the core gives RetroPad 0 to the port `vice_joyport` names (PORT 2), RetroPad 1 to the other. */
+    override val joystickPads = listOf(1, 0)
+
+    override val border = BorderOption("vice_crop", shown = "disabled", hidden = "maximum")
+
+    /** The core's drive light (it has one drive, 8) and its tape light. */
+    override val lights = mapOf(LED_DRIVE to listOf(C64Slots.DRIVE_8.id), LED_TAPE to listOf(C64Slots.TAPE.id))
+
+    /** Its reset runs the start's command line again: the game's first media, whatever is in the drives now. */
+    override val resetStartsMedia = false
+
+    override fun speedLimits(model: MachineModel): IntRange = model.speeds.presets.let { it.first()..it.last() }
+
+    override fun frameSize(model: MachineModel, showBorder: Boolean): FrameSize = when {
+        !showBorder -> FrameSize(320, 200)
+        c64(model).ntsc -> FrameSize(384, 247)
+        else -> FrameSize(384, 272)
+    }
+
+    override fun game(start: EngineStart, folder: File): GamePlan {
+        val model = c64(start.model)
+        val needed = C64Roms.catalog.requiredFor(model, start.media.keys)
+        val roms = start.romDirectory?.let(::File) ?: return missingRom(needed.first())
+        // The app checked them before the start (BootRoms); here they need only be there.
+        needed.firstOrNull { !File(roms, it.canonicalName).isFile }?.let { return missingRom(it) }
+
+        val slots = InSlots(start.media)
+        slots.problem()?.let { return GamePlan.CantStart(StartProblem.Failed(it)) }
+        val content = File(folder, GAME_FILE).apply { writeText(slots.m3u(model)) }
+
+        val system = File(folder, SYSTEM_FOLDER)
+        for (rom in needed) File(roms, rom.canonicalName).copyTo(system.resolve("${C64Roms.placeOf(rom)}/${rom.canonicalName}"))
+        return GamePlan.Ready(LibretroGame(content.path, OPTIONS, system.path, slots.swap))
+    }
+
+    private fun c64(model: MachineModel): C64Model =
+        model as? C64Model ?: error("${model.fullName} isn't a C64")
+
+    private fun missingRom(rom: RomSpec) = GamePlan.CantStart(StartProblem.MissingRom(listOf(rom.canonicalName)))
+
+    /** What a start put in drive 8, the tape deck and the cartridge port, as the core's game. */
+    private class InSlots(media: Map<SlotId, String>) {
+        private val disk = media[C64Slots.DRIVE_8.id]
+        private val tape = media[C64Slots.TAPE.id]
+        private val cartridge = media[C64Slots.CARTRIDGE.id]
+        private val program = disk?.takeIf { fileExtension(it) in C64Slots.PROGRAMS }
+
+        /** A cartridge starts itself; without one, drive 8 does, else the tape. */
+        private val starts = if (cartridge != null) null else disk ?: tape
+
+        /** Drive 8's disk, never a program: the core's list puts one in the cartridge port, and taking it out resets the C64. */
+        private val list = listOfNotNull(disk?.takeIf { it != program })
+
+        /**
+         * Drive 8 swaps when the core's list is its disks. Given an empty one,
+         * the core lists the cartridge or the tape itself, and a disk swapped
+         * in would take that out (a cartridge's going resets the C64).
+         */
+        val swap = MediaSwap(C64Slots.DRIVE_8.id, C64Slots.DISKS).takeIf { list.isNotEmpty() || (cartridge == null && tape == null) }
+
+        /** Why the core can't start these, or null. */
+        fun problem(): String? {
+            listOfNotNull(disk, tape, cartridge).firstOrNull { '"' in it }?.let { path ->
+                return "The C64 can't open ${File(path).name}: a file name with \" in it doesn't fit its command line."
+            }
+            if (program != null && cartridge != null) {
+                return "A program in drive 8 doesn't start with a cartridge in. Take the cartridge out to run it."
+            }
+            return null
+        }
+
+        /** The `#COMMAND:` line, a bare file name the one that starts, then the list. */
+        fun m3u(model: C64Model): String {
+            val command = buildList {
+                add("-model ${model.viceModel}")
+                if (cartridge != null) add("-cartcrt ${quoted(cartridge)}")
+                if (tape != null && tape != starts) add("-1 ${quoted(tape)}")
+                if (disk != null && disk != starts) add("-8 ${quoted(disk)}")
+                if (starts != null) add(quoted(starts))
+            }
+            return (listOf("#COMMAND:" + command.joinToString(" ")) + list).joinToString("\n", postfix = "\n")
+        }
+
+        private fun quoted(path: String) = "\"$path\""
+    }
+
+    companion object {
+        const val CORE_LIBRARY = "libvice_x64sc_libretro_android.so"
+        const val GAME_FILE = "game.m3u"
+        const val SYSTEM_FOLDER = "system"
+
+        // libretro-core.h's RETRO_LED_DRIVE and RETRO_LED_TAPE.
+        private const val LED_DRIVE = 1
+        private const val LED_TAPE = 2
+
+        /** Nothing of a user's own VICE setup leaks in, and RetroPad 0 is PORT 2. */
+        val OPTIONS = mapOf("vice_read_vicerc" to "disabled", "vice_joyport" to "2")
+    }
+}

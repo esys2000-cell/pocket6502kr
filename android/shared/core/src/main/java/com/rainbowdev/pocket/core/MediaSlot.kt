@@ -49,8 +49,11 @@ data class MediaSlot(
     val unnamedFile: String
 ) {
     /** It takes the disk named [fileName]: its extension is one of [formats]. */
-    fun takes(fileName: String): Boolean = fileName.substringAfterLast('.', "").lowercase() in formats
+    fun takes(fileName: String): Boolean = fileExtension(fileName) in formats
 }
+
+/** The extension of the file [path] names, lowercase and without its dot; empty when it has none. */
+fun fileExtension(path: String): String = path.substringAfterLast('/').substringAfterLast('.', "").lowercase()
 
 /**
  * The booting slot of these that takes [fileName]: where BOOT puts that

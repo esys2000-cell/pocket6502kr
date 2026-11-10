@@ -1,0 +1,61 @@
+package com.rainbowdev.pocket.commodore
+
+import com.rainbowdev.pocket.core.JoystickPorts
+import com.rainbowdev.pocket.core.KeyboardLayout
+import com.rainbowdev.pocket.core.MachineModel
+import com.rainbowdev.pocket.core.MachineSpeeds
+import com.rainbowdev.pocket.core.MachineTerms
+import com.rainbowdev.pocket.core.MediaSlot
+import com.rainbowdev.pocket.core.ModelCatalog
+import com.rainbowdev.pocket.core.ModelGroup
+import com.rainbowdev.pocket.core.SoundCard
+import com.rainbowdev.pocket.core.VideoModeChoice
+
+/**
+ * The C64s vice-libretro's x64sc runs (SHARED_MODULES_DESIGN.md 9.11). The
+ * SID is the model's, as on the real machines: the 6581 in the first two,
+ * the 8580 in the C64C. Their stored ids start at 64, clear of the Apple's.
+ */
+enum class C64Model(
+    override val storedId: Int,
+    override val label: String,
+    override val fullName: String,
+    /** The model as VICE's `-model` names it. */
+    val viceModel: String,
+    /** An American machine: 60 fields a second, and a shorter frame. */
+    val ntsc: Boolean
+) : MachineModel {
+    C64(64, "C64", "Commodore 64", "c64", ntsc = false),
+    C64_NTSC(65, "C64 NTSC", "Commodore 64 NTSC", "ntsc", ntsc = true),
+    C64C(66, "C64C", "Commodore 64C", "c64c", ntsc = false);
+
+    override val terms: MachineTerms get() = TERMS
+    override val speeds: MachineSpeeds get() = SPEEDS
+    override val slots: List<MediaSlot> get() = C64Slots.ALL
+    override val group: ModelGroup get() = GROUP
+    override val keyboard: KeyboardLayout get() = C64Keyboard
+    override val videoModes: List<VideoModeChoice> get() = emptyList()
+    override val hasBorder: Boolean get() = true
+    override val soundCard: SoundCard? get() = null
+    override val joystickPorts: JoystickPorts get() = PORTS
+    /** START A PROGRAM comes with the C64's program reader. */
+    override val startsPrograms: Boolean get() = false
+
+    companion object {
+        val TERMS = MachineTerms(machine = "C64", machineInFull = "Commodore 64")
+
+        /** Multiples of the C64's own clock, as the Apple II's. */
+        val SPEEDS = MachineSpeeds(listOf(50, 100, 200, 300), "speed_percent_c64") { "${it / 100f}X".replace(".0X", "X") }
+
+        /** One group: every C64 game runs on the model last used. */
+        val GROUP = ModelGroup("c64", settingKey = "c64_model")
+
+        /** PORT 1 and PORT 2; most games read PORT 2. */
+        val PORTS = JoystickPorts(count = 2, default = 1)
+
+        val DEFAULT = C64
+
+        /** SYS → MODEL's models. Profiles keep Pocket6502's one format name (SHARED_MODULES_DESIGN.md 6). */
+        val CATALOG = ModelCatalog(entries, DEFAULT, profileFormat = "pocket6502-custom-profile", defaultVideoMode = null)
+    }
+}

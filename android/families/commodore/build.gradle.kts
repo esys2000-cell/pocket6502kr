@@ -28,8 +28,10 @@ android {
 
 dependencies {
     api(project(":shared:libretro"))
+    api(project(":shared:roms"))
     testImplementation(libs.junit)
     testImplementation(testFixtures(project(":shared:libretro")))
+    testImplementation(testFixtures(project(":shared:core")))
 }
 
 // The core built for the PC, for pcTest: vice-libretro's own Makefile, with

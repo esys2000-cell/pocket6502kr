@@ -23,9 +23,9 @@ class ViceKeyboardTest {
         vice.awaitScreen("READY.")
 
         type("PRINT \"$LETTERS_AND_DIGITS\"\n")
-        awaitLine(LETTERS_AND_DIGITS)
+        vice.awaitLine(LETTERS_AND_DIGITS)
         type("PRINT \"$PUNCTUATION\"\n")
-        awaitLine(PUNCTUATION)
+        vice.awaitLine(PUNCTUATION)
 
         type("PRINT \"")
         vice.press(C64Keyboard.encode("!", Modifiers.NONE)!!)
@@ -34,22 +34,13 @@ class ViceKeyboardTest {
         vice.press(C64Keyboard.encode("1", Modifiers.NONE)!!)
         vice.process.key(shift, false)
         type("\"\n")
-        awaitLine("!!")
+        vice.awaitLine("!!")
     }
 
     private fun type(text: String) {
         val bytes = text.map { if (it == '\n') C64Keyboard.paste.newline else C64Keyboard.paste.key(it)!! }
         vice.process.type(bytes.toByteArray())
         eventually(60_000) { vice.process.typingRemaining().takeIf { it == -1 } }
-    }
-
-    /** Waits until a row of the screen is [text] and nothing else. */
-    private fun awaitLine(text: String) {
-        try {
-            eventually(60_000) { vice.screen().lines().firstOrNull { it.trimEnd() == text } }
-        } catch (late: IllegalStateException) {
-            throw AssertionError("no line \"$text\" on screen:\n${vice.screen()}", late)
-        }
     }
 
     private companion object {
