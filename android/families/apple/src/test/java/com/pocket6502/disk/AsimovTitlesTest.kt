@@ -1,17 +1,20 @@
 package com.pocket6502.disk
 
+import com.pocket6502.core.AsimovNaming
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Most names here are real ones from the Asimov archive. */
-class DiskSetMatcherTest {
-    private fun title(file: String) = DiskSetMatcher.title(file).joinToString(" ")
+class AsimovTitlesTest {
+    private val titleRules = AsimovNaming.NAMING.titles
+
+    private fun title(file: String) = titleRules.title(file).joinToString(" ")
     private fun same(a: String, b: String) =
-        DiskSetMatcher.sameGame(DiskSetMatcher.title(a), DiskSetMatcher.title(b))
+        titleRules.sameGame(titleRules.title(a), titleRules.title(b))
     private fun offer(current: String, folder: List<String>) =
-        DiskSetMatcher.disksToOffer(current, folder)
+        titleRules.disksToOffer(current, folder)
 
     @Test
     fun stripsDiskMarkers() {
@@ -32,10 +35,10 @@ class DiskSetMatcherTest {
     @Test
     fun aWorkDiskGoesWithTheCrackItIsNamedAfter() {
         val work = "Spellakazam revision 2 (4am crack) work disk.dsk"
-        assertTrue(DiskSetMatcher.isWorkOf(work, "Spellakazam revision 2 (4am crack).dsk"))
-        assertTrue(DiskSetMatcher.isWorkOf("Microzine 12 (4am crack) work disk.dsk", "Microzine 12 (4am crack) side A.dsk"))
-        assertFalse(DiskSetMatcher.isWorkOf("Microzine 1 (4am crack) work disk.dsk", "Microzine 12 (4am crack) side A.dsk"))
-        assertFalse(DiskSetMatcher.isWorkOf(work, work))
+        assertTrue(titleRules.isCompanionOf(work, "Spellakazam revision 2 (4am crack).dsk"))
+        assertTrue(titleRules.isCompanionOf("Microzine 12 (4am crack) work disk.dsk", "Microzine 12 (4am crack) side A.dsk"))
+        assertFalse(titleRules.isCompanionOf("Microzine 1 (4am crack) work disk.dsk", "Microzine 12 (4am crack) side A.dsk"))
+        assertFalse(titleRules.isCompanionOf(work, work))
         assertEquals(
             "basic electronics electronic math",
             title("Basic Electronics - Electronic Math (4am crack) work disk 2.dsk")
@@ -45,7 +48,7 @@ class DiskSetMatcherTest {
             "Microzine 1 (4am crack) work disk.dsk", "Microzine 12 (4am crack) side A.dsk",
             "Microzine 12 (4am crack) side B.dsk", "Microzine 12 (4am crack) work disk.dsk"
         )
-        assertEquals(listOf(listOf(0, 1, 2), listOf(3, 4, 5)), DiskSetMatcher.groups(folder))
+        assertEquals(listOf(listOf(0, 1, 2), listOf(3, 4, 5)), titleRules.groups(folder))
         assertEquals(
             listOf(work, "Spellakazam revision 2 (4am crack).dsk"),
             offer(work, listOf("Spellakazam revision 2 (4am crack).dsk", work, "Spellicopter.dsk"))

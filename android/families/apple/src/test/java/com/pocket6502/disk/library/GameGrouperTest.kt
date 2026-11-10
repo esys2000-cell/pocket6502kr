@@ -1,11 +1,11 @@
 package com.pocket6502.disk.library
 
+import com.pocket6502.core.AsimovNaming
 import com.pocket6502.core.AppleLibrary
 import com.pocket6502.core.AppleSlots
 import com.pocket6502.core.AppleModel.Companion.APPLE_II_GROUP
 import com.pocket6502.core.AppleModel.Companion.IIGS_GROUP
 import com.pocket6502.core.IigsRom
-import com.pocket6502.disk.DiskSetMatcher
 import com.rainbowdev.pocket.core.MediaKind
 import com.rainbowdev.pocket.core.ModelGroup
 import com.rainbowdev.pocket.library.DiskCatalog
@@ -21,6 +21,8 @@ import java.io.File
 
 /** The library's cards on Pocket6502's catalogs and disk names: Asimov's Apple II and IIgs games as players have them. */
 class GameGrouperTest {
+    private val titleRules = AsimovNaming.NAMING.titles
+    private val nameRules = AsimovNaming.NAMING.names
 
     private val catalog: DiskCatalog by lazy {
         DiskCatalog.of(rules.catalogAssets) { File("src/main/assets/$it").readText() }
@@ -94,23 +96,23 @@ class GameGrouperTest {
     @Test
     fun bucketsMatchEveryPair() {
         val names = catalog.disks.keys.take(1500)
-        val titles = names.map(DiskSetMatcher::title)
+        val titles = names.map(titleRules::title)
         val parent = IntArray(names.size) { it }
         fun find(i: Int): Int { var x = i; while (parent[x] != x) x = parent[x]; return x }
         for (i in names.indices) for (j in 0 until i) {
-            if (DiskSetMatcher.sameGame(titles[i], titles[j])) parent[find(i)] = find(j)
+            if (titleRules.sameGame(titles[i], titles[j])) parent[find(i)] = find(j)
         }
         for (i in names.indices) for (j in names.indices) {
-            if (i != j && DiskSetMatcher.isWorkOf(names[i], names[j])) parent[find(i)] = find(j)
+            if (i != j && titleRules.isCompanionOf(names[i], names[j])) parent[find(i)] = find(j)
         }
         val pairwise = names.indices.groupBy(::find).values.map { it.toSet() }.toSet()
-        val buckets = DiskSetMatcher.groups(names).map { it.toSet() }.toSet()
+        val buckets = titleRules.groups(names).map { it.toSet() }.toSet()
         assertEquals(pairwise, buckets)
     }
 
     @Test
     fun linksThroughAChain() {
-        val groups = DiskSetMatcher.groups(listOf("ultima_v.dsk", "ultima_v_program.dsk", "ultima_v_britannia.dsk"))
+        val groups = titleRules.groups(listOf("ultima_v.dsk", "ultima_v_program.dsk", "ultima_v_britannia.dsk"))
         assertEquals(1, groups.size)
     }
 
@@ -392,17 +394,17 @@ class GameGrouperTest {
 
     @Test
     fun namesForUnknownDisks() {
-        assertEquals("Ancient Legends", DiskNames.displayTitle("Ancient Legends - Disk 1.dsk"))
-        assertEquals("Beyond Castle Wolfenstien", DiskNames.displayTitle("beyond_castle_wolfenstien.dsk"))
-        assertEquals("Wavy Navy", DiskNames.displayTitle("Wavy Navy (4am crack).dsk"))
-        assertEquals(listOf("4am crack"), DiskNames.tags("Wavy Navy (4am crack).dsk"))
-        assertEquals(listOf("1988", "Origin"), DiskNames.tags("Ultima V (1988)(Origin)(Disk 2 of 4 Side A)[!].dsk"))
-        assertEquals("Disk 2", DiskNames.diskLabel("Ultima V - Disk 2.dsk"))
-        assertEquals("Side B", DiskNames.diskLabel("prince of persia side b.dsk"))
+        assertEquals("Ancient Legends", nameRules.displayTitle("Ancient Legends - Disk 1.dsk"))
+        assertEquals("Beyond Castle Wolfenstien", nameRules.displayTitle("beyond_castle_wolfenstien.dsk"))
+        assertEquals("Wavy Navy", nameRules.displayTitle("Wavy Navy (4am crack).dsk"))
+        assertEquals(listOf("4am crack"), nameRules.tags("Wavy Navy (4am crack).dsk"))
+        assertEquals(listOf("1988", "Origin"), nameRules.tags("Ultima V (1988)(Origin)(Disk 2 of 4 Side A)[!].dsk"))
+        assertEquals("Disk 2", nameRules.diskLabel("Ultima V - Disk 2.dsk"))
+        assertEquals("Side B", nameRules.diskLabel("prince of persia side b.dsk"))
         // A version number is not a disk number.
-        assertEquals(null, DiskNames.diskLabel("Rocky's Boots 4.0 (4am crack).dsk"))
-        assertEquals(null, DiskNames.diskLabel("Rocky's Boots 4.0 (4am crack).zip"))
-        assertEquals("Disk 2", DiskNames.diskLabel("ultima5 2.dsk"))
+        assertEquals(null, nameRules.diskLabel("Rocky's Boots 4.0 (4am crack).dsk"))
+        assertEquals(null, nameRules.diskLabel("Rocky's Boots 4.0 (4am crack).zip"))
+        assertEquals("Disk 2", nameRules.diskLabel("ultima5 2.dsk"))
         assertEquals("Might and Magic" to "Secret of the Inner Sanctum",
             GameGrouper.splitSubtitle("Might and Magic: Secret of the Inner Sanctum"))
     }

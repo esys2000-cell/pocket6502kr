@@ -1,6 +1,7 @@
 """Readable titles and disk labels from Asimov file names.
 
-The app's DiskNames.kt is a Kotlin copy: keep them the same (parity_fixture.py).
+The app's ArchiveNames.kt with AsimovNaming's words is a Kotlin copy: keep
+them the same (parity_fixture.py).
 """
 import re
 

@@ -1,6 +1,6 @@
 package com.pocket6502.disk
 
-import com.pocket6502.disk.library.DiskNames
+import com.pocket6502.core.AsimovNaming
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertTrue
@@ -14,6 +14,9 @@ import java.io.File
  * rerun it after changing matcher.py or names.py.
  */
 class MatcherParityTest {
+    private val titleRules = AsimovNaming.NAMING.titles
+    private val nameRules = AsimovNaming.NAMING.names
+
     /** The fixture: every catalog disk name, and Python's answer for each (null: none). */
     @Serializable
     private class Fixture(
@@ -46,30 +49,30 @@ class MatcherParityTest {
 
     @Test
     fun titlesMatch() =
-        check("DiskSetMatcher.title", fixture.titles) { DiskSetMatcher.title(it).joinToString(" ") }
+        check("title", fixture.titles) { titleRules.title(it).joinToString(" ") }
 
     @Test
     fun displayTitlesMatch() =
-        check("DiskNames.displayTitle", fixture.displayTitles, DiskNames::displayTitle)
+        check("displayTitle", fixture.displayTitles, nameRules::displayTitle)
 
     @Test
     fun diskLabelsMatch() =
-        check("DiskNames.diskLabel", fixture.diskLabels) { DiskNames.diskLabel(it) }
+        check("diskLabel", fixture.diskLabels) { nameRules.diskLabel(it) }
 
     @Test
     fun workPrefixesMatch() =
-        check("DiskSetMatcher.workPrefix", fixture.workPrefixes, DiskSetMatcher::workPrefix)
+        check("companionPrefix", fixture.workPrefixes, titleRules::companionPrefix)
 
     @Test
     fun sameGameMatches() {
         val expected = fixture.sameGamePairs.map { (i, j) -> i to j }.toSet()
-        val titles = names.map(DiskSetMatcher::title)
+        val titles = names.map(titleRules::title)
         // The same candidate pairs Python compares: titles that share a first word.
         val actual = mutableSetOf<Pair<Int, Int>>()
         titles.indices.filter { titles[it].isNotEmpty() }.groupBy { titles[it][0] }.values.forEach { members ->
             for (x in members.indices) for (y in 0 until x) {
                 val i = members[x]; val j = members[y]
-                if (DiskSetMatcher.sameGame(titles[i], titles[j])) actual += j to i
+                if (titleRules.sameGame(titles[i], titles[j])) actual += j to i
             }
         }
         fun show(p: Pair<Int, Int>) = "  ${names[p.first]}  +  ${names[p.second]}"
