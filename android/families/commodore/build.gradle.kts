@@ -27,6 +27,7 @@ android {
 }
 
 dependencies {
+    api(project(":shared:libretro"))
     testImplementation(libs.junit)
     testImplementation(testFixtures(project(":shared:libretro")))
 }

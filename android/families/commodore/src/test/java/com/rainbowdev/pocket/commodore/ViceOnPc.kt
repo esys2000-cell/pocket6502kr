@@ -7,7 +7,6 @@ import com.rainbowdev.pocket.libretro.LoadResult
 import com.rainbowdev.pocket.libretro.PcHost
 import com.rainbowdev.pocket.libretro.PcHostTest
 import com.rainbowdev.pocket.libretro.PcProcessLauncher
-import com.rainbowdev.pocket.libretro.TypingTable
 import com.rainbowdev.pocket.libretro.eventually
 import org.junit.Assert.assertEquals
 import org.junit.Assume.assumeTrue
@@ -54,7 +53,7 @@ class ViceOnPc : ExternalResource() {
         val system = systemFolder()
         val saves = File(folder, "saves").apply { mkdirs() }
         val game = LibretroGame(content.path, options, system.path, null)
-        assertEquals(LoadResult.Loaded, process.load(GameLoad(core.path, game, saves.path, TypingTable.of(emptyMap()))))
+        assertEquals(LoadResult.Loaded, process.load(GameLoad(core.path, game, saves.path, C64Keyboard.typing)))
         process.setSpeedPercent(AS_FAST_AS_IT_GOES)
         process.run()
     }
@@ -131,13 +130,16 @@ class ViceOnPc : ExternalResource() {
         private const val COLUMNS = 40
         private const val ROWS = 25
 
-        /** A screen code as ASCII: letters, digits and punctuation as they are, graphics as '#'; reversed as plain. */
+        /**
+         * A screen code as ASCII: letters, digits and punctuation as they are, £ ↑ ← as the
+         * keyboard's `\` `^` `_` ([C64Keyboard]), graphics as '#'; reversed as plain.
+         */
         private fun ascii(code: Byte): Char {
             val c = code.toInt() and 0x7F
             return when {
                 c == 0 -> '@'
                 c <= 26 -> 'A' + c - 1
-                c < 32 -> "[#]^<"[c - 27]
+                c < 32 -> "[\\]^_"[c - 27]
                 c < 64 -> c.toChar()
                 else -> '#'
             }
