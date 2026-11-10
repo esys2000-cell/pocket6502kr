@@ -1,0 +1,35 @@
+{
+  "format": "pocket6502-custom-profile",
+  "exportVersion": 1,
+  "keyboardFamily": "C64",
+  "profile": {
+    "schemaVersion": 2,
+    "id": "game-controller-c64",
+    "name": "Gamepad",
+    "canvas": {
+      "widthUnits": 12,
+      "heightUnits": 32,
+      "snapUnits": 0.25
+    },
+    "controls": [],
+    "controller": {
+      "buttons": {
+        "a": { "fire": 0 },
+        "b": { "fire": 1 },
+        "start": { "key": "RET" },
+        "select": { "key": "RUN_STOP" }
+      },
+      "dpad": {
+        "mode": "keys",
+        "keys": {
+          "north": "↑",
+          "west": "←",
+          "east": "→",
+          "south": "↓"
+        }
+      },
+      "leftStick": { "mode": "joystick" },
+      "rightStick": { "mode": "none" }
+    }
+  }
+}

@@ -29,7 +29,7 @@ android {
 dependencies {
     api(project(":shared:libretro"))
     api(project(":shared:roms"))
-    api(project(":shared:library"))
+    api(project(":shared:ui"))
     testImplementation(libs.junit)
     testImplementation(testFixtures(project(":shared:libretro")))
     testImplementation(testFixtures(project(":shared:core")))
