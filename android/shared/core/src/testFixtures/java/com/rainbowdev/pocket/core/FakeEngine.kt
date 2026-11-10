@@ -91,6 +91,7 @@ open class FakeEngine(resetStartsMedia: Boolean = true, startsPrograms: Boolean 
     open fun setFireButtons(mask: Int) = Unit
     open fun setMachineButtons(mask: Int) = Unit
     open fun setAxes(x: Float, y: Float) = Unit
+    open fun setJoystick(port: Int, held: JoystickState) = Unit
     override fun releaseAllInput() = Unit
 
     /** What START A PROGRAM's outcome() answers, one per call; Waiting once they're used up. */
@@ -113,6 +114,10 @@ open class FakeEngine(resetStartsMedia: Boolean = true, startsPrograms: Boolean 
         analogueJoystick = object : AnalogueJoystick {
             override fun setAxes(x: Float, y: Float) = this@FakeEngine.setAxes(x, y)
             override fun setButtons(mask: Int) = setFireButtons(mask)
+        },
+        digitalJoysticks = object : DigitalJoysticks {
+            override val ports = 2
+            override fun set(port: Int, held: JoystickState) = setJoystick(port, held)
         },
         paste = object : PastePort {
             override fun start(keys: ByteArray): Int = if (pasteAccepted) keys.size else -1

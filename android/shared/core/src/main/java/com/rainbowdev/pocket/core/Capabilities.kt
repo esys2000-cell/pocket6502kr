@@ -8,6 +8,7 @@ class Capabilities(
     val keyboard: KeyboardPort? = null,
     val machineButtons: MachineButtons? = null,
     val analogueJoystick: AnalogueJoystick? = null,
+    val digitalJoysticks: DigitalJoysticks? = null,
     val mouse: MousePort? = null,
     val paste: PastePort? = null,
     val textScreen: TextScreenPort? = null,
@@ -48,6 +49,14 @@ interface AnalogueJoystick {
     fun setAxes(x: Float, y: Float)
     /** Fire buttons held, as a mask (bit 0 is button 0). */
     fun setButtons(mask: Int)
+}
+
+/** Joysticks that are switches: four directions and fire, one or more ports. */
+interface DigitalJoysticks {
+    /** How many ports there are, numbered from 0. */
+    val ports: Int
+    /** [port] now has [held] down, and nothing else. */
+    fun set(port: Int, held: JoystickState)
 }
 
 interface MousePort {
