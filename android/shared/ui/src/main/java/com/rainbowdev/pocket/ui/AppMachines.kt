@@ -1,0 +1,133 @@
+package com.rainbowdev.pocket.ui
+
+import androidx.compose.runtime.Composable
+import com.rainbowdev.pocket.core.Engine
+import com.rainbowdev.pocket.core.EngineSwitch
+import com.rainbowdev.pocket.core.FrameSize
+import com.rainbowdev.pocket.core.GameSlotStep
+import com.rainbowdev.pocket.core.MachineModel
+import com.rainbowdev.pocket.core.MediaSlot
+import com.rainbowdev.pocket.core.ModelCatalog
+import com.rainbowdev.pocket.core.StartStep
+import com.rainbowdev.pocket.core.requireOneBootSlotPerFormat
+import com.rainbowdev.pocket.core.settings.FamilySettings
+import com.rainbowdev.pocket.core.storage.FormatUpgrade
+import com.rainbowdev.pocket.library.CombinedGameRules
+import com.rainbowdev.pocket.library.GameRules
+import com.rainbowdev.pocket.library.ProgramReaders
+import com.rainbowdev.pocket.library.SnapshotCodec
+import com.rainbowdev.pocket.media.DiskChooser
+import com.rainbowdev.pocket.roms.RomCatalog
+import com.rainbowdev.pocket.saves.BookmarkCodec
+import com.rainbowdev.pocket.words.BuiltInWordList
+
+/**
+ * The machines an app runs: its [families]' parts as one, built once by the
+ * app's Application ([PocketApplication]) and passed down.
+ *
+ * - Every family's: the models, drives, ROMs, disk readers, word lists and
+ *   game rules ([CombinedGameRules]); saves and library snapshots upgrade
+ *   with every family's steps ([FormatUpgrade.combined]).
+ * - A model's family's: its engine, its start steps and its drive rows.
+ * - The first family's, as the app's: the default model, the settings, the
+ *   profile format and the picture before a machine runs.
+ *
+ * What two families would both claim (a model's stored id, a drive, a ROM,
+ * a word list, a keyboard, a video mode, a speed or model setting, a model
+ * group) fails here, when the app starts.
+ */
+class AppMachines(val families: List<MachineFamily>) {
+    init {
+        require(families.isNotEmpty()) { "An app runs at least one family" }
+    }
+
+    private val first = families.first()
+
+    val models = ModelCatalog(families.flatMap { it.models.all }, first.models.default, first.models.keyboards.profileFormat)
+
+    /** Every drive any model has, as the drives keep them. */
+    val slots: List<MediaSlot> = families.flatMap { it.slots }
+
+    val settings: FamilySettings get() = first.settings
+
+    /** The picture before a machine runs ([MachineFamily.startFrame]). */
+    val startFrame: FrameSize get() = first.startFrame
+
+    val roms = RomCatalog(families.flatMap { it.roms.specs })
+
+    val saves = BookmarkCodec(FormatUpgrade.combined(families.map { it.saveUpgrades }))
+
+    val games: GameRules = CombinedGameRules(families.map { CombinedGameRules.Family(it.games, it.slots, it.models.groups) })
+
+    val programs = ProgramReaders(families.flatMap { it.programs.readers })
+
+    /** WORDS's lists of the machines' commands, family by family. */
+    val wordLists: List<BuiltInWordList> = families.flatMap { it.wordLists }
+
+    val librarySnapshots = SnapshotCodec(FormatUpgrade.combined(families.map { it.librarySnapshotUpgrades }))
+
+    init {
+        requireUnique("drive", slots.map { it.id })
+        requireUnique("drive file prefix", slots.map { it.filePrefix })
+        requireOneBootSlotPerFormat(slots)
+        requireUnique("ROM", roms.specs.map { it.canonicalName.lowercase() })
+        requireUnique("word list", wordLists.map { it.key })
+        requireUnique("keyboard", models.all.map { it.keyboard }.distinct().map { it.id })
+        requireUnique("video mode", models.all.flatMap { it.videoModes }.distinct().map { it.index })
+        requireUnique("speed setting", models.all.map { it.speeds }.distinct().map { it.settingKey })
+        requireUnique("model setting", models.groups.mapNotNull { it.settingKey })
+    }
+
+    /** The family [model] is one of. */
+    fun familyOf(model: MachineModel): MachineFamily =
+        families.firstOrNull { model in it.models.all } ?: error("${model.fullName} isn't one of the app's models")
+
+    /** A new engine for a screen: each family's own, made when one of its models is first asked about. */
+    fun createEngine(): Engine {
+        val engines = families.associateWith { family -> lazy { family.createEngine() } }
+        return EngineSwitch({ model -> engines.getValue(familyOf(model)).value }, engines.getValue(first).value)
+    }
+
+    /** The families' own owners for a screen: each one's start steps for its own models, and its parts of the screens. */
+    fun createOwners(wiring: FamilyWiring): FamilyOwners {
+        val owners = families.associateWith { it.createOwners(wiring) }
+        return FamilyOwners(
+            startSteps = owners.flatMap { (family, own) -> own.startSteps.map { it.onlyOn(family.models) } },
+            screens = CombinedScreens({ model -> owners.getValue(familyOf(model)).screens }, owners.values.map { it.screens })
+        )
+    }
+
+    private fun requireUnique(what: String, keys: List<Any>) {
+        val repeated = keys.groupingBy { it }.eachCount().filterValues { it > 1 }.keys
+        require(repeated.isEmpty()) { "More than one family has the $what $repeated" }
+    }
+}
+
+/** This step, for [models] alone: another family's step mustn't claim them. */
+internal fun StartStep.onlyOn(models: ModelCatalog): StartStep {
+    val step = this
+    return if (step is GameSlotStep) {
+        object : GameSlotStep by step {
+            override fun appliesTo(model: MachineModel) = model in models.all && step.appliesTo(model)
+        }
+    } else {
+        object : StartStep by step {
+            override fun appliesTo(model: MachineModel) = model in models.all && step.appliesTo(model)
+        }
+    }
+}
+
+/** The families' parts of the screens: a model's rows are its family's; every family's dialogs are there. */
+private class CombinedScreens(
+    private val screensOf: (MachineModel) -> FamilyScreens,
+    private val all: List<FamilyScreens>
+) : FamilyScreens {
+    @Composable
+    override fun DriveRows(model: MachineModel, disks: DiskChooser) = screensOf(model).DriveRows(model, disks)
+
+    @Composable
+    override fun Dialogs(disks: DiskChooser) = all.forEach { it.Dialogs(disks) }
+
+    @Composable
+    override fun dialogShowing(): Boolean = all.map { it.dialogShowing() }.any { it }
+}

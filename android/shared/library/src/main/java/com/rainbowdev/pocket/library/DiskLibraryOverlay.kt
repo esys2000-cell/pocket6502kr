@@ -1,0 +1,329 @@
+package com.rainbowdev.pocket.library
+
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
+import com.rainbowdev.pocket.design.components.blockTouchesBehind
+import com.rainbowdev.pocket.design.theme.PocketTheme
+import com.rainbowdev.pocket.media.DiskChoice
+import com.rainbowdev.pocket.media.DiskPlace
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
+
+/**
+ * The disk browser: the drive panel ([drives]) beside the game grid
+ * ([gameGrid]) or the plain [list], and the online library's browser,
+ * which slides in over the list (DISK_BROWSER_DESIGN.md section 3).
+ */
+@Composable
+fun DiskLibrary(
+    list: DiskFileList,
+    drives: DriveControls,
+    hasDiskFolder: Boolean,
+    /** Where the online library saves what it downloads: the folder shown. */
+    downloadFolder: DiskPlace?,
+    onSetFolder: () -> Unit,
+    onRefreshFolder: () -> Unit,
+    onDismiss: () -> Unit,
+    /** The game grid (null shows only the file list). */
+    gameGrid: (@Composable (Modifier, onShowList: () -> Unit) -> Unit)? = null,
+    /** The family's rows under the drives (the IIgs's GS/OS row). */
+    familyRows: @Composable () -> Unit = {},
+    /**
+     * Set when the browser is open to choose a disk for something other than
+     * a drive ([DiskChoice.prompt]): what to say in place of the drives,
+     * with CANCEL ([onCancelChoosing]).
+     */
+    choosingFor: String? = null,
+    onCancelChoosing: () -> Unit = {}
+) {
+    val colors = PocketTheme.colors
+    var downloadMode by remember { mutableStateOf(false) }
+    val onlineLibrary = LocalOnlineLibrary.current
+    var showOnline by remember { mutableStateOf(false) }
+    var showGrid by rememberSaveable { mutableStateOf(true) }
+    val panelScrollState = rememberScrollState()
+
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colors.Background)
+            .blockTouchesBehind()
+    ) {
+        val containerWidth = constraints.maxWidth
+        val halfWidthPx = containerWidth / 2
+        val halfWidth = with(LocalDensity.current) { halfWidthPx.toDp() }
+        // With the game grid, the drive panel is narrower so four cards fit a
+        // row (DISK_BROWSER_DESIGN.md section 3). The online library's browser
+        // still slides in over half the screen.
+        val grid = gameGrid?.takeIf { showGrid && !downloadMode }
+        val drivePanelWidth = if (grid != null) minOf(halfWidth, maxOf(260.dp, maxWidth * 0.29f)) else halfWidth
+        val listWidth = if (grid != null) maxWidth - drivePanelWidth else halfWidth
+
+        LaunchedEffect(downloadMode, halfWidthPx) {
+            if (downloadMode) {
+                withFrameNanos { }
+                panelScrollState.animateScrollTo(
+                    value = halfWidthPx,
+                    animationSpec = spring(dampingRatio = 0.9f, stiffness = 300f)
+                )
+            } else {
+                panelScrollState.animateScrollTo(
+                    value = 0,
+                    animationSpec = spring(dampingRatio = 0.9f, stiffness = 300f)
+                )
+                showOnline = false
+            }
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .horizontalScroll(panelScrollState, enabled = false)
+        ) {
+            DrivePanel(
+                drives = drives,
+                gridMode = grid != null,
+                familyRows = familyRows,
+                choosingFor = choosingFor,
+                onCancelChoosing = onCancelChoosing,
+                hasDiskFolder = hasDiskFolder,
+                onSetFolder = onSetFolder,
+                onlineName = onlineLibrary?.name,
+                onOpenOnline = {
+                    showOnline = true
+                    downloadMode = true
+                },
+                modifier = Modifier
+                    .width(drivePanelWidth)
+                    .fillMaxHeight()
+                    .background(colors.Panel)
+            )
+
+            if (grid != null) {
+                grid(
+                    Modifier
+                        .width(listWidth)
+                        .fillMaxHeight()
+                        .background(colors.Background)
+                ) { showGrid = false }
+            } else {
+                DiskFileListPane(
+                    list = list,
+                    hasDiskFolder = hasDiskFolder,
+                    drives = drives.drives,
+                    downloading = downloadMode,
+                    onShowGrid = gameGrid?.let { { showGrid = true } },
+                    onDismiss = onDismiss,
+                    modifier = Modifier
+                        .width(halfWidth)
+                        .fillMaxHeight()
+                        .background(colors.Background)
+                )
+            }
+
+            onlineLibrary?.BrowserPanel(
+                visible = showOnline,
+                downloadFolder = downloadFolder,
+                onRefreshFolder = onRefreshFolder,
+                onClose = { downloadMode = false },
+                modifier = Modifier
+                    .width(halfWidth)
+                    .fillMaxHeight()
+            )
+        }
+    }
+}
+
+@Composable
+fun FastScrollThumb(
+    state: LazyListState,
+    modifier: Modifier = Modifier
+) {
+    val layoutInfo = state.layoutInfo
+    val totalItems = layoutInfo.totalItemsCount
+    val visibleItems = layoutInfo.visibleItemsInfo
+    if (totalItems == 0 || visibleItems.isEmpty()) return
+
+    val viewportHeight = (
+        layoutInfo.viewportEndOffset - layoutInfo.viewportStartOffset
+    ).toFloat().coerceAtLeast(1f)
+    val spacing = layoutInfo.mainAxisItemSpacing.toFloat()
+    val averageItemSize = visibleItems
+        .map { it.size }
+        .average()
+        .toFloat()
+        .coerceAtLeast(1f)
+    val itemStride = averageItemSize + spacing
+    val contentHeight = averageItemSize * totalItems +
+        spacing * (totalItems - 1).coerceAtLeast(0)
+    val scrollableRange = (contentHeight - viewportHeight).coerceAtLeast(0f)
+
+    var dragging by remember { mutableStateOf(false) }
+    var dragProgress by remember { mutableStateOf(0f) }
+    var dragScrollableRange by remember { mutableStateOf(1f) }
+    var dragItemStride by remember { mutableStateOf(1f) }
+    var dragTotalItems by remember { mutableStateOf(0) }
+
+    if (scrollableRange < 1f && !dragging) return
+
+    val currentScroll = state.firstVisibleItemIndex * itemStride +
+        state.firstVisibleItemScrollOffset
+    val listProgress = if (scrollableRange > 0f) {
+        (currentScroll / scrollableRange).coerceIn(0f, 1f)
+    } else {
+        0f
+    }
+
+    val latestListProgress by rememberUpdatedState(listProgress)
+    val latestScrollableRange by rememberUpdatedState(scrollableRange)
+    val latestItemStride by rememberUpdatedState(itemStride)
+    val latestTotalItems by rememberUpdatedState(totalItems)
+
+    BoxWithConstraints(
+        modifier = modifier.width(30.dp)
+    ) {
+        val density = LocalDensity.current
+        val trackHeightPx = with(density) { maxHeight.toPx() }
+        val thumbHeight = 48.dp.coerceAtMost(maxHeight * 0.45f)
+        val thumbHeightPx = with(density) { thumbHeight.toPx() }
+        val maxTravelPx = (trackHeightPx - thumbHeightPx).coerceAtLeast(0f)
+        val maxTravel = with(density) { maxTravelPx.toDp() }
+        val displayProgress = if (dragging) dragProgress else listProgress
+        val thumbOffset = maxTravel * displayProgress
+        val latestMaxTravelPx by rememberUpdatedState(maxTravelPx)
+        val latestThumbHeightPx by rememberUpdatedState(thumbHeightPx)
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .pointerInput(Unit) {
+                    val scrollScope = CoroutineScope(currentCoroutineContext())
+                    var scrollJob: Job? = null
+
+                    fun scrollToFraction(
+                        fraction: Float,
+                        range: Float,
+                        stride: Float,
+                        items: Int
+                    ) {
+                        val clamped = fraction.coerceIn(0f, 1f)
+                        scrollJob?.cancel()
+                        scrollJob = scrollScope.launch {
+                            when {
+                                clamped <= 0f -> state.scrollToItem(0, 0)
+                                clamped >= 1f -> state.scrollToItem(
+                                    (items - 1).coerceAtLeast(0),
+                                    Int.MAX_VALUE / 2
+                                )
+                                else -> {
+                                    val target = clamped * range
+                                    val step = stride.coerceAtLeast(1f)
+                                    val index = (target / step).toInt()
+                                        .coerceIn(0, (items - 1).coerceAtLeast(0))
+                                    val offset = (target - index * step)
+                                        .roundToInt()
+                                        .coerceAtLeast(0)
+                                    state.scrollToItem(index, offset)
+                                }
+                            }
+                        }
+                    }
+
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        val travelPx = latestMaxTravelPx
+                        val thumbPx = latestThumbHeightPx
+                        if (travelPx <= 0f) return@awaitEachGesture
+
+                        val thumbTop = travelPx * latestListProgress
+                        val grabOffsetY = if (
+                            down.position.y in (thumbTop - 8f)..(thumbTop + thumbPx + 8f)
+                        ) {
+                            (down.position.y - thumbTop).coerceIn(0f, thumbPx)
+                        } else {
+                            thumbPx / 2f
+                        }
+
+                        dragScrollableRange = latestScrollableRange.coerceAtLeast(1f)
+                        dragItemStride = latestItemStride.coerceAtLeast(1f)
+                        dragTotalItems = latestTotalItems
+                        dragging = true
+
+                        fun fractionForY(y: Float): Float =
+                            ((y - grabOffsetY) / travelPx).coerceIn(0f, 1f)
+
+                        dragProgress = fractionForY(down.position.y)
+                        scrollToFraction(
+                            dragProgress,
+                            dragScrollableRange,
+                            dragItemStride,
+                            dragTotalItems
+                        )
+
+                        try {
+                            down.consume()
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val change = event.changes
+                                    .firstOrNull { it.id == down.id }
+                                    ?: break
+                                if (!change.pressed) break
+                                change.consume()
+                                dragProgress = fractionForY(change.position.y)
+                                scrollToFraction(
+                                    dragProgress,
+                                    dragScrollableRange,
+                                    dragItemStride,
+                                    dragTotalItems
+                                )
+                            }
+                        } finally {
+                            scrollToFraction(
+                                dragProgress,
+                                dragScrollableRange,
+                                dragItemStride,
+                                dragTotalItems
+                            )
+                            dragging = false
+                        }
+                    }
+                }
+        ) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(y = thumbOffset)
+                    .width(30.dp)
+                    .height(thumbHeight)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .width(if (dragging) 24.dp else 20.dp)
+                        .fillMaxHeight()
+                        .background(
+                            if (dragging) PocketTheme.colors.Success else PocketTheme.colors.SuccessDim,
+                            RoundedCornerShape(10.dp)
+                        )
+                )
+            }
+        }
+    }
+}

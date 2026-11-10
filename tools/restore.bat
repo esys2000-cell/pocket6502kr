@@ -1,8 +1,8 @@
 @echo off
-rem Puts back the app data screenshots.bat backed up (pocket6502-backup.tar),
-rem e.g. after a tour that was stopped halfway. Put next to adb.exe.
+rem Puts back the app data screenshots.bat or check.bat backed up (pocket6502-backup.tar),
+rem e.g. after a tour or check that was stopped halfway. Put next to adb.exe.
 rem Whatever the app saved since the backup is replaced by the backup.
-rem screenshots.bat runs it with /quiet: no questions, no pause.
+rem screenshots.bat and check.bat run it with /quiet: no questions, no pause.
 setlocal
 set PKG=com.pocket6502.dev
 set BACKUP=pocket6502-backup.tar
@@ -25,9 +25,10 @@ if not defined QUIET (
     echo Anything saved in the app since then is replaced.
     choice /m "Put it back"
     if errorlevel 2 goto :cancelled
-    echo Waiting for the phone...
-    adb wait-for-device
 )
+rem The USB link may have dropped at the end of a run: wait for it to come back.
+echo Waiting for the phone...
+adb wait-for-device
 
 echo Putting your data back...
 adb shell am force-stop %PKG%

@@ -4,7 +4,7 @@ Runs Pocket6502's emulator code on the PC (WSL), with no phone and no screen,
 so changes to START A PROGRAM can be checked on many disks in seconds.
 
 `autostart_harness.cpp` boots one disk image with AppleWin's desktop
-libraries and runs the app's own `android/app/src/main/cpp/applewin/autostart.cpp`
+libraries and runs the app's own `android/families/apple/src/main/cpp/applewin/autostart.cpp`
 the way the app does: arm it once the machine is built, call `afterFrame()`
 after every frame. The build always uses that file, not a copy, so a result
 here is a result for what ships.
@@ -130,12 +130,12 @@ unlike `/tmp`, survives a reboot.
 ### Checking many disks
 
 The test `StartWithoutDosTest.realDisks` runs the app's Kotlin reader over a
-folder of disks and writes `android/app/build/without-dos.txt` (disk, file,
+folder of disks and writes `android/families/apple/build/without-dos.txt` (disk, file,
 address and length it would start without DOS, or `-`):
 
 ```bash
 cd android && POCKET6502_DISKS=/path/to/disks \
-  ./gradlew :app:testExternalAsimovDebugUnitTest --tests '*StartWithoutDosTest*'
+  ./gradlew :families:apple:testExternalDebugUnitTest --tests '*StartWithoutDosTest*'
 ```
 
 Compare it with `direct_harness` on the same files: both should pick the

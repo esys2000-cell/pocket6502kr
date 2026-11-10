@@ -30,7 +30,7 @@ import time
 from collections import defaultdict
 from pathlib import Path
 
-LIST = Path(__file__).resolve().parents[2] / "android/app/src/main/assets/word_lists/english.txt"
+LIST = Path(__file__).resolve().parents[2] / "android/shared/words/src/main/assets/word_lists/english.txt"
 A = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 PHONE = ["ABC", "DEF", "GHI", "JKL", "MNO", "PQRS", "TUV", "WXYZ"]
 BAR = 3

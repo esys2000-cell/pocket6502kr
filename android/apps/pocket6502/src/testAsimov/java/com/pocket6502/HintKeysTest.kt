@@ -1,0 +1,105 @@
+package com.pocket6502
+
+import com.pocket6502.core.AppleModel
+import com.rainbowdev.pocket.design.hints.HintCatalogs
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Hint keys are saved on the phone (hints_seen), so they must never change:
+ * a changed key shows that hint again to everyone who has seen it, and a
+ * reused one hides a new hint from everyone who saw the old one.
+ *
+ * - New hint: add its key to [EVER].
+ * - Hint removed: move its key from [EVER]'s live part to [RETIRED] (it stays
+ *   in [EVER]). Never delete a key from either list.
+ *
+ * Over each of the app's machines' catalogues, shared, family and online
+ * library hints together, as the application builds them; in the asimov
+ * flavour, whose catalogues have every hint.
+ */
+class HintKeysTest {
+    private val catalogs = HintCatalogs(listOf(HintCatalogs.Family(AppleModel.CATALOG, AppleHints.FAMILY)), AsimovFeature.hints).all
+    private val current = catalogs.flatMap { catalog -> catalog.map { it.seenKey } }.toSet()
+
+    @Test
+    fun noTwoHintsShareAKey() {
+        val shared = catalogs.flatMap { catalog -> catalog.groupBy { it.seenKey }.filterValues { it.size > 1 }.keys }.toSet()
+        assertEquals("Hint keys used by more than one hint", emptySet<String>(), shared)
+    }
+
+    @Test
+    fun everyKeyIsOneThatWasAddedOnPurpose() {
+        val unknown = current - EVER
+        assertTrue(
+            "New or changed hint keys $unknown. A new hint: add its key to HintKeysTest.EVER. " +
+                "A renamed one: put the old key back; changing it shows the hint again to everyone.",
+            unknown.isEmpty()
+        )
+    }
+
+    @Test
+    fun noRetiredKeyIsUsedAgain() {
+        val reused = current intersect RETIRED
+        assertTrue(
+            "Retired hint keys $reused are used again: anyone who saw the old hint would never see the new one. " +
+                "Give it a new key.",
+            reused.isEmpty()
+        )
+    }
+
+    @Test
+    fun aRemovedHintsKeyIsRetired() {
+        val dropped = EVER - current - RETIRED
+        assertTrue(
+            "Hint keys $dropped are no longer used: move them to HintKeysTest.RETIRED so they're never reused.",
+            dropped.isEmpty()
+        )
+    }
+
+    private companion object {
+        /** Every hint key there has ever been, in use or retired. Only ever added to. */
+        val EVER = setOf(
+            // 2026-10 (feat/hint-mode): the first hints
+            "no_controller", "controller_mode", "split_padlock", "keyboard_button", "full_keys_hidden",
+            "full_opacity", "viewport_resize", "write_protect", "quick_swap", "speed_badge",
+            "save_reminder", "continue_panel",
+            "library_az", "library_find", "library_building", "library_update", "drive_padlock",
+            "page_boot_mark", "page_boot_asks", "page_drives", "page_move_to_title", "page_no_picture",
+            "page_start_program", "page_load_save",
+            "saves_select", "saves_export", "editor_arrange",
+            "dialog_choose_disk", "dialog_rename", "dialog_start_program", "dialog_paste_long_line",
+            "programs_add_from_disk", "programs_file_icons", "programs_save",
+            "editor_view_switch", "editor_drag_onto_strip", "editor_change_control", "editor_rename_key",
+            "editor_key_modes", "editor_save", "editor_controller_button", "editor_controller_gear",
+            "editor_controller_press", "touch_and_controller", "dialog_pick_file", "programs_tap_icon", "asimov_download", "toolbar_drag",
+            "rom_pick_folder", "rom_not_usable", "rom_help", "rom_rescan",
+            // 2026-11 (feat/voice-input): INPUT → WORDS
+            "words_keys", "words_tap_screen", "words_spell", "words_hold_key", "words_wheel",
+            "words_your_word", "words_bar_words",
+            // 2026-11 (SPLIT v2): SPLIT's strips became layers of keys
+            "split_keys", "split_layer_key",
+            // 2026-11: WORDS's layer key (123 / KEYS / ABC)
+            "words_layer_key",
+            // 2026-11 (feat/iigs-kegs): a real mouse over the IIgs picture
+            "mouse_on_picture",
+            // 2026-11 (feat/iigs-kegs): the IIgs touchpad, keys and ROM row; a zip kept whole
+            "iigs_touchpad", "iigs_keys", "page_iigs_rom", "asimov_zip_kept",
+            // 2026-11 (feat/iigs-kegs): strip touchpads, their ⚙, the two IIgs ROMs
+            "strip_touchpad", "editor_touchpad_gear", "rom_iigs_two",
+            // 2026-11 (feat/iigs-kegs): WORDS's word lists (the bar's book)
+            "words_lists",
+            // 2026-11 (feat/shared-modules): the file list's RENAME and DELETE
+            "library_list", "list_hold_to_select", "list_selected"
+        )
+
+        /** Keys of hints that were removed: never to be used again. Only ever added to. */
+        val RETIRED = setOf(
+            // 2026-11: WORDS got a key per letter, so no NEXT and no holding a big key
+            "words_spell", "words_hold_key",
+            // 2026-11: SPLIT's strips have no camera, so nothing to unlock, scroll or zoom
+            "split_padlock"
+        )
+    }
+}

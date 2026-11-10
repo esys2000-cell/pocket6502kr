@@ -1,0 +1,147 @@
+package com.pocket6502.check
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.pocket6502.core.AppleModel
+import com.pocket6502.core.AppleSlots
+import com.rainbowdev.pocket.core.SaveStateResult
+import com.rainbowdev.pocket.core.WriteProtectResult
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+
+/**
+ * What every engine must do, on the phone with the real native code (see
+ * tools/check.bat). Each test boots [model] to BASIC ([PromptDisk]) and
+ * checks one thing by what the machine itself shows: BASIC prints the
+ * answer, the text screen is read back. A model whose ROMs aren't on the
+ * phone is skipped.
+ */
+@RunWith(AndroidJUnit4::class)
+abstract class EngineCheck(private val model: AppleModel) {
+
+    @get:Rule
+    val screen = KeepScreenOn()
+
+    protected lateinit var machine: CheckMachine
+
+    @Before
+    fun boot() {
+        machine = CheckMachine()
+        machine.bootToPrompt(model)
+    }
+
+    @After
+    fun shutDown() = machine.close()
+
+    @Test
+    fun drawsFramesAtItsFrameSize() {
+        val size = machine.frameSize()
+        val frame = machine.copyFrame(size)
+        assertEquals("copyFrame's answer for ${size.width}x${size.height}", frame.expected, frame.answer)
+        val first = frame.bitmap.getPixel(0, 0)
+        val drawn = (0 until size.height step 4).any { y -> (0 until size.width step 4).any { x -> frame.bitmap.getPixel(x, y) != first } }
+        assertTrue("the frame is one colour", drawn)
+    }
+
+    @Test
+    fun keysReachTheMachine() = machine.printAndExpect("6*7", "42")
+
+    @Test
+    fun pasteReachesTheMachine() {
+        machine.paste("PRINT 7*8\n")
+        machine.waitForScreen("\"56\" from the paste") { CheckMachine.screenHasLine(it, "56") }
+    }
+
+    @Test
+    fun machineButtonsReachTheMachine() {
+        val buttons = required(machine.capabilities.machineButtons, "machine buttons")
+        buttons.set(1)
+        machine.printAndExpect("PEEK(49249) > 127", "1")
+        buttons.set(0)
+        machine.home()
+        machine.printAndExpect("PEEK(49249) > 127", "0")
+    }
+
+    @Test
+    fun joystickReachesTheMachine() {
+        val stick = required(machine.capabilities.analogueJoystick, "joystick")
+        stick.setAxes(1f, 1f)
+        machine.printAndExpect("PDL(0) > 200", "1")
+        stick.setAxes(-1f, -1f)
+        machine.home()
+        machine.printAndExpect("PDL(0) < 50", "1")
+        machine.onEngine { releaseAllInput() }
+    }
+
+    @Test
+    fun drivesInsertProtectAndEject() {
+        val lights = required(machine.capabilities.mediaActivity, "drive lights")
+        val protect = required(machine.capabilities.writeProtect, "write protect")
+        // The lights say what a drive is doing (off, read, write), not whether
+        // it has a disk: the app knows that from its own drives (DriveDisplay).
+        fun snapshot() = required(lights.snapshot(), "drive lights while running")
+        assertFalse("D1 starts unprotected", snapshot().isProtected(AppleSlots.D1.id))
+
+        val blank = PromptDisk.write(File(machine.workDir, "blank.dsk"))
+        assertEquals("insert D2: ${machine.onEngine { lastError() }}", 0, machine.onEngine { insert(AppleSlots.D2.id, blank.absolutePath) })
+
+        assertEquals("protect D2", WriteProtectResult.Set, protect.set(AppleSlots.D2.id, true))
+        assertTrue("D2 shown protected", snapshot().isProtected(AppleSlots.D2.id))
+        assertEquals("unprotect D2", WriteProtectResult.Set, protect.set(AppleSlots.D2.id, false))
+        assertFalse("D2 shown unprotected", snapshot().isProtected(AppleSlots.D2.id))
+
+        assertEquals("eject D2", 0, machine.onEngine { eject(AppleSlots.D2.id) })
+        assertTrue("protecting an empty drive is refused", protect.set(AppleSlots.D2.id, true) is WriteProtectResult.Failed)
+    }
+
+    @Test
+    fun saveStateLoadsBackWhatWasOnScreen() {
+        machine.printAndExpect("111*3", "333")
+        val file = File(machine.workDir, "check.state")
+        val saved = machine.onEngine { saveState(file.absolutePath) }
+        assertEquals("save state", SaveStateResult.Done, saved)
+        assertTrue("no save state file", file.length() > 0)
+        machine.home()
+        val loaded = machine.onEngine { loadState(file.absolutePath) }
+        assertEquals("load state", SaveStateResult.Done, loaded)
+        machine.waitForScreen("\"333\" back after loading") { CheckMachine.screenHasLine(it, "333") }
+    }
+
+    @Test
+    fun takesEverySpeedItOffers() {
+        val limits = machine.controller.speedLimits(model)
+        for (percent in listOf(limits.first, limits.last, 100)) {
+            assertTrue("speed $percent% refused", machine.onEngine { setSpeedPercent(percent) } >= 0)
+        }
+        machine.printAndExpect("2+2", "4")
+    }
+
+    @Test
+    fun takesItsVolumes() {
+        assertTrue("volume refused", machine.onEngine { setVolume(50) } >= 0)
+        machine.capabilities.soundCard?.let { assertTrue("sound card volume refused", it.setVolume(50) >= 0) }
+        machine.onEngine { setAudioMuted(true) }
+        machine.printAndExpect("3+3", "6")
+    }
+
+    @Test
+    fun resetLeavesAWorkingMachine() {
+        machine.printAndExpect("4*4", "16")
+        runBlocking { machine.controller.warmReset() }
+        // AppleWin's reset boots PromptDisk again. The IIgs's Ctrl-Reset has done
+        // both on the phone (2026-11-07): booted it again, or gone back to the
+        // prompt. Either way, keys typed while it's still changing are lost.
+        machine.waitForSettledPrompt(CheckMachine.BOOT_MS)
+        machine.printAndExpect("2+3", "5")
+    }
+
+    protected fun <T : Any> required(value: T?, what: String): T =
+        value ?: throw AssertionError("${model.label} has no $what")
+}

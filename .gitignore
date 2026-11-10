@@ -3,8 +3,10 @@ AppleWin-audetto/
 # KEGS 1.38 (Apple IIgs), unpacked from kegs.sourceforge.net/kegs.1.38.zip.
 KEGS/
 
-# Project-internal docs (not for public repo): every .md in the root
-# except the README, and working review lists for the catalog.
+# Project-internal docs (not for public repo). They live in notes/, a
+# clone of the private rainbowdev-studio/private repo; the two .md rules
+# keep a stray doc out of this one.
+/notes/
 /*.md
 !/README.md
 /tools/asimov/*/review*.md
@@ -15,14 +17,16 @@ disks/
 *.apk
 
 # Apple's ROMs (copyrighted, never committed): the native tests look here
-# (android/app/src/test/cpp/kegs/CMakeLists.txt).
+# (android/families/apple/src/test/cpp/kegs/CMakeLists.txt).
 /roms/
 
 # Android/Gradle generated and machine-local files.
-android/.gradle/
+android/**/.gradle/
 android/local.properties
 android/**/build/
 android/**/.cxx/
+# Kotlin's per-build caches (Gradle 9's Kotlin daemon sessions and errors).
+android/**/.kotlin/
 # KEGS test APK project (tools/kegs-spike/android).
 tools/kegs-spike/android/.gradle/
 tools/kegs-spike/android/**/build/
@@ -60,5 +64,5 @@ id_dsa
 
 # Screens of the IIgs ROM test runs that differ (tools/asimov/appleiigs/rom_test.py).
 /tools/asimov/appleiigs/rom_pictures/
-# The PC build of the KEGS tests (android/app/src/test/cpp/kegs/CMakeLists.txt).
+# The PC build of the KEGS tests (android/families/apple/src/test/cpp/kegs/CMakeLists.txt).
 /build-tests/

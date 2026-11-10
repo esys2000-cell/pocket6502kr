@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUTPUT_DIR = ROOT / "mockups" / "fonts"
 FONT_PATH = OUTPUT_DIR / "PhosphorII-Regular.ttf"
 PREVIEW_PATH = OUTPUT_DIR / "PhosphorII-preview.png"
-ANDROID_FONT_PATH = ROOT / "android" / "app" / "src" / "main" / "res" / "font" / "phosphor_ii.ttf"
+ANDROID_FONT_PATH = ROOT / "android" / "apps" / "pocket6502" / "src" / "main" / "res" / "font" / "phosphor_ii.ttf"
 
 PATTERNS = {
     "A": ("01110", "10001", "10001", "11111", "10001", "10001", "10001"),

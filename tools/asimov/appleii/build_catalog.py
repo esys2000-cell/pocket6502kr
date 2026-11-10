@@ -5,7 +5,7 @@
 Reads   asimov_games.json, asimov_educational.json   raw crawls (../crawl.py)
         overrides.json     everything a person checked: folder kinds, titles,
                            what goes together, boot disks, compilation contents
-Writes  android/app/src/main/assets/disk_catalog.json
+Writes  android/families/apple/src/main/assets/disk_catalog.json
                            what the app ships, bundled in the APK like the
                            built-in key profiles (DISK_BROWSER_DESIGN.md section 9)
         review.txt         every game and its disks, to check by eye
@@ -36,7 +36,7 @@ from matcher import title, same_game, is_work_of, work_prefix  # noqa: E402
 from names import display_title, disk_label, pretty_folder, LABEL_WORDS  # noqa: E402
 
 # The one copy of the catalog: in the app's assets, so it goes into the APK.
-CATALOG = HERE.parents[2] / "android" / "app" / "src" / "main" / "assets" / "disk_catalog.json"
+CATALOG = HERE.parents[2] / "android" / "families" / "apple" / "src" / "main" / "assets" / "disk_catalog.json"
 DISK_EXTS = (".dsk", ".do", ".po", ".nib", ".woz", ".2mg", ".hdv", ".d13")
 # Crawls read, in this order: games first, so a later area never takes a file
 # name or a title the reviewed games already have.

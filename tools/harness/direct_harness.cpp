@@ -2,7 +2,7 @@
 //
 // Boots DISK in drive 1 as an Apple IIe, reads the binary file NAME from the
 // disk's DOS 3.3 catalog (VTOC at track 17) and hands it to the app's own
-// autostart::startDirect() (android/app/src/main/cpp/applewin/autostart.cpp): run to
+// autostart::startDirect() (android/families/apple/src/main/cpp/applewin/autostart.cpp): run to
 // the boot sector, load the file instead, jump. The disk is never written.
 //
 // Usage: direct_harness DISK NAME [SECONDS]   (default 8 emulated seconds)

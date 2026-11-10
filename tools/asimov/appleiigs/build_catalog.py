@@ -8,7 +8,7 @@ Reads   asimov_games.json, asimov_educational.json   raw crawls of images/gs (..
                               (../iigs_in_appleii.py)
         overrides.json        what a person checked: titles, boot disks
         rom_tests.json        each release booted on ROM 01 and ROM 03 (rom_test.py)
-Writes  android/app/src/main/assets/iigs_catalog.json
+Writes  android/families/apple/src/main/assets/iigs_catalog.json
                               shipped beside disk_catalog.json (the Apple II
                               games), same format; every game is "machine": "IIgs"
         review.txt            every game and its disks, to check by eye
@@ -38,7 +38,7 @@ from iigs_in_appleii import is_iigs  # noqa: E402
 from matcher import title as matcher_title, same_game  # noqa: E402
 from names import display_title, disk_label, split_camel  # noqa: E402
 
-CATALOG = HERE.parents[2] / "android" / "app" / "src" / "main" / "assets" / "iigs_catalog.json"
+CATALOG = HERE.parents[2] / "android" / "families" / "apple" / "src" / "main" / "assets" / "iigs_catalog.json"
 APPLE_II = HERE.parent / "appleii"
 AREAS = ("games", "educational")
 DISK_EXTS = (".2mg", ".2img", ".po", ".hdv", ".dsk", ".do", ".woz", ".nib")
