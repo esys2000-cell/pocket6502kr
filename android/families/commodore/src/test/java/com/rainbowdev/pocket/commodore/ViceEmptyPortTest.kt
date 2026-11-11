@@ -24,12 +24,12 @@ class ViceEmptyPortTest {
     fun nothingInPort2ReadsNothingUntilAJoystickGoesIn() {
         val empty = mapOf("vice_joyport" to "2", "vice_joyport1_device" to PORT_JOYSTICK, "vice_joyport2_device" to PORT_NOTHING)
         vice.start(vice.write("joystick.prg", TestPrograms.program("JOYSTICK", Ending.Joystick)), empty)
-        vice.awaitScreen("JOY 0")
+        vice.awaitScreen("JOY 0 ")
 
         vice.process.joypad(STICK, 1 shl JOYPAD_B)
         vice.awaitC64Time(0.5)
         vice.awaitScreen("JOY 0 ")
         assertTrue(vice.process.setOptions(empty + ("vice_joyport2_device" to PORT_JOYSTICK)))
-        vice.awaitScreen("JOY 16")
+        vice.awaitScreen("JOY 16 ")
     }
 }

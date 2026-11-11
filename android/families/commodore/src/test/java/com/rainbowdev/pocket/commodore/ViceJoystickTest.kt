@@ -25,15 +25,15 @@ class ViceJoystickTest {
     fun theStickAndFireReachPortTwo() {
         vice.start(vice.write("joystick.prg", TestPrograms.program("JOYSTICK", Ending.Joystick)))
 
-        vice.awaitScreen("JOY 0")
+        vice.awaitScreen("JOY 0 ")
         hold(JOYPAD_B)
-        vice.awaitScreen("JOY 16")
+        vice.awaitScreen("JOY 16 ")
         hold(JOYPAD_UP, JOYPAD_RIGHT)
-        vice.awaitScreen("JOY 9")
+        vice.awaitScreen("JOY 9 ")
         hold(JOYPAD_DOWN, JOYPAD_LEFT, JOYPAD_B)
-        vice.awaitScreen("JOY 22")
+        vice.awaitScreen("JOY 22 ")
         hold()
-        vice.awaitScreen("JOY 0")
+        vice.awaitScreen("JOY 0 ")
     }
 
     private fun hold(vararg buttons: Int) = vice.process.joypad(STICK, buttons.fold(0) { bits, b -> bits or (1 shl b) })

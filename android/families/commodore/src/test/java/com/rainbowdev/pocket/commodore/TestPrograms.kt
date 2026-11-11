@@ -40,12 +40,12 @@ object TestPrograms {
             )
             Ending.Joystick -> listOf(
                 50 to "J=255-PEEK($JOYSTICK_PORT_2)AND31",
-                60 to "PRINT\"$HOME$CURSOR_DOWN${CURSOR_DOWN}JOY\";J;\"  \"",
+                // STR$, as PRINT puts a cursor right after a number, not a space: a shorter one would leave the longer's last digit
+                60 to "PRINT\"$HOME$CURSOR_DOWN${CURSOR_DOWN}JOY\"STR$(J)\"   \"",
                 70 to "GOTO50"
             )
             Ending.PotAndJoystick -> listOf(
                 50 to "X=PEEK($POTX):Y=PEEK($POTY):J=255-PEEK($JOYSTICK_PORT_2)AND31",
-                // STR$, as PRINT puts a cursor right after a number, not a space: a shorter one would leave the longer's last digit
                 60 to "PRINT\"$HOME$CURSOR_DOWN${CURSOR_DOWN}POT\"STR$(X)STR$(Y)\" JOY\"STR$(J)\"   \"",
                 70 to "GOTO50"
             )
