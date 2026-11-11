@@ -292,7 +292,7 @@ class LibraryCheck {
         val folder = settings.diskFolder.diskFolderUri ?: throw TourError("this phone has no disk folder chosen")
         try {
             launch { diskFolder.diskFolderUri = null }
-            tap("DISK")
+            tap("LIBRARY")
             waitFor("No folder set")
             onViewModel(DiskBrowserViewModel::class.java) { it.folderPicked(folder) }
             waitFor("✓ Folder set")
@@ -459,7 +459,7 @@ class LibraryCheck {
         const val CLOSE = "✕"
         const val IN_DRIVE = "IN DRIVE"
         /** The quick swap menu's rows that aren't disks. */
-        val QUICK_SWAP_ROWS = listOf("WRITE PROTECT", "OPEN DISK BROWSER")
+        val QUICK_SWAP_ROWS = listOf("WRITE PROTECT", "BROWSE FILES")
 
         /** MachinePolls' log, and its line once START A PROGRAM has ended: "start a program …: STARTED". */
         const val POLLS_TAG = "MachinePolls"

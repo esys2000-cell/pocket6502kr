@@ -106,9 +106,9 @@ class SaveStateDiskExporterTest {
     fun noFolderChosenIsReported() {
         access = DiskFolderAccess.NotChosen
         val check = exporter.check(twoDiskBookmark(snapshot("A.dsk", byteArrayOf(1)), snapshot("B.dsk", byteArrayOf(2))))
-        assertEquals(SaveStateDiskExporter.Check.Problem("Choose a disk folder first."), check)
+        assertEquals(SaveStateDiskExporter.Check.Problem("Choose a library folder first."), check)
         assertEquals(
-            SaveStateDiskExporter.Result.Problem("Choose a disk folder first."),
+            SaveStateDiskExporter.Result.Problem("Choose a library folder first."),
             exporter.export(listOf(snapshot("A.dsk", byteArrayOf(1))))
         )
     }
@@ -231,6 +231,6 @@ class SaveStateDiskExporterTest {
     }
 
     private companion object {
-        const val NO_ACCESS = "Can't reach your disk folder. Choose it again in DISK."
+        const val NO_ACCESS = "Can't reach your library folder. Choose it again in LIBRARY."
     }
 }

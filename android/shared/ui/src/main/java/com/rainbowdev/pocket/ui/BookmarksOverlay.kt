@@ -231,7 +231,7 @@ fun BookmarksOverlay(
                                         )
                                         if (bookmark.noDisksInDrives) {
                                             Text(
-                                                "No disks in the drives",
+                                                "Nothing in the drives",
                                                 color = PocketTheme.colors.PhosphorDim,
                                                 fontFamily = PocketTheme.fontFamily,
                                                 fontSize = 9.sp,
@@ -284,7 +284,7 @@ fun BookmarksOverlay(
                         selectedBookmark?.let { onLaunch(it) }
                     }, Modifier.weight(1f))
                     BookmarkAction(
-                        "EXPORT DISKS",
+                        "EXPORT FILES",
                         selectedBookmark != null && SaveStateDiskExporter.canExport(selectedBookmark),
                         { selectedBookmark?.let { onExportDisks(it) } },
                         // Its hint shows once a save that can be exported is picked.

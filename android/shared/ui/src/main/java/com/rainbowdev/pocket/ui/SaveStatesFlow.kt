@@ -53,7 +53,7 @@ class SaveStatesState(
     var preparing by mutableStateOf(false); private set
     var pendingRollback by mutableStateOf<Pair<GameBookmark, BookmarkLaunchCheck.NeedsConfirmation>?>(null); private set
 
-    // EXPORT DISKS
+    // EXPORT FILES
     var exporting by mutableStateOf(false); private set
     var pendingReplace by mutableStateOf<Pair<GameBookmark, SaveStateDiskExporter.Check.Ready>?>(null); private set
     var exportProblem by mutableStateOf<String?>(null); private set
@@ -127,7 +127,7 @@ class SaveStatesState(
     private suspend fun runExport(items: List<SaveStateDiskExporter.Item>) {
         when (val result = emulator.exportDisks(items)) {
             is SaveStateDiskExporter.Result.Saved -> context.toast(
-                if (result.count == 1) "Saved 1 disk to your folder" else "Saved ${result.count} disks to your folder"
+                if (result.count == 1) "Saved 1 file to your folder" else "Saved ${result.count} files to your folder"
             )
             is SaveStateDiskExporter.Result.Problem -> exportProblem = result.message
         }
@@ -231,15 +231,15 @@ internal fun ReplaceDiskFilesDialog(
         .format(java.util.Date(savedAt))
     val single = existing.size == 1
     val text = buildString {
-        append(if (single) "This disk file is already in your folder:" else "These disk files are already in your folder:")
+        append(if (single) "This file is already in your folder:" else "These files are already in your folder:")
         existing.forEach { append("\n  ").append(it) }
         append("\n\n")
         append(
             if (single) {
-                "It'll be replaced with the disk from this save state (saved $savedTime). " +
+                "It'll be replaced with the copy from this save state (saved $savedTime). " +
                     "Any newer changes in that file will be lost."
             } else {
-                "They'll be replaced with the disks from this save state (saved $savedTime). " +
+                "They'll be replaced with the copies from this save state (saved $savedTime). " +
                     "Any newer changes in those files will be lost."
             }
         )
@@ -247,7 +247,7 @@ internal fun ReplaceDiskFilesDialog(
     // Long names wrap; the message scrolls so the buttons stay on screen.
     val maxMessageHeight = (LocalConfiguration.current.screenHeightDp * 0.45f).dp
     ConfirmDialog(
-        title = if (single) "REPLACE DISK FILE?" else "REPLACE DISK FILES?",
+        title = if (single) "REPLACE FILE?" else "REPLACE FILES?",
         content = {
             Text(
                 text = text,
@@ -281,31 +281,31 @@ internal fun BookmarkDiskDialog(
         paragraphs += "This save state was made on $savedTime.\n" +
             "${names(changed)} ${if (single) "has" else "have"} changed since then."
         paragraphs += if (single) {
-            "Loading it will replace the disk with the copy from the saved-state. " +
-                "Any newer changes on the disk will be lost."
+            "Loading it will replace the file with the copy from the save state. " +
+                "Any newer changes in it will be lost."
         } else {
-            "Loading it will replace the disks with the copies from the saved-state. " +
-                "Any newer changes on the disks will be lost."
+            "Loading it will replace the files with the copies from the save state. " +
+                "Any newer changes in them will be lost."
         }
     }
     if (missing.isNotEmpty()) {
         val single = missing.size == 1
         paragraphs += "${names(missing)} ${if (single) "is" else "are"} no longer in your " +
-            "disk folder (moved, renamed or deleted)."
+            "library folder (moved, renamed or deleted)."
         paragraphs += if (single) {
-            "This save state has its own private copy of the disk, so you can still play. " +
-                "Anything written to the disk will only be saved to this private copy."
+            "This save state has its own private copy of the file, so you can still play. " +
+                "Anything written to it will only be saved to this private copy."
         } else {
-            "This save state has its own private copies of the disks, so you can still play. " +
-                "Anything written to the disks will only be saved to these private copies."
+            "This save state has its own private copies of the files, so you can still play. " +
+                "Anything written to them will only be saved to these private copies."
         }
     }
     val title = when {
-        changed.isEmpty() && missing.size == 1 -> "DISK FILE NOT FOUND"
-        changed.isEmpty() -> "DISK FILES NOT FOUND"
-        missing.isEmpty() && changed.size == 1 -> "ROLL BACK DISK?"
-        missing.isEmpty() -> "ROLL BACK DISKS?"
-        else -> "CHECK DISKS"
+        changed.isEmpty() && missing.size == 1 -> "FILE NOT FOUND"
+        changed.isEmpty() -> "FILES NOT FOUND"
+        missing.isEmpty() && changed.size == 1 -> "ROLL BACK FILE?"
+        missing.isEmpty() -> "ROLL BACK FILES?"
+        else -> "CHECK FILES"
     }
     // Long disk names wrap; the message scrolls so the buttons stay on screen.
     val maxMessageHeight = (LocalConfiguration.current.screenHeightDp * 0.45f).dp

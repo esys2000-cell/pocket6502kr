@@ -43,7 +43,7 @@ class GamePicturesTest {
     fun aGameIsAFileOneOfTheAppsDrivesTakes() {
         assertEquals(listOf("Lode.dsk"), disksOf(find("Games/Lode.dsk")))
         assertEquals(listOf("Blocks.kit"), disksOf(find("Games/Blocks.kit")))
-        assertEquals(GamePictures.Lookup.Problem("This disk isn't in your disk folder"), find("Games/notes.txt"))
+        assertEquals(GamePictures.Lookup.Problem("This file isn't in your library folder"), find("Games/notes.txt"))
     }
 
     /** A built folder's zip is the family's of the disk its listing read inside. */

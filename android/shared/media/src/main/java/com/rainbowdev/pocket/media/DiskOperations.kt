@@ -185,6 +185,6 @@ class DiskOperations(
 
         fun unavailableMessage(fileName: String) =
             "$fileName isn't in the folder any more. It may have been renamed, moved or deleted.\n" +
-                "Nothing was changed. Tap UPDATE in the disk library to refresh it."
+                "Nothing was changed. Tap UPDATE in the LIBRARY to refresh it."
     }
 }

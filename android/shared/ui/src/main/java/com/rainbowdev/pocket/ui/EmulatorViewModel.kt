@@ -452,12 +452,12 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         launchMachineOp { saves.launch(bookmark, allowRollback, confirmedMissing) }
     }
 
-    /** EXPORT DISKS, step 1: what would be written and what would be replaced. */
+    /** EXPORT FILES, step 1: what would be written and what would be replaced. */
     suspend fun checkDiskExport(bookmark: GameBookmark): SaveStateDiskExporter.Check =
         withContext(Dispatchers.IO) { diskExporter.check(bookmark) }
 
     /**
-     * EXPORT DISKS, step 2: write the save state's disks into the disk folder.
+     * EXPORT FILES, step 2: write the save state's disks into the disk folder.
      * Held in machine.exclusive so it never races a write-back to the same file.
      */
     suspend fun exportDisks(items: List<SaveStateDiskExporter.Item>): SaveStateDiskExporter.Result =

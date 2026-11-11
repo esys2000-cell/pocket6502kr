@@ -114,11 +114,11 @@ fun GameCard(
                 overflow = TextOverflow.Ellipsis
             )
             // One info line, always there (empty if there's nothing to say):
-            // the subtitle, else tags, else "5 of 8 disks".
+            // the subtitle, else tags, else "5 of 8 files".
             val info = when {
                 game.subtitle != null -> game.subtitle
                 game.tags.isNotEmpty() -> game.tags.joinToString(" · ")
-                game.missingDisks.isNotEmpty() -> "${game.presentDisks.size} of ${game.disks.size} disks"
+                game.missingDisks.isNotEmpty() -> "${game.presentDisks.size} of ${game.disks.size} files"
                 else -> ""
             }
             Text(

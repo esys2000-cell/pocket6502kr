@@ -100,9 +100,9 @@ class SaveStateDisks(private val drives: Drives, private val files: SaveFiles) {
                     // Already explained in the confirmation. Only warn if the
                     // file went missing after the user confirmed (rare).
                     if (disk.fileName !in confirmedMissing) {
-                        warnings += "\"${disk.fileName}\" is no longer in your disk folder. " +
-                            "This save state has its own private copy of the disk, so you can still play. " +
-                            "Anything written to the disk will only be saved to this private copy."
+                        warnings += "\"${disk.fileName}\" is no longer in your library folder. " +
+                            "This save state has its own private copy of the file, so you can still play. " +
+                            "Anything written to it will only be saved to this private copy."
                     }
                 } else if (userHash != snapshotHash) {
                     // Confirmed roll back: put the user's file back to the save's disk now.

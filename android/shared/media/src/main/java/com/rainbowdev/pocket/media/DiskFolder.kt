@@ -4,7 +4,7 @@ import java.io.OutputStream
 
 /**
  * The user's disk folder (SET FOLDER) and everything in it, by document id:
- * what the library lists, EXPORT DISKS and downloads write, and the file
+ * what the library lists, EXPORT FILES and downloads write, and the file
  * list renames and deletes. Ids come from the storage and mean nothing on
  * their own: a rename may give a folder, and everything in it, new ones.
  * Android's version is [DocumentDiskFolder]; tests use an in-memory one.

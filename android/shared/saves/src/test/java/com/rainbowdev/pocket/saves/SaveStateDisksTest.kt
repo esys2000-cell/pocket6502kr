@@ -97,7 +97,7 @@ class SaveStateDisksTest {
         assertTrue(told.isEmpty())
         val notTold = mutableListOf<String>()
         disks.mount(save(), orb, allowRollback = false, confirmedMissing = emptyList(), warnings = notTold)
-        assertTrue(notTold.single().startsWith("\"Karateka.dsk\" is no longer in your disk folder."))
+        assertTrue(notTold.single().startsWith("\"Karateka.dsk\" is no longer in your library folder."))
         assertTrue("the private copy isn't tied to a file", "copy 1 Karateka.dsk reach=null" in drives.log)
     }
 

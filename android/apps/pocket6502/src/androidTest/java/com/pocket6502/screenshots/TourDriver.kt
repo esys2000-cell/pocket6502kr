@@ -447,7 +447,7 @@ class TourDriver(val shotsDir: File) {
     /** DISK: the library's title cards (not the file list), with [search] typed in. */
     fun openLibrary(search: String = "") {
         // Already open (e.g. back from a page): DISK is under the library.
-        if (!libraryOpen()) tapDesc("Disk library")
+        if (!libraryOpen()) tapDesc("Game library")
         if (has("▦ GRID")) tap("▦ GRID")
         // Back from a game page left open last time.
         if (has("< ALL TITLES")) tap("< ALL TITLES")
@@ -541,7 +541,7 @@ class TourDriver(val shotsDir: File) {
         settle(waitMs)
     }
 
-    /** BOOT's "Which disk?" is up (either wording: it may add that it remembers). */
+    /** BOOT's "Which one?" is up (either wording: it may add that it remembers). */
     fun bootAsks(timeoutMs: Long = FIND_TIMEOUT_MS): Boolean =
         find(By.textContains("to start from?"), timeoutMs) != null
 

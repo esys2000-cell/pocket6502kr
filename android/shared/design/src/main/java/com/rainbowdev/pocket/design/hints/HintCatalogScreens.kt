@@ -231,8 +231,8 @@ internal object HintCatalogScreens {
         HintSpec(
             id = HintId.SAVES_EXPORT,
             target = HintTarget.SAVES_EXPORT,
-            title = "GET THE DISKS BACK",
-            text = "EXPORT DISKS puts this save's disks back in your folder, exactly as they were when you saved."
+            title = "GET THE FILES BACK",
+            text = "EXPORT FILES puts this save's files back in your folder, exactly as they were when you saved."
         ),
         HintSpec(
             id = HintId.DIALOG_CHOOSE_DISK,

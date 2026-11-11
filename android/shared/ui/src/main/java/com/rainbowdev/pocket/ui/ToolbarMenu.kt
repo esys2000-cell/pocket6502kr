@@ -211,10 +211,10 @@ fun EmulatorToolbar(
                 }
             }
 
-            // DISK button
+            // LIBRARY button
             ToolbarCommandButton(
-                label = "DISK",
-                contentDescription = "Disk library"
+                label = "LIBRARY",
+                contentDescription = "Game library"
             ) {
                 showSystemMenu = false
                 showInputMenu = false
@@ -459,7 +459,7 @@ fun EmulatorToolbar(
                         bottom = {
                             Column {
                                 CommandMenuSectionHeader("")
-                                CommandMenuItem(label = "OPEN DISK BROWSER", opensPage = true) {
+                                CommandMenuItem(label = "BROWSE FILES", opensPage = true) {
                                     actions.drives.onQuickSwapBrowse(menu.drive)
                                 }
                             }

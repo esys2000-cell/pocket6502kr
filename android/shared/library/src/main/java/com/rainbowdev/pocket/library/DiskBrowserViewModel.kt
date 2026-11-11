@@ -53,7 +53,7 @@ class DiskBrowserViewModel(
 
     /**
      * The folder being shown, with its path from [disks] so a loaded disk
-     * remembers where it lives (for EXPORT DISKS), and the plain list's
+     * remembers where it lives (for EXPORT FILES), and the plain list's
      * contents of it.
      */
     var place by mutableStateOf<DiskPlace?>(null); private set

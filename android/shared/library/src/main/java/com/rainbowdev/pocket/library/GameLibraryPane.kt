@@ -176,14 +176,14 @@ fun GameLibraryPane(
                 val count = library.fileCountHint
                 Banner(
                     text = "Title cards aren't built for this folder yet.",
-                    button = if (count == null) "BUILD" else "BUILD ($count DISKS)",
+                    button = if (count == null) "BUILD" else "BUILD ($count FILES)",
                     onClick = { library.build() }
                 )
             }
             GameLibrary.Status.BUILDING -> {
                 val (done, total) = library.progress
                 Banner(
-                    text = if (total > 0) "Reading your disks… $done of $total" else "Reading your disks…",
+                    text = if (total > 0) "Reading your files… $done of $total" else "Reading your files…",
                     button = null,
                     onClick = {},
                     modifier = Modifier.hintTarget(HintTarget.LIBRARY_BUILDING)

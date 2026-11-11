@@ -28,7 +28,7 @@ value class HintId(val key: String) {
         val SAVE_REMINDER = HintId("save_reminder")
         val CONTINUE_PANEL = HintId("continue_panel")
 
-        // Disk library
+        // Library
         val LIBRARY_AZ = HintId("library_az")
         val LIBRARY_FIND = HintId("library_find")
         val LIBRARY_BUILDING = HintId("library_building")
@@ -151,7 +151,7 @@ class HintTarget(val name: String, val layer: HintLayer) {
         /** The layer key (123 / KEYS / ABC) on the right strip, in WORDS and SPLIT. */
         val LAYER_KEY = HintTarget("LAYER_KEY", HintLayer.GAME)
 
-        // Disk library
+        // Library
         val LIBRARY_AZ = HintTarget("LIBRARY_AZ", HintLayer.LIBRARY)
         val LIBRARY_FIND = HintTarget("LIBRARY_FIND", HintLayer.LIBRARY)
 

@@ -70,7 +70,7 @@ android/
 │   ├── media/         Media slots, working copies and write-back, disk formats
 │   ├── roms/          ROM specs and checks, ROM SETUP
 │   ├── input/         Keyboards, SPLIT, the mouse and touchpad, joystick response, haptics
-│   ├── saves/         Save states, bookmarks, the session, CONTINUE, EXPORT DISKS
+│   ├── saves/         Save states, bookmarks, the session, CONTINUE, EXPORT FILES
 │   ├── library/       The game library, title cards, programs on a disk, the online library slot
 │   ├── words/         INPUT → WORDS, with the English word list
 │   ├── controls/      Custom input profiles: editor, strips, controllers, built-in profiles

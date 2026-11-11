@@ -590,7 +590,7 @@ class GameLibrary(
                     val disks = if (snapshot.treeUri == current.disks.treeUri) current.disks
                         else DocumentDiskFolder(context, Uri.parse(snapshot.treeUri))
                     val name = (snapshot.path.lastOrNull() ?: treeFolderName(disks))
-                        ?.let { "folder \"$it\"" } ?: "your main disk folder"
+                        ?.let { "folder \"$it\"" } ?: "your main library folder"
                     for ((n, id) in snapshot.files) {
                         out.putIfAbsent(
                             n.lowercase(),

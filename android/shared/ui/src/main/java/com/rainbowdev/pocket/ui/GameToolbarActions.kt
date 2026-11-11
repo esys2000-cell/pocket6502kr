@@ -72,7 +72,7 @@ internal fun gameToolbarActions(
                     ?: shown.machine.model.bootOrder.firstNotNullOfOrNull { shown.drives.driveFolderPaths[it.id] }
                 scope.launch {
                     val message = if (disks == null || path == null) {
-                        "This disk isn't in your disk folder"
+                        "This file isn't in your library folder"
                     } else {
                         diskBrowser.library.setPicture(disks, path) { file ->
                             emulator.screen.savePicture(file.path)
