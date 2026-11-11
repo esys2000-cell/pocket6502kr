@@ -98,7 +98,7 @@ h1{font-size:16px;color:var(--ph);margin:0 0 4px;letter-spacing:.06em}
 <div class="note"><b>As on a real C64</b>, the joystick in port 2 still works with paddles in port 1. Today vice-libretro turns it off; this needs a core patch.</div>
 </div>
 <div class="menu">
-<div class="note"><b>The rules the dialog keeps:</b> at most one joystick (the phone drives one stick) and one mouse or set of paddles (the emulator takes one). Either port, or both, can hold NOTHING, as on a real C64. Picking what's in the other port moves it here and leaves that port empty.</div>
+<div class="note"><b>The rules the dialog keeps:</b> the ports are independent, as on a real C64. Each of the phone's inputs (the stick, the touchpad, the dial) drives one thing at a time, so plugging in something that needs an input already in use unplugs what was using it. Either port, or both, can hold NOTHING. Picking what's in the other port moves it here and leaves that port empty.</div>
 </div>
 </div>
 </div>
