@@ -61,6 +61,8 @@ class LibretroEngine(
     @Volatile private var model: MachineModel? = null
     /** How the joystick ports are wired now: the start's, then each change's. */
     @Volatile private var wiring: CorePorts = machine.ports(null)
+    /** Where the dial was last turned, kept from game to game and from pad to pad. */
+    @Volatile private var dialTurn = DialPort.MIDDLE
     /** VIEW → BORDER: when false, frames are read without the machine's border. */
     @Volatile private var showBorder = true
     /** The media the core holds, by slot: their lights and WRITE PROTECT, and what an eject takes out of it. */
@@ -118,6 +120,7 @@ class LibretroEngine(
         process = opened
         game = ready
         wiring = ports
+        ports.dialPad?.let { turnDial(opened, it) }
         model = start.model
         showBorder = start.settings.showBorder
         val swap = ready.swap
@@ -324,9 +327,10 @@ class LibretroEngine(
         /** The dial's pad's left stick across, its Y left in the middle; its fire the pad's fire as a stick's. */
         dial = DialPort { turn, firing ->
             require(turn in 0f..1f) { "the dial turns from 0 to 1, not to $turn" }
+            dialTurn = turn
             val pad = wiring.dialPad ?: return@DialPort
             val running = process ?: return@DialPort
-            running.analog(pad, LEFT_STICK, stickAcross(turn), 0)
+            turnDial(running, pad)
             running.joypad(pad, retroPad(if (firing) JoystickState.FIRE else JoystickState.NONE))
         }.takeIf { machine.wiresControlPorts },
         controlPortWiring = ControlPortWiring(::wire).takeIf { machine.wiresControlPorts },
@@ -359,7 +363,8 @@ class LibretroEngine(
     /**
      * SYS → CONTROL PORTS: the ports wired with [ports] in. The sticks and
      * the dial are let go first, as their pads change; a dial's pad that
-     * changes is centred, or the core would read its stick on as a mouse's.
+     * changes is centred, or the core would read its stick on as a mouse's,
+     * and its new pad is turned where the dial was.
      */
     private fun wire(ports: ControlPorts): Boolean {
         val running = live() ?: return false
@@ -369,14 +374,19 @@ class LibretroEngine(
             "each of the machine's wirings sets the same options, for the same ports"
         }
         releaseButtons(running)
-        wiring.dialPad?.takeIf { it != now.dialPad }?.let { running.analog(it, LEFT_STICK, 0, 0) }
+        val was = wiring.dialPad
+        was?.takeIf { it != now.dialPad }?.let { running.analog(it, LEFT_STICK, 0, 0) }
         if (!running.setOptions(now.options)) {
             refuse(CANT_PLUG)
             return false
         }
         wiring = now
+        now.dialPad?.takeIf { it != was }?.let { turnDial(running, it) }
         return true
     }
+
+    /** [pad]'s left stick across where the dial is turned ([dialTurn]), its Y in the middle. */
+    private fun turnDial(running: EngineProcess, pad: Int) = running.analog(pad, LEFT_STICK, stickAcross(dialTurn), 0)
 
     /** [screen]'s text, where the machine's screen is in the picture: inside its border, unless that's hidden. */
     private fun readText(screen: CoreTextScreen): TextGrid? {

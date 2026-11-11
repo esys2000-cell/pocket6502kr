@@ -20,13 +20,13 @@ object KitSlots {
     val ALL = listOf(CARTRIDGE)
 }
 
-/** The Kit's keyboard: the Orb Mark I's keys, with profiles of its own (mouse controls for its port devices). */
+/** The Kit's keyboard: the Orb Mark I's keys, with profiles of its own (controls for its port devices). */
 object KitKeyboard : KeyboardLayout by OrbKeyboard.SMALL {
     override val id: String get() = "KIT"
     override val title: String get() = "Kit One"
     override val tabLabel: String get() = "KIT"
     override val gamepadProfileId: String get() = "kit-pad"
-    override val mouseControls: MouseControls get() = MouseControls(KitPortDevice.TITLE)
+    override val deviceControls = DeviceControls(KitPortDevice.TITLE, setOf(PortInput.Mouse, PortInput.Dial))
 }
 
 /**
@@ -37,12 +37,11 @@ enum class KitPortDevice(
     override val index: Int,
     override val storedName: String,
     override val label: String,
-    override val input: PortInput,
-    override val controlNames: MouseControlNames
+    override val input: PortInput
 ) : PortDeviceChoice {
-    MOUSE(0, "kit-mouse", "KIT MOUSE", PortInput.Mouse, MouseControlNames.MOUSE),
-    DIALS(1, "kit-dials", "KIT DIALS", PortInput.Dial, MouseControlNames(touchpad = "DIAL", button = "DIAL\nFIRE")),
-    PEN(2, "kit-pen", "KIT PEN", PortInput.Mouse, MouseControlNames(touchpad = "PEN", button = "PEN\nTIP"));
+    MOUSE(0, "kit-mouse", "KIT MOUSE", PortInput.Mouse),
+    DIALS(1, "kit-dials", "KIT DIALS", PortInput.Dial),
+    PEN(2, "kit-pen", "KIT PEN", PortInput.Mouse);
 
     companion object {
         /** SYS's and the editor's name for them together. */

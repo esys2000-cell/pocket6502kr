@@ -33,10 +33,6 @@ data class MachineUi(
     val stickPort: Int?
         get() = controlPorts.let { ports -> if (ports == null) 0 else ports.portOf(PortInput.Stick(0)) }
 
-    /** What the strips' touchpads and mouse buttons read: the names of the port device that takes the mouse, else a mouse's. */
-    val mouseControlNames: MouseControlNames
-        get() = (controlPorts?.takenBy(PortInput.Mouse) as? PortOccupant.Device)?.choice?.controlNames ?: MouseControlNames.MOUSE
-
     /** The model's mouse is in now, so the picture is its touchpad ([MachineModel.mouse]). */
     val mouseIn: Boolean
         get() = when (model.mouse) {

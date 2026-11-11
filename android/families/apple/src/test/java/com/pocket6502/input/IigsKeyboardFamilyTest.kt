@@ -48,7 +48,7 @@ class IigsKeyboardFamilyTest {
 
     @Test
     fun onlyTheIIgsHasAMouseAndARESETHint() {
-        assertEquals(listOf(iigs), AppleKeyboardFamily.entries.filter { it.mouseControls != null })
+        assertEquals(listOf(iigs), AppleKeyboardFamily.entries.filter { it.deviceControls != null })
         assertEquals("RESET", iigs.hintedKey)
         assertEquals(null, iie.hintedKey)
     }

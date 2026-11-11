@@ -62,16 +62,21 @@ class ModelCatalogTest {
     }
 
     @Test
-    fun aModelsProfilesPlaceMouseControlsExactlyWhenItHasAMouse() {
+    fun aKeyboardsProfilesPlaceControlsForExactlyTheInputsItsModelsDevicesTake() {
         val grandWithoutOne = object : MachineModel by OrbModel.GRAND {
             override val mouse: MouseHardware? = null
         }
         val markWithOne = object : MachineModel by OrbModel.MARK_I {
             override val mouse: MouseHardware = MouseHardware.BuiltIn
         }
-        for (model in listOf(grandWithoutOne, markWithOne)) {
+        val grandWithDials = object : MachineModel by OrbModel.GRAND {
+            override val mouse: MouseHardware = MouseHardware.InControlPort
+            override val controlPorts: ControlPortHardware = KitModel.PORTS
+        }
+        assertEquals("the Kit's keyboard has the mouse's and the dial's", setOf(PortInput.Mouse, PortInput.Dial), KitModel.ONE.deviceInputs)
+        for (model in listOf(grandWithoutOne, markWithOne, grandWithDials)) {
             assertThrows(IllegalArgumentException::class.java) {
-                ModelCatalog(listOf(model), model, profileFormat, OrbVideoMode.SHARP)
+                ModelCatalog(listOf(model), model, profileFormat, model.videoModes.firstOrNull())
             }
         }
     }
@@ -81,6 +86,7 @@ class ModelCatalogTest {
         val grandTakingOne = object : MachineModel by OrbModel.GRAND {
             override val mouse: MouseHardware = MouseHardware.InControlPort
             override val controlPorts: ControlPortHardware = KitModel.PORTS
+            override val keyboard: KeyboardLayout = KitModel.ONE.keyboard
         }
         val withNoneThatTakesIt = object : MachineModel by grandTakingOne {
             override val controlPorts: ControlPortHardware = OrbModel.GRAND_PORTS

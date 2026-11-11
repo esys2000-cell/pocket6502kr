@@ -56,8 +56,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import com.rainbowdev.pocket.core.DialPort
 import com.rainbowdev.pocket.core.KeyActionRegistry
-import com.rainbowdev.pocket.core.MouseControlNames
 import com.rainbowdev.pocket.design.hints.HintTarget
 import com.rainbowdev.pocket.design.hints.hintTarget
 import com.rainbowdev.pocket.design.theme.PocketTheme
@@ -635,8 +635,9 @@ private fun EditControlVisual(
             }
         }
         is ControlSettings.PaddleButton -> ControlFace(fireLabel(settings.index), circle = true)
-        is ControlSettings.Touchpad -> ControlFace(MouseControlNames.MOUSE.touchpad)
-        ControlSettings.MouseButton -> ControlFace(MouseControlNames.MOUSE.button)
+        is ControlSettings.Touchpad, ControlSettings.MouseButton -> ControlFace(checkNotNull(settings.type.label))
+        ControlSettings.Dial -> DialFace(turn = DialPort.MIDDLE, label = checkNotNull(settings.type.label))
+        ControlSettings.DialFire -> ControlFace(checkNotNull(settings.type.label), circle = true)
         is ControlSettings.Dpad -> {
             // Tapping an assigned slice clears it. Same slices as in the game.
             // The ⚙ is drawn by the caller, outside this circular clip.
@@ -681,10 +682,10 @@ internal fun sideArrow(left: Boolean, right: Boolean): String = when {
     else -> ""
 }
 
-/** A palette tile's arrow on the strips: which strips have its key, its kind of mouse control, or the one-of-a-kind control. */
+/** A palette tile's arrow on the strips: which strips have its key, its kind of device control, or the one-of-a-kind control. */
 internal fun stripUsage(profile: CustomInputProfile, template: PaletteTemplate): String = when (template) {
     is PaletteTemplate.Key -> keyUsage(profile, template.keyDef.action)
-    PaletteTemplate.Touchpad, PaletteTemplate.MouseButton -> {
+    is PaletteTemplate.Device -> {
         fun used(side: CustomSide) = profile.controls.any { it.side == side && it.type == template.type }
         sideArrow(used(CustomSide.LEFT), used(CustomSide.RIGHT))
     }
@@ -694,15 +695,14 @@ internal fun stripUsage(profile: CustomInputProfile, template: PaletteTemplate):
 /**
  * The strip control made from [template], for the one-of-a-kind ones (the
  * joystick and each fire button); null if it isn't on a strip, or if it
- * can be there more than once (keys, D-pads, touchpads, mouse buttons).
+ * can be there more than once (keys, D-pads, device controls).
  */
 internal fun placedControl(profile: CustomInputProfile, template: PaletteTemplate): CustomControl? =
     profile.controls.firstOrNull {
         when (template) {
             PaletteTemplate.Joystick -> it.settings is ControlSettings.Joystick
             is PaletteTemplate.Fire -> it.settings == template.settings
-            PaletteTemplate.Dpad, is PaletteTemplate.Key,
-            PaletteTemplate.Touchpad, PaletteTemplate.MouseButton -> false
+            PaletteTemplate.Dpad, is PaletteTemplate.Key, is PaletteTemplate.Device -> false
         }
     }
 

@@ -38,6 +38,27 @@ class HapticsSettingsTest {
     }
 
     @Test
+    fun aDialTicksAtHalfStrengthAndBumpsItsEndsAtFullStrengthForTwiceAsLong() {
+        haptics.dialTick()
+        haptics.dialStop()
+        assertTrue("off: nothing", buzzer.buzzes.isEmpty())
+        haptics.setEnabled(true)
+        buzzer.buzzes.clear()
+        haptics.dialTick()
+        haptics.dialStop()
+        assertEquals(listOf(30 to 20, 60 to 40), buzzer.buzzes)
+    }
+
+    @Test
+    fun aDialsEndBumpIsNoLongerThanTheLongestBuzz() {
+        haptics.setEnabled(true)
+        haptics.setLength(30)
+        buzzer.buzzes.clear()
+        haptics.dialStop()
+        assertEquals(listOf(60 to TouchHaptics.MAX_LENGTH_MS), buzzer.buzzes)
+    }
+
+    @Test
     fun strengthAndLengthAreKeptWithinTheirRange() {
         haptics.setStrength(150)
         haptics.setLength(1)

@@ -25,8 +25,6 @@ interface PortDeviceChoice {
     val label: String
     /** The app's input it takes. */
     val input: PortInput
-    /** What the strips' touchpads and mouse buttons read while it takes the mouse. */
-    val controlNames: MouseControlNames
     /** It can go in [port] (from 0): VICE's light pens only go in port 1. */
     fun fits(port: Int): Boolean = true
 }

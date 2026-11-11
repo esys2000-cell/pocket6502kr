@@ -129,7 +129,7 @@ internal fun GameArea(
                         if (inputMode == InputMode.WORDS) {
                             WordsLeftStrip(words = words, keys = keys, width = stripWidth, onHaptic = emulator.haptics::keyPressed)
                         } else {
-                            GameSideStrip(left = true, customProfile = stripProfile, split = split, family = emuState.machine.keyboard, keys = keys, touchMouse = touchMouse, mouseNames = emuState.machine.mouseControlNames, width = stripWidth, onHaptic = emulator.haptics::keyPressed, blank = stripsBlank)
+                            GameSideStrip(left = true, customProfile = stripProfile, split = split, family = emuState.machine.keyboard, keys = keys, touchMouse = touchMouse, touchDial = emulator.touchDial, width = stripWidth, onHaptic = emulator.haptics::keyPressed, blank = stripsBlank)
                         }
                     }
 
@@ -201,7 +201,7 @@ internal fun GameArea(
                             WordsRightStrip(words = words, keys = keys, width = stripWidth,
                                 onHaptic = emulator.haptics::keyPressed, onReturn = onWordsReturn)
                         } else {
-                            GameSideStrip(left = false, customProfile = stripProfile, split = split, family = emuState.machine.keyboard, keys = keys, touchMouse = touchMouse, mouseNames = emuState.machine.mouseControlNames, width = stripWidth, onHaptic = emulator.haptics::keyPressed, blank = stripsBlank)
+                            GameSideStrip(left = false, customProfile = stripProfile, split = split, family = emuState.machine.keyboard, keys = keys, touchMouse = touchMouse, touchDial = emulator.touchDial, width = stripWidth, onHaptic = emulator.haptics::keyPressed, blank = stripsBlank)
                         }
                     }
                 }

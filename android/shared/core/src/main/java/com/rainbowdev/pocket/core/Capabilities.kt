@@ -74,6 +74,11 @@ interface MousePort {
 fun interface DialPort {
     /** Turned to [turn], from 0 (what's in reads its lowest) to 1 (its highest), with its fire [firing]. */
     fun set(turn: Float, firing: Boolean)
+
+    companion object {
+        /** Where a dial is until it's turned: the middle, so neither end is favoured. */
+        const val MIDDLE = 0.5f
+    }
 }
 
 /** SYS → CONTROL PORTS ([MachineModel.controlPorts]): what's plugged into each port. */

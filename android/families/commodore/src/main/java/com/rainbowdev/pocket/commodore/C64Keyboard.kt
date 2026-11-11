@@ -8,7 +8,8 @@ import com.rainbowdev.pocket.core.KeyActions
 import com.rainbowdev.pocket.core.KeyboardKeys
 import com.rainbowdev.pocket.core.KeyboardLayout
 import com.rainbowdev.pocket.core.Modifiers
-import com.rainbowdev.pocket.core.MouseControls
+import com.rainbowdev.pocket.core.DeviceControls
+import com.rainbowdev.pocket.core.PortInput
 import com.rainbowdev.pocket.core.PasteEncoder
 import com.rainbowdev.pocket.core.PhysicalKeyResult
 import com.rainbowdev.pocket.libretro.KeyStroke
@@ -40,7 +41,7 @@ object C64Keyboard : KeyboardLayout {
 
     override val id: String = "C64"
     override val hasLowerCase: Boolean = false
-    override val mouseControls: MouseControls = MouseControls(C64PortDevice.TITLE)
+    override val deviceControls = DeviceControls(C64PortDevice.TITLE, setOf(PortInput.Mouse, PortInput.Dial))
     override val title: String = "Commodore 64"
     override val tabLabel: String = "C64"
     override val gamepadProfileId: String = "game-controller-c64"

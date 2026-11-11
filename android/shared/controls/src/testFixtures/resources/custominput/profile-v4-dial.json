@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 4,
+  "id": "sample-v4-dial",
+  "name": "Sample v4 dial",
+  "canvas": {
+    "widthUnits": 12,
+    "heightUnits": 32,
+    "snapUnits": 0.25
+  },
+  "controls": [
+    {
+      "id": "left-dial",
+      "type": "dial",
+      "side": "left",
+      "bounds": { "x": 0, "y": 10, "width": 12, "height": 12 }
+    },
+    {
+      "id": "left-s",
+      "type": "key",
+      "side": "left",
+      "bounds": { "x": 0, "y": 0, "width": 4, "height": 3.5 },
+      "text": "",
+      "action": "S"
+    },
+    {
+      "id": "right-fire",
+      "type": "dial_fire",
+      "side": "right",
+      "bounds": { "x": 2, "y": 12, "width": 8, "height": 8 }
+    },
+    {
+      "id": "right-pad",
+      "type": "touchpad",
+      "side": "right",
+      "bounds": { "x": 0, "y": 24, "width": 12, "height": 8 }
+    }
+  ]
+}

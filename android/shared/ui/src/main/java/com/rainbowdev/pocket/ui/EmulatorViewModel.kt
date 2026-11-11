@@ -41,7 +41,9 @@ import com.rainbowdev.pocket.input.ClipboardPaste
 import com.rainbowdev.pocket.input.HapticsSettings
 import com.rainbowdev.pocket.input.HapticsUi
 import com.rainbowdev.pocket.input.KeyInputHandler
+import com.rainbowdev.pocket.input.MachineDial
 import com.rainbowdev.pocket.input.MachineMouse
+import com.rainbowdev.pocket.input.TouchDial
 import com.rainbowdev.pocket.input.MouseUi
 import com.rainbowdev.pocket.input.PasteStyle
 import com.rainbowdev.pocket.input.PasteUi
@@ -229,6 +231,13 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         if (machine.acceptsGameKeys()) engine.capabilities.mouse?.sync()
     }
 
+    // --- The machine's dial (DIALs, PADDLE FIREs) ---
+
+    /** Turn / fire. The engine keeps the turn for the next machine; fires only while game input is on. */
+    private fun dialSet(turn: Float, firing: Boolean) {
+        engine.capabilities.dial?.set(turn, firing && machine.acceptsGameKeys())
+    }
+
 
     /** True while a native machine exists and accepts calls. */
     val nativeAlive: Boolean get() = machine.alive
@@ -257,6 +266,14 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     val machineMouse = MachineMouse(send = ::mouseMove, sync = ::mouseSync)
 
     private val capturedMouseHand = machineMouse.hand()
+
+    /** The machine's dial, shared by every DIAL and PADDLE FIRE, with what a hand feels. */
+    val touchDial = TouchDial(
+        dial = MachineDial(send = ::dialSet),
+        press = haptics::keyPressed,
+        tick = haptics::dialTick,
+        stop = haptics::dialStop
+    )
 
     /** A USB or Bluetooth mouse, captured by clicking the picture (see [CapturedMouse]). */
     val capturedMouse = CapturedMouse(

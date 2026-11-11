@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,7 +26,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
@@ -40,12 +43,12 @@ import androidx.compose.ui.unit.sp
 import com.rainbowdev.pocket.core.KeyActionRegistry
 import com.rainbowdev.pocket.core.KeyDef
 import com.rainbowdev.pocket.core.MouseButtons
-import com.rainbowdev.pocket.core.MouseControlNames
 import com.rainbowdev.pocket.design.hints.HintTarget
 import com.rainbowdev.pocket.design.hints.hintTarget
 import com.rainbowdev.pocket.design.theme.PocketTheme
 import com.rainbowdev.pocket.input.JoystickResponse
 import com.rainbowdev.pocket.input.PhysicalKeyTokens
+import com.rainbowdev.pocket.input.TouchDial
 import com.rainbowdev.pocket.input.TouchMouse
 import com.rainbowdev.pocket.input.TouchpadFeel
 import com.rainbowdev.pocket.input.followTouchpad
@@ -68,8 +71,8 @@ fun CustomInputStrip(
     onPaddleAxesRelease: (source: String) -> Unit,
     /** The machine's mouse, for touchpads and mouse buttons (only on machines with one). */
     touchMouse: TouchMouse,
-    /** What the touchpads and mouse buttons read, as the device they drive now names them. */
-    mouseNames: MouseControlNames,
+    /** The machine's dial, for DIALs and PADDLE FIREs (only on machines with one). */
+    touchDial: TouchDial,
     cancellationKey: Int,
     modifier: Modifier = Modifier
 ) {
@@ -137,15 +140,27 @@ fun CustomInputStrip(
                     modifier = controlModifier
                 )
                 is ControlSettings.Touchpad -> RuntimeTouchpad(
-                    label = mouseNames.touchpad,
+                    label = checkNotNull(settings.type.label),
                     touch = touchMouse,
                     feel = settings.feel,
                     cancellationKey = cancellationKey,
                     modifier = controlModifier.hintTarget(HintTarget.STRIP_TOUCHPAD, enabled = control.id == hintedTouchpadId)
                 )
                 ControlSettings.MouseButton -> RuntimeMouseButton(
-                    label = mouseNames.button,
+                    label = checkNotNull(settings.type.label),
                     touch = touchMouse,
+                    cancellationKey = cancellationKey,
+                    modifier = controlModifier
+                )
+                ControlSettings.Dial -> RuntimeDial(
+                    label = checkNotNull(settings.type.label),
+                    touch = touchDial,
+                    cancellationKey = cancellationKey,
+                    modifier = controlModifier
+                )
+                ControlSettings.DialFire -> RuntimeDialFire(
+                    label = checkNotNull(settings.type.label),
+                    touch = touchDial,
                     cancellationKey = cancellationKey,
                     modifier = controlModifier
                 )
@@ -177,11 +192,7 @@ private fun RuntimeKey(
                     pressed = true
                     latestOnKeyDown(token, keyDef)
                     try {
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            if (event.changes.none { it.pressed }) break
-                            event.changes.forEach(PointerInputChange::consume)
-                        }
+                        awaitEveryFingerUp()
                     } finally {
                         pressed = false
                         latestOnKeyUp(token)
@@ -283,11 +294,7 @@ private fun RuntimeMouseButton(label: String, touch: TouchMouse, cancellationKey
                     hand.move(0, 0, MouseButtons.PRIMARY)
                     latestBuzz()
                     try {
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            if (event.changes.none { it.pressed }) break
-                            event.changes.forEach(PointerInputChange::consume)
-                        }
+                        awaitEveryFingerUp()
                     } finally {
                         pressed = false
                         hand.move(0, 0, MouseButtons.NONE)
@@ -694,7 +701,6 @@ private fun RuntimePaddleButton(
     cancellationKey: Int,
     modifier: Modifier
 ) {
-    val colors = PocketTheme.colors
     var pressed by remember { mutableStateOf(false) }
     val buttonMask = if (buttonIndex == 2) 0x3 else 1 shl buttonIndex
     Box(
@@ -705,11 +711,7 @@ private fun RuntimePaddleButton(
                     pressed = true
                     onPressedChange(buttonMask, source, true)
                     try {
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            if (event.changes.none { it.pressed }) break
-                            event.changes.forEach(PointerInputChange::consume)
-                        }
+                        awaitEveryFingerUp()
                     } finally {
                         pressed = false
                         onPressedChange(buttonMask, source, false)
@@ -718,47 +720,173 @@ private fun RuntimePaddleButton(
             },
         contentAlignment = Alignment.Center
     ) {
-        Canvas(Modifier.fillMaxSize()) {
-            val inset = if (pressed) 6.dp.toPx() else 3.dp.toPx()
-            val topLeft = Offset(inset, inset)
-            val faceSize = Size(
-                (size.width - inset * 2f).coerceAtLeast(0f),
-                (size.height - inset * 2f).coerceAtLeast(0f)
-            )
-            val corner = CornerRadius(faceSize.minDimension / 2f)
+        RoundButtonFace(fireLabel(buttonIndex), pressed)
+    }
+}
+
+/** The dial's fire, down while a finger is on it (with a buzz); a fire button of its own on the dial. */
+@Composable
+private fun RuntimeDialFire(label: String, touch: TouchDial, cancellationKey: Int, modifier: Modifier) {
+    val button = remember(touch.dial) { touch.dial.fireButton() }
+    val latestPress by rememberUpdatedState(touch.press)
+    var pressed by remember { mutableStateOf(false) }
+    Box(
+        modifier = modifier
+            .pointerInput(button, cancellationKey) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    pressed = true
+                    button.press(true)
+                    latestPress()
+                    try {
+                        awaitEveryFingerUp()
+                    } finally {
+                        pressed = false
+                        button.press(false)
+                    }
+                }
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        RoundButtonFace(label, pressed)
+    }
+}
+
+/** A round fire button reading [label], lit while [pressed]. */
+@Composable
+private fun RoundButtonFace(label: String, pressed: Boolean) {
+    val colors = PocketTheme.colors
+    Canvas(Modifier.fillMaxSize()) {
+        val inset = if (pressed) 6.dp.toPx() else 3.dp.toPx()
+        val topLeft = Offset(inset, inset)
+        val faceSize = Size(
+            (size.width - inset * 2f).coerceAtLeast(0f),
+            (size.height - inset * 2f).coerceAtLeast(0f)
+        )
+        val corner = CornerRadius(faceSize.minDimension / 2f)
+        drawRoundRect(
+            if (pressed) colors.ActiveFill else colors.Panel,
+            topLeft,
+            faceSize,
+            corner
+        )
+        if (pressed) {
             drawRoundRect(
-                if (pressed) colors.ActiveFill else colors.Panel,
-                topLeft,
-                faceSize,
-                corner
-            )
-            if (pressed) {
-                drawRoundRect(
-                    colors.Phosphor.copy(alpha = 0.10f),
-                    topLeft,
-                    faceSize,
-                    corner,
-                    style = Stroke(12.dp.toPx())
-                )
-                drawRoundRect(
-                    colors.Phosphor.copy(alpha = 0.25f),
-                    topLeft,
-                    faceSize,
-                    corner,
-                    style = Stroke(6.dp.toPx())
-                )
-            }
-            drawRoundRect(
-                if (pressed) colors.Phosphor else colors.PhosphorDim,
+                colors.Phosphor.copy(alpha = 0.10f),
                 topLeft,
                 faceSize,
                 corner,
-                style = Stroke(if (pressed) 2.dp.toPx() else 1.dp.toPx())
+                style = Stroke(12.dp.toPx())
+            )
+            drawRoundRect(
+                colors.Phosphor.copy(alpha = 0.25f),
+                topLeft,
+                faceSize,
+                corner,
+                style = Stroke(6.dp.toPx())
             )
         }
+        drawRoundRect(
+            if (pressed) colors.Phosphor else colors.PhosphorDim,
+            topLeft,
+            faceSize,
+            corner,
+            style = Stroke(if (pressed) 2.dp.toPx() else 1.dp.toPx())
+        )
+    }
+    Text(
+        text = label,
+        color = if (pressed) colors.PhosphorBright else colors.Phosphor.copy(alpha = 0.82f),
+        fontWeight = FontWeight.Bold,
+        fontFamily = PocketTheme.fontFamily,
+        fontSize = 10.sp,
+        textAlign = TextAlign.Center
+    )
+}
+
+/**
+ * The machine's dial, turned by a finger going round it ([DialGesture]),
+ * with a tick and a bump to feel; every DIAL shows where it's turned.
+ */
+@Composable
+private fun RuntimeDial(label: String, touch: TouchDial, cancellationKey: Int, modifier: Modifier) {
+    val turn by touch.dial.turn.collectAsState()
+    val latestTouch by rememberUpdatedState(touch)
+    var touched by remember { mutableStateOf(false) }
+    Box(
+        modifier = modifier
+            .pointerInput(touch.dial, cancellationKey) {
+                awaitEachGesture {
+                    val first = awaitFirstDown(requireUnconsumed = false)
+                    first.consume()
+                    touched = true
+                    val centre = Offset(size.width / 2f, size.height / 2f)
+                    val gesture = DialGesture(latestTouch.dial.turn.value, stillWithin = minOf(size.width, size.height) * DIAL_STILL_FRACTION)
+                    fun follow(at: Offset) {
+                        val now = latestTouch
+                        when (gesture.move(at.x - centre.x, at.y - centre.y)) {
+                            DialGesture.Feel.TICK -> now.tick()
+                            DialGesture.Feel.STOP -> now.stop()
+                            DialGesture.Feel.NONE -> Unit
+                        }
+                        now.dial.turnTo(gesture.turn)
+                    }
+                    try {
+                        follow(first.position)
+                        while (true) {
+                            val change = awaitPointerEvent().changes.firstOrNull { it.id == first.id }
+                            if (change == null || !change.pressed) break
+                            change.consume()
+                            follow(change.position)
+                        }
+                    } finally {
+                        touched = false
+                    }
+                }
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        DialFace(turn, label, touched)
+    }
+}
+
+/**
+ * A knob turned to [turn] (0 to 1), its pointer going round [DialGesture.SWEEP_DEGREES]
+ * with the gap at the bottom: the middle points up, and clockwise lowers it.
+ * Lit while [touched].
+ */
+@Composable
+internal fun DialFace(turn: Float, label: String, touched: Boolean = false) {
+    val colors = PocketTheme.colors
+    Canvas(Modifier.fillMaxSize()) {
+        val radius = size.minDimension / 2f - 3.dp.toPx()
+        val sweep = DialGesture.SWEEP_DEGREES.toFloat()
+        val lowest = UP_DEGREES + sweep / 2f
+        drawCircle(if (touched) colors.ActiveFill else colors.Panel, radius)
+        drawArc(
+            color = colors.PhosphorDim,
+            startAngle = lowest - sweep,
+            sweepAngle = sweep,
+            useCenter = false,
+            topLeft = center - Offset(radius * 0.8f, radius * 0.8f),
+            size = Size(radius * 1.6f, radius * 1.6f),
+            style = Stroke(2.dp.toPx())
+        )
+        drawCircle(if (touched) colors.Phosphor else colors.PhosphorDim, radius, style = Stroke(if (touched) 2.dp.toPx() else 1.dp.toPx()))
+        val pointing = Math.toRadians((lowest - turn * sweep).toDouble())
+        val reach = Offset(cos(pointing).toFloat(), sin(pointing).toFloat())
+        drawLine(
+            color = if (touched) colors.PhosphorBright else colors.Phosphor,
+            start = center + reach * (radius * 0.25f),
+            end = center + reach * (radius * 0.8f),
+            strokeWidth = 4.dp.toPx(),
+            cap = StrokeCap.Round
+        )
+    }
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
         Text(
-            text = fireLabel(buttonIndex),
-            color = if (pressed) colors.PhosphorBright else colors.Phosphor.copy(alpha = 0.82f),
+            text = label,
+            color = if (touched) colors.PhosphorBright else colors.Phosphor.copy(alpha = 0.82f),
             fontWeight = FontWeight.Bold,
             fontFamily = PocketTheme.fontFamily,
             fontSize = 10.sp,
@@ -766,6 +894,21 @@ private fun RuntimePaddleButton(
         )
     }
 }
+
+/** Holds a button's touch, its moves taken, until every finger on it has lifted. */
+private suspend fun AwaitPointerEventScope.awaitEveryFingerUp() {
+    while (true) {
+        val event = awaitPointerEvent()
+        if (event.changes.none { it.pressed }) return
+        event.changes.forEach(PointerInputChange::consume)
+    }
+}
+
+/** The screen angle that points up (Compose's angles go clockwise from the right). */
+private const val UP_DEGREES = -90f
+
+/** A finger this near a DIAL's centre, as a share of its size, turns nothing ([DialGesture]'s stillWithin). */
+private const val DIAL_STILL_FRACTION = 0.15f
 
 /**
  * Which part of a D-pad [size] wide/high a point falls in: the same slices the

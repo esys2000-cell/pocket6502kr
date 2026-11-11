@@ -1,8 +1,10 @@
 package com.rainbowdev.pocket.controls
 
 import android.content.Context
+import com.rainbowdev.pocket.core.DeviceControlNames
 import com.rainbowdev.pocket.core.KeyboardCatalog
 import com.rainbowdev.pocket.core.KeyboardLayout
+import com.rainbowdev.pocket.core.PortInput
 import com.rainbowdev.pocket.input.TouchpadFeel
 import java.io.File
 import java.io.FileOutputStream
@@ -34,8 +36,10 @@ import java.util.UUID
  *   controls (machines with a mouse). An older app can't read the type at
  *   all, so a profile with one is written as version 3 and gets the "please
  *   update" message there.
+ * - 4: "dial" and "dial_fire" controls (machines with paddles), for the same
+ *   reason written as version 4.
  */
-const val CUSTOM_SCHEMA_VERSION = 3
+const val CUSTOM_SCHEMA_VERSION = 4
 const val CUSTOM_PROFILE_EXPORT_VERSION = 1
 const val CUSTOM_CANVAS_WIDTH = 12f
 const val CUSTOM_CANVAS_HEIGHT = 32f
@@ -58,8 +62,13 @@ enum class CustomControlType(
     val round: Boolean,
     /** Its size when dropped from the palette. */
     val dropSize: ControlSize,
-    /** Moves the machine's mouse, so only on a machine with one. */
-    val mouse: Boolean = false,
+    /**
+     * The device input it drives, so only on a keyboard whose devices take
+     * it ([com.rainbowdev.pocket.core.DeviceControls]); null for keys and the sticks.
+     */
+    val input: PortInput? = null,
+    /** What a device control reads, wherever it's shown ([DeviceControlNames]); null for the others. */
+    val label: String? = null,
     /** The profile format that added it (see the version history above). */
     val sinceSchema: Int = 1
 ) {
@@ -69,12 +78,17 @@ enum class CustomControlType(
     PADDLE_BUTTON(2f..8f, 2f..8f, round = true, ControlSize(4f, 4f)),
     TOUCHPAD(
         3f..CUSTOM_CANVAS_WIDTH, 3f..CUSTOM_CANVAS_HEIGHT, round = false,
-        ControlSize(CUSTOM_CANVAS_WIDTH, 16f), mouse = true, sinceSchema = 3
+        ControlSize(CUSTOM_CANVAS_WIDTH, 16f), PortInput.Mouse, DeviceControlNames.TOUCHPAD, sinceSchema = 3
     ),
     MOUSE_BUTTON(
         2f..CUSTOM_CANVAS_WIDTH, 2f..CUSTOM_CANVAS_HEIGHT, round = false,
-        ControlSize(CUSTOM_CANVAS_WIDTH, 8f), mouse = true, sinceSchema = 3
-    )
+        ControlSize(CUSTOM_CANVAS_WIDTH, 8f), PortInput.Mouse, DeviceControlNames.MOUSE_BUTTON, sinceSchema = 3
+    ),
+    DIAL(
+        3f..CUSTOM_CANVAS_WIDTH, 3f..CUSTOM_CANVAS_WIDTH, round = true,
+        ControlSize(9f, 9f), PortInput.Dial, DeviceControlNames.DIAL, sinceSchema = 4
+    ),
+    DIAL_FIRE(2f..8f, 2f..8f, round = true, ControlSize(4f, 4f), PortInput.Dial, DeviceControlNames.DIAL_FIRE, sinceSchema = 4)
 }
 
 enum class DpadSector(val jsonName: String) {
@@ -159,6 +173,16 @@ sealed interface ControlSettings {
     /** The machine's mouse button. */
     data object MouseButton : ControlSettings {
         override val type get() = CustomControlType.MOUSE_BUTTON
+    }
+
+    /** The dial: a finger circling it turns what takes the dial (the C64's paddles). */
+    data object Dial : ControlSettings {
+        override val type get() = CustomControlType.DIAL
+    }
+
+    /** The dial's fire button. */
+    data object DialFire : ControlSettings {
+        override val type get() = CustomControlType.DIAL_FIRE
     }
 }
 
@@ -324,8 +348,9 @@ object CustomInputValidator {
             bounds.x + bounds.width > profile.widthUnits ||
             bounds.y + bounds.height > profile.heightUnits
         ) return "Control ${control.id} is outside its strip"
-        if (control.type.mouse && family != null && family.mouseControls == null) {
-            return "This machine has no mouse"
+        val input = control.type.input
+        if (input != null && input !in family.deviceControls?.inputs.orEmpty()) {
+            return "This machine has nothing a ${DeviceControlNames.inText(control.type.label.orEmpty())} could drive"
         }
         if (control.type.round && kotlin.math.abs(bounds.width - bounds.height) > 0.01f) {
             return "${control.type.name} must be square"
@@ -358,7 +383,7 @@ object CustomInputValidator {
             is ControlSettings.PaddleButton ->
                 if (settings.index !in 0..2) "Paddle button must be B0, B1, or B0+B1" else null
             is ControlSettings.Touchpad -> settings.feel.rangeProblems("Touchpad").firstOrNull()
-            ControlSettings.MouseButton -> null
+            ControlSettings.MouseButton, ControlSettings.Dial, ControlSettings.DialFire -> null
         }
     }
 }

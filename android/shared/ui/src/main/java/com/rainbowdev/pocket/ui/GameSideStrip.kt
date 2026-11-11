@@ -16,8 +16,8 @@ import com.rainbowdev.pocket.controls.CustomInputProfile
 import com.rainbowdev.pocket.controls.CustomInputStrip
 import com.rainbowdev.pocket.controls.CustomSide
 import com.rainbowdev.pocket.core.KeyboardLayout
-import com.rainbowdev.pocket.core.MouseControlNames
 import com.rainbowdev.pocket.input.KeyInputHandler
+import com.rainbowdev.pocket.input.TouchDial
 import com.rainbowdev.pocket.input.TouchMouse
 import com.rainbowdev.pocket.input.split.SplitKeys
 import com.rainbowdev.pocket.input.split.SplitStrip
@@ -50,8 +50,7 @@ internal fun GameSideStrip(
     family: KeyboardLayout,
     keys: KeyInputHandler,
     touchMouse: TouchMouse,
-    /** What the custom controls' touchpads and mouse buttons read ([com.rainbowdev.pocket.core.MachineUi.mouseControlNames]). */
-    mouseNames: MouseControlNames,
+    touchDial: TouchDial,
     width: Dp,
     onHaptic: () -> Unit,
     blank: Boolean = false
@@ -69,7 +68,7 @@ internal fun GameSideStrip(
             onPaddleAxesChange = keys::setPaddleAxesSource,
             onPaddleAxesRelease = keys::releasePaddleAxesSource,
             touchMouse = touchMouse,
-            mouseNames = mouseNames,
+            touchDial = touchDial,
             cancellationKey = keys.cancellationEpoch,
             modifier = modifier
         )

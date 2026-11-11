@@ -1,8 +1,6 @@
 package com.rainbowdev.pocket.commodore
 
-import com.rainbowdev.pocket.controls.KeyLabelRules
-import com.rainbowdev.pocket.core.MouseControlNames
-import com.rainbowdev.pocket.core.MouseControls
+import com.rainbowdev.pocket.core.DeviceControls
 import com.rainbowdev.pocket.core.MouseHardware
 import com.rainbowdev.pocket.core.PortInput
 import com.rainbowdev.pocket.core.PortOccupant
@@ -32,20 +30,17 @@ class C64ModelTest {
         assertEquals("the stick in PORT 2, as vice-libretro starts", listOf(PortOccupant.Empty, PortOccupant.Joystick(0)), C64Model.PORTS.default.occupants)
         val each = listOf(PortOccupant.Joystick(0)) + C64PortDevice.entries.map { PortOccupant.Device(it) } + PortOccupant.Empty
         for (port in 0..1) assertEquals(each, C64Model.PORTS.offers(port))
-        assertEquals("the editor's group is SYS's name", MouseControls("MOUSE OR PADDLES"), C64Keyboard.mouseControls)
+        assertEquals(
+            "the editor's group is SYS's name, for the 1351's mouse and the paddles' dial",
+            DeviceControls("MOUSE OR PADDLES", setOf(PortInput.Mouse, PortInput.Dial)),
+            C64Keyboard.deviceControls
+        )
     }
 
     @Test
     fun the1351TakesTheMouseAndThePaddlesTheDial() {
         assertEquals(PortInput.Mouse, C64PortDevice.MOUSE_1351.input)
         assertEquals(PortInput.Dial, C64PortDevice.PADDLES.input)
-        assertEquals(MouseControlNames.MOUSE, C64PortDevice.MOUSE_1351.controlNames)
-        assertEquals(MouseControlNames("PADDLE", "PADDLE\nFIRE"), C64PortDevice.PADDLES.controlNames)
-        for (device in C64PortDevice.entries) {
-            for (label in listOf(device.controlNames.touchpad, device.controlNames.button)) {
-                assertEquals("fits a key's face", label, KeyLabelRules.normalize(label))
-            }
-        }
     }
 
     @Test

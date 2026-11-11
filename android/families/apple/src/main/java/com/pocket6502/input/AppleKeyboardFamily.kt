@@ -8,7 +8,7 @@ import com.rainbowdev.pocket.core.KeyActions
 import com.rainbowdev.pocket.core.KeyboardKeys
 import com.rainbowdev.pocket.core.KeyboardLayout
 import com.rainbowdev.pocket.core.Modifiers
-import com.rainbowdev.pocket.core.MouseControls
+import com.rainbowdev.pocket.core.DeviceControls
 import com.rainbowdev.pocket.core.PasteEncoder
 import com.rainbowdev.pocket.core.PhysicalKeyResult
 
@@ -25,7 +25,7 @@ enum class AppleKeyboardFamily(
     /** What SOLID_APPLE is called on this keyboard. */
     val solidAppleLabel: String,
     override val gamepadProfileId: String,
-    override val mouseControls: MouseControls? = null,
+    override val deviceControls: DeviceControls? = null,
     override val hintedKey: String? = null,
     /** [KeyActionRegistry]'s actions this keyboard has no key for. */
     lacks: Set<String>
@@ -53,7 +53,7 @@ enum class AppleKeyboardFamily(
         hasLowerCase = true,
         solidAppleLabel = "OPTION",
         gamepadProfileId = "game-controller-gs",
-        mouseControls = MouseControls.MOUSE,
+        deviceControls = DeviceControls.MOUSE,
         hintedKey = "RESET",
         lacks = setOf("REPT")
     );

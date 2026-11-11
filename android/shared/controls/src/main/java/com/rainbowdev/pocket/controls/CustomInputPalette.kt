@@ -55,7 +55,8 @@ import androidx.compose.ui.unit.sp
 import com.rainbowdev.pocket.core.KeyActionRegistry
 import com.rainbowdev.pocket.core.KeyDef
 import com.rainbowdev.pocket.core.KeyboardLayout
-import com.rainbowdev.pocket.core.MouseControlNames
+import com.rainbowdev.pocket.core.DeviceControlNames
+import com.rainbowdev.pocket.core.DeviceControls
 import com.rainbowdev.pocket.design.hints.HintTarget
 import com.rainbowdev.pocket.design.hints.hintTarget
 import com.rainbowdev.pocket.design.theme.PocketTheme
@@ -88,13 +89,12 @@ internal sealed interface PaletteTemplate {
         override val title get() = fireLabel(index)
         override val settings get() = ControlSettings.PaddleButton(index)
     }
-    data object Touchpad : PaletteTemplate {
-        override val title = MouseControlNames.MOUSE.touchpadInText
-        override val settings get() = ControlSettings.Touchpad()
-    }
-    data object MouseButton : PaletteTemplate {
-        override val title = MouseControlNames.MOUSE.buttonInText
-        override val settings get() = ControlSettings.MouseButton
+    /** A control for one of the machine's devices ([CustomControlType.input]), placed any number of times. */
+    data class Device(override val settings: ControlSettings) : PaletteTemplate {
+        init {
+            require(settings.type.input != null) { "${settings.type} drives no device" }
+        }
+        override val title get() = DeviceControlNames.inText(checkNotNull(type.label))
     }
 
     companion object {
@@ -104,8 +104,14 @@ internal sealed interface PaletteTemplate {
         /** The CONTROLS row on the strips: D-PAD, JOYSTICK, B0, B1, B0+B1. */
         val CONTROLS: List<PaletteTemplate> = listOf(Dpad, Joystick) + FIRE
 
-        /** The MOUSE row on the strips, for a machine with a mouse. */
-        val MOUSE: List<PaletteTemplate> = listOf(Touchpad, MouseButton)
+        /** The device controls, each driving one of the app's inputs: TOUCHPAD, MOUSE BUTTON, DIAL, PADDLE FIRE. */
+        private val DEVICES: List<PaletteTemplate> = listOf(
+            Device(ControlSettings.Touchpad()), Device(ControlSettings.MouseButton),
+            Device(ControlSettings.Dial), Device(ControlSettings.DialFire)
+        )
+
+        /** The device row on the strips: the controls for the inputs [controls] are for. */
+        fun devices(controls: DeviceControls): List<PaletteTemplate> = DEVICES.filter { it.type.input in controls.inputs }
 
         /**
          * The CONTROLS row for a controller: its D-pad and sticks are fixed
@@ -314,15 +320,15 @@ internal fun CustomPalette(
                     )
                 }
             }
-            // Touchpads and mouse buttons may be placed any number of times.
-            val mouseControls = profileFamily.mouseControls
-            if (!controllerView && mouseControls != null) {
-                PaletteGroupLabel(mouseControls.title)
+            // Device controls may be placed any number of times.
+            val deviceControls = profileFamily.deviceControls
+            if (!controllerView && deviceControls != null) {
+                PaletteGroupLabel(deviceControls.title)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    PaletteTemplate.MOUSE.forEach { template ->
+                    PaletteTemplate.devices(deviceControls).forEach { template ->
                         PaletteTile(
                             template = template,
                             enabled = true,

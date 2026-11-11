@@ -22,12 +22,16 @@ class ModelCatalog(
             require(model.bootOrder.size == booting.size && model.bootOrder.toSet() == booting.toSet()) {
                 "${model.label}'s boot order lists each of its booting drives once"
             }
-            require((model.mouse != null) == (model.keyboard.mouseControls != null)) {
-                "${model.label}'s profiles may place mouse controls exactly when it has a mouse"
-            }
             val portMouse = model.controlPorts?.devices.orEmpty().any { it.input == PortInput.Mouse }
             require((model.mouse == MouseHardware.InControlPort) == portMouse) {
                 "${model.label}'s mouse is in a control port exactly when a device for its ports takes the mouse"
+            }
+        }
+        all.groupBy { it.keyboard.id }.values.forEach { models ->
+            val keyboard = models.first().keyboard
+            val taken = models.flatMap { it.deviceInputs }.toSet()
+            require(keyboard.deviceControls?.inputs.orEmpty() == taken) {
+                "${keyboard.title}'s profiles may place controls for exactly the inputs its models' devices take: $taken"
             }
         }
     }

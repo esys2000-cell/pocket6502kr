@@ -12,13 +12,13 @@ enum class OrbKeyboard(
     override val tabLabel: String,
     override val hasLowerCase: Boolean,
     override val gamepadProfileId: String,
-    override val mouseControls: MouseControls? = null,
+    override val deviceControls: DeviceControls? = null,
     override val hintedKey: String? = null,
     lacks: Set<String>
 ) : KeyboardLayout {
     SMALL("Orb Mark I", "MARK I", hasLowerCase = false, "orb-pad-small", lacks = setOf("TAB", "CAPS", "DEL", "ORB_A", "ORB_B", "↑", "↓")),
     FULL("Orb Mark III", "MARK III", hasLowerCase = true, "orb-pad", lacks = setOf("REPT")),
-    GRAND("Orb Grand", "GRAND", hasLowerCase = true, "orb-pad-grand", mouseControls = MouseControls.MOUSE, hintedKey = "RESET", lacks = setOf("REPT"));
+    GRAND("Orb Grand", "GRAND", hasLowerCase = true, "orb-pad-grand", deviceControls = DeviceControls.MOUSE, hintedKey = "RESET", lacks = setOf("REPT"));
 
     override val id: String get() = name
     override val stopKey: String get() = "ESC"

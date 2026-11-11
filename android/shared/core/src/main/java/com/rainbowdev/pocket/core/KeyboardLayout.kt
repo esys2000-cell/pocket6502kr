@@ -12,10 +12,12 @@ interface KeyboardLayout {
     /** Lower case and CAPS LOCK; without them letters are typed as capitals. */
     val hasLowerCase: Boolean
     /**
-     * Its profiles' touchpads and mouse buttons: its models have a mouse
-     * ([MachineModel.mouse]), even one that isn't always in. Null when they don't.
+     * Its profiles' controls for its models' devices, the touchpad and the
+     * dial among them: those for each input the models' devices take
+     * ([MachineModel.deviceInputs]), even when the device isn't always in.
+     * Null when they have none.
      */
-    val mouseControls: MouseControls?
+    val deviceControls: DeviceControls?
     /** "Apple IIe": in messages about its profiles. */
     val title: String
     /** "APPLE IIe": its PROFILES tab and headings. */

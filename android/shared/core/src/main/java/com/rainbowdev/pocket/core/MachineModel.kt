@@ -94,3 +94,7 @@ data class LastModels private constructor(private val byGroup: Map<ModelGroup, M
             })
     }
 }
+
+/** The app's inputs [this] model's devices take beside the sticks: the mouse when it has one, and its port devices' ([DeviceControls]). */
+val MachineModel.deviceInputs: Set<PortInput>
+    get() = setOfNotNull(PortInput.Mouse.takeIf { mouse != null }) + controlPorts?.devices.orEmpty().map { it.input }

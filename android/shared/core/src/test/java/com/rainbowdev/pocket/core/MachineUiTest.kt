@@ -49,21 +49,6 @@ class MachineUiTest {
     }
 
     @Test
-    fun theStripsMouseControlsAreNamedByTheDeviceIn() {
-        assertEquals(MouseControlNames.MOUSE, on(KitModel.ONE).mouseControlNames)
-        assertEquals(
-            KitPortDevice.PEN.controlNames,
-            kitWith(PortOccupant.Empty, PortOccupant.Device(KitPortDevice.PEN)).mouseControlNames
-        )
-        assertEquals(
-            "dials take the dial, not the mouse",
-            MouseControlNames.MOUSE,
-            kitWith(PortOccupant.Empty, PortOccupant.Device(KitPortDevice.DIALS)).mouseControlNames
-        )
-        assertEquals("a built-in mouse", MouseControlNames.MOUSE, on(OrbModel.GRAND).mouseControlNames)
-    }
-
-    @Test
     fun aPickIsForItsOwnPortsOnly() {
         val kit = kitWith(PortOccupant.Device(KitPortDevice.MOUSE), PortOccupant.Empty)
         assertNull("no control ports", kit.copy(model = OrbModel.MARK_III).controlPorts)

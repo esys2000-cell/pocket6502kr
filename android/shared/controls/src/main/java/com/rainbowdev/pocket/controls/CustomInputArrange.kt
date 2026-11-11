@@ -54,8 +54,8 @@ fun arrangeSide(profile: CustomInputProfile, side: CustomSide, family: KeyboardL
         }
         .map { it.withArrangeSize(ARRANGE_PRIMITIVE_SIZE) }
 
-    // Stacked under them at the size they were made: a mouse control's shape is the user's choice.
-    val mouseControls = sideControls.filter { it.type.mouse }.sortedBy { it.type.ordinal }
+    // Stacked under them at the size they were made: a device control's shape is the user's choice.
+    val deviceControls = sideControls.filter { it.type.input != null }.sortedBy { it.type.ordinal }
 
     val stripWidth = profile.widthUnits
     val snap = profile.snapUnits
@@ -83,7 +83,7 @@ fun arrangeSide(profile: CustomInputProfile, side: CustomSide, family: KeyboardL
         y += rowHeight
     }
 
-    for (control in dedicated + mouseControls) {
+    for (control in dedicated + deviceControls) {
         val w = control.bounds.width
         val h = control.bounds.height
         val centeredX = ((stripWidth - w) / 2f)

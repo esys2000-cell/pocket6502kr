@@ -584,7 +584,7 @@ class LibretroEngineTest {
         dial.set(0f, firing = false)
         dial.set(1f, firing = false)
         assertEquals(
-            listOf("analog 1.0=-7068,0", "joypad 1=1", "analog 1.0=-32768,0", "joypad 1=0", "analog 1.0=32767,0", "joypad 1=0"),
+            listOf("analog 1.0=0,0", "analog 1.0=-7068,0", "joypad 1=1", "analog 1.0=-32768,0", "joypad 1=0", "analog 1.0=32767,0", "joypad 1=0"),
             process.calls.filter { it.startsWith("analog") || it.startsWith("joypad 1") }.drop(1)
         )
     }
@@ -610,15 +610,16 @@ class LibretroEngineTest {
         engine.capabilities.dial!!.set(1f, firing = true)
         wiring.wire(kitDialsIn(0).with(1, PortOccupant.Device(KitPortDevice.MOUSE)))
         assertEquals(
-            "the pad changes: RetroPad 1 is let go and centred",
-            listOf("joypad 1=0", "analog 1.0=0,0", "options {$ORB_PORT=mouse 1}"),
-            process.calls.takeLast(3)
+            "the pad changes: RetroPad 1 is let go and centred, RetroPad 0 turned where the dial is",
+            listOf("joypad 1=0", "analog 1.0=0,0", "options {$ORB_PORT=mouse 1}", "analog 0.0=32767,0"),
+            process.calls.takeLast(4)
         )
+        val before = process.calls.size
         wiring.wire(kitDialsIn(0).with(1, PortOccupant.Device(KitPortDevice.PEN)))
         assertEquals(
             "the same pad, RetroPad 0: let go and left where it's turned",
-            listOf("analog 1.0=0,0", "options {$ORB_PORT=mouse 1}", "joypad 0=0", "options {$ORB_PORT=mouse 1}"),
-            process.calls.takeLast(4)
+            listOf("joypad 0=0", "options {$ORB_PORT=mouse 1}"),
+            process.calls.drop(before)
         )
     }
 
@@ -627,9 +628,27 @@ class LibretroEngineTest {
         val process = startedKit().apply { coreOptions = setOf(ORB_PORT) }
         engine.capabilities.controlPortWiring!!.wire(kitDialsIn(0))
         engine.capabilities.dial!!.set(1f, firing = true)
+        val before = process.calls.size
         engine.releaseAllInput()
-        assertEquals(listOf("joypad 1=0"), process.calls.takeLast(1))
-        assertEquals(1, process.calls.count { it.startsWith("analog") })
+        val released = process.calls.drop(before)
+        assertTrue("its fire is let go", "joypad 1=0" in released)
+        assertFalse("it stays where it's turned", released.any { it.startsWith("analog") })
+    }
+
+    @Test
+    fun aStartTurnsTheDialsPadWhereTheDialWasLastTurned() {
+        engine.capabilities.dial!!.set(1f, firing = false)
+        engine.start(engineStart(KitModel.ONE, media = mapOf(OrbSlots.D1.id to "/disks/one.dsk"), controlPorts = kitDialsIn(0)))
+        assertEquals("turned with nothing running", listOf("analog 1.0=32767,0"), launcher.launched.last().calls.filter { it.startsWith("analog") })
+        engine.capabilities.dial!!.set(0f, firing = false)
+        engine.start(engineStart(KitModel.ONE, media = mapOf(OrbSlots.D1.id to "/disks/one.dsk"), controlPorts = kitDialsIn(0)))
+        assertEquals("and the next game", listOf("analog 1.0=-32768,0"), launcher.launched.last().calls.filter { it.startsWith("analog") })
+    }
+
+    @Test
+    fun aStartWithNothingTakingTheDialTurnsNothing() {
+        startedKit()
+        assertFalse(launcher.launched.last().calls.any { it.startsWith("analog") })
     }
 
     @Test
