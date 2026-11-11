@@ -74,40 +74,58 @@ static void free_frame_memory(void) {
 
 static const char *chars(JNIEnv *env, jstring s) { return (*env)->GetStringUTFChars(env, s, NULL); }
 
+// Java's option keys and values as lr_options, held until release_options.
+typedef struct {
+    lr_option *options;
+    jstring *held;  // each option's key and value
+    size_t n;
+} java_options;
+
+static bool get_options(JNIEnv *env, jobjectArray keys, jobjectArray values, java_options *out) {
+    jsize n = (*env)->GetArrayLength(env, keys);
+    out->n = (size_t)n;
+    out->options = calloc(n ? (size_t)n : 1, sizeof *out->options);
+    out->held = calloc(n ? (size_t)n * 2 : 1, sizeof *out->held);
+    if (!out->options || !out->held) {
+        free(out->options);
+        free(out->held);
+        on_log(LR_LOG_ERROR, "out of memory");
+        return false;
+    }
+    for (jsize i = 0; i < n; i++) {
+        out->held[2 * i] = (*env)->GetObjectArrayElement(env, keys, i);
+        out->held[2 * i + 1] = (*env)->GetObjectArrayElement(env, values, i);
+        out->options[i].key = chars(env, out->held[2 * i]);
+        out->options[i].value = chars(env, out->held[2 * i + 1]);
+    }
+    return true;
+}
+
+static void release_options(JNIEnv *env, java_options *options) {
+    for (size_t i = 0; i < options->n; i++) {
+        (*env)->ReleaseStringUTFChars(env, options->held[2 * i], options->options[i].key);
+        (*env)->ReleaseStringUTFChars(env, options->held[2 * i + 1], options->options[i].value);
+        (*env)->DeleteLocalRef(env, options->held[2 * i]);
+        (*env)->DeleteLocalRef(env, options->held[2 * i + 1]);
+    }
+    free(options->held);
+    free(options->options);
+}
+
 JNIEXPORT jint JNICALL Java_com_rainbowdev_pocket_libretro_LibretroHost_nativeLoad(
         JNIEnv *env, jobject self, jstring core, jstring content, jstring system, jstring save, jobjectArray keys,
         jobjectArray values, jintArray typing) {
     (void)self;
     clear_message();
-    jsize n = (*env)->GetArrayLength(env, keys);
-    lr_option *options = calloc(n ? (size_t)n : 1, sizeof *options);
-    jstring *held = calloc(n ? (size_t)n * 2 : 1, sizeof *held);
-    if (!options || !held) {
-        free(options);
-        free(held);
-        on_log(LR_LOG_ERROR, "out of memory");
-        return LR_REFUSED;
-    }
-    for (jsize i = 0; i < n; i++) {
-        held[2 * i] = (*env)->GetObjectArrayElement(env, keys, i);
-        held[2 * i + 1] = (*env)->GetObjectArrayElement(env, values, i);
-        options[i].key = chars(env, held[2 * i]);
-        options[i].value = chars(env, held[2 * i + 1]);
-    }
+    java_options options;
+    if (!get_options(env, keys, values, &options)) return LR_REFUSED;
     const char *core_path = chars(env, core), *system_dir = chars(env, system), *save_dir = chars(env, save);
-    lr_config config = {core_path, system_dir, save_dir, on_log, sound_out_write, options, (size_t)n};
+    lr_config config = {core_path, system_dir, save_dir, on_log, sound_out_write, options.options, options.n};
     lr_result opened = lr_open(&config);
     (*env)->ReleaseStringUTFChars(env, core, core_path);
     (*env)->ReleaseStringUTFChars(env, system, system_dir);
     (*env)->ReleaseStringUTFChars(env, save, save_dir);
-    for (jsize i = 0; i < n; i++) {
-        (*env)->ReleaseStringUTFChars(env, held[2 * i], options[i].key);
-        (*env)->ReleaseStringUTFChars(env, held[2 * i + 1], options[i].value);
-        (*env)->DeleteLocalRef(env, held[2 * i]);
-        (*env)->DeleteLocalRef(env, held[2 * i + 1]);
-    }
-    free(held);
-    free(options);
+    release_options(env, &options);
     if (opened != LR_OK) return opened;
 
     const char *path = chars(env, content);
@@ -263,24 +281,23 @@ JNIEXPORT jbyteArray JNICALL Java_com_rainbowdev_pocket_libretro_LibretroHost_na
 }
 
 typedef struct {
-    const char *key;
-    const char *value;
+    java_options options;
     lr_result result;
-} option_job;
+} options_job;
 
-static void option_job_run(void *context) {
-    option_job *job = context;
-    job->result = lr_set_option(job->key, job->value);
+static void set_options_job(void *context) {
+    options_job *job = context;
+    job->result = lr_set_options(job->options.options, job->options.n);
 }
 
-JNIEXPORT jint JNICALL Java_com_rainbowdev_pocket_libretro_LibretroHost_nativeSetOption(JNIEnv *env, jobject self,
-                                                                                       jstring key, jstring value) {
+JNIEXPORT jint JNICALL Java_com_rainbowdev_pocket_libretro_LibretroHost_nativeSetOptions(
+    JNIEnv *env, jobject self, jobjectArray keys, jobjectArray values) {
     (void)self;
     clear_message();
-    option_job job = {chars(env, key), chars(env, value), LR_OK};
-    runner_call(option_job_run, &job);
-    (*env)->ReleaseStringUTFChars(env, key, job.key);
-    (*env)->ReleaseStringUTFChars(env, value, job.value);
+    options_job job = {.result = LR_OK};
+    if (!get_options(env, keys, values, &job.options)) return LR_REFUSED;
+    runner_call(set_options_job, &job);
+    release_options(env, &job.options);
     return job.result;
 }
 

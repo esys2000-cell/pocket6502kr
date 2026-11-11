@@ -24,8 +24,8 @@ class PcHostMouseTest {
         game.process.run()
         game.process.mouse(5, -3, LEFT)
         game.process.mouse(2, 1, LEFT or RIGHT)
-        assertTrue(game.process.setOption(FakeCore.OPTION, "blue"))
-        assertFalse(game.process.setOption("no_such_option", "on"))
+        assertFalse(game.process.setOptions(mapOf(FakeCore.OPTION to "yellow", "no_such_option" to "on")))
+        assertTrue(game.process.setOptions(mapOf(FakeCore.OPTION to "blue")))
 
         val ram = eventually { game.ram().takeIf { it.mouseMoved(0) == (7 to -2) && it.option == "blue" } }
         assertEquals(LEFT or RIGHT, ram.mouseButtons(0))

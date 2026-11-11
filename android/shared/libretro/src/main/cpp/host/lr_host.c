@@ -66,7 +66,7 @@ static void logf_(lr_log_level level, const char *fmt, ...) {
 // ---- core options ----
 // The core declares its options with SET_VARIABLES ("Description; default|
 // other|..."); GET_VARIABLE answers with the machine's own (lr_config's
-// options, and lr_set_option's) or else that default. The strings live
+// options, and lr_set_options') or else that default. The strings live
 // until lr_close, even one replaced: a core may keep what GET_VARIABLE gave.
 
 #define MAX_OPTIONS 512
@@ -134,16 +134,22 @@ static void free_retired(void) {
     n_retired = 0;
 }
 
-lr_result lr_set_option(const char *key, const char *value) {
-    if (!find_in(defaults, n_defaults, key)) {
-        logf_(LR_LOG_ERROR, "the core has no option %s", key);
-        return LR_REFUSED;
-    }
+static void set_option(const char *key, const char *value) {
     const char *now = find_in(overrides, n_overrides, key);
     if (!now) now = find_in(defaults, n_defaults, key);
-    if (strcmp(now, value) == 0) return LR_OK;
+    if (strcmp(now, value) == 0) return;
     set_in(overrides, &n_overrides, key, value);
     options_changed = true;
+}
+
+lr_result lr_set_options(const lr_option *options, size_t n) {
+    for (size_t i = 0; i < n; i++) {
+        if (!find_in(defaults, n_defaults, options[i].key)) {
+            logf_(LR_LOG_ERROR, "the core has no option %s", options[i].key);
+            return LR_REFUSED;
+        }
+    }
+    for (size_t i = 0; i < n; i++) set_option(options[i].key, options[i].value);
     return LR_OK;
 }
 

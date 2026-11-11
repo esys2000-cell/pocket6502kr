@@ -50,7 +50,7 @@ typedef struct {
     lr_audio_fn audio;         // may be NULL: sound is dropped
     // The options the machine starts with; copied by lr_open. A core reads
     // its options in retro_init, and some only take effect when the game
-    // loads, so these are the place for them (lr_set_option changes one
+    // loads, so these are the place for them (lr_set_options changes them
     // during play).
     const lr_option *options;
     size_t n_options;
@@ -74,11 +74,11 @@ void lr_run_frame(void);
 void lr_finish_start(void);
 // The machine's reset (retro_reset).
 void lr_reset(void);
-// Changes an option the core declared during play; the core is told before
-// its next frame, and does what it does with a change (vice-libretro plugs
-// in another joystick port device). LR_OK, or LR_REFUSED for a key the core
-// never declared.
-lr_result lr_set_option(const char *key, const char *value);
+// Changes options the core declared during play, all of them or none; the
+// core is told before its next frame, and does what it does with a change
+// (vice-libretro plugs in another joystick port device). LR_OK, or
+// LR_REFUSED, changing nothing, when a key is one the core never declared.
+lr_result lr_set_options(const lr_option *options, size_t n);
 void lr_close(void);
 
 // ---- frames: written as RGBA (Android's ARGB_8888 bitmap layout) ----

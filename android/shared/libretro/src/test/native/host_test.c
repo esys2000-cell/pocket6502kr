@@ -220,15 +220,18 @@ static void an_option_not_given_is_the_cores_default(void) {
 static void a_changed_option_reaches_the_core_before_its_next_frame(void) {
     start("disk-a\n");
     lr_run_frame();
-    CHECK(lr_set_option(FAKE_OPTION, "green") == LR_OK);
+    CHECK(lr_set_options(&(lr_option){FAKE_OPTION, "green"}, 1) == LR_OK);
     CHECK(strcmp(ram()->option, "red") == 0);
     lr_run_frame();
     CHECK(strcmp(ram()->option, "green") == 0);
 }
 
-static void an_option_the_core_never_declared_is_refused(void) {
+static void options_with_one_the_core_never_declared_change_none(void) {
     start("disk-a\n");
-    CHECK(lr_set_option("fake_size", "big") == LR_REFUSED);
+    const lr_option options[] = {{FAKE_OPTION, "green"}, {"fake_size", "big"}};
+    CHECK(lr_set_options(options, 2) == LR_REFUSED);
+    lr_run_frame();
+    CHECK(strcmp(ram()->option, "red") == 0);
 }
 
 static void mouse_moves_add_up_until_the_next_frame(void) {
@@ -472,7 +475,7 @@ static const test_case cases[] = {
     CASE(options_start_with_the_game),
     CASE(an_option_not_given_is_the_cores_default),
     CASE(a_changed_option_reaches_the_core_before_its_next_frame),
-    CASE(an_option_the_core_never_declared_is_refused),
+    CASE(options_with_one_the_core_never_declared_change_none),
     CASE(mouse_moves_add_up_until_the_next_frame),
     CASE(a_move_too_big_for_one_frame_goes_on_in_the_next),
     CASE(mouse_buttons_reach_the_core),

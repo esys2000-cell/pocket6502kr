@@ -31,8 +31,8 @@ interface EngineProcess {
     fun loadState(path: String): SaveStateResult
     /** [size] bytes from [address] in the core's memory map's address space [space] ("" for its unnamed one), read between frames; null when one isn't in the map. */
     fun readMemory(space: String, address: Long, size: Int): ByteArray?
-    /** Changes the core option [key] during play; the core hears of it before its next frame. False when the core has no such option. */
-    fun setOption(key: String, value: String): Boolean
+    /** Changes core [options] during play, all or none; the core hears of them before its next frame. False, changing none, when the core lacks one. */
+    fun setOptions(options: Map<String, String>): Boolean
 
     /** A RETROK key down or up. */
     fun key(code: Int, down: Boolean)

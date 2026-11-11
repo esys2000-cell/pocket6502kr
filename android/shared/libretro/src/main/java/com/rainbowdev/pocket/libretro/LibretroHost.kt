@@ -35,7 +35,7 @@ internal object LibretroHost {
     external fun nativeSaveState(path: String): Int
     external fun nativeLoadState(path: String): Int
     external fun nativeReadMemory(space: String, address: Long, size: Int): ByteArray?
-    external fun nativeSetOption(key: String, value: String): Int
+    external fun nativeSetOptions(keys: Array<String>, values: Array<String>): Int
     external fun nativeKey(code: Int, down: Boolean)
     external fun nativeJoypad(port: Int, buttons: Int)
     external fun nativeMouse(dx: Int, dy: Int, buttons: Int)

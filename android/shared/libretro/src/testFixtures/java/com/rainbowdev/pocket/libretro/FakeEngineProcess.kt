@@ -26,7 +26,7 @@ class FakeEngineProcess(private val onGone: () -> Unit, private val diesWhenClos
     @Volatile var frame: IntArray? = null
     /** The core's memory map: each address space's bytes from address 0. */
     val memory = ConcurrentHashMap<String, ByteArray>()
-    /** The options the core has, as [setOption] finds them. */
+    /** The options the core has, as [setOptions] finds them. */
     var coreOptions: Set<String> = emptySet()
 
     @Volatile override var gone = false
@@ -62,7 +62,8 @@ class FakeEngineProcess(private val onGone: () -> Unit, private val diesWhenClos
         val bytes = memory[space] ?: return null
         return if (address in 0..bytes.size - size.toLong()) bytes.copyOfRange(address.toInt(), address.toInt() + size) else null
     }
-    override fun setOption(key: String, value: String): Boolean = (key in coreOptions).also { note("option $key=$value") }
+    override fun setOptions(options: Map<String, String>): Boolean =
+        coreOptions.containsAll(options.keys).also { note("options $options") }
     override fun key(code: Int, down: Boolean) = note("key $code ${if (down) "down" else "up"}")
     override fun joypad(port: Int, buttons: Int) = note("joypad $port=$buttons")
     override fun mouse(dx: Int, dy: Int, buttons: Int) = note("mouse $dx,$dy $buttons")
