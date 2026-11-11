@@ -18,6 +18,9 @@ object TestPrograms {
 
         /** Shows joystick port 2 on the third line, as JOY n (up 1, down 2, left 4, right 8, fire 16). */
         data object Joystick : Ending
+
+        /** As [Joystick], after POT x y: SID's POTX and POTY, port 1's pots while the keyboard is scanned (its paddles, the 1351's X and Y). */
+        data object PotAndJoystick : Ending
     }
 
     fun program(title: String, ending: Ending, border: Int = 0, background: Int = 6, noteHz: Double = 440.0): ByteArray {
@@ -38,6 +41,12 @@ object TestPrograms {
             Ending.Joystick -> listOf(
                 50 to "J=255-PEEK($JOYSTICK_PORT_2)AND31",
                 60 to "PRINT\"$HOME$CURSOR_DOWN${CURSOR_DOWN}JOY\";J;\"  \"",
+                70 to "GOTO50"
+            )
+            Ending.PotAndJoystick -> listOf(
+                50 to "X=PEEK($POTX):Y=PEEK($POTY):J=255-PEEK($JOYSTICK_PORT_2)AND31",
+                // STR$, as PRINT puts a cursor right after a number, not a space: a shorter one would leave the longer's last digit
+                60 to "PRINT\"$HOME$CURSOR_DOWN${CURSOR_DOWN}POT\"STR$(X)STR$(Y)\" JOY\"STR$(J)\"   \"",
                 70 to "GOTO50"
             )
         }
@@ -85,6 +94,10 @@ object TestPrograms {
     private const val SID = 54272
     /** CIA 1's port A ($DC00): bits 0 to 4 are up, down, left, right and fire, low when pressed. */
     private const val JOYSTICK_PORT_2 = 56320
+    /** SID's POTX ($D419): the paddle in the port CIA 1's port A bits 6 and 7 select. */
+    private const val POTX = 54297
+    /** SID's POTY ($D41A): that port's second paddle. */
+    private const val POTY = 54298
     private const val CLEAR_SCREEN = '\u0093'
     private const val HOME = '\u0013'
     private const val CURSOR_DOWN = '\u0011'
@@ -92,6 +105,6 @@ object TestPrograms {
     /** Only the keywords and operators these programs use. */
     private val TOKENS = mapOf(
         "PRINT" to 0x99, "POKE" to 0x97, "GOTO" to 0x89, "GET" to 0xA1, "IF" to 0x8B, "THEN" to 0xA7,
-        "LOAD" to 0x93, "PEEK" to 0xC2, "AND" to 0xAF, "+" to 0xAA, "-" to 0xAB, "=" to 0xB2
+        "LOAD" to 0x93, "PEEK" to 0xC2, "STR$" to 0xC4, "AND" to 0xAF, "+" to 0xAA, "-" to 0xAB, "=" to 0xB2
     )
 }

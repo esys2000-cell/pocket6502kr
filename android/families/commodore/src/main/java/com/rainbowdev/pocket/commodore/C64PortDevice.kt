@@ -9,16 +9,15 @@ enum class C64PortDevice(
     override val index: Int,
     override val storedName: String,
     override val label: String,
-    override val sticksOff: Boolean,
     override val controlNames: MouseControlNames,
-    /** vice-libretro's `vice_joyport_type` for it. */
-    val coreType: String,
+    /** VICE's JoyPortNDevice for it, as vice-libretro's `vice_joyportN_device`. */
+    val viceDevice: String,
     /** Its buttons, which the core reads as libretro's mouse's. */
     val buttons: Int
 ) : PortDeviceChoice {
-    MOUSE_1351(0, "1351", "1351 MOUSE", sticksOff = false, MouseControlNames.MOUSE, coreType = "3", buttons = 2),
-    /** vice-libretro moves neither stick while paddles are in (libretro-mapper.c); a touchpad turns paddle 1. */
-    PADDLES(1, "paddles", "PADDLES", sticksOff = true, MouseControlNames(touchpad = "PADDLE", button = "PADDLE\nFIRE"), coreType = "2", buttons = 1);
+    MOUSE_1351(0, "1351", "1351 MOUSE", MouseControlNames.MOUSE, viceDevice = "3", buttons = 2),
+    /** A touchpad turns paddle 1. */
+    PADDLES(1, "paddles", "PADDLES", MouseControlNames(touchpad = "PADDLE", button = "PADDLE\nFIRE"), viceDevice = "2", buttons = 1);
 
     /** Both read libretro's mouse in vice-libretro. */
     override val input: PortInput get() = PortInput.Mouse

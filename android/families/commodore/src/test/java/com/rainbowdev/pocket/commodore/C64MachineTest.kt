@@ -4,6 +4,10 @@ import com.rainbowdev.pocket.commodore.C64Slots.CARTRIDGE
 import com.rainbowdev.pocket.commodore.C64Slots.DRIVE_8
 import com.rainbowdev.pocket.commodore.C64Slots.PROGRAM as PROGRAM_SLOT
 import com.rainbowdev.pocket.commodore.C64Slots.TAPE
+import com.rainbowdev.pocket.commodore.ViceOnPc.Companion.PORT_1351
+import com.rainbowdev.pocket.commodore.ViceOnPc.Companion.PORT_JOYSTICK
+import com.rainbowdev.pocket.commodore.ViceOnPc.Companion.PORT_NOTHING
+import com.rainbowdev.pocket.commodore.ViceOnPc.Companion.PORT_PADDLES
 import com.rainbowdev.pocket.core.ControlPorts
 import com.rainbowdev.pocket.core.FamilyStart
 import com.rainbowdev.pocket.core.FrameSize
@@ -237,25 +241,21 @@ class C64MachineTest {
 
     @Test
     fun asItStartsTheStickIsInPort2AsRetroPad0() {
-        val sticks = CorePorts(mapOf("vice_joyport" to "2", "vice_joyport_type" to "1"), listOf(null, 0))
+        val sticks = wiring(corePort = 2, PORT_NOTHING, PORT_JOYSTICK, pads = listOf(null, 0))
         assertEquals(sticks, machine.ports(C64Model.PORTS.default))
         assertEquals("a start without ports is the same", sticks, machine.ports(null))
     }
 
     @Test
     fun theStickInPort1IsRetroPad1TheOneTheCoreGivesTheOtherPort() {
-        assertEquals(
-            CorePorts(mapOf("vice_joyport" to "2", "vice_joyport_type" to "1"), listOf(1, null)),
-            machine.ports(ports(STICK, EMPTY))
-        )
+        assertEquals(wiring(corePort = 2, PORT_JOYSTICK, PORT_NOTHING, pads = listOf(1, null)), machine.ports(ports(STICK, EMPTY)))
     }
 
     @Test
     fun withTheStickOutNoPortHasARetroPad() {
-        val out = CorePorts(mapOf("vice_joyport" to "2", "vice_joyport_type" to "1"), listOf(null, null))
-        assertEquals(out, machine.ports(ports(EMPTY, EMPTY)))
+        assertEquals(wiring(corePort = 2, PORT_NOTHING, PORT_NOTHING, pads = listOf(null, null)), machine.ports(ports(EMPTY, EMPTY)))
         assertEquals(
-            CorePorts(mapOf("vice_joyport" to "1", "vice_joyport_type" to "3"), listOf(null, null), mouseButtons = 2),
+            wiring(corePort = 1, PORT_1351, PORT_NOTHING, pads = listOf(null, null), mouseButtons = 2),
             machine.ports(ports(MOUSE_1351, EMPTY))
         )
     }
@@ -263,19 +263,19 @@ class C64MachineTest {
     @Test
     fun the1351GoesInItsPortAndTheStickInTheOtherIsRetroPad1() {
         assertEquals(
-            CorePorts(mapOf("vice_joyport" to "1", "vice_joyport_type" to "3"), listOf(null, 1), mouseButtons = 2),
+            wiring(corePort = 1, PORT_1351, PORT_JOYSTICK, pads = listOf(null, 1), mouseButtons = 2),
             machine.ports(ports(MOUSE_1351, STICK))
         )
         assertEquals(
-            CorePorts(mapOf("vice_joyport" to "2", "vice_joyport_type" to "3"), listOf(1, null), mouseButtons = 2),
+            wiring(corePort = 2, PORT_JOYSTICK, PORT_1351, pads = listOf(1, null), mouseButtons = 2),
             machine.ports(ports(STICK, MOUSE_1351))
         )
     }
 
     @Test
-    fun paddlesHaveTheStickOffAsTheCoreDoes() {
+    fun theStickBesidePaddlesIsRetroPad1() {
         assertEquals(
-            CorePorts(mapOf("vice_joyport" to "1", "vice_joyport_type" to "2"), listOf(null, null), mouseButtons = 1),
+            wiring(corePort = 1, PORT_PADDLES, PORT_JOYSTICK, pads = listOf(null, 1), mouseButtons = 1),
             machine.ports(ports(PADDLES, STICK))
         )
     }
@@ -306,5 +306,12 @@ class C64MachineTest {
         val EMPTY = PortOccupant.Empty
         val MOUSE_1351 = PortOccupant.Device(C64PortDevice.MOUSE_1351)
         val PADDLES = PortOccupant.Device(C64PortDevice.PADDLES)
+
+        /** The core options that put [port1] and [port2] in, RetroPad 0 driving [corePort] (from 1). */
+        fun wiring(corePort: Int, port1: String, port2: String, pads: List<Int?>, mouseButtons: Int = 0) = CorePorts(
+            mapOf("vice_joyport" to "$corePort", "vice_joyport1_device" to port1, "vice_joyport2_device" to port2),
+            pads,
+            mouseButtons
+        )
     }
 }

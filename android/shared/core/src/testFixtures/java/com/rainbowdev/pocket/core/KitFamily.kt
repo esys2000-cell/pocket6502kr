@@ -34,11 +34,10 @@ enum class KitPortDevice(
     override val index: Int,
     override val storedName: String,
     override val label: String,
-    override val sticksOff: Boolean,
     override val controlNames: MouseControlNames
 ) : PortDeviceChoice {
-    MOUSE(0, "kit-mouse", "KIT MOUSE", sticksOff = false, MouseControlNames.MOUSE),
-    DIALS(1, "kit-dials", "KIT DIALS", sticksOff = true, MouseControlNames(touchpad = "DIAL", button = "DIAL\nFIRE"));
+    MOUSE(0, "kit-mouse", "KIT MOUSE", MouseControlNames.MOUSE),
+    DIALS(1, "kit-dials", "KIT DIALS", MouseControlNames(touchpad = "DIAL", button = "DIAL\nFIRE"));
 
     override val input: PortInput get() = PortInput.Mouse
 

@@ -57,6 +57,12 @@ class ViceOnPc : PcC64() {
         const val JOYPAD_LEFT = 6
         const val JOYPAD_RIGHT = 7
 
+        // VICE's JoyPortNDevice numbers, as vice_joyport1_device and vice_joyport2_device take them (patch 0004).
+        const val PORT_NOTHING = "0"
+        const val PORT_JOYSTICK = "1"
+        const val PORT_PADDLES = "2"
+        const val PORT_1351 = "3"
+
         /** The emulator thread runs frames back to back. */
         private const val AS_FAST_AS_IT_GOES = 100_000
     }

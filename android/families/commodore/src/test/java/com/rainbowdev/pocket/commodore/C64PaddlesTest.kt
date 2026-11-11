@@ -12,14 +12,14 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.experimental.categories.Category
 
-/** [C64Machine] on the PC: paddles plugged in during play turn with the app's mouse, and the stick is off. */
+/** [C64Machine] on the PC: paddles plugged in during play turn with the app's mouse, and the stick in the other port still fires. */
 @Category(PcHostTest::class)
 class C64PaddlesTest {
     @get:Rule val c64 = C64OnPc()
     private val readings = C64PortReadings(c64)
 
     @Test
-    fun paddlesInPort1TurnWithTheMouseAndTheStickIsOff() {
+    fun paddlesInPort1TurnWithTheMouseAndTheStickInPort2StillFires() {
         c64.start()
         c64.awaitScreen("READY.")
         c64.type(PROGRAM + "RUN\n")
@@ -32,7 +32,6 @@ class C64PaddlesTest {
         readings.await("paddle 1 turned from $still") { it.potX != still }
 
         c64.engine.capabilities.digitalJoysticks!!.set(PORT_2, JoystickState.FIRE)
-        c64.awaitC64Time(0.5)
-        assertEquals("the stick's fire is off with paddles in", 16, readings.await("PORT 2's fire") { true }.port2Fire)
+        readings.await("PORT 2's fire beside paddles") { it.port2Fire == 0 }
     }
 }

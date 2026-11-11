@@ -5,7 +5,7 @@ import com.rainbowdev.pocket.core.EngineStart
 import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.Packing
-import com.rainbowdev.pocket.core.PortInput
+import com.rainbowdev.pocket.core.PortOccupant
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.StartProblem
 import com.rainbowdev.pocket.libretro.CoreFile
@@ -46,26 +46,31 @@ class C64Machine(
     override val wiresControlPorts: Boolean get() = true
 
     /**
-     * CONTROL PORT 1 and 2. The core puts the device `vice_joyport_type`
-     * names in the port `vice_joyport` names (PORT 2 without one), a
-     * joystick in the other, and gives RetroPad 0 to that port, RetroPad 1
-     * to the other. A device has its port's stick off, and paddles both
-     * (libretro-mapper.c). Its input is libretro's mouse: the 1351's two
-     * buttons; paddle 1 turned across, its fire the left button. A port
-     * without the joystick has no RetroPad: an idle joystick reads as an
-     * empty port.
+     * CONTROL PORT 1 and 2, the model's own before a start. Each port's
+     * `vice_joyportN_device` is what's in it, NOTHING an empty port
+     * (patch 0004). RetroPad 0 drives the port `vice_joyport` names (the
+     * device's, else PORT 2), RetroPad 1 the other; the stick is the
+     * RetroPad of the port it's in. The device's input is libretro's
+     * mouse, read in its port: the 1351's two buttons; paddle 1 turned
+     * across, its fire the left button.
      */
     override fun ports(ports: ControlPorts?): CorePorts {
-        val devices = ports?.devices.orEmpty()
-        check(devices.size <= 1) { "vice-libretro takes one device at a time (SHARED_MODULES_DESIGN.md 9.14.1, P2)" }
-        val (devicePort, device) = devices.singleOrNull()?.let { (port, choice) -> port to C64PortDevice.of(choice.index) } ?: (null to null)
+        val wired = ports ?: C64Model.PORTS.default
+        check(wired.devices.size <= 1) { "VICE's paddles take its one mouse from the 1351 (SHARED_MODULES_DESIGN.md 9.14.1, P3)" }
+        val (devicePort, device) = wired.devices.singleOrNull()?.let { (port, choice) -> port to C64PortDevice.of(choice.index) } ?: (null to null)
         val corePort = devicePort ?: DEFAULT_CORE_PORT
-        val stickPort = if (ports == null) DEFAULT_CORE_PORT else ports.portOf(PortInput.Stick(0))
-        val pads = List(PORTS) { port ->
-            if (port != stickPort || device?.sticksOff == true) null else if (port == corePort) 0 else 1
-        }
-        val options = mapOf(JOYPORT to "${corePort + 1}", JOYPORT_TYPE to (device?.coreType ?: JOYSTICK))
+        val occupants = wired.occupants
+        val pads = occupants.mapIndexed { port, it -> if (it !is PortOccupant.Joystick) null else if (port == corePort) 0 else 1 }
+        val options = mapOf(JOYPORT to "${corePort + 1}") +
+            occupants.mapIndexed { port, it -> "vice_joyport${port + 1}_device" to viceDevice(it) }
         return CorePorts(options, pads, mouseButtons = device?.buttons ?: 0)
+    }
+
+    /** VICE's JoyPortNDevice for [occupant]. */
+    private fun viceDevice(occupant: PortOccupant): String = when (occupant) {
+        is PortOccupant.Joystick -> JOYSTICK
+        is PortOccupant.Device -> C64PortDevice.of(occupant.choice.index).viceDevice
+        PortOccupant.Empty -> NOTHING
     }
 
     /** The VIC-II's 320x200 screen in VICE's full-border frames ([frameSize]), measured. */
@@ -250,10 +255,10 @@ class C64Machine(
         val OPTIONS = mapOf("vice_read_vicerc" to "disabled", "vice_crop" to "disabled")
 
         private const val JOYPORT = "vice_joyport"
-        private const val JOYPORT_TYPE = "vice_joyport_type"
+        // VICE's JoyPortNDevice numbers (joyport.h's JOYPORT_ID_NONE, JOYPORT_ID_JOYSTICK).
+        private const val NOTHING = "0"
         private const val JOYSTICK = "1"
-        private val PORTS = C64Model.PORTS.count
-        /** CONTROL PORT 2: the core's port without a device, and the joystick's before a start. */
+        /** CONTROL PORT 2: RetroPad 0's port without a device. */
         private const val DEFAULT_CORE_PORT = 1
     }
 }

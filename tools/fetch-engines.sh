@@ -67,21 +67,31 @@ fetch_checkout() {
     git -C "$dir" -c advice.detachedHead=false checkout --quiet "$commit"
 }
 
-# <name> <commit> <folder> <patches folder>: puts each of the patches in
-# the checkout, in name order, unless it's in already. Only at <commit>:
-# a patch is made for the pinned version.
+# <name> <commit> <folder> <patches folder>: puts the patches in the
+# checkout, in name order, but for those in already. Only at <commit>:
+# each patch is made for the pinned version with the patches before it
+# in, so a checkout has the series' first ones. The last that reverses
+# off it is in, and so is every one before it: an earlier patch whose
+# lines a later one changes no longer reverses on its own.
 patch_checkout() {
-    local name="$1" commit="$2" dir="$3" patches="$4" patch
+    local name="$1" commit="$2" dir="$3" patches="$4"
     if [[ "$(git -C "$dir" rev-parse HEAD)" != "$commit" ]]; then
         echo "$name: warning: not patched, as $dir isn't at the pinned $commit" >&2
         return
     fi
-    for patch in "$patches"/*.patch; do
-        if git -C "$dir" apply --reverse --check "$patch" 2>/dev/null; then
-            echo "$name: $(basename "$patch") is in"
+    local series=("$patches"/*.patch) applied=0 i
+    for ((i = ${#series[@]}; i > 0; i--)); do
+        if git -C "$dir" apply --reverse --check "${series[i - 1]}" 2>/dev/null; then
+            applied=$i
+            break
+        fi
+    done
+    for ((i = 0; i < ${#series[@]}; i++)); do
+        if ((i < applied)); then
+            echo "$name: $(basename "${series[i]}") is in"
         else
-            git -C "$dir" apply "$patch"
-            echo "$name: applied $(basename "$patch")"
+            git -C "$dir" apply "${series[i]}"
+            echo "$name: applied $(basename "${series[i]}")"
         fi
     done
 }

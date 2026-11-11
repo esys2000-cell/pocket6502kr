@@ -176,10 +176,20 @@ To build: clone this repository, run `tools/fetch-engines.sh` (it fetches
 AppleWin and vice-libretro at the commits above and KEGS 1.38, checking
 the zip's SHA-256), then build as described under [Build](#build).
 
-vice-libretro is built with one patch of ours,
-`tools/patches/vice-libretro/0001-io-memory-descriptors.patch`, which the
-script applies: it lists the C64's VIC-II and CIA 2 registers as memory
-descriptors, so the app can read the text screen (INPUT → WORDS).
+vice-libretro is built with patches of ours, in
+`tools/patches/vice-libretro/`, which the script applies in name order:
+
+- `0001-io-memory-descriptors.patch` lists the C64's VIC-II and CIA 2
+  registers as memory descriptors, so the app can read the text screen
+  (INPUT → WORDS).
+- `0002-command-line-model-stays.patch` keeps the model a game's command
+  line chose when other options change, so changing a port's device
+  doesn't restart the C64.
+- `0003-mouse-buttons-follow-their-port.patch` gives a port device's
+  mouse buttons to its own port's pad alone.
+- `0004-a-device-in-each-port.patch` gives each joystick port a device of
+  its own (a joystick, paddles, a 1351 or nothing), as SYS → CONTROL PORTS
+  plugs them.
 
 When an emulator is updated, this table and the pins in
 `tools/fetch-engines.sh` are updated in the same commit.

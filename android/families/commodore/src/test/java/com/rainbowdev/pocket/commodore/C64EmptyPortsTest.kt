@@ -23,7 +23,12 @@ class C64EmptyPortsTest {
         val sticks = c64.engine.capabilities.digitalJoysticks!!
         for (port in 0..1) sticks.set(port, JoystickState.FIRE)
         c64.awaitC64Time(0.5)
-        val readings = c64.screen().lines().map { it.trimEnd() }.filter { it.startsWith("PORTS") }
+        val readings = c64.screen().lines().map { it.trimEnd() }.filter(READING::matches)
         assertEquals("fire held reaches neither port", setOf("PORTS 31  31"), readings.toSet())
+    }
+
+    private companion object {
+        /** A whole line the program printed: the screen can be read while it prints the last. */
+        val READING = Regex("""PORTS +\d+ +\d+""")
     }
 }

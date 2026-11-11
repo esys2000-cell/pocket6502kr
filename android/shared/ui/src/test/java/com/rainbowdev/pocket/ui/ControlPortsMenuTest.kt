@@ -26,20 +26,4 @@ class ControlPortsMenuTest {
         assertEquals("KIT MOUSE COMES OUT", plugNote(both, 0, empty))
         assertNull("nothing else happens", plugNote(kit(empty, stick), 0, mouse))
     }
-
-    @Test
-    fun aDeviceThatTurnsTheStickOffSaysSoOnlyWhenTheStickStaysIn() {
-        assertEquals("JOYSTICK OFF WHILE IN", plugNote(kit(empty, stick), 0, dials))
-        assertEquals("KIT MOUSE COMES OUT", plugNote(kit(mouse, empty), 0, dials))
-        assertEquals("the stick out, not off", "MOVES FROM KIT PORT 1 · JOYSTICK COMES OUT", plugNote(kit(dials, stick), 1, dials))
-    }
-
-    @Test
-    fun aStickADeviceHasOffShowsOff() {
-        val off = kit(dials, stick)
-        assertEquals("JOYSTICK · OFF", occupantValue(off, stick))
-        assertEquals("KIT DIALS", occupantValue(off, dials))
-        assertEquals("JOYSTICK", occupantValue(kit(mouse, stick), stick))
-        assertEquals("NOTHING", occupantValue(kit(empty, stick), empty))
-    }
 }

@@ -22,7 +22,7 @@ import com.rainbowdev.pocket.design.theme.PocketTheme
 internal fun ControlPortsPage(ports: ControlPorts, onPlug: (port: Int, occupant: PortOccupant) -> Unit) {
     var choosing by remember { mutableStateOf<Int?>(null) }
     ports.occupants.forEachIndexed { port, occupant ->
-        CommandMenuItem(label = ports.hardware.portNames[port], value = occupantValue(ports, occupant)) { choosing = port }
+        CommandMenuItem(label = ports.hardware.portNames[port], value = ports.hardware.label(occupant)) { choosing = port }
     }
     choosing?.let { port ->
         val offers = ports.hardware.offers(port)
@@ -40,12 +40,6 @@ internal fun ControlPortsPage(ports: ControlPorts, onPlug: (port: Int, occupant:
     }
 }
 
-/** What SYS says is in a port: what it is, and OFF for a joystick a device has off. */
-internal fun occupantValue(ports: ControlPorts, occupant: PortOccupant): String {
-    val label = ports.hardware.label(occupant)
-    return if (occupant is PortOccupant.Joystick && ports.sticksOff) "$label · OFF" else label
-}
-
 /**
  * The line under [option] in [port]'s dialog: IN NOW, or what else choosing
  * it does ([ControlPorts.outcomeOf]); null when it does nothing else.
@@ -54,11 +48,9 @@ internal fun plugNote(ports: ControlPorts, port: Int, option: PortOccupant): Str
     if (ports.occupants[port] == option) return "IN NOW"
     val hardware = ports.hardware
     val outcome = ports.outcomeOf(port, option)
-    val next = ports.with(port, option)
     val said = listOfNotNull(outcome.from?.let { "MOVES FROM ${hardware.portNames[it]}" }) +
         outcome.out.map { (at, was) ->
             if (at == port) "${hardware.label(was)} COMES OUT" else "${hardware.label(was)} COMES OUT OF ${hardware.portNames[at]}"
-        } +
-        listOfNotNull("JOYSTICK OFF WHILE IN".takeIf { next.sticksOff && next.occupants.any { it is PortOccupant.Joystick } })
+        }
     return said.joinToString(" · ").ifEmpty { null }
 }

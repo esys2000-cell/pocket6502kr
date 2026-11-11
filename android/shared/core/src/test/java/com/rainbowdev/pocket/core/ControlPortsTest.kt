@@ -22,7 +22,6 @@ class ControlPortsTest {
         override val storedName = "pen"
         override val label = "PEN"
         override val input: PortInput = PortInput.Mouse
-        override val sticksOff = false
         override val controlNames = MouseControlNames.MOUSE
         override fun fits(port: Int) = port == 0
     }

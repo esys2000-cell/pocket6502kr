@@ -22,8 +22,6 @@ interface PortDeviceChoice {
     val label: String
     /** The app's input it takes. */
     val input: PortInput
-    /** The joysticks are off while it's in (the C64's paddles, in vice-libretro). */
-    val sticksOff: Boolean
     /** What the strips' touchpads and mouse buttons read while it takes the mouse. */
     val controlNames: MouseControlNames
     /** It can go in [port] (from 0): VICE's light pens only go in port 1. */
@@ -138,9 +136,6 @@ class ControlPorts(val hardware: ControlPortHardware, val occupants: List<PortOc
     /** The devices in, each with its port. */
     val devices: List<Pair<Int, PortDeviceChoice>>
         get() = occupants.mapIndexedNotNull { port, it -> (it as? PortOccupant.Device)?.let { port to it.choice } }
-
-    /** A device in has the joysticks off (vice-libretro's paddles, [PortDeviceChoice.sticksOff]). */
-    val sticksOff: Boolean get() = devices.any { (_, device) -> device.sticksOff }
 
     /** Kept in settings and saves: [ControlPortHardware.resolve] reads it back. */
     val stored: List<String> get() = occupants.map { it.storedName }

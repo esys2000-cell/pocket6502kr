@@ -102,7 +102,7 @@ data class CoreFile(val path: String, val staysProtected: String? = null)
 data class CorePorts(
     /** The core options that wire them: these are the ports' alone, never a game's ([LibretroGame.options]). */
     val options: Map<String, String>,
-    /** The RetroPad each port's stick is, the first port first; null where the device in has the stick off. */
+    /** The RetroPad each port's stick is, the first port first; null where no stick is in. */
     val joystickPads: List<Int?>,
     /** How many buttons the device in has, which the core reads as libretro's mouse; 0 with none. */
     val mouseButtons: Int = 0
