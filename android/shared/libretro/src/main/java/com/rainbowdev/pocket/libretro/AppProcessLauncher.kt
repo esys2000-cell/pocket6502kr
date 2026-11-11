@@ -8,6 +8,7 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.RemoteException
 import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -23,6 +24,12 @@ class AppProcessLauncher(
     private val startTimeoutMs: Long = START_TIMEOUT_MS
 ) : ProcessLauncher {
     private val context = context.applicationContext
+
+    /**
+     * Each launched process's binder until its death is told: Android drops
+     * a binder's death recipients once nothing holds the binder.
+     */
+    private val watched: MutableSet<IBinder> = ConcurrentHashMap.newKeySet()
 
     /** Blocks until the process has started: not on the main thread, which delivers the binding. */
     override fun launch(onGone: () -> Unit): EngineProcess? {
@@ -47,13 +54,16 @@ class AppProcessLauncher(
             return null
         }
         val process = AppEngineProcess(ILibretroEngine.Stub.asInterface(binder), unbind)
+        watched += binder
         try {
             binder.linkToDeath({
+                watched -= binder
                 process.markGone()
                 unbind()
                 onGone()
             }, 0)
         } catch (died: RemoteException) {
+            watched -= binder
             unbind()
             return null
         }
