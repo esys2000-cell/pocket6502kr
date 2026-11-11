@@ -54,14 +54,12 @@ class C64Machine(
      */
     override fun ports(plugged: PluggedIn?): CorePorts {
         if (plugged == null) return CorePorts(mapOf(JOYPORT to "2", JOYPORT_TYPE to JOYSTICK), joystickPads = listOf(1, 0))
+        val device = C64PortDevice.of(plugged.device)
         val inPort = mapOf(JOYPORT to "${plugged.port + 1}")
-        return when (C64PortDevice.of(plugged.device)) {
-            C64PortDevice.MOUSE_1351 -> CorePorts(
-                inPort + (JOYPORT_TYPE to "3"),
-                joystickPads = List(PORTS) { port -> if (port == plugged.port) null else 1 },
-                mouseButtons = 2
-            )
-            C64PortDevice.PADDLES -> CorePorts(inPort + (JOYPORT_TYPE to "2"), joystickPads = List(PORTS) { null }, mouseButtons = 1)
+        val pads = List(PORTS) { port -> if (device.sticksOff || port == plugged.port) null else 1 }
+        return when (device) {
+            C64PortDevice.MOUSE_1351 -> CorePorts(inPort + (JOYPORT_TYPE to "3"), pads, mouseButtons = 2)
+            C64PortDevice.PADDLES -> CorePorts(inPort + (JOYPORT_TYPE to "2"), pads, mouseButtons = 1)
         }
     }
 

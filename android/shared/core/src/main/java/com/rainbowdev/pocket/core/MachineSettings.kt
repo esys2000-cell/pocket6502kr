@@ -15,6 +15,8 @@ interface MachineSettingsStore {
     /** SYS → JOYSTICK PORT's pick (0 is PORT 1); null before one was. */
     val joystickPort: Int?
     fun setJoystickPort(port: Int)
+    /** SYS's port device ([PortDeviceChoice.index], [MouseHardware.InPort]); null for none, the default. */
+    var portDevice: Int?
     /** The machine last chosen ([MachineModel.storedId]); null before one was. */
     val modelId: Int?
     fun setModel(model: MachineModel)
@@ -88,6 +90,20 @@ class MachineSettings(
         store.showBorder = show
         machine.ifAlive { capabilities.border?.show(show) }
     }
+
+    /**
+     * SYS's port device: [index] is stored even if the running
+     * machine refuses it, as [videoMode] is, and plugged in as [plugged] says.
+     */
+    fun portDevice(index: Int?, plugged: PluggedIn?): Change {
+        store.portDevice = index
+        return plug(plugged)
+    }
+
+    /** The running machine's port device goes in as [plugged] says (out with null): the stick changed ports. */
+    fun plug(plugged: PluggedIn?): Change =
+        if (machine.ifAlive { capabilities.portDevices?.plug(plugged) } == false) Change.Failed("Port device change failed")
+        else Change.Saved
 
     /** [call] answers null when the running engine hasn't the setting: it's kept for one that has. */
     private inline fun apply(failure: String, noinline call: Engine.() -> Int?, save: () -> Unit): Change {

@@ -69,7 +69,7 @@ interface MousePort {
     fun sync()
 }
 
-/** SYS → MOUSE OR PADDLES: a device in one of the joystick ports, its input the [MousePort]'s. One at a time. */
+/** SYS's port device ([MouseHardware.InPort]): a device in one of the joystick ports, its input the [MousePort]'s. One at a time. */
 fun interface PortDevices {
     /** [plugged] is in from now on, in place of what was; nothing when null. False when the running machine didn't take it. */
     fun plug(plugged: PluggedIn?): Boolean

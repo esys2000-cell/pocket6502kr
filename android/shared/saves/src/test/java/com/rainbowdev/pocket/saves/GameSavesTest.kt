@@ -2,6 +2,8 @@ package com.rainbowdev.pocket.saves
 
 import com.rainbowdev.pocket.core.D1
 import com.rainbowdev.pocket.core.KitModel
+import com.rainbowdev.pocket.core.KitPortDevice
+import com.rainbowdev.pocket.core.PluggedIn
 import com.rainbowdev.pocket.core.KitSlots
 import com.rainbowdev.pocket.core.ModelCatalog
 import com.rainbowdev.pocket.core.OrbModel
@@ -318,15 +320,65 @@ class GameSavesTest {
         assertTrue(list.session != null)
     }
 
+    private fun kitSave() = GameBookmark(
+        id = "k",
+        media = mapOf(KitSlots.CARTRIDGE.id to SavedMedium("Blocks.kit", rig.userFile("Blocks.kit").also { drives.userHashes[it] = "hash-Blocks.kit" }, hash = null, path = null)),
+        modelId = KitModel.ONE.storedId, bootDisk = "Blocks.kit"
+    )
+
+    private fun plugs() = engine.calls.filter { it.startsWith("plug") }
+
+    @Test
+    fun aSaveRecordsThePortDeviceIn() = runBlocking {
+        saves.launch(kitSave(), allowRollback = false, confirmedMissing = emptyList())
+        machineUi.update { it.copy(pickedPortDevice = KitPortDevice.DIALS.index) }
+        saves.saveGame(controls)
+        assertEquals(KitPortDevice.DIALS.index, list.saved.last().portDevice)
+    }
+
+    @Test
+    fun aKitStartsWithItsPortDeviceIn() = runBlocking {
+        machineUi.update { it.copy(pickedPortDevice = KitPortDevice.MOUSE.index) }
+        saves.launch(kitSave(), allowRollback = false, confirmedMissing = emptyList())
+        assertEquals(PluggedIn(KitPortDevice.MOUSE.index, port = 0), engine.lastStart?.settings?.plugged)
+    }
+
+    @Test
+    fun aSaveLoadsWithItsPortDeviceInTheStickItsOtherPort() = runBlocking {
+        saves.launch(kitSave().copy(joystickPort = 0, portDevice = KitPortDevice.MOUSE.index), allowRollback = false, confirmedMissing = emptyList())
+        assertEquals(KitPortDevice.MOUSE, machineUi.current.portDevice)
+        assertEquals(0, machineUi.current.joystickPort)
+        assertEquals(listOf("plug PluggedIn(device=0, port=1)"), plugs())
+    }
+
+    @Test
+    fun aSaveWithNoPortDeviceTakesOutTheOneIn() = runBlocking {
+        machineUi.update { it.copy(pickedPortDevice = KitPortDevice.MOUSE.index) }
+        saves.launch(kitSave(), allowRollback = false, confirmedMissing = emptyList())
+        assertNull(machineUi.current.portDevice)
+        assertEquals(listOf("plug null"), plugs())
+    }
+
+    @Test
+    fun aPortDeviceTheMachineRefusesIsReported() = runBlocking {
+        engine.plugTaken = false
+        saves.launch(kitSave().copy(portDevice = KitPortDevice.DIALS.index), allowRollback = false, confirmedMissing = emptyList())
+        assertTrue(rig.dialog.current, "The save's kit devices couldn't be plugged in." in rig.dialog.current)
+    }
+
+    @Test
+    fun aSaveOnAModelThatTakesNoPortDeviceKeepsThePick() = runBlocking {
+        machineUi.update { it.copy(pickedPortDevice = KitPortDevice.MOUSE.index) }
+        saves.launch(saveState(), allowRollback = false, confirmedMissing = emptyList())
+        assertEquals(KitPortDevice.MOUSE.index, machineUi.current.pickedPortDevice)
+        assertTrue(plugs().isEmpty())
+    }
+
     @Test
     fun aSaveLoadsIntoTheDrivesOfTheModelItRunsOn() = runBlocking {
         drives.insert(D1, "Karateka.dsk")
         val cartridge = KitSlots.CARTRIDGE.id
-        val uri = rig.userFile("Blocks.kit").also { drives.userHashes[it] = "hash-Blocks.kit" }
-        val kitSave = GameBookmark(
-            id = "k", media = mapOf(cartridge to SavedMedium("Blocks.kit", uri, hash = null, path = null)),
-            modelId = KitModel.ONE.storedId, bootDisk = "Blocks.kit"
-        )
+        val kitSave = kitSave()
         assertEquals(SaveStateDisks.Check.Ready, saves.prepareLaunch(kitSave))
         saves.launch(kitSave, allowRollback = false, confirmedMissing = emptyList())
         assertEquals(KitModel.ONE, machineUi.current.model)

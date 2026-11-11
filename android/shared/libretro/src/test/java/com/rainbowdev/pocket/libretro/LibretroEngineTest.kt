@@ -544,6 +544,22 @@ class LibretroEngineTest {
     }
 
     @Test
+    fun aStartPlugsInTheDeviceItsSettingsSay() {
+        engine.start(engineStart(media = mapOf(OrbSlots.D1.id to "/disks/one.dsk"), plugged = PluggedIn(ORB_MOUSE, port = 0)))
+        assertEquals("mouse 0", launcher.launched.last().lastLoad!!.game.options[ORB_PORT])
+        assertEquals(2, engine.capabilities.mouse!!.buttons)
+        engine.capabilities.digitalJoysticks!!.set(0, JoystickState.FIRE)
+        assertFalse("the mouse's port: its stick is off", launcher.launched.last().calls.any { it.startsWith("joypad") })
+    }
+
+    @Test
+    fun aStartWithADeviceTheMachineHasntIsAMistake() {
+        assertThrows(IllegalArgumentException::class.java) {
+            engine.start(engineStart(plugged = PluggedIn(device = 99, port = 0)))
+        }
+    }
+
+    @Test
     fun aNewGameStartsWithOnlyTheSticks() {
         started().coreOptions = setOf(ORB_PORT)
         engine.capabilities.portDevices!!.plug(PluggedIn(ORB_MOUSE, port = 1))

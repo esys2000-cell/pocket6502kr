@@ -25,6 +25,9 @@ class ModelCatalog(
             require((model.mouse != null) == model.keyboard.hasMouseControls) {
                 "${model.label}'s profiles may place mouse controls exactly when it has a mouse"
             }
+            require(model.mouse !is MouseHardware.InPort || model.joystickPorts?.count == 2) {
+                "${model.label}'s port devices go in the port of two the stick isn't in"
+            }
         }
     }
 

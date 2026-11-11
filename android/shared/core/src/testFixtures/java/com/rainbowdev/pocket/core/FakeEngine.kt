@@ -66,6 +66,13 @@ open class FakeEngine(
     open fun setSoundCardVolume(percent: Int): Int = percent.also { record("soundCard") }
     open fun showBorder(on: Boolean) = Unit
 
+    /** What [plug] answers: false for a machine that refuses the device. */
+    var plugTaken = true
+    open fun plug(plugged: PluggedIn?): Boolean {
+        record("plug $plugged")
+        return plugTaken
+    }
+
     /** The switched sound card, as the machine's settings keep it: 1 in, 0 out, -1 no switch to ask. */
     var soundCardIn = -1
 
@@ -136,6 +143,7 @@ open class FakeEngine(
         mediaActivity = MediaActivity { null },
         writeProtect = WriteProtect { slot, on -> writeProtectResult.also { record("protect ${slot.number} $on") } },
         border = BorderPort(::showBorder),
+        portDevices = PortDevices(::plug),
         videoModes = VideoModePort(::setVideoMode),
         soundCard = SoundCardPort(::setSoundCardVolume),
         soundCardSwitch = object : SoundCardSwitch {

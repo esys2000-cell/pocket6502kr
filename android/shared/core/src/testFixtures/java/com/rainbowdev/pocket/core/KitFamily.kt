@@ -4,7 +4,7 @@ package com.rainbowdev.pocket.core
  * The Kit: a second family no app has, beside the Orb, for what changes
  * when an app has several families. One model, with its own words, its own
  * keyboard (the Orb Mark I's keys under another id), a cartridge port, a
- * colour mode and a ROM.
+ * colour mode, a ROM, and devices for its joystick ports.
  */
 
 /** The Kit's words: named apart from the Orb's, so a test sees whose words are used. */
@@ -20,12 +20,19 @@ object KitSlots {
     val ALL = listOf(CARTRIDGE)
 }
 
-/** The Kit's keyboard: the Orb Mark I's keys, with profiles of its own. */
+/** The Kit's keyboard: the Orb Mark I's keys, with profiles of its own (mouse controls for its port devices). */
 object KitKeyboard : KeyboardLayout by OrbKeyboard.SMALL {
     override val id: String get() = "KIT"
     override val title: String get() = "Kit One"
     override val tabLabel: String get() = "KIT"
     override val gamepadProfileId: String get() = "kit-pad"
+    override val hasMouseControls: Boolean get() = true
+}
+
+/** The Kit's port devices (as the C64's 1351 and paddles). */
+enum class KitPortDevice(override val index: Int, override val label: String, override val sticksOff: Boolean) : PortDeviceChoice {
+    MOUSE(0, "KIT MOUSE", sticksOff = false),
+    DIALS(1, "KIT DIALS", sticksOff = true)
 }
 
 /** The Kit's one colour mode: its index is the Orb's none. */
@@ -55,9 +62,10 @@ enum class KitModel(override val storedId: Int, override val label: String) : Ma
     override val soundCard: SoundCard? get() = null
     override val startsPrograms: Boolean get() = false
     override val joystickPorts: JoystickPorts? get() = PORTS
-    override val mouse: MouseHardware? get() = null
+    override val mouse: MouseHardware? get() = MOUSE
 
     companion object {
+        val MOUSE = MouseHardware.InPort("KIT DEVICES", KitPortDevice.entries)
         /** Two digital ports, the second the stick's to begin with (as the C64's). */
         val PORTS = JoystickPorts(count = 2, default = 1)
         val GROUP = ModelGroup("kit", "KIT", settingKey = "kit_model", tag = "Kit")

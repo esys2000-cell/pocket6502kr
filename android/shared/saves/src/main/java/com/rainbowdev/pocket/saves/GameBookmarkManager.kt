@@ -54,6 +54,13 @@ data class GameBookmark(
      * otherwise, and for saves made before this was recorded.
      */
     val joystickPort: Int? = null,
+    /**
+     * The port device in ([com.rainbowdev.pocket.core.PortDeviceChoice.index]),
+     * on a model that takes them ([com.rainbowdev.pocket.core.MouseHardware.InPort]).
+     * Null for none, on any model, and for saves made before there were
+     * devices, which had none in.
+     */
+    val portDevice: Int? = null,
     val viewportScale: Float? = null,
     val saveStatePath: String? = null,
     /** When the save state (and its disk snapshots) was made. Null for older bookmarks. */

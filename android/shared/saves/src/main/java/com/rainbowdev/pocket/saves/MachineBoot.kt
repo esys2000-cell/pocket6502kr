@@ -244,7 +244,8 @@ class MachineBoot(
                 soundCardVolumePercent = current.soundCard.volumePercent,
                 audioMuted = current.audioMuted,
                 capsLock = capsLock(),
-                showBorder = current.showBorder
+                showBorder = current.showBorder,
+                plugged = current.plugged
             ),
             protectedSlots = model.slots.filter { drives.isWriteProtected(it.id) },
             familyStart = familyStart,

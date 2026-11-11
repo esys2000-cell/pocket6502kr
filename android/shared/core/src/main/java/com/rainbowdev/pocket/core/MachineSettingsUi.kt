@@ -1,7 +1,7 @@
 package com.rainbowdev.pocket.core
 
 /**
- * SYS → MODEL, SPEED, AUDIO and VIDEO: what each shows
+ * SYS → MODEL, SPEED, AUDIO, JOYSTICK PORT, the port device and VIDEO: what each shows
  * ([MachineUi]), applied to the machine ([MachineSettings]) and kept
  * ([MachineSettingsStore]). Nothing here restarts the machine: a model
  * switch or a sound card switched says when the machine must restart, and
@@ -41,8 +41,7 @@ class MachineSettingsUi(
         if (modeIndex == shown.current.videoMode.index) return
         val mode = shown.current.model.videoModes.firstOrNull { it.index == modeIndex } ?: return
         shown.update { it.copy(videoMode = mode) }
-        val change = settings.videoMode(modeIndex)
-        if (change is MachineSettings.Change.Failed) ui.report(change.message)
+        report(settings.videoMode(modeIndex))
     }
 
     fun selectSpeed(percent: Int) {
@@ -61,12 +60,24 @@ class MachineSettingsUi(
         settings.showBorder(show)
     }
 
-    /** SYS → JOYSTICK PORT: the stick drives [port] from its next move, on every model with a choice. */
+    /**
+     * SYS → JOYSTICK PORT: the stick drives [port] from its next move, on
+     * every model with a choice; a port device in moves to the other port.
+     */
     fun selectJoystickPort(port: Int) {
         val ports = shown.current.model.joystickPorts ?: return
         if (port !in 0 until ports.count || port == shown.current.joystickPort) return
         shown.update { it.copy(pickedJoystickPort = port) }
         store.setJoystickPort(port)
+        shown.current.plugged?.let { report(settings.plug(it)) }
+    }
+
+    /** SYS's port device ([MouseHardware.InPort]): [device] goes in the port the stick isn't in (none with null), now and at each start. */
+    fun selectPortDevice(device: PortDeviceChoice?) {
+        val takes = shown.current.model.mouse as? MouseHardware.InPort ?: return
+        if ((device != null && device !in takes.devices) || device == shown.current.portDevice) return
+        shown.update { it.copy(pickedPortDevice = device?.index) }
+        report(settings.portDevice(device?.index, shown.current.plugged))
     }
 
     fun selectSpeakerVolume(percent: Int) {
@@ -110,6 +121,11 @@ class MachineSettingsUi(
         if (!machine.alive) return false
         ui.notice("${card.name} ${if (on) "on" else "off"}: restarting the ${model.label}")
         return true
+    }
+
+    /** Says why the machine refused a change already shown and kept. */
+    private fun report(change: MachineSettings.Change) {
+        if (change is MachineSettings.Change.Failed) ui.report(change.message)
     }
 
     /** Shows [change]: the new value, or why the machine refused it. */

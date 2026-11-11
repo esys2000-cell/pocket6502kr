@@ -33,7 +33,9 @@ data class StartSettings(
      */
     val capsLock: Boolean = true,
     /** VIEW → BORDER ([Capabilities.border]). */
-    val showBorder: Boolean = true
+    val showBorder: Boolean = true,
+    /** SYS's port device in its port; null with none ([PortDevices]). */
+    val plugged: PluggedIn? = null
 )
 
 /**

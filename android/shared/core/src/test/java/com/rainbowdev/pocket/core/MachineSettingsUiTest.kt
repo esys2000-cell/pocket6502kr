@@ -26,6 +26,7 @@ class MachineSettingsUiTest {
         override var showBorder = true
         override var joystickPort: Int? = null
         override fun setJoystickPort(port: Int) { joystickPort = port }
+        override var portDevice: Int? = null
         override var modelId: Int? = null
         override fun setModel(model: MachineModel) { modelId = model.storedId }
         /** The models kept as their group's last used, in order. */
@@ -100,6 +101,43 @@ class MachineSettingsUiTest {
         assertEquals(0, store.joystickPort)
         settings.selectJoystickPort(2)  // no such port
         assertEquals(0, machineUi.current.joystickPort)
+    }
+
+    @Test
+    fun aPortDeviceIsPluggedInAndKeptAndFollowsTheStick() = runBlocking {
+        machineUi.update { it.copy(model = KitModel.ONE) }
+        rig.start()
+        settings.selectJoystickPort(0)
+        assertFalse("nothing in to move", engine.calls.any { it.startsWith("plug") })
+        settings.selectPortDevice(KitPortDevice.MOUSE)
+        assertEquals(KitPortDevice.MOUSE, machineUi.current.portDevice)
+        assertEquals(KitPortDevice.MOUSE.index, store.portDevice)
+        settings.selectJoystickPort(1)
+        settings.selectPortDevice(null)
+        assertNull(store.portDevice)
+        assertFalse(machineUi.current.mouseIn)
+        assertEquals(
+            listOf("plug PluggedIn(device=0, port=1)", "plug PluggedIn(device=0, port=0)", "plug null"),
+            engine.calls.filter { it.startsWith("plug") }
+        )
+    }
+
+    @Test
+    fun aRefusedPortDeviceIsKeptForTheNextStartAndReported() = runBlocking {
+        machineUi.update { it.copy(model = KitModel.ONE) }
+        rig.start()
+        engine.plugTaken = false
+        settings.selectPortDevice(KitPortDevice.DIALS)
+        assertEquals("Port device change failed", dialog.current)
+        assertEquals(KitPortDevice.DIALS.index, store.portDevice)
+        assertEquals(KitPortDevice.DIALS, machineUi.current.portDevice)
+    }
+
+    @Test
+    fun aModelThatTakesNoPortDeviceTakesNoPick() {
+        settings.selectPortDevice(KitPortDevice.MOUSE)
+        assertNull(machineUi.current.pickedPortDevice)
+        assertNull(store.portDevice)
     }
 
     @Test

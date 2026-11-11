@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.commodore
 
+import com.rainbowdev.pocket.core.MouseHardware
 import com.rainbowdev.pocket.core.requireOneBootSlotPerFormat
 import com.rainbowdev.pocket.roms.RomKind
 import org.junit.Assert.assertEquals
@@ -13,6 +14,12 @@ class C64ModelTest {
         assertEquals(listOf(64, 65, 66), C64Model.entries.map { it.storedId })
         assertEquals(C64Model.C64, C64Model.CATALOG.byStoredIdOrDefault(null))
         assertEquals(listOf(C64Model.GROUP), C64Model.CATALOG.groups)
+    }
+
+    @Test
+    fun everyModelTakesThe1351OrPaddlesInThePortTheStickIsnt() {
+        for (model in C64Model.entries) assertEquals(MouseHardware.InPort("MOUSE OR PADDLES", C64PortDevice.entries), model.mouse)
+        assertTrue(C64Keyboard.hasMouseControls)
     }
 
     @Test

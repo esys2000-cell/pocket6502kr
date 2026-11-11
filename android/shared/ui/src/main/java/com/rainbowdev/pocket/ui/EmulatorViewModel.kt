@@ -141,7 +141,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 videoMode = models.videoModeOf(machineStore.videoModeIndex)
                     ?: checkNotNull(models.defaultVideoMode) { "the app's machines have no video modes" },
                 showBorder = machineStore.showBorder,
-                pickedJoystickPort = machineStore.joystickPort
+                pickedJoystickPort = machineStore.joystickPort,
+                pickedPortDevice = machineStore.portDevice
             ),
             roms = RomUi(statuses = appRoms.statuses(), folder = appRoms.folder),
             session = SessionUi(onStart = appSettings.session.mode),

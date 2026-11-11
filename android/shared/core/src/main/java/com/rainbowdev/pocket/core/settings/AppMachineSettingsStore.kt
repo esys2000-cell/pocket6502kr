@@ -19,6 +19,7 @@ import com.rainbowdev.pocket.core.PocketConstants
  * | Video mode | input_system | video_mode | none: the catalog's ([ModelCatalog.defaultVideoMode]) |
  * | Border | input_system | show_border | on |
  * | Joystick port | input_system | joystick_port | none: the model's ([com.rainbowdev.pocket.core.JoystickPorts.default]) |
+ * | Mouse or paddles | input_system | port_device | none |
  * | Speed, for each family of speeds | emulator_settings | [MachineSpeeds.settingKey] (`speed_percent`, `speed_percent_iigs`) | [MachineSpeeds.STOCK_PERCENT] |
  * | Mute | emulator_settings | audio_muted | off |
  * | Speaker volume | emulator_settings | speaker_volume_percent | [PocketConstants.DEFAULT_VOLUME_PERCENT] |
@@ -55,6 +56,10 @@ class AppMachineSettingsStore(context: Context, private val family: FamilySettin
 
     override fun setJoystickPort(port: Int) = input.save { putInt(JOYSTICK_PORT, port) }
 
+    override var portDevice: Int?
+        get() = input.getInt(PORT_DEVICE, NONE_CHOSEN).takeIf { it >= 0 }
+        set(value) = input.save { if (value == null) remove(PORT_DEVICE) else putInt(PORT_DEVICE, value) }
+
     /** Each machine's pick under its own key ([MachineSpeeds.settingKey]); the II/IIe's is the old `speed_percent`. */
     override fun speedPercent(speeds: MachineSpeeds): Int =
         speeds.validOrStock(emulator.getInt(speeds.settingKey, MachineSpeeds.STOCK_PERCENT))
@@ -85,6 +90,7 @@ class AppMachineSettingsStore(context: Context, private val family: FamilySettin
         const val VIDEO_MODE = "video_mode"
         const val SHOW_BORDER = "show_border"
         const val JOYSTICK_PORT = "joystick_port"
+        const val PORT_DEVICE = "port_device"
         const val AUDIO_MUTED = "audio_muted"
         const val SPEAKER_VOLUME = "speaker_volume_percent"
         const val NONE_CHOSEN = -1

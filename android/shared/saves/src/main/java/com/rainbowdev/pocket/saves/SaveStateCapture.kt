@@ -19,7 +19,9 @@ data class SavedSettings(
     val soundCardVolume: Int,
     val audioMuted: Boolean,
     /** The port the stick drives, on a model with a choice of ports. */
-    val joystickPort: Int?
+    val joystickPort: Int?,
+    /** The port device in, on a model that takes them. */
+    val portDevice: Int? = null
 )
 
 /** The controls in use when the state was saved. */
@@ -109,6 +111,7 @@ class SaveStateCapture(private val drives: Drives, private val files: SaveFiles)
                 soundCardVolume = settings.soundCardVolume,
                 audioMuted = settings.audioMuted,
                 joystickPort = settings.joystickPort,
+                portDevice = settings.portDevice,
                 viewportScale = controls.viewportScale,
                 saveStatePath = saveStatePath,
                 createdAt = now,

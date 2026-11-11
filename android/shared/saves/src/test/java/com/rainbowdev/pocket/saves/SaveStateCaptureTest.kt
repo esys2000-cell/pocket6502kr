@@ -30,7 +30,7 @@ class SaveStateCaptureTest {
         drives.workingCopies[drive] = file
     }
 
-    private val settings = SavedSettings(3, null, 1, "crt", 200, 40, 60, true, joystickPort = 0)
+    private val settings = SavedSettings(3, null, 1, "crt", 200, 40, 60, true, joystickPort = 0, portDevice = 1)
     private val controls = SavedControls("p1", "TOUCHSCREEN", 0.8f)
 
     private fun stateWritten(id: String) = File(files.saveStatePathFor(id)).apply { writeText("state") }
@@ -53,6 +53,7 @@ class SaveStateCaptureTest {
         assertEquals(200, b.speedPercent)
         assertEquals("crt", b.videoShaderId)
         assertEquals(0, b.joystickPort)
+        assertEquals(1, b.portDevice)
         assertEquals("TOUCHSCREEN", b.inputMode)
         assertEquals(null, b.fullReturnMode)
         assertEquals(42L, b.createdAt)

@@ -5,6 +5,7 @@ import com.rainbowdev.pocket.core.MachineController
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.MachineUi
 import com.rainbowdev.pocket.core.ModelCatalog
+import com.rainbowdev.pocket.core.MouseHardware
 import com.rainbowdev.pocket.core.SaveStateResult
 import com.rainbowdev.pocket.core.ScreenPart
 import com.rainbowdev.pocket.core.UiFeedback
@@ -144,6 +145,11 @@ class GameSaves(
         val bookmarkSpeed = bookmark.speedPercent?.takeIf { it in machineUi.current.speedPresets }
         val statePath = bookmark.saveStatePath
         val game = boot.gameFromBookmark(bookmark)
+        val inPort = machineUi.current.model.mouse as? MouseHardware.InPort
+        val restored = machineUi.current.let { it.copy(
+            pickedJoystickPort = bookmark.joystickPort ?: it.pickedJoystickPort,
+            pickedPortDevice = if (inPort != null) bookmark.portDevice else it.pickedPortDevice
+        ) }
         val applyBookmark: Engine.() -> List<String> = {
             val messages = mutableListOf<String>()
             if (statePath != null) {
@@ -158,6 +164,9 @@ class GameSaves(
             bookmark.speakerVolume?.let { setVolume(it) }
             bookmark.soundCardVolume?.let { capabilities.soundCard?.setVolume(it) }
             bookmark.audioMuted?.let { setAudioMuted(it) }
+            if (inPort != null && capabilities.portDevices?.plug(restored.plugged) == false) {
+                messages += "The save's ${inPort.title.lowercase()} couldn't be plugged in."
+            }
             messages
         }
         // A save state starts in the drives it was saved with (a IIgs game's
@@ -181,7 +190,8 @@ class GameSaves(
                 speakerVolumePercent = bookmark.speakerVolume ?: it.speakerVolumePercent,
                 soundCard = bookmark.soundCardVolume?.let { volume -> it.soundCard.copy(volumePercent = volume) } ?: it.soundCard,
                 audioMuted = bookmark.audioMuted ?: it.audioMuted,
-                pickedJoystickPort = bookmark.joystickPort ?: it.pickedJoystickPort
+                pickedJoystickPort = restored.pickedJoystickPort,
+                pickedPortDevice = restored.pickedPortDevice
             ) }
             shader.restore(bookmark.videoShaderId)
             withContext(io) { list.markPlayed(bookmark.id) }
@@ -324,7 +334,8 @@ class GameSaves(
             speakerVolume = s.speakerVolumePercent,
             soundCardVolume = s.soundCard.volumePercent,
             audioMuted = s.audioMuted,
-            joystickPort = s.joystickPort
+            joystickPort = s.joystickPort,
+            portDevice = s.portDevice?.index
         )
         return withContext(io) { capture.finish(id, grab, boot.runningGame, s.model.slots, settings, controls, hidden) }
     }

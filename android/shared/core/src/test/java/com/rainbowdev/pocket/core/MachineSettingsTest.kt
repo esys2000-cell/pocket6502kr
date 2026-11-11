@@ -22,6 +22,7 @@ class MachineSettingsTest {
         override var showBorder = true
         override var joystickPort: Int? = null
         override fun setJoystickPort(port: Int) { joystickPort = port }
+        override var portDevice: Int? = null
         override var modelId: Int? = null
         override fun setModel(model: MachineModel) { modelId = model.storedId }
         override fun lastModelId(group: ModelGroup): Int? = null

@@ -51,14 +51,23 @@ class JoystickPorts(val count: Int, val default: Int) {
 
     /** The port the stick drives: the one [picked], if it's one of these, else the default. */
     fun inUse(picked: Int?): Int = picked?.takeIf { it in 0 until count } ?: default
+
+    /** The port besides [port], of two. */
+    fun other(port: Int): Int {
+        check(count == 2) { "only one of two ports has one other" }
+        require(port in 0 until count) { "$port isn't one of the ports" }
+        return 1 - port
+    }
 }
 
-/** One of SYS → MOUSE OR PADDLES' devices, plugged into a joystick port ([PortDevices]). */
+/** One of a model's devices for a joystick port ([MouseHardware.InPort], [PortDevices]). */
 interface PortDeviceChoice {
     /** Kept in settings and saves, and given to the engine ([PluggedIn.device]). */
     val index: Int
     /** "1351 MOUSE". */
     val label: String
+    /** The joysticks are off while it's in (the C64's paddles). */
+    val sticksOff: Boolean
 }
 
 /** One of VIEW → VIDEO's colour modes. */

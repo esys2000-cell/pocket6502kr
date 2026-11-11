@@ -41,7 +41,7 @@ enum class C64Model(
     override val hasBorder: Boolean get() = true
     override val soundCard: SoundCard? get() = null
     override val joystickPorts: JoystickPorts get() = PORTS
-    override val mouse: MouseHardware? get() = null
+    override val mouse: MouseHardware get() = MOUSE
     /** Drive 8's programs, by name ([C64Programs], [C64Start]). */
     override val startsPrograms: Boolean get() = true
 
@@ -56,6 +56,9 @@ enum class C64Model(
 
         /** PORT 1 and PORT 2; most games read PORT 2. */
         val PORTS = JoystickPorts(count = 2, default = 1)
+
+        /** The 1351 or paddles, in the port the stick isn't in. */
+        val MOUSE = MouseHardware.InPort("MOUSE OR PADDLES", C64PortDevice.entries)
 
         val DEFAULT = C64
 

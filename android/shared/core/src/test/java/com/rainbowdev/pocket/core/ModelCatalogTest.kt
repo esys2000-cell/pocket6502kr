@@ -77,6 +77,20 @@ class ModelCatalogTest {
     }
 
     @Test
+    fun portDevicesNeedTwoJoystickPorts() {
+        val grandTakingThem = object : MachineModel by OrbModel.GRAND {
+            override val mouse: MouseHardware = KitModel.MOUSE
+        }
+        val withoutPorts = object : MachineModel by grandTakingThem {
+            override val joystickPorts: JoystickPorts? = null
+        }
+        assertEquals(listOf(grandTakingThem), ModelCatalog(listOf(grandTakingThem), grandTakingThem, profileFormat, null).all)
+        assertThrows(IllegalArgumentException::class.java) {
+            ModelCatalog(listOf(withoutPorts), withoutPorts, profileFormat, null)
+        }
+    }
+
+    @Test
     fun theDefaultVideoModeIsOneOfTheModelsModes() {
         assertEquals(OrbVideoMode.SHARP, orb.defaultVideoMode)
         assertThrows(IllegalArgumentException::class.java) {

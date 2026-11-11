@@ -83,7 +83,7 @@ class LibretroEngine(
         } catch (e: IOException) {
             return notStarted(e.message ?: CANT_OPEN)
         }
-        val ports = machine.ports(null)
+        val ports = machine.ports(start.settings.plugged?.also(::requirePortDevice))
         val ready = when (val plan = machine.game(start.copy(media = media), gameFolder)) {
             is GamePlan.CantStart -> return EngineStartResult.NotStarted(plan.problem)
             is GamePlan.Ready -> plan.game.wiredBy(ports)
@@ -342,9 +342,12 @@ class LibretroEngine(
         return copy(options = options + ports.options)
     }
 
-    /** SYS → MOUSE OR PADDLES: the ports wired with [plugged] in; the sticks are let go first, as their pads change. */
+    private fun requirePortDevice(plugged: PluggedIn) =
+        require(plugged.device in machine.portDevices) { "no port device ${plugged.device} on this machine" }
+
+    /** SYS's port device: the ports wired with [plugged] in; the sticks are let go first, as their pads change. */
     private fun plug(plugged: PluggedIn?): Boolean {
-        require(plugged == null || plugged.device in machine.portDevices) { "no port device ${plugged?.device} on this machine" }
+        plugged?.let(::requirePortDevice)
         val running = live() ?: return false
         val now = machine.ports(plugged)
         require(now.options.keys == wiring.options.keys && now.joystickPads.size == wiring.joystickPads.size) {
