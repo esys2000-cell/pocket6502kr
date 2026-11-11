@@ -1,8 +1,9 @@
 package com.rainbowdev.pocket.library
 
 import android.content.Context
+import com.rainbowdev.pocket.core.DiskNames
 import com.rainbowdev.pocket.core.MediaSlot
-import com.rainbowdev.pocket.core.anyTakes
+import com.rainbowdev.pocket.core.anyMayTake
 import com.rainbowdev.pocket.media.DiskFolder
 import com.rainbowdev.pocket.media.DiskPlace
 import java.io.File
@@ -51,13 +52,15 @@ object GamePictures {
                 ?: return Lookup.Problem("This disk isn't in your disk folder")
             folder = folder.inside(name, sub.documentId)
         }
-        val names = store.snapshot(folder.libraryKey)?.files?.map { it.first }
+        val snapshot = store.snapshot(folder.libraryKey)
+        val names = snapshot?.files?.map { it.first }
             ?: disks.list(folder.documentId)
-                ?.filter { !it.isDirectory && slots.anyTakes(it.name) }
+                ?.filter { !it.isDirectory && slots.anyMayTake(it.name) }
                 ?.map { it.name }
             ?: return Lookup.Problem("Can't read your disk folder")
         if (fileName !in names) return Lookup.Problem("This disk isn't in your disk folder")
-        val game = GameGrouper.build(names, catalog, rules, slots, store.edits(folder.libraryKey))
+        val disksIn = snapshot?.diskNames ?: DiskNames.BY_NAME
+        val game = GameGrouper.build(names, catalog, rules, slots, store.edits(folder.libraryKey), disks = disksIn)
             .firstOrNull { g -> g.presentDisks.any { it.fileName == fileName } }
             ?: return Lookup.Problem("This disk isn't in your disk folder")
         return Lookup.Found(Target(folder.libraryKey, game, game.title))

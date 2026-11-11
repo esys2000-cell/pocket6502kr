@@ -12,7 +12,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.SlotId
-import com.rainbowdev.pocket.core.anyTakes
+import com.rainbowdev.pocket.core.anyMayTake
 import com.rainbowdev.pocket.media.AppDiskFolderStore
 import com.rainbowdev.pocket.media.DiskChoice
 import com.rainbowdev.pocket.media.DiskDocument
@@ -254,7 +254,7 @@ class DiskBrowserViewModel(
             val (dirs, disks) = withContext(Dispatchers.IO) {
                 val entries = folder.disks.list(folder.documentId).orEmpty()
                 entries.filter { it.isDirectory }.sortedBy { it.name.lowercase() } to
-                    entries.filter { !it.isDirectory && slots.anyTakes(it.name) }.sortedBy { it.name.lowercase() }
+                    entries.filter { !it.isDirectory && slots.anyMayTake(it.name) }.sortedBy { it.name.lowercase() }
             }
             if (request != generation) return@launch
             subfolders = dirs

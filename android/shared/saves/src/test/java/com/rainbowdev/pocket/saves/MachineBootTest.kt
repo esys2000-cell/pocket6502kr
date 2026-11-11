@@ -168,6 +168,16 @@ class MachineBootTest {
         assertTrue("stop" in engine.calls && "init" in engine.calls)
     }
 
+    /** A zip goes where the disk the card read inside it goes. */
+    @Test
+    fun aZippedGameGoesInTheDriveOfItsDisk() = runBlocking {
+        val zip = game("Total Replay.zip")
+        drives.zipDisks[zip.uri] = "Total Replay.hdv"
+        boot.bootGame(zip.copy(disk = "Total Replay.hdv"))
+        assertEquals("Total Replay.zip", drives.fileName(HD))
+        assertFalse(drives.hasDisk(D1))
+    }
+
     @Test
     fun aTapeGameGoesInTheTapeDeck() = runBlocking {
         drives.insert(D1, "Karateka.dsk")

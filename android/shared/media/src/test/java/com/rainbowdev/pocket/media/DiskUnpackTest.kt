@@ -155,4 +155,13 @@ class DiskUnpackTest {
         assertEquals("Game.dsk", unpack.start(packed.name, 4) { packed.inputStream() }.first)
         assertEquals("Game.crt", DiskUnpack(setOf("crt")).start(packed.name, 4) { packed.inputStream() }.first)
     }
+
+    /** What decides a zip's drive: its first disk of the formats given, without its folder. */
+    @Test
+    fun theDiskInAZipIsNamedWithoutReadingIt() {
+        val packed = zip("game.zip", listOf("readme.txt" to ByteArray(4), "disks/Game.hdv" to ByteArray(4), "Game.dsk" to ByteArray(4)))
+        assertEquals("Game.hdv", unpack.diskIn(packed.name) { packed.inputStream() })
+        assertEquals("Game.dsk", DiskUnpack(setOf("dsk")).diskIn(packed.name) { packed.inputStream() })
+        assertEquals(null, DiskUnpack(setOf("crt")).diskIn(packed.name) { packed.inputStream() })
+    }
 }

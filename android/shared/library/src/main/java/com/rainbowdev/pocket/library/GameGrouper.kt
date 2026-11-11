@@ -1,8 +1,10 @@
 package com.rainbowdev.pocket.library
 
+import com.rainbowdev.pocket.core.DiskNames
 import com.rainbowdev.pocket.core.MediaKind
 import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.ModelGroup
+import com.rainbowdev.pocket.core.Packing
 import com.rainbowdev.pocket.core.RomChoice
 import com.rainbowdev.pocket.core.bootSlotFor
 import com.rainbowdev.pocket.media.DiskNaming
@@ -20,7 +22,12 @@ data class LibraryDisk(
     /** The name of its release ("4am crack"), when the game has several. */
     val release: String? = null,
     /** The ROM its release only runs on (the catalog's [DiskCatalog.Disk.rom]); null: any. */
-    val rom: RomChoice? = null
+    val rom: RomChoice? = null,
+    /**
+     * The disk the file holds, which decides the drive it goes in
+     * ([DiskNames]); null when that isn't known (a zip not read).
+     */
+    val holds: String? = Packing.diskName(fileName)
 )
 
 /** The disks of one release of a game, for a heading on the game page. */
@@ -76,6 +83,9 @@ data class LibraryGame(
      */
     fun romChoiceFor(fileName: String): RomChoice? =
         romChoice ?: disks.firstOrNull { it.fileName.equals(fileName, ignoreCase = true) }?.rom
+
+    /** The disk the card's file [fileName] holds ([LibraryDisk.holds]); null when that isn't known. */
+    fun diskIn(fileName: String): String? = disks.firstOrNull { it.fileName == fileName }?.holds
 
     val presentDisks: List<LibraryDisk> get() = disks.filter { it.present }
     val missingDisks: List<LibraryDisk> get() = disks.filter { !it.present }
@@ -238,7 +248,8 @@ object GameGrouper {
      * The folder's cards. [diskGroups]: file name (lower case) → the model
      * group its disk was found to be for ([GameRules.groupBySize],
      * [GameRules.groupByContents]); a card the catalog doesn't know starts on
-     * the group of the first of its disks that has one.
+     * the group of the first of its disks that has one. [disks]: the disk
+     * each file holds (a zip's as the folder's listing read it).
      */
     fun build(
         fileNames: List<String>,
@@ -246,8 +257,10 @@ object GameGrouper {
         rules: GameRules,
         slots: List<MediaSlot>,
         edits: LibraryEdits = LibraryEdits(),
-        diskGroups: Map<String, ModelGroup> = emptyMap()
+        diskGroups: Map<String, ModelGroup> = emptyMap(),
+        disks: DiskNames = DiskNames.BY_NAME
     ): List<LibraryGame> {
+        val folderRules = rules.forDisks(disks)
         val names = fileNames.distinct()
         val gameOf = HashMap<String, String>(names.size * 2)
 
@@ -261,7 +274,7 @@ object GameGrouper {
         // 2. Names in the catalog keep their game; 3. the rest are grouped by
         // the matcher. A disk on a home-made card with a saved id stays on
         // it; the group's other new disks join that card.
-        val groups = rules.naming.groups(free)
+        val groups = folderRules.naming.groups(free)
         for (group in groups) {
             val members = group.map { free[it] }
             val known = members.filter { catalog.disk(it) != null }
@@ -282,7 +295,7 @@ object GameGrouper {
         }
 
         return names.groupBy { gameOf.getValue(it) }
-            .map { (id, files) -> gameFor(id, files, catalog, rules, slots, edits, diskGroups) }
+            .map { (id, files) -> gameFor(id, files, catalog, folderRules, slots, edits, diskGroups, disks) }
             .sortedWith(compareBy({ sortKey(it.title) }, { it.id }))
     }
 
@@ -298,7 +311,8 @@ object GameGrouper {
         rules: GameRules,
         slots: List<MediaSlot>,
         edits: LibraryEdits,
-        diskGroups: Map<String, ModelGroup>
+        diskGroups: Map<String, ModelGroup>,
+        disks: DiskNames
     ): LibraryGame {
         val game = catalog.game(id)
         // The catalog wins; else the disks say.
@@ -311,9 +325,10 @@ object GameGrouper {
             val entry = standIn ?: catalog.disk(name)?.takeIf { it.gameId == id }
             if (entry != null) {
                 LibraryDisk(name, entry.label, entry.set, entry.boot && !entry.extra, present = true,
-                    extra = entry.extra, release = game?.releaseName(entry.set), rom = rules.romChoice(group, entry.rom))
+                    extra = entry.extra, release = game?.releaseName(entry.set), rom = rules.romChoice(group, entry.rom),
+                    holds = disks.of(name))
             } else {
-                LibraryDisk(name, rules.naming.diskLabel(name, files), null, boot = false, present = true)
+                LibraryDisk(name, rules.naming.diskLabel(name, files), null, boot = false, present = true, holds = disks.of(name))
             }
         }
 
@@ -330,7 +345,7 @@ object GameGrouper {
                 .filter { it.set in presentSets && it.fileName !in covered && !it.extra }
                 .map {
                     LibraryDisk(it.fileName, it.label, it.set, it.boot, present = false,
-                        release = game.releaseName(it.set), rom = rules.romChoice(group, it.rom))
+                        release = game.releaseName(it.set), rom = rules.romChoice(group, it.rom), holds = disks.of(it.fileName))
                 }
         }
 
@@ -365,8 +380,9 @@ object GameGrouper {
         val chosen = edits.boots[id]?.let { pick -> present.firstOrNull { it.fileName.lowercase() == pick } }
         if (chosen != null) { bootDisk = chosen.fileName; bootSure = true; missingBoot = null }
         // Its kind: where BOOT puts its disk (when that isn't known yet, its first one would go).
-        val bootKind = (bootDisk ?: playable.firstOrNull()?.fileName ?: present.firstOrNull()?.fileName)
-            ?.let { slots.bootSlotFor(it)?.kind }
+        val kindDisk = if (bootDisk != null) present.firstOrNull { it.fileName == bootDisk }
+            else playable.firstOrNull() ?: present.firstOrNull()
+        val bootKind = kindDisk?.holds?.let { slots.bootSlotFor(it)?.kind }
 
         val rawTitle = edits.renames[id] ?: game?.title ?: bestTitle(files, rules.naming)
         val (title, subtitle) = splitSubtitle(rawTitle)

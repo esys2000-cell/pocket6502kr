@@ -1,6 +1,7 @@
 package com.rainbowdev.pocket.library
 
 import android.content.Context
+import com.rainbowdev.pocket.core.DiskNames
 import com.rainbowdev.pocket.core.ModelGroup
 import com.rainbowdev.pocket.media.DiskDocument
 import com.rainbowdev.pocket.media.DiskPlace
@@ -54,13 +55,29 @@ class LibraryStore(private val dir: File, private val snapshots: SnapshotCodec, 
          * ([GameLibrary.groupOf]: by its size, else by what's on it) when its
          * card was opened or booted; kept while the file's size stays the same.
          */
-        val groupChecks: Map<String, GroupCheck> = emptyMap()
+        val groupChecks: Map<String, GroupCheck> = emptyMap(),
+        /**
+         * Zip file name → the disk inside it, read by the listing that found
+         * the zip; kept while the zip's size stays the same. A zip holding no
+         * disk an app's drive takes isn't one of [files].
+         */
+        val zipDisks: Map<String, String> = emptyMap()
     ) {
         /** -1 when the listing gave no size (a disk added by a download). */
         fun sizeOf(name: String): Long = sizes[name] ?: -1L
 
+        /** The disk each of [files] holds. */
+        val diskNames: DiskNames get() = DiskNames(zipDisks)
+
+        /** [base] (the library's rules) for this folder's files: a zip is the family's of its disk. */
+        fun rules(base: GameRules): GameRules = base.forDisks(diskNames)
+
+        /** The disk read in the zip [name] by this listing, if the zip is still [size] bytes. */
+        fun zipDiskAt(name: String, size: Long): String? = zipDisks[name]?.takeIf { size > 0 && sizes[name] == size }
+
         /** File name (lower case) → the group its disk is for: by size, or by the check. */
-        fun diskGroups(rules: GameRules): Map<String, ModelGroup> = buildMap {
+        fun diskGroups(library: GameRules): Map<String, ModelGroup> = buildMap {
+            val rules = rules(library)
             for ((name, _) in files) {
                 val size = sizeOf(name)
                 val byCheck = groupChecks[name]?.takeIf { it.size == size }?.groupId?.let(rules::group)
@@ -69,9 +86,9 @@ class LibraryStore(private val dir: File, private val snapshots: SnapshotCodec, 
         }
 
         /** True when [name] needs the check: its size doesn't say, and it isn't checked at this size. */
-        fun needsGroupCheck(name: String, rules: GameRules): Boolean {
+        fun needsGroupCheck(name: String, library: GameRules): Boolean {
             val size = sizeOf(name)
-            return rules.groupBySize(name, size) == null && groupChecks[name]?.size != size
+            return rules(library).groupBySize(name, size) == null && groupChecks[name]?.size != size
         }
 
         /** The checks still true of [newSizes] (an UPDATE): a file's check goes when its size changes. */
@@ -107,7 +124,8 @@ class LibraryStore(private val dir: File, private val snapshots: SnapshotCodec, 
                 files = kept,
                 folders = listed.filter { it.isDirectory }.map { it.name to it.documentId },
                 sizes = sizes.filterKeys { it in names },
-                groupChecks = groupChecks.filterKeys { it in names }
+                groupChecks = groupChecks.filterKeys { it in names },
+                zipDisks = zipDisks.filterKeys { it in names }
             )
         }
     }

@@ -67,6 +67,14 @@ class DiskUnpack(private val images: Set<String>) {
         return name to openDisk().use { readUpTo(it, count) }
     }
 
+    /**
+     * The disk the zip [zipName] holds: the name of its first file of one of
+     * [images], null when it holds none. Reads only the zip's names. [open]
+     * reads the zip from the start. Throws [IOException] when it isn't a
+     * zip that can be read.
+     */
+    fun diskIn(zipName: String, open: () -> InputStream): String? = zipEntryName(zipName, open)?.substringAfterLast('/')
+
     /** Up to [count] bytes from [input] (InputStream.readNBytes is API 33; minSdk is 26). */
     private fun readUpTo(input: InputStream, count: Int): ByteArray {
         val buf = ByteArray(count)
@@ -97,11 +105,7 @@ class DiskUnpack(private val images: Set<String>) {
 
     /** The first disk image in the zip: its name and a way to read it. */
     private fun zipEntry(zipName: String, open: () -> InputStream): Pair<String, () -> InputStream>? {
-        val name = ZipInputStream(open()).use { z ->
-            generateSequence { z.nextIn(zipName) }
-                .firstOrNull { !it.isDirectory && isImage(it.name) }
-                ?.name
-        } ?: return null
+        val name = zipEntryName(zipName, open) ?: return null
         return name.substringAfterLast('/') to {
             val z = ZipInputStream(open())
             try {
@@ -114,6 +118,14 @@ class DiskUnpack(private val images: Set<String>) {
             }
         }
     }
+
+    /** The full name (folders and all) of the zip's first disk image. */
+    private fun zipEntryName(zipName: String, open: () -> InputStream): String? =
+        ZipInputStream(open()).use { z ->
+            generateSequence { z.nextIn(zipName) }
+                .firstOrNull { !it.isDirectory && isImage(it.name) }
+                ?.name
+        }
 
     /** The next entry; a name that isn't UTF-8 (an old zip tool's) is an unreadable file, not a crash. */
     private fun ZipInputStream.nextIn(zipName: String): ZipEntry? =

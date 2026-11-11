@@ -10,15 +10,14 @@ import org.junit.Test
 class AppleFormatsTest {
 
     @Test
-    fun theDisksAreEveryImageAndAZipOfOne() {
+    fun theImages() {
         assertEquals(setOf("dsk", "do", "po", "nib", "woz", "2mg", "2img", "hdv"), AppleFormats.IMAGES)
-        assertEquals(AppleFormats.IMAGES + "zip", AppleFormats.DISKS)
     }
 
-    /** What the Apple's drives take, together, is its disks: no more. */
+    /** What the Apple's drives take, together, is its images: a packed one they take as the image inside. */
     @Test
-    fun itsDrivesTakeItsDisks() {
-        assertEquals(AppleFormats.DISKS, AppleSlots.ALL.flatMap { it.formats }.toSet())
+    fun itsDrivesTakeItsImages() {
+        assertEquals(AppleFormats.IMAGES, AppleSlots.ALL.flatMap { it.formats }.toSet())
     }
 
     /** The sets split the images: no type is in two of them. */

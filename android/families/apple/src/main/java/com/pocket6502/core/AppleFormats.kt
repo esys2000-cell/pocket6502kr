@@ -1,6 +1,5 @@
 package com.pocket6502.core
 
-import com.rainbowdev.pocket.core.Packing
 import com.rainbowdev.pocket.core.fileExtension
 import com.rainbowdev.pocket.media.DiskUnpack
 
@@ -25,9 +24,6 @@ object AppleFormats {
 
     /** Disk images an emulator opens as they are. */
     val IMAGES = SECTORS + TWO_IMG + NIBBLES + HARD_DISKS
-
-    /** What its drives take: an image, or a zip of one (a `.gz` of one they take as its image). */
-    val DISKS = IMAGES + Packing.ZIP
 
     /** Its packed disks, unpacked: the disk inside is one of its [IMAGES]. */
     val UNPACK = DiskUnpack(IMAGES)

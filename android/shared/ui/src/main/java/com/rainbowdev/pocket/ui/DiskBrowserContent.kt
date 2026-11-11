@@ -46,7 +46,7 @@ fun DiskBrowserContent(
     val choosing = browser.choosing
     val filteredFiles = remember(browser.files, targetDrive, choosing) {
         if (choosing != null) browser.files
-        else emulator.slot(targetDrive).formats.let { formats -> browser.files.filter { it.extension in formats } }
+        else emulator.slot(targetDrive).let { drive -> browser.files.filter { drive.mayTake(it.name) } }
     }
     DisposableEffect(Unit) { onDispose { browser.released() } }
     // PROGRAMS ON DISK covers the whole browser (drive panel too), sliding down
@@ -67,7 +67,7 @@ fun DiskBrowserContent(
                 uri = uri.toString(), name = name, folderPath = path.joinToString("/"),
                 keepDrives = keep,
                 title = game.fullTitle, gameDisks = game.disks.map { it.fileName }.toSet(),
-                group = group, familyStart = start, romChoice = game.romChoiceFor(name)
+                group = group, familyStart = start, romChoice = game.romChoiceFor(name), disk = game.diskIn(name)
             ))
             browser.close()
         }

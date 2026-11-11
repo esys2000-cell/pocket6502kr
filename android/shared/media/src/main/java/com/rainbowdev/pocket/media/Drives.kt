@@ -36,8 +36,9 @@ interface Drives {
     /**
      * Reads the user's file at [uri] for [drive], touching no drive, so a
      * missing file leaves the drive as it was. Throws
-     * [DiskUnavailableException], or [DiskTooLargeException] past the slot's
-     * [MediaSlot.maxBytes].
+     * [DiskUnavailableException], [DiskTooLargeException] past the slot's
+     * [MediaSlot.maxBytes], or [DiskUnsupportedException] for a zip that
+     * holds no disk [drive] takes.
      */
     fun stage(uri: String, drive: SlotId, fileName: String): Staged
 
@@ -88,6 +89,10 @@ class DiskUnavailableException(val fileName: String, cause: Throwable?) :
 /** The user's file is bigger than its drive takes ([maxBytes], the slot's [MediaSlot.maxBytes]). */
 class DiskTooLargeException(val fileName: String, val maxBytes: Long) :
     IOException("$fileName is over $maxBytes bytes")
+
+/** The user's file, a zip, holds no disk its drive takes ([MediaSlot.mayTake]). */
+class DiskUnsupportedException(val fileName: String) :
+    IOException("$fileName holds no disk its drive takes")
 
 /** What the user is told when a disk's changes didn't reach their file; null when all is well. */
 fun writeBackMessage(result: WriteBackResult): String? = when (result) {

@@ -34,4 +34,22 @@ class PackingTest {
         assertFalse(OrbSlots.D1.takes("game.gz"))
         assertFalse(OrbSlots.D1.takes("Game.zip.gz"))
     }
+
+    /** A zip's disk is known only by reading it: by name, a drive may take any zip. */
+    @Test
+    fun aDriveMayTakeAnyZip() {
+        assertFalse(OrbSlots.D1.takes("Game.zip"))
+        assertTrue(OrbSlots.D1.mayTake("Game.ZIP"))
+        assertTrue(OrbSlots.D1.mayTake("Game.dsk"))
+        assertFalse(OrbSlots.D1.mayTake("Game.hdv"))
+    }
+
+    @Test
+    fun aZipsDiskIsTheOneRead() {
+        val names = DiskNames(mapOf("Game.zip" to "Game.hdv"))
+        assertEquals("Game.hdv", names.of("Game.zip"))
+        assertNull(names.of("Other.zip"))
+        assertEquals("Game.dsk", names.of("Game.dsk.gz"))
+        assertNull(DiskNames.BY_NAME.of("Game.zip"))
+    }
 }

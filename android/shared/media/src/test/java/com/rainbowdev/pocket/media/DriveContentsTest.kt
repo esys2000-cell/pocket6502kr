@@ -38,7 +38,8 @@ class DriveContentsTest {
     @Test
     fun aDiskGoesInTheDrivesThatTakeItsFormat() {
         assertEquals(listOf("D1", "D2"), drives.taking("Side A.dsk").map { it.slot.label })
-        assertEquals(listOf("D1", "D2"), drives.taking("Game.zip").map { it.slot.label })
+        assertEquals(listOf("D1", "D2"), drives.taking("Game.dsk.gz").map { it.slot.label })
+        assertEquals(emptyList<DriveContents>(), drives.taking("Game.zip"))
         assertEquals(listOf("HD"), drives.taking("Total Replay.HDV").map { it.slot.label })
         assertEquals(emptyList<DriveContents>(), drives.taking("notes.txt"))
     }

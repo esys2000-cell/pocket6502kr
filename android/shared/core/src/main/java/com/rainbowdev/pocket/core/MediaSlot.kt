@@ -50,6 +50,12 @@ data class MediaSlot(
 ) {
     /** It takes the file named [fileName]: its disk's extension is one of [formats] ([Packing.diskName]). */
     fun takes(fileName: String): Boolean = Packing.diskName(fileName)?.let { fileExtension(it) in formats } == true
+
+    /**
+     * It takes [fileName], or may: a zip, whose disk is checked when it's
+     * copied in. For files listed but not read.
+     */
+    fun mayTake(fileName: String): Boolean = takes(fileName) || Packing.isZip(fileName)
 }
 
 /** The extension of the file [path] names, lowercase and without its dot; empty when it has none. */
@@ -57,6 +63,9 @@ fun fileExtension(path: String): String = path.substringAfterLast('/').substring
 
 /** One of these slots takes [fileName]: for an app's slots, it's one of the app's game files. */
 fun List<MediaSlot>.anyTakes(fileName: String): Boolean = any { it.takes(fileName) }
+
+/** One of these slots may take [fileName] ([MediaSlot.mayTake]). */
+fun List<MediaSlot>.anyMayTake(fileName: String): Boolean = any { it.mayTake(fileName) }
 
 /**
  * The booting slot of these that takes [fileName]: where BOOT puts that

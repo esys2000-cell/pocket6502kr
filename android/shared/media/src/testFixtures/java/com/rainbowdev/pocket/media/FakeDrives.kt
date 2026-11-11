@@ -2,6 +2,7 @@ package com.rainbowdev.pocket.media
 
 import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.OrbSlots
+import com.rainbowdev.pocket.core.Packing
 import com.rainbowdev.pocket.core.SlotId
 import java.io.File
 
@@ -21,6 +22,8 @@ class FakeDrives(override val slots: List<MediaSlot> = OrbSlots.ALL) : Drives {
     val userFiles = mutableSetOf<String>()
     /** URIs too large to be a disk. */
     val tooLarge = mutableSetOf<String>()
+    /** The disk inside each zip, by URI; a zip not here holds none. */
+    val zipDisks = mutableMapOf<String, String>()
     /** What [writeBack] says for each drive (Unchanged when not set). */
     val writeBackResults = mutableMapOf<SlotId, WriteBackResult>()
     var failMount = false
@@ -47,6 +50,9 @@ class FakeDrives(override val slots: List<MediaSlot> = OrbSlots.ALL) : Drives {
     override fun stage(uri: String, drive: SlotId, fileName: String): Drives.Staged {
         if (uri in tooLarge) throw DiskTooLargeException(fileName, slot(drive).maxBytes)
         if (uri !in userFiles) throw DiskUnavailableException(fileName, null)
+        if (Packing.isZip(fileName) && zipDisks[uri]?.let(slot(drive)::takes) != true) {
+            throw DiskUnsupportedException(fileName)
+        }
         log += "stage ${drive.number} $fileName"
         return object : Drives.Staged {
             override fun mount(folderPath: String?): File {

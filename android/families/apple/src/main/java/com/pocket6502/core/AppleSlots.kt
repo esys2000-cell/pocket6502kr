@@ -6,7 +6,7 @@ import com.rainbowdev.pocket.core.SlotId
 
 /** The Apple II's drives: D1 and D2 (the floppies in slot 6) and the hard disk in slot 7. */
 object AppleSlots {
-    private val FLOPPIES = AppleFormats.DISKS - AppleFormats.HARD_DISKS
+    private val FLOPPIES = AppleFormats.IMAGES - AppleFormats.HARD_DISKS
 
     /**
      * A 32 MB hard disk plus headers. The floppies aren't held tighter: a

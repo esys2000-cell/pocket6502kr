@@ -18,7 +18,7 @@ object OrbSlots {
     private const val MAX_BYTES = 40L * 1024 * 1024
 
     val HARD_DISKS = setOf("hdv")
-    val FLOPPIES = setOf("dsk", "do", "po", "2mg", "2img", "nib", "woz", "zip")
+    val FLOPPIES = setOf("dsk", "do", "po", "2mg", "2img", "nib", "woz")
 
     val D1 = MediaSlot(
         SlotId(1), MediaKind.FLOPPY, "D1", FLOPPIES, boots = true,

@@ -101,7 +101,8 @@ class DiskSlotManager(
      * is taken out, so a missing or unreadable file leaves the drive as it was.
      * Throws [DiskUnavailableException] if the file can't be opened, and
      * [DiskTooLargeException] past the slot's [MediaSlot.maxBytes] (checked up front when
-     * the storage reports a size, and while copying in case it doesn't).
+     * the storage reports a size, and while copying in case it doesn't), and
+     * [DiskUnsupportedException] for a zip that holds no disk the drive takes.
      */
     fun stageFromUri(uri: Uri, drive: SlotId, fileName: String): StagedDisk {
         val staging = File(context.filesDir, "${prefixFor(drive)}_incoming.${workingExtension(slot(drive), fileName)}")
@@ -120,7 +121,22 @@ class DiskSlotManager(
                 copyWithSha256(stream, output, maxBytes) { DiskTooLargeException(fileName, maxBytes) }
             }
         }
+        if (Packing.isZip(fileName)) requireDiskInZip(staging, slot(drive), fileName)
         return StagedDisk(staging, hash)
+    }
+
+    /** Throws when [staging], the zip [fileName], holds no disk [slot] takes or can't be read, deleting it first. */
+    private fun requireDiskInZip(staging: File, slot: MediaSlot, fileName: String) {
+        val disk = try {
+            DiskUnpack(slot.formats).diskIn(fileName) { staging.inputStream() }
+        } catch (e: IOException) {
+            staging.delete()
+            throw e
+        }
+        if (disk == null) {
+            staging.delete()
+            throw DiskUnsupportedException(fileName)
+        }
     }
 
     /** The file size the storage reports, or null if it doesn't say. */
@@ -294,13 +310,13 @@ class DiskSlotManager(
         const val RESCUE_DIR = "unsaved_disks"
 
         /**
-         * The extension used in [slot]'s working-copy names. Only one it takes,
-         * so a file name can never point the copy outside app storage. A
+         * The extension used in [slot]'s working-copy names. Only one it may
+         * take ([MediaSlot.mayTake]), so a file name can never point the copy outside app storage. A
          * `.gz` keeps the disk's own extension before it ("dsk.gz"): the
          * emulators tell what's inside a `.gz` only from that.
          */
         fun workingExtension(slot: MediaSlot, fileName: String): String {
-            val disk = Packing.diskName(fileName)?.takeIf { slot.takes(fileName) }
+            val disk = Packing.diskName(fileName)?.takeIf { slot.mayTake(fileName) }
                 ?: throw IllegalArgumentException("Unsupported disk type: $fileName")
             val extension = fileExtension(fileName)
             return if (disk == fileName) extension else "${fileExtension(disk)}.$extension"

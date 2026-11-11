@@ -9,6 +9,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** A folder's snapshot file: read as the builds before versions wrote it, and written the same way. */
@@ -41,6 +42,15 @@ class SnapshotCodecTest {
         val written = Json.parseToJsonElement(codec.encode("k", snapshot)).jsonObject
         val before = Json.parseToJsonElement(unversioned).jsonObject
         assertEquals(JsonObject(before + ("schemaVersion" to JsonPrimitive(SnapshotCodec.CURRENT_VERSION))), written)
+    }
+
+    /** A zip's disk is kept on its entry, so a file written before zips were read has none. */
+    @Test
+    fun aZipsDiskIsKeptWithIt() {
+        val zipped = snapshot.copy(files = snapshot.files + ("C.zip" to "4"), zipDisks = mapOf("C.zip" to "C.hdv"))
+        val written = codec.encode("k", zipped)
+        assertTrue(""""n":"C.zip","id":"4","d":"C.hdv"""" in written)
+        assertEquals(SnapshotCodec.FolderSnapshot("k", zipped), codec.decode(written))
     }
 
     @Test

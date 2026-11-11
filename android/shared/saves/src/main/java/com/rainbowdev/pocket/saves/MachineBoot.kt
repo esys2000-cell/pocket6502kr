@@ -13,6 +13,7 @@ import com.rainbowdev.pocket.core.MachineUi
 import com.rainbowdev.pocket.core.MediaKind
 import com.rainbowdev.pocket.core.bootSlotFor
 import com.rainbowdev.pocket.core.ModelGroup
+import com.rainbowdev.pocket.core.Packing
 import com.rainbowdev.pocket.core.ResetAction
 import com.rainbowdev.pocket.core.RomChoice
 import com.rainbowdev.pocket.core.ScreenPart
@@ -48,7 +49,13 @@ data class GameBoot(
      * its release only runs on (the catalog's mark, from the game card);
      * null: AUTO, either ([BootRoms.autoChoice]).
      */
-    val romChoice: RomChoice? = null
+    val romChoice: RomChoice? = null,
+    /**
+     * The disk the file [name] holds, which decides the drive it goes in: the
+     * card's ([com.rainbowdev.pocket.core.DiskNames]; a zip's only it knows).
+     * Null when it holds none a drive takes.
+     */
+    val disk: String? = Packing.diskName(name)
 )
 
 /**
@@ -313,7 +320,7 @@ class MachineBoot(
      * are named after it whatever is swapped in.
      */
     suspend fun bootGame(request: GameBoot) {
-        val slot = drives.slots.bootSlotFor(request.name)
+        val slot = request.disk?.let(drives.slots::bootSlotFor)
             ?: return ui.report("${request.name} can't be booted: none of the machine's drives takes it.")
         val drive = slot.id
         // The machine follows the game ([LastModels.forGame]). Switching

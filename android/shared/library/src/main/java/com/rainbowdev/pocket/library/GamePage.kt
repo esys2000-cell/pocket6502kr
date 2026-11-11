@@ -306,10 +306,10 @@ fun GamePage(
                 DiskRow(
                     number = index + 1,
                     disk = disk,
-                    name = disk.label ?: library.rules.naming.displayTitle(disk.fileName),
+                    name = disk.label ?: library.folderRules.naming.displayTitle(disk.fileName),
                     target = reach(disk),
                     movedTo = movedTo(disk, game, library),
-                    drives = drives.taking(disk.fileName),
+                    drives = disk.holds?.let(drives::taking).orEmpty(),
                     onInsert = { t, drive -> actions.onInsert(t.uri, t.name, t.path, drive) },
                     onEject = actions.onEject,
                     onMove = { dialog = PageDialog.MoveDisk(disk) },

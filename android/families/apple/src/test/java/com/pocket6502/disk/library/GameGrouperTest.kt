@@ -6,6 +6,7 @@ import com.pocket6502.core.AppleSlots
 import com.pocket6502.core.AppleModel.Companion.APPLE_II_GROUP
 import com.pocket6502.core.AppleModel.Companion.IIGS_GROUP
 import com.pocket6502.core.IigsRom
+import com.rainbowdev.pocket.core.DiskNames
 import com.rainbowdev.pocket.core.MediaKind
 import com.rainbowdev.pocket.core.ModelGroup
 import com.rainbowdev.pocket.library.DiskCatalog
@@ -64,7 +65,17 @@ class GameGrouperTest {
     fun aCardsKindIsTheBootSlotOfItsDisk() {
         assertEquals(MediaKind.HARD_DISK, build("Total Replay.hdv").single().bootKind)
         assertEquals(MediaKind.FLOPPY, build("Karateka.dsk").single().bootKind)
-        assertEquals(MediaKind.FLOPPY, build("Karateka.dsk.zip").single().bootKind)
+        assertEquals(MediaKind.FLOPPY, build("Karateka.dsk.gz").single().bootKind)
+    }
+
+    /** A zip's kind is its disk's, as the folder's listing read it; a zip not read has none yet. */
+    @Test
+    fun aZipsKindIsItsDisks() {
+        val disks = DiskNames(mapOf("Total Replay.zip" to "Total Replay.hdv"))
+        val card = GameGrouper.build(listOf("Total Replay.zip"), catalog, rules, AppleSlots.ALL, disks = disks).single()
+        assertEquals(MediaKind.HARD_DISK, card.bootKind)
+        assertEquals("Total Replay.hdv", card.disks.single().holds)
+        assertNull(build("Karateka.zip").single().bootKind)
     }
 
     @Test(expected = IllegalArgumentException::class)

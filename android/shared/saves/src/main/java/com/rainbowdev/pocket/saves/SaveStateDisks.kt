@@ -2,6 +2,7 @@ package com.rainbowdev.pocket.saves
 
 import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.SlotId
+import com.rainbowdev.pocket.media.DiskOperations
 import com.rainbowdev.pocket.media.Drives
 import com.rainbowdev.pocket.media.writeBackMessage
 
@@ -81,7 +82,7 @@ class SaveStateDisks(private val drives: Drives, private val files: SaveFiles) {
                 drives.eject(drive)
                 continue
             }
-            if (!drives.slot(drive).takes(disk.fileName)) return "Unsupported: ${disk.fileName}"
+            if (!drives.slot(drive).mayTake(disk.fileName)) return DiskOperations.unsupportedMessage(disk.fileName)
             val copy = copyOf(disk)
             if (copy != null) {
                 val snapshotHash = disk.medium.hash!!

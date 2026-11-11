@@ -15,6 +15,9 @@ object Packing {
 
     fun isPacked(fileName: String): Boolean = fileExtension(fileName) in FORMATS
 
+    /** A zip: its disk is known only by reading it ([DiskNames]). */
+    fun isZip(fileName: String): Boolean = fileExtension(fileName) == ZIP
+
     /**
      * The disk [fileName] holds, as its name says: a `.gz`'s inner file, null
      * when that's packed too; any other file is its own.

@@ -5,6 +5,7 @@ import com.rainbowdev.pocket.core.KitSlots
 import com.rainbowdev.pocket.core.OrbModel
 import com.rainbowdev.pocket.core.OrbSlots
 import com.rainbowdev.pocket.core.storage.FormatUpgrade
+import com.rainbowdev.pocket.media.DiskPlace
 import com.rainbowdev.pocket.media.FakeDiskFolder
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -23,7 +24,7 @@ class GamePicturesTest {
             CombinedGameRules.Family(KIT_GAMES, KitSlots.ALL, KitModel.CATALOG.groups)
         )
     )
-    private val docs = FakeDiskFolder("Games/Lode.dsk", "Games/Blocks.kit", "Games/notes.txt")
+    private val docs = FakeDiskFolder("Games/Lode.dsk", "Games/Blocks.kit", "Games/notes.txt", "Zips/Gems.zip")
     private val store by lazy {
         LibraryStore(
             temp.root,
@@ -44,4 +45,18 @@ class GamePicturesTest {
         assertEquals(listOf("Blocks.kit"), disksOf(find("Games/Blocks.kit")))
         assertEquals(GamePictures.Lookup.Problem("This disk isn't in your disk folder"), find("Games/notes.txt"))
     }
+
+    /** A built folder's zip is the family's of the disk its listing read inside. */
+    @Test
+    fun aZipsCardIsItsDisksFamilys() {
+        val zips = DiskPlace.root(docs).inside("Zips", docs.idOf("Zips"))
+        assertEquals(OrbModel.MARK_GROUP, gameOf(find("Zips/Gems.zip")).group)
+        store.saveSnapshot(zips.libraryKey, LibraryStore.Snapshot(
+            files = listOf("Gems.zip" to docs.idOf("Zips/Gems.zip")), folders = emptyList(), folderModified = 0, builtAt = 0,
+            zipDisks = mapOf("Gems.zip" to "Gems.kit")
+        ))
+        assertEquals(KitModel.GROUP, gameOf(find("Zips/Gems.zip")).group)
+    }
+
+    private fun gameOf(lookup: GamePictures.Lookup) = (lookup as GamePictures.Lookup.Found).target.game
 }

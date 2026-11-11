@@ -21,7 +21,7 @@ data class QuickSwapMenu(val drive: SlotId, val disks: List<QuickSwapDisk>)
 object QuickSwap {
     /**
      * Lists the disks to offer for the disk at [folderPath] inside [disks],
-     * of the files [drive] takes: the same game's other disks, or the whole
+     * of the files [drive] may take ([MediaSlot.mayTake]): the same game's other disks, or the whole
      * folder when none match, as the family's [naming] says. Returns null
      * when the folder or the disk itself can't be found any more, so the
      * caller opens the browser. Slow (one storage query per folder level): call it off the main thread.
@@ -34,7 +34,7 @@ object QuickSwap {
         val folderId = disks.folderAt(parentPath) ?: return null
 
         val floppies = disks.list(folderId).orEmpty()
-            .filter { file -> !file.isDirectory && drive.takes(file.name) }
+            .filter { file -> !file.isDirectory && drive.mayTake(file.name) }
             .associate { it.name to Uri.parse(it.uri) }
         if (currentName !in floppies) return null
 
