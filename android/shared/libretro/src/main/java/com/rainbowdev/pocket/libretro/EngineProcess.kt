@@ -38,6 +38,8 @@ interface EngineProcess {
     fun key(code: Int, down: Boolean)
     /** [port]'s RetroPad buttons, bit n being RETRO_DEVICE_ID_JOYPAD_n. */
     fun joypad(port: Int, buttons: Int)
+    /** Where [port]'s RetroPad's analog [stick] (RETRO_DEVICE_INDEX_ANALOG_LEFT or _RIGHT) is held: [x] across, [y] down, each -32768 to 32767. */
+    fun analog(port: Int, stick: Int, x: Int, y: Int)
     /** The machine's mouse moved by [dx], [dy] since the last call, with [buttons] held (lr_host.h's LR_MOUSE_ bits). */
     fun mouse(dx: Int, dy: Int, buttons: Int)
     /** As [com.rainbowdev.pocket.core.PastePort]. */

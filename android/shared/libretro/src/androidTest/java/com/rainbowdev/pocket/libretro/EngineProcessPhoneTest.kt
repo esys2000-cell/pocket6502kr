@@ -79,11 +79,12 @@ class EngineProcessPhoneTest {
     }
 
     @Test
-    fun keys_joypads_typing_options_and_reset_reach_the_core() {
+    fun keys_joypads_sticks_typing_options_and_reset_reach_the_core() {
         assertEquals(LoadResult.Loaded, process.load(game(options = mapOf(FakeCore.OPTION to "green"))))
         process.run()
         process.key(RETROK_RETURN, true)
         process.joypad(1, 0b1_0001)
+        process.analog(1, 0, -32768, 12345)
         assertEquals(1, process.type(byteArrayOf('A'.code.toByte())))
         eventually { process.typingRemaining().takeIf { it == -1 } }
         process.reset()
@@ -91,6 +92,7 @@ class EngineProcessPhoneTest {
         val ram = eventually { ram().takeIf { it.joypad(1) == 0b1_0001 && it.keys.size >= 5 } }
         assertEquals("green", ram.option)
         assertEquals(1, ram.resets)
+        assertEquals("the left stick", -32768 to 12345, ram.analog(1, 0))
         assertTrue(ram.keys.contains(RETROK_RETURN to true))
         assertEquals(
             listOf(RETROK_LSHIFT to true, RETROK_A to true, RETROK_A to false, RETROK_LSHIFT to false),

@@ -205,6 +205,22 @@ static void a_joypads_buttons_reach_the_core(void) {
     CHECK(ram()->joypad[1] == 0);
 }
 
+static void a_sticks_position_reaches_the_core_and_stays(void) {
+    start("disk-a\n");
+    lr_set_analog(1, RETRO_DEVICE_INDEX_ANALOG_LEFT, -32768, 12345);
+    lr_set_analog(1, RETRO_DEVICE_INDEX_ANALOG_BUTTON, 1, 1);  // not a stick
+    lr_set_analog(FAKE_PORTS, RETRO_DEVICE_INDEX_ANALOG_LEFT, 1, 1);  // no such port
+    lr_run_frame();
+    lr_run_frame();
+    CHECK(ram()->analog[1][RETRO_DEVICE_INDEX_ANALOG_LEFT][RETRO_DEVICE_ID_ANALOG_X] == -32768);
+    CHECK(ram()->analog[1][RETRO_DEVICE_INDEX_ANALOG_LEFT][RETRO_DEVICE_ID_ANALOG_Y] == 12345);
+    CHECK(ram()->analog[1][RETRO_DEVICE_INDEX_ANALOG_RIGHT][RETRO_DEVICE_ID_ANALOG_X] == 0);
+    CHECK(ram()->analog[0][RETRO_DEVICE_INDEX_ANALOG_LEFT][RETRO_DEVICE_ID_ANALOG_X] == 0);
+    lr_set_analog(1, RETRO_DEVICE_INDEX_ANALOG_LEFT, 0, 0);
+    lr_run_frame();
+    CHECK(ram()->analog[1][RETRO_DEVICE_INDEX_ANALOG_LEFT][RETRO_DEVICE_ID_ANALOG_Y] == 0);
+}
+
 static void options_start_with_the_game(void) {
     lr_option green = {FAKE_OPTION, "green"};
     CHECK(open_with(core_path, &green, 1) == LR_OK);
@@ -472,6 +488,7 @@ static const test_case cases[] = {
     CASE(keys_reach_the_core_in_order_before_the_next_frame),
     CASE(every_port_is_a_joypad_once_the_game_is_in),
     CASE(a_joypads_buttons_reach_the_core),
+    CASE(a_sticks_position_reaches_the_core_and_stays),
     CASE(options_start_with_the_game),
     CASE(an_option_not_given_is_the_cores_default),
     CASE(a_changed_option_reaches_the_core_before_its_next_frame),

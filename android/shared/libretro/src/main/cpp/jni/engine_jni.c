@@ -407,6 +407,13 @@ JNIEXPORT void JNICALL Java_com_rainbowdev_pocket_libretro_LibretroHost_nativeJo
     lr_set_joypad((unsigned)port, (uint16_t)buttons);
 }
 
+JNIEXPORT void JNICALL Java_com_rainbowdev_pocket_libretro_LibretroHost_nativeAnalog(JNIEnv *env, jobject self, jint port,
+                                                                                    jint stick, jint x, jint y) {
+    (void)env;
+    (void)self;
+    lr_set_analog((unsigned)port, (unsigned)stick, (int16_t)x, (int16_t)y);
+}
+
 JNIEXPORT void JNICALL Java_com_rainbowdev_pocket_libretro_LibretroHost_nativeMouse(JNIEnv *env, jobject self, jint dx,
                                                                                    jint dy, jint buttons) {
     (void)env;

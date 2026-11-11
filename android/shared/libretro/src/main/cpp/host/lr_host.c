@@ -268,6 +268,8 @@ static size_t key_head, key_count;
 static bool key_state[RETROK_LAST];
 #define JOYPAD_PORTS 4
 static _Atomic uint16_t joypad[JOYPAD_PORTS];
+// Each RetroPad's analog sticks, [port][stick][x, y], held as they're set.
+static _Atomic int16_t analog[JOYPAD_PORTS][2][2];
 
 void lr_key(unsigned retrok, bool down) {
     if (retrok == 0 || retrok >= RETROK_LAST) return;
@@ -283,6 +285,12 @@ void lr_key(unsigned retrok, bool down) {
 
 void lr_set_joypad(unsigned port, uint16_t buttons) {
     if (port < JOYPAD_PORTS) atomic_store(&joypad[port], buttons);
+}
+
+void lr_set_analog(unsigned port, unsigned stick, int16_t x, int16_t y) {
+    if (port >= JOYPAD_PORTS || stick > RETRO_DEVICE_INDEX_ANALOG_RIGHT) return;
+    atomic_store(&analog[port][stick][RETRO_DEVICE_ID_ANALOG_X], x);
+    atomic_store(&analog[port][stick][RETRO_DEVICE_ID_ANALOG_Y], y);
 }
 
 static void deliver_keys(void) {
@@ -343,13 +351,15 @@ static int16_t mouse_state(unsigned port, unsigned id) {
 }
 
 static int16_t input_state(unsigned port, unsigned device, unsigned index, unsigned id) {
-    (void)index;
     switch (device) {
     case RETRO_DEVICE_JOYPAD: {
         uint16_t buttons = port < JOYPAD_PORTS ? atomic_load(&joypad[port]) : 0;
         if (id == RETRO_DEVICE_ID_JOYPAD_MASK) return (int16_t)buttons;
         return id < 16 ? (buttons >> id) & 1 : 0;
     }
+    case RETRO_DEVICE_ANALOG:
+        if (port >= JOYPAD_PORTS || index > RETRO_DEVICE_INDEX_ANALOG_RIGHT || id > RETRO_DEVICE_ID_ANALOG_Y) return 0;
+        return atomic_load(&analog[port][index][id]);
     case RETRO_DEVICE_KEYBOARD:
         return id < RETROK_LAST && key_state[id];
     case RETRO_DEVICE_MOUSE:

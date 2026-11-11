@@ -66,6 +66,7 @@ class FakeEngineProcess(private val onGone: () -> Unit, private val diesWhenClos
         coreOptions.containsAll(options.keys).also { note("options $options") }
     override fun key(code: Int, down: Boolean) = note("key $code ${if (down) "down" else "up"}")
     override fun joypad(port: Int, buttons: Int) = note("joypad $port=$buttons")
+    override fun analog(port: Int, stick: Int, x: Int, y: Int) = note("analog $port.$stick=$x,$y")
     override fun mouse(dx: Int, dy: Int, buttons: Int) = note("mouse $dx,$dy $buttons")
     override fun type(keys: ByteArray): Int = keys.size.also { note("type ${String(keys, Charsets.ISO_8859_1)}") }
     override fun cancelTyping() = note("cancel typing")

@@ -38,6 +38,7 @@ internal object LibretroHost {
     external fun nativeSetOptions(keys: Array<String>, values: Array<String>): Int
     external fun nativeKey(code: Int, down: Boolean)
     external fun nativeJoypad(port: Int, buttons: Int)
+    external fun nativeAnalog(port: Int, stick: Int, x: Int, y: Int)
     external fun nativeMouse(dx: Int, dy: Int, buttons: Int)
     external fun nativeType(keys: ByteArray): Int
     external fun nativeCancelTyping()

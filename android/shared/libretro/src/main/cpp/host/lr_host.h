@@ -134,6 +134,9 @@ lr_result lr_read_memory(const char *space, size_t address, uint8_t *out, size_t
 void lr_key(unsigned retrok, bool down);
 // The pressed RetroPad buttons of `port` (bit n = RETRO_DEVICE_ID_JOYPAD_n).
 void lr_set_joypad(unsigned port, uint16_t buttons);
+// Where `port`'s RetroPad's analog `stick` (RETRO_DEVICE_INDEX_ANALOG_LEFT
+// or _RIGHT) is held, across and down, each -32768 to 32767.
+void lr_set_analog(unsigned port, unsigned stick, int16_t x, int16_t y);
 
 // The machine's one mouse (RETRO_DEVICE_MOUSE, on port 0). Moves add up
 // until the core's next input poll, which gives it them as that frame's.

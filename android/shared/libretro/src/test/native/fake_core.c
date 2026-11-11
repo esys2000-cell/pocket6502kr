@@ -194,10 +194,13 @@ RETRO_API void retro_run(void) {
     bool changed = false;
     if (environment(RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE, &changed) && changed) read_option();
     input_poll();
-    for (unsigned port = 0; port < FAKE_PORTS; port++)
-        ram.joypad[port] = ram.port_device[port] == RETRO_DEVICE_JOYPAD
-            ? (uint16_t)input_state(port, RETRO_DEVICE_JOYPAD, 0, RETRO_DEVICE_ID_JOYPAD_MASK)
-            : 0;
+    for (unsigned port = 0; port < FAKE_PORTS; port++) {
+        bool joypad = ram.port_device[port] == RETRO_DEVICE_JOYPAD;
+        ram.joypad[port] = joypad ? (uint16_t)input_state(port, RETRO_DEVICE_JOYPAD, 0, RETRO_DEVICE_ID_JOYPAD_MASK) : 0;
+        for (unsigned stick = 0; stick < 2; stick++)
+            for (unsigned axis = 0; axis < 2; axis++)
+                ram.analog[port][stick][axis] = joypad ? input_state(port, RETRO_DEVICE_ANALOG, stick, axis) : 0;
+    }
     for (unsigned port = 0; port < FAKE_MOUSE_PORTS; port++) {
         ram.mouse_x[port] = input_state(port, RETRO_DEVICE_MOUSE, 0, RETRO_DEVICE_ID_MOUSE_X);
         ram.mouse_y[port] = input_state(port, RETRO_DEVICE_MOUSE, 0, RETRO_DEVICE_ID_MOUSE_Y);

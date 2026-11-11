@@ -58,6 +58,7 @@ class LibretroService : Service() {
 
         override fun key(code: Int, down: Boolean) = LibretroHost.nativeKey(code, down)
         override fun joypad(port: Int, buttons: Int) = LibretroHost.nativeJoypad(port, buttons)
+        override fun analog(port: Int, stick: Int, x: Int, y: Int) = LibretroHost.nativeAnalog(port, stick, x, y)
         override fun mouse(dx: Int, dy: Int, buttons: Int) = LibretroHost.nativeMouse(dx, dy, buttons)
         override fun type(keys: ByteArray): Int = LibretroHost.nativeType(keys)
         override fun cancelTyping() = LibretroHost.nativeCancelTyping()

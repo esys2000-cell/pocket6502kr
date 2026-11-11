@@ -39,6 +39,8 @@ object FakeCore {
         fun mouseButtons(port: Int) = ram.get(MOUSE + 8 + port).toInt()
         /** Every mouse move read on [port] since the game loaded, across and down. */
         fun mouseMoved(port: Int) = ram.getInt(MOUSE + 12 + 4 * port) to ram.getInt(MOUSE + 20 + 4 * port)
+        /** Where [port]'s analog [stick] was on the last frame, across and down. */
+        fun analog(port: Int, stick: Int) = (MOUSE + 28 + 8 * port + 4 * stick).let { at -> ram.getShort(at).toInt() to ram.getShort(at + 2).toInt() }
 
         private companion object {
             const val MAX_KEYS = 64

@@ -33,6 +33,7 @@ interface ILibretroEngine {
 
     oneway void key(int code, boolean down);
     oneway void joypad(int port, int buttons);
+    oneway void analog(int port, int stick, int x, int y);
     oneway void mouse(int dx, int dy, int buttons);
     int type(in byte[] keys);
     void cancelTyping();
