@@ -60,8 +60,9 @@ typedef enum {
 } fb_read_result;
 
 // Copies the newest frame, less `crop`, into `dst` (`width` x `height`,
-// `stride` bytes a row) if this reader hasn't had it yet, or even if it has
-// when `force`. A crop that would leave nothing of the frame is left off.
+// `stride` bytes a row) if this reader hasn't had it with that crop yet, or
+// even if it has when `force`. A crop that would leave nothing of the frame
+// is left off.
 // `dst` is only written on FB_COPIED. On FB_COPIED and FB_WRONG_SIZE,
 // `*frame_width` x `*frame_height` is the cropped frame's size. Never waits.
 fb_read_result fb_read(fb_reader *reader, uint8_t *dst, unsigned width, unsigned height, size_t stride, fb_crop crop,

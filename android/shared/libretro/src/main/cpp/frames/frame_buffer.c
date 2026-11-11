@@ -29,7 +29,12 @@ struct fb_reader {
     const fb_region *region;
     uint8_t *copy;
     uint32_t seen;
+    fb_crop seen_crop;  // the crop `seen` was copied with
 };
+
+static bool same_crop(fb_crop a, fb_crop b) {
+    return a.left == b.left && a.top == b.top && a.right == b.right && a.bottom == b.bottom;
+}
 
 size_t fb_region_size(unsigned max_width, unsigned max_height) {
     return sizeof(fb_region) + (size_t)max_width * max_height * 4;
@@ -102,15 +107,15 @@ fb_read_result fb_read(fb_reader *reader, uint8_t *dst, unsigned width, unsigned
     uint32_t before = atomic_load_explicit(&region->seq, memory_order_acquire);
     if (before == 0) return FB_NO_NEW_FRAME;
     if (before & 1) return FB_BUSY;
-    if (!force && before == reader->seen) return FB_NO_NEW_FRAME;
+    if (!force && before == reader->seen && same_crop(crop, reader->seen_crop)) return FB_NO_NEW_FRAME;
 
     unsigned w = atomic_load_explicit(&region->width, memory_order_relaxed);
     unsigned h = atomic_load_explicit(&region->height, memory_order_relaxed);
     size_t bytes = (size_t)w * h * 4;
     bool crop_fits = (size_t)crop.left + crop.right < w && (size_t)crop.top + crop.bottom < h;
-    if (!crop_fits) crop = (fb_crop){0, 0, 0, 0};
-    unsigned shown_w = w - crop.left - crop.right;
-    unsigned shown_h = h - crop.top - crop.bottom;
+    fb_crop used = crop_fits ? crop : (fb_crop){0, 0, 0, 0};
+    unsigned shown_w = w - used.left - used.right;
+    unsigned shown_h = h - used.top - used.bottom;
     bool fits = shown_w == width && shown_h == height && bytes <= region->capacity;
     if (fits) memcpy(reader->copy, region->pixels, bytes);
     // Everything read above is read before the count is looked at again.
@@ -121,11 +126,12 @@ fb_read_result fb_read(fb_reader *reader, uint8_t *dst, unsigned width, unsigned
     *frame_height = shown_h;
     if (!fits) return FB_WRONG_SIZE;
 
-    const uint8_t *shown = reader->copy + ((size_t)crop.top * w + crop.left) * 4;
+    const uint8_t *shown = reader->copy + ((size_t)used.top * w + used.left) * 4;
     for (unsigned y = 0; y < shown_h; y++) {
         memcpy(dst + y * stride, shown + (size_t)y * w * 4, (size_t)shown_w * 4);
     }
     reader->seen = before;
+    reader->seen_crop = crop;
     return FB_COPIED;
 }
 

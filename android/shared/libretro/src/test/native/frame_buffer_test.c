@@ -137,6 +137,29 @@ static void a_crop_that_would_leave_nothing_is_left_off(void) {
     unsigned w = 0, h = 0;
     CHECK(fb_read(reader, bitmap, W, H, W * 4, (fb_crop){W / 2, 0, W / 2, 0}, false, &w, &h) == FB_COPIED);
     CHECK(w == W && h == H && bitmap[0] == 0 && bitmap[sizeof bitmap - 1] == W * H - 1);
+    CHECK(fb_read(reader, bitmap, W, H, W * 4, (fb_crop){W / 2, 0, W / 2, 0}, false, &w, &h) == FB_NO_NEW_FRAME);
+    fb_reader_close(reader);
+    free(memory);
+}
+
+// The border shown or hidden while the core is paused: the frame it left
+// is read again, cropped the new way, with no new frame from the core.
+static void a_frame_is_new_again_to_a_reader_with_another_crop(void) {
+    void *memory;
+    fb_region *region = region_for(W, H, &memory);
+    fb_reader *reader = fb_reader_open(region);
+    write_numbered_frame(region, W, H);
+    const fb_crop crop = {1, 0, 1, 0};
+    uint8_t bitmap[W * H * 4];
+    unsigned w = 0, h = 0;
+    CHECK(fb_read(reader, bitmap, W, H, W * 4, WHOLE, false, &w, &h) == FB_COPIED);
+    CHECK(fb_read(reader, bitmap, W, H, W * 4, crop, false, &w, &h) == FB_WRONG_SIZE);
+    CHECK(w == W - 2 && h == H);
+    CHECK(fb_read(reader, bitmap, W - 2, H, W * 4, crop, false, &w, &h) == FB_COPIED);
+    CHECK(bitmap[0] == 1);
+    CHECK(fb_read(reader, bitmap, W - 2, H, W * 4, crop, false, &w, &h) == FB_NO_NEW_FRAME);
+    CHECK(fb_read(reader, bitmap, W, H, W * 4, WHOLE, false, &w, &h) == FB_COPIED);
+    CHECK(bitmap[0] == 0);
     fb_reader_close(reader);
     free(memory);
 }
@@ -244,6 +267,7 @@ static const test_case cases[] = {
     CASE(a_wrong_sized_bitmap_is_told_the_frames_size),
     CASE(a_cropped_read_copies_the_inside_and_tells_its_size),
     CASE(a_crop_that_would_leave_nothing_is_left_off),
+    CASE(a_frame_is_new_again_to_a_reader_with_another_crop),
     CASE(a_frame_bigger_than_the_region_is_refused),
     CASE(a_frame_being_written_is_busy_and_the_bitmap_untouched),
     CASE(a_reader_never_sees_a_torn_frame),
