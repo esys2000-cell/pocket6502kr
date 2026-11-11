@@ -23,6 +23,8 @@
 
 enum { W = 4, H = 2 };
 
+static const fb_crop WHOLE = {0, 0, 0, 0};
+
 static fb_region *region_for(unsigned w, unsigned h, void **memory) {
     size_t size = fb_region_size(w, h);
     *memory = malloc(size);
@@ -55,14 +57,14 @@ static void a_frame_is_copied_once_unless_forced(void) {
     fb_reader *reader = fb_reader_open(region);
     uint8_t bitmap[W * H * 4];
     unsigned w = 0, h = 0;
-    CHECK(fb_read(reader, bitmap, W, H, W * 4, true, &w, &h) == FB_NO_NEW_FRAME);
+    CHECK(fb_read(reader, bitmap, W, H, W * 4, WHOLE, true, &w, &h) == FB_NO_NEW_FRAME);
 
     write_frame(region, W, H, 7);
-    CHECK(fb_read(reader, bitmap, W, H, W * 4, false, &w, &h) == FB_COPIED);
+    CHECK(fb_read(reader, bitmap, W, H, W * 4, WHOLE, false, &w, &h) == FB_COPIED);
     CHECK(w == W && h == H && bitmap[0] == 7 && bitmap[sizeof bitmap - 1] == 7);
-    CHECK(fb_read(reader, bitmap, W, H, W * 4, false, &w, &h) == FB_NO_NEW_FRAME);
+    CHECK(fb_read(reader, bitmap, W, H, W * 4, WHOLE, false, &w, &h) == FB_NO_NEW_FRAME);
     memset(bitmap, 0, sizeof bitmap);
-    CHECK(fb_read(reader, bitmap, W, H, W * 4, true, &w, &h) == FB_COPIED);
+    CHECK(fb_read(reader, bitmap, W, H, W * 4, WHOLE, true, &w, &h) == FB_COPIED);
     CHECK(bitmap[0] == 7);
     fb_reader_close(reader);
     free(memory);
@@ -75,8 +77,8 @@ static void each_reader_has_the_frame_once(void) {
     uint8_t bitmap[W * H * 4];
     unsigned w, h;
     write_frame(region, W, H, 1);
-    CHECK(fb_read(screen, bitmap, W, H, W * 4, false, &w, &h) == FB_COPIED);
-    CHECK(fb_read(snapshot, bitmap, W, H, W * 4, false, &w, &h) == FB_COPIED);
+    CHECK(fb_read(screen, bitmap, W, H, W * 4, WHOLE, false, &w, &h) == FB_COPIED);
+    CHECK(fb_read(snapshot, bitmap, W, H, W * 4, WHOLE, false, &w, &h) == FB_COPIED);
     fb_reader_close(screen);
     fb_reader_close(snapshot);
     free(memory);
@@ -89,9 +91,52 @@ static void a_wrong_sized_bitmap_is_told_the_frames_size(void) {
     write_frame(region, W - 1, H, 3);
     uint8_t bitmap[W * H * 4] = {0};
     unsigned w = 0, h = 0;
-    CHECK(fb_read(reader, bitmap, W, H, W * 4, false, &w, &h) == FB_WRONG_SIZE);
+    CHECK(fb_read(reader, bitmap, W, H, W * 4, WHOLE, false, &w, &h) == FB_WRONG_SIZE);
     CHECK(w == W - 1 && h == H);
     CHECK(bitmap[0] == 0);
+    fb_reader_close(reader);
+    free(memory);
+}
+
+// Each pixel's four bytes its number in the frame, row by row.
+static void write_numbered_frame(fb_region *region, unsigned w, unsigned h) {
+    uint8_t *out = fb_begin_write(region, w, h);
+    CHECK(out != NULL);
+    for (size_t i = 0; i < (size_t)w * h; i++) memset(out + i * 4, (int)i, 4);
+    fb_end_write(region);
+}
+
+static void a_cropped_read_copies_the_inside_and_tells_its_size(void) {
+    enum { FW = 6, FH = 5, CW = 3, CH = 2, STRIDE = CW * 4 + 4 };
+    void *memory;
+    fb_region *region = region_for(FW, FH, &memory);
+    fb_reader *reader = fb_reader_open(region);
+    write_numbered_frame(region, FW, FH);
+    const fb_crop crop = {1, 2, 2, 1};
+    uint8_t bitmap[CH * STRIDE];
+    unsigned w = 0, h = 0;
+    CHECK(fb_read(reader, bitmap, FW, FH, FW * 4, crop, false, &w, &h) == FB_WRONG_SIZE);
+    CHECK(w == CW && h == CH);
+    memset(bitmap, 0xEE, sizeof bitmap);
+    CHECK(fb_read(reader, bitmap, CW, CH, STRIDE, crop, false, &w, &h) == FB_COPIED);
+    CHECK(w == CW && h == CH);
+    for (unsigned y = 0; y < CH; y++) {
+        for (unsigned x = 0; x < CW; x++) CHECK(bitmap[y * STRIDE + x * 4] == (2 + y) * FW + 1 + x);
+        CHECK(bitmap[y * STRIDE + CW * 4] == 0xEE);
+    }
+    fb_reader_close(reader);
+    free(memory);
+}
+
+static void a_crop_that_would_leave_nothing_is_left_off(void) {
+    void *memory;
+    fb_region *region = region_for(W, H, &memory);
+    fb_reader *reader = fb_reader_open(region);
+    write_numbered_frame(region, W, H);
+    uint8_t bitmap[W * H * 4];
+    unsigned w = 0, h = 0;
+    CHECK(fb_read(reader, bitmap, W, H, W * 4, (fb_crop){W / 2, 0, W / 2, 0}, false, &w, &h) == FB_COPIED);
+    CHECK(w == W && h == H && bitmap[0] == 0 && bitmap[sizeof bitmap - 1] == W * H - 1);
     fb_reader_close(reader);
     free(memory);
 }
@@ -115,10 +160,10 @@ static void a_frame_being_written_is_busy_and_the_bitmap_untouched(void) {
     memset(out, 2, W * H * 4);
     uint8_t bitmap[W * H * 4] = {0};
     unsigned w, h;
-    CHECK(fb_read(reader, bitmap, W, H, W * 4, true, &w, &h) == FB_BUSY);
+    CHECK(fb_read(reader, bitmap, W, H, W * 4, WHOLE, true, &w, &h) == FB_BUSY);
     CHECK(bitmap[0] == 0);
     fb_end_write(region);
-    CHECK(fb_read(reader, bitmap, W, H, W * 4, false, &w, &h) == FB_COPIED);
+    CHECK(fb_read(reader, bitmap, W, H, W * 4, WHOLE, false, &w, &h) == FB_COPIED);
     CHECK(bitmap[0] == 2);
     fb_reader_close(reader);
     free(memory);
@@ -157,7 +202,7 @@ static void a_reader_never_sees_a_torn_frame(void) {
     unsigned copied = 0, busy = 0;
     while (atomic_load(&writing)) {
         unsigned w, h;
-        fb_read_result r = fb_read(reader, bitmap, BIG_W, BIG_H, BIG_W * 4, false, &w, &h);
+        fb_read_result r = fb_read(reader, bitmap, BIG_W, BIG_H, BIG_W * 4, WHOLE, false, &w, &h);
         if (r == FB_BUSY) busy++;
         if (r != FB_COPIED) continue;
         copied++;
@@ -197,6 +242,8 @@ static const test_case cases[] = {
     CASE(a_frame_is_copied_once_unless_forced),
     CASE(each_reader_has_the_frame_once),
     CASE(a_wrong_sized_bitmap_is_told_the_frames_size),
+    CASE(a_cropped_read_copies_the_inside_and_tells_its_size),
+    CASE(a_crop_that_would_leave_nothing_is_left_off),
     CASE(a_frame_bigger_than_the_region_is_refused),
     CASE(a_frame_being_written_is_busy_and_the_bitmap_untouched),
     CASE(a_reader_never_sees_a_torn_frame),

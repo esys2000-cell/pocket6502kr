@@ -47,18 +47,24 @@ typedef struct fb_reader fb_reader;
 fb_reader *fb_reader_open(const fb_region *region);
 void fb_reader_close(fb_reader *reader);
 
+// What a read leaves off each edge of the frame: a core's border, hidden.
+typedef struct {
+    unsigned left, top, right, bottom;
+} fb_crop;
+
 typedef enum {
     FB_COPIED,        // the newest frame is in `dst`
     FB_NO_NEW_FRAME,  // nothing since the last copy (or no frame yet)
-    FB_WRONG_SIZE,    // the newest frame isn't `width` x `height`
+    FB_WRONG_SIZE,    // the newest frame, cropped, isn't `width` x `height`
     FB_BUSY,          // the writer was in it (or died in it): try again next time
 } fb_read_result;
 
-// Copies the newest frame into `dst` (`width` x `height`, `stride` bytes a
-// row) if this reader hasn't had it yet, or even if it has when `force`.
+// Copies the newest frame, less `crop`, into `dst` (`width` x `height`,
+// `stride` bytes a row) if this reader hasn't had it yet, or even if it has
+// when `force`. A crop that would leave nothing of the frame is left off.
 // `dst` is only written on FB_COPIED. On FB_COPIED and FB_WRONG_SIZE,
-// `*frame_width` x `*frame_height` is the frame's size. Never waits.
-fb_read_result fb_read(fb_reader *reader, uint8_t *dst, unsigned width, unsigned height, size_t stride, bool force,
-                       unsigned *frame_width, unsigned *frame_height);
+// `*frame_width` x `*frame_height` is the cropped frame's size. Never waits.
+fb_read_result fb_read(fb_reader *reader, uint8_t *dst, unsigned width, unsigned height, size_t stride, fb_crop crop,
+                       bool force, unsigned *frame_width, unsigned *frame_height);
 // The lights the writer last set; none before it set any.
 uint32_t fb_lights(const fb_reader *reader);

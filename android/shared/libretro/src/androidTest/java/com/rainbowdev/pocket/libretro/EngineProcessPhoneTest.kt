@@ -51,19 +51,29 @@ class EngineProcessPhoneTest {
         assertNotEquals(Process.myPid(), engine.pid)
 
         val probe = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
-        val size = eventually { process.copyFrame(probe, false).takeIf { it.wrongSize }?.size }
+        val size = eventually { process.copyFrame(probe, FrameCrop.NONE, false).takeIf { it.wrongSize }?.size }
         assertEquals(FrameSize(FakeCore.WIDTH, FakeCore.HEIGHT), size)
         val bitmap = Bitmap.createBitmap(FakeCore.WIDTH, FakeCore.HEIGHT, Bitmap.Config.ARGB_8888)
-        eventually { process.copyFrame(bitmap, true).takeIf { it.copied } }
+        eventually { process.copyFrame(bitmap, FrameCrop.NONE, true).takeIf { it.copied } }
         val first = FakeCore.frameNumber(bitmap.getPixel(0, 0))
         for (y in 0 until FakeCore.HEIGHT) for (x in 0 until FakeCore.WIDTH) {
             assertEquals("pixel $x,$y", y * FakeCore.WIDTH + x, FakeCore.place(bitmap.getPixel(x, y)))
         }
         eventually {
-            bitmap.takeIf { process.copyFrame(it, false).copied && FakeCore.frameNumber(it.getPixel(0, 0)) != first }
+            bitmap.takeIf { process.copyFrame(it, FrameCrop.NONE, false).copied && FakeCore.frameNumber(it.getPixel(0, 0)) != first }
         }
 
-        val snapshot = eventually { process.snapshotFrame() }
+        val crop = FrameCrop(left = 1, top = 2, right = 3, bottom = 1)
+        val shown = crop.of(size)
+        assertEquals(shown, eventually { process.copyFrame(bitmap, crop, true).takeIf { it.wrongSize }?.size })
+        val cropped = Bitmap.createBitmap(shown.width, shown.height, Bitmap.Config.ARGB_8888)
+        eventually { process.copyFrame(cropped, crop, true).takeIf { it.copied } }
+        for (y in 0 until shown.height) for (x in 0 until shown.width) {
+            val place = (crop.top + y) * FakeCore.WIDTH + crop.left + x
+            assertEquals("cropped pixel $x,$y", place, FakeCore.place(cropped.getPixel(x, y)))
+        }
+
+        val snapshot = eventually { process.snapshotFrame(FrameCrop.NONE) }
         assertEquals(listOf(FakeCore.WIDTH, FakeCore.HEIGHT), snapshot.take(2))
         snapshot.drop(2).forEachIndexed { i, pixel -> assertEquals("snapshot pixel $i", i, FakeCore.place(pixel)) }
     }
@@ -136,13 +146,13 @@ class EngineProcessPhoneTest {
         assertEquals(LoadResult.Loaded, process.load(game()))
         process.run()
         val bitmap = Bitmap.createBitmap(FakeCore.WIDTH, FakeCore.HEIGHT, Bitmap.Config.ARGB_8888)
-        eventually { process.copyFrame(bitmap, false).takeIf { it.copied } }
+        eventually { process.copyFrame(bitmap, FrameCrop.NONE, false).takeIf { it.copied } }
 
         val crash = File(folder, FakeCore.CRASH).apply { writeText("") }
         assertEquals(MediaResult.Gone, process.insert(crash.path))
         assertTrue(process.gone)
         assertEquals(SaveStateResult.NotRunning, process.saveState(File(folder, "after.state").path))
-        assertTrue(process.copyFrame(bitmap, true).copied)
+        assertTrue(process.copyFrame(bitmap, FrameCrop.NONE, true).copied)
 
         process = opened()
         assertEquals(LoadResult.Loaded, process.load(game()))

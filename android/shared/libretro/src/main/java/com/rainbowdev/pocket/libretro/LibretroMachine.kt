@@ -22,8 +22,13 @@ interface LibretroMachine {
     val typing: TypingTable
     /** The RetroPad each of the machine's joystick ports is, its first port first. */
     val joystickPads: List<Int>
-    /** VIEW → BORDER, as a core option; null when the core has no border to hide. */
-    val border: BorderOption?
+    /**
+     * VIEW → BORDER; null when the core has no border to hide. The core
+     * always draws its border, and hiding it crops each frame as the app
+     * reads it: changing a core's options during play can restart its
+     * machine, losing the game.
+     */
+    val border: ScreenBorder?
     /**
      * The slots each of the core's lights (libretro's LED numbers) is for:
      * a light shows on those of its slots with media in. Empty when the
@@ -41,8 +46,8 @@ interface LibretroMachine {
 
     /** As [com.rainbowdev.pocket.core.Engine.speedLimits]. */
     fun speedLimits(model: MachineModel): IntRange
-    /** As [com.rainbowdev.pocket.core.Engine.frameSize]. */
-    fun frameSize(model: MachineModel, showBorder: Boolean): FrameSize
+    /** The core's whole frame for [model], its border and all. */
+    fun frameSize(model: MachineModel): FrameSize
 
     /**
      * The game [start] makes, any files it needs written in [folder] (empty,
@@ -60,9 +65,20 @@ interface LibretroMachine {
     fun coreFile(slot: SlotId, path: String, folder: File): String = path
 }
 
-/** The core option that shows the border ([shown]) or hides it ([hidden]). */
-data class BorderOption(val key: String, val shown: String, val hidden: String) {
-    fun valueFor(show: Boolean): String = if (show) shown else hidden
+/** Where the screen is inside the border of a core's frame. */
+fun interface ScreenBorder {
+    /** What hiding the border cuts off each edge of [model]'s frame ([LibretroMachine.frameSize]). */
+    fun crop(model: MachineModel): FrameCrop
+}
+
+/** What a frame loses off each edge when it's read, in pixels (frame_buffer.h's fb_crop). */
+data class FrameCrop(val left: Int, val top: Int, val right: Int, val bottom: Int) {
+    /** What's left of a [whole] frame. */
+    fun of(whole: FrameSize) = FrameSize(whole.width - left - right, whole.height - top - bottom)
+
+    companion object {
+        val NONE = FrameCrop(0, 0, 0, 0)
+    }
 }
 
 /** What [LibretroMachine.game] made of a start. */

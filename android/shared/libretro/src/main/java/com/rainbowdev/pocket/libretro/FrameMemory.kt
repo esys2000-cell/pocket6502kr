@@ -13,13 +13,18 @@ import com.rainbowdev.pocket.core.FrameCopy
 internal class FrameMemory private constructor(private var handle: Long) {
     private val lock = Any()
 
-    fun copy(bitmap: Bitmap, force: Boolean): FrameCopy = synchronized(lock) {
-        if (handle == 0L) FrameCopy.NONE else FrameCopy(nativeCopy(handle, bitmap, force))
+    /** The newest frame, less [crop], into [bitmap], which must be the cropped frame's size. */
+    fun copy(bitmap: Bitmap, crop: FrameCrop, force: Boolean): FrameCopy = synchronized(lock) {
+        if (handle == 0L) {
+            FrameCopy.NONE
+        } else {
+            FrameCopy(nativeCopy(handle, bitmap, crop.left, crop.top, crop.right, crop.bottom, force))
+        }
     }
 
-    /** As [com.rainbowdev.pocket.core.Engine.snapshotFrame]. */
-    fun snapshot(): IntArray? = synchronized(lock) {
-        if (handle == 0L) null else nativeSnapshot(handle)
+    /** As [com.rainbowdev.pocket.core.Engine.snapshotFrame], less [crop]. */
+    fun snapshot(crop: FrameCrop): IntArray? = synchronized(lock) {
+        if (handle == 0L) null else nativeSnapshot(handle, crop.left, crop.top, crop.right, crop.bottom)
     }
 
     /** The machine's lights, bit n the core's LED n; as they last were, after the process has gone. */
@@ -45,8 +50,10 @@ internal class FrameMemory private constructor(private var handle: Long) {
             nativeAttach(fd, size).takeIf { handle -> handle != 0L }?.let(::FrameMemory)
 
         @JvmStatic private external fun nativeAttach(fd: Int, size: Long): Long
-        @JvmStatic private external fun nativeCopy(handle: Long, bitmap: Bitmap, force: Boolean): Int
-        @JvmStatic private external fun nativeSnapshot(handle: Long): IntArray?
+        @JvmStatic private external fun nativeCopy(
+            handle: Long, bitmap: Bitmap, left: Int, top: Int, right: Int, bottom: Int, force: Boolean
+        ): Int
+        @JvmStatic private external fun nativeSnapshot(handle: Long, left: Int, top: Int, right: Int, bottom: Int): IntArray?
         @JvmStatic private external fun nativeLights(handle: Long): Int
         @JvmStatic private external fun nativeDetach(handle: Long)
     }

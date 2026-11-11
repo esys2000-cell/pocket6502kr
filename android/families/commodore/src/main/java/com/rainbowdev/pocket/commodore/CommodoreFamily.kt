@@ -26,7 +26,7 @@ object CommodoreFamily {
             models = C64Model.CATALOG,
             slots = C64Slots.ALL,
             createEngine = { LibretroEngine(C64Machine(), processes, gameFolder, saveFolder) },
-            startFrame = C64Machine().frameSize(C64Model.DEFAULT, showBorder = true),
+            startFrame = C64Machine().frameSize(C64Model.DEFAULT),
             roms = C64Roms.catalog,
             saveUpgrades = emptyList(),
             games = C64Library.rules,

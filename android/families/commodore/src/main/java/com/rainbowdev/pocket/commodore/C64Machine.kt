@@ -7,11 +7,12 @@ import com.rainbowdev.pocket.core.Packing
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.StartProblem
 import com.rainbowdev.pocket.core.fileExtension
-import com.rainbowdev.pocket.libretro.BorderOption
+import com.rainbowdev.pocket.libretro.FrameCrop
 import com.rainbowdev.pocket.libretro.GamePlan
 import com.rainbowdev.pocket.libretro.LibretroGame
 import com.rainbowdev.pocket.libretro.LibretroMachine
 import com.rainbowdev.pocket.libretro.MediaSwap
+import com.rainbowdev.pocket.libretro.ScreenBorder
 import com.rainbowdev.pocket.libretro.TypingTable
 import com.rainbowdev.pocket.media.DiskUnpack
 import com.rainbowdev.pocket.roms.RomSpec
@@ -39,7 +40,8 @@ class C64Machine(
     /** PORT 1 and PORT 2: the core gives RetroPad 0 to the port `vice_joyport` names (PORT 2), RetroPad 1 to the other. */
     override val joystickPads = listOf(1, 0)
 
-    override val border = BorderOption("vice_crop", shown = "disabled", hidden = "maximum")
+    /** The VIC-II's 320x200 screen in VICE's full-border frames ([frameSize]), measured. */
+    override val border = ScreenBorder { model -> if (c64(model).ntsc) NTSC_SCREEN else PAL_SCREEN }
 
     /** The core's drive light (it has one drive, 8) and its tape light. */
     override val lights = mapOf(LED_DRIVE to listOf(C64Slots.DRIVE_8.id), LED_TAPE to listOf(C64Slots.TAPE.id))
@@ -49,11 +51,8 @@ class C64Machine(
 
     override fun speedLimits(model: MachineModel): IntRange = model.speeds.presets.let { it.first()..it.last() }
 
-    override fun frameSize(model: MachineModel, showBorder: Boolean): FrameSize = when {
-        !showBorder -> FrameSize(320, 200)
-        c64(model).ntsc -> FrameSize(384, 247)
-        else -> FrameSize(384, 272)
-    }
+    override fun frameSize(model: MachineModel): FrameSize =
+        if (c64(model).ntsc) FrameSize(384, 247) else FrameSize(384, 272)
 
     override fun game(start: EngineStart, folder: File): GamePlan {
         val model = c64(start.model)
@@ -173,7 +172,10 @@ class C64Machine(
         private const val LED_DRIVE = 1
         private const val LED_TAPE = 2
 
-        /** Nothing of a user's own VICE setup leaks in, and RetroPad 0 is PORT 2. */
-        val OPTIONS = mapOf("vice_read_vicerc" to "disabled", "vice_joyport" to "2")
+        private val PAL_SCREEN = FrameCrop(left = 32, top = 35, right = 32, bottom = 37)
+        private val NTSC_SCREEN = FrameCrop(left = 32, top = 23, right = 32, bottom = 24)
+
+        /** Nothing of a user's own VICE setup leaks in, RetroPad 0 is PORT 2, and the whole border is drawn. */
+        val OPTIONS = mapOf("vice_read_vicerc" to "disabled", "vice_joyport" to "2", "vice_crop" to "disabled")
     }
 }

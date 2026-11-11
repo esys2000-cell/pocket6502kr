@@ -41,8 +41,10 @@ interface EngineProcess {
     fun cancelTyping()
     fun typingRemaining(): Int
 
-    fun copyFrame(bitmap: Bitmap, force: Boolean): FrameCopy
-    fun snapshotFrame(): IntArray?
+    /** The newest frame, less [crop], into [bitmap]. */
+    fun copyFrame(bitmap: Bitmap, crop: FrameCrop, force: Boolean): FrameCopy
+    /** The newest frame, less [crop], as [com.rainbowdev.pocket.core.Engine.snapshotFrame]. */
+    fun snapshotFrame(crop: FrameCrop): IntArray?
     /** The machine's lights now, bit n the core's LED n; from the frames' memory, as [copyFrame]. */
     fun lights(): Int
 

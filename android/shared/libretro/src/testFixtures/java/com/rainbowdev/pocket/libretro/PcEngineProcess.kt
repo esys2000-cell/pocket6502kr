@@ -71,10 +71,10 @@ class PcEngineProcess internal constructor(private val onGone: () -> Unit) : Eng
     override fun cancelTyping() = whileRunning(Unit) { LibretroHost.nativeCancelTyping() }
     override fun typingRemaining(): Int = whileRunning(-1) { LibretroHost.nativeTypingRemaining() }
 
-    override fun copyFrame(bitmap: Bitmap, force: Boolean): FrameCopy =
+    override fun copyFrame(bitmap: Bitmap, crop: FrameCrop, force: Boolean): FrameCopy =
         error("the PC has no bitmaps: read frames with snapshotFrame")
 
-    override fun snapshotFrame(): IntArray? = frames?.snapshot()
+    override fun snapshotFrame(crop: FrameCrop): IntArray? = frames?.snapshot(crop)
     override fun lights(): Int = frames?.lights() ?: 0
 
     override fun close() {

@@ -124,11 +124,11 @@ static void a_frame_is_written_as_rgba_following_the_cores_pitch(void) {
     enum { STRIDE = FAKE_WIDTH * 4 + 8 };  // rows wider than the picture, as a bitmap's may be
     static uint8_t bitmap[FAKE_HEIGHT * STRIDE];
     unsigned w = 0, h = 0;
-    CHECK(fb_read(reader, bitmap, FAKE_WIDTH, FAKE_HEIGHT, STRIDE, true, &w, &h) == FB_NO_NEW_FRAME);
+    CHECK(fb_read(reader, bitmap, FAKE_WIDTH, FAKE_HEIGHT, STRIDE, (fb_crop){0, 0, 0, 0}, true, &w, &h) == FB_NO_NEW_FRAME);
 
     lr_run_frame();
     lr_run_frame();
-    CHECK(fb_read(reader, bitmap, FAKE_WIDTH, FAKE_HEIGHT, STRIDE, false, &w, &h) == FB_COPIED);
+    CHECK(fb_read(reader, bitmap, FAKE_WIDTH, FAKE_HEIGHT, STRIDE, (fb_crop){0, 0, 0, 0}, false, &w, &h) == FB_COPIED);
     CHECK(w == FAKE_WIDTH && h == FAKE_HEIGHT);
     for (unsigned y = 0; y < FAKE_HEIGHT; y++) {
         for (unsigned x = 0; x < FAKE_WIDTH; x++) {

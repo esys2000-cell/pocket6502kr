@@ -96,8 +96,8 @@ void fb_reader_close(fb_reader *reader) {
     free(reader);
 }
 
-fb_read_result fb_read(fb_reader *reader, uint8_t *dst, unsigned width, unsigned height, size_t stride, bool force,
-                       unsigned *frame_width, unsigned *frame_height) {
+fb_read_result fb_read(fb_reader *reader, uint8_t *dst, unsigned width, unsigned height, size_t stride, fb_crop crop,
+                       bool force, unsigned *frame_width, unsigned *frame_height) {
     const fb_region *region = reader->region;
     uint32_t before = atomic_load_explicit(&region->seq, memory_order_acquire);
     if (before == 0) return FB_NO_NEW_FRAME;
@@ -107,17 +107,24 @@ fb_read_result fb_read(fb_reader *reader, uint8_t *dst, unsigned width, unsigned
     unsigned w = atomic_load_explicit(&region->width, memory_order_relaxed);
     unsigned h = atomic_load_explicit(&region->height, memory_order_relaxed);
     size_t bytes = (size_t)w * h * 4;
-    bool fits = w == width && h == height && bytes <= region->capacity;
+    bool crop_fits = (size_t)crop.left + crop.right < w && (size_t)crop.top + crop.bottom < h;
+    if (!crop_fits) crop = (fb_crop){0, 0, 0, 0};
+    unsigned shown_w = w - crop.left - crop.right;
+    unsigned shown_h = h - crop.top - crop.bottom;
+    bool fits = shown_w == width && shown_h == height && bytes <= region->capacity;
     if (fits) memcpy(reader->copy, region->pixels, bytes);
     // Everything read above is read before the count is looked at again.
     atomic_thread_fence(memory_order_acquire);
     uint32_t after = atomic_load_explicit(&region->seq, memory_order_relaxed);
     if (after != before) return FB_BUSY;
-    *frame_width = w;
-    *frame_height = h;
+    *frame_width = shown_w;
+    *frame_height = shown_h;
     if (!fits) return FB_WRONG_SIZE;
 
-    for (unsigned y = 0; y < h; y++) memcpy(dst + y * stride, reader->copy + (size_t)y * w * 4, (size_t)w * 4);
+    const uint8_t *shown = reader->copy + ((size_t)crop.top * w + crop.left) * 4;
+    for (unsigned y = 0; y < shown_h; y++) {
+        memcpy(dst + y * stride, shown + (size_t)y * w * 4, (size_t)shown_w * 4);
+    }
     reader->seen = before;
     return FB_COPIED;
 }

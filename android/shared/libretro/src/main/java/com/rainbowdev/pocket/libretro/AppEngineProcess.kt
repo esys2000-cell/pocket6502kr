@@ -73,8 +73,9 @@ internal class AppEngineProcess(
     override fun cancelTyping() = across(Unit) { engine.cancelTyping() }
     override fun typingRemaining(): Int = across(-1) { engine.typingRemaining() }
 
-    override fun copyFrame(bitmap: Bitmap, force: Boolean): FrameCopy = frames?.copy(bitmap, force) ?: FrameCopy.NONE
-    override fun snapshotFrame(): IntArray? = frames?.snapshot()
+    override fun copyFrame(bitmap: Bitmap, crop: FrameCrop, force: Boolean): FrameCopy =
+        frames?.copy(bitmap, crop, force) ?: FrameCopy.NONE
+    override fun snapshotFrame(crop: FrameCrop): IntArray? = frames?.snapshot(crop)
     override fun lights(): Int = frames?.lights() ?: 0
 
     override fun close() {

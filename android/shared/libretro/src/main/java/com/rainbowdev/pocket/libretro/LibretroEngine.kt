@@ -47,6 +47,8 @@ class LibretroEngine(
     @Volatile private var process: EngineProcess? = null
     @Volatile private var game: LibretroGame? = null
     @Volatile private var model: MachineModel? = null
+    /** VIEW → BORDER: when false, frames are read without the machine's border. */
+    @Volatile private var showBorder = true
     /** The slots whose media the core holds: their lights, and what an eject takes out of it. */
     @Volatile private var loaded: Set<SlotId> = emptySet()
     @Volatile private var error = ""
@@ -63,13 +65,10 @@ class LibretroEngine(
         } catch (e: IOException) {
             return notStarted(e.message ?: CANT_OPEN)
         }
-        val planned = when (val plan = machine.game(start.copy(media = media), gameFolder)) {
+        val ready = when (val plan = machine.game(start.copy(media = media), gameFolder)) {
             is GamePlan.CantStart -> return EngineStartResult.NotStarted(plan.problem)
             is GamePlan.Ready -> plan.game
         }
-        val ready = machine.border?.let { border ->
-            planned.copy(options = planned.options + (border.key to border.valueFor(start.settings.showBorder)))
-        } ?: planned
         val opened = when (val result = processes.open()) {
             is OpenResult.Opened -> result.process
             OpenResult.LastStillClosing -> return notStarted(LAST_STILL_CLOSING)
@@ -87,6 +86,7 @@ class LibretroEngine(
         process = opened
         game = ready
         model = start.model
+        showBorder = start.settings.showBorder
         val swap = ready.swap
         loaded = media.filter { (slot, path) -> swap == null || slot != swap.slot || swap.takes(path) }.keys
         return EngineStartResult.Started
@@ -123,11 +123,19 @@ class LibretroEngine(
 
     override fun speedLimits(model: MachineModel): IntRange = machine.speedLimits(model)
 
-    override fun frameSize(model: MachineModel, showBorder: Boolean): FrameSize = machine.frameSize(model, showBorder)
+    override fun frameSize(model: MachineModel, showBorder: Boolean): FrameSize =
+        cropFor(model, showBorder).of(machine.frameSize(model))
 
-    override fun copyFrame(bitmap: Bitmap, force: Boolean): FrameCopy = process?.copyFrame(bitmap, force) ?: FrameCopy.NONE
+    override fun copyFrame(bitmap: Bitmap, force: Boolean): FrameCopy =
+        process?.copyFrame(bitmap, crop(), force) ?: FrameCopy.NONE
 
-    override fun snapshotFrame(): IntArray? = process?.snapshotFrame()
+    override fun snapshotFrame(): IntArray? = process?.snapshotFrame(crop())
+
+    /** What the frames lose now: the border, when it's hidden. */
+    private fun crop(): FrameCrop = model?.let { cropFor(it, showBorder) } ?: FrameCrop.NONE
+
+    private fun cropFor(model: MachineModel, showBorder: Boolean): FrameCrop =
+        machine.border?.takeUnless { showBorder }?.crop(model) ?: FrameCrop.NONE
 
     override fun setAudioMuted(muted: Boolean) {
         process?.setMuted(muted)
@@ -227,9 +235,7 @@ class LibretroEngine(
         mediaActivity = machine.lights.takeIf { it.isNotEmpty() }?.let { lights ->
             MediaActivity { process?.let { lit(lights, it.lights()) } }
         },
-        border = machine.border?.let { border ->
-            BorderPort { show -> process?.setOption(border.key, border.valueFor(show)) }
-        },
+        border = machine.border?.let { BorderPort { show -> showBorder = show } },
         paste = object : PastePort {
             override fun start(keys: ByteArray): Int = process?.type(keys) ?: NOT_RUNNING
             override fun cancel() {

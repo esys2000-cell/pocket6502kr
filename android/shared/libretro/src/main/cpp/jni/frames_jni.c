@@ -51,18 +51,21 @@ static void rest_a_millisecond(void) {
     nanosleep(&ms, NULL);
 }
 
-// The newest frame as [width, height, ARGB pixels...], or NULL if there's
-// none yet (or the writer stayed in it).
+// The newest frame, cropped, as [width, height, ARGB pixels...], or NULL
+// if there's none yet (or the writer stayed in it).
 JNIEXPORT jintArray JNICALL Java_com_rainbowdev_pocket_libretro_FrameMemory_nativeSnapshot(JNIEnv *env, jclass type,
-                                                                                         jlong handle) {
+                                                                                         jlong handle, jint left,
+                                                                                         jint top, jint right,
+                                                                                         jint bottom) {
     (void)type;
     frame_memory *frames = (frame_memory *)(intptr_t)handle;
+    fb_crop crop = {(unsigned)left, (unsigned)top, (unsigned)right, (unsigned)bottom};
     unsigned width = 0, height = 0;
     uint32_t *pixels = NULL;
     fb_read_result read = FB_BUSY;
     for (int tries = 0; tries < SNAPSHOT_TRIES && read != FB_COPIED; tries++) {
         unsigned w, h;
-        read = fb_read(frames->snapshot, (uint8_t *)pixels, width, height, (size_t)width * 4, true, &w, &h);
+        read = fb_read(frames->snapshot, (uint8_t *)pixels, width, height, (size_t)width * 4, crop, true, &w, &h);
         if (read == FB_WRONG_SIZE) {
             free(pixels);
             width = w;

@@ -40,11 +40,11 @@ class LibretroEngineTest {
         override val coreLibrary = "liborb_libretro.so"
         override val typing = TypingTable.of(mapOf('a'.code to KeyStroke(97)))
         override val joystickPads = listOf(1, 0)
-        override var border: BorderOption? = BorderOption("orb_border", shown = "full", hidden = "none")
+        override var border: ScreenBorder? = ScreenBorder { ORB_SCREEN }
         override var lights = mapOf(DRIVE_LIGHT to listOf(OrbSlots.D1.id, OrbSlots.D2.id))
         override var resetStartsMedia = true
         override fun speedLimits(model: MachineModel) = 50..300
-        override fun frameSize(model: MachineModel, showBorder: Boolean) = FrameSize(384, 272)
+        override fun frameSize(model: MachineModel) = FrameSize(384, 272)
         override fun game(start: EngineStart, folder: File): GamePlan {
             given = start
             cantStart?.let { return GamePlan.CantStart(it) }
@@ -82,7 +82,7 @@ class LibretroEngineTest {
         val load = process.lastLoad!!
         assertEquals("liborb_libretro.so", load.coreLibrary)
         assertEquals("/disks/one.dsk", File(load.game.content).readText())
-        assertEquals(mapOf("orb_chime" to "on", "orb_border" to "full"), load.game.options)
+        assertEquals(mapOf("orb_chime" to "on"), load.game.options)
         assertEquals(saveFolder.path, load.saveFolder)
         assertEquals(machine.typing, load.typing)
     }
@@ -283,19 +283,29 @@ class LibretroEngineTest {
     }
 
     @Test
-    fun theBorderStartsAsTheSettingsHaveItAndChangesAsACoreOption() {
-        assertEquals(EngineStartResult.Started, engine.start(engineStart(showBorder = false)))
+    fun theBorderStartsAsTheSettingsHaveItAndIsHiddenByCroppingTheFrames() {
+        val start = engineStart(showBorder = false)
+        assertEquals(EngineStartResult.Started, engine.start(start))
         val process = launcher.launched.last()
-        assertEquals("none", process.lastLoad!!.game.options["orb_border"])
+        engine.snapshotFrame()
+        assertEquals(ORB_SCREEN, process.lastCrop)
+        assertEquals(FrameSize(320, 200), engine.frameSize(start.model, showBorder = false))
+
         engine.capabilities.border!!.show(true)
-        assertEquals(listOf("option orb_border=full"), process.calls.filter { it.startsWith("option") })
+        engine.snapshotFrame()
+        assertEquals(FrameCrop.NONE, process.lastCrop)
+        assertEquals(FrameSize(384, 272), engine.frameSize(start.model, showBorder = true))
     }
 
     @Test
-    fun aCoreWithNoBorderToHideHasNoBorderPort() {
+    fun aCoreWithNoBorderToHideHasNoBorderPortAndWholeFrames() {
         machine.border = null
         assertNull(engine.capabilities.border)
-        assertEquals(mapOf("orb_chime" to "on"), started().lastLoad!!.game.options)
+        val start = engineStart(showBorder = false)
+        assertEquals(EngineStartResult.Started, engine.start(start))
+        engine.snapshotFrame()
+        assertEquals(FrameCrop.NONE, launcher.launched.last().lastCrop)
+        assertEquals(FrameSize(384, 272), engine.frameSize(start.model, showBorder = false))
     }
 
     @Test
@@ -340,5 +350,7 @@ class LibretroEngineTest {
 
     private companion object {
         const val DRIVE_LIGHT = 1
+        /** The Orb's 320x200 screen in its 384x272 frame. */
+        val ORB_SCREEN = FrameCrop(left = 32, top = 36, right = 32, bottom = 36)
     }
 }

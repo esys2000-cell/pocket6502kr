@@ -19,6 +19,8 @@ class FakeEngineProcess(private val onGone: () -> Unit, private val diesWhenClos
     /** What [lights] answers. */
     @Volatile var lightsOn = 0
     var lastLoad: GameLoad? = null
+    /** The crop the last frame was read with. */
+    @Volatile var lastCrop: FrameCrop? = null
 
     @Volatile override var gone = false
         private set
@@ -55,8 +57,14 @@ class FakeEngineProcess(private val onGone: () -> Unit, private val diesWhenClos
     override fun type(keys: ByteArray): Int = keys.size.also { note("type ${String(keys, Charsets.ISO_8859_1)}") }
     override fun cancelTyping() = note("cancel typing")
     override fun typingRemaining(): Int = typingRemaining
-    override fun copyFrame(bitmap: Bitmap, force: Boolean): FrameCopy = FrameCopy.NONE
-    override fun snapshotFrame(): IntArray? = null
+    override fun copyFrame(bitmap: Bitmap, crop: FrameCrop, force: Boolean): FrameCopy {
+        lastCrop = crop
+        return FrameCopy.NONE
+    }
+    override fun snapshotFrame(crop: FrameCrop): IntArray? {
+        lastCrop = crop
+        return null
+    }
     override fun lights(): Int = lightsOn
     override fun close() {
         note("close")

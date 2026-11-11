@@ -171,7 +171,7 @@ class C64MachineTest {
     fun driveEightSwapsDisksAndTheOptionsAreTheMachines() {
         val ready = ready(mapOf(DRIVE_8.id to DISK))
         assertEquals(MediaSwap(DRIVE_8.id, setOf("d64", "g64")), ready.swap)
-        assertEquals(mapOf("vice_read_vicerc" to "disabled", "vice_joyport" to "2"), ready.options)
+        assertEquals(mapOf("vice_read_vicerc" to "disabled", "vice_joyport" to "2", "vice_crop" to "disabled"), ready.options)
         assertFalse(machine.resetStartsMedia)
     }
 
@@ -188,11 +188,13 @@ class C64MachineTest {
     }
 
     @Test
-    fun theFrameIsThePalOrNtscScreenWithItsBorderOrWithout() {
-        assertEquals(FrameSize(384, 272), machine.frameSize(C64Model.C64, showBorder = true))
-        assertEquals(FrameSize(384, 247), machine.frameSize(C64Model.C64_NTSC, showBorder = true))
-        assertEquals(FrameSize(384, 272), machine.frameSize(C64Model.C64C, showBorder = true))
-        assertEquals(FrameSize(320, 200), machine.frameSize(C64Model.C64_NTSC, showBorder = false))
+    fun theFrameIsThePalOrNtscScreenWithItsBorderAndHidingItLeavesTheScreen() {
+        assertEquals(FrameSize(384, 272), machine.frameSize(C64Model.C64))
+        assertEquals(FrameSize(384, 247), machine.frameSize(C64Model.C64_NTSC))
+        assertEquals(FrameSize(384, 272), machine.frameSize(C64Model.C64C))
+        for (model in C64Model.entries) {
+            assertEquals(model.label, FrameSize(320, 200), machine.border.crop(model).of(machine.frameSize(model)))
+        }
     }
 
     @Test
