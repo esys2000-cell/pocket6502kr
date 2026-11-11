@@ -68,7 +68,7 @@ static long rss_kb(void) {
 
 // ---- dump mode: what carries over? ----
 // kegs_dump_state (kegs_dump.c): every global and both RAM areas, so two
-// runs can be diffed by symbol (tools/kegs-spike/kegs_state_diff.py).
+// runs can be diffed by symbol (tools/kegs_state_diff.py).
 #define dump_state kegs_dump_state
 
 // kegs_relaunch dump <first rom or -> <rom> <disk> <out prefix> [frames]

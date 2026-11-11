@@ -1,5 +1,5 @@
 # KEGS 1.38 core + our glue, as static libraries. Included by the app
-# (cpp/kegs/CMakeLists.txt) and by the PC tests / spike (tools/kegs-spike),
+# (cpp/kegs/CMakeLists.txt) and by the PC tests,
 # so both build the same files.
 #
 # In:  KEGS_SRC              KEGS/src directory

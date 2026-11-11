@@ -588,7 +588,7 @@ static int compare(void) {
           s_sc->compare_sound ? "" : " (the picture)", differs < 0 ? "" : " (see below)");
     if (differs >= 0) {
         fprintf(g_test_out, "      first different frame: %d of %d\n"
-                "      tools/kegs-spike/kegs_state_diff.py <this binary> original.bin copy.bin\n",
+                "      tools/kegs_state_diff.py <this binary> original.bin copy.bin\n",
                 differs, s_sc->frames);
     }
     return differs;

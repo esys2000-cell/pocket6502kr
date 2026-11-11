@@ -4,7 +4,7 @@
 // Threads, like the AppleWin side (applewin/jni_lifecycle.cpp):
 // - nativeInit / nativeStop / disk calls come from the app's control thread.
 // - nativeRun starts the emulator thread: one KEGS frame per 1/VBL_RATE s
-//   (59.92 Hz) on its own clock, as in the spike (tools/kegs-spike).
+//   (59.92 Hz) on its own clock.
 // - The render thread takes finished frames (nativeCopyFrameToBitmap).
 // - Input (keys, joystick, mouse) goes through kegs_machine.c's queues and
 //   can come from any thread.
