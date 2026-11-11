@@ -72,6 +72,7 @@ android/
 │   ├── input/         Keyboards, SPLIT, the mouse and touchpad, joystick response, haptics
 │   ├── saves/         Save states, bookmarks, the session, CONTINUE, EXPORT FILES
 │   ├── library/       The game library, title cards, programs on a disk, the online library slot
+│   ├── online/        The online libraries' browser and downloads; only an online flavour has it
 │   ├── words/         INPUT → WORDS, with the English word list
 │   ├── controls/      Custom input profiles: editor, strips, controllers, built-in profiles
 │   └── ui/            MachineFamily, PocketApplication, PocketActivity, EmulatorViewModel,
@@ -79,7 +80,7 @@ android/
 ├── families/
 │   ├── apple/         The Apple II family (com.pocket6502): models, ROMs, keyboards, disks,
 │   │                  catalogues, built-in profiles, and both engines' native code (cpp/)
-│   ├── apple-asimov/  The Asimov online library; only the asimov flavour has it
+│   ├── apple-asimov/  Asimov, the Apple family's online archive, for the browser in online/
 │   └── commodore/     The Commodore family (com.rainbowdev.pocket.commodore): the C64 on
 │                      vice-libretro, built here with an Android.mk of ours
 └── apps/

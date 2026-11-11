@@ -1,4 +1,4 @@
-package com.pocket6502
+package com.rainbowdev.pocket.online
 
 import android.content.Context
 import android.os.SystemClock
@@ -7,7 +7,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateMap
-import com.pocket6502.core.AppleSlots
+import com.rainbowdev.pocket.core.Packing
 import com.rainbowdev.pocket.media.DiskPlace
 import com.rainbowdev.pocket.media.child
 import kotlinx.coroutines.CancellationException
@@ -24,28 +24,17 @@ import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
-import java.net.URLDecoder
 import java.nio.charset.Charset
 import java.util.zip.ZipFile
 
-data class AsimovEntry(
-    val name: String,
-    val isDirectory: Boolean,
-    val url: String
-)
-
-class AsimovViewModel(private val context: Context) {
+/** An [OnlineBrowser]'s listing and downloads, from [source] into the user's folder. */
+class OnlineBrowserViewModel<P : Any>(private val context: Context, private val source: OnlineSource<P>) {
 
     companion object {
-        const val BASE_URL =
-            "https://mirrors.apple2.org.za/ftp.apple.asimov.net/images/"
-        private const val TEMPORARY_FILE_PREFIX = "asimov_download_"
+        private const val TEMPORARY_FILE_PREFIX = "online_download_"
         private const val TEMPORARY_FILE_SUFFIX = ".part"
         /** How often a running download updates its row. */
         private const val REPORT_EVERY_MS = 250L
-        private val diskExtensions = setOf(
-            "dsk", "do", "po", "nib", "woz", "2mg", "hdv", "zip", "gz"
-        )
 
         suspend fun cleanupTemporaryFiles(context: Context) {
             withContext(Dispatchers.IO) {
@@ -65,12 +54,12 @@ class AsimovViewModel(private val context: Context) {
     private var listingJob: Job? = null
 
     val downloadStates: SnapshotStateMap<String, DownloadState> = mutableStateMapOf()
-    var entries by mutableStateOf<List<AsimovEntry>>(emptyList())
+    var entries by mutableStateOf<List<OnlineEntry<P>>>(emptyList())
     var loading by mutableStateOf(true)
     var errorMsg by mutableStateOf<String?>(null)
 
     /** A download waiting on REPLACE FILE?: the file is already in the folder. */
-    data class PendingReplace(val entry: AsimovEntry, val folder: DiskPlace, val onRefreshFolder: () -> Unit)
+    data class PendingReplace(val entry: OnlineEntry.File, val folder: DiskPlace, val onRefreshFolder: () -> Unit)
 
     var pendingReplace by mutableStateOf<PendingReplace?>(null)
         private set
@@ -79,14 +68,14 @@ class AsimovViewModel(private val context: Context) {
      * DOWNLOAD tapped: asks first if a file of that name is already in
      * [targetFolder], instead of Android saving a "name (1).dsk" copy.
      */
-    fun requestDownload(entry: AsimovEntry, targetFolder: DiskPlace, onRefreshFolder: () -> Unit) {
+    fun requestDownload(entry: OnlineEntry.File, targetFolder: DiskPlace, onRefreshFolder: () -> Unit) {
         val key = entry.url
         if (downloadStates[key]?.active == true) return
         // Shown at once: the folder check below can take a second or two.
         downloadStates[key] = DownloadState.Starting
         // A zip is unpacked, so the zip's own name isn't saved: its disks are
         // checked once it's here (REPLACE DISK FILES?).
-        if (ZipUnpack.isZip(entry.name)) {
+        if (Packing.isZip(entry.name)) {
             startDownload(entry, targetFolder, onRefreshFolder, replace = false)
             return
         }
@@ -111,45 +100,14 @@ class AsimovViewModel(private val context: Context) {
 
     fun cancelReplace() { pendingReplace = null }
 
-    fun fetchListing(url: String) {
+    /** Lists [place] into [entries]; a listing still coming for another place is dropped. */
+    fun open(place: P) {
         listingJob?.cancel()
         loading = true
         errorMsg = null
         listingJob = scope.launch {
             try {
-                val result = withContext(Dispatchers.IO) {
-                    val connection = URL(url).openConnection() as HttpURLConnection
-                    connection.connectTimeout = 10000
-                    connection.readTimeout = 15000
-                    try {
-                        connection.inputStream.bufferedReader().readText()
-                    } finally {
-                        connection.disconnect()
-                    }
-                }
-                val linkRegex = Regex(
-                    """<a\s+href="([^"?]+)"[^>]*>""",
-                    RegexOption.IGNORE_CASE
-                )
-                entries = linkRegex.findAll(result).mapNotNull { match ->
-                    val href = match.groupValues[1]
-                    if (
-                        href == "../" ||
-                        href.startsWith("/") ||
-                        href.startsWith("http")
-                    ) {
-                        return@mapNotNull null
-                    }
-                    val isDirectory = href.endsWith("/")
-                    val name = URLDecoder.decode(href.trimEnd('/'), "UTF-8")
-                    if (!isDirectory) {
-                        val extension = name.substringAfterLast('.', "").lowercase()
-                        if (extension !in diskExtensions) return@mapNotNull null
-                    }
-                    AsimovEntry(name, isDirectory, url + href)
-                }.toList().sortedWith(
-                    compareBy({ !it.isDirectory }, { it.name.lowercase() })
-                )
+                entries = withContext(Dispatchers.IO) { source.list(place) }
                 loading = false
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
@@ -160,7 +118,7 @@ class AsimovViewModel(private val context: Context) {
     }
 
     private fun startDownload(
-        entry: AsimovEntry,
+        entry: OnlineEntry.File,
         targetFolder: DiskPlace,
         onRefreshFolder: () -> Unit,
         replace: Boolean
@@ -228,10 +186,10 @@ class AsimovViewModel(private val context: Context) {
                     }
                 }
 
-                val isZip = ZipUnpack.isZip(entry.name)
+                val isZip = Packing.isZip(entry.name)
                 // Null for any other file, and for a zip that can't be read.
                 val zipFiles = if (isZip) withContext(Dispatchers.IO) { zipFileNames(temporaryFile) } else null
-                val disks = zipFiles?.let(ZipUnpack::disks).orEmpty()
+                val disks = zipFiles?.let { ZipUnpack.disks(it, source.media) }.orEmpty()
                 if (disks.isEmpty()) {
                     // Any other file, or a zip with no disk in it: saved as it is.
                     var overwrite = replace
@@ -275,7 +233,7 @@ class AsimovViewModel(private val context: Context) {
                 throw e
             } catch (e: Exception) {
                 outputDocument?.let(targetFolder.disks::delete)
-                downloadStates[key] = DownloadState.Failed(AsimovDownloadText.failureReason(e))
+                downloadStates[key] = DownloadState.Failed(DownloadText.failureReason(e, source.siteName))
             } finally {
                 temporaryFile.delete()
             }
@@ -287,7 +245,7 @@ class AsimovViewModel(private val context: Context) {
     }
 
     /** REPLACE DISK FILES?: a downloaded zip has disks already in the folder. */
-    data class PendingClash(val entry: AsimovEntry, val names: List<String>, val answer: CompletableDeferred<ClashChoice>)
+    data class PendingClash(val entry: OnlineEntry.File, val names: List<String>, val answer: CompletableDeferred<ClashChoice>)
 
     var pendingClash by mutableStateOf<PendingClash?>(null)
         private set
@@ -299,7 +257,7 @@ class AsimovViewModel(private val context: Context) {
     }
 
     /** Shows REPLACE DISK FILES? and waits; closing the browser counts as CANCEL. */
-    private suspend fun askAboutClashes(entry: AsimovEntry, names: List<String>): ClashChoice {
+    private suspend fun askAboutClashes(entry: OnlineEntry.File, names: List<String>): ClashChoice {
         val answer = CompletableDeferred<ClashChoice>()
         pendingClash = PendingClash(entry, names, answer)
         return try {
@@ -327,7 +285,7 @@ class AsimovViewModel(private val context: Context) {
 
     /** Saves the whole download under its own name (anything but a zip with disks). */
     private fun saveWhole(
-        entry: AsimovEntry,
+        entry: OnlineEntry.File,
         targetFolder: DiskPlace,
         temporaryFile: File,
         replace: Boolean,
@@ -373,7 +331,7 @@ class AsimovViewModel(private val context: Context) {
                     val existing = byName[disk.lowercase()]
                     if (existing != null && skipClashes) return@map UnpackedDisk(disk, kept = true)
                     val zipEntry = entries.first { it.name.substringAfterLast('/').substringAfterLast('\\') == disk }
-                    if (zipEntry.size > AppleSlots.LARGEST_DISK_BYTES) throw SaveToFolderException(null)
+                    if (zipEntry.size > source.media.largestBytes) throw SaveToFolderException(null)
                     val target = existing ?: disksHere.createFile(targetFolder.documentId, disk)
                         ?.also { created += it } ?: throw SaveToFolderException(null)
                     zip.getInputStream(zipEntry).use { input ->
@@ -390,7 +348,7 @@ class AsimovViewModel(private val context: Context) {
         }
     }
 
-    /** Copies at most [AppleSlots.LARGEST_DISK_BYTES]: a zip can claim any size. */
+    /** Copies at most the family's largest file ([OnlineMedia.largestBytes]): a zip can claim any size. */
     private fun copyCapped(input: java.io.InputStream, output: java.io.OutputStream) {
         val buffer = ByteArray(32 * 1024)
         var total = 0L
@@ -398,7 +356,7 @@ class AsimovViewModel(private val context: Context) {
             val n = input.read(buffer)
             if (n < 0) break
             total += n
-            if (total > AppleSlots.LARGEST_DISK_BYTES) throw SaveToFolderException(null)
+            if (total > source.media.largestBytes) throw SaveToFolderException(null)
             output.write(buffer, 0, n)
         }
     }

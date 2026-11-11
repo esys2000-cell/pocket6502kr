@@ -1,7 +1,6 @@
-package com.pocket6502
+package com.rainbowdev.pocket.online
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -23,7 +22,7 @@ class ZipUnpackTest {
                 "A Question of Scruples (4am crack) - Disk A (Program Disk).dsk",
                 "A Question of Scruples (4am crack) - Disk B (Questions Disk).dsk"
             ),
-            ZipUnpack.disks(ZipUnpack.fileNames(scruplesEntries))
+            ZipUnpack.disks(ZipUnpack.fileNames(scruplesEntries), ORB_MEDIA)
         )
     }
 
@@ -40,15 +39,9 @@ class ZipUnpackTest {
     }
 
     @Test
-    fun everyDiskTypeCountsAndOtherFilesDont() {
-        val names = listOf("a.DSK", "b.do", "c.po", "d.nib", "e.woz", "f.2mg", "g.2img", "h.hdv", "readme.txt", "cover.png", "i.2mg.gz", "j.shk")
-        assertEquals(listOf("a.DSK", "b.do", "c.po", "d.nib", "e.woz", "f.2mg", "g.2img", "h.hdv"), ZipUnpack.disks(names))
-    }
-
-    @Test
-    fun aHardDiskIsUnpackedSoTheCatalogFindsIt() {
-        // Asimov's gs/games/collections/ActionGames.zip; the IIgs catalog lists "Action Games.hdv".
-        assertEquals(listOf("Action Games.hdv"), ZipUnpack.disks(ZipUnpack.fileNames(listOf("Action Games.hdv"))))
+    fun onlyTheFamilysMediaAreDisks() {
+        val names = listOf("a.DSK", "b.hdv", "c.tap", "readme.txt", "cover.png", "d.dsk.gz", "e.zip")
+        assertEquals(listOf("a.DSK", "b.hdv", "c.tap"), ZipUnpack.disks(names, ORB_MEDIA))
     }
 
     @Test
@@ -56,7 +49,7 @@ class ZipUnpackTest {
         // Asimov's gs/games/Alien_Mind_(Apple_IIGS).zip: the soundtrack, no disk.
         val files = ZipUnpack.fileNames(listOf("Alien Mind/", "Alien Mind/01 Alien Mind.mp3"))
         assertEquals(listOf("01 Alien Mind.mp3"), files)
-        assertTrue(ZipUnpack.disks(files).isEmpty())
+        assertTrue(ZipUnpack.disks(files, ORB_MEDIA).isEmpty())
     }
 
     @Test
@@ -91,12 +84,5 @@ class ZipUnpackTest {
     fun theWholeNameWhenOnlyTheExtensionWouldBeLeft() {
         assertEquals("Karateka.dsk", ZipUnpack.shortName("Karateka.dsk", "Karateka.zip"))
         assertEquals("Karateka -.dsk", ZipUnpack.shortName("Karateka -.dsk", "Karateka.zip"))
-    }
-
-    @Test
-    fun onlyZipsAreUnpacked() {
-        assertTrue(ZipUnpack.isZip("game.ZIP"))
-        assertFalse(ZipUnpack.isZip("game.dsk"))
-        assertFalse(ZipUnpack.isZip("game.gz"))
     }
 }

@@ -16,6 +16,13 @@ class PackingTest {
         assertFalse(Packing.isPacked("/x/a.woz"))
     }
 
+    @Test
+    fun onlyAZipIsAZip() {
+        assertTrue(Packing.isZip("game.ZIP"))
+        assertFalse(Packing.isZip("game.dsk"))
+        assertFalse(Packing.isZip("game.gz"))
+    }
+
     /** A .gz holds the file it's named after, one level only. */
     @Test
     fun aGzsDiskIsInItsName() {

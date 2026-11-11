@@ -1,6 +1,6 @@
 @file:OptIn(ExperimentalFoundationApi::class)
 
-package com.pocket6502
+package com.rainbowdev.pocket.online
 
 import android.content.Context
 import android.os.SystemClock
@@ -36,13 +36,13 @@ import com.rainbowdev.pocket.library.OnlineLibrary
 import com.rainbowdev.pocket.media.DiskPlace
 import kotlinx.coroutines.delay
 
-/** The Asimov archive's Apple II disks, browsed and downloaded into the disk folder. */
-object AsimovLibrary : OnlineLibrary {
+/** [source]'s files, browsed and downloaded into the disk folder: an app's [OnlineLibrary]. */
+class OnlineBrowser<P : Any>(private val source: OnlineSource<P>) : OnlineLibrary {
 
-    override val name = "Asimov Library"
+    override val name = source.libraryName
 
     override suspend fun cleanupTemporaryFiles(context: Context) {
-        AsimovViewModel.cleanupTemporaryFiles(context)
+        OnlineBrowserViewModel.cleanupTemporaryFiles(context)
     }
 
     @Composable
@@ -54,14 +54,14 @@ object AsimovLibrary : OnlineLibrary {
         modifier: Modifier
     ) {
         val context = LocalContext.current
-        val viewModel = remember { AsimovViewModel(context) }
+        val viewModel = remember { OnlineBrowserViewModel(context, source) }
 
         if (visible) {
             DisposableEffect(Unit) {
                 viewModel.ensureActive()
                 onDispose { viewModel.cancel() }
             }
-            AsimovBrowser(
+            Browser(
                 viewModel = viewModel,
                 downloadFolder = downloadFolder,
                 onRefreshFolder = onRefreshFolder,
@@ -85,8 +85,8 @@ object AsimovLibrary : OnlineLibrary {
     }
 
     @Composable
-    private fun AsimovBrowser(
-        viewModel: AsimovViewModel,
+    private fun Browser(
+        viewModel: OnlineBrowserViewModel<P>,
         downloadFolder: DiskPlace?,
         onRefreshFolder: () -> Unit,
         onClose: () -> Unit,
@@ -95,8 +95,9 @@ object AsimovLibrary : OnlineLibrary {
         val listState = rememberLazyListState()
         val keyboardController = LocalSoftwareKeyboardController.current
 
-        var currentUrl by remember { mutableStateOf(AsimovViewModel.BASE_URL) }
-        var urlStack by remember { mutableStateOf<List<String>>(emptyList()) }
+        // The places opened from the top, in order: the last is the one listed.
+        var trail by remember { mutableStateOf<List<OnlineEntry.Place<P>>>(emptyList()) }
+        val place = trail.lastOrNull()?.place ?: source.top
         var find by remember { mutableStateOf(FindState()) }
 
         val downloadStates = viewModel.downloadStates
@@ -119,18 +120,18 @@ object AsimovLibrary : OnlineLibrary {
         // FIND also matches the disks a finished zip was unpacked into: their
         // names are on its row.
         val displayedEntries = if (!find.filtering) entries else entries.filter { e ->
-            val saved = (downloadStates[e.url] as? DownloadState.Complete)?.saved
+            val saved = (e as? OnlineEntry.File)?.let { downloadStates[it.url] as? DownloadState.Complete }?.saved
             val unpacked = (saved as? SavedDownload.Unpacked)?.disks.orEmpty()
             find.matches(listOf(e.name) + unpacked.map { it.name })
         }
 
-        LaunchedEffect(currentUrl) {
+        LaunchedEffect(place) {
             find = find.cleared()
             keyboardController?.hide()
             if (listState.layoutInfo.totalItemsCount > 0) {
                 listState.scrollToItem(0)
             }
-            viewModel.fetchListing(currentUrl)
+            viewModel.open(place)
         }
 
         Column(
@@ -152,7 +153,7 @@ object AsimovLibrary : OnlineLibrary {
                     total = entries.size
                 ) {
                     Text(
-                        text = "ASIMOV",
+                        text = source.title,
                         color = PocketTheme.colors.PhosphorBright,
                         fontSize = 10.sp,
                         fontFamily = PocketTheme.fontFamily,
@@ -168,7 +169,7 @@ object AsimovLibrary : OnlineLibrary {
                                 }
                                 if (queuedDownloadCount > 0) append("$queuedDownloadCount QUEUED")
                             },
-                            color = PocketTheme.colors.AsimovCountText,
+                            color = PocketTheme.colors.OnlineCountText,
                             fontSize = 9.sp,
                             fontFamily = PocketTheme.fontFamily
                         )
@@ -189,11 +190,10 @@ object AsimovLibrary : OnlineLibrary {
                 )
             }
 
-            val pathSuffix = currentUrl.removePrefix(AsimovViewModel.BASE_URL).trimEnd('/')
-            if (pathSuffix.isNotEmpty()) {
+            if (trail.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "/$pathSuffix/",
+                    text = trail.joinToString("/", prefix = "/", postfix = "/") { it.name },
                     color = PocketTheme.colors.PhosphorMuted,
                     fontSize = 9.sp,
                     fontFamily = PocketTheme.fontFamily,
@@ -239,17 +239,14 @@ object AsimovLibrary : OnlineLibrary {
                                 .padding(end = 24.dp),
                             verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
-                            if (urlStack.isNotEmpty()) {
+                            if (trail.isNotEmpty()) {
                                 item {
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .clip(RoundedCornerShape(4.dp))
                                             .background(PocketTheme.colors.PanelRaised)
-                                            .phosphorClickable {
-                                                currentUrl = urlStack.last()
-                                                urlStack = urlStack.dropLast(1)
-                                            }
+                                            .phosphorClickable { trail = trail.dropLast(1) }
                                             .padding(horizontal = 10.dp, vertical = 8.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
@@ -285,55 +282,52 @@ object AsimovLibrary : OnlineLibrary {
                                 }
                             }
                             // The ⬇ hint: the first file that hasn't been downloaded yet.
-                            val hintUrl = displayedEntries.firstOrNull {
-                                !it.isDirectory && downloadStates[it.url] == null
-                            }?.url
+                            val files = displayedEntries.filterIsInstance<OnlineEntry.File>()
+                            val hintUrl = files.firstOrNull { downloadStates[it.url] == null }?.url
                             // The ZIP KEPT hint: the first zip kept whole.
-                            val zipKeptUrl = displayedEntries.firstOrNull {
+                            val zipKeptUrl = files.firstOrNull {
                                 (downloadStates[it.url] as? DownloadState.Complete)?.saved is SavedDownload.ZipWithoutDisks
                             }?.url
                             items(displayedEntries) { entry ->
-                                val state = downloadStates[entry.url]
-
-                                if (entry.isDirectory) {
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(4.dp))
-                                            .background(PocketTheme.colors.Panel)
-                                            .phosphorClickable {
-                                                urlStack = urlStack + currentUrl
-                                                currentUrl = entry.url
-                                            }
-                                            .padding(horizontal = 10.dp, vertical = 8.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text("📁", fontSize = 12.sp)
-                                        Spacer(modifier = Modifier.width(10.dp))
-                                        Text(
-                                            text = entry.name,
-                                            color = PocketTheme.colors.PhosphorMuted,
-                                            fontSize = 13.sp,
-                                            fontFamily = PocketTheme.fontFamily,
-                                            maxLines = 1,
+                                when (entry) {
+                                    is OnlineEntry.Place -> {
+                                        Row(
                                             modifier = Modifier
-                                                .weight(1f)
-                                                .basicMarquee()
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(4.dp))
+                                                .background(PocketTheme.colors.Panel)
+                                                .phosphorClickable { trail = trail + entry }
+                                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text("📁", fontSize = 12.sp)
+                                            Spacer(modifier = Modifier.width(10.dp))
+                                            Text(
+                                                text = entry.name,
+                                                color = PocketTheme.colors.PhosphorMuted,
+                                                fontSize = 13.sp,
+                                                fontFamily = PocketTheme.fontFamily,
+                                                maxLines = 1,
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .basicMarquee()
+                                            )
+                                        }
+                                    }
+                                    is OnlineEntry.File -> {
+                                        DownloadRow(
+                                            entry = entry,
+                                            state = downloadStates[entry.url],
+                                            nowMs = nowMs,
+                                            hintHere = entry.url == hintUrl,
+                                            zipKeptHintHere = entry.url == zipKeptUrl,
+                                            onDownload = {
+                                                downloadFolder?.let { folder ->
+                                                    viewModel.requestDownload(entry, folder, onRefreshFolder)
+                                                }
+                                            }
                                         )
                                     }
-                                } else {
-                                    DownloadRow(
-                                        entry = entry,
-                                        state = state,
-                                        nowMs = nowMs,
-                                        hintHere = entry.url == hintUrl,
-                                        zipKeptHintHere = entry.url == zipKeptUrl,
-                                        onDownload = {
-                                            downloadFolder?.let { folder ->
-                                                viewModel.requestDownload(entry, folder, onRefreshFolder)
-                                            }
-                                        }
-                                    )
                                 }
                             }
                         }
@@ -356,7 +350,7 @@ object AsimovLibrary : OnlineLibrary {
      * A zip with no disk in it is saved whole, so then it's only REPLACE / CANCEL.
      */
     @Composable
-    private fun ClashDialog(pending: AsimovViewModel.PendingClash, onAnswer: (ClashChoice) -> Unit) {
+    private fun ClashDialog(pending: OnlineBrowserViewModel.PendingClash, onAnswer: (ClashChoice) -> Unit) {
         val whole = pending.names == listOf(pending.entry.name)
         val names = pending.names
         ConfirmDialog(
@@ -407,14 +401,14 @@ object AsimovLibrary : OnlineLibrary {
     }
 
     /**
-     * One file in the Asimov list. Every step of a download looks different
+     * One file in the list. Every step of a download looks different
      * from an untouched row: the icon is … from the tap until it's saved, the
      * right-hand word says what's happening (STARTING, QUEUED, CONNECTING,
      * 42% / 84 KB, WAITING…, SAVING), and a failed one says why under the name.
      */
     @Composable
     private fun DownloadRow(
-        entry: AsimovEntry,
+        entry: OnlineEntry.File,
         state: DownloadState?,
         nowMs: Long,
         /** This row's ⬇ is where the download hint points. */
@@ -428,7 +422,7 @@ object AsimovLibrary : OnlineLibrary {
         val isFailed = state is DownloadState.Failed
         val busy = state?.active == true
         val fraction = (state as? DownloadState.InProgress)?.fraction
-        val label = AsimovDownloadText.label(state, nowMs)
+        val label = DownloadText.label(state, nowMs)
         val stalled = label == "WAITING…"
         Box(
             modifier = Modifier
@@ -438,14 +432,14 @@ object AsimovLibrary : OnlineLibrary {
                     drawRect(
                         when {
                             isDone -> colors.ActiveFill
-                            isFailed -> colors.AsimovRowFailed
-                            busy -> colors.AsimovRowQueued
+                            isFailed -> colors.OnlineRowFailed
+                            busy -> colors.OnlineRowQueued
                             else -> colors.Panel
                         }
                     )
                     if (fraction != null) {
                         drawRect(
-                            color = colors.AsimovProgress,
+                            color = colors.OnlineProgress,
                             size = Size(width = size.width * fraction, height = size.height)
                         )
                     }
@@ -466,7 +460,7 @@ object AsimovLibrary : OnlineLibrary {
                     },
                     color = when {
                         isDone -> colors.Phosphor
-                        isFailed -> colors.AsimovIconFailed
+                        isFailed -> colors.OnlineIconFailed
                         busy -> colors.PhosphorBright
                         else -> colors.PhosphorMuted
                     },
@@ -474,14 +468,14 @@ object AsimovLibrary : OnlineLibrary {
                     fontFamily = PocketTheme.fontFamily,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier
-                        .hintTarget(AsimovHints.DOWNLOAD_TARGET, enabled = hintHere)
+                        .hintTarget(OnlineHints.DOWNLOAD_TARGET, enabled = hintHere)
                         .clip(RoundedCornerShape(4.dp))
                         .background(
                             when {
-                                isDone -> colors.AsimovIconDoneBg
-                                isFailed -> colors.AsimovIconFailedBg
-                                busy -> colors.AsimovIconQueuedBg
-                                else -> colors.AsimovIconIdleBg
+                                isDone -> colors.OnlineIconDoneBg
+                                isFailed -> colors.OnlineIconFailedBg
+                                busy -> colors.OnlineIconQueuedBg
+                                else -> colors.OnlineIconIdleBg
                             }
                         )
                         .phosphorClickable(enabled = state == null || isFailed, onClick = onDownload)
@@ -500,13 +494,13 @@ object AsimovLibrary : OnlineLibrary {
                     if (state is DownloadState.Failed) {
                         Text(
                             text = state.reason,
-                            color = colors.AsimovIconFailed,
+                            color = colors.OnlineIconFailed,
                             fontSize = 10.sp,
                             fontFamily = PocketTheme.fontFamily
                         )
                     }
                     val saved = (state as? DownloadState.Complete)?.let {
-                        AsimovDownloadText.savedLines(it.saved, entry.name)
+                        DownloadText.savedLines(it.saved, entry.name, source.media)
                     }
                     if (saved != null) {
                         // What went into the folder: one line per file, scrolling when long.
@@ -540,7 +534,7 @@ object AsimovLibrary : OnlineLibrary {
                 Text(
                     text = label ?: entry.name.substringAfterLast('.', "").uppercase(),
                     color = when {
-                        isFailed -> colors.AsimovIconFailed
+                        isFailed -> colors.OnlineIconFailed
                         stalled -> colors.Warning
                         busy -> colors.PhosphorBright
                         else -> colors.PhosphorMuted
@@ -550,7 +544,7 @@ object AsimovLibrary : OnlineLibrary {
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     softWrap = false,
-                    modifier = Modifier.hintTarget(AsimovHints.ZIP_KEPT_TARGET, enabled = zipKeptHintHere)
+                    modifier = Modifier.hintTarget(OnlineHints.ZIP_KEPT_TARGET, enabled = zipKeptHintHere)
                 )
             }
         }

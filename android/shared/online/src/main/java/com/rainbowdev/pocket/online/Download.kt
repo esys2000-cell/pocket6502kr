@@ -1,6 +1,5 @@
-package com.pocket6502
+package com.rainbowdev.pocket.online
 
-import com.pocket6502.core.AppleFormats
 import java.net.ConnectException
 import java.net.NoRouteToHostException
 import java.net.SocketTimeoutException
@@ -8,8 +7,8 @@ import java.net.UnknownHostException
 import javax.net.ssl.SSLException
 
 /**
- * One Asimov download, from the tap on ⬇ to ✓ or ✕. Every step has its own
- * words on the row ([AsimovDownloadText]), so a tap always shows something
+ * One download, from the tap on ⬇ to ✓ or ✕. Every step has its own
+ * words on the row ([DownloadText]), so a tap always shows something
  * at once and a slow or failed download says so.
  */
 sealed class DownloadState {
@@ -19,11 +18,11 @@ sealed class DownloadState {
     /** Waiting for one of the 3 download slots. */
     data object Queued : DownloadState()
 
-    /** Asked Asimov for the file, no answer yet. [sinceMs]: when it asked. */
+    /** Asked the archive for the file, no answer yet. [sinceMs]: when it asked. */
     data class Connecting(val sinceMs: Long) : DownloadState()
 
     /**
-     * Coming in. [fraction] 0–1, or null when Asimov didn't say how big the
+     * Coming in. [fraction] 0–1, or null when the archive didn't say how big the
      * file is; [bytes] so far; [lastDataMs] when data last came.
      */
     data class InProgress(val fraction: Float?, val bytes: Long, val lastDataMs: Long) : DownloadState()
@@ -49,7 +48,7 @@ sealed class DownloadState {
 /** The download couldn't be written to the user's folder (not a network problem). */
 class SaveToFolderException(cause: Throwable?) : Exception(cause)
 
-object AsimovDownloadText {
+object DownloadText {
     /** No data for this long: the row says WAITING… */
     const val STALL_MS = 5_000L
 
@@ -80,10 +79,10 @@ object AsimovDownloadText {
 
     /**
      * What a finished row says under the name about [saved], from the zip
-     * [zipName]: a heading and one line per file. Null when there's nothing
-     * to add (a file saved as it is).
+     * [zipName] holding the family's [media]: a heading and one line per
+     * file. Null when there's nothing to add (a file saved as it is).
      */
-    fun savedLines(saved: SavedDownload, zipName: String): SavedLines? = when (saved) {
+    fun savedLines(saved: SavedDownload, zipName: String, media: OnlineMedia): SavedLines? = when (saved) {
         SavedDownload.AsItIs -> null
         is SavedDownload.Unpacked -> SavedLines(
             "Unpacked into your folder:",
@@ -93,11 +92,11 @@ object AsimovDownloadText {
             // Never "and 1 more": that line could have been the file.
             val listed = if (saved.files.size <= MAX_LISTED_FILES + 1) saved.files
                 else saved.files.take(MAX_LISTED_FILES)
-            // A ShrinkIt archive often holds disks, just none the app can open.
-            val none = if (saved.files.any(AppleFormats::isShrinkIt)) "No disks the app can use" else "No useable disks inside"
+            // An archive the family can't open (ShrinkIt, on the Apple) often holds disks, just none the app can use.
+            val none = if (saved.files.any { media.cantOpen(it) != null }) "No disks the app can use" else "No useable disks inside"
             SavedLines(
                 if (saved.files.isEmpty()) "$none." else "$none. Contents:",
-                listed.map { if (AppleFormats.isShrinkIt(it)) "$it (ShrinkIt: can't be opened)" else it },
+                listed.map { file -> media.cantOpen(file)?.let { "$file ($it: can't be opened)" } ?: file },
                 more = saved.files.size - listed.size
             )
         }
@@ -110,26 +109,27 @@ object AsimovDownloadText {
         else -> "%.1f MB".format(java.util.Locale.ROOT, bytes / (1024.0 * 1024.0))
     }
 
-    /** Why a download failed, in plain words, with what to do. */
-    fun failureReason(error: Throwable): String {
+    /** Why a download from [siteName] failed, in plain words, with what to do. */
+    fun failureReason(error: Throwable, siteName: String): String {
         val why = when (error) {
             is SaveToFolderException -> "Couldn't save it to your folder"
             is UnknownHostException, is NoRouteToHostException, is ConnectException ->
-                "No connection to Asimov. Check your internet"
-            is SocketTimeoutException -> "Asimov stopped answering"
-            is SSLException -> "Couldn't connect to Asimov securely"
+                "No connection to $siteName. Check your internet"
+            is SocketTimeoutException -> "$siteName stopped answering"
+            is SSLException -> "Couldn't connect to $siteName securely"
             is HttpStatusException -> when (error.code) {
-                404 -> "This file is no longer on Asimov"
-                in 500..599 -> "Asimov is having problems (error ${error.code})"
-                else -> "Asimov refused it (error ${error.code})"
+                404 -> "This file is no longer on $siteName"
+                in 500..599 -> "$siteName is having problems (error ${error.code})"
+                else -> "$siteName refused it (error ${error.code})"
             }
             else -> "The download stopped"
         }
-        return "$why. Tap ✕ to try again"
+        // A sentence, though [siteName] may start with "the".
+        return "${why.replaceFirstChar(Char::uppercaseChar)}. Tap ✕ to try again"
     }
 }
 
-/** Asimov answered with a status other than 2xx. */
+/** The archive answered with a status other than 2xx. */
 class HttpStatusException(val code: Int) : Exception("HTTP $code")
 
 /**

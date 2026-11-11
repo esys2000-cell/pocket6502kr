@@ -1,4 +1,4 @@
-package com.pocket6502
+package com.rainbowdev.pocket.online
 
 import com.rainbowdev.pocket.design.hints.HintGesture
 import com.rainbowdev.pocket.design.hints.HintId
@@ -7,12 +7,15 @@ import com.rainbowdev.pocket.design.hints.HintSpec
 import com.rainbowdev.pocket.design.hints.HintTarget
 import com.rainbowdev.pocket.design.hints.PlacedHint
 
-/** The Asimov browser's hints, first among the library's. */
-object AsimovHints {
+/**
+ * The online libraries' browser's hints, first among the library's. Their
+ * ids are saved on phones as seen, so they keep their `asimov_` names.
+ */
+object OnlineHints {
     /** The ⬇ of the first file not downloaded yet. */
-    val DOWNLOAD_TARGET = HintTarget("ASIMOV_DOWNLOAD", HintLayer.LIBRARY)
+    val DOWNLOAD_TARGET = HintTarget("ONLINE_DOWNLOAD", HintLayer.LIBRARY)
     /** The ZIP KEPT of the first zip kept whole (no disks in it). */
-    val ZIP_KEPT_TARGET = HintTarget("ASIMOV_ZIP_KEPT", HintLayer.LIBRARY)
+    val ZIP_KEPT_TARGET = HintTarget("ONLINE_ZIP_KEPT", HintLayer.LIBRARY)
 
     val PLACED = listOf(
         PlacedHint(

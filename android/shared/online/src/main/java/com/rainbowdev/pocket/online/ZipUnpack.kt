@@ -1,9 +1,7 @@
-package com.pocket6502
-
-import com.pocket6502.core.AppleFormats
+package com.rainbowdev.pocket.online
 
 /**
- * A `.zip` from Asimov is unpacked: the disks in it are saved into the
+ * A downloaded `.zip` is unpacked: the disks in it are saved into the
  * folder as their own files, and the zip itself isn't kept. AppleWin can
  * only use the first disk of a zip and locks any zip with more than one
  * entry (so nothing on it is ever saved), so a zip of a 2-disk game was
@@ -12,8 +10,6 @@ import com.pocket6502.core.AppleFormats
  * No Android code, so it's unit tested.
  */
 object ZipUnpack {
-    fun isZip(fileName: String): Boolean = fileName.substringAfterLast('.', "").equals("zip", ignoreCase = true)
-
     /**
      * The files in a zip's [entryNames] (paths inside the zip, folders ending
      * in `/`), as file names without the zip's folders, in zip order. Hidden
@@ -30,11 +26,11 @@ object ZipUnpack {
     }
 
     /**
-     * The ones of a zip's [files] ([fileNames]) saved as disks: disk images
-     * ([AppleFormats.IMAGES]). Anything else (notes, music, a `.gz`, a
-     * ShrinkIt archive) is left out.
+     * The ones of a zip's [files] ([fileNames]) saved as disks: the family's
+     * [media]. Anything else (notes, music, a `.gz`, an archive the family
+     * can't open) is left out.
      */
-    fun disks(files: List<String>): List<String> = files.filter(AppleFormats::isImage)
+    fun disks(files: List<String>, media: OnlineMedia): List<String> = files.filter(media::isMedia)
 
     /** The disks already in the folder ([inFolder]: its file names), ignoring case. */
     fun clashes(disks: List<String>, inFolder: Collection<String>): List<String> {

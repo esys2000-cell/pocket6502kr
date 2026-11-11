@@ -3,7 +3,7 @@ package com.rainbowdev.pocket.design
 
 /**
  * One search box's state, the same on every screen that has FIND (disk
- * library, profiles, Asimov): FIND opens the box, the list follows what's
+ * library, profiles, online libraries): FIND opens the box, the list follows what's
  * typed, CLEAR empties and closes it. Each screen keeps it where it keeps
  * its other state and says which texts of a row to look at ([matches]).
  *
