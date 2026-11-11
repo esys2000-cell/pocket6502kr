@@ -31,11 +31,15 @@ interface EngineProcess {
     fun loadState(path: String): SaveStateResult
     /** [size] bytes from [address] in the core's memory map's address space [space] ("" for its unnamed one), read between frames; null when one isn't in the map. */
     fun readMemory(space: String, address: Long, size: Int): ByteArray?
+    /** Changes the core option [key] during play; the core hears of it before its next frame. False when the core has no such option. */
+    fun setOption(key: String, value: String): Boolean
 
     /** A RETROK key down or up. */
     fun key(code: Int, down: Boolean)
     /** [port]'s RetroPad buttons, bit n being RETRO_DEVICE_ID_JOYPAD_n. */
     fun joypad(port: Int, buttons: Int)
+    /** The machine's mouse moved by [dx], [dy] since the last call, with [buttons] held (lr_host.h's LR_MOUSE_ bits). */
+    fun mouse(dx: Int, dy: Int, buttons: Int)
     /** As [com.rainbowdev.pocket.core.PastePort]. */
     fun type(keys: ByteArray): Int
     fun cancelTyping()

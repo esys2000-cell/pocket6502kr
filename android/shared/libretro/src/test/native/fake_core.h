@@ -65,4 +65,6 @@ typedef struct {
     int16_t mouse_x[FAKE_MOUSE_PORTS];     // the mouse's move read on the last frame, on ports 0 and 1
     int16_t mouse_y[FAKE_MOUSE_PORTS];
     uint8_t mouse_buttons[FAKE_MOUSE_PORTS];  // and its buttons: bit 0 left, 1 right, 2 middle
+    int32_t mouse_x_all[FAKE_MOUSE_PORTS];    // every move read since the game loaded
+    int32_t mouse_y_all[FAKE_MOUSE_PORTS];
 } fake_ram;

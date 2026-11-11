@@ -69,8 +69,12 @@ internal class AppEngineProcess(
     override fun readMemory(space: String, address: Long, size: Int): ByteArray? =
         across(null) { engine.readMemory(space, address, size) }
 
+    override fun setOption(key: String, value: String): Boolean =
+        across(false) { engine.setOption(key, value) == HostCodes.OK }
+
     override fun key(code: Int, down: Boolean) = across(Unit) { engine.key(code, down) }
     override fun joypad(port: Int, buttons: Int) = across(Unit) { engine.joypad(port, buttons) }
+    override fun mouse(dx: Int, dy: Int, buttons: Int) = across(Unit) { engine.mouse(dx, dy, buttons) }
     override fun type(keys: ByteArray): Int = across(0) { engine.type(keys) }
     override fun cancelTyping() = across(Unit) { engine.cancelTyping() }
     override fun typingRemaining(): Int = across(-1) { engine.typingRemaining() }

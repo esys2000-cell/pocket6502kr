@@ -263,6 +263,28 @@ JNIEXPORT jbyteArray JNICALL Java_com_rainbowdev_pocket_libretro_LibretroHost_na
 }
 
 typedef struct {
+    const char *key;
+    const char *value;
+    lr_result result;
+} option_job;
+
+static void option_job_run(void *context) {
+    option_job *job = context;
+    job->result = lr_set_option(job->key, job->value);
+}
+
+JNIEXPORT jint JNICALL Java_com_rainbowdev_pocket_libretro_LibretroHost_nativeSetOption(JNIEnv *env, jobject self,
+                                                                                       jstring key, jstring value) {
+    (void)self;
+    clear_message();
+    option_job job = {chars(env, key), chars(env, value), LR_OK};
+    runner_call(option_job_run, &job);
+    (*env)->ReleaseStringUTFChars(env, key, job.key);
+    (*env)->ReleaseStringUTFChars(env, value, job.value);
+    return job.result;
+}
+
+typedef struct {
     void *data;
     size_t size;
     lr_result result;
@@ -366,6 +388,14 @@ JNIEXPORT void JNICALL Java_com_rainbowdev_pocket_libretro_LibretroHost_nativeJo
     (void)env;
     (void)self;
     lr_set_joypad((unsigned)port, (uint16_t)buttons);
+}
+
+JNIEXPORT void JNICALL Java_com_rainbowdev_pocket_libretro_LibretroHost_nativeMouse(JNIEnv *env, jobject self, jint dx,
+                                                                                   jint dy, jint buttons) {
+    (void)env;
+    (void)self;
+    lr_move_mouse(dx, dy);
+    lr_set_mouse_buttons((unsigned)buttons);
 }
 
 JNIEXPORT jint JNICALL Java_com_rainbowdev_pocket_libretro_LibretroHost_nativeType(JNIEnv *env, jobject self,

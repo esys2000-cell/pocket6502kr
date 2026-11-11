@@ -201,6 +201,8 @@ RETRO_API void retro_run(void) {
     for (unsigned port = 0; port < FAKE_MOUSE_PORTS; port++) {
         ram.mouse_x[port] = input_state(port, RETRO_DEVICE_MOUSE, 0, RETRO_DEVICE_ID_MOUSE_X);
         ram.mouse_y[port] = input_state(port, RETRO_DEVICE_MOUSE, 0, RETRO_DEVICE_ID_MOUSE_Y);
+        ram.mouse_x_all[port] += ram.mouse_x[port];
+        ram.mouse_y_all[port] += ram.mouse_y[port];
         ram.mouse_buttons[port] = (uint8_t)(input_state(port, RETRO_DEVICE_MOUSE, 0, RETRO_DEVICE_ID_MOUSE_LEFT) |
                                             input_state(port, RETRO_DEVICE_MOUSE, 0, RETRO_DEVICE_ID_MOUSE_RIGHT) << 1 |
                                             input_state(port, RETRO_DEVICE_MOUSE, 0, RETRO_DEVICE_ID_MOUSE_MIDDLE) << 2);

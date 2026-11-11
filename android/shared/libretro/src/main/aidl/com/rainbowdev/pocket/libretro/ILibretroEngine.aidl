@@ -28,9 +28,12 @@ interface ILibretroEngine {
     // `size` bytes from `address` in the core's memory map's address space
     // `space` ("" for its unnamed one); null when one isn't in the map.
     byte[] readMemory(String space, long address, int size);
+    // Changes a core option during play; the core hears of it before its next frame.
+    int setOption(String key, String value);
 
     oneway void key(int code, boolean down);
     oneway void joypad(int port, int buttons);
+    oneway void mouse(int dx, int dy, int buttons);
     int type(in byte[] keys);
     void cancelTyping();
     int typingRemaining();

@@ -35,6 +35,15 @@ object FakeCore {
         }
         /** The frame each of [keys] arrived before. */
         val keyFrames = List(keys.size) { i -> ram.getInt(56 + 8 * i) }
+        /** The mouse buttons read on the last frame on [port] (0 or 1), as lr_host.h's LR_MOUSE_ bits. */
+        fun mouseButtons(port: Int) = ram.get(MOUSE + 8 + port).toInt()
+        /** Every mouse move read on [port] since the game loaded, across and down. */
+        fun mouseMoved(port: Int) = ram.getInt(MOUSE + 12 + 4 * port) to ram.getInt(MOUSE + 20 + 4 * port)
+
+        private companion object {
+            const val MAX_KEYS = 64
+            const val MOUSE = 52 + 8 * MAX_KEYS
+        }
     }
 }
 
