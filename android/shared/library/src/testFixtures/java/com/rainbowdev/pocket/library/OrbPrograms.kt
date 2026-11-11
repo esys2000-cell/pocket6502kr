@@ -18,7 +18,7 @@ object OrbPrograms : ProgramReader {
     override val extensions = setOf("dsk")
 
     override fun files(fileName: String, bytes: ByteArray): List<DiskFile>? = null
-    override fun suggestions(names: List<String>) = names.map { name ->
+    override fun suggestions(files: List<DiskFile>) = files.map { it.name }.map { name ->
         ProgramSuggestion(name.lowercase().split(' ').joinToString(" ") { it.replaceFirstChar(Char::uppercase) }, name)
     }
 
@@ -40,7 +40,7 @@ object GrandPrograms : ProgramReader {
     override val extensions = setOf("gdk")
 
     override fun files(fileName: String, bytes: ByteArray): List<DiskFile>? = null
-    override fun suggestions(names: List<String>) = names.map { ProgramSuggestion(it, it) }
+    override fun suggestions(files: List<DiskFile>) = files.map { ProgramSuggestion(it.name, it.name) }
 
     override fun canStart(type: FileType) = type == FileType("PRG")
     override fun typeLabel(type: FileType) = if (type == FileType("PRG")) "Program" else type.token

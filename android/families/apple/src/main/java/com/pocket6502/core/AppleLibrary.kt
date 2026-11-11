@@ -77,7 +77,8 @@ object AppleLibrary {
                 DiskFile(e.name, e.type?.takeIf { e.dos33 }?.let(::dos33Type)?.takeIf(::canStart))
             }
 
-        override fun suggestions(names: List<String>) = DiskDirectory.suggestionsFrom(names)
+        /** Every name, whatever its type: a ProDOS program START A PROGRAM can't start is still a title on the card. */
+        override fun suggestions(files: List<DiskFile>) = DiskDirectory.suggestionsFrom(files.map { it.name })
 
         override fun canStart(type: FileType) = AutoStart.canStart(type.dos33)
 

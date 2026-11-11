@@ -42,9 +42,18 @@ class C64ProgramsTest {
 
     @Test
     fun suggestionsAreNamesInTitleCaseWithoutRuledLines() {
+        val programs = listOf("SPY VS SPY", "----------", "BOULDER.DASH  2", "X", "SPY  VS SPY").map { DiskFile(it, program) }
         assertEquals(
             listOf(ProgramSuggestion("Spy Vs Spy", "SPY VS SPY"), ProgramSuggestion("Boulder Dash 2", "BOULDER.DASH  2")),
-            C64Programs.suggestions(listOf("SPY VS SPY", "----------", "BOULDER.DASH  2", "X", "SPY  VS SPY"))
+            C64Programs.suggestions(programs)
+        )
+    }
+
+    @Test
+    fun aDataFileIsNoProgram() {
+        assertEquals(
+            listOf(ProgramSuggestion("Wp Test", "WP TEST")),
+            C64Programs.suggestions(listOf(DiskFile("WP TEST", program), DiskFile("WP CHECK", null)))
         )
     }
 

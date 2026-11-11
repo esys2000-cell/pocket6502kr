@@ -31,8 +31,8 @@ class ProgramReaders(val readers: List<ProgramReader>) {
      * order their disks come.
      */
     fun suggestions(read: List<Pair<String, DiskFile>>): List<ProgramSuggestion> =
-        read.groupBy({ forDisk(it.first) }, { it.second.name })
-            .flatMap { (reader, names) -> reader?.suggestions(names).orEmpty() }
+        read.groupBy({ forDisk(it.first) }, { it.second })
+            .flatMap { (reader, files) -> reader?.suggestions(files).orEmpty() }
 
     /** The disk formats the [disks] would be read as, for "not DOS 3.3 / ProDOS"; every one when none is read. */
     fun formats(disks: List<String>): String {

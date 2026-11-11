@@ -25,11 +25,13 @@ object C64Programs : ProgramReader {
         }
 
     /**
-     * Each name with a letter or a digit in it (not a directory's ruled
-     * lines), cleaned ("SPY VS SPY" → "Spy Vs Spy"), once per title.
+     * Each program (not a data file: SEQ, USR, REL) whose name has a letter
+     * or a digit in it (not a directory's ruled lines), cleaned
+     * ("SPY VS SPY" → "Spy Vs Spy"), once per title.
      */
-    override fun suggestions(names: List<String>): List<ProgramSuggestion> =
-        names.filter { name -> name.any { it.isLetterOrDigit() } }
+    override fun suggestions(files: List<DiskFile>): List<ProgramSuggestion> =
+        files.filter { it.startType == PRG }.map { it.name }
+            .filter { name -> name.any { it.isLetterOrDigit() } }
             .map { ProgramSuggestion(clean(it), it) }
             .filter { it.title.length > 1 }
             .distinctBy { it.title.lowercase() }

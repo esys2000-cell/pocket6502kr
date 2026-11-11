@@ -10,7 +10,7 @@ object KitPrograms : ProgramReader {
     override val extensions = setOf("kit")
 
     override fun files(fileName: String, bytes: ByteArray): List<DiskFile>? = null
-    override fun suggestions(names: List<String>) = names.map { ProgramSuggestion(it, it) }
+    override fun suggestions(files: List<DiskFile>) = files.map { ProgramSuggestion(it.name, it.name) }
 
     override fun canStart(type: FileType) = type == FileType("P")
     override fun typeLabel(type: FileType) = if (type == FileType("P")) "Program" else type.token
