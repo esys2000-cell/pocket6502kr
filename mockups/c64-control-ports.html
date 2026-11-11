@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C64 CONTROL PORTS — rough UX</title>
+<style>
+:root{--bg:#030704;--panel:#070e08;--raised:#0b160d;--ph:#4dff5b;--bright:#e3ffe5;--dim:#197a2a;--muted:#6fae77;--amber:#ffc857;--line:#12391a}
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:#000;color:var(--bright);font-family:ui-monospace,Menlo,Consolas,monospace}
+h1{font-size:16px;color:var(--ph);margin:0 0 4px;letter-spacing:.06em}
+.lede{font-size:12px;color:var(--muted);margin:0 0 18px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;max-width:980px}
+.tabs>input{position:absolute;opacity:0;pointer-events:none}
+.tabs>label{order:0;font-size:12px;padding:6px 12px;border:1px solid var(--dim);border-radius:4px;color:var(--muted);cursor:pointer}
+.tabs>input:checked+label{color:var(--bg);background:var(--ph);border-color:var(--ph)}
+.tabs>.card{order:1;width:100%;display:none;margin-top:10px}
+.tabs>input:checked+label+.card{display:block}
+.stage{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;align-items:start}
+.menu,.dlg{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 0}
+.dlg{background:var(--raised);border-color:var(--ph);border-radius:8px}
+.cap{font-size:11px;color:var(--amber);padding:6px 14px;letter-spacing:.04em}
+.item{display:flex;justify-content:space-between;gap:10px;padding:8px 14px;font-size:13px;font-weight:600}
+.item .v{color:var(--ph);font-size:11px;font-weight:500;white-space:nowrap}
+.item.new{background:#0f2a14;outline:1px solid var(--ph);outline-offset:-1px}
+.item.back{color:var(--muted)}
+.opt{display:flex;gap:10px;padding:8px 14px;font-size:13px;font-weight:600;align-items:flex-start}
+.opt .dot{width:12px;height:12px;border:1px solid var(--ph);border-radius:50%;margin-top:2px;flex:none}
+.opt.on .dot{background:var(--ph)}
+.opt .sub{display:block;font-size:11px;font-weight:500;color:var(--muted);margin-top:2px}
+.acts{display:flex;justify-content:flex-end;padding:8px 14px 2px}
+.acts span{font-size:11px;padding:4px 10px;border:1px solid var(--dim);border-radius:4px;color:var(--ph)}
+.note{font-size:11px;color:var(--muted);padding:8px 14px 4px;line-height:1.55}
+.note b{color:var(--bright);font-weight:600}
+.note .warn{color:var(--amber)}
+.col{display:flex;flex-direction:column;gap:16px}
+.ctlwrap{padding:10px 12px}
+.rt{font-size:11px;color:var(--amber);margin:12px 0 8px;letter-spacing:.04em}
+.rt:first-child{margin-top:0}
+.ctl{height:110px;background:var(--raised);border:1px solid var(--dim);border-radius:6px;position:relative;display:grid;place-items:center;font-size:10px;color:var(--ph);text-align:center}
+.pad{border:1px dashed var(--ph);border-radius:4px;width:80%;height:62%;display:grid;place-items:center}
+.track{width:86%;height:16px;border:1px solid var(--ph);border-radius:8px;position:relative;margin-bottom:14px}
+.knob{position:absolute;left:62%;top:-6px;width:26px;height:26px;border-radius:50%;background:var(--ph)}
+.dial{width:74px;height:74px;border:2px solid var(--ph);border-radius:50%;position:relative;margin-bottom:14px}
+.dial::after{content:"";position:absolute;left:50%;top:5px;width:3px;height:20px;background:var(--ph);transform-origin:50% 32px;transform:translateX(-50%) rotate(40deg)}
+.lbl{position:absolute;bottom:6px;left:0;right:0;font-size:9px;color:var(--muted)}
+.tag{font-size:9px;padding:1px 5px;border:1px solid currentColor;border-radius:3px;margin-left:6px}
+.tag.ok{color:var(--ph)}
+.tag.patch{color:var(--amber)}
+</style>
+</head>
+<body>
+<h1>C64 · CONTROL PORTS</h1>
+<p class="lede">Rough UX. SYS → CONTROL PORTS, a row per port, a dialog to choose what's plugged in.</p>
+
+<div class="tabs">
+<input id="t-menu" name="view" type="radio" checked><label for="t-menu">Menu</label>
+<div class="card">
+<div class="stage">
+<div class="menu">
+<div class="cap">SYS</div>
+<div class="item"><span>RESET</span></div>
+<div class="item"><span>POWER OFF</span></div>
+<div class="item"><span>SPEED</span><span class="v">1X ▸</span></div>
+<div class="item"><span>AUDIO</span><span class="v">100% ▸</span></div>
+<div class="item new"><span>CONTROL PORTS</span><span class="v">1351 · JOYSTICK ▸</span></div>
+<div class="item"><span>MODEL</span><span class="v">C64 ▸</span></div>
+<div class="item"><span>ROMS</span><span class="v">USER SUPPLIED ▸</span></div>
+<div class="note"><b>One row</b> replaces JOYSTICK PORT and MOUSE OR PADDLES. Its value reads port 1 · port 2.</div>
+</div>
+<div class="menu">
+<div class="cap">SYS ▸ CONTROL PORTS</div>
+<div class="item back"><span>&lt;  SYSTEM</span></div>
+<div class="item"><span>CONTROL PORT 1</span><span class="v">1351 MOUSE ▸</span></div>
+<div class="item"><span>CONTROL PORT 2</span><span class="v">JOYSTICK ▸</span></div>
+<div class="note"><b>Each port says what's in it</b>, as the labels on the C64's side panel do. Tapping a port opens its choices.</div>
+</div>
+</div>
+</div>
+
+<input id="t-dlg" name="view" type="radio"><label for="t-dlg">Choosing a port</label>
+<div class="card">
+<div class="stage">
+<div class="dlg">
+<div class="cap">CONTROL PORT 1</div>
+<div class="opt"><span class="dot"></span><span>JOYSTICK<span class="sub">Moves here from port 2; port 2 is left empty</span></span></div>
+<div class="opt on"><span class="dot"></span><span>1351 MOUSE<span class="sub">GEOS and mouse games</span></span></div>
+<div class="opt"><span class="dot"></span><span>PADDLES<span class="sub">Arkanoid, Breakout and other bat games</span></span></div>
+<div class="opt"><span class="dot"></span><span>NOTHING<span class="sub">Port 1 empty</span></span></div>
+<div class="acts"><span>CLOSE</span></div>
+</div>
+<div class="col">
+<div class="menu">
+<div class="cap">SYS ▸ CONTROL PORTS (PADDLES IN)</div>
+<div class="item back"><span>&lt;  SYSTEM</span></div>
+<div class="item"><span>CONTROL PORT 1</span><span class="v">PADDLES ▸</span></div>
+<div class="item"><span>CONTROL PORT 2</span><span class="v">JOYSTICK ▸</span></div>
+<div class="note"><b>As on a real C64</b>, the joystick in port 2 still works with paddles in port 1. Today vice-libretro turns it off; this needs a core patch.</div>
+</div>
+<div class="menu">
+<div class="note"><b>The rules the dialog keeps:</b> at most one joystick (the phone drives one stick) and one mouse or set of paddles (the emulator takes one). Either port, or both, can hold NOTHING, as on a real C64. Picking what's in the other port moves it here and leaves that port empty.</div>
+</div>
+</div>
+</div>
+</div>
+
+<input id="t-pad" name="view" type="radio"><label for="t-pad">Turning a paddle</label>
+<div class="card">
+<div class="stage">
+<div class="menu ctlwrap">
+<div class="rt">TOUCHPAD <span class="tag ok">WORKS TODAY</span></div>
+<div class="ctl"><div class="pad">drag ◀ ▶ turns it</div><span class="lbl">relative: each drag turns it from where it was</span></div>
+<div class="rt">SLIDER <span class="tag patch">CORE PATCH</span></div>
+<div class="ctl"><div class="track"><span class="knob"></span></div><span class="lbl">absolute: where your finger is, the paddle is</span></div>
+<div class="rt">DIAL <span class="tag patch">CORE PATCH</span></div>
+<div class="ctl"><div class="dial"></div><span class="lbl">absolute: circle your finger, as the real knob</span></div>
+</div>
+<div class="menu">
+<div class="note"><b>A real paddle is absolute:</b> the knob's angle is its position (the SID reads 0 to 255), and it stays put when you let go.</div>
+<div class="note"><b>vice-libretro is relative only.</b> The mouse, the D-pad and the analog stick all add to the paddle's position (a drag moves it, a held stick keeps it turning). There's no way to say "be at 140".</div>
+<div class="note"><b>VICE itself can do absolute</b>: desktop VICE has "paddles from a joystick axis" (PaddlesInput), which reads the axis as the position. vice-libretro never turns it on or fills the axis.</div>
+<div class="note"><span class="warn">So a slider or dial needs</span> a vice-libretro patch to use that mode, the host to pass an absolute value through, and a new strip control.</div>
+</div>
+</div>
+</div>
+</div>
+</body>
+</html>
