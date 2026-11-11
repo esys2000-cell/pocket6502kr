@@ -17,6 +17,7 @@ import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.MediaActivity
 import com.rainbowdev.pocket.core.MouseButtons
 import com.rainbowdev.pocket.core.MousePort
+import com.rainbowdev.pocket.core.Packing
 import com.rainbowdev.pocket.core.PastePort
 import com.rainbowdev.pocket.core.RomChoice
 import com.rainbowdev.pocket.core.SaveStateResult
@@ -229,7 +230,7 @@ object KegsBridge : Engine {
         synchronized(placedLock) {
             for (i in placed.indices) {
                 placed[i] = places[i]
-                packed[i] = given[i]?.let(DiskUnpack::isPacked) == true
+                packed[i] = given[i]?.let(Packing::isPacked) == true
                 unpacked[i] = if (packed[i]) paths[i]?.let(::File) else null
             }
         }
@@ -259,7 +260,7 @@ object KegsBridge : Engine {
      * [maxBytes]. Throws an [IOException] worded for the user when it can't be.
      */
     private fun mountable(path: String, maxBytes: Long): String {
-        if (!DiskUnpack.isPacked(path)) return path
+        if (!Packing.isPacked(path)) return path
         return try {
             AppleFormats.UNPACK.unpack(File(path), maxBytes).absolutePath
         } catch (e: IOException) {
@@ -310,7 +311,7 @@ object KegsBridge : Engine {
     private fun insert(index: Int, path: String): Int {
         bridgeError = null   // a failure below says its own reason
         if (index !in placed.indices) return fail("The IIgs has no drive $index")
-        val isPacked = DiskUnpack.isPacked(path)
+        val isPacked = Packing.isPacked(path)
         val mount = try {
             mountable(path, SLOTS[index].maxBytes)
         } catch (e: IOException) {

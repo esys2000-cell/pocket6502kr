@@ -1,7 +1,7 @@
 package com.pocket6502.core
 
+import com.rainbowdev.pocket.core.Packing
 import com.rainbowdev.pocket.core.fileExtension
-import com.rainbowdev.pocket.media.DiskUnpack
 import java.io.ByteArrayInputStream
 import java.io.InputStream
 import java.util.zip.GZIPInputStream
@@ -42,7 +42,7 @@ object DiskImageDecoder {
     private val dosSector = intArrayOf(0x0, 0x7, 0xE, 0x6, 0xD, 0x5, 0xC, 0x4, 0xB, 0x3, 0xA, 0x2, 0x9, 0x1, 0x8, 0xF)
 
     /** The extensions this turns into sectors (before [DiskDirectory] reads them). */
-    val EXTENSIONS = AppleFormats.NIBBLES + DiskUnpack.PACKED
+    val EXTENSIONS = AppleFormats.NIBBLES + Packing.FORMATS
 
     /** Disks it hands on as they are: their sectors are already there. */
     private val AS_THEY_ARE = AppleFormats.SECTORS + AppleFormats.TWO_IMG

@@ -1,6 +1,6 @@
 package com.pocket6502.core
 
-import com.rainbowdev.pocket.media.DiskUnpack
+import com.rainbowdev.pocket.core.Packing
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -10,9 +10,9 @@ import org.junit.Test
 class AppleFormatsTest {
 
     @Test
-    fun theDisksAreEveryImageAndThePackedOnes() {
+    fun theDisksAreEveryImageAndAZipOfOne() {
         assertEquals(setOf("dsk", "do", "po", "nib", "woz", "2mg", "2img", "hdv"), AppleFormats.IMAGES)
-        assertEquals(AppleFormats.IMAGES + setOf("zip", "gz"), AppleFormats.DISKS)
+        assertEquals(AppleFormats.IMAGES + "zip", AppleFormats.DISKS)
     }
 
     /** What the Apple's drives take, together, is its disks: no more. */
@@ -24,7 +24,7 @@ class AppleFormatsTest {
     /** The sets split the images: no type is in two of them. */
     @Test
     fun noTypeIsInTwoSets() {
-        val parts = listOf(AppleFormats.SECTORS, AppleFormats.TWO_IMG, AppleFormats.NIBBLES, AppleFormats.HARD_DISKS, DiskUnpack.PACKED)
+        val parts = listOf(AppleFormats.SECTORS, AppleFormats.TWO_IMG, AppleFormats.NIBBLES, AppleFormats.HARD_DISKS, Packing.FORMATS)
         assertEquals(parts.sumOf { it.size }, parts.flatten().toSet().size)
     }
 

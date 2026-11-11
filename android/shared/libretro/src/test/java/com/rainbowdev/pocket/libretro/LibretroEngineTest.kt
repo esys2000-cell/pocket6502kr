@@ -184,6 +184,15 @@ class LibretroEngineTest {
         )
     }
 
+    /** A .gz of a disk the core swaps is swapped in as it is: the core unpacks it. */
+    @Test
+    fun aGzOfADiskTheCoreSwapsIsSwappedIn() {
+        val process = started()
+        assertEquals(0, engine.insert(OrbSlots.D1.id, "/disks/two.dsk.gz"))
+        assertTrue(engine.insert(OrbSlots.D1.id, "/disks/game.woz.gz") < 0)
+        assertEquals(listOf("insert /disks/two.dsk.gz"), process.mediaCalls())
+    }
+
     @Test
     fun aFileTheCoreCantSwapInIsRefusedWhenResetKeepsTheMachine() {
         val process = started()

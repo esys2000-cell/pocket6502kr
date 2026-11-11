@@ -1,9 +1,9 @@
 package com.rainbowdev.pocket.media
 
 import com.rainbowdev.pocket.core.OrbSlots
+import com.rainbowdev.pocket.core.Packing
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Rule
@@ -22,7 +22,7 @@ class DiskUnpackTest {
     private val MAX = OrbSlots.ALL.maxOf { it.maxBytes }
 
     /** The Orb's floppies and hard disks, unpacked. */
-    private val unpack = DiskUnpack(OrbSlots.FLOPPIES + OrbSlots.HARD_DISKS - DiskUnpack.PACKED)
+    private val unpack = DiskUnpack(OrbSlots.FLOPPIES + OrbSlots.HARD_DISKS - Packing.FORMATS)
 
     /** An 800 KB image: under 400 KB once packed, so only its real size tells a family where it goes. */
     private val disk800k = ByteArray(819_200) { (it % 7).toByte() }
@@ -154,13 +154,5 @@ class DiskUnpackTest {
         val packed = zip("game.zip", listOf("Game.dsk" to ByteArray(4), "Game.crt" to ByteArray(4)))
         assertEquals("Game.dsk", unpack.start(packed.name, 4) { packed.inputStream() }.first)
         assertEquals("Game.crt", DiskUnpack(setOf("crt")).start(packed.name, 4) { packed.inputStream() }.first)
-    }
-
-    @Test
-    fun onlyZipAndGzArePacked() {
-        assertTrue(DiskUnpack.isPacked("/x/a.ZIP"))
-        assertTrue(DiskUnpack.isPacked("/x/a.po.gz"))
-        assertFalse(DiskUnpack.isPacked("/x/a.2mg"))
-        assertFalse(DiskUnpack.isPacked("/x/a.woz"))
     }
 }

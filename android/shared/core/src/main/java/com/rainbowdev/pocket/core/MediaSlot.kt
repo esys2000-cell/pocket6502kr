@@ -48,8 +48,8 @@ data class MediaSlot(
     /** The name a disk in it goes by when nothing recorded one (saves from before names were kept). */
     val unnamedFile: String
 ) {
-    /** It takes the disk named [fileName]: its extension is one of [formats]. */
-    fun takes(fileName: String): Boolean = fileExtension(fileName) in formats
+    /** It takes the file named [fileName]: its disk's extension is one of [formats] ([Packing.diskName]). */
+    fun takes(fileName: String): Boolean = Packing.diskName(fileName)?.let { fileExtension(it) in formats } == true
 }
 
 /** The extension of the file [path] names, lowercase and without its dot; empty when it has none. */

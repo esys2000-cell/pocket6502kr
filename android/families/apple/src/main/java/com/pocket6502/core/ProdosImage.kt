@@ -2,8 +2,8 @@ package com.pocket6502.core
 
 import com.pocket6502.disk.ProdosVolume
 import com.pocket6502.disk.TwoImgHeader
+import com.rainbowdev.pocket.core.Packing
 import com.rainbowdev.pocket.core.fileExtension
-import com.rainbowdev.pocket.media.DiskUnpack
 import java.io.FilterInputStream
 import java.nio.ByteBuffer
 import java.nio.channels.Channels
@@ -21,7 +21,7 @@ internal object ProdosImage {
      * and closed by the caller), handed to [use]; null when there's none.
      */
     fun <T> read(fileName: String, channel: FileChannel, use: (ProdosVolume?) -> T): T =
-        if (DiskUnpack.isPacked(fileName)) {
+        if (Packing.isPacked(fileName)) {
             // From the start each time (a zip is read twice); the caller closes the channel.
             val (inner, bytes) = AppleFormats.UNPACK.read(fileName, AppleSlots.LARGEST_DISK_BYTES) {
                 object : FilterInputStream(Channels.newInputStream(channel.position(0))) {

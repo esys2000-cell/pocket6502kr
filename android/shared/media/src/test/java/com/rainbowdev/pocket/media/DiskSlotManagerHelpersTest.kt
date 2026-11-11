@@ -95,8 +95,9 @@ class DiskSlotManagerHelpersTest {
     fun aWorkingCopyIsOfAFileItsDriveTakes() {
         assertEquals("crt", DiskSlotManager.workingExtension(OrbSlots.CARTRIDGE, "Blocks.CRT"))
         assertThrows(IllegalArgumentException::class.java) { DiskSlotManager.workingExtension(OrbSlots.D1, "Blocks.crt") }
-        // A packed hard disk isn't a floppy's disk inside.
-        assertEquals("gz", DiskSlotManager.workingExtension(OrbSlots.D1, "Total Replay.hdv.gz"))
+        // A .gz goes where its disk would.
+        assertEquals("hdv.gz", DiskSlotManager.workingExtension(OrbSlots.HD, "Total Replay.hdv.gz"))
+        assertThrows(IllegalArgumentException::class.java) { DiskSlotManager.workingExtension(OrbSlots.D1, "Total Replay.hdv.gz") }
     }
 
     /** A .gz keeps the disk's own extension, which both emulators go by. */
@@ -105,15 +106,10 @@ class DiskSlotManagerHelpersTest {
         assertEquals("dsk", DiskSlotManager.workingExtension(OrbSlots.D1, "Game.DSK"))
         assertEquals("dsk.gz", DiskSlotManager.workingExtension(OrbSlots.D1, "Game.dsk.gz"))
         assertEquals("2mg.gz", DiskSlotManager.workingExtension(OrbSlots.D1, "1942.2MG.GZ"))
-        // Nothing (or nothing known) inside: just .gz, as before.
-        assertEquals("gz", DiskSlotManager.workingExtension(OrbSlots.D1, "game.gz"))
-        assertEquals("gz", DiskSlotManager.workingExtension(OrbSlots.D1, "../x.gz"))
-        assertEquals("gz", DiskSlotManager.workingExtension(OrbSlots.D1, "game.zip.gz"))
         assertEquals("zip", DiskSlotManager.workingExtension(OrbSlots.D1, "game.dsk.zip"))
-        try {
-            DiskSlotManager.workingExtension(OrbSlots.D1, "evil.sh")
-            fail("expected IllegalArgumentException")
-        } catch (_: IllegalArgumentException) {
+        // A .gz whose name doesn't say a disk, or says a packed one, goes nowhere.
+        for (name in listOf("game.gz", "../x.gz", "game.zip.gz", "evil.sh")) {
+            assertThrows(name, IllegalArgumentException::class.java) { DiskSlotManager.workingExtension(OrbSlots.D1, name) }
         }
     }
 }

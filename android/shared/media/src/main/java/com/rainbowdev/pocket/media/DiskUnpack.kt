@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.media
 
+import com.rainbowdev.pocket.core.Packing
 import com.rainbowdev.pocket.core.fileExtension
 import java.io.File
 import java.io.IOException
@@ -62,7 +63,7 @@ class DiskUnpack(private val images: Set<String>) {
      * holds no disk.
      */
     fun start(fileName: String, count: Int, open: () -> InputStream): Pair<String, ByteArray> {
-        val (name, openDisk) = if (isPacked(fileName)) opener(fileName, open) else fileName to open
+        val (name, openDisk) = if (Packing.isPacked(fileName)) opener(fileName, open) else fileName to open
         return name to openDisk().use { readUpTo(it, count) }
     }
 
@@ -132,12 +133,5 @@ class DiskUnpack(private val images: Set<String>) {
             if (total > maxBytes) throw IOException("$what unpacks to more than ${maxBytes / (1024 * 1024)} MB")
             output.write(buf, 0, n)
         }
-    }
-
-    companion object {
-        /** Packed disks (the app unpacks them): the disk inside is of one of its drive's other formats. */
-        val PACKED = setOf("zip", "gz")
-
-        fun isPacked(path: String) = fileExtension(path) in PACKED
     }
 }

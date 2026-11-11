@@ -3,6 +3,7 @@ package com.rainbowdev.pocket.media
 import android.content.Context
 import android.net.Uri
 import com.rainbowdev.pocket.core.MediaSlot
+import com.rainbowdev.pocket.core.Packing
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.fileExtension
 import java.io.File
@@ -299,11 +300,10 @@ class DiskSlotManager(
          * emulators tell what's inside a `.gz` only from that.
          */
         fun workingExtension(slot: MediaSlot, fileName: String): String {
-            require(slot.takes(fileName)) { "Unsupported disk type: $fileName" }
+            val disk = Packing.diskName(fileName)?.takeIf { slot.takes(fileName) }
+                ?: throw IllegalArgumentException("Unsupported disk type: $fileName")
             val extension = fileExtension(fileName)
-            if (extension != "gz") return extension
-            val inner = fileExtension(fileName.dropLast(3))
-            return if (inner in slot.formats - DiskUnpack.PACKED) "$inner.gz" else extension
+            return if (disk == fileName) extension else "${fileExtension(disk)}.$extension"
         }
 
         fun sha256(file: File): String = file.inputStream().use(::sha256)
