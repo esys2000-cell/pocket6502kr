@@ -19,10 +19,13 @@ import com.rainbowdev.pocket.core.PastePort
 import com.rainbowdev.pocket.core.ProgramStartOutcome
 import com.rainbowdev.pocket.core.ProgramStartPort
 import com.rainbowdev.pocket.core.SaveStateResult
+import com.rainbowdev.pocket.core.ScreenArea
 import com.rainbowdev.pocket.core.ScreenGrab
 import com.rainbowdev.pocket.core.SlotActivity
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.StartProblem
+import com.rainbowdev.pocket.core.TextGrid
+import com.rainbowdev.pocket.core.TextScreenPort
 import com.rainbowdev.pocket.core.WriteProtect
 import com.rainbowdev.pocket.core.WriteProtectResult
 import java.io.File
@@ -302,6 +305,7 @@ class LibretroEngine(
             .takeIf { machine.lights.isNotEmpty() || machine.writeProtectable.isNotEmpty() },
         writeProtect = WriteProtect(::setWriteProtect).takeIf { machine.writeProtectable.isNotEmpty() },
         border = machine.border?.let { BorderPort { show -> showBorder = show } },
+        textScreen = machine.textScreen?.let { screen -> TextScreenPort { readText(screen) } },
         paste = object : PastePort {
             override fun start(keys: ByteArray): Int = process?.type(keys) ?: NOT_RUNNING
             override fun cancel() {
@@ -312,6 +316,14 @@ class LibretroEngine(
         programStart = ProgramStartPort { ProgramStartOutcome.Ended(PROGRAM_STARTED_BY_CORE) },
         resetStartsMedia = machine.resetStartsMedia
     )
+
+    /** [screen]'s text, where the machine's screen is in the picture: inside its border, unless that's hidden. */
+    private fun readText(screen: CoreTextScreen): TextGrid? {
+        val running = process?.takeUnless { it.gone } ?: return null
+        val shown = model ?: return null
+        val area = machine.border?.takeIf { showBorder }?.crop(shown)?.areaIn(machine.frameSize(shown)) ?: ScreenArea.WHOLE
+        return screen.read(running::readMemory, area)
+    }
 
     /** Each slot with media in: its light as [on] (bit n for LED n) has it, and its WRITE PROTECT. */
     private fun activity(on: Int): DriveActivity = DriveActivity(slots = inSlots.mapValues { (slot, inSlot) ->

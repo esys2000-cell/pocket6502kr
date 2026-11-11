@@ -4,8 +4,10 @@ import com.rainbowdev.pocket.core.EngineStart
 import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.Packing
+import com.rainbowdev.pocket.core.ScreenArea
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.StartProblem
+import com.rainbowdev.pocket.core.TextGrid
 import com.rainbowdev.pocket.core.fileExtension
 import java.io.File
 
@@ -50,6 +52,8 @@ interface LibretroMachine {
      * so nothing is lost. Empty when the core has no write protect.
      */
     val writeProtectable: Set<SlotId> get() = emptySet()
+    /** INPUT → WORDS: the text on the machine's screen, read from its core's memory; null when the machine has none to read. */
+    val textScreen: CoreTextScreen? get() = null
 
     /** As [com.rainbowdev.pocket.core.Engine.speedLimits]. */
     fun speedLimits(model: MachineModel): IntRange
@@ -81,6 +85,17 @@ interface LibretroMachine {
  */
 data class CoreFile(val path: String, val staysProtected: String? = null)
 
+/** The text on a machine's screen, as its core's memory has it ([LibretroMachine.textScreen]). */
+fun interface CoreTextScreen {
+    /** The text on screen now, placed in [area], where the machine's screen is in the picture; null when there's none. */
+    fun read(memory: CoreMemory, area: ScreenArea): TextGrid?
+}
+
+/** The core's memory map ([EngineProcess.readMemory]): [size] bytes from [address] in [space], or null where it has none. */
+fun interface CoreMemory {
+    fun read(space: String, address: Long, size: Int): ByteArray?
+}
+
 /** Where the screen is inside the border of a core's frame. */
 fun interface ScreenBorder {
     /** What hiding the border cuts off each edge of [model]'s frame ([LibretroMachine.frameSize]). */
@@ -91,6 +106,14 @@ fun interface ScreenBorder {
 data class FrameCrop(val left: Int, val top: Int, val right: Int, val bottom: Int) {
     /** What's left of a [whole] frame. */
     fun of(whole: FrameSize) = FrameSize(whole.width - left - right, whole.height - top - bottom)
+
+    /** Where what's left is in a [whole] frame, as fractions of it. */
+    fun areaIn(whole: FrameSize) = ScreenArea(
+        left.toFloat() / whole.width,
+        top.toFloat() / whole.height,
+        (whole.width - right).toFloat() / whole.width,
+        (whole.height - bottom).toFloat() / whole.height
+    )
 
     companion object {
         val NONE = FrameCrop(0, 0, 0, 0)

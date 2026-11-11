@@ -10,9 +10,11 @@ import com.rainbowdev.pocket.core.OrbSlots
 import com.rainbowdev.pocket.core.OrbStart
 import com.rainbowdev.pocket.core.ProgramStartOutcome
 import com.rainbowdev.pocket.core.SaveStateResult
+import com.rainbowdev.pocket.core.ScreenArea
 import com.rainbowdev.pocket.core.SlotActivity
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.StartProblem
+import com.rainbowdev.pocket.core.TextGrid
 import com.rainbowdev.pocket.core.WriteProtectResult
 import com.rainbowdev.pocket.core.engineStart
 import org.junit.Assert.assertEquals
@@ -41,6 +43,7 @@ class LibretroEngineTest {
         var given: EngineStart? = null
         /** As a core that would start drive 1's disk in place of the game's own start. */
         var driveOneAfterLoad = false
+        override var textScreen: CoreTextScreen? = null
         override val coreLibrary = "liborb_libretro.so"
         override val typing = TypingTable.of(mapOf('a'.code to KeyStroke(97)))
         override val joystickPads = listOf(1, 0)
@@ -444,6 +447,28 @@ class LibretroEngineTest {
     @Test
     fun onlyAFileTheSlotTakesGoesInAfterLoad() {
         assertThrows(IllegalArgumentException::class.java) { MediaSwap(OrbSlots.D1.id, setOf("dsk"), inAfterLoad = "/disks/one.woz") }
+    }
+
+    @Test
+    fun aMachineWithNoTextScreenHasNoneToRead() {
+        assertNull(engine.capabilities.textScreen)
+    }
+
+    @Test
+    fun theTextScreenIsTheCoresMemoryInsideTheBorderUnlessItsHidden() {
+        val areas = mutableListOf<ScreenArea>()
+        machine.textScreen = CoreTextScreen { memory, area ->
+            areas += area
+            memory.read("TXT", 0, 5)?.let { TextGrid(columns = 5, screenRows = 1, firstRow = 0, rows = listOf(String(it)), area = area) }
+        }
+        val screen = engine.capabilities.textScreen!!
+        assertNull("nothing running", screen.read())
+
+        started().memory["TXT"] = "HELLO".toByteArray()
+        assertEquals(listOf("hello"), screen.read()!!.words())
+        engine.capabilities.border!!.show(false)
+        screen.read()
+        assertEquals(listOf(ScreenArea(32 / 384f, 36 / 272f, 352 / 384f, 236 / 272f), ScreenArea.WHOLE), areas)
     }
 
     @Test
