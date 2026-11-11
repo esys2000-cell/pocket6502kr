@@ -21,6 +21,7 @@ import com.rainbowdev.pocket.core.Packing
 import com.rainbowdev.pocket.core.PastePort
 import com.rainbowdev.pocket.core.RomChoice
 import com.rainbowdev.pocket.core.SaveStateResult
+import com.rainbowdev.pocket.core.ScreenGrab
 import com.rainbowdev.pocket.core.ScreenArea
 import com.rainbowdev.pocket.core.SlotActivity
 import com.rainbowdev.pocket.core.SlotId
@@ -292,7 +293,7 @@ class KegsBridge(
     override fun setVolume(percent: Int): Int = KegsNative.nativeSetSpeakerVolume(percent)
 
     override fun copyFrame(bitmap: Bitmap, force: Boolean): FrameCopy = FrameCopy(KegsNative.nativeCopyFrameToBitmap(bitmap, force))
-    override fun snapshotFrame(): IntArray? = KegsNative.nativeSnapshotFrame()
+    override fun snapshotFrame(): ScreenGrab? = KegsNative.nativeSnapshotFrame()?.let { ScreenGrab(it, 1f) }
 
     override fun insert(slot: SlotId, path: String): Int = insert(indexOf(slot), path)
     override fun eject(slot: SlotId): Int = eject(indexOf(slot))
@@ -380,6 +381,7 @@ class KegsBridge(
     }
 
     override fun frameSize(model: MachineModel, showBorder: Boolean): FrameSize = frameSize(showBorder)
+    override fun pixelAspect(model: MachineModel): Float = 1f
 
     /** VIEW → BORDER as last given to KEGS (it keeps it for the next IIgs too). */
     @Volatile

@@ -21,6 +21,8 @@ class FakeEngineProcess(private val onGone: () -> Unit, private val diesWhenClos
     var lastLoad: GameLoad? = null
     /** The crop the last frame was read with. */
     @Volatile var lastCrop: FrameCrop? = null
+    /** What [snapshotFrame] answers: width, height, then the pixels. */
+    @Volatile var frame: IntArray? = null
 
     @Volatile override var gone = false
         private set
@@ -62,7 +64,7 @@ class FakeEngineProcess(private val onGone: () -> Unit, private val diesWhenClos
     }
     override fun snapshotFrame(crop: FrameCrop): IntArray? {
         lastCrop = crop
-        return null
+        return frame
     }
     override fun lights(): Int = lightsOn
     override fun close() {

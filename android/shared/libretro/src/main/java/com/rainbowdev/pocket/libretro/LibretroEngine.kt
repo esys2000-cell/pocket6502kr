@@ -19,6 +19,7 @@ import com.rainbowdev.pocket.core.PastePort
 import com.rainbowdev.pocket.core.ProgramStartOutcome
 import com.rainbowdev.pocket.core.ProgramStartPort
 import com.rainbowdev.pocket.core.SaveStateResult
+import com.rainbowdev.pocket.core.ScreenGrab
 import com.rainbowdev.pocket.core.SlotActivity
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.StartProblem
@@ -126,10 +127,15 @@ class LibretroEngine(
     override fun frameSize(model: MachineModel, showBorder: Boolean): FrameSize =
         cropFor(model, showBorder).of(machine.frameSize(model))
 
+    override fun pixelAspect(model: MachineModel): Float = machine.pixelAspect(model)
+
     override fun copyFrame(bitmap: Bitmap, force: Boolean): FrameCopy =
         process?.copyFrame(bitmap, crop(), force) ?: FrameCopy.NONE
 
-    override fun snapshotFrame(): IntArray? = process?.snapshotFrame(crop())
+    override fun snapshotFrame(): ScreenGrab? {
+        val running = model ?: return null
+        return process?.snapshotFrame(cropFor(running, showBorder))?.let { ScreenGrab(it, machine.pixelAspect(running)) }
+    }
 
     /** What the frames lose now: the border, when it's hidden. */
     private fun crop(): FrameCrop = model?.let { cropFor(it, showBorder) } ?: FrameCrop.NONE

@@ -305,7 +305,7 @@ class GameSaves(
         val saveStatePath = capture.saveStatePathFor(id)
         // Flush so the working disk files match the machine state captured
         // with them, then save the state and grab the picture.
-        val (failure, frame) = machine.onControl {
+        val (failure, grab) = machine.onControl {
             flushMedia()
             val result = saveState(saveStatePath)
             val failure = (result as? SaveStateResult.Failed)?.let(::saveFailure)
@@ -326,7 +326,7 @@ class GameSaves(
             audioMuted = s.audioMuted,
             joystickPort = s.joystickPort
         )
-        return withContext(io) { capture.finish(id, frame, boot.runningGame, s.model.slots, settings, controls, hidden) }
+        return withContext(io) { capture.finish(id, grab, boot.runningGame, s.model.slots, settings, controls, hidden) }
     }
 
     /** The model [bookmark] runs on: its own, or the one running for a save that names none. */

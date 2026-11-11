@@ -11,7 +11,6 @@ import com.rainbowdev.pocket.controls.ControllerInput
 import com.rainbowdev.pocket.controls.ControllerPrompt
 import com.rainbowdev.pocket.core.AppLog
 import com.rainbowdev.pocket.core.Engine
-import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.FrameSource
 import com.rainbowdev.pocket.core.LastModels
 import com.rainbowdev.pocket.core.MachineController
@@ -27,6 +26,7 @@ import com.rainbowdev.pocket.core.ModelCatalog
 import com.rainbowdev.pocket.core.MouseButtons
 import com.rainbowdev.pocket.core.Notice
 import com.rainbowdev.pocket.core.PauseReason
+import com.rainbowdev.pocket.core.PictureShape
 import com.rainbowdev.pocket.core.ResetAction
 import com.rainbowdev.pocket.core.ScreenPart
 import com.rainbowdev.pocket.core.SlotId
@@ -232,8 +232,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     /** True while a native machine exists and accepts calls. */
     val nativeAlive: Boolean get() = machine.alive
 
-    /** The frames [model] draws with VIEW → BORDER at [showBorder]: the picture's shape ([com.rainbowdev.pocket.ui.GameLayout]). */
-    fun frameSize(model: MachineModel, showBorder: Boolean): FrameSize = machine.frameSize(model, showBorder)
+    /** [model]'s picture with VIEW → BORDER at [showBorder], in its screen's shape ([com.rainbowdev.pocket.ui.GameLayout]). */
+    fun pictureShape(model: MachineModel, showBorder: Boolean): PictureShape = machine.pictureShape(model, showBorder)
 
     /**
      * Native start/stop/save/load run here, off the main thread, one at a time.

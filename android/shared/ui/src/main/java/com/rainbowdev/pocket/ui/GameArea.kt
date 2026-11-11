@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -99,20 +100,21 @@ internal fun GameArea(
         // picture, at the bottom, no strips, no resizing. Full with its keys
         // hidden is laid out like CONTROLLER (blank strips, the user's size).
         val keysOverPicture = input.keysShowing
-        val frame = emulator.frameSize(emuState.machine.model, emuState.machine.showBorder)
+        val picture = emulator.pictureShape(emuState.machine.model, emuState.machine.showBorder)
+        SideEffect { surfaceState.setPictureAspect(picture.aspect) }
         val layout = GameLayout(
             screenWidth = maxWidth.value,
             screenHeight = maxHeight.value,
             toolbarHeight = (toolbarHeight + wordsBarHeight).value,
             viewportScale = gameViewport.gameViewportScale,
             keyboardOverPicture = keysOverPicture,
-            aspect = frame.aspect
+            aspect = picture.aspect
         )
         val stripWidth = layout.stripWidth
         // The mouse's touch surfaces (the IIgs picture, strip touchpads and buttons) move at the picture's scale.
         val touchMouse = TouchMouse(
             mouse = emulator.machineMouse,
-            frameScale = with(LocalDensity.current) { frame.scaleIn(layout.gameWidth.toPx(), layout.gameHeight.toPx()) },
+            frameScale = with(LocalDensity.current) { picture.scaleIn(layout.gameWidth.toPx(), layout.gameHeight.toPx()) },
             buzz = emulator.haptics::keyPressed
         )
         val stripProfile = play.profile?.takeIf { inputMode == InputMode.TOUCHSCREEN }

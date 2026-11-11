@@ -515,6 +515,12 @@ lr_result lr_load_game(const char *path) {
 double lr_fps(void) { return av.timing.fps; }
 double lr_sample_rate(void) { return av.timing.sample_rate; }
 
+double lr_pixel_aspect(void) {
+    const struct retro_game_geometry *picture = &av.geometry;
+    if (picture->aspect_ratio <= 0 || picture->base_width == 0 || picture->base_height == 0) return 1;
+    return picture->aspect_ratio * picture->base_height / picture->base_width;
+}
+
 void lr_run_frame(void) {
     deliver_keys();
     core.run();

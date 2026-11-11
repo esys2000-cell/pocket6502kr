@@ -85,6 +85,7 @@ static void opens_and_loads(void) {
     start("disk-a\n");
     CHECK(lr_fps() == FAKE_FPS);
     CHECK(lr_sample_rate() == FAKE_SAMPLE_RATE);
+    CHECK(lr_pixel_aspect() == FAKE_PIXEL_ASPECT);
 }
 
 static void a_missing_core_is_no_core(void) {

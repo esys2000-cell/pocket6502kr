@@ -48,6 +48,8 @@ interface LibretroMachine {
     fun speedLimits(model: MachineModel): IntRange
     /** The core's whole frame for [model], its border and all. */
     fun frameSize(model: MachineModel): FrameSize
+    /** As [com.rainbowdev.pocket.core.Engine.pixelAspect]: what the core says of its pixels' shape for [model]. */
+    fun pixelAspect(model: MachineModel): Float
 
     /**
      * The game [start] makes, any files it needs written in [folder] (empty,

@@ -22,14 +22,16 @@ interface Engine {
     fun speedLimits(model: MachineModel): IntRange
     /** The frames this engine draws for [model], with or without its border; no machine needed. */
     fun frameSize(model: MachineModel, showBorder: Boolean): FrameSize
+    /** The width over the height of one of [model]'s frame pixels on the machine's own screen; no machine needed. */
+    fun pixelAspect(model: MachineModel): Float
 
     /**
      * Copies the latest frame straight into [bitmap] (ARGB_8888, reused across
      * frames). [force] delivers the current frame even if it was already delivered.
      */
     fun copyFrame(bitmap: Bitmap, force: Boolean): FrameCopy
-    /** Non-consuming capture: [width, height, pixels...] of the last presented frame. */
-    fun snapshotFrame(): IntArray?
+    /** Non-consuming capture of the last presented frame, with its pixels' shape. */
+    fun snapshotFrame(): ScreenGrab?
 
     fun setAudioMuted(muted: Boolean)
     /** The machine's own sound (the Apple's speaker; on the IIgs, the overall volume). */

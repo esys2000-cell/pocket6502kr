@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.saves
 
+import com.rainbowdev.pocket.core.ScreenGrab
 import java.io.File
 
 /**
@@ -10,8 +11,8 @@ import java.io.File
 interface SaveFiles {
     fun saveStatePathFor(id: String): String
     fun thumbnailPathFor(id: String): String
-    /** Writes the screen [frame] as the save's picture; failures are ignored. */
-    fun writeThumbnail(frame: IntArray?, path: String)
+    /** Writes the screen [grab] as the save's picture; failures are ignored. */
+    fun writeThumbnail(grab: ScreenGrab?, path: String)
     /** The save's copy of the disk with [hash]; null if it's gone. */
     fun diskCopy(hash: String): File?
     /** Keeps a copy of [disk] for saves; returns its hash. */

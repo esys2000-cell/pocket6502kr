@@ -57,6 +57,9 @@ open class FakeEngine(
     override fun setSpeedPercent(percent: Int): Int = percent.also { record("speed"); speedPercent = it }
     override fun speedLimits(model: MachineModel): IntRange = 50..390
     override fun frameSize(model: MachineModel, showBorder: Boolean): FrameSize = FrameSize(560, 384)
+    /** What [pixelAspect] answers, and [snapshotFrame]'s grabs have. */
+    var pixelShape = 1f
+    override fun pixelAspect(model: MachineModel): Float = pixelShape
     override fun setVolume(percent: Int): Int = percent.also { record("speaker") }
     override fun setAudioMuted(muted: Boolean) = record("muted")
     open fun setVideoMode(index: Int): Int = 0.also { record("video") }
@@ -86,7 +89,7 @@ open class FakeEngine(
     /** What the screen shows: a native screen grab ([width, height, pixels…]) and the text on it. */
     var frame: IntArray? = null
     var textScreen: TextGrid? = null
-    override fun snapshotFrame(): IntArray? = frame
+    override fun snapshotFrame(): ScreenGrab? = frame?.let { ScreenGrab(it, pixelShape) }
 
     // Input: nothing recorded but CAPS LOCK (see FakeInputEngine).
     open fun keyDown(pressToken: Long, code: Int) = Unit

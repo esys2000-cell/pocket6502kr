@@ -9,8 +9,8 @@ import org.junit.experimental.categories.Category
 
 /**
  * [C64Machine] on the PC: the NTSC model is an American C64 with its
- * shorter frame, and VIEW → BORDER crops it to the screen and puts the
- * border back during play.
+ * shorter frame and narrower pixels, and VIEW → BORDER crops it to the
+ * screen and puts the border back during play.
  */
 @Category(PcHostTest::class)
 class C64NtscAndBorderTest {
@@ -23,6 +23,7 @@ class C64NtscAndBorderTest {
         assertEquals("the KERNAL's PAL flag", 0, c64.peek(PAL_FLAG))
 
         c64.assertScreenInsideBorder(C64Model.C64_NTSC)
+        c64.assertPixelAspectIsVices(C64Model.C64_NTSC)
         c64.engine.capabilities.border!!.show(false)
         c64.awaitFrame(FrameSize(320, 200))
         c64.engine.capabilities.border!!.show(true)

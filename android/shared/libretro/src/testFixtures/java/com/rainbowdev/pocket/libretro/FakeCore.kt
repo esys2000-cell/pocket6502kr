@@ -8,6 +8,7 @@ object FakeCore {
     const val LIBRARY = "libfake_libretro.so"
     const val WIDTH = 16
     const val HEIGHT = 8
+    const val PIXEL_ASPECT = 1.5
     const val OPTION = "fake_colour"
     const val DRIVE_LIGHT = 1
     /** A file of this name, put in, crashes it. */

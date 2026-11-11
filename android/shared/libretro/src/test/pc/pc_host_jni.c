@@ -33,3 +33,14 @@ JNIEXPORT jbyteArray JNICALL Java_com_rainbowdev_pocket_libretro_PcHost_nativeSy
     free(job.copy);
     return result;
 }
+
+static void read_pixel_aspect(void *context) { *(double *)context = lr_pixel_aspect(); }
+
+// The core's pixels' shape, as its geometry says (lr_pixel_aspect).
+JNIEXPORT jdouble JNICALL Java_com_rainbowdev_pocket_libretro_PcHost_nativePixelAspect(JNIEnv *env, jclass type) {
+    (void)env;
+    (void)type;
+    double aspect = 1;
+    runner_call(read_pixel_aspect, &aspect);
+    return aspect;
+}

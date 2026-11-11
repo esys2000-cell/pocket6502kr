@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.saves
 
+import com.rainbowdev.pocket.core.ScreenGrab
 import java.io.File
 
 /**
@@ -14,7 +15,7 @@ class FakeSaveFiles(private val dir: File) : SaveFiles {
 
     override fun saveStatePathFor(id: String) = File(dir, "$id.state").path
     override fun thumbnailPathFor(id: String) = File(dir, "$id.jpg").path
-    override fun writeThumbnail(frame: IntArray?, path: String) { File(path).writeText("jpg") }
+    override fun writeThumbnail(grab: ScreenGrab?, path: String) { File(path).writeText("jpg") }
     override fun diskCopy(hash: String) = if (hash in copies) File(dir, "copy-$hash") else null
     override fun storeDiskCopy(disk: File): String {
         if (storeFails) error("no space")

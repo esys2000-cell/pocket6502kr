@@ -45,6 +45,7 @@ class LibretroEngineTest {
         override var resetStartsMedia = true
         override fun speedLimits(model: MachineModel) = 50..300
         override fun frameSize(model: MachineModel) = FrameSize(384, 272)
+        override fun pixelAspect(model: MachineModel) = ORB_PIXEL
         override fun game(start: EngineStart, folder: File): GamePlan {
             given = start
             cantStart?.let { return GamePlan.CantStart(it) }
@@ -298,6 +299,18 @@ class LibretroEngineTest {
     }
 
     @Test
+    fun aGrabHasTheMachinesPixelShape() {
+        val start = engineStart()
+        assertNull("nothing running", engine.snapshotFrame())
+        assertEquals(EngineStartResult.Started, engine.start(start))
+        launcher.launched.last().frame = intArrayOf(1, 1, 0)
+        val grab = engine.snapshotFrame()!!
+        assertEquals(1, grab.width)
+        assertEquals(ORB_PIXEL, grab.pixelAspect)
+        assertEquals(ORB_PIXEL, engine.pixelAspect(start.model))
+    }
+
+    @Test
     fun aCoreWithNoBorderToHideHasNoBorderPortAndWholeFrames() {
         machine.border = null
         assertNull(engine.capabilities.border)
@@ -350,6 +363,7 @@ class LibretroEngineTest {
 
     private companion object {
         const val DRIVE_LIGHT = 1
+        const val ORB_PIXEL = 0.9f
         /** The Orb's 320x200 screen in its 384x272 frame. */
         val ORB_SCREEN = FrameCrop(left = 32, top = 36, right = 32, bottom = 36)
     }

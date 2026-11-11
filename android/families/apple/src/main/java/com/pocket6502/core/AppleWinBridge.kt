@@ -17,6 +17,7 @@ import com.rainbowdev.pocket.core.PastePort
 import com.rainbowdev.pocket.core.ProgramStartOutcome
 import com.rainbowdev.pocket.core.ProgramStartPort
 import com.rainbowdev.pocket.core.SaveStateResult
+import com.rainbowdev.pocket.core.ScreenGrab
 import com.rainbowdev.pocket.core.ScreenArea
 import com.rainbowdev.pocket.core.SlotActivity
 import com.rainbowdev.pocket.core.SlotId
@@ -72,8 +73,9 @@ object AppleWinBridge : AppleEngine {
     override fun speedLimits(model: MachineModel): IntRange = nativeGetMinSpeedPercent()..nativeGetMaxSpeedPercent()
     /** The screen alone: AppleWin draws no border. */
     override fun frameSize(model: MachineModel, showBorder: Boolean): FrameSize = APPLEWIN_FRAME
+    override fun pixelAspect(model: MachineModel): Float = 1f
     override fun copyFrame(bitmap: Bitmap, force: Boolean): FrameCopy = FrameCopy(nativeCopyFrameToBitmap(bitmap, force))
-    override fun snapshotFrame(): IntArray? = nativeSnapshotFrame()
+    override fun snapshotFrame(): ScreenGrab? = nativeSnapshotFrame()?.let { ScreenGrab(it, 1f) }
     override fun setAudioMuted(muted: Boolean) = nativeSetAudioMuted(muted)
     override fun setVolume(percent: Int): Int = nativeSetSpeakerVolume(percent)
 

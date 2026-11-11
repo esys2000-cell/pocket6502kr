@@ -38,5 +38,6 @@ class PcHostFramesTest {
         }
 
         eventually { game.process.lights().takeIf { it == 1 shl FakeCore.DRIVE_LIGHT } }
+        assertEquals(FakeCore.PIXEL_ASPECT, PcHost.pixelAspect(), 1e-9)
     }
 }

@@ -11,22 +11,22 @@ import java.io.File
  */
 class MachineScreen(
     private val machine: MachineController,
-    /** Writes a native screen grab as a JPEG at the path; false if nothing was written. */
-    private val writePicture: (frame: IntArray, path: String) -> Boolean,
+    /** Writes a screen grab as a JPEG at the path; false if nothing was written. */
+    private val writePicture: (grab: ScreenGrab, path: String) -> Boolean,
     private val io: CoroutineDispatcher = Dispatchers.IO
 ) {
     /**
-     * Saves the screen as a 280×192 JPEG at [path], replacing the picture
+     * Saves the screen as a JPEG at [path] in the picture's shape, replacing the picture
      * there only once the new one is complete. False if nothing is running
      * or the picture couldn't be saved.
      */
     suspend fun savePicture(path: String): Boolean {
-        val frame = machine.onControl { if (machine.alive) snapshotFrame() else null } ?: return false
+        val grab = machine.onControl { if (machine.alive) snapshotFrame() else null } ?: return false
         return withContext(io) {
             val file = File(path)
             file.parentFile?.mkdirs()
             val tmp = File("$path.tmp")
-            writePicture(frame, tmp.path) && tmp.length() > 0 &&
+            writePicture(grab, tmp.path) && tmp.length() > 0 &&
                 (tmp.renameTo(file) || run { file.delete(); tmp.renameTo(file) })
         }
     }

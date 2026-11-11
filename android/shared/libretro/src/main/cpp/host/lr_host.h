@@ -62,6 +62,9 @@ lr_result lr_load_game(const char *path);
 // After lr_load_game: the machine's frame rate and sample rate.
 double lr_fps(void);
 double lr_sample_rate(void);
+// The width over the height of one of the frame's pixels on the machine's
+// screen, as the core's geometry says; 1 when it says nothing of its shape.
+double lr_pixel_aspect(void);
 void lr_run_frame(void);
 // Runs the game's first frame if it hasn't run yet. A core may finish
 // starting its game there (vice-libretro resets the machine to autostart

@@ -14,6 +14,9 @@
 
 #define FAKE_WIDTH 16
 #define FAKE_HEIGHT 8
+// Its pixels are half as wide again as they're tall: its geometry's
+// aspect ratio is FAKE_WIDTH * FAKE_PIXEL_ASPECT / FAKE_HEIGHT.
+#define FAKE_PIXEL_ASPECT 1.5
 #define FAKE_FPS 50.0
 #define FAKE_SAMPLE_RATE 44100.0
 // Sound frames per video frame, each sample the frame's number.

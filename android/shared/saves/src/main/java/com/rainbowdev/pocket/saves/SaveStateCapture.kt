@@ -2,6 +2,7 @@ package com.rainbowdev.pocket.saves
 
 import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.RomChoice
+import com.rainbowdev.pocket.core.ScreenGrab
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.media.Drives
 import java.io.File
@@ -55,14 +56,14 @@ class SaveStateCapture(private val drives: Drives, private val files: SaveFiles)
     }
 
     /**
-     * [frame] is the screen grabbed with the state at [saveStatePathFor] ([id]).
+     * [grab] is the screen grabbed with the state at [saveStatePathFor] ([id]).
      * [game] is the running game: with no disk anywhere the save is still
      * fine when it's known, since some games run from memory. The save holds
      * [machineDrives]' disks: the running model's drives, not other families'.
      */
     fun finish(
         id: String,
-        frame: IntArray?,
+        grab: ScreenGrab?,
         game: RunningGame?,
         machineDrives: List<MediaSlot>,
         settings: SavedSettings,
@@ -76,7 +77,7 @@ class SaveStateCapture(private val drives: Drives, private val files: SaveFiles)
             File(saveStatePath).delete()
             File(thumbnailPath).delete()
         }
-        files.writeThumbnail(frame, thumbnailPath)
+        files.writeThumbnail(grab, thumbnailPath)
         val hashes = mutableMapOf<SlotId, String>()
         try {
             for (drive in machineDrives.map { it.id }) {

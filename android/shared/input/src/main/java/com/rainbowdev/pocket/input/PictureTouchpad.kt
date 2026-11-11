@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.input
 
+import com.rainbowdev.pocket.core.FrameScale
 import kotlin.math.hypot
 
 /** Runs [block] after [delayMs]; the returned function cancels it. */
@@ -57,8 +58,8 @@ class PictureTouchpad(
     private val touchSlopPx: Float,
     private val density: Float
 ) {
-    /** Frame pixels per screen pixel: the frame's width over the picture's width on screen. */
-    var frameScale: Float = 1f
+    /** Frame pixels per screen pixel, across and down, of the picture on screen. */
+    var frameScale = FrameScale(1f, 1f)
 
     var feel: TouchpadFeel = TouchpadFeel.DEFAULT
 
@@ -113,8 +114,8 @@ class PictureTouchpad(
         // Speed in dp per ms: slow is 1:1, fast up to the feel's acceleration.
         val speed = hypot(dx, dy) / density / dt
         val gain = (1f + (speed - ACCELERATION_FROM) * ACCELERATION_RATE).coerceIn(1f, feel.acceleration)
-        restX += dx * frameScale * feel.sensitivity * gain
-        restY += dy * frameScale * feel.sensitivity * gain
+        restX += dx * frameScale.x * feel.sensitivity * gain
+        restY += dy * frameScale.y * feel.sensitivity * gain
         val ix = restX.toInt()
         val iy = restY.toInt()
         restX -= ix; restY -= iy

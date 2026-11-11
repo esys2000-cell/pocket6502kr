@@ -54,6 +54,9 @@ class C64Machine(
     override fun frameSize(model: MachineModel): FrameSize =
         if (c64(model).ntsc) FrameSize(384, 247) else FrameSize(384, 272)
 
+    /** A TV's PAL or NTSC pixel, as VICE has it (libretro-core.c's retro_get_aspect_ratio). */
+    override fun pixelAspect(model: MachineModel): Float = if (c64(model).ntsc) NTSC_PIXEL else PAL_PIXEL
+
     override fun game(start: EngineStart, folder: File): GamePlan {
         val model = c64(start.model)
         val needed = C64Roms.catalog.requiredFor(model, start.media.keys)
@@ -174,6 +177,8 @@ class C64Machine(
 
         private val PAL_SCREEN = FrameCrop(left = 32, top = 35, right = 32, bottom = 37)
         private val NTSC_SCREEN = FrameCrop(left = 32, top = 23, right = 32, bottom = 24)
+        private const val PAL_PIXEL = 0.93650794f
+        private const val NTSC_PIXEL = 0.75f
 
         /** Nothing of a user's own VICE setup leaks in, RetroPad 0 is PORT 2, and the whole border is drawn. */
         val OPTIONS = mapOf("vice_read_vicerc" to "disabled", "vice_joyport" to "2", "vice_crop" to "disabled")

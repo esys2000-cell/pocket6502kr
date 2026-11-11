@@ -7,6 +7,7 @@ import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.engineStart
 import com.rainbowdev.pocket.libretro.EngineProcesses
 import com.rainbowdev.pocket.libretro.LibretroEngine
+import com.rainbowdev.pocket.libretro.PcHost
 import com.rainbowdev.pocket.libretro.PcProcessLauncher
 import com.rainbowdev.pocket.libretro.eventually
 import org.junit.Assert.assertEquals
@@ -51,7 +52,8 @@ class C64OnPc : PcC64() {
         }
     }
 
-    private fun frame(): Frame? = engine.snapshotFrame()?.let { Frame(FrameSize(it[0], it[1]), it.copyOfRange(2, it.size)) }
+    private fun frame(): Frame? =
+        engine.snapshotFrame()?.let { Frame(FrameSize(it.width, it.height), it.frame.copyOfRange(2, it.frame.size)) }
 
     /**
      * In a frame with the border shown, the screen is where hiding the border
@@ -74,6 +76,11 @@ class C64OnPc : PcC64() {
             val outsideY = if (y == top) y - 1 else y + 1
             assertEquals("the border at $outsideX,$outsideY", border, whole.at(outsideX, outsideY))
         }
+    }
+
+    /** The pixels' shape the engine gives [model] is the one VICE's own geometry says. */
+    fun assertPixelAspectIsVices(model: C64Model) {
+        assertEquals("${model.label}'s pixels", PcHost.pixelAspect(), engine.pixelAspect(model).toDouble(), 1e-5)
     }
 
     /** Clears the screen, types `LOAD"$",8` and waits for it to finish, then LISTs drive 8's directory. */

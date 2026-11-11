@@ -139,7 +139,7 @@ RETRO_API void retro_get_system_info(struct retro_system_info *info) {
 
 RETRO_API void retro_get_system_av_info(struct retro_system_av_info *info) {
     *info = (struct retro_system_av_info){
-        .geometry = {FAKE_WIDTH, FAKE_HEIGHT, FAKE_WIDTH, FAKE_HEIGHT, 0},
+        .geometry = {FAKE_WIDTH, FAKE_HEIGHT, FAKE_WIDTH, FAKE_HEIGHT, FAKE_WIDTH * FAKE_PIXEL_ASPECT / FAKE_HEIGHT},
         .timing = {FAKE_FPS, FAKE_SAMPLE_RATE},
     };
 }

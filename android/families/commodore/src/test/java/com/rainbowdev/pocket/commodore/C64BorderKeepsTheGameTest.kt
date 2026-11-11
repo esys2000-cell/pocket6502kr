@@ -10,9 +10,9 @@ import org.junit.experimental.categories.Category
 import java.io.File
 
 /**
- * [C64Machine] on the PC: VIEW → BORDER crops VICE's frames to the screen
- * and changes nothing in the running C64, so a state loaded straight after
- * stays loaded. (Changing a VICE option during play restarts the C64 a
+ * [C64Machine] on the PC: the PAL picture is VICE's, its screen and its
+ * pixels' shape; VIEW → BORDER crops it to the screen and changes nothing
+ * in the running C64, so a state loaded straight after stays loaded. (Changing a VICE option during play restarts the C64 a
  * frame or two later, a fresh machine in place of the game.)
  */
 @Category(PcHostTest::class)
@@ -24,6 +24,7 @@ class C64BorderKeepsTheGameTest {
         c64.start()
         c64.awaitScreen("READY.")
         c64.assertScreenInsideBorder(C64Model.C64)
+        c64.assertPixelAspectIsVices(C64Model.C64)
         c64.type("10 PRINT \"SAVED\"\n")
         val state = File(c64.folder, "state").path
         assertEquals(SaveStateResult.Done, c64.engine.saveState(state))
