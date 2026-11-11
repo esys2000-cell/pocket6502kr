@@ -24,13 +24,13 @@ interface AppleEngine : Engine {
     )
 }
 
-/** Which engine runs which Apple: KEGS the IIgs, AppleWin the rest (IIGS_DESIGN.md). */
-object AppleEngines {
-    fun engineFor(model: MachineModel): Engine = if (model == AppleModel.IIGS) KegsBridge else AppleWinBridge
+/** Which engine runs which Apple: [kegs] the IIgs, AppleWin the rest (IIGS_DESIGN.md). */
+class AppleEngines(private val kegs: KegsBridge) {
+    fun engineFor(model: MachineModel): Engine = if (model == AppleModel.IIGS) kegs else AppleWinBridge
 
     /**
      * The app's engine. Calls before the first start go to AppleWin, as before
-     * the IIgs existed: [KegsBridge] (and libkegs.so) is only touched once the
+     * the IIgs existed: [kegs] (and libkegs.so) is only touched once the
      * IIgs is chosen, to start it or for its speed limits.
      */
     fun switch(): Engine = EngineSwitch(::engineFor, first = AppleWinBridge)

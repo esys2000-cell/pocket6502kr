@@ -170,11 +170,14 @@ internal object KegsNative {
  * The Apple IIgs engine (KEGS). Picked by [AppleEngines] for
  * [AppleModel.IIGS]. It has no START A PROGRAM ([Capabilities.programStart])
  * or CRT colour modes; see IIGS_DESIGN.md section 8.
+ *
+ * libkegs.so ([KegsNative]) is one IIgs a process, so one of these runs at a
+ * time: another's start fails until the running one stops.
  */
-object KegsBridge : Engine {
-    /** The app's KEGS folder (config.kegs with battery RAM, kegs.log). Set before the first start. */
-    @Volatile
-    var dataDirectory: String? = null
+class KegsBridge(
+    /** The app's KEGS folder (config.kegs with battery RAM, kegs.log). */
+    private val dataDirectory: File
+) : Engine {
 
     /** A start has loaded libkegs.so ([KegsNative]). */
     @Volatile
@@ -192,28 +195,12 @@ object KegsBridge : Engine {
     private val unpacked = arrayOfNulls<File>(3)
     private val placedLock = Any()
 
-    const val NOT_SUPPORTED = -1
-    /** nativeSetWriteProtect: the drive is empty (KEGS_WP_EMPTY_DRIVE). */
-    const val EMPTY_DRIVE = -3
-    // nativeSetWriteProtect, a disk that can't be unprotected. The first two
-    // are kegs_machine.h's KEGS_WP_ codes: keep the two sides the same.
-    /** KEGS opened the file read-only: one it can't write. */
-    const val READ_ONLY_FILE = -4
-    /** A `.nib`: KEGS only reads them. */
-    const val NIB_READ_ONLY = -5
-    /** A packed disk ([DiskUnpack]): its saves would have nowhere to go. */
-    const val PACKED_DISK = -6
-    private const val HD_INDEX = 2
-
-    /** D1, D2 and HD1, in [placed]'s order. */
-    private val SLOTS = listOf(AppleSlots.D1, AppleSlots.D2, AppleSlots.HD)
-
     override fun start(start: EngineStart): EngineStartResult {
         bridgeError = null
+        if (!iigs.claim(this)) return notStarted(StartProblem.Failed("Another IIgs is still running"))
         val chosen = start.romChoice
         val rom = start.romDirectory?.let { romFile(it, chosen) }
             ?: return notStarted(StartProblem.MissingRom(romNames(chosen)))
-        val dir = dataDirectory ?: return notStarted(StartProblem.Failed("No folder for the IIgs's files"))
         val given = SLOTS.map { start.media[it.id] }
         // What KEGS opens: a .zip/.gz unpacked first.
         dropUnpacked(given.indices)
@@ -236,7 +223,7 @@ object KegsBridge : Engine {
         }
         started = true
         val result = KegsNative.nativeInit(
-            dir,
+            dataDirectory.absolutePath,
             rom.absolutePath,
             used.map { paths[it]!! }.toTypedArray(),
             used.map { places[it]!!.slot }.toIntArray(),
@@ -247,7 +234,10 @@ object KegsBridge : Engine {
         return EngineStartResult.Started
     }
 
-    private fun notStarted(problem: StartProblem) = EngineStartResult.NotStarted(problem)
+    private fun notStarted(problem: StartProblem): EngineStartResult {
+        iigs.release(this)
+        return EngineStartResult.NotStarted(problem)
+    }
 
     /** [message] for [lastError], and the result that says to read it. */
     private fun fail(message: String): Int {
@@ -289,6 +279,7 @@ object KegsBridge : Engine {
             packed.fill(false)
         }
         dropUnpacked(placed.indices)
+        iigs.release(this)
     }
     override fun setPaused(paused: Boolean) = KegsNative.nativeSetPaused(paused)
     override fun reset() = KegsNative.nativeReset()
@@ -388,21 +379,7 @@ object KegsBridge : Engine {
         KegsNative.nativeMouseMove(0, 0, false)
     }
 
-    /** KEGS's frame width: the 640-pixel screen plus its border (X_A2_WINDOW_WIDTH). */
-    const val FRAME_WIDTH = 704
-    /** KEGS's frame height with its status lines off (X_A2_WINDOW_HEIGHT). */
-    const val FRAME_HEIGHT = 462
-    /** The screen inside the border (A2_WINDOW_WIDTH × A2_WINDOW_HEIGHT): the frame with it hidden. */
-    private const val SCREEN_WIDTH = 640
-    private const val SCREEN_HEIGHT = 400
-    /** Where the screen starts in the frame with its border (BASE_MARGIN_LEFT, BASE_MARGIN_TOP). */
-    private const val BORDER_LEFT = 32
-    private const val BORDER_TOP = 32
-
     override fun frameSize(model: MachineModel, showBorder: Boolean): FrameSize = frameSize(showBorder)
-
-    private fun frameSize(showBorder: Boolean): FrameSize =
-        if (showBorder) FrameSize(FRAME_WIDTH, FRAME_HEIGHT) else FrameSize(SCREEN_WIDTH, SCREEN_HEIGHT)
 
     /** VIEW → BORDER as last given to KEGS (it keeps it for the next IIgs too). */
     @Volatile
@@ -411,28 +388,6 @@ object KegsBridge : Engine {
     private fun setShowBorder(show: Boolean) {
         showBorder = show
         KegsNative.nativeSetShowBorder(show)
-    }
-
-    /**
-     * Where the text screen is in the frame the app shows: 560 pixels wide,
-     * moved to the middle of the 640-pixel screen (kegs_machine_copy_frame,
-     * KEGS_APPLE_II_SHIFT), its 400 rows filling the screen's height; under
-     * and right of the border when it's shown.
-     */
-    private const val TEXT_INSET = 40
-    private const val TEXT_WIDTH = 560
-
-    /** Where the text screen ([TextScreenPort]) is in the frame, with the border shown or hidden. */
-    fun screenAreaFor(showBorder: Boolean): ScreenArea {
-        val frame = frameSize(showBorder)
-        val left = TEXT_INSET + if (showBorder) BORDER_LEFT else 0
-        val top = if (showBorder) BORDER_TOP else 0
-        return ScreenArea(
-            left = left.toFloat() / frame.width,
-            top = top.toFloat() / frame.height,
-            right = (left + TEXT_WIDTH).toFloat() / frame.width,
-            bottom = (top + SCREEN_HEIGHT).toFloat() / frame.height
-        )
     }
 
     override val capabilities = Capabilities(
@@ -476,4 +431,61 @@ object KegsBridge : Engine {
         },
         resetStartsMedia = false
     )
+
+    companion object {
+        const val NOT_SUPPORTED = -1
+        /** nativeSetWriteProtect: the drive is empty (KEGS_WP_EMPTY_DRIVE). */
+        const val EMPTY_DRIVE = -3
+        // nativeSetWriteProtect, a disk that can't be unprotected. The first two
+        // are kegs_machine.h's KEGS_WP_ codes: keep the two sides the same.
+        /** KEGS opened the file read-only: one it can't write. */
+        const val READ_ONLY_FILE = -4
+        /** A `.nib`: KEGS only reads them. */
+        const val NIB_READ_ONLY = -5
+        /** A packed disk ([DiskUnpack]): its saves would have nowhere to go. */
+        const val PACKED_DISK = -6
+        private const val HD_INDEX = 2
+
+        /** D1, D2 and HD1, in [placed]'s order. */
+        private val SLOTS = listOf(AppleSlots.D1, AppleSlots.D2, AppleSlots.HD)
+
+        /** KEGS's frame width: the 640-pixel screen plus its border (X_A2_WINDOW_WIDTH). */
+        const val FRAME_WIDTH = 704
+        /** KEGS's frame height with its status lines off (X_A2_WINDOW_HEIGHT). */
+        const val FRAME_HEIGHT = 462
+        /** The screen inside the border (A2_WINDOW_WIDTH × A2_WINDOW_HEIGHT): the frame with it hidden. */
+        private const val SCREEN_WIDTH = 640
+        private const val SCREEN_HEIGHT = 400
+        /** Where the screen starts in the frame with its border (BASE_MARGIN_LEFT, BASE_MARGIN_TOP). */
+        private const val BORDER_LEFT = 32
+        private const val BORDER_TOP = 32
+
+        private fun frameSize(showBorder: Boolean): FrameSize =
+            if (showBorder) FrameSize(FRAME_WIDTH, FRAME_HEIGHT) else FrameSize(SCREEN_WIDTH, SCREEN_HEIGHT)
+
+        /**
+         * Where the text screen is in the frame the app shows: 560 pixels wide,
+         * moved to the middle of the 640-pixel screen (kegs_machine_copy_frame,
+         * KEGS_APPLE_II_SHIFT), its 400 rows filling the screen's height; under
+         * and right of the border when it's shown.
+         */
+        private const val TEXT_INSET = 40
+        private const val TEXT_WIDTH = 560
+
+        /** Where the text screen ([TextScreenPort]) is in the frame, with the border shown or hidden. */
+        fun screenAreaFor(showBorder: Boolean): ScreenArea {
+            val frame = frameSize(showBorder)
+            val left = TEXT_INSET + if (showBorder) BORDER_LEFT else 0
+            val top = if (showBorder) BORDER_TOP else 0
+            return ScreenArea(
+                left = left.toFloat() / frame.width,
+                top = top.toFloat() / frame.height,
+                right = (left + TEXT_WIDTH).toFloat() / frame.width,
+                bottom = (top + SCREEN_HEIGHT).toFloat() / frame.height
+            )
+        }
+
+        /** libkegs.so is one IIgs a process. */
+        private val iigs = OneOwner<KegsBridge>()
+    }
 }

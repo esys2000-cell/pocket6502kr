@@ -5,6 +5,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.pocket6502.core.AppleEngines
 import com.pocket6502.core.AppleModel
 import com.pocket6502.core.AppleSlots
+import com.pocket6502.core.KegsBridge
 import com.pocket6502.input.AppleText
 import com.rainbowdev.pocket.core.Capabilities
 import com.rainbowdev.pocket.core.Engine
@@ -37,7 +38,7 @@ class CheckMachine : AutoCloseable {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val control: ExecutorCoroutineDispatcher =
         Executors.newSingleThreadExecutor { Thread(it, "CheckControl") }.asCoroutineDispatcher()
-    private val engine: Engine = AppleEngines.switch()
+    private val engine: Engine = AppleEngines(KegsBridge(File(context.filesDir, "kegs"))).switch()
     val controller = MachineController(engine, control)
 
     val workDir: File = File(context.cacheDir, "check").apply {

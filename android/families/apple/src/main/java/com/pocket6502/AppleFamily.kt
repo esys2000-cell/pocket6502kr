@@ -25,14 +25,14 @@ import java.io.File
 object AppleFamily {
     /** [filesDir]: the app's own files folder. */
     fun create(filesDir: File): MachineFamily {
-        // The IIgs's own files (config.kegs with battery RAM, kegs.log).
-        // Only a path: libkegs.so isn't loaded until the IIgs first starts.
-        KegsBridge.dataDirectory = File(filesDir, "kegs").absolutePath
+        // The app's one IIgs engine, with its own files (config.kegs with battery
+        // RAM, kegs.log). libkegs.so isn't loaded until the IIgs first starts.
+        val engines = AppleEngines(KegsBridge(File(filesDir, "kegs")))
         return MachineFamily(
             id = "apple",
             models = AppleModel.CATALOG,
             slots = AppleSlots.ALL,
-            createEngine = AppleEngines::switch,
+            createEngine = engines::switch,
             settings = FamilySettings(soundCardVolumeKey = "mockingboard_volume_percent"),
             startFrame = APPLEWIN_FRAME,
             roms = AppleRoms.catalog,
