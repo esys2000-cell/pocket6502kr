@@ -18,12 +18,17 @@ class C64ModelTest {
     @Test
     fun aFileBootsFromOneDriveOnly() {
         requireOneBootSlotPerFormat(C64Slots.ALL)
-        assertEquals(C64Slots.DRIVE_8, C64Slots.ALL.single { it.takes("game.prg") })
+        assertEquals(C64Slots.PROGRAM, C64Slots.ALL.single { it.takes("game.prg") })
+    }
+
+    @Test
+    fun theGameIsTheCartridgeThenTheProgramOverDriveEightsDisk() {
+        assertEquals(listOf(C64Slots.CARTRIDGE, C64Slots.PROGRAM, C64Slots.DRIVE_8, C64Slots.TAPE), C64Model.C64.bootOrder)
     }
 
     @Test
     fun theSwapsDisksAreDriveEightsOwn() {
-        assertTrue(C64Slots.DRIVE_8.formats.containsAll(C64Slots.DISKS))
+        assertEquals(C64Slots.DISKS, C64Slots.DRIVE_8.formats)
         assertTrue(C64Slots.DISKS.none { it in C64Slots.PROGRAMS })
     }
 

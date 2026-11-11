@@ -19,7 +19,9 @@ enum class MediaKind(val badge: String?) {
     FLOPPY(null),
     HARD_DISK("HD"),
     TAPE("TAPE"),
-    CARTRIDGE("CART")
+    CARTRIDGE("CART"),
+    /** A program the machine puts straight into its memory, with no drive. */
+    PROGRAM("PRG")
 }
 
 /** One of the machine's slots and what it takes. */

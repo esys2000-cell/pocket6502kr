@@ -82,13 +82,15 @@ class FakeProcessLauncher(var diesWhenClosed: Boolean = true) : ProcessLauncher 
     val launched = mutableListOf<FakeEngineProcess>()
     /** When false, the next launch fails. */
     var starts = true
-    /** What the processes launched from now on answer to a load. */
+    /** What the processes launched from now on answer to a load, and to media put in and taken out. */
     var loadResult: LoadResult = LoadResult.Loaded
+    var mediaResult: MediaResult = MediaResult.Done
 
     override fun launch(onGone: () -> Unit): EngineProcess? {
         if (!starts) return null
         return FakeEngineProcess(onGone, diesWhenClosed).also {
             it.loadResult = loadResult
+            it.mediaResult = mediaResult
             launched += it
         }
     }

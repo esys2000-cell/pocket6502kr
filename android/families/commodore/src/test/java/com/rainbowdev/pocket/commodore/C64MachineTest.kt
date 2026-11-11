@@ -2,6 +2,7 @@ package com.rainbowdev.pocket.commodore
 
 import com.rainbowdev.pocket.commodore.C64Slots.CARTRIDGE
 import com.rainbowdev.pocket.commodore.C64Slots.DRIVE_8
+import com.rainbowdev.pocket.commodore.C64Slots.PROGRAM as PROGRAM_SLOT
 import com.rainbowdev.pocket.commodore.C64Slots.TAPE
 import com.rainbowdev.pocket.core.FamilyStart
 import com.rainbowdev.pocket.core.FrameSize
@@ -81,14 +82,35 @@ class C64MachineTest {
     @Test
     fun aProgramStartsButIsNeverOnTheList() {
         // The core's list puts a program in its cartridge port: swapping it out would reset the C64.
-        assertEquals("#COMMAND:-model c64 \"$PROGRAM\"\n", m3u(mapOf(DRIVE_8.id to PROGRAM)))
-        assertEquals("#COMMAND:-model c64 -1 \"$TAPE_FILE\" \"$PROGRAM\"\n", m3u(mapOf(DRIVE_8.id to PROGRAM, TAPE.id to TAPE_FILE)))
+        assertEquals("#COMMAND:-model c64 \"$PROGRAM\"\n", m3u(mapOf(PROGRAM_SLOT.id to PROGRAM)))
+        assertEquals("#COMMAND:-model c64 -1 \"$TAPE_FILE\" \"$PROGRAM\"\n", m3u(mapOf(PROGRAM_SLOT.id to PROGRAM, TAPE.id to TAPE_FILE)))
+    }
+
+    @Test
+    fun aProgramStartsWithDriveEightsDiskPutInAfterTheCoreLoads() {
+        val media = mapOf(PROGRAM_SLOT.id to PROGRAM, DRIVE_8.id to DISK)
+        assertEquals("#COMMAND:-model c64 \"$PROGRAM\"\n", m3u(media))
+        assertEquals(MediaSwap(DRIVE_8.id, C64Slots.DISKS, inAfterLoad = DISK), ready(media).swap)
+    }
+
+    @Test
+    fun aProgramDoesntStartWithBothADiskAndATapeIn() {
+        val plan = plan(mapOf(PROGRAM_SLOT.id to PROGRAM, DRIVE_8.id to DISK, TAPE.id to TAPE_FILE)) as GamePlan.CantStart
+        assertEquals(StartProblem.Failed("A program starts with a disk or a tape in for it, not both. Take one of them out."), plan.problem)
+    }
+
+    @Test
+    fun startAProgramStartsTheDisksProgramWithAProgramIn() {
+        assertEquals(
+            "#COMMAND:-model c64 \"$DISK:spy vs spy\"\n$DISK:spy vs spy\n",
+            m3u(mapOf(PROGRAM_SLOT.id to PROGRAM, DRIVE_8.id to DISK), familyStart = SPY)
+        )
     }
 
     @Test
     fun aProgramDoesntStartWithACartridgeIn() {
-        assertTrue(refusal(mapOf(DRIVE_8.id to PROGRAM, CARTRIDGE.id to CART)).startsWith("A program in drive 8"))
-        assertTrue(refusal(mapOf(DRIVE_8.id to DISK, CARTRIDGE.id to CART), SPY).startsWith("A program in drive 8"))
+        assertTrue(refusal(mapOf(PROGRAM_SLOT.id to PROGRAM, CARTRIDGE.id to CART)).startsWith("A program doesn't start"))
+        assertTrue(refusal(mapOf(DRIVE_8.id to DISK, CARTRIDGE.id to CART), SPY).startsWith("A program doesn't start"))
     }
 
     @Test
@@ -112,7 +134,7 @@ class C64MachineTest {
     @Test
     fun startAProgramNeedsADiskInDriveEight() {
         assertEquals("Spy vs Spy is on a disk, and drive 8 hasn't got one in.", refusal(emptyMap(), SPY))
-        assertEquals("Spy vs Spy is on a disk, and drive 8 hasn't got one in.", refusal(mapOf(DRIVE_8.id to PROGRAM), SPY))
+        assertEquals("Spy vs Spy is on a disk, and drive 8 hasn't got one in.", refusal(mapOf(PROGRAM_SLOT.id to PROGRAM), SPY))
     }
 
     @Test
@@ -158,6 +180,16 @@ class C64MachineTest {
     }
 
     @Test
+    fun theDrivesRomGoesInWhenDriveEightCanTakeADiskDuringPlay() {
+        fun drives(media: Map<SlotId, String>) = File(ready(media).systemFolder).resolve("vice/DRIVES/dos1541ii-251968-03.bin").isFile
+        assertTrue(drives(mapOf(PROGRAM_SLOT.id to PROGRAM)))
+        assertTrue(drives(emptyMap()))
+        assertFalse("drive 8 can't take a disk during play", drives(mapOf(TAPE.id to TAPE_FILE)))
+        File(roms, C64Roms.DRIVE.canonicalName).delete()
+        assertFalse("not needed to start", drives(mapOf(PROGRAM_SLOT.id to PROGRAM)))
+    }
+
+    @Test
     fun aMissingRomStopsTheStart() {
         File(roms, C64Roms.KERNAL.canonicalName).delete()
         assertEquals(GamePlan.CantStart(StartProblem.MissingRom(listOf("kernal-901227-03.bin"))), plan(emptyMap()))
@@ -178,12 +210,12 @@ class C64MachineTest {
     @Test
     fun driveEightSwapsOnlyWhenTheCoresListIsItsDisks() {
         val swaps = listOf(
-            emptyMap(), mapOf(DRIVE_8.id to DISK), mapOf(DRIVE_8.id to PROGRAM),
+            emptyMap(), mapOf(DRIVE_8.id to DISK), mapOf(PROGRAM_SLOT.id to PROGRAM), mapOf(PROGRAM_SLOT.id to PROGRAM, DRIVE_8.id to DISK),
             mapOf(DRIVE_8.id to DISK, TAPE.id to TAPE_FILE), mapOf(DRIVE_8.id to DISK, CARTRIDGE.id to CART)
         )
         for (media in swaps) assertEquals(media.toString(), DRIVE_8.id, ready(media).swap?.slot)
         // The core would list the cartridge or the tape, and a disk swapped in would take it out.
-        val waits = listOf(mapOf(TAPE.id to TAPE_FILE), mapOf(CARTRIDGE.id to CART), mapOf(DRIVE_8.id to PROGRAM, TAPE.id to TAPE_FILE))
+        val waits = listOf(mapOf(TAPE.id to TAPE_FILE), mapOf(CARTRIDGE.id to CART), mapOf(PROGRAM_SLOT.id to PROGRAM, TAPE.id to TAPE_FILE))
         for (media in waits) assertEquals(media.toString(), null, ready(media).swap)
     }
 

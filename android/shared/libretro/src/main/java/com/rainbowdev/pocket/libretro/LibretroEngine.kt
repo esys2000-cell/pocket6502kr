@@ -92,6 +92,16 @@ class LibretroEngine(
             }
             LoadResult.Gone -> return notStarted(STOPPED)
         }
+        ready.swap?.inAfterLoad?.let { path ->
+            when (val put = opened.insert(path)) {
+                MediaResult.Done -> Unit
+                is MediaResult.Refused -> {
+                    opened.close()
+                    return notStarted(put.reason)
+                }
+                MediaResult.Gone -> return notStarted(STOPPED)
+            }
+        }
         process = opened
         game = ready
         model = start.model

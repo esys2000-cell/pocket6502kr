@@ -10,17 +10,17 @@ import org.junit.Test
 import org.junit.experimental.categories.Category
 
 /**
- * [C64Machine] on the PC: a program in drive 8 starts, and leaves the
- * core's drive empty, so a disk goes in during play with no reset. A
- * program put in during play waits for the next start.
+ * [C64Machine] on the PC: a program starts, and leaves the core's drive
+ * empty, so a disk goes in during play with no reset. A program put in
+ * during play waits for the next start.
  */
 @Category(PcHostTest::class)
-class C64ProgramInDriveEightTest {
+class C64ProgramTest {
     @get:Rule val c64 = C64OnPc()
 
     @Test
     fun aProgramStartsAndADiskGoesInAfterIt() {
-        c64.start(mapOf(C64Slots.DRIVE_8.id to c64.write("game.prg", TestPrograms.program("FROM PRG", Ending.Ready))))
+        c64.start(mapOf(C64Slots.PROGRAM.id to c64.write("game.prg", TestPrograms.program("FROM PRG", Ending.Ready))))
         c64.awaitScreen("FROM PRG")
         c64.awaitScreen("READY.")
 
@@ -34,8 +34,7 @@ class C64ProgramInDriveEightTest {
         c64.awaitScreen("\"LATE DISK")
         assertEquals("the C64 was reset", MARKED, c64.peek(MARK))
 
-        assertEquals(0, c64.engine.eject(C64Slots.DRIVE_8.id))
-        assertEquals(0, c64.engine.insert(C64Slots.DRIVE_8.id, c64.write("next.prg", TestPrograms.program("NEXT", Ending.Ready)).path))
+        assertEquals(0, c64.engine.insert(C64Slots.PROGRAM.id, c64.write("next.prg", TestPrograms.program("NEXT", Ending.Ready)).path))
         c64.awaitC64Time(2.0)
         assertFalse(c64.screen(), "NEXT" in c64.screen())
         assertEquals("the C64 was reset", MARKED, c64.peek(MARK))

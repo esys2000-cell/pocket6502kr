@@ -18,6 +18,7 @@ import com.rainbowdev.pocket.core.engineStart
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -38,6 +39,8 @@ class LibretroEngineTest {
     private class OrbLibretroMachine : LibretroMachine {
         var cantStart: StartProblem? = null
         var given: EngineStart? = null
+        /** As a core that would start drive 1's disk in place of the game's own start. */
+        var driveOneAfterLoad = false
         override val coreLibrary = "liborb_libretro.so"
         override val typing = TypingTable.of(mapOf('a'.code to KeyStroke(97)))
         override val joystickPads = listOf(1, 0)
@@ -50,8 +53,11 @@ class LibretroEngineTest {
         override fun game(start: EngineStart, folder: File): GamePlan {
             given = start
             cantStart?.let { return GamePlan.CantStart(it) }
-            val list = File(folder, "orb.m3u").apply { writeText(start.media.values.joinToString("\n")) }
-            return GamePlan.Ready(LibretroGame(list.path, mapOf("orb_chime" to "on"), "/roms", MediaSwap(OrbSlots.D1.id, setOf("dsk"))))
+            val afterLoad = start.media[OrbSlots.D1.id]?.takeIf { driveOneAfterLoad }
+            val listed = if (afterLoad != null) start.media - OrbSlots.D1.id else start.media
+            val list = File(folder, "orb.m3u").apply { writeText(listed.values.joinToString("\n")) }
+            val swap = MediaSwap(OrbSlots.D1.id, setOf("dsk"), afterLoad)
+            return GamePlan.Ready(LibretroGame(list.path, mapOf("orb_chime" to "on"), "/roms", swap))
         }
 
         /** Its core can't open a zip: it's given the disk inside, made in the engine's folder. */
@@ -415,6 +421,29 @@ class LibretroEngineTest {
         started(emptyMap())
         assertEquals(WriteProtectResult.Failed(-2), engine.capabilities.writeProtect!!.set(OrbSlots.D1.id, true))
         assertEquals("There's nothing in that drive.", engine.lastError())
+    }
+
+    @Test
+    fun aDiskTheCoreWouldStartGoesInOnceItHasLoaded() {
+        machine.driveOneAfterLoad = true
+        val process = started(mapOf(OrbSlots.D1.id to "/disks/one.dsk", OrbSlots.D2.id to "/disks/two.dsk"))
+        assertEquals("/disks/two.dsk", File(process.lastLoad!!.game.content).readText())
+        assertEquals(listOf("load", "insert /disks/one.dsk"), process.calls)
+        assertEquals(SlotActivity(DriveStatus.OFF, writeProtected = false), engine.capabilities.mediaActivity!!.snapshot()!!.of(OrbSlots.D1.id))
+    }
+
+    @Test
+    fun aDiskTheCoreWontTakeOnceLoadedStopsTheStart() {
+        machine.driveOneAfterLoad = true
+        launcher.mediaResult = MediaResult.Refused("Drive 1 is jammed.")
+        assertEquals(EngineStartResult.NotStarted(StartProblem.Failed("Drive 1 is jammed.")), engine.start(engineStart(media = mapOf(OrbSlots.D1.id to "/disks/one.dsk"))))
+        assertEquals("Drive 1 is jammed.", engine.lastError())
+        assertEquals(listOf("load", "insert /disks/one.dsk", "close"), launcher.launched.single().calls)
+    }
+
+    @Test
+    fun onlyAFileTheSlotTakesGoesInAfterLoad() {
+        assertThrows(IllegalArgumentException::class.java) { MediaSwap(OrbSlots.D1.id, setOf("dsk"), inAfterLoad = "/disks/one.woz") }
     }
 
     @Test

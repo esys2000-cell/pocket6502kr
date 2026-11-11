@@ -115,7 +115,16 @@ data class LibretroGame(
     val swap: MediaSwap?
 )
 
-/** The slot whose media the core changes during play, and the files ([formats], by extension) it changes to. */
-data class MediaSwap(val slot: SlotId, val formats: Set<String>) {
+/**
+ * The slot whose media the core changes during play, and the files
+ * ([formats], by extension) it changes to. [inAfterLoad] is put in it once
+ * the core has loaded, rather than given with the game: the core would start
+ * it in place of what the game starts.
+ */
+data class MediaSwap(val slot: SlotId, val formats: Set<String>, val inAfterLoad: String? = null) {
+    init {
+        require(inAfterLoad == null || takes(inAfterLoad)) { "$inAfterLoad isn't one of slot ${slot.number}'s" }
+    }
+
     fun takes(path: String): Boolean = Packing.diskName(path)?.let { fileExtension(it) in formats } == true
 }

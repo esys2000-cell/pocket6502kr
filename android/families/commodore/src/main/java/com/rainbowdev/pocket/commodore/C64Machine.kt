@@ -6,7 +6,6 @@ import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.Packing
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.StartProblem
-import com.rainbowdev.pocket.core.fileExtension
 import com.rainbowdev.pocket.libretro.CoreFile
 import com.rainbowdev.pocket.libretro.FrameCrop
 import com.rainbowdev.pocket.libretro.GamePlan
@@ -26,8 +25,10 @@ import java.io.IOException
  * A start is one `.m3u`: a `#COMMAND:` line with the model and the file in
  * each slot, then drive 8's disk as the list's one line, so drive 8 is what
  * swaps during play. On the command line a bare file name is what starts
- * the machine: a cartridge starts itself; without one, drive 8's first
- * program, else the tape's; with nothing in, the C64 waits at BASIC.
+ * the machine: a cartridge starts itself; without one, the program, else
+ * drive 8's first program, else the tape's; with nothing in, the C64 waits
+ * at BASIC. With the program, drive 8's disk goes in once the core has
+ * loaded ([MediaSwap.inAfterLoad]), as the core would start it instead.
  * START A PROGRAM ([C64Start]) names drive 8's program to start, as VICE's
  * `disk.d64:NAME`, on both lines: the core starts the command line's, and
  * keeps it only when the list's disk names it too.
@@ -72,8 +73,13 @@ class C64Machine(
         slots.problem()?.let { return GamePlan.CantStart(StartProblem.Failed(it)) }
         val content = File(folder, GAME_FILE).apply { writeText(slots.m3u(model)) }
 
+        // Drive 8 can take a disk during play: its ROM goes in too when the folder has it.
+        val forPlay = slots.swap?.let { C64Roms.catalog.requiredFor(model, setOf(it.slot)) }.orEmpty()
+            .filter { File(roms, it.canonicalName).isFile }
         val system = File(folder, SYSTEM_FOLDER)
-        for (rom in needed) File(roms, rom.canonicalName).copyTo(system.resolve("${C64Roms.placeOf(rom)}/${rom.canonicalName}"))
+        for (rom in (needed + forPlay).distinct()) {
+            File(roms, rom.canonicalName).copyTo(system.resolve("${C64Roms.placeOf(rom)}/${rom.canonicalName}"))
+        }
         return GamePlan.Ready(LibretroGame(content.path, OPTIONS, system.path, slots.swap))
     }
 
@@ -95,31 +101,52 @@ class C64Machine(
 
     private fun missingRom(rom: RomSpec) = GamePlan.CantStart(StartProblem.MissingRom(listOf(rom.canonicalName)))
 
-    /** What a start put in drive 8, the tape deck and the cartridge port, as the core's game. */
+    /** What a start put in drive 8, the program slot, the tape deck and the cartridge port, as the core's game. */
     private class InSlots(media: Map<SlotId, String>, private val run: C64Start?) {
         private val disk = media[C64Slots.DRIVE_8.id]
+        private val program = media[C64Slots.PROGRAM.id]
         private val tape = media[C64Slots.TAPE.id]
         private val cartridge = media[C64Slots.CARTRIDGE.id]
-        private val program = disk?.takeIf { fileExtension(it) in C64Slots.PROGRAMS }
 
-        /** Drive 8's disk (never a program), with START A PROGRAM's file after it. */
-        private val namedDisk = disk?.takeIf { it != program }?.let { path -> run?.let { "$path:${loadName(it.file)}" } ?: path }
+        /** Drive 8's disk, with START A PROGRAM's file after it. */
+        private val namedDisk = disk?.let { path -> run?.let { "$path:${loadName(it.file)}" } ?: path }
 
-        /** A cartridge starts itself; without one, drive 8 does, else the tape. */
-        private val starts = if (cartridge != null) null else disk ?: tape
+        /**
+         * A cartridge starts itself. Without one, START A PROGRAM starts drive
+         * 8's program it names; otherwise the program does, else drive 8, else the tape.
+         */
+        private val starts = when {
+            cartridge != null -> null
+            run != null -> disk
+            else -> program ?: disk ?: tape
+        }
 
         /** What starts, on the command line. */
         private val startArgument = if (starts == disk) namedDisk ?: disk else starts
 
-        /** Drive 8's disk, never a program: the core's list puts one in the cartridge port, and taking it out resets the C64. */
-        private val list = listOfNotNull(namedDisk)
+        private val programStarts = program != null && starts == program
+
+        /**
+         * Drive 8's disk when the program starts: the core starts a disk it's
+         * given with the game in place of the command line's program
+         * (libretro-core.c's update_from_vice), so the disk goes in once the
+         * core has loaded, before the C64 is up to run the program.
+         */
+        private val diskAfterLoad = disk.takeIf { programStarts }
+
+        /** Drive 8's disk on the command line: one that doesn't start, nor go in after the core loads. */
+        private val diskByCommand = disk.takeUnless { it == starts || programStarts }
+
+        /** Drive 8's disk: given anything else, the core's list puts it in the cartridge port, and taking it out resets the C64. */
+        private val list = listOfNotNull(namedDisk.takeUnless { programStarts })
 
         /**
          * Drive 8 swaps when the core's list is its disks. Given an empty one,
          * the core lists the cartridge or the tape itself, and a disk swapped
          * in would take that out (a cartridge's going resets the C64).
          */
-        val swap = MediaSwap(C64Slots.DRIVE_8.id, C64Slots.DISKS).takeIf { list.isNotEmpty() || (cartridge == null && tape == null) }
+        val swap = MediaSwap(C64Slots.DRIVE_8.id, C64Slots.DISKS, diskAfterLoad)
+            .takeIf { list.isNotEmpty() || (cartridge == null && tape == null) }
 
         /** Why the core can't start these, or null. */
         fun problem(): String? {
@@ -127,9 +154,12 @@ class C64Machine(
                 return "The C64 can't open ${File(path).name}: a file name with \" in it doesn't fit its command line."
             }
             if ((program != null || run != null) && cartridge != null) {
-                return "A program in drive 8 doesn't start with a cartridge in. Take the cartridge out to run it."
+                return "A program doesn't start with a cartridge in. Take the cartridge out to run it."
             }
-            if (run != null && (disk == null || program != null)) {
+            if (diskAfterLoad != null && tape != null) {
+                return "A program starts with a disk or a tape in for it, not both. Take one of them out."
+            }
+            if (run != null && disk == null) {
                 return "${run.title} is on a disk, and drive 8 hasn't got one in."
             }
             return null
@@ -141,7 +171,7 @@ class C64Machine(
                 add("-model ${model.viceModel}")
                 if (cartridge != null) add("-cartcrt ${quoted(cartridge)}")
                 if (tape != null && tape != starts) add("-1 ${quoted(tape)}")
-                if (disk != null && disk != starts) add("-8 ${quoted(disk)}")
+                if (diskByCommand != null) add("-8 ${quoted(diskByCommand)}")
                 if (startArgument != null) add(quoted(startArgument))
             }
             return (listOf("#COMMAND:" + command.joinToString(" ")) + list).joinToString("\n", postfix = "\n")

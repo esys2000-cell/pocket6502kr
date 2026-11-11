@@ -57,7 +57,7 @@ enum class C64Model(
 
         val DEFAULT = C64
 
-        private val BOOT_ORDER = listOf(C64Slots.CARTRIDGE, C64Slots.DRIVE_8, C64Slots.TAPE)
+        private val BOOT_ORDER = listOf(C64Slots.CARTRIDGE, C64Slots.PROGRAM, C64Slots.DRIVE_8, C64Slots.TAPE)
 
         /** SYS → MODEL's models. Profiles keep Pocket6502's one format name (SHARED_MODULES_DESIGN.md 6). */
         val CATALOG = ModelCatalog(entries, DEFAULT, profileFormat = "pocket6502-custom-profile", defaultVideoMode = null)
