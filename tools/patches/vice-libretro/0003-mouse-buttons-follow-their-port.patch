@@ -1,46 +1,46 @@
-Make a mouse's buttons respond only to the controller for the mouse's
-own port.
+Make a mouse's buttons answer only to its own port's controller.
 
-The problem, as a user saw it
+The challenge
 
-With a 1351 mouse plugged into one joystick port and a joystick in the
-other, pressing the joystick's fire button also clicked the mouse.
+With a 1351 mouse in one joystick port and a joystick in the other,
+pressing the joystick's fire button also clicked the mouse. Not great
+when you're trying to play!
 
-Background: the C64's joystick ports and the 1351 mouse
+A quick primer: the C64's ports and the 1351
 
 The C64 has two joystick ports, called control port 1 and control port
-2. Besides joysticks, other devices can plug into them. The 1351 is
-Commodore's mouse for the C64. Its left button is wired the same way as
-a joystick's fire button, so to the C64 a left click looks like "fire"
-on that port.
+2, and other devices can plug into them besides joysticks. The 1351 is
+Commodore's mouse for the C64. Its left button is wired just like a
+joystick's fire button, so to the C64 a left click looks like "fire" on
+that port.
 
-Background: RetroPads and how they reach the ports
+A quick primer: RetroPads
 
 A "RetroPad" is libretro's name for a game controller (libretro is the
-plug-in interface Pocket6502 uses to run VICE, the C64 emulator). The
-app gives the core one RetroPad per joystick port. The "vice_joyport"
-setting says which port RetroPad 0 controls, and RetroPad 1 controls
-the other port. Before patch 0004, the device chosen for the machine (a
-joystick, a 1351, paddles) went into the port vice_joyport names.
+plug-in interface we use to run VICE, the C64 emulator). We give the
+core one RetroPad per joystick port. The "vice_joyport" setting says
+which port RetroPad 0 drives, and RetroPad 1 drives the other one.
+Before patch 0004, the device chosen for the machine (a joystick, a
+1351, paddles) went into the port vice_joyport names.
 
 VICE emulates one mouse, and the core can treat a RetroPad's B button,
-its usual fire button, as the mouse's left button as well. That makes
-sense for the RetroPad of the mouse's own port. It doesn't for the
-other one.
+its usual fire button, as the mouse's left button too. That makes sense
+for the RetroPad of the mouse's own port. For the other one, it
+doesn't.
 
-The bug
+What was going wrong?
 
 Once per frame, the core goes through each RetroPad and passes its
-mouse input on to VICE. It already took mouse movement only from the
-RetroPad of the mouse's port. But it passed the buttons on from both
-RetroPads. So the joystick's fire, which is the B button of the other
-port's RetroPad, also pressed the mouse's left button.
+mouse input on to VICE. It already took the mouse's movement only from
+the RetroPad of the mouse's port, but it passed the buttons on from
+both. So the joystick's fire, which is the B button of the other port's
+RetroPad, pressed the mouse's left button as well.
 
-What this patch changes
+Our fix
 
-Mouse buttons now go to VICE only from the RetroPad of the port the
-mouse is plugged into, the same rule movement already followed. The
-joystick in the other port no longer clicks the mouse.
+Mouse buttons now reach VICE only from the RetroPad of the port the
+mouse is in, the same rule movement already followed. The joystick in
+the other port no longer clicks the mouse.
 
 diff --git a/libretro/libretro-mapper.c b/libretro/libretro-mapper.c
 --- a/libretro/libretro-mapper.c

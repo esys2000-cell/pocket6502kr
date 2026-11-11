@@ -1,23 +1,27 @@
 Let each of the C64's two joystick ports hold its own device, or
 nothing.
 
-Background: the C64's joystick ports and their devices
+The challenge
 
-The C64 has two joystick ports, called control port 1 and control port
-2. On a real C64 you can plug a different device into each one: a
-joystick, a pair of paddles (two round knobs, used by games such as
-Arkanoid), or the 1351 mouse. You can also leave a port empty. VICE,
-the C64 emulator, models this with one setting per port
+On a real C64 you can plug a different device into each joystick port:
+a joystick, a pair of paddles (two round knobs, used by games such as
+Arkanoid), or the 1351 mouse. You can also leave a port empty. Our
+SYS -> CONTROL PORTS page lets you do exactly that, port by port. The
+core couldn't keep up.
+
+A quick primer: how VICE sees the ports
+
+The C64 has two joystick ports, control port 1 and control port 2.
+VICE, the C64 emulator, models them with one setting per port
 (JoyPort1Device and JoyPort2Device), each holding a device number:
-0 nothing, 1 joystick, 2 paddles, 3 the 1351 mouse.
+0 nothing, 1 joystick, 2 paddles, 3 the 1351 mouse. So far, so good.
 
-Background: how vice-libretro chose devices before this patch
+In the beginning: two options
 
 vice-libretro is VICE packaged as a libretro core (libretro is the
-plug-in interface the app uses to run emulators). It doesn't let the
-app set those VICE settings directly. It has its own "core options"
-(named settings the app can change at any time), and only two of them
-were about the ports:
+plug-in interface we use to run emulators). It doesn't let us set those
+VICE settings directly. It has its own "core options" (named settings
+we can change at any time), and only two of them were about the ports:
 
 - "vice_joyport" says which port the first controller (RetroPad 0)
   drives. The second controller (RetroPad 1) drives the other port.
@@ -25,29 +29,29 @@ were about the ports:
 - "vice_joyport_type" picks one device, which goes into the port
   vice_joyport names. The other port always has a joystick.
 
-That allowed only one non-joystick device at a time, and a port could
-never be empty. It also had a bug: with paddles chosen, the core
-ignored joystick input from both controllers, so a joystick in the
-other port didn't work at all.
+That meant one non-joystick device at a time, and a port could never be
+empty. There was a bug too: with paddles chosen, the core ignored
+joystick input from both controllers, so a joystick in the other port
+didn't work at all.
 
-What this patch changes
+Our fix
 
 1. Two new core options, "vice_joyport1_device" and
-   "vice_joyport2_device", set what is in each port: "0" nothing,
-   "1" a joystick, "2" paddles, "3" a 1351 mouse. Their default value,
+   "vice_joyport2_device", say what's in each port: "0" nothing,
+   "1" a joystick, "2" paddles, "3" a 1351 mouse. Their default,
    "type", keeps the old behaviour (vice_joyport_type decides), so
    anyone not using the new options sees no change.
 
-2. A controller moves a joystick only in a port that holds a joystick.
-   So a joystick in one port now works next to paddles in the other,
-   and it doesn't accidentally turn the second paddle.
+2. A controller moves a joystick only in a port that holds one. So a
+   joystick in one port now works next to paddles in the other, and it
+   doesn't accidentally turn the second paddle.
 
-3. When devices move between ports, the ports that change are emptied
-   first, then given their new devices. VICE refuses to plug in a
-   device if another port's device is still using the same input on
-   the computer it runs on (for example, two devices both reading the
-   mouse). Emptying first means a device can move from one port to the
-   other without being refused.
+3. When devices move between ports, we empty the ports that change
+   first, then give them their new devices. Why? VICE refuses to plug in
+   a device while another port's device is still using the same input
+   on the computer it runs on (two devices both reading the mouse, for
+   example). Emptying first means a device can move from one port to
+   the other without being turned away.
 
 The "Paddles (Split)" mode, where the second controller turns the
 second paddle, still works, but only when the new options are left at
