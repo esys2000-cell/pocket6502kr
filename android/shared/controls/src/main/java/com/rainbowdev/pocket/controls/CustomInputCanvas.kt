@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.rainbowdev.pocket.core.KeyActionRegistry
+import com.rainbowdev.pocket.core.MouseControlNames
 import com.rainbowdev.pocket.design.hints.HintTarget
 import com.rainbowdev.pocket.design.hints.hintTarget
 import com.rainbowdev.pocket.design.theme.PocketTheme
@@ -634,8 +635,8 @@ private fun EditControlVisual(
             }
         }
         is ControlSettings.PaddleButton -> ControlFace(fireLabel(settings.index), circle = true)
-        is ControlSettings.Touchpad -> ControlFace(TOUCHPAD_LABEL)
-        ControlSettings.MouseButton -> ControlFace(MOUSE_BUTTON_LABEL)
+        is ControlSettings.Touchpad -> ControlFace(MouseControlNames.MOUSE.touchpad)
+        ControlSettings.MouseButton -> ControlFace(MouseControlNames.MOUSE.button)
         is ControlSettings.Dpad -> {
             // Tapping an assigned slice clears it. Same slices as in the game.
             // The ⚙ is drawn by the caller, outside this circular clip.

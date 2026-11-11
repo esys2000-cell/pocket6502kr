@@ -19,6 +19,8 @@ object AppleHints {
             "the rarer symbols (and CAPS on a IIe), ABC for the letters again.",
         HintId.WORDS_LISTS to "Tap the book to choose which word lists WORDS suggests from: English, " +
             "Applesoft BASIC, Integer BASIC, DOS 3.3 and ProDOS. With DOS 3.3 on, CATALOG comes before CAT.",
+        HintId.STRIP_TOUCHPAD to "Same as the Apple's screen: drag to move the pointer, tap to click, tap twice " +
+            "to double-click. A MOUSE BUTTON stays pressed while your finger is on it: hold it and drag here to drag.",
         HintId.MOUSE_ON_PICTURE to "Click the Apple's screen to give your mouse to the IIgs. " +
             "Right-click or press F12 to get it back.",
         HintId.ROM_HELP to "HELP opens the online help: every ROM's file name, size and hash (the same files " +

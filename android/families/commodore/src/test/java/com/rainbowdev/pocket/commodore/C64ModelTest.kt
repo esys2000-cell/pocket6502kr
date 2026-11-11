@@ -1,5 +1,8 @@
 package com.rainbowdev.pocket.commodore
 
+import com.rainbowdev.pocket.controls.KeyLabelRules
+import com.rainbowdev.pocket.core.MouseControlNames
+import com.rainbowdev.pocket.core.MouseControls
 import com.rainbowdev.pocket.core.MouseHardware
 import com.rainbowdev.pocket.core.requireOneBootSlotPerFormat
 import com.rainbowdev.pocket.roms.RomKind
@@ -19,7 +22,18 @@ class C64ModelTest {
     @Test
     fun everyModelTakesThe1351OrPaddlesInThePortTheStickIsnt() {
         for (model in C64Model.entries) assertEquals(MouseHardware.InPort("MOUSE OR PADDLES", C64PortDevice.entries), model.mouse)
-        assertTrue(C64Keyboard.hasMouseControls)
+        assertEquals("the editor's group is SYS's name", MouseControls("MOUSE OR PADDLES"), C64Keyboard.mouseControls)
+    }
+
+    @Test
+    fun withPaddlesInTheStripsMouseControlsArePaddles() {
+        assertEquals(MouseControlNames.MOUSE, C64PortDevice.MOUSE_1351.controlNames)
+        assertEquals(MouseControlNames("PADDLE", "PADDLE\nFIRE"), C64PortDevice.PADDLES.controlNames)
+        for (device in C64PortDevice.entries) {
+            for (label in listOf(device.controlNames.touchpad, device.controlNames.button)) {
+                assertEquals("fits a key's face", label, KeyLabelRules.normalize(label))
+            }
+        }
     }
 
     @Test

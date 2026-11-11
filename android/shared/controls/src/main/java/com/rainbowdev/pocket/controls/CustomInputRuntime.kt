@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import com.rainbowdev.pocket.core.KeyActionRegistry
 import com.rainbowdev.pocket.core.KeyDef
 import com.rainbowdev.pocket.core.MouseButtons
+import com.rainbowdev.pocket.core.MouseControlNames
 import com.rainbowdev.pocket.design.hints.HintTarget
 import com.rainbowdev.pocket.design.hints.hintTarget
 import com.rainbowdev.pocket.design.theme.PocketTheme
@@ -67,6 +68,8 @@ fun CustomInputStrip(
     onPaddleAxesRelease: (source: String) -> Unit,
     /** The machine's mouse, for touchpads and mouse buttons (only on machines with one). */
     touchMouse: TouchMouse,
+    /** What the touchpads and mouse buttons read, as the device they drive now names them. */
+    mouseNames: MouseControlNames,
     cancellationKey: Int,
     modifier: Modifier = Modifier
 ) {
@@ -134,12 +137,14 @@ fun CustomInputStrip(
                     modifier = controlModifier
                 )
                 is ControlSettings.Touchpad -> RuntimeTouchpad(
+                    label = mouseNames.touchpad,
                     touch = touchMouse,
                     feel = settings.feel,
                     cancellationKey = cancellationKey,
                     modifier = controlModifier.hintTarget(HintTarget.STRIP_TOUCHPAD, enabled = control.id == hintedTouchpadId)
                 )
                 ControlSettings.MouseButton -> RuntimeMouseButton(
+                    label = mouseNames.button,
                     touch = touchMouse,
                     cancellationKey = cancellationKey,
                     modifier = controlModifier
@@ -239,7 +244,7 @@ private fun KeyFace(label: String, pressed: Boolean) {
 
 /** The picture's touchpad gestures (PictureTouchpad) on a strip, moving with its own [feel]; lit while a finger is on it. */
 @Composable
-private fun RuntimeTouchpad(touch: TouchMouse, feel: TouchpadFeel, cancellationKey: Int, modifier: Modifier) {
+private fun RuntimeTouchpad(label: String, touch: TouchMouse, feel: TouchpadFeel, cancellationKey: Int, modifier: Modifier) {
     val pad = rememberPictureTouchpad(touch, feel)
     var touched by remember { mutableStateOf(false) }
     Box(
@@ -258,13 +263,13 @@ private fun RuntimeTouchpad(touch: TouchMouse, feel: TouchpadFeel, cancellationK
             },
         contentAlignment = Alignment.Center
     ) {
-        KeyFace(TOUCHPAD_LABEL, touched)
+        KeyFace(label, touched)
     }
 }
 
 /** The mouse's button, down while a finger is on it (with a buzz); a hand of its own on the mouse. */
 @Composable
-private fun RuntimeMouseButton(touch: TouchMouse, cancellationKey: Int, modifier: Modifier) {
+private fun RuntimeMouseButton(label: String, touch: TouchMouse, cancellationKey: Int, modifier: Modifier) {
     val hand = remember(touch.mouse) { touch.mouse.hand() }
     val latestBuzz by rememberUpdatedState(touch.buzz)
     var pressed by remember { mutableStateOf(false) }
@@ -291,7 +296,7 @@ private fun RuntimeMouseButton(touch: TouchMouse, cancellationKey: Int, modifier
             },
         contentAlignment = Alignment.Center
     ) {
-        KeyFace(MOUSE_BUTTON_LABEL, pressed)
+        KeyFace(label, pressed)
     }
 }
 

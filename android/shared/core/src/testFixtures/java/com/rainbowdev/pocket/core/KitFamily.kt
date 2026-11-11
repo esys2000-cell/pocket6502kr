@@ -26,13 +26,23 @@ object KitKeyboard : KeyboardLayout by OrbKeyboard.SMALL {
     override val title: String get() = "Kit One"
     override val tabLabel: String get() = "KIT"
     override val gamepadProfileId: String get() = "kit-pad"
-    override val hasMouseControls: Boolean get() = true
+    override val mouseControls: MouseControls get() = MouseControls(KitPortDevice.TITLE)
 }
 
 /** The Kit's port devices (as the C64's 1351 and paddles). */
-enum class KitPortDevice(override val index: Int, override val label: String, override val sticksOff: Boolean) : PortDeviceChoice {
-    MOUSE(0, "KIT MOUSE", sticksOff = false),
-    DIALS(1, "KIT DIALS", sticksOff = true)
+enum class KitPortDevice(
+    override val index: Int,
+    override val label: String,
+    override val sticksOff: Boolean,
+    override val controlNames: MouseControlNames
+) : PortDeviceChoice {
+    MOUSE(0, "KIT MOUSE", sticksOff = false, MouseControlNames.MOUSE),
+    DIALS(1, "KIT DIALS", sticksOff = true, MouseControlNames(touchpad = "DIAL", button = "DIAL\nFIRE"));
+
+    companion object {
+        /** SYS's and the editor's name for them together. */
+        const val TITLE = "KIT DEVICES"
+    }
 }
 
 /** The Kit's one colour mode: its index is the Orb's none. */
@@ -65,7 +75,7 @@ enum class KitModel(override val storedId: Int, override val label: String) : Ma
     override val mouse: MouseHardware? get() = MOUSE
 
     companion object {
-        val MOUSE = MouseHardware.InPort("KIT DEVICES", KitPortDevice.entries)
+        val MOUSE = MouseHardware.InPort(KitPortDevice.TITLE, KitPortDevice.entries)
         /** Two digital ports, the second the stick's to begin with (as the C64's). */
         val PORTS = JoystickPorts(count = 2, default = 1)
         val GROUP = ModelGroup("kit", "KIT", settingKey = "kit_model", tag = "Kit")

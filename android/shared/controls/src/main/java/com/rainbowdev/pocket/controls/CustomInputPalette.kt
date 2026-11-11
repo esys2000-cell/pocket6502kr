@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.sp
 import com.rainbowdev.pocket.core.KeyActionRegistry
 import com.rainbowdev.pocket.core.KeyDef
 import com.rainbowdev.pocket.core.KeyboardLayout
+import com.rainbowdev.pocket.core.MouseControlNames
 import com.rainbowdev.pocket.design.hints.HintTarget
 import com.rainbowdev.pocket.design.hints.hintTarget
 import com.rainbowdev.pocket.design.theme.PocketTheme
@@ -62,10 +63,6 @@ import com.rainbowdev.pocket.design.theme.phosphorClickable
 import kotlin.math.abs
 
 // The editor's palette: controls and keys to add, and the layout tools.
-
-/** The labels on a touchpad and a mouse button, on the strips and in the editor. */
-internal const val TOUCHPAD_LABEL = "TOUCHPAD"
-internal const val MOUSE_BUTTON_LABEL = "MOUSE\nBUTTON"
 
 internal sealed interface PaletteTemplate {
     val title: String
@@ -92,11 +89,11 @@ internal sealed interface PaletteTemplate {
         override val settings get() = ControlSettings.PaddleButton(index)
     }
     data object Touchpad : PaletteTemplate {
-        override val title = TOUCHPAD_LABEL
+        override val title = MouseControlNames.MOUSE.touchpadInText
         override val settings get() = ControlSettings.Touchpad()
     }
     data object MouseButton : PaletteTemplate {
-        override val title = MOUSE_BUTTON_LABEL.replace('\n', ' ')
+        override val title = MouseControlNames.MOUSE.buttonInText
         override val settings get() = ControlSettings.MouseButton
     }
 
@@ -318,8 +315,9 @@ internal fun CustomPalette(
                 }
             }
             // Touchpads and mouse buttons may be placed any number of times.
-            if (!controllerView && profileFamily.hasMouseControls) {
-                PaletteGroupLabel("MOUSE")
+            val mouseControls = profileFamily.mouseControls
+            if (!controllerView && mouseControls != null) {
+                PaletteGroupLabel(mouseControls.title)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)

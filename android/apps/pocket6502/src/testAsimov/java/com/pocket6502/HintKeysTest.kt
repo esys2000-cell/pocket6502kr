@@ -102,7 +102,9 @@ class HintKeysTest {
             "library_list", "list_hold_to_select", "list_selected",
             // 2026-11 (feat/commodore-family): the C64's texts for shared hints, seen apart from the Apple's
             "words_layer_key.c64", "words_lists.c64", "mouse_on_picture.c64", "rom_help.c64",
-            "dialog_paste_long_line.c64"
+            "dialog_paste_long_line.c64",
+            // 2026-11 (feat/commodore-family): the C64's strip touchpad, which paddles drive too
+            "strip_touchpad.c64"
         )
 
         /** Keys of hints that were removed: never to be used again. Only ever added to. */

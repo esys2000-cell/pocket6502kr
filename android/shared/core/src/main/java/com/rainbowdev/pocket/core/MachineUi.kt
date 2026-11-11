@@ -47,6 +47,10 @@ data class MachineUi(
     val plugged: PluggedIn?
         get() = portDevice?.let { PluggedIn(it.index, checkNotNull(portDevicePort)) }
 
+    /** What the strips' touchpads and mouse buttons read: the port device's names, else a mouse's. */
+    val mouseControlNames: MouseControlNames
+        get() = portDevice?.controlNames ?: MouseControlNames.MOUSE
+
     /** The model's mouse is in now, so the picture is its touchpad ([MachineModel.mouse]). */
     val mouseIn: Boolean
         get() = when (model.mouse) {

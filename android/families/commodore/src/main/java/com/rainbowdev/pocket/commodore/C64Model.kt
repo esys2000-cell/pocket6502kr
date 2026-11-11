@@ -58,7 +58,7 @@ enum class C64Model(
         val PORTS = JoystickPorts(count = 2, default = 1)
 
         /** The 1351 or paddles, in the port the stick isn't in. */
-        val MOUSE = MouseHardware.InPort("MOUSE OR PADDLES", C64PortDevice.entries)
+        val MOUSE = MouseHardware.InPort(C64PortDevice.TITLE, C64PortDevice.entries)
 
         val DEFAULT = C64
 

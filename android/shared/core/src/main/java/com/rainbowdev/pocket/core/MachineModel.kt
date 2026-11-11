@@ -68,6 +68,8 @@ interface PortDeviceChoice {
     val label: String
     /** The joysticks are off while it's in (the C64's paddles). */
     val sticksOff: Boolean
+    /** What the strips' touchpads and mouse buttons read while it's in. */
+    val controlNames: MouseControlNames
 }
 
 /** One of VIEW → VIDEO's colour modes. */

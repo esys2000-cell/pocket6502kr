@@ -324,7 +324,7 @@ object CustomInputValidator {
             bounds.x + bounds.width > profile.widthUnits ||
             bounds.y + bounds.height > profile.heightUnits
         ) return "Control ${control.id} is outside its strip"
-        if (control.type.mouse && family != null && !family.hasMouseControls) {
+        if (control.type.mouse && family != null && family.mouseControls == null) {
             return "This machine has no mouse"
         }
         if (control.type.round && kotlin.math.abs(bounds.width - bounds.height) > 0.01f) {

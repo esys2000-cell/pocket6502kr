@@ -191,8 +191,8 @@ object HintCatalog {
             id = HintId.STRIP_TOUCHPAD,
             target = HintTarget.STRIP_TOUCHPAD,
             title = "A TOUCHPAD ON THE STRIP",
-            text = "Same as ${wording.terms.screen}: drag to move the pointer, tap to click, tap twice to double-click. " +
-                "A MOUSE BUTTON stays pressed while your finger is on it: hold it and drag here to drag.",
+            text = wording.written(HintId.STRIP_TOUCHPAD),
+            seenKey = wording.seenKey(HintId.STRIP_TOUCHPAD),
             gesture = HintGesture.TAP
         ),
         HintSpec(
@@ -230,6 +230,7 @@ object HintCatalog {
     val FAMILY_WRITTEN: Set<HintId> = setOf(
         HintId.WORDS_LAYER_KEY,
         HintId.WORDS_LISTS,
+        HintId.STRIP_TOUCHPAD,
         HintId.MOUSE_ON_PICTURE,
         HintId.ROM_HELP,
         HintId.DIALOG_PASTE_LONG_LINE

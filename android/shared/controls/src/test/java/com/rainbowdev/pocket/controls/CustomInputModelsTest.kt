@@ -1,6 +1,8 @@
 package com.rainbowdev.pocket.controls
 
 import com.rainbowdev.pocket.core.KeyActionRegistry
+import com.rainbowdev.pocket.core.KitPortDevice
+import com.rainbowdev.pocket.core.MouseControlNames
 import com.rainbowdev.pocket.core.OrbKeyboard
 import com.rainbowdev.pocket.core.OrbModel
 import com.rainbowdev.pocket.input.TouchpadFeel
@@ -15,6 +17,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CustomInputModelsTest {
+    @Test
+    fun theMouseControlsNamesFitAKeysFace() {
+        val names = listOf(MouseControlNames.MOUSE) + KitPortDevice.entries.map { it.controlNames }
+        for (label in names.flatMap { listOf(it.touchpad, it.button) }) assertEquals(label, KeyLabelRules.normalize(label))
+    }
+
     @Test
     fun profileRoundTripsWithoutLosingAssignments() {
         val profile = CustomInputProfile(

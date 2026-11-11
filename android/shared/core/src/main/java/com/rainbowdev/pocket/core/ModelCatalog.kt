@@ -22,7 +22,7 @@ class ModelCatalog(
             require(model.bootOrder.size == booting.size && model.bootOrder.toSet() == booting.toSet()) {
                 "${model.label}'s boot order lists each of its booting drives once"
             }
-            require((model.mouse != null) == model.keyboard.hasMouseControls) {
+            require((model.mouse != null) == (model.keyboard.mouseControls != null)) {
                 "${model.label}'s profiles may place mouse controls exactly when it has a mouse"
             }
             require(model.mouse !is MouseHardware.InPort || model.joystickPorts?.count == 2) {
