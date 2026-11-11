@@ -274,6 +274,65 @@ static int16_t input_state(unsigned port, unsigned device, unsigned index, unsig
     }
 }
 
+// ---- memory map ----
+// The core's descriptors (RETRO_ENVIRONMENT_SET_MEMORY_MAPS), as libretro.h
+// maps an address through them: the first whose `select` bits match claims
+// it. A descriptor with no memory claims its addresses all the same, and so
+// does one with `disconnect` bits, which the host doesn't follow: frontends
+// differ on where its bytes are.
+
+#define MAX_REGIONS 64
+
+typedef struct {
+    const uint8_t *ptr;
+    size_t offset, start, select, len;
+    char space[9];  // libretro.h: at most 8 characters
+} region;
+
+static region regions[MAX_REGIONS];
+static size_t n_regions;
+
+static void set_memory_map(const struct retro_memory_map *map) {
+    n_regions = 0;
+    for (unsigned i = 0; i < map->num_descriptors; i++) {
+        const struct retro_memory_descriptor *d = &map->descriptors[i];
+        if (n_regions == MAX_REGIONS) {
+            logf_(LR_LOG_WARN, "too many memory descriptors; the rest are dropped");
+            return;
+        }
+        // A zero select: start and len, a power of two, are the whole mapping.
+        size_t select = d->select ? d->select : d->len ? ~(d->len - 1) : 0;
+        if (!select) continue;
+        if (d->disconnect) logf_(LR_LOG_WARN, "memory at %zx has disconnected address lines; it isn't read", d->start);
+        region *r = &regions[n_regions++];
+        *r = (region){d->disconnect ? NULL : d->ptr, d->offset, d->start, select, d->len, ""};
+        snprintf(r->space, sizeof r->space, "%s", d->addrspace ? d->addrspace : "");
+    }
+}
+
+// Where `address` in `space` is in the host's memory, or NULL.
+static const uint8_t *memory_at(const char *space, size_t address) {
+    for (size_t i = 0; i < n_regions; i++) {
+        const region *r = &regions[i];
+        if (strcmp(r->space, space) != 0 || ((address ^ r->start) & r->select) != 0) continue;
+        if (!r->ptr) return NULL;
+        size_t at = address - r->start;
+        // Past len, the address's highest bits are cleared, one at a time.
+        for (size_t bit = (size_t)1 << (sizeof bit * CHAR_BIT - 1); r->len && at >= r->len; bit >>= 1) at &= ~bit;
+        return r->ptr + r->offset + at;
+    }
+    return NULL;
+}
+
+lr_result lr_read_memory(const char *space, size_t address, uint8_t *out, size_t size) {
+    for (size_t i = 0; i < size; i++) {
+        const uint8_t *byte = memory_at(space, address + i);
+        if (!byte) return LR_REFUSED;
+        out[i] = *byte;
+    }
+    return LR_OK;
+}
+
 // ---- what the core asks for ----
 
 static void core_log(enum retro_log_level level, const char *fmt, ...) {
@@ -334,10 +393,12 @@ static bool environment(unsigned cmd, void *data) {
     case RETRO_ENVIRONMENT_SET_CORE_OPTIONS_DISPLAY:
     case RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS:
     case RETRO_ENVIRONMENT_SET_CONTROLLER_INFO:
-    case RETRO_ENVIRONMENT_SET_MEMORY_MAPS:
     case RETRO_ENVIRONMENT_SET_SUPPORT_NO_GAME:
         return true;
     case RETRO_ENVIRONMENT_GET_INPUT_BITMASKS:
+        return true;
+    case RETRO_ENVIRONMENT_SET_MEMORY_MAPS:
+        set_memory_map(data);
         return true;
     case RETRO_ENVIRONMENT_GET_LED_INTERFACE:
         ((struct retro_led_interface *)data)->set_led_state = set_led_state;
@@ -640,4 +701,5 @@ void lr_close(void) {
     frames = NULL;
     told_frame_too_big = false;
     lights = 0;
+    n_regions = 0;
 }

@@ -115,6 +115,12 @@ lr_result lr_load_state(const void *data, size_t size);
 // emulator thread between frames.
 const uint8_t *lr_system_ram(size_t *size);
 
+// Copies `size` bytes from `address` on in the address space named `space`
+// ("" for the one without a name) of the core's memory map
+// (RETRO_ENVIRONMENT_SET_MEMORY_MAPS) into `out`: LR_OK, or LR_REFUSED
+// when a byte isn't in the map. On the emulator thread between frames.
+lr_result lr_read_memory(const char *space, size_t address, uint8_t *out, size_t size);
+
 // ---- input ----
 
 // A key (a RETROK_ code) went down or up; delivered before the next frame.

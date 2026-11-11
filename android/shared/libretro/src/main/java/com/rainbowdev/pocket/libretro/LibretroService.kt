@@ -51,6 +51,8 @@ class LibretroService : Service() {
         override fun eject(): Int = LibretroHost.nativeEject()
         override fun saveState(path: String): Int = LibretroHost.nativeSaveState(path)
         override fun loadState(path: String): Int = LibretroHost.nativeLoadState(path)
+        override fun readMemory(space: String, address: Long, size: Int): ByteArray? =
+            LibretroHost.nativeReadMemory(space, address, size)
 
         override fun key(code: Int, down: Boolean) = LibretroHost.nativeKey(code, down)
         override fun joypad(port: Int, buttons: Int) = LibretroHost.nativeJoypad(port, buttons)

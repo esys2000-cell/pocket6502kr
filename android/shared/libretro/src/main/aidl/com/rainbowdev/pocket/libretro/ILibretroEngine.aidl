@@ -25,6 +25,9 @@ interface ILibretroEngine {
     int eject();
     int saveState(String path);
     int loadState(String path);
+    // `size` bytes from `address` in the core's memory map's address space
+    // `space` ("" for its unnamed one); null when one isn't in the map.
+    byte[] readMemory(String space, long address, int size);
 
     oneway void key(int code, boolean down);
     oneway void joypad(int port, int buttons);

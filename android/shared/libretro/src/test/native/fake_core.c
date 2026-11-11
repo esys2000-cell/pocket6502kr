@@ -17,6 +17,8 @@ static retro_input_poll_t input_poll;
 static retro_input_state_t input_state;
 
 static fake_ram ram;
+static uint8_t io[FAKE_IO_SIZE];
+static uint8_t mirror[FAKE_MIRROR_SIZE];
 static char disks[FAKE_MAX_DISKS][512];  // names, or a replaced image's path
 static unsigned n_disks, disk_index;
 static bool tray_open;
@@ -166,6 +168,16 @@ RETRO_API bool retro_load_game(const struct retro_game_info *game) {
     drive_light = -1;
     started = false;
     read_option();
+
+    for (unsigned i = 0; i < FAKE_IO_SIZE; i++) io[i] = FAKE_IO_BYTE(i);
+    for (unsigned i = 0; i < FAKE_MIRROR_SIZE; i++) mirror[i] = FAKE_MIRROR_BYTE(i);
+    struct retro_memory_descriptor descriptors[] = {
+        {0, io, 0, FAKE_IO_START, 0, 0, FAKE_IO_SIZE, "IO"},
+        {0, mirror, 0, FAKE_MIRROR_START, (size_t)~(FAKE_MIRROR_END - FAKE_MIRROR_START), 0, FAKE_MIRROR_SIZE, "MIR"},
+        {0, mirror, 0, FAKE_DISCONNECTED_START, (size_t)~0x1ff, 0x80, FAKE_MIRROR_SIZE, "DIS"},
+    };
+    struct retro_memory_map map = {descriptors, sizeof descriptors / sizeof descriptors[0]};
+    environment(RETRO_ENVIRONMENT_SET_MEMORY_MAPS, &map);
     return true;
 }
 

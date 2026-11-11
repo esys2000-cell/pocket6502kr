@@ -8,6 +8,13 @@
 // FAKE_DRIVE_LIGHT, is on while the tray is shut, set each frame it changes.
 // As vice-libretro does, it finishes starting a game in its first frame,
 // which counts frames from 0 again.
+//
+// Its memory map (SET_MEMORY_MAPS) has three address spaces: "IO", the
+// FAKE_IO_SIZE bytes FAKE_IO_BYTE from FAKE_IO_START; "MIR", whose
+// FAKE_MIRROR_SIZE bytes FAKE_MIRROR_BYTE are at FAKE_MIRROR_START and
+// again every FAKE_MIRROR_SIZE bytes up to FAKE_MIRROR_END, as a chip
+// with its top address lines not wired is; and "DIS", the same bytes from
+// FAKE_DISCONNECTED_START with an address line disconnected in between.
 #pragma once
 
 #include <stdint.h>
@@ -28,6 +35,14 @@
 #define FAKE_OPTION "fake_colour"
 #define FAKE_CRASH "crash"
 #define FAKE_DRIVE_LIGHT 1
+#define FAKE_IO_START 0xd000
+#define FAKE_IO_SIZE 0x10
+#define FAKE_IO_BYTE(i) ((uint8_t)(0x40 + (i)))
+#define FAKE_MIRROR_START 0x8000
+#define FAKE_MIRROR_END 0xbfff
+#define FAKE_MIRROR_SIZE 0x100
+#define FAKE_MIRROR_BYTE(i) ((uint8_t)(0xff - (i)))
+#define FAKE_DISCONNECTED_START 0x4000
 
 typedef struct {
     uint16_t code;  // a RETROK_ code

@@ -13,6 +13,10 @@ object FakeCore {
     const val DRIVE_LIGHT = 1
     /** A file of this name, put in, crashes it. */
     const val CRASH = "crash"
+    /** Its memory map's "IO" address space: [IO_SIZE] bytes from [IO_START], each [ioByte]. */
+    const val IO_START = 0xD000L
+    const val IO_SIZE = 0x10
+    fun ioByte(index: Int): Byte = (0x40 + index).toByte()
 
     /** Its pixel: its frame's number (12 bits) above its place in the picture. */
     fun place(pixel: Int) = pixel and 0xFFF

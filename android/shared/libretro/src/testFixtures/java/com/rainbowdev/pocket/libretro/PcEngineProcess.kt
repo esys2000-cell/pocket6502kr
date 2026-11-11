@@ -64,6 +64,9 @@ class PcEngineProcess internal constructor(private val onGone: () -> Unit) : Eng
         HostCodes.stateResult(LibretroHost.nativeLoadState(path), LibretroHost::nativeLastMessage)
     }
 
+    override fun readMemory(space: String, address: Long, size: Int): ByteArray? =
+        whileRunning(null) { LibretroHost.nativeReadMemory(space, address, size) }
+
     override fun key(code: Int, down: Boolean) = whileRunning(Unit) { LibretroHost.nativeKey(code, down) }
     override fun joypad(port: Int, buttons: Int) = whileRunning(Unit) { LibretroHost.nativeJoypad(port, buttons) }
     override fun type(keys: ByteArray): Int = whileRunning(0) { LibretroHost.nativeType(keys) }

@@ -274,6 +274,35 @@ static void ejecting_opens_the_tray(void) {
     CHECK(lr_disk_index() == 1);
 }
 
+static void memory_is_read_by_address_space(void) {
+    start("disk-a\n");
+    uint8_t out[4];
+    CHECK(lr_read_memory("IO", FAKE_IO_START + 2, out, sizeof out) == LR_OK);
+    for (unsigned i = 0; i < sizeof out; i++) CHECK(out[i] == FAKE_IO_BYTE(2 + i));
+}
+
+static void mirrored_addresses_read_the_same_memory(void) {
+    start("disk-a\n");
+    uint8_t first, again;
+    CHECK(lr_read_memory("MIR", FAKE_MIRROR_START + 5, &first, 1) == LR_OK);
+    CHECK(lr_read_memory("MIR", FAKE_MIRROR_END - FAKE_MIRROR_SIZE + 1 + 5, &again, 1) == LR_OK);
+    CHECK(first == FAKE_MIRROR_BYTE(5) && again == FAKE_MIRROR_BYTE(5));
+}
+
+static void memory_outside_the_map_is_refused(void) {
+    start("disk-a\n");
+    uint8_t out[4];
+    CHECK(lr_read_memory("IO", FAKE_IO_START + FAKE_IO_SIZE - 2, out, sizeof out) == LR_REFUSED);
+    CHECK(lr_read_memory("", FAKE_IO_START, out, 1) == LR_REFUSED);
+    CHECK(lr_read_memory("MIR", FAKE_MIRROR_END + 1, out, 1) == LR_REFUSED);
+}
+
+static void memory_with_disconnected_address_lines_is_refused(void) {
+    start("disk-a\n");
+    uint8_t out;
+    CHECK(lr_read_memory("DIS", FAKE_DISCONNECTED_START, &out, 1) == LR_REFUSED);
+}
+
 static void a_reset_reaches_the_core(void) {
     start("disk-a\n");
     lr_reset();
@@ -392,6 +421,10 @@ static const test_case cases[] = {
     CASE(a_new_file_goes_in_the_tray_as_a_new_image),
     CASE(a_file_the_list_holds_goes_in_as_that_image),
     CASE(ejecting_opens_the_tray),
+    CASE(memory_is_read_by_address_space),
+    CASE(mirrored_addresses_read_the_same_memory),
+    CASE(memory_outside_the_map_is_refused),
+    CASE(memory_with_disconnected_address_lines_is_refused),
     CASE(a_reset_reaches_the_core),
     CASE(frames_run_at_the_cores_rate),
     CASE(a_faster_speed_runs_more_frames),

@@ -232,6 +232,37 @@ JNIEXPORT jint JNICALL Java_com_rainbowdev_pocket_libretro_LibretroHost_nativeEj
 }
 
 typedef struct {
+    const char *space;
+    size_t address;
+    uint8_t *out;
+    size_t size;
+    lr_result result;
+} memory_job;
+
+static void read_memory_job(void *context) {
+    memory_job *job = context;
+    job->result = lr_read_memory(job->space, job->address, job->out, job->size);
+}
+
+// `size` bytes of the core's memory map from `address` in `space`, read
+// between frames; null when one isn't in the map.
+JNIEXPORT jbyteArray JNICALL Java_com_rainbowdev_pocket_libretro_LibretroHost_nativeReadMemory(
+    JNIEnv *env, jobject self, jstring space, jlong address, jint size) {
+    (void)self;
+    if (address < 0 || size < 0) return NULL;
+    uint8_t *out = malloc(size ? (size_t)size : 1);
+    if (!out) return NULL;
+    memory_job job = {chars(env, space), (size_t)address, out, (size_t)size, LR_OK};
+    runner_call(read_memory_job, &job);
+    (*env)->ReleaseStringUTFChars(env, space, job.space);
+    jbyteArray result = NULL;
+    if (job.result == LR_OK && (result = (*env)->NewByteArray(env, size)))
+        (*env)->SetByteArrayRegion(env, result, 0, size, (const jbyte *)out);
+    free(out);
+    return result;
+}
+
+typedef struct {
     void *data;
     size_t size;
     lr_result result;

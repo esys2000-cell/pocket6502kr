@@ -29,6 +29,8 @@ interface EngineProcess {
     fun eject(): MediaResult
     fun saveState(path: String): SaveStateResult
     fun loadState(path: String): SaveStateResult
+    /** [size] bytes from [address] in the core's memory map's address space [space] ("" for its unnamed one), read between frames; null when one isn't in the map. */
+    fun readMemory(space: String, address: Long, size: Int): ByteArray?
 
     /** A RETROK key down or up. */
     fun key(code: Int, down: Boolean)

@@ -3,6 +3,7 @@ package com.rainbowdev.pocket.libretro
 import android.graphics.Bitmap
 import com.rainbowdev.pocket.core.FrameCopy
 import com.rainbowdev.pocket.core.SaveStateResult
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * A pretend engine process: records what it's asked, answers as told, and
@@ -23,6 +24,8 @@ class FakeEngineProcess(private val onGone: () -> Unit, private val diesWhenClos
     @Volatile var lastCrop: FrameCrop? = null
     /** What [snapshotFrame] answers: width, height, then the pixels. */
     @Volatile var frame: IntArray? = null
+    /** The core's memory map: each address space's bytes from address 0. */
+    val memory = ConcurrentHashMap<String, ByteArray>()
 
     @Volatile override var gone = false
         private set
@@ -53,6 +56,10 @@ class FakeEngineProcess(private val onGone: () -> Unit, private val diesWhenClos
     override fun eject(): MediaResult = mediaResult.also { note("eject") }
     override fun saveState(path: String): SaveStateResult = stateResult.also { note("save $path") }
     override fun loadState(path: String): SaveStateResult = stateResult.also { note("restore $path") }
+    override fun readMemory(space: String, address: Long, size: Int): ByteArray? {
+        val bytes = memory[space] ?: return null
+        return if (address in 0..bytes.size - size.toLong()) bytes.copyOfRange(address.toInt(), address.toInt() + size) else null
+    }
     override fun key(code: Int, down: Boolean) = note("key $code ${if (down) "down" else "up"}")
     override fun joypad(port: Int, buttons: Int) = note("joypad $port=$buttons")
     override fun type(keys: ByteArray): Int = keys.size.also { note("type ${String(keys, Charsets.ISO_8859_1)}") }
