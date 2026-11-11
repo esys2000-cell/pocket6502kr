@@ -7,6 +7,7 @@ import com.rainbowdev.pocket.core.Packing
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.StartProblem
 import com.rainbowdev.pocket.libretro.CoreFile
+import com.rainbowdev.pocket.libretro.CoreTextScreen
 import com.rainbowdev.pocket.libretro.FrameCrop
 import com.rainbowdev.pocket.libretro.GamePlan
 import com.rainbowdev.pocket.libretro.LibretroGame
@@ -58,6 +59,8 @@ class C64Machine(
 
     override fun frameSize(model: MachineModel): FrameSize =
         if (c64(model).ntsc) FrameSize(384, 247) else FrameSize(384, 272)
+
+    override val textScreen: CoreTextScreen get() = C64TextScreen
 
     /** A TV's PAL or NTSC pixel, as VICE has it (libretro-core.c's retro_get_aspect_ratio). */
     override fun pixelAspect(model: MachineModel): Float = if (c64(model).ntsc) NTSC_PIXEL else PAL_PIXEL
