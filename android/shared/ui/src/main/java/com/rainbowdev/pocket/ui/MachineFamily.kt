@@ -27,8 +27,8 @@ class MachineFamily(
     val slots: List<MediaSlot>,
     /** A new engine for a screen: one that runs whichever model is started. */
     val createEngine: () -> Engine,
-    /** Where its answers to the settings every family has are stored. */
-    val settings: FamilySettings,
+    /** Where its answers to the settings only some families have are stored; none by default. */
+    val settings: FamilySettings = FamilySettings(),
     /** The picture before a machine runs: the splash's size, and the first guess at a frame's. */
     val startFrame: FrameSize,
     val roms: RomCatalog,

@@ -24,7 +24,6 @@ class CommodoreFamilyTest {
         val app = AppMachines(listOf(family))
         assertEquals(C64Model.C64, app.models.default)
         assertEquals(listOf(C64WordLists.BASIC), app.wordLists)
-        assertEquals("c64_model", app.settings.modelKey)
         assertNull(app.settings.soundCardVolumeKey)
         assertEquals(FrameSize(384, 272), app.startFrame)
     }

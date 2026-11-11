@@ -10,11 +10,11 @@ import com.rainbowdev.pocket.core.PocketConstants
 
 /**
  * [MachineSettingsStore] in the app's settings, under the [family]'s names
- * where every family has its own ([FamilySettings]):
+ * for a setting only some families have ([FamilySettings]):
  *
  * | Setting | File | Key | Default |
  * |---|---|---|---|
- * | Model | input_system | [FamilySettings.modelKey] (`apple_model`) | none: the catalog's default ([ModelCatalog.default]) |
+ * | Model | input_system | machine_model (Pocket6502's `apple_model` before its settings step 6) | none: the catalog's default ([ModelCatalog.default]) |
  * | Each group's last model (what its games start on) | input_system | [ModelGroup.settingKey] (`apple_ii_model`) | [com.rainbowdev.pocket.core.LastModels.of] |
  * | Video mode | input_system | video_mode | none: the catalog's ([ModelCatalog.defaultVideoMode]) |
  * | Border | input_system | show_border | on |
@@ -29,9 +29,9 @@ class AppMachineSettingsStore(context: Context, private val family: FamilySettin
     private val emulator = SettingsFiles.open(context, SettingsFiles.EMULATOR)
 
     override val modelId: Int?
-        get() = input.getInt(family.modelKey, -1).takeIf { it >= 0 }
+        get() = input.getInt(MODEL, NONE_CHOSEN).takeIf { it >= 0 }
 
-    override fun setModel(model: MachineModel) = input.save { putInt(family.modelKey, model.storedId) }
+    override fun setModel(model: MachineModel) = input.save { putInt(MODEL, model.storedId) }
 
     /** Under the group's own key ([ModelGroup.settingKey]); the II / IIe group's is `apple_ii_model`. */
     override fun lastModelId(group: ModelGroup): Int? =
@@ -81,6 +81,7 @@ class AppMachineSettingsStore(context: Context, private val family: FamilySettin
 
     private companion object {
         // Changing a key loses that setting unless a migration step moves it.
+        const val MODEL = "machine_model"
         const val VIDEO_MODE = "video_mode"
         const val SHOW_BORDER = "show_border"
         const val JOYSTICK_PORT = "joystick_port"

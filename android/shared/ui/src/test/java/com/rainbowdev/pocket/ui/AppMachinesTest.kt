@@ -15,7 +15,6 @@ import com.rainbowdev.pocket.core.OrbSlots
 import com.rainbowdev.pocket.core.OrbVideoMode
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.StartStep
-import com.rainbowdev.pocket.core.settings.FamilySettings
 import com.rainbowdev.pocket.design.hints.FamilyHints
 import com.rainbowdev.pocket.design.hints.HintCatalog
 import com.rainbowdev.pocket.library.GameRules
@@ -43,13 +42,12 @@ class AppMachinesTest {
         id: String,
         models: ModelCatalog,
         slots: List<MediaSlot>,
-        settings: FamilySettings,
         games: GameRules,
         programs: ProgramReaders,
         wordLists: List<BuiltInWordList>,
         createEngine: () -> FakeEngine = { FakeEngine() }
     ) = MachineFamily(
-        id = id, models = models, slots = slots, createEngine = createEngine, settings = settings,
+        id = id, models = models, slots = slots, createEngine = createEngine,
         startFrame = FrameSize(320, 200), roms = RomCatalog(emptyList()), saveUpgrades = emptyList(), games = games,
         programs = programs, wordLists = wordLists,
         hints = FamilyHints(HintCatalog.FAMILY_WRITTEN.associateWith { "$id: ${it.key}" }, emptyList(), seenTag = id),
@@ -58,14 +56,14 @@ class AppMachinesTest {
     )
 
     private val orb = family(
-        "orb", OrbModel.CATALOG, OrbSlots.ALL, FamilySettings("orb_model"),
+        "orb", OrbModel.CATALOG, OrbSlots.ALL,
         ORB_GAMES, ORB_READERS, listOf(BuiltInWordList("orb_basic", "ORB BASIC", commands = true))
     )
     private fun kit(
         slots: List<MediaSlot> = KitSlots.ALL,
         wordLists: List<BuiltInWordList> = listOf(BuiltInWordList("kit_basic", "KIT BASIC", commands = true))
     ) = family(
-        "kit", KitModel.CATALOG, slots, FamilySettings("kit_model"),
+        "kit", KitModel.CATALOG, slots,
         KIT_GAMES, KIT_READERS, wordLists, createEngine = { kitEngines++; FakeEngine() }
     )
 
@@ -76,7 +74,7 @@ class AppMachinesTest {
         assertEquals(OrbVideoMode.SHARP, machines.models.defaultVideoMode)
         val grandOnly = family(
             "orb", ModelCatalog(listOf(OrbModel.GRAND), OrbModel.GRAND, "orb-custom-profile", defaultVideoMode = null),
-            OrbSlots.ALL, FamilySettings("orb_model"), ORB_GAMES, ORB_READERS, emptyList()
+            OrbSlots.ALL, ORB_GAMES, ORB_READERS, emptyList()
         )
         assertEquals(KitVideoMode.LCD, AppMachines(listOf(grandOnly, kit())).models.defaultVideoMode)
     }
@@ -86,7 +84,6 @@ class AppMachinesTest {
         assertEquals(OrbModel.entries + KitModel.entries, machines.models.all)
         assertEquals(OrbModel.DEFAULT, machines.models.default)
         assertEquals(OrbModel.CATALOG.keyboards.profileFormat, machines.models.keyboards.profileFormat)
-        assertEquals("orb_model", machines.settings.modelKey)
         assertSame(orb, machines.familyOf(OrbModel.GRAND))
         assertEquals("kit", machines.familyOf(KitModel.ONE).id)
     }

@@ -33,7 +33,7 @@ object AppleFamily {
             models = AppleModel.CATALOG,
             slots = AppleSlots.ALL,
             createEngine = AppleEngines::switch,
-            settings = FamilySettings(modelKey = "apple_model", soundCardVolumeKey = "mockingboard_volume_percent"),
+            settings = FamilySettings(soundCardVolumeKey = "mockingboard_volume_percent"),
             startFrame = AppleWinBridge.FRAME,
             roms = AppleRoms.catalog,
             saveUpgrades = AppleSaves.upgrades,
