@@ -17,7 +17,7 @@ import com.rainbowdev.pocket.design.theme.PocketTheme
 import com.rainbowdev.pocket.library.DriveStatusRow
 import com.rainbowdev.pocket.media.DiskChoice
 import com.rainbowdev.pocket.media.DiskChooser
-import com.rainbowdev.pocket.ui.FamilyScreens
+import com.rainbowdev.pocket.family.FamilyScreens
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 

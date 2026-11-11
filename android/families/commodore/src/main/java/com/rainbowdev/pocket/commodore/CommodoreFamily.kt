@@ -2,9 +2,9 @@ package com.rainbowdev.pocket.commodore
 
 import com.rainbowdev.pocket.libretro.EngineProcesses
 import com.rainbowdev.pocket.libretro.LibretroEngine
-import com.rainbowdev.pocket.ui.FamilyOwners
-import com.rainbowdev.pocket.ui.MachineFamily
-import com.rainbowdev.pocket.ui.NoFamilyScreens
+import com.rainbowdev.pocket.family.FamilyOwners
+import com.rainbowdev.pocket.family.MachineFamily
+import com.rainbowdev.pocket.family.NoFamilyScreens
 import java.io.File
 
 /**

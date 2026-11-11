@@ -17,6 +17,7 @@ import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.StartStep
 import com.rainbowdev.pocket.design.hints.FamilyHints
 import com.rainbowdev.pocket.design.hints.HintCatalog
+import com.rainbowdev.pocket.family.MachineFamily
 import com.rainbowdev.pocket.library.GameRules
 import com.rainbowdev.pocket.library.KIT_GAMES
 import com.rainbowdev.pocket.library.KIT_READERS

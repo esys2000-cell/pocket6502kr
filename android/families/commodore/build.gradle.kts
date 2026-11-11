@@ -29,8 +29,11 @@ android {
 dependencies {
     api(project(":shared:libretro"))
     api(project(":shared:roms"))
-    api(project(":shared:ui"))
+    api(project(":shared:family"))
     testImplementation(libs.junit)
+    // The family as an app takes it (AppMachines), and its built-in profiles read as the app reads them.
+    testImplementation(project(":shared:ui"))
+    testImplementation(project(":shared:controls"))
     testImplementation(testFixtures(project(":shared:libretro")))
     testImplementation(testFixtures(project(":shared:core")))
 }

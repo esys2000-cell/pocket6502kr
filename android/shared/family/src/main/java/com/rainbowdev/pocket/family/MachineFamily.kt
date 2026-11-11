@@ -1,4 +1,4 @@
-package com.rainbowdev.pocket.ui
+package com.rainbowdev.pocket.family
 
 import com.rainbowdev.pocket.core.Engine
 import com.rainbowdev.pocket.core.FrameSize
@@ -15,7 +15,7 @@ import com.rainbowdev.pocket.words.BuiltInWordList
 
 /**
  * One family of machines an app runs: its parts, built once by the app's
- * Application and combined with the app's other families ([AppMachines]). A
+ * Application and combined with the app's other families. A
  * plain class holding parts, each small and separately tested, not an
  * interface with logic (SHARED_MODULES_DESIGN.md section 4.1).
  */

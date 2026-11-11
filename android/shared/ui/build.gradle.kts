@@ -8,6 +8,7 @@ android {
 }
 
 dependencies {
+    api(project(":shared:family"))
     api(project(":shared:controls"))
     api(project(":shared:words"))
     api(project(":shared:library"))

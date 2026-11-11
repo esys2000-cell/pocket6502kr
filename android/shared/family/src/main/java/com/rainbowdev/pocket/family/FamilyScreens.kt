@@ -1,4 +1,4 @@
-package com.rainbowdev.pocket.ui
+package com.rainbowdev.pocket.family
 
 import androidx.compose.runtime.Composable
 import com.rainbowdev.pocket.core.MachineModel

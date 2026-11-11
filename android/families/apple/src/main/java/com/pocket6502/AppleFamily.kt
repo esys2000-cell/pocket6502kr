@@ -16,9 +16,9 @@ import com.pocket6502.core.SystemDiskScreen
 import com.pocket6502.ui.AppleScreens
 import com.rainbowdev.pocket.core.AppLog
 import com.rainbowdev.pocket.core.settings.FamilySettings
-import com.rainbowdev.pocket.ui.FamilyOwners
-import com.rainbowdev.pocket.ui.FamilyWiring
-import com.rainbowdev.pocket.ui.MachineFamily
+import com.rainbowdev.pocket.family.FamilyOwners
+import com.rainbowdev.pocket.family.FamilyWiring
+import com.rainbowdev.pocket.family.MachineFamily
 import java.io.File
 
 /** The Apple II family (II, II Plus, IIe, IIe Enhanced, IIgs) as a [MachineFamily]: its parts, wired. */

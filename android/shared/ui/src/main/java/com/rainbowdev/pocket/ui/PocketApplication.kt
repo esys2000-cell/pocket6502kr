@@ -9,6 +9,7 @@ import com.rainbowdev.pocket.core.settings.SettingsMigration
 import com.rainbowdev.pocket.core.settings.SettingsMigrations
 import com.rainbowdev.pocket.design.hints.HintCatalogs
 import com.rainbowdev.pocket.design.hints.PlacedHint
+import com.rainbowdev.pocket.family.MachineFamily
 import com.rainbowdev.pocket.library.OnlineLibrary
 import com.rainbowdev.pocket.media.DiskSlotManager
 import com.rainbowdev.pocket.media.DocumentUserFiles

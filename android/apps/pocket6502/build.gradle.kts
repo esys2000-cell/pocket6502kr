@@ -40,7 +40,8 @@ android {
 }
 
 dependencies {
-    // The families, and through them every shared module.
+    // The app's screens, and the families they run.
+    implementation(project(":shared:ui"))
     implementation(project(":families:apple"))
     implementation(project(":families:commodore"))
     // Its online library: only the asimov flavour has it.

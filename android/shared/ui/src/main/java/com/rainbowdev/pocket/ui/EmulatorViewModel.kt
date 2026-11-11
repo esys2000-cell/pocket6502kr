@@ -35,6 +35,8 @@ import com.rainbowdev.pocket.core.UiFeedback
 import com.rainbowdev.pocket.core.keptControlPorts
 import com.rainbowdev.pocket.core.part
 import com.rainbowdev.pocket.design.hints.HintController
+import com.rainbowdev.pocket.family.FamilyScreens
+import com.rainbowdev.pocket.family.FamilyWiring
 import com.rainbowdev.pocket.input.Buzzer
 import com.rainbowdev.pocket.input.CapturedMouse
 import com.rainbowdev.pocket.input.ClipboardPaste
@@ -43,11 +45,11 @@ import com.rainbowdev.pocket.input.HapticsUi
 import com.rainbowdev.pocket.input.KeyInputHandler
 import com.rainbowdev.pocket.input.MachineDial
 import com.rainbowdev.pocket.input.MachineMouse
-import com.rainbowdev.pocket.input.TouchDial
 import com.rainbowdev.pocket.input.MouseUi
 import com.rainbowdev.pocket.input.PasteStyle
 import com.rainbowdev.pocket.input.PasteUi
 import com.rainbowdev.pocket.input.PreparedPaste
+import com.rainbowdev.pocket.input.TouchDial
 import com.rainbowdev.pocket.input.TouchHaptics
 import com.rainbowdev.pocket.library.QuickSwapMenu
 import com.rainbowdev.pocket.media.DiskOperations
@@ -76,12 +78,13 @@ import com.rainbowdev.pocket.saves.SavedControls
 import com.rainbowdev.pocket.saves.SessionOnStart
 import com.rainbowdev.pocket.saves.SessionUi
 import com.rainbowdev.pocket.saves.writeScreenThumbnail
+import java.util.concurrent.Executors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
@@ -90,7 +93,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.withContext
-import java.util.concurrent.Executors
 
 /**
  * What the screen shows: each owner's part ([ScreenPart]), held in one

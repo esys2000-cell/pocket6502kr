@@ -55,7 +55,7 @@ android {
 }
 
 dependencies {
-    api(project(":shared:ui"))
+    api(project(":shared:family"))
     // The fakes of every shared module come with these (ui has none).
     testImplementation(testFixtures(project(":shared:controls")))
     testImplementation(testFixtures(project(":shared:words")))

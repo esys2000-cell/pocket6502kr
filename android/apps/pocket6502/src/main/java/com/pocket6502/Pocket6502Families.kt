@@ -2,7 +2,7 @@ package com.pocket6502
 
 import com.rainbowdev.pocket.commodore.CommodoreFamily
 import com.rainbowdev.pocket.libretro.EngineProcesses
-import com.rainbowdev.pocket.ui.MachineFamily
+import com.rainbowdev.pocket.family.MachineFamily
 import java.io.File
 
 /** Pocket6502's machine families, given to [com.rainbowdev.pocket.ui.AppMachines]. */
