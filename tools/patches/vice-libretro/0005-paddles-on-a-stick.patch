@@ -1,0 +1,230 @@
+Paddles can read a position: with vice_paddles_input "analog", VICE's
+paddles read their port's RetroPad's left stick as a host axis (VICE's
+PaddlesInput joystick-axis mode), across paddle 1 and down paddle 2, so
+they turn to where it is, not by the mouse's moves; fire is paddle 1's
+and 2nd fire paddle 2's. VICE fills its host axes only from desktop
+joystick devices, so joystick.c gains a setter for a front end's own.
+
+Paddles on a stick take no mouse, so the 1351 can be in the other port.
+VICE has one mouse type, set by the mouse device plugged in last and
+cleared by any unplugged: the device taking the mouse is plugged in
+last, and again whenever another port's is or the mouse comes to it.
+
+diff --git a/libretro/libretro-core.c b/libretro/libretro-core.c
+--- a/libretro/libretro-core.c
++++ b/libretro/libretro-core.c
+@@ -226,6 +226,9 @@ bool opt_joyport_paddles_split = true;
+  * vice_joyport1_device and vice_joyport2_device: -1 leaves the port to
+  * vice_joyport_type */
+ int opt_joyport_device[3] = {-1, -1, -1};
++/* Paddles read their port's RetroPad's left stick as a position
++ * (vice_paddles_input "analog"), not the mouse's moves */
++bool opt_paddles_analog = false;
+ int opt_joyport_pointer_color = -1;
+ unsigned int opt_dpadmouse_speed = 6;
+ unsigned int opt_mouse_speed = 100;
+@@ -4828,6 +4831,22 @@ static void retro_set_core_options()
+          },
+          "type"
+       },
++#endif
++#if !defined(__XPET__) && !defined(__XCBM2__)
++      {
++         "vice_paddles_input",
++         "RetroPad > Paddles Input",
++         "Paddles Input",
++         "What turns paddles: the mouse's moves, or where their port's RetroPad's left stick is (across paddle 1, down paddle 2), with fire paddle 1's and 2nd fire paddle 2's.",
++         NULL,
++         "input",
++         {
++            { "mouse", "Mouse" },
++            { "analog", "Left Analog Position" },
++            { NULL, NULL },
++         },
++         "mouse"
++      },
+ #endif
+       {
+          "vice_retropad_options",
+@@ -6982,6 +7001,11 @@ static void update_variables(void)
+       opt_joyport_device[2] = strcmp(var.value, "type") ? atoi(var.value) : -1;
+ #endif
+ 
++#if !defined(__XPET__) && !defined(__XCBM2__)
++   GET_VAR("paddles_input")
++      opt_paddles_analog = !strcmp(var.value, "analog");
++#endif
++
+    GET_VAR("joyport_pointer_color")
+    {
+       if      (!strcmp(var.value, "disabled")) opt_joyport_pointer_color = -1;
+diff --git a/libretro/libretro-mapper.c b/libretro/libretro-mapper.c
+--- a/libretro/libretro-mapper.c
++++ b/libretro/libretro-mapper.c
+@@ -96,6 +96,7 @@ int mem_cartridge_type = CARTRIDGE_NONE;
+ extern unsigned int opt_joyport_type;
+ extern bool opt_joyport_paddles_split;
+ extern int opt_joyport_device[3];
++extern bool opt_paddles_analog;
+ extern int opt_joyport_pointer_color;
+ extern unsigned int opt_dpadmouse_speed;
+ extern unsigned int opt_analogmouse;
+@@ -145,7 +146,26 @@ static int joyport_device(unsigned port)
+ static bool paddles_split(void)
+ {
+    return opt_joyport_paddles_split && joyport_device(cur_port) == JOYPORT_ID_PADDLES
+-       && opt_joyport_device[1] < 0 && opt_joyport_device[2] < 0;
++       && opt_joyport_device[1] < 0 && opt_joyport_device[2] < 0 && !opt_paddles_analog;
++}
++
++/* Paddles in `port` turned to where their RetroPad's left stick is
++ * (vice_paddles_input "analog"): VICE reads it as a host axis */
++static bool paddles_on_stick(unsigned port)
++{
++   return opt_paddles_analog && joyport_device(port) == JOYPORT_ID_PADDLES;
++}
++
++/* The device in `port` reads the mouse: not a joystick, nothing, nor paddles on a stick */
++static bool takes_mouse(unsigned port)
++{
++   return joyport_device(port) > JOYPORT_ID_JOYSTICK && !paddles_on_stick(port);
++}
++
++/* A paddle's position, 0 to 255, for a stick's -32768 to 32767 */
++static uint8_t stick_position(int16_t axis)
++{
++   return (uint8_t)((axis + 32768) >> 8);
+ }
+ 
+ /* The VICE port RetroPad `retro_port` drives: RetroPad 0 cur_port; with a
+@@ -1145,10 +1165,17 @@ void retro_poll_event()
+          uint8_t joy_value = 0;
+ 
+          /* A RetroPad moves a joystick only in a joystick's port, and none
+-          * while it turns a paddle */
+-         if (joyport_device(vice_port) != JOYPORT_ID_JOYSTICK || (paddles_split() && retro_port > 0))
++          * while it turns a paddle; it turns and fires paddles on its stick */
++         if (!(joyport_device(vice_port) == JOYPORT_ID_JOYSTICK || paddles_on_stick(vice_port))
++               || (paddles_split() && retro_port > 0))
+             continue;
+ 
++         if (paddles_on_stick(vice_port))
++         {
++            joystick_set_port_axis_value(vice_port - 1, 0, stick_position(joypad_axis[retro_port][AXIS_LX]));
++            joystick_set_port_axis_value(vice_port - 1, 1, stick_position(joypad_axis[retro_port][AXIS_LY]));
++         }
++
+          joy_value = get_joystick_value(vice_port - 1);
+ 
+          /* Up */
+@@ -1384,32 +1411,61 @@ void retro_poll_event()
+    }
+ 
+    /* Each port's device to VICE as it changes. Those changing are emptied
+-    * first: VICE refuses a device whose host input another port's holds */
++    * first: VICE refuses a device whose host input another port's holds.
++    * VICE has one mouse type, set by the mouse device plugged in last and
++    * cleared by any unplugged: the device taking the mouse is plugged in
++    * last, and again whenever another port's is or the mouse comes to it.
++    * VICE reads paddles' input as it reads them */
+    {
+       /* What VICE was given, -1 before the first */
+       static int vice_device[3] = {-1, -1, -1};
++      static unsigned vice_mouse_port = 0;
++      static int vice_paddles_analog = -1;
+       static const char *const device_resource[3] = {NULL, "JoyPort1Device", "JoyPort2Device"};
++      bool any_replug = false;
+       int wanted[3];
+-      unsigned port;
++      bool replug[3];
++      unsigned port, mouse_port = 0, last;
+ 
++      if (JOYPORTS > 0 && vice_paddles_analog != (int)opt_paddles_analog)
++      {
++         int input = opt_paddles_analog ? PADDLES_INPUT_JOY_AXIS : PADDLES_INPUT_MOUSE;
++         resources_set_int("PaddlesInput1", input);
++         resources_set_int("PaddlesInput2", input);
++         vice_paddles_analog = opt_paddles_analog;
++      }
+       for (port = 1; port <= JOYPORTS; port++)
+       {
+          wanted[port] = joyport_device(port);
+-         if (wanted[port] != vice_device[port] && vice_device[port] != JOYPORT_ID_NONE)
+-            resources_set_int(device_resource[port], JOYPORT_ID_NONE);
++         replug[port] = wanted[port] != vice_device[port];
++         any_replug |= replug[port];
++         if (takes_mouse(port))
++            mouse_port = port;
+       }
++      if (mouse_port && (any_replug || mouse_port != vice_mouse_port))
++         replug[mouse_port] = true;
+       for (port = 1; port <= JOYPORTS; port++)
+       {
+-         if (wanted[port] != vice_device[port])
++         if (replug[port] && vice_device[port] != JOYPORT_ID_NONE)
++            resources_set_int(device_resource[port], JOYPORT_ID_NONE);
++      }
++      /* The other ports, then the mouse's */
++      for (last = 0; last <= 1; last++)
++      {
++         for (port = 1; port <= JOYPORTS; port++)
+          {
+-            resources_set_int(device_resource[port], wanted[port]);
+-            vice_device[port] = wanted[port];
++            if (replug[port] && (port == mouse_port) == last)
++            {
++               resources_set_int(device_resource[port], wanted[port]);
++               vice_device[port] = wanted[port];
++            }
+          }
+       }
++      vice_mouse_port = mouse_port;
+    }
+ 
+    /* The mouse and the RetroPads to the ports' other devices */
+-   if (cur_port < 3 && (joyport_device(1) > JOYPORT_ID_JOYSTICK || joyport_device(2) > JOYPORT_ID_JOYSTICK))
++   if (cur_port < 3 && (takes_mouse(1) || takes_mouse(2)))
+    {
+       int8_t j = cur_port - 1;
+       int8_t retro_j = 0;
+@@ -1622,8 +1678,8 @@ void retro_poll_event()
+          vice_j = j + 1;
+          vice_j = (vice_j > 2) ? 0 : vice_j;
+ 
+-         /* A port with a joystick or nothing takes no mouse */
+-         if (joyport_device(vice_j) <= JOYPORT_ID_JOYSTICK)
++         /* A port whose device reads no mouse takes none */
++         if (!takes_mouse(vice_j))
+             continue;
+ 
+          if (paddles_split())
+diff --git a/vice/src/joyport/joystick.c b/vice/src/joyport/joystick.c
+--- a/vice/src/joyport/joystick.c
++++ b/vice/src/joyport/joystick.c
+@@ -320,6 +320,15 @@ uint8_t joystick_get_axis_value(unsigned int port, unsigned int pot)
+     return joystick_axis_value[port][pot];
+ }
+ 
++/* A front end's own host axis for joystick port `port` (0 or 1), as
++   joy_set_axis_value has a joystick device's: `pot` 0 POT-X, 1 POT-Y */
++void joystick_set_port_axis_value(unsigned int port, unsigned int pot, uint8_t value)
++{
++    if (port < 2 && pot < 2) {
++        joystick_axis_value[port][pot] = value;
++    }
++}
++
+ void joystick_set_value_absolute(unsigned int joyport, uint16_t value)
+ {
+     if (event_playback_active()) {
+diff --git a/vice/src/joyport/joystick.h b/vice/src/joyport/joystick.h
+--- a/vice/src/joyport/joystick.h
++++ b/vice/src/joyport/joystick.h
+@@ -427,6 +427,7 @@ int joystick_check_clr(signed long key, int keysetnum, unsigned int joyport);
+ void joystick_joypad_clear(void);
+ 
+ uint8_t joystick_get_axis_value(unsigned int port, unsigned int pot);
++void joystick_set_port_axis_value(unsigned int port, unsigned int pot, uint8_t value);
+ 
+ void joystick_set_value_absolute(unsigned int joyport, uint16_t value);
+ void joystick_set_value_or(unsigned int joyport, uint16_t value);

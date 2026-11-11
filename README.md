@@ -190,6 +190,9 @@ vice-libretro is built with patches of ours, in
 - `0004-a-device-in-each-port.patch` gives each joystick port a device of
   its own (a joystick, paddles, a 1351 or nothing), as SYS → CONTROL PORTS
   plugs them.
+- `0005-paddles-on-a-stick.patch` lets paddles read a position from their
+  port's RetroPad's left stick (VICE's axis mode), and leaves the mouse to
+  a 1351 in the other port.
 
 When an emulator is updated, this table and the pins in
 `tools/fetch-engines.sh` are updated in the same commit.

@@ -21,6 +21,12 @@ object TestPrograms {
 
         /** As [Joystick], after POT x y: SID's POTX and POTY, port 1's pots while the keyboard is scanned (its paddles, the 1351's X and Y). */
         data object PotAndJoystick : Ending
+
+        /** Shows port 1's paddles on the third line, as PADDLES x y FIRE f: POTX, POTY, and their fire (paddle 1 4, paddle 2 8). */
+        data object Paddles : Ending
+
+        /** Shows POT x PORTS a b on the third line: POTX (port 1's), then each port's lines as [Joystick]'s, port 1 first. */
+        data object PotAndPorts : Ending
     }
 
     fun program(title: String, ending: Ending, border: Int = 0, background: Int = 6, noteHz: Double = 440.0): ByteArray {
@@ -47,6 +53,16 @@ object TestPrograms {
             Ending.PotAndJoystick -> listOf(
                 50 to "X=PEEK($POTX):Y=PEEK($POTY):J=255-PEEK($JOYSTICK_PORT_2)AND31",
                 60 to "PRINT\"$HOME$CURSOR_DOWN${CURSOR_DOWN}POT\"STR$(X)STR$(Y)\" JOY\"STR$(J)\"   \"",
+                70 to "GOTO50"
+            )
+            Ending.Paddles -> listOf(
+                50 to "X=PEEK($POTX):Y=PEEK($POTY):F=255-PEEK($JOYSTICK_PORT_1)AND12",
+                60 to "PRINT\"$HOME$CURSOR_DOWN${CURSOR_DOWN}PADDLES\"STR$(X)STR$(Y)\" FIRE\"STR$(F)\"   \"",
+                70 to "GOTO50"
+            )
+            Ending.PotAndPorts -> listOf(
+                50 to "X=PEEK($POTX):A=255-PEEK($JOYSTICK_PORT_1)AND31:B=255-PEEK($JOYSTICK_PORT_2)AND31",
+                60 to "PRINT\"$HOME$CURSOR_DOWN${CURSOR_DOWN}POT\"STR$(X)\" PORTS\"STR$(A)STR$(B)\"   \"",
                 70 to "GOTO50"
             )
         }
@@ -94,6 +110,8 @@ object TestPrograms {
     private const val SID = 54272
     /** CIA 1's port A ($DC00): bits 0 to 4 are up, down, left, right and fire, low when pressed. */
     private const val JOYSTICK_PORT_2 = 56320
+    /** CIA 1's port B ($DC01), port 1's lines as port A's are port 2's: a paddle's fire pulls left (paddle 1) or right (paddle 2) low. */
+    private const val JOYSTICK_PORT_1 = 56321
     /** SID's POTX ($D419): the paddle in the port CIA 1's port A bits 6 and 7 select. */
     private const val POTX = 54297
     /** SID's POTY ($D41A): that port's second paddle. */
