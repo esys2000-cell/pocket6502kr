@@ -4,9 +4,11 @@ import com.rainbowdev.pocket.core.EngineStart
 import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.Packing
+import com.rainbowdev.pocket.core.PluggedIn
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.StartProblem
 import com.rainbowdev.pocket.libretro.CoreFile
+import com.rainbowdev.pocket.libretro.CorePorts
 import com.rainbowdev.pocket.libretro.CoreTextScreen
 import com.rainbowdev.pocket.libretro.FrameCrop
 import com.rainbowdev.pocket.libretro.GamePlan
@@ -40,8 +42,28 @@ class C64Machine(
 ) : LibretroMachine {
     override val typing: TypingTable get() = C64Keyboard.typing
 
-    /** PORT 1 and PORT 2: the core gives RetroPad 0 to the port `vice_joyport` names (PORT 2), RetroPad 1 to the other. */
-    override val joystickPads = listOf(1, 0)
+    override val portDevices = C64PortDevice.entries.map { it.index }.toSet()
+
+    /**
+     * PORT 1 and PORT 2. The core puts the device `vice_joyport_type` names
+     * in the port `vice_joyport` names (PORT 2 with only the sticks), and
+     * gives RetroPad 0 to that port, RetroPad 1 to the other. A device has
+     * its port's stick off, and paddles both (libretro-mapper.c). Its input
+     * is libretro's mouse: the 1351's two buttons; paddle 1 turned across,
+     * its fire the left button.
+     */
+    override fun ports(plugged: PluggedIn?): CorePorts {
+        if (plugged == null) return CorePorts(mapOf(JOYPORT to "2", JOYPORT_TYPE to JOYSTICK), joystickPads = listOf(1, 0))
+        val inPort = mapOf(JOYPORT to "${plugged.port + 1}")
+        return when (C64PortDevice.of(plugged.device)) {
+            C64PortDevice.MOUSE_1351 -> CorePorts(
+                inPort + (JOYPORT_TYPE to "3"),
+                joystickPads = List(PORTS) { port -> if (port == plugged.port) null else 1 },
+                mouseButtons = 2
+            )
+            C64PortDevice.PADDLES -> CorePorts(inPort + (JOYPORT_TYPE to "2"), joystickPads = List(PORTS) { null }, mouseButtons = 1)
+        }
+    }
 
     /** The VIC-II's 320x200 screen in VICE's full-border frames ([frameSize]), measured. */
     override val border = ScreenBorder { model -> if (c64(model).ntsc) NTSC_SCREEN else PAL_SCREEN }
@@ -221,7 +243,12 @@ class C64Machine(
         private const val PAL_PIXEL = 0.93650794f
         private const val NTSC_PIXEL = 0.75f
 
-        /** Nothing of a user's own VICE setup leaks in, RetroPad 0 is PORT 2, and the whole border is drawn. */
-        val OPTIONS = mapOf("vice_read_vicerc" to "disabled", "vice_joyport" to "2", "vice_crop" to "disabled")
+        /** Nothing of a user's own VICE setup leaks in, and the whole border is drawn. */
+        val OPTIONS = mapOf("vice_read_vicerc" to "disabled", "vice_crop" to "disabled")
+
+        private const val JOYPORT = "vice_joyport"
+        private const val JOYPORT_TYPE = "vice_joyport_type"
+        private const val JOYSTICK = "1"
+        private val PORTS = C64Model.PORTS.count
     }
 }

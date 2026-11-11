@@ -53,6 +53,14 @@ class JoystickPorts(val count: Int, val default: Int) {
     fun inUse(picked: Int?): Int = picked?.takeIf { it in 0 until count } ?: default
 }
 
+/** One of SYS → MOUSE OR PADDLES' devices, plugged into a joystick port ([PortDevices]). */
+interface PortDeviceChoice {
+    /** Kept in settings and saves, and given to the engine ([PluggedIn.device]). */
+    val index: Int
+    /** "1351 MOUSE". */
+    val label: String
+}
+
 /** One of VIEW → VIDEO's colour modes. */
 interface VideoModeChoice {
     /** Kept in settings and saves, and given to the engine. */

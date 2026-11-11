@@ -15,7 +15,11 @@ import com.rainbowdev.pocket.core.JoystickState
 import com.rainbowdev.pocket.core.KeyboardPort
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.MediaActivity
+import com.rainbowdev.pocket.core.MouseButtons
+import com.rainbowdev.pocket.core.MousePort
 import com.rainbowdev.pocket.core.PastePort
+import com.rainbowdev.pocket.core.PluggedIn
+import com.rainbowdev.pocket.core.PortDevices
 import com.rainbowdev.pocket.core.ProgramStartOutcome
 import com.rainbowdev.pocket.core.ProgramStartPort
 import com.rainbowdev.pocket.core.SaveStateResult
@@ -53,6 +57,8 @@ class LibretroEngine(
     @Volatile private var process: EngineProcess? = null
     @Volatile private var game: LibretroGame? = null
     @Volatile private var model: MachineModel? = null
+    /** How the joystick ports are wired now: the start's, then each plug's. */
+    @Volatile private var wiring: CorePorts = machine.ports(null)
     /** VIEW → BORDER: when false, frames are read without the machine's border. */
     @Volatile private var showBorder = true
     /** The media the core holds, by slot: their lights and WRITE PROTECT, and what an eject takes out of it. */
@@ -77,9 +83,10 @@ class LibretroEngine(
         } catch (e: IOException) {
             return notStarted(e.message ?: CANT_OPEN)
         }
+        val ports = machine.ports(null)
         val ready = when (val plan = machine.game(start.copy(media = media), gameFolder)) {
             is GamePlan.CantStart -> return EngineStartResult.NotStarted(plan.problem)
-            is GamePlan.Ready -> plan.game
+            is GamePlan.Ready -> plan.game.wiredBy(ports)
         }
         val opened = when (val result = processes.open()) {
             is OpenResult.Opened -> result.process
@@ -107,6 +114,7 @@ class LibretroEngine(
         }
         process = opened
         game = ready
+        wiring = ports
         model = start.model
         showBorder = start.settings.showBorder
         val swap = ready.swap
@@ -271,7 +279,7 @@ class LibretroEngine(
     override fun releaseAllInput() {
         val running = process ?: return
         releaseKeys(running)
-        machine.joystickPads.forEach { running.joypad(it, 0) }
+        releaseSticks(running)
     }
 
     override val capabilities = Capabilities(
@@ -295,12 +303,22 @@ class LibretroEngine(
             override fun setCapsLock(on: Boolean) = Unit
         },
         digitalJoysticks = object : DigitalJoysticks {
-            override val ports = machine.joystickPads.size
+            override val ports = wiring.joystickPads.size
             override fun set(port: Int, held: JoystickState) {
-                val pad = machine.joystickPads.getOrNull(port) ?: return
+                val pad = wiring.joystickPads.getOrNull(port) ?: return
                 process?.joypad(pad, retroPad(held))
             }
         },
+        mouse = object : MousePort {
+            /** The device in's: none with nothing in, so a mouse is captured only then. */
+            override val buttons: Int get() = wiring.mouseButtons
+            override fun move(dx: Int, dy: Int, held: MouseButtons) {
+                process?.mouse(dx, dy, hostMouseButtons(held))
+            }
+            /** The core takes moves, not places: there's no pointer to start from. */
+            override fun sync() = Unit
+        }.takeIf { machine.portDevices.isNotEmpty() },
+        portDevices = PortDevices(::plug).takeIf { machine.portDevices.isNotEmpty() },
         mediaActivity = MediaActivity { process?.let { activity(it.lights()) } }
             .takeIf { machine.lights.isNotEmpty() || machine.writeProtectable.isNotEmpty() },
         writeProtect = WriteProtect(::setWriteProtect).takeIf { machine.writeProtectable.isNotEmpty() },
@@ -317,6 +335,30 @@ class LibretroEngine(
         resetStartsMedia = machine.resetStartsMedia
     )
 
+    /** [this] game with the options that wire its ports, which are [ports]' alone. */
+    private fun LibretroGame.wiredBy(ports: CorePorts): LibretroGame {
+        val both = options.keys intersect ports.options.keys
+        require(both.isEmpty()) { "the game sets the ports' options $both: they're LibretroMachine.ports' alone" }
+        return copy(options = options + ports.options)
+    }
+
+    /** SYS → MOUSE OR PADDLES: the ports wired with [plugged] in; the sticks are let go first, as their pads change. */
+    private fun plug(plugged: PluggedIn?): Boolean {
+        require(plugged == null || plugged.device in machine.portDevices) { "no port device ${plugged?.device} on this machine" }
+        val running = live() ?: return false
+        val now = machine.ports(plugged)
+        require(now.options.keys == wiring.options.keys && now.joystickPads.size == wiring.joystickPads.size) {
+            "each of the machine's wirings sets the same options, for the same ports"
+        }
+        releaseSticks(running)
+        if (!running.setOptions(now.options)) {
+            refuse(CANT_PLUG)
+            return false
+        }
+        wiring = now
+        return true
+    }
+
     /** [screen]'s text, where the machine's screen is in the picture: inside its border, unless that's hidden. */
     private fun readText(screen: CoreTextScreen): TextGrid? {
         val running = process?.takeUnless { it.gone } ?: return null
@@ -330,6 +372,10 @@ class LibretroEngine(
         val lit = machine.lights.any { (led, slots) -> slot in slots && on and (1 shl led) != 0 }
         SlotActivity(if (lit) DriveStatus.READING else DriveStatus.OFF, inSlot.writeProtected)
     })
+
+    private fun releaseSticks(running: EngineProcess) {
+        wiring.joystickPads.filterNotNull().forEach { running.joypad(it, 0) }
+    }
 
     private fun releaseKeys(running: EngineProcess) {
         heldKeys.keys.toList().forEach { token -> heldKeys.remove(token)?.let { running.key(it, false) } }
@@ -388,6 +434,7 @@ class LibretroEngine(
         const val CANT_OPEN = "The machine couldn't open the file."
         const val CANT_PROTECT = "The disk couldn't be write-protected."
         const val NOTHING_IN_SLOT = "There's nothing in that drive."
+        const val CANT_PLUG = "The machine wouldn't take the device."
         /** In the game folder: the read-only copies write-protected media are given as, a folder for each slot. */
         const val PROTECTED_FOLDER = "protected"
 
@@ -407,6 +454,20 @@ class LibretroEngine(
             if (held.isHeld(JoystickState.RIGHT)) buttons = buttons or (1 shl JOYPAD_RIGHT)
             return buttons
         }
+
+        /** [held] as lr_host.h's LR_MOUSE_ bits: the left button, the right and the middle. */
+        fun hostMouseButtons(held: MouseButtons): Int {
+            var buttons = 0
+            if (held.isHeld(0)) buttons = buttons or MOUSE_LEFT
+            if (held.isHeld(1)) buttons = buttons or MOUSE_RIGHT
+            if (held.isHeld(2)) buttons = buttons or MOUSE_MIDDLE
+            return buttons
+        }
+
+        // lr_host.h's LR_MOUSE_*.
+        private const val MOUSE_LEFT = 1
+        private const val MOUSE_RIGHT = 2
+        private const val MOUSE_MIDDLE = 4
 
         // RETRO_DEVICE_ID_JOYPAD_* (libretro.h).
         private const val JOYPAD_B = 0

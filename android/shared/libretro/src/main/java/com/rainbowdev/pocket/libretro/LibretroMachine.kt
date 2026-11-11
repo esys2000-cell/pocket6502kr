@@ -4,6 +4,7 @@ import com.rainbowdev.pocket.core.EngineStart
 import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.Packing
+import com.rainbowdev.pocket.core.PluggedIn
 import com.rainbowdev.pocket.core.ScreenArea
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.StartProblem
@@ -22,8 +23,12 @@ interface LibretroMachine {
     val coreLibrary: String
     /** How each of the keyboard's bytes ([com.rainbowdev.pocket.core.PasteEncoder]) is typed. */
     val typing: TypingTable
-    /** The RetroPad each of the machine's joystick ports is, its first port first. */
-    val joystickPads: List<Int>
+    /**
+     * The devices that plug into the machine's joystick ports
+     * ([com.rainbowdev.pocket.core.PortDevices]), by [PluggedIn.device];
+     * empty when none do.
+     */
+    val portDevices: Set<Int> get() = emptySet()
     /**
      * VIEW → BORDER; null when the core has no border to hide. The core
      * always draws its border, and hiding it crops each frame as the app
@@ -55,6 +60,13 @@ interface LibretroMachine {
     /** INPUT → WORDS: the text on the machine's screen, read from its core's memory; null when the machine has none to read. */
     val textScreen: CoreTextScreen? get() = null
 
+    /**
+     * How the joystick ports are wired to the core with [plugged] in one (one
+     * of [portDevices]), or only the sticks when null. Every wiring sets the
+     * same options and has the same ports, so each replaces the last.
+     */
+    fun ports(plugged: PluggedIn?): CorePorts
+
     /** As [com.rainbowdev.pocket.core.Engine.speedLimits]. */
     fun speedLimits(model: MachineModel): IntRange
     /** The core's whole frame for [model], its border and all. */
@@ -84,6 +96,16 @@ interface LibretroMachine {
  * would go nowhere), [staysProtected] says why.
  */
 data class CoreFile(val path: String, val staysProtected: String? = null)
+
+/** How a machine's joystick ports are wired to its core ([LibretroMachine.ports]). */
+data class CorePorts(
+    /** The core options that wire them: these are the ports' alone, never a game's ([LibretroGame.options]). */
+    val options: Map<String, String>,
+    /** The RetroPad each port's stick is, the first port first; null where the device in has the stick off. */
+    val joystickPads: List<Int?>,
+    /** How many buttons the device in has, which the core reads as libretro's mouse; 0 with none. */
+    val mouseButtons: Int = 0
+)
 
 /** The text on a machine's screen, as its core's memory has it ([LibretroMachine.textScreen]). */
 fun interface CoreTextScreen {
