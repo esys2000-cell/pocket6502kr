@@ -179,20 +179,30 @@ the zip's SHA-256), then build as described under [Build](#build).
 vice-libretro is built with patches of ours, in
 `tools/patches/vice-libretro/`, which the script applies in name order:
 
-- `0001-io-memory-descriptors.patch` lists the C64's VIC-II and CIA 2
-  registers as memory descriptors, so the app can read the text screen
-  (INPUT → WORDS).
-- `0002-command-line-model-stays.patch` keeps the model a game's command
-  line chose when other options change, so changing a port's device
-  doesn't restart the C64.
-- `0003-mouse-buttons-follow-their-port.patch` gives a port device's
-  mouse buttons to its own port's pad alone.
-- `0004-a-device-in-each-port.patch` gives each joystick port a device of
-  its own (a joystick, paddles, a 1351 or nothing), as SYS → CONTROL PORTS
-  plugs them.
-- `0005-paddles-on-a-stick.patch` lets paddles read a position from their
-  port's RetroPad's left stick (VICE's axis mode), and leaves the mouse to
-  a 1351 in the other port.
+Each patch file starts with a longer explanation in plain English. In
+short:
+
+- `0001-io-memory-descriptors.patch` lets the app find the C64's screen
+  text. A program can move the text anywhere in memory, and two chip
+  registers (the video chip's and an input/output chip's) say where it
+  is. The core didn't let the app read those registers; now it does.
+  INPUT → WORDS uses this to suggest words from the screen.
+- `0002-command-line-model-stays.patch` stops the C64 restarting when a
+  setting changes during a game, such as plugging a mouse into a port.
+  The core wrongly thought the C64 model had changed every time any
+  setting did.
+- `0003-mouse-buttons-follow-their-port.patch` stops the joystick's fire
+  button clicking the 1351 mouse when the two are in different ports.
+  A mouse now takes its buttons only from its own port's controller.
+- `0004-a-device-in-each-port.patch` lets each of the C64's two joystick
+  ports hold its own device (a joystick, paddles, the 1351 mouse) or
+  nothing, as on a real C64 and as SYS → CONTROL PORTS sets them. Before,
+  only one port could hold anything but a joystick, and a joystick
+  stopped working next to paddles.
+- `0005-paddles-on-a-stick.patch` lets the app set a paddle to an exact
+  position, from 0 to 255, through a controller's stick, which is how
+  the strips' DIAL turns it. The paddles then no longer use the mouse,
+  so the 1351 can be plugged in beside them.
 
 When an emulator is updated, this table and the pins in
 `tools/fetch-engines.sh` are updated in the same commit.
