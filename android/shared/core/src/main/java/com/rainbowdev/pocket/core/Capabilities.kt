@@ -10,7 +10,7 @@ class Capabilities(
     val analogueJoystick: AnalogueJoystick? = null,
     val digitalJoysticks: DigitalJoysticks? = null,
     val mouse: MousePort? = null,
-    val portDevices: PortDevices? = null,
+    val controlPortWiring: ControlPortWiring? = null,
     val paste: PastePort? = null,
     val textScreen: TextScreenPort? = null,
     val mediaActivity: MediaActivity? = null,
@@ -69,14 +69,11 @@ interface MousePort {
     fun sync()
 }
 
-/** SYS's port device ([MouseHardware.InPort]): a device in one of the joystick ports, its input the [MousePort]'s. One at a time. */
-fun interface PortDevices {
-    /** [plugged] is in from now on, in place of what was; nothing when null. False when the running machine didn't take it. */
-    fun plug(plugged: PluggedIn?): Boolean
+/** SYS → CONTROL PORTS ([MachineModel.controlPorts]): what's plugged into each port. */
+fun interface ControlPortWiring {
+    /** [ports] are what's in from now on, in place of what was. False when the running machine didn't take them. */
+    fun wire(ports: ControlPorts): Boolean
 }
-
-/** One of the model's devices ([PortDeviceChoice.index]) in joystick port [port], numbered from 0. */
-data class PluggedIn(val device: Int, val port: Int)
 
 interface PastePort {
     /** Starts typing [keys] (the keyboard's codes, [com.rainbowdev.pocket.core.PasteEncoder]). The count, or < 0. */

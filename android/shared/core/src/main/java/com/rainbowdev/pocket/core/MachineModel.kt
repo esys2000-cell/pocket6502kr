@@ -30,46 +30,12 @@ interface MachineModel {
     val hasBorder: Boolean
     /** The sound card beside its own sound (SYS → AUDIO), or null. */
     val soundCard: SoundCard?
-    /** The joystick ports the stick can drive (SYS → JOYSTICK PORT); null when there's no choice. */
-    val joystickPorts: JoystickPorts?
+    /** Its control ports (SYS → CONTROL PORTS on the C64): what can be plugged into each; null when it has none to choose for. */
+    val controlPorts: ControlPortHardware?
     /** What the app's mouse drives on it; null when it has nothing a mouse could drive. */
     val mouse: MouseHardware?
     /** START A PROGRAM can start a program on it: not the original Apple II (its ROM waits at the Monitor) or the IIgs (DOS 3.3's start is AppleWin's). */
     val startsPrograms: Boolean
-}
-
-/**
- * A machine's joystick ports, [count] of them numbered from 0 (PORT 1):
- * the stick drives [default] until the user picks another (the C64's
- * PORT 2, which most games read).
- */
-class JoystickPorts(val count: Int, val default: Int) {
-    init {
-        require(count >= 2) { "a choice of ports is between two or more" }
-        require(default in 0 until count) { "the default port is one of the ports" }
-    }
-
-    /** The port the stick drives: the one [picked], if it's one of these, else the default. */
-    fun inUse(picked: Int?): Int = picked?.takeIf { it in 0 until count } ?: default
-
-    /** The port besides [port], of two. */
-    fun other(port: Int): Int {
-        check(count == 2) { "only one of two ports has one other" }
-        require(port in 0 until count) { "$port isn't one of the ports" }
-        return 1 - port
-    }
-}
-
-/** One of a model's devices for a joystick port ([MouseHardware.InPort], [PortDevices]). */
-interface PortDeviceChoice {
-    /** Kept in settings and saves, and given to the engine ([PluggedIn.device]). */
-    val index: Int
-    /** "1351 MOUSE". */
-    val label: String
-    /** The joysticks are off while it's in (the C64's paddles). */
-    val sticksOff: Boolean
-    /** What the strips' touchpads and mouse buttons read while it's in. */
-    val controlNames: MouseControlNames
 }
 
 /** One of VIEW → VIDEO's colour modes. */

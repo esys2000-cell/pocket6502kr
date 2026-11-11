@@ -1,6 +1,8 @@
 package com.rainbowdev.pocket.core.settings
 
 import android.content.Context
+import com.rainbowdev.pocket.core.ControlPortHardware
+import com.rainbowdev.pocket.core.ControlPorts
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.MachineSettingsStore
 import com.rainbowdev.pocket.core.MachineSpeeds
@@ -18,8 +20,7 @@ import com.rainbowdev.pocket.core.PocketConstants
  * | Each group's last model (what its games start on) | input_system | [ModelGroup.settingKey] (`apple_ii_model`) | [com.rainbowdev.pocket.core.LastModels.of] |
  * | Video mode | input_system | video_mode | none: the catalog's ([ModelCatalog.defaultVideoMode]) |
  * | Border | input_system | show_border | on |
- * | Joystick port | input_system | joystick_port | none: the model's ([com.rainbowdev.pocket.core.JoystickPorts.default]) |
- * | Mouse or paddles | input_system | port_device | none |
+ * | What's in each control port | input_system | `<ports' id>_control_port_<n>` (`c64_control_port_1`), [ControlPorts.stored]'s names | none: what the ports start with ([ControlPortHardware.default]) |
  * | Speed, for each family of speeds | emulator_settings | [MachineSpeeds.settingKey] (`speed_percent`, `speed_percent_iigs`) | [MachineSpeeds.STOCK_PERCENT] |
  * | Mute | emulator_settings | audio_muted | off |
  * | Speaker volume | emulator_settings | speaker_volume_percent | [PocketConstants.DEFAULT_VOLUME_PERCENT] |
@@ -51,14 +52,15 @@ class AppMachineSettingsStore(context: Context, private val family: FamilySettin
         get() = input.getBoolean(SHOW_BORDER, true)
         set(value) = input.save { putBoolean(SHOW_BORDER, value) }
 
-    override val joystickPort: Int?
-        get() = input.getInt(JOYSTICK_PORT, NONE_CHOSEN).takeIf { it >= 0 }
+    /** One key per port; null unless every port has one. */
+    override fun controlPorts(hardware: ControlPortHardware): List<String>? =
+        (1..hardware.count).map { n -> input.getString(controlPortKey(hardware, n), null) ?: return null }
 
-    override fun setJoystickPort(port: Int) = input.save { putInt(JOYSTICK_PORT, port) }
+    override fun setControlPorts(ports: ControlPorts) = input.save {
+        ports.stored.forEachIndexed { port, name -> putString(controlPortKey(ports.hardware, port + 1), name) }
+    }
 
-    override var portDevice: Int?
-        get() = input.getInt(PORT_DEVICE, NONE_CHOSEN).takeIf { it >= 0 }
-        set(value) = input.save { if (value == null) remove(PORT_DEVICE) else putInt(PORT_DEVICE, value) }
+    private fun controlPortKey(hardware: ControlPortHardware, n: Int) = "${hardware.id}_control_port_$n"
 
     /** Each machine's pick under its own key ([MachineSpeeds.settingKey]); the II/IIe's is the old `speed_percent`. */
     override fun speedPercent(speeds: MachineSpeeds): Int =
@@ -89,8 +91,6 @@ class AppMachineSettingsStore(context: Context, private val family: FamilySettin
         const val MODEL = "machine_model"
         const val VIDEO_MODE = "video_mode"
         const val SHOW_BORDER = "show_border"
-        const val JOYSTICK_PORT = "joystick_port"
-        const val PORT_DEVICE = "port_device"
         const val AUDIO_MUTED = "audio_muted"
         const val SPEAKER_VOLUME = "speaker_volume_percent"
         const val NONE_CHOSEN = -1

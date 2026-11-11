@@ -1,7 +1,7 @@
 package com.rainbowdev.pocket.ui
 
 import com.rainbowdev.pocket.core.MachineModel
-import com.rainbowdev.pocket.core.PortDeviceChoice
+import com.rainbowdev.pocket.core.PortOccupant
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.library.QuickSwapDisk
 
@@ -31,7 +31,7 @@ class HelpActions(
     val onResetHints: () -> Unit
 )
 
-/** SYS: RESET, POWER OFF, speed, sound, joystick port, port device, model, ROMs. */
+/** SYS: RESET, POWER OFF, speed, sound, control ports, model, ROMs. */
 class SystemActions(
     val onReset: () -> Unit,
     /** Switches the Apple II off (the game kept as the session), back to the start screen. */
@@ -40,10 +40,8 @@ class SystemActions(
     val onSetAudioMuted: (Boolean) -> Unit,
     val onSelectSpeakerVolume: (Int) -> Unit,
     val onSelectSoundCardVolume: (Int) -> Unit,
-    /** The joystick port the stick drives, 0 for PORT 1 (a model with a choice). */
-    val onSelectJoystickPort: (Int) -> Unit,
-    /** The device in the port the stick isn't in, none with null (a model that takes them). */
-    val onSelectPortDevice: (PortDeviceChoice?) -> Unit,
+    /** SYS → CONTROL PORTS: [occupant] goes in [port] (a model with control ports). */
+    val onPlug: (port: Int, occupant: PortOccupant) -> Unit,
     /** A switched sound card in or out (the IIgs's Mockingboard; the machine restarts). */
     val onSwitchSoundCard: (Boolean) -> Unit,
     /** SYS → AUDIO opened: the machine may have switched its sound card itself (the IIgs's Control Panel). */

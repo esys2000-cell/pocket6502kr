@@ -391,9 +391,9 @@ class KeyInputHandlerTest {
 
     // --- A digital joystick (no analogue one) -------------------------------
 
-    private var port: Int? = null
+    private var port: Int? = 0
     private val digitalEngine = FakeInputEngine(hasAnalogueJoystick = false)
-    private val digital = KeyInputHandler(digitalEngine, { family }, joystickPort = { port })
+    private val digital = KeyInputHandler(digitalEngine, { family }, stickPort = { port })
 
     @Test
     fun theStickIsEightWaysAndAnyFireButtonIsFire() {
@@ -427,6 +427,16 @@ class KeyInputHandlerTest {
             ),
             digitalEngine.inputCalls
         )
+    }
+
+    @Test
+    fun anUnpluggedStickDrivesNothingAndLetsGoOfThePortItLeft() {
+        port = 1
+        digital.setPaddleAxesSource("touch:stick", 1f, 0f)
+        port = null
+        digital.setPaddleAxesSource("touch:stick", 0f, 1f)
+        digital.setPaddleButtonMaskSource(2, "b1", true)
+        assertEquals(listOf(Call.Joystick(1, JoystickState.RIGHT), Call.Joystick(1, JoystickState.NONE)), digitalEngine.inputCalls)
     }
 
     @Test

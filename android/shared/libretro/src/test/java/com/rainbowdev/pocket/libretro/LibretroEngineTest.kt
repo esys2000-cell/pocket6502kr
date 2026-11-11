@@ -1,15 +1,19 @@
 package com.rainbowdev.pocket.libretro
 
+import com.rainbowdev.pocket.core.ControlPorts
 import com.rainbowdev.pocket.core.DriveStatus
 import com.rainbowdev.pocket.core.EngineStart
 import com.rainbowdev.pocket.core.EngineStartResult
 import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.JoystickState
+import com.rainbowdev.pocket.core.KitModel
+import com.rainbowdev.pocket.core.KitPortDevice
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.MouseButtons
 import com.rainbowdev.pocket.core.OrbSlots
 import com.rainbowdev.pocket.core.OrbStart
-import com.rainbowdev.pocket.core.PluggedIn
+import com.rainbowdev.pocket.core.OrbModel
+import com.rainbowdev.pocket.core.PortOccupant
 import com.rainbowdev.pocket.core.ProgramStartOutcome
 import com.rainbowdev.pocket.core.SaveStateResult
 import com.rainbowdev.pocket.core.ScreenArea
@@ -38,8 +42,8 @@ class LibretroEngineTest {
     /**
      * The Orb as a libretro family would describe it: drive 1 swaps disks
      * during play, its first joystick port is RetroPad 1 (as a C64's port 1
-     * is), one light is both drives', and a mouse plugs into either port,
-     * the stick in the other then being RetroPad 0.
+     * is), one light is both drives', and a mouse plugs into either port
+     * (the Kit's ports and devices), the stick in the other then being RetroPad 0.
      */
     private class OrbLibretroMachine : LibretroMachine {
         var cantStart: StartProblem? = null
@@ -50,10 +54,10 @@ class LibretroEngineTest {
         override val coreLibrary = "liborb_libretro.so"
         override val typing = TypingTable.of(mapOf('a'.code to KeyStroke(97)))
         var gameOptions = mapOf("orb_chime" to "on")
-        override var portDevices = setOf(ORB_MOUSE)
-        override fun ports(plugged: PluggedIn?) = when (plugged) {
-            null -> CorePorts(mapOf(ORB_PORT to "sticks"), listOf(1, 0))
-            else -> CorePorts(mapOf(ORB_PORT to "mouse ${plugged.port}"), List(2) { if (it == plugged.port) null else 0 }, mouseButtons = 2)
+        override var wiresControlPorts = true
+        override fun ports(ports: ControlPorts?): CorePorts {
+            val port = ports?.devices?.singleOrNull()?.first ?: return CorePorts(mapOf(ORB_PORT to "sticks"), listOf(1, 0))
+            return CorePorts(mapOf(ORB_PORT to "mouse $port"), List(2) { if (it == port) null else 0 }, mouseButtons = 2)
         }
         override var border: ScreenBorder? = ScreenBorder { ORB_SCREEN }
         override var lights = mapOf(DRIVE_LIGHT to listOf(OrbSlots.D1.id, OrbSlots.D2.id))
@@ -90,10 +94,18 @@ class LibretroEngineTest {
 
     private fun newEngine() = LibretroEngine(machine, processes, gameFolder, saveFolder)
 
-    private fun started(media: Map<SlotId, String> = mapOf(OrbSlots.D1.id to "/disks/one.dsk")): FakeEngineProcess {
-        assertEquals(EngineStartResult.Started, engine.start(engineStart(media = media)))
+    private fun started(
+        media: Map<SlotId, String> = mapOf(OrbSlots.D1.id to "/disks/one.dsk"),
+        model: MachineModel = OrbModel.MARK_I
+    ): FakeEngineProcess {
+        assertEquals(EngineStartResult.Started, engine.start(engineStart(model = model, media = media)))
         return launcher.launched.last()
     }
+
+    private fun startedKit() = started(model = KitModel.ONE)
+
+    /** The Kit's ports with its mouse in [port]. */
+    private fun kitMouseIn(port: Int) = KitModel.PORTS.default.with(port, PortOccupant.Device(KitPortDevice.MOUSE))
 
     private fun FakeEngineProcess.mediaCalls() = calls.filter { it.startsWith("insert") || it == "eject" }
 
@@ -497,10 +509,10 @@ class LibretroEngineTest {
 
     @Test
     fun pluggingADeviceSetsItsOptionsAndTheSticksFollow() {
-        val process = started().apply { coreOptions = setOf(ORB_PORT) }
+        val process = startedKit().apply { coreOptions = setOf(ORB_PORT) }
         val sticks = engine.capabilities.digitalJoysticks!!
         sticks.set(0, JoystickState.FIRE)
-        assertTrue(engine.capabilities.portDevices!!.plug(PluggedIn(ORB_MOUSE, port = 1)))
+        assertTrue(engine.capabilities.controlPortWiring!!.wire(kitMouseIn(1)))
         sticks.set(0, JoystickState.FIRE)
         sticks.set(1, JoystickState.FIRE)  // the mouse's port: its stick is off
         assertEquals(
@@ -511,8 +523,8 @@ class LibretroEngineTest {
 
     @Test
     fun aPlugTheCoreRefusesLeavesThePortsAsTheyWere() {
-        val process = started()
-        assertFalse(engine.capabilities.portDevices!!.plug(PluggedIn(ORB_MOUSE, port = 1)))
+        val process = startedKit()
+        assertFalse(engine.capabilities.controlPortWiring!!.wire(kitMouseIn(1)))
         assertEquals(LibretroEngine.CANT_PLUG, engine.lastError())
         engine.capabilities.digitalJoysticks!!.set(0, JoystickState.FIRE)
         assertEquals("joypad 1=1", process.calls.last())
@@ -521,17 +533,25 @@ class LibretroEngineTest {
 
     @Test
     fun nothingIsPluggedWithNoMachineRunning() {
-        assertFalse(engine.capabilities.portDevices!!.plug(PluggedIn(ORB_MOUSE, port = 1)))
+        assertFalse(engine.capabilities.controlPortWiring!!.wire(kitMouseIn(1)))
+    }
+
+    @Test
+    fun wiringAnotherModelsPortsIsAMistake() {
+        startedKit()
+        assertThrows(IllegalArgumentException::class.java) {
+            engine.capabilities.controlPortWiring!!.wire(OrbModel.GRAND_PORTS.default)
+        }
     }
 
     @Test
     fun theMouseHasTheButtonsOfTheDeviceInAndNoneWithoutOne() {
-        started().coreOptions = setOf(ORB_PORT)
+        startedKit().coreOptions = setOf(ORB_PORT)
         val mouse = engine.capabilities.mouse!!
         assertEquals(0, mouse.buttons)
-        engine.capabilities.portDevices!!.plug(PluggedIn(ORB_MOUSE, port = 0))
+        engine.capabilities.controlPortWiring!!.wire(kitMouseIn(0))
         assertEquals(2, mouse.buttons)
-        engine.capabilities.portDevices!!.plug(null)
+        engine.capabilities.controlPortWiring!!.wire(KitModel.PORTS.default)
         assertEquals(0, mouse.buttons)
     }
 
@@ -545,7 +565,7 @@ class LibretroEngineTest {
 
     @Test
     fun aStartPlugsInTheDeviceItsSettingsSay() {
-        engine.start(engineStart(media = mapOf(OrbSlots.D1.id to "/disks/one.dsk"), plugged = PluggedIn(ORB_MOUSE, port = 0)))
+        engine.start(engineStart(KitModel.ONE, media = mapOf(OrbSlots.D1.id to "/disks/one.dsk"), controlPorts = kitMouseIn(0)))
         assertEquals("mouse 0", launcher.launched.last().lastLoad!!.game.options[ORB_PORT])
         assertEquals(2, engine.capabilities.mouse!!.buttons)
         engine.capabilities.digitalJoysticks!!.set(0, JoystickState.FIRE)
@@ -553,26 +573,26 @@ class LibretroEngineTest {
     }
 
     @Test
-    fun aStartWithADeviceTheMachineHasntIsAMistake() {
+    fun aStartWithAnotherModelsPortsIsAMistake() {
         assertThrows(IllegalArgumentException::class.java) {
-            engine.start(engineStart(plugged = PluggedIn(device = 99, port = 0)))
+            engine.start(engineStart(OrbModel.MARK_I, controlPorts = kitMouseIn(0)))
         }
     }
 
     @Test
     fun aNewGameStartsWithOnlyTheSticks() {
-        started().coreOptions = setOf(ORB_PORT)
-        engine.capabilities.portDevices!!.plug(PluggedIn(ORB_MOUSE, port = 1))
-        val next = started()
+        startedKit().coreOptions = setOf(ORB_PORT)
+        engine.capabilities.controlPortWiring!!.wire(kitMouseIn(1))
+        val next = startedKit()
         assertEquals("sticks", next.lastLoad!!.game.options[ORB_PORT])
         assertEquals(0, engine.capabilities.mouse!!.buttons)
     }
 
     @Test
-    fun aMachineWithNoPortDevicesHasNoMouse() {
-        machine.portDevices = emptySet()
+    fun aMachineThatDoesntWireItsPortsHasNoMouse() {
+        machine.wiresControlPorts = false
         assertNull(engine.capabilities.mouse)
-        assertNull(engine.capabilities.portDevices)
+        assertNull(engine.capabilities.controlPortWiring)
     }
 
     @Test
@@ -587,7 +607,6 @@ class LibretroEngineTest {
         const val DRIVE_LIGHT = 1
         const val ORB_PIXEL = 0.9f
         const val ZIPPED = "A zipped disk's writes would go nowhere."
-        const val ORB_MOUSE = 7
         const val ORB_PORT = "orb_port"
         /** The Orb's 320x200 screen in its 384x272 frame. */
         val ORB_SCREEN = FrameCrop(left = 32, top = 36, right = 32, bottom = 36)

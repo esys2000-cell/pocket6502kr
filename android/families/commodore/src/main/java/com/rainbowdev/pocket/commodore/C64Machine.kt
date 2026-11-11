@@ -1,10 +1,11 @@
 package com.rainbowdev.pocket.commodore
 
+import com.rainbowdev.pocket.core.ControlPorts
 import com.rainbowdev.pocket.core.EngineStart
 import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.Packing
-import com.rainbowdev.pocket.core.PluggedIn
+import com.rainbowdev.pocket.core.PortInput
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.StartProblem
 import com.rainbowdev.pocket.libretro.CoreFile
@@ -42,25 +43,29 @@ class C64Machine(
 ) : LibretroMachine {
     override val typing: TypingTable get() = C64Keyboard.typing
 
-    override val portDevices = C64PortDevice.entries.map { it.index }.toSet()
+    override val wiresControlPorts: Boolean get() = true
 
     /**
-     * PORT 1 and PORT 2. The core puts the device `vice_joyport_type` names
-     * in the port `vice_joyport` names (PORT 2 with only the sticks), and
-     * gives RetroPad 0 to that port, RetroPad 1 to the other. A device has
-     * its port's stick off, and paddles both (libretro-mapper.c). Its input
-     * is libretro's mouse: the 1351's two buttons; paddle 1 turned across,
-     * its fire the left button.
+     * CONTROL PORT 1 and 2. The core puts the device `vice_joyport_type`
+     * names in the port `vice_joyport` names (PORT 2 without one), a
+     * joystick in the other, and gives RetroPad 0 to that port, RetroPad 1
+     * to the other. A device has its port's stick off, and paddles both
+     * (libretro-mapper.c). Its input is libretro's mouse: the 1351's two
+     * buttons; paddle 1 turned across, its fire the left button. A port
+     * without the joystick has no RetroPad: an idle joystick reads as an
+     * empty port.
      */
-    override fun ports(plugged: PluggedIn?): CorePorts {
-        if (plugged == null) return CorePorts(mapOf(JOYPORT to "2", JOYPORT_TYPE to JOYSTICK), joystickPads = listOf(1, 0))
-        val device = C64PortDevice.of(plugged.device)
-        val inPort = mapOf(JOYPORT to "${plugged.port + 1}")
-        val pads = List(PORTS) { port -> if (device.sticksOff || port == plugged.port) null else 1 }
-        return when (device) {
-            C64PortDevice.MOUSE_1351 -> CorePorts(inPort + (JOYPORT_TYPE to "3"), pads, mouseButtons = 2)
-            C64PortDevice.PADDLES -> CorePorts(inPort + (JOYPORT_TYPE to "2"), pads, mouseButtons = 1)
+    override fun ports(ports: ControlPorts?): CorePorts {
+        val devices = ports?.devices.orEmpty()
+        check(devices.size <= 1) { "vice-libretro takes one device at a time (SHARED_MODULES_DESIGN.md 9.14.1, P2)" }
+        val (devicePort, device) = devices.singleOrNull()?.let { (port, choice) -> port to C64PortDevice.of(choice.index) } ?: (null to null)
+        val corePort = devicePort ?: DEFAULT_CORE_PORT
+        val stickPort = if (ports == null) DEFAULT_CORE_PORT else ports.portOf(PortInput.Stick(0))
+        val pads = List(PORTS) { port ->
+            if (port != stickPort || device?.sticksOff == true) null else if (port == corePort) 0 else 1
         }
+        val options = mapOf(JOYPORT to "${corePort + 1}", JOYPORT_TYPE to (device?.coreType ?: JOYSTICK))
+        return CorePorts(options, pads, mouseButtons = device?.buttons ?: 0)
     }
 
     /** The VIC-II's 320x200 screen in VICE's full-border frames ([frameSize]), measured. */
@@ -248,5 +253,7 @@ class C64Machine(
         private const val JOYPORT_TYPE = "vice_joyport_type"
         private const val JOYSTICK = "1"
         private val PORTS = C64Model.PORTS.count
+        /** CONTROL PORT 2: the core's port without a device, and the joystick's before a start. */
+        private const val DEFAULT_CORE_PORT = 1
     }
 }

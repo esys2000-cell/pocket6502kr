@@ -24,37 +24,45 @@ class MachineUiTest {
         assertFalse(on(OrbModel.MARK_III).mouseIn)
     }
 
+    private fun kitWith(vararg occupants: PortOccupant) =
+        on(KitModel.ONE).copy(pickedControlPorts = ControlPorts(KitModel.PORTS, occupants.toList()))
+
     @Test
-    fun aPortDeviceGoesInThePortTheStickIsntIn() {
-        val kit = on(KitModel.ONE).copy(pickedPortDevice = KitPortDevice.MOUSE.index)
+    fun aDeviceTakingTheMouseIsTheMouseIn() {
+        val kit = kitWith(PortOccupant.Device(KitPortDevice.MOUSE), PortOccupant.Joystick(0))
         assertTrue(kit.mouseIn)
-        assertEquals(PluggedIn(KitPortDevice.MOUSE.index, port = 0), kit.plugged)
-        assertEquals(PluggedIn(KitPortDevice.MOUSE.index, port = 1), kit.copy(pickedJoystickPort = 0).plugged)
+        assertEquals(1, kit.stickPort)
     }
 
     @Test
-    fun withNoPortDeviceInThereIsNoMouse() {
+    fun theModelsPortsStartAsItSays() {
         val kit = on(KitModel.ONE)
+        assertEquals(KitModel.PORTS.default, kit.controlPorts)
         assertFalse(kit.mouseIn)
-        assertNull(kit.plugged)
-        assertEquals("where one would go", 0, kit.portDevicePort)
-        assertNull("not one of the Kit's", kit.copy(pickedPortDevice = 9).portDevice)
+        assertEquals(1, kit.stickPort)
+    }
+
+    @Test
+    fun anUnpluggedStickDrivesNoPort() {
+        assertNull(kitWith(PortOccupant.Empty, PortOccupant.Empty).stickPort)
+        assertEquals("a model without control ports: its one", 0, on(OrbModel.MARK_III).stickPort)
     }
 
     @Test
     fun theStripsMouseControlsAreNamedByTheDeviceIn() {
-        val kit = on(KitModel.ONE)
-        assertEquals(MouseControlNames.MOUSE, kit.mouseControlNames)
-        assertEquals(KitPortDevice.DIALS.controlNames, kit.copy(pickedPortDevice = KitPortDevice.DIALS.index).mouseControlNames)
+        assertEquals(MouseControlNames.MOUSE, on(KitModel.ONE).mouseControlNames)
+        assertEquals(
+            KitPortDevice.DIALS.controlNames,
+            kitWith(PortOccupant.Empty, PortOccupant.Device(KitPortDevice.DIALS)).mouseControlNames
+        )
         assertEquals("a built-in mouse", MouseControlNames.MOUSE, on(OrbModel.GRAND).mouseControlNames)
     }
 
     @Test
-    fun aModelThatTakesNoPortDeviceKeepsThePickForOneThatDoes() {
-        val mark = on(OrbModel.MARK_III).copy(pickedPortDevice = KitPortDevice.MOUSE.index)
-        assertNull(mark.portDevice)
-        assertNull(mark.plugged)
-        assertNull(mark.portDevicePort)
-        assertEquals(KitPortDevice.MOUSE, mark.copy(model = KitModel.ONE).portDevice)
+    fun aPickIsForItsOwnPortsOnly() {
+        val kit = kitWith(PortOccupant.Device(KitPortDevice.MOUSE), PortOccupant.Empty)
+        assertNull("no control ports", kit.copy(model = OrbModel.MARK_III).controlPorts)
+        assertEquals("other ports", OrbModel.GRAND_PORTS.default, kit.copy(model = OrbModel.GRAND).controlPorts)
+        assertEquals(kit.pickedControlPorts, kit.copy(model = OrbModel.MARK_III).copy(model = KitModel.ONE).controlPorts)
     }
 }

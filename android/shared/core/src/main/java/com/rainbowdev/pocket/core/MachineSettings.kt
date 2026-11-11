@@ -12,11 +12,9 @@ interface MachineSettingsStore {
     var videoModeIndex: Int
     /** VIEW → BORDER: the border shown (true, the default) or hidden, on a model with one. */
     var showBorder: Boolean
-    /** SYS → JOYSTICK PORT's pick (0 is PORT 1); null before one was. */
-    val joystickPort: Int?
-    fun setJoystickPort(port: Int)
-    /** SYS's port device ([PortDeviceChoice.index], [MouseHardware.InPort]); null for none, the default. */
-    var portDevice: Int?
+    /** SYS → CONTROL PORTS: what's kept in [hardware]'s ports ([ControlPorts.stored]); null before anything was. */
+    fun controlPorts(hardware: ControlPortHardware): List<String>?
+    fun setControlPorts(ports: ControlPorts)
     /** The machine last chosen ([MachineModel.storedId]); null before one was. */
     val modelId: Int?
     fun setModel(model: MachineModel)
@@ -25,6 +23,10 @@ interface MachineSettingsStore {
     /** Keeps [model] as its group's last used (a group of one keeps nothing). */
     fun setLastModel(model: MachineModel)
 }
+
+/** What's kept in [model]'s control ports ([ControlPortHardware.resolve]); null on a model without. */
+fun MachineSettingsStore.keptControlPorts(model: MachineModel): ControlPorts? =
+    model.controlPorts?.let { it.resolve(controlPorts(it)) }
 
 /**
  * Speed, sound and video mode: applied to the running machine (if any) and
@@ -92,18 +94,14 @@ class MachineSettings(
     }
 
     /**
-     * SYS's port device: [index] is stored even if the running
-     * machine refuses it, as [videoMode] is, and plugged in as [plugged] says.
+     * SYS → CONTROL PORTS: [ports] are what's in from now on, kept even if
+     * the running machine refuses them, as [videoMode] is.
      */
-    fun portDevice(index: Int?, plugged: PluggedIn?): Change {
-        store.portDevice = index
-        return plug(plugged)
-    }
-
-    /** The running machine's port device goes in as [plugged] says (out with null): the stick changed ports. */
-    fun plug(plugged: PluggedIn?): Change =
-        if (machine.ifAlive { capabilities.portDevices?.plug(plugged) } == false) Change.Failed("Port device change failed")
+    fun wire(ports: ControlPorts): Change {
+        store.setControlPorts(ports)
+        return if (machine.ifAlive { capabilities.controlPortWiring?.wire(ports) } == false) Change.Failed("Control port change failed")
         else Change.Saved
+    }
 
     /** [call] answers null when the running engine hasn't the setting: it's kept for one that has. */
     private inline fun apply(failure: String, noinline call: Engine.() -> Int?, save: () -> Unit): Change {

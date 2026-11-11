@@ -77,16 +77,22 @@ class ModelCatalogTest {
     }
 
     @Test
-    fun portDevicesNeedTwoJoystickPorts() {
-        val grandTakingThem = object : MachineModel by OrbModel.GRAND {
-            override val mouse: MouseHardware = KitModel.MOUSE
+    fun aMouseIsInAControlPortExactlyWhenADeviceForItTakesTheMouse() {
+        val grandTakingOne = object : MachineModel by OrbModel.GRAND {
+            override val mouse: MouseHardware = MouseHardware.InControlPort
+            override val controlPorts: ControlPortHardware = KitModel.PORTS
         }
-        val withoutPorts = object : MachineModel by grandTakingThem {
-            override val joystickPorts: JoystickPorts? = null
+        val withNoneThatTakesIt = object : MachineModel by grandTakingOne {
+            override val controlPorts: ControlPortHardware = OrbModel.GRAND_PORTS
         }
-        assertEquals(listOf(grandTakingThem), ModelCatalog(listOf(grandTakingThem), grandTakingThem, profileFormat, null).all)
-        assertThrows(IllegalArgumentException::class.java) {
-            ModelCatalog(listOf(withoutPorts), withoutPorts, profileFormat, null)
+        val builtInBesideOne = object : MachineModel by grandTakingOne {
+            override val mouse: MouseHardware = MouseHardware.BuiltIn
+        }
+        assertEquals(listOf(grandTakingOne), ModelCatalog(listOf(grandTakingOne), grandTakingOne, profileFormat, null).all)
+        for (model in listOf(withNoneThatTakesIt, builtInBesideOne)) {
+            assertThrows(IllegalArgumentException::class.java) {
+                ModelCatalog(listOf(model), model, profileFormat, null)
+            }
         }
     }
 

@@ -64,13 +64,13 @@ class BookmarkCodecTest {
 
     @Test
     fun aSaveComesBackAsItWasWritten() {
-        val save = GameBookmark(id = "b", name = "Karateka", modelId = 3, speedPercent = 200, joystickPort = 0, portDevice = 1, hidden = true)
+        val save = GameBookmark(id = "b", name = "Karateka", modelId = 3, speedPercent = 200, controlPorts = listOf("1351", "joystick-1"), hidden = true)
         assertEquals(save, codec.decode(codec.encode(save)))
     }
 
     @Test
-    fun aSaveFromBeforeTheJoystickPortWasRecordedHasNone() {
-        assertNull(codec.decode(stored(BookmarkCodec.CURRENT_VERSION))!!.joystickPort)
+    fun aSaveFromBeforeTheControlPortsWereRecordedHasNone() {
+        assertNull(codec.decode(stored(BookmarkCodec.CURRENT_VERSION))!!.controlPorts)
     }
 
     @Test

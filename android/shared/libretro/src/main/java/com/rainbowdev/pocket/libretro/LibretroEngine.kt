@@ -3,6 +3,8 @@ package com.rainbowdev.pocket.libretro
 import android.graphics.Bitmap
 import com.rainbowdev.pocket.core.BorderPort
 import com.rainbowdev.pocket.core.Capabilities
+import com.rainbowdev.pocket.core.ControlPortWiring
+import com.rainbowdev.pocket.core.ControlPorts
 import com.rainbowdev.pocket.core.DigitalJoysticks
 import com.rainbowdev.pocket.core.DriveActivity
 import com.rainbowdev.pocket.core.DriveStatus
@@ -18,8 +20,6 @@ import com.rainbowdev.pocket.core.MediaActivity
 import com.rainbowdev.pocket.core.MouseButtons
 import com.rainbowdev.pocket.core.MousePort
 import com.rainbowdev.pocket.core.PastePort
-import com.rainbowdev.pocket.core.PluggedIn
-import com.rainbowdev.pocket.core.PortDevices
 import com.rainbowdev.pocket.core.ProgramStartOutcome
 import com.rainbowdev.pocket.core.ProgramStartPort
 import com.rainbowdev.pocket.core.SaveStateResult
@@ -57,7 +57,7 @@ class LibretroEngine(
     @Volatile private var process: EngineProcess? = null
     @Volatile private var game: LibretroGame? = null
     @Volatile private var model: MachineModel? = null
-    /** How the joystick ports are wired now: the start's, then each plug's. */
+    /** How the joystick ports are wired now: the start's, then each change's. */
     @Volatile private var wiring: CorePorts = machine.ports(null)
     /** VIEW → BORDER: when false, frames are read without the machine's border. */
     @Volatile private var showBorder = true
@@ -83,7 +83,8 @@ class LibretroEngine(
         } catch (e: IOException) {
             return notStarted(e.message ?: CANT_OPEN)
         }
-        val ports = machine.ports(start.settings.plugged?.also(::requirePortDevice))
+        start.settings.controlPorts?.let { requireModels(it, start.model) }
+        val ports = machine.ports(start.settings.controlPorts)
         val ready = when (val plan = machine.game(start.copy(media = media), gameFolder)) {
             is GamePlan.CantStart -> return EngineStartResult.NotStarted(plan.problem)
             is GamePlan.Ready -> plan.game.wiredBy(ports)
@@ -317,8 +318,8 @@ class LibretroEngine(
             }
             /** The core takes moves, not places: there's no pointer to start from. */
             override fun sync() = Unit
-        }.takeIf { machine.portDevices.isNotEmpty() },
-        portDevices = PortDevices(::plug).takeIf { machine.portDevices.isNotEmpty() },
+        }.takeIf { machine.wiresControlPorts },
+        controlPortWiring = ControlPortWiring(::wire).takeIf { machine.wiresControlPorts },
         mediaActivity = MediaActivity { process?.let { activity(it.lights()) } }
             .takeIf { machine.lights.isNotEmpty() || machine.writeProtectable.isNotEmpty() },
         writeProtect = WriteProtect(::setWriteProtect).takeIf { machine.writeProtectable.isNotEmpty() },
@@ -342,14 +343,14 @@ class LibretroEngine(
         return copy(options = options + ports.options)
     }
 
-    private fun requirePortDevice(plugged: PluggedIn) =
-        require(plugged.device in machine.portDevices) { "no port device ${plugged.device} on this machine" }
+    private fun requireModels(ports: ControlPorts, model: MachineModel?) =
+        require(ports.hardware === model?.controlPorts) { "$ports aren't ${model?.label}'s control ports" }
 
-    /** SYS's port device: the ports wired with [plugged] in; the sticks are let go first, as their pads change. */
-    private fun plug(plugged: PluggedIn?): Boolean {
-        plugged?.let(::requirePortDevice)
+    /** SYS → CONTROL PORTS: the ports wired with [ports] in; the sticks are let go first, as their pads change. */
+    private fun wire(ports: ControlPorts): Boolean {
         val running = live() ?: return false
-        val now = machine.ports(plugged)
+        requireModels(ports, model)
+        val now = machine.ports(ports)
         require(now.options.keys == wiring.options.keys && now.joystickPads.size == wiring.joystickPads.size) {
             "each of the machine's wirings sets the same options, for the same ports"
         }

@@ -20,9 +20,10 @@ class MachineSettingsTest {
         override var soundCardVolumePercent = 50
         override var videoModeIndex = 0
         override var showBorder = true
-        override var joystickPort: Int? = null
-        override fun setJoystickPort(port: Int) { joystickPort = port }
-        override var portDevice: Int? = null
+        /** What's kept in each ports' [ControlPortHardware.id]. */
+        val controlPorts = mutableMapOf<String, List<String>>()
+        override fun controlPorts(hardware: ControlPortHardware) = controlPorts[hardware.id]
+        override fun setControlPorts(ports: ControlPorts) { controlPorts[ports.hardware.id] = ports.stored }
         override var modelId: Int? = null
         override fun setModel(model: MachineModel) { modelId = model.storedId }
         override fun lastModelId(group: ModelGroup): Int? = null

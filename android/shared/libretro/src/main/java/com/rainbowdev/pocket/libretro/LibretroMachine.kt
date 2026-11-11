@@ -1,10 +1,10 @@
 package com.rainbowdev.pocket.libretro
 
+import com.rainbowdev.pocket.core.ControlPorts
 import com.rainbowdev.pocket.core.EngineStart
 import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.Packing
-import com.rainbowdev.pocket.core.PluggedIn
 import com.rainbowdev.pocket.core.ScreenArea
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.StartProblem
@@ -24,11 +24,11 @@ interface LibretroMachine {
     /** How each of the keyboard's bytes ([com.rainbowdev.pocket.core.PasteEncoder]) is typed. */
     val typing: TypingTable
     /**
-     * The devices that plug into the machine's joystick ports
-     * ([com.rainbowdev.pocket.core.PortDevices]), by [PluggedIn.device];
-     * empty when none do.
+     * It wires what's in its models' control ports ([ports],
+     * [com.rainbowdev.pocket.core.ControlPortWiring]), and their devices
+     * read libretro's mouse; false when its models have none to choose.
      */
-    val portDevices: Set<Int> get() = emptySet()
+    val wiresControlPorts: Boolean get() = false
     /**
      * VIEW → BORDER; null when the core has no border to hide. The core
      * always draws its border, and hiding it crops each frame as the app
@@ -61,11 +61,12 @@ interface LibretroMachine {
     val textScreen: CoreTextScreen? get() = null
 
     /**
-     * How the joystick ports are wired to the core with [plugged] in one (one
-     * of [portDevices]), or only the sticks when null. Every wiring sets the
-     * same options and has the same ports, so each replaces the last.
+     * How the core's joystick ports are wired with [ports] in them; with
+     * null, before a start or on a model without control ports. Every
+     * wiring sets the same options and has the same ports, so each
+     * replaces the last.
      */
-    fun ports(plugged: PluggedIn?): CorePorts
+    fun ports(ports: ControlPorts?): CorePorts
 
     /** As [com.rainbowdev.pocket.core.Engine.speedLimits]. */
     fun speedLimits(model: MachineModel): IntRange

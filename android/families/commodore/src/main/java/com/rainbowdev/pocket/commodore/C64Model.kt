@@ -1,6 +1,6 @@
 package com.rainbowdev.pocket.commodore
 
-import com.rainbowdev.pocket.core.JoystickPorts
+import com.rainbowdev.pocket.core.ControlPortHardware
 import com.rainbowdev.pocket.core.KeyboardLayout
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.MachineSpeeds
@@ -9,6 +9,7 @@ import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.ModelCatalog
 import com.rainbowdev.pocket.core.ModelGroup
 import com.rainbowdev.pocket.core.MouseHardware
+import com.rainbowdev.pocket.core.PortOccupant
 import com.rainbowdev.pocket.core.SoundCard
 import com.rainbowdev.pocket.core.VideoModeChoice
 
@@ -40,8 +41,8 @@ enum class C64Model(
     override val videoModes: List<VideoModeChoice> get() = emptyList()
     override val hasBorder: Boolean get() = true
     override val soundCard: SoundCard? get() = null
-    override val joystickPorts: JoystickPorts get() = PORTS
-    override val mouse: MouseHardware get() = MOUSE
+    override val controlPorts: ControlPortHardware get() = PORTS
+    override val mouse: MouseHardware get() = MouseHardware.InControlPort
     /** Drive 8's programs, by name ([C64Programs], [C64Start]). */
     override val startsPrograms: Boolean get() = true
 
@@ -54,11 +55,11 @@ enum class C64Model(
         /** One group: every C64 game runs on the model last used. */
         val GROUP = ModelGroup("c64", "COMMODORE 64", settingKey = "c64_model", tag = "C64")
 
-        /** PORT 1 and PORT 2; most games read PORT 2. */
-        val PORTS = JoystickPorts(count = 2, default = 1)
-
-        /** The 1351 or paddles, in the port the stick isn't in. */
-        val MOUSE = MouseHardware.InPort(C64PortDevice.TITLE, C64PortDevice.entries)
+        /** As the C64's side reads; the joystick starts in CONTROL PORT 2, which most games read. */
+        val PORTS = ControlPortHardware(
+            id = "c64", title = "CONTROL PORTS", portNames = listOf("CONTROL PORT 1", "CONTROL PORT 2"), sticks = 1,
+            devices = C64PortDevice.entries, startsWith = listOf(PortOccupant.Empty, PortOccupant.Joystick(0))
+        )
 
         val DEFAULT = C64
 

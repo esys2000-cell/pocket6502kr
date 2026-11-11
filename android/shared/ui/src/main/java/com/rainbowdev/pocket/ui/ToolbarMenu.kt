@@ -20,8 +20,7 @@ import androidx.compose.ui.unit.dp
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.MachineSpeeds
 import com.rainbowdev.pocket.core.MediaSlot
-import com.rainbowdev.pocket.core.MouseHardware
-import com.rainbowdev.pocket.core.PortDeviceChoice
+import com.rainbowdev.pocket.core.PortOccupant
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.VideoModeChoice
 import com.rainbowdev.pocket.design.LocalAppConfig
@@ -45,7 +44,7 @@ import com.rainbowdev.pocket.library.QuickSwapMenu
 import com.rainbowdev.pocket.saves.SessionOnStart
 import kotlin.math.roundToInt
 
-enum class SystemMenuPage { ROOT, SPEED, AUDIO, PORT_DEVICE, MODEL }
+enum class SystemMenuPage { ROOT, SPEED, AUDIO, CONTROL_PORTS, MODEL }
 enum class ViewMenuPage { ROOT, VIDEO, SHADER, SHADER_SETTINGS }
 enum class InputMenuPage { ROOT, HAPTICS }
 
@@ -153,8 +152,7 @@ fun EmulatorToolbar(
                         onSetAudioMuted = actions.system.onSetAudioMuted,
                         onSelectSpeakerVolume = actions.system.onSelectSpeakerVolume,
                         onSelectSoundCardVolume = actions.system.onSelectSoundCardVolume,
-                        onSelectJoystickPort = actions.system.onSelectJoystickPort,
-                        onSelectPortDevice = actions.system.onSelectPortDevice,
+                        onPlug = actions.system.onPlug,
                         onSwitchSoundCard = { showSystemMenu = false; actions.system.onSwitchSoundCard(it) },
                         onShowAudio = actions.system.onShowAudio,
                         onSelectModel = { showSystemMenu = false; actions.system.onSelectModel(it) },
@@ -525,8 +523,7 @@ private fun SystemMenuContent(
     onSetAudioMuted: (Boolean) -> Unit,
     onSelectSpeakerVolume: (Int) -> Unit,
     onSelectSoundCardVolume: (Int) -> Unit,
-    onSelectJoystickPort: (Int) -> Unit,
-    onSelectPortDevice: (PortDeviceChoice?) -> Unit,
+    onPlug: (port: Int, occupant: PortOccupant) -> Unit,
     onSwitchSoundCard: (Boolean) -> Unit,
     onShowAudio: () -> Unit,
     onSelectModel: (MachineModel) -> Unit,
@@ -553,21 +550,12 @@ private fun SystemMenuContent(
                 },
                 opensPage = true
             ) { onPageChange(SystemMenuPage.AUDIO) }
-            val ports = emuState.machine.model.joystickPorts
-            val port = emuState.machine.joystickPort
-            val device = emuState.machine.portDevice
-            if (ports != null && port != null) {
+            emuState.machine.controlPorts?.let { ports ->
                 CommandMenuItem(
-                    label = "JOYSTICK PORT",
-                    value = if (device?.sticksOff == true) "PORT ${port + 1} · OFF" else "PORT ${port + 1}"
-                ) { onSelectJoystickPort((port + 1) % ports.count) }
-            }
-            (emuState.machine.model.mouse as? MouseHardware.InPort)?.let { inPort ->
-                CommandMenuItem(
-                    label = inPort.title,
-                    value = device?.label ?: "NONE",
+                    label = ports.hardware.title,
+                    value = ports.occupants.joinToString(" · ") { occupantValue(ports, it) },
                     opensPage = true
-                ) { onPageChange(SystemMenuPage.PORT_DEVICE) }
+                ) { onPageChange(SystemMenuPage.CONTROL_PORTS) }
             }
             CommandMenuItem(
                 label = "MODEL",
@@ -639,27 +627,9 @@ private fun SystemMenuContent(
                 )
             }
         }
-        SystemMenuPage.PORT_DEVICE -> {
+        SystemMenuPage.CONTROL_PORTS -> {
             CommandMenuItem("<  SYSTEM") { onPageChange(SystemMenuPage.ROOT) }
-            val machine = emuState.machine
-            val inPort = machine.model.mouse as? MouseHardware.InPort
-            val port = machine.portDevicePort
-            if (inPort != null && port != null) {
-                CommandMenuItem(
-                    label = "NONE",
-                    value = if (machine.portDevice == null) "ACTIVE" else ""
-                ) { onSelectPortDevice(null) }
-                inPort.devices.forEach { device ->
-                    CommandMenuItem(
-                        label = device.label,
-                        value = listOfNotNull(
-                            "ACTIVE".takeIf { device == machine.portDevice },
-                            "PORT ${port + 1}",
-                            "STICK OFF".takeIf { device.sticksOff }
-                        ).joinToString(" · ")
-                    ) { onSelectPortDevice(device) }
-                }
-            }
+            emuState.machine.controlPorts?.let { ControlPortsPage(it, onPlug) }
         }
         SystemMenuPage.MODEL -> {
             CommandMenuItem("<  SYSTEM") { onPageChange(SystemMenuPage.ROOT) }

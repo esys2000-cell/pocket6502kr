@@ -4,9 +4,11 @@ import com.rainbowdev.pocket.controls.KeyLabelRules
 import com.rainbowdev.pocket.core.MouseControlNames
 import com.rainbowdev.pocket.core.MouseControls
 import com.rainbowdev.pocket.core.MouseHardware
+import com.rainbowdev.pocket.core.PortOccupant
 import com.rainbowdev.pocket.core.requireOneBootSlotPerFormat
 import com.rainbowdev.pocket.roms.RomKind
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -20,8 +22,15 @@ class C64ModelTest {
     }
 
     @Test
-    fun everyModelTakesThe1351OrPaddlesInThePortTheStickIsnt() {
-        for (model in C64Model.entries) assertEquals(MouseHardware.InPort("MOUSE OR PADDLES", C64PortDevice.entries), model.mouse)
+    fun everyModelHasTwoControlPortsTakingTheStickThe1351OrPaddles() {
+        for (model in C64Model.entries) {
+            assertSame(C64Model.PORTS, model.controlPorts)
+            assertEquals(MouseHardware.InControlPort, model.mouse)
+        }
+        assertEquals(listOf("CONTROL PORT 1", "CONTROL PORT 2"), C64Model.PORTS.portNames)
+        assertEquals("the stick in PORT 2, as vice-libretro starts", listOf(PortOccupant.Empty, PortOccupant.Joystick(0)), C64Model.PORTS.default.occupants)
+        val each = listOf(PortOccupant.Joystick(0)) + C64PortDevice.entries.map { PortOccupant.Device(it) } + PortOccupant.Empty
+        for (port in 0..1) assertEquals(each, C64Model.PORTS.offers(port))
         assertEquals("the editor's group is SYS's name", MouseControls("MOUSE OR PADDLES"), C64Keyboard.mouseControls)
     }
 

@@ -19,44 +19,30 @@ data class MachineUi(
     val videoMode: VideoModeChoice,
     /** VIEW → BORDER, on a model with one ([MachineModel.hasBorder]). */
     val showBorder: Boolean = true,
-    /** SYS → JOYSTICK PORT's pick, kept for the models with a choice ([MachineModel.joystickPorts]); null before one was. */
-    val pickedJoystickPort: Int? = null,
-    /** The port device picked in SYS, kept for the models that take one ([MouseHardware.InPort]); null for none. */
-    val pickedPortDevice: Int? = null
+    /** SYS → CONTROL PORTS' pick for the model's ports ([MachineModel.controlPorts]); null before one was. */
+    val pickedControlPorts: ControlPorts? = null
 ) {
     val keyboard: KeyboardLayout
         get() = model.keyboard
 
-    /** The port the stick drives (0 is PORT 1); null on a model with no choice of ports. */
-    val joystickPort: Int?
-        get() = model.joystickPorts?.inUse(pickedJoystickPort)
+    /** What's in the model's control ports: the pick if it's for these ports, else what they start with; null on a model without. */
+    val controlPorts: ControlPorts?
+        get() = model.controlPorts?.let { hardware -> pickedControlPorts?.takeIf { it.hardware === hardware } ?: hardware.default }
 
-    /** The port device picked, if the model takes it; null for none, or on a model that takes none. */
-    val portDevice: PortDeviceChoice?
-        get() = (model.mouse as? MouseHardware.InPort)?.of(pickedPortDevice)
+    /** The port the stick drives, from 0; null when it's unplugged. A model without control ports has it in its one port. */
+    val stickPort: Int?
+        get() = controlPorts.let { ports -> if (ports == null) 0 else ports.portOf(PortInput.Stick(0)) }
 
-    /** The port a device goes in: the one the stick isn't in; null on a model that takes none. */
-    val portDevicePort: Int?
-        get() {
-            if (model.mouse !is MouseHardware.InPort) return null
-            val ports = checkNotNull(model.joystickPorts) { "a model that takes port devices has joystick ports" }
-            return ports.other(ports.inUse(pickedJoystickPort))
-        }
-
-    /** [portDevice] in [portDevicePort]; null with none in. */
-    val plugged: PluggedIn?
-        get() = portDevice?.let { PluggedIn(it.index, checkNotNull(portDevicePort)) }
-
-    /** What the strips' touchpads and mouse buttons read: the port device's names, else a mouse's. */
+    /** What the strips' touchpads and mouse buttons read: the names of the port device that takes the mouse, else a mouse's. */
     val mouseControlNames: MouseControlNames
-        get() = portDevice?.controlNames ?: MouseControlNames.MOUSE
+        get() = (controlPorts?.takenBy(PortInput.Mouse) as? PortOccupant.Device)?.choice?.controlNames ?: MouseControlNames.MOUSE
 
     /** The model's mouse is in now, so the picture is its touchpad ([MachineModel.mouse]). */
     val mouseIn: Boolean
         get() = when (model.mouse) {
             null -> false
             MouseHardware.BuiltIn -> true
-            is MouseHardware.InPort -> portDevice != null
+            MouseHardware.InControlPort -> controlPorts?.portOf(PortInput.Mouse) != null
         }
 
     /** The model's sound card if it's in now: always, or a switched one when switched on. */

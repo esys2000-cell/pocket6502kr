@@ -4,7 +4,7 @@ package com.rainbowdev.pocket.core
  * The Kit: a second family no app has, beside the Orb, for what changes
  * when an app has several families. One model, with its own words, its own
  * keyboard (the Orb Mark I's keys under another id), a cartridge port, a
- * colour mode, a ROM, and devices for its joystick ports.
+ * colour mode, a ROM, and devices for its control ports.
  */
 
 /** The Kit's words: named apart from the Orb's, so a test sees whose words are used. */
@@ -29,15 +29,18 @@ object KitKeyboard : KeyboardLayout by OrbKeyboard.SMALL {
     override val mouseControls: MouseControls get() = MouseControls(KitPortDevice.TITLE)
 }
 
-/** The Kit's port devices (as the C64's 1351 and paddles). */
+/** The Kit's port devices (as the C64's 1351 and paddles): both take the mouse. */
 enum class KitPortDevice(
     override val index: Int,
+    override val storedName: String,
     override val label: String,
     override val sticksOff: Boolean,
     override val controlNames: MouseControlNames
 ) : PortDeviceChoice {
-    MOUSE(0, "KIT MOUSE", sticksOff = false, MouseControlNames.MOUSE),
-    DIALS(1, "KIT DIALS", sticksOff = true, MouseControlNames(touchpad = "DIAL", button = "DIAL\nFIRE"));
+    MOUSE(0, "kit-mouse", "KIT MOUSE", sticksOff = false, MouseControlNames.MOUSE),
+    DIALS(1, "kit-dials", "KIT DIALS", sticksOff = true, MouseControlNames(touchpad = "DIAL", button = "DIAL\nFIRE"));
+
+    override val input: PortInput get() = PortInput.Mouse
 
     companion object {
         /** SYS's and the editor's name for them together. */
@@ -71,13 +74,15 @@ enum class KitModel(override val storedId: Int, override val label: String) : Ma
     override val hasBorder: Boolean get() = false
     override val soundCard: SoundCard? get() = null
     override val startsPrograms: Boolean get() = false
-    override val joystickPorts: JoystickPorts? get() = PORTS
-    override val mouse: MouseHardware? get() = MOUSE
+    override val controlPorts: ControlPortHardware? get() = PORTS
+    override val mouse: MouseHardware? get() = MouseHardware.InControlPort
 
     companion object {
-        val MOUSE = MouseHardware.InPort(KitPortDevice.TITLE, KitPortDevice.entries)
-        /** Two digital ports, the second the stick's to begin with (as the C64's). */
-        val PORTS = JoystickPorts(count = 2, default = 1)
+        /** Two ports, the stick in the second to begin with (as the C64's). */
+        val PORTS = ControlPortHardware(
+            id = "kit", title = "KIT PORTS", portNames = listOf("KIT PORT 1", "KIT PORT 2"), sticks = 1,
+            devices = KitPortDevice.entries, startsWith = listOf(PortOccupant.Empty, PortOccupant.Joystick(0))
+        )
         val GROUP = ModelGroup("kit", "KIT", settingKey = "kit_model", tag = "Kit")
         val SPEEDS = MachineSpeeds(listOf(MachineSpeeds.STOCK_PERCENT, 200), "speed_percent_kit") { "${it / 100}X" }
         val CATALOG = ModelCatalog(entries, ONE, profileFormat = "kit-custom-profile", defaultVideoMode = KitVideoMode.LCD)

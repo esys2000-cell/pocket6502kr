@@ -1,7 +1,7 @@
 package com.rainbowdev.pocket.core
 
 /**
- * SYS → MODEL, SPEED, AUDIO, JOYSTICK PORT, the port device and VIDEO: what each shows
+ * SYS → MODEL, SPEED, AUDIO, CONTROL PORTS and VIDEO: what each shows
  * ([MachineUi]), applied to the machine ([MachineSettings]) and kept
  * ([MachineSettingsStore]). Nothing here restarts the machine: a model
  * switch or a sound card switched says when the machine must restart, and
@@ -33,7 +33,8 @@ class MachineSettingsUi(
             model = model,
             lastModels = it.lastModels.using(model),
             speedPresets = settings.speedPresets(model),
-            speedPercent = settings.speedPercent(model)
+            speedPercent = settings.speedPercent(model),
+            pickedControlPorts = store.keptControlPorts(model)
         ) }
     }
 
@@ -61,23 +62,15 @@ class MachineSettingsUi(
     }
 
     /**
-     * SYS → JOYSTICK PORT: the stick drives [port] from its next move, on
-     * every model with a choice; a port device in moves to the other port.
+     * SYS → CONTROL PORTS: [occupant] plugged into [port] as hands would
+     * do it ([ControlPorts.with]), now and at each start.
      */
-    fun selectJoystickPort(port: Int) {
-        val ports = shown.current.model.joystickPorts ?: return
-        if (port !in 0 until ports.count || port == shown.current.joystickPort) return
-        shown.update { it.copy(pickedJoystickPort = port) }
-        store.setJoystickPort(port)
-        shown.current.plugged?.let { report(settings.plug(it)) }
-    }
-
-    /** SYS's port device ([MouseHardware.InPort]): [device] goes in the port the stick isn't in (none with null), now and at each start. */
-    fun selectPortDevice(device: PortDeviceChoice?) {
-        val takes = shown.current.model.mouse as? MouseHardware.InPort ?: return
-        if ((device != null && device !in takes.devices) || device == shown.current.portDevice) return
-        shown.update { it.copy(pickedPortDevice = device?.index) }
-        report(settings.portDevice(device?.index, shown.current.plugged))
+    fun plug(port: Int, occupant: PortOccupant) {
+        val now = shown.current.controlPorts ?: return
+        if (port !in now.hardware.portNames.indices || occupant !in now.hardware.offers(port) || now.occupants[port] == occupant) return
+        val next = now.with(port, occupant)
+        shown.update { it.copy(pickedControlPorts = next) }
+        report(settings.wire(next))
     }
 
     fun selectSpeakerVolume(percent: Int) {

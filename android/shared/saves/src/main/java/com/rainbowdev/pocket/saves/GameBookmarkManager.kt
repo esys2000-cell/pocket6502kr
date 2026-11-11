@@ -49,18 +49,11 @@ data class GameBookmark(
     val soundCardVolume: Int? = null,
     val audioMuted: Boolean? = null,
     /**
-     * The port the stick drove (0 is PORT 1), on a model with a choice
-     * ([com.rainbowdev.pocket.core.MachineModel.joystickPorts]). Null
-     * otherwise, and for saves made before this was recorded.
+     * What was in each control port ([com.rainbowdev.pocket.core.ControlPorts.stored]),
+     * on a model with them ([com.rainbowdev.pocket.core.MachineModel.controlPorts]).
+     * Null otherwise; a save without them loads with what the ports start with.
      */
-    val joystickPort: Int? = null,
-    /**
-     * The port device in ([com.rainbowdev.pocket.core.PortDeviceChoice.index]),
-     * on a model that takes them ([com.rainbowdev.pocket.core.MouseHardware.InPort]).
-     * Null for none, on any model, and for saves made before there were
-     * devices, which had none in.
-     */
-    val portDevice: Int? = null,
+    val controlPorts: List<String>? = null,
     val viewportScale: Float? = null,
     val saveStatePath: String? = null,
     /** When the save state (and its disk snapshots) was made. Null for older bookmarks. */

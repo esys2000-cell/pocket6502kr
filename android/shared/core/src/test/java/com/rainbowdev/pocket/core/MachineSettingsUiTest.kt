@@ -24,9 +24,10 @@ class MachineSettingsUiTest {
         override var soundCardVolumePercent = 50
         override var videoModeIndex = 0
         override var showBorder = true
-        override var joystickPort: Int? = null
-        override fun setJoystickPort(port: Int) { joystickPort = port }
-        override var portDevice: Int? = null
+        /** What's kept in each ports' [ControlPortHardware.id]. */
+        val controlPorts = mutableMapOf<String, List<String>>()
+        override fun controlPorts(hardware: ControlPortHardware) = controlPorts[hardware.id]
+        override fun setControlPorts(ports: ControlPorts) { controlPorts[ports.hardware.id] = ports.stored }
         override var modelId: Int? = null
         override fun setModel(model: MachineModel) { modelId = model.storedId }
         /** The models kept as their group's last used, in order. */
@@ -92,58 +93,57 @@ class MachineSettingsUiTest {
         assertFalse("already on: nothing to do", settings.switchSoundCard(true))
     }
 
-    @Test
-    fun aJoystickPortIsShownAndKeptForTheModelsWithAChoice() {
-        machineUi.update { it.copy(model = KitModel.ONE) }
-        assertEquals(KitModel.PORTS.default, machineUi.current.joystickPort)
-        settings.selectJoystickPort(0)
-        assertEquals(0, machineUi.current.joystickPort)
-        assertEquals(0, store.joystickPort)
-        settings.selectJoystickPort(2)  // no such port
-        assertEquals(0, machineUi.current.joystickPort)
-    }
+    private val mouse = PortOccupant.Device(KitPortDevice.MOUSE)
+    private val stick = PortOccupant.Joystick(0)
 
     @Test
-    fun aPortDeviceIsPluggedInAndKeptAndFollowsTheStick() = runBlocking {
+    fun whatsPluggedInIsShownKeptAndWired() = runBlocking {
         machineUi.update { it.copy(model = KitModel.ONE) }
         rig.start()
-        settings.selectJoystickPort(0)
-        assertFalse("nothing in to move", engine.calls.any { it.startsWith("plug") })
-        settings.selectPortDevice(KitPortDevice.MOUSE)
-        assertEquals(KitPortDevice.MOUSE, machineUi.current.portDevice)
-        assertEquals(KitPortDevice.MOUSE.index, store.portDevice)
-        settings.selectJoystickPort(1)
-        settings.selectPortDevice(null)
-        assertNull(store.portDevice)
-        assertFalse(machineUi.current.mouseIn)
+        settings.plug(0, mouse)
+        assertEquals(listOf(mouse, stick), machineUi.current.controlPorts?.occupants)
+        assertEquals(listOf("kit-mouse", "joystick-1"), store.controlPorts["kit"])
+        settings.plug(0, stick)
+        assertEquals("the stick moved; the mouse came out", listOf(stick, PortOccupant.Empty), machineUi.current.controlPorts?.occupants)
         assertEquals(
-            listOf("plug PluggedIn(device=0, port=1)", "plug PluggedIn(device=0, port=0)", "plug null"),
-            engine.calls.filter { it.startsWith("plug") }
+            listOf("wire [kit-mouse, joystick-1]", "wire [joystick-1, empty]"),
+            engine.calls.filter { it.startsWith("wire") }
         )
     }
 
     @Test
-    fun aRefusedPortDeviceIsKeptForTheNextStartAndReported() = runBlocking {
+    fun whatsAlreadyInOrCantGoInChangesNothing() {
+        machineUi.update { it.copy(model = KitModel.ONE) }
+        settings.plug(1, stick)
+        settings.plug(2, stick)
+        assertEquals(emptyMap<String, List<String>>(), store.controlPorts)
+        assertEquals(KitModel.PORTS.default, machineUi.current.controlPorts)
+    }
+
+    @Test
+    fun aRefusedChangeIsKeptForTheNextStartAndReported() = runBlocking {
         machineUi.update { it.copy(model = KitModel.ONE) }
         rig.start()
-        engine.plugTaken = false
-        settings.selectPortDevice(KitPortDevice.DIALS)
-        assertEquals("Port device change failed", dialog.current)
-        assertEquals(KitPortDevice.DIALS.index, store.portDevice)
-        assertEquals(KitPortDevice.DIALS, machineUi.current.portDevice)
+        engine.wireTaken = false
+        settings.plug(0, mouse)
+        assertEquals("Control port change failed", dialog.current)
+        assertEquals(listOf("kit-mouse", "joystick-1"), store.controlPorts["kit"])
+        assertEquals(listOf(mouse, stick), machineUi.current.controlPorts?.occupants)
     }
 
     @Test
-    fun aModelThatTakesNoPortDeviceTakesNoPick() {
-        settings.selectPortDevice(KitPortDevice.MOUSE)
-        assertNull(machineUi.current.pickedPortDevice)
-        assertNull(store.portDevice)
+    fun aModelWithoutControlPortsTakesNoPick() {
+        settings.plug(0, stick)
+        assertNull(machineUi.current.pickedControlPorts)
+        assertEquals(emptyMap<String, List<String>>(), store.controlPorts)
     }
 
     @Test
-    fun aModelWithNoChoiceOfPortsTakesNoPick() {
-        settings.selectJoystickPort(0)
-        assertNull(machineUi.current.joystickPort)
-        assertNull(store.joystickPort)
+    fun aModelShowsWhatsKeptInItsPorts() {
+        store.controlPorts["kit"] = listOf("empty", "empty")
+        settings.useModel(KitModel.ONE)
+        assertNull(machineUi.current.stickPort)
+        settings.useModel(OrbModel.DEFAULT)
+        assertNull(machineUi.current.controlPorts)
     }
 }

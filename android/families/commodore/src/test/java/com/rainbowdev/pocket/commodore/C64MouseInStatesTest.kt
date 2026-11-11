@@ -1,7 +1,7 @@
 package com.rainbowdev.pocket.commodore
 
-import com.rainbowdev.pocket.commodore.C64PortReadings.Companion.IN_PORT_1
 import com.rainbowdev.pocket.commodore.C64PortReadings.Companion.PROGRAM
+import com.rainbowdev.pocket.commodore.C64PortReadings.Companion.THE_1351_IN_PORT_1
 import com.rainbowdev.pocket.core.SaveStateResult
 import com.rainbowdev.pocket.libretro.PcHostTest
 import org.junit.Assert.assertEquals
@@ -29,7 +29,7 @@ class C64MouseInStatesTest {
         c64.type("NEW\n")
 
         assertEquals(SaveStateResult.Done, c64.engine.loadState(state))
-        assertTrue(c64.engine.capabilities.portDevices!!.plug(IN_PORT_1))
+        assertTrue(c64.engine.capabilities.controlPortWiring!!.wire(THE_1351_IN_PORT_1))
         c64.awaitC64Time(1.0)
         c64.type("RUN\n")
         C64PortReadings(c64).assertTheMouseMovesPotX()

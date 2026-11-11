@@ -3,7 +3,7 @@ package com.rainbowdev.pocket.saves
 import com.rainbowdev.pocket.core.D1
 import com.rainbowdev.pocket.core.KitModel
 import com.rainbowdev.pocket.core.KitPortDevice
-import com.rainbowdev.pocket.core.PluggedIn
+import com.rainbowdev.pocket.core.PortOccupant
 import com.rainbowdev.pocket.core.KitSlots
 import com.rainbowdev.pocket.core.ModelCatalog
 import com.rainbowdev.pocket.core.OrbModel
@@ -136,32 +136,39 @@ class GameSavesTest {
         assertEquals(OrbRom.ROM_A.label, list.saved.single().romChoice)
     }
 
+    private fun wires() = engine.calls.filter { it.startsWith("wire") }
+
+    /** The Grand's ports with the stick moved to PORT 1. */
+    private val grandStickInPort1 = OrbModel.GRAND_PORTS.default.with(0, PortOccupant.Joystick(0))
+
     @Test
-    fun aSaveRecordsThePortTheStickDrives() = runBlocking {
-        machineUi.update { it.copy(model = OrbModel.GRAND, pickedJoystickPort = 0) }
+    fun aSaveRecordsWhatsInThePorts() = runBlocking {
+        machineUi.update { it.copy(model = OrbModel.GRAND, pickedControlPorts = grandStickInPort1) }
         runGame("Gate.2mg")
         saves.saveGame(controls)
-        assertEquals(0, list.saved.single().joystickPort)
+        assertEquals(listOf("joystick-1", "empty"), list.saved.single().controlPorts)
     }
 
     @Test
-    fun aSaveOnAModelWithNoChoiceOfPortsRecordsNone() = runBlocking {
+    fun aSaveOnAModelWithoutControlPortsRecordsNone() = runBlocking {
         runGame()
         saves.saveGame(controls)
-        assertNull(list.saved.single().joystickPort)
+        assertNull(list.saved.single().controlPorts)
     }
 
     @Test
-    fun aSaveStatePutsTheStickBackOnItsPort() = runBlocking {
-        saves.launch(saveState().copy(joystickPort = 0), allowRollback = false, confirmedMissing = emptyList())
-        assertEquals(0, machineUi.current.joystickPort)
+    fun aSaveStatePutsBackWhatWasInThePorts() = runBlocking {
+        saves.launch(saveState().copy(controlPorts = listOf("joystick-1", "empty")), allowRollback = false, confirmedMissing = emptyList())
+        assertEquals(grandStickInPort1, machineUi.current.controlPorts)
+        assertEquals(listOf("wire [joystick-1, empty]"), wires())
     }
 
     @Test
-    fun aSaveFromBeforeThePortWasRecordedKeepsThePortInUse() = runBlocking {
-        machineUi.update { it.copy(pickedJoystickPort = 0) }
+    fun aSaveFromBeforeThePortsWereRecordedKeepsThoseInUse() = runBlocking {
+        machineUi.update { it.copy(pickedControlPorts = grandStickInPort1) }
         saves.launch(saveState(), allowRollback = false, confirmedMissing = emptyList())
-        assertEquals(0, machineUi.current.joystickPort)
+        assertEquals(grandStickInPort1, machineUi.current.controlPorts)
+        assertTrue(wires().isEmpty())
     }
 
     @Test
@@ -326,52 +333,52 @@ class GameSavesTest {
         modelId = KitModel.ONE.storedId, bootDisk = "Blocks.kit"
     )
 
-    private fun plugs() = engine.calls.filter { it.startsWith("plug") }
+    /** The Kit's ports with [device] in KIT PORT 1, the stick still in KIT PORT 2. */
+    private fun kitWith(device: KitPortDevice) = KitModel.PORTS.default.with(0, PortOccupant.Device(device))
 
     @Test
-    fun aSaveRecordsThePortDeviceIn() = runBlocking {
+    fun aSaveRecordsTheDeviceIn() = runBlocking {
         saves.launch(kitSave(), allowRollback = false, confirmedMissing = emptyList())
-        machineUi.update { it.copy(pickedPortDevice = KitPortDevice.DIALS.index) }
+        machineUi.update { it.copy(pickedControlPorts = kitWith(KitPortDevice.DIALS)) }
         saves.saveGame(controls)
-        assertEquals(KitPortDevice.DIALS.index, list.saved.last().portDevice)
+        assertEquals(listOf("kit-dials", "joystick-1"), list.saved.last().controlPorts)
     }
 
     @Test
-    fun aKitStartsWithItsPortDeviceIn() = runBlocking {
-        machineUi.update { it.copy(pickedPortDevice = KitPortDevice.MOUSE.index) }
+    fun aKitStartsWithWhatsKeptInItsPorts() = runBlocking {
+        machineUi.update { it.copy(pickedControlPorts = kitWith(KitPortDevice.MOUSE)) }
         saves.launch(kitSave(), allowRollback = false, confirmedMissing = emptyList())
-        assertEquals(PluggedIn(KitPortDevice.MOUSE.index, port = 0), engine.lastStart?.settings?.plugged)
+        assertEquals(kitWith(KitPortDevice.MOUSE), engine.lastStart?.settings?.controlPorts)
     }
 
     @Test
-    fun aSaveLoadsWithItsPortDeviceInTheStickItsOtherPort() = runBlocking {
-        saves.launch(kitSave().copy(joystickPort = 0, portDevice = KitPortDevice.MOUSE.index), allowRollback = false, confirmedMissing = emptyList())
-        assertEquals(KitPortDevice.MOUSE, machineUi.current.portDevice)
-        assertEquals(0, machineUi.current.joystickPort)
-        assertEquals(listOf("plug PluggedIn(device=0, port=1)"), plugs())
+    fun aSaveLoadsWithWhatItHadInItsPorts() = runBlocking {
+        saves.launch(kitSave().copy(controlPorts = listOf("joystick-1", "kit-mouse")), allowRollback = false, confirmedMissing = emptyList())
+        assertEquals(listOf("joystick-1", "kit-mouse"), machineUi.current.controlPorts?.stored)
+        assertEquals(listOf("wire [joystick-1, kit-mouse]"), wires())
     }
 
     @Test
-    fun aSaveWithNoPortDeviceTakesOutTheOneIn() = runBlocking {
-        machineUi.update { it.copy(pickedPortDevice = KitPortDevice.MOUSE.index) }
-        saves.launch(kitSave(), allowRollback = false, confirmedMissing = emptyList())
-        assertNull(machineUi.current.portDevice)
-        assertEquals(listOf("plug null"), plugs())
+    fun aSaveWithItsPortsEmptyTakesOutWhatsIn() = runBlocking {
+        machineUi.update { it.copy(pickedControlPorts = kitWith(KitPortDevice.MOUSE)) }
+        saves.launch(kitSave().copy(controlPorts = listOf("empty", "empty")), allowRollback = false, confirmedMissing = emptyList())
+        assertEquals(listOf(PortOccupant.Empty, PortOccupant.Empty), machineUi.current.controlPorts?.occupants)
+        assertEquals(listOf("wire [empty, empty]"), wires())
     }
 
     @Test
-    fun aPortDeviceTheMachineRefusesIsReported() = runBlocking {
-        engine.plugTaken = false
-        saves.launch(kitSave().copy(portDevice = KitPortDevice.DIALS.index), allowRollback = false, confirmedMissing = emptyList())
-        assertTrue(rig.dialog.current, "The save's kit devices couldn't be plugged in." in rig.dialog.current)
+    fun portsTheMachineRefusesAreReported() = runBlocking {
+        engine.wireTaken = false
+        saves.launch(kitSave().copy(controlPorts = listOf("kit-dials", "joystick-1")), allowRollback = false, confirmedMissing = emptyList())
+        assertTrue(rig.dialog.current, "What the save had in its kit ports couldn't be plugged in." in rig.dialog.current)
     }
 
     @Test
-    fun aSaveOnAModelThatTakesNoPortDeviceKeepsThePick() = runBlocking {
-        machineUi.update { it.copy(pickedPortDevice = KitPortDevice.MOUSE.index) }
-        saves.launch(saveState(), allowRollback = false, confirmedMissing = emptyList())
-        assertEquals(KitPortDevice.MOUSE.index, machineUi.current.pickedPortDevice)
-        assertTrue(plugs().isEmpty())
+    fun aSaveOnAModelWithoutControlPortsKeepsThePick() = runBlocking {
+        machineUi.update { it.copy(pickedControlPorts = kitWith(KitPortDevice.MOUSE)) }
+        saves.launch(saveState(OrbModel.MARK_II), allowRollback = false, confirmedMissing = emptyList())
+        assertEquals(kitWith(KitPortDevice.MOUSE), machineUi.current.pickedControlPorts)
+        assertTrue(wires().isEmpty())
     }
 
     @Test

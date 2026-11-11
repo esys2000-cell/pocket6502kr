@@ -49,22 +49,4 @@ class JoystickStateTest {
     fun aCentredStickHoldsNothing() {
         assertEquals(JoystickState.NONE, JoystickState.ofAxes(0f, 0f))
     }
-
-    @Test
-    fun theStickDrivesThePortPickedIfItsOneElseTheDefault() {
-        val ports = JoystickPorts(count = 2, default = 1)
-        assertEquals(1, ports.inUse(null))
-        assertEquals(0, ports.inUse(0))
-        assertEquals(1, ports.inUse(5))
-    }
-
-    @Test(expected = IllegalArgumentException::class)
-    fun aDefaultPortIsOneOfThePorts() {
-        JoystickPorts(count = 2, default = 2)
-    }
-
-    @Test(expected = IllegalArgumentException::class)
-    fun oneJoystickPortIsNoChoice() {
-        JoystickPorts(count = 1, default = 0)
-    }
 }

@@ -73,8 +73,8 @@ private class HeldButtons(private val send: (Int) -> Unit) {
 class KeyInputHandler(
     private val engine: Engine,
     private val keyboard: () -> KeyboardLayout,
-    /** The digital joystick's port the stick drives ([com.rainbowdev.pocket.core.MachineUi.joystickPort]); null drives its first. */
-    private val joystickPort: () -> Int? = { null },
+    /** The digital joystick's port the stick drives ([com.rainbowdev.pocket.core.MachineUi.stickPort]); null when it's unplugged. */
+    private val stickPort: () -> Int? = { 0 },
     /**
      * Called once for each touch press that should buzz: an on-screen key, a
      * new D-pad direction, a fire button, or the touch joystick leaving its
@@ -237,16 +237,16 @@ class KeyInputHandler(
         if (analogue != null) analogue.setButtons(mask) else sendDigital()
     }
 
-    /** The stick and fire, as the digital joystick has them, to the port in use; a port it left is let go. */
+    /** The stick and fire, as the digital joystick has them, to the port it's in (none when unplugged); a port it left is let go. */
     private fun sendDigital() {
         val sticks = engine.capabilities.digitalJoysticks ?: return
         val (x, y) = paddleAxesOwners.values.lastOrNull() ?: (0f to 0f)
         val fire = if (fireMask != 0) JoystickState.FIRE else JoystickState.NONE
-        val now = (joystickPort() ?: 0) to JoystickState.ofAxes(x, y) + fire
+        val now = stickPort()?.let { port -> port to JoystickState.ofAxes(x, y) + fire }
         val last = digitalSent
         if (now == last) return
-        if (last != null && last.first != now.first) sticks.set(last.first, JoystickState.NONE)
-        sticks.set(now.first, now.second)
+        if (last != null && last.first != now?.first) sticks.set(last.first, JoystickState.NONE)
+        now?.let { (port, held) -> sticks.set(port, held) }
         digitalSent = now
     }
 

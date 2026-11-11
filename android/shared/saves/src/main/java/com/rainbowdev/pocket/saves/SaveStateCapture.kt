@@ -18,10 +18,8 @@ data class SavedSettings(
     val speakerVolume: Int,
     val soundCardVolume: Int,
     val audioMuted: Boolean,
-    /** The port the stick drives, on a model with a choice of ports. */
-    val joystickPort: Int?,
-    /** The port device in, on a model that takes them. */
-    val portDevice: Int? = null
+    /** What's in each control port ([com.rainbowdev.pocket.core.ControlPorts.stored]), on a model with them. */
+    val controlPorts: List<String>?
 )
 
 /** The controls in use when the state was saved. */
@@ -110,8 +108,7 @@ class SaveStateCapture(private val drives: Drives, private val files: SaveFiles)
                 speakerVolume = settings.speakerVolume,
                 soundCardVolume = settings.soundCardVolume,
                 audioMuted = settings.audioMuted,
-                joystickPort = settings.joystickPort,
-                portDevice = settings.portDevice,
+                controlPorts = settings.controlPorts,
                 viewportScale = controls.viewportScale,
                 saveStatePath = saveStatePath,
                 createdAt = now,

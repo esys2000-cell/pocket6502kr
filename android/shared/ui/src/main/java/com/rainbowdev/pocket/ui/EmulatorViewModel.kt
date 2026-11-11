@@ -32,6 +32,7 @@ import com.rainbowdev.pocket.core.ScreenPart
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.SoundCardUi
 import com.rainbowdev.pocket.core.UiFeedback
+import com.rainbowdev.pocket.core.keptControlPorts
 import com.rainbowdev.pocket.core.part
 import com.rainbowdev.pocket.design.hints.HintController
 import com.rainbowdev.pocket.input.Buzzer
@@ -132,18 +133,17 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     /** What the screen shows, as the settings left it; each owner changes only its own part. */
     private val screenState = MutableStateFlow(
         EmulatorUiState(
-            machine = MachineUi(
+            machine = models.byStoredIdOrDefault(machineStore.modelId).let { model -> MachineUi(
                 audioMuted = machineStore.audioMuted,
                 speakerVolumePercent = machineStore.speakerVolumePercent,
                 soundCard = SoundCardUi(volumePercent = machineStore.soundCardVolumePercent),
-                model = models.byStoredIdOrDefault(machineStore.modelId),
+                model = model,
                 lastModels = LastModels.of(models, machineStore::lastModelId, machineStore.modelId),
                 videoMode = models.videoModeOf(machineStore.videoModeIndex)
                     ?: checkNotNull(models.defaultVideoMode) { "the app's machines have no video modes" },
                 showBorder = machineStore.showBorder,
-                pickedJoystickPort = machineStore.joystickPort,
-                pickedPortDevice = machineStore.portDevice
-            ),
+                pickedControlPorts = machineStore.keptControlPorts(model)
+            ) },
             roms = RomUi(statuses = appRoms.statuses(), folder = appRoms.folder),
             session = SessionUi(onStart = appSettings.session.mode),
             haptics = HapticsSettings.shown(appSettings.haptics, buzzer),
@@ -200,7 +200,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     val keyInput = KeyInputHandler(
         engine = engine,
         keyboard = { machineUi.current.keyboard },
-        joystickPort = { machineUi.current.joystickPort },
+        stickPort = { machineUi.current.stickPort },
         touchHaptic = haptics::keyPressed
     )
 

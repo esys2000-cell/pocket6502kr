@@ -18,7 +18,7 @@ object C64Hints {
             "hold ${MOUSE.buttonInText} and drag here to drag. With paddles in, they read ${PADDLE.touchpadInText} " +
             "and ${PADDLE.buttonInText}: drag across to turn paddle 1, and tap or press ${PADDLE.buttonInText} to fire.",
         HintId.MOUSE_ON_PICTURE to "Click the C64's screen to give your mouse to the 1351 or the paddles " +
-            "(SYS → ${C64PortDevice.TITLE}). F12, or a button they haven't got, gets it back.",
+            "(SYS → ${C64Model.PORTS.title}). F12, or a button they haven't got, gets it back.",
         HintId.ROM_HELP to "HELP opens the online help. The C64 needs its BASIC, KERNAL and character ROMs, " +
             "and the 1541-II's for disks. Each is the chip MAME has too (the same hash), under the name shown here.",
         HintId.DIALOG_PASTE_LONG_LINE to "The C64's BASIC takes at most ${C64Keyboard.MAX_LINE_LENGTH} characters " +
