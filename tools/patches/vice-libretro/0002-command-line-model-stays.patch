@@ -1,0 +1,33 @@
+A model the game's command line chose stays when other options change
+during play. A game started from an M3U's #COMMAND: line marks the model
+unknown (99), and the model option's next read took that as a change of
+model, restarting the machine: so changing any option during play, such
+as the joystick port's device (a 1351 mouse, paddles), restarted the C64.
+
+diff --git a/libretro/libretro-core.c b/libretro/libretro-core.c
+--- a/libretro/libretro-core.c
++++ b/libretro/libretro-core.c
+@@ -6266,13 +6266,18 @@
+       else if (!strcmp(var.value, "C64 OLD PAL"))    model = C64MODEL_C64_OLD_PAL;
+       else if (!strcmp(var.value, "C64 OLD NTSC"))   model = C64MODEL_C64_OLD_NTSC;
+ 
+-      if (retro_ui_finalized && (vice_opt.Model != model || opt_model_auto != opt_model_auto_prev))
++      /* A model the game's command line chose (99) stays: an update of
++       * other options during play mustn't restart the machine as this one */
++      if (vice_opt.Model != 99)
+       {
+-         request_model_set = model;
+-         request_restart = true;
+-      }
++         if (retro_ui_finalized && (vice_opt.Model != model || opt_model_auto != opt_model_auto_prev))
++         {
++            request_model_set = model;
++            request_restart = true;
++         }
+ 
+-      vice_opt.Model = model;
++         vice_opt.Model = model;
++      }
+    }
+ 
+ #if defined(__XSCPU64__)
