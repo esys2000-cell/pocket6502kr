@@ -8,7 +8,7 @@ import java.io.IOException
 /**
  * The app's drives as the boot, disk and save code sees them: every
  * family's [slots], each holding a working copy of a user's file, kept while
- * another family's machine runs. Files are named by URI string. [com.rainbowdev.pocket.media.AppDrives] in the app; a fake in tests.
+ * another family's machine runs. Files are named by URI string. [DiskSlotManager] in the app; a fake in tests.
  */
 interface Drives {
     /**

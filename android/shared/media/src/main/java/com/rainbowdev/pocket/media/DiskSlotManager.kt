@@ -1,7 +1,5 @@
 package com.rainbowdev.pocket.media
 
-import android.content.Context
-import android.net.Uri
 import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.Packing
 import com.rainbowdev.pocket.core.SlotId
@@ -29,14 +27,16 @@ import java.util.Locale
  * copy's hash differs from it, so unchanged disks are never rewritten.
  */
 class DiskSlotManager(
-    private val context: Context,
+    /** The app's files folder: the working copies, and the disks kept when a write-back fails ([RESCUE_DIR]). */
+    private val workDir: File,
+    private val files: UserFiles,
     /** Every family's slots: their working copies are named by [MediaSlot.filePrefix]. */
-    val slots: List<MediaSlot>
-) {
+    override val slots: List<MediaSlot>
+) : Drives {
 
     private class MountedDisk(
         val fileName: String,
-        val sourceUri: Uri?,
+        val sourceUri: String?,
         val cacheFile: File,
         /** Unique per mount; names the rescue file so retries overwrite it. */
         val mountId: String,
@@ -55,74 +55,81 @@ class DiskSlotManager(
     private val lock = Any()
     private val mounted = mutableMapOf<SlotId, MountedDisk>()
 
-    /** The disk's file name, or null when [drive] is empty. */
-    fun fileName(drive: SlotId): String? = synchronized(lock) { mounted[drive]?.fileName }
+    override fun fileName(drive: SlotId): String? = synchronized(lock) { mounted[drive]?.fileName }
 
-    fun lastLoadedUri(drive: SlotId): Uri? = synchronized(lock) { mounted[drive]?.sourceUri }
+    override fun sourceUri(drive: SlotId): String? = synchronized(lock) { mounted[drive]?.sourceUri }
 
-    /** Where the drive's disk sits in the disk folder, or null if unknown. */
-    fun folderPath(drive: SlotId): String? = synchronized(lock) { mounted[drive]?.folderPath }
+    override fun folderPath(drive: SlotId): String? = synchronized(lock) { mounted[drive]?.folderPath }
 
-    fun hasDisk(drive: SlotId): Boolean = synchronized(lock) { mounted.containsKey(drive) }
+    override fun hasDisk(drive: SlotId): Boolean = synchronized(lock) { mounted.containsKey(drive) }
 
-    /** The user write-protected the disk in [drive] (false for an empty drive). */
-    fun isWriteProtected(drive: SlotId): Boolean = synchronized(lock) { mounted[drive]?.writeProtect == true }
+    override fun isWriteProtected(drive: SlotId): Boolean = synchronized(lock) { mounted[drive]?.writeProtect == true }
 
     /**
      * Keeps the user's WRITE PROTECT for the disk in [drive], so it holds
      * before the machine runs and across a restart. False if the drive is empty.
      */
-    fun setWriteProtected(drive: SlotId, on: Boolean): Boolean = synchronized(lock) {
+    override fun setWriteProtected(drive: SlotId, on: Boolean): Boolean = synchronized(lock) {
         val slot = mounted[drive] ?: return@synchronized false
         slot.writeProtect = on
         true
     }
 
-    fun cachedDisk(drive: SlotId): File? = synchronized(lock) {
+    override fun workingCopy(drive: SlotId): File? = synchronized(lock) {
         mounted[drive]?.cacheFile?.takeIf(File::exists)
     }
 
-    fun cacheFileForDrive(drive: SlotId, fileName: String): File =
-        File(context.filesDir, "${prefixFor(drive)}_cache.${workingExtension(slot(drive), fileName)}")
+    private fun cacheFileForDrive(drive: SlotId, fileName: String): File =
+        File(workDir, "${prefixFor(drive)}_cache.${workingExtension(slot(drive), fileName)}")
+
+    override fun fileNameOf(uri: String): String? = files.nameOf(uri)
 
     /**
      * Copies the user's file into the drive's working copy and makes it the
      * mounted disk. The caller must have written back the previous disk first.
      */
-    fun mountFromUri(uri: Uri, drive: SlotId, fileName: String, folderPath: String?): File =
-        mountStaged(stageFromUri(uri, drive, fileName), drive, fileName, uri, folderPath)
+    override fun mount(uri: String, drive: SlotId, fileName: String, folderPath: String?) {
+        stage(uri, drive, fileName).mount(folderPath)
+    }
 
-    /** A disk copied in from the user's file, not yet in a drive (see [stageFromUri]). */
-    class StagedDisk internal constructor(internal val file: File, internal val hash: String)
+    /** A disk copied in from the user's file [uri], not yet in [drive] (see [stage]). */
+    private inner class StagedDisk(
+        val file: File,
+        val hash: String,
+        val uri: String,
+        val drive: SlotId,
+        val fileName: String
+    ) : Drives.Staged {
+        override fun mount(folderPath: String?): File = mountStaged(this, folderPath)
+        override fun discard() {
+            file.delete()
+        }
+    }
 
     /**
      * Copies the user's file into a staging file next to the working copies,
      * touching no drive. Lets a swap read the new disk *before* the old one
      * is taken out, so a missing or unreadable file leaves the drive as it was.
-     * Throws [DiskUnavailableException] if the file can't be opened, and
-     * [DiskTooLargeException] past the slot's [MediaSlot.maxBytes] (checked up front when
-     * the storage reports a size, and while copying in case it doesn't), and
-     * [DiskUnsupportedException] for a zip that holds no disk the drive takes.
+     * The slot's [MediaSlot.maxBytes] is checked up front when the storage
+     * reports a size, and while copying in case it doesn't.
      */
-    fun stageFromUri(uri: Uri, drive: SlotId, fileName: String): StagedDisk {
-        val staging = File(context.filesDir, "${prefixFor(drive)}_incoming.${workingExtension(slot(drive), fileName)}")
+    override fun stage(uri: String, drive: SlotId, fileName: String): Drives.Staged {
+        val staging = File(workDir, "${prefixFor(drive)}_incoming.${workingExtension(slot(drive), fileName)}")
         val maxBytes = slot(drive).maxBytes
-        val reported = reportedSize(uri)
+        val reported = files.reportedSize(uri)
         if (reported != null && reported > maxBytes) throw DiskTooLargeException(fileName, maxBytes)
         val input = try {
-            context.contentResolver.openInputStream(uri)
+            files.openRead(uri)
         } catch (e: Exception) {
-            // Android says FileNotFound, IllegalArgument ("is not a child of")
-            // or Security, depending on the storage: all mean "not there now".
             throw DiskUnavailableException(fileName, e)
-        } ?: throw DiskUnavailableException(fileName, null)
+        }
         val hash = input.use { stream ->
             writeFileAtomically(staging) { output ->
                 copyWithSha256(stream, output, maxBytes) { DiskTooLargeException(fileName, maxBytes) }
             }
         }
         if (Packing.isZip(fileName)) requireDiskInZip(staging, slot(drive), fileName)
-        return StagedDisk(staging, hash)
+        return StagedDisk(staging, hash, uri, drive, fileName)
     }
 
     /** Throws when [staging], the zip [fileName], holds no disk [slot] takes or can't be read, deleting it first. */
@@ -139,18 +146,13 @@ class DiskSlotManager(
         }
     }
 
-    /** The file size the storage reports, or null if it doesn't say. */
-    private fun reportedSize(uri: Uri): Long? = runCatching {
-        context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.SIZE), null, null, null)?.use { c ->
-            if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else null
-        }
-    }.getOrNull()
-
     /**
-     * Makes [staged] the drive's working copy and mounted disk. The caller
+     * Makes [staged] its drive's working copy and mounted disk. The caller
      * must have written back the previous disk first.
      */
-    fun mountStaged(staged: StagedDisk, drive: SlotId, fileName: String, uri: Uri, folderPath: String?): File {
+    private fun mountStaged(staged: StagedDisk, folderPath: String?): File {
+        val drive = staged.drive
+        val fileName = staged.fileName
         val outFile = cacheFileForDrive(drive, fileName)
         synchronized(lock) {
             // Out of the drive before its working copy is replaced.
@@ -161,32 +163,27 @@ class DiskSlotManager(
                 }
                 staged.file.delete()
             }
-            mounted[drive] = MountedDisk(fileName, uri, outFile, newMountId(), staged.hash, folderPath)
+            mounted[drive] = MountedDisk(fileName, staged.uri, outFile, newMountId(), staged.hash, folderPath)
         }
         return outFile
     }
 
-    /** Deletes a staged disk that won't be mounted. */
-    fun discardStaged(staged: StagedDisk) {
-        staged.file.delete()
-    }
-
     /**
-     * Mounts [source] (a bookmark's disk snapshot) as the drive's working copy.
-     * [userFileHash] is what the user's file currently contains (null when the
+     * Mounts [copy] (a save's disk snapshot) as the drive's working copy.
+     * [sourceHash] is what the user's file currently contains (null when the
      * file is missing). If it differs from the snapshot, the next [writeBack]
      * rolls the user's file back to the snapshot.
      */
-    fun mountFromSnapshot(
-        source: File,
+    override fun mountCopy(
+        copy: File,
         drive: SlotId,
         fileName: String,
-        sourceUri: Uri?,
-        userFileHash: String?,
+        sourceUri: String?,
+        sourceHash: String?,
         folderPath: String?
-    ): File {
+    ) {
         val outFile = cacheFileForDrive(drive, fileName)
-        source.inputStream().use { input ->
+        copy.inputStream().use { input ->
             writeFileAtomically(outFile) { output -> copyWithSha256(input, output) }
         }
         synchronized(lock) {
@@ -196,16 +193,15 @@ class DiskSlotManager(
                 sourceUri = sourceUri,
                 cacheFile = outFile,
                 mountId = newMountId(),
-                syncedHash = userFileHash,
+                syncedHash = sourceHash,
                 folderPath = folderPath
             )
         }
-        return outFile
     }
 
     /** Forgets the drive's disk and deletes its working copy. Write back first. */
-    fun ejectDisk(drive: SlotId) = synchronized(lock) {
-        clearSlotLocked(drive, keepFile = null)
+    override fun eject(drive: SlotId) {
+        synchronized(lock) { clearSlotLocked(drive, keepFile = null) }
     }
 
     /**
@@ -214,7 +210,7 @@ class DiskSlotManager(
      * to the user's file. Only while the emulator isn't running. False if
      * [from] is empty or [to] isn't.
      */
-    fun moveDisk(from: SlotId, to: SlotId): Boolean = synchronized(lock) {
+    override fun move(from: SlotId, to: SlotId): Boolean = synchronized(lock) {
         val slot = mounted[from] ?: return@synchronized false
         if (mounted.containsKey(to)) return@synchronized false
         val outFile = cacheFileForDrive(to, slot.fileName)
@@ -236,7 +232,7 @@ class DiskSlotManager(
      * it and call [com.rainbowdev.pocket.core.Engine.flushMedia], or eject
      * or stop first.
      */
-    fun writeBack(drive: SlotId): WriteBackResult {
+    override fun writeBack(drive: SlotId): WriteBackResult {
         val slot = synchronized(lock) { mounted[drive] } ?: return WriteBackResult.Unchanged
         val cache = slot.cacheFile
         if (!cache.exists()) return WriteBackResult.Unchanged
@@ -250,7 +246,7 @@ class DiskSlotManager(
 
         return try {
             val uri = slot.sourceUri ?: throw FileNotFoundException("original file not found")
-            openTruncatingOutput(uri).use { output ->
+            files.openReplace(uri).use { output ->
                 cache.inputStream().use { input -> input.copyTo(output) }
             }
             synchronized(lock) { slot.syncedHash = hash }
@@ -269,11 +265,10 @@ class DiskSlotManager(
         }
     }
 
-    fun writeBackAll(): List<WriteBackResult> = slots.map { writeBack(it.id) }
+    override fun writeBackAll(): List<WriteBackResult> = slots.map { writeBack(it.id) }
 
-    /** SHA-256 of the user's file, or null if it can't be read (moved, deleted, no access). */
-    fun hashOfUri(uri: Uri): String? = try {
-        context.contentResolver.openInputStream(uri)?.use(::sha256)
+    override fun hashOf(uri: String): String? = try {
+        files.openRead(uri).use(::sha256)
     } catch (_: Exception) {
         null
     }
@@ -287,7 +282,7 @@ class DiskSlotManager(
 
     /** Keeps changed disk data that couldn't be written to the user's file. */
     private fun rescue(slot: MountedDisk) {
-        val dir = File(context.filesDir, RESCUE_DIR).also { it.mkdirs() }
+        val dir = File(workDir, RESCUE_DIR).also { it.mkdirs() }
         val safeName = slot.fileName.replace(Regex("[^A-Za-z0-9._ -]"), "_")
         val target = File(dir, "${slot.mountId}_$safeName")
         slot.cacheFile.inputStream().use { input ->
@@ -295,15 +290,10 @@ class DiskSlotManager(
         }
     }
 
-    // Disk images keep their size when written, so a provider that ignores
-    // truncation (the "w" fallback) still ends up with the correct bytes.
-    private fun openTruncatingOutput(uri: Uri): OutputStream = context.contentResolver.openTruncatingOutput(uri)
-
     private fun newMountId(): String =
         SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date()) +
             "-" + java.util.UUID.randomUUID().toString().take(8)
 
-    private fun slot(drive: SlotId) = slots.first { it.id == drive }
     private fun prefixFor(drive: SlotId) = slot(drive).filePrefix
 
     companion object {

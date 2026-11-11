@@ -13,7 +13,8 @@ import java.io.File
  */
 class FakeDrives(override val slots: List<MediaSlot> = OrbSlots.ALL) : Drives {
 
-    class Disk(val name: String, val uri: String, val folderPath: String?, var protected: Boolean = false)
+    /** [uri]: the user's file it writes back to; null for a save's copy with none. */
+    class Disk(val name: String, val uri: String?, val folderPath: String?, var protected: Boolean = false)
 
     val disks = mutableMapOf<SlotId, Disk>()
     /** Real files standing in for a drive's working copy (e.g. a disk image a test built). */
@@ -87,7 +88,7 @@ class FakeDrives(override val slots: List<MediaSlot> = OrbSlots.ALL) : Drives {
         copy: File, drive: SlotId, fileName: String, sourceUri: String?, sourceHash: String?, folderPath: String?
     ) {
         if (failMount) error("disk full")
-        disks[drive] = Disk(fileName, sourceUri.orEmpty(), folderPath)
+        disks[drive] = Disk(fileName, sourceUri, folderPath)
         log += "copy ${drive.number} $fileName reach=$sourceUri"
     }
 

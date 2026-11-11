@@ -47,7 +47,6 @@ import com.rainbowdev.pocket.input.PasteUi
 import com.rainbowdev.pocket.input.PreparedPaste
 import com.rainbowdev.pocket.input.TouchHaptics
 import com.rainbowdev.pocket.library.QuickSwapMenu
-import com.rainbowdev.pocket.media.AppDrives
 import com.rainbowdev.pocket.media.DiskOperations
 import com.rainbowdev.pocket.media.DiskSnapshots
 import com.rainbowdev.pocket.media.DocumentDiskFolder
@@ -121,7 +120,6 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     val machines: AppMachines = app.machines
     private val appSettings = app.settings
     private val machineStore = appSettings.machine
-    private val diskSlots = app.diskSlotManager
     private val buzzer: Buzzer = TouchHaptics(application)
     private val appRoms = AppRoms(application, machines.roms, appSettings.romFolder, bundled = app.config.bundledRoms)
 
@@ -173,7 +171,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     val shaderSettings = ShaderSettingsUi(screenState.part({ it.shader }) { s, part -> s.copy(shader = part) }, appSettings.view)
 
     /** The drives as boot, disk and save code see them (see [Drives]). */
-    private val drives: Drives = AppDrives(diskSlots)
+    private val drives: Drives = app.drives
 
     /** Every family's drives, for the screens (a machine's own are its model's). */
     val slots: List<MediaSlot> get() = drives.slots
@@ -641,7 +639,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         // (best effort: the UI is gone, but rescue copies are still kept).
         controlExecutor.execute {
             engine.stop()
-            diskSlots.writeBackAll()
+            drives.writeBackAll()
         }
         controlExecutor.shutdown()
     }

@@ -11,6 +11,8 @@ import com.rainbowdev.pocket.design.hints.HintCatalogs
 import com.rainbowdev.pocket.design.hints.PlacedHint
 import com.rainbowdev.pocket.library.OnlineLibrary
 import com.rainbowdev.pocket.media.DiskSlotManager
+import com.rainbowdev.pocket.media.DocumentUserFiles
+import com.rainbowdev.pocket.media.Drives
 
 /**
  * Each app's Application: its [config], its [onlineLibrary] and its
@@ -40,7 +42,8 @@ abstract class PocketApplication : Application() {
     lateinit var settings: AppSettings
         private set
 
-    lateinit var diskSlotManager: DiskSlotManager
+    /** The app's drives: kept across its screens, as a machine's disks are. */
+    lateinit var drives: Drives
         private set
 
     /** Its machine families, the first the app's own: its default model and settings ([AppMachines]). */
@@ -55,7 +58,7 @@ abstract class PocketApplication : Application() {
         machines = AppMachines(createFamilies(this))
         hints = HintCatalogs(machines.families.map { HintCatalogs.Family(it.models, it.hints) }, featureHints)
         settings = AppSettings(this, machines.settings)
-        diskSlotManager = DiskSlotManager(this, machines.slots)
+        drives = DiskSlotManager(filesDir, DocumentUserFiles(contentResolver), machines.slots)
     }
 
     private companion object {
