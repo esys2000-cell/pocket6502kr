@@ -45,7 +45,8 @@ Requires:
 
 The emulators' sources are not in this repository. `tools/fetch-engines.sh`
 puts the exact versions listed under [Source code](#source-code) into
-`AppleWin-audetto/`, `KEGS/` and `vice-libretro/`:
+`AppleWin-audetto/`, `KEGS/` and `vice-libretro/`, with our patches in
+`tools/patches/`:
 
 ```bash
 tools/fetch-engines.sh
@@ -173,6 +174,11 @@ from `2045a52d` gives the same app.
 To build: clone this repository, run `tools/fetch-engines.sh` (it fetches
 AppleWin and vice-libretro at the commits above and KEGS 1.38, checking
 the zip's SHA-256), then build as described under [Build](#build).
+
+vice-libretro is built with one patch of ours,
+`tools/patches/vice-libretro/0001-io-memory-descriptors.patch`, which the
+script applies: it lists the C64's VIC-II and CIA 2 registers as memory
+descriptors, so the app can read the text screen (INPUT → WORDS).
 
 When an emulator is updated, this table and the pins in
 `tools/fetch-engines.sh` are updated in the same commit.

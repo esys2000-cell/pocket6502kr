@@ -7,9 +7,11 @@
 #   vice-libretro/      VICE's libretro port, the C64 (git checkout)
 #
 # A folder that already exists is left as it is, with a warning when it
-# isn't the pinned version or a checkout has changes of its own (the
-# build uses the emulators' files unmodified). These pins are the ones in
-# the README's "Source code" table: change both in the same commit.
+# isn't the pinned version or a checkout has changes of its own. The
+# build uses the emulators' files unmodified, but for the patches in
+# tools/patches/<folder>/, which a checkout at its pinned commit gets
+# here, each once. These pins are the ones in the README's "Source code"
+# table: change both in the same commit.
 #
 # Usage: tools/fetch-engines.sh   (from anywhere; needs git, curl, unzip, sha256sum)
 
@@ -29,12 +31,14 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 APPLEWIN_DIR="$REPO_ROOT/AppleWin-audetto"
 KEGS_DIR="$REPO_ROOT/KEGS"
 VICE_DIR="$REPO_ROOT/vice-libretro"
+VICE_PATCHES="$REPO_ROOT/tools/patches/vice-libretro"
 
-# <name> <repo> <commit> <folder>: a checkout of <repo> at <commit>.
-# Succeeds when it cloned one now; fails when <folder> was already there
-# (left as it is, with a warning unless it's the pinned commit, unchanged).
+# <name> <repo> <commit> <folder> [patches folder]: a checkout of <repo>
+# at <commit>. Succeeds when it cloned one now; fails when <folder> was
+# already there (left as it is, with a warning unless it's the pinned
+# commit, with no changes but in the files the patches change).
 fetch_checkout() {
-    local name="$1" repo="$2" commit="$3" dir="$4"
+    local name="$1" repo="$2" commit="$3" dir="$4" patches="${5:-}"
     if [[ -d "$dir" ]]; then
         if [[ ! -e "$dir/.git" ]]; then
             echo "$name: warning: $dir exists but isn't a git checkout; left as it is" >&2
@@ -47,7 +51,12 @@ fetch_checkout() {
         else
             echo "$name: warning: $dir is at $head, not the pinned $commit; left as it is" >&2
         fi
-        if [[ -n "$(git -C "$dir" status --porcelain --untracked-files=no)" ]]; then
+        local own
+        own="$(git -C "$dir" diff --name-only HEAD)"
+        if [[ -n "$patches" && -n "$own" ]]; then
+            own="$(grep -vxF -f <(git -C "$dir" apply --numstat "$patches"/*.patch | cut -f3) <<<"$own" || true)"
+        fi
+        if [[ -n "$own" ]]; then
             echo "$name: warning: $dir has changes of its own; the build expects its files unmodified" >&2
         fi
         return 1
@@ -56,6 +65,25 @@ fetch_checkout() {
     # Partial clone: history, but file contents only for the commit checked out.
     git clone --quiet --filter=blob:none --no-checkout "$repo" "$dir"
     git -C "$dir" -c advice.detachedHead=false checkout --quiet "$commit"
+}
+
+# <name> <commit> <folder> <patches folder>: puts each of the patches in
+# the checkout, in name order, unless it's in already. Only at <commit>:
+# a patch is made for the pinned version.
+patch_checkout() {
+    local name="$1" commit="$2" dir="$3" patches="$4" patch
+    if [[ "$(git -C "$dir" rev-parse HEAD)" != "$commit" ]]; then
+        echo "$name: warning: not patched, as $dir isn't at the pinned $commit" >&2
+        return
+    fi
+    for patch in "$patches"/*.patch; do
+        if git -C "$dir" apply --reverse --check "$patch" 2>/dev/null; then
+            echo "$name: $(basename "$patch") is in"
+        else
+            git -C "$dir" apply "$patch"
+            echo "$name: applied $(basename "$patch")"
+        fi
+    done
 }
 
 fetch_applewin() {
@@ -88,4 +116,5 @@ fetch_kegs() {
 
 fetch_applewin
 fetch_kegs
-fetch_checkout vice-libretro "$VICE_REPO" "$VICE_COMMIT" "$VICE_DIR" || true
+fetch_checkout vice-libretro "$VICE_REPO" "$VICE_COMMIT" "$VICE_DIR" "$VICE_PATCHES" || true
+patch_checkout vice-libretro "$VICE_COMMIT" "$VICE_DIR" "$VICE_PATCHES"
