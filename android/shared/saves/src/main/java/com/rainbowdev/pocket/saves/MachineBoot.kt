@@ -12,7 +12,6 @@ import com.rainbowdev.pocket.core.MachinePolls
 import com.rainbowdev.pocket.core.MachineUi
 import com.rainbowdev.pocket.core.MediaKind
 import com.rainbowdev.pocket.core.bootSlotFor
-import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.ModelGroup
 import com.rainbowdev.pocket.core.ResetAction
 import com.rainbowdev.pocket.core.RomChoice
@@ -105,16 +104,19 @@ class MachineBoot(
         return writeBackMessages(withContext(io) { drives.writeBackAll() })
     }
 
-    /** What a cold boot or RESET starts (see [RunningGame.fromDrives]). */
+    /**
+     * What a cold boot or RESET starts: the disk in the first of the model's
+     * booting drives that has one ([MachineModel.bootOrder]), the game's
+     * drive standing for its floppy when a [GameSlotStep] says where the game
+     * is (see [RunningGame.fromDrives]); null when there's nothing to start.
+     */
     fun gameFromDrives(): RunningGame? {
         val model = machineUi.current.model
-        val gameDrive = gameSlotStep(model)?.gameSlot(model) ?: drives.bootSlot(MediaKind.FLOPPY).id
-        val hardDisk = hardDiskSlot()?.id
-        return RunningGame.fromDrives(
-            hdDisk = hardDisk?.let(drives::fileName), hdPath = hardDisk?.let(drives::folderPath),
-            gameDisk = drives.fileName(gameDrive), gamePath = drives.folderPath(gameDrive),
-            current = running.current
-        )
+        val gameDrive = gameSlotStep(model)?.gameSlot(model)
+        val (drive, disk) = model.bootOrder
+            .map { slot -> if (gameDrive != null && slot.kind == MediaKind.FLOPPY) gameDrive else slot.id }
+            .firstNotNullOfOrNull { id -> drives.fileName(id)?.let { id to it } } ?: return null
+        return RunningGame.fromDrives(disk, drives.folderPath(drive), running.current)
     }
 
     /** The game a save was made from; older saves fall back to their disks. */
@@ -136,7 +138,8 @@ class MachineBoot(
      * stop it.
      */
     suspend fun withRoms(start: suspend () -> List<String>): List<String>? {
-        val romSync = roms.beforeBoot(machineUi.current.model, slotsWithMedia())
+        val model = machineUi.current.model
+        val romSync = roms.beforeBoot(model, slotsWithMedia(model))
         if (!romSync.canBoot) return null
         return listOfNotNull(romSync.warning) + start()
     }
@@ -191,7 +194,7 @@ class MachineBoot(
      */
     suspend fun chooseModel(model: MachineModel): List<String> {
         if (model == machineUi.current.model) return emptyList()
-        if (!switchModel(model, slotsWithMedia())) return emptyList()
+        if (!switchModel(model, slotsWithMedia(model))) return emptyList()
         return if (machine.alive) restart() else emptyList()
     }
 
@@ -217,7 +220,7 @@ class MachineBoot(
         if (machine.alive) stop()
         val model = machineUi.current.model
         val chosen = ownChoice(model, romChoice)
-        if (!hasRoms(model, slotsWithMedia(), chosen, "Missing required ROMs: ")) {
+        if (!hasRoms(model, slotsWithMedia(model), chosen, "Missing required ROMs: ")) {
             machineUi.update { it.copy(emuRunning = false) }
             return emptyList()
         }
@@ -225,7 +228,7 @@ class MachineBoot(
         val current = machineUi.current
         val start = EngineStart(
             model = model,
-            media = drives.slots.mapNotNull { slot -> drives.workingCopy(slot.id)?.let { slot.id to it.absolutePath } }.toMap(),
+            media = model.slots.mapNotNull { slot -> drives.workingCopy(slot.id)?.let { slot.id to it.absolutePath } }.toMap(),
             romDirectory = roms.directoryFor(model),
             settings = StartSettings(
                 videoMode = current.videoMode.takeIf { it in model.videoModes },
@@ -236,7 +239,7 @@ class MachineBoot(
                 capsLock = capsLock(),
                 showBorder = current.showBorder
             ),
-            protectedSlots = drives.slots.filter { drives.isWriteProtected(it.id) },
+            protectedSlots = model.slots.filter { drives.isWriteProtected(it.id) },
             familyStart = familyStart,
             romChoice = startRom
         )
@@ -355,7 +358,8 @@ class MachineBoot(
     }
 
     /** What RESET does now (see [MachineController.resetAction]). */
-    fun resetAction(): ResetAction = machine.resetAction(running = machineUi.current.emuRunning, withMedia = slotsWithMedia())
+    fun resetAction(): ResetAction =
+        machine.resetAction(running = machineUi.current.emuRunning, withMedia = slotsWithMedia(machineUi.current.model))
 
     /** RESET on a running machine. It starts what's in the drives: that becomes the running game. */
     suspend fun warmReset() {
@@ -373,8 +377,7 @@ class MachineBoot(
         bootFromDrives()?.let(ui::report)
     }
 
-    private fun hardDiskSlot(): MediaSlot? = drives.slots.firstOrNull { it.kind == MediaKind.HARD_DISK }
-
-    /** The slots with a disk in them: their media decide which firmware the machine needs. */
-    private fun slotsWithMedia(): Set<SlotId> = drives.slots.filter { drives.hasDisk(it.id) }.mapTo(HashSet()) { it.id }
+    /** [model]'s drives with a disk in them: their media decide which firmware it needs. */
+    private fun slotsWithMedia(model: MachineModel): Set<SlotId> =
+        model.slots.filter { drives.hasDisk(it.id) }.mapTo(HashSet()) { it.id }
 }

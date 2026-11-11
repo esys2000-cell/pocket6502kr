@@ -17,6 +17,12 @@ class ModelCatalog(
     init {
         require(default in all) { "${default.label} isn't one of the models" }
         require(all.distinctBy { it.storedId }.size == all.size) { "two models share a stored id" }
+        all.forEach { model ->
+            val booting = model.slots.filter { it.boots }
+            require(model.bootOrder.size == booting.size && model.bootOrder.toSet() == booting.toSet()) {
+                "${model.label}'s boot order lists each of its booting drives once"
+            }
+        }
     }
 
     /** Their keyboards (see [KeyboardCatalog]). */

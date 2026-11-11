@@ -46,6 +46,9 @@ object OrbSlots {
     )
 
     val ALL = listOf(D1, D2, HD, TAPE, CARTRIDGE)
+
+    /** The cartridge starts first, then the hard disk, before the floppies and the tape. */
+    val BOOT_ORDER = listOf(CARTRIDGE, HD, D1, TAPE)
 }
 
 /** The Orb's drives' IDs, by the names the tests use. */
@@ -107,6 +110,7 @@ enum class OrbModel(
     override val fullName: String get() = "Orb $label"
     override val terms: MachineTerms get() = if (this == GRAND) GRAND_TERMS else FAKE_TERMS
     override val slots: List<MediaSlot> get() = OrbSlots.ALL
+    override val bootOrder: List<MediaSlot> get() = OrbSlots.BOOT_ORDER
     override val keyboard: KeyboardLayout get() = keyboardLayout
     override val group: ModelGroup get() = if (this == GRAND) GRAND_GROUP else MARK_GROUP
     override val joystickPorts: JoystickPorts? get() = if (this == GRAND) GRAND_PORTS else null

@@ -1,8 +1,12 @@
 package com.rainbowdev.pocket.saves
 
 import com.rainbowdev.pocket.core.D1
+import com.rainbowdev.pocket.core.KitModel
+import com.rainbowdev.pocket.core.KitSlots
+import com.rainbowdev.pocket.core.ModelCatalog
 import com.rainbowdev.pocket.core.OrbModel
 import com.rainbowdev.pocket.core.OrbRom
+import com.rainbowdev.pocket.core.OrbSlots
 import com.rainbowdev.pocket.core.SaveStateResult
 import com.rainbowdev.pocket.roms.OrbRoms
 import org.junit.After
@@ -21,7 +25,11 @@ class GameSavesTest {
     @get:Rule
     val tmp = TemporaryFolder()
 
-    private val rig = MachineRig()
+    /** An app with the Orb and the Kit (as [com.rainbowdev.pocket.ui.AppMachines] wires them), running the Orb. */
+    private val rig = MachineRig(slots = OrbSlots.ALL + KitSlots.ALL)
+    private val models = ModelCatalog(
+        OrbModel.entries + KitModel.entries, OrbModel.DEFAULT, OrbModel.CATALOG.keyboards.profileFormat, OrbModel.CATALOG.defaultVideoMode
+    )
     private val engine = rig.engine
     private val machine = rig.machine
     private val drives = rig.drives
@@ -63,7 +71,7 @@ class GameSavesTest {
     }
     private val saves by lazy { GameSaves(
         machine, boot, rig.disks, machineUi, session, ui, display, shader, list, SaveStateCapture(drives, files), SaveStateDisks(drives, files),
-        models = OrbModel.CATALOG, roms = OrbRoms.catalog, useModel = rig.useModel, sessionSetting = setting, io = Dispatchers.Unconfined
+        models = models, roms = OrbRoms.catalog, useModel = rig.useModel, sessionSetting = setting, io = Dispatchers.Unconfined
     ) }
     private val controls = SavedControls("p1", "TOUCHSCREEN", 1f)
 
@@ -297,5 +305,22 @@ class GameSavesTest {
         saves.closeSessionOffer()
         assertNull(session.current.offer)
         assertTrue(list.session != null)
+    }
+
+    @Test
+    fun aSaveLoadsIntoTheDrivesOfTheModelItRunsOn() = runBlocking {
+        drives.insert(D1, "Karateka.dsk")
+        val cartridge = KitSlots.CARTRIDGE.id
+        val uri = rig.userFile("Blocks.kit").also { drives.userHashes[it] = "hash-Blocks.kit" }
+        val kitSave = GameBookmark(
+            id = "k", media = mapOf(cartridge to SavedMedium("Blocks.kit", uri, hash = null, path = null)),
+            modelId = KitModel.ONE.storedId, bootDisk = "Blocks.kit"
+        )
+        assertEquals(SaveStateDisks.Check.Ready, saves.prepareLaunch(kitSave))
+        saves.launch(kitSave, allowRollback = false, confirmedMissing = emptyList())
+        assertEquals(KitModel.ONE, machineUi.current.model)
+        assertEquals("Blocks.kit", drives.fileName(cartridge))
+        // The Orb's disk waits in its drive.
+        assertEquals("Karateka.dsk", drives.fileName(D1))
     }
 }

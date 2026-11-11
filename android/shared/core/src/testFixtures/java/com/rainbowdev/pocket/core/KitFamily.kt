@@ -47,6 +47,7 @@ enum class KitModel(override val storedId: Int, override val label: String) : Ma
     override val terms: MachineTerms get() = KIT_TERMS
     override val speeds: MachineSpeeds get() = SPEEDS
     override val slots: List<MediaSlot> get() = KitSlots.ALL
+    override val bootOrder: List<MediaSlot> get() = KitSlots.ALL
     override val group: ModelGroup get() = GROUP
     override val keyboard: KeyboardLayout get() = KitKeyboard
     override val videoModes: List<VideoModeChoice> get() = KitVideoMode.entries

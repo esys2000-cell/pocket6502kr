@@ -43,6 +43,25 @@ class ModelCatalogTest {
     }
 
     @Test
+    fun aModelsBootOrderListsEachOfItsBootingDrivesOnce() = with(OrbSlots) {
+        fun startingFrom(vararg order: MediaSlot) = object : MachineModel by OrbModel.MARK_I {
+            override val bootOrder = order.toList()
+        }
+        val wrong = listOf(
+            startingFrom(HD, D1, TAPE),                  // the cartridge left out
+            startingFrom(CARTRIDGE, HD, D1, D1, TAPE),   // D1 twice
+            startingFrom(CARTRIDGE, HD, D1, D2, TAPE)    // D2 doesn't boot
+        )
+        for (model in wrong) {
+            assertThrows(IllegalArgumentException::class.java) {
+                ModelCatalog(listOf(model), model, profileFormat, OrbVideoMode.SHARP)
+            }
+        }
+        val reordered = startingFrom(D1, TAPE, CARTRIDGE, HD)
+        assertEquals(listOf(reordered), ModelCatalog(listOf(reordered), reordered, profileFormat, OrbVideoMode.SHARP).all)
+    }
+
+    @Test
     fun theDefaultVideoModeIsOneOfTheModelsModes() {
         assertEquals(OrbVideoMode.SHARP, orb.defaultVideoMode)
         assertThrows(IllegalArgumentException::class.java) {

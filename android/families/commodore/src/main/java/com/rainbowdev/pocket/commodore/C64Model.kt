@@ -32,6 +32,8 @@ enum class C64Model(
     override val terms: MachineTerms get() = TERMS
     override val speeds: MachineSpeeds get() = SPEEDS
     override val slots: List<MediaSlot> get() = C64Slots.ALL
+    /** A cartridge starts itself; without one, drive 8 starts, else the tape ([C64Machine]). */
+    override val bootOrder: List<MediaSlot> get() = BOOT_ORDER
     override val group: ModelGroup get() = GROUP
     override val keyboard: KeyboardLayout get() = C64Keyboard
     override val videoModes: List<VideoModeChoice> get() = emptyList()
@@ -54,6 +56,8 @@ enum class C64Model(
         val PORTS = JoystickPorts(count = 2, default = 1)
 
         val DEFAULT = C64
+
+        private val BOOT_ORDER = listOf(C64Slots.CARTRIDGE, C64Slots.DRIVE_8, C64Slots.TAPE)
 
         /** SYS → MODEL's models. Profiles keep Pocket6502's one format name (SHARED_MODULES_DESIGN.md 6). */
         val CATALOG = ModelCatalog(entries, DEFAULT, profileFormat = "pocket6502-custom-profile", defaultVideoMode = null)

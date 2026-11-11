@@ -13,6 +13,14 @@ interface MachineModel {
     val speeds: MachineSpeeds
     /** Its drives, in the order the screens list them. */
     val slots: List<MediaSlot>
+    /**
+     * Its booting drives, in the order it starts them: a cold boot or RESET
+     * starts the first that has a disk. Its own, as the screens' order isn't
+     * it (a hard disk listed last can start first).
+     */
+    val bootOrder: List<MediaSlot>
+    /** Its drives with a light on the drive pill. */
+    val driveLights: List<MediaSlot> get() = slots.filter { it.hasLight }
     val group: ModelGroup
     /** Its keyboard: models that share one share their profiles and word lists. */
     val keyboard: KeyboardLayout

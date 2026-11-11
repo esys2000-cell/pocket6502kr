@@ -53,6 +53,9 @@ enum class AppleModel(
 
     override val slots: List<MediaSlot> get() = AppleSlots.ALL
 
+    /** The hard disk's card, in slot 7, starts before the floppies' in slot 6. */
+    override val bootOrder: List<MediaSlot> get() = BOOT_ORDER
+
     override val keyboard: KeyboardLayout get() = keyboardFamily
 
     /** One game port, analogue. */
@@ -78,6 +81,8 @@ enum class AppleModel(
             fromNativeId(id) ?: DEFAULT
 
         val DEFAULT = IIE_ENHANCED
+
+        private val BOOT_ORDER = listOf(AppleSlots.HD, AppleSlots.D1)
 
         /** Every model's: the shared texts say "the Apple" and "Apple II" on the IIgs too. */
         val TERMS = MachineTerms(machine = "Apple", machineInFull = "Apple II")

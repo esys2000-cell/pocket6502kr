@@ -15,16 +15,22 @@ class FakeBootRoms : BootRoms {
     var grandRoms: Set<OrbRom> = OrbRom.entries.toSet()
     /** Each [ensure] check's ROM choice (null: any). */
     val romsAsked = mutableListOf<RomChoice?>()
+    /** The drives with media each ROM check was given. */
+    val mediaChecked = mutableListOf<Set<SlotId>>()
     /** What ROM setup opened with, each time: the reason, then the missing files. */
     val setups = mutableListOf<String>()
 
     /** Makes one ROM missing, and gives its file. */
     fun missingOne(): String = MISSING.also { missing = listOf(it) }
 
-    override suspend fun beforeBoot(model: MachineModel, withMedia: Set<SlotId>) = RomCheck(canBoot, warning)
+    override suspend fun beforeBoot(model: MachineModel, withMedia: Set<SlotId>): RomCheck {
+        mediaChecked += withMedia
+        return RomCheck(canBoot, warning)
+    }
 
     override fun ensure(model: MachineModel, withMedia: Set<SlotId>, choice: RomChoice?, why: String): Boolean {
         romsAsked += choice
+        mediaChecked += withMedia
         val chosenMissing = (choice as? OrbRom)?.takeIf { it !in grandRoms }?.file
         val all = missing + listOfNotNull(chosenMissing)
         if (all.isNotEmpty()) showSetup(why + all.joinToString())

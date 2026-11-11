@@ -1,24 +1,23 @@
 package com.rainbowdev.pocket.media
 
-import com.rainbowdev.pocket.core.MediaKind
 import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.SlotId
 import java.io.File
 import java.io.IOException
 
 /**
- * The machine's drives as the boot, disk and save code sees them: its
- * [slots], each holding a working copy of a user's file. Files are named by
- * URI string. [com.rainbowdev.pocket.media.AppDrives] in the app; a fake in tests.
+ * The app's drives as the boot, disk and save code sees them: every
+ * family's [slots], each holding a working copy of a user's file, kept while
+ * another family's machine runs. Files are named by URI string. [com.rainbowdev.pocket.media.AppDrives] in the app; a fake in tests.
  */
 interface Drives {
-    /** The machine's slots, in the order the screens list them. */
+    /**
+     * Every family's drives, in the screens' order. A machine's own are its
+     * model's ([com.rainbowdev.pocket.core.MachineModel.slots]).
+     */
     val slots: List<MediaSlot>
 
     fun slot(id: SlotId): MediaSlot = slots.first { it.id == id }
-
-    /** The slot BOOT puts a game of [kind] in. */
-    fun bootSlot(kind: MediaKind): MediaSlot = slots.first { it.boots && it.kind == kind }
 
     /** The disk's file name, or null when [drive] is empty. */
     fun fileName(drive: SlotId): String?

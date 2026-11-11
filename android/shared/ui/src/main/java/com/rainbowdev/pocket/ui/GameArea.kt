@@ -177,7 +177,7 @@ internal fun GameArea(
                             // Full keyboard sits above it, so taps never overlap).
                             EmulatorToolbar(
                                 emuState = emuState,
-                                driveLights = emulator.driveLights,
+                                driveLights = emuState.machine.model.driveLights,
                                 models = emulator.models.all,
                                 inputMode = inputMode,
                                 fullKeyboardHidden = input.keysHidden,

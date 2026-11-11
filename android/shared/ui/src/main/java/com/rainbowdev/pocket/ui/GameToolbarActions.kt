@@ -69,7 +69,7 @@ internal fun gameToolbarActions(
                 val disks = diskBrowser.disks
                 val shown = emulator.state.value
                 val path = shown.runningGame?.bootPath
-                    ?: emulator.slots.filter { it.boots }.firstNotNullOfOrNull { shown.drives.driveFolderPaths[it.id] }
+                    ?: shown.machine.model.bootOrder.firstNotNullOfOrNull { shown.drives.driveFolderPaths[it.id] }
                 scope.launch {
                     val message = if (disks == null || path == null) {
                         "This disk isn't in your disk folder"

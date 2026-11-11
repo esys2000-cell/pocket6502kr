@@ -118,7 +118,7 @@ class GameSaves(
         // Write back first, so the comparison sees what the user's files
         // really contain, including saves made in the current session.
         disks.writeBackAll()
-        return withContext(io) { stateDisks.check(bookmark) }
+        return withContext(io) { stateDisks.check(bookmark, modelOf(bookmark).slots) }
     }
 
     /**
@@ -131,14 +131,15 @@ class GameSaves(
         val warnings = mutableListOf<String>()
         warnings += boot.stopAndWriteBack()
 
-        val mountError = withContext(io) { stateDisks.mount(bookmark, allowRollback, confirmedMissing, warnings) }
+        val model = modelOf(bookmark)
+        val mountError = withContext(io) { stateDisks.mount(bookmark, model.slots, allowRollback, confirmedMissing, warnings) }
         display.disksChanged()
         if (mountError != null) {
             ui.report(warnings + mountError)
             return
         }
 
-        bookmark.modelId?.let { modelId -> useModel(models.byStoredIdOrDefault(modelId)) }
+        if (bookmark.modelId != null) useModel(model)
         // A speed the model doesn't offer (a bookmark from another machine) keeps the model's own.
         val bookmarkSpeed = bookmark.speedPercent?.takeIf { it in machineUi.current.speedPresets }
         val statePath = bookmark.saveStatePath
@@ -324,8 +325,12 @@ class GameSaves(
             audioMuted = s.audioMuted,
             joystickPort = s.joystickPort
         )
-        return withContext(io) { capture.finish(id, frame, boot.runningGame, settings, controls, hidden) }
+        return withContext(io) { capture.finish(id, frame, boot.runningGame, s.model.slots, settings, controls, hidden) }
     }
+
+    /** The model [bookmark] runs on: its own, or the one running for a save that names none. */
+    private fun modelOf(bookmark: GameBookmark): MachineModel =
+        bookmark.modelId?.let(models::byStoredIdOrDefault) ?: machineUi.current.model
 
     private fun loadFailure(failed: SaveStateResult.Failed): String = when (failed) {
         SaveStateResult.NotRunning -> "nothing was running"

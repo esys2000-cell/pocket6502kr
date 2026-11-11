@@ -123,6 +123,18 @@ class MachineBootTest {
     }
 
     @Test
+    fun aColdBootStartsTheFirstDriveOfTheModelsBootOrderThatHasADisk() {
+        assertNull(boot.gameFromDrives())
+        drives.insert(D1, "Rocky's Boots.dsk")
+        assertEquals("Rocky's Boots.dsk", boot.gameFromDrives()?.bootDisk)
+        // The hard disk starts before D1, though the screens list it after.
+        drives.insert(HD, "Total Replay.hdv", "Total Replay.hdv")
+        assertEquals(RunningGame(null, "Total Replay.hdv", "Total Replay.hdv"), boot.gameFromDrives())
+        drives.insert(OrbSlots.CARTRIDGE.id, "Blocks.crt")
+        assertEquals("Blocks.crt", boot.gameFromDrives()?.bootDisk)
+    }
+
+    @Test
     fun bootingAFloppyGameResetsAndTakesOutOtherGamesDisks() = runBlocking {
         drives.insert(D1, "Old.dsk")
         boot.bootDrives(null, romChoice = null)

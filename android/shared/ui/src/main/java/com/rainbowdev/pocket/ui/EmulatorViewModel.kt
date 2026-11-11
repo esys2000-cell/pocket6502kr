@@ -175,16 +175,13 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     /** The drives as boot, disk and save code see them (see [Drives]). */
     private val drives: Drives = AppDrives(diskSlots) { machineUi.current.model }
 
-    /** The machine's drives, for the screens. */
+    /** Every family's drives, for the screens (a machine's own are its model's). */
     val slots: List<MediaSlot> get() = drives.slots
 
     fun slot(id: SlotId): MediaSlot = drives.slot(id)
 
     /** The user's file [drive]'s disk came from (and writes back to); null when empty or a save's private copy. */
     fun diskSource(drive: SlotId): String? = drives.sourceUri(drive)
-
-    /** The drives with a light on the drive pill. */
-    val driveLights: List<MediaSlot> get() = drives.slots.filter { it.hasLight }
 
     /** What the drive bar shows between drive-light polls (see [DriveDisplay]). */
     private val driveDisplay = DriveDisplay(drives, drivesUi, running = { nativeAlive })
