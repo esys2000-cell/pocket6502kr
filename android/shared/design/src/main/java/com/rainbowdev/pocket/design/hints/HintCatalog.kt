@@ -34,7 +34,7 @@ object HintCatalog {
             id = HintId.WORDS_TAP_SCREEN,
             target = HintTarget.VIEWPORT,
             title = "TAP A WORD ON THE SCREEN",
-            text = "Tap any word the game printed to add it to your command. " +
+            text = "Tap any word on ${wording.terms.screen} to add it to what you're typing. " +
                 "Handy for names and words no dictionary knows.",
             gesture = HintGesture.TAP,
             due = { it.wordsTyping && it.wordsOnScreen }
@@ -95,7 +95,7 @@ object HintCatalog {
             alsoTarget = HintTarget.RIGHT_STRIP,
             title = "CONTROLLER MODE",
             text = "The strips are empty because your controller plays the game. " +
-                "To type, tap the keyboard button by the drive lights.",
+                "To type, tap the keyboard button on the toolbar.",
             due = { it.controllerMode && it.controllerConnected }
         ),
         HintSpec(
@@ -167,17 +167,17 @@ object HintCatalog {
         HintSpec(
             id = HintId.WRITE_PROTECT,
             target = HintTarget.DRIVE_LIGHTS,
-            title = "WRITE-PROTECTED DISK",
-            text = "A silver drive light means the game can't write to that disk. " +
-                "Tap the light to turn WRITE PROTECT off.",
+            title = "WRITE PROTECTED",
+            text = "A silver button on the toolbar means the game can't write to what's in it. " +
+                "Tap the button to turn WRITE PROTECT off.",
             due = { it.writeProtected }
         ),
         HintSpec(
             id = HintId.QUICK_SWAP,
             target = HintTarget.DRIVE_LIGHTS,
-            title = "SWAP DISKS QUICKLY",
-            text = "Game asking for another disk? Tap D1 or D2 to pick one from the same folder, " +
-                "or to turn WRITE PROTECT on.",
+            title = "SWAP QUICKLY",
+            text = "Game asking for another disk or tape? Tap its button on the toolbar to pick another " +
+                "from the same folder. WRITE PROTECT is there too.",
             gesture = HintGesture.TAP,
             due = { it.playingDisk }
         ),
