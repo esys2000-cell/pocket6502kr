@@ -12,6 +12,7 @@ class ControlPortsTest {
     private val kit = KitModel.PORTS
     private val mouse = Device(KitPortDevice.MOUSE)
     private val dials = Device(KitPortDevice.DIALS)
+    private val pen = Device(KitPortDevice.PEN)
     private val stick = Joystick(0)
 
     private fun kitWith(vararg occupants: PortOccupant) = ControlPorts(kit, occupants.toList())
@@ -52,7 +53,13 @@ class ControlPortsTest {
 
     @Test
     fun aDeviceTakesItsInputFromTheOneUsingIt() {
-        assertEquals(kitWith(Empty, dials), kitWith(mouse, stick).with(1, dials))
+        assertEquals(kitWith(Empty, pen), kitWith(mouse, stick).with(1, pen))
+    }
+
+    @Test
+    fun theMouseAndTheDialAreDifferentInputs() {
+        assertEquals(kitWith(mouse, dials), kitWith(mouse, stick).with(1, dials))
+        assertEquals(1, kitWith(mouse, dials).portOf(PortInput.Dial))
     }
 
     @Test
@@ -105,14 +112,14 @@ class ControlPortsTest {
 
     @Test
     fun whatIsntForThesePortsReadsAsTheirStart() {
-        for (stored in listOf(null, listOf("empty"), listOf("empty", "joystick-3"), listOf("kit-mouse", "kit-dials"), listOf("pen", "empty"))) {
+        for (stored in listOf(null, listOf("empty"), listOf("empty", "joystick-3"), listOf("kit-mouse", "kit-pen"), listOf("pen", "empty"))) {
             assertEquals("$stored", kit.default, kit.resolve(stored))
         }
     }
 
     @Test
     fun twoOccupantsOnOneInputAreRefused() {
-        assertThrows(IllegalArgumentException::class.java) { kitWith(mouse, dials) }
+        assertThrows(IllegalArgumentException::class.java) { kitWith(mouse, pen) }
         assertThrows(IllegalArgumentException::class.java) { kitWith(stick, stick) }
     }
 
@@ -125,7 +132,7 @@ class ControlPortsTest {
     fun whatAChoiceDoesIsSaidBeforehand() {
         val both = kitWith(mouse, stick)
         assertEquals("the user's example", PlugOutcome(from = 1, out = listOf(0 to mouse)), both.outcomeOf(0, stick))
-        assertEquals("its input moves", PlugOutcome(from = null, out = listOf(0 to mouse, 1 to stick)), both.outcomeOf(1, dials))
+        assertEquals("its input moves", PlugOutcome(from = null, out = listOf(0 to mouse, 1 to stick)), both.outcomeOf(1, pen))
         assertEquals(PlugOutcome(from = null, out = listOf(1 to stick)), both.outcomeOf(1, Empty))
         assertEquals("already in", PlugOutcome(from = null, out = emptyList()), both.outcomeOf(0, mouse))
         assertEquals("nothing comes out of an empty port", PlugOutcome(from = null, out = emptyList()), kitWith(Empty, stick).outcomeOf(0, Empty))

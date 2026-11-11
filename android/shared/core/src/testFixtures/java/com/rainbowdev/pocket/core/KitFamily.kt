@@ -29,17 +29,20 @@ object KitKeyboard : KeyboardLayout by OrbKeyboard.SMALL {
     override val mouseControls: MouseControls get() = MouseControls(KitPortDevice.TITLE)
 }
 
-/** The Kit's port devices (as the C64's 1351 and paddles): both take the mouse. */
+/**
+ * The Kit's port devices, as the C64's 1351 and paddles: the mouse, and
+ * dials taking the dial; and a pen, a second device taking the mouse.
+ */
 enum class KitPortDevice(
     override val index: Int,
     override val storedName: String,
     override val label: String,
+    override val input: PortInput,
     override val controlNames: MouseControlNames
 ) : PortDeviceChoice {
-    MOUSE(0, "kit-mouse", "KIT MOUSE", MouseControlNames.MOUSE),
-    DIALS(1, "kit-dials", "KIT DIALS", MouseControlNames(touchpad = "DIAL", button = "DIAL\nFIRE"));
-
-    override val input: PortInput get() = PortInput.Mouse
+    MOUSE(0, "kit-mouse", "KIT MOUSE", PortInput.Mouse, MouseControlNames.MOUSE),
+    DIALS(1, "kit-dials", "KIT DIALS", PortInput.Dial, MouseControlNames(touchpad = "DIAL", button = "DIAL\nFIRE")),
+    PEN(2, "kit-pen", "KIT PEN", PortInput.Mouse, MouseControlNames(touchpad = "PEN", button = "PEN\nTIP"));
 
     companion object {
         /** SYS's and the editor's name for them together. */

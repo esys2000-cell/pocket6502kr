@@ -104,8 +104,10 @@ data class CorePorts(
     val options: Map<String, String>,
     /** The RetroPad each port's stick is, the first port first; null where no stick is in. */
     val joystickPads: List<Int?>,
-    /** How many buttons the device in has, which the core reads as libretro's mouse; 0 with none. */
-    val mouseButtons: Int = 0
+    /** How many buttons the device taking the mouse has, which the core reads as libretro's mouse's; 0 with none. */
+    val mouseButtons: Int = 0,
+    /** The RetroPad the dial's device reads ([LibretroEngine]'s dial); null when nothing in takes the dial. */
+    val dialPad: Int? = null
 )
 
 /** The text on a machine's screen, as its core's memory has it ([LibretroMachine.textScreen]). */

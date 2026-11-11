@@ -4,6 +4,7 @@ import com.rainbowdev.pocket.controls.KeyLabelRules
 import com.rainbowdev.pocket.core.MouseControlNames
 import com.rainbowdev.pocket.core.MouseControls
 import com.rainbowdev.pocket.core.MouseHardware
+import com.rainbowdev.pocket.core.PortInput
 import com.rainbowdev.pocket.core.PortOccupant
 import com.rainbowdev.pocket.core.requireOneBootSlotPerFormat
 import com.rainbowdev.pocket.roms.RomKind
@@ -35,7 +36,9 @@ class C64ModelTest {
     }
 
     @Test
-    fun withPaddlesInTheStripsMouseControlsArePaddles() {
+    fun the1351TakesTheMouseAndThePaddlesTheDial() {
+        assertEquals(PortInput.Mouse, C64PortDevice.MOUSE_1351.input)
+        assertEquals(PortInput.Dial, C64PortDevice.PADDLES.input)
         assertEquals(MouseControlNames.MOUSE, C64PortDevice.MOUSE_1351.controlNames)
         assertEquals(MouseControlNames("PADDLE", "PADDLE\nFIRE"), C64PortDevice.PADDLES.controlNames)
         for (device in C64PortDevice.entries) {

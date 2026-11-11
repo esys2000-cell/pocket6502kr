@@ -4,9 +4,9 @@ import com.rainbowdev.pocket.core.MouseButtons
 import com.rainbowdev.pocket.core.PortOccupant
 import com.rainbowdev.pocket.libretro.eventually
 
-/** What a BASIC loop on [c64] reads of its joystick ports: POTX and each port's fire. */
+/** What a BASIC loop on [c64] reads of its joystick ports: POTX, each port's fire, and PORT 1's left. */
 class C64PortReadings(private val c64: C64OnPc) {
-    data class Reading(val potX: Int, val port1Fire: Int, val port2Fire: Int)
+    data class Reading(val potX: Int, val port1Fire: Int, val port2Fire: Int, val port1Left: Int)
 
     /** The newest line [PROGRAM] printed, once [wanted]; fails after a minute, showing the screen. */
     fun await(what: String, wanted: (Reading) -> Boolean): Reading = try {
@@ -23,7 +23,7 @@ class C64PortReadings(private val c64: C64OnPc) {
     }
 
     private fun newest(): Reading? = c64.screen().lines().mapNotNull { LINE.matchEntire(it.trimEnd()) }.lastOrNull()
-        ?.destructured?.let { (potX, port1, port2) -> Reading(potX.toInt(), port1.toInt(), port2.toInt()) }
+        ?.destructured?.let { (potX, port1, port2, left) -> Reading(potX.toInt(), port1.toInt(), port2.toInt(), left.toInt()) }
 
     companion object {
         const val PORT_1 = 0
@@ -32,8 +32,13 @@ class C64PortReadings(private val c64: C64OnPc) {
         val THE_1351_IN_PORT_1 = C64Model.PORTS.default.with(PORT_1, PortOccupant.Device(C64PortDevice.MOUSE_1351))
         /** As [THE_1351_IN_PORT_1], with paddles. */
         val PADDLES_IN_PORT_1 = C64Model.PORTS.default.with(PORT_1, PortOccupant.Device(C64PortDevice.PADDLES))
-        /** SID's POTX reads PORT 1 while the keyboard is scanned; fire pulls bit 4 of CIA 1's port B (PORT 1) or A (PORT 2) low. */
-        const val PROGRAM = "10 PRINT \"M\";PEEK(54297);PEEK(56321)AND16;PEEK(56320)AND16\n20 GOTO 10\n"
-        private val LINE = Regex("""M (\d+) +(\d+) +(\d+)""")
+        /** Paddles in PORT 1, the 1351 in PORT 2, and the stick out. */
+        val PADDLES_AND_THE_1351 = PADDLES_IN_PORT_1.with(PORT_2, PortOccupant.Device(C64PortDevice.MOUSE_1351))
+        /**
+         * SID's POTX reads PORT 1 while the keyboard is scanned; fire pulls bit 4
+         * of CIA 1's port B (PORT 1) or A (PORT 2) low, and paddle 1's fire bit 2 (left).
+         */
+        const val PROGRAM = "10 PRINT \"M\";PEEK(54297);PEEK(56321)AND16;PEEK(56320)AND16;PEEK(56321)AND4\n20 GOTO 10\n"
+        private val LINE = Regex("""M (\d+) +(\d+) +(\d+) +(\d+)""")
     }
 }

@@ -13,6 +13,7 @@ import com.rainbowdev.pocket.core.MouseButtons
 import com.rainbowdev.pocket.core.OrbSlots
 import com.rainbowdev.pocket.core.OrbStart
 import com.rainbowdev.pocket.core.OrbModel
+import com.rainbowdev.pocket.core.PortInput
 import com.rainbowdev.pocket.core.PortOccupant
 import com.rainbowdev.pocket.core.ProgramStartOutcome
 import com.rainbowdev.pocket.core.SaveStateResult
@@ -43,7 +44,8 @@ class LibretroEngineTest {
      * The Orb as a libretro family would describe it: drive 1 swaps disks
      * during play, its first joystick port is RetroPad 1 (as a C64's port 1
      * is), one light is both drives', and a mouse plugs into either port
-     * (the Kit's ports and devices), the stick in the other then being RetroPad 0.
+     * (the Kit's ports and devices), the stick in the other then being
+     * RetroPad 0. Dials are the RetroPad their port's stick would be.
      */
     private class OrbLibretroMachine : LibretroMachine {
         var cantStart: StartProblem? = null
@@ -56,8 +58,15 @@ class LibretroEngineTest {
         var gameOptions = mapOf("orb_chime" to "on")
         override var wiresControlPorts = true
         override fun ports(ports: ControlPorts?): CorePorts {
-            val port = ports?.devices?.singleOrNull()?.first ?: return CorePorts(mapOf(ORB_PORT to "sticks"), listOf(1, 0))
-            return CorePorts(mapOf(ORB_PORT to "mouse $port"), List(2) { if (it == port) null else 0 }, mouseButtons = 2)
+            val mouse = ports?.portOf(PortInput.Mouse)
+            val dial = ports?.portOf(PortInput.Dial)
+            val pads = if (mouse == null) listOf(1, 0) else List(2) { if (it == mouse) null else 0 }
+            return CorePorts(
+                mapOf(ORB_PORT to if (mouse == null) "sticks" else "mouse $mouse"),
+                pads.mapIndexed { port, pad -> pad.takeUnless { port == dial } },
+                mouseButtons = if (mouse == null) 0 else 2,
+                dialPad = dial?.let(pads::get)
+            )
         }
         override var border: ScreenBorder? = ScreenBorder { ORB_SCREEN }
         override var lights = mapOf(DRIVE_LIGHT to listOf(OrbSlots.D1.id, OrbSlots.D2.id))
@@ -106,6 +115,9 @@ class LibretroEngineTest {
 
     /** The Kit's ports with its mouse in [port]. */
     private fun kitMouseIn(port: Int) = KitModel.PORTS.default.with(port, PortOccupant.Device(KitPortDevice.MOUSE))
+
+    /** The Kit's ports with its dials in [port]. */
+    private fun kitDialsIn(port: Int) = KitModel.PORTS.default.with(port, PortOccupant.Device(KitPortDevice.DIALS))
 
     private fun FakeEngineProcess.mediaCalls() = calls.filter { it.startsWith("insert") || it == "eject" }
 
@@ -564,6 +576,63 @@ class LibretroEngineTest {
     }
 
     @Test
+    fun theDialTurnsItsPadsLeftStickAcrossAndFiresAsAStick() {
+        val process = startedKit().apply { coreOptions = setOf(ORB_PORT) }
+        assertTrue(engine.capabilities.controlPortWiring!!.wire(kitDialsIn(0)))
+        val dial = engine.capabilities.dial!!
+        dial.set(100 / 255f, firing = true)
+        dial.set(0f, firing = false)
+        dial.set(1f, firing = false)
+        assertEquals(
+            listOf("analog 1.0=-7068,0", "joypad 1=1", "analog 1.0=-32768,0", "joypad 1=0", "analog 1.0=32767,0", "joypad 1=0"),
+            process.calls.filter { it.startsWith("analog") || it.startsWith("joypad 1") }.drop(1)
+        )
+    }
+
+    @Test
+    fun theDialDoesNothingWithNothingInTakingIt() {
+        val process = startedKit()
+        engine.capabilities.dial!!.set(0.5f, firing = true)
+        assertFalse(process.calls.any { it.startsWith("analog") || it.startsWith("joypad") })
+    }
+
+    @Test
+    fun theDialTurnsFrom0To1() {
+        startedKit()
+        assertThrows(IllegalArgumentException::class.java) { engine.capabilities.dial!!.set(1.5f, firing = false) }
+    }
+
+    @Test
+    fun aDialsPadIsLetGoAndCentredWhenItChanges() {
+        val process = startedKit().apply { coreOptions = setOf(ORB_PORT) }
+        val wiring = engine.capabilities.controlPortWiring!!
+        wiring.wire(kitDialsIn(0))
+        engine.capabilities.dial!!.set(1f, firing = true)
+        wiring.wire(kitDialsIn(0).with(1, PortOccupant.Device(KitPortDevice.MOUSE)))
+        assertEquals(
+            "the pad changes: RetroPad 1 is let go and centred",
+            listOf("joypad 1=0", "analog 1.0=0,0", "options {$ORB_PORT=mouse 1}"),
+            process.calls.takeLast(3)
+        )
+        wiring.wire(kitDialsIn(0).with(1, PortOccupant.Device(KitPortDevice.PEN)))
+        assertEquals(
+            "the same pad, RetroPad 0: let go and left where it's turned",
+            listOf("analog 1.0=0,0", "options {$ORB_PORT=mouse 1}", "joypad 0=0", "options {$ORB_PORT=mouse 1}"),
+            process.calls.takeLast(4)
+        )
+    }
+
+    @Test
+    fun releasingAllInputLetsGoOfTheDialsFireNotWhereItsTurned() {
+        val process = startedKit().apply { coreOptions = setOf(ORB_PORT) }
+        engine.capabilities.controlPortWiring!!.wire(kitDialsIn(0))
+        engine.capabilities.dial!!.set(1f, firing = true)
+        engine.releaseAllInput()
+        assertEquals(listOf("joypad 1=0"), process.calls.takeLast(1))
+        assertEquals(1, process.calls.count { it.startsWith("analog") })
+    }
+
+    @Test
     fun aStartPlugsInTheDeviceItsSettingsSay() {
         engine.start(engineStart(KitModel.ONE, media = mapOf(OrbSlots.D1.id to "/disks/one.dsk"), controlPorts = kitMouseIn(0)))
         assertEquals("mouse 0", launcher.launched.last().lastLoad!!.game.options[ORB_PORT])
@@ -592,6 +661,7 @@ class LibretroEngineTest {
     fun aMachineThatDoesntWireItsPortsHasNoMouse() {
         machine.wiresControlPorts = false
         assertNull(engine.capabilities.mouse)
+        assertNull(engine.capabilities.dial)
         assertNull(engine.capabilities.controlPortWiring)
     }
 

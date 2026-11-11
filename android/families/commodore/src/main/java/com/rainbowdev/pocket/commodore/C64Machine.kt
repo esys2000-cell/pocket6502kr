@@ -5,6 +5,7 @@ import com.rainbowdev.pocket.core.EngineStart
 import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.Packing
+import com.rainbowdev.pocket.core.PortInput
 import com.rainbowdev.pocket.core.PortOccupant
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.StartProblem
@@ -49,21 +50,25 @@ class C64Machine(
      * CONTROL PORT 1 and 2, the model's own before a start. Each port's
      * `vice_joyportN_device` is what's in it, NOTHING an empty port
      * (patch 0004). RetroPad 0 drives the port `vice_joyport` names (the
-     * device's, else PORT 2), RetroPad 1 the other; the stick is the
-     * RetroPad of the port it's in. The device's input is libretro's
-     * mouse, read in its port: the 1351's two buttons; paddle 1 turned
-     * across, its fire the left button.
+     * 1351's, else PORT 2), where the host's mouse is read; RetroPad 1 the
+     * other. The stick and the paddles are their port's RetroPad: the
+     * paddles read its left stick (`vice_paddles_input`, patch 0005), paddle
+     * 1 across and paddle 2 down, and fire as a stick's.
      */
     override fun ports(ports: ControlPorts?): CorePorts {
         val wired = ports ?: C64Model.PORTS.default
-        check(wired.devices.size <= 1) { "VICE's paddles take its one mouse from the 1351 (SHARED_MODULES_DESIGN.md 9.14.1, P3)" }
-        val (devicePort, device) = wired.devices.singleOrNull()?.let { (port, choice) -> port to C64PortDevice.of(choice.index) } ?: (null to null)
-        val corePort = devicePort ?: DEFAULT_CORE_PORT
+        val mouse = wired.takenBy(PortInput.Mouse) as? PortOccupant.Device
+        val corePort = wired.portOf(PortInput.Mouse) ?: DEFAULT_CORE_PORT
+        fun pad(port: Int) = if (port == corePort) 0 else 1
         val occupants = wired.occupants
-        val pads = occupants.mapIndexed { port, it -> if (it !is PortOccupant.Joystick) null else if (port == corePort) 0 else 1 }
-        val options = mapOf(JOYPORT to "${corePort + 1}") +
+        val pads = occupants.mapIndexed { port, it -> if (it is PortOccupant.Joystick) pad(port) else null }
+        val options = mapOf(JOYPORT to "${corePort + 1}", PADDLES_INPUT to PADDLES_ON_STICK) +
             occupants.mapIndexed { port, it -> "vice_joyport${port + 1}_device" to viceDevice(it) }
-        return CorePorts(options, pads, mouseButtons = device?.buttons ?: 0)
+        return CorePorts(
+            options, pads,
+            mouseButtons = mouse?.let { C64PortDevice.of(it.choice.index).buttons } ?: 0,
+            dialPad = wired.portOf(PortInput.Dial)?.let(::pad)
+        )
     }
 
     /** VICE's JoyPortNDevice for [occupant]. */
@@ -255,6 +260,8 @@ class C64Machine(
         val OPTIONS = mapOf("vice_read_vicerc" to "disabled", "vice_crop" to "disabled")
 
         private const val JOYPORT = "vice_joyport"
+        private const val PADDLES_INPUT = "vice_paddles_input"
+        private const val PADDLES_ON_STICK = "analog"
         // VICE's JoyPortNDevice numbers (joyport.h's JOYPORT_ID_NONE, JOYPORT_ID_JOYSTICK).
         private const val NOTHING = "0"
         private const val JOYSTICK = "1"

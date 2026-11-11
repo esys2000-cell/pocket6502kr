@@ -10,6 +10,9 @@ sealed interface PortInput {
 
     /** The touchpads, MOUSE BUTTON and a captured mouse ([MousePort]). */
     data object Mouse : PortInput
+
+    /** The dial: turned to a position, with its fire ([DialPort]). */
+    data object Dial : PortInput
 }
 
 /** One of a model's devices for its control ports, beside the joystick ([ControlPortHardware.devices]). */

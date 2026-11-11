@@ -52,7 +52,12 @@ class MachineUiTest {
     fun theStripsMouseControlsAreNamedByTheDeviceIn() {
         assertEquals(MouseControlNames.MOUSE, on(KitModel.ONE).mouseControlNames)
         assertEquals(
-            KitPortDevice.DIALS.controlNames,
+            KitPortDevice.PEN.controlNames,
+            kitWith(PortOccupant.Empty, PortOccupant.Device(KitPortDevice.PEN)).mouseControlNames
+        )
+        assertEquals(
+            "dials take the dial, not the mouse",
+            MouseControlNames.MOUSE,
             kitWith(PortOccupant.Empty, PortOccupant.Device(KitPortDevice.DIALS)).mouseControlNames
         )
         assertEquals("a built-in mouse", MouseControlNames.MOUSE, on(OrbModel.GRAND).mouseControlNames)

@@ -10,6 +10,7 @@ class Capabilities(
     val analogueJoystick: AnalogueJoystick? = null,
     val digitalJoysticks: DigitalJoysticks? = null,
     val mouse: MousePort? = null,
+    val dial: DialPort? = null,
     val controlPortWiring: ControlPortWiring? = null,
     val paste: PastePort? = null,
     val textScreen: TextScreenPort? = null,
@@ -67,6 +68,12 @@ interface MousePort {
     fun move(dx: Int, dy: Int, held: MouseButtons)
     /** A finger touched the touchpad: the pointer starts from where the machine shows it. */
     fun sync()
+}
+
+/** What takes the dial ([PortInput.Dial]): the C64's paddles. */
+fun interface DialPort {
+    /** Turned to [turn], from 0 (what's in reads its lowest) to 1 (its highest), with its fire [firing]. */
+    fun set(turn: Float, firing: Boolean)
 }
 
 /** SYS → CONTROL PORTS ([MachineModel.controlPorts]): what's plugged into each port. */

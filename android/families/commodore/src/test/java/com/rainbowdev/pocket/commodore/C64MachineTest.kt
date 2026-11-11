@@ -273,10 +273,22 @@ class C64MachineTest {
     }
 
     @Test
-    fun theStickBesidePaddlesIsRetroPad1() {
+    fun paddlesAreTheRetroPadOfTheirPortBesideTheStick() {
         assertEquals(
-            wiring(corePort = 1, PORT_PADDLES, PORT_JOYSTICK, pads = listOf(null, 1), mouseButtons = 1),
+            wiring(corePort = 2, PORT_PADDLES, PORT_JOYSTICK, pads = listOf(null, 0), dialPad = 1),
             machine.ports(ports(PADDLES, STICK))
+        )
+    }
+
+    @Test
+    fun the1351AndPaddlesGoInTogetherThe1351OnRetroPad0() {
+        assertEquals(
+            wiring(corePort = 1, PORT_1351, PORT_PADDLES, pads = listOf(null, null), mouseButtons = 2, dialPad = 1),
+            machine.ports(ports(MOUSE_1351, PADDLES))
+        )
+        assertEquals(
+            wiring(corePort = 2, PORT_PADDLES, PORT_1351, pads = listOf(null, null), mouseButtons = 2, dialPad = 1),
+            machine.ports(ports(PADDLES, MOUSE_1351))
         )
     }
 
@@ -307,11 +319,14 @@ class C64MachineTest {
         val MOUSE_1351 = PortOccupant.Device(C64PortDevice.MOUSE_1351)
         val PADDLES = PortOccupant.Device(C64PortDevice.PADDLES)
 
-        /** The core options that put [port1] and [port2] in, RetroPad 0 driving [corePort] (from 1). */
-        fun wiring(corePort: Int, port1: String, port2: String, pads: List<Int?>, mouseButtons: Int = 0) = CorePorts(
-            mapOf("vice_joyport" to "$corePort", "vice_joyport1_device" to port1, "vice_joyport2_device" to port2),
-            pads,
-            mouseButtons
-        )
+        /** The core options that put [port1] and [port2] in, RetroPad 0 driving [corePort] (from 1), paddles on a stick. */
+        fun wiring(corePort: Int, port1: String, port2: String, pads: List<Int?>, mouseButtons: Int = 0, dialPad: Int? = null) =
+            CorePorts(
+                mapOf(
+                    "vice_joyport" to "$corePort", "vice_paddles_input" to "analog",
+                    "vice_joyport1_device" to port1, "vice_joyport2_device" to port2
+                ),
+                pads, mouseButtons, dialPad
+            )
     }
 }

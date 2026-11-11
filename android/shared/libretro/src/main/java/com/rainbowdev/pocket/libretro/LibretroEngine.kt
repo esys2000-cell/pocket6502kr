@@ -5,6 +5,7 @@ import com.rainbowdev.pocket.core.BorderPort
 import com.rainbowdev.pocket.core.Capabilities
 import com.rainbowdev.pocket.core.ControlPortWiring
 import com.rainbowdev.pocket.core.ControlPorts
+import com.rainbowdev.pocket.core.DialPort
 import com.rainbowdev.pocket.core.DigitalJoysticks
 import com.rainbowdev.pocket.core.DriveActivity
 import com.rainbowdev.pocket.core.DriveStatus
@@ -35,6 +36,7 @@ import com.rainbowdev.pocket.core.WriteProtectResult
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.roundToInt
 
 /**
  * The [Engine] for every libretro machine (SHARED_MODULES_DESIGN.md 9.10).
@@ -280,7 +282,7 @@ class LibretroEngine(
     override fun releaseAllInput() {
         val running = process ?: return
         releaseKeys(running)
-        releaseSticks(running)
+        releaseButtons(running)
     }
 
     override val capabilities = Capabilities(
@@ -319,6 +321,14 @@ class LibretroEngine(
             /** The core takes moves, not places: there's no pointer to start from. */
             override fun sync() = Unit
         }.takeIf { machine.wiresControlPorts },
+        /** The dial's pad's left stick across, its Y left in the middle; its fire the pad's fire as a stick's. */
+        dial = DialPort { turn, firing ->
+            require(turn in 0f..1f) { "the dial turns from 0 to 1, not to $turn" }
+            val pad = wiring.dialPad ?: return@DialPort
+            val running = process ?: return@DialPort
+            running.analog(pad, LEFT_STICK, stickAcross(turn), 0)
+            running.joypad(pad, retroPad(if (firing) JoystickState.FIRE else JoystickState.NONE))
+        }.takeIf { machine.wiresControlPorts },
         controlPortWiring = ControlPortWiring(::wire).takeIf { machine.wiresControlPorts },
         mediaActivity = MediaActivity { process?.let { activity(it.lights()) } }
             .takeIf { machine.lights.isNotEmpty() || machine.writeProtectable.isNotEmpty() },
@@ -346,7 +356,11 @@ class LibretroEngine(
     private fun requireModels(ports: ControlPorts, model: MachineModel?) =
         require(ports.hardware === model?.controlPorts) { "$ports aren't ${model?.label}'s control ports" }
 
-    /** SYS → CONTROL PORTS: the ports wired with [ports] in; the sticks are let go first, as their pads change. */
+    /**
+     * SYS → CONTROL PORTS: the ports wired with [ports] in. The sticks and
+     * the dial are let go first, as their pads change; a dial's pad that
+     * changes is centred, or the core would read its stick on as a mouse's.
+     */
     private fun wire(ports: ControlPorts): Boolean {
         val running = live() ?: return false
         requireModels(ports, model)
@@ -354,7 +368,8 @@ class LibretroEngine(
         require(now.options.keys == wiring.options.keys && now.joystickPads.size == wiring.joystickPads.size) {
             "each of the machine's wirings sets the same options, for the same ports"
         }
-        releaseSticks(running)
+        releaseButtons(running)
+        wiring.dialPad?.takeIf { it != now.dialPad }?.let { running.analog(it, LEFT_STICK, 0, 0) }
         if (!running.setOptions(now.options)) {
             refuse(CANT_PLUG)
             return false
@@ -377,8 +392,9 @@ class LibretroEngine(
         SlotActivity(if (lit) DriveStatus.READING else DriveStatus.OFF, inSlot.writeProtected)
     })
 
-    private fun releaseSticks(running: EngineProcess) {
-        wiring.joystickPads.filterNotNull().forEach { running.joypad(it, 0) }
+    /** The sticks' and the dial's pads, with nothing held. */
+    private fun releaseButtons(running: EngineProcess) {
+        (wiring.joystickPads.filterNotNull() + listOfNotNull(wiring.dialPad)).forEach { running.joypad(it, 0) }
     }
 
     private fun releaseKeys(running: EngineProcess) {
@@ -459,6 +475,9 @@ class LibretroEngine(
             return buttons
         }
 
+        /** [turn] (0 to 1) as a stick's place across, -32768 to 32767. */
+        fun stickAcross(turn: Float): Int = STICK_LOWEST + (turn * STICK_SPAN).roundToInt()
+
         /** [held] as lr_host.h's LR_MOUSE_ bits: the left button, the right and the middle. */
         fun hostMouseButtons(held: MouseButtons): Int {
             var buttons = 0
@@ -472,6 +491,11 @@ class LibretroEngine(
         private const val MOUSE_LEFT = 1
         private const val MOUSE_RIGHT = 2
         private const val MOUSE_MIDDLE = 4
+
+        // RETRO_DEVICE_INDEX_ANALOG_LEFT (libretro.h), and a stick's lowest place and its span to the highest.
+        private const val LEFT_STICK = 0
+        private const val STICK_LOWEST = -32768
+        private const val STICK_SPAN = 65535
 
         // RETRO_DEVICE_ID_JOYPAD_* (libretro.h).
         private const val JOYPAD_B = 0

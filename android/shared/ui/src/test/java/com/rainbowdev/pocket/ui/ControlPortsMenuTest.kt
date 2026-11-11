@@ -12,7 +12,7 @@ import org.junit.Test
 class ControlPortsMenuTest {
     private val stick = PortOccupant.Joystick(0)
     private val mouse = PortOccupant.Device(KitPortDevice.MOUSE)
-    private val dials = PortOccupant.Device(KitPortDevice.DIALS)
+    private val pen = PortOccupant.Device(KitPortDevice.PEN)
     private val empty = PortOccupant.Empty
 
     private fun kit(first: PortOccupant, second: PortOccupant) = ControlPorts(KitModel.PORTS, listOf(first, second))
@@ -22,7 +22,7 @@ class ControlPortsMenuTest {
         val both = kit(mouse, stick)
         assertEquals("IN NOW", plugNote(both, 0, mouse))
         assertEquals("MOVES FROM KIT PORT 2 · KIT MOUSE COMES OUT", plugNote(both, 0, stick))
-        assertEquals("KIT MOUSE COMES OUT OF KIT PORT 1 · JOYSTICK COMES OUT", plugNote(both, 1, dials))
+        assertEquals("KIT MOUSE COMES OUT OF KIT PORT 1 · JOYSTICK COMES OUT", plugNote(both, 1, pen))
         assertEquals("KIT MOUSE COMES OUT", plugNote(both, 0, empty))
         assertNull("nothing else happens", plugNote(kit(empty, stick), 0, mouse))
     }
