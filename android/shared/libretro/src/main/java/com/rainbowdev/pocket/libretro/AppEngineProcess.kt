@@ -53,7 +53,6 @@ internal class AppEngineProcess(
     override fun setSpeedPercent(percent: Int) = across(Unit) { engine.setSpeedPercent(percent) }
     override fun setVolume(percent: Int) = across(Unit) { engine.setVolume(percent) }
     override fun setMuted(muted: Boolean) = across(Unit) { engine.setMuted(muted) }
-    override fun setOption(key: String, value: String) = across(Unit) { engine.setOption(key, value) }
 
     override fun insert(path: String): MediaResult =
         across(MediaResult.Gone) { HostCodes.mediaResult(engine.insert(path), engine::lastMessage) }

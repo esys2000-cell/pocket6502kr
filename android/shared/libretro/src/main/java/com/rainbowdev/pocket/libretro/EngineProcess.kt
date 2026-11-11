@@ -23,8 +23,6 @@ interface EngineProcess {
     fun setSpeedPercent(percent: Int)
     fun setVolume(percent: Int)
     fun setMuted(muted: Boolean)
-    /** A core option, as [LibretroGame.options]'s, changed from the next frame. */
-    fun setOption(key: String, value: String)
 
     /** Puts [path] in the game's swappable unit. */
     fun insert(path: String): MediaResult

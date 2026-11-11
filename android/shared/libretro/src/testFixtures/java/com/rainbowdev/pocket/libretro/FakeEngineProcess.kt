@@ -47,7 +47,6 @@ class FakeEngineProcess(private val onGone: () -> Unit, private val diesWhenClos
     override fun setSpeedPercent(percent: Int) = note("speed=$percent")
     override fun setVolume(percent: Int) = note("volume=$percent")
     override fun setMuted(muted: Boolean) = note("muted=$muted")
-    override fun setOption(key: String, value: String) = note("option $key=$value")
     override fun insert(path: String): MediaResult = mediaResult.also { note("insert $path") }
     override fun eject(): MediaResult = mediaResult.also { note("eject") }
     override fun saveState(path: String): SaveStateResult = stateResult.also { note("save $path") }

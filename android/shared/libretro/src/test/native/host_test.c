@@ -204,14 +204,11 @@ static void a_joypads_buttons_reach_the_core(void) {
     CHECK(ram()->joypad[1] == 0);
 }
 
-static void options_start_with_the_game_and_change_during_it(void) {
+static void options_start_with_the_game(void) {
     lr_option green = {FAKE_OPTION, "green"};
     CHECK(open_with(core_path, &green, 1) == LR_OK);
     CHECK(lr_load_game(game("game.txt", "disk-a\n")) == LR_OK);
     CHECK(strcmp(ram()->option, "green") == 0);
-    lr_set_option(FAKE_OPTION, "red");
-    lr_run_frame();
-    CHECK(strcmp(ram()->option, "red") == 0);
 }
 
 static void an_option_not_given_is_the_cores_default(void) {
@@ -387,7 +384,7 @@ static const test_case cases[] = {
     CASE(keys_reach_the_core_in_order_before_the_next_frame),
     CASE(every_port_is_a_joypad_once_the_game_is_in),
     CASE(a_joypads_buttons_reach_the_core),
-    CASE(options_start_with_the_game_and_change_during_it),
+    CASE(options_start_with_the_game),
     CASE(an_option_not_given_is_the_cores_default),
     CASE(a_state_puts_the_machine_back),
     CASE(a_games_disks_can_be_swapped),

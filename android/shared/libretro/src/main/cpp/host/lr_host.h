@@ -56,9 +56,6 @@ typedef struct {
 
 // Opens the core and calls retro_init: LR_OK, LR_NO_CORE or LR_NOT_A_CORE.
 lr_result lr_open(const lr_config *config);
-// Changes a core option while the game runs; the core picks it up on its
-// next frame.
-void lr_set_option(const char *key, const char *value);
 // Loads the process's one game: LR_OK, LR_UNREADABLE, LR_REFUSED or
 // LR_ALREADY_LOADED.
 lr_result lr_load_game(const char *path);

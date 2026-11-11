@@ -47,7 +47,6 @@ class PcEngineProcess internal constructor(private val onGone: () -> Unit) : Eng
     override fun setSpeedPercent(percent: Int) = whileRunning(Unit) { LibretroHost.nativeSetSpeed(percent) }
     override fun setVolume(percent: Int) = whileRunning(Unit) { LibretroHost.nativeSetVolume(percent) }
     override fun setMuted(muted: Boolean) = whileRunning(Unit) { LibretroHost.nativeSetMuted(muted) }
-    override fun setOption(key: String, value: String) = whileRunning(Unit) { LibretroHost.nativeSetOption(key, value) }
 
     override fun insert(path: String): MediaResult = whileRunning(MediaResult.Gone) {
         HostCodes.mediaResult(LibretroHost.nativeInsert(path), LibretroHost::nativeLastMessage)

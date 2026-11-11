@@ -37,8 +37,5 @@ class PcHostInputTest {
             listOf(RETROK_LSHIFT to true, RETROK_A to true, RETROK_A to false, RETROK_LSHIFT to false),
             ram.keys.filter { it.first != RETROK_RETURN }
         )
-
-        game.process.setOption(FakeCore.OPTION, "red")
-        eventually { game.ram().takeIf { it.option == "red" } }
     }
 }

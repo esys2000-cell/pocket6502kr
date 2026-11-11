@@ -198,25 +198,6 @@ JNIEXPORT void JNICALL Java_com_rainbowdev_pocket_libretro_LibretroHost_nativeRe
 }
 
 typedef struct {
-    const char *key;
-    const char *value;
-} option_job;
-
-static void option_job_run(void *context) {
-    option_job *job = context;
-    lr_set_option(job->key, job->value);
-}
-
-JNIEXPORT void JNICALL Java_com_rainbowdev_pocket_libretro_LibretroHost_nativeSetOption(JNIEnv *env, jobject self,
-                                                                                       jstring key, jstring value) {
-    (void)self;
-    option_job job = {chars(env, key), chars(env, value)};
-    runner_call(option_job_run, &job);
-    (*env)->ReleaseStringUTFChars(env, key, job.key);
-    (*env)->ReleaseStringUTFChars(env, value, job.value);
-}
-
-typedef struct {
     const char *path;
     lr_result result;
 } media_job;

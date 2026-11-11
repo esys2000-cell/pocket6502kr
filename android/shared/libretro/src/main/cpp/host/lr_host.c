@@ -65,8 +65,9 @@ static void logf_(lr_log_level level, const char *fmt, ...) {
 
 // ---- core options ----
 // The core declares its options with SET_VARIABLES ("Description; default|
-// other|..."); GET_VARIABLE answers with an override from lr_set_option or
-// else that default. The strings live until lr_close.
+// other|..."); GET_VARIABLE answers with the machine's own (lr_config's
+// options) or else that default. They never change during play: a core
+// may restart its machine on a change. The strings live until lr_close.
 
 #define MAX_OPTIONS 512
 
@@ -109,14 +110,6 @@ static void free_options(option *list, size_t *n) {
         free(list[i].value);
     }
     *n = 0;
-}
-
-// Set by lr_set_option, reported (and cleared) by GET_VARIABLE_UPDATE.
-static bool options_changed;
-
-void lr_set_option(const char *key, const char *value) {
-    set_in(overrides, &n_overrides, key, value);
-    options_changed = true;
 }
 
 static void declare_variables(const struct retro_variable *vars) {
@@ -336,8 +329,7 @@ static bool environment(unsigned cmd, void *data) {
         return v != NULL;
     }
     case RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE:
-        *(bool *)data = options_changed;
-        options_changed = false;
+        *(bool *)data = false;
         return true;
     case RETRO_ENVIRONMENT_SET_CORE_OPTIONS_DISPLAY:
     case RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS:
@@ -639,7 +631,6 @@ void lr_close(void) {
     disk_cb = (struct retro_disk_control_ext_callback){0};
     free_options(defaults, &n_defaults);
     free_options(overrides, &n_overrides);
-    options_changed = false;
     frames = NULL;
     told_frame_too_big = false;
     lights = 0;
