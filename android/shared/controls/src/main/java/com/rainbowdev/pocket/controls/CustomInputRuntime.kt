@@ -94,6 +94,7 @@ fun CustomInputStrip(
         val originX = (widthPx - contentWidthPx) / 2f
         val originY = (heightPx - contentHeightPx) / 2f
         val hintedTouchpadId = profile.controls.firstOrNull { it.settings is ControlSettings.Touchpad }?.id
+        val hintedDialId = profile.controls.firstOrNull { it.settings == ControlSettings.Dial }?.id
         profile.controls.filter { it.side == side }.forEach { control ->
             val left = originX + control.bounds.x * unitPx
             val top = originY + control.bounds.y * unitPx
@@ -156,7 +157,7 @@ fun CustomInputStrip(
                     label = checkNotNull(settings.type.label),
                     touch = touchDial,
                     cancellationKey = cancellationKey,
-                    modifier = controlModifier
+                    modifier = controlModifier.hintTarget(HintTarget.STRIP_DIAL, enabled = control.id == hintedDialId)
                 )
                 ControlSettings.DialFire -> RuntimeDialFire(
                     label = checkNotNull(settings.type.label),

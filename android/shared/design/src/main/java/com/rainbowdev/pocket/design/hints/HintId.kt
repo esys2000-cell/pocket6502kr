@@ -24,6 +24,7 @@ value class HintId(val key: String) {
         val SPEED_BADGE = HintId("speed_badge")
         val MOUSE_ON_PICTURE = HintId("mouse_on_picture")
         val STRIP_TOUCHPAD = HintId("strip_touchpad")
+        val STRIP_DIAL = HintId("strip_dial")
         val TOOLBAR_DRAG = HintId("toolbar_drag")
         val SAVE_REMINDER = HintId("save_reminder")
         val CONTINUE_PANEL = HintId("continue_panel")
@@ -137,6 +138,8 @@ class HintTarget(val name: String, val layer: HintLayer) {
         val PICTURE_TOUCHPAD = HintTarget("PICTURE_TOUCHPAD", HintLayer.GAME)
         /** The profile's first touchpad on a strip (INPUT → TOUCHSCREEN). */
         val STRIP_TOUCHPAD = HintTarget("STRIP_TOUCHPAD", HintLayer.GAME)
+        /** The profile's first DIAL on a strip (INPUT → TOUCHSCREEN). */
+        val STRIP_DIAL = HintTarget("STRIP_DIAL", HintLayer.GAME)
         /** The Full keyboard's key its family points out (KeyboardFamily.hintedKey). */
         val KEYBOARD_HINTED_KEY = HintTarget("KEYBOARD_HINTED_KEY", HintLayer.GAME)
         val CONTINUE_PANEL = HintTarget("CONTINUE_PANEL", HintLayer.GAME)

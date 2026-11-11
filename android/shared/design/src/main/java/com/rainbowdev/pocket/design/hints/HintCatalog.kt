@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.design.hints
 
+import com.rainbowdev.pocket.core.DeviceControlNames
 import com.rainbowdev.pocket.core.MachineTerms
 
 /**
@@ -194,6 +195,13 @@ object HintCatalog {
             text = wording.written(HintId.STRIP_TOUCHPAD),
             seenKey = wording.seenKey(HintId.STRIP_TOUCHPAD),
             gesture = HintGesture.TAP
+        ),
+        HintSpec(
+            id = HintId.STRIP_DIAL,
+            target = HintTarget.STRIP_DIAL,
+            title = "TURN THE DIAL",
+            text = "Put a finger on it and circle: it turns as far as your finger goes round, and stops at " +
+                "each end, like a paddle's knob. ${DeviceControlNames.inText(DeviceControlNames.DIAL_FIRE)} is its fire button."
         ),
         HintSpec(
             id = HintId.MOUSE_ON_PICTURE,
