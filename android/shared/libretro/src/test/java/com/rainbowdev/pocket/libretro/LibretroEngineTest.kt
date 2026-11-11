@@ -22,6 +22,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.io.IOException
 import kotlin.concurrent.thread
 
 /** The libretro engine's rules, against pretend processes and an Orb family. */
@@ -49,6 +50,13 @@ class LibretroEngineTest {
             cantStart?.let { return GamePlan.CantStart(it) }
             val list = File(folder, "orb.m3u").apply { writeText(start.media.values.joinToString("\n")) }
             return GamePlan.Ready(LibretroGame(list.path, mapOf("orb_chime" to "on"), "/roms", MediaSwap(OrbSlots.D1.id, setOf("dsk"))))
+        }
+
+        /** Its core can't open a zip: it's given the disk inside, made in the engine's folder. */
+        override fun coreFile(slot: SlotId, path: String, folder: File): String {
+            if (!path.endsWith(".zip")) return path
+            if (path.endsWith("broken.zip")) throw IOException("broken.zip holds no disk")
+            return File(folder, File(path).name + ".dsk").path
         }
     }
 
@@ -191,6 +199,29 @@ class LibretroEngineTest {
         assertEquals(0, engine.insert(OrbSlots.D1.id, "/disks/two.dsk.gz"))
         assertTrue(engine.insert(OrbSlots.D1.id, "/disks/game.woz.gz") < 0)
         assertEquals(listOf("insert /disks/two.dsk.gz"), process.mediaCalls())
+    }
+
+    /** What the core gets, at the start and at a swap, is the file the machine makes of the working copy. */
+    @Test
+    fun theCoreIsGivenTheMachinesFileForAWorkingCopy() {
+        val process = started(mapOf(OrbSlots.D1.id to "/disks/one.zip"))
+        assertEquals(File(gameFolder, "one.zip.dsk").path, File(process.lastLoad!!.game.content).readText())
+        assertEquals(0, engine.insert(OrbSlots.D1.id, "/disks/two.zip"))
+        assertEquals(listOf("insert ${File(gameFolder, "two.zip.dsk").path}"), process.mediaCalls())
+    }
+
+    @Test
+    fun aFileTheMachineCantMakeIsSaid() {
+        val reason = "broken.zip holds no disk"
+        assertEquals(
+            EngineStartResult.NotStarted(StartProblem.Failed(reason)),
+            engine.start(engineStart(media = mapOf(OrbSlots.D1.id to "/disks/broken.zip")))
+        )
+        assertTrue(launcher.launched.isEmpty())
+        val process = started()
+        assertTrue(engine.insert(OrbSlots.D1.id, "/disks/broken.zip") < 0)
+        assertEquals(reason, engine.lastError())
+        assertEquals(emptyList<String>(), process.mediaCalls())
     }
 
     @Test

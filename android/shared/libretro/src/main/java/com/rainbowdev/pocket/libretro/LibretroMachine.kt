@@ -47,8 +47,17 @@ interface LibretroMachine {
     /**
      * The game [start] makes, any files it needs written in [folder] (empty,
      * and the engine's own); or why it can't start (a ROM that isn't there).
+     * Its media are [coreFile]'s.
      */
     fun game(start: EngineStart, folder: File): GamePlan
+
+    /**
+     * The file the core is given for the working copy [path] in [slot], at
+     * a start or a swap: [path] itself, or one the machine makes in [folder]
+     * (the engine's own, emptied at each start) when its core can't open
+     * [path] as it is. Throws [java.io.IOException] when it can't be made.
+     */
+    fun coreFile(slot: SlotId, path: String, folder: File): String = path
 }
 
 /** The core option that shows the border ([shown]) or hides it ([hidden]). */

@@ -3,6 +3,8 @@ package com.rainbowdev.pocket.commodore
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 /**
  * C64 disk, tape and cartridge images made here, so the tests own their
@@ -104,6 +106,19 @@ object TestMedia {
     }
 
     private fun sectorOffset(track: Int, sector: Int) = ((1 until track).sumOf(::sectorsIn) + sector) * 256
+
+    // ---- .zip: a disk the app unpacks for VICE ----
+
+    /** A zip of [disk] as `game.d64`, after a file that isn't a disk. */
+    fun zip(disk: ByteArray): ByteArray = ByteArrayOutputStream().also { out ->
+        ZipOutputStream(out).use { z ->
+            for ((name, bytes) in listOf("readme.txt" to "hi".toByteArray(), "game.d64" to disk)) {
+                z.putNextEntry(ZipEntry(name))
+                z.write(bytes)
+                z.closeEntry()
+            }
+        }
+    }.toByteArray()
 
     // ---- .t64: a tape archive, which VICE reads with no tape timing ----
 

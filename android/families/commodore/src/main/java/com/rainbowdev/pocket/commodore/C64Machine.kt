@@ -3,6 +3,7 @@ package com.rainbowdev.pocket.commodore
 import com.rainbowdev.pocket.core.EngineStart
 import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.MachineModel
+import com.rainbowdev.pocket.core.Packing
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.StartProblem
 import com.rainbowdev.pocket.core.fileExtension
@@ -12,8 +13,10 @@ import com.rainbowdev.pocket.libretro.LibretroGame
 import com.rainbowdev.pocket.libretro.LibretroMachine
 import com.rainbowdev.pocket.libretro.MediaSwap
 import com.rainbowdev.pocket.libretro.TypingTable
+import com.rainbowdev.pocket.media.DiskUnpack
 import com.rainbowdev.pocket.roms.RomSpec
 import java.io.File
+import java.io.IOException
 
 /**
  * vice-libretro's C64 (x64sc) for the libretro engine (SHARED_MODULES_DESIGN.md 9.11).
@@ -66,6 +69,19 @@ class C64Machine(
         val system = File(folder, SYSTEM_FOLDER)
         for (rom in needed) File(roms, rom.canonicalName).copyTo(system.resolve("${C64Roms.placeOf(rom)}/${rom.canonicalName}"))
         return GamePlan.Ready(LibretroGame(content.path, OPTIONS, system.path, slots.swap))
+    }
+
+    /**
+     * A zip's disk, unpacked: VICE opens a zip with an `unzip` it runs, which
+     * Android hasn't. Read-only, so the C64 sees it write-protected: a game's
+     * saves would have nowhere to go. VICE opens a `.gz` itself.
+     */
+    override fun coreFile(slot: SlotId, path: String, folder: File): String {
+        if (!Packing.isZip(path)) return path
+        val drive = C64Slots.ALL.first { it.id == slot }
+        val disk = DiskUnpack(drive.formats).unpack(File(path), drive.maxBytes, folder)
+        if (!disk.setReadOnly()) throw IOException("Can't write-protect ${disk.name}")
+        return disk.path
     }
 
     private fun c64(model: MachineModel): C64Model =

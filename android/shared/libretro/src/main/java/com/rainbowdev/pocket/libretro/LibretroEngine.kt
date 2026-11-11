@@ -23,6 +23,7 @@ import com.rainbowdev.pocket.core.SlotActivity
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.StartProblem
 import java.io.File
+import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -57,7 +58,12 @@ class LibretroEngine(
         error = ""
         gameFolder.deleteRecursively()
         gameFolder.mkdirs()
-        val planned = when (val plan = machine.game(start, gameFolder)) {
+        val media = try {
+            start.media.mapValues { (slot, path) -> machine.coreFile(slot, path, gameFolder) }
+        } catch (e: IOException) {
+            return notStarted(e.message ?: CANT_OPEN)
+        }
+        val planned = when (val plan = machine.game(start.copy(media = media), gameFolder)) {
             is GamePlan.CantStart -> return EngineStartResult.NotStarted(plan.problem)
             is GamePlan.Ready -> plan.game
         }
@@ -82,7 +88,7 @@ class LibretroEngine(
         game = ready
         model = start.model
         val swap = ready.swap
-        loaded = start.media.filter { (slot, path) -> swap == null || slot != swap.slot || swap.takes(path) }.keys
+        loaded = media.filter { (slot, path) -> swap == null || slot != swap.slot || swap.takes(path) }.keys
         return EngineStartResult.Started
     }
 
@@ -138,10 +144,16 @@ class LibretroEngine(
     override fun insert(slot: SlotId, path: String): Int {
         val running = live() ?: return NOT_RUNNING
         val swap = game?.swap
-        if (swap == null || slot != swap.slot || !swap.takes(path)) {
+        if (swap == null || slot != swap.slot) {
             return if (waitsForStart(slot)) 0 else refuse(SLOT_ONLY_AT_START)
         }
-        val result = running.insert(path)
+        val file = try {
+            machine.coreFile(slot, path, gameFolder)
+        } catch (e: IOException) {
+            return refuse(e.message ?: CANT_OPEN)
+        }
+        if (!swap.takes(file)) return if (waitsForStart(slot)) 0 else refuse(SLOT_ONLY_AT_START)
+        val result = running.insert(file)
         if (result == MediaResult.Done) loaded += slot
         return codeFor(result)
     }
@@ -292,6 +304,7 @@ class LibretroEngine(
         const val LAST_STILL_CLOSING = "The last machine is still closing; try again."
         const val NO_PROCESS = "The machine's process didn't start."
         const val SLOT_ONLY_AT_START = "This drive's media changes only when the machine starts."
+        const val CANT_OPEN = "The machine couldn't open the file."
 
         /**
          * START A PROGRAM's outcome: the machine puts the program in the game

@@ -1,7 +1,7 @@
 package com.rainbowdev.pocket.core
 
 /** What [Engine.start] starts: a model, its media and settings. */
-class EngineStart(
+data class EngineStart(
     val model: MachineModel,
     /** The working copy in each slot that has media. */
     val media: Map<SlotId, String>,

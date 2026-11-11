@@ -25,14 +25,14 @@ import java.util.zip.ZipInputStream
 class DiskUnpack(private val images: Set<String>) {
 
     /**
-     * Unpacks [packed] next to itself as `<name>.unpacked.<ext>` (ext of the
-     * disk inside) and returns that file. Throws [IOException] when there's
-     * no disk inside or it's bigger than [maxBytes].
+     * Unpacks [packed] into [folder] (next to itself unless given) as
+     * `<name>.unpacked.<ext>` (ext of the disk inside) and returns that file.
+     * Throws [IOException] when there's no disk inside or it's bigger than [maxBytes].
      */
-    fun unpack(packed: File, maxBytes: Long): File {
+    fun unpack(packed: File, maxBytes: Long, folder: File = packed.absoluteFile.parentFile): File {
         val (innerName, open) = opener(packed.name) { packed.inputStream() }
         val ext = innerName.substringAfterLast('.', "").lowercase()
-        val out = unpackedFile(packed, ext)
+        val out = File(folder, "${packed.name}.unpacked.$ext")
         val tmp = File(out.parentFile, out.name + ".tmp")
         try {
             open().use { input -> tmp.outputStream().use { copyCapped(input, it, packed.name, maxBytes) } }
@@ -100,8 +100,6 @@ class DiskUnpack(private val images: Set<String>) {
     }
 
     private fun isImage(fileName: String) = fileExtension(fileName) in images
-
-    private fun unpackedFile(packed: File, ext: String) = File(packed.parentFile, "${packed.name}.unpacked.$ext")
 
     /** The first disk image in the zip: its name and a way to read it. */
     private fun zipEntry(zipName: String, open: () -> InputStream): Pair<String, () -> InputStream>? {

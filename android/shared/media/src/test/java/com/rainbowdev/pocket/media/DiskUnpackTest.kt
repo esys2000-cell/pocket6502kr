@@ -48,6 +48,14 @@ class DiskUnpackTest {
         assertEquals(disk800k.size.toLong(), out.length())
     }
 
+    /** An engine's own folder, emptied at each start, can take the disk instead. */
+    @Test
+    fun aZipUnpacksIntoTheFolderGiven() {
+        val packed = zip("game.zip", listOf("Game.dsk" to ByteArray(4)))
+        val folder = temporaryFolder.newFolder("engine")
+        assertEquals(File(folder, "game.zip.unpacked.dsk"), unpack.unpack(packed, MAX, folder))
+    }
+
     @Test
     fun gzKeepsTheNameUnderIt() {
         val packed = temporaryFolder.newFile("System.po.gz")
