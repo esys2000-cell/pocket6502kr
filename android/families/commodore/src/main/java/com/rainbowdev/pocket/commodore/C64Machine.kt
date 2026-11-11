@@ -7,6 +7,7 @@ import com.rainbowdev.pocket.core.Packing
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.StartProblem
 import com.rainbowdev.pocket.core.fileExtension
+import com.rainbowdev.pocket.libretro.CoreFile
 import com.rainbowdev.pocket.libretro.FrameCrop
 import com.rainbowdev.pocket.libretro.GamePlan
 import com.rainbowdev.pocket.libretro.LibretroGame
@@ -49,6 +50,9 @@ class C64Machine(
     /** Its reset runs the start's command line again: the game's first media, whatever is in the drives now. */
     override val resetStartsMedia = false
 
+    /** VICE opens a read-only disk write-protected, and the 1541 answers a write with 26, WRITE PROTECT ON. */
+    override val writeProtectable = setOf(C64Slots.DRIVE_8.id)
+
     override fun speedLimits(model: MachineModel): IntRange = model.speeds.presets.let { it.first()..it.last() }
 
     override fun frameSize(model: MachineModel): FrameSize =
@@ -78,12 +82,12 @@ class C64Machine(
      * Android hasn't. Read-only, so the C64 sees it write-protected: a game's
      * saves would have nowhere to go. VICE opens a `.gz` itself.
      */
-    override fun coreFile(slot: SlotId, path: String, folder: File): String {
-        if (!Packing.isZip(path)) return path
+    override fun coreFile(slot: SlotId, path: String, folder: File): CoreFile {
+        if (!Packing.isZip(path)) return CoreFile(path)
         val drive = C64Slots.ALL.first { it.id == slot }
         val disk = DiskUnpack(drive.formats).unpack(File(path), drive.maxBytes, folder)
         if (!disk.setReadOnly()) throw IOException("Can't write-protect ${disk.name}")
-        return disk.path
+        return CoreFile(disk.path, staysProtected = ZIP_STAYS_PROTECTED)
     }
 
     private fun c64(model: MachineModel): C64Model =
@@ -170,6 +174,10 @@ class C64Machine(
         const val CORE_LIBRARY = "libvice_x64sc_libretro_android.so"
         const val GAME_FILE = "game.m3u"
         const val SYSTEM_FOLDER = "system"
+
+        const val ZIP_STAYS_PROTECTED =
+            "This disk is zipped. The C64 runs it from a temporary unzipped copy, so its writes wouldn't reach " +
+                "the zip, thus write-protection stays ON.\nTo save games on it, unzip it and put the unzipped disk in the drive."
 
         // libretro-core.h's RETRO_LED_DRIVE and RETRO_LED_TAPE.
         private const val LED_DRIVE = 1

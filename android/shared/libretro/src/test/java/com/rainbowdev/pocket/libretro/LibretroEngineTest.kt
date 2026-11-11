@@ -13,6 +13,7 @@ import com.rainbowdev.pocket.core.SaveStateResult
 import com.rainbowdev.pocket.core.SlotActivity
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.StartProblem
+import com.rainbowdev.pocket.core.WriteProtectResult
 import com.rainbowdev.pocket.core.engineStart
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -54,10 +55,12 @@ class LibretroEngineTest {
         }
 
         /** Its core can't open a zip: it's given the disk inside, made in the engine's folder. */
-        override fun coreFile(slot: SlotId, path: String, folder: File): String {
-            if (!path.endsWith(".zip")) return path
+        override var writeProtectable = setOf(OrbSlots.D1.id)
+
+        override fun coreFile(slot: SlotId, path: String, folder: File): CoreFile {
+            if (!path.endsWith(".zip")) return CoreFile(path)
             if (path.endsWith("broken.zip")) throw IOException("broken.zip holds no disk")
-            return File(folder, File(path).name + ".dsk").path
+            return CoreFile(File(folder, File(path).name + ".dsk").path, staysProtected = ZIPPED)
         }
     }
 
@@ -338,9 +341,80 @@ class LibretroEngineTest {
     }
 
     @Test
-    fun aCoreWithNoLightsHasNoDrivePill() {
+    fun aCoreWithNoLightsOrWriteProtectHasNoDrivePill() {
         machine.lights = emptyMap()
+        machine.writeProtectable = emptySet()
         assertNull(engine.capabilities.mediaActivity)
+        assertNull(engine.capabilities.writeProtect)
+    }
+
+    @Test
+    fun writeProtectPutsAReadOnlyCopyInAndTheDiskBack() {
+        val disk = folders.newFile("one.dsk").apply { writeText("DISK") }
+        val process = started(mapOf(OrbSlots.D1.id to disk.path))
+        val protect = engine.capabilities.writeProtect!!
+        val drives = engine.capabilities.mediaActivity!!
+
+        assertEquals(WriteProtectResult.Set, protect.set(OrbSlots.D1.id, true))
+        val copy = File(process.mediaCalls().last().removePrefix("insert "))
+        assertEquals(listOf("eject", "insert ${copy.path}"), process.mediaCalls())
+        assertTrue("the copy is the engine's", copy.path.startsWith(gameFolder.path))
+        assertFalse(copy.canWrite())
+        assertEquals("DISK", copy.readText())
+        assertTrue("the working copy stays writable", disk.canWrite())
+        assertEquals(SlotActivity(DriveStatus.OFF, writeProtected = true), drives.snapshot()!!.of(OrbSlots.D1.id))
+
+        assertEquals(WriteProtectResult.Set, protect.set(OrbSlots.D1.id, false))
+        assertEquals(listOf("eject", "insert ${disk.path}"), process.mediaCalls().drop(2))
+        assertEquals(SlotActivity(DriveStatus.OFF, writeProtected = false), drives.snapshot()!!.of(OrbSlots.D1.id))
+    }
+
+    @Test
+    fun aWriteProtectedStartGivesTheCoreAReadOnlyCopy() {
+        val one = folders.newFile("one.dsk").apply { writeText("ONE") }
+        val two = folders.newFile("two.dsk").apply { writeText("TWO") }
+        val media = mapOf(OrbSlots.D1.id to one.path, OrbSlots.D2.id to two.path)
+        assertEquals(EngineStartResult.Started, engine.start(engineStart(media = media, protectedSlots = listOf(OrbSlots.D1, OrbSlots.D2))))
+        val given = machine.given!!.media
+        val copy = File(given.getValue(OrbSlots.D1.id))
+        assertFalse(copy.canWrite())
+        assertEquals("ONE", copy.readText())
+        assertEquals("a drive the core can't protect gets its own file", two.path, given[OrbSlots.D2.id])
+        assertTrue(engine.capabilities.mediaActivity!!.snapshot()!!.of(OrbSlots.D1.id).writeProtected)
+    }
+
+    @Test
+    fun aDiskThatCantBeWrittenStaysProtected() {
+        val process = started(mapOf(OrbSlots.D1.id to "/disks/game.zip"))
+        val protect = engine.capabilities.writeProtect!!
+        assertEquals(WriteProtectResult.StaysOn(ZIPPED), protect.set(OrbSlots.D1.id, false))
+        assertEquals(WriteProtectResult.Set, protect.set(OrbSlots.D1.id, true))
+        assertEquals(emptyList<String>(), process.mediaCalls())
+        assertTrue(engine.capabilities.mediaActivity!!.snapshot()!!.of(OrbSlots.D1.id).writeProtected)
+    }
+
+    @Test
+    fun aDiskPutInDuringPlayIsUnprotected() {
+        val disk = folders.newFile("one.dsk")
+        started(mapOf(OrbSlots.D1.id to disk.path))
+        engine.capabilities.writeProtect!!.set(OrbSlots.D1.id, true)
+        assertEquals(0, engine.insert(OrbSlots.D1.id, "/disks/two.dsk"))
+        assertFalse(engine.capabilities.mediaActivity!!.snapshot()!!.of(OrbSlots.D1.id).writeProtected)
+    }
+
+    @Test
+    fun aDriveTheCoreCantProtectIsLeftAsItIs() {
+        val process = started(mapOf(OrbSlots.D1.id to folders.newFile("one.dsk").path))
+        machine.writeProtectable = setOf(OrbSlots.D2.id)
+        assertEquals(WriteProtectResult.Failed(-2), engine.capabilities.writeProtect!!.set(OrbSlots.D1.id, true))
+        assertEquals(emptyList<String>(), process.mediaCalls())
+    }
+
+    @Test
+    fun anEmptyDriveHasNothingToProtect() {
+        started(emptyMap())
+        assertEquals(WriteProtectResult.Failed(-2), engine.capabilities.writeProtect!!.set(OrbSlots.D1.id, true))
+        assertEquals("There's nothing in that drive.", engine.lastError())
     }
 
     @Test
@@ -364,6 +438,7 @@ class LibretroEngineTest {
     private companion object {
         const val DRIVE_LIGHT = 1
         const val ORB_PIXEL = 0.9f
+        const val ZIPPED = "A zipped disk's writes would go nowhere."
         /** The Orb's 320x200 screen in its 384x272 frame. */
         val ORB_SCREEN = FrameCrop(left = 32, top = 36, right = 32, bottom = 36)
     }

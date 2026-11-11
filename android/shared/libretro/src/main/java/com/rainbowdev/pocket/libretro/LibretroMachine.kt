@@ -43,6 +43,13 @@ interface LibretroMachine {
      * that start.
      */
     val resetStartsMedia: Boolean
+    /**
+     * The slots whose core takes a read-only file as write-protected media,
+     * and reads that afresh each time the media goes in. WRITE PROTECT gives
+     * the core a read-only copy of the working copy, which nothing writes to,
+     * so nothing is lost. Empty when the core has no write protect.
+     */
+    val writeProtectable: Set<SlotId> get() = emptySet()
 
     /** As [com.rainbowdev.pocket.core.Engine.speedLimits]. */
     fun speedLimits(model: MachineModel): IntRange
@@ -64,8 +71,15 @@ interface LibretroMachine {
      * (the engine's own, emptied at each start) when its core can't open
      * [path] as it is. Throws [java.io.IOException] when it can't be made.
      */
-    fun coreFile(slot: SlotId, path: String, folder: File): String = path
+    fun coreFile(slot: SlotId, path: String, folder: File): CoreFile = CoreFile(path)
 }
+
+/**
+ * The file a core is given for media ([LibretroMachine.coreFile]): [path];
+ * and, when it's write-protected whatever the user asks (a copy whose writes
+ * would go nowhere), [staysProtected] says why.
+ */
+data class CoreFile(val path: String, val staysProtected: String? = null)
 
 /** Where the screen is inside the border of a core's frame. */
 fun interface ScreenBorder {

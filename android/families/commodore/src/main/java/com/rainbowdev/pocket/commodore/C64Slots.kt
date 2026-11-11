@@ -21,7 +21,7 @@ object C64Slots {
 
     val DRIVE_8 = MediaSlot(
         SlotId(8), MediaKind.FLOPPY, "8", DISKS + PROGRAMS, boots = true,
-        hasLight = true, takesWriteProtect = false, maxBytes = MAX_BYTES, filePrefix = "_8", unnamedFile = "disk.d64"
+        hasLight = true, takesWriteProtect = true, maxBytes = MAX_BYTES, filePrefix = "_8", unnamedFile = "disk.d64"
     )
     val TAPE = MediaSlot(
         SlotId(10), MediaKind.TAPE, "TAPE", setOf("t64", "tap"), boots = true, onlyAtStart = true,

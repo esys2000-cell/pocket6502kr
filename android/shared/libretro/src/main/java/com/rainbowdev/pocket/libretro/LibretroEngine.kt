@@ -23,6 +23,8 @@ import com.rainbowdev.pocket.core.ScreenGrab
 import com.rainbowdev.pocket.core.SlotActivity
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.StartProblem
+import com.rainbowdev.pocket.core.WriteProtect
+import com.rainbowdev.pocket.core.WriteProtectResult
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
@@ -50,8 +52,8 @@ class LibretroEngine(
     @Volatile private var model: MachineModel? = null
     /** VIEW → BORDER: when false, frames are read without the machine's border. */
     @Volatile private var showBorder = true
-    /** The slots whose media the core holds: their lights, and what an eject takes out of it. */
-    @Volatile private var loaded: Set<SlotId> = emptySet()
+    /** The media the core holds, by slot: their lights and WRITE PROTECT, and what an eject takes out of it. */
+    @Volatile private var inSlots: Map<SlotId, InSlot> = emptyMap()
     @Volatile private var error = ""
     /** The keys down, by their press token. */
     private val heldKeys = ConcurrentHashMap<Long, Int>()
@@ -61,8 +63,14 @@ class LibretroEngine(
         error = ""
         gameFolder.deleteRecursively()
         gameFolder.mkdirs()
+        val asked = start.protectedSlots.map { it.id }.toSet()
+        val held: Map<SlotId, InSlot>
         val media = try {
-            start.media.mapValues { (slot, path) -> machine.coreFile(slot, path, gameFolder) }
+            held = start.media.mapValues { (slot, path) ->
+                val file = machine.coreFile(slot, path, gameFolder)
+                InSlot(file, writeProtected = file.staysProtected != null || (slot in asked && slot in machine.writeProtectable))
+            }
+            held.mapValues { (slot, inSlot) -> given(slot, inSlot) }
         } catch (e: IOException) {
             return notStarted(e.message ?: CANT_OPEN)
         }
@@ -89,7 +97,7 @@ class LibretroEngine(
         model = start.model
         showBorder = start.settings.showBorder
         val swap = ready.swap
-        loaded = media.filter { (slot, path) -> swap == null || slot != swap.slot || swap.takes(path) }.keys
+        inSlots = held.filter { (slot, inSlot) -> swap == null || slot != swap.slot || swap.takes(inSlot.file.path) }
         return EngineStartResult.Started
     }
 
@@ -101,7 +109,7 @@ class LibretroEngine(
         val closing = process ?: return
         process = null
         game = null
-        loaded = emptySet()
+        inSlots = emptyMap()
         heldKeys.clear()
         closing.close()
     }
@@ -166,20 +174,62 @@ class LibretroEngine(
         } catch (e: IOException) {
             return refuse(e.message ?: CANT_OPEN)
         }
-        if (!swap.takes(file)) return if (waitsForStart(slot)) 0 else refuse(SLOT_ONLY_AT_START)
-        val result = running.insert(file)
-        if (result == MediaResult.Done) loaded += slot
+        if (!swap.takes(file.path)) return if (waitsForStart(slot)) 0 else refuse(SLOT_ONLY_AT_START)
+        // A disk put in is unprotected (the drives' rule), unless it can't be.
+        val inSlot = InSlot(file, writeProtected = file.staysProtected != null)
+        val result = running.insert(inSlot.file.path)
+        if (result == MediaResult.Done) inSlots += slot to inSlot
         return codeFor(result)
     }
 
     /** As [insert]: the core takes it out if it can, and has it. */
     override fun eject(slot: SlotId): Int {
         val running = live() ?: return NOT_RUNNING
-        if (slot !in loaded) return 0
+        if (slot !in inSlots) return 0
         if (slot != game?.swap?.slot) return if (waitsForStart(slot)) 0 else refuse(SLOT_ONLY_AT_START)
         val result = running.eject()
-        if (result == MediaResult.Done) loaded -= slot
+        if (result == MediaResult.Done) inSlots -= slot
         return codeFor(result)
+    }
+
+    /**
+     * Takes [slot]'s media out of the core and puts it back in, a read-only
+     * copy of it or its own file, as a real disk comes out of its drive to
+     * have its notch covered: the core reads its protection afresh as it goes in.
+     * Taken out first, so the copy has everything the core wrote.
+     */
+    private fun setWriteProtect(slot: SlotId, on: Boolean): WriteProtectResult {
+        val running = live() ?: return WriteProtectResult.Failed(NOT_RUNNING)
+        val held = inSlots[slot] ?: return WriteProtectResult.Failed(refuse(NOTHING_IN_SLOT))
+        held.file.staysProtected?.let { reason -> return if (on) WriteProtectResult.Set else WriteProtectResult.StaysOn(reason) }
+        if (held.writeProtected == on) return WriteProtectResult.Set
+        if (slot !in machine.writeProtectable) return WriteProtectResult.Failed(refuse(CANT_PROTECT))
+        if (slot != game?.swap?.slot) return WriteProtectResult.Failed(refuse(SLOT_ONLY_AT_START))
+        when (val out = running.eject()) {
+            MediaResult.Done -> inSlots -= slot
+            else -> return WriteProtectResult.Failed(codeFor(out))
+        }
+        val now = InSlot(held.file, on)
+        val path = try {
+            given(slot, now)
+        } catch (e: IOException) {
+            // Back in as it was: the user's disk isn't left out of the drive.
+            if (running.insert(given(slot, held)) == MediaResult.Done) inSlots += slot to held
+            return WriteProtectResult.Failed(refuse(e.message ?: CANT_PROTECT))
+        }
+        val result = running.insert(path)
+        if (result != MediaResult.Done) return WriteProtectResult.Failed(codeFor(result))
+        inSlots += slot to now
+        return WriteProtectResult.Set
+    }
+
+    /** The file the core is given for [inSlot] in [slot]: its own, or a read-only copy of it when it's write-protected. */
+    private fun given(slot: SlotId, inSlot: InSlot): String {
+        if (!inSlot.writeProtected || inSlot.file.staysProtected != null) return inSlot.file.path
+        val copy = File(gameFolder, "$PROTECTED_FOLDER/${slot.number}/${File(inSlot.file.path).name}")
+        File(inSlot.file.path).copyTo(copy, overwrite = true)
+        if (!copy.setReadOnly()) throw IOException(CANT_PROTECT)
+        return copy.path
     }
 
     /**
@@ -238,9 +288,9 @@ class LibretroEngine(
                 process?.joypad(pad, retroPad(held))
             }
         },
-        mediaActivity = machine.lights.takeIf { it.isNotEmpty() }?.let { lights ->
-            MediaActivity { process?.let { lit(lights, it.lights()) } }
-        },
+        mediaActivity = MediaActivity { process?.let { activity(it.lights()) } }
+            .takeIf { machine.lights.isNotEmpty() || machine.writeProtectable.isNotEmpty() },
+        writeProtect = WriteProtect(::setWriteProtect).takeIf { machine.writeProtectable.isNotEmpty() },
         border = machine.border?.let { BorderPort { show -> showBorder = show } },
         paste = object : PastePort {
             override fun start(keys: ByteArray): Int = process?.type(keys) ?: NOT_RUNNING
@@ -253,14 +303,11 @@ class LibretroEngine(
         resetStartsMedia = machine.resetStartsMedia
     )
 
-    /** Each slot with media in, its light as [on] (bit n for LED n) has it. */
-    private fun lit(lights: Map<Int, List<SlotId>>, on: Int): DriveActivity {
-        val inSlots = loaded
-        return DriveActivity(slots = lights.flatMap { (led, slots) ->
-            val status = if (on and (1 shl led) != 0) DriveStatus.READING else DriveStatus.OFF
-            slots.filter { it in inSlots }.map { it to SlotActivity(status) }
-        }.toMap())
-    }
+    /** Each slot with media in: its light as [on] (bit n for LED n) has it, and its WRITE PROTECT. */
+    private fun activity(on: Int): DriveActivity = DriveActivity(slots = inSlots.mapValues { (slot, inSlot) ->
+        val lit = machine.lights.any { (led, slots) -> slot in slots && on and (1 shl led) != 0 }
+        SlotActivity(if (lit) DriveStatus.READING else DriveStatus.OFF, inSlot.writeProtected)
+    })
 
     private fun releaseKeys(running: EngineProcess) {
         heldKeys.keys.toList().forEach { token -> heldKeys.remove(token)?.let { running.key(it, false) } }
@@ -317,6 +364,10 @@ class LibretroEngine(
         const val NO_PROCESS = "The machine's process didn't start."
         const val SLOT_ONLY_AT_START = "This drive's media changes only when the machine starts."
         const val CANT_OPEN = "The machine couldn't open the file."
+        const val CANT_PROTECT = "The disk couldn't be write-protected."
+        const val NOTHING_IN_SLOT = "There's nothing in that drive."
+        /** In the game folder: the read-only copies write-protected media are given as, a folder for each slot. */
+        const val PROTECTED_FOLDER = "protected"
 
         /**
          * START A PROGRAM's outcome: the machine puts the program in the game
@@ -343,3 +394,6 @@ class LibretroEngine(
         private const val JOYPAD_RIGHT = 7
     }
 }
+
+/** Media the core holds in a slot: the [file] it was given for it, and whether that's write-protected. */
+private data class InSlot(val file: CoreFile, val writeProtected: Boolean)
