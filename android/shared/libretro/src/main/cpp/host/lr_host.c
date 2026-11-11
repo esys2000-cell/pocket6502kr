@@ -45,6 +45,8 @@ typedef struct {
 static core_api core;
 static lr_config config;
 static bool game_loaded;
+// The game has run a frame since it was loaded.
+static bool game_ran;
 static struct retro_system_av_info av;
 static enum retro_pixel_format pixel_format = RETRO_PIXEL_FORMAT_0RGB1555;
 static struct retro_keyboard_callback keyboard_cb;
@@ -507,6 +509,7 @@ lr_result lr_load_game(const char *path) {
         return LR_REFUSED;
     }
     game_loaded = true;
+    game_ran = false;
     // A core reads no controller on a port until it's told what's plugged
     // in (vice-libretro starts every port at RETRO_DEVICE_NONE).
     for (unsigned port = 0; port < JOYPAD_PORTS; port++) core.set_controller_port_device(port, RETRO_DEVICE_JOYPAD);
@@ -523,6 +526,11 @@ double lr_sample_rate(void) { return av.timing.sample_rate; }
 void lr_run_frame(void) {
     deliver_keys();
     core.run();
+    game_ran = true;
+}
+
+void lr_finish_start(void) {
+    if (!game_ran) lr_run_frame();
 }
 
 void lr_reset(void) {

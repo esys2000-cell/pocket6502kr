@@ -66,6 +66,10 @@ lr_result lr_load_game(const char *path);
 double lr_fps(void);
 double lr_sample_rate(void);
 void lr_run_frame(void);
+// Runs the game's first frame if it hasn't run yet. A core may finish
+// starting its game there (vice-libretro resets the machine to autostart
+// it), undoing a state loaded before.
+void lr_finish_start(void);
 // The machine's reset (retro_reset).
 void lr_reset(void);
 void lr_close(void);

@@ -6,6 +6,8 @@
 // "refuse" makes it refuse the game. Inserting a file named FAKE_CRASH
 // crashes it, as a real core's bug would. Its drive light, LED
 // FAKE_DRIVE_LIGHT, is on while the tray is shut, set each frame it changes.
+// As vice-libretro does, it finishes starting a game in its first frame,
+// which counts frames from 0 again.
 #pragma once
 
 #include <stdint.h>

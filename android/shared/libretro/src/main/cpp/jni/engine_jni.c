@@ -265,6 +265,7 @@ static void save_job(void *context) {
 
 static void load_job(void *context) {
     state_job *job = context;
+    lr_finish_start();
     job->result = lr_load_state(job->data, job->size);
 }
 

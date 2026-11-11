@@ -22,6 +22,7 @@ static unsigned n_disks, disk_index;
 static bool tray_open;
 static retro_set_led_state_t set_led;
 static int drive_light;  // as last set; -1 before
+static bool started;     // the game's first frame has run
 
 // A row is wider than the picture, so the host must follow the pitch.
 #define PITCH_PIXELS (FAKE_WIDTH + 4)
@@ -163,6 +164,7 @@ RETRO_API bool retro_load_game(const struct retro_game_info *game) {
     struct retro_led_interface led = {0};
     set_led = environment(RETRO_ENVIRONMENT_GET_LED_INTERFACE, &led) ? led.set_led_state : NULL;
     drive_light = -1;
+    started = false;
     read_option();
     return true;
 }
@@ -188,6 +190,8 @@ RETRO_API void retro_run(void) {
         drive_light = !tray_open;
         set_led(FAKE_DRIVE_LIGHT, drive_light);
     }
+    if (!started) ram.frames = 0;
+    started = true;
     ram.frames++;
     draw();
     video_refresh(picture, FAKE_WIDTH, FAKE_HEIGHT, PITCH_PIXELS * sizeof picture[0]);
