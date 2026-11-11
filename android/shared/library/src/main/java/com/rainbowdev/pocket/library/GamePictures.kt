@@ -2,8 +2,8 @@ package com.rainbowdev.pocket.library
 
 import android.content.Context
 import com.rainbowdev.pocket.core.MediaSlot
+import com.rainbowdev.pocket.core.anyTakes
 import com.rainbowdev.pocket.media.DiskFolder
-import com.rainbowdev.pocket.media.DiskFormats
 import com.rainbowdev.pocket.media.DiskPlace
 import java.io.File
 import java.security.MessageDigest
@@ -53,7 +53,7 @@ object GamePictures {
         }
         val names = store.snapshot(folder.libraryKey)?.files?.map { it.first }
             ?: disks.list(folder.documentId)
-                ?.filter { !it.isDirectory && it.extension in DiskFormats.DISKS }
+                ?.filter { !it.isDirectory && slots.anyTakes(it.name) }
                 ?.map { it.name }
             ?: return Lookup.Problem("Can't read your disk folder")
         if (fileName !in names) return Lookup.Problem("This disk isn't in your disk folder")

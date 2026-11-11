@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.SlotId
+import com.rainbowdev.pocket.core.fileExtension
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.FileOutputStream
@@ -81,7 +82,7 @@ class DiskSlotManager(
     }
 
     fun cacheFileForDrive(drive: SlotId, fileName: String): File =
-        File(context.filesDir, "${prefixFor(drive)}_cache.${workingExtension(fileName)}")
+        File(context.filesDir, "${prefixFor(drive)}_cache.${workingExtension(slot(drive), fileName)}")
 
     /**
      * Copies the user's file into the drive's working copy and makes it the
@@ -102,7 +103,7 @@ class DiskSlotManager(
      * the storage reports a size, and while copying in case it doesn't).
      */
     fun stageFromUri(uri: Uri, drive: SlotId, fileName: String): StagedDisk {
-        val staging = File(context.filesDir, "${prefixFor(drive)}_incoming.${workingExtension(fileName)}")
+        val staging = File(context.filesDir, "${prefixFor(drive)}_incoming.${workingExtension(slot(drive), fileName)}")
         val maxBytes = slot(drive).maxBytes
         val reported = reportedSize(uri)
         if (reported != null && reported > maxBytes) throw DiskTooLargeException(fileName, maxBytes)
@@ -260,8 +261,6 @@ class DiskSlotManager(
         null
     }
 
-    fun isSupportedExtension(fileName: String): Boolean = DiskFormats.isDisk(fileName)
-
     // --- internals ---
 
     private fun clearSlotLocked(drive: SlotId, keepFile: File?) {
@@ -294,17 +293,17 @@ class DiskSlotManager(
         const val RESCUE_DIR = "unsaved_disks"
 
         /**
-         * The extension used in working-copy names. Only a supported one, so a
-         * file name can never point the copy outside app storage. A `.gz`
-         * keeps the disk's own extension before it ("dsk.gz"): both emulators
-         * tell what's inside a `.gz` only from that.
+         * The extension used in [slot]'s working-copy names. Only one it takes,
+         * so a file name can never point the copy outside app storage. A
+         * `.gz` keeps the disk's own extension before it ("dsk.gz"): the
+         * emulators tell what's inside a `.gz` only from that.
          */
-        fun workingExtension(fileName: String): String {
-            val extension = DiskFormats.extension(fileName)
-            require(extension in DiskFormats.DISKS) { "Unsupported disk type: $fileName" }
+        fun workingExtension(slot: MediaSlot, fileName: String): String {
+            require(slot.takes(fileName)) { "Unsupported disk type: $fileName" }
+            val extension = fileExtension(fileName)
             if (extension != "gz") return extension
-            val inner = DiskFormats.extension(fileName.dropLast(3))
-            return if (inner in DiskFormats.IMAGES) "$inner.gz" else extension
+            val inner = fileExtension(fileName.dropLast(3))
+            return if (inner in slot.formats - DiskUnpack.PACKED) "$inner.gz" else extension
         }
 
         fun sha256(file: File): String = file.inputStream().use(::sha256)

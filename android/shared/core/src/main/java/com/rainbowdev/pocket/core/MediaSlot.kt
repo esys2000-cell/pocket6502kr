@@ -55,6 +55,9 @@ data class MediaSlot(
 /** The extension of the file [path] names, lowercase and without its dot; empty when it has none. */
 fun fileExtension(path: String): String = path.substringAfterLast('/').substringAfterLast('.', "").lowercase()
 
+/** One of these slots takes [fileName]: for an app's slots, it's one of the app's game files. */
+fun List<MediaSlot>.anyTakes(fileName: String): Boolean = any { it.takes(fileName) }
+
 /**
  * The booting slot of these that takes [fileName]: where BOOT puts that
  * disk, and so what kind of game it is. Null when no booting slot takes it.

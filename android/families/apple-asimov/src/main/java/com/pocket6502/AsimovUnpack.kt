@@ -1,6 +1,6 @@
 package com.pocket6502
 
-import com.rainbowdev.pocket.media.DiskFormats
+import com.pocket6502.core.AppleFormats
 
 /**
  * A `.zip` from Asimov is unpacked: the disks in it are saved into the
@@ -31,10 +31,10 @@ object ZipUnpack {
 
     /**
      * The ones of a zip's [files] ([fileNames]) saved as disks: disk images
-     * ([DiskFormats.IMAGES]). Anything else (notes, music, a `.gz`, a
+     * ([AppleFormats.IMAGES]). Anything else (notes, music, a `.gz`, a
      * ShrinkIt archive) is left out.
      */
-    fun disks(files: List<String>): List<String> = files.filter(DiskFormats::isImage)
+    fun disks(files: List<String>): List<String> = files.filter(AppleFormats::isImage)
 
     /** The disks already in the folder ([inFolder]: its file names), ignoring case. */
     fun clashes(disks: List<String>, inFolder: Collection<String>): List<String> {

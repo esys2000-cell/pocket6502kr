@@ -2,8 +2,8 @@ package com.pocket6502.core
 
 import com.pocket6502.disk.ProdosVolume
 import com.pocket6502.disk.TwoImgHeader
+import com.rainbowdev.pocket.core.fileExtension
 import com.rainbowdev.pocket.library.ProgramSuggestion
-import com.rainbowdev.pocket.media.DiskFormats
 
 /**
  * The file names on a disk image, for PROGRAMS ON DISK suggestions
@@ -26,7 +26,7 @@ object DiskDirectory {
     private val dosOrderHalves = arrayOf(0 to 14, 13 to 12, 11 to 10, 9 to 8, 7 to 6, 5 to 4, 3 to 2, 1 to 15)
 
     /** The extensions [files] can read (5.25" disks; never `.hdv`). */
-    val EXTENSIONS: Set<String> = DiskFormats.SECTORS + DiskFormats.TWO_IMG + DiskImageDecoder.EXTENSIONS
+    val EXTENSIONS: Set<String> = AppleFormats.SECTORS + AppleFormats.TWO_IMG + DiskImageDecoder.EXTENSIONS
 
     /**
      * One directory entry: [name] as the catalog has it (ProDOS paths as
@@ -54,7 +54,7 @@ object DiskDirectory {
      * when it isn't a 5.25" disk this can read.
      */
     private fun floppy(fileName: String, bytes: ByteArray): Pair<ByteArray, Boolean>? {
-        val ext = DiskFormats.extension(fileName)
+        val ext = fileExtension(fileName)
         if (ext in DiskImageDecoder.EXTENSIONS) {
             // .nib / .woz decoded to sectors, .zip / .gz unpacked: then read as any other disk.
             val (name, data) = DiskImageDecoder.unpack(fileName, bytes) ?: return null
@@ -63,12 +63,12 @@ object DiskDirectory {
         }
         var data = bytes
         var prodosOrder = ext == "po"
-        if (ext in DiskFormats.TWO_IMG) {
+        if (ext in AppleFormats.TWO_IMG) {
             val header = TwoImgHeader.parse(data) ?: return null
             if (header.nibbles || header.offset.toLong() + header.length > data.size) return null
             data = data.copyOfRange(header.offset, header.offset + header.length)
             prodosOrder = header.prodosOrder
-        } else if (ext !in DiskFormats.SECTORS) {
+        } else if (ext !in AppleFormats.SECTORS) {
             return null
         }
         if (data.size != FLOPPY) return null       // a hard disk: typing only

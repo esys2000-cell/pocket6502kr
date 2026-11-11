@@ -11,7 +11,6 @@ import com.rainbowdev.pocket.library.ProgramReader
 import com.rainbowdev.pocket.library.ProgramReaders
 import com.rainbowdev.pocket.library.SnapshotCodec
 import com.rainbowdev.pocket.library.StartFile
-import com.rainbowdev.pocket.media.DiskUnpack
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -55,7 +54,7 @@ object AppleLibrary {
         /** A `.2mg` whose header is written backwards ([TwoImgHeader.isBackwards]): no emulator starts it. */
         override fun startProblem(fileName: String, open: () -> InputStream): String? {
             val backwards = runCatching {
-                val (name, start) = DiskUnpack.start(fileName, TwoImgHeader.MAGIC_SIZE, open)
+                val (name, start) = AppleFormats.UNPACK.start(fileName, TwoImgHeader.MAGIC_SIZE, open)
                 TwoImgHeader.isBackwards(name, start)
             }.getOrDefault(false)
             return if (backwards) BACKWARDS_2MG else null

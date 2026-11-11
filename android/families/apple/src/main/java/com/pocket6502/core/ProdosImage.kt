@@ -2,7 +2,7 @@ package com.pocket6502.core
 
 import com.pocket6502.disk.ProdosVolume
 import com.pocket6502.disk.TwoImgHeader
-import com.rainbowdev.pocket.media.DiskFormats
+import com.rainbowdev.pocket.core.fileExtension
 import com.rainbowdev.pocket.media.DiskUnpack
 import java.io.FilterInputStream
 import java.nio.ByteBuffer
@@ -23,7 +23,7 @@ internal object ProdosImage {
     fun <T> read(fileName: String, channel: FileChannel, use: (ProdosVolume?) -> T): T =
         if (DiskUnpack.isPacked(fileName)) {
             // From the start each time (a zip is read twice); the caller closes the channel.
-            val (inner, bytes) = DiskUnpack.read(fileName, AppleSlots.LARGEST_DISK_BYTES) {
+            val (inner, bytes) = AppleFormats.UNPACK.read(fileName, AppleSlots.LARGEST_DISK_BYTES) {
                 object : FilterInputStream(Channels.newInputStream(channel.position(0))) {
                     override fun close() {}
                 }
@@ -40,13 +40,13 @@ internal object ProdosImage {
      * doesn't matter to the IIgs checks).
      */
     fun volumeOf(fileName: String, read: (offset: Long, length: Int) -> ByteArray?): ProdosVolume? {
-        val (start, length) = when (DiskFormats.extension(fileName)) {
-            in DiskFormats.TWO_IMG -> {
+        val (start, length) = when (fileExtension(fileName)) {
+            in AppleFormats.TWO_IMG -> {
                 val header = read(0, TwoImgHeader.SIZE)?.let(TwoImgHeader::parse) ?: return null
                 if (!header.prodosOrder) return null
                 header.offset.toLong() to header.length.toLong()
             }
-            in DiskFormats.SECTORS + DiskFormats.HARD_DISKS -> 0L to Long.MAX_VALUE     // to the end of the file
+            in AppleFormats.SECTORS + AppleFormats.HARD_DISKS -> 0L to Long.MAX_VALUE     // to the end of the file
             else -> return null
         }
         return ProdosVolume.open { n ->

@@ -3,11 +3,10 @@ package com.pocket6502.core
 import com.rainbowdev.pocket.core.MediaKind
 import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.SlotId
-import com.rainbowdev.pocket.media.DiskFormats
 
 /** The Apple II's drives: D1 and D2 (the floppies in slot 6) and the hard disk in slot 7. */
 object AppleSlots {
-    private val FLOPPIES = DiskFormats.DISKS - DiskFormats.HARD_DISKS
+    private val FLOPPIES = AppleFormats.DISKS - AppleFormats.HARD_DISKS
 
     /**
      * A 32 MB hard disk plus headers. The floppies aren't held tighter: a
@@ -26,7 +25,7 @@ object AppleSlots {
 
     /** AppleWin maps the slot 7 card's ROM at start-up only, so a hard disk put in later needs a restart. */
     val HD = MediaSlot(
-        SlotId(7), MediaKind.HARD_DISK, "HD", DiskFormats.HARD_DISKS,
+        SlotId(7), MediaKind.HARD_DISK, "HD", AppleFormats.HARD_DISKS,
         boots = true, onlyAtStart = true, hasLight = false, takesWriteProtect = false, maxBytes = MAX_BYTES,
         filePrefix = "_hd", unnamedFile = "disk.hdv"
     )

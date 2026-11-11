@@ -78,6 +78,14 @@ class DiskOperationsTest {
         assertFalse(drives.hasDisk(D1))
     }
 
+    /** A file another drive takes isn't this one's. */
+    @Test
+    fun aDriveRefusesAFileItDoesntTake() = runBlocking {
+        assertFalse(disks.insert(userFile("Blocks.crt"), null, D1, null))
+        assertEquals("Unsupported: Blocks.crt", dialog.current)
+        assertFalse(drives.hasDisk(D1))
+    }
+
     @Test
     fun aHardDiskWaitsForItsRoms() = runBlocking {
         val rom = rig.roms.missingOne()

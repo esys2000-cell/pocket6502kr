@@ -18,7 +18,6 @@ class AppDrives(private val manager: DiskSlotManager, private val model: () -> M
     override fun workingCopy(drive: SlotId) = manager.cachedDisk(drive)
     override fun isWriteProtected(drive: SlotId) = manager.isWriteProtected(drive)
     override fun setWriteProtected(drive: SlotId, on: Boolean) = manager.setWriteProtected(drive, on)
-    override fun isSupported(fileName: String) = manager.isSupportedExtension(fileName)
     override fun fileNameOf(uri: String) = Uri.parse(uri).lastPathSegment?.substringAfterLast('/')
 
     override fun stage(uri: String, drive: SlotId, fileName: String): Drives.Staged {

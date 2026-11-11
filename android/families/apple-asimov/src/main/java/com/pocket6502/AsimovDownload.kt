@@ -1,6 +1,6 @@
 package com.pocket6502
 
-import com.rainbowdev.pocket.media.DiskFormats
+import com.pocket6502.core.AppleFormats
 import java.net.ConnectException
 import java.net.NoRouteToHostException
 import java.net.SocketTimeoutException
@@ -94,10 +94,10 @@ object AsimovDownloadText {
             val listed = if (saved.files.size <= MAX_LISTED_FILES + 1) saved.files
                 else saved.files.take(MAX_LISTED_FILES)
             // A ShrinkIt archive often holds disks, just none the app can open.
-            val none = if (saved.files.any(DiskFormats::isShrinkIt)) "No disks the app can use" else "No useable disks inside"
+            val none = if (saved.files.any(AppleFormats::isShrinkIt)) "No disks the app can use" else "No useable disks inside"
             SavedLines(
                 if (saved.files.isEmpty()) "$none." else "$none. Contents:",
-                listed.map { if (DiskFormats.isShrinkIt(it)) "$it (ShrinkIt: can't be opened)" else it },
+                listed.map { if (AppleFormats.isShrinkIt(it)) "$it (ShrinkIt: can't be opened)" else it },
                 more = saved.files.size - listed.size
             )
         }

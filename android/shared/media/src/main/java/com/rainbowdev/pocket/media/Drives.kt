@@ -30,7 +30,6 @@ interface Drives {
     fun isWriteProtected(drive: SlotId): Boolean
     /** False when [drive] is empty. */
     fun setWriteProtected(drive: SlotId, on: Boolean): Boolean
-    fun isSupported(fileName: String): Boolean
     /** The file name at the end of [uri], if it has one. */
     fun fileNameOf(uri: String): String?
 

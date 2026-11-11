@@ -81,7 +81,7 @@ class SaveStateDisks(private val drives: Drives, private val files: SaveFiles) {
                 drives.eject(drive)
                 continue
             }
-            if (!drives.isSupported(disk.fileName)) return "Unsupported: ${disk.fileName}"
+            if (!drives.slot(drive).takes(disk.fileName)) return "Unsupported: ${disk.fileName}"
             val copy = copyOf(disk)
             if (copy != null) {
                 val snapshotHash = disk.medium.hash!!

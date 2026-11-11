@@ -261,7 +261,7 @@ object KegsBridge : Engine {
     private fun mountable(path: String, maxBytes: Long): String {
         if (!DiskUnpack.isPacked(path)) return path
         return try {
-            DiskUnpack.unpack(File(path), maxBytes).absolutePath
+            AppleFormats.UNPACK.unpack(File(path), maxBytes).absolutePath
         } catch (e: IOException) {
             throw IOException("Can't open ${File(path).name} on the IIgs: ${e.message}", e)
         }

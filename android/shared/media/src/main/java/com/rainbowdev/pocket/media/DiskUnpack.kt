@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.media
 
+import com.rainbowdev.pocket.core.fileExtension
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -11,16 +12,16 @@ import java.util.zip.ZipInputStream
 /**
  * `.zip` / `.gz` disks, for engines that can't run them packed (KEGS can't
  * boot a `.zip` without the name of the disk inside, and opens a `.gz`
- * read-only). The disk inside goes next to the working copy, keeping its
- * own format, and the engine mounts that write-protected (`KegsBridge`): a
- * game's saves aren't written back into the archive.
+ * read-only). The disk inside is a file of one of [images], the formats
+ * the packed file's drive takes as they are. It goes next to the working
+ * copy, keeping its own format, and the engine mounts that write-protected
+ * (`KegsBridge`): a game's saves aren't written back into the archive.
  *
  * Unlike `DiskImageDecoder` (5.25" catalogs:
  * decodes `.nib`/`.woz` to sectors, 1 MB cap) this keeps the image as it is,
  * up to the caller's cap.
  */
-object DiskUnpack {
-    fun isPacked(path: String) = File(path).extension.lowercase() in DiskFormats.PACKED
+class DiskUnpack(private val images: Set<String>) {
 
     /**
      * Unpacks [packed] next to itself as `<name>.unpacked.<ext>` (ext of the
@@ -39,11 +40,6 @@ object DiskUnpack {
             tmp.delete()
         }
         return out
-    }
-
-    /** Deletes what [unpack] made for [packed] (any inner format). */
-    fun deleteUnpacked(packed: File) {
-        DiskFormats.IMAGES.forEach { unpackedFile(packed, it).delete() }
     }
 
     /**
@@ -90,9 +86,11 @@ object DiskUnpack {
             "zip" -> zipEntry(packedName, open) ?: throw IOException("No disk image inside $packedName")
             else -> throw IOException("$packedName isn't a .zip or .gz")
         }
-        if (!DiskFormats.isImage(innerName)) throw IOException("$packedName holds $innerName, not a disk image")
+        if (!isImage(innerName)) throw IOException("$packedName holds $innerName, not a disk image")
         return innerName to openInner
     }
+
+    private fun isImage(fileName: String) = fileExtension(fileName) in images
 
     private fun unpackedFile(packed: File, ext: String) = File(packed.parentFile, "${packed.name}.unpacked.$ext")
 
@@ -100,7 +98,7 @@ object DiskUnpack {
     private fun zipEntry(zipName: String, open: () -> InputStream): Pair<String, () -> InputStream>? {
         val name = ZipInputStream(open()).use { z ->
             generateSequence { z.nextIn(zipName) }
-                .firstOrNull { !it.isDirectory && DiskFormats.isImage(it.name) }
+                .firstOrNull { !it.isDirectory && isImage(it.name) }
                 ?.name
         } ?: return null
         return name.substringAfterLast('/') to {
@@ -134,5 +132,12 @@ object DiskUnpack {
             if (total > maxBytes) throw IOException("$what unpacks to more than ${maxBytes / (1024 * 1024)} MB")
             output.write(buf, 0, n)
         }
+    }
+
+    companion object {
+        /** Packed disks (the app unpacks them): the disk inside is of one of its drive's other formats. */
+        val PACKED = setOf("zip", "gz")
+
+        fun isPacked(path: String) = fileExtension(path) in PACKED
     }
 }

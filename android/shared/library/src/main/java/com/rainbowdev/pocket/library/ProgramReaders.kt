@@ -1,7 +1,7 @@
 package com.rainbowdev.pocket.library
 
 import com.rainbowdev.pocket.core.FamilyStart
-import com.rainbowdev.pocket.media.DiskFormats
+import com.rainbowdev.pocket.core.fileExtension
 
 /**
  * A family's [ProgramReader]s, one per disk system, each disk read by the
@@ -23,7 +23,7 @@ class ProgramReaders(val readers: List<ProgramReader>) {
         }
 
     /** The reader for the disk [fileName]; null when none reads it. */
-    fun forDisk(fileName: String): ProgramReader? = byExtension[DiskFormats.extension(fileName)]
+    fun forDisk(fileName: String): ProgramReader? = byExtension[fileExtension(fileName)]
 
     /**
      * Of each disk's files ([read]: disk file name and file), the ones worth

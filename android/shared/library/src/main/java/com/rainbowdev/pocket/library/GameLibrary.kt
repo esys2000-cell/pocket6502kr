@@ -8,8 +8,8 @@ import androidx.compose.runtime.setValue
 import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.ModelGroup
 import com.rainbowdev.pocket.core.RomChoice
+import com.rainbowdev.pocket.core.anyTakes
 import com.rainbowdev.pocket.media.DiskFolder
-import com.rainbowdev.pocket.media.DiskFormats
 import com.rainbowdev.pocket.media.DiskPlace
 import com.rainbowdev.pocket.media.DocumentDiskFolder
 import kotlinx.coroutines.CoroutineScope
@@ -576,6 +576,6 @@ class GameLibrary(
         return rest.split('/').lastOrNull { it.isNotEmpty() }
     }
 
-    private fun isDisk(name: String): Boolean =
-        DiskFormats.isDisk(name)
+    /** A game file: one of the app's drives takes it. */
+    private fun isDisk(name: String): Boolean = slots.anyTakes(name)
 }

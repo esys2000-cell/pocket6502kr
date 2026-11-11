@@ -1,6 +1,6 @@
 package com.pocket6502.disk
 
-import com.rainbowdev.pocket.media.DiskFormats
+import com.pocket6502.core.AppleFormats
 
 /**
  * A `.2mg` / `.2img` header: where the disk's data starts, how long it is,
@@ -49,6 +49,6 @@ class TwoImgHeader private constructor(val format: Int, val offset: Int, val len
          * no header. Only a `.2mg` has one: another disk may start with anything.
          */
         fun isBackwards(fileName: String, start: ByteArray): Boolean =
-            DiskFormats.isTwoImg(fileName) && magic(start) == MAGIC_BACKWARDS
+            AppleFormats.isTwoImg(fileName) && magic(start) == MAGIC_BACKWARDS
     }
 }

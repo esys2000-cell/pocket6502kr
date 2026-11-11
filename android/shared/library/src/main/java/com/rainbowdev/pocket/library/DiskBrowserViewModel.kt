@@ -12,11 +12,11 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.SlotId
+import com.rainbowdev.pocket.core.anyTakes
 import com.rainbowdev.pocket.media.AppDiskFolderStore
 import com.rainbowdev.pocket.media.DiskChoice
 import com.rainbowdev.pocket.media.DiskDocument
 import com.rainbowdev.pocket.media.DiskFolder
-import com.rainbowdev.pocket.media.DiskFormats
 import com.rainbowdev.pocket.media.DiskPlace
 import com.rainbowdev.pocket.media.DocumentDiskFolder
 import com.rainbowdev.pocket.media.DriveContents
@@ -38,8 +38,8 @@ class DiskBrowserViewModel(
     private val folderStore: AppDiskFolderStore,
     /** The family's: which machine a game starts on, and its ROM choices. */
     rules: GameRules,
-    /** The family's: where BOOT puts each game's disk. */
-    slots: List<MediaSlot>,
+    /** The family's: where BOOT puts each game's disk; the files the list shows are those they take. */
+    private val slots: List<MediaSlot>,
     /** The family's: its disks' programs. */
     programs: ProgramReaders,
     /** The family's: how the library's cards are kept. */
@@ -251,11 +251,10 @@ class DiskBrowserViewModel(
             return
         }
         listJob = viewModelScope.launch {
-            val extensions = DiskFormats.DISKS
             val (dirs, disks) = withContext(Dispatchers.IO) {
                 val entries = folder.disks.list(folder.documentId).orEmpty()
                 entries.filter { it.isDirectory }.sortedBy { it.name.lowercase() } to
-                    entries.filter { !it.isDirectory && it.extension in extensions }.sortedBy { it.name.lowercase() }
+                    entries.filter { !it.isDirectory && slots.anyTakes(it.name) }.sortedBy { it.name.lowercase() }
             }
             if (request != generation) return@launch
             subfolders = dirs

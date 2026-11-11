@@ -58,7 +58,7 @@ class DiskOperations(
      */
     suspend fun read(uri: String, name: String?, drive: SlotId, model: MachineModel = currentModel()): ReadDisk? {
         val fileName = name ?: drives.fileNameOf(uri) ?: "disk.dsk"
-        if (!drives.isSupported(fileName)) {
+        if (!drives.slot(drive).takes(fileName)) {
             ui.report("Unsupported: $fileName")
             return null
         }

@@ -42,7 +42,6 @@ class FakeDrives(override val slots: List<MediaSlot> = OrbSlots.ALL) : Drives {
         log += "protect ${drive.number} $on"
         return true
     }
-    override fun isSupported(fileName: String) = !fileName.endsWith(".txt")
     override fun fileNameOf(uri: String) = uri.substringAfterLast('/')
 
     override fun stage(uri: String, drive: SlotId, fileName: String): Drives.Staged {
