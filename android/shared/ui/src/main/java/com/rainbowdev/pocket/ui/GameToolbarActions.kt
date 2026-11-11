@@ -53,7 +53,7 @@ internal fun gameToolbarActions(
             },
             onShowRoms = { emulator.showRomSetup() }
         ),
-        game = GameActions(
+        saves = SavesActions(
             onSave = {
                 val controls = play.savedControls(gameViewport.gameViewportScale)
                 scope.launch {

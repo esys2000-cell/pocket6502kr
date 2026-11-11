@@ -87,7 +87,7 @@ internal object HintCatalogScreens {
             id = HintId.PAGE_NO_PICTURE,
             target = HintTarget.PAGE_PICTURE,
             title = "ADD A PICTURE",
-            text = "While playing, GAME → SET AS PICTURE uses ${wording.terms.screen} as this card's picture."
+            text = "While playing, SAVES → SET AS PICTURE uses ${wording.terms.screen} as this card's picture."
         ),
         HintSpec(
             id = HintId.PAGE_MOVE_TO_TITLE,

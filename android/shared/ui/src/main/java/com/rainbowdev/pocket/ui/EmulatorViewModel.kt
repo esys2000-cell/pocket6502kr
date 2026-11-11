@@ -511,7 +511,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     /** See [GameSaves.closeSessionOffer]: the ✕, or CONTINUE taken (the caller loads the session). */
     fun closeSessionOffer() = saves.closeSessionOffer()
 
-    /** GAME → AUTOSAVE SESSION (see [GameSaves.setSessionOnStart]). */
+    /** SAVES → AUTOSAVE SESSION (see [GameSaves.setSessionOnStart]). */
     fun setSessionOnStart(mode: SessionOnStart) = saves.setSessionOnStart(mode)
 
     /** Reads the save list into [savedGames] (off the main thread). */

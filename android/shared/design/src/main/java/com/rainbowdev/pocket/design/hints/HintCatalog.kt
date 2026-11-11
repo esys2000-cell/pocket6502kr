@@ -162,7 +162,7 @@ object HintCatalog {
             target = HintTarget.CONTINUE_PANEL,
             title = "PICK UP WHERE YOU LEFT OFF",
             text = "CONTINUE carries on the game you were playing. ✕ hides it; it stays in " +
-                "GAME → ▶ LOAD as AUTOSAVE SESSION."
+                "SAVES → ▶ LOAD as AUTOSAVE SESSION."
         ),
         HintSpec(
             id = HintId.WRITE_PROTECT,
@@ -213,9 +213,9 @@ object HintCatalog {
         ),
         HintSpec(
             id = HintId.SAVE_REMINDER,
-            target = HintTarget.GAME_BUTTON,
+            target = HintTarget.SAVES_BUTTON,
             title = "SAVE ANY TIME",
-            text = "GAME → ★ SAVE keeps this exact moment. ▶ LOAD takes you back to it, even after the game's own saves.",
+            text = "SAVES → ★ SAVE keeps this exact moment. ▶ LOAD takes you back to it, even after the game's own saves.",
             // After five minutes of play on the game screen.
             waitMs = 5 * 60_000L,
             due = { it.running }

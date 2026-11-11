@@ -59,7 +59,7 @@ class GameSavesTest {
     private val files by lazy { FakeSaveFiles(tmp.root).apply { copies += "hash-Gate.2mg" } }
 
     private val setting = object : SessionSetting { override var mode = SessionOnStart.CONTINUE }
-    /** GAME → AUTOSAVE SESSION as the screen shows it. */
+    /** SAVES → AUTOSAVE SESSION as the screen shows it. */
     private var mode: SessionOnStart
         get() = session.current.onStart
         set(value) { session.update { it.copy(onStart = value) } }

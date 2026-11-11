@@ -138,12 +138,12 @@ class AppCheck {
         startIIe()
         typeOnHardwareKeyboard("PRINT 99")
         waitForAppleLine("99", ANSWER_MS)
-        tap("GAME")
+        tap("SAVES")
         tap("★ SAVE")
         settle(SAVE_MS)
         typeOnHardwareKeyboard("HOME")
         waitForAppleScreen("cleared screen", ANSWER_MS) { lines -> lines.none { it.trim() == "99" } }
-        tap("GAME")
+        tap("SAVES")
         tap("▶ LOAD")
         // The newest save of the disk: not AUTOSAVE SESSION, an earlier check's session of it at the top.
         val ofTheDisk = By.clickable(true)
@@ -251,7 +251,7 @@ class AppCheck {
         close()
         Saved090.rewriteSaves(checkContext, setOf(save.id))
         launch()
-        tap("GAME")
+        tap("SAVES")
         tap("▶ LOAD")
         // Its card names both drives' disks; the last session's (AUTOSAVE SESSION) can too.
         find(By.text(SECOND_DISK)) ?: throw TourError("no save with $SECOND_DISK in ▶ LOAD (on screen: ${textsOnScreen()})")
@@ -373,10 +373,10 @@ class AppCheck {
             it.drives.diskIn(AppleSlots.D1.id) == PromptDisk.FILE_NAME && it.drives.diskIn(AppleSlots.D2.id) == SECOND_DISK
         }
 
-    /** GAME → ★ SAVE: the save it made. */
+    /** SAVES → ★ SAVE: the save it made. */
     private fun TourDriver.saveState(): GameBookmark {
         val before = saves().mapTo(HashSet()) { it.id }
-        tap("GAME")
+        tap("SAVES")
         tap("★ SAVE")
         settle(SAVE_MS)
         return saves().singleOrNull { it.id !in before } ?: throw TourError("★ SAVE made no save")

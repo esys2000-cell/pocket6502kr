@@ -123,7 +123,7 @@ class HintTarget(val name: String, val layer: HintLayer) {
         /** The keyboard button by the drive lights. */
         val KEYBOARD_BUTTON = HintTarget("KEYBOARD_BUTTON", HintLayer.GAME)
         val VIEW_BUTTON = HintTarget("VIEW_BUTTON", HintLayer.GAME)
-        val GAME_BUTTON = HintTarget("GAME_BUTTON", HintLayer.GAME)
+        val SAVES_BUTTON = HintTarget("SAVES_BUTTON", HintLayer.GAME)
         /** The D1 / D2 drive lights. */
         val DRIVE_LIGHTS = HintTarget("DRIVE_LIGHTS", HintLayer.GAME)
         val SPEED_BADGE = HintTarget("SPEED_BADGE", HintLayer.GAME)

@@ -208,7 +208,7 @@ class UpgradeCheck {
             }
         }
         val count = appSaves(checkContext).getAll().size
-        tap("GAME")
+        tap("SAVES")
         tap("★ SAVE")
         waitForState("★ SAVE made a save", SAVE_MS) { appSaves(checkContext).getAll().size > count }
         val kept = JSONArray(checkContext.getSharedPreferences(SAVES_PREFS, 0).getString(SAVES_KEY, null) ?: "[]")

@@ -74,16 +74,16 @@ fun EmulatorToolbar(
     var showInputMenu by remember { mutableStateOf(false) }
     var inputMenuPage by remember { mutableStateOf(InputMenuPage.ROOT) }
     var showViewMenu by remember { mutableStateOf(false) }
-    var showGameMenu by remember { mutableStateOf(false) }
+    var showSavesMenu by remember { mutableStateOf(false) }
     var showHelpMenu by remember { mutableStateOf(false) }
-    var gameMenuOnStartPage by remember { mutableStateOf(false) }
+    var savesMenuOnStartPage by remember { mutableStateOf(false) }
     var viewMenuPage by remember { mutableStateOf(ViewMenuPage.ROOT) }
     val toolbarScroll = rememberScrollState()
     // The Full keyboard's keys are over the picture, which is then always as
     // big as it can be: no resizing until they're hidden.
     val keysOverPicture = inputMode == InputMode.FULL_KEYBOARD && !fullKeyboardHidden
 
-    val anyMenuOpen = showSystemMenu || showInputMenu || showViewMenu || showGameMenu || showHelpMenu ||
+    val anyMenuOpen = showSystemMenu || showInputMenu || showViewMenu || showSavesMenu || showHelpMenu ||
         quickSwap != null
     var wasMenuOpen by remember { mutableStateOf(false) }
     LaunchedEffect(anyMenuOpen) {
@@ -125,7 +125,7 @@ fun EmulatorToolbar(
                     systemMenuPage = SystemMenuPage.ROOT
                     showInputMenu = false
                     showViewMenu = false
-                    showGameMenu = false
+                    showSavesMenu = false
                     showHelpMenu = false
                     showSystemMenu = true
                     actions.onMenuOpen()
@@ -160,54 +160,54 @@ fun EmulatorToolbar(
                 }
             }
 
-            // GAME menu: save and load states, set the card picture
-            Box(Modifier.hintTarget(HintTarget.GAME_BUTTON)) {
+            // SAVES menu: save and load states, set the card picture
+            Box(Modifier.hintTarget(HintTarget.SAVES_BUTTON)) {
                 ToolbarCommandButton(
-                    label = "GAME",
+                    label = "SAVES",
                     contentDescription = "Save, load and set picture",
-                    active = showGameMenu
+                    active = showSavesMenu
                 ) {
                     showSystemMenu = false
                     showInputMenu = false
                     showViewMenu = false
-                    gameMenuOnStartPage = false
-                    showGameMenu = true
+                    savesMenuOnStartPage = false
+                    showSavesMenu = true
                     actions.onMenuOpen()
                 }
                 DropdownMenu(
-                    expanded = showGameMenu,
-                    onDismissRequest = { showGameMenu = false; gameMenuOnStartPage = false },
+                    expanded = showSavesMenu,
+                    onDismissRequest = { showSavesMenu = false; savesMenuOnStartPage = false },
                     modifier = Modifier
                         .background(PocketTheme.colors.Panel)
                         .border(1.dp, PocketTheme.colors.Divider)
                 ) {
-                    if (gameMenuOnStartPage) {
+                    if (savesMenuOnStartPage) {
                         // What the last session (saved on leaving) does when the app starts.
-                        CommandMenuItem("<  GAME") { gameMenuOnStartPage = false }
+                        CommandMenuItem("<  SAVES") { savesMenuOnStartPage = false }
                         SessionOnStart.entries.forEach { mode ->
                             CommandMenuItem(
                                 label = mode.label,
                                 value = if (mode == emuState.session.onStart) "ACTIVE" else ""
                             ) {
-                                showGameMenu = false
-                                gameMenuOnStartPage = false
-                                actions.game.onSetSessionOnStart(mode)
+                                showSavesMenu = false
+                                savesMenuOnStartPage = false
+                                actions.saves.onSetSessionOnStart(mode)
                             }
                         }
                         return@DropdownMenu
                     }
-                    CommandMenuItem("★ SAVE") { showGameMenu = false; actions.game.onSave() }
-                    CommandMenuItem("▶ LOAD") { showGameMenu = false; actions.game.onLoad() }
+                    CommandMenuItem("★ SAVE") { showSavesMenu = false; actions.saves.onSave() }
+                    CommandMenuItem("▶ LOAD") { showSavesMenu = false; actions.saves.onLoad() }
                     CommandMenuItem(
                         "▣ SET AS PICTURE",
                         enabled = emuState.machine.emuRunning && (emuState.runningGame != null ||
                             emuState.drives.anyDiskIn(emuState.machine.model))
-                    ) { showGameMenu = false; actions.game.onSetPicture() }
+                    ) { showSavesMenu = false; actions.saves.onSetPicture() }
                     CommandMenuItem(
                         label = "AUTOSAVE SESSION",
                         value = emuState.session.onStart.shortLabel,
                         opensPage = true
-                    ) { gameMenuOnStartPage = true }
+                    ) { savesMenuOnStartPage = true }
                 }
             }
 
@@ -219,7 +219,7 @@ fun EmulatorToolbar(
                 showSystemMenu = false
                 showInputMenu = false
                 showViewMenu = false
-                showGameMenu = false
+                showSavesMenu = false
                 showHelpMenu = false
                 actions.onDiskLibrary()
             }
@@ -233,7 +233,7 @@ fun EmulatorToolbar(
                 ) {
                     showSystemMenu = false
                     showViewMenu = false
-                    showGameMenu = false
+                    showSavesMenu = false
                     showHelpMenu = false
                     inputMenuPage = InputMenuPage.ROOT
                     showInputMenu = true
@@ -282,7 +282,7 @@ fun EmulatorToolbar(
                     viewMenuPage = ViewMenuPage.ROOT
                     showSystemMenu = false
                     showInputMenu = false
-                    showGameMenu = false
+                    showSavesMenu = false
                     showHelpMenu = false
                     showViewMenu = true
                     actions.onMenuOpen()
@@ -329,7 +329,7 @@ fun EmulatorToolbar(
                     showSystemMenu = false
                     showInputMenu = false
                     showViewMenu = false
-                    showGameMenu = false
+                    showSavesMenu = false
                     showHelpMenu = true
                     actions.onMenuOpen()
                 }
@@ -387,7 +387,7 @@ fun EmulatorToolbar(
                 showSystemMenu = false
                 showInputMenu = false
                 showViewMenu = false
-                showGameMenu = false
+                showSavesMenu = false
                 showHelpMenu = false
                 actions.input.onToggleFull()
             }
@@ -407,7 +407,7 @@ fun EmulatorToolbar(
                     showSystemMenu = false
                     showInputMenu = false
                     showViewMenu = false
-                    showGameMenu = false
+                    showSavesMenu = false
                     showHelpMenu = false
                     actions.drives.onDriveTap(drive)
                 }

@@ -30,7 +30,7 @@ interface SaveList {
     fun deleteSession()
 }
 
-/** Where GAME → AUTOSAVE SESSION is kept (the app's settings; a variable in tests). */
+/** Where SAVES → AUTOSAVE SESSION is kept (the app's settings; a variable in tests). */
 interface SessionSetting {
     var mode: SessionOnStart
 }
@@ -38,7 +38,7 @@ interface SessionSetting {
 /** The last session on offer: [atOnce] loads it straight away (AUTO RESUME), else the CONTINUE panel shows it. */
 data class SessionOffer(val session: GameBookmark, val atOnce: Boolean)
 
-/** GAME → AUTOSAVE SESSION and the last session, as the screen shows them. */
+/** SAVES → AUTOSAVE SESSION and the last session, as the screen shows them. */
 data class SessionUi(
     /** The last session, offered after the app was closed (CONTINUE, or resumed at once). */
     val offer: SessionOffer? = null,
@@ -90,7 +90,7 @@ class GameSaves(
     private val roms: RomCatalog,
     /** Makes a model the current one (kept, with its speeds). */
     private val useModel: (MachineModel) -> Unit,
-    /** Where GAME → AUTOSAVE SESSION is kept. */
+    /** Where SAVES → AUTOSAVE SESSION is kept. */
     private val sessionSetting: SessionSetting,
     private val io: CoroutineDispatcher = Dispatchers.IO
 ) {
@@ -263,7 +263,7 @@ class GameSaves(
     }
 
     /**
-     * GAME → AUTOSAVE SESSION. Takes effect at once. OFF leaves a session already
+     * SAVES → AUTOSAVE SESSION. Takes effect at once. OFF leaves a session already
      * saved where it is: it's in ▶ LOAD as AUTOSAVE SESSION, to resume or delete.
      */
     fun setSessionOnStart(mode: SessionOnStart) {

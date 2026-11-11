@@ -1,7 +1,7 @@
 package com.rainbowdev.pocket.saves
 
 /**
- * GAME → AUTOSAVE SESSION: what the last session (saved by itself when the app
+ * SAVES → AUTOSAVE SESSION: what the last session (saved by itself when the app
  * leaves the screen) is used for when the app starts again.
  *
  * Every choice but [OFF] keeps saving it; they only differ in how it's
@@ -11,7 +11,7 @@ package com.rainbowdev.pocket.saves
 enum class SessionOnStart(
     /** Stored in the settings; never change. */
     val id: String,
-    /** The GAME menu's line for it. */
+    /** The SAVES menu's line for it. */
     val label: String,
     /** Shown next to AUTOSAVE SESSION. */
     val shortLabel: String

@@ -11,7 +11,7 @@ import com.rainbowdev.pocket.library.QuickSwapDisk
  */
 class ToolbarActions(
     val system: SystemActions,
-    val game: GameActions,
+    val saves: SavesActions,
     val input: InputActions,
     val view: ViewActions,
     val drives: DriveActions,
@@ -49,8 +49,8 @@ class SystemActions(
     val onShowRoms: () -> Unit
 )
 
-/** GAME: save and load states, set the card picture, what the last session does on start. */
-class GameActions(
+/** SAVES: save and load states, set the card picture, what the last session does on start. */
+class SavesActions(
     val onSave: () -> Unit,
     val onLoad: () -> Unit,
     val onSetPicture: () -> Unit,

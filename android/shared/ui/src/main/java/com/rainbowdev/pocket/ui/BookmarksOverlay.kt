@@ -146,7 +146,7 @@ fun BookmarksOverlay(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        if (bookmarks.isEmpty()) "No save states yet.\nSave from the GAME menu while playing."
+                        if (bookmarks.isEmpty()) "No save states yet.\nSave from the SAVES menu while playing."
                         else "No save states match \"${find.needle}\".",
                         color = PocketTheme.colors.PhosphorDim,
                         fontFamily = PocketTheme.fontFamily,

@@ -188,7 +188,7 @@ fun GamePage(
                             ) {
                                 Text("▣ NO PICTURE YET", color = PocketTheme.colors.Phosphor,
                                     fontFamily = PocketTheme.fontFamily, fontSize = 10.sp)
-                                Text("While playing, tap GAME ▸ SET AS PICTURE to use the screen.",
+                                Text("While playing, tap SAVES ▸ SET AS PICTURE to use the screen.",
                                     color = PocketTheme.colors.PhosphorBright,
                                     fontFamily = PocketTheme.fontFamily, fontSize = 10.sp, lineHeight = 12.sp)
                             }

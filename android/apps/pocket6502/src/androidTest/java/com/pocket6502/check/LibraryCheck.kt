@@ -215,7 +215,7 @@ class LibraryCheck {
         waitForState("$name in D1 after the quick swap") { it.drives.diskIn(AppleSlots.D1.id) == name }
     }
 
-    /** GAME → SET AS PICTURE, the game in D1 from the library running: the screen is saved as its card's picture. */
+    /** SAVES → SET AS PICTURE, the game in D1 from the library running: the screen is saved as its card's picture. */
     @Test
     fun setAsPictureSavesTheScreenAsTheCardsPicture() = app.check {
         launch()
@@ -226,7 +226,7 @@ class LibraryCheck {
         systemMenu("RESET")
         waitForState("$COMPILATION running", BOOT_MS) { it.machine.emuRunning }
         val before = pictures()
-        tap("GAME")
+        tap("SAVES")
         tap(SET_AS_PICTURE)
         waitUntil("a picture saved by $SET_AS_PICTURE", READ_MS) {
             pictures().any { (path, stamp) -> before[path] != stamp }
