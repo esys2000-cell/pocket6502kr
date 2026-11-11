@@ -1,0 +1,91 @@
+{
+  "format": "pocket6502-custom-profile",
+  "exportVersion": 1,
+  "keyboardFamily": "C64",
+  "profile": {
+    "schemaVersion": 3,
+    "id": "game-mouse-c64",
+    "name": "Mouse",
+    "canvas": {
+      "widthUnits": 12,
+      "heightUnits": 32,
+      "snapUnits": 0.25
+    },
+    "controls": [
+      {
+        "id": "c64m-runstop",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 0.0,
+          "y": 1.0,
+          "width": 6.0,
+          "height": 3.5
+        },
+        "text": "RUN/STOP",
+        "action": "RUN_STOP"
+      },
+      {
+        "id": "c64m-f1",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 6.0,
+          "y": 1.0,
+          "width": 6.0,
+          "height": 3.5
+        },
+        "text": "F1",
+        "action": "F1"
+      },
+      {
+        "id": "c64m-space",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 0.0,
+          "y": 1.0,
+          "width": 6.0,
+          "height": 3.5
+        },
+        "text": "SPACE",
+        "action": "SPC"
+      },
+      {
+        "id": "c64m-return",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 6.0,
+          "y": 1.0,
+          "width": 6.0,
+          "height": 3.5
+        },
+        "text": "RETURN",
+        "action": "RET"
+      },
+      {
+        "id": "c64m-touchpad",
+        "type": "touchpad",
+        "side": "left",
+        "bounds": {
+          "x": 0.0,
+          "y": 5.0,
+          "width": 12.0,
+          "height": 27.0
+        }
+      },
+      {
+        "id": "c64m-button",
+        "type": "mouse_button",
+        "side": "right",
+        "bounds": {
+          "x": 0.0,
+          "y": 5.0,
+          "width": 12.0,
+          "height": 27.0
+        }
+      }
+    ]
+  }
+}
