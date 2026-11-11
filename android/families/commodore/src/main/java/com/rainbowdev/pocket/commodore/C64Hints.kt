@@ -10,7 +10,8 @@ object C64Hints {
             "the rarer symbols, ABC for the letters again.",
         HintId.WORDS_LISTS to "Tap the book to choose which word lists WORDS suggests from: English and C64 BASIC. " +
             "BASIC's list has the disk commands too, such as LOAD\"$\",8 and LOAD\"*\",8,1.",
-        HintId.MOUSE_ON_PICTURE to "The C64 takes no mouse here: games read the joystick and the keys.",
+        HintId.MOUSE_ON_PICTURE to "Click the C64's screen to give your mouse to the 1351 or the paddles " +
+            "(SYS → MOUSE OR PADDLES). F12, or a button they haven't got, gets it back.",
         HintId.ROM_HELP to "HELP opens the online help. The C64 needs its BASIC, KERNAL and character ROMs, " +
             "and the 1541-II's for disks. Each is the chip MAME has too (the same hash), under the name shown here.",
         HintId.DIALOG_PASTE_LONG_LINE to "The C64's BASIC takes at most ${C64Keyboard.MAX_LINE_LENGTH} characters " +
