@@ -217,6 +217,61 @@ static void an_option_not_given_is_the_cores_default(void) {
     CHECK(strcmp(ram()->option, "red") == 0);
 }
 
+static void a_changed_option_reaches_the_core_before_its_next_frame(void) {
+    start("disk-a\n");
+    lr_run_frame();
+    CHECK(lr_set_option(FAKE_OPTION, "green") == LR_OK);
+    CHECK(strcmp(ram()->option, "red") == 0);
+    lr_run_frame();
+    CHECK(strcmp(ram()->option, "green") == 0);
+}
+
+static void an_option_the_core_never_declared_is_refused(void) {
+    start("disk-a\n");
+    CHECK(lr_set_option("fake_size", "big") == LR_REFUSED);
+}
+
+static void mouse_moves_add_up_until_the_next_frame(void) {
+    start("disk-a\n");
+    lr_move_mouse(3, 4);
+    lr_move_mouse(-1, 2);
+    lr_run_frame();
+    CHECK(ram()->mouse_x[0] == 2 && ram()->mouse_y[0] == 6);
+    CHECK(ram()->mouse_x[1] == 0 && ram()->mouse_y[1] == 0);  // one mouse, on port 0
+    lr_run_frame();
+    CHECK(ram()->mouse_x[0] == 0 && ram()->mouse_y[0] == 0);
+}
+
+static void a_move_too_big_for_one_frame_goes_on_in_the_next(void) {
+    start("disk-a\n");
+    lr_move_mouse(40000, -40000);
+    lr_run_frame();
+    CHECK(ram()->mouse_x[0] == INT16_MAX && ram()->mouse_y[0] == -INT16_MAX);
+    lr_run_frame();
+    CHECK(ram()->mouse_x[0] == 40000 - INT16_MAX && ram()->mouse_y[0] == INT16_MAX - 40000);
+}
+
+static void mouse_buttons_reach_the_core(void) {
+    start("disk-a\n");
+    lr_set_mouse_buttons(LR_MOUSE_LEFT | LR_MOUSE_MIDDLE);
+    lr_run_frame();
+    CHECK(ram()->mouse_buttons[0] == (1 | 4));
+    CHECK(ram()->mouse_buttons[1] == 0);
+    lr_set_mouse_buttons(0);
+    lr_run_frame();
+    CHECK(ram()->mouse_buttons[0] == 0);
+}
+
+static void a_click_between_two_frames_is_held_for_one(void) {
+    start("disk-a\n");
+    lr_set_mouse_buttons(LR_MOUSE_LEFT);
+    lr_set_mouse_buttons(0);
+    lr_run_frame();
+    CHECK(ram()->mouse_buttons[0] == 1);
+    lr_run_frame();
+    CHECK(ram()->mouse_buttons[0] == 0);
+}
+
 static void a_state_puts_the_machine_back(void) {
     start("disk-a\n");
     for (int i = 0; i < 5; i++) lr_run_frame();
@@ -416,6 +471,12 @@ static const test_case cases[] = {
     CASE(a_joypads_buttons_reach_the_core),
     CASE(options_start_with_the_game),
     CASE(an_option_not_given_is_the_cores_default),
+    CASE(a_changed_option_reaches_the_core_before_its_next_frame),
+    CASE(an_option_the_core_never_declared_is_refused),
+    CASE(mouse_moves_add_up_until_the_next_frame),
+    CASE(a_move_too_big_for_one_frame_goes_on_in_the_next),
+    CASE(mouse_buttons_reach_the_core),
+    CASE(a_click_between_two_frames_is_held_for_one),
     CASE(a_state_puts_the_machine_back),
     CASE(a_games_disks_can_be_swapped),
     CASE(a_new_file_goes_in_the_tray_as_a_new_image),

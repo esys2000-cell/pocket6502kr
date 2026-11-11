@@ -8,8 +8,9 @@
 // doesn't start a second game loaded into a running core, and doesn't free
 // its machine on retro_deinit). A new game gets a new process.
 //
-// Threads: everything runs on one emulator thread but lr_key and
-// lr_set_joypad, which may be called from any thread. Frames are read from
+// Threads: everything runs on one emulator thread but lr_key,
+// lr_set_joypad, lr_move_mouse and lr_set_mouse_buttons, which may be
+// called from any thread. Frames are read from
 // their region (frame_buffer.h), not through the host.
 #pragma once
 
@@ -49,7 +50,8 @@ typedef struct {
     lr_audio_fn audio;         // may be NULL: sound is dropped
     // The options the machine starts with; copied by lr_open. A core reads
     // its options in retro_init, and some only take effect when the game
-    // loads, so these are the place for them.
+    // loads, so these are the place for them (lr_set_option changes one
+    // during play).
     const lr_option *options;
     size_t n_options;
 } lr_config;
@@ -72,6 +74,11 @@ void lr_run_frame(void);
 void lr_finish_start(void);
 // The machine's reset (retro_reset).
 void lr_reset(void);
+// Changes an option the core declared during play; the core is told before
+// its next frame, and does what it does with a change (vice-libretro plugs
+// in another joystick port device). LR_OK, or LR_REFUSED for a key the core
+// never declared.
+lr_result lr_set_option(const char *key, const char *value);
 void lr_close(void);
 
 // ---- frames: written as RGBA (Android's ARGB_8888 bitmap layout) ----
@@ -127,3 +134,13 @@ lr_result lr_read_memory(const char *space, size_t address, uint8_t *out, size_t
 void lr_key(unsigned retrok, bool down);
 // The pressed RetroPad buttons of `port` (bit n = RETRO_DEVICE_ID_JOYPAD_n).
 void lr_set_joypad(unsigned port, uint16_t buttons);
+
+// The machine's one mouse (RETRO_DEVICE_MOUSE, on port 0). Moves add up
+// until the core's next input poll, which gives it them as that frame's.
+void lr_move_mouse(int dx, int dy);
+// The mouse buttons held: LR_MOUSE_ bits. A button pressed and let go
+// between two polls is held for the frame after, so a quick tap clicks.
+void lr_set_mouse_buttons(unsigned held);
+#define LR_MOUSE_LEFT 1u
+#define LR_MOUSE_RIGHT 2u
+#define LR_MOUSE_MIDDLE 4u

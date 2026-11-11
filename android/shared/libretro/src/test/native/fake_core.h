@@ -29,6 +29,8 @@
 // Sound frames per video frame, each sample the frame's number.
 #define FAKE_SAMPLES_PER_FRAME 882
 #define FAKE_PORTS 4
+// The ports it reads a mouse on, as vice-libretro reads one per joystick port.
+#define FAKE_MOUSE_PORTS 2
 #define FAKE_MAX_KEYS 64
 #define FAKE_MAX_DISKS 8
 // Its option: FAKE_OPTION, "red" by default, or "green".
@@ -51,6 +53,7 @@ typedef struct {
     uint32_t frame;  // the frame it arrived before
 } fake_key;
 
+// FakeCore.Ram (testFixtures) reads this by offset: add fields only at the end.
 typedef struct {
     uint32_t frames;                       // retro_run calls
     uint32_t resets;                       // retro_reset calls
@@ -59,4 +62,7 @@ typedef struct {
     char option[16];                       // FAKE_OPTION's value, as last read
     uint32_t n_keys;
     fake_key keys[FAKE_MAX_KEYS];
+    int16_t mouse_x[FAKE_MOUSE_PORTS];     // the mouse's move read on the last frame, on ports 0 and 1
+    int16_t mouse_y[FAKE_MOUSE_PORTS];
+    uint8_t mouse_buttons[FAKE_MOUSE_PORTS];  // and its buttons: bit 0 left, 1 right, 2 middle
 } fake_ram;

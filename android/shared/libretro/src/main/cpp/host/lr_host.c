@@ -66,8 +66,8 @@ static void logf_(lr_log_level level, const char *fmt, ...) {
 // ---- core options ----
 // The core declares its options with SET_VARIABLES ("Description; default|
 // other|..."); GET_VARIABLE answers with the machine's own (lr_config's
-// options) or else that default. They never change during play: a core
-// may restart its machine on a change. The strings live until lr_close.
+// options, and lr_set_option's) or else that default. The strings live
+// until lr_close, even one replaced: a core may keep what GET_VARIABLE gave.
 
 #define MAX_OPTIONS 512
 
@@ -80,11 +80,26 @@ static option defaults[MAX_OPTIONS];
 static size_t n_defaults;
 static option overrides[MAX_OPTIONS];
 static size_t n_overrides;
+// Values replaced since lr_open, kept until lr_close.
+static char **retired;
+static size_t n_retired;
+// An option changed since the core last asked (GET_VARIABLE_UPDATE).
+static bool options_changed;
+
+static void retire(char *value) {
+    char **more = realloc(retired, (n_retired + 1) * sizeof *retired);
+    if (!more) {
+        logf_(LR_LOG_WARN, "out of memory: a replaced option value is kept, not freed");
+        return;
+    }
+    retired = more;
+    retired[n_retired++] = value;
+}
 
 static void set_in(option *list, size_t *n, const char *key, const char *value) {
     for (size_t i = 0; i < *n; i++) {
         if (strcmp(list[i].key, key) == 0) {
-            free(list[i].value);
+            retire(list[i].value);
             list[i].value = strdup(value);
             return;
         }
@@ -110,6 +125,26 @@ static void free_options(option *list, size_t *n) {
         free(list[i].value);
     }
     *n = 0;
+}
+
+static void free_retired(void) {
+    for (size_t i = 0; i < n_retired; i++) free(retired[i]);
+    free(retired);
+    retired = NULL;
+    n_retired = 0;
+}
+
+lr_result lr_set_option(const char *key, const char *value) {
+    if (!find_in(defaults, n_defaults, key)) {
+        logf_(LR_LOG_ERROR, "the core has no option %s", key);
+        return LR_REFUSED;
+    }
+    const char *now = find_in(overrides, n_overrides, key);
+    if (!now) now = find_in(defaults, n_defaults, key);
+    if (strcmp(now, value) == 0) return LR_OK;
+    set_in(overrides, &n_overrides, key, value);
+    options_changed = true;
+    return LR_OK;
 }
 
 static void declare_variables(const struct retro_variable *vars) {
@@ -257,7 +292,49 @@ static void deliver_keys(void) {
     pthread_mutex_unlock(&key_lock);
 }
 
-static void input_poll(void) {}
+// The mouse: moves and presses arrive from any thread; each poll takes
+// what came since the last as the frame's.
+static _Atomic int32_t mouse_dx_since, mouse_dy_since;
+static _Atomic unsigned mouse_held, mouse_pressed_since;
+static int16_t mouse_dx, mouse_dy;  // the frame's, on the emulator thread
+static unsigned mouse_buttons;
+
+void lr_move_mouse(int dx, int dy) {
+    atomic_fetch_add(&mouse_dx_since, dx);
+    atomic_fetch_add(&mouse_dy_since, dy);
+}
+
+void lr_set_mouse_buttons(unsigned held) {
+    atomic_store(&mouse_held, held);
+    atomic_fetch_or(&mouse_pressed_since, held);
+}
+
+// What has come of a move since the last poll, as far as one frame's move
+// goes (16 bits); the rest is the next frame's.
+static int16_t take_move(_Atomic int32_t *since) {
+    int32_t all = atomic_exchange(since, 0);
+    int32_t now = all > INT16_MAX ? INT16_MAX : all < -INT16_MAX ? -INT16_MAX : all;
+    if (now != all) atomic_fetch_add(since, all - now);
+    return (int16_t)now;
+}
+
+static void input_poll(void) {
+    mouse_dx = take_move(&mouse_dx_since);
+    mouse_dy = take_move(&mouse_dy_since);
+    mouse_buttons = atomic_load(&mouse_held) | atomic_exchange(&mouse_pressed_since, 0);
+}
+
+static int16_t mouse_state(unsigned port, unsigned id) {
+    if (port != 0) return 0;
+    switch (id) {
+    case RETRO_DEVICE_ID_MOUSE_X: return mouse_dx;
+    case RETRO_DEVICE_ID_MOUSE_Y: return mouse_dy;
+    case RETRO_DEVICE_ID_MOUSE_LEFT: return (mouse_buttons & LR_MOUSE_LEFT) != 0;
+    case RETRO_DEVICE_ID_MOUSE_RIGHT: return (mouse_buttons & LR_MOUSE_RIGHT) != 0;
+    case RETRO_DEVICE_ID_MOUSE_MIDDLE: return (mouse_buttons & LR_MOUSE_MIDDLE) != 0;
+    default: return 0;
+    }
+}
 
 static int16_t input_state(unsigned port, unsigned device, unsigned index, unsigned id) {
     (void)index;
@@ -269,6 +346,8 @@ static int16_t input_state(unsigned port, unsigned device, unsigned index, unsig
     }
     case RETRO_DEVICE_KEYBOARD:
         return id < RETROK_LAST && key_state[id];
+    case RETRO_DEVICE_MOUSE:
+        return mouse_state(port, id);
     default:
         return 0;
     }
@@ -388,7 +467,8 @@ static bool environment(unsigned cmd, void *data) {
         return v != NULL;
     }
     case RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE:
-        *(bool *)data = false;
+        *(bool *)data = options_changed;
+        options_changed = false;
         return true;
     case RETRO_ENVIRONMENT_SET_CORE_OPTIONS_DISPLAY:
     case RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS:
@@ -698,6 +778,14 @@ void lr_close(void) {
     disk_cb = (struct retro_disk_control_ext_callback){0};
     free_options(defaults, &n_defaults);
     free_options(overrides, &n_overrides);
+    free_retired();
+    options_changed = false;
+    atomic_store(&mouse_dx_since, 0);
+    atomic_store(&mouse_dy_since, 0);
+    atomic_store(&mouse_held, 0);
+    atomic_store(&mouse_pressed_since, 0);
+    mouse_dx = mouse_dy = 0;
+    mouse_buttons = 0;
     frames = NULL;
     told_frame_too_big = false;
     lights = 0;

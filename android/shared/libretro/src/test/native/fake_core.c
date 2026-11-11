@@ -198,6 +198,13 @@ RETRO_API void retro_run(void) {
         ram.joypad[port] = ram.port_device[port] == RETRO_DEVICE_JOYPAD
             ? (uint16_t)input_state(port, RETRO_DEVICE_JOYPAD, 0, RETRO_DEVICE_ID_JOYPAD_MASK)
             : 0;
+    for (unsigned port = 0; port < FAKE_MOUSE_PORTS; port++) {
+        ram.mouse_x[port] = input_state(port, RETRO_DEVICE_MOUSE, 0, RETRO_DEVICE_ID_MOUSE_X);
+        ram.mouse_y[port] = input_state(port, RETRO_DEVICE_MOUSE, 0, RETRO_DEVICE_ID_MOUSE_Y);
+        ram.mouse_buttons[port] = (uint8_t)(input_state(port, RETRO_DEVICE_MOUSE, 0, RETRO_DEVICE_ID_MOUSE_LEFT) |
+                                            input_state(port, RETRO_DEVICE_MOUSE, 0, RETRO_DEVICE_ID_MOUSE_RIGHT) << 1 |
+                                            input_state(port, RETRO_DEVICE_MOUSE, 0, RETRO_DEVICE_ID_MOUSE_MIDDLE) << 2);
+    }
     if (set_led && drive_light != !tray_open) {
         drive_light = !tray_open;
         set_led(FAKE_DRIVE_LIGHT, drive_light);
