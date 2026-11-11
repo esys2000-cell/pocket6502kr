@@ -50,7 +50,7 @@ enum class C64Model(
         val SPEEDS = MachineSpeeds(listOf(50, 100, 200, 300), "speed_percent_c64") { "${it / 100f}X".replace(".0X", "X") }
 
         /** One group: every C64 game runs on the model last used. */
-        val GROUP = ModelGroup("c64", "COMMODORE 64", settingKey = "c64_model")
+        val GROUP = ModelGroup("c64", "COMMODORE 64", settingKey = "c64_model", tag = "C64")
 
         /** PORT 1 and PORT 2; most games read PORT 2. */
         val PORTS = JoystickPorts(count = 2, default = 1)

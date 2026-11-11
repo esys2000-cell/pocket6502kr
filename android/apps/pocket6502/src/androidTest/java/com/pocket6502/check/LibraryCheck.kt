@@ -45,14 +45,14 @@ class LibraryCheck {
     @get:Rule
     val app = AppCheck.AppRule()
 
-    /** A IIgs game's card has the IIgs badge, and its page's ROM row says what AUTO starts and keeps a ROM chosen there. */
+    /** A IIgs game's card has the IIgs tag, and its page's ROM row says what AUTO starts and keeps a ROM chosen there. */
     @Test
-    fun aIigsGamesCardHasItsBadgeAndItsPageTheRomRow() = app.check {
+    fun aIigsGamesCardHasItsTagAndItsPageTheRomRow() = app.check {
         CheckRoms.assumeEveryChoice(AppleModel.IIGS)
         launch()
         ejectAll()
         val card = card(IIGS_GAME, folder = IIGS_FOLDER)
-        if (!card.hasObject(By.text(IIGS_BADGE))) throw TourError("$IIGS_GAME's card has no $IIGS_BADGE badge")
+        if (!card.hasObject(By.text(IIGS_TAG))) throw TourError("$IIGS_GAME's card has no $IIGS_TAG tag")
         card.click()
         waitFor("< ALL TITLES")
         // From AUTO, whatever this phone had chosen.
@@ -70,23 +70,23 @@ class LibraryCheck {
     }
 
     /**
-     * A IIgs disk the catalog doesn't know gets its badge once its page has
+     * A IIgs disk the catalog doesn't know gets its tag once its page has
      * looked at what's on it, and keeps it when the folder's file says so the
      * way 0.9.0 wrote it.
      */
     @Test
-    fun aDiskTheCatalogDoesntKnowGetsAndKeepsItsIigsBadge() = app.check {
+    fun aDiskTheCatalogDoesntKnowGetsAndKeepsItsIigsTag() = app.check {
         val planted = plantDisk(GsosDisk.FILE_NAME, GsosDisk.bytes())
         try {
             launch()
             openLibrary()
             tap("UPDATE")
             openTitle(GsosDisk.FILE_STEM)
-            waitForBadge(GsosDisk.FILE_STEM)
+            waitForTag(GsosDisk.FILE_STEM)
             close()
             Saved090.rewriteIigsCheck(checkContext, GsosDisk.FILE_NAME)
             launch()
-            waitForBadge(GsosDisk.FILE_STEM)
+            waitForTag(GsosDisk.FILE_STEM)
         } finally {
             planted.delete()
         }
@@ -387,9 +387,9 @@ class LibraryCheck {
     }
 
 
-    /** [title]'s card shows the IIgs badge within [READ_MS]. */
-    private fun TourDriver.waitForBadge(title: String) =
-        waitUntil("$title's card with its $IIGS_BADGE badge", READ_MS) { card(title).hasObject(By.text(IIGS_BADGE)) }
+    /** [title]'s card shows the IIgs tag within [READ_MS]. */
+    private fun TourDriver.waitForTag(title: String) =
+        waitUntil("$title's card with its $IIGS_TAG tag", READ_MS) { card(title).hasObject(By.text(IIGS_TAG)) }
 
     private fun TourDriver.waitUntilGone(text: String) =
         waitUntil("\"$text\" gone from the screen", READ_MS, seen = { "on screen: ${textsOnScreen()}" }) { !has(text, timeoutMs = 0) }
@@ -437,7 +437,7 @@ class LibraryCheck {
         /** A disk of several games: START A PROGRAM and PROGRAMS ON DISK. */
         const val COMPILATION = "Autobahn"
 
-        val IIGS_BADGE = requireNotNull(AppleModel.IIGS_GROUP.badge)
+        val IIGS_TAG = AppleModel.IIGS_GROUP.tag
         val AUTO_ROM_01 = "AUTO starts it on ROM ${IigsRom.ROM_01.label}: it only runs on that one"
         const val DAMAGED_NOTE = "its .2mg header is written backwards"
         val ON_THE_DISK: Pattern = Pattern.compile("ON THE DISK \\((\\d+)\\)")

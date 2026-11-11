@@ -77,10 +77,9 @@ class SoundCard(val name: String, val shortName: String, val switch: Switch? = n
  * II game on the II or IIe last used. [title] heads its models' part of a
  * list that goes system by system (the ROM screen's "APPLE IIgs").
  * [settingKey] keeps that model; null for a group of one, which has nothing
- * to remember. [badge] marks its games' cards in the library ("IIgs"); null
- * for the group a family's games start on unless something says otherwise.
+ * to remember. [tag] names it on its games' cards in the library ("IIgs").
  */
-class ModelGroup(val id: String, val title: String, val settingKey: String?, val badge: String? = null)
+class ModelGroup(val id: String, val title: String, val settingKey: String?, val tag: String)
 
 /**
  * The model in use or last used in each of a family's groups: the machine

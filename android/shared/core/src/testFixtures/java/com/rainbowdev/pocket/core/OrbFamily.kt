@@ -116,8 +116,8 @@ enum class OrbModel(
     override val joystickPorts: JoystickPorts? get() = if (this == GRAND) GRAND_PORTS else null
 
     companion object {
-        val MARK_GROUP = ModelGroup("orb_mark", "ORB MARK", settingKey = "orb_mark_model")
-        val GRAND_GROUP = ModelGroup("orb_grand", "ORB GRAND", settingKey = null, badge = "Grand")
+        val MARK_GROUP = ModelGroup("orb_mark", "ORB MARK", settingKey = "orb_mark_model", tag = "Mark")
+        val GRAND_GROUP = ModelGroup("orb_grand", "ORB GRAND", settingKey = null, tag = "Grand")
         val DEFAULT = MARK_III_PLUS
         /** The Grand's two joystick ports, the second the stick's to begin with. */
         val GRAND_PORTS = JoystickPorts(count = 2, default = 1)
