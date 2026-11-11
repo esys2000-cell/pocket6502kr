@@ -32,6 +32,8 @@ interface MachineModel {
     val soundCard: SoundCard?
     /** The joystick ports the stick can drive (SYS → JOYSTICK PORT); null when there's no choice. */
     val joystickPorts: JoystickPorts?
+    /** What the app's mouse drives on it; null when it has nothing a mouse could drive. */
+    val mouse: MouseHardware?
     /** START A PROGRAM can start a program on it: not the original Apple II (its ROM waits at the Monitor) or the IIgs (DOS 3.3's start is AppleWin's). */
     val startsPrograms: Boolean
 }

@@ -318,7 +318,7 @@ internal fun CustomPalette(
                 }
             }
             // Touchpads and mouse buttons may be placed any number of times.
-            if (!controllerView && profileFamily.hasMouse) {
+            if (!controllerView && profileFamily.hasMouseControls) {
                 PaletteGroupLabel("MOUSE")
                 Row(
                     modifier = Modifier.fillMaxWidth(),

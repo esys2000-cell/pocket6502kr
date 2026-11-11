@@ -8,6 +8,7 @@ import com.rainbowdev.pocket.core.MachineTerms
 import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.ModelCatalog
 import com.rainbowdev.pocket.core.ModelGroup
+import com.rainbowdev.pocket.core.MouseHardware
 import com.rainbowdev.pocket.core.SoundCard
 import com.rainbowdev.pocket.core.VideoModeChoice
 
@@ -40,6 +41,7 @@ enum class C64Model(
     override val hasBorder: Boolean get() = true
     override val soundCard: SoundCard? get() = null
     override val joystickPorts: JoystickPorts get() = PORTS
+    override val mouse: MouseHardware? get() = null
     /** Drive 8's programs, by name ([C64Programs], [C64Start]). */
     override val startsPrograms: Boolean get() = true
 

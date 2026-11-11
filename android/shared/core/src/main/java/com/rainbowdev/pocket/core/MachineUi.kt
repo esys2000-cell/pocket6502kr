@@ -29,6 +29,13 @@ data class MachineUi(
     val joystickPort: Int?
         get() = model.joystickPorts?.inUse(pickedJoystickPort)
 
+    /** The model's mouse is in now, so the picture is its touchpad ([MachineModel.mouse]). */
+    val mouseIn: Boolean
+        get() = when (model.mouse) {
+            null -> false
+            MouseHardware.BuiltIn -> true
+        }
+
     /** The model's sound card if it's in now: always, or a switched one when switched on. */
     val soundCardIn: SoundCard?
         get() = model.soundCard?.takeIf { !it.switched || soundCard.on == true }

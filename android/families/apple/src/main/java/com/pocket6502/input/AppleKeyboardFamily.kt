@@ -24,7 +24,7 @@ enum class AppleKeyboardFamily(
     /** What SOLID_APPLE is called on this keyboard. */
     val solidAppleLabel: String,
     override val gamepadProfileId: String,
-    override val hasMouse: Boolean = false,
+    override val hasMouseControls: Boolean = false,
     override val hintedKey: String? = null,
     /** [KeyActionRegistry]'s actions this keyboard has no key for. */
     lacks: Set<String>
@@ -52,7 +52,7 @@ enum class AppleKeyboardFamily(
         hasLowerCase = true,
         solidAppleLabel = "OPTION",
         gamepadProfileId = "game-controller-gs",
-        hasMouse = true,
+        hasMouseControls = true,
         hintedKey = "RESET",
         lacks = setOf("REPT")
     );

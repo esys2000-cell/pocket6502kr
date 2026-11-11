@@ -9,6 +9,7 @@ import com.rainbowdev.pocket.core.MachineTerms
 import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.ModelCatalog
 import com.rainbowdev.pocket.core.ModelGroup
+import com.rainbowdev.pocket.core.MouseHardware
 import com.rainbowdev.pocket.core.SoundCard
 import com.rainbowdev.pocket.core.VideoModeChoice
 
@@ -23,7 +24,8 @@ enum class AppleModel(
     /** AppleWin's CRT colour modes ([VideoMode]). */
     override val videoModes: List<VideoModeChoice> = VideoMode.entries,
     override val hasBorder: Boolean = false,
-    override val startsPrograms: Boolean = true
+    override val startsPrograms: Boolean = true,
+    override val mouse: MouseHardware? = null
 ) : MachineModel {
     /** Its ROM waits at the Monitor: no START A PROGRAM. */
     II(0, "II", AppleKeyboardFamily.APPLE_II, startsPrograms = false),
@@ -42,7 +44,7 @@ enum class AppleModel(
     IIGS(
         4, "IIgs", AppleKeyboardFamily.APPLE_IIGS, AppleSpeeds.IIGS,
         soundCard = AppleSoundCards.IIGS_MOCKINGBOARD, videoModes = emptyList(), hasBorder = true,
-        startsPrograms = false
+        startsPrograms = false, mouse = MouseHardware.BuiltIn
     );
 
     override val storedId: Int get() = nativeId

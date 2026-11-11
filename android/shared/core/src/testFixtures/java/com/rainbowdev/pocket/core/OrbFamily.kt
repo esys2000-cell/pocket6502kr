@@ -96,7 +96,8 @@ enum class OrbModel(
     override val soundCard: SoundCard? = OrbSoundCards.CHIME,
     override val videoModes: List<VideoModeChoice> = OrbVideoMode.entries,
     override val hasBorder: Boolean = false,
-    override val startsPrograms: Boolean = true
+    override val startsPrograms: Boolean = true,
+    override val mouse: MouseHardware? = null
 ) : MachineModel {
     MARK_I(0, "Mark I", OrbKeyboard.SMALL, startsPrograms = false),
     MARK_II(1, "Mark II", OrbKeyboard.SMALL),
@@ -104,7 +105,7 @@ enum class OrbModel(
     MARK_III_PLUS(3, "Mark III Plus", OrbKeyboard.FULL),
     GRAND(
         4, "Grand", OrbKeyboard.GRAND, OrbSpeeds.GRAND, OrbSoundCards.GRAND_CHIME,
-        videoModes = emptyList(), hasBorder = true, startsPrograms = false
+        videoModes = emptyList(), hasBorder = true, startsPrograms = false, mouse = MouseHardware.BuiltIn
     );
 
     override val fullName: String get() = "Orb $label"

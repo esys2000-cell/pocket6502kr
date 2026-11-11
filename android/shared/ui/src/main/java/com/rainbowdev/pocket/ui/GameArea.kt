@@ -261,8 +261,8 @@ private fun GamePicture(
             }
     ) {
         EmulatorSurfaceView(surfaceState = surfaceState, modifier = Modifier.fillMaxSize())
-        // A machine with a mouse (the IIgs): the picture is its touchpad (not while pinch-resizing).
-        if (emuState.machine.emuRunning && emuState.machine.keyboard.hasMouse && !resizable) {
+        // A machine with its mouse in (the IIgs): the picture is its touchpad (not while pinch-resizing).
+        if (emuState.machine.emuRunning && emuState.machine.mouseIn && !resizable) {
             PictureTouchpadLayer(touchMouse, emulator.capturedMouse, Modifier.fillMaxSize())
         }
         // AUTOSAVE SESSION: CONTINUE, on the start screen. Nothing

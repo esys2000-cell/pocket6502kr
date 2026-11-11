@@ -39,7 +39,7 @@ object C64Keyboard : KeyboardLayout {
 
     override val id: String = "C64"
     override val hasLowerCase: Boolean = false
-    override val hasMouse: Boolean = false
+    override val hasMouseControls: Boolean = false
     override val title: String = "Commodore 64"
     override val tabLabel: String = "C64"
     override val gamepadProfileId: String = "game-controller-c64"

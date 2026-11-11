@@ -62,6 +62,21 @@ class ModelCatalogTest {
     }
 
     @Test
+    fun aModelsProfilesPlaceMouseControlsExactlyWhenItHasAMouse() {
+        val grandWithoutOne = object : MachineModel by OrbModel.GRAND {
+            override val mouse: MouseHardware? = null
+        }
+        val markWithOne = object : MachineModel by OrbModel.MARK_I {
+            override val mouse: MouseHardware = MouseHardware.BuiltIn
+        }
+        for (model in listOf(grandWithoutOne, markWithOne)) {
+            assertThrows(IllegalArgumentException::class.java) {
+                ModelCatalog(listOf(model), model, profileFormat, OrbVideoMode.SHARP)
+            }
+        }
+    }
+
+    @Test
     fun theDefaultVideoModeIsOneOfTheModelsModes() {
         assertEquals(OrbVideoMode.SHARP, orb.defaultVideoMode)
         assertThrows(IllegalArgumentException::class.java) {

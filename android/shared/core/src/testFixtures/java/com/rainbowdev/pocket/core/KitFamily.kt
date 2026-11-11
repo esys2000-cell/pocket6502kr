@@ -55,6 +55,7 @@ enum class KitModel(override val storedId: Int, override val label: String) : Ma
     override val soundCard: SoundCard? get() = null
     override val startsPrograms: Boolean get() = false
     override val joystickPorts: JoystickPorts? get() = PORTS
+    override val mouse: MouseHardware? get() = null
 
     companion object {
         /** Two digital ports, the second the stick's to begin with (as the C64's). */
