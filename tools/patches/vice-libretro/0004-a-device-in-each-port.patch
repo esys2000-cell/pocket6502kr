@@ -1,22 +1,16 @@
 Let each of the C64's two joystick ports hold its own device, or
 nothing.
 
-The challenge
-
 On a real C64 you can plug a different device into each joystick port:
 a joystick, a pair of paddles (two round knobs, used by games such as
 Arkanoid), or the 1351 mouse. You can also leave a port empty. Our
 SYS -> CONTROL PORTS page lets you do exactly that, port by port. The
 core couldn't keep up.
 
-A quick primer: how VICE sees the ports
-
 The C64 has two joystick ports, control port 1 and control port 2.
 VICE, the C64 emulator, models them with one setting per port
 (JoyPort1Device and JoyPort2Device), each holding a device number:
 0 nothing, 1 joystick, 2 paddles, 3 the 1351 mouse. So far, so good.
-
-In the beginning: two options
 
 vice-libretro is VICE packaged as a libretro core (libretro is the
 plug-in interface we use to run emulators). It doesn't let us set those
@@ -33,8 +27,6 @@ That meant one non-joystick device at a time, and a port could never be
 empty. There was a bug too: with paddles chosen, the core ignored
 joystick input from both controllers, so a joystick in the other port
 didn't work at all.
-
-Our fix
 
 1. Two new core options, "vice_joyport1_device" and
    "vice_joyport2_device", say what's in each port: "0" nothing,

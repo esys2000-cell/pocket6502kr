@@ -1,12 +1,8 @@
 Let the app see where the C64 keeps its screen text.
 
-The challenge
-
 Our WORDS bar suggests words taken from what's on the C64's screen. To
 do that, we have to read the screen's text. Sounds easy, right? It
 isn't, because the C64 doesn't keep its text in one fixed place.
-
-A quick primer: libretro and memory descriptors
 
 We run the C64 with VICE, the best-known C64 emulator, packaged as a
 "libretro core". libretro is a standard plug-in interface for
@@ -18,8 +14,6 @@ addresses.
 
 VICE's core listed only the C64's 64 KB of main RAM. That turned out
 not to be enough.
-
-So where does the C64 keep its text?
 
 The text is just 1,000 bytes of ordinary RAM (40 columns by 25 rows, one
 byte per character), and a program can move it almost anywhere. Two
@@ -35,15 +29,11 @@ chips decide where it is:
 
 Read both, put them together, and you've found the text.
 
-What was stopping us?
-
 The chips' registers live at $D000 to $DFFF, and there's also RAM
 hidden "underneath" the chips at those same addresses. VICE's
 descriptor covers that RAM, so when we asked for $D018 we got the
 hidden RAM byte, not the video chip's register. Right address, wrong
 thing.
-
-Our fix
 
 We add two more entries to the memory descriptors, in an address space
 of their own named "IO", so they don't clash with the RAM at the same

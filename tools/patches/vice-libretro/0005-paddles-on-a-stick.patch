@@ -1,13 +1,9 @@
 Let paddles be set to an exact position from a controller's stick, so
 the 1351 mouse and paddles can be plugged in at the same time.
 
-The challenge
-
 Our DIAL tile turns a paddle to an exact place, from 0 to 255. We also
 want a 1351 mouse to work in the other port at the same time, as on a
 real C64. The core could do neither.
-
-A quick primer: C64 paddles
 
 C64 paddles come in pairs on one cable. Each paddle is a round knob
 with a fire button, and both plug into one joystick port. Turning a
@@ -16,8 +12,6 @@ chip (SID registers $D419 for the first paddle and $D41A for the
 second). Pressing a paddle's fire button pulls one of that port's
 joystick lines low: the "left" line for the first paddle, the "right"
 line for the second.
-
-Two ways to turn a paddle
 
 VICE, the C64 emulator, can turn its paddles in two ways, chosen per
 port by its PaddlesInput1 and PaddlesInput2 settings:
@@ -33,15 +27,11 @@ plug-in interface we use to run emulators) only ever used mouse mode.
 VICE fills its axis values only from desktop joysticks, which a libretro
 core doesn't have, so axis mode had nowhere to get a position from.
 
-Why this matters for the 1351
-
 VICE has only one emulated mouse type at a time. Plugging in any mouse
 device sets it, and paddles count as a mouse device in both modes.
 Unplugging any mouse device clears it. With paddles in mouse mode next
 to a 1351, the two fight over the mouse and the 1351 stops working
 properly. So until now, the 1351 and paddles couldn't be used together.
-
-Our fix
 
 1. A new core option, "vice_paddles_input" ("core options" are named
    settings we can change at any time). "mouse", the default, keeps the
