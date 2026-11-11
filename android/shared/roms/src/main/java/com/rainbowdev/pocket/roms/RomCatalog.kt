@@ -1,6 +1,7 @@
 package com.rainbowdev.pocket.roms
 
 import com.rainbowdev.pocket.core.MachineModel
+import com.rainbowdev.pocket.core.ModelGroup
 import com.rainbowdev.pocket.core.RomChoice
 import com.rainbowdev.pocket.core.SlotId
 import java.io.File
@@ -27,7 +28,14 @@ data class RomSpec(
     val choice: RomChoice? = null,
     /** Built into bundled builds (AppleWin's own copy). */
     val bundled: Boolean = false
-)
+) {
+    init {
+        require(models.map { it.group }.distinct().size == 1) { "$canonicalName is for the models of one group" }
+    }
+
+    /** The group whose models need it: the system the ROM screen lists it under. */
+    val group: ModelGroup get() = models.first().group
+}
 
 /** Where the ROM screen lists a ROM. */
 enum class RomKind(val section: String) {

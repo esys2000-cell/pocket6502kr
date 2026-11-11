@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.roms
 
+import com.rainbowdev.pocket.core.OrbModel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
@@ -20,7 +21,7 @@ class RomCatalogTest {
             canonicalName = file.name,
             size = 3,
             sha256 = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
-            models = emptySet(),
+            models = setOf(OrbModel.MARK_III),
             usage = "FIXTURE",
             kind = RomKind.MACHINE
         )
@@ -71,6 +72,6 @@ class RomCatalogTest {
     private fun unreadable(name: String) = Entry(name, isFile = false, inside = null)
 
     private val catalog = RomCatalog(listOf("basic.bin", "kernal.bin").map {
-        RomSpec(canonicalName = it, size = 1, sha256 = "", models = emptySet(), usage = it, kind = RomKind.MACHINE)
+        RomSpec(canonicalName = it, size = 1, sha256 = "", models = setOf(OrbModel.MARK_III), usage = it, kind = RomKind.MACHINE)
     })
 }

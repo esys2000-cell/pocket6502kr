@@ -56,11 +56,11 @@ fun RomSetupOverlay(
         catalog.readyFor(model, statuses, bundledRomsAvailable)
     fun isBuiltIn(status: RomStatus): Boolean = bundledRomsAvailable && status.spec.bundled
     fun isUsable(status: RomStatus): Boolean = isBuiltIn(status) || status.state == RomValidationState.VALID
-    val statusGroups = RomKind.entries.map { kind -> kind.section to statuses.filter { it.spec.kind == kind } }
+    val sections = romSections(models.map { it.group }.distinct(), statuses)
+    val inScreenOrder = sections.flatMap { section -> section.kinds.flatMap { it.statuses } }
     // The "why it's red" hint: the first ROM, in screen order, that can't be used.
-    val firstUnusable = statusGroups.flatMap { it.second }
-        .firstOrNull { !isUsable(it) }?.spec?.canonicalName
-    val firstChoice = statusGroups.flatMap { it.second }.firstOrNull { it.spec.choice != null }?.spec?.canonicalName
+    val firstUnusable = inScreenOrder.firstOrNull { !isUsable(it) }?.spec?.canonicalName
+    val firstChoice = inScreenOrder.firstOrNull { it.spec.choice != null }?.spec?.canonicalName
 
     Box(
         modifier = Modifier
@@ -199,66 +199,92 @@ fun RomSetupOverlay(
                     .fillMaxHeight(),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                statusGroups.forEach { (section, sectionStatuses) ->
-                    item(key = section) {
+                sections.forEach { section ->
+                    item(key = section.group.id) {
                         Text(
-                            section,
-                            color = PocketTheme.colors.PhosphorMuted,
+                            section.group.title,
+                            color = PocketTheme.colors.PhosphorBright,
                             fontFamily = PocketTheme.fontFamily,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 9.sp,
-                            modifier = Modifier.padding(top = 6.dp, bottom = 2.dp)
+                            fontSize = 11.sp,
+                            modifier = Modifier.padding(top = 8.dp)
                         )
                     }
-                    items(sectionStatuses, key = { it.spec.canonicalName }) { status ->
-                    val source = when {
-                        status.state == RomValidationState.VALID -> "PRESENT"
-                        isBuiltIn(status) -> "BUNDLED"
-                        else -> status.state.displayLabel()
-                    }
-                    val usable = isUsable(status)
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .hintTarget(HintTarget.ROM_UNUSABLE_ROW, enabled = status.spec.canonicalName == firstUnusable)
-                            .hintTarget(HintTarget.ROM_CHOICE_ROW, enabled = status.spec.canonicalName == firstChoice)
-                            .background(PocketTheme.colors.Panel, RoundedCornerShape(5.dp))
-                            .border(
-                                1.dp,
-                                if (!usable) PocketTheme.colors.RomErrorDeep
-                                else PocketTheme.colors.Divider,
-                                RoundedCornerShape(5.dp)
-                            )
-                            .padding(horizontal = 12.dp, vertical = 9.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(Modifier.weight(1f)) {
+                    section.kinds.forEach { kindSection ->
+                        item(key = "${section.group.id}/${kindSection.kind.name}") {
                             Text(
-                                status.spec.canonicalName,
-                                color = PocketTheme.colors.PhosphorBright,
-                                fontFamily = PocketTheme.fontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 12.sp
-                            )
-                            Text(
-                                "${status.spec.size} bytes · ${status.spec.usage}",
+                                kindSection.kind.section,
                                 color = PocketTheme.colors.PhosphorMuted,
                                 fontFamily = PocketTheme.fontFamily,
-                                fontSize = 9.sp
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 9.sp,
+                                modifier = Modifier.padding(top = 2.dp, bottom = 2.dp)
                             )
                         }
-                        Text(
-                            source,
-                            color = if (usable) PocketTheme.colors.Phosphor else PocketTheme.colors.RomError,
-                            fontFamily = PocketTheme.fontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 9.sp
-                        )
+                        items(kindSection.statuses, key = { it.spec.canonicalName }) { status ->
+                            RomRow(
+                                status,
+                                source = when {
+                                    status.state == RomValidationState.VALID -> "PRESENT"
+                                    isBuiltIn(status) -> "BUNDLED"
+                                    else -> status.state.displayLabel()
+                                },
+                                usable = isUsable(status),
+                                unusableHint = status.spec.canonicalName == firstUnusable,
+                                choiceHint = status.spec.canonicalName == firstChoice
+                            )
+                        }
                     }
-                }
                 }
             }
         }
+    }
+}
+
+/**
+ * One ROM: its name, size and use, and where it comes from ([source]); red
+ * when it can't be [usable]. The hints about an unusable ROM and a choice
+ * of ROMs point at the row with [unusableHint] and [choiceHint].
+ */
+@Composable
+private fun RomRow(status: RomStatus, source: String, usable: Boolean, unusableHint: Boolean, choiceHint: Boolean) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .hintTarget(HintTarget.ROM_UNUSABLE_ROW, enabled = unusableHint)
+            .hintTarget(HintTarget.ROM_CHOICE_ROW, enabled = choiceHint)
+            .background(PocketTheme.colors.Panel, RoundedCornerShape(5.dp))
+            .border(
+                1.dp,
+                if (!usable) PocketTheme.colors.RomErrorDeep
+                else PocketTheme.colors.Divider,
+                RoundedCornerShape(5.dp)
+            )
+            .padding(horizontal = 12.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                status.spec.canonicalName,
+                color = PocketTheme.colors.PhosphorBright,
+                fontFamily = PocketTheme.fontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 12.sp
+            )
+            Text(
+                "${status.spec.size} bytes · ${status.spec.usage}",
+                color = PocketTheme.colors.PhosphorMuted,
+                fontFamily = PocketTheme.fontFamily,
+                fontSize = 9.sp
+            )
+        }
+        Text(
+            source,
+            color = if (usable) PocketTheme.colors.Phosphor else PocketTheme.colors.RomError,
+            fontFamily = PocketTheme.fontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 9.sp
+        )
     }
 }
 

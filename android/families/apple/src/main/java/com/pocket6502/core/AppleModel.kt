@@ -72,8 +72,8 @@ enum class AppleModel(
          * even from the IIgs (decided 2026-11-05): the IIgs runs most Apple II
          * games, but too fast at its stock 2.8 MHz, and without save states.
          */
-        val APPLE_II_GROUP = ModelGroup("apple_ii", settingKey = "apple_ii_model")
-        val IIGS_GROUP = ModelGroup("apple_iigs", settingKey = null, badge = "IIgs")
+        val APPLE_II_GROUP = ModelGroup("apple_ii", "APPLE II", settingKey = "apple_ii_model")
+        val IIGS_GROUP = ModelGroup("apple_iigs", "APPLE IIgs", settingKey = null, badge = "IIgs")
 
         fun fromNativeId(id: Int): AppleModel? = entries.find { it.nativeId == id }
 
