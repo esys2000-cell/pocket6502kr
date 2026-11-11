@@ -1,0 +1,74 @@
+A port device's mouse buttons are pressed by its own port's pad alone, as
+its moves are (retro_mouse_move). Both pads pressed VICE's one mouse's
+buttons: with a 1351 in one port, the joystick's fire in the other
+clicked the mouse too.
+
+diff --git a/libretro/libretro-mapper.c b/libretro/libretro-mapper.c
+--- a/libretro/libretro-mapper.c
++++ b/libretro/libretro-mapper.c
+@@ -48,6 +48,13 @@
+    }
+ }
+ 
++/* The device's buttons are its port's pad's alone, as its moves are */
++static void retro_mouse_button(unsigned j, int button, int state)
++{
++   if (j + 1 == cur_port)
++      mouse_button(button, state);
++}
++
+ /* Core flags */
+ int mapper_keys[RETRO_MAPPER_LAST] = {0};
+ static long mapper_keys_pressed_time = 0;
+@@ -1626,7 +1633,7 @@
+             if (opt_joyport_type == 2 && retro_j == 1)
+                joystick_set_value_or(vice_j - 1, JOYPAD_W);
+             else
+-               mouse_button(0, mouse_l);
++               retro_mouse_button(j, 0, mouse_l);
+          }
+          else if (!mouse_l && retro_mouse_l_state[retro_j])
+          {
+@@ -1635,7 +1642,7 @@
+             if (opt_joyport_type == 2 && retro_j == 1)
+                joystick_set_value_and(vice_j - 1, ~JOYPAD_W);
+             else
+-               mouse_button(0, mouse_l);
++               retro_mouse_button(j, 0, mouse_l);
+          }
+ 
+          /* Right */
+@@ -1646,7 +1653,7 @@
+             if (opt_joyport_type == 2 && retro_j == 1)
+                joystick_set_value_or(vice_j - 1, JOYPAD_E);
+             else
+-               mouse_button(1, mouse_r);
++               retro_mouse_button(j, 1, mouse_r);
+          }
+          else if (!mouse_r && retro_mouse_r_state[retro_j])
+          {
+@@ -1655,7 +1662,7 @@
+             if (opt_joyport_type == 2 && retro_j == 1)
+                joystick_set_value_and(vice_j - 1, ~JOYPAD_E);
+             else
+-               mouse_button(1, mouse_r);
++               retro_mouse_button(j, 1, mouse_r);
+          }
+ 
+          /* Middle */
+@@ -1663,13 +1670,13 @@
+          {
+             retro_mouse_m_state[retro_j] = mouse_m;
+             mouse_value[vice_j] |= JOYPAD_FIRE3;
+-            mouse_button(2, mouse_m);
++            retro_mouse_button(j, 2, mouse_m);
+          }
+          else if (!mouse_m && retro_mouse_m_state[retro_j])
+          {
+             retro_mouse_m_state[retro_j] = mouse_m;
+             mouse_value[vice_j] &= ~JOYPAD_FIRE3;
+-            mouse_button(2, mouse_m);
++            retro_mouse_button(j, 2, mouse_m);
+          }
+ 
+          /* Movement */
