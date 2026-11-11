@@ -241,6 +241,17 @@ class GameSavesTest {
         assertNull(list.session)
     }
 
+    /** The Kit's cartridge waits in its port while the Orb runs: the Orb, with no disk, keeps no session. */
+    @Test
+    fun anotherFamilysDiskLeavesNoSession() = runBlocking {
+        boot.bootFromDrives()
+        list.session = saveState()
+        drives.insert(KitSlots.CARTRIDGE.id, "Blocks.kit")
+        display.disksChanged()
+        saves.saveSession(controls)
+        assertNull(list.session)
+    }
+
     @Test
     fun autosaveOffSavesNoSession() = runBlocking {
         mode = SessionOnStart.OFF

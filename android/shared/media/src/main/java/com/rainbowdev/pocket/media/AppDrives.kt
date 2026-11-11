@@ -1,17 +1,13 @@
 package com.rainbowdev.pocket.media
 
 import android.net.Uri
-import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.SlotId
 import java.io.File
 
-/**
- * [Drives] on the app's [DiskSlotManager], which keeps the family's slots;
- * the machine's are those of [model], the one in use.
- */
-class AppDrives(private val manager: DiskSlotManager, private val model: () -> MachineModel) : Drives {
-    override val slots: List<MediaSlot> get() = model().slots
+/** [Drives] on the app's [DiskSlotManager], which keeps every family's slots. */
+class AppDrives(private val manager: DiskSlotManager) : Drives {
+    override val slots: List<MediaSlot> get() = manager.slots
     override fun fileName(drive: SlotId) = manager.fileName(drive)
     override fun folderPath(drive: SlotId) = manager.folderPath(drive)
     override fun hasDisk(drive: SlotId) = manager.hasDisk(drive)

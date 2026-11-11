@@ -30,7 +30,7 @@ import java.util.Locale
  */
 class DiskSlotManager(
     private val context: Context,
-    /** Every slot of the family's models: their working copies are named by [MediaSlot.filePrefix]. */
+    /** Every family's slots: their working copies are named by [MediaSlot.filePrefix]. */
     val slots: List<MediaSlot>
 ) {
 

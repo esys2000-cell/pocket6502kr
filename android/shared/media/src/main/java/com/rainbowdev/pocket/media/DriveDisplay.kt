@@ -1,11 +1,12 @@
 package com.rainbowdev.pocket.media
 
 import com.rainbowdev.pocket.core.DriveActivity
+import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.MachinePolls
 import com.rainbowdev.pocket.core.ScreenPart
 import com.rainbowdev.pocket.core.SlotId
 
-/** The drive bar: the disk in each drive, where it sits in the disk folder, and the lights. */
+/** The drive bar: the disk in each of every family's drives, where it sits in the disk folder, and the lights. */
 data class DrivesUi(
     /** The name of the disk in each drive that has one. */
     val media: Map<SlotId, String> = emptyMap(),
@@ -15,6 +16,9 @@ data class DrivesUi(
 ) {
     /** The name of the disk in [drive], or null when it's empty. */
     fun diskIn(drive: SlotId): String? = media[drive]
+
+    /** One of [model]'s own drives has a disk; another family's don't count. */
+    fun anyDiskIn(model: MachineModel): Boolean = model.slots.any { !media[it.id].isNullOrEmpty() }
 }
 
 /**
@@ -29,8 +33,8 @@ class DriveDisplay(
     /** A machine is running (its poll shows WRITE PROTECT). */
     private val running: () -> Boolean
 ) {
-    /** A drive shows a disk. */
-    val anyDisk: Boolean get() = shown.current.media.values.any { it.isNotEmpty() }
+    /** One of [model]'s own drives shows a disk. */
+    fun anyDiskIn(model: MachineModel): Boolean = shown.current.anyDiskIn(model)
 
     /** A disk was put in or taken out: show the drives' disks (a new disk starts without WRITE PROTECT). */
     fun disksChanged() {

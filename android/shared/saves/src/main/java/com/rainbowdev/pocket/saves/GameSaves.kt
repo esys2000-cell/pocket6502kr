@@ -286,12 +286,13 @@ class GameSaves(
     }
 
     /**
-     * True when there's something to name a save after: a disk in a drive,
-     * or a known running game (which may have been ejected after loading:
-     * some games run from memory with no disk in any drive).
+     * True when there's something to name a save after: a disk in one of
+     * the running model's drives, or a known running game (which may have
+     * been ejected after loading: some games run from memory with no disk in
+     * any drive).
      */
     private fun anyDiskMounted(): Boolean {
-        return display.anyDisk || boot.runningGame != null
+        return display.anyDiskIn(machineUi.current.model) || boot.runningGame != null
     }
 
     /**

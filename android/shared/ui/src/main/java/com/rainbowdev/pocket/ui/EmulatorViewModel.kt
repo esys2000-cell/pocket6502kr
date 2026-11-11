@@ -173,7 +173,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     val shaderSettings = ShaderSettingsUi(screenState.part({ it.shader }) { s, part -> s.copy(shader = part) }, appSettings.view)
 
     /** The drives as boot, disk and save code see them (see [Drives]). */
-    private val drives: Drives = AppDrives(diskSlots) { machineUi.current.model }
+    private val drives: Drives = AppDrives(diskSlots)
 
     /** Every family's drives, for the screens (a machine's own are its model's). */
     val slots: List<MediaSlot> get() = drives.slots

@@ -201,7 +201,7 @@ fun EmulatorToolbar(
                     CommandMenuItem(
                         "▣ SET AS PICTURE",
                         enabled = emuState.machine.emuRunning && (emuState.runningGame != null ||
-                            emuState.drives.media.isNotEmpty())
+                            emuState.drives.anyDiskIn(emuState.machine.model))
                     ) { showGameMenu = false; actions.game.onSetPicture() }
                     CommandMenuItem(
                         label = "AUTOSAVE SESSION",
