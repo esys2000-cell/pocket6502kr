@@ -16,7 +16,7 @@ class C64ZipWriteProtectTest {
     @Test
     fun aSaveToAZipsDiskIsRefused() {
         val disk = TestMedia.d64("ZIP DISK", "ZP", listOf(Program("GAME", TestPrograms.program("ZIP GAME RUNS", Ending.Ready))))
-        c64.start(mapOf(C64Slots.DRIVE_8.id to c64.write("game.zip", TestMedia.zip(disk))))
+        c64.start(mapOf(C64Slots.DRIVE_8.id to c64.write("game.zip", TestMedia.zip("game.d64", disk))))
         c64.awaitScreen("ZIP GAME RUNS")
         c64.type("SAVE\"SAVED\",8\n")
         c64.awaitRows("SAVING SAVED", "READY.")

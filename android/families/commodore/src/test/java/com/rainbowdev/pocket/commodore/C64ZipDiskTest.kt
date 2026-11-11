@@ -14,7 +14,7 @@ class C64ZipDiskTest {
     @get:Rule val c64 = C64OnPc()
 
     private fun game(name: String, says: String) =
-        TestMedia.zip(TestMedia.d64(name, "ZP", listOf(Program("GAME", TestPrograms.program(says, Ending.Ready)))))
+        TestMedia.zip("game.d64", TestMedia.d64(name, "ZP", listOf(Program("GAME", TestPrograms.program(says, Ending.Ready)))))
 
     @Test
     fun aZipOfADiskStartsAndSwapsIn() {

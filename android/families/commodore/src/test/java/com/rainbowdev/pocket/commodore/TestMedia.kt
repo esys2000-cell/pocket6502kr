@@ -107,13 +107,13 @@ object TestMedia {
 
     private fun sectorOffset(track: Int, sector: Int) = ((1 until track).sumOf(::sectorsIn) + sector) * 256
 
-    // ---- .zip: a disk the app unpacks for VICE ----
+    // ---- .zip: media the app unpacks for VICE ----
 
-    /** A zip of [disk] as `game.d64`, after a file that isn't a disk. */
-    fun zip(disk: ByteArray): ByteArray = ByteArrayOutputStream().also { out ->
+    /** A zip of [media] as [name], after a file that isn't media. */
+    fun zip(name: String, media: ByteArray): ByteArray = ByteArrayOutputStream().also { out ->
         ZipOutputStream(out).use { z ->
-            for ((name, bytes) in listOf("readme.txt" to "hi".toByteArray(), "game.d64" to disk)) {
-                z.putNextEntry(ZipEntry(name))
+            for ((entry, bytes) in listOf("readme.txt" to "hi".toByteArray(), name to media)) {
+                z.putNextEntry(ZipEntry(entry))
                 z.write(bytes)
                 z.closeEntry()
             }
