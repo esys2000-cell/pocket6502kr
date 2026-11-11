@@ -40,8 +40,9 @@ android {
 }
 
 dependencies {
-    // The Apple family, and through it every shared module.
+    // The families, and through them every shared module.
     implementation(project(":families:apple"))
+    implementation(project(":families:commodore"))
     // Its online library: only the asimov flavour has it.
     "asimovImplementation"(project(":families:apple-asimov"))
     testImplementation(libs.junit)

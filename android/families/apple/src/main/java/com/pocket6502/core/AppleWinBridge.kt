@@ -27,15 +27,15 @@ import com.rainbowdev.pocket.core.VideoModePort
 import com.rainbowdev.pocket.core.WriteProtect
 import com.rainbowdev.pocket.core.WriteProtectResult
 
+/** AppleWin's frame: the Apple II's 560 × 384 screen. Outside [AppleWinBridge], whose first use loads AppleWin. */
+val APPLEWIN_FRAME = FrameSize(560, 384)
+
 /**
  * The Apple II engine (AppleWin): the II, II Plus and IIe. Its JNI functions
  * are named after this object (`Java_com_pocket6502_core_AppleWinBridge_…`),
  * so it keeps its name and their `native…` names.
  */
 object AppleWinBridge : AppleEngine {
-    /** AppleWin's frame: the Apple II's 560 × 384 screen. */
-    val FRAME = FrameSize(560, 384)
-
     init {
         System.loadLibrary("pocket6502")
     }
@@ -71,7 +71,7 @@ object AppleWinBridge : AppleEngine {
     override fun setSpeedPercent(percent: Int): Int = nativeSetSpeedPercent(percent)
     override fun speedLimits(model: MachineModel): IntRange = nativeGetMinSpeedPercent()..nativeGetMaxSpeedPercent()
     /** The screen alone: AppleWin draws no border. */
-    override fun frameSize(model: MachineModel, showBorder: Boolean): FrameSize = FRAME
+    override fun frameSize(model: MachineModel, showBorder: Boolean): FrameSize = APPLEWIN_FRAME
     override fun copyFrame(bitmap: Bitmap, force: Boolean): FrameCopy = FrameCopy(nativeCopyFrameToBitmap(bitmap, force))
     override fun snapshotFrame(): IntArray? = nativeSnapshotFrame()
     override fun setAudioMuted(muted: Boolean) = nativeSetAudioMuted(muted)

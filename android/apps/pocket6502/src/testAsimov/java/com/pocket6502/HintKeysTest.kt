@@ -1,10 +1,13 @@
 package com.pocket6502
 
-import com.pocket6502.core.AppleModel
 import com.rainbowdev.pocket.design.hints.HintCatalogs
+import com.rainbowdev.pocket.libretro.EngineProcesses
+import com.rainbowdev.pocket.libretro.ProcessLauncher
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 
 /**
  * Hint keys are saved on the phone (hints_seen), so they must never change:
@@ -20,8 +23,13 @@ import org.junit.Test
  * flavour, whose catalogues have every hint.
  */
 class HintKeysTest {
-    private val catalogs = HintCatalogs(listOf(HintCatalogs.Family(AppleModel.CATALOG, AppleHints.FAMILY)), AsimovFeature.hints).all
-    private val current = catalogs.flatMap { catalog -> catalog.map { it.seenKey } }.toSet()
+    @get:Rule val folder = TemporaryFolder()
+
+    private val catalogs by lazy {
+        val families = Pocket6502Families.create(folder.root, EngineProcesses(ProcessLauncher { null }))
+        HintCatalogs(families.map { HintCatalogs.Family(it.models, it.hints) }, AsimovFeature.hints).all
+    }
+    private val current by lazy { catalogs.flatMap { catalog -> catalog.map { it.seenKey } }.toSet() }
 
     @Test
     fun noTwoHintsShareAKey() {
@@ -91,7 +99,10 @@ class HintKeysTest {
             // 2026-11 (feat/iigs-kegs): WORDS's word lists (the bar's book)
             "words_lists",
             // 2026-11 (feat/shared-modules): the file list's RENAME and DELETE
-            "library_list", "list_hold_to_select", "list_selected"
+            "library_list", "list_hold_to_select", "list_selected",
+            // 2026-11 (feat/commodore-family): the C64's texts for shared hints, seen apart from the Apple's
+            "words_layer_key.c64", "words_lists.c64", "mouse_on_picture.c64", "rom_help.c64",
+            "dialog_paste_long_line.c64"
         )
 
         /** Keys of hints that were removed: never to be used again. Only ever added to. */

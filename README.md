@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>A native Android Apple II emulator</strong><br>
-  Built on <a href="https://github.com/audetto/AppleWin">AppleWin-audetto</a> and <a href="https://kegs.sourceforge.net/">KEGS</a> · GPLv3
+  Built on <a href="https://github.com/audetto/AppleWin">AppleWin-audetto</a>, <a href="https://kegs.sourceforge.net/">KEGS</a> and <a href="https://github.com/libretro/vice-libretro">VICE</a> · GPLv3
 </p>
 
 ---
@@ -80,7 +80,7 @@ android/
 │   │                  catalogues, built-in profiles, and both engines' native code (cpp/)
 │   ├── apple-asimov/  The Asimov online library; only the asimov flavour has it
 │   └── commodore/     The Commodore family (com.rainbowdev.pocket.commodore): the C64 on
-│                      vice-libretro, built here with an Android.mk of ours; in no app yet
+│                      vice-libretro, built here with an Android.mk of ours
 └── apps/
     └── pocket6502/    The app: its Application, Activity, palette and font, hint texts,
                        settings migration steps
@@ -141,7 +141,7 @@ settings are kept (Gradle's `connectedAndroidTest` uninstalls the app and wipes 
 
 This project is licensed under the **GNU General Public License v3.0**.
 
-The Apple II, II Plus and IIe emulation is derived from [AppleWin](https://github.com/audetto/AppleWin), which is GPLv2 "or any later version". The Apple IIgs emulation is [KEGS](https://kegs.sourceforge.net/) by Kent Dickey, which is GPLv3; the app as a whole is therefore GPLv3.
+The Apple II, II Plus and IIe emulation is derived from [AppleWin](https://github.com/audetto/AppleWin), which is GPLv2 "or any later version". The Apple IIgs emulation is [KEGS](https://kegs.sourceforge.net/) by Kent Dickey, which is GPLv3; the app as a whole is therefore GPLv3. The C64 emulation is [VICE](https://vice-emu.sourceforge.io/), through its libretro port [vice-libretro](https://github.com/libretro/vice-libretro), which is GPLv2 "or any later version".
 
 See [LICENSE](LICENSE) for the full text.
 

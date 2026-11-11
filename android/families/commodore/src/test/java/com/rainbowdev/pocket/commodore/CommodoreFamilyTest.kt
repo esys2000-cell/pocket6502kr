@@ -16,7 +16,7 @@ class CommodoreFamilyTest {
     @get:Rule val folder = TemporaryFolder()
 
     private val family by lazy {
-        CommodoreFamily.family(EngineProcesses(ProcessLauncher { null }), folder.newFolder("game"), folder.newFolder("saves"))
+        CommodoreFamily.create(folder.root, EngineProcesses(ProcessLauncher { null }))
     }
 
     @Test
