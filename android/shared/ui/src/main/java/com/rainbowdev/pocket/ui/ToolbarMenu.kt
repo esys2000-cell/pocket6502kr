@@ -420,6 +420,7 @@ fun EmulatorToolbar(
                     .border(1.dp, PocketTheme.colors.Divider)
             ) {
                 quickSwap?.let { menu ->
+                    val drive = driveLights.first { it.id == menu.drive }
                     val writeProtected = emuState.drives.diskActivity.isProtected(menu.drive)
                     // Room for the menu: from the screen's top margin down to
                     // the drive lights it opens above, less its own padding.
@@ -432,15 +433,17 @@ fun EmulatorToolbar(
                         top = {
                             Column {
                                 // It opens from a drive light.
-                                CommandMenuSectionHeader(driveLights.first { it.id == menu.drive }.label)
-                                // Stays open, so the ON/OFF change is seen.
-                                CommandMenuItem(
-                                    label = "WRITE PROTECT",
-                                    value = if (writeProtected) "ON" else "OFF"
-                                ) {
-                                    actions.drives.onWriteProtect(menu.drive, !writeProtected)
+                                CommandMenuSectionHeader(drive.label)
+                                if (drive.takesWriteProtect) {
+                                    // Stays open, so the ON/OFF change is seen.
+                                    CommandMenuItem(
+                                        label = "WRITE PROTECT",
+                                        value = if (writeProtected) "ON" else "OFF"
+                                    ) {
+                                        actions.drives.onWriteProtect(menu.drive, !writeProtected)
+                                    }
+                                    CommandMenuSectionHeader("")
                                 }
-                                CommandMenuSectionHeader("")
                             }
                         },
                         list = {
