@@ -1,8 +1,42 @@
-A model the game's command line chose stays when other options change
-during play. A game started from an M3U's #COMMAND: line marks the model
-unknown (99), and the model option's next read took that as a change of
-model, restarting the machine: so changing any option during play, such
-as the joystick port's device (a 1351 mouse, paddles), restarted the C64.
+Stop the C64 restarting whenever a setting changes during a game.
+
+The problem, as a user saw it
+
+Without this patch, changing almost any VICE setting while a game was
+running restarted the C64, and the game was lost. In Pocket6502 this
+happened, for example, when the user plugged a 1351 mouse or a pair of
+paddles into a joystick port during play.
+
+Background: core options
+
+VICE's libretro core has "core options": named settings that the app
+can change at any time, such as which C64 model to emulate (PAL or
+NTSC, old or new), or what is plugged into each joystick port. Whenever
+any option changes, the core reads all of them again and applies them.
+
+Background: how the app starts a game
+
+The app starts a game by giving the core a small playlist file (an M3U
+file). Its first line is a "#COMMAND:" line, which holds a VICE command
+line, much like typing a command in a terminal. The app chooses the C64
+model there, with "-model". When the model is chosen this way, the core
+marks the model option with the special value 99, meaning "chosen by
+the command line, not by the model option".
+
+The bug
+
+When the core read the options again after a change, it compared the
+model option's setting with 99. The two never matched, so the core
+decided the user had picked a different model, and restarted the
+machine to switch to it. As a result, any option change restarted the
+C64, not just a change of model.
+
+What this patch changes
+
+When the model is 99 (chosen by the command line), the core now leaves
+the model alone when it reads the options again. When a game did not
+choose the model, the model option works exactly as before, and changing
+it still restarts the machine, as it must.
 
 diff --git a/libretro/libretro-core.c b/libretro/libretro-core.c
 --- a/libretro/libretro-core.c

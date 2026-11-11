@@ -1,7 +1,57 @@
-The C64's VIC-II registers and CIA 2's, as memory descriptors in an "IO"
-address space, so a frontend can find the text screen: the VIC-II's
-$D018 says where in its bank the screen and characters are, and CIA 2's
-port A says which bank. WORDS reads the screen with them.
+Let the app read the two chip registers that say where the C64's text
+screen is.
+
+Background: libretro, VICE and memory descriptors
+
+Pocket6502 runs the C64 with VICE, the best-known C64 emulator, built
+as a "libretro core". libretro is a standard plug-in interface for
+emulators: the app (called the "frontend") loads the emulator as a
+library and talks to it only through that interface. One thing a core
+can do is publish "memory descriptors", a list that tells the frontend
+which parts of the emulated machine's memory it is allowed to read, and
+at which addresses.
+
+VICE's core only published the C64's 64 KB of main RAM.
+
+Background: where the C64 keeps its screen text
+
+The C64 does not keep its screen text in one fixed place. The text is
+just 1,000 bytes of ordinary RAM (40 columns by 25 rows, one byte per
+character), and a program can move it almost anywhere. Two chips decide
+where it is:
+
+- The VIC-II is the C64's video chip; it draws the picture. It can only
+  see 16 KB of memory at a time, and that 16 KB window is called a
+  "bank". Inside the bank, one of the VIC-II's registers, at address
+  $D018 (hexadecimal; 53272 in decimal), says which 1 KB block of the
+  bank holds the screen text.
+
+- CIA 2 is one of the C64's two input/output chips. Two bits of its
+  "port A" register, at address $DD00, choose which of the four 16 KB
+  banks the VIC-II sees.
+
+So to find the text, you read both registers and combine them.
+
+Why the app couldn't read those registers
+
+On a C64, the chips' registers sit at addresses $D000 to $DFFF, and
+there is also RAM hidden "underneath" the chips at those same
+addresses. VICE's memory descriptor covers the RAM, so reading $D018
+through it returns the hidden RAM byte, not the video chip's register.
+
+What this patch changes
+
+It adds two more entries to the memory descriptors, in a separate
+address space named "IO", so they don't clash with the RAM at the same
+addresses:
+
+- the VIC-II's 64 registers, starting at $D000
+- CIA 2's 16 registers, starting at $DD00
+
+The app's C64TextScreen reads these to find the screen text, which
+features such as the WORDS bar (word suggestions taken from the screen)
+use. This applies only to the C64 build of VICE (x64sc), and nothing
+else in the core changes.
 
 diff --git a/libretro/libretro-core.c b/libretro/libretro-core.c
 index c3f3c2778..ed4a9a72c 100644
