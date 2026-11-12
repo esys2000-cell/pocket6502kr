@@ -11,10 +11,12 @@ import com.pocket6502.apple.core.AppleModel
 import com.pocket6502.apple.core.AppleSlots
 import com.pocket6502.screenshots.TourDriver
 import com.pocket6502.screenshots.TourError
+import com.pocket6502.screenshots.appSaves
 import com.rainbowdev.pocket.media.DiskFolder
 import com.rainbowdev.pocket.media.DiskFolderAccess
 import com.rainbowdev.pocket.media.DocumentDiskFolder
 import com.rainbowdev.pocket.media.child
+import com.rainbowdev.pocket.saves.GameBookmark
 import com.rainbowdev.pocket.ui.AppSettings
 import com.rainbowdev.pocket.ui.EmulatorUiState
 import java.io.File
@@ -169,4 +171,37 @@ internal fun TourDriver.waitUntil(
 
 internal fun TourDriver.waitForState(what: String, timeoutMs: Long = STATE_MS, ready: (EmulatorUiState) -> Boolean) {
     if (!stateBecomes(timeoutMs, ready)) throw TourError("not $what within ${timeoutMs / 1000} s (on screen: ${textsOnScreen()})")
+}
+
+/** ★ SAVE's line over the last session's card in ▶ LOAD. */
+internal const val AUTOSAVE_SESSION = "AUTOSAVE SESSION"
+/** ★ SAVE has written its save within this. */
+private const val SAVE_MS = 3_000L
+
+/** SAVES → ★ SAVE: the save it made, as the app keeps it. */
+internal fun TourDriver.saveState(): GameBookmark {
+    val before = savedStates().mapTo(HashSet()) { it.id }
+    tap("SAVES")
+    tap("★ SAVE")
+    settle(SAVE_MS)
+    return savedStates().singleOrNull { it.id !in before } ?: throw TourError("★ SAVE made no save")
+}
+
+/** The saves in ▶ LOAD, as the app keeps them. */
+internal fun savedStates(): List<GameBookmark> = appSaves(checkContext).getAll()
+
+/**
+ * SAVES → ▶ LOAD, the newest card holding [shown] that isn't the last
+ * session's (an earlier check's session can show the same), then RESUME.
+ */
+internal fun TourDriver.loadNewestSave(shown: BySelector, what: String) {
+    tap("SAVES")
+    tap("▶ LOAD")
+    val card = By.clickable(true).hasDescendant(shown)
+    find(card) ?: throw TourError("no save of $what in SAVE STATES (on screen: ${textsOnScreen()})")
+    val newest = findAllNow(card).filter { it.findObject(By.text(AUTOSAVE_SESSION)) == null }.minByOrNull { it.visibleBounds.top }
+        ?: throw TourError("only AUTOSAVE SESSION saves $what (on screen: ${textsOnScreen()})")
+    newest.click()
+    settle()
+    tap("RESUME")
 }

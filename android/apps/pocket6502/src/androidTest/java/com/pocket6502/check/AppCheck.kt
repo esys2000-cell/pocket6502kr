@@ -16,7 +16,6 @@ import com.pocket6502.screenshots.TourError
 import com.pocket6502.screenshots.appSaves
 import com.rainbowdev.pocket.core.MachineSpeeds
 import com.rainbowdev.pocket.input.InputSelection
-import com.rainbowdev.pocket.saves.GameBookmark
 import com.rainbowdev.pocket.saves.GameBoot
 import com.rainbowdev.pocket.saves.SessionOnStart
 import org.junit.Assume.assumeTrue
@@ -138,22 +137,13 @@ class AppCheck {
         startIIe()
         typeOnHardwareKeyboard("PRINT 99")
         waitForScreenLine("99", ANSWER_MS)
-        tap("SAVES")
-        tap("★ SAVE")
-        settle(SAVE_MS)
+        saveState()
         typeOnHardwareKeyboard("HOME")
         waitForScreen("cleared screen", ANSWER_MS) { lines -> lines.none { it.trim() == "99" } }
-        tap("SAVES")
-        tap("▶ LOAD")
-        // The newest save of the disk: not AUTOSAVE SESSION, an earlier check's session of it at the top.
-        val ofTheDisk = By.clickable(true)
-            .hasDescendant(By.text(Pattern.compile(".*${PromptDisk.FILE_STEM}.*", Pattern.CASE_INSENSITIVE or Pattern.DOTALL)))
-        find(ofTheDisk) ?: throw TourError("no save of ${PromptDisk.FILE_STEM} in SAVE STATES (on screen: ${textsOnScreen()})")
-        val card = findAllNow(ofTheDisk).filter { it.findObject(By.text(AUTOSAVE_SESSION)) == null }.minByOrNull { it.visibleBounds.top }
-            ?: throw TourError("only AUTOSAVE SESSION saves ${PromptDisk.FILE_STEM} (on screen: ${textsOnScreen()})")
-        card.click()
-        settle()
-        tap("RESUME")
+        loadNewestSave(
+            By.text(Pattern.compile(".*${PromptDisk.FILE_STEM}.*", Pattern.CASE_INSENSITIVE or Pattern.DOTALL)),
+            what = PromptDisk.FILE_STEM
+        )
         waitForScreenLine("99", ANSWER_MS)
     }
 
@@ -373,18 +363,6 @@ class AppCheck {
             it.drives.diskIn(AppleSlots.D1.id) == PromptDisk.FILE_NAME && it.drives.diskIn(AppleSlots.D2.id) == SECOND_DISK
         }
 
-    /** SAVES → ★ SAVE: the save it made. */
-    private fun TourDriver.saveState(): GameBookmark {
-        val before = saves().mapTo(HashSet()) { it.id }
-        tap("SAVES")
-        tap("★ SAVE")
-        settle(SAVE_MS)
-        return saves().singleOrNull { it.id !in before } ?: throw TourError("★ SAVE made no save")
-    }
-
-    /** The saves in ▶ LOAD, as the app keeps them. */
-    private fun saves(): List<GameBookmark> = appSaves(checkContext).getAll()
-
     /** ROM SETUP's MODEL AVAILABILITY says [model] is [status] (READY or MISSING) within [STATE_MS]. */
     private fun TourDriver.waitForModelRow(model: AppleModel, status: String) {
         val deadline = System.currentTimeMillis() + STATE_MS
@@ -464,11 +442,8 @@ class AppCheck {
     private companion object {
         /** Under the app's external files: check.bat takes it off the phone. */
         const val CHECK_DIR = "check"
-        const val SAVE_MS = 3_000L
         /** A second check disk, for D2. */
         const val SECOND_DISK = "${PromptDisk.FILE_STEM}-d2.dsk"
-        /** ▶ LOAD's line over the last session. */
-        const val AUTOSAVE_SESSION = "AUTOSAVE SESSION"
 
         /** SYS → ROMS in 0.9.0: each section's ROMs, in order, with the line under each name. */
         val ROM_SCREEN = listOf(
