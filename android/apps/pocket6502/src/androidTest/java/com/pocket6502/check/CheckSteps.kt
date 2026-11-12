@@ -198,13 +198,21 @@ internal fun savedStates(): List<GameBookmark> = appSaves(checkContext).getAll()
 internal fun TourDriver.loadNewestSave(shown: BySelector, what: String): String {
     tap("SAVES")
     tap("▶ LOAD")
-    val card = By.clickable(true).hasDescendant(shown)
-    find(card) ?: throw TourError("no save of $what in SAVE STATES (on screen: ${textsOnScreen()})")
-    val newest = findAllNow(card).filter { it.findObject(By.text(AUTOSAVE_SESSION)) == null }.minByOrNull { it.visibleBounds.top }
+    find(shown) ?: throw TourError("no save of $what in SAVE STATES (on screen: ${textsOnScreen()})")
+    // Each text's card: its nearest clickable holder. The screen and CLOSE are clickable
+    // holders of every card too, to UiAutomator, so "a clickable holding it" isn't one.
+    val newest = findAllNow(shown).mapNotNull { it.clickableHolder() }
+        .distinctBy { it.visibleBounds }
+        .filter { it.findObject(By.text(AUTOSAVE_SESSION)) == null }
+        .minByOrNull { it.visibleBounds.top }
         ?: throw TourError("only AUTOSAVE SESSION saves $what (on screen: ${textsOnScreen()})")
-    val picked = newest.findObjects(By.textContains("")).joinToString(" | ") { it.text }
+    val picked = newest.findObjects(By.textContains("")).mapNotNull { it.text }.joinToString(" | ")
     newest.click()
     settle()
     tap("RESUME")
     return picked
 }
+
+/** This node's nearest clickable holder, itself if it's clickable. */
+private fun UiObject2.clickableHolder(): UiObject2? =
+    generateSequence(this) { it.parent }.firstOrNull { it.isClickable }
