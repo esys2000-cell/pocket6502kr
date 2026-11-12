@@ -62,11 +62,12 @@ class EmulatorSurfaceState(internal val frames: FrameSource, internal val startF
         shader.set(ActiveShader(id, values.copyOf()))
         surfaceDirty.set(true)
     }
+    /** The old splash is left to the garbage collector: the render thread may be drawing it. */
     fun setSplash(bitmap: Bitmap?) {
-        splashBitmap.getAndSet(bitmap)?.recycle()
+        splashBitmap.set(bitmap)
         surfaceDirty.set(true)
     }
-    /** The game picture's width over its height on screen ([com.rainbowdev.pocket.core.PictureShape.aspect]); its pixels needn't be square. */
+    /** The game picture's width over its height on screen ([com.rainbowdev.pocket.core.PictureShape.aspect]), the splash's too; its pixels needn't be square. */
     @Volatile internal var pictureAspect = startFrame.width.toFloat() / startFrame.height
         private set
     fun setPictureAspect(aspect: Float) {
@@ -233,7 +234,7 @@ private class VsyncRenderer(
         gl?.let { renderer ->
             val (surfaceWidth, surfaceHeight) = renderer.surfaceSize()
             val picture = bmp?.takeIf { !it.isRecycled }
-            val dst = picture?.let { fitCenter(aspectOf(it, gameMode), surfaceWidth, surfaceHeight) }
+            val dst = picture?.let { fitCenter(state.pictureAspect, surfaceWidth, surfaceHeight) }
             val upload = newFrame || picture !== uploadedBitmap
             val active = if (gameMode) state.shader.get() else ActiveShader.OFF
             val shown = renderer.draw(
@@ -261,7 +262,7 @@ private class VsyncRenderer(
         try {
             canvas.drawColor(Color.BLACK)
             if (bmp != null && !bmp.isRecycled) {
-                val dst = fitCenter(aspectOf(bmp, gameMode), canvas.width, canvas.height)
+                val dst = fitCenter(state.pictureAspect, canvas.width, canvas.height)
                 canvas.drawBitmap(bmp, null, dst, paint)
             }
         } finally {
@@ -270,10 +271,6 @@ private class VsyncRenderer(
         lastDrewGame = gameMode
         return true
     }
-
-    /** The game picture is drawn in the machine's screen's shape, the splash in its own. */
-    private fun aspectOf(bitmap: Bitmap, gameMode: Boolean): Float =
-        if (gameMode) state.pictureAspect else bitmap.width.toFloat() / bitmap.height
 
     /** Copies the latest emulated frame into [frameBitmap]. Returns true if it changed. */
     private fun fetchFrame(): Boolean {

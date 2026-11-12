@@ -34,6 +34,8 @@ import com.rainbowdev.pocket.words.WordListCatalog
 import com.rainbowdev.pocket.words.WordListSettings
 import com.rainbowdev.pocket.words.WordsInput
 import com.rainbowdev.pocket.words.WordsSession
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * The game screen. Each part keeps its own state and rules: [PlayInput]
@@ -61,8 +63,9 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     // The game's picture: the splash until the machine starts, then its frames and shader.
     val surfaceState = rememberEmulatorSurfaceState(emulator.frames, emulator.machines.startFrame)
     val splash = LocalAppConfig.current.splash
-    LaunchedEffect(Unit) {
-        surfaceState.setSplash(createSplashBitmap(context.resources, splash, emulator.machines.startFrame))
+    val pictureAspect = emulator.pictureShape(emuState.machine.model, emuState.machine.showBorder).aspect
+    LaunchedEffect(pictureAspect) {
+        surfaceState.setSplash(withContext(Dispatchers.Default) { createSplashBitmap(context.resources, splash, pictureAspect) })
     }
     LaunchedEffect(emuState.machine.emuRunning) { surfaceState.setRunning(emuState.machine.emuRunning) }
     LaunchedEffect(emuState.machine.nativeReady) { surfaceState.setNativeReady(emuState.machine.nativeReady) }

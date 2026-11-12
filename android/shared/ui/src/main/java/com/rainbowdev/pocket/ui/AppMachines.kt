@@ -60,7 +60,7 @@ class AppMachines(val families: List<MachineFamily>) {
 
     val settings: FamilySettings get() = first.settings
 
-    /** The picture before a machine runs ([FamilyMachines.startFrame]). */
+    /** The first guess at a frame's size ([FamilyMachines.startFrame]). */
     val startFrame: FrameSize get() = first.machines.startFrame
 
     val roms = RomCatalog(families.flatMap { it.machines.roms.specs })
