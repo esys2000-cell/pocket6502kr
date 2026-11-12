@@ -168,18 +168,22 @@ class AppCheck {
         }
     }
 
-    /** SYS → ROMS lists every ROM in its section with what it's for, as 0.9.0 did. */
+    /**
+     * SYS → ROMS lists every ROM under its system with what it's for. The
+     * kinds' headings within a system (MACHINE ROMS and the rest) are
+     * RomSectionsTest's: every system has them, so they can't be told apart here.
+     */
     @Test
     fun romScreenListsEveryRomWithWhatItsFor() = app.check {
         startIIe()
         systemMenu("ROMS")
         val list = listHolding(ROM_SCREEN.first().first)
-        for ((section, roms) in ROM_SCREEN) {
-            scrollTo(section, list) ?: throw TourError("no section $section (on screen: ${textsOnScreen()})")
+        for ((system, roms) in ROM_SCREEN) {
+            scrollTo(system, list) ?: throw TourError("no system $system (on screen: ${textsOnScreen()})")
             for ((name, detail) in roms) {
                 // Its name with its line under it: a row at the screen's edge may show only the name.
                 scrollTo(By.hasChild(By.text(name)).hasChild(By.text(detail)), list)
-                    ?: throw TourError("no $name saying \"$detail\" under $section (on screen: ${textsOnScreen()})")
+                    ?: throw TourError("no $name saying \"$detail\" under $system (on screen: ${textsOnScreen()})")
             }
         }
     }
@@ -445,24 +449,28 @@ class AppCheck {
         /** A second check disk, for D2. */
         const val SECOND_DISK = "${PromptDisk.FILE_STEM}-d2.dsk"
 
-        /** SYS → ROMS in 0.9.0: each section's ROMs, in order, with the line under each name. */
+        /** SYS → ROMS: each system's ROMs, in screen order, with the line under each name. */
         val ROM_SCREEN = listOf(
-            "MACHINE ROMS" to listOf(
+            "APPLE II" to listOf(
                 "Apple2.rom" to "12288 bytes · APPLE II",
                 "Apple2_Plus.rom" to "12288 bytes · APPLE II PLUS",
                 "Apple2e.rom" to "16384 bytes · IIe ORIGINAL",
                 "Apple2e_Enhanced.rom" to "16384 bytes · IIe ENHANCED",
-                "AppleIIgs_ROM03.rom" to "262144 bytes · APPLE IIgs · ROM 03",
-                "AppleIIgs_ROM01.rom" to "131072 bytes · APPLE IIgs · ROM 01"
-            ),
-            "CHARACTER ROMS" to listOf(
                 "Apple2_Video.rom" to "2048 bytes · APPLE II / II PLUS",
-                "Apple2e_Enhanced_Video.rom" to "4096 bytes · IIe ORIGINAL / IIe ENHANCED"
-            ),
-            "CONTROLLER FIRMWARE" to listOf(
+                "Apple2e_Enhanced_Video.rom" to "4096 bytes · IIe ORIGINAL / IIe ENHANCED",
                 "DISK2.rom" to "256 bytes · II AND IIe · FLOPPY",
                 "DISK2-13sector.rom" to "256 bytes · II AND IIe · FLOPPY",
                 "HDC-SmartPort.bin" to "256 bytes · II AND IIe · HARD DISK"
+            ),
+            "APPLE IIgs" to listOf(
+                "AppleIIgs_ROM03.rom" to "262144 bytes · APPLE IIgs · ROM 03",
+                "AppleIIgs_ROM01.rom" to "131072 bytes · APPLE IIgs · ROM 01"
+            ),
+            "COMMODORE 64" to listOf(
+                "basic-901226-01.bin" to "8192 bytes · C64 · BASIC",
+                "kernal-901227-03.bin" to "8192 bytes · C64 · KERNAL",
+                "chargen-901225-01.bin" to "4096 bytes · C64",
+                "dos1541ii-251968-03.bin" to "16384 bytes · C64 · DRIVE 8 (1541-II)"
             )
         )
     }

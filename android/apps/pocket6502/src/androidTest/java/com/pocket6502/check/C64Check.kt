@@ -60,12 +60,12 @@ class C64Check {
             input.inputSelection = InputSelection.FIRST_LAUNCH.chooseTouchscreen()
             controls.setActiveCustomProfileId(C64Model.C64.keyboard, MOUSE_PROFILE)
         }
-        waitFor(DeviceControlNames.RIGHT_BUTTON)
+        waitForControl(RIGHT_BUTTON)
         for (other in listOf(AppleModel.IIGS, AppleModel.IIE_ENHANCED)) {
             switchTo(other)
-            if (has(DeviceControlNames.RIGHT_BUTTON)) throw TourError("the C64's RIGHT BUTTON is on the ${other.label}'s strips")
+            if (showsControl(RIGHT_BUTTON, ABSENT_MS)) throw TourError("the C64's RIGHT BUTTON is on the ${other.label}'s strips")
             switchTo(C64Model.C64)
-            waitFor(DeviceControlNames.RIGHT_BUTTON)
+            waitForControl(RIGHT_BUTTON)
         }
     }
 
@@ -91,8 +91,34 @@ class C64Check {
         waitForState("${model.label} running", BOOT_MS) { it.machine.model == model && it.machine.emuRunning }
     }
 
+    /**
+     * Whether a control labelled [label] shows on the strips within [timeoutMs].
+     * A face's label lines are texts side by side, as the strip draws them.
+     */
+    private fun TourDriver.showsControl(label: String, timeoutMs: Long): Boolean {
+        val lines = label.lines()
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (true) {
+            val shown = findAllNow(By.text(lines.first())).any { first ->
+                first.parent?.children.orEmpty().map { it.text }.windowed(lines.size).contains(lines)
+            }
+            if (shown) return true
+            if (System.currentTimeMillis() >= deadline) return false
+            settle(POLL_MS)
+        }
+    }
+
+    private fun TourDriver.waitForControl(label: String) {
+        if (!showsControl(label, STATE_MS)) {
+            throw TourError("no ${label.replace('\n', ' ')} on the strips (on screen: ${textsOnScreen()})")
+        }
+    }
+
     private companion object {
         const val MOUSE_PROFILE = "game-mouse-c64"
         const val READY = "READY."
+        val RIGHT_BUTTON = DeviceControlNames.RIGHT_BUTTON
+        /** A control that hasn't shown within this after a machine change won't. */
+        const val ABSENT_MS = 2_000L
     }
 }
