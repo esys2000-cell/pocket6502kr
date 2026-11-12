@@ -9,7 +9,7 @@ internal object LibretroHost {
         System.loadLibrary("pocketlibretro")
     }
 
-    /** [typing] is the [TypingTable]'s strokes as key, modifier pairs. */
+    /** [typing] is the [TypingTable]'s strokes as key, modifier pairs; [loadingLights], bit n for light n. */
     external fun nativeLoad(
         core: String,
         content: String,
@@ -17,7 +17,8 @@ internal object LibretroHost {
         saveFolder: String,
         optionKeys: Array<String>,
         optionValues: Array<String>,
-        typing: IntArray
+        typing: IntArray,
+        loadingLights: Int
     ): Int
     external fun nativeLastMessage(): String
     /** The frames' shared memory, owned by the host until [nativeClose]; -1 before a load. */

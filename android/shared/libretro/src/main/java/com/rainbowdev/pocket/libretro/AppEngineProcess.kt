@@ -35,7 +35,8 @@ internal class AppEngineProcess(
             load.saveFolder,
             options.map { it.key }.toTypedArray(),
             options.map { it.value }.toTypedArray(),
-            load.typing.hostPairs()
+            load.typing.hostPairs(),
+            load.loadingLightsMask()
         )
         HostCodes.loadProblem(code)?.let { LoadResult.NotLoaded(it, engine.lastMessage()) } ?: attachFrames()
     }

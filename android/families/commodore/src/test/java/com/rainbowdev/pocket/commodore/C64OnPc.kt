@@ -17,7 +17,8 @@ import java.io.File
 
 /**
  * A game started as the app starts one: [LibretroEngine] with [C64Machine],
- * the files in the slots and the ROM folder, run at the machine's fastest.
+ * the files in the slots and the ROM folder, run at the machine's fastest
+ * unless the test gives a speed.
  */
 class C64OnPc : PcC64() {
     private var started: LibretroEngine? = null
@@ -31,13 +32,14 @@ class C64OnPc : PcC64() {
         media: Map<SlotId, File> = emptyMap(),
         model: C64Model = C64Model.C64,
         familyStart: FamilyStart? = null,
-        controlPorts: ControlPorts = C64Model.PORTS.default
+        controlPorts: ControlPorts = C64Model.PORTS.default,
+        speedPercent: Int = model.speeds.presets.last()
     ) {
         val engine = LibretroEngine(C64Machine(core.path), EngineProcesses(PcProcessLauncher()), File(folder, "game"), File(folder, "saves"))
         started = engine
         val start = engineStart(model = model, media = media.mapValues { it.value.path }, romDirectory = roms.path, familyStart = familyStart, controlPorts = controlPorts)
         assertEquals(EngineStartResult.Started, engine.start(start))
-        engine.setSpeedPercent(model.speeds.presets.last())
+        engine.setSpeedPercent(speedPercent)
         engine.run()
     }
 

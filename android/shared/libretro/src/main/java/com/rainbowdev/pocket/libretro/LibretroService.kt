@@ -26,11 +26,12 @@ class LibretroService : Service() {
             saveFolder: String,
             optionKeys: Array<String>,
             optionValues: Array<String>,
-            typing: IntArray
+            typing: IntArray,
+            loadingLights: Int
         ): Int {
             // By name alone: the app's libraries stay in its APK, where the linker finds them.
             val core = File(coreLibrary).name
-            return LibretroHost.nativeLoad(core, content, systemFolder, saveFolder, optionKeys, optionValues, typing)
+            return LibretroHost.nativeLoad(core, content, systemFolder, saveFolder, optionKeys, optionValues, typing, loadingLights)
         }
 
         override fun lastMessage(): String = LibretroHost.nativeLastMessage()

@@ -112,15 +112,21 @@ static void release_options(JNIEnv *env, java_options *options) {
     free(options->options);
 }
 
+// The core's sound, but while a load runs frames back to back: played, it
+// would be a rush of noise, faster than the device takes it.
+static void on_audio(const int16_t *samples, size_t frames) {
+    if (!runner_loading()) sound_out_write(samples, frames);
+}
+
 JNIEXPORT jint JNICALL Java_com_rainbowdev_pocket_libretro_LibretroHost_nativeLoad(
         JNIEnv *env, jobject self, jstring core, jstring content, jstring system, jstring save, jobjectArray keys,
-        jobjectArray values, jintArray typing) {
+        jobjectArray values, jintArray typing, jint loading_lights) {
     (void)self;
     clear_message();
     java_options options;
     if (!get_options(env, keys, values, &options)) return LR_REFUSED;
     const char *core_path = chars(env, core), *system_dir = chars(env, system), *save_dir = chars(env, save);
-    lr_config config = {core_path, system_dir, save_dir, on_log, sound_out_write, options.options, options.n};
+    lr_config config = {core_path, system_dir, save_dir, on_log, on_audio, options.options, options.n};
     lr_result opened = lr_open(&config);
     (*env)->ReleaseStringUTFChars(env, core, core_path);
     (*env)->ReleaseStringUTFChars(env, system, system_dir);
@@ -146,6 +152,7 @@ JNIEXPORT jint JNICALL Java_com_rainbowdev_pocket_libretro_LibretroHost_nativeLo
     (*env)->ReleaseIntArrayElements(env, typing, pairs, JNI_ABORT);
     typing_init(table, lr_key);
     strokes_init(lr_key);
+    runner_set_loading_lights((uint32_t)loading_lights);
     sound_out_open(lr_sample_rate());
     return LR_OK;
 }

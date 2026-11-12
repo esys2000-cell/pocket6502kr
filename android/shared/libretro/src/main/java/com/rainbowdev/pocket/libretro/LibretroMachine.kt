@@ -43,6 +43,13 @@ interface LibretroMachine {
      */
     val lights: Map<Int, List<SlotId>>
     /**
+     * The core's lights that are on while it loads from media (a tape's,
+     * say): while one is, the machine runs as fast as the device goes,
+     * silent, so no one waits through a load at its own speed. Empty when
+     * none is a sure sign of loading.
+     */
+    val loadingLights: Set<Int> get() = emptySet()
+    /**
      * The core's reset starts what's in the drives now
      * ([com.rainbowdev.pocket.core.Capabilities.resetStartsMedia]). When it
      * doesn't (it starts the game's first media again), RESET and BOOT start

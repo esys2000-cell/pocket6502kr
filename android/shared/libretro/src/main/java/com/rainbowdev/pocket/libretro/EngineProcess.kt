@@ -64,8 +64,21 @@ data class GameLoad(
     val game: LibretroGame,
     /** Where the core writes what it saves. */
     val saveFolder: String,
-    val typing: TypingTable
-)
+    val typing: TypingTable,
+    /** As [LibretroMachine.loadingLights]. */
+    val loadingLights: Set<Int> = emptySet()
+) {
+    init {
+        require(loadingLights.all { it in 0 until MAX_LIGHTS }) { "the host keeps lights 0 to ${MAX_LIGHTS - 1}" }
+    }
+
+    /** [loadingLights] as the host takes them (lr_host.h): bit n for light n. */
+    internal fun loadingLightsMask(): Int = loadingLights.fold(0) { mask, light -> mask or (1 shl light) }
+
+    private companion object {
+        const val MAX_LIGHTS = 32
+    }
+}
 
 sealed interface LoadResult {
     data object Loaded : LoadResult

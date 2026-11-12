@@ -236,6 +236,8 @@ void lr_set_frame_region(fb_region *region) {
 // ---- lights ----
 // The core's LEDs, kept beside the frame for the app's process to read.
 
+uint32_t lr_lights(void) { return lights; }
+
 static void set_led_state(int led, int state) {
     if (led < 0 || led >= 32) return;
     uint32_t bit = 1u << led;

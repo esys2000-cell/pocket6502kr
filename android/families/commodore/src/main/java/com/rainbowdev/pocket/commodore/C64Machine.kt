@@ -84,6 +84,13 @@ class C64Machine(
     /** The core's drive light (it has one drive, 8) and its tape light. */
     override val lights = mapOf(LED_DRIVE to listOf(C64Slots.DRIVE_8.id), LED_TAPE to listOf(C64Slots.TAPE.id))
 
+    /**
+     * The tape light is on only while PLAY is down and the motor runs
+     * (vice-libretro's `uistatusbar.c`): a load, at the datasette's speed.
+     * The drive light isn't: games read the disk during play too.
+     */
+    override val loadingLights = setOf(LED_TAPE)
+
     /** Its reset runs the start's command line again: the game's first media, whatever is in the drives now. */
     override val resetStartsMedia = false
 

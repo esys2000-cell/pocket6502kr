@@ -24,6 +24,8 @@ static pthread_mutex_t calling = PTHREAD_MUTEX_INITIALIZER;
 static pthread_t thread;
 static bool running, stopping, paused;
 static int speed = 100;
+static uint32_t loading_lights;
+static bool loading;
 static runner_job job;
 static void *job_context;
 static uint64_t jobs_done;
@@ -72,6 +74,8 @@ static void *emulate(void *unused) {
             continue;
         }
         int64_t now = now_ns();
+        loading = (lr_lights() & loading_lights) != 0;
+        if (loading) next = now;
         if (now < next) {
             struct timespec until = at(next);
             pthread_cond_timedwait(&changed, &lock, &until);
@@ -131,6 +135,16 @@ void runner_set_speed(int percent) {
     pthread_cond_broadcast(&changed);
     pthread_mutex_unlock(&lock);
 }
+
+void runner_set_loading_lights(uint32_t lights) {
+    pthread_once(&made, make_cond);
+    pthread_mutex_lock(&lock);
+    loading_lights = lights;
+    pthread_cond_broadcast(&changed);
+    pthread_mutex_unlock(&lock);
+}
+
+bool runner_loading(void) { return loading; }
 
 void runner_call(runner_job work, void *context) {
     pthread_once(&made, make_cond);

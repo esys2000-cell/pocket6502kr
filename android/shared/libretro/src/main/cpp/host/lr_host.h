@@ -90,6 +90,9 @@ size_t lr_frame_region_size(void);
 // bytes); until there's one, frames are dropped. The caller owns it; the
 // host writes to it until lr_close or the next lr_set_frame_region.
 void lr_set_frame_region(fb_region *region);
+// The core's lights now, bit n its LED n (RETRO_ENVIRONMENT_GET_LED_INTERFACE),
+// as they're also kept beside each frame.
+uint32_t lr_lights(void);
 
 // ---- media: the core's disk control (one tray, a list of images) ----
 
