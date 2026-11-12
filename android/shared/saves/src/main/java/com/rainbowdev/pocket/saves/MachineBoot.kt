@@ -245,7 +245,8 @@ class MachineBoot(
                 audioMuted = current.audioMuted,
                 capsLock = capsLock(),
                 showBorder = current.showBorder,
-                controlPorts = current.controlPorts
+                controlPorts = current.controlPorts,
+                fastLoading = current.fastLoading
             ),
             protectedSlots = model.slots.filter { drives.isWriteProtected(it.id) },
             familyStart = familyStart,

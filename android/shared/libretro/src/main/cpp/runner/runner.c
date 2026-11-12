@@ -25,6 +25,11 @@ static pthread_t thread;
 static bool running, stopping, paused;
 static int speed = 100;
 static uint32_t loading_lights;
+static runner_fast_loading fast_loading = RUNNER_NO_LOAD_FAST;
+// Frames run since a loading light was last on, counted up to the first
+// load's end.
+static int64_t quiet_frames;
+static bool first_load_over;
 static bool loading;
 static runner_job job;
 static void *job_context;
@@ -53,6 +58,27 @@ static int64_t frame_ns(void) {
     return fps > 0 ? (int64_t)(1e9 / fps) : 20000000LL;
 }
 
+static bool lit(void) { return (lr_lights() & loading_lights) != 0; }
+
+// Whether the next frame runs straight after this one.
+static bool flat_out(void) {
+    switch (fast_loading) {
+    case RUNNER_EVERY_LOAD_FAST: return lit();
+    case RUNNER_FIRST_LOAD_FAST: return !first_load_over && lit();
+    default: return false;
+    }
+}
+
+// Once for each frame run, whatever the setting, so the first load ends
+// when it does however often the setting changes.
+static void count_frame(void) {
+    if (lit()) {
+        quiet_frames = 0;
+    } else if (!first_load_over && ++quiet_frames >= (int64_t)(RUNNER_FIRST_LOAD_QUIET_S * lr_fps())) {
+        first_load_over = true;
+    }
+}
+
 // Under the lock throughout, but for the frame itself.
 static void *emulate(void *unused) {
     (void)unused;
@@ -74,7 +100,7 @@ static void *emulate(void *unused) {
             continue;
         }
         int64_t now = now_ns();
-        loading = (lr_lights() & loading_lights) != 0;
+        loading = flat_out();
         if (loading) next = now;
         if (now < next) {
             struct timespec until = at(next);
@@ -83,6 +109,7 @@ static void *emulate(void *unused) {
         }
         if (now - next > MAX_BEHIND_NS) next = now;
         next += frame_ns();
+        count_frame();
         pthread_mutex_unlock(&lock);
         strokes_step();
         typing_step();
@@ -140,6 +167,16 @@ void runner_set_loading_lights(uint32_t lights) {
     pthread_once(&made, make_cond);
     pthread_mutex_lock(&lock);
     loading_lights = lights;
+    quiet_frames = 0;
+    first_load_over = false;
+    pthread_cond_broadcast(&changed);
+    pthread_mutex_unlock(&lock);
+}
+
+void runner_set_fast_loading(runner_fast_loading loads) {
+    pthread_once(&made, make_cond);
+    pthread_mutex_lock(&lock);
+    fast_loading = loads;
     pthread_cond_broadcast(&changed);
     pthread_mutex_unlock(&lock);
 }

@@ -1,6 +1,7 @@
 package com.rainbowdev.pocket.libretro
 
 import android.graphics.Bitmap
+import com.rainbowdev.pocket.core.FastLoading
 import com.rainbowdev.pocket.core.FrameCopy
 import com.rainbowdev.pocket.core.SaveStateResult
 import java.util.concurrent.atomic.AtomicBoolean
@@ -46,6 +47,7 @@ class PcEngineProcess internal constructor(private val onGone: () -> Unit) : Eng
     override fun setPaused(paused: Boolean) = whileRunning(Unit) { LibretroHost.nativeSetPaused(paused) }
     override fun reset() = whileRunning(Unit) { LibretroHost.nativeReset() }
     override fun setSpeedPercent(percent: Int) = whileRunning(Unit) { LibretroHost.nativeSetSpeed(percent) }
+    override fun setFastLoading(loads: FastLoading) = whileRunning(Unit) { LibretroHost.nativeSetFastLoading(HostCodes.fastLoading(loads)) }
     override fun setVolume(percent: Int) = whileRunning(Unit) { LibretroHost.nativeSetVolume(percent) }
     override fun setMuted(muted: Boolean) = whileRunning(Unit) { LibretroHost.nativeSetMuted(muted) }
 

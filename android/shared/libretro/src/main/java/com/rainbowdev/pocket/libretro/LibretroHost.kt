@@ -28,6 +28,8 @@ internal object LibretroHost {
     external fun nativeRun()
     external fun nativeSetPaused(paused: Boolean)
     external fun nativeSetSpeed(percent: Int)
+    /** [loads] as [HostCodes.fastLoading] gives it. */
+    external fun nativeSetFastLoading(loads: Int)
     external fun nativeSetVolume(percent: Int)
     external fun nativeSetMuted(muted: Boolean)
     external fun nativeReset()

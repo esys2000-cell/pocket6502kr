@@ -3,6 +3,7 @@ package com.rainbowdev.pocket.commodore
 import com.rainbowdev.pocket.core.ControlPorts
 import com.rainbowdev.pocket.core.EngineStartResult
 import com.rainbowdev.pocket.core.FamilyStart
+import com.rainbowdev.pocket.core.FastLoading
 import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.engineStart
@@ -18,7 +19,7 @@ import java.io.File
 /**
  * A game started as the app starts one: [LibretroEngine] with [C64Machine],
  * the files in the slots and the ROM folder, run at the machine's fastest
- * unless the test gives a speed.
+ * unless the test gives a speed, with SYS → FAST LOADING as the app's.
  */
 class C64OnPc : PcC64() {
     private var started: LibretroEngine? = null
@@ -33,13 +34,15 @@ class C64OnPc : PcC64() {
         model: C64Model = C64Model.C64,
         familyStart: FamilyStart? = null,
         controlPorts: ControlPorts = C64Model.PORTS.default,
-        speedPercent: Int = model.speeds.presets.last()
+        speedPercent: Int = model.speeds.presets.last(),
+        fastLoading: FastLoading = FastLoading.DEFAULT
     ) {
         val engine = LibretroEngine(C64Machine(core.path), EngineProcesses(PcProcessLauncher()), File(folder, "game"), File(folder, "saves"))
         started = engine
         val start = engineStart(model = model, media = media.mapValues { it.value.path }, romDirectory = roms.path, familyStart = familyStart, controlPorts = controlPorts)
         assertEquals(EngineStartResult.Started, engine.start(start))
         engine.setSpeedPercent(speedPercent)
+        engine.capabilities.fastLoading?.set(fastLoading)
         engine.run()
     }
 

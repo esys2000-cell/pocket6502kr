@@ -38,6 +38,7 @@ internal fun gameToolbarActions(
                 emulator.saveStates.powerOff()
             },
             onSelectSpeed = emulator.machineSettings::selectSpeed,
+            onSelectFastLoading = emulator.machineSettings::selectFastLoading,
             onSetAudioMuted = emulator.machineSettings::setAudioMuted,
             onSelectSpeakerVolume = emulator.machineSettings::selectSpeakerVolume,
             onSelectSoundCardVolume = emulator.machineSettings::selectSoundCardVolume,

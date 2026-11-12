@@ -25,6 +25,9 @@ class FakeCoreOnPc(private val folder: File) {
         return process.load(GameLoad(core, LibretroGame(content.path, options, folder.path, null), saves.path, typing, loadingLights))
     }
 
+    /** A file to insert, named [name]: the fake core keeps only its path. */
+    fun disk(name: String): String = File(folder, name).apply { writeText(name) }.path
+
     fun ram(): FakeCore.Ram = FakeCore.Ram(checkNotNull(PcHost.systemRam()) { "the fake core shows its RAM" })
 
     companion object {

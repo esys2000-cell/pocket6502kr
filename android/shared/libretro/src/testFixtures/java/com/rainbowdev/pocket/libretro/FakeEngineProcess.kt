@@ -1,6 +1,7 @@
 package com.rainbowdev.pocket.libretro
 
 import android.graphics.Bitmap
+import com.rainbowdev.pocket.core.FastLoading
 import com.rainbowdev.pocket.core.FrameCopy
 import com.rainbowdev.pocket.core.SaveStateResult
 import java.util.concurrent.ConcurrentHashMap
@@ -52,6 +53,7 @@ class FakeEngineProcess(private val onGone: () -> Unit, private val diesWhenClos
     override fun setPaused(paused: Boolean) = note("paused=$paused")
     override fun reset() = note("reset")
     override fun setSpeedPercent(percent: Int) = note("speed=$percent")
+    override fun setFastLoading(loads: FastLoading) = note("fastLoading=$loads")
     override fun setVolume(percent: Int) = note("volume=$percent")
     override fun setMuted(muted: Boolean) = note("muted=$muted")
     override fun insert(path: String): MediaResult = mediaResult.also { note("insert $path") }

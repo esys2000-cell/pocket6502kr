@@ -58,6 +58,12 @@ class C64MachineTest {
     private fun ports(first: PortOccupant, second: PortOccupant) = ControlPorts(C64Model.PORTS, listOf(first, second))
 
     @Test
+    fun itsModelsLoadFastByTheTapeLight() {
+        assertTrue(C64Model.entries.all { it.loadsFast })
+        assertEquals(setOf(TAPE.id), machine.loadingLights.flatMap { machine.lights.getValue(it) }.toSet())
+    }
+
+    @Test
     fun withNothingInTheC64WaitsAtBasic() {
         assertEquals("#COMMAND:-model c64\n", m3u(emptyMap()))
     }

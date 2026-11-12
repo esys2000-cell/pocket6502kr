@@ -134,6 +134,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     private val screenState = MutableStateFlow(
         EmulatorUiState(
             machine = models.byStoredIdOrDefault(machineStore.modelId).let { model -> MachineUi(
+                fastLoading = machineStore.fastLoading,
                 audioMuted = machineStore.audioMuted,
                 speakerVolumePercent = machineStore.speakerVolumePercent,
                 soundCard = SoundCardUi(volumePercent = machineStore.soundCardVolumePercent),

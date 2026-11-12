@@ -9,7 +9,8 @@ fun engineStart(
     protectedSlots: List<MediaSlot> = emptyList(),
     familyStart: FamilyStart? = null,
     romDirectory: String? = null,
-    controlPorts: ControlPorts? = null
+    controlPorts: ControlPorts? = null,
+    fastLoading: FastLoading = FastLoading.DEFAULT
 ) = EngineStart(
     model = model,
     media = media,
@@ -21,7 +22,8 @@ fun engineStart(
         soundCardVolumePercent = 50,
         audioMuted = false,
         showBorder = showBorder,
-        controlPorts = controlPorts
+        controlPorts = controlPorts,
+        fastLoading = fastLoading
     ),
     protectedSlots = protectedSlots,
     familyStart = familyStart

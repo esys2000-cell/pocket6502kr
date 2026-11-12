@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.ui
 
+import com.rainbowdev.pocket.core.FastLoading
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.PortOccupant
 import com.rainbowdev.pocket.core.SlotId
@@ -37,6 +38,8 @@ class SystemActions(
     /** Switches the Apple II off (the game kept as the session), back to the start screen. */
     val onPowerOff: () -> Unit,
     val onSelectSpeed: (Int) -> Unit,
+    /** SYS → FAST LOADING (a model that loads fast). */
+    val onSelectFastLoading: (FastLoading) -> Unit,
     val onSetAudioMuted: (Boolean) -> Unit,
     val onSelectSpeakerVolume: (Int) -> Unit,
     val onSelectSoundCardVolume: (Int) -> Unit,

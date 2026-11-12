@@ -21,6 +21,7 @@ class Capabilities(
     val soundCard: SoundCardPort? = null,
     val soundCardSwitch: SoundCardSwitch? = null,
     val programStart: ProgramStartPort? = null,
+    val fastLoading: FastLoadingPort? = null,
     /**
      * A reset starts what's in the drives (AppleWin). False on the IIgs:
      * KEGS's reset is the IIgs's Ctrl-Reset, which goes back to what's running.
@@ -143,6 +144,12 @@ interface SoundCardSwitch {
     fun isOn(): Boolean?
     /** From the next power-on (not a reset). 0, or < 0 if it can't be switched now. */
     fun set(on: Boolean): Int
+}
+
+/** SYS → FAST LOADING ([MachineModel.loadsFast]). */
+fun interface FastLoadingPort {
+    /** [loads] run flat out from now on; the first load is the game's since it started. */
+    fun set(loads: FastLoading)
 }
 
 /** START A PROGRAM's progress for the running boot. */

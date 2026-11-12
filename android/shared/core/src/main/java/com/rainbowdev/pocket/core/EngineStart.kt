@@ -35,7 +35,9 @@ data class StartSettings(
     /** VIEW → BORDER ([Capabilities.border]). */
     val showBorder: Boolean = true,
     /** What's in the model's control ports; null on a model without ([ControlPortWiring]). */
-    val controlPorts: ControlPorts? = null
+    val controlPorts: ControlPorts? = null,
+    /** SYS → FAST LOADING ([Capabilities.fastLoading]). */
+    val fastLoading: FastLoading = FastLoading.DEFAULT
 )
 
 /**

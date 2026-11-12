@@ -186,6 +186,7 @@ class MachineController(
             engine.setAudioMuted(settings.audioMuted)
             capabilities.keyboard?.setCapsLock(settings.capsLock)
             capabilities.border?.show(settings.showBorder)
+            capabilities.fastLoading?.set(settings.fastLoading)
             if (failed.isNotEmpty()) messages += "Settings failed: ${failed.joinToString()}"
 
             afterInit?.invoke(engine)?.let(messages::addAll)

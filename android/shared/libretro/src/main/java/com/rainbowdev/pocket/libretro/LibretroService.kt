@@ -45,6 +45,7 @@ class LibretroService : Service() {
         override fun setPaused(paused: Boolean) = LibretroHost.nativeSetPaused(paused)
         override fun reset() = LibretroHost.nativeReset()
         override fun setSpeedPercent(percent: Int) = LibretroHost.nativeSetSpeed(percent)
+        override fun setFastLoading(loads: Int) = LibretroHost.nativeSetFastLoading(loads)
         override fun setVolume(percent: Int) = LibretroHost.nativeSetVolume(percent)
         override fun setMuted(muted: Boolean) = LibretroHost.nativeSetMuted(muted)
 

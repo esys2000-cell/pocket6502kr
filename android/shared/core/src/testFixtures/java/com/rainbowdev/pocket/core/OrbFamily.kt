@@ -96,6 +96,7 @@ enum class OrbModel(
     override val soundCard: SoundCard? = OrbSoundCards.CHIME,
     override val videoModes: List<VideoModeChoice> = OrbVideoMode.entries,
     override val hasBorder: Boolean = false,
+    override val loadsFast: Boolean = false,
     override val startsPrograms: Boolean = true,
     override val mouse: MouseHardware? = null
 ) : MachineModel {

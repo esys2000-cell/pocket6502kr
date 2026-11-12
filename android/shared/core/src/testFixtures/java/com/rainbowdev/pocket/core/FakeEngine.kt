@@ -65,6 +65,7 @@ open class FakeEngine(
     open fun setVideoMode(index: Int): Int = 0.also { record("video") }
     open fun setSoundCardVolume(percent: Int): Int = percent.also { record("soundCard") }
     open fun showBorder(on: Boolean) = Unit
+    open fun setFastLoading(loads: FastLoading) = Unit
 
     /** What [wire] answers: false for a machine that refuses what's in its ports. */
     var wireTaken = true
@@ -143,6 +144,7 @@ open class FakeEngine(
         mediaActivity = MediaActivity { null },
         writeProtect = WriteProtect { slot, on -> writeProtectResult.also { record("protect ${slot.number} $on") } },
         border = BorderPort(::showBorder),
+        fastLoading = FastLoadingPort(::setFastLoading),
         controlPortWiring = ControlPortWiring(::wire),
         videoModes = VideoModePort(::setVideoMode),
         soundCard = SoundCardPort(::setSoundCardVolume),

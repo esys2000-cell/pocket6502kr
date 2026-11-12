@@ -4,6 +4,7 @@ import com.rainbowdev.pocket.core.ControlPorts
 import com.rainbowdev.pocket.core.DriveStatus
 import com.rainbowdev.pocket.core.EngineStart
 import com.rainbowdev.pocket.core.EngineStartResult
+import com.rainbowdev.pocket.core.FastLoading
 import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.JoystickState
 import com.rainbowdev.pocket.core.KitModel
@@ -70,6 +71,7 @@ class LibretroEngineTest {
         }
         override var border: ScreenBorder? = ScreenBorder { ORB_SCREEN }
         override var lights = mapOf(DRIVE_LIGHT to listOf(OrbSlots.D1.id, OrbSlots.D2.id))
+        override var loadingLights = setOf(DRIVE_LIGHT)
         override var resetStartsMedia = true
         override fun speedLimits(model: MachineModel) = 50..300
         override fun frameSize(model: MachineModel) = FrameSize(384, 272)
@@ -293,6 +295,19 @@ class LibretroEngineTest {
         assertEquals(300, engine.setSpeedPercent(900))
         assertEquals(50, engine.setSpeedPercent(10))
         assertEquals(listOf("speed=300", "speed=50"), process.calls.filter { it.startsWith("speed") })
+    }
+
+    @Test
+    fun fastLoadingGoesToTheProcess() {
+        val process = started()
+        engine.capabilities.fastLoading!!.set(FastLoading.EVERY_LOAD)
+        assertEquals(listOf("fastLoading=EVERY_LOAD"), process.calls.filter { it.startsWith("fastLoading") })
+    }
+
+    @Test
+    fun aCoreWithNoLoadingLightHasNoFastLoading() {
+        machine.loadingLights = emptySet()
+        assertNull(engine.capabilities.fastLoading)
     }
 
     @Test

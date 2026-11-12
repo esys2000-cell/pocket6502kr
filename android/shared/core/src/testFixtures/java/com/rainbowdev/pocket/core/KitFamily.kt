@@ -73,6 +73,7 @@ enum class KitModel(override val storedId: Int, override val label: String) : Ma
     override val keyboard: KeyboardLayout get() = KitKeyboard
     override val videoModes: List<VideoModeChoice> get() = KitVideoMode.entries
     override val hasBorder: Boolean get() = false
+    override val loadsFast: Boolean get() = false
     override val soundCard: SoundCard? get() = null
     override val startsPrograms: Boolean get() = false
     override val controlPorts: ControlPortHardware? get() = PORTS

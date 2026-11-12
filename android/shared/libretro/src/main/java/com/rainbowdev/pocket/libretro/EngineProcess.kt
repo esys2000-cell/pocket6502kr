@@ -1,6 +1,7 @@
 package com.rainbowdev.pocket.libretro
 
 import android.graphics.Bitmap
+import com.rainbowdev.pocket.core.FastLoading
 import com.rainbowdev.pocket.core.FrameCopy
 import com.rainbowdev.pocket.core.SaveStateResult
 
@@ -21,6 +22,8 @@ interface EngineProcess {
     fun setPaused(paused: Boolean)
     fun reset()
     fun setSpeedPercent(percent: Int)
+    /** Which loads run flat out, by the [GameLoad.loadingLights]; until it's called, none. */
+    fun setFastLoading(loads: FastLoading)
     fun setVolume(percent: Int)
     fun setMuted(muted: Boolean)
 

@@ -1,9 +1,9 @@
 package com.rainbowdev.pocket.core
 
 /**
- * SYS → MODEL, SPEED, AUDIO, CONTROL PORTS and VIDEO: what each shows
- * ([MachineUi]), applied to the machine ([MachineSettings]) and kept
- * ([MachineSettingsStore]). Nothing here restarts the machine: a model
+ * SYS → MODEL, SPEED, FAST LOADING, AUDIO, CONTROL PORTS and VIDEO: what
+ * each shows ([MachineUi]), applied to the machine ([MachineSettings]) and
+ * kept ([MachineSettingsStore]). Nothing here restarts the machine: a model
  * switch or a sound card switched says when the machine must restart, and
  * the caller restarts it.
  */
@@ -48,6 +48,12 @@ class MachineSettingsUi(
     fun selectSpeed(percent: Int) {
         if (percent == shown.current.speedPercent) return
         show(settings.speed(shown.current.model, percent)) { it.copy(speedPercent = percent) }
+    }
+
+    fun selectFastLoading(loads: FastLoading) {
+        if (loads == shown.current.fastLoading) return
+        shown.update { it.copy(fastLoading = loads) }
+        settings.fastLoading(loads)
     }
 
     fun setAudioMuted(muted: Boolean) {

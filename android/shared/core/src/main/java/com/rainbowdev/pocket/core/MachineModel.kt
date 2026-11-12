@@ -28,6 +28,8 @@ interface MachineModel {
     val videoModes: List<VideoModeChoice>
     /** A border round the screen, in the colour the program sets: VIEW → BORDER shows or hides it. */
     val hasBorder: Boolean
+    /** Its engine can tell a load and run it flat out: SYS → FAST LOADING ([FastLoading]) is for it. */
+    val loadsFast: Boolean
     /** The sound card beside its own sound (SYS → AUDIO), or null. */
     val soundCard: SoundCard?
     /** Its control ports (SYS → CONTROL PORTS on the C64): what can be plugged into each; null when it has none to choose for. */

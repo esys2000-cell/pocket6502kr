@@ -12,6 +12,7 @@ import com.rainbowdev.pocket.core.DriveStatus
 import com.rainbowdev.pocket.core.Engine
 import com.rainbowdev.pocket.core.EngineStart
 import com.rainbowdev.pocket.core.EngineStartResult
+import com.rainbowdev.pocket.core.FastLoadingPort
 import com.rainbowdev.pocket.core.FrameCopy
 import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.JoystickState
@@ -347,6 +348,7 @@ class LibretroEngine(
             override fun remaining(): Int = process?.typingRemaining() ?: -1
         },
         programStart = ProgramStartPort { ProgramStartOutcome.Ended(PROGRAM_STARTED_BY_CORE) },
+        fastLoading = FastLoadingPort { loads -> process?.setFastLoading(loads) }.takeIf { machine.loadingLights.isNotEmpty() },
         resetStartsMedia = machine.resetStartsMedia
     )
 

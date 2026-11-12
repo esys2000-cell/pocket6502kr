@@ -24,6 +24,7 @@ enum class AppleModel(
     /** AppleWin's CRT colour modes ([VideoMode]). */
     override val videoModes: List<VideoModeChoice> = VideoMode.entries,
     override val hasBorder: Boolean = false,
+    override val loadsFast: Boolean = false,
     override val startsPrograms: Boolean = true,
     override val mouse: MouseHardware? = null
 ) : MachineModel {
