@@ -46,14 +46,23 @@ class AtariOnPc : ExternalResource() {
     /** [bytes] as the file [name] in the test's folder. */
     fun write(name: String, bytes: ByteArray): File = File(folder, name).apply { writeBytes(bytes) }
 
-    /** Loads [content] with the core's [options], and runs it as fast as the PC goes. */
-    fun start(content: File, options: Map<String, String> = emptyMap()) {
+    /**
+     * Loads [content] with the core's [options], and runs it at
+     * [speedPercent] of the Atari's speed (as fast as the PC goes unless
+     * told), flat out while any of the core's [loadingLights] is on.
+     */
+    fun start(
+        content: File,
+        options: Map<String, String> = emptyMap(),
+        speedPercent: Int = AS_FAST_AS_IT_GOES,
+        loadingLights: Set<Int> = emptySet(),
+    ) {
         val system = File(folder, "system").apply { mkdirs() }
         val saves = File(folder, "saves").apply { mkdirs() }
         val game = LibretroGame(content.path, options, system.path, null)
         val process = PcProcessLauncher().launch {}.also { launched = it }
-        assertEquals(LoadResult.Loaded, process.load(GameLoad(core.path, game, saves.path, NO_TYPING)))
-        process.setSpeedPercent(AS_FAST_AS_IT_GOES)
+        assertEquals(LoadResult.Loaded, process.load(GameLoad(core.path, game, saves.path, NO_TYPING, loadingLights)))
+        process.setSpeedPercent(speedPercent)
         process.run()
     }
 
@@ -87,6 +96,9 @@ class AtariOnPc : ExternalResource() {
     companion object {
         /** Set by the family's build file for pcTest. */
         const val CORE_PROPERTY = "pocket.atari800.core"
+
+        /** The core's RETRO_LED_TAPE (patch 0002): on while the tape plays. */
+        const val LED_TAPE = 0
 
         /** The emulator thread runs frames back to back. */
         private const val AS_FAST_AS_IT_GOES = 100_000

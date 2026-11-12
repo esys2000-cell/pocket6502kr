@@ -213,6 +213,10 @@ libretro-atari800 is built with patches of ours too, in
   presses a key for you, but it let go after the OS had read the keys
   twice, as Atari's own OS does; the free AltirraOS the core uses reads
   them once. It now holds them for a second.
+- `0002-report-the-tape-light.patch` tells the app when the tape is
+  playing, through libretro's LED interface, as VICE does for its
+  datasette. The app runs the emulator flat out while it is, so a tape
+  loads in seconds rather than minutes.
 
 When an emulator is updated, this table and the pins in
 `tools/fetch-engines.sh` are updated in the same commit.
