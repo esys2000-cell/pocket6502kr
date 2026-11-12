@@ -1,0 +1,77 @@
+"""Tests for build_help.py: python3 -m unittest tools/test_build_help.py"""
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from build_help import build
+
+TEMPLATE = "<title>$title - $site_title</title>$nav$body$pager"
+
+
+class BuildHelpTest(unittest.TestCase):
+    def setUp(self):
+        workspace = tempfile.TemporaryDirectory()
+        self.addCleanup(workspace.cleanup)
+        self.root = Path(workspace.name)
+        self.source = self.root / "help"
+        self.screenshots = self.root / "screenshots"
+        self.out = self.root / "public"
+        self.source.mkdir()
+        self.screenshots.mkdir()
+        (self.screenshots / "shot.jpg").write_bytes(b"")
+        (self.source / "template.html").write_text(TEMPLATE)
+        (self.source / "site.json").write_text(json.dumps({
+            "title": "Help", "subtitle": "For tests",
+            "groups": [{"title": "Using", "pages": [
+                {"slug": "one", "title": "One", "button": "SYS"},
+                {"slug": "two", "title": "Two"},
+            ]}],
+        }))
+
+    def write(self, slug: str, text: str) -> None:
+        (self.source / f"{slug}.md").write_text(text)
+
+    def page(self, name: str) -> str:
+        return (self.out / "help" / name).read_text()
+
+    def test_pages_link_each_other_and_their_screenshots(self):
+        self.write("one", "## First {#first}\n\nSee [two](two.md#later).\n\n"
+                          '<div class="screenshot"><img src="screenshots/shot.jpg" alt=""></div>\n\n'
+                          "## Second {#second}\n")
+        self.write("two", "## Later {#later}\n\nBack to [one](one.md) or [here](#later).\n")
+        self.assertEqual([], build(self.source, self.screenshots, self.out))
+        one = self.page("one.html")
+        self.assertIn('href="two.html#later"', one)
+        self.assertIn('src="../screenshots/shot.jpg"', one)
+        self.assertIn('href="#first"', one)  # its own contents, two sections
+        self.assertIn('<span class="kbd">SYS</span>', one)
+        self.assertIn('href="two.html">Two →', one)
+        two = self.page("two.html")
+        self.assertIn('href="one.html"', two)
+        self.assertNotIn("On this page", two)  # one section: no contents box
+        self.assertIn('href="one.html">One</a> <span class="kbd">SYS</span>', self.page("index.html"))
+
+    def test_what_isnt_there_stops_the_build(self):
+        self.write("one", "[gone](three.md) [nowhere](two.md#missing) [own](#absent) "
+                          '<img src="screenshots/none.jpg"> <a href=\'two.md\'>quoted</a> [old](help.html)\n')
+        self.write("two", "No headings.\n")
+        problems = build(self.source, self.screenshots, self.out)
+        self.assertEqual(sorted([
+            "one: no page three.md",
+            "one: no #missing on two.md",
+            "one: no #absent on one.md",
+            "one: no screenshot screenshots/none.jpg",
+            "one: href='two.md' isn't in double quotes",
+            'one: link to "help.html": link pages as <slug>.md',
+        ]), sorted(problems))
+        self.assertFalse((self.out / "help").exists())
+
+    def test_a_listed_page_needs_its_markdown(self):
+        self.write("one", "Hello.\n")
+        self.assertEqual(["two: no two.md"], build(self.source, self.screenshots, self.out))
+
+
+if __name__ == "__main__":
+    unittest.main()
