@@ -383,11 +383,11 @@ class ControllerInput(private val keys: KeyInputHandler) {
             keys.pressKey(token, keyDef, haptic = false)
             Press.Key(token, keyDef)
         }
-        is PadButtonAction.Fire -> {
+        is PadButtonAction.Fire -> keys.fireButton(action.index)?.let { button ->
             val source = "pad:${device.id}:$slot"
-            keys.setPaddleButtonMaskSource(action.mask, source, pressed = true, haptic = false)
-            Press.Fire(action.mask, source)
-        }
+            keys.setPaddleButtonMaskSource(button.held, source, pressed = true, haptic = false)
+            Press.Fire(button.held, source)
+        } ?: Press.Dead
     }
 
     private fun release(press: Press) {

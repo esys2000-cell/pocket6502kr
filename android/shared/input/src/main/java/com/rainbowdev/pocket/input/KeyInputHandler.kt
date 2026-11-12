@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.rainbowdev.pocket.core.Engine
+import com.rainbowdev.pocket.core.FireButton
 import com.rainbowdev.pocket.core.JoystickState
 import com.rainbowdev.pocket.core.KeyActionBehavior
 import com.rainbowdev.pocket.core.KeyActionMetadata
@@ -100,6 +101,9 @@ class KeyInputHandler(
 
     /** What [action] is on this machine's keyboard; null when it has no such key. */
     fun metadata(action: String): KeyActionMetadata? = keyboard().actions.metadata(action)
+
+    /** This machine's fire button [index]; null when its keyboard has no such button. */
+    fun fireButton(index: Int): FireButton? = keyboard().fireButtons.getOrNull(index)
 
     /**
      * Goes up by one on every [cancelAll]. Touch controls use it as a

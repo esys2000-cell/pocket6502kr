@@ -257,6 +257,13 @@ class ControllerInputTest {
         assertEquals(0b11, lastButtons())
     }
 
+    @Test
+    fun aFireButtonTheKeyboardHasntGotPressesNothing() {
+        pad.setMap(ControllerMap(buttons = mapOf(PadButton.A to PadButtonAction.Fire(3))))
+        down(codeA, a)
+        assertEquals(null, lastButtons())
+    }
+
     // --- Sticks ----------------------------------------------------------
 
     @Test

@@ -9,6 +9,7 @@ import com.rainbowdev.pocket.core.KeyboardKeys
 import com.rainbowdev.pocket.core.KeyboardLayout
 import com.rainbowdev.pocket.core.Modifiers
 import com.rainbowdev.pocket.core.DeviceControls
+import com.rainbowdev.pocket.core.FireButton
 import com.rainbowdev.pocket.core.FireButtons
 import com.rainbowdev.pocket.core.PasteEncoder
 import com.rainbowdev.pocket.core.PhysicalKeyResult
@@ -86,7 +87,9 @@ enum class AppleKeyboardFamily(
 
     companion object {
         /** The paddles' two buttons, and both held at once. */
-        private val PADDLE_BUTTONS = FireButtons(listOf("B0", "B1", "B0+B1"))
+        private val PADDLE_BUTTONS = FireButtons(
+            listOf(FireButton("B0", held = 0b01), FireButton("B1", held = 0b10), FireButton("B0+B1", held = 0b11))
+        )
 
         /** The engines' codes for keys held with another: the modifiers and the II's REPT. */
         private val HELD_CODES = mapOf(

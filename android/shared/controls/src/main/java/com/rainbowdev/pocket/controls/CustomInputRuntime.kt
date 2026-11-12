@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rainbowdev.pocket.core.FireButton
 import com.rainbowdev.pocket.core.FireButtons
 import com.rainbowdev.pocket.core.KeyActionRegistry
 import com.rainbowdev.pocket.core.KeyDef
@@ -139,8 +140,7 @@ fun CustomInputStrip(
                 )
                 is ControlSettings.PaddleButton -> RuntimePaddleButton(
                     source = control.id,
-                    buttonIndex = settings.index,
-                    label = fire.label(settings.index),
+                    button = fire[settings.index],
                     onPressedChange = onPaddleButtonChange,
                     cancellationKey = cancellationKey,
                     modifier = controlModifier
@@ -702,32 +702,30 @@ private fun RuntimeJoystick(
 @Composable
 private fun RuntimePaddleButton(
     source: String,
-    buttonIndex: Int,
-    label: String,
+    button: FireButton,
     onPressedChange: (buttonMask: Int, source: String, pressed: Boolean) -> Unit,
     cancellationKey: Int,
     modifier: Modifier
 ) {
     var pressed by remember { mutableStateOf(false) }
-    val buttonMask = if (buttonIndex == 2) 0x3 else 1 shl buttonIndex
     Box(
         modifier = modifier
-            .pointerInput(buttonIndex, cancellationKey) {
+            .pointerInput(button, cancellationKey) {
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false)
                     pressed = true
-                    onPressedChange(buttonMask, source, true)
+                    onPressedChange(button.held, source, true)
                     try {
                         awaitEveryFingerUp()
                     } finally {
                         pressed = false
-                        onPressedChange(buttonMask, source, false)
+                        onPressedChange(button.held, source, false)
                     }
                 }
             },
         contentAlignment = Alignment.Center
     ) {
-        RoundButtonFace(label, pressed)
+        RoundButtonFace(button.label, pressed)
     }
 }
 

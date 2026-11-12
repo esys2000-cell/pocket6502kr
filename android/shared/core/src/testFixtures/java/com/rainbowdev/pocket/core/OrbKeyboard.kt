@@ -75,7 +75,9 @@ enum class OrbKeyboard(
     private companion object {
         val HELD_CODES = mapOf("REPT" to 0x100, "LSHIFT" to 0x101, "RSHIFT" to 0x102, "CTRL" to 0x103)
         /** Shaped as the Apple's paddle buttons, so the shared tests cover a keyboard of several. */
-        val TWO_BUTTONS_AND_BOTH = FireButtons(listOf("B0", "B1", "B0+B1"))
+        val TWO_BUTTONS_AND_BOTH = FireButtons(
+            listOf(FireButton("B0", held = 0b01), FireButton("B1", held = 0b10), FireButton("B0+B1", held = 0b11))
+        )
     }
 }
 

@@ -30,11 +30,8 @@ sealed interface PadButtonAction {
     /** Holds an Apple key: any action a KEY control can have. */
     data class Key(val action: String) : PadButtonAction
 
-    /** Holds one of the keyboard's fire buttons ([KeyboardLayout.fireButtons]): the Apple's 2 is both B0 and B1. */
-    data class Fire(val index: Int) : PadButtonAction {
-        /** The fire buttons held, as a mask (bit 0 = button 0). */
-        val mask: Int get() = if (index == 2) 0b11 else 1 shl index
-    }
+    /** Holds one of the keyboard's fire buttons, by its index in [KeyboardLayout.fireButtons]. */
+    data class Fire(val index: Int) : PadButtonAction
 }
 
 enum class PadDirectionalMode(val jsonName: String) {
