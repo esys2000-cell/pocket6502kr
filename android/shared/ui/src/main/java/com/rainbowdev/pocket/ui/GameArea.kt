@@ -118,8 +118,10 @@ internal fun GameArea(
             buzz = emulator.haptics::keyPressed
         )
         val stripProfile = play.profile?.takeIf { inputMode == InputMode.TOUCHSCREEN }
-        // CONTROLLER, and FULL with its keys hidden: nothing to play on the strips, so they're black.
-        val stripsBlank = inputMode == InputMode.CONTROLLER || inputMode == InputMode.FULL_KEYBOARD
+        // CONTROLLER, FULL with its keys hidden, and TOUCHSCREEN until the machine's profile is
+        // loaded: nothing to play on the strips, so they're black.
+        val stripsBlank = inputMode == InputMode.CONTROLLER || inputMode == InputMode.FULL_KEYBOARD ||
+            (inputMode == InputMode.TOUCHSCREEN && stripProfile == null)
 
         Box(modifier = Modifier.fillMaxSize()) {
             if (!(inputMode.usesProfile && editing)) {

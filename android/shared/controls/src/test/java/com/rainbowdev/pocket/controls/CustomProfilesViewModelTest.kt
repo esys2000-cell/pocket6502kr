@@ -7,10 +7,23 @@ import com.rainbowdev.pocket.design.FindState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CustomProfilesViewModelTest {
+    @Test
+    fun anotherMachinesProfileIsNotActiveForTheMachineRunning() {
+        val pacman = profile("pacman", "Pacman")
+        // The machine has just changed: the state still holds the machine before's profiles.
+        val state = CustomProfilesUiState(
+            emulatorFamily = OrbKeyboard.FULL, profiles = listOf(pacman), activeProfileId = pacman.id
+        )
+
+        assertEquals(pacman, state.activeProfileFor(OrbKeyboard.FULL))
+        assertNull(state.activeProfileFor(OrbKeyboard.SMALL))
+    }
+
     @Test
     fun managerSaveSelectsDraftWithoutSilentlyActivatingIt() {
         val pacman = profile("pacman", "Pacman")

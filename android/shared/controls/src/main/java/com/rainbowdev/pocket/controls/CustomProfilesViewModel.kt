@@ -99,6 +99,14 @@ data class CustomProfilesUiState(
             null
         }
 
+    /**
+     * The active profile when these are [running]'s profiles, else null.
+     * [emulatorFamily] only follows a machine change once its profiles start
+     * loading, so the screen asks with the machine it is actually running.
+     */
+    fun activeProfileFor(running: KeyboardLayout): CustomInputProfile? =
+        activeProfile?.takeIf { family == running }
+
     fun isBuiltIn(profileId: String?): Boolean = profileId != null && profileId in builtInIds
 
     val editor: CustomProfileDestination.Editor?

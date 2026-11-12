@@ -63,8 +63,12 @@ class PlayInput internal constructor(
 
     private val profileState get() = profilesState.value
 
-    /** The machine's active profile, if it has one (TOUCHSCREEN's strips, CONTROLLER's buttons). */
-    val profile: CustomInputProfile? get() = profileState.activeProfile
+    /**
+     * The running machine's active profile, if it has one (TOUCHSCREEN's
+     * strips, CONTROLLER's buttons). Null while the profiles are still the
+     * machine's before, so its controls never meet this machine's keyboard.
+     */
+    val profile: CustomInputProfile? get() = profileState.activeProfileFor(emulatorFamily())
 
     /** This machine's profiles are loaded, so a profile can be used. */
     val profileLoaded: Boolean
