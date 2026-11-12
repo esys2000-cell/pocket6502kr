@@ -31,11 +31,32 @@ class ViceOnPc : PcC64() {
         process.run()
     }
 
-    /** Presses and lets go of the key [retrok], held a few of the C64's keyboard scans. */
+    /**
+     * Presses and lets go of the key [retrok], held a few of the C64's
+     * keyboard scans and then left up as long. VICE puts each key change into
+     * the keyboard matrix up to a frame late, at random (`keyboard.c`), so a
+     * key pressed again a frame after it was let go can be up between two of
+     * the KERNAL's scans and read as still held.
+     */
     fun press(retrok: Int) {
         process.key(retrok, true)
-        awaitC64Time(0.1)
+        awaitC64Time(KEY_SECONDS)
         process.key(retrok, false)
+        awaitC64Time(KEY_SECONDS)
+    }
+
+    /**
+     * Holds the key [modifier] (SHIFT, say) while [keys] are pressed, down a
+     * few scans before them and up a few after. The core hands one frame's
+     * key changes to VICE in RETROK order, so a modifier pressed with its key
+     * can reach the matrix after it.
+     */
+    fun holding(modifier: Int, keys: () -> Unit) {
+        process.key(modifier, true)
+        awaitC64Time(KEY_SECONDS)
+        keys()
+        process.key(modifier, false)
+        awaitC64Time(KEY_SECONDS)
     }
 
     /** Every ROM where vice-libretro looks for it. */
@@ -62,6 +83,9 @@ class ViceOnPc : PcC64() {
         const val PORT_JOYSTICK = "1"
         const val PORT_PADDLES = "2"
         const val PORT_1351 = "3"
+
+        /** How long a key stays down, and then up: six of the KERNAL's keyboard scans. */
+        private const val KEY_SECONDS = 0.1
 
         /** The emulator thread runs frames back to back. */
         private const val AS_FAST_AS_IT_GOES = 100_000

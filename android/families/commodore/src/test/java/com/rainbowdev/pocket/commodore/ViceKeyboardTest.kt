@@ -29,10 +29,9 @@ class ViceKeyboardTest {
 
         type("PRINT \"")
         vice.press(C64Keyboard.encode("!", Modifiers.NONE)!!)
-        val shift = C64Keyboard.encode("LSHIFT", Modifiers.NONE)!!
-        vice.process.key(shift, true)
-        vice.press(C64Keyboard.encode("1", Modifiers.NONE)!!)
-        vice.process.key(shift, false)
+        vice.holding(C64Keyboard.encode("LSHIFT", Modifiers.NONE)!!) {
+            vice.press(C64Keyboard.encode("1", Modifiers.NONE)!!)
+        }
         type("\"\n")
         vice.awaitLine("!!")
     }
