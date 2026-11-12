@@ -1,5 +1,6 @@
 package com.pocket6502
 
+import com.pocket6502.apple.AppleFamily
 import com.rainbowdev.pocket.commodore.CommodoreFamily
 import com.rainbowdev.pocket.libretro.EngineProcesses
 import com.rainbowdev.pocket.family.MachineFamily

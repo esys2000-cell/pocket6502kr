@@ -7,8 +7,8 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiObject2
-import com.pocket6502.core.AppleModel
-import com.pocket6502.core.AppleSlots
+import com.pocket6502.apple.core.AppleModel
+import com.pocket6502.apple.core.AppleSlots
 import com.pocket6502.screenshots.TourDriver
 import com.pocket6502.screenshots.TourError
 import com.rainbowdev.pocket.media.DiskFolder

@@ -2,11 +2,11 @@ package com.pocket6502.check
 
 import android.graphics.Bitmap
 import androidx.test.platform.app.InstrumentationRegistry
-import com.pocket6502.core.AppleEngines
-import com.pocket6502.core.AppleModel
-import com.pocket6502.core.AppleSlots
-import com.pocket6502.core.KegsBridge
-import com.pocket6502.input.AppleText
+import com.pocket6502.apple.core.AppleEngines
+import com.pocket6502.apple.core.AppleModel
+import com.pocket6502.apple.core.AppleSlots
+import com.pocket6502.apple.core.KegsBridge
+import com.pocket6502.apple.input.AppleText
 import com.rainbowdev.pocket.core.Capabilities
 import com.rainbowdev.pocket.core.Engine
 import com.rainbowdev.pocket.core.EngineStart

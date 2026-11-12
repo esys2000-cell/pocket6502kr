@@ -1,8 +1,8 @@
 package com.pocket6502.check
 
 import android.content.Context
-import com.pocket6502.core.AppleSlots
-import com.pocket6502.input.AppleKeyboardFamily
+import com.pocket6502.apple.core.AppleSlots
+import com.pocket6502.apple.input.AppleKeyboardFamily
 import com.pocket6502.screenshots.TourError
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray

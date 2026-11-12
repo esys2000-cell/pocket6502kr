@@ -1,8 +1,8 @@
 package com.pocket6502.check
 
 import androidx.test.platform.app.InstrumentationRegistry
-import com.pocket6502.core.AppleModel
-import com.pocket6502.core.AppleRoms
+import com.pocket6502.apple.core.AppleModel
+import com.pocket6502.apple.core.AppleRoms
 import com.rainbowdev.pocket.core.RomChoice
 import com.rainbowdev.pocket.roms.RomRepository
 import com.rainbowdev.pocket.roms.RomSpec

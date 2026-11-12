@@ -40,7 +40,7 @@ static const char *imageErrorText(ImageError_e err) {
 // Returns 0, -1 not running, -2 no disk card, -3 the image was refused
 // (why: nativeGetLastError()).
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_core_AppleWinBridge_nativeInsertDisk(JNIEnv *env, jobject, jstring path, jint drive) {
+Java_com_pocket6502_apple_core_AppleWinBridge_nativeInsertDisk(JNIEnv *env, jobject, jstring path, jint drive) {
     const std::string diskPath = jstringToString(env, path);
     std::lock_guard<std::mutex> lifecycle(gLifecycleMutex);
     std::lock_guard<std::mutex> lock(gEmuMutex);
@@ -69,7 +69,7 @@ Java_com_pocket6502_core_AppleWinBridge_nativeInsertDisk(JNIEnv *env, jobject, j
 }
 
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_core_AppleWinBridge_nativeEjectDisk(JNIEnv *, jobject, jint drive) {
+Java_com_pocket6502_apple_core_AppleWinBridge_nativeEjectDisk(JNIEnv *, jobject, jint drive) {
     std::lock_guard<std::mutex> lifecycle(gLifecycleMutex);
     std::lock_guard<std::mutex> lock(gEmuMutex);
     if (!gInitialized) return -1;
@@ -87,7 +87,7 @@ Java_com_pocket6502_core_AppleWinBridge_nativeEjectDisk(JNIEnv *, jobject, jint 
 }
 
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_core_AppleWinBridge_nativeInsertHardDisk(JNIEnv *env, jobject, jstring path, jint drive) {
+Java_com_pocket6502_apple_core_AppleWinBridge_nativeInsertHardDisk(JNIEnv *env, jobject, jstring path, jint drive) {
     const std::string diskPath = jstringToString(env, path);
     std::lock_guard<std::mutex> lifecycle(gLifecycleMutex);
     std::lock_guard<std::mutex> lock(gEmuMutex);
@@ -110,7 +110,7 @@ Java_com_pocket6502_core_AppleWinBridge_nativeInsertHardDisk(JNIEnv *env, jobjec
 }
 
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_core_AppleWinBridge_nativeEjectHardDisk(JNIEnv *, jobject, jint drive) {
+Java_com_pocket6502_apple_core_AppleWinBridge_nativeEjectHardDisk(JNIEnv *, jobject, jint drive) {
     std::lock_guard<std::mutex> lifecycle(gLifecycleMutex);
     std::lock_guard<std::mutex> lock(gEmuMutex);
     if (!gInitialized) return -1;
@@ -132,7 +132,7 @@ Java_com_pocket6502_core_AppleWinBridge_nativeEjectHardDisk(JNIEnv *, jobject, j
 // disk is ejected; all image writes then go through buffered stdio. Without
 // this, copying a working file elsewhere can miss the most recent writes.
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_core_AppleWinBridge_nativeFlushDisks(JNIEnv *, jobject) {
+Java_com_pocket6502_apple_core_AppleWinBridge_nativeFlushDisks(JNIEnv *, jobject) {
     if (!gInitialized) return -1;
     std::lock_guard<std::mutex> lock(gEmuMutex);
     if (!gInitialized) return -1;
@@ -156,7 +156,7 @@ Java_com_pocket6502_core_AppleWinBridge_nativeFlushDisks(JNIEnv *, jobject) {
 }
 
 JNIEXPORT jintArray JNICALL
-Java_com_pocket6502_core_AppleWinBridge_nativeGetDiskActivity(JNIEnv *env, jobject) {
+Java_com_pocket6502_apple_core_AppleWinBridge_nativeGetDiskActivity(JNIEnv *env, jobject) {
     if (!gInitialized) return nullptr;
     std::unique_lock<std::mutex> lock(gEmuMutex);
     if (!gInitialized) return nullptr;
@@ -210,7 +210,7 @@ Java_com_pocket6502_core_AppleWinBridge_nativeGetDiskActivity(JNIEnv *env, jobje
 // disk is ejected or swapped (InsertDisk sets it from the file again).
 // Returns 0 on success, -1 not running, -2 no Disk II card, -3 drive empty.
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_core_AppleWinBridge_nativeSetWriteProtect(JNIEnv *, jobject, jint drive, jboolean on) {
+Java_com_pocket6502_apple_core_AppleWinBridge_nativeSetWriteProtect(JNIEnv *, jobject, jint drive, jboolean on) {
     std::lock_guard<std::mutex> lock(gEmuMutex);
     if (!gInitialized) return -1;
     CardManager &cardManager = GetCardMgr();
@@ -234,7 +234,7 @@ enum SaveStateResult { STATE_OK = 0, STATE_NOT_RUNNING = -1, STATE_NO_FILE = -2,
                        STATE_REFUSED = -3, STATE_NOT_WRITTEN = -4 };
 
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_core_AppleWinBridge_nativeSaveState(JNIEnv *env, jobject, jstring jPath) {
+Java_com_pocket6502_apple_core_AppleWinBridge_nativeSaveState(JNIEnv *env, jobject, jstring jPath) {
     const std::string path = jstringToString(env, jPath);
     if (path.empty()) return STATE_NO_FILE;
     std::lock_guard<std::mutex> lifecycle(gLifecycleMutex);
@@ -274,7 +274,7 @@ Java_com_pocket6502_core_AppleWinBridge_nativeSaveState(JNIEnv *env, jobject, js
 // After STATE_REFUSED AppleWin may have power-cycled the machine to undo a
 // partly loaded state.
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_core_AppleWinBridge_nativeLoadState(JNIEnv *env, jobject, jstring jPath) {
+Java_com_pocket6502_apple_core_AppleWinBridge_nativeLoadState(JNIEnv *env, jobject, jstring jPath) {
     const std::string path = jstringToString(env, jPath);
     if (path.empty()) return STATE_NO_FILE;
     std::lock_guard<std::mutex> lifecycle(gLifecycleMutex);

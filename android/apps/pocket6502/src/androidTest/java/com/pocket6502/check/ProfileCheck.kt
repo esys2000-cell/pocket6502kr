@@ -7,8 +7,8 @@ import androidx.core.content.FileProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiObject2
-import com.pocket6502.core.AppleModel
-import com.pocket6502.input.AppleKeyboardFamily
+import com.pocket6502.apple.core.AppleModel
+import com.pocket6502.apple.input.AppleKeyboardFamily
 import com.pocket6502.screenshots.TourDriver
 import com.pocket6502.screenshots.TourError
 import com.rainbowdev.pocket.controls.CustomInputProfileStore

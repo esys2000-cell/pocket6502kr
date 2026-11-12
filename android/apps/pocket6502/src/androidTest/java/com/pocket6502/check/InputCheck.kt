@@ -2,7 +2,7 @@ package com.pocket6502.check
 
 import android.view.KeyEvent
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.pocket6502.input.AppleKeyboardFamily
+import com.pocket6502.apple.input.AppleKeyboardFamily
 import com.pocket6502.screenshots.TourDriver
 import com.pocket6502.screenshots.TourError
 import com.rainbowdev.pocket.input.InputMode

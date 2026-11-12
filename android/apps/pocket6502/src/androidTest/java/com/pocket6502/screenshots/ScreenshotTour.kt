@@ -5,10 +5,10 @@ import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
-import com.pocket6502.core.AppleModel
-import com.pocket6502.core.AppleSpeeds
-import com.pocket6502.input.AppleKeyboardFamily
-import com.pocket6502.input.AppleText
+import com.pocket6502.apple.core.AppleModel
+import com.pocket6502.apple.core.AppleSpeeds
+import com.pocket6502.apple.input.AppleKeyboardFamily
+import com.pocket6502.apple.input.AppleText
 import com.rainbowdev.pocket.controls.BuiltInProfiles
 import com.rainbowdev.pocket.controls.CustomInputProfile
 import com.rainbowdev.pocket.controls.CustomInputProfileStore

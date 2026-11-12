@@ -71,3 +71,11 @@ dependencies {
     testImplementation(testFixtures(project(":shared:media")))
     testImplementation(testFixtures(project(":shared:saves")))
 }
+
+// NativeBindingTest reads the JNI functions from the C sources on disk:
+// they're its inputs, so renaming one runs it again.
+tasks.withType<Test>().configureEach {
+    inputs.dir("src/main/cpp")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+        .withPropertyName("nativeSources")
+}

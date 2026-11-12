@@ -1,7 +1,7 @@
 package com.pocket6502
 
-import com.pocket6502.core.APPLEWIN_FRAME
-import com.pocket6502.core.AppleModel
+import com.pocket6502.apple.core.APPLEWIN_FRAME
+import com.pocket6502.apple.core.AppleModel
 import com.rainbowdev.pocket.commodore.C64Model
 import com.rainbowdev.pocket.libretro.EngineProcesses
 import com.rainbowdev.pocket.libretro.ProcessLauncher

@@ -1,0 +1,38 @@
+package com.pocket6502.apple.core
+
+import com.rainbowdev.pocket.core.Packing
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** The named sets every list of the Apple's disk types is built from. */
+class AppleFormatsTest {
+
+    @Test
+    fun theImages() {
+        assertEquals(setOf("dsk", "do", "po", "nib", "woz", "2mg", "2img", "hdv"), AppleFormats.IMAGES)
+    }
+
+    /** What the Apple's drives take, together, is its images: a packed one they take as the image inside. */
+    @Test
+    fun itsDrivesTakeItsImages() {
+        assertEquals(AppleFormats.IMAGES, AppleSlots.ALL.flatMap { it.formats }.toSet())
+    }
+
+    /** The sets split the images: no type is in two of them. */
+    @Test
+    fun noTypeIsInTwoSets() {
+        val parts = listOf(AppleFormats.SECTORS, AppleFormats.TWO_IMG, AppleFormats.NIBBLES, AppleFormats.HARD_DISKS, Packing.FORMATS)
+        assertEquals(parts.sumOf { it.size }, parts.flatten().toSet().size)
+    }
+
+    /** The bug a hand-copied list had: .2img is a disk, as .2mg is. */
+    @Test
+    fun a2imgIsADisk() {
+        assertTrue(AppleFormats.isImage("Game.2IMG"))
+        assertTrue(AppleFormats.isTwoImg("Game.2img"))
+        assertFalse(AppleFormats.isImage("Game.shk"))
+        assertFalse(AppleFormats.isImage("readme"))
+    }
+}

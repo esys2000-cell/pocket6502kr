@@ -24,10 +24,10 @@ import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
-import com.pocket6502.core.AppleLibrary
-import com.pocket6502.core.AppleModel
-import com.pocket6502.core.AppleSpeeds
-import com.pocket6502.input.AppleKeyboardFamily
+import com.pocket6502.apple.core.AppleLibrary
+import com.pocket6502.apple.core.AppleModel
+import com.pocket6502.apple.core.AppleSpeeds
+import com.pocket6502.apple.input.AppleKeyboardFamily
 import com.pocket6502.ui.MainActivity
 import com.rainbowdev.pocket.core.MachineSpeeds
 import com.rainbowdev.pocket.input.FullKeyboardOpacity

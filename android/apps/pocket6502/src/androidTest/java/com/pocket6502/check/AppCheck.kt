@@ -6,11 +6,11 @@ import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
-import com.pocket6502.core.AppleModel
-import com.pocket6502.core.AppleSlots
-import com.pocket6502.core.AppleSoundCards
-import com.pocket6502.core.IigsRom
-import com.pocket6502.core.VideoMode
+import com.pocket6502.apple.core.AppleModel
+import com.pocket6502.apple.core.AppleSlots
+import com.pocket6502.apple.core.AppleSoundCards
+import com.pocket6502.apple.core.IigsRom
+import com.pocket6502.apple.core.VideoMode
 import com.pocket6502.screenshots.TourDriver
 import com.pocket6502.screenshots.TourError
 import com.pocket6502.screenshots.appSaves

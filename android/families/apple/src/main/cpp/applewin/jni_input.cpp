@@ -7,7 +7,7 @@ using namespace pocket6502;
 extern "C" {
 
 JNIEXPORT void JNICALL
-Java_com_pocket6502_core_AppleWinBridge_nativeKeyDown(
+Java_com_pocket6502_apple_core_AppleWinBridge_nativeKeyDown(
     JNIEnv *, jobject, jlong pressToken, jint keyCode
 ) {
     if (!gInitialized) return;
@@ -24,7 +24,7 @@ Java_com_pocket6502_core_AppleWinBridge_nativeKeyDown(
 }
 
 JNIEXPORT void JNICALL
-Java_com_pocket6502_core_AppleWinBridge_nativeKeyUp(
+Java_com_pocket6502_apple_core_AppleWinBridge_nativeKeyUp(
     JNIEnv *, jobject, jlong pressToken
 ) {
     if (!gInitialized) return;
@@ -34,13 +34,13 @@ Java_com_pocket6502_core_AppleWinBridge_nativeKeyUp(
 }
 
 JNIEXPORT void JNICALL
-Java_com_pocket6502_core_AppleWinBridge_nativeReleaseAllKeys(JNIEnv *, jobject) {
+Java_com_pocket6502_apple_core_AppleWinBridge_nativeReleaseAllKeys(JNIEnv *, jobject) {
     std::lock_guard<std::mutex> lock(gEmuMutex);
     AndroidReleaseAllKeys();
 }
 
 JNIEXPORT void JNICALL
-Java_com_pocket6502_core_AppleWinBridge_nativeSetCapsLock(
+Java_com_pocket6502_apple_core_AppleWinBridge_nativeSetCapsLock(
     JNIEnv *, jobject, jboolean enabled
 ) {
     std::lock_guard<std::mutex> lock(gEmuMutex);
@@ -48,7 +48,7 @@ Java_com_pocket6502_core_AppleWinBridge_nativeSetCapsLock(
 }
 
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_core_AppleWinBridge_nativePasteText(
+Java_com_pocket6502_apple_core_AppleWinBridge_nativePasteText(
     JNIEnv *env, jobject, jbyteArray text
 ) {
     if (!gInitialized || !text) return -1;
@@ -65,7 +65,7 @@ Java_com_pocket6502_core_AppleWinBridge_nativePasteText(
 }
 
 JNIEXPORT void JNICALL
-Java_com_pocket6502_core_AppleWinBridge_nativeCancelPaste(JNIEnv *, jobject) {
+Java_com_pocket6502_apple_core_AppleWinBridge_nativeCancelPaste(JNIEnv *, jobject) {
     if (!gInitialized) return;
     std::lock_guard<std::mutex> lock(gEmuMutex);
     if (!gInitialized) return;
@@ -73,7 +73,7 @@ Java_com_pocket6502_core_AppleWinBridge_nativeCancelPaste(JNIEnv *, jobject) {
 }
 
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_core_AppleWinBridge_nativeGetPasteRemaining(JNIEnv *, jobject) {
+Java_com_pocket6502_apple_core_AppleWinBridge_nativeGetPasteRemaining(JNIEnv *, jobject) {
     if (!gInitialized) return -1;
     std::lock_guard<std::mutex> lock(gEmuMutex);
     if (!gInitialized) return -1;
@@ -81,7 +81,7 @@ Java_com_pocket6502_core_AppleWinBridge_nativeGetPasteRemaining(JNIEnv *, jobjec
 }
 
 JNIEXPORT void JNICALL
-Java_com_pocket6502_core_AppleWinBridge_nativeSetPaddleButtons(
+Java_com_pocket6502_apple_core_AppleWinBridge_nativeSetPaddleButtons(
     JNIEnv *, jobject, jint buttonMask
 ) {
     if (!gInitialized || !gPaddleInputEnabled) return;
@@ -91,7 +91,7 @@ Java_com_pocket6502_core_AppleWinBridge_nativeSetPaddleButtons(
 }
 
 JNIEXPORT void JNICALL
-Java_com_pocket6502_core_AppleWinBridge_nativeSetAppleKeys(
+Java_com_pocket6502_apple_core_AppleWinBridge_nativeSetAppleKeys(
     JNIEnv *, jobject, jint keyMask
 ) {
     if (!gInitialized || !gPaddleInputEnabled) return;
@@ -101,7 +101,7 @@ Java_com_pocket6502_core_AppleWinBridge_nativeSetAppleKeys(
 }
 
 JNIEXPORT void JNICALL
-Java_com_pocket6502_core_AppleWinBridge_nativeSetPaddleAxes(
+Java_com_pocket6502_apple_core_AppleWinBridge_nativeSetPaddleAxes(
     JNIEnv *, jobject, jfloat x, jfloat y
 ) {
     if (

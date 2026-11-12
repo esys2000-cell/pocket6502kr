@@ -155,7 +155,7 @@ std::shared_ptr<SoundBuffer> createAndroidSoundBuffer(
 extern "C" {
 
 JNIEXPORT void JNICALL
-Java_com_pocket6502_core_AppleWinBridge_nativeSetAudioMuted(
+Java_com_pocket6502_apple_core_AppleWinBridge_nativeSetAudioMuted(
     JNIEnv *, jobject, jboolean muted
 ) {
     if (!gInitialized) {
@@ -175,7 +175,7 @@ Java_com_pocket6502_core_AppleWinBridge_nativeSetAudioMuted(
 }
 
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_core_AppleWinBridge_nativeSetSpeakerVolume(
+Java_com_pocket6502_apple_core_AppleWinBridge_nativeSetSpeakerVolume(
     JNIEnv *, jobject, jint percent
 ) {
     if (!gInitialized) return -1;
@@ -188,7 +188,7 @@ Java_com_pocket6502_core_AppleWinBridge_nativeSetSpeakerVolume(
 }
 
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_core_AppleWinBridge_nativeSetMockingboardVolume(
+Java_com_pocket6502_apple_core_AppleWinBridge_nativeSetMockingboardVolume(
     JNIEnv *, jobject, jint percent
 ) {
     if (!gInitialized) return -1;
