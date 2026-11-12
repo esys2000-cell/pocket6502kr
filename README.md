@@ -205,6 +205,15 @@ short:
   the strips' DIAL turns it. The paddles then no longer use the mouse,
   so the 1351 can be plugged in beside them.
 
+libretro-atari800 is built with patches of ours too, in
+`tools/patches/atari800-libretro/`:
+
+- `0001-hold-console-keys-for-frames.patch` lets a tape boot by itself
+  on the Atari 400/800. The core holds START at power-on and then
+  presses a key for you, but it let go after the OS had read the keys
+  twice, as Atari's own OS does; the free AltirraOS the core uses reads
+  them once. It now holds them for a second.
+
 When an emulator is updated, this table and the pins in
 `tools/fetch-engines.sh` are updated in the same commit.
 

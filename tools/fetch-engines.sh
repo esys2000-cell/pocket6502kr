@@ -37,6 +37,7 @@ KEGS_DIR="$REPO_ROOT/KEGS"
 VICE_DIR="$REPO_ROOT/vice-libretro"
 VICE_PATCHES="$REPO_ROOT/tools/patches/vice-libretro"
 ATARI800_DIR="$REPO_ROOT/atari800-libretro"
+ATARI800_PATCHES="$REPO_ROOT/tools/patches/atari800-libretro"
 
 # <name> <repo> <commit> <folder> [patches folder]: a checkout of <repo>
 # at <commit>. Succeeds when it cloned one now; fails when <folder> was
@@ -133,4 +134,5 @@ fetch_applewin
 fetch_kegs
 fetch_checkout vice-libretro "$VICE_REPO" "$VICE_COMMIT" "$VICE_DIR" "$VICE_PATCHES" || true
 patch_checkout vice-libretro "$VICE_COMMIT" "$VICE_DIR" "$VICE_PATCHES"
-fetch_checkout atari800-libretro "$ATARI800_REPO" "$ATARI800_COMMIT" "$ATARI800_DIR" || true
+fetch_checkout atari800-libretro "$ATARI800_REPO" "$ATARI800_COMMIT" "$ATARI800_DIR" "$ATARI800_PATCHES" || true
+patch_checkout atari800-libretro "$ATARI800_COMMIT" "$ATARI800_DIR" "$ATARI800_PATCHES"

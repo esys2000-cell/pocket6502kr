@@ -15,7 +15,7 @@ class AltirraBootTest {
 
     @Test
     fun aProgramPrintsWithAltirraOs() {
-        atari.start(atari.write("hello.xex", AtariPrograms.printing("HELLO FROM POCKET")))
+        atari.start(atari.write("hello.xex", AtariPrograms.xex("HELLO FROM POCKET")))
         atari.awaitScreen("HELLO FROM POCKET")
     }
 }

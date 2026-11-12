@@ -50,8 +50,10 @@ val buildPcCore = tasks.register<Exec>("buildPcCore") {
     outputs.upToDateWhen { false }
 }
 
-// The tests skip, saying so, without the core.
+// The tests skip, saying so, without the core. The core is an input, so a
+// change to it (a patch, a new pin) runs them again.
 tasks.named<Test>("pcTest") {
     dependsOn(buildPcCore)
     systemProperty("pocket.atari800.core", pcCore.get().asFile.path)
+    inputs.files(pcCore).withPropertyName("core").withPathSensitivity(PathSensitivity.NONE)
 }

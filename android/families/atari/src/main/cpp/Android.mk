@@ -1,5 +1,6 @@
 # libretro-atari800's core (the Atari 400/800, XL and XE), from the checkout
-# tools/fetch-engines.sh makes, its files unmodified. In place of the core's
+# tools/fetch-engines.sh makes, with our patches (tools/patches/
+# atari800-libretro). In place of the core's
 # jni/Android.mk, whose library is libretro.so, a name other cores have too;
 # this one is named for the machine, which the engine process opens by name.
 #
