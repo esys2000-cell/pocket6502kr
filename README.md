@@ -45,7 +45,7 @@ Requires:
 
 The emulators' sources are not in this repository. `tools/fetch-engines.sh`
 puts the exact versions listed under [Source code](#source-code) into
-`AppleWin-audetto/`, `KEGS/` and `vice-libretro/`, with our patches in
+`AppleWin-audetto/`, `KEGS/`, `vice-libretro/` and `atari800-libretro/`, with our patches in
 `tools/patches/`:
 
 ```bash
@@ -166,6 +166,7 @@ replace or wrap theirs; the emulators' own files are used unmodified.
 | AppleWin (audetto's Linux port) | commit `2045a52d89363005476e670e45df048655edccf7` | [github.com/audetto/AppleWin](https://github.com/audetto/AppleWin), checked out as `AppleWin-audetto/` |
 | KEGS | 1.38, `kegs.1.38.zip`, sha256 `d54c04cef80cc2d0dbd605210130047c03c5c2a89edc13745b74d16aa97d97ff` | [kegs.sourceforge.net](https://kegs.sourceforge.net/), unpacked as `KEGS/` |
 | vice-libretro (VICE's libretro port; the C64, in no release yet) | commit `76cde0b2cc4e52106618f2cc5d9d1112d9205c89` | [github.com/libretro/vice-libretro](https://github.com/libretro/vice-libretro), checked out as `vice-libretro/` |
+| libretro-atari800 (atari800's libretro port; the Atari 8-bit, in no release yet) | commit `4e7fbc73765c1a9670c7506616046ad1d4ccda51` | [github.com/libretro/libretro-atari800](https://github.com/libretro/libretro-atari800), checked out as `atari800-libretro/` |
 
 0.9.0 and 0.9.1 were built from a local AppleWin checkout one commit past `2045a52d`.
 That commit changes only `source/frontends/sdl/sdlframe.cpp`, AppleWin's
@@ -173,7 +174,7 @@ desktop front end, which the Android build doesn't compile, so building
 from `2045a52d` gives the same app.
 
 To build: clone this repository, run `tools/fetch-engines.sh` (it fetches
-AppleWin and vice-libretro at the commits above and KEGS 1.38, checking
+AppleWin, vice-libretro and libretro-atari800 at the commits above and KEGS 1.38, checking
 the zip's SHA-256), then build as described under [Build](#build).
 
 vice-libretro is built with patches of ours, in

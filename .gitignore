@@ -4,6 +4,8 @@
 /KEGS/
 # vice-libretro (the C64), a git checkout at the pinned commit.
 /vice-libretro/
+# atari800's libretro port (the Atari 8-bit), a git checkout at the pinned commit.
+/atari800-libretro/
 
 # Project-internal docs (not for public repo). They live in notes/, a
 # clone of the private rainbowdev-studio/private repo; the two .md rules

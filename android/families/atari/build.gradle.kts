@@ -1,0 +1,57 @@
+plugins {
+    alias(libs.plugins.pocket.android.library)
+    alias(libs.plugins.pocket.android.native)
+    alias(libs.plugins.pocket.libretro.pc.tests)
+}
+
+// libretro-atari800, put in the repository root by tools/fetch-engines.sh.
+val atari800Source: File = rootDir.parentFile.resolve("atari800-libretro")
+
+android {
+    namespace = "com.rainbowdev.pocket.atari"
+
+    defaultConfig {
+        externalNativeBuild {
+            ndkBuild {
+                arguments += "ATARI800_SRC=${atari800Source.absolutePath}"
+            }
+        }
+    }
+
+    // ndk-build, not CMake: the core's source lists are its Makefile.common.
+    externalNativeBuild {
+        ndkBuild {
+            path = file("src/main/cpp/Android.mk")
+        }
+    }
+}
+
+dependencies {
+    testImplementation(project(":shared:libretro"))
+    testImplementation(libs.junit)
+    testImplementation(testFixtures(project(":shared:libretro")))
+}
+
+// The core built for the PC, for pcTest, by a makefile of ours
+// (src/test/cpp/atari800) that writes nothing into the checkout. make
+// decides what to rebuild.
+val pcCore: Provider<RegularFile> = layout.buildDirectory.file("pc-core/atari800_libretro.so")
+val buildPcCore = tasks.register<Exec>("buildPcCore") {
+    description = "Builds libretro-atari800 for the PC, for pcTest."
+    onlyIf("libretro-atari800 is fetched (tools/fetch-engines.sh)") { atari800Source.isDirectory }
+    commandLine(
+        "make", "-s", "-j${Runtime.getRuntime().availableProcessors()}",
+        "-f", file("src/test/cpp/atari800/Makefile").path,
+        "CORE_DIR=" + atari800Source.path,
+        "OBJDIR=" + layout.buildDirectory.dir("pc-core/objects").get().asFile.path,
+        "TARGET=" + pcCore.get().asFile.path
+    )
+    outputs.file(pcCore)
+    outputs.upToDateWhen { false }
+}
+
+// The tests skip, saying so, without the core.
+tasks.named<Test>("pcTest") {
+    dependsOn(buildPcCore)
+    systemProperty("pocket.atari800.core", pcCore.get().asFile.path)
+}

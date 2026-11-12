@@ -5,6 +5,7 @@
 #   AppleWin-audetto/   AppleWin, audetto's Linux port (git checkout)
 #   KEGS/               KEGS 1.38 (unpacked release zip, so KEGS/src exists)
 #   vice-libretro/      VICE's libretro port, the C64 (git checkout)
+#   atari800-libretro/  atari800's libretro port, the Atari 8-bit (git checkout)
 #
 # A folder that already exists is left as it is, with a warning when it
 # isn't the pinned version or a checkout has changes of its own. The
@@ -23,6 +24,9 @@ APPLEWIN_COMMIT="2045a52d89363005476e670e45df048655edccf7"
 VICE_REPO="https://github.com/libretro/vice-libretro.git"
 VICE_COMMIT="76cde0b2cc4e52106618f2cc5d9d1112d9205c89"
 
+ATARI800_REPO="https://github.com/libretro/libretro-atari800.git"
+ATARI800_COMMIT="4e7fbc73765c1a9670c7506616046ad1d4ccda51"
+
 KEGS_URL="https://kegs.sourceforge.net/kegs.1.38.zip"
 KEGS_SHA256="d54c04cef80cc2d0dbd605210130047c03c5c2a89edc13745b74d16aa97d97ff"
 KEGS_ZIP_ROOT="kegs.1.38"
@@ -32,6 +36,7 @@ APPLEWIN_DIR="$REPO_ROOT/AppleWin-audetto"
 KEGS_DIR="$REPO_ROOT/KEGS"
 VICE_DIR="$REPO_ROOT/vice-libretro"
 VICE_PATCHES="$REPO_ROOT/tools/patches/vice-libretro"
+ATARI800_DIR="$REPO_ROOT/atari800-libretro"
 
 # <name> <repo> <commit> <folder> [patches folder]: a checkout of <repo>
 # at <commit>. Succeeds when it cloned one now; fails when <folder> was
@@ -128,3 +133,4 @@ fetch_applewin
 fetch_kegs
 fetch_checkout vice-libretro "$VICE_REPO" "$VICE_COMMIT" "$VICE_DIR" "$VICE_PATCHES" || true
 patch_checkout vice-libretro "$VICE_COMMIT" "$VICE_DIR" "$VICE_PATCHES"
+fetch_checkout atari800-libretro "$ATARI800_REPO" "$ATARI800_COMMIT" "$ATARI800_DIR" || true
