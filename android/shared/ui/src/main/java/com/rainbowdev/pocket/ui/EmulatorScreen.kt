@@ -80,13 +80,13 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     // Keep the session save's copy of the controls current. Read here, not in the SideEffect,
     // so a change to any of them (a word list switched in the bar) composes this again.
     val sessionControls = play.savedControls(gameViewport.gameViewportScale)
-    SideEffect { emulator.setSessionControls(sessionControls) }
+    SideEffect { emulator.saveStates.setSessionControls(sessionControls) }
 
     // rememberSaveable: kept if Android rebuilds the screen or kills the app
     // in the background (configChanges in the manifest covers the common cases).
     var showAbout by rememberSaveable { mutableStateOf(false) }
     // The save list is live (GameBookmarkManager.saves); read it once.
-    LaunchedEffect(Unit) { emulator.refreshSaves() }
+    LaunchedEffect(Unit) { emulator.saveStates.refresh() }
 
     // --- Disks: the browser (state in DiskBrowserViewModel), save states, the toolbar's drives ---
     val diskBrowser: DiskBrowserViewModel = viewModel(
@@ -100,7 +100,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         bookmark.viewportScale?.let { gameViewport.gameViewportScale = it }
         // Loading from a game page's LOAD SAVE goes straight to the game, as BOOT does.
         diskBrowser.close()
-        emulator.launchBookmark(bookmark, allowRollback, missing)
+        emulator.saveStates.launch(bookmark, allowRollback, missing)
     }
     val menu = rememberToolbarMenuState(emulator)
     val drives = rememberDriveSwap(emulator, diskBrowser, menu)

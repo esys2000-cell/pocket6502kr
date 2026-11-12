@@ -63,7 +63,7 @@ fun DiskBrowserContent(
             // A card the catalog doesn't know may be for another machine (a
             // IIgs game): usually already checked when its page opened.
             val group = browser.library.groupOf(game)
-            emulator.bootDisk(GameBoot(
+            emulator.bootActions.bootGame(GameBoot(
                 uri = uri.toString(), name = name, folderPath = path.joinToString("/"),
                 keepDrives = keep,
                 title = game.fullTitle, gameDisks = game.disks.map { it.fileName }.toSet(),

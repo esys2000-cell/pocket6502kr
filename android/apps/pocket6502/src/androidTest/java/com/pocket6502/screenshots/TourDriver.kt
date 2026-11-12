@@ -562,9 +562,9 @@ class TourDriver(val shotsDir: File) {
             .maxByOrNull { it.lastPlayed }
         if (save != null) {
             val vm = onEmulator { it }
-            val check = runBlocking { vm.prepareBookmarkLaunch(save) }
+            val check = runBlocking { vm.saveStates.prepareLaunch(save) }
             if (check is SaveStateDisks.Check.Ready) {
-                onEmulator { it.launchBookmark(save, allowRollback = false) }
+                onEmulator { it.saveStates.launch(save, allowRollback = false) }
                 settle(SAVE_LOAD_MS)
                 return
             }

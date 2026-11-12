@@ -14,6 +14,7 @@ import com.rainbowdev.pocket.core.Engine
 import com.rainbowdev.pocket.core.FrameSource
 import com.rainbowdev.pocket.core.LastModels
 import com.rainbowdev.pocket.core.MachineController
+import com.rainbowdev.pocket.core.MachineJobs
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.MachinePolls
 import com.rainbowdev.pocket.core.MachineScreen
@@ -27,7 +28,6 @@ import com.rainbowdev.pocket.core.MouseButtons
 import com.rainbowdev.pocket.core.Notice
 import com.rainbowdev.pocket.core.PauseReason
 import com.rainbowdev.pocket.core.PictureShape
-import com.rainbowdev.pocket.core.ResetAction
 import com.rainbowdev.pocket.core.ScreenPart
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.SoundCardUi
@@ -63,24 +63,21 @@ import com.rainbowdev.pocket.roms.RomScreen
 import com.rainbowdev.pocket.roms.RomUi
 import com.rainbowdev.pocket.saves.AppSaveFiles
 import com.rainbowdev.pocket.saves.AppSaveList
-import com.rainbowdev.pocket.saves.GameBookmark
+import com.rainbowdev.pocket.saves.BootActions
 import com.rainbowdev.pocket.saves.GameBookmarkManager
-import com.rainbowdev.pocket.saves.GameBoot
 import com.rainbowdev.pocket.saves.GameSaves
 import com.rainbowdev.pocket.saves.MachineBoot
 import com.rainbowdev.pocket.saves.OfferOccasion
 import com.rainbowdev.pocket.saves.RunningGame
 import com.rainbowdev.pocket.saves.SaveFiles
+import com.rainbowdev.pocket.saves.SaveStateActions
 import com.rainbowdev.pocket.saves.SaveStateCapture
 import com.rainbowdev.pocket.saves.SaveStateDiskExporter
 import com.rainbowdev.pocket.saves.SaveStateDisks
-import com.rainbowdev.pocket.saves.SavedControls
-import com.rainbowdev.pocket.saves.SessionOnStart
 import com.rainbowdev.pocket.saves.SessionUi
 import com.rainbowdev.pocket.saves.writeScreenThumbnail
 import java.util.concurrent.Executors
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -92,7 +89,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
-import kotlinx.coroutines.withContext
 
 /**
  * What the screen shows: each owner's part ([ScreenPart]), held in one
@@ -264,6 +260,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
      */
     private val machine = MachineController(engine, controlDispatcher)
 
+    /** Machine operations the screen starts, one at a time (see [MachineJobs]). */
+    private val jobs = MachineJobs(machine, viewModelScope)
+
     /** The machine's mouse, shared by every touchpad, mouse button and the captured mouse. */
     val machineMouse = MachineMouse(send = ::mouseMove, sync = ::mouseSync)
 
@@ -295,7 +294,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     val machineSettings = MachineSettingsUi(machineUi, ui, machine, settings, machineStore, AppLog.android(LOG_TAG))
 
     /** SYS → ROMS and the ROM side of every boot (see [RomScreen]). */
-    private val roms = RomScreen(romUi, appRoms, appRoms, machines.roms, exclusive = { block -> launchMachineOp(block) })
+    private val roms = RomScreen(romUi, appRoms, appRoms, machines.roms, exclusive = jobs::launch)
 
     /** Disks in and out, WRITE PROTECT, write-back (see [DiskOperations]). */
     private val disks = DiskOperations(
@@ -341,13 +340,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         onStarted = machineSettings::readSoundCard
     )
 
-    /** A boot is queued or running: further RESET taps while not running are ignored. */
-    @Volatile
-    private var bootQueued = false
-
-    /** The most recent model the user picked; older queued switches are skipped. */
-    @Volatile
-    private var requestedModel: MachineModel? = null
+    /** RESET, SYS → MODEL, a sound card switched, BOOT on a game card (see [BootActions]). */
+    val bootActions = BootActions(boot, machineSettings, ui, jobs, viewModelScope)
 
     // --- Pause (MachineController owns who wants the machine paused) ---
 
@@ -396,41 +390,12 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     fun dismissError() = ui.dismissReport()
 
-    // --- Boot & lifecycle (see [MachineBoot]) ---
-
-    private fun launchMachineOp(block: suspend () -> Unit): Job =
-        viewModelScope.launch { machine.exclusive { block() } }
-
     /** The families' rows and dialogs in the shared screens. */
     val familyScreens: FamilyScreens get() = familyOwners.screens
-
-    fun resetOrBoot() {
-        val action = boot.resetAction()
-        if (action == ResetAction.WARM_RESET) {
-            viewModelScope.launch { boot.warmReset() }
-            return
-        }
-        // A fast double tap must not boot twice.
-        if (bootQueued) return
-        bootQueued = true
-        launchMachineOp {
-            try {
-                boot.bootForReset(action)
-            } finally {
-                bootQueued = false
-            }
-        }
-    }
 
     // --- Save states (see [GameSaves]) ---
 
     private val bookmarkManager = GameBookmarkManager(application, machines.saves)
-
-    /** The save states in ▶ LOAD (null until [refreshSaves] first reads them), newest first. */
-    val savedGames: StateFlow<List<GameBookmark>?> get() = bookmarkManager.saves
-
-    /** The last session (AUTOSAVE SESSION), if one is kept. */
-    val lastSession: StateFlow<GameBookmark?> get() = bookmarkManager.session
 
     /** Save states' own files (see [SaveFiles]). */
     private val saveFiles = AppSaveFiles(bookmarkManager)
@@ -459,97 +424,15 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         sessionSetting = appSettings.session
     )
 
-    /** See [GameSaves.prepareLaunch]. The caller keeps the emulator paused until the launch or its cancel. */
-    suspend fun prepareBookmarkLaunch(bookmark: GameBookmark): SaveStateDisks.Check =
-        machine.exclusive { saves.prepareLaunch(bookmark) }
-
-    /** See [GameSaves.launch]. Only after [prepareBookmarkLaunch]. */
-    fun launchBookmark(
-        bookmark: GameBookmark,
-        allowRollback: Boolean,
-        confirmedMissing: List<String> = emptyList()
-    ) {
-        launchMachineOp { saves.launch(bookmark, allowRollback, confirmedMissing) }
-    }
-
-    /** EXPORT FILES, step 1: what would be written and what would be replaced. */
-    suspend fun checkDiskExport(bookmark: GameBookmark): SaveStateDiskExporter.Check =
-        withContext(Dispatchers.IO) { diskExporter.check(bookmark) }
-
-    /**
-     * EXPORT FILES, step 2: write the save state's disks into the disk folder.
-     * Held in machine.exclusive so it never races a write-back to the same file.
-     */
-    suspend fun exportDisks(items: List<SaveStateDiskExporter.Item>): SaveStateDiskExporter.Result =
-        machine.exclusive {
-            withContext(Dispatchers.IO) { diskExporter.export(items) }
-        }
-
-    /**
-     * Saves the running game as a bookmark (see [GameSaves.saveGame]), with
-     * the emulator held paused from the moment of the tap.
-     */
-    suspend fun bookmarkCurrentGame(controls: SavedControls): GameSaves.BookmarkResult = machine.holdingPause {
-        // Hold the pause first, so the state saved is the moment of the tap
-        // even if another operation is still finishing.
-        machine.exclusive { saves.saveGame(controls) }
-    }
-
-    // --- Resume where you left off ---
-
-    fun setSessionControls(controls: SavedControls) {
-        saves.sessionControls = controls
-    }
-
-    /**
-     * Saves the running game as the last session ([GameSaves.saveSession])
-     * when the app leaves the screen. Queued behind the disk saving that
-     * leaving already started, with the machine held paused.
-     */
-    fun saveSessionForBackground() {
-        if (!saves.savesSessions) return
-        val controls = saves.sessionControls
-        // Take the hold now, not when the operation gets its turn.
-        machine.hold()
-        launchMachineOp {
-            try {
-                saves.saveSession(controls)
-            } finally {
-                machine.release()
-            }
-        }
-    }
-
-    /** SYS → POWER OFF ([GameSaves.powerOff]): BOOT starts it again; CONTINUE brings the game back. */
-    fun powerOff() {
-        val controls = saves.sessionControls
-        launchMachineOp {
-            if (saves.powerOff(controls)) offerSessionIfAny(OfferOccasion.POWERED_OFF)
-        }
-    }
-
-    /** See [GameSaves.closeSessionOffer]: the ✕, or CONTINUE taken (the caller loads the session). */
-    fun closeSessionOffer() = saves.closeSessionOffer()
-
-    /** SAVES → AUTOSAVE SESSION (see [GameSaves.setSessionOnStart]). */
-    fun setSessionOnStart(mode: SessionOnStart) = saves.setSessionOnStart(mode)
-
-    /** Reads the save list into [savedGames] (off the main thread). */
-    fun refreshSaves() {
-        viewModelScope.launch(Dispatchers.IO) { bookmarkManager.refreshSaves() }
-    }
-
-    /** Deletes a save state and its files; the list updates by itself. */
-    fun deleteSave(id: String) = deleteSaves(setOf(id))
-
-    /** Deletes several save states at once (the list's SELECT → DELETE). */
-    fun deleteSaves(ids: Set<String>) {
-        viewModelScope.launch(Dispatchers.IO) { bookmarkManager.deleteMany(ids) }
-    }
-
-    private fun offerSessionIfAny(occasion: OfferOccasion) {
-        viewModelScope.launch { saves.offerSession(occasion) }
-    }
+    /** ▶ LOAD, SAVE, EXPORT FILES and the last session (see [SaveStateActions]). */
+    val saveStates = SaveStateActions(
+        saves = saves,
+        shelf = bookmarkManager,
+        exporter = diskExporter,
+        machine = machine,
+        jobs = jobs,
+        scope = viewModelScope
+    )
 
     /** SET AS PICTURE and WORDS read the screen (see [MachineScreen]). */
     val screen = MachineScreen(machine, writePicture = ::writeScreenThumbnail)
@@ -561,25 +444,20 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     /** [folderPath]: where the disk sits in the disk folder ("Games/x.dsk"), if known. */
     fun loadDiskFromUri(uri: Uri, name: String?, targetDrive: SlotId, folderPath: String? = null) {
-        launchMachineOp {
+        jobs.launch {
             // A slot with its own controller (the hard disk) needs its firmware: pick up a newly added one.
             boot.refreshFirmware(targetDrive)
             disks.insert(uri.toString(), name, targetDrive, folderPath)
         }
     }
 
-    /** BOOT on a game card (see [MachineBoot.bootGame]). */
-    fun bootDisk(request: GameBoot) {
-        launchMachineOp { boot.bootGame(request) }
-    }
-
     /** See [DiskOperations.setWriteProtect]. */
     fun setWriteProtect(drive: SlotId, on: Boolean) {
-        launchMachineOp { disks.setWriteProtect(drive, on) }
+        jobs.launch { disks.setWriteProtect(drive, on) }
     }
 
     fun ejectDrive(drive: SlotId) {
-        launchMachineOp { disks.eject(drive) }
+        jobs.launch { disks.eject(drive) }
     }
 
     /**
@@ -588,30 +466,12 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
      * the app comes straight back.
      */
     fun saveDisksForBackground() {
-        // Take the hold now, not when the operation gets its turn.
-        machine.hold()
-        launchMachineOp {
-            try {
-                disks.writeBackAll()
-            } finally {
-                machine.release()
-            }
-        }
+        jobs.launchHeld { disks.writeBackAll() }
     }
 
     // --- Settings (see [machineSettings]) ---
 
     fun setModelForRestore(model: MachineModel) = machineSettings.useModel(model)
-
-    fun selectModel(model: MachineModel) {
-        // Taps queue up in order; only the latest pick is applied, so a quick
-        // A -> B -> A ends on A with at most one reboot per applied switch.
-        requestedModel = model
-        launchMachineOp {
-            if (requestedModel != model) return@launchMachineOp
-            ui.report(boot.chooseModel(model))
-        }
-    }
 
     // --- Clipboard paste ---
 
@@ -637,13 +497,6 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     /** SYS → AUDIO opened: a switched sound card may have been switched by the machine itself (the IIgs's Control Panel). */
     fun readSoundCard() {
         viewModelScope.launch { machineSettings.readSoundCard() }
-    }
-
-    /** SYS → AUDIO: a switched sound card in or out; the machine restarts to take it. */
-    fun switchSoundCard(on: Boolean) {
-        launchMachineOp {
-            if (machineSettings.switchSoundCard(on)) ui.report(boot.restart())
-        }
     }
 
     override fun onCleared() {
@@ -674,7 +527,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         driveDisplay.disksChanged()
         roms.showIfMissing(machineUi.current.model)
         // A new ViewModel means the app was closed: offer the last session.
-        offerSessionIfAny(OfferOccasion.APP_START)
+        saveStates.offerSession(OfferOccasion.APP_START)
     }
 
     companion object {

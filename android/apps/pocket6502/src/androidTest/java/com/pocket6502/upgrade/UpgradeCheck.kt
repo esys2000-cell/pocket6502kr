@@ -198,8 +198,8 @@ class UpgradeCheck {
         for (save in seeded.saves) {
             val bookmark = stored(save)
             val vm = onEmulator { it }
-            when (val check = runBlocking { vm.prepareBookmarkLaunch(bookmark) }) {
-                SaveStateDisks.Check.Ready -> onEmulator { it.launchBookmark(bookmark, allowRollback = false) }
+            when (val check = runBlocking { vm.saveStates.prepareLaunch(bookmark) }) {
+                SaveStateDisks.Check.Ready -> onEmulator { it.saveStates.launch(bookmark, allowRollback = false) }
                 else -> throw TourError("the save of ${save.what} doesn't load: $check")
             }
             waitForState("the save of ${save.what} running", BOOT_MS) { state ->

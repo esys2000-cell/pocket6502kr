@@ -80,7 +80,7 @@ class SaveStatesState(
         preparing = true
         scope.launch {
             try {
-                when (val check = emulator.prepareBookmarkLaunch(bookmark)) {
+                when (val check = emulator.saveStates.prepareLaunch(bookmark)) {
                     BookmarkLaunchCheck.Ready -> launch.value(bookmark, false, emptyList())
                     is BookmarkLaunchCheck.NeedsConfirmation -> pendingRollback = bookmark to check
                     is BookmarkLaunchCheck.Error -> context.toast(check.message, long = true)
@@ -104,7 +104,7 @@ class SaveStatesState(
         exporting = true
         scope.launch {
             try {
-                when (val check = emulator.checkDiskExport(bookmark)) {
+                when (val check = emulator.saveStates.checkExport(bookmark)) {
                     is SaveStateDiskExporter.Check.Problem -> exportProblem = check.message
                     is SaveStateDiskExporter.Check.Ready ->
                         if (check.existing.isEmpty()) runExport(check.items) else pendingReplace = bookmark to check
@@ -125,7 +125,7 @@ class SaveStatesState(
     fun dismissExportProblem() { exportProblem = null }
 
     private suspend fun runExport(items: List<SaveStateDiskExporter.Item>) {
-        when (val result = emulator.exportDisks(items)) {
+        when (val result = emulator.saveStates.export(items)) {
             is SaveStateDiskExporter.Result.Saved -> context.toast(
                 if (result.count == 1) "Saved 1 file to your folder" else "Saved ${result.count} files to your folder"
             )
@@ -162,8 +162,8 @@ fun SaveStatesOverlays(
     emulator: EmulatorViewModel,
     resumeAtOnce: GameBookmark?
 ) {
-    val allSaves by emulator.savedGames.collectAsState()
-    val session by emulator.lastSession.collectAsState()
+    val allSaves by emulator.saveStates.savedGames.collectAsState()
+    val session by emulator.saveStates.lastSession.collectAsState()
     val shown = remember(allSaves, session, state.filter) {
         val names = state.filter
         val all = listOfNotNull(session) + allSaves.orEmpty()
@@ -179,8 +179,8 @@ fun SaveStatesOverlays(
             lastSessionId = session?.id,
             onLaunch = state::launchFromList,
             onExportDisks = state::export,
-            onDelete = { bookmark -> emulator.deleteSave(bookmark.id) },
-            onDeleteMany = emulator::deleteSaves,
+            onDelete = { bookmark -> emulator.saveStates.delete(setOf(bookmark.id)) },
+            onDeleteMany = emulator.saveStates::delete,
             onClose = state::close
         )
     }
@@ -190,7 +190,7 @@ fun SaveStatesOverlays(
     val context = LocalContext.current
     LaunchedEffect(resumeAtOnce) {
         val resuming = resumeAtOnce ?: return@LaunchedEffect
-        emulator.closeSessionOffer()
+        emulator.saveStates.closeSessionOffer()
         context.toast("Resuming ${resuming.gameDisplayName}")
         state.requestLaunch(resuming)
     }

@@ -43,20 +43,7 @@ class GameSavesTest {
     private val display = rig.display
     private val boot = rig.boot
 
-    /** The save list in memory. */
-    private val list = object : SaveList {
-        val saved = mutableListOf<GameBookmark>()
-        var session: GameBookmark? = null
-        val played = mutableListOf<String>()
-        var lookedUp = 0
-        override fun count() = saved.size
-        override fun save(bookmark: GameBookmark) { saved += bookmark }
-        override fun markPlayed(id: String) { played += id }
-        override fun newSessionId() = "session-1"
-        override fun session(): GameBookmark? { lookedUp++; return session }
-        override fun replaceSession(session: GameBookmark) { this.session = session }
-        override fun deleteSession() { session = null }
-    }
+    private val list = MemorySaveList()
 
     private val files by lazy { FakeSaveFiles(tmp.root).apply { copies += "hash-Gate.2mg" } }
 
@@ -65,12 +52,7 @@ class GameSavesTest {
     private var mode: SessionOnStart
         get() = session.current.onStart
         set(value) { session.update { it.copy(onStart = value) } }
-    /** The picture's shader: what loads put back. */
-    private val shader = object : SavedShader {
-        override var id = "off"
-        val restored = mutableListOf<String?>()
-        override fun restore(id: String?) { restored += id }
-    }
+    private val shader = MemoryShader()
     private val saves by lazy { GameSaves(
         machine, boot, rig.disks, machineUi, session, ui, display, shader, list, SaveStateCapture(drives, files), SaveStateDisks(drives, files),
         models = models, roms = OrbRoms.catalog, useModel = rig.useModel, sessionSetting = setting, io = Dispatchers.Unconfined

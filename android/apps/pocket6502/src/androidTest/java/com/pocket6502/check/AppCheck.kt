@@ -232,7 +232,7 @@ class AppCheck {
         CheckRoms.assumeEveryChoice(AppleModel.IIGS)
         startIIe()
         val disk = promptDisk()
-        onEmulator { it.bootDisk(GameBoot(
+        onEmulator { it.bootActions.bootGame(GameBoot(
             uri = Uri.fromFile(disk).toString(), name = disk.name, folderPath = disk.parentFile!!.name,
             keepDrives = emptySet(), title = PromptDisk.FILE_STEM, gameDisks = setOf(disk.name),
             group = AppleModel.IIGS_GROUP, romChoice = IigsRom.ROM_01
