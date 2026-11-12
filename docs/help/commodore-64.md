@@ -1,1 +1,232 @@
-This page is being written.
+Pocket6502 emulates the **Commodore 64** (the default, PAL), the **C64 NTSC**
+(the American machine, 60 pictures a second) and the **C64C**, the later model
+with the newer 8580 sound chip. Choose the model in
+<span class="kbd">SYS</span> → **MODEL**. Every C64 game starts on the model
+you used last.
+
+## ROMs {#roms}
+
+The files [ROM Setup](system.md#roms) looks for on the C64. Sizes are in
+bytes. Each is the same chip MAME has (the same contents), under the name
+shown here. Every model needs the first three; the drive's is needed only
+with a disk in drive 8.
+
+<table class="gesture-table rom-table">
+<tr><th>File</th><th>Size</th><th>Needed for</th><th>SHA-256</th></tr>
+<tr><td>basic-901226-01.bin</td><td>8,192</td><td>BASIC</td><td class="hash">89878cea0a268734696de11c4bae593eaaa506465d2029d619c0e0cbccdfa62d</td></tr>
+<tr><td>kernal-901227-03.bin</td><td>8,192</td><td>KERNAL</td><td class="hash">83c60d47047d7beab8e5b7bf6f67f80daa088b7a6a27de0d7e016f6484042721</td></tr>
+<tr><td>chargen-901225-01.bin</td><td>4,096</td><td>Characters</td><td class="hash">fd0d53b8480e86163ac98998976c72cc58d5dd8eb824ed7b829774e74213b420</td></tr>
+<tr><td>dos1541ii-251968-03.bin</td><td>16,384</td><td>Drive 8 (a 1541-II)</td><td class="hash">326c289c38753323d7e8167897447cf61ef35189d82eb8d75210ece949adda7c</td></tr>
+</table>
+
+## Files it takes {#files}
+
+<table class="gesture-table">
+<tr><th>Files</th><th>What they are</th></tr>
+<tr><td><em>.d64</em>, <em>.g64</em></td><td>Floppy disks, for drive 8</td></tr>
+<tr><td><em>.t64</em>, <em>.tap</em></td><td>Tapes</td></tr>
+<tr><td><em>.prg</em>, <em>.p00</em></td><td>Programs on their own, not on a disk</td></tr>
+<tr><td><em>.crt</em></td><td>Cartridges</td></tr>
+</table>
+
+Any of these can also be in a *.zip* or *.gz*.
+
+## Drives {#drives}
+
+<table class="gesture-table">
+<tr><th>Drive</th><th>Takes</th><th>On the toolbar</th></tr>
+<tr><td>8</td><td>A floppy disk. A disk you put in while a game runs goes in at once</td><td>Light, WRITE PROTECT</td></tr>
+<tr><td>TAPE</td><td>A tape</td><td>Light</td></tr>
+<tr><td>PRG</td><td>A program, which the C64 loads straight into its memory as it starts</td><td>No light</td></tr>
+<tr><td>CART</td><td>A cartridge</td><td>No light</td></tr>
+</table>
+
+What you put in TAPE, PRG or CART while a game runs takes effect at the next
+start or RESET.
+
+## What starts {#what-starts}
+
+When the C64 starts, the first of these that has something in it starts:
+
+1. **CART**: the cartridge starts itself
+2. **PRG**: the program runs
+3. **8**: the disk's first program loads and runs
+4. **TAPE**: the tape loads and runs
+
+[START A PROGRAM](library.md#start-a-program) runs a program you choose from
+the disk in drive 8 instead. The C64 says why when it can't start what's in:
+
+<table class="gesture-table">
+<tr><th>The message</th><th>What to do</th></tr>
+<tr><td>A program doesn't start with a cartridge in.</td><td>Take the cartridge out to run it</td></tr>
+<tr><td>A program starts with a disk or a tape in for it, not both.</td><td>Take one of them out</td></tr>
+<tr><td><em>Name</em> is on a disk, and drive 8 hasn't got one in.</td><td>Put the disk in drive 8</td></tr>
+<tr><td>The C64 can't open <em>file</em>: a file name with " in it doesn't fit its command line.</td><td>Rename the file</td></tr>
+</table>
+
+## Zipped disks stay write-protected {#always-protected}
+
+The C64 runs a zipped disk from an unzipped copy, so what a game writes
+wouldn't reach the zip. Drive 8's WRITE PROTECT stays on for it. To save games
+on the disk, unzip it and put the unzipped disk in the drive.
+
+## Programs on a disk {#programs}
+
+[PROGRAMS ON DISK](library.md#programs-on-disk) reads *.d64* disks (and a
+*.zip* or *.gz* holding one). Its programs, shown as **Program**, can be
+started with START A PROGRAM; the disk's other files (SEQ, USR and REL) are
+data. A *.g64* can't be read.
+
+## The library {#library}
+
+The C64 has no built-in list of games, so each card is named from its file.
+Disk sets named as collections write them, such as *Elite (Disk 1 of 2)*, are
+grouped into one card. There's no online library for the C64.
+
+## The keyboard {#keyboard}
+
+The on-screen keyboard has the C64's keys in its own rows, with F1, F3, F5
+and F7 below them.
+
+<table class="gesture-table">
+<tr><th>Key</th><th>What to know</th></tr>
+<tr><td>RUN/STOP</td><td>Stops a BASIC program. Hold it and tap RESTORE to stop most programs and clear the screen</td></tr>
+<tr><td>RESTORE</td><td>See RUN/STOP</td></tr>
+<tr><td>C=</td><td>The Commodore key. Hold it while you tap another key for the symbol on the key's left side; C= and SHIFT together switch between capitals with graphics and lowercase</td></tr>
+<tr><td>SHIFT, CTRL</td><td>Hold them down while you tap another key, e.g. SHIFT+1 for <span class="kbd">!</span>. In <a href="input.md#split">Split</a> you can also tap one, then the key</td></tr>
+<tr><td>SHIFT LOCK</td><td>Stays down until you tap it again, as on the C64</td></tr>
+<tr><td>F1, F3, F5, F7</td><td>With SHIFT they're F2, F4, F6 and F8</td></tr>
+<tr><td>CRSR ↓, CRSR →</td><td>The C64's two cursor keys. With SHIFT they go up and left</td></tr>
+<tr><td>CLR/HOME</td><td>Moves the cursor to the top left; with SHIFT, clears the screen</td></tr>
+<tr><td>INST/DEL</td><td>Deletes; with SHIFT, makes room to insert</td></tr>
+<tr><td>£, ↑, ←</td><td>The C64's own keys. ← is at the top left, not a cursor key</td></tr>
+</table>
+
+Letters type as capitals, as the C64 shows them when it starts.
+
+### In Split {#split-keys}
+
+In [Split](input.md#split):
+
+<table class="gesture-table">
+<tr><th>Layer</th><th>Left strip</th><th>Right strip</th></tr>
+<tr><td>ABC</td><td>A to M, then <strong>CTRL</strong> and <strong>RUN/STOP</strong></td><td>N to Z, then <strong>⇧</strong> (SHIFT) and <strong>C=</strong></td></tr>
+<tr><td>KEYS</td><td>F1, F3, RESTORE, F5, F7, CLR/HOME, SHIFT LOCK and INST/DEL, then the cursor keys near your thumb, all four directions</td><td><span class="kbd">&amp; @ % ← [ ] £</span></td></tr>
+</table>
+
+### Your own keyboard {#physical-keys}
+
+With a USB or Bluetooth keyboard ([Physical Keyboard &amp; Mouse](input.md#physical-keyboard)),
+each key is the C64 key in its place, not the character printed on it. So
+SHIFT+2 gives the C64's <span class="kbd">"</span>, as on a real C64, and the
+keys right of L and P are the C64's:
+
+<table class="gesture-table">
+<tr><th>Your keyboard</th><th>On the C64</th></tr>
+<tr><td>Letters, numbers, Space, Enter</td><td>The same keys</td></tr>
+<tr><td><span class="kbd">`</span></td><td>←</td></tr>
+<tr><td><span class="kbd">-</span> and <span class="kbd">=</span></td><td><span class="kbd">+</span> and <span class="kbd">-</span></td></tr>
+<tr><td><span class="kbd">[</span> and <span class="kbd">]</span></td><td><span class="kbd">@</span> and <span class="kbd">*</span></td></tr>
+<tr><td><span class="kbd">;</span>, <span class="kbd">'</span> and <span class="kbd">\</span></td><td><span class="kbd">:</span>, <span class="kbd">;</span> and <span class="kbd">=</span></td></tr>
+<tr><td>Insert</td><td>£</td></tr>
+<tr><td>Delete</td><td>↑</td></tr>
+<tr><td>Backspace</td><td>INST/DEL</td></tr>
+<tr><td>Home</td><td>CLR/HOME</td></tr>
+<tr><td>Esc</td><td>RUN/STOP</td></tr>
+<tr><td>Page Up</td><td>RESTORE</td></tr>
+<tr><td>Tab</td><td>CTRL</td></tr>
+<tr><td>Left Ctrl</td><td>C=</td></tr>
+<tr><td>Caps Lock</td><td>SHIFT LOCK</td></tr>
+<tr><td>Arrow keys</td><td>The cursor keys, all four ways</td></tr>
+<tr><td>F1 to F8</td><td>F1 to F8</td></tr>
+</table>
+
+## Typing: Words and Paste {#typing}
+
+- [Words](input.md#words) has the C64's own [word list](input.md#word-lists),
+    **C64 BASIC**: its commands, and disk commands such as
+    <span class="kbd">LOAD"$",8</span> and <span class="kbd">LOAD"*",8,1</span>.
+    While it's on, its commands come before English words
+- Its lines, typed in Words or pasted, take at most **80** characters (two
+    screen rows), the most BASIC takes
+- [Paste](input.md#paste) runs the C64 at 300%. UPPERCASE starts ticked,
+    as the C64 types capitals. <span class="kbd">£</span> pastes as the C64's
+    £ key; characters the C64 hasn't got, such as <span class="kbd">{</span>
+    and <span class="kbd">~</span>, are left out
+- Tapping words on the screen reads text the C64 draws with its own
+    characters; a game's own font can't be read
+
+## Control ports {#ports}
+
+The C64 has two control ports. <span class="kbd">SYS</span> →
+**CONTROL PORTS** chooses what's plugged into each:
+
+<table class="gesture-table">
+<tr><th>Device</th><th>What it is</th></tr>
+<tr><td>JOYSTICK</td><td>A joystick with one fire button. It starts in <strong>CONTROL PORT 2</strong>, which most games read</td></tr>
+<tr><td>1351 MOUSE</td><td>Commodore's mouse, with two buttons</td></tr>
+<tr><td>PADDLES</td><td>A paddle: a knob you turn, with a fire button</td></tr>
+<tr><td>NOTHING</td><td>An empty port. <strong>CONTROL PORT 1</strong> starts empty</td></tr>
+</table>
+
+If a game's joystick does nothing, try it in the other port.
+
+## Controller {#controller}
+
+With no profile in use, a [controller](input.md#controller) uses the built-in
+**Gamepad** profile:
+
+<table class="gesture-table">
+<tr><th>Controller</th><th>On the C64</th></tr>
+<tr><td>Left stick</td><td>The joystick</td></tr>
+<tr><td>D-pad</td><td>The cursor keys</td></tr>
+<tr><td>A, B</td><td>The joystick's fire button</td></tr>
+<tr><td>START, SELECT</td><td>RETURN and RUN/STOP</td></tr>
+</table>
+
+## Mouse and paddles {#mouse-paddles}
+
+With the **1351 MOUSE** in a port, the C64's screen is its touchpad: drag
+to move the pointer, tap to click. With a USB or Bluetooth mouse, click the
+C64's screen to give your mouse to the 1351; <span class="kbd">F12</span>, or
+a button the 1351 hasn't got, gets it back.
+
+With **PADDLES** in a port, a **DIAL** control turns the paddle: circle your
+finger around it, and the paddle turns as far as your finger goes. The whole
+way is 300°; it stops at both ends, as a real paddle's knob does, and you feel
+a tick as it turns and a bump at each end (with
+[haptics](input.md#haptics) on). **PADDLE FIRE** is its button.
+
+The controls editor's **MOUSE OR PADDLES** row has the touchpad and mouse
+button for the mouse, and the dial and paddle fire for the paddles.
+
+## Built-in profiles {#builtin-profiles}
+
+Joystick, Mouse and Paddles have RUN/STOP, F1, SPACE and RETURN beside their
+controls, the keys games most often ask for:
+
+<table class="gesture-table">
+<tr><th>Profile</th><th>What it has</th></tr>
+<tr><td>Gamepad</td><td>A controller's buttons only (see <a href="#controller">Controller</a>)</td></tr>
+<tr><td>Joystick</td><td>A joystick and its fire button</td></tr>
+<tr><td>Mouse</td><td>A touchpad and the mouse button. Put the 1351 MOUSE in a port first</td></tr>
+<tr><td>Paddles</td><td>A DIAL and PADDLE FIRE. Put the PADDLES in a port first</td></tr>
+</table>
+
+## Speed and sound {#speed}
+
+[SPEED](system.md) offers 0.5X, 1X (normal), 2X or 3X.
+
+[AUDIO](system.md) has MUTE and SPEAKER, the volume of the C64's sound chip.
+The C64 has no sound card to add.
+
+## The picture {#picture}
+
+- [VIDEO](view.md) isn't in the VIEW menu: the C64 always shows its own colours
+- [BORDER](view.md) shows or hides the C64's border, the frame round its
+    screen in a colour the program picks
+
+## RESET {#reset}
+
+<span class="kbd">SYS</span> → **RESET** starts the C64 again, with the game
+it started with.
