@@ -24,11 +24,14 @@ class Pocket6502Application : PocketApplication() {
             tagline = "Apple II and Commodore 64 emulator for Android",
             licence = "This application is licensed under the GNU General Public " +
                 "License version 3 (GPLv3). It incorporates modified AppleWin " +
-                "emulation software (GPL version 2 or later), KEGS, the Apple IIgs " +
-                "emulator by Kent Dickey (GPLv3), and VICE, the Versatile Commodore " +
-                "Emulator (GPL version 2 or later). You may redistribute " +
+                "emulation software (GPL version 2 or later), modified KEGS, the " +
+                "Apple IIgs emulator by Kent Dickey (GPLv3), and modified VICE, the " +
+                "Versatile Commodore Emulator, through its libretro port " +
+                "vice-libretro (GPL version 2 or later). You may redistribute " +
                 "and/or modify it under the terms of the GPL as published by the " +
-                "Free Software Foundation.",
+                "Free Software Foundation. It also includes the libretro API " +
+                "header (libretro.h), Copyright (C) 2010-2024 The RetroArch team, " +
+                "under the MIT licence.",
             source = "The complete source code for this application, and the exact " +
                 "AppleWin, KEGS and VICE versions it is built from, is available at:",
             sourceUrl = "https://gitlab.com/rainbowdev-studio/pocket6502#source-code",

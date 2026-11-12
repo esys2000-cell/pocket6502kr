@@ -143,7 +143,7 @@ settings are kept (Gradle's `connectedAndroidTest` uninstalls the app and wipes 
 
 This project is licensed under the **GNU General Public License v3.0**.
 
-The Apple II, II Plus and IIe emulation is derived from [AppleWin](https://github.com/audetto/AppleWin), which is GPLv2 "or any later version". The Apple IIgs emulation is [KEGS](https://kegs.sourceforge.net/) by Kent Dickey, which is GPLv3; the app as a whole is therefore GPLv3. The C64 emulation is [VICE](https://vice-emu.sourceforge.io/), through its libretro port [vice-libretro](https://github.com/libretro/vice-libretro), which is GPLv2 "or any later version".
+The Apple II, II Plus and IIe emulation is derived from [AppleWin](https://github.com/audetto/AppleWin), which is GPLv2 "or any later version". The Apple IIgs emulation is [KEGS](https://kegs.sourceforge.net/) by Kent Dickey, which is GPLv3; the app as a whole is therefore GPLv3. The C64 emulation is [VICE](https://vice-emu.sourceforge.io/), through its libretro port [vice-libretro](https://github.com/libretro/vice-libretro), which is GPLv2 "or any later version". The libretro API header (`libretro.h`), Copyright (C) 2010-2024 The RetroArch team, is under the MIT licence.
 
 See [LICENSE](LICENSE) for the full text.
 
@@ -152,8 +152,10 @@ See [LICENSE](LICENSE) for the full text.
 The complete source code of every Pocket6502 release (what GPLv3 calls the
 Corresponding Source) is this repository at the commit that release was
 built from, plus the emulators below that it includes, at the exact
-versions listed. Our changes to them are files in this repository that
-replace or wrap theirs; the emulators' own files are used unmodified.
+versions listed. Our changes to AppleWin and KEGS are files in this
+repository that replace or wrap theirs, so their own files are used
+unmodified. vice-libretro and libretro-atari800 are built with patches of
+ours, listed below.
 
 | Release | Built from commit |
 |---|---|
