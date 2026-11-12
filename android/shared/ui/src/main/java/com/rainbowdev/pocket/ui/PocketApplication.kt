@@ -57,7 +57,7 @@ abstract class PocketApplication : Application() {
             if (error == null) Log.i(LOG_TAG, message) else Log.w(LOG_TAG, message, error)
         }
         machines = AppMachines(createFamilies(this))
-        hints = HintCatalogs(machines.families.map { HintCatalogs.Family(it.models, it.hints) }, featureHints)
+        hints = HintCatalogs(machines.families.map { HintCatalogs.Family(it.machines.models, it.hints) }, featureHints)
         settings = AppSettings(this, machines.settings)
         drives = DiskSlotManager(filesDir, DocumentUserFiles(contentResolver), machines.slots)
     }

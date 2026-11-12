@@ -17,6 +17,8 @@ import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.StartStep
 import com.rainbowdev.pocket.design.hints.FamilyHints
 import com.rainbowdev.pocket.design.hints.HintCatalog
+import com.rainbowdev.pocket.family.FamilyLibrary
+import com.rainbowdev.pocket.family.FamilyMachines
 import com.rainbowdev.pocket.family.MachineFamily
 import com.rainbowdev.pocket.library.GameRules
 import com.rainbowdev.pocket.library.KIT_GAMES
@@ -48,11 +50,12 @@ class AppMachinesTest {
         wordLists: List<BuiltInWordList>,
         createEngine: () -> FakeEngine = { FakeEngine() }
     ) = MachineFamily(
-        id = id, models = models, slots = slots, createEngine = createEngine,
-        startFrame = FrameSize(320, 200), roms = RomCatalog(emptyList()), saveUpgrades = emptyList(), games = games,
-        programs = programs, wordLists = wordLists,
+        id = id,
+        machines = FamilyMachines(models, slots, RomCatalog(emptyList()), FrameSize(320, 200), createEngine),
+        library = FamilyLibrary(games, programs, snapshotUpgrades = emptyList()),
         hints = FamilyHints(HintCatalog.FAMILY_WRITTEN.associateWith { "$id: ${it.key}" }, emptyList(), seenTag = id),
-        librarySnapshotUpgrades = emptyList(),
+        wordLists = wordLists,
+        saveUpgrades = emptyList(),
         createOwners = { error("not built in these tests") }
     )
 

@@ -1,10 +1,12 @@
 package com.rainbowdev.pocket.commodore
 
-import com.rainbowdev.pocket.libretro.EngineProcesses
-import com.rainbowdev.pocket.libretro.LibretroEngine
+import com.rainbowdev.pocket.family.FamilyLibrary
+import com.rainbowdev.pocket.family.FamilyMachines
 import com.rainbowdev.pocket.family.FamilyOwners
 import com.rainbowdev.pocket.family.MachineFamily
 import com.rainbowdev.pocket.family.NoFamilyScreens
+import com.rainbowdev.pocket.libretro.EngineProcesses
+import com.rainbowdev.pocket.libretro.LibretroEngine
 import java.io.File
 
 /**
@@ -23,17 +25,17 @@ object CommodoreFamily {
         val saveFolder = File(folder, "saves")
         return MachineFamily(
             id = "commodore",
-            models = C64Model.CATALOG,
-            slots = C64Slots.ALL,
-            createEngine = { LibretroEngine(C64Machine(), processes, gameFolder, saveFolder) },
-            startFrame = C64Machine().frameSize(C64Model.DEFAULT),
-            roms = C64Roms.catalog,
-            saveUpgrades = emptyList(),
-            games = C64Library.rules,
-            programs = C64Library.readers,
-            wordLists = C64WordLists.ALL,
+            machines = FamilyMachines(
+                models = C64Model.CATALOG,
+                slots = C64Slots.ALL,
+                roms = C64Roms.catalog,
+                startFrame = C64Machine().frameSize(C64Model.DEFAULT),
+                createEngine = { LibretroEngine(C64Machine(), processes, gameFolder, saveFolder) }
+            ),
+            library = FamilyLibrary(games = C64Library.rules, programs = C64Library.readers, snapshotUpgrades = emptyList()),
             hints = C64Hints.FAMILY,
-            librarySnapshotUpgrades = emptyList(),
+            wordLists = C64WordLists.ALL,
+            saveUpgrades = emptyList(),
             createOwners = { FamilyOwners(startSteps = emptyList(), screens = NoFamilyScreens) }
         )
     }

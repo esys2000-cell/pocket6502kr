@@ -30,7 +30,7 @@ class CommodoreFamilyTest {
 
     @Test
     fun everyGameStartsInTheOneGroupWithNoRomToChoose() {
-        val rules = family.games
+        val rules = family.library.games
         assertEquals(C64Model.GROUP, rules.gamesGroupFor("Boulder Dash (1984)(First Star).d64"))
         assertEquals(C64Model.GROUP, rules.group(C64Model.GROUP.id))
         assertEquals(emptyList<Any>(), rules.romChoices(C64Model.GROUP))
@@ -44,11 +44,11 @@ class CommodoreFamilyTest {
             "Ultima V - Warriors of Destiny (1988)(Origin)(Disk 2 of 3 Side A)[!].d64",
             "Boulder Dash (1984)(First Star).d64"
         )
-        assertEquals(listOf(listOf(0, 1), listOf(2)), family.games.naming.groups(disks))
+        assertEquals(listOf(listOf(0, 1), listOf(2)), family.library.games.naming.groups(disks))
     }
 
     @Test
     fun drive8sProgramsAreRead() {
-        assertTrue(family.programs.readers.any { "d64" in it.extensions })
+        assertTrue(family.library.programs.readers.any { "d64" in it.extensions })
     }
 }

@@ -16,6 +16,8 @@ import com.pocket6502.core.SystemDiskScreen
 import com.pocket6502.ui.AppleScreens
 import com.rainbowdev.pocket.core.AppLog
 import com.rainbowdev.pocket.core.settings.FamilySettings
+import com.rainbowdev.pocket.family.FamilyLibrary
+import com.rainbowdev.pocket.family.FamilyMachines
 import com.rainbowdev.pocket.family.FamilyOwners
 import com.rainbowdev.pocket.family.FamilyWiring
 import com.rainbowdev.pocket.family.MachineFamily
@@ -30,18 +32,22 @@ object AppleFamily {
         val engines = AppleEngines(KegsBridge(File(filesDir, "kegs")))
         return MachineFamily(
             id = "apple",
-            models = AppleModel.CATALOG,
-            slots = AppleSlots.ALL,
-            createEngine = engines::switch,
-            settings = FamilySettings(soundCardVolumeKey = "mockingboard_volume_percent"),
-            startFrame = APPLEWIN_FRAME,
-            roms = AppleRoms.catalog,
-            saveUpgrades = AppleSaves.upgrades,
-            games = AppleLibrary.rules,
-            programs = AppleLibrary.readers,
-            wordLists = AppleWordLists.ALL,
+            machines = FamilyMachines(
+                models = AppleModel.CATALOG,
+                slots = AppleSlots.ALL,
+                roms = AppleRoms.catalog,
+                startFrame = APPLEWIN_FRAME,
+                createEngine = engines::switch
+            ),
+            library = FamilyLibrary(
+                games = AppleLibrary.rules,
+                programs = AppleLibrary.readers,
+                snapshotUpgrades = AppleLibrary.snapshotUpgrades
+            ),
             hints = AppleHints.FAMILY,
-            librarySnapshotUpgrades = AppleLibrary.snapshotUpgrades,
+            wordLists = AppleWordLists.ALL,
+            saveUpgrades = AppleSaves.upgrades,
+            settings = FamilySettings(soundCardVolumeKey = "mockingboard_volume_percent"),
             createOwners = ::owners
         )
     }

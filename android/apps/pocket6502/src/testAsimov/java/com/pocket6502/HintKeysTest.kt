@@ -27,7 +27,7 @@ class HintKeysTest {
 
     private val catalogs by lazy {
         val families = Pocket6502Families.create(folder.root, EngineProcesses(ProcessLauncher { null }))
-        HintCatalogs(families.map { HintCatalogs.Family(it.models, it.hints) }, AsimovFeature.hints).all
+        HintCatalogs(families.map { HintCatalogs.Family(it.machines.models, it.hints) }, AsimovFeature.hints).all
     }
     private val current by lazy { catalogs.flatMap { catalog -> catalog.map { it.seenKey } }.toSet() }
 
