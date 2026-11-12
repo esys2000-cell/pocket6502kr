@@ -4,12 +4,14 @@ import com.rainbowdev.pocket.core.FakeEngine
 import com.rainbowdev.pocket.core.FamilyStart
 import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.GameSlotStep
+import com.rainbowdev.pocket.core.KitKeyboard
 import com.rainbowdev.pocket.core.KitModel
 import com.rainbowdev.pocket.core.KitSlots
 import com.rainbowdev.pocket.core.KitVideoMode
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.ModelCatalog
+import com.rainbowdev.pocket.core.OrbKeyboard
 import com.rainbowdev.pocket.core.OrbModel
 import com.rainbowdev.pocket.core.OrbSlots
 import com.rainbowdev.pocket.core.OrbVideoMode
@@ -99,6 +101,13 @@ class AppMachinesTest {
         assertSame(KitPrograms, machines.programs.forDisk("Blocks.kit"))
         assertEquals(listOf("orb_basic", "kit_basic"), machines.wordLists.map { it.key })
         assertEquals(KitModel.GROUP, machines.games.gamesGroupFor("Blocks.kit"))
+    }
+
+    /** WORDS's book on a machine has English and its own family's lists, not another family's. */
+    @Test
+    fun eachKeyboardsBookHasItsFamilysListsOnly() {
+        assertEquals(listOf("english", "orb_basic"), machines.wordListCatalog(OrbKeyboard.FULL).lists.map { it.key })
+        assertEquals(listOf("english", "kit_basic"), machines.wordListCatalog(KitKeyboard).lists.map { it.key })
     }
 
     /** A family's engine is made only when one of its models is first asked about. */

@@ -30,7 +30,6 @@ import com.rainbowdev.pocket.input.PasteText
 import com.rainbowdev.pocket.library.DiskBrowserViewModel
 import com.rainbowdev.pocket.library.LocalOnlineLibrary
 import com.rainbowdev.pocket.words.UserWordsStore
-import com.rainbowdev.pocket.words.WordListCatalog
 import com.rainbowdev.pocket.words.WordListSettings
 import com.rainbowdev.pocket.words.WordsInput
 import com.rainbowdev.pocket.words.WordsSession
@@ -77,7 +76,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     val gameViewport = rememberGameViewportState(settings.view)
     // WORDS's state, and the word lists chosen for each keyboard family (kept in save states too).
     val words = remember { WordsInput() }
-    val wordLists = remember(words) { WordListSettings(settings.wordLists, words, WordListCatalog(emulator.machines.wordLists)) }
+    val wordLists = remember(words) { WordListSettings(settings.wordLists, words, emulator.machines::wordListCatalog) }
     val play = rememberPlayInput(settings.input, emulator, profiles, wordLists, keyboardFamily)
     // Keep the session save's copy of the controls current. Read here, not in the SideEffect,
     // so a change to any of them (a word list switched in the bar) composes this again.
@@ -241,7 +240,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         menuOpen = menu.isOpen,
         inputStore = settings.input,
         onWordsReturn = ::sendWordsCommand,
-        wordLists = wordLists.catalog.lists,
+        wordLists = wordLists.lists(keyboardFamily),
         onToggleWordList = wordLists::toggle
     )
     ScreenOverlays(

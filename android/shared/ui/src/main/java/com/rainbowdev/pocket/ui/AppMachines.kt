@@ -5,6 +5,7 @@ import com.rainbowdev.pocket.core.Engine
 import com.rainbowdev.pocket.core.EngineSwitch
 import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.GameSlotStep
+import com.rainbowdev.pocket.core.KeyboardLayout
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.ModelCatalog
@@ -25,6 +26,7 @@ import com.rainbowdev.pocket.media.DiskChooser
 import com.rainbowdev.pocket.roms.RomCatalog
 import com.rainbowdev.pocket.saves.BookmarkCodec
 import com.rainbowdev.pocket.words.BuiltInWordList
+import com.rainbowdev.pocket.words.WordListCatalog
 
 /**
  * The machines an app runs: its [families]' parts as one, built once by the
@@ -73,6 +75,14 @@ class AppMachines(val families: List<MachineFamily>) {
 
     /** WORDS's lists of the machines' commands, family by family. */
     val wordLists: List<BuiltInWordList> = families.flatMap { it.wordLists }
+
+    /** WORDS's book for each keyboard: English, then the lists of its family's machines only. */
+    private val wordListCatalogs: Map<String, WordListCatalog> =
+        families.flatMap { family -> family.machines.models.all.map { it.keyboard.id to WordListCatalog(family.wordLists) } }.toMap()
+
+    /** The book [keyboard]'s machines show ([wordListCatalogs]). */
+    fun wordListCatalog(keyboard: KeyboardLayout): WordListCatalog =
+        wordListCatalogs[keyboard.id] ?: error("${keyboard.title} isn't one of the app's keyboards")
 
     val librarySnapshots = SnapshotCodec(FormatUpgrade.combined(families.map { it.library.snapshotUpgrades }))
 
