@@ -51,6 +51,7 @@ static void hand_on(change c) {
 }
 
 void strokes_step(void) {
+    bool changed[RETROK_LAST] = {false};
     pthread_mutex_lock(&lock);
     while (press && count > 0) {
         change *next = &queue[head];
@@ -58,6 +59,10 @@ void strokes_step(void) {
             next->wait--;
             break;
         }
+        // A key changed this frame already waits for the next: a press let go
+        // before the frame ran would never be seen down.
+        if (changed[next->key]) break;
+        changed[next->key] = true;
         hand_on(*next);
         head = (head + 1) % QUEUE;
         count--;

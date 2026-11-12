@@ -98,6 +98,34 @@ static void keys_keep_their_order(void) {
     CHECK(was(2, 1, RETROK_a, true));
 }
 
+static void a_press_let_go_before_a_frame_lasts_a_frame(void) {
+    strokes_init(record);
+    strokes_key(RETROK_6, true);
+    strokes_key(RETROK_6, false);
+    strokes_key(RETROK_6, true);
+    strokes_key(RETROK_6, false);
+    frames(5);
+    CHECK(n_changes == 4);
+    CHECK(was(0, 0, RETROK_6, true));
+    CHECK(was(1, 1, RETROK_6, false));
+    CHECK(was(2, 2, RETROK_6, true));
+    CHECK(was(3, 3, RETROK_6, false));
+}
+
+static void a_quick_press_holds_back_the_keys_after_it(void) {
+    strokes_init(record);
+    strokes_key(RETROK_p, true);
+    strokes_key(RETROK_p, false);
+    strokes_key(RETROK_r, true);
+    strokes_key(RETROK_r, false);
+    frames(4);
+    CHECK(n_changes == 4);
+    CHECK(was(0, 0, RETROK_p, true));
+    CHECK(was(1, 1, RETROK_p, false));
+    CHECK(was(2, 1, RETROK_r, true));
+    CHECK(was(3, 2, RETROK_r, false));
+}
+
 static void a_code_thats_no_key_is_dropped(void) {
     strokes_init(record);
     strokes_key(0, true);
@@ -132,6 +160,8 @@ static const test_case cases[] = {
     CASE(a_modifier_goes_down_a_frame_before_its_key_and_up_a_frame_after),
     CASE(a_key_held_twice_goes_up_when_the_last_lets_go),
     CASE(keys_keep_their_order),
+    CASE(a_press_let_go_before_a_frame_lasts_a_frame),
+    CASE(a_quick_press_holds_back_the_keys_after_it),
     CASE(a_code_thats_no_key_is_dropped),
     CASE(closing_forgets_whats_held_and_queued),
 };
