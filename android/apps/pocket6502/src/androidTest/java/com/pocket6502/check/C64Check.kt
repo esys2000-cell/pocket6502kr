@@ -1,5 +1,6 @@
 package com.pocket6502.check
 
+import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
 import com.pocket6502.apple.core.AppleModel
@@ -9,6 +10,7 @@ import com.rainbowdev.pocket.commodore.C64Model
 import com.rainbowdev.pocket.core.DeviceControlNames
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.input.InputSelection
+import com.rainbowdev.pocket.saves.GameBoot
 import com.rainbowdev.pocket.ui.AppSettings
 import org.junit.Rule
 import org.junit.Test
@@ -33,17 +35,25 @@ class C64Check {
         waitForScreenLine("66", ANSWER_MS)
     }
 
+    /** [C64CheckProgram] booted and saved; a line typed after the save is gone once the save is loaded. */
     @Test
     fun saveStateLoadsBackWhatWasOnScreen() = app.check {
         startC64()
-        typeOnHardwareKeyboard("PRINT 99")
-        waitForScreenLine("99", ANSWER_MS)
+        val program = C64CheckProgram.write(checkDisk(C64CheckProgram.FILE_NAME))
+        onEmulator { it.bootActions.bootGame(GameBoot(
+            uri = Uri.fromFile(program).toString(), name = program.name, folderPath = program.parentFile!!.name,
+            keepDrives = emptySet(), title = C64CheckProgram.FILE_NAME, gameDisks = setOf(program.name),
+            group = C64Model.GROUP
+        )) }
+        waitForScreenLine(C64CheckProgram.SHOWN, BOOT_MS)
         val save = saveState()
         if (save.name.isEmpty()) throw TourError("the C64's save has no name to find its card by")
-        systemMenu("RESET")
-        waitForScreen("the screen reset", BOOT_MS) { lines -> lines.none { it.trim() == "99" } }
+        typeOnHardwareKeyboard("PRINT 11")
+        waitForScreenLine("11", ANSWER_MS)
         loadNewestSave(By.text(save.name), what = save.name)
-        waitForScreenLine("99", ANSWER_MS)
+        waitForScreen("the screen as it was saved", ANSWER_MS) { lines ->
+            lines.any { it.trim() == C64CheckProgram.SHOWN } && lines.none { it.trim() == "11" }
+        }
     }
 
     /**
