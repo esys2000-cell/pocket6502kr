@@ -13,8 +13,8 @@ package com.rainbowdev.pocket.library
  * | Short | `D1` | `10 DSKS`, `12 PROG`, `HD` |
  * | Shortest | `D1` | `10`, `12`, `HD` |
  *
- * A game off floppies shows its kind's badge ([com.rainbowdev.pocket.core.MediaKind.badge]:
- * `HD`, `TAPE`, `CART`) in place of its disk count.
+ * A game off floppies shows its badge ([LibraryGame.bootBadge]: `HD`,
+ * `TAPE`, `CART`, `T64`) in place of its disk count.
  */
 internal data class CardBadges(
     val drive: String?,
@@ -54,7 +54,7 @@ internal data class CardBadges(
                     Length.SHORTEST -> "$n"
                 }
             }
-            game.bootKind?.badge?.let { return it }
+            game.bootBadge?.let { return it }
             val n = game.presentDisks.size
             if (n < 2) return null
             return when (length) {

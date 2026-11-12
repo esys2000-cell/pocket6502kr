@@ -24,7 +24,8 @@ with a disk in drive 8.
 <table class="gesture-table">
 <tr><th>Files</th><th>What they are</th></tr>
 <tr><td><em>.d64</em>, <em>.g64</em></td><td>Floppy disks, for drive 8</td></tr>
-<tr><td><em>.t64</em>, <em>.tap</em></td><td>Tapes</td></tr>
+<tr><td><em>.tap</em></td><td>Tapes, recorded from the real tape: they play on the tape deck, with its light</td></tr>
+<tr><td><em>.t64</em></td><td>Tape archives: the programs off a tape, which load at once with no tape playing and no light. Their cards say <strong>T64</strong></td></tr>
 <tr><td><em>.prg</em>, <em>.p00</em></td><td>Programs on their own, not on a disk</td></tr>
 <tr><td><em>.crt</em></td><td>Cartridges</td></tr>
 </table>

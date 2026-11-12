@@ -67,6 +67,8 @@ data class LibraryGame(
     val missingBootLabel: String?,
     /** The kind of the booting slot its boot disk goes in ([bootSlotFor]); null when no booting slot takes it. */
     val bootKind: MediaKind?,
+    /** That slot's badge for its boot disk ([MediaSlot.badgeFor]); null for a floppy, or when no booting slot takes it. */
+    val bootBadge: String? = bootKind?.badge,
     /** True when [bootDisk] is the disk the user picked (★ BOOT, or answering BOOT): it never asks then. */
     val bootChosen: Boolean = false,
     /** The disk BOOT would start without the user's pick (null: none, e.g. the boot disk is missing). */
@@ -382,7 +384,8 @@ object GameGrouper {
         // Its kind: where BOOT puts its disk (when that isn't known yet, its first one would go).
         val kindDisk = if (bootDisk != null) present.firstOrNull { it.fileName == bootDisk }
             else playable.firstOrNull() ?: present.firstOrNull()
-        val bootKind = kindDisk?.holds?.let { slots.bootSlotFor(it)?.kind }
+        val kindFile = kindDisk?.holds
+        val bootSlot = kindFile?.let(slots::bootSlotFor)
 
         val rawTitle = edits.renames[id] ?: game?.title ?: bestTitle(files, rules.naming)
         val (title, subtitle) = splitSubtitle(rawTitle)
@@ -399,7 +402,8 @@ object GameGrouper {
             bootDisk = bootDisk,
             bootSure = bootSure,
             missingBootLabel = missingBoot,
-            bootKind = bootKind,
+            bootKind = bootSlot?.kind,
+            bootBadge = kindFile?.let { bootSlot?.badgeFor(it) },
             bootChosen = chosen != null,
             usualBootDisk = usualDisk,
             usualBootAsks = usualAsks,

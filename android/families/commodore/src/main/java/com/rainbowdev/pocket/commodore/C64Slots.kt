@@ -26,9 +26,11 @@ object C64Slots {
         SlotId(8), MediaKind.FLOPPY, "8", DISKS, boots = true,
         hasLight = true, takesWriteProtect = true, maxBytes = MAX_BYTES, filePrefix = "_8", unnamedFile = "disk.d64"
     )
+    /** A `.tap` is the tape's sound, played on the datasette; a `.t64` holds programs, which VICE loads with no tape at all. */
     val TAPE = MediaSlot(
         SlotId(10), MediaKind.TAPE, "TAPE", setOf("t64", "tap"), boots = true, onlyAtStart = true,
-        hasLight = true, takesWriteProtect = false, maxBytes = MAX_BYTES, filePrefix = "_tape", unnamedFile = "tape.tap"
+        hasLight = true, takesWriteProtect = false, maxBytes = MAX_BYTES, filePrefix = "_tape", unnamedFile = "tape.tap",
+        formatBadges = mapOf("t64" to "T64")
     )
     /** A program isn't on a disk: VICE puts it in memory as the machine starts, with no drive in it (decision C4-c, revised). */
     val PROGRAM = MediaSlot(

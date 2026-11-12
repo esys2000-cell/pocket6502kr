@@ -45,7 +45,7 @@ next time they show at once.
 - **The strip under the picture**: **IN** and the drive's name (amber) when
     one of its disks is in a drive, and on the right how many disks it has
     (**6 DISKS**), the kind of file for a game that isn't on floppies (such as
-    **HD**, **TAPE** or **CART**), or **4 PROGRAMS** (amber) for a disk with
+    **HD**, **TAPE**, **T64** or **CART**), or **4 PROGRAMS** (amber) for a disk with
     several games or programs on it (see [Disks with several
     programs](#programs))
 - **Under the name**: the subtitle (*Secret of the Inner Sanctum* under

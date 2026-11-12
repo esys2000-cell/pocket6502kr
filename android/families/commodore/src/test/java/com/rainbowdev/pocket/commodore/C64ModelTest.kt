@@ -20,6 +20,13 @@ class C64ModelTest {
         assertEquals(listOf(C64Model.GROUP), C64Model.CATALOG.groups)
     }
 
+    /** A `.t64` loads with no tape, so its card says so; a `.tap` is the tape's sound. */
+    @Test
+    fun aT64sCardSaysT64AndATapsSaysTape() {
+        assertEquals("T64", C64Slots.TAPE.badgeFor("Arkanoid.t64"))
+        assertEquals("TAPE", C64Slots.TAPE.badgeFor("Pitfall.tap"))
+    }
+
     @Test
     fun everyModelHasTwoControlPortsTakingTheStickThe1351OrPaddles() {
         for (model in C64Model.entries) {

@@ -13,7 +13,8 @@ value class SlotId(val number: Int)
 
 /**
  * What a slot takes. A game card names a kind other than a floppy with its
- * [badge], so a hard disk, tape or cartridge game stands out.
+ * [badge], so a hard disk, tape or cartridge game stands out (unless the
+ * slot names another for the file, [MediaSlot.badgeFor]).
  */
 enum class MediaKind(val badge: String?) {
     FLOPPY(null),
@@ -48,8 +49,17 @@ data class MediaSlot(
      */
     val filePrefix: String,
     /** The name a disk in it goes by when nothing recorded one (saves from before names were kept). */
-    val unnamedFile: String
+    val unnamedFile: String,
+    /** A game card's badge for a file of these [formats], in place of its [kind]'s: a C64 `.t64`, a tape that loads with no tape. */
+    val formatBadges: Map<String, String> = emptyMap()
 ) {
+    init {
+        require(formats.containsAll(formatBadges.keys)) { "$label: badges for formats it doesn't take: ${formatBadges.keys - formats}" }
+    }
+
+    /** The badge on the card of a game whose disk is [fileName]: its format's, else its [kind]'s. */
+    fun badgeFor(fileName: String): String? = formatBadges[fileExtension(fileName)] ?: kind.badge
+
     /** It takes the file named [fileName]: its disk's extension is one of [formats] ([Packing.diskName]). */
     fun takes(fileName: String): Boolean = Packing.diskName(fileName)?.let { fileExtension(it) in formats } == true
 

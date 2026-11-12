@@ -7,13 +7,14 @@ import org.junit.Test
 
 class CardBadgesTest {
 
-    private fun game(disks: Int = 1, programs: List<String> = emptyList(), kind: MediaKind? = MediaKind.FLOPPY) =
+    private fun game(disks: Int = 1, programs: List<String> = emptyList(), kind: MediaKind? = MediaKind.FLOPPY, badge: String? = kind?.badge) =
         LibraryGame(
             id = "g", title = "Game", subtitle = null, tags = emptyList(),
             disks = (1..disks).map { LibraryDisk("disk$it.po", null, null, boot = it == 1, present = true) },
             contains = programs, group = OrbModel.GRAND_GROUP,
             groupSure = true, inCatalog = true,
-            bootDisk = "disk1.po", bootSure = true, missingBootLabel = null, bootKind = kind
+            bootDisk = "disk1.po", bootSure = true, missingBootLabel = null, bootKind = kind,
+            bootBadge = badge
         )
 
     private fun labels(game: LibraryGame, drive: String?) = CardBadges.lengths(game, drive).map { it.labels }
@@ -57,6 +58,12 @@ class CardBadgesTest {
         assertEquals("TAPE", CardBadges.lengths(game(disks = 3, kind = MediaKind.TAPE), null).first().count)
         assertEquals("CART", CardBadges.lengths(game(kind = MediaKind.CARTRIDGE), null).first().count)
         assertEquals("3 DISKS", CardBadges.lengths(game(disks = 3, kind = null), null).first().count)
+    }
+
+    /** Its slot can name another badge for its file: a C64 `.t64` in the tape deck. */
+    @Test
+    fun aGameShowsItsFilesOwnBadge() {
+        assertEquals("T64", CardBadges.lengths(game(kind = MediaKind.TAPE, badge = "T64"), null).first().count)
     }
 
     @Test
