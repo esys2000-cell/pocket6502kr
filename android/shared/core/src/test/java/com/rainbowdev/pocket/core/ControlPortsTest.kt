@@ -22,6 +22,7 @@ class ControlPortsTest {
         override val index = 7
         override val storedName = "pen"
         override val label = "PEN"
+        override val shortLabel = "PEN"
         override val input: PortInput = PortInput.Mouse
         override fun fits(port: Int) = port == 0
     }
@@ -93,6 +94,10 @@ class ControlPortsTest {
         assertEquals("JOYSTICK", kit.label(stick))
         assertEquals("NOTHING", kit.label(Empty))
         assertEquals("KIT MOUSE", kit.label(mouse))
+        assertEquals("JOY 2", four.shortLabel(Joystick(1)))
+        assertEquals("JOY", kit.shortLabel(stick))
+        assertEquals("–", kit.shortLabel(Empty))
+        assertEquals("MOUSE", kit.shortLabel(mouse))
     }
 
     @Test

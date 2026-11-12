@@ -9,6 +9,7 @@ import com.rainbowdev.pocket.core.KeyboardKeys
 import com.rainbowdev.pocket.core.KeyboardLayout
 import com.rainbowdev.pocket.core.Modifiers
 import com.rainbowdev.pocket.core.DeviceControls
+import com.rainbowdev.pocket.core.FireButtons
 import com.rainbowdev.pocket.core.PortInput
 import com.rainbowdev.pocket.core.PasteEncoder
 import com.rainbowdev.pocket.core.PhysicalKeyResult
@@ -46,6 +47,7 @@ object C64Keyboard : KeyboardLayout {
     override val tabLabel: String = "C64"
     override val gamepadProfileId: String = "game-controller-c64"
     override val stopKey: String = "RUN_STOP"
+    override val fireButtons: FireButtons = FireButtons.FIRE
     override val hintedKey: String? = null
 
     override val actions = KeyActions(KeyActionRegistry.SHARED.filter { it.action !in setOf("ESC", "TAB", "CAPS") } + C64_ACTIONS)

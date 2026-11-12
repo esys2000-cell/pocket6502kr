@@ -15,7 +15,7 @@
     "controller": {
       "buttons": {
         "a": { "fire": 0 },
-        "b": { "fire": 1 },
+        "b": { "fire": 0 },
         "start": { "key": "RET" },
         "select": { "key": "RUN_STOP" }
       },

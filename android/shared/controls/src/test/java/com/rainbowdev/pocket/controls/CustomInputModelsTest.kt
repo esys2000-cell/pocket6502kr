@@ -283,7 +283,7 @@ class CustomInputModelsTest {
         val errors = CustomInputValidator.validate(profile, OrbKeyboard.FULL)
 
         assertTrue(errors.any { "one analog joystick" in it })
-        assertTrue(errors.any { "Button 0" in it })
+        assertTrue(errors.any { "B0 may only be placed once" in it })
     }
 
     @Test

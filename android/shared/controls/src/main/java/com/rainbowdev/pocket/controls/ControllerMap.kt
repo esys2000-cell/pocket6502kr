@@ -30,7 +30,7 @@ sealed interface PadButtonAction {
     /** Holds an Apple key: any action a KEY control can have. */
     data class Key(val action: String) : PadButtonAction
 
-    /** Holds fire button 0, 1, or both (2), as the touch B0 / B1 / B0+B1. */
+    /** Holds one of the keyboard's fire buttons ([KeyboardLayout.fireButtons]): the Apple's 2 is both B0 and B1. */
     data class Fire(val index: Int) : PadButtonAction {
         /** The fire buttons held, as a mask (bit 0 = button 0). */
         val mask: Int get() = if (index == 2) 0b11 else 1 shl index
@@ -91,11 +91,13 @@ data class ControllerMap(
     companion object {
         /**
          * The built-in default, used when the active profile has no
-         * controller section: things that are safe in most games. SELECT
+         * controller section: things that are safe in most games. A and B
+         * are the keyboard's first two fire buttons, or both its one. SELECT
          * is the keyboard's stop key. The II / II+ has no ↑ / ↓, so its
          * D-pad has only ← / →.
          */
         fun default(family: KeyboardLayout): ControllerMap {
+            val secondFire = if (1 in family.fireButtons) 1 else 0
             val arrows = buildMap {
                 put(DpadSector.WEST, "←")
                 put(DpadSector.EAST, "→")
@@ -107,7 +109,7 @@ data class ControllerMap(
             return ControllerMap(
                 buttons = mapOf(
                     PadButton.A to PadButtonAction.Fire(0),
-                    PadButton.B to PadButtonAction.Fire(1),
+                    PadButton.B to PadButtonAction.Fire(secondFire),
                     PadButton.START to PadButtonAction.Key("RET"),
                     PadButton.SELECT to PadButtonAction.Key(family.stopKey)
                 ),

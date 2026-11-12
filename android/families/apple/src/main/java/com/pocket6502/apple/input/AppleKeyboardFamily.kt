@@ -9,6 +9,7 @@ import com.rainbowdev.pocket.core.KeyboardKeys
 import com.rainbowdev.pocket.core.KeyboardLayout
 import com.rainbowdev.pocket.core.Modifiers
 import com.rainbowdev.pocket.core.DeviceControls
+import com.rainbowdev.pocket.core.FireButtons
 import com.rainbowdev.pocket.core.PasteEncoder
 import com.rainbowdev.pocket.core.PhysicalKeyResult
 
@@ -60,6 +61,7 @@ enum class AppleKeyboardFamily(
 
     override val id: String get() = name
     override val stopKey: String get() = "ESC"
+    override val fireButtons: FireButtons get() = PADDLE_BUTTONS
 
     override val actions = KeyActions((KeyActionRegistry.SHARED + APPLE_ACTIONS).filter { it.action !in lacks })
 
@@ -83,6 +85,9 @@ enum class AppleKeyboardFamily(
     override val paste: PasteEncoder get() = AppleText
 
     companion object {
+        /** The paddles' two buttons, and both held at once. */
+        private val PADDLE_BUTTONS = FireButtons(listOf("B0", "B1", "B0+B1"))
+
         /** The engines' codes for keys held with another: the modifiers and the II's REPT. */
         private val HELD_CODES = mapOf(
             "REPT" to 0x100,

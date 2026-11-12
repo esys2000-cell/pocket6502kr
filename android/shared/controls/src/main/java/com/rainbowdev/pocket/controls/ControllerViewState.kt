@@ -11,6 +11,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import com.rainbowdev.pocket.core.FireButtons
 import com.rainbowdev.pocket.core.KeyboardLayout
 
 /**
@@ -55,6 +56,12 @@ internal class ControllerViewState(
 
     /** The profile has no buttons of its own, so the default shows (greyed). */
     val usingDefault: Boolean get() = profile.value.controller == null
+
+    /** The keyboard's fire buttons: the palette's and the slots' names for them. */
+    val fire: FireButtons get() = family.value.fireButtons
+
+    /** What [slot] shows ([ControllerMapEdit.slotText]). */
+    fun slotText(slot: ControllerSlot): String = ControllerMapEdit.slotText(map, slot, fire)
 
     /** The selected slot, if it's the D-pad or a stick (its settings show). */
     val selectedDirectional: PadDirectional? get() = selected?.directional
@@ -112,14 +119,14 @@ internal class ControllerViewState(
             val key = (value as? SlotValue.Action)?.action as? PadButtonAction.Key
             apply(
                 if (key != null) ControllerMapEdit.dropOnDirection(map, which, faceSector(which, rect, position), key.action)
-                else ControllerMapEdit.drop(map, ControllerSlot.of(which), value),
+                else ControllerMapEdit.drop(map, ControllerSlot.of(which), value, fire),
                 pick = ControllerSlot.of(which)
             )
             return
         }
         // Let go anywhere else (e.g. over the palette): cancelled quietly.
         val slot = slotRects.entries.firstOrNull { it.value.contains(position) }?.key ?: return
-        apply(ControllerMapEdit.drop(map, slot, value), pick = slot)
+        apply(ControllerMapEdit.drop(map, slot, value, fire), pick = slot)
     }
 
     /** A palette tile tapped: it goes on the selected slot. */
@@ -129,7 +136,7 @@ internal class ControllerViewState(
             note = "PICK A BUTTON FIRST: TAP IT, OR PRESS IT ON THE CONTROLLER"
             return
         }
-        apply(ControllerMapEdit.drop(map, slot, valueOf(template)))
+        apply(ControllerMapEdit.drop(map, slot, valueOf(template), fire))
     }
 
     /** A direction on a KEYS face tapped: its key comes off. */
@@ -154,7 +161,7 @@ internal class ControllerViewState(
     fun endDrag(overPalette: Boolean) {
         val slot = dragging ?: return
         dragging = null
-        if (overPalette) apply(ControllerMapEdit.drop(map, slot, SlotValue.Clear))
+        if (overPalette) apply(ControllerMapEdit.drop(map, slot, SlotValue.Clear, fire))
     }
 
     /** USE DEFAULT: drops the profile's own buttons, asking first if they differ from the default. */

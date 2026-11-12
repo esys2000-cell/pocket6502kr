@@ -37,11 +37,12 @@ enum class KitPortDevice(
     override val index: Int,
     override val storedName: String,
     override val label: String,
+    override val shortLabel: String,
     override val input: PortInput
 ) : PortDeviceChoice {
-    MOUSE(0, "kit-mouse", "KIT MOUSE", PortInput.Mouse),
-    DIALS(1, "kit-dials", "KIT DIALS", PortInput.Dial),
-    PEN(2, "kit-pen", "KIT PEN", PortInput.Mouse);
+    MOUSE(0, "kit-mouse", "KIT MOUSE", "MOUSE", PortInput.Mouse),
+    DIALS(1, "kit-dials", "KIT DIALS", "DIALS", PortInput.Dial),
+    PEN(2, "kit-pen", "KIT PEN", "PEN", PortInput.Mouse);
 
     companion object {
         /** SYS's and the editor's name for them together. */

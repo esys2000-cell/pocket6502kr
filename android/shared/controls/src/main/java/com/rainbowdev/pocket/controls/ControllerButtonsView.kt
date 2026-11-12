@@ -58,6 +58,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rainbowdev.pocket.core.FireButtons
 import com.rainbowdev.pocket.core.KeyActionRegistry
 import com.rainbowdev.pocket.design.LocalMachineTerms
 import com.rainbowdev.pocket.design.hints.HintTarget
@@ -88,6 +89,8 @@ internal class ControllerStripCallbacks(
 internal fun ControllerButtonStrip(
     left: Boolean,
     map: ControllerMap,
+    /** The keyboard's fire buttons, named as it names them. */
+    fire: FireButtons,
     /** The profile has no buttons of its own: the default shows greyed. */
     usingDefault: Boolean,
     selected: ControllerSlot?,
@@ -107,18 +110,18 @@ internal fun ControllerButtonStrip(
     ) {
         ButtonSlot(
             if (left) ControllerSlot.L2 else ControllerSlot.R2, SlotLook.TRIGGER, left,
-            map, selected, flash, callbacks, Modifier.fillMaxWidth().height(30.dp)
+            map, fire, selected, flash, callbacks, Modifier.fillMaxWidth().height(30.dp)
         )
         ButtonSlot(
             if (left) ControllerSlot.L1 else ControllerSlot.R1, SlotLook.BUMPER, left,
-            map, selected, flash, callbacks, Modifier.fillMaxWidth().height(24.dp)
+            map, fire, selected, flash, callbacks, Modifier.fillMaxWidth().height(24.dp)
         )
         if (left) {
-            DirectionalSlot(ControllerSlot.DPAD, map, selected, flash, callbacks)
-            DirectionalSlot(ControllerSlot.LEFT_STICK, map, selected, flash, callbacks)
+            DirectionalSlot(ControllerSlot.DPAD, map, fire, selected, flash, callbacks)
+            DirectionalSlot(ControllerSlot.LEFT_STICK, map, fire, selected, flash, callbacks)
         } else {
-            FaceButtons(map, selected, flash, callbacks)
-            DirectionalSlot(ControllerSlot.RIGHT_STICK, map, selected, flash, callbacks)
+            FaceButtons(map, fire, selected, flash, callbacks)
+            DirectionalSlot(ControllerSlot.RIGHT_STICK, map, fire, selected, flash, callbacks)
         }
         // The stick click sits under its stick; SELECT / START on the inside,
         // toward the middle of the controller.
@@ -132,10 +135,10 @@ internal fun ControllerButtonStrip(
             val order = if (left) listOf(click, menu) else listOf(menu, click)
             order.forEach { slot ->
                 if (slot == click) {
-                    ButtonSlot(slot, SlotLook.ROUND, left, map, selected, flash, callbacks, Modifier.size(38.dp))
+                    ButtonSlot(slot, SlotLook.ROUND, left, map, fire, selected, flash, callbacks, Modifier.size(38.dp))
                 } else {
                     ButtonSlot(
-                        slot, SlotLook.PILL, left, map, selected, flash, callbacks,
+                        slot, SlotLook.PILL, left, map, fire, selected, flash, callbacks,
                         Modifier.size(width = 64.dp, height = 22.dp)
                     )
                 }
@@ -163,6 +166,7 @@ private fun SlotLook.shape(left: Boolean): Shape = when (this) {
 @Composable
 private fun FaceButtons(
     map: ControllerMap,
+    fire: FireButtons,
     selected: ControllerSlot?,
     flash: ControllerSlot?,
     callbacks: ControllerStripCallbacks
@@ -182,6 +186,7 @@ private fun FaceButtons(
                     SlotLook.ROUND,
                     left = false,
                     map,
+                    fire,
                     selected,
                     flash,
                     callbacks,
@@ -238,6 +243,7 @@ private fun ButtonSlot(
     look: SlotLook,
     left: Boolean,
     map: ControllerMap,
+    fire: FireButtons,
     selected: ControllerSlot?,
     flash: ControllerSlot?,
     callbacks: ControllerStripCallbacks,
@@ -247,7 +253,7 @@ private fun ButtonSlot(
     val touchSlop = LocalViewConfiguration.current.touchSlop
     val shape = look.shape(left)
     val isSelected = selected == slot
-    val value = ControllerMapEdit.slotText(map, slot)
+    val value = ControllerMapEdit.slotText(map, slot, fire)
     val body = modifier
         .onGloballyPositioned {
             origin = it.positionInRoot()
@@ -314,6 +320,7 @@ private fun SlotText(
 private fun ColumnScope.DirectionalSlot(
     slot: ControllerSlot,
     map: ControllerMap,
+    fire: FireButtons,
     selected: ControllerSlot?,
     flash: ControllerSlot?,
     callbacks: ControllerStripCallbacks
@@ -347,7 +354,7 @@ private fun ColumnScope.DirectionalSlot(
         ) {
             SlotText(slot.label, PocketTheme.colors.Amber, 8)
             Spacer(Modifier.width(4.dp))
-            SlotText(ControllerMapEdit.slotText(map, slot), PocketTheme.colors.PhosphorBright, 9, Modifier.weight(1f), TextAlign.End)
+            SlotText(ControllerMapEdit.slotText(map, slot, fire), PocketTheme.colors.PhosphorBright, 9, Modifier.weight(1f), TextAlign.End)
             Spacer(Modifier.width(4.dp))
             // The same ⚙ as the touch editor's D-pad: its settings.
             Icon(

@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.controls
 
+import com.rainbowdev.pocket.core.FireButtons
 import com.rainbowdev.pocket.core.KeyActionRegistry
 import com.rainbowdev.pocket.core.KeyboardLayout
 
@@ -69,15 +70,16 @@ object ControllerMapEdit {
     /**
      * Drops [value] on [slot]. A button takes a key or fire button. The
      * D-pad and sticks only take keys, one per direction, and only in KEYS
-     * mode (set with ⚙); a drop on the whole of one is refused with why.
+     * mode (set with ⚙); a drop on the whole of one is refused with why,
+     * naming a fire button as [fire] does.
      */
-    fun drop(map: ControllerMap, slot: ControllerSlot, value: SlotValue): SlotEdit {
+    fun drop(map: ControllerMap, slot: ControllerSlot, value: SlotValue, fire: FireButtons): SlotEdit {
         slot.button?.let { return dropOnButton(map, it, value) }
         val which = checkNotNull(slot.directional)
         return when (value) {
             SlotValue.Clear -> setMode(map, which, PadDirectionalMode.NONE)
             is SlotValue.Action -> when (val action = value.action) {
-                is PadButtonAction.Fire -> fireNeedsAButton(action, which)
+                is PadButtonAction.Fire -> fireNeedsAButton(fire.label(action.index), which)
                 is PadButtonAction.Key ->
                     if (map[which].mode != PadDirectionalMode.KEYS) chooseKeyboardFirst(which)
                     else SlotEdit.refused("DRAG IT ONTO ONE OF THE ${which.label}'S DIRECTIONS")
@@ -122,12 +124,12 @@ object ControllerMapEdit {
     fun tune(map: ControllerMap, which: PadDirectional, shape: JoystickShape): ControllerMap =
         map.with(which, map[which].copy(shape = shape))
 
-    /** What a slot shows: B0, ESC, JOYSTICK, KEYBOARD, or "–" for nothing. */
-    fun slotText(map: ControllerMap, slot: ControllerSlot): String {
+    /** What a slot shows: a fire button as [fire] names it (B0, FIRE), ESC, JOYSTICK, KEYBOARD, or "–" for nothing. */
+    fun slotText(map: ControllerMap, slot: ControllerSlot, fire: FireButtons): String {
         slot.button?.let { button ->
             return when (val action = map.buttons[button]) {
                 null -> "–"
-                is PadButtonAction.Fire -> fireLabel(action.index)
+                is PadButtonAction.Fire -> fire.label(action.index)
                 is PadButtonAction.Key -> KeyActionRegistry.displayLabel(action.action)
             }
         }
@@ -141,8 +143,8 @@ object ControllerMapEdit {
     private fun chooseKeyboardFirst(which: PadDirectional) =
         SlotEdit.refused("TAP THE ${which.label}'S ⚙ AND CHOOSE KEYBOARD FIRST")
 
-    private fun fireNeedsAButton(fire: PadButtonAction.Fire, which: PadDirectional) =
-        SlotEdit.refused("${fireLabel(fire.index)} GOES ON A BUTTON, NOT THE ${which.label}")
+    private fun fireNeedsAButton(fireLabel: String, which: PadDirectional) =
+        SlotEdit.refused("$fireLabel GOES ON A BUTTON, NOT THE ${which.label}")
 
     /** Where a key sits: on a button, or on one direction of the D-pad or a stick. */
     private sealed interface Place {
@@ -184,6 +186,3 @@ object ControllerMapEdit {
         return "${KeyActionRegistry.displayLabel(action)} IS ALSO ON ${others.joinToString(", ")}"
     }
 }
-
-/** B0, B1 or B0+B1: the touch fire buttons' and controller slots' label. */
-fun fireLabel(index: Int): String = if (index == 2) "B0+B1" else "B$index"

@@ -323,9 +323,9 @@ object CustomInputValidator {
         if (profile.controls.count { it.type == CustomControlType.JOYSTICK } > 1) {
             add("Only one analog joystick is allowed")
         }
-        listOf(0, 1, 2).forEach { button ->
+        family.fireButtons.indices.forEach { button ->
             if (profile.controls.count { it.settings == ControlSettings.PaddleButton(button) } > 1) {
-                add("Button $button may only be placed once")
+                add("${family.fireButtons.label(button)} may only be placed once")
             }
         }
         profile.controller?.let { addAll(ControllerMapValidator.validate(it, family)) }
@@ -381,7 +381,7 @@ object CustomInputValidator {
                 }
             is ControlSettings.Joystick -> settings.shape.rangeProblems("Joystick").firstOrNull()
             is ControlSettings.PaddleButton ->
-                if (settings.index !in 0..2) "Paddle button must be B0, B1, or B0+B1" else null
+                if (settings.index !in family.fireButtons) "Fire button must be ${family.fireButtons.choices}" else null
             is ControlSettings.Touchpad -> settings.feel.rangeProblems("Touchpad").firstOrNull()
             ControlSettings.MouseButton, ControlSettings.Dial, ControlSettings.DialFire -> null
         }

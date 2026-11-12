@@ -26,6 +26,8 @@ interface KeyboardLayout {
     val gamepadProfileId: String
     /** The key that stops a program or backs out of one (ESC, RUN/STOP): the Gamepad's SELECT. */
     val stopKey: String
+    /** The fire buttons its profiles place and its controller maps press: the Apple's B0, B1 and B0+B1, the C64's FIRE. */
+    val fireButtons: FireButtons
     /** The Full keyboard's key its hint points at (the IIgs's RESET, for Ctrl-Reset), or null. */
     val hintedKey: String?
 

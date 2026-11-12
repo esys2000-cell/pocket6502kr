@@ -62,6 +62,7 @@ internal fun GameSideStrip(
         CustomInputStrip(
             profile = customProfile,
             side = if (left) CustomSide.LEFT else CustomSide.RIGHT,
+            fire = family.fireButtons,
             onKeyDown = keys::pressKey,
             onKeyUp = keys::releaseKey,
             onPaddleButtonChange = keys::setPaddleButtonMaskSource,

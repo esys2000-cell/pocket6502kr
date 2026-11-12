@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.controls
 
+import com.rainbowdev.pocket.core.FireButtons
 import com.rainbowdev.pocket.core.KeyboardLayout
 import com.rainbowdev.pocket.core.OrbKeyboard
 import com.rainbowdev.pocket.core.OrbModel
@@ -65,6 +66,19 @@ class ControllerMapTest {
         val map = ControllerMap.default(stopsWithTab)
         assertEquals(PadButtonAction.Key("TAB"), map.buttons[PadButton.SELECT])
         assertEquals(emptyList<String>(), CustomInputValidator.validate(CustomInputProfile(controller = map), stopsWithTab))
+    }
+
+    @Test
+    fun aKeyboardOfOneFireButtonHasItOnAAndB() {
+        val oneFire = object : KeyboardLayout by OrbKeyboard.FULL {
+            override val fireButtons = FireButtons.FIRE
+        }
+        val map = ControllerMap.default(oneFire)
+        assertEquals(PadButtonAction.Fire(0), map.buttons[PadButton.A])
+        assertEquals(PadButtonAction.Fire(0), map.buttons[PadButton.B])
+        assertEquals(emptyList<String>(), CustomInputValidator.validate(CustomInputProfile(controller = map), oneFire))
+        val second = CustomInputProfile(controller = ControllerMap(buttons = mapOf(PadButton.B to PadButtonAction.Fire(1))))
+        assertEquals(listOf("Controller B must be FIRE"), CustomInputValidator.validate(second, oneFire))
     }
 
     @Test

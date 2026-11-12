@@ -561,7 +561,7 @@ private fun SystemMenuContent(
             emuState.machine.controlPorts?.let { ports ->
                 CommandMenuItem(
                     label = ports.hardware.title,
-                    value = ports.occupants.joinToString(" · ", transform = ports.hardware::label),
+                    value = ports.occupants.joinToString(" · ", transform = ports.hardware::shortLabel),
                     opensPage = true
                 ) { onPageChange(SystemMenuPage.CONTROL_PORTS) }
             }

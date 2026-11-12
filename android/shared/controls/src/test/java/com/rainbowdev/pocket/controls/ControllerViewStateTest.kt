@@ -3,7 +3,9 @@ package com.rainbowdev.pocket.controls
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import com.rainbowdev.pocket.core.FireButtons
 import com.rainbowdev.pocket.core.KeyDef
+import com.rainbowdev.pocket.core.KeyboardLayout
 import com.rainbowdev.pocket.core.OrbKeyboard
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -42,7 +44,7 @@ class ControllerViewStateTest {
     }
 
     private val key = PaletteTemplate.Key(KeyDef("q", "Q", action = "Q"))
-    private val fires = PaletteTemplate.FIRE.map { it as PaletteTemplate.Fire }
+    private val fires = PaletteTemplate.fire(OrbKeyboard.FULL.fireButtons).map { it as PaletteTemplate.Fire }
 
     private fun stickIn(mode: PadDirectionalMode) {
         profile.value = CustomInputProfile()
@@ -106,7 +108,7 @@ class ControllerViewStateTest {
 
     @Test
     fun aFireButtonOnAButtonIsSet() {
-        state.drop(PaletteTemplate.Fire(2), buttonA)
+        state.drop(fires[2], buttonA)
         assertEquals("", state.error)
         assertEquals(PadButtonAction.Fire(2), state.map.buttons[PadButton.A])
     }
@@ -115,7 +117,7 @@ class ControllerViewStateTest {
     fun tappingATileGivesTheSameMessagesAsDroppingIt() {
         stickIn(PadDirectionalMode.KEYS)
         state.select(ControllerSlot.LEFT_STICK)
-        state.tap(PaletteTemplate.Fire(0))
+        state.tap(fires[0])
         assertRefused("B0 GOES ON A BUTTON, NOT THE L STICK", "tap B0 with the stick picked")
         state.tap(key)
         assertRefused("DRAG IT ONTO ONE OF THE L STICK'S DIRECTIONS", "tap Q with a KEYS stick picked")
@@ -123,18 +125,18 @@ class ControllerViewStateTest {
 
     @Test
     fun aRefusalIsClearedByTheNextGoodEdit() {
-        state.drop(PaletteTemplate.Fire(0), stickHeader)
+        state.drop(fires[0], stickHeader)
         assertTrue(state.error.isNotBlank())
-        state.drop(PaletteTemplate.Fire(0), buttonA)
+        state.drop(fires[0], buttonA)
         assertEquals("", state.error)
     }
 
     @Test
     fun aRefusedDropPicksNothingAndKeepsWhatWasPicked() {
-        state.drop(PaletteTemplate.Fire(0), stickHeader)
+        state.drop(fires[0], stickHeader)
         assertNull("no settings box opens", state.selected)
         state.select(ControllerSlot.A)
-        state.drop(PaletteTemplate.Fire(0), stickFace.center)
+        state.drop(fires[0], stickFace.center)
         assertEquals(ControllerSlot.A, state.selected)
         assertEquals("B0 GOES ON A BUTTON, NOT THE L STICK", state.error)
     }
@@ -143,7 +145,7 @@ class ControllerViewStateTest {
     fun aDropThatIsKeptPicksItsSlot() {
         state.drop(key, Offset(dpadFace.left + 10f, dpadFace.center.y))
         assertEquals(ControllerSlot.DPAD, state.selected)
-        state.drop(PaletteTemplate.Fire(1), buttonA)
+        state.drop(fires[1], buttonA)
         assertEquals(ControllerSlot.A, state.selected)
     }
 
@@ -151,15 +153,15 @@ class ControllerViewStateTest {
     fun paletteArrowsSayWhichStripsATileIsOn() {
         // The default: A = B0 (right), B = B1 (right), SELECT = ESC (left),
         // START = RET (right), D-pad keys ← → ↑ ↓ (left).
-        assertEquals("→", state.usage(PaletteTemplate.Fire(0)))
-        assertEquals("", state.usage(PaletteTemplate.Fire(2)))
+        assertEquals("→", state.usage(fires[0]))
+        assertEquals("", state.usage(fires[2]))
         fun keyTile(action: String) = PaletteTemplate.Key(KeyDef(action, action, action = action))
         assertEquals("←", state.usage(keyTile("ESC")))
         assertEquals("←", state.usage(keyTile("←")))
         assertEquals("", state.usage(key))
         state.drop(keyTile("ESC"), buttonA)
         assertEquals("↔", state.usage(keyTile("ESC")))
-        assertEquals("", state.usage(PaletteTemplate.Fire(0)))
+        assertEquals("", state.usage(fires[0]))
     }
 
     @Test
@@ -170,8 +172,29 @@ class ControllerViewStateTest {
 
     @Test
     fun theControllerPaletteOffersNoJoystickOrDpad() {
-        assertFalse(PaletteTemplate.Joystick in PaletteTemplate.CONTROLLER_CONTROLS)
-        assertFalse(PaletteTemplate.Dpad in PaletteTemplate.CONTROLLER_CONTROLS)
-        assertEquals(listOf("B0", "B1", "B0+B1"), PaletteTemplate.CONTROLLER_CONTROLS.map { it.title })
+        val tiles = PaletteTemplate.controllerControls(OrbKeyboard.FULL.fireButtons)
+        assertFalse(PaletteTemplate.Joystick in tiles)
+        assertFalse(PaletteTemplate.Dpad in tiles)
+        assertEquals(listOf("B0", "B1", "B0+B1"), tiles.map { it.title })
+    }
+
+    @Test
+    fun aKeyboardOfOneFireButtonOffersItAndNamesItInRefusals() {
+        val oneFire = object : KeyboardLayout by OrbKeyboard.FULL {
+            override val fireButtons = FireButtons.FIRE
+        }
+        val single = ControllerViewState(
+            profile,
+            mutableStateOf(oneFire),
+            mutableStateOf({ next: CustomInputProfile -> profile.value = next }),
+            Blink()
+        )
+        single.slotRects[ControllerSlot.LEFT_STICK] = Rect(0f, 130f, 100f, 250f)
+        val tiles = PaletteTemplate.controllerControls(oneFire.fireButtons)
+        assertEquals(listOf("FIRE"), tiles.map { it.title })
+        assertEquals("FIRE", single.slotText(ControllerSlot.A))
+        assertEquals("FIRE", single.slotText(ControllerSlot.B))
+        single.drop(tiles.single(), stickHeader)
+        assertEquals("FIRE GOES ON A BUTTON, NOT THE L STICK", single.error)
     }
 }

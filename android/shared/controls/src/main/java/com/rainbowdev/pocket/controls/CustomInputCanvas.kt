@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.rainbowdev.pocket.core.DialPort
+import com.rainbowdev.pocket.core.FireButtons
 import com.rainbowdev.pocket.core.KeyActionRegistry
 import com.rainbowdev.pocket.design.hints.HintTarget
 import com.rainbowdev.pocket.design.hints.hintTarget
@@ -76,6 +77,8 @@ private val PINCH_MIN_SPREAD = 12.dp
 internal fun CustomEditStrip(
     side: CustomSide,
     profile: CustomInputProfile,
+    /** The keyboard's fire buttons, named on the fire buttons placed. */
+    fire: FireButtons,
     onControlPositioned: (String, Rect) -> Unit,
     onUpdateControl: (CustomControl) -> Unit,
     onRemoveControl: (String) -> Unit,
@@ -475,6 +478,7 @@ internal fun CustomEditStrip(
                 ) {
                     EditControlVisual(
                         settings = control.settings,
+                        fire = fire,
                         selected = selectedControlId == control.id && !moveActive,
                         flashing = flash?.first == control.id,
                         flashSector = flash?.takeIf { it.first == control.id }?.second,
@@ -580,6 +584,7 @@ internal fun CustomEditStrip(
 @Composable
 private fun EditControlVisual(
     settings: ControlSettings,
+    fire: FireButtons,
     selected: Boolean = false,
     flashing: Boolean = false,
     flashSector: DpadSector? = null,
@@ -634,7 +639,7 @@ private fun EditControlVisual(
                 )
             }
         }
-        is ControlSettings.PaddleButton -> ControlFace(fireLabel(settings.index), circle = true)
+        is ControlSettings.PaddleButton -> ControlFace(fire.label(settings.index), circle = true)
         is ControlSettings.Touchpad, ControlSettings.MouseButton -> ControlFace(checkNotNull(settings.type.label))
         ControlSettings.Dial -> DialFace(turn = DialPort.MIDDLE, label = checkNotNull(settings.type.label))
         ControlSettings.DialFire -> ControlFace(checkNotNull(settings.type.label), circle = true)

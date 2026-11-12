@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rainbowdev.pocket.core.KeyActionRegistry
 import com.rainbowdev.pocket.core.KeyDef
+import com.rainbowdev.pocket.core.FireButtons
 import com.rainbowdev.pocket.core.KeyboardLayout
 import com.rainbowdev.pocket.core.DeviceControlNames
 import com.rainbowdev.pocket.core.DeviceControls
@@ -84,9 +85,8 @@ internal sealed interface PaletteTemplate {
         override val title = "JOYSTICK"
         override val settings get() = ControlSettings.Joystick()
     }
-    /** Fire button 0, 1, or both (2). */
-    data class Fire(val index: Int) : PaletteTemplate {
-        override val title get() = fireLabel(index)
+    /** One of the keyboard's fire buttons ([FireButtons]), by index. */
+    data class Fire(val index: Int, override val title: String) : PaletteTemplate {
         override val settings get() = ControlSettings.PaddleButton(index)
     }
     /** A control for one of the machine's devices ([CustomControlType.input]), placed any number of times. */
@@ -98,11 +98,11 @@ internal sealed interface PaletteTemplate {
     }
 
     companion object {
-        /** The fire buttons: B0, B1, B0+B1. */
-        val FIRE: List<PaletteTemplate> = listOf(Fire(0), Fire(1), Fire(2))
+        /** The keyboard's fire buttons: the Apple's B0, B1, B0+B1; the C64's FIRE. */
+        fun fire(buttons: FireButtons): List<PaletteTemplate> = buttons.indices.map { Fire(it, buttons.label(it)) }
 
-        /** The CONTROLS row on the strips: D-PAD, JOYSTICK, B0, B1, B0+B1. */
-        val CONTROLS: List<PaletteTemplate> = listOf(Dpad, Joystick) + FIRE
+        /** The CONTROLS row on the strips: D-PAD, JOYSTICK, then the fire buttons. */
+        fun controls(buttons: FireButtons): List<PaletteTemplate> = listOf(Dpad, Joystick) + fire(buttons)
 
         /** The device controls, each driving one of the app's inputs: TOUCHPAD, MOUSE BUTTON, DIAL, PADDLE FIRE. */
         private val DEVICES: List<PaletteTemplate> = listOf(
@@ -117,7 +117,7 @@ internal sealed interface PaletteTemplate {
          * The CONTROLS row for a controller: its D-pad and sticks are fixed
          * slots whose mode is set with ⚙, so only the fire buttons are offered.
          */
-        val CONTROLLER_CONTROLS: List<PaletteTemplate> = FIRE
+        fun controllerControls(buttons: FireButtons): List<PaletteTemplate> = fire(buttons)
     }
 }
 
@@ -295,7 +295,9 @@ internal fun CustomPalette(
                 modifier = Modifier.padding(bottom = 2.dp)
             )
             PaletteGroupLabel("CONTROLS")
-            val primitives = if (controllerView) PaletteTemplate.CONTROLLER_CONTROLS else PaletteTemplate.CONTROLS
+            val primitives = profileFamily.fireButtons.let {
+                if (controllerView) PaletteTemplate.controllerControls(it) else PaletteTemplate.controls(it)
+            }
             Row(
                 modifier = Modifier.fillMaxWidth().hintTarget(HintTarget.EDITOR_PALETTE_CONTROLS, enabled = !controllerView),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)

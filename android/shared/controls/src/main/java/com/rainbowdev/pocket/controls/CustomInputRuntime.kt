@@ -37,9 +37,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rainbowdev.pocket.core.FireButtons
 import com.rainbowdev.pocket.core.KeyActionRegistry
 import com.rainbowdev.pocket.core.KeyDef
 import com.rainbowdev.pocket.core.MouseButtons
@@ -64,6 +66,8 @@ import kotlin.math.sqrt
 fun CustomInputStrip(
     profile: CustomInputProfile,
     side: CustomSide,
+    /** The keyboard's fire buttons, named on the fire buttons placed. */
+    fire: FireButtons,
     onKeyDown: (Long, KeyDef) -> Unit,
     onKeyUp: (Long) -> Unit,
     onPaddleButtonChange: (buttonMask: Int, source: String, pressed: Boolean) -> Unit,
@@ -136,6 +140,7 @@ fun CustomInputStrip(
                 is ControlSettings.PaddleButton -> RuntimePaddleButton(
                     source = control.id,
                     buttonIndex = settings.index,
+                    label = fire.label(settings.index),
                     onPressedChange = onPaddleButtonChange,
                     cancellationKey = cancellationKey,
                     modifier = controlModifier
@@ -698,6 +703,7 @@ private fun RuntimeJoystick(
 private fun RuntimePaddleButton(
     source: String,
     buttonIndex: Int,
+    label: String,
     onPressedChange: (buttonMask: Int, source: String, pressed: Boolean) -> Unit,
     cancellationKey: Int,
     modifier: Modifier
@@ -721,7 +727,7 @@ private fun RuntimePaddleButton(
             },
         contentAlignment = Alignment.Center
     ) {
-        RoundButtonFace(fireLabel(buttonIndex), pressed)
+        RoundButtonFace(label, pressed)
     }
 }
 
@@ -853,14 +859,34 @@ private fun RuntimeDial(label: String, touch: TouchDial, cancellationKey: Int, m
 
 /**
  * A knob turned to [turn] (0 to 1), its pointer going round [DialGesture.SWEEP_DEGREES]
- * with the gap at the bottom: the middle points up, and clockwise lowers it.
- * Lit while [touched].
+ * with the gap at the bottom, where [label] sits: the middle points up, and
+ * clockwise lowers it. Lit while [touched].
  */
 @Composable
 internal fun DialFace(turn: Float, label: String, touched: Boolean = false) {
     val colors = PocketTheme.colors
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        val rim = minOf(maxWidth, maxHeight) / 2 - DIAL_RIM_INSET
+        DialKnob(turn, touched, rim)
+        // Inside the ring, so it shows wherever the dial is placed.
+        Text(
+            text = label,
+            color = if (touched) colors.PhosphorBright else colors.Phosphor.copy(alpha = 0.82f),
+            fontWeight = FontWeight.Bold,
+            fontFamily = PocketTheme.fontFamily,
+            fontSize = 10.sp,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.offset(y = rim * DIAL_LABEL_DROP)
+        )
+    }
+}
+
+/** [DialFace]'s ring of radius [rim], its arc and its pointer. */
+@Composable
+private fun DialKnob(turn: Float, touched: Boolean, rim: Dp) {
+    val colors = PocketTheme.colors
     Canvas(Modifier.fillMaxSize()) {
-        val radius = size.minDimension / 2f - 3.dp.toPx()
+        val radius = rim.toPx()
         val sweep = DialGesture.SWEEP_DEGREES.toFloat()
         val lowest = UP_DEGREES + sweep / 2f
         drawCircle(if (touched) colors.ActiveFill else colors.Panel, radius)
@@ -884,16 +910,6 @@ internal fun DialFace(turn: Float, label: String, touched: Boolean = false) {
             cap = StrokeCap.Round
         )
     }
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-        Text(
-            text = label,
-            color = if (touched) colors.PhosphorBright else colors.Phosphor.copy(alpha = 0.82f),
-            fontWeight = FontWeight.Bold,
-            fontFamily = PocketTheme.fontFamily,
-            fontSize = 10.sp,
-            textAlign = TextAlign.Center
-        )
-    }
 }
 
 /** Holds a button's touch, its moves taken, until every finger on it has lifted. */
@@ -904,6 +920,12 @@ private suspend fun AwaitPointerEventScope.awaitEveryFingerUp() {
         event.changes.forEach(PointerInputChange::consume)
     }
 }
+
+/** Between a DIAL's edge and its ring. */
+private val DIAL_RIM_INSET = 3.dp
+
+/** How far below a DIAL's centre its label sits, as a share of the ring's radius: in the arc's gap, clear of the pointer at either end. */
+private const val DIAL_LABEL_DROP = 0.72f
 
 /** The screen angle that points up (Compose's angles go clockwise from the right). */
 private const val UP_DEGREES = -90f

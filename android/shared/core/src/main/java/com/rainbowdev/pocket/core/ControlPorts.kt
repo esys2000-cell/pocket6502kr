@@ -23,6 +23,8 @@ interface PortDeviceChoice {
     val storedName: String
     /** "1351 MOUSE". */
     val label: String
+    /** "MOUSE": SYS's CONTROL PORTS row, where every port shares one line. */
+    val shortLabel: String
     /** The app's input it takes. */
     val input: PortInput
     /** It can go in [port] (from 0): VICE's light pens only go in port 1. */
@@ -99,6 +101,13 @@ class ControlPortHardware(
         is PortOccupant.Joystick -> if (sticks == 1) "JOYSTICK" else "JOYSTICK ${occupant.stick + 1}"
         is PortOccupant.Device -> occupant.choice.label
         PortOccupant.Empty -> "NOTHING"
+    }
+
+    /** [label] where every port shares one line (SYS's CONTROL PORTS row): "JOY", the device's short name, "–". */
+    fun shortLabel(occupant: PortOccupant): String = when (occupant) {
+        is PortOccupant.Joystick -> if (sticks == 1) "JOY" else "JOY ${occupant.stick + 1}"
+        is PortOccupant.Device -> occupant.choice.shortLabel
+        PortOccupant.Empty -> "–"
     }
 
     /**

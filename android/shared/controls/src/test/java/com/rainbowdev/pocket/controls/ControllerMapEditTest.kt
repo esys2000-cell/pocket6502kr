@@ -9,6 +9,7 @@ import org.junit.Test
 /** The CONTROLLER view's rules (CONTROLLER_INPUT_DESIGN.md, Part 6). */
 class ControllerMapEditTest {
     private val default = ControllerMap.default(OrbKeyboard.FULL)
+    private val fire = OrbKeyboard.FULL.fireButtons
 
     @Test
     fun theDpadCrossReadsItsThreeByThreeGrid() {
@@ -29,32 +30,32 @@ class ControllerMapEditTest {
 
     @Test
     fun droppingAKeyOnAButtonSetsIt() {
-        val edit = ControllerMapEdit.drop(default, ControllerSlot.X, SlotValue.Action(PadButtonAction.Key("SPC")))
+        val edit = ControllerMapEdit.drop(default, ControllerSlot.X, SlotValue.Action(PadButtonAction.Key("SPC")), fire)
         assertEquals(PadButtonAction.Key("SPC"), edit.map!!.buttons[PadButton.X])
         assertEquals("", edit.message)
     }
 
     @Test
     fun droppingReplacesWhatWasThere() {
-        val edit = ControllerMapEdit.drop(default, ControllerSlot.A, SlotValue.Action(PadButtonAction.Fire(1)))
+        val edit = ControllerMapEdit.drop(default, ControllerSlot.A, SlotValue.Action(PadButtonAction.Fire(1)), fire)
         assertEquals(PadButtonAction.Fire(1), edit.map!!.buttons[PadButton.A])
     }
 
     @Test
     fun nothingClearsAButton() {
-        val edit = ControllerMapEdit.drop(default, ControllerSlot.START, SlotValue.Clear)
+        val edit = ControllerMapEdit.drop(default, ControllerSlot.START, SlotValue.Clear, fire)
         assertNull(edit.map!!.buttons[PadButton.START])
-        assertEquals("–", ControllerMapEdit.slotText(edit.map!!, ControllerSlot.START))
+        assertEquals("–", ControllerMapEdit.slotText(edit.map!!, ControllerSlot.START, fire))
     }
 
     @Test
     fun aKeyCantBeDroppedOnTheWholeDpad() {
         val noKeys = ControllerMapEdit.setMode(default, PadDirectional.DPAD, PadDirectionalMode.NONE).map!!
-        val edit = ControllerMapEdit.drop(noKeys, ControllerSlot.DPAD, SlotValue.Action(PadButtonAction.Key("A")))
+        val edit = ControllerMapEdit.drop(noKeys, ControllerSlot.DPAD, SlotValue.Action(PadButtonAction.Key("A")), fire)
         assertNull(edit.map)
         assertTrue(edit.isError)
         assertEquals("TAP THE D-PAD'S ⚙ AND CHOOSE KEYBOARD FIRST", edit.message)
-        val onKeys = ControllerMapEdit.drop(default, ControllerSlot.DPAD, SlotValue.Action(PadButtonAction.Key("A")))
+        val onKeys = ControllerMapEdit.drop(default, ControllerSlot.DPAD, SlotValue.Action(PadButtonAction.Key("A")), fire)
         assertTrue(onKeys.isError)
         assertEquals("DRAG IT ONTO ONE OF THE D-PAD'S DIRECTIONS", onKeys.message)
     }
@@ -65,7 +66,7 @@ class ControllerMapEditTest {
             val map = ControllerMapEdit.setMode(default, PadDirectional.LEFT_STICK, mode).map!!
             for ((index, label) in listOf(0 to "B0", 1 to "B1", 2 to "B0+B1")) {
                 val edit = ControllerMapEdit.drop(
-                    map, ControllerSlot.LEFT_STICK, SlotValue.Action(PadButtonAction.Fire(index))
+                    map, ControllerSlot.LEFT_STICK, SlotValue.Action(PadButtonAction.Fire(index)), fire
                 )
                 assertNull("$label on a $mode stick", edit.map)
                 assertTrue(edit.isError)
@@ -102,10 +103,10 @@ class ControllerMapEditTest {
 
     @Test
     fun theSameKeyTwiceIsAllowedWithANote() {
-        val edit = ControllerMapEdit.drop(default, ControllerSlot.Y, SlotValue.Action(PadButtonAction.Key("RET")))
+        val edit = ControllerMapEdit.drop(default, ControllerSlot.Y, SlotValue.Action(PadButtonAction.Key("RET")), fire)
         assertEquals(PadButtonAction.Key("RET"), edit.map!!.buttons[PadButton.Y])
         assertEquals("RET IS ALSO ON START", edit.message)
-        val onDpad = ControllerMapEdit.drop(default, ControllerSlot.X, SlotValue.Action(PadButtonAction.Key("←")))
+        val onDpad = ControllerMapEdit.drop(default, ControllerSlot.X, SlotValue.Action(PadButtonAction.Key("←")), fire)
         assertEquals("← IS ALSO ON D-PAD", onDpad.message)
     }
 
@@ -118,11 +119,11 @@ class ControllerMapEditTest {
 
     @Test
     fun slotTexts() {
-        assertEquals("B0", ControllerMapEdit.slotText(default, ControllerSlot.A))
-        assertEquals("ESC", ControllerMapEdit.slotText(default, ControllerSlot.SELECT))
-        assertEquals("JOYSTICK", ControllerMapEdit.slotText(default, ControllerSlot.LEFT_STICK))
-        assertEquals("KEYBOARD", ControllerMapEdit.slotText(default, ControllerSlot.DPAD))
-        assertEquals("–", ControllerMapEdit.slotText(default, ControllerSlot.RIGHT_STICK))
+        assertEquals("B0", ControllerMapEdit.slotText(default, ControllerSlot.A, fire))
+        assertEquals("ESC", ControllerMapEdit.slotText(default, ControllerSlot.SELECT, fire))
+        assertEquals("JOYSTICK", ControllerMapEdit.slotText(default, ControllerSlot.LEFT_STICK, fire))
+        assertEquals("KEYBOARD", ControllerMapEdit.slotText(default, ControllerSlot.DPAD, fire))
+        assertEquals("–", ControllerMapEdit.slotText(default, ControllerSlot.RIGHT_STICK, fire))
     }
 
     @Test
