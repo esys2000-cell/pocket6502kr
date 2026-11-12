@@ -34,7 +34,9 @@ import com.rainbowdev.pocket.design.theme.phosphorClickable
 import com.rainbowdev.pocket.library.FastScrollThumb
 import com.rainbowdev.pocket.library.OnlineLibrary
 import com.rainbowdev.pocket.media.DiskPlace
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 /** [source]'s files, browsed and downloaded into the disk folder: an app's [OnlineLibrary]. */
 class OnlineBrowser<P : Any>(private val source: OnlineSource<P>) : OnlineLibrary {
@@ -42,7 +44,7 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>) : OnlineLibrar
     override val name = source.libraryName
 
     override suspend fun cleanupTemporaryFiles(context: Context) {
-        OnlineBrowserViewModel.cleanupTemporaryFiles(context)
+        withContext(Dispatchers.IO) { DownloadStaging(context.cacheDir).clear() }
     }
 
     @Composable
@@ -54,31 +56,46 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>) : OnlineLibrar
         modifier: Modifier
     ) {
         val context = LocalContext.current
-        val viewModel = remember { OnlineBrowserViewModel(context, source) }
+        // The panel's own: the list and the finished rows stay while it's hidden.
+        val scope = rememberCoroutineScope()
+        val listing = remember { OnlineListing(source, scope) }
+        val downloads = remember {
+            OnlineDownloads(
+                siteName = source.siteName,
+                fetch = OnlineHttp,
+                saver = DownloadSaver(source.media),
+                staging = DownloadStaging(context.cacheDir),
+                scope = scope,
+                clock = SystemClock::elapsedRealtime
+            )
+        }
 
         if (visible) {
             DisposableEffect(Unit) {
-                viewModel.ensureActive()
-                onDispose { viewModel.cancel() }
+                onDispose {
+                    downloads.cancelAll()
+                    listing.stop()
+                }
             }
             Browser(
-                viewModel = viewModel,
+                listing = listing,
+                downloads = downloads,
                 downloadFolder = downloadFolder,
                 onRefreshFolder = onRefreshFolder,
                 onClose = onClose,
                 modifier = modifier
             )
-            viewModel.pendingReplace?.let { pending ->
+            downloads.pendingReplace?.let { pending ->
                 ConfirmDialog(
                     title = "REPLACE DISK FILE?",
                     message = "${pending.entry.name} is already in your folder.\n\n" +
                         "Download it again and replace it? Any changes saved to that disk will be lost.",
                     confirmLabel = "REPLACE",
-                    onConfirm = viewModel::confirmReplace,
-                    onDismiss = viewModel::cancelReplace
+                    onConfirm = downloads::confirmReplace,
+                    onDismiss = downloads::cancelReplace
                 )
             }
-            viewModel.pendingClash?.let { pending -> ClashDialog(pending, viewModel::answerClash) }
+            downloads.pendingClash?.let { pending -> ClashDialog(pending, downloads::answerClash) }
         } else {
             Spacer(modifier = modifier)
         }
@@ -86,7 +103,8 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>) : OnlineLibrar
 
     @Composable
     private fun Browser(
-        viewModel: OnlineBrowserViewModel<P>,
+        listing: OnlineListing<P>,
+        downloads: OnlineDownloads,
         downloadFolder: DiskPlace?,
         onRefreshFolder: () -> Unit,
         onClose: () -> Unit,
@@ -100,10 +118,10 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>) : OnlineLibrar
         val place = trail.lastOrNull()?.place ?: source.top
         var find by remember { mutableStateOf(FindState()) }
 
-        val downloadStates = viewModel.downloadStates
-        val entries = viewModel.entries
-        val loading = viewModel.loading
-        val errorMsg = viewModel.errorMsg
+        val downloadStates = downloads.states
+        val entries = listing.entries
+        val loading = listing.loading
+        val errorMsg = listing.errorMsg
 
         // Running = everything between the tap and ✓ / ✕ except waiting for a slot.
         val activeDownloadCount = downloadStates.values.count { it.active && it !is DownloadState.Queued }
@@ -131,7 +149,7 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>) : OnlineLibrar
             if (listState.layoutInfo.totalItemsCount > 0) {
                 listState.scrollToItem(0)
             }
-            viewModel.open(place)
+            listing.open(place)
         }
 
         Column(
@@ -323,7 +341,7 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>) : OnlineLibrar
                                             zipKeptHintHere = entry.url == zipKeptUrl,
                                             onDownload = {
                                                 downloadFolder?.let { folder ->
-                                                    viewModel.requestDownload(entry, folder, onRefreshFolder)
+                                                    downloads.request(entry, folder, onRefreshFolder)
                                                 }
                                             }
                                         )
@@ -350,7 +368,7 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>) : OnlineLibrar
      * A zip with no disk in it is saved whole, so then it's only REPLACE / CANCEL.
      */
     @Composable
-    private fun ClashDialog(pending: OnlineBrowserViewModel.PendingClash, onAnswer: (ClashChoice) -> Unit) {
+    private fun ClashDialog(pending: OnlineDownloads.PendingClash, onAnswer: (ClashChoice) -> Unit) {
         val whole = pending.names == listOf(pending.entry.name)
         val names = pending.names
         ConfirmDialog(

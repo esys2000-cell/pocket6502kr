@@ -17,4 +17,5 @@ dependencies {
     implementation(project(":shared:core"))
     testImplementation(libs.junit)
     testImplementation(testFixtures(project(":shared:core")))
+    testImplementation(testFixtures(project(":shared:media")))
 }
