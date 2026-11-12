@@ -37,7 +37,7 @@ data class StartSettings(
     /** What's in the model's control ports; null on a model without ([ControlPortWiring]). */
     val controlPorts: ControlPorts? = null,
     /** SYS → FAST LOADING ([Capabilities.fastLoading]). */
-    val fastLoading: FastLoading = FastLoading.DEFAULT
+    val fastLoading: Boolean = false
 )
 
 /**

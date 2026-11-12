@@ -12,8 +12,8 @@ interface MachineSettingsStore {
     var videoModeIndex: Int
     /** VIEW → BORDER: the border shown (true, the default) or hidden, on a model with one. */
     var showBorder: Boolean
-    /** SYS → FAST LOADING, one for every model that loads fast. */
-    var fastLoading: FastLoading
+    /** SYS → FAST LOADING, one for every model that loads fast; off by default. */
+    var fastLoading: Boolean
     /** SYS → CONTROL PORTS: what's kept in [hardware]'s ports ([ControlPorts.stored]); null before anything was. */
     fun controlPorts(hardware: ControlPortHardware): List<String>?
     fun setControlPorts(ports: ControlPorts)
@@ -96,9 +96,9 @@ class MachineSettings(
     }
 
     /** SYS → FAST LOADING: kept, and the running machine's loads change at once. */
-    fun fastLoading(loads: FastLoading) {
-        store.fastLoading = loads
-        machine.ifAlive { capabilities.fastLoading?.set(loads) }
+    fun fastLoading(on: Boolean) {
+        store.fastLoading = on
+        machine.ifAlive { capabilities.fastLoading?.set(on) }
     }
 
     /**

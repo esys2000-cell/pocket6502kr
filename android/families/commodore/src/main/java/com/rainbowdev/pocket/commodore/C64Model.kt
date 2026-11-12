@@ -40,7 +40,7 @@ enum class C64Model(
     override val keyboard: KeyboardLayout get() = C64Keyboard
     override val videoModes: List<VideoModeChoice> get() = emptyList()
     override val hasBorder: Boolean get() = true
-    /** Its tapes ([C64Machine.loadingLights]). */
+    /** Its tapes and disks ([C64Machine.loadingLights]). */
     override val loadsFast: Boolean get() = true
     override val soundCard: SoundCard? get() = null
     override val controlPorts: ControlPortHardware get() = PORTS

@@ -17,7 +17,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.rainbowdev.pocket.core.FastLoading
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.MachineSpeeds
 import com.rainbowdev.pocket.core.MediaSlot
@@ -45,7 +44,7 @@ import com.rainbowdev.pocket.library.QuickSwapMenu
 import com.rainbowdev.pocket.saves.SessionOnStart
 import kotlin.math.roundToInt
 
-enum class SystemMenuPage { ROOT, SPEED, FAST_LOADING, AUDIO, CONTROL_PORTS, MODEL }
+enum class SystemMenuPage { ROOT, SPEED, AUDIO, CONTROL_PORTS, MODEL }
 enum class ViewMenuPage { ROOT, VIDEO, SHADER, SHADER_SETTINGS }
 enum class InputMenuPage { ROOT, HAPTICS }
 
@@ -150,7 +149,7 @@ fun EmulatorToolbar(
                         onReset = { showSystemMenu = false; actions.system.onReset() },
                         onPowerOff = { showSystemMenu = false; actions.system.onPowerOff() },
                         onSelectSpeed = actions.system.onSelectSpeed,
-                        onSelectFastLoading = actions.system.onSelectFastLoading,
+                        onSetFastLoading = actions.system.onSetFastLoading,
                         onSetAudioMuted = actions.system.onSetAudioMuted,
                         onSelectSpeakerVolume = actions.system.onSelectSpeakerVolume,
                         onSelectSoundCardVolume = actions.system.onSelectSoundCardVolume,
@@ -522,7 +521,7 @@ private fun SystemMenuContent(
     onReset: () -> Unit,
     onPowerOff: () -> Unit,
     onSelectSpeed: (Int) -> Unit,
-    onSelectFastLoading: (FastLoading) -> Unit,
+    onSetFastLoading: (Boolean) -> Unit,
     onSetAudioMuted: (Boolean) -> Unit,
     onSelectSpeakerVolume: (Int) -> Unit,
     onSelectSoundCardVolume: (Int) -> Unit,
@@ -545,9 +544,8 @@ private fun SystemMenuContent(
             if (emuState.machine.model.loadsFast) {
                 CommandMenuItem(
                     label = "FAST LOADING",
-                    value = emuState.machine.fastLoading.label,
-                    opensPage = true
-                ) { onPageChange(SystemMenuPage.FAST_LOADING) }
+                    value = if (emuState.machine.fastLoading) "ON" else "OFF"
+                ) { onSetFastLoading(!emuState.machine.fastLoading) }
             }
             val card = emuState.machine.soundCardIn
             CommandMenuItem(
@@ -587,15 +585,6 @@ private fun SystemMenuContent(
                     label = emuState.machine.model.speeds.label(percent),
                     value = if (percent == emuState.machine.speedPercent) "ACTIVE" else ""
                 ) { onSelectSpeed(percent) }
-            }
-        }
-        SystemMenuPage.FAST_LOADING -> {
-            CommandMenuItem("<  SYSTEM") { onPageChange(SystemMenuPage.ROOT) }
-            FastLoading.entries.forEach { loads ->
-                CommandMenuItem(
-                    label = loads.label,
-                    value = if (loads == emuState.machine.fastLoading) "ACTIVE" else ""
-                ) { onSelectFastLoading(loads) }
             }
         }
         SystemMenuPage.AUDIO -> {

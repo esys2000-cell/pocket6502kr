@@ -348,7 +348,7 @@ class LibretroEngine(
             override fun remaining(): Int = process?.typingRemaining() ?: -1
         },
         programStart = ProgramStartPort { ProgramStartOutcome.Ended(PROGRAM_STARTED_BY_CORE) },
-        fastLoading = FastLoadingPort { loads -> process?.setFastLoading(loads) }.takeIf { machine.loadingLights.isNotEmpty() },
+        fastLoading = FastLoadingPort { on -> process?.setFastLoading(on) }.takeIf { machine.loadingLights.isNotEmpty() },
         resetStartsMedia = machine.resetStartsMedia
     )
 

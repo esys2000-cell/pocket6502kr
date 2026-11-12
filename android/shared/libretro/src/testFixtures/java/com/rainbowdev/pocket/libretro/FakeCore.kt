@@ -9,6 +9,8 @@ object FakeCore {
     const val WIDTH = 16
     const val HEIGHT = 8
     const val PIXEL_ASPECT = 1.5
+    /** Frames a second at 100 %. */
+    const val FPS = 50
     const val OPTION = "fake_colour"
     const val DRIVE_LIGHT = 1
     /** A file of this name, put in, crashes it. */

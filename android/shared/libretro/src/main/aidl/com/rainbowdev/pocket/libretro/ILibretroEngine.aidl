@@ -18,8 +18,7 @@ interface ILibretroEngine {
     void setPaused(boolean paused);
     void reset();
     void setSpeedPercent(int percent);
-    // HostCodes.fastLoading's code.
-    void setFastLoading(int loads);
+    void setFastLoading(boolean on);
     void setVolume(int percent);
     void setMuted(boolean muted);
 

@@ -1,6 +1,5 @@
 package com.rainbowdev.pocket.libretro
 
-import com.rainbowdev.pocket.core.FastLoading
 import com.rainbowdev.pocket.core.SaveStateResult
 
 /**
@@ -22,18 +21,6 @@ internal object HostCodes {
     const val STATE_NO_FILE = 1
     const val STATE_REFUSED = 2
     const val STATE_NOT_WRITTEN = 3
-
-    // runner.h's runner_fast_loading.
-    private const val FAST_LOADING_NONE = 0
-    private const val FAST_LOADING_FIRST = 1
-    private const val FAST_LOADING_EVERY = 2
-
-    /** [loads] as the host takes it. */
-    fun fastLoading(loads: FastLoading): Int = when (loads) {
-        FastLoading.OFF -> FAST_LOADING_NONE
-        FastLoading.FIRST_LOAD -> FAST_LOADING_FIRST
-        FastLoading.EVERY_LOAD -> FAST_LOADING_EVERY
-    }
 
     /** A load's [code] as what went wrong; null when it loaded. */
     fun loadProblem(code: Int): LoadProblem? = when (code) {

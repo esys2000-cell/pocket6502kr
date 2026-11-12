@@ -4,7 +4,6 @@ import com.rainbowdev.pocket.core.ControlPorts
 import com.rainbowdev.pocket.core.DriveStatus
 import com.rainbowdev.pocket.core.EngineStart
 import com.rainbowdev.pocket.core.EngineStartResult
-import com.rainbowdev.pocket.core.FastLoading
 import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.JoystickState
 import com.rainbowdev.pocket.core.KitModel
@@ -300,8 +299,8 @@ class LibretroEngineTest {
     @Test
     fun fastLoadingGoesToTheProcess() {
         val process = started()
-        engine.capabilities.fastLoading!!.set(FastLoading.EVERY_LOAD)
-        assertEquals(listOf("fastLoading=EVERY_LOAD"), process.calls.filter { it.startsWith("fastLoading") })
+        engine.capabilities.fastLoading!!.set(true)
+        assertEquals(listOf("fastLoading=true"), process.calls.filter { it.startsWith("fastLoading") })
     }
 
     @Test

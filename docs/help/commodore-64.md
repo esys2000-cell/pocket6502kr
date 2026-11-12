@@ -217,10 +217,12 @@ controls, the keys games most often ask for:
 
 [SPEED](system.md) offers 0.5X, 1X (normal), 2X or 3X.
 
-[FAST LOADING](system.md) runs a tape's load as fast as your phone can, with
-the sound off, so a game that takes minutes at the C64's speed loads in
-seconds. By default only the game's first load is sped up. When the C64 shows
-FOUND, it waits a few seconds before loading; that wait isn't sped up.
+[FAST LOADING](system.md), when ON, runs a tape or disk load as fast as your
+phone can, with the sound off, so a game that takes minutes at the C64's speed
+loads in seconds. It's OFF to start with. A game that reads its disk while you
+play, such as for its next level, also pauses its sound and runs flat out for
+that moment. When the C64 shows FOUND, it waits a few seconds before loading
+a tape; that wait isn't sped up.
 
 [AUDIO](system.md) has MUTE and SPEAKER, the volume of the C64's sound chip.
 The C64 has no sound card to add.

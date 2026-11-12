@@ -2,7 +2,6 @@ package com.rainbowdev.pocket.libretro
 
 import android.graphics.Bitmap
 import android.os.DeadObjectException
-import com.rainbowdev.pocket.core.FastLoading
 import com.rainbowdev.pocket.core.FrameCopy
 import com.rainbowdev.pocket.core.SaveStateResult
 
@@ -53,7 +52,7 @@ internal class AppEngineProcess(
     override fun setPaused(paused: Boolean) = across(Unit) { engine.setPaused(paused) }
     override fun reset() = across(Unit) { engine.reset() }
     override fun setSpeedPercent(percent: Int) = across(Unit) { engine.setSpeedPercent(percent) }
-    override fun setFastLoading(loads: FastLoading) = across(Unit) { engine.setFastLoading(HostCodes.fastLoading(loads)) }
+    override fun setFastLoading(on: Boolean) = across(Unit) { engine.setFastLoading(on) }
     override fun setVolume(percent: Int) = across(Unit) { engine.setVolume(percent) }
     override fun setMuted(muted: Boolean) = across(Unit) { engine.setMuted(muted) }
 

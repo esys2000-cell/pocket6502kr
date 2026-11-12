@@ -8,8 +8,8 @@ data class MachineUi(
     val speedPercent: Int = MachineSpeeds.STOCK_PERCENT,
     /** The current model's speed menu choices its engine can run (see MachineSettings.speedPresets). */
     val speedPresets: List<Int> = emptyList(),
-    /** SYS → FAST LOADING's pick, for the models that load fast ([MachineModel.loadsFast]). */
-    val fastLoading: FastLoading = FastLoading.DEFAULT,
+    /** SYS → FAST LOADING, for the models that load fast ([MachineModel.loadsFast]). */
+    val fastLoading: Boolean = false,
     val audioMuted: Boolean = false,
     val speakerVolumePercent: Int = PocketConstants.DEFAULT_VOLUME_PERCENT,
     /** The model's sound card ([MachineModel.soundCard]): its volume, and whether a switched one is in. */

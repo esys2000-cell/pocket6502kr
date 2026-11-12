@@ -3,7 +3,6 @@ package com.rainbowdev.pocket.commodore
 import com.rainbowdev.pocket.core.ControlPorts
 import com.rainbowdev.pocket.core.EngineStartResult
 import com.rainbowdev.pocket.core.FamilyStart
-import com.rainbowdev.pocket.core.FastLoading
 import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.engineStart
@@ -35,7 +34,7 @@ class C64OnPc : PcC64() {
         familyStart: FamilyStart? = null,
         controlPorts: ControlPorts = C64Model.PORTS.default,
         speedPercent: Int = model.speeds.presets.last(),
-        fastLoading: FastLoading = FastLoading.DEFAULT
+        fastLoading: Boolean = false
     ) {
         val engine = LibretroEngine(C64Machine(core.path), EngineProcesses(PcProcessLauncher()), File(folder, "game"), File(folder, "saves"))
         started = engine

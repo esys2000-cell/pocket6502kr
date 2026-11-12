@@ -198,10 +198,10 @@ JNIEXPORT void JNICALL Java_com_rainbowdev_pocket_libretro_LibretroHost_nativeSe
 }
 
 JNIEXPORT void JNICALL Java_com_rainbowdev_pocket_libretro_LibretroHost_nativeSetFastLoading(JNIEnv *env, jobject self,
-                                                                                            jint loads) {
+                                                                                            jboolean on) {
     (void)env;
     (void)self;
-    runner_set_fast_loading((runner_fast_loading)loads);
+    runner_set_fast_loading(on);
 }
 
 JNIEXPORT void JNICALL Java_com_rainbowdev_pocket_libretro_LibretroHost_nativeSetVolume(JNIEnv *env, jobject self,

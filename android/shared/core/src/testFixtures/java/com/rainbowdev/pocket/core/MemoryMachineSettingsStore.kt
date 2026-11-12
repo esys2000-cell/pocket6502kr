@@ -10,7 +10,7 @@ class MemoryMachineSettingsStore : MachineSettingsStore {
     override var soundCardVolumePercent = 50
     override var videoModeIndex = 0
     override var showBorder = true
-    override var fastLoading = FastLoading.DEFAULT
+    override var fastLoading = false
     /** What's kept in each ports' [ControlPortHardware.id]. */
     val controlPorts = mutableMapOf<String, List<String>>()
     override fun controlPorts(hardware: ControlPortHardware) = controlPorts[hardware.id]

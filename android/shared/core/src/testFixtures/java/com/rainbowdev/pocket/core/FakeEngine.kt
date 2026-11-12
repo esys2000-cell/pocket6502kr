@@ -65,7 +65,7 @@ open class FakeEngine(
     open fun setVideoMode(index: Int): Int = 0.also { record("video") }
     open fun setSoundCardVolume(percent: Int): Int = percent.also { record("soundCard") }
     open fun showBorder(on: Boolean) = Unit
-    open fun setFastLoading(loads: FastLoading) = Unit
+    open fun setFastLoading(on: Boolean) = Unit
 
     /** What [wire] answers: false for a machine that refuses what's in its ports. */
     var wireTaken = true

@@ -1,6 +1,5 @@
 package com.rainbowdev.pocket.atari
 
-import com.rainbowdev.pocket.core.FastLoading
 import com.rainbowdev.pocket.libretro.EngineProcess
 import com.rainbowdev.pocket.libretro.GameLoad
 import com.rainbowdev.pocket.libretro.LibretroGame
@@ -50,15 +49,15 @@ class AtariOnPc : ExternalResource() {
     /**
      * Loads [content] with the core's [options], and runs it at
      * [speedPercent] of the Atari's speed (as fast as the PC goes unless
-     * told), the loads [fastLoading] picks flat out while any of the core's
-     * [loadingLights] is on.
+     * told), flat out while any of the core's [loadingLights] is on with
+     * [fastLoading].
      */
     fun start(
         content: File,
         options: Map<String, String> = emptyMap(),
         speedPercent: Int = AS_FAST_AS_IT_GOES,
         loadingLights: Set<Int> = emptySet(),
-        fastLoading: FastLoading = FastLoading.OFF,
+        fastLoading: Boolean = false,
     ) {
         val system = File(folder, "system").apply { mkdirs() }
         val saves = File(folder, "saves").apply { mkdirs() }

@@ -50,10 +50,10 @@ class MachineSettingsUi(
         show(settings.speed(shown.current.model, percent)) { it.copy(speedPercent = percent) }
     }
 
-    fun selectFastLoading(loads: FastLoading) {
-        if (loads == shown.current.fastLoading) return
-        shown.update { it.copy(fastLoading = loads) }
-        settings.fastLoading(loads)
+    fun setFastLoading(on: Boolean) {
+        if (on == shown.current.fastLoading) return
+        shown.update { it.copy(fastLoading = on) }
+        settings.fastLoading(on)
     }
 
     fun setAudioMuted(muted: Boolean) {

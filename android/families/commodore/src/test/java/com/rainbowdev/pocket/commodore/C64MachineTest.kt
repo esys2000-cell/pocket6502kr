@@ -58,9 +58,9 @@ class C64MachineTest {
     private fun ports(first: PortOccupant, second: PortOccupant) = ControlPorts(C64Model.PORTS, listOf(first, second))
 
     @Test
-    fun itsModelsLoadFastByTheTapeLight() {
+    fun itsModelsLoadFastByTheTapeAndDriveLights() {
         assertTrue(C64Model.entries.all { it.loadsFast })
-        assertEquals(setOf(TAPE.id), machine.loadingLights.flatMap { machine.lights.getValue(it) }.toSet())
+        assertEquals(setOf(TAPE.id, DRIVE_8.id), machine.loadingLights.flatMap { machine.lights.getValue(it) }.toSet())
     }
 
     @Test

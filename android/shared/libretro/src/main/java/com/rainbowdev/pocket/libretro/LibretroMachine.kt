@@ -44,10 +44,11 @@ interface LibretroMachine {
     val lights: Map<Int, List<SlotId>>
     /**
      * The core's lights that are on while it loads from media (a tape's,
-     * say): while one is, a load SYS → FAST LOADING picks runs as fast as
-     * the device goes, silent, so no one waits through it at the machine's
-     * own speed. Empty when none is a sure sign of loading; not empty when
-     * its models load fast ([com.rainbowdev.pocket.core.MachineModel.loadsFast]).
+     * say): with SYS → FAST LOADING on, while one is, the machine runs as
+     * fast as the device goes, silent, so no one waits through a load at
+     * its own speed. Empty when none is a sure sign of loading; not empty
+     * when its models load fast
+     * ([com.rainbowdev.pocket.core.MachineModel.loadsFast]).
      */
     val loadingLights: Set<Int> get() = emptySet()
     /**

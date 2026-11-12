@@ -3,7 +3,6 @@ package com.rainbowdev.pocket.core.settings
 import android.content.Context
 import com.rainbowdev.pocket.core.ControlPortHardware
 import com.rainbowdev.pocket.core.ControlPorts
-import com.rainbowdev.pocket.core.FastLoading
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.MachineSettingsStore
 import com.rainbowdev.pocket.core.MachineSpeeds
@@ -22,7 +21,7 @@ import com.rainbowdev.pocket.core.PocketConstants
  * | Video mode | input_system | video_mode | none: the catalog's ([ModelCatalog.defaultVideoMode]) |
  * | Border | input_system | show_border | on |
  * | What's in each control port | input_system | `<ports' id>_control_port_<n>` (`c64_control_port_1`), [ControlPorts.stored]'s names | none: what the ports start with ([ControlPortHardware.default]) |
- * | Fast loading | emulator_settings | fast_loading, [FastLoading]'s name | [FastLoading.DEFAULT] |
+ * | Fast loading | emulator_settings | fast_loading | off |
  * | Speed, for each family of speeds | emulator_settings | [MachineSpeeds.settingKey] (`speed_percent`, `speed_percent_iigs`) | [MachineSpeeds.STOCK_PERCENT] |
  * | Mute | emulator_settings | audio_muted | off |
  * | Speaker volume | emulator_settings | speaker_volume_percent | [PocketConstants.DEFAULT_VOLUME_PERCENT] |
@@ -71,9 +70,9 @@ class AppMachineSettingsStore(context: Context, private val family: FamilySettin
     override fun setSpeedPercent(speeds: MachineSpeeds, percent: Int) =
         emulator.save { putInt(speeds.settingKey, percent) }
 
-    override var fastLoading: FastLoading
-        get() = FastLoading.entries.firstOrNull { it.name == emulator.getString(FAST_LOADING, null) } ?: FastLoading.DEFAULT
-        set(value) = emulator.save { putString(FAST_LOADING, value.name) }
+    override var fastLoading: Boolean
+        get() = emulator.getBoolean(FAST_LOADING, false)
+        set(value) = emulator.save { putBoolean(FAST_LOADING, value) }
 
     override var audioMuted: Boolean
         get() = emulator.getBoolean(AUDIO_MUTED, false)
