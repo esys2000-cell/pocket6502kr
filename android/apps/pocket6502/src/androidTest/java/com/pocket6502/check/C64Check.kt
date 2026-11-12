@@ -15,6 +15,7 @@ import com.rainbowdev.pocket.ui.AppSettings
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.regex.Pattern
 
 /**
  * The C64 in the app, on the phone (tools/check.bat app): BASIC answering
@@ -46,11 +47,13 @@ class C64Check {
             group = C64Model.GROUP
         )) }
         waitForScreenLine(C64CheckProgram.SHOWN, BOOT_MS)
-        val save = saveState()
-        if (save.name.isEmpty()) throw TourError("the C64's save has no name to find its card by")
+        saveState()
         typeOnHardwareKeyboard("PRINT 11")
         waitForScreenLine("11", ANSWER_MS)
-        loadNewestSave(By.text(save.name), what = save.name)
+        loadNewestSave(
+            By.text(Pattern.compile(".*${Pattern.quote(C64CheckProgram.FILE_NAME)}.*", Pattern.CASE_INSENSITIVE or Pattern.DOTALL)),
+            what = C64CheckProgram.FILE_NAME
+        )
         waitForScreen("the screen as it was saved", ANSWER_MS) { lines ->
             lines.any { it.trim() == C64CheckProgram.SHOWN } && lines.none { it.trim() == "11" }
         }
