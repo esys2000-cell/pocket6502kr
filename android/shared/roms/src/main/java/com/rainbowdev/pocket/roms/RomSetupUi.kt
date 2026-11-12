@@ -73,107 +73,114 @@ fun RomSetupOverlay(
             modifier = Modifier.fillMaxSize(),
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            // The buttons stay at the panel's foot; what's above them scrolls when the models are many.
             Column(
                 modifier = Modifier
                     .width(230.dp)
                     .fillMaxHeight()
                     .background(PocketTheme.colors.Panel, RoundedCornerShape(8.dp))
                     .border(1.dp, PocketTheme.colors.Divider, RoundedCornerShape(8.dp))
-                    .padding(16.dp)
-                    .verticalScroll(rememberScrollState()),
+                    .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text(
-                        "ROM SETUP",
-                        color = PocketTheme.colors.Phosphor,
-                        fontFamily = PocketTheme.fontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Text(
-                        "HELP \u203A",
-                        color = PocketTheme.colors.PhosphorBright,
-                        fontFamily = PocketTheme.fontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 10.sp,
-                        modifier = Modifier
-                            .hintTarget(HintTarget.ROM_HELP_LINK)
-                            .background(PocketTheme.colors.PanelRaised, RoundedCornerShape(4.dp))
-                            .border(1.dp, PocketTheme.colors.Phosphor, RoundedCornerShape(4.dp))
-                            .phosphorClickable {
-                                runCatching {
-                                    context.startActivity(
-                                        Intent(Intent.ACTION_VIEW, Uri.parse(helpUrl))
-                                    )
-                                }
-                            }
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                    )
-                }
-                Text(
-                    if (bundledRomsAvailable) {
-                        "Bundled ROMs are the default. Valid imported files override them."
-                    } else {
-                        "Select a folder containing ROM files you are entitled to use."
-                    },
-                    color = PocketTheme.colors.PhosphorMuted,
-                    fontFamily = PocketTheme.fontFamily,
-                    fontSize = 11.sp
-                )
-                Text(
-                    "MODEL AVAILABILITY",
-                    color = PocketTheme.colors.PhosphorMuted,
-                    fontFamily = PocketTheme.fontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 9.sp
-                )
-                models.forEach { model ->
-                    val ready = modelIsReady(model)
-                    Row(Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Text(
-                            model.label,
-                            color = PocketTheme.colors.PhosphorMuted,
+                            "ROM SETUP",
+                            color = PocketTheme.colors.Phosphor,
                             fontFamily = PocketTheme.fontFamily,
-                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 18.sp,
                             modifier = Modifier.weight(1f)
                         )
                         Text(
-                            if (ready) "READY" else "MISSING",
-                            color = if (ready) {
-                                PocketTheme.colors.Phosphor
-                            } else {
-                                PocketTheme.colors.RomError
-                            },
+                            "HELP \u203A",
+                            color = PocketTheme.colors.PhosphorBright,
                             fontFamily = PocketTheme.fontFamily,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 9.sp
+                            fontSize = 10.sp,
+                            modifier = Modifier
+                                .hintTarget(HintTarget.ROM_HELP_LINK)
+                                .background(PocketTheme.colors.PanelRaised, RoundedCornerShape(4.dp))
+                                .border(1.dp, PocketTheme.colors.Phosphor, RoundedCornerShape(4.dp))
+                                .phosphorClickable {
+                                    runCatching {
+                                        context.startActivity(
+                                            Intent(Intent.ACTION_VIEW, Uri.parse(helpUrl))
+                                        )
+                                    }
+                                }
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
                         )
                     }
-                }
-                Text(
-                    folderLabel ?: "No ROM folder selected",
-                    color = if (folderLabel == null) {
-                        PocketTheme.colors.RomErrorDark
-                    } else {
-                        PocketTheme.colors.PhosphorBright
-                    },
-                    fontFamily = PocketTheme.fontFamily,
-                    fontSize = 10.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                message?.let {
                     Text(
-                        it,
-                        color = PocketTheme.colors.RomWarning,
+                        if (bundledRomsAvailable) {
+                            "Bundled ROMs are the default. Valid imported files override them."
+                        } else {
+                            "Select a folder containing ROM files you are entitled to use."
+                        },
+                        color = PocketTheme.colors.PhosphorMuted,
                         fontFamily = PocketTheme.fontFamily,
-                        fontSize = 10.sp
+                        fontSize = 11.sp
                     )
+                    Text(
+                        "MODEL AVAILABILITY",
+                        color = PocketTheme.colors.PhosphorMuted,
+                        fontFamily = PocketTheme.fontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 9.sp
+                    )
+                    models.forEach { model ->
+                        val ready = modelIsReady(model)
+                        Row(Modifier.fillMaxWidth()) {
+                            Text(
+                                model.label,
+                                color = PocketTheme.colors.PhosphorMuted,
+                                fontFamily = PocketTheme.fontFamily,
+                                fontSize = 9.sp,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Text(
+                                if (ready) "READY" else "MISSING",
+                                color = if (ready) {
+                                    PocketTheme.colors.Phosphor
+                                } else {
+                                    PocketTheme.colors.RomError
+                                },
+                                fontFamily = PocketTheme.fontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 9.sp
+                            )
+                        }
+                    }
+                    Text(
+                        folderLabel ?: "No ROM folder selected",
+                        color = if (folderLabel == null) {
+                            PocketTheme.colors.RomErrorDark
+                        } else {
+                            PocketTheme.colors.PhosphorBright
+                        },
+                        fontFamily = PocketTheme.fontFamily,
+                        fontSize = 10.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    message?.let {
+                        Text(
+                            it,
+                            color = PocketTheme.colors.RomWarning,
+                            fontFamily = PocketTheme.fontFamily,
+                            fontSize = 10.sp
+                        )
+                    }
                 }
                 RomSetupButton(
                     label = if (folderLabel == null) "SELECT FOLDER" else "CHANGE FOLDER",
