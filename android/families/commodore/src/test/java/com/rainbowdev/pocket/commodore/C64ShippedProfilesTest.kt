@@ -34,7 +34,7 @@ class C64ShippedProfilesTest {
     @Test
     fun theMouseAndPaddlesBuiltInsHoldTheirDevicesControls() {
         assertEquals(
-            listOf(ControlSettings.Touchpad(), ControlSettings.MouseButton),
+            listOf(ControlSettings.Touchpad(), ControlSettings.MouseButton(0), ControlSettings.MouseButton(1)),
             bundled.getValue("mouse-c64.json").second.controls.map { it.settings }.filterNot { it is ControlSettings.Key }
         )
         assertEquals(

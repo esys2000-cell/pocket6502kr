@@ -449,6 +449,40 @@ class CustomInputModelsTest {
     }
 
     @Test
+    fun aRightMouseButtonExportsAsVersionFiveAndComesBack() {
+        val left = CustomInputProfile(controls = listOf(mouseButton("l", CustomSide.RIGHT, LogicalBounds(0f, 0f, 4f, 4f))))
+        val both = left.copy(controls = left.controls + mouseButton("r", CustomSide.RIGHT, LogicalBounds(4f, 0f, 4f, 4f), index = 1))
+        val format = KitModel.CATALOG.keyboards.profileFormat
+
+        assertEquals(3, ProfileCodec.encodeExport(format, KitKeyboard, left).exportedProfileVersion)
+        // An older app would press the left button for it, so it must say "please update" instead.
+        val exported = ProfileCodec.encodeExport(format, KitKeyboard, both)
+        assertEquals(5, exported.exportedProfileVersion)
+        val (_, imported) = CustomInputProfileStore.parseExport(exported.toString(), KitModel.CATALOG.keyboards)
+        assertEquals(both.controls, imported.controls)
+    }
+
+    @Test
+    fun aVersionFiveMouseButtonsProfileLoads() {
+        val json = requireNotNull(javaClass.classLoader?.getResource("custominput/profile-v5-mouse-buttons.json")).readText()
+        val profile = ProfileCodec.decode(json)
+        assertEquals(emptyList<String>(), CustomInputValidator.validate(profile, KitKeyboard))
+        val byId = profile.controls.associateBy { it.id }
+
+        assertEquals(ControlSettings.MouseButton(0), byId.getValue("right-left-button").settings)
+        assertEquals(ControlSettings.MouseButton(1), byId.getValue("right-right-button").settings)
+        assertEquals(profile, ProfileCodec.decode(ProfileCodec.encode(profile).toString()))
+    }
+
+    @Test
+    fun aMouseButtonTheMouseHasntGotIsRefused() {
+        val profile = CustomInputProfile(controls = listOf(mouseButton("r", CustomSide.RIGHT, LogicalBounds(0f, 0f, 4f, 4f), index = 1)))
+
+        assertTrue(CustomInputValidator.validate(profile, KitKeyboard).isEmpty())
+        assertEquals(listOf("Mouse button must be MOUSE BUTTON"), CustomInputValidator.validate(profile, OrbKeyboard.GRAND))
+    }
+
+    @Test
     fun mouseControlsNeedAMachineWithAMouse() {
         val profile = CustomInputProfile(controls = listOf(mouseButton("click", CustomSide.RIGHT, LogicalBounds(0f, 0f, 4f, 4f))))
 
@@ -503,9 +537,19 @@ class CustomInputModelsTest {
             PaletteTemplate.devices(DeviceControls.MOUSE).map { it.title }
         )
         assertEquals(
-            listOf("TOUCHPAD", "MOUSE BUTTON", "DIAL", "PADDLE FIRE"),
+            listOf("TOUCHPAD", "LEFT BUTTON", "RIGHT BUTTON", "DIAL", "PADDLE FIRE"),
             PaletteTemplate.devices(checkNotNull(KitKeyboard.deviceControls)).map { it.title }
         )
+    }
+
+    @Test
+    fun eachMouseButtonsTileShowsWhereThatButtonIs() {
+        val (left, right) = PaletteTemplate.devices(checkNotNull(KitKeyboard.deviceControls))
+            .filter { it.type == CustomControlType.MOUSE_BUTTON }
+        val profile = CustomInputProfile(controls = listOf(mouseButton("r", CustomSide.RIGHT, LogicalBounds(0f, 0f, 4f, 4f), index = 1)))
+
+        assertEquals("", stripUsage(profile, left))
+        assertEquals("→", stripUsage(profile, right))
     }
 
     @Test
@@ -561,8 +605,8 @@ class CustomInputModelsTest {
     private fun touchpad(id: String, side: CustomSide, bounds: LogicalBounds, feel: TouchpadFeel = TouchpadFeel.DEFAULT) =
         CustomControl(id = id, side = side, bounds = bounds, settings = ControlSettings.Touchpad(feel))
 
-    private fun mouseButton(id: String, side: CustomSide, bounds: LogicalBounds) =
-        CustomControl(id = id, side = side, bounds = bounds, settings = ControlSettings.MouseButton)
+    private fun mouseButton(id: String, side: CustomSide, bounds: LogicalBounds, index: Int = 0) =
+        CustomControl(id = id, side = side, bounds = bounds, settings = ControlSettings.MouseButton(index))
 
     private fun dial(id: String, side: CustomSide) =
         CustomControl(id = id, side = side, bounds = LogicalBounds(1f, 1f, 9f, 9f), settings = ControlSettings.Dial)

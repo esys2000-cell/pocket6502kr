@@ -191,7 +191,7 @@ port 2.
 <table class="gesture-table">
 <tr><th>Device</th><th>What it is</th></tr>
 <tr><td>JOYSTICK</td><td>A joystick with one fire button. It starts in <strong>CONTROL PORT 2</strong>, which most games read</td></tr>
-<tr><td>1351 MOUSE</td><td>Commodore's mouse, with two buttons</td></tr>
+<tr><td>1351 MOUSE</td><td>Commodore's mouse, with a left and a right button</td></tr>
 <tr><td>PADDLES</td><td>A paddle: a knob you turn, with a fire button</td></tr>
 <tr><td>NOTHING</td><td>An empty port. <strong>CONTROL PORT 1</strong> starts empty</td></tr>
 </table>
@@ -214,9 +214,12 @@ With no profile in use, a [controller](input.md#controller) uses the built-in
 ## Mouse and paddles {#mouse-paddles}
 
 With the **1351 MOUSE** in a port, the C64's screen is its touchpad: drag
-to move the pointer, tap to click. With a USB or Bluetooth mouse, click the
-C64's screen to give your mouse to the 1351; <span class="kbd">F12</span>, or
-a button the 1351 hasn't got, gets it back.
+to move the pointer, tap to click the left button. **LEFT BUTTON** and
+**RIGHT BUTTON** controls on the strips are its two buttons, held while your
+thumb is on them. With a USB or Bluetooth mouse, click the C64's screen to
+give your mouse to the 1351: your mouse's left and right buttons are the
+1351's. <span class="kbd">F12</span>, or a button the 1351 hasn't got, gets
+it back.
 
 With **PADDLES** in a port, a **DIAL** control turns the paddle: circle your
 finger around it, and the paddle turns as far as your finger goes. The whole
@@ -228,8 +231,8 @@ a tick as it turns and a bump at each end (with
 
 <p class="caption">Above: <strong>Arkanoid</strong> with the PADDLES in a port. Turn the DIAL to move the bat.</p>
 
-The controls editor's **MOUSE OR PADDLES** row has the touchpad and mouse
-button for the mouse, and the dial and paddle fire for the paddles.
+The controls editor's **MOUSE OR PADDLES** row has TOUCHPAD, LEFT BUTTON and
+RIGHT BUTTON for the mouse, and DIAL and PADDLE FIRE for the paddles.
 
 ## Built-in profiles {#builtin-profiles}
 
@@ -240,7 +243,7 @@ controls, the keys games most often ask for:
 <tr><th>Profile</th><th>What it has</th></tr>
 <tr><td>Gamepad</td><td>A controller's buttons only (see <a href="#controller">Controller</a>)</td></tr>
 <tr><td>Joystick</td><td>A joystick and its <strong>FIRE</strong> button</td></tr>
-<tr><td>Mouse</td><td>A touchpad and the mouse button. Put the 1351 MOUSE in a port first</td></tr>
+<tr><td>Mouse</td><td>A touchpad, and LEFT BUTTON and RIGHT BUTTON side by side. Put the 1351 MOUSE in a port first</td></tr>
 <tr><td>Paddles</td><td>A DIAL and PADDLE FIRE. Put the PADDLES in a port first</td></tr>
 </table>
 

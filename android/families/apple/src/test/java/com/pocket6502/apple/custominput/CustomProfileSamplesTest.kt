@@ -121,7 +121,7 @@ class CustomProfileSamplesTest {
 
         assertEquals(ControlSettings.Touchpad(), byId.getValue("left-pad").settings)
         assertEquals(LogicalBounds(0f, 4f, 12f, 28f), byId.getValue("left-pad").bounds)
-        assertEquals(ControlSettings.MouseButton, byId.getValue("right-click").settings)
+        assertEquals(ControlSettings.MouseButton(), byId.getValue("right-click").settings)
         assertEquals("ESC", (byId.getValue("left-esc").settings as ControlSettings.Key).action)
     }
 

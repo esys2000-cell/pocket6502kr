@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.commodore
 
+import com.rainbowdev.pocket.core.DeviceControlNames
 import com.rainbowdev.pocket.core.DeviceControls
 import com.rainbowdev.pocket.core.MouseHardware
 import com.rainbowdev.pocket.core.PortInput
@@ -39,7 +40,11 @@ class C64ModelTest {
         for (port in 0..1) assertEquals(each, C64Model.PORTS.offers(port))
         assertEquals(
             "the editor's group is SYS's name, for the 1351's mouse and the paddles' dial",
-            DeviceControls("MOUSE OR PADDLES", setOf(PortInput.Mouse, PortInput.Dial)),
+            DeviceControls(
+                "MOUSE OR PADDLES",
+                setOf(PortInput.Mouse, PortInput.Dial),
+                listOf(DeviceControlNames.LEFT_BUTTON, DeviceControlNames.RIGHT_BUTTON)
+            ),
             C64Keyboard.deviceControls
         )
     }
@@ -48,6 +53,11 @@ class C64ModelTest {
     fun the1351TakesTheMouseAndThePaddlesTheDial() {
         assertEquals(PortInput.Mouse, C64PortDevice.MOUSE_1351.input)
         assertEquals(PortInput.Dial, C64PortDevice.PADDLES.input)
+    }
+
+    @Test
+    fun theProfilesHaveATileForEachOfThe1351sButtons() {
+        assertEquals(C64PortDevice.MOUSE_1351.buttons, C64Keyboard.deviceControls.mouseButtons.size)
     }
 
     @Test

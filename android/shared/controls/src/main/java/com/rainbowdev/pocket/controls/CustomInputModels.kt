@@ -38,8 +38,11 @@ import java.util.UUID
  *   update" message there.
  * - 4: "dial" and "dial_fire" controls (machines with paddles), for the same
  *   reason written as version 4.
+ * - 5: "mouse_button" may carry "buttonIndex" (default 0, the left button),
+ *   for a mouse of two buttons. An older app would press the left button
+ *   instead, so a profile with any other is written as version 5.
  */
-const val CUSTOM_SCHEMA_VERSION = 4
+const val CUSTOM_SCHEMA_VERSION = 5
 const val CUSTOM_PROFILE_EXPORT_VERSION = 1
 const val CUSTOM_CANVAS_WIDTH = 12f
 const val CUSTOM_CANVAS_HEIGHT = 32f
@@ -134,6 +137,9 @@ sealed interface ControlSettings {
     /** The lowest profile format that describes these settings. */
     val schemaVersion: Int get() = type.sinceSchema
 
+    /** Which of its kind's buttons it presses, for kinds with several (fire buttons, mouse buttons); else null. */
+    val button: Int? get() = null
+
     /** A key: what it types, and its label ([KeyLabelRules]; blank shows the action). */
     data class Key(val action: String, val text: String = "") : ControlSettings {
         override val type get() = CustomControlType.KEY
@@ -160,9 +166,11 @@ sealed interface ControlSettings {
         override val type get() = CustomControlType.JOYSTICK
     }
 
-    /** Fire button 0, 1, or both (2). */
+    /** One of the keyboard's fire buttons, by index ([com.rainbowdev.pocket.core.KeyboardLayout.fireButtons]). */
     data class PaddleButton(val index: Int) : ControlSettings {
         override val type get() = CustomControlType.PADDLE_BUTTON
+
+        override val button get() = index
     }
 
     /** The machine's mouse as a touchpad, and how its pointer follows a finger. */
@@ -170,9 +178,13 @@ sealed interface ControlSettings {
         override val type get() = CustomControlType.TOUCHPAD
     }
 
-    /** The machine's mouse button. */
-    data object MouseButton : ControlSettings {
+    /** One of the machine's mouse's buttons, by index ([com.rainbowdev.pocket.core.DeviceControls.mouseButtons]). */
+    data class MouseButton(val index: Int = 0) : ControlSettings {
         override val type get() = CustomControlType.MOUSE_BUTTON
+
+        override val schemaVersion get() = if (index != 0) 5 else type.sinceSchema
+
+        override val button get() = index
     }
 
     /** The dial: a finger circling it turns what takes the dial (the C64's paddles). */
@@ -383,7 +395,15 @@ object CustomInputValidator {
             is ControlSettings.PaddleButton ->
                 if (settings.index !in family.fireButtons) "Fire button must be ${family.fireButtons.choices}" else null
             is ControlSettings.Touchpad -> settings.feel.rangeProblems("Touchpad").firstOrNull()
-            ControlSettings.MouseButton, ControlSettings.Dial, ControlSettings.DialFire -> null
+            is ControlSettings.MouseButton -> {
+                val names = family.deviceControls?.mouseButtons.orEmpty()
+                if (settings.index !in names.indices) {
+                    "Mouse button must be ${names.joinToString(" or ", transform = DeviceControlNames::inText)}"
+                } else {
+                    null
+                }
+            }
+            ControlSettings.Dial, ControlSettings.DialFire -> null
         }
     }
 }

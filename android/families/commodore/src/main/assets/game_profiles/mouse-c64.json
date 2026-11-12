@@ -3,7 +3,7 @@
   "exportVersion": 1,
   "keyboardFamily": "C64",
   "profile": {
-    "schemaVersion": 3,
+    "schemaVersion": 5,
     "id": "game-mouse-c64",
     "name": "Mouse",
     "canvas": {
@@ -82,9 +82,21 @@
         "bounds": {
           "x": 0.0,
           "y": 5.0,
-          "width": 12.0,
+          "width": 6.0,
           "height": 27.0
         }
+      },
+      {
+        "id": "c64m-right-button",
+        "type": "mouse_button",
+        "side": "right",
+        "bounds": {
+          "x": 6.0,
+          "y": 5.0,
+          "width": 6.0,
+          "height": 27.0
+        },
+        "buttonIndex": 1
       }
     ]
   }

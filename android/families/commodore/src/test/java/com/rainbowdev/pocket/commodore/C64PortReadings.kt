@@ -4,9 +4,9 @@ import com.rainbowdev.pocket.core.MouseButtons
 import com.rainbowdev.pocket.core.PortOccupant
 import com.rainbowdev.pocket.libretro.eventually
 
-/** What a BASIC loop on [c64] reads of its joystick ports: POTX, each port's fire, and PORT 1's left. */
+/** What a BASIC loop on [c64] reads of its joystick ports: POTX, each port's fire, and PORT 1's left and up. */
 class C64PortReadings(private val c64: C64OnPc) {
-    data class Reading(val potX: Int, val port1Fire: Int, val port2Fire: Int, val port1Left: Int)
+    data class Reading(val potX: Int, val port1Fire: Int, val port2Fire: Int, val port1Left: Int, val port1Up: Int)
 
     /** The newest line [PROGRAM] printed, once [wanted]; fails after a minute, showing the screen. */
     fun await(what: String, wanted: (Reading) -> Boolean): Reading = try {
@@ -23,7 +23,9 @@ class C64PortReadings(private val c64: C64OnPc) {
     }
 
     private fun newest(): Reading? = c64.screen().lines().mapNotNull { LINE.matchEntire(it.trimEnd()) }.lastOrNull()
-        ?.destructured?.let { (potX, port1, port2, left) -> Reading(potX.toInt(), port1.toInt(), port2.toInt(), left.toInt()) }
+        ?.destructured?.let { (potX, port1, port2, left, up) ->
+            Reading(potX.toInt(), port1.toInt(), port2.toInt(), left.toInt(), up.toInt())
+        }
 
     companion object {
         const val PORT_1 = 0
@@ -36,9 +38,11 @@ class C64PortReadings(private val c64: C64OnPc) {
         val PADDLES_AND_THE_1351 = PADDLES_IN_PORT_1.with(PORT_2, PortOccupant.Device(C64PortDevice.MOUSE_1351))
         /**
          * SID's POTX reads PORT 1 while the keyboard is scanned; fire pulls bit 4
-         * of CIA 1's port B (PORT 1) or A (PORT 2) low, and paddle 1's fire bit 2 (left).
+         * of CIA 1's port B (PORT 1) or A (PORT 2) low, paddle 1's fire bit 2 (left),
+         * and the 1351's right button bit 0 (up).
          */
-        const val PROGRAM = "10 PRINT \"M\";PEEK(54297);PEEK(56321)AND16;PEEK(56320)AND16;PEEK(56321)AND4\n20 GOTO 10\n"
-        private val LINE = Regex("""M (\d+) +(\d+) +(\d+) +(\d+)""")
+        const val PROGRAM =
+            "10 A=PEEK(56321):PRINT\"M\";PEEK(54297);A AND16;PEEK(56320)AND16;A AND4;A AND1\n20 GOTO 10\n"
+        private val LINE = Regex("""M (\d+) +(\d+) +(\d+) +(\d+) +(\d+)""")
     }
 }

@@ -20,7 +20,7 @@ enum class C64PortDevice(
     PADDLES(1, "paddles", "PADDLES", "PADDLES", PortInput.Dial, viceDevice = "2", buttons = 0);
 
     companion object {
-        /** The controls editor's heading for the controls that drive them: the touchpad and mouse button, the dial and its fire. */
+        /** The controls editor's heading for the controls that drive them: the touchpad and mouse buttons, the dial and its fire. */
         const val TITLE = "MOUSE OR PADDLES"
 
         fun of(index: Int): C64PortDevice = entries.firstOrNull { it.index == index } ?: error("no C64 port device $index")

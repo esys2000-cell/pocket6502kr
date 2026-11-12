@@ -57,8 +57,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.rainbowdev.pocket.core.DialPort
-import com.rainbowdev.pocket.core.FireButtons
 import com.rainbowdev.pocket.core.KeyActionRegistry
+import com.rainbowdev.pocket.core.KeyboardLayout
+import com.rainbowdev.pocket.core.mouseButton
 import com.rainbowdev.pocket.design.hints.HintTarget
 import com.rainbowdev.pocket.design.hints.hintTarget
 import com.rainbowdev.pocket.design.theme.PocketTheme
@@ -77,8 +78,8 @@ private val PINCH_MIN_SPREAD = 12.dp
 internal fun CustomEditStrip(
     side: CustomSide,
     profile: CustomInputProfile,
-    /** The keyboard's fire buttons, named on the fire buttons placed. */
-    fire: FireButtons,
+    /** The profile's keyboard, whose fire and mouse buttons the controls placed are named for. */
+    keyboard: KeyboardLayout,
     onControlPositioned: (String, Rect) -> Unit,
     onUpdateControl: (CustomControl) -> Unit,
     onRemoveControl: (String) -> Unit,
@@ -478,7 +479,7 @@ internal fun CustomEditStrip(
                 ) {
                     EditControlVisual(
                         settings = control.settings,
-                        fire = fire,
+                        keyboard = keyboard,
                         selected = selectedControlId == control.id && !moveActive,
                         flashing = flash?.first == control.id,
                         flashSector = flash?.takeIf { it.first == control.id }?.second,
@@ -584,7 +585,7 @@ internal fun CustomEditStrip(
 @Composable
 private fun EditControlVisual(
     settings: ControlSettings,
-    fire: FireButtons,
+    keyboard: KeyboardLayout,
     selected: Boolean = false,
     flashing: Boolean = false,
     flashSector: DpadSector? = null,
@@ -639,8 +640,9 @@ private fun EditControlVisual(
                 )
             }
         }
-        is ControlSettings.PaddleButton -> ControlFace(fire.label(settings.index), circle = true)
-        is ControlSettings.Touchpad, ControlSettings.MouseButton -> ControlFace(checkNotNull(settings.type.label))
+        is ControlSettings.PaddleButton -> ControlFace(keyboard.fireButtons.label(settings.index), circle = true)
+        is ControlSettings.Touchpad -> ControlFace(checkNotNull(settings.type.label))
+        is ControlSettings.MouseButton -> ControlFace(keyboard.mouseButton(settings.index))
         ControlSettings.Dial -> DialFace(turn = DialPort.MIDDLE, label = checkNotNull(settings.type.label))
         ControlSettings.DialFire -> ControlFace(checkNotNull(settings.type.label), circle = true)
         is ControlSettings.Dpad -> {
@@ -687,11 +689,13 @@ internal fun sideArrow(left: Boolean, right: Boolean): String = when {
     else -> ""
 }
 
-/** A palette tile's arrow on the strips: which strips have its key, its kind of device control, or the one-of-a-kind control. */
+/** A palette tile's arrow on the strips: which strips have its key, its device control, or the one-of-a-kind control. */
 internal fun stripUsage(profile: CustomInputProfile, template: PaletteTemplate): String = when (template) {
     is PaletteTemplate.Key -> keyUsage(profile, template.keyDef.action)
     is PaletteTemplate.Device -> {
-        fun used(side: CustomSide) = profile.controls.any { it.side == side && it.type == template.type }
+        fun used(side: CustomSide) = profile.controls.any {
+            it.side == side && it.type == template.type && it.settings.button == template.settings.button
+        }
         sideArrow(used(CustomSide.LEFT), used(CustomSide.RIGHT))
     }
     else -> primitiveUsage(profile, template)

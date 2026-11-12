@@ -370,7 +370,7 @@ fun CustomInputEditor(
             CustomEditStrip(
                 side = side,
                 profile = profile,
-                fire = profileFamily.fireButtons,
+                keyboard = profileFamily,
                 onControlPositioned = { id, rect -> controlRects[id] = rect },
                 onUpdateControl = { updateControl(it) },
                 onRemoveControl = { removeControl(it) },

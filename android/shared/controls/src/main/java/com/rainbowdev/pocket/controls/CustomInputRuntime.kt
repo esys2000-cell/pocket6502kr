@@ -42,10 +42,11 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rainbowdev.pocket.core.FireButton
-import com.rainbowdev.pocket.core.FireButtons
 import com.rainbowdev.pocket.core.KeyActionRegistry
 import com.rainbowdev.pocket.core.KeyDef
+import com.rainbowdev.pocket.core.KeyboardLayout
 import com.rainbowdev.pocket.core.MouseButtons
+import com.rainbowdev.pocket.core.mouseButton
 import com.rainbowdev.pocket.design.hints.HintTarget
 import com.rainbowdev.pocket.design.hints.hintTarget
 import com.rainbowdev.pocket.design.theme.PocketTheme
@@ -67,8 +68,8 @@ import kotlin.math.sqrt
 fun CustomInputStrip(
     profile: CustomInputProfile,
     side: CustomSide,
-    /** The keyboard's fire buttons, named on the fire buttons placed. */
-    fire: FireButtons,
+    /** The profile's keyboard, whose fire and mouse buttons the controls press. */
+    keyboard: KeyboardLayout,
     onKeyDown: (Long, KeyDef) -> Unit,
     onKeyUp: (Long) -> Unit,
     onPaddleButtonChange: (buttonMask: Int, source: String, pressed: Boolean) -> Unit,
@@ -140,7 +141,7 @@ fun CustomInputStrip(
                 )
                 is ControlSettings.PaddleButton -> RuntimePaddleButton(
                     source = control.id,
-                    button = fire[settings.index],
+                    button = keyboard.fireButtons[settings.index],
                     onPressedChange = onPaddleButtonChange,
                     cancellationKey = cancellationKey,
                     modifier = controlModifier
@@ -152,8 +153,9 @@ fun CustomInputStrip(
                     cancellationKey = cancellationKey,
                     modifier = controlModifier.hintTarget(HintTarget.STRIP_TOUCHPAD, enabled = control.id == hintedTouchpadId)
                 )
-                ControlSettings.MouseButton -> RuntimeMouseButton(
-                    label = checkNotNull(settings.type.label),
+                is ControlSettings.MouseButton -> RuntimeMouseButton(
+                    label = keyboard.mouseButton(settings.index),
+                    held = MouseButtons.of(settings.index),
                     touch = touchMouse,
                     cancellationKey = cancellationKey,
                     modifier = controlModifier
@@ -284,9 +286,9 @@ private fun RuntimeTouchpad(label: String, touch: TouchMouse, feel: TouchpadFeel
     }
 }
 
-/** The mouse's button, down while a finger is on it (with a buzz); a hand of its own on the mouse. */
+/** One of the mouse's buttons ([held]), down while a finger is on it (with a buzz); a hand of its own on the mouse. */
 @Composable
-private fun RuntimeMouseButton(label: String, touch: TouchMouse, cancellationKey: Int, modifier: Modifier) {
+private fun RuntimeMouseButton(label: String, held: MouseButtons, touch: TouchMouse, cancellationKey: Int, modifier: Modifier) {
     val hand = remember(touch.mouse) { touch.mouse.hand() }
     val latestBuzz by rememberUpdatedState(touch.buzz)
     var pressed by remember { mutableStateOf(false) }
@@ -297,7 +299,7 @@ private fun RuntimeMouseButton(label: String, touch: TouchMouse, cancellationKey
                     awaitFirstDown(requireUnconsumed = false)
                     pressed = true
                     hand.sync()
-                    hand.move(0, 0, MouseButtons.PRIMARY)
+                    hand.move(0, 0, held)
                     latestBuzz()
                     try {
                         awaitEveryFingerUp()

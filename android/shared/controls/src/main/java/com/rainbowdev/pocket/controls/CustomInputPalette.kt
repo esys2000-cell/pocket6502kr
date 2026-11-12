@@ -58,6 +58,7 @@ import com.rainbowdev.pocket.core.FireButtons
 import com.rainbowdev.pocket.core.KeyboardLayout
 import com.rainbowdev.pocket.core.DeviceControlNames
 import com.rainbowdev.pocket.core.DeviceControls
+import com.rainbowdev.pocket.core.PortInput
 import com.rainbowdev.pocket.design.hints.HintTarget
 import com.rainbowdev.pocket.design.hints.hintTarget
 import com.rainbowdev.pocket.design.theme.PocketTheme
@@ -90,11 +91,11 @@ internal sealed interface PaletteTemplate {
         override val settings get() = ControlSettings.PaddleButton(index)
     }
     /** A control for one of the machine's devices ([CustomControlType.input]), placed any number of times. */
-    data class Device(override val settings: ControlSettings) : PaletteTemplate {
+    data class Device(override val settings: ControlSettings, private val label: String) : PaletteTemplate {
         init {
             require(settings.type.input != null) { "${settings.type} drives no device" }
         }
-        override val title get() = DeviceControlNames.inText(checkNotNull(type.label))
+        override val title get() = DeviceControlNames.inText(label)
     }
 
     companion object {
@@ -104,14 +105,22 @@ internal sealed interface PaletteTemplate {
         /** The CONTROLS row on the strips: D-PAD, JOYSTICK, then the fire buttons. */
         fun controls(buttons: FireButtons): List<PaletteTemplate> = listOf(Dpad, Joystick) + fire(buttons)
 
-        /** The device controls, each driving one of the app's inputs: TOUCHPAD, MOUSE BUTTON, DIAL, PADDLE FIRE. */
-        private val DEVICES: List<PaletteTemplate> = listOf(
-            Device(ControlSettings.Touchpad()), Device(ControlSettings.MouseButton),
-            Device(ControlSettings.Dial), Device(ControlSettings.DialFire)
-        )
-
-        /** The device row on the strips: the controls for the inputs [controls] are for. */
-        fun devices(controls: DeviceControls): List<PaletteTemplate> = DEVICES.filter { it.type.input in controls.inputs }
+        /**
+         * The device row on the strips: the controls for the inputs [controls]
+         * are for. TOUCHPAD and a tile per mouse button (MOUSE BUTTON; LEFT
+         * BUTTON, RIGHT BUTTON), DIAL and PADDLE FIRE.
+         */
+        fun devices(controls: DeviceControls): List<PaletteTemplate> = buildList {
+            fun device(settings: ControlSettings) = Device(settings, checkNotNull(settings.type.label))
+            if (PortInput.Mouse in controls.inputs) {
+                add(device(ControlSettings.Touchpad()))
+                controls.mouseButtons.forEachIndexed { index, name -> add(Device(ControlSettings.MouseButton(index), name)) }
+            }
+            if (PortInput.Dial in controls.inputs) {
+                add(device(ControlSettings.Dial))
+                add(device(ControlSettings.DialFire))
+            }
+        }
 
         /**
          * The CONTROLS row for a controller: its D-pad and sticks are fixed

@@ -26,7 +26,11 @@ object KitKeyboard : KeyboardLayout by OrbKeyboard.SMALL {
     override val title: String get() = "Kit One"
     override val tabLabel: String get() = "KIT"
     override val gamepadProfileId: String get() = "kit-pad"
-    override val deviceControls = DeviceControls(KitPortDevice.TITLE, setOf(PortInput.Mouse, PortInput.Dial))
+    override val deviceControls = DeviceControls(
+        KitPortDevice.TITLE,
+        setOf(PortInput.Mouse, PortInput.Dial),
+        mouseButtons = listOf(DeviceControlNames.LEFT_BUTTON, DeviceControlNames.RIGHT_BUTTON)
+    )
 }
 
 /**

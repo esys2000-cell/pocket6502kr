@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 5,
+  "id": "sample-v5-mouse-buttons",
+  "name": "Sample v5 mouse buttons",
+  "canvas": {
+    "widthUnits": 12,
+    "heightUnits": 32,
+    "snapUnits": 0.25
+  },
+  "controls": [
+    {
+      "id": "left-pad",
+      "type": "touchpad",
+      "side": "left",
+      "bounds": { "x": 0, "y": 8, "width": 12, "height": 16 }
+    },
+    {
+      "id": "right-left-button",
+      "type": "mouse_button",
+      "side": "right",
+      "bounds": { "x": 0, "y": 16, "width": 6, "height": 8 }
+    },
+    {
+      "id": "right-right-button",
+      "type": "mouse_button",
+      "side": "right",
+      "bounds": { "x": 6, "y": 16, "width": 6, "height": 8 },
+      "buttonIndex": 1
+    }
+  ]
+}
