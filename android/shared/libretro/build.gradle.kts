@@ -19,6 +19,7 @@ android {
 
 dependencies {
     api(project(":shared:core"))
+    testFixturesApi(project(":shared:core"))
     testImplementation(libs.junit)
     testImplementation(testFixtures(project(":shared:core")))
     // The phone check (src/androidTest): the fake core, in the test APK only.

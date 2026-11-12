@@ -11,7 +11,10 @@ android {
 }
 
 dependencies {
+    api(project(":shared:core"))
+    api(project(":shared:design"))
     api(project(":shared:library"))
+    api(project(":shared:media"))
     api(project(":shared:roms"))
     api(project(":shared:words"))
 }

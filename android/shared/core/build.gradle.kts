@@ -10,8 +10,10 @@ android {
 
 dependencies {
     // Its contracts hand out flows and JSON: whoever uses core uses these.
-    api(libs.kotlinx.coroutines.android)
+    api(libs.kotlinx.coroutines.core)
     api(libs.kotlinx.serialization.json)
+    // The main thread's dispatcher, which Dispatchers.Main finds at run time.
+    runtimeOnly(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.annotation)
     testImplementation(libs.junit)
 }

@@ -11,7 +11,10 @@ android {
 }
 
 dependencies {
+    api(project(":shared:design"))
     api(project(":shared:library"))
+    api(project(":shared:media"))
+    implementation(project(":shared:core"))
     testImplementation(libs.junit)
     testImplementation(testFixtures(project(":shared:core")))
 }

@@ -9,8 +9,11 @@ android {
 }
 
 dependencies {
-    api(project(":shared:design"))
+    api(project(":shared:core"))
+    implementation(project(":shared:design"))
     implementation(libs.documentfile)
-    testFixturesApi(testFixtures(project(":shared:design")))
+    testFixturesImplementation(project(":shared:core"))
+    testFixturesImplementation(testFixtures(project(":shared:core")))
     testImplementation(libs.junit)
+    testImplementation(testFixtures(project(":shared:core")))
 }

@@ -55,10 +55,19 @@ android {
 }
 
 dependencies {
+    api(project(":shared:core"))
+    api(project(":shared:design"))
     api(project(":shared:family"))
-    // The fakes of every shared module come with these (ui has none).
-    testImplementation(testFixtures(project(":shared:controls")))
-    testImplementation(testFixtures(project(":shared:words")))
-    testImplementation(testFixtures(project(":shared:library")))
+    api(project(":shared:library"))
+    api(project(":shared:media"))
+    api(project(":shared:roms"))
+    api(project(":shared:words"))
+    implementation(project(":shared:saves"))
     testImplementation(libs.junit)
+    testImplementation(project(":shared:input"))
+    // With its sample profiles, which the tests read as resources.
+    testImplementation(testFixtures(project(":shared:controls")))
+    testImplementation(testFixtures(project(":shared:core")))
+    testImplementation(testFixtures(project(":shared:media")))
+    testImplementation(testFixtures(project(":shared:saves")))
 }

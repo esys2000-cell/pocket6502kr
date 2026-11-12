@@ -14,6 +14,8 @@ dependencies {
     api(libs.compose.ui)
     api(libs.compose.foundation)
     api(libs.compose.material3)
-    testFixturesApi(testFixtures(project(":shared:core")))
+    testFixturesImplementation(project(":shared:core"))
+    testFixturesImplementation(testFixtures(project(":shared:core")))
     testImplementation(libs.junit)
+    testImplementation(testFixtures(project(":shared:core")))
 }

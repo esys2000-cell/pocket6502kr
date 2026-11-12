@@ -7,14 +7,13 @@ import com.rainbowdev.pocket.core.StartStep
 import com.rainbowdev.pocket.core.UiFeedback
 import com.rainbowdev.pocket.media.DriveDisplay
 import com.rainbowdev.pocket.media.Drives
-import com.rainbowdev.pocket.saves.MachineBoot
 import kotlinx.coroutines.CoroutineScope
 
 /**
  * The shared owners a family builds its own owners on ([MachineFamily.createOwners]),
  * handed over by the screen's composition root. [startAgain] starts the
  * machine again from its drives: the warnings to show, or null when the
- * ROMs stopped it ([MachineBoot.bootFromDrives]).
+ * ROMs stopped it (`MachineBoot.bootFromDrives`).
  */
 class FamilyWiring(
     val context: Context,

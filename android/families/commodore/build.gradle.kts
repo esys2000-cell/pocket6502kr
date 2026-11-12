@@ -27,15 +27,21 @@ android {
 }
 
 dependencies {
+    api(project(":shared:core"))
+    api(project(":shared:design"))
+    api(project(":shared:family"))
+    api(project(":shared:library"))
     api(project(":shared:libretro"))
     api(project(":shared:roms"))
-    api(project(":shared:family"))
+    api(project(":shared:words"))
+    implementation(project(":shared:media"))
     testImplementation(libs.junit)
-    // The family as an app takes it (AppMachines), and its built-in profiles read as the app reads them.
-    testImplementation(project(":shared:ui"))
+    // The family as an app takes it (AppMachines), and its profiles and controls as the shared code reads them.
     testImplementation(project(":shared:controls"))
-    testImplementation(testFixtures(project(":shared:libretro")))
+    testImplementation(project(":shared:input"))
+    testImplementation(project(":shared:ui"))
     testImplementation(testFixtures(project(":shared:core")))
+    testImplementation(testFixtures(project(":shared:libretro")))
 }
 
 // The core built for the PC, for pcTest: vice-libretro's own Makefile, with

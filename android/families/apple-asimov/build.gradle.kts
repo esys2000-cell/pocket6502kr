@@ -1,6 +1,5 @@
 plugins {
     alias(libs.plugins.pocket.android.library)
-    alias(libs.plugins.pocket.android.compose)
 }
 
 // Asimov, the Apple family's online library: only an app's asimov flavour has
@@ -15,7 +14,7 @@ android {
 }
 
 dependencies {
-    api(project(":families:apple"))
     api(project(":shared:online"))
+    implementation(project(":families:apple"))
     testImplementation(libs.junit)
 }

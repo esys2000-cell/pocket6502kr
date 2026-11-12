@@ -44,11 +44,27 @@ dependencies {
     implementation(project(":shared:ui"))
     implementation(project(":families:apple"))
     implementation(project(":families:commodore"))
+    // What its own code builds on: its config, look and families' wiring.
+    implementation(project(":shared:core"))
+    implementation(project(":shared:design"))
+    implementation(project(":shared:family"))
+    implementation(project(":shared:library"))
+    implementation(project(":shared:libretro"))
     // Its online library: only the asimov flavour has it.
     "asimovImplementation"(project(":families:apple-asimov"))
+    "asimovImplementation"(project(":shared:online"))
     testImplementation(libs.junit)
     testImplementation(testFixtures(project(":shared:core")))
     // On-device smoke tests (src/androidTest): test APK only, not in the app.
+    // They check the app's screens through the shared modules' own types.
+    androidTestImplementation(project(":shared:controls"))
+    androidTestImplementation(project(":shared:input"))
+    androidTestImplementation(project(":shared:media"))
+    androidTestImplementation(project(":shared:roms"))
+    androidTestImplementation(project(":shared:saves"))
+    androidTestImplementation(project(":shared:words"))
+    // The upgrade check reads the ROM folder as the app does.
+    androidTestImplementation(libs.documentfile)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.core.ktx)
     androidTestImplementation(libs.androidx.test.ext.junit)
