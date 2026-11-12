@@ -107,7 +107,7 @@ internal fun TourDriver.bootPromptDisk() {
     onEmulator { it.loadDiskFromUri(Uri.fromFile(disk), disk.name, AppleSlots.D1.id) }
     waitForState("${disk.name} in D1") { it.drives.diskIn(AppleSlots.D1.id) != null }
     systemMenu("RESET")
-    waitForAppleLine(PromptDisk.PROMPT, BOOT_MS)
+    waitForScreenLine(PromptDisk.PROMPT, BOOT_MS)
 }
 
 /** [PromptDisk] as a file on the phone. */

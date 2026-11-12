@@ -24,12 +24,9 @@ import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
-import com.pocket6502.apple.core.AppleLibrary
-import com.pocket6502.apple.core.AppleModel
-import com.pocket6502.apple.core.AppleSpeeds
-import com.pocket6502.apple.input.AppleKeyboardFamily
 import com.pocket6502.ui.MainActivity
 import com.rainbowdev.pocket.core.MachineSpeeds
+import com.rainbowdev.pocket.core.ModelGroup
 import com.rainbowdev.pocket.input.FullKeyboardOpacity
 import com.rainbowdev.pocket.input.InputSelection
 import com.rainbowdev.pocket.library.EditsCodec
@@ -67,7 +64,8 @@ class TourDriver(val shotsDir: File) {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val device: UiDevice = UiDevice.getInstance(instrumentation)
     private val context = instrumentation.targetContext
-    val settings = (context.applicationContext as PocketApplication).settings
+    private val app = context.applicationContext as PocketApplication
+    val settings = app.settings
     private var scenario: ActivityScenario<MainActivity>? = null
     /** The open screen, to finish it directly if [close] hangs. */
     private var activity: MainActivity? = null
@@ -82,20 +80,22 @@ class TourDriver(val shotsDir: File) {
      */
     fun launch(opening: Intent? = null, setUp: AppSettings.() -> Unit = {}) {
         close()
+        val models = app.machines.models
         settings.apply {
-            // A IIgs scene's model doesn't carry into the next; BOOT picks the game's machine anyway.
-            machine.setModel(AppleModel.DEFAULT)
+            // One scene's model doesn't carry into the next; BOOT picks the game's machine anyway.
+            machine.setModel(models.default)
             input.inputSelection = InputSelection.FIRST_LAUNCH.chooseSplit()
             input.fullKeyboardOpacityPercent = FullKeyboardOpacity.DEFAULT
             view.videoShaderId = "off"
             machine.showBorder = true
-            machine.setSpeedPercent(AppleSpeeds.II, MachineSpeeds.STOCK_PERCENT)
-            machine.setSpeedPercent(AppleSpeeds.IIGS, MachineSpeeds.STOCK_PERCENT)
+            machine.fastLoading = false
+            models.all.map { it.speeds }.distinct().forEach { machine.setSpeedPercent(it, MachineSpeeds.STOCK_PERCENT) }
+            models.all.mapNotNull { it.controlPorts }.distinct().forEach { machine.setControlPorts(it.default) }
             // Leaving saves the session (see leaveKeepingSession) but no CONTINUE panel shows.
             session.mode = SessionOnStart.DONT_OFFER
             haptics.enabled = false
             // WORDS's lists as a new install has them (English only), whatever the phone had.
-            AppleKeyboardFamily.entries.forEach { wordLists.setWordLists(it, WordListChoice.DEFAULT.serialize()) }
+            models.keyboards.all.forEach { wordLists.setWordLists(it, WordListChoice.DEFAULT.serialize()) }
             // No hint bubbles over the screenshots.
             hints.enabled = false
             setUp()
@@ -361,46 +361,46 @@ class TourDriver(val shotsDir: File) {
         settle(STEP_MS)
     }
 
-    /** RETURN on the Apple II, like a hardware keyboard: past a crack screen's "press a key". */
+    /** RETURN, like a hardware keyboard: past a crack screen's "press a key". */
     fun pressReturn() {
         device.pressKeyCode(KeyEvent.KEYCODE_ENTER)
         settle(STEP_MS)
     }
 
     /**
-     * The Apple's text screen, all its rows joined by newlines; null while it
-     * shows a picture (no text) or nothing is running.
+     * The machine's text screen (as WORDS reads it), all its rows joined by
+     * newlines; null while it shows a picture (no text) or nothing is running.
      */
-    private fun appleText(): String? {
+    private fun screenText(): String? {
         val vm = onEmulator { it }
         val screen = runBlocking { vm.screen.readText() } ?: return null
         return (0 until screen.screenRows).joinToString("\n") { screen.line(it) }
     }
 
-    /** Waits until the Apple's text screen shows [text] (any case). */
-    fun waitForAppleText(text: String, timeoutMs: Long) {
+    /** Waits until the machine's text screen shows [text] (any case). */
+    fun waitForScreenText(text: String, timeoutMs: Long) {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
-            if (appleText()?.contains(text, ignoreCase = true) == true) return
+            if (screenText()?.contains(text, ignoreCase = true) == true) return
             settle(POLL_MS)
         }
-        throw TourError("\"$text\" never showed on the Apple's screen")
+        throw TourError("\"$text\" never showed on the machine's screen")
     }
 
-    /** Waits until a line of the Apple's text screen is exactly [line] (spaces round it aside): BASIC's answer, not the command. */
-    fun waitForAppleLine(line: String, timeoutMs: Long) =
-        waitForAppleScreen("a line \"$line\"", timeoutMs) { lines -> lines.any { it.trim() == line } }
+    /** Waits until a line of the machine's text screen is exactly [line] (spaces round it aside): BASIC's answer, not the command. */
+    fun waitForScreenLine(line: String, timeoutMs: Long) =
+        waitForScreen("a line \"$line\"", timeoutMs) { lines -> lines.any { it.trim() == line } }
 
-    /** Waits until the Apple's text screen's lines satisfy [ready]; the error shows the screen as it was. */
-    fun waitForAppleScreen(what: String, timeoutMs: Long, ready: (List<String>) -> Boolean) {
+    /** Waits until the machine's text screen's lines satisfy [ready]; the error shows the screen as it was. */
+    fun waitForScreen(what: String, timeoutMs: Long, ready: (List<String>) -> Boolean) {
         val deadline = System.currentTimeMillis() + timeoutMs
         var last: List<String>? = null
         while (System.currentTimeMillis() < deadline) {
-            last = appleText()?.lines()
+            last = screenText()?.lines()
             if (last != null && ready(last)) return
             settle(POLL_MS)
         }
-        throw TourError("no $what on the Apple's screen:\n${last?.joinToString("\n") { it.trimEnd() } ?: "(no text)"}")
+        throw TourError("no $what on the machine's screen:\n${last?.joinToString("\n") { it.trimEnd() } ?: "(no text)"}")
     }
 
     /** Types [text] (letters, digits, spaces) and RETURN on a hardware keyboard, as one plugged into the phone. */
@@ -417,20 +417,20 @@ class TourDriver(val shotsDir: File) {
     }
 
     /**
-     * Presses RETURN until the Apple's screen no longer shows [text]: a
+     * Presses RETURN until the machine's screen no longer shows [text]: a
      * "press a key" screen that may not be reading keys yet when it first shows.
      */
     fun pressReturnUntilGone(text: String, timeoutMs: Long) {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
-            if (appleText()?.contains(text, ignoreCase = true) != true) return
+            if (screenText()?.contains(text, ignoreCase = true) != true) return
             pressReturn()
             settle(RETURN_RETRY_MS)
         }
-        throw TourError("\"$text\" stayed on the Apple's screen after RETURN")
+        throw TourError("\"$text\" stayed on the machine's screen after RETURN")
     }
 
-    /** SPACE on the Apple II: Ultima V's intro skips to its menu. */
+    /** SPACE, like a hardware keyboard: Ultima V's intro skips to its menu. */
     fun pressSpace() {
         device.pressKeyCode(KeyEvent.KEYCODE_SPACE)
         settle(STEP_MS)
@@ -552,13 +552,17 @@ class TourDriver(val shotsDir: File) {
     }
 
     /**
-     * Loads the newest save of a game whose title contains [title], else
-     * BOOTs it. Never a save that would roll back the disk files in the
-     * user's folder: those aren't in the backup.
+     * Loads the newest save of a game whose title contains [title], made on
+     * one of [group]'s models when given (a C64 game's and a IIgs game's
+     * titles can match), else BOOTs it from [folder]. Never a save that
+     * would roll back the disk files in the user's folder: those aren't in
+     * the backup.
      */
-    fun resumeOrBoot(title: String, bootWaitMs: Long) {
+    fun resumeOrBoot(title: String, bootWaitMs: Long, group: ModelGroup? = null, folder: String? = null) {
+        val models = app.machines.models
         val save = appSaves(context).getAll()
             .filter { !it.hidden && it.gameDisplayName.contains(title, ignoreCase = true) }
+            .filter { group == null || models.byStoredIdOrDefault(it.modelId).group == group }
             .maxByOrNull { it.lastPlayed }
         if (save != null) {
             val vm = onEmulator { it }
@@ -570,7 +574,7 @@ class TourDriver(val shotsDir: File) {
             }
             Log.i(TAG, "save of \"$title\" would change disk files: booting instead")
         }
-        boot(title, bootWaitMs)
+        boot(title, bootWaitMs, folder)
     }
 
     /**
@@ -582,9 +586,10 @@ class TourDriver(val shotsDir: File) {
     fun forgetBootPicks() {
         val dir = File(context.filesDir, "disk_library")
         dir.listFiles { f -> f.name.endsWith(".edits.json") }?.forEach { file ->
-            val edits = EditsCodec(AppleLibrary.readers).decode(file.readText())
+            val codec = EditsCodec(app.machines.programs)
+            val edits = codec.decode(file.readText())
             if (edits.boots.isNotEmpty()) {
-                file.writeText(EditsCodec(AppleLibrary.readers).encode(edits.copy(boots = emptyMap())))
+                file.writeText(codec.encode(edits.copy(boots = emptyMap())))
                 Log.i(TAG, "forgot ${edits.boots.size} boot pick(s) in ${file.name}")
             }
         }
@@ -661,13 +666,14 @@ class TourDriver(val shotsDir: File) {
         settle(STEP_MS)
     }
 
-    /** The toolbar's buttons and drive lights, with a margin: for 02-toolbar. */
+    /** The toolbar's buttons and the running model's drive lights (and track), with a margin: for 02-toolbar. */
     fun toolbarBounds(): Rect {
         val first = find(By.desc("System"))?.visibleBounds ?: throw TourError("no toolbar")
-        val lights = listOfNotNull(
-            findNow(By.text("D2")),
-            findNow(By.text(Pattern.compile("T\\d+")))
-        ).map { it.visibleBounds }
+        val labels = onEmulator { vm -> vm.state.value.machine.model.driveLights.map { it.label } }
+        // A light's label ("8") could be anywhere's text: only those level with SYS.
+        val lights = (labels.flatMap { findAllNow(By.text(it)) } + findAllNow(By.text(Pattern.compile("T\\d+"))))
+            .map { it.visibleBounds }
+            .filter { it.centerY() in first.top..first.bottom }
         val right = lights.maxOfOrNull { it.right } ?: throw TourError("no drive lights")
         val margin = first.height() / 4
         return Rect(first.left - margin, first.top - margin, right + margin, first.bottom + margin)

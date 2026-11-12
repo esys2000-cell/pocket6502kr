@@ -33,7 +33,7 @@ class InputCheck {
         tap(DIGITS_LAYER)
         "21".forEach { tap(it.toString(), settleMs = KEY_MS) }
         tap("RETURN")
-        waitForAppleLine("21", ANSWER_MS)
+        waitForScreenLine("21", ANSWER_MS)
     }
 
     /** INPUT → WORDS: letters and digits go into its line, and RETURN sends the line. */
@@ -45,7 +45,7 @@ class InputCheck {
         tap(DIGITS_LAYER)
         "42".forEach { tap(it.toString(), settleMs = KEY_MS) }
         tap("RETURN")
-        waitForAppleLine("42", ANSWER_MS)
+        waitForScreenLine("42", ANSWER_MS)
     }
 
     /** INPUT → TOUCHSCREEN: the active profile's keys (The Bard's Tale's digits) type on the Apple. */
@@ -54,7 +54,7 @@ class InputCheck {
         startIIe { controls.setActiveCustomProfileId(AppleKeyboardFamily.APPLE_IIE, TOUCH_PROFILE) }
         chooseInput("TOUCHSCREEN", InputMode.TOUCHSCREEN)
         "12".forEach { tap(it.toString(), settleMs = KEY_MS) }
-        waitForAppleLine("${PromptDisk.PROMPT}12", ANSWER_MS)
+        waitForScreenLine("${PromptDisk.PROMPT}12", ANSWER_MS)
     }
 
     /**
@@ -68,7 +68,7 @@ class InputCheck {
         chooseInput("CONTROLLER", InputMode.CONTROLLER)
         typeOnHardwareKeyboard("PRINT 31")
         pressOnController(KeyEvent.KEYCODE_BUTTON_START)
-        waitForAppleLine("31", ANSWER_MS)
+        waitForScreenLine("31", ANSWER_MS)
     }
 
     /**

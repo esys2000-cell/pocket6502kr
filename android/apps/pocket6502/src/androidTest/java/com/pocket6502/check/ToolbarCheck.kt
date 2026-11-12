@@ -36,7 +36,7 @@ class ToolbarCheck {
         waitForState("the machine off") { !it.machine.emuRunning }
         systemMenu("RESET")
         waitForState("the machine on again", BOOT_MS) { it.machine.emuRunning }
-        waitForAppleLine(PromptDisk.PROMPT, BOOT_MS)
+        waitForScreenLine(PromptDisk.PROMPT, BOOT_MS)
     }
 
     /** INPUT → HAPTICS: switched on, its sliders set the strength and length kept; switched off again. */
@@ -186,7 +186,7 @@ class ToolbarCheck {
     private fun TourDriver.fillScreen() {
         typeOnHardwareKeyboard("INVERSE")
         repeat(FILL_LINES) { typeOnHardwareKeyboard("PRINT $FILL_NUMBER") }
-        waitForAppleLine(FILL_NUMBER, ANSWER_MS)
+        waitForScreenLine(FILL_NUMBER, ANSWER_MS)
     }
 
     /**

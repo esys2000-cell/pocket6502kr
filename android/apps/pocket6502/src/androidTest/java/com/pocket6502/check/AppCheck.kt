@@ -55,14 +55,14 @@ class AppCheck {
         bootPromptDisk()
         "PRINT66".forEach { tap(it.toString(), settleMs = KEY_MS) }
         tap("RET")
-        waitForAppleLine("66", ANSWER_MS)
+        waitForScreenLine("66", ANSWER_MS)
     }
 
     @Test
     fun hardwareKeyboardReachesTheMachine() = app.check {
         startIIe()
         typeOnHardwareKeyboard("PRINT 66")
-        waitForAppleLine("66", ANSWER_MS)
+        waitForScreenLine("66", ANSWER_MS)
     }
 
     @Test
@@ -73,7 +73,7 @@ class AppCheck {
         // Below HAPTICS: off the bottom of a short screen.
         scrollToAndTap("PASTE", inList = "SPLIT")
         tapButton("PASTE")
-        waitForAppleLine("77", ANSWER_MS)
+        waitForScreenLine("77", ANSWER_MS)
     }
 
     @Test
@@ -95,7 +95,7 @@ class AppCheck {
         tap(VideoMode.MON.label)
         waitForState("video ${VideoMode.MON.label}") { it.machine.videoMode == VideoMode.MON }
         typeOnHardwareKeyboard("PRINT 88")
-        waitForAppleLine("88", ANSWER_MS)
+        waitForScreenLine("88", ANSWER_MS)
     }
 
     /**
@@ -122,7 +122,7 @@ class AppCheck {
     fun aMenuTapWorksRightAfterHardwareKeys() = app.check {
         startIIe()
         typeOnHardwareKeyboard("PRINT 11")
-        waitForAppleLine("11", ANSWER_MS)
+        waitForScreenLine("11", ANSWER_MS)
         tap("VIEW")
         tap("VIDEO")
         if (!has("<  VIEW")) {
@@ -137,12 +137,12 @@ class AppCheck {
     fun saveStateLoadsBackWhatWasOnScreen() = app.check {
         startIIe()
         typeOnHardwareKeyboard("PRINT 99")
-        waitForAppleLine("99", ANSWER_MS)
+        waitForScreenLine("99", ANSWER_MS)
         tap("SAVES")
         tap("★ SAVE")
         settle(SAVE_MS)
         typeOnHardwareKeyboard("HOME")
-        waitForAppleScreen("cleared screen", ANSWER_MS) { lines -> lines.none { it.trim() == "99" } }
+        waitForScreen("cleared screen", ANSWER_MS) { lines -> lines.none { it.trim() == "99" } }
         tap("SAVES")
         tap("▶ LOAD")
         // The newest save of the disk: not AUTOSAVE SESSION, an earlier check's session of it at the top.
@@ -154,7 +154,7 @@ class AppCheck {
         card.click()
         settle()
         tap("RESUME")
-        waitForAppleLine("99", ANSWER_MS)
+        waitForScreenLine("99", ANSWER_MS)
     }
 
     @Test
@@ -165,10 +165,10 @@ class AppCheck {
             systemMenu("MODEL")
             tap(model.label)
             waitForState("${model.label} running", BOOT_MS) { it.machine.model == model && it.machine.emuRunning }
-            waitForAppleLine("]", BOOT_MS)
+            waitForScreenLine("]", BOOT_MS)
             val answer = if (model == AppleModel.IIGS) "55" else "44"
             typeOnHardwareKeyboard("PRINT $answer")
-            waitForAppleLine(answer, ANSWER_MS)
+            waitForScreenLine(answer, ANSWER_MS)
             if (model.hasBorder) {
                 tap("VIEW")
                 toggleBorder(shown = false)
@@ -238,7 +238,7 @@ class AppCheck {
             group = AppleModel.IIGS_GROUP, romChoice = IigsRom.ROM_01
         )) }
         waitForState("the IIgs running", BOOT_MS) { it.machine.model == AppleModel.IIGS && it.machine.emuRunning }
-        waitForAppleLine(PromptDisk.PROMPT, BOOT_MS)
+        waitForScreenLine(PromptDisk.PROMPT, BOOT_MS)
         val save = saveState()
         if (save.romChoice != IigsRom.ROM_01.label) throw TourError("the save is on IIgs ROM ${save.romChoice}, not ${IigsRom.ROM_01.label}")
     }
@@ -261,7 +261,7 @@ class AppCheck {
         card.click()
         settle()
         tap("RESUME")
-        waitForAppleLine("99", ANSWER_MS)
+        waitForScreenLine("99", ANSWER_MS)
         waitForBothDisks()
     }
 
@@ -277,7 +277,7 @@ class AppCheck {
         waitFor("▶ CONTINUE")
         if (!has(SECOND_DISK)) throw TourError("CONTINUE doesn't name D2's $SECOND_DISK (on screen: ${textsOnScreen()})")
         tap("▶ CONTINUE")
-        waitForAppleLine("99", ANSWER_MS)
+        waitForScreenLine("99", ANSWER_MS)
         waitForBothDisks()
     }
 
@@ -324,7 +324,7 @@ class AppCheck {
         // Closed for the keyboard; with nothing open, back would leave the app.
         if (has("MUTE", timeoutMs = 0)) back()
         typeOnHardwareKeyboard("PRINT 12")
-        waitForAppleLine("12", ANSWER_MS)
+        waitForScreenLine("12", ANSWER_MS)
 
         audioPage()
         tap(row)
@@ -332,7 +332,7 @@ class AppCheck {
         find(By.text(card.switch!!.warning)) ?: throw TourError("the question doesn't give the ${card.name}'s warning (on screen: ${textsOnScreen()})")
         tapButton("SWITCH ON")
         waitForState("the ${card.name} on") { it.machine.soundCard.on == true }
-        waitForAppleScreen("the IIgs restarted", BOOT_MS) { lines ->
+        waitForScreen("the IIgs restarted", BOOT_MS) { lines ->
             lines.none { it.trim() == "12" } && lines.any { it.trim() == PromptDisk.PROMPT }
         }
         audioPage()
@@ -364,7 +364,7 @@ class AppCheck {
         onEmulator { it.loadDiskFromUri(Uri.fromFile(second), second.name, AppleSlots.D2.id) }
         waitForState("${second.name} in D2") { it.drives.diskIn(AppleSlots.D2.id) != null }
         typeOnHardwareKeyboard("PRINT 99")
-        waitForAppleLine("99", ANSWER_MS)
+        waitForScreenLine("99", ANSWER_MS)
     }
 
     /** [startOnTwoDisks]' disks back in their drives. */
