@@ -67,7 +67,7 @@ class EmulatorSurfaceState(internal val frames: FrameSource, internal val startF
         splashBitmap.set(bitmap)
         surfaceDirty.set(true)
     }
-    /** The game picture's width over its height on screen ([com.rainbowdev.pocket.core.PictureShape.aspect]), the splash's too; its pixels needn't be square. */
+    /** The game picture's width over its height on screen ([com.rainbowdev.pocket.core.PictureShape.aspect]); its pixels needn't be square. */
     @Volatile internal var pictureAspect = startFrame.width.toFloat() / startFrame.height
         private set
     fun setPictureAspect(aspect: Float) {
@@ -234,7 +234,7 @@ private class VsyncRenderer(
         gl?.let { renderer ->
             val (surfaceWidth, surfaceHeight) = renderer.surfaceSize()
             val picture = bmp?.takeIf { !it.isRecycled }
-            val dst = picture?.let { fitCenter(state.pictureAspect, surfaceWidth, surfaceHeight) }
+            val dst = picture?.let { placement(it, gameMode, surfaceWidth, surfaceHeight) }
             val upload = newFrame || picture !== uploadedBitmap
             val active = if (gameMode) state.shader.get() else ActiveShader.OFF
             val shown = renderer.draw(
@@ -262,7 +262,7 @@ private class VsyncRenderer(
         try {
             canvas.drawColor(Color.BLACK)
             if (bmp != null && !bmp.isRecycled) {
-                val dst = fitCenter(state.pictureAspect, canvas.width, canvas.height)
+                val dst = placement(bmp, gameMode, canvas.width, canvas.height)
                 canvas.drawBitmap(bmp, null, dst, paint)
             }
         } finally {
@@ -271,6 +271,15 @@ private class VsyncRenderer(
         lastDrewGame = gameMode
         return true
     }
+
+    /**
+     * Where [bitmap] goes on a [width] × [height] surface: the game picture
+     * fitted in the machine's screen's shape, the splash in its own shape
+     * covering the surface, trimmed at the edges.
+     */
+    private fun placement(bitmap: Bitmap, gameMode: Boolean, width: Int, height: Int): RectF =
+        if (gameMode) fitCenter(state.pictureAspect, width, height)
+        else coverCenter(bitmap.width.toFloat() / bitmap.height, width, height)
 
     /** Copies the latest emulated frame into [frameBitmap]. Returns true if it changed. */
     private fun fetchFrame(): Boolean {
@@ -332,8 +341,14 @@ private class VsyncRenderer(
 internal fun packSize(width: Int, height: Int): Long = (width.toLong() shl 32) or (height.toLong() and 0xffffffffL)
 
 /** The largest rectangle of [aspect] (width over height) centred in [dstW] × [dstH]. */
-private fun fitCenter(aspect: Float, dstW: Int, dstH: Int): RectF {
-    val scaledW = minOf(dstW.toFloat(), dstH * aspect)
+private fun fitCenter(aspect: Float, dstW: Int, dstH: Int): RectF =
+    centred(aspect, minOf(dstW.toFloat(), dstH * aspect), dstW, dstH)
+
+/** The smallest rectangle of [aspect] centred over [dstW] × [dstH], covering it: the surface clips what's past its edges. */
+private fun coverCenter(aspect: Float, dstW: Int, dstH: Int): RectF =
+    centred(aspect, maxOf(dstW.toFloat(), dstH * aspect), dstW, dstH)
+
+private fun centred(aspect: Float, scaledW: Float, dstW: Int, dstH: Int): RectF {
     val scaledH = scaledW / aspect
     val left = (dstW - scaledW) / 2f
     val top = (dstH - scaledH) / 2f

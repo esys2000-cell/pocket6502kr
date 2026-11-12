@@ -63,9 +63,8 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     // The game's picture: the splash until the machine starts, then its frames and shader.
     val surfaceState = rememberEmulatorSurfaceState(emulator.frames, emulator.machines.startFrame)
     val splash = LocalAppConfig.current.splash
-    val pictureAspect = emulator.pictureShape(emuState.machine.model, emuState.machine.showBorder).aspect
-    LaunchedEffect(pictureAspect) {
-        surfaceState.setSplash(withContext(Dispatchers.Default) { createSplashBitmap(context.resources, splash, pictureAspect) })
+    LaunchedEffect(Unit) {
+        surfaceState.setSplash(withContext(Dispatchers.Default) { createSplashBitmap(context.resources, splash) })
     }
     LaunchedEffect(emuState.machine.emuRunning) { surfaceState.setRunning(emuState.machine.emuRunning) }
     LaunchedEffect(emuState.machine.nativeReady) { surfaceState.setNativeReady(emuState.machine.nativeReady) }
