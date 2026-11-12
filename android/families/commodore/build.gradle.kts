@@ -77,4 +77,5 @@ tasks.named<Test>("pcTest") {
     dependsOn(buildPcCore)
     systemProperty("pocket.vice.core", pcCore.get().asFile.path)
     systemProperty("pocket.c64.roms", rootDir.parentFile.resolve("roms/c64").path)
+    inputs.files(pcCore).withPropertyName("core").withPathSensitivity(PathSensitivity.NONE)
 }
