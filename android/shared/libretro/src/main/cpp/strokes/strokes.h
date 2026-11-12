@@ -6,9 +6,9 @@
 // and 1): key | modifier << 16, as KeyStroke.code makes it. The modifier goes
 // down a frame before its key and up a frame after it, as typing's do
 // (typing.h says why). A key held twice over (SHIFT on the screen, and a
-// stroke's SHIFT) goes up when the last of them lets go. A key changes at
-// most once a frame, so a press and its letting go between two frames are
-// a frame apart, and the core sees the key down.
+// stroke's SHIFT) goes up when the last of them lets go. A key stays down,
+// and up, for a few frames at least (strokes.c says why), however quickly
+// it was pressed and let go; the changes behind it wait.
 //
 // Threads: strokes_step on the emulator thread; the rest from any thread.
 #pragma once

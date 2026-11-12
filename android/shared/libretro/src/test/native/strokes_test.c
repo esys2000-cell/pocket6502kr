@@ -65,8 +65,9 @@ static void a_modifier_goes_down_a_frame_before_its_key_and_up_a_frame_after(voi
     CHECK(n_changes == 4);
     CHECK(was(0, 0, RETROK_LSHIFT, true));
     CHECK(was(1, 1, RETROK_1, true));
-    CHECK(was(2, 3, RETROK_1, false));
-    CHECK(was(3, 4, RETROK_LSHIFT, false));
+    // 1 went down at frame 1, so it can go up at frame 4 at the soonest.
+    CHECK(was(2, 4, RETROK_1, false));
+    CHECK(was(3, 5, RETROK_LSHIFT, false));
 }
 
 static void a_key_held_twice_goes_up_when_the_last_lets_go(void) {
@@ -76,15 +77,15 @@ static void a_key_held_twice_goes_up_when_the_last_lets_go(void) {
     strokes_key(BANG, true);
     frames(2);
     strokes_key(BANG, false);
-    frames(2);
+    frames(4);
     CHECK(n_changes == 3);
     CHECK(was(0, 0, RETROK_LSHIFT, true));
     CHECK(was(1, 2, RETROK_1, true));
-    CHECK(was(2, 3, RETROK_1, false));
+    CHECK(was(2, 5, RETROK_1, false));
     strokes_key(RETROK_LSHIFT, false);
     frames(1);
     CHECK(n_changes == 4);
-    CHECK(was(3, 5, RETROK_LSHIFT, false));
+    CHECK(was(3, 7, RETROK_LSHIFT, false));
 }
 
 static void keys_keep_their_order(void) {
@@ -98,18 +99,18 @@ static void keys_keep_their_order(void) {
     CHECK(was(2, 1, RETROK_a, true));
 }
 
-static void a_press_let_go_before_a_frame_lasts_a_frame(void) {
+static void a_quick_press_stays_down_and_up_three_frames(void) {
     strokes_init(record);
     strokes_key(RETROK_6, true);
     strokes_key(RETROK_6, false);
     strokes_key(RETROK_6, true);
     strokes_key(RETROK_6, false);
-    frames(5);
+    frames(10);
     CHECK(n_changes == 4);
     CHECK(was(0, 0, RETROK_6, true));
-    CHECK(was(1, 1, RETROK_6, false));
-    CHECK(was(2, 2, RETROK_6, true));
-    CHECK(was(3, 3, RETROK_6, false));
+    CHECK(was(1, 3, RETROK_6, false));
+    CHECK(was(2, 6, RETROK_6, true));
+    CHECK(was(3, 9, RETROK_6, false));
 }
 
 static void a_quick_press_holds_back_the_keys_after_it(void) {
@@ -118,12 +119,12 @@ static void a_quick_press_holds_back_the_keys_after_it(void) {
     strokes_key(RETROK_p, false);
     strokes_key(RETROK_r, true);
     strokes_key(RETROK_r, false);
-    frames(4);
+    frames(7);
     CHECK(n_changes == 4);
     CHECK(was(0, 0, RETROK_p, true));
-    CHECK(was(1, 1, RETROK_p, false));
-    CHECK(was(2, 1, RETROK_r, true));
-    CHECK(was(3, 2, RETROK_r, false));
+    CHECK(was(1, 3, RETROK_p, false));
+    CHECK(was(2, 3, RETROK_r, true));
+    CHECK(was(3, 6, RETROK_r, false));
 }
 
 static void a_code_thats_no_key_is_dropped(void) {
@@ -160,7 +161,7 @@ static const test_case cases[] = {
     CASE(a_modifier_goes_down_a_frame_before_its_key_and_up_a_frame_after),
     CASE(a_key_held_twice_goes_up_when_the_last_lets_go),
     CASE(keys_keep_their_order),
-    CASE(a_press_let_go_before_a_frame_lasts_a_frame),
+    CASE(a_quick_press_stays_down_and_up_three_frames),
     CASE(a_quick_press_holds_back_the_keys_after_it),
     CASE(a_code_thats_no_key_is_dropped),
     CASE(closing_forgets_whats_held_and_queued),
