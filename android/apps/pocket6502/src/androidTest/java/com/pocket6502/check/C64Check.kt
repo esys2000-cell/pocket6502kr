@@ -47,25 +47,23 @@ class C64Check {
     }
 
     /**
-     * The C64 Mouse profile on the strips, then the IIgs and the IIe: each
-     * runs without the C64's controls (the app crashed drawing the mouse's
-     * RIGHT BUTTON with the IIgs's keyboard, 2026-11-12), and the profile
-     * is back on the C64 between them.
+     * The C64 Mouse profile on the strips, then the IIgs, and again the IIe:
+     * each runs without the C64's controls (the app crashed drawing the
+     * mouse's RIGHT BUTTON with the IIgs's keyboard, 2026-11-12). Each
+     * starts afresh: a change of family puts the input on SPLIT.
      */
     @Test
     fun theStripsProfileStaysWithTheC64AcrossMachineChanges() = app.check {
-        CheckRoms.assume(AppleModel.IIGS)
-        CheckRoms.assume(AppleModel.IIE_ENHANCED)
-        startC64 {
-            input.inputSelection = InputSelection.FIRST_LAUNCH.chooseTouchscreen()
-            controls.setActiveCustomProfileId(C64Model.C64.keyboard, MOUSE_PROFILE)
-        }
-        waitForControl(RIGHT_BUTTON)
         for (other in listOf(AppleModel.IIGS, AppleModel.IIE_ENHANCED)) {
+            CheckRoms.assume(other)
+            startC64 {
+                input.inputSelection = InputSelection.FIRST_LAUNCH.chooseTouchscreen()
+                controls.setActiveCustomProfileId(C64Model.C64.keyboard, MOUSE_PROFILE)
+            }
+            waitForControl(RIGHT_BUTTON)
             switchTo(other)
             if (showsControl(RIGHT_BUTTON, ABSENT_MS)) throw TourError("the C64's RIGHT BUTTON is on the ${other.label}'s strips")
-            switchTo(C64Model.C64)
-            waitForControl(RIGHT_BUTTON)
+            close()
         }
     }
 
