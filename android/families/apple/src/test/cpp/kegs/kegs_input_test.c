@@ -635,6 +635,27 @@ int main(int argc, char **argv) {
               g_c025_val, g_mouse_fifo[0].buttons);
     }
 
+    // With no GS/OS desktop (a game, here the ROM alone) the IIgs sees only
+    // the mouse's moves: a swipe left from where the pointer starts after a
+    // power-on, the top-left corner, still moves it, and so does a swipe
+    // right after one far past the right edge.
+    {
+        kegs_machine_new(argv[1], NULL, 0, NULL, 0);
+        test_run(120);
+        int start = g_mouse_fifo[0].x;
+        kegs_machine_pad(-40, 0, 0);
+        test_run(2);
+        int left = g_mouse_fifo[0].x - start;
+        kegs_machine_pad(2000, 0, 0);
+        test_run(2);
+        int far = g_mouse_fifo[0].x;
+        kegs_machine_pad(40, 0, 0);
+        test_run(2);
+        int right = g_mouse_fifo[0].x - far;
+        CHECK(left == -40 && right == 40,
+              "without the desktop, moves go past the screen's edges (left %d, right %d)", left, right);
+    }
+
     fprintf(g_test_out, "%s\n", g_test_failures ? "SOME CHECKS FAILED" : "all checks passed");
     return g_test_failures ? 1 : 0;
 }
