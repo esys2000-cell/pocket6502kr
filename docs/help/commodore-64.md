@@ -4,6 +4,10 @@ with the newer 8580 sound chip. Choose the model in
 <span class="kbd">SYS</span> → **MODEL**. Every C64 game starts on the model
 you used last.
 
+<div class="screenshot"><img alt="SYS → MODEL over the C64's blue start screen: SYSTEM at the top, then II, II Plus, IIe Original, IIe Enhanced, IIgs, C64 marked ACTIVE, and C64 NTSC" src="screenshots/c64-05-model.jpg"/></div>
+
+<p class="caption">Above: <strong>MODEL</strong> lists every machine; the C64s are at the end.</p>
+
 ## ROMs {#roms}
 
 The files [ROM Setup](system.md#roms) looks for on the C64. Sizes are in
@@ -18,6 +22,10 @@ with a disk in drive 8.
 <tr><td>chargen-901225-01.bin</td><td>4,096</td><td>Characters</td><td class="hash">fd0d53b8480e86163ac98998976c72cc58d5dd8eb824ed7b829774e74213b420</td></tr>
 <tr><td>dos1541ii-251968-03.bin</td><td>16,384</td><td>Drive 8 (a 1541-II)</td><td class="hash">326c289c38753323d7e8167897447cf61ef35189d82eb8d75210ece949adda7c</td></tr>
 </table>
+
+<div class="screenshot"><img alt="ROM SETUP with every model READY, among them C64, C64 NTSC and C64C; the ROM list scrolled to COMMODORE 64: MACHINE ROMS basic-901226-01.bin and kernal-901227-03.bin, CHARACTER ROMS chargen-901225-01.bin, CONTROLLER FIRMWARE dos1541ii-251968-03.bin for DRIVE 8 (1541-II), all PRESENT" src="screenshots/c64-07-rom-setup.jpg"/></div>
+
+<p class="caption">Above: The C64's four ROMs in ROM SETUP, under <strong>COMMODORE 64</strong>.</p>
 
 ## Files it takes {#files}
 
@@ -44,6 +52,10 @@ Any of these can also be in a *.zip* or *.gz*.
 
 What you put in TAPE, PRG or CART while a game runs takes effect at the next
 start or RESET.
+
+<div class="screenshot"><img alt="The toolbar: SYS, SAVES, LIBRARY, INPUT, VIEW and the keyboard button, then the drives: 8 with its light on, TAPE with its light off, and T00, the track drive 8 is on" src="screenshots/c64-03-drive-lights.jpg"/></div>
+
+<p class="caption">Above: Drive <strong>8</strong>'s light on while the disk loads, and the tape deck's light off.</p>
 
 ## What starts {#what-starts}
 
@@ -88,6 +100,10 @@ grouped into one card. There's no online library for the C64.
 
 The on-screen keyboard has the C64's keys in its own rows, with F1, F3, F5
 and F7 below them.
+
+<div class="screenshot"><img alt="The full keyboard at 45% over the C64's start screen, COMMODORE 64 BASIC V2, 64K RAM SYSTEM 38911 BASIC BYTES FREE, READY.: ← and the number row with £, HOM and DEL; CTL, Q to P, @, *, ↑ and RST; R/S, S/L, A to L, :, ;, = and RET; C=, SHF, Z to /, SHF and the cursor keys; F1, F3, F5, F7 and SPACE. The opacity button shows 45%" src="screenshots/c64-02-keyboard.jpg"/></div>
+
+<p class="caption">Above: The C64's keyboard over its screen. Short names fit the keys: R/S is RUN/STOP, S/L SHIFT LOCK, RST RESTORE, HOM CLR/HOME and DEL INST/DEL.</p>
 
 <table class="gesture-table">
 <tr><th>Key</th><th>What to know</th></tr>
@@ -160,7 +176,17 @@ keys right of L and P are the C64's:
 ## Control ports {#ports}
 
 The C64 has two control ports. <span class="kbd">SYS</span> →
-**CONTROL PORTS** chooses what's plugged into each:
+**CONTROL PORTS** chooses what's plugged into each. Its row in the menu shows
+both ports, port 1 first: **– · JOY** is nothing in port 1 and the joystick in
+port 2.
+
+<div class="screenshot"><img alt="The SYS menu in Split: RESET, POWER OFF, SPEED 1X, FAST LOADING OFF, AUDIO 100%, CONTROL PORTS – · JOY, MODEL C64 and ROMS USER SUPPLIED, with the ABC layer's keys on both sides" src="screenshots/c64-04-sys-menu.jpg"/></div>
+
+<p class="caption">Above: The C64's SYS menu. <strong>– · JOY</strong>: port 1 empty, the joystick in port 2.</p>
+
+<div class="screenshot"><img alt="SYS → CONTROL PORTS: CONTROL PORT 1 NOTHING and CONTROL PORT 2 JOYSTICK" src="screenshots/c64-06-control-ports.jpg"/></div>
+
+<p class="caption">Above: Tap a port to choose what's in it.</p>
 
 <table class="gesture-table">
 <tr><th>Device</th><th>What it is</th></tr>
@@ -181,7 +207,7 @@ With no profile in use, a [controller](input.md#controller) uses the built-in
 <tr><th>Controller</th><th>On the C64</th></tr>
 <tr><td>Left stick</td><td>The joystick</td></tr>
 <tr><td>D-pad</td><td>The cursor keys</td></tr>
-<tr><td>A, B</td><td>The joystick's fire button</td></tr>
+<tr><td>A, B</td><td>The joystick's fire button, FIRE</td></tr>
 <tr><td>START, SELECT</td><td>RETURN and RUN/STOP</td></tr>
 </table>
 
@@ -198,6 +224,10 @@ way is 300°; it stops at both ends, as a real paddle's knob does, and you feel
 a tick as it turns and a bump at each end (with
 [haptics](input.md#haptics) on). **PADDLE FIRE** is its button.
 
+<div class="screenshot"><img alt="Arkanoid on the C64 with the Paddles profile: the DIAL on the left, its needle pointing up and DIAL written inside the ring, PADDLE FIRE on the right, and RUN/STOP, F1, SPACE and RETURN at the top" src="screenshots/c64-08-paddles.jpg"/></div>
+
+<p class="caption">Above: <strong>Arkanoid</strong> with the PADDLES in a port. Turn the DIAL to move the bat.</p>
+
 The controls editor's **MOUSE OR PADDLES** row has the touchpad and mouse
 button for the mouse, and the dial and paddle fire for the paddles.
 
@@ -209,10 +239,14 @@ controls, the keys games most often ask for:
 <table class="gesture-table">
 <tr><th>Profile</th><th>What it has</th></tr>
 <tr><td>Gamepad</td><td>A controller's buttons only (see <a href="#controller">Controller</a>)</td></tr>
-<tr><td>Joystick</td><td>A joystick and its fire button</td></tr>
+<tr><td>Joystick</td><td>A joystick and its <strong>FIRE</strong> button</td></tr>
 <tr><td>Mouse</td><td>A touchpad and the mouse button. Put the 1351 MOUSE in a port first</td></tr>
 <tr><td>Paddles</td><td>A DIAL and PADDLE FIRE. Put the PADDLES in a port first</td></tr>
 </table>
+
+<div class="screenshot"><img alt="A C64 game's title picture with the Joystick profile: the joystick on the left, FIRE on the right, and RUN/STOP, F1, SPACE and RETURN at the top" src="screenshots/c64-01-joystick.jpg"/></div>
+
+<p class="caption">Above: The <strong>Joystick</strong> profile. The C64's joystick has one fire button, so the controls editor offers one <strong>FIRE</strong>.</p>
 
 ## Speed and sound {#speed}
 

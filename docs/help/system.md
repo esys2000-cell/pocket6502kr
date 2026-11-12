@@ -1,6 +1,6 @@
 Tap <span class="kbd">SYS</span> on the toolbar:
 
-<div class="screenshot"><img alt="The SYS menu open over A Question of Scruples' title screen: RESET, POWER OFF, then SPEED 1X, AUDIO S 50% MB 50%, MODEL IIe Enhanced and ROMS USER SUPPLIED" src="screenshots/35-sys-menu.jpg"/></div>
+<div class="screenshot"><img alt="The SYS menu open over A Question of Scruples' title screen: RESET, POWER OFF, then SPEED 1X, AUDIO S 100% MB 100%, MODEL IIe Enhanced and ROMS USER SUPPLIED" src="screenshots/35-sys-menu.jpg"/></div>
 
 <p class="caption">Above: The SYS menu, playing <strong>A Question of Scruples</strong>. This machine has no ports item.</p>
 
@@ -42,7 +42,7 @@ the model you've chosen is missing ROMs, and you can open it any time with
 <span class="kbd">SYS</span> → **ROMS**. Your machine's page lists the files
 it needs.
 
-<div class="screenshot"><img alt="ROM Setup screen with numbered callouts: 1 by the title and HELP ›, 2 on MODEL AVAILABILITY with II, II Plus, IIe Original, IIe Enhanced and IIgs all READY, 3 on the CHANGE FOLDER, RESCAN and CLOSE buttons, 4 on the MACHINE ROMS list, which ends with AppleIIgs_ROM03.rom and AppleIIgs_ROM01.rom" src="screenshots/09-rom-setup-annotated.jpg"/></div>
+<div class="screenshot"><img alt="ROM Setup screen with numbered callouts: 1 by the title and HELP ›, 2 on MODEL AVAILABILITY with II, II Plus, IIe Original, IIe Enhanced, IIgs, C64, C64 NTSC and C64C all READY, 3 on the CHANGE FOLDER button, 4 on the ROM list, which starts with APPLE II, its MACHINE ROMS (Apple2.rom, Apple2_Plus.rom, Apple2e.rom, Apple2e_Enhanced.rom) and its CHARACTER ROMS, every one PRESENT" src="screenshots/09-rom-setup-annotated.jpg"/></div>
 
 <p class="caption">Above: ROM SETUP with the ROMs for every model found. <strong>HELP ›</strong> opens this section.</p>
 
@@ -64,9 +64,10 @@ it needs.
     wrong length) or **WRONG HASH** (the right length, but different contents:
     a different ROM or version)
 
-The list is grouped into **MACHINE ROMS**, **CHARACTER ROMS** and **CONTROLLER
-FIRMWARE** (needed for disk drives and hard disks). You need the ROMs for at
-least one model to start.
+The list is grouped by machine (**APPLE II**, **APPLE IIgs**, **COMMODORE 64**),
+and each machine's ROMs into **MACHINE ROMS**, **CHARACTER ROMS** and, where
+the machine has them, **CONTROLLER FIRMWARE** (needed for disk drives and hard
+disks). You need the ROMs for at least one model to start.
 
 A ROM with the right contents but a different name isn't recognized: rename
 it. To check a file yourself, run <span class="kbd">sha256sum</span> (Linux),

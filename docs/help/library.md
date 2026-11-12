@@ -3,9 +3,9 @@ It shows your games' files as **title cards**: all the disks of one game are
 one card, with a clean name, instead of a long list of file names. Games for
 every machine share the library; each card says which machine it runs on.
 
-<div class="screenshot"><img alt="Disk library with numbered callouts: the drives, Change Folder, Asimov Library, the title count and FIND, REFRESH, LIST, and the title cards, among them three compilations marked 3 PROGRAMS, 4 PROGRAMS and 6 PROGRAMS" src="screenshots/03-library-grid-annotated.jpg"/></div>
+<div class="screenshot"><img alt="Disk library with numbered callouts: the drives, Change Folder, Asimov Library, 50 TITLES with FIND, REFRESH and LIST, and the title cards: the folders C64GAMES, IIgs and ROMS, then Apple II games, among them A Question of Scruples marked 2 DISKS and two compilations marked 4 PROGRAMS and 3 PROGRAMS, with the A-Z strip on the right" src="screenshots/03-library-grid-annotated.jpg"/></div>
 
-<p class="caption">Above: The library, with compilation disks (<strong>3 PROGRAMS</strong>, <strong>4 PROGRAMS</strong>, <strong>6 PROGRAMS</strong>), games with several disks (<strong>2 DISKS</strong>), and pictures set for some cards.</p>
+<p class="caption">Above: The library, with folders first, a game with several disks (<strong>2 DISKS</strong>), and compilation disks (<strong>4 PROGRAMS</strong>, <strong>3 PROGRAMS</strong>). Each card's tag says which machine it's for.</p>
 
 <ul class="callout-list">
 <li><strong>Drives</strong> - what's in each of the machine's drives, with ⏏ to take it out. To put a disk in, use the buttons on its <a href="#title-page">title page</a></li>
@@ -77,7 +77,7 @@ and the file names, so *choplifter* also finds a disk named
 Tap a card to open its page. This is where you start the game and put its
 disks in the drives.
 
-<div class="screenshot"><img alt="The title page of a game with several disks, with numbered callouts: the picture, the name and disk count, the BOOT, LOAD SAVE and PROGRAMS ON DISK buttons, the disk rows with ★ BOOT on the disk BOOT starts, ☆ BOOT on the others, D1 and D2 buttons and MOVE TO TITLE, and RENAME" src="screenshots/20-title-page-annotated.jpg"/></div>
+<div class="screenshot"><img alt="The title page of a game with several disks, with numbered callouts: the picture (NO PICTURE YET), the name and file count, the BOOT, ★ LOAD SAVE and PROGRAMS ON DISK buttons, the disk rows with ★ BOOT on the disk BOOT starts, ☆ BOOT on the others, D1 and D2 buttons and MOVE TO TITLE, and RENAME" src="screenshots/20-title-page-annotated.jpg"/></div>
 
 <p class="caption">Above: The page of <strong>Ultima V</strong>, with all 8 disks in the folder and none in a drive yet.</p>
 
@@ -141,7 +141,7 @@ page says which drive that is.
     playing, make a save state with <span class="kbd">SAVES</span> → **★
     SAVE** before you open the library
 
-<div class="screenshot"><img alt="Which disk do you want to start from? BOOT will start it from now on. Over the A Question of Scruples (4am crack) page: ▶ Disk A, then Disk B, then CANCEL" src="screenshots/31-boot-asks.jpg"/></div>
+<div class="screenshot"><img alt="Which one do you want to start from? BOOT will start it from now on. Over the A Question of Scruples (4am crack) page: ▶ Disk A, then Disk B, then CANCEL" src="screenshots/31-boot-asks.jpg"/></div>
 
 <p class="caption">Above: <strong>▶ BOOT</strong> on the 4am crack of <em>A Question of
 Scruples</em>, which isn't in its machine's built-in list. The <strong>▶</strong> marks
@@ -300,9 +300,9 @@ Tap **PROGRAMS ON DISK** on a title page to see and change the list of
 programs for its card. It opens **Programs on this disk**, with two sides,
 like a file manager:
 
-<div class="screenshot"><img alt="Programs on this disk: ON THE DISK (6) on the left says Everything the disk lists is on the card; ON THE CARD (7) on the right has the line ✓ linked, ! fix, ? no file, tap to pick file, then Formula 1 Racer, Gran Prix, Spy Hunter, Burnout, Night Driver and Autobahn, each with a tick before it, and Bolo with a question mark. Callouts: 1 ON THE DISK, 2 ON THE CARD, 3 the line that explains the icons, 4 the icon before a program, 5 the Add a program box, 6 SAVE and CANCEL" src="screenshots/27-programs-on-disk-annotated.jpg"/></div>
+<div class="screenshot"><img alt="Programs on this disk: ON THE DISK (6) on the left lists Gran Prix, with ADD ALL FROM DISK under it; ON THE CARD (6) on the right has the line ✓ linked, ! fix, ? no file, tap to pick file, then Autobahn, Burnout and Formula 1 Racer with a tick, Intlgranprix with a question mark, and Night Driver+ and Spy Hunter with a tick. Callouts: 1 ON THE DISK, 2 ON THE CARD, 3 the line that explains the icons, 4 the icon before a program, 5 the Add a program box, 6 SAVE and CANCEL" src="screenshots/27-programs-on-disk-annotated.jpg"/></div>
 
-<p class="caption">Above: <strong>Programs on this disk</strong> for the same disk. All six of the disk's files are on the card, each with a ✓; <em>Bolo</em> was typed in, and its <strong>?</strong> says no file on this disk has that name.</p>
+<p class="caption">Above: <strong>Programs on this disk</strong> for the same disk. Five of the disk's files are on the card, each with a ✓. <em>Intlgranprix</em>'s <strong>?</strong> says no file on the disk has that name; the file <em>Gran Prix</em> is still on the left.</p>
 
 <ul class="callout-list">
 <li><strong>ON THE DISK</strong> (left) - the files the disk's catalog lists
@@ -348,7 +348,7 @@ On a disk with several programs, **▶ START A PROGRAM** starts one of them
 straight away, without going through the disk's menu. Tap it and pick from
 **Start which program?**:
 
-<div class="screenshot"><img alt="The Start which program? dialog: rows for Formula 1 Racer, Gran Prix, Spy Hunter, Burnout, Night Driver and Autobahn, each with its file and Binary under it and a START button; the note that it skips the disk's menu; the amber line 1 program has no file. Link it in PROGRAMS ON DISK; and CANCEL and PROGRAMS ON DISK buttons" src="screenshots/28-start-which-program.jpg"/></div>
+<div class="screenshot"><img alt="The Start which program? dialog: rows for Autobahn, Burnout, Formula 1 Racer, Night Driver+ and Spy Hunter, each with its file and Binary under it and a START button; the note that it skips the disk's menu; the amber line 1 program has no file. Link it in PROGRAMS ON DISK; and CANCEL and PROGRAMS ON DISK buttons" src="screenshots/28-start-which-program.jpg"/></div>
 
 <p class="caption">Above: <strong>Start which program?</strong> The list scrolls; <em>Bolo</em> isn't in it, so the amber line says one program has no file.</p>
 
@@ -495,7 +495,7 @@ play:
 3. A message says **Picture set for** and the game's name, so you can see it
     went to the right card
 
-<div class="screenshot"><img alt="The GAME menu open over The Bard's Tale III title screen: SAVE, LOAD, SET AS PICTURE, and AUTOSAVE SESSION with OFFER next to it" src="screenshots/21-game-menu.jpg"/></div>
+<div class="screenshot"><img alt="The SAVES menu open over The Bard's Tale III title screen: ★ SAVE, ▶ LOAD, SET AS PICTURE, and AUTOSAVE SESSION with OFFER next to it" src="screenshots/21-game-menu.jpg"/></div>
 
 <p class="caption">Above: The <strong>SAVES</strong> menu over the title screen of <strong>The Bard's Tale III</strong>, a good picture for its card.</p>
 

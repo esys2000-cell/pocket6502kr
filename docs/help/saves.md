@@ -29,9 +29,9 @@ disks that haven't changed.</div>
 Tap <span class="kbd">SAVES</span> → **▶ LOAD** to see your **SAVE STATES**.
 The one you played most recently is at the top.
 
-<div class="screenshot"><img alt="Save States list with FIND and CLOSE at the top: AUTOSAVE SESSION in amber first, Saved 38m ago, the A2-FS1 compilation (Apple Panic, Sabotage, Raster Blaster); then a save of the Autobahn compilation from 3 days ago and a save of Drol from 23 Oct 2026; RESUME, EXPORT DISKS, DELETE and SELECT along the bottom" src="screenshots/08-save-states.jpg"/></div>
+<div class="screenshot"><img alt="Save States list with FIND and CLOSE at the top: two saves of the C64 game Old Tower, Saved 1h ago and Saved 17h ago, each with PRG: Old Tower.prg; then a save of the IIgs game Arkanoid, Saved 6h ago, with D1: Arkanoid.2mg; RESUME, EXPORT FILES, DELETE and SELECT along the bottom" src="screenshots/08-save-states.jpg"/></div>
 
-<p class="caption">Above: The save states list. At the top, the <strong>AUTOSAVE SESSION</strong> of a compilation disk (<strong>Apple Panic</strong>, <strong>Sabotage</strong>, <strong>Raster Blaster</strong>); under it, saves of the driving compilation and <strong>Drol</strong>, each with its picture, when it was saved, the game, and the disk in its first drive.</p>
+<p class="caption">Above: The save states list, every machine's saves together: two of the C64 game <strong>Old Tower</strong>, then one of the IIgs game <strong>Arkanoid</strong>, each with its picture, when it was saved, the game, and what was in its drives.</p>
 
 - Each save shows its picture, when it was made ("Saved 5m ago", "Saved 2d
     ago", or a date after a week), the game that was running, and the full
@@ -124,7 +124,7 @@ away, the next time you open Pocket6502 a **▶ CONTINUE** panel waits at the
 bottom of the start screen. [SYS → POWER OFF](system.md#power-off) keeps the
 session the same way.
 
-<div class="screenshot"><img alt="The start screen with the CONTINUE panel along the bottom of the screen: a picture of the Autobahn compilation's boot menu, ▶ CONTINUE, its games (Autobahn, Burnout, Formula 1 Racer, Intlgranprix) scrolling as the name, APPLE IIE ENHANCED · 2 NOV 4:02 PM, D1: the disk's file name, and ✕ at the top right" src="screenshots/19-continue.jpg"/></div>
+<div class="screenshot"><img alt="The start screen with the CONTINUE panel along the bottom of the screen: a picture of the Autobahn compilation's boot menu, ▶ CONTINUE, its games (Autobahn, Burnout, Formula 1 Racer, Intlgranprix) scrolling as the name, APPLE IIE ENHANCED · 12 NOV 4:49 PM, D1: the disk's file name, and ✕ at the top right" src="screenshots/19-continue.jpg"/></div>
 
 <p class="caption">Above: <strong>CONTINUE</strong> after the app was closed with a compilation disk running. A long name scrolls. The toolbar and keyboard still work around it.</p>
 
@@ -153,7 +153,7 @@ Tap <span class="kbd">SAVES</span> → **AUTOSAVE SESSION** to choose what
 happens. The menu shows the current choice next to it; the page marks it
 **ACTIVE**. A change counts straight away.
 
-<div class="screenshot"><img alt="The AUTOSAVE SESSION page of the GAME menu: &lt; GAME, then OFFER ON START marked ACTIVE, AUTO RESUME, SAVE ONLY and OFF" src="screenshots/30-autosave-session.jpg"/></div>
+<div class="screenshot"><img alt="The AUTOSAVE SESSION page of the SAVES menu: &lt; SAVES, then OFFER ON START marked ACTIVE, AUTO RESUME, SAVE ONLY and OFF" src="screenshots/30-autosave-session.jpg"/></div>
 
 <table class="gesture-table">
 <tr><th>Choice</th><th>What it does</th></tr>

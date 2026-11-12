@@ -35,7 +35,7 @@ including a handheld's built-in buttons, work too; see
 The toolbar sits under the machine's screen. Swipe it sideways if not all
 buttons fit.
 
-<div class="screenshot"><img alt="Toolbar showing SYS, GAME, DISK, INPUT, VIEW, HELP (cut off at the right edge), an amber 2X speed badge, the keyboard button, and the disk activity lights D1 ▾, D2 ▾ and T11" src="screenshots/02-toolbar.jpg"/></div>
+<div class="screenshot"><img alt="Toolbar showing SYS, SAVES, LIBRARY, INPUT, VIEW, HELP (cut off at the right edge), an amber 2X speed badge, the keyboard button, and the disk activity lights D1 ▾, D2 ▾ and T11" src="screenshots/02-toolbar.jpg"/></div>
 
 <p class="caption">Above: The toolbar, with the amber speed badge (2X) and, on the right, the drive lights and the track (T).</p>
 
@@ -81,7 +81,7 @@ shows reading. See **WRITE PROTECT** in [Swapping disks quickly](#quick-swap).
 Tap a drive's **▾** to change what's in that drive without opening the
 library. It's handy when a game asks for another disk.
 
-<div class="screenshot"><img alt="The DRIVE 1 menu over Wasteland's title screen: WRITE PROTECT OFF at the top, then wastboot.dsk marked IN DRIVE, wastmst1.dsk and wastmst2.dsk at the top of a list that scrolls on to the other disks in the folder, then OPEN DISK BROWSER" src="screenshots/18-quick-swap.jpg"/></div>
+<div class="screenshot"><img alt="The D1 menu over Wasteland's title screen: WRITE PROTECT OFF at the top, then wastboot.dsk marked IN DRIVE, wastmst1.dsk and wastmst2.dsk at the top of a list that scrolls on to the other disks in the folder, then BROWSE FILES" src="screenshots/18-quick-swap.jpg"/></div>
 
 <p class="caption">Above: The menu of a game's first drive, playing <strong>Wasteland</strong>. Its disks are named <em>wastboot</em> and <em>wastmst1</em>, <em>wastmst2</em> and so on, which don't follow a pattern it knows, so it lists the whole folder with the closest names first.</p>
 
