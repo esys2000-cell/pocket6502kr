@@ -13,6 +13,7 @@ OUT/help/index.html. In a page's Markdown:
 The build stops, saying where, at a link to a page, heading or screenshot
 that isn't there.
 
+  pip install -r tools/requirements-help.txt
   python3 tools/build_help.py OUT
 """
 
