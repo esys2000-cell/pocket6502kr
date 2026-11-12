@@ -193,15 +193,18 @@ internal fun savedStates(): List<GameBookmark> = appSaves(checkContext).getAll()
 /**
  * SAVES → ▶ LOAD, the newest card holding [shown] that isn't the last
  * session's (an earlier check's session can show the same), then RESUME.
+ * The texts on the card it picked, for a failure's message.
  */
-internal fun TourDriver.loadNewestSave(shown: BySelector, what: String) {
+internal fun TourDriver.loadNewestSave(shown: BySelector, what: String): String {
     tap("SAVES")
     tap("▶ LOAD")
     val card = By.clickable(true).hasDescendant(shown)
     find(card) ?: throw TourError("no save of $what in SAVE STATES (on screen: ${textsOnScreen()})")
     val newest = findAllNow(card).filter { it.findObject(By.text(AUTOSAVE_SESSION)) == null }.minByOrNull { it.visibleBounds.top }
         ?: throw TourError("only AUTOSAVE SESSION saves $what (on screen: ${textsOnScreen()})")
+    val picked = newest.findObjects(By.textContains("")).joinToString(" | ") { it.text }
     newest.click()
     settle()
     tap("RESUME")
+    return picked
 }

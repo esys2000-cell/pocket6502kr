@@ -7,6 +7,7 @@ import com.pocket6502.apple.core.AppleModel
 import com.pocket6502.screenshots.TourDriver
 import com.pocket6502.screenshots.TourError
 import com.rainbowdev.pocket.commodore.C64Model
+import com.rainbowdev.pocket.commodore.C64Slots
 import com.rainbowdev.pocket.core.DeviceControlNames
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.input.InputSelection
@@ -50,12 +51,17 @@ class C64Check {
         saveState()
         typeOnHardwareKeyboard("PRINT 11")
         waitForScreenLine("11", ANSWER_MS)
-        loadNewestSave(
+        val picked = loadNewestSave(
             By.text(Pattern.compile(".*${Pattern.quote(C64CheckProgram.FILE_NAME)}.*", Pattern.CASE_INSENSITIVE or Pattern.DOTALL)),
             what = C64CheckProgram.FILE_NAME
         )
-        waitForScreen("the screen as it was saved", ANSWER_MS) { lines ->
-            lines.any { it.trim() == C64CheckProgram.SHOWN } && lines.none { it.trim() == "11" }
+        try {
+            waitForScreen("the screen as it was saved", ANSWER_MS) { lines ->
+                lines.any { it.trim() == C64CheckProgram.SHOWN } && lines.none { it.trim() == "11" }
+            }
+        } catch (e: TourError) {
+            val program = state().drives.diskIn(C64Slots.PROGRAM.id)
+            throw TourError("${e.message}\nthe card picked showed: $picked; the program slot holds: $program")
         }
     }
 
