@@ -1,17 +1,16 @@
-## Loading Disks {#loading-disks}
-
 Tap <span class="kbd">LIBRARY</span> on the toolbar to open your game library.
-It shows your disks as **title cards**: all the disks of one game are one
-card, with a clean name, instead of a long list of file names.
+It shows your games' files as **title cards**: all the disks of one game are
+one card, with a clean name, instead of a long list of file names. Games for
+every machine share the library; each card says which machine it runs on.
 
 <div class="screenshot"><img alt="Disk library with numbered callouts: the drives, Change Folder, Asimov Library, the title count and FIND, REFRESH, LIST, and the title cards, among them three compilations marked 3 PROGRAMS, 4 PROGRAMS and 6 PROGRAMS" src="screenshots/03-library-grid-annotated.jpg"/></div>
 
-<p class="caption">Above: The disk library, with compilation disks (<strong>3 PROGRAMS</strong>, <strong>4 PROGRAMS</strong>, <strong>6 PROGRAMS</strong>), games with several disks (<strong>2 DISKS</strong>), and pictures set for some cards.</p>
+<p class="caption">Above: The library, with compilation disks (<strong>3 PROGRAMS</strong>, <strong>4 PROGRAMS</strong>, <strong>6 PROGRAMS</strong>), games with several disks (<strong>2 DISKS</strong>), and pictures set for some cards.</p>
 
 <ul class="callout-list">
-<li><strong>Drives</strong> - what's in D1, D2 and HD, with ⏏ to take a disk out. To put a disk in, use the buttons on its <a href="#title-page">title page</a></li>
-<li><strong>Set Folder / Change Folder</strong> - choose the folder where your disk images live</li>
-<li><strong>Asimov Library</strong> - browse and download disks from the online Asimov archive</li>
+<li><strong>Drives</strong> - what's in each of the machine's drives, with ⏏ to take it out. To put a disk in, use the buttons on its <a href="#title-page">title page</a></li>
+<li><strong>Set Folder / Change Folder</strong> - choose the folder where your games' files live</li>
+<li><strong>Online library</strong> - on a machine that has one, browse and download games (your machine's page says which)</li>
 <li><strong>Top bar</strong> - how many titles, FIND, REFRESH, <strong>☰ LIST</strong> and <strong>✕</strong> to close</li>
 <li><strong>Title cards</strong> - one per game. Tap one to open its page</li>
 </ul>
@@ -20,7 +19,7 @@ With more than 24 cards, an **A-Z** strip on the right lets you tap a letter
 to jump there, or slide your finger up and down it: the cards follow as you
 go, and a big letter beside the strip shows where you are.
 
-### The first time you open a folder
+## The first time you open a folder
 
 Making the cards means reading every file name in the folder, which can take a
 while in a big folder, so Pocket6502 waits for you. The first time, a banner
@@ -32,49 +31,48 @@ next time they show at once.
     **Folder changed.** Tap **UPDATE** to bring the cards up to date
 - **REFRESH** on the top bar does the same at any time. Use it if the cards
     look out of date and no banner shows
-- Disks you download with the Asimov Library are added straight away
+- Games you download from an online library are added straight away
 - Subfolders show as folder cards. Tap one to open it, and **.. (back)** to
     go back up. Folders are how you sort games into groups of your own (see
     [Organising games your own way](#organising))
 
-### Reading a card
+## Reading a card
 
 - **The picture** is one you chose with [SET AS PICTURE](#pictures). Until
     then the card shows the name on a coloured background, always the same
     colour for the same game
-- **The strip under the picture**: **IN D1**, **IN D2** or **IN HD** (amber)
-    when one of its disks is in a drive, and on the right how many disks it
-    has (**6 DISKS**), **HD** for a hard disk, or **4 PROGRAMS** (amber) for a
-    disk with several games or programs on it (see [Disks with several
+- **The tab** on the picture's corner names the machine the game runs on
+- **The strip under the picture**: **IN** and the drive's name (amber) when
+    one of its disks is in a drive, and on the right how many disks it has
+    (**6 DISKS**), the kind of file for a game that isn't on floppies (such as
+    **HD**, **TAPE** or **CART**), or **4 PROGRAMS** (amber) for a disk with
+    several games or programs on it (see [Disks with several
     programs](#programs))
 - **Under the name**: the subtitle (*Secret of the Inner Sanctum* under
     *Might and Magic*), tags from the file name (*4am crack*), or "5 of 8
     disks" when some of the game's disks aren't in the folder
 - Long names get two lines. A name that doesn't fit scrolls once, then ends
     in "…". The full name is on the title page
-- **IIgs** cards are Apple IIgs games. They stay in the list, but this
-    emulator can't run them
+<div class="tip">Some machines have a list of games built into the app, which
+gives their names, disk numbers and boot disks (your machine's page says
+whether it has one). Other disks are grouped by their file names:
+<em>Ultima V - Disk 1</em>, <em>ultima_v_disk2</em>, <em>Side B</em> and
+<em>(Disk 1 of 2)</em> are understood. If a disk lands on the wrong card, see
+<a href="#fixing-cards">Fixing a card</a>. Your files are never renamed or
+moved.</div>
 
-<div class="tip">Names, disk numbers and boot disks come from a list of the
-Asimov archive built into the app, so disks downloaded with the
-<a href="#asimov-library">Asimov Library</a> nearly always get the right title.
-Other disks are grouped by their file names: <em>Ultima V - Disk 1</em>,
-<em>ultima_v_disk2</em> and <em>Side B</em> are understood. If a disk lands on
-the wrong card, see <a href="#fixing-cards">Fixing a card</a>. Your files are
-never renamed or moved.</div>
+## Searching with FIND {#find}
 
-### Searching with FIND {#find}
-
-The disk library, the profile list and the Asimov Library all search the same
+The library, the profile list and the online libraries all search the same
 way. Tap **FIND** and start typing: the list shows only what matches as you
 type, with how many match (e.g. *12 / 340*). Case doesn't matter. Tap
 **CLEAR** to empty the box and see everything again.
 
-In the disk library FIND looks at the titles, the games on a compilation disk
+In the library FIND looks at the titles, the games on a compilation disk
 and the file names, so *choplifter* also finds a disk named
-*angel-1\_choplifter\_minitman\_phaserfire.dsk*.
+*angel-1\_choplifter\_minitman\_phaserfire*.
 
-### The title page {#title-page}
+## The title page {#title-page}
 
 Tap a card to open its page. This is where you start the game and put its
 disks in the drives.
@@ -91,10 +89,10 @@ disks in the drives.
   what its disks are doing:
     <ul>
 <li><em>playing now</em> - this game is running</li>
-<li><em>in D1</em> (as in the screenshot above), <em>in D2</em> or
-      <em>in HD</em> - its disks are in those drives, but the game isn't
-      running (for example, you put a disk in but haven't started it, or you
-      swapped one in while playing another game)</li>
+<li><em>in</em> and a drive's name (as in the screenshot above) - its
+      disks are in those drives, but the game isn't running (for example, you
+      put a disk in but haven't started it, or you swapped one in while
+      playing another game)</li>
 <li>nothing - none of its disks are in a drive</li>
 </ul>
 </li>
@@ -105,7 +103,7 @@ disks in the drives.
   with several programs also has <strong>▶ START A PROGRAM</strong>. If the
   buttons don't fit on one line, they carry on on the next</li>
 <li><strong>The disks</strong> - under a line, one row each, in order, with
-  D1 / D2 (or HD) buttons and <strong>MOVE TO TITLE</strong>. On a game with
+  a button for each drive it fits and <strong>MOVE TO TITLE</strong>. On a game with
   several disks, each one BOOT could start also has a BOOT mark:
   <strong>★ BOOT</strong>, lit, on the disk BOOT starts, and
   <strong>☆ BOOT</strong> on the others (see <a href="#booting">Starting a game</a>)</li>
@@ -114,12 +112,13 @@ disks in the drives.
   stays grey while the box is empty. Your files aren't renamed</li>
 </ul>
 
-### Starting a game (BOOT) {#booting}
+## Starting a game (BOOT) {#booting}
 
-Tap **▶ BOOT**. The boot disk goes into **D1** (or **HD** for a hard-disk
-game) and the Apple II starts it.
+Tap **▶ BOOT**. The game's boot disk (or its tape, cartridge or program) goes
+into the drive that starts it, and the game's machine starts. Your machine's
+page says which drive that is.
 
-- **Which disk:** for games in the built-in Asimov list, the disk the game
+- **Which disk:** for games in a machine's built-in list, the disk the game
     starts from (*Program*, *Boot*, *Disk 1*). Otherwise Pocket6502 picks the
     likeliest disk: one named *boot*, *program*, *master* or *player*, then
     the lowest disk number or side A, then the first name A-Z
@@ -145,48 +144,48 @@ game) and the Apple II starts it.
 <div class="screenshot"><img alt="Which disk do you want to start from? BOOT will start it from now on. Over the A Question of Scruples (4am crack) page: ▶ Disk A, then Disk B, then CANCEL" src="screenshots/31-boot-asks.jpg"/></div>
 
 <p class="caption">Above: <strong>▶ BOOT</strong> on the 4am crack of <em>A Question of
-Scruples</em>, which isn't in the built-in list. The <strong>▶</strong> marks
+Scruples</em>, which isn't in its machine's built-in list. The <strong>▶</strong> marks
 the likeliest disk; the one you pick gets the lit ★ BOOT.</p>
 
-### Putting a disk in a drive
+## Putting a disk in a drive
 
-Each disk row has **D1** and **D2** buttons (**HD** for a hard disk). Tap one
-to put that disk in that drive; the button lights up. Tap a lit button to take
-the disk out again. This is how you put the second disk of a two-disk game in
-D2, or swap disks while you play.
+Each disk row has a button for each drive it fits, named like the drive. Tap
+one to put that disk in that drive; the button lights up. Tap a lit button to
+take the disk out again. This is how you put the second disk of a two-disk game
+in a second drive, or swap disks while you play.
 
-During a game, the **D1 ▾** and **D2 ▾** lights on the toolbar are quicker:
+During a game, the drive lights on the toolbar are quicker:
 see [Swapping disks quickly](getting-started.md#quick-swap). And if you open
 the library while a game with several disks is running, it opens straight on
 that game's page.
 
-### Missing disks
+## Missing disks
 
-For games in the built-in list, Pocket6502 knows all of the game's disks, so
-the page also lists the ones that aren't in this folder, greyed out, marked
-*not in this folder*.
+For games in a machine's built-in list, Pocket6502 knows all of the game's
+disks, so the page also lists the ones that aren't in this folder, greyed out,
+marked *not in this folder*.
 
 - If the missing disk is in **another folder whose cards you've built**, the
-    row says where it is, such as *in folder "More"*, and its D1 / D2 buttons
+    row says where it is, such as *in folder "More"*, and its drive buttons
     still work. A folder here is a real folder on your phone, such as a
-    subfolder of your disk folder, not another card. A disk in the folder you
+    subfolder of your library folder, not another card. A disk in the folder you
     chose with Set Folder says *in folder* and that folder's name, or *in your
-    main disk folder* if your phone doesn't give the name
+    main library folder* if your phone doesn't give the name
 - If you moved the disk onto **another card** in this folder with [MOVE TO
     TITLE](#fixing-cards), the row says *on the* … *card* (for example *on the
-    Bandits card*) and has no D1 / D2 buttons. Open that card and use **Put
+    Bandits card*) and has no drive buttons. Open that card and use **Put
     back** to bring it home
-- If the **boot disk** is missing, the page says so and the button becomes
-    **▶ BOOT ANOTHER DISK**, which asks which disk to start from
-- If a disk was deleted or renamed since the cards were built, BOOT or D1 /
-    D2 shows a **PROBLEM** message saying the file isn't in its folder any
+- If the **boot file** is missing, the page says so and the button becomes
+    **▶ CHOOSE WHAT TO BOOT**, which asks which file to start from
+- If a disk was deleted or renamed since the cards were built, BOOT or a
+    drive button shows a **PROBLEM** message saying the file isn't in its folder any
     more. Nothing in the drives changes, so a game you're playing carries on.
     The **Folder changed** banner then offers **UPDATE**
 
-### Fixing a card {#fixing-cards}
+## Fixing a card {#fixing-cards}
 
-Names can fool the grouping. A disk you renamed (*wastboot\_mine.dsk*) isn't
-found in the built-in list any more, and *zork\_1*, *zork\_2* and *zork\_3*
+Names can fool the grouping. A disk you renamed (*wastboot\_mine*) isn't
+found in its machine's built-in list any more, and *zork\_1*, *zork\_2* and *zork\_3*
 look like three disks of one game. You can fix both by hand. The fixes are
 kept in the app; your files aren't changed.
 
@@ -247,13 +246,13 @@ instead (see <a href="#booting">Starting a game</a>).</p>
 <div class="tip">A move is kept for that file name. If you rename the file
 again, the move is forgotten and the disk is grouped afresh.</div>
 
-### Organising games your own way {#organising}
+## Organising games your own way {#organising}
 
 A card is always **one game**: its disks, one BOOT, one picture, its saves. To
 sort games into groups of your own, such as *RPG* or *Action*, use **folders**
 on your phone, not cards:
 
-1. In your phone's Files app, make folders inside your disk folder, for
+1. In your phone's Files app, make folders inside your library folder, for
     example *RPG* and *Action*
 2. Move the disk files into them: all of Ultima I-V and your SSI games into
     *RPG*, Bandits and Galaxian into *Action*
@@ -272,12 +271,12 @@ Don't use **MOVE TO TITLE** to make a shelf like *RPG* out of one card: BOOT
 would only start one of the games, and the moved disks lose their names and
 their place in their own game.
 
-### Disks with several programs {#programs}
+## Disks with several programs {#programs}
 
 Some disks hold several games or programs: compilations, cracked collections,
 utility disks. Their card lists the programs (*Congo · Cyclod · Gold Rush …*)
 and says **4 PROGRAMS** in amber. **BOOT** starts the disk, and you pick the
-program from its own menu, as on a real Apple II. Or skip the menu with [START
+program from its own menu, as on the real machine. Or skip the menu with [START
 A PROGRAM](#start-a-program).
 
 A card is one **title**; the games and programs on its disk are **programs**.
@@ -295,7 +294,7 @@ So the library counts *28 TITLES*, and a compilation's card says *6 PROGRAMS*.
 <li><strong>PROGRAMS ON DISK</strong> - the card's list of programs</li>
 </ul>
 
-### PROGRAMS ON DISK {#programs-on-disk}
+## PROGRAMS ON DISK {#programs-on-disk}
 
 Tap **PROGRAMS ON DISK** on a title page to see and change the list of
 programs for its card. It opens **Programs on this disk**, with two sides,
@@ -335,16 +334,15 @@ like a file manager:
 - A card can list up to **64** programs, each up to 80 characters
 - With no programs listed, the card shows as one title. List two or more and
     it shows them, with **N PROGRAMS**
-- The left side reads 5.25" disks: *.dsk*, *.do*, *.po*, *.2mg*, *.nib*,
-    *.woz*, and *.zip* / *.gz* holding one of these, with DOS 3.3 or ProDOS on
-    them. For a hard disk, a copy-protected disk or another kind of disk it
-    says **Can't read this disk**: type the programs on the right instead
+- The left side reads the kinds of disk your machine's page lists for it,
+    zipped or not. For any other disk, or a copy-protected one, it says
+    **Can't read this disk**: type the programs on the right instead
 - For a game with several disks, the left side lists the files of all of
     them
 - Like the other fixes, the list is kept in the app, for this folder. Your
     files aren't changed
 
-### START A PROGRAM {#start-a-program}
+## START A PROGRAM {#start-a-program}
 
 On a disk with several programs, **▶ START A PROGRAM** starts one of them
 straight away, without going through the disk's menu. Tap it and pick from
@@ -354,8 +352,8 @@ straight away, without going through the disk's menu. Tap it and pick from
 
 <p class="caption">Above: <strong>Start which program?</strong> The list scrolls; <em>Bolo</em> isn't in it, so the amber line says one program has no file.</p>
 
-- Each row shows the program, the file it starts and the file's type (*OIL
-    BARON · Applesoft BASIC*). Tap **▶ START**
+- Each row shows the program, the file it starts and the file's type. Tap
+    **▶ START**
 - Pocket6502 starts that file instead of the disk's menu. A message says
     *Starting …*. The disk itself is never changed
 - It's best effort. If it can't start the file, the disk simply boots to its
@@ -370,24 +368,12 @@ straight away, without going through the disk's menu. Tap it and pick from
 
 - The card lists two or more programs, and at least one of them has a file
     it can start
-- The file is on a **DOS 3.3** disk: an Applesoft BASIC, Integer BASIC,
-    binary or text (EXEC) file. ProDOS disks list their files in PROGRAMS ON
-    DISK, but can't be started this way
-- Disks with their own loader menu instead of DOS (for example *Beautiful
-    Boot*) work too: binary programs are loaded and started directly, without
-    DOS. Applesoft and Integer BASIC programs on these disks need DOS, so they
-    usually end up at the disk's menu. Programs started this way skip the
-    Apple's start-up, so there's no beep before the game
-- The Apple is a **II Plus** or **IIe** (<span class="kbd">SYS</span> →
-    **MODEL**). It isn't offered on the original Apple II
-- Not for hard disks or Apple IIgs games
+- The machine can start that kind of file from that kind of disk. Your
+    machine's page says which
 
-<div class="warn"><strong>Integer BASIC</strong> programs are marked
-<em>won't start directly</em>. They need Integer BASIC loaded first, and the
-II Plus and IIe don't have it built in. BOOT works only if the disk's own menu
-loads it.</div>
+A program that won't start this way is marked *won't start directly*.
 
-### Linking a program to its file {#linking}
+## Linking a program to its file {#linking}
 
 START A PROGRAM needs to know which file on the disk each program is. In
 PROGRAMS ON DISK, the icon before each program shows how it stands, and a line
@@ -412,92 +398,49 @@ kept when you tap **SAVE**.
 <div class="tip">To keep a program out of START A PROGRAM, remove it from the
 card with <strong>✕</strong>.</div>
 
-### Apple IIgs games {#iigs-games}
-
-Apple IIgs games carry an **IIgs** badge on their card. BOOT switches to the
-IIgs by itself, and back to your Apple II model for an Apple II game. The page
-has a **ROM** row: **AUTO** (the default: ROM 03 if it's in your ROM folder,
-else ROM 01), **03** or **01**. Some old IIgs games only start on ROM 01;
-choose it once and BOOT always starts that game on it. You need only the ROM
-the game uses. If the one you chose isn't in your ROM folder, the page says
-so, and BOOT opens SYS → ROMS. RESET and saves keep the ROM the IIgs is
-running on.
-
-<div class="screenshot"><img alt="The page of the Apple IIgs game Alien Mind, 4 disks: BOOT, LOAD SAVE and PROGRAMS ON DISK, then the ROM row with AUTO lit, 03 and 01, and under it AUTO starts it on ROM 01: it only runs on that one. Below, the disk rows Disk 1 with ★ BOOT, Disk 2 and Disk 3 with ☆ BOOT" src="screenshots/42-iigs-title-page.jpg"/></div>
-
-<p class="caption">Above: The page of <strong>Alien Mind</strong>. Under the ROM
-row, the page says which ROM AUTO picks for this game, and why.</p>
-
-### The IIgs System disk (GS/OS) {#iigs-system-disk}
-
-Most IIgs games start by themselves. Some, on a 3.5" disk or hard disk, need
-GS/OS to start them. For those, choose a GS/OS disk, such as *System 6.0.1*,
-once. While the IIgs runs, the drives panel in DISK has a **GS/OS** row under
-D1, D2 and HD (it says *tap to choose* while empty): tap it, then tap your
-System disk in the list. Tap it again to choose another; its ⏏ button forgets
-it. If the disk leaves the folder, the row says *(missing)*.
-
-From then on, BOOT on a game that needs GS/OS puts the System disk in D1 and
-the game in D2, and says *Started with the System disk in D1. Your game is in
-D2.* (D2 must be empty for that; if it isn't, take its disk out and press
-RESET.) Games that start by themselves start as they are, without it.
-
-With no System disk chosen, such a game asks for one: the **IIgs SYSTEM DISK**
-dialog offers **CHOOSE DISK**, which starts the game again with the disk you
-choose, or **START WITHOUT**. A disk that doesn't start GS/OS can't be the
-System disk, and the app says so.
-
-<div class="screenshot"><img alt="The disk browser while the IIgs runs: the drives panel has D1 Arkanoid.2mg, D2 and HD empty, and a fourth row GS/OS with GSOS-System601 and an eject button. On the right, the IIgs folder's cards, each with an IIgs badge: .. (back), 1942, 4th Dimension demo, Alien Mind, Apple IIGS Dealer Demo, Arkanoid (IN D1), Battle Chess and Beam Demo" src="screenshots/41-iigs-system-disk.jpg"/></div>
-
-<p class="caption">Above: The <strong>GS/OS</strong> row holds the System disk.
-Arkanoid starts by itself, so it stayed in D1. The IIgs games here are in a
-subfolder of the disk folder.</p>
-
-### The file list
+## The file list
 
 Prefer plain file names? Tap **☰ LIST** on the top bar for the list of files
-in the folder, and **▦ GRID** to go back to the cards. The Asimov Library also
-uses this layout. The list is also where you rename folders and delete disks
+in the folder, and **▦ GRID** to go back to the cards. The online libraries
+also use this layout. The list is also where you rename folders and delete disks
 and folders: see [Renaming and deleting](#renaming-deleting).
 
 <div class="screenshot"><img alt="The file list with numbered callouts: drives, eject, Change Folder, Asimov Library, the files in the folder, and close" src="screenshots/03-disk-browser-annotated.jpg"/></div>
 
-<p class="caption">Above: The file list with <strong>Wavy Navy</strong> in drive D1.</p>
+<p class="caption">Above: The file list with <strong>Wavy Navy</strong> in the first drive.</p>
 
 <ul class="callout-list">
-<li><strong>Drives</strong> - D1, D2 and HD. Tap a drive to choose where the next disk goes</li>
-<li><strong>Eject (⏏)</strong> - removes the disk from that drive</li>
-<li><strong>Padlock</strong> (D1 and D2, next to ⏏) - tap it to write-protect
+<li><strong>Drives</strong> - the machine's drives. Tap a drive to choose where the next file goes</li>
+<li><strong>Eject (⏏)</strong> - removes what's in that drive</li>
+<li><strong>Padlock</strong> (drives for disks, next to ⏏) - tap it to write-protect
   the disk, so the game can read it but not change it. Closed on a silver
   patch, like the write-protect stickers on real floppies, while on; open
   while off. Same as <strong>WRITE PROTECT</strong> in the drive's quick swap
   menu</li>
-<li><strong>Set Folder / Change Folder</strong> - choose the folder where your disk images live</li>
-<li><strong>Asimov Library</strong> - browse and download disks from the online Asimov archive</li>
-<li><strong>Your disks</strong> - folders and disk images in your folder</li>
-<li><strong>✕</strong> - close the disk library</li>
+<li><strong>Set Folder / Change Folder</strong> - choose the folder where your games' files live</li>
+<li><strong>Online library</strong> - on a machine that has one, browse and download games</li>
+<li><strong>Your files</strong> - folders and games' files in your folder</li>
+<li><strong>✕</strong> - close the library</li>
 </ul>
 
 In the list, the target drive works like this:
 
 1. Tap **Set Folder** (the first time) and choose the folder that holds your
-    disk images
-2. Tap the drive you want: **D1**, **D2** or **HD**. It's highlighted
-3. Tap a disk in the list on the right. It goes into the highlighted drive
+    games' files
+2. Tap the drive you want. It's highlighted
+3. Tap a file in the list on the right. It goes into the highlighted drive
 
 <!-- Python-Markdown merges adjacent lists -->
 
 - Tap a folder to open it; tap **← ..** at the top to go back
 - The header shows how many items the folder has, e.g. **LOCAL (29)**
 - The disk that's in the highlighted drive is highlighted in the list
-- Each disk has a coloured badge showing its type (DSK, WOZ, NIB, 2MG, HDV,
-    ZIP…)
+- Each file has a coloured badge showing its type, such as DSK or ZIP
 - Long names scroll so you can read them
 - Drag the scroll bar on the right to move quickly through a long list
 
-<div class="tip">When <strong>HD</strong> is the target, only hard-disk images
-(<span class="kbd">.hdv</span>) are listed. When D1 or D2 is the target, they're
-hidden.</div>
+<div class="tip">Only the files the highlighted drive takes are listed, and
+zips, which are checked when one goes in.</div>
 
 #### Renaming and deleting {#renaming-deleting}
 
@@ -514,12 +457,11 @@ selected, a tap selects or drops more, and the top bar shows how many:
 by their file names, so a renamed disk would lose its card. A disk that's in a
 drive can't be deleted, and nor can the folder it's in, until you eject it.</div>
 
-<div class="tip">Some games use two floppies. Put the boot disk in D1 and the
-other disk in D2. To swap a disk, just tap a different one - you don't need to
-eject first. During a game, tapping <strong>D1 ▾</strong> or <strong>D2 ▾</strong>
-on the toolbar is quicker; see <a href="getting-started.md#quick-swap">Swapping disks quickly</a>.</div>
+<div class="tip">To swap a disk, just tap a different one - you don't need to
+eject first. During a game, tapping a drive's <strong>▾</strong> on the toolbar
+is quicker; see <a href="getting-started.md#quick-swap">Swapping disks quickly</a>.</div>
 
-### Games that save to disk
+## Games that save to disk
 
 When you insert a disk, Pocket6502 copies it into the app's own storage and
 the game runs from that **working copy**. Your disk image file isn't touched
@@ -542,56 +484,7 @@ disk, and the changes are kept in the app's storage instead.
 running. Your file only gets the game's latest saves after one of the moments
 above, so leave the app first.</div>
 
-### Asimov Library {#asimov-library}
-
-Tap **Asimov Library** to browse the online Asimov Apple II archive. Search a
-folder with [FIND](#find), then tap ⬇ to download a disk. Disks are saved into
-the folder you're currently viewing, and show up on the cards straight away
-with their proper titles. If the file is already there, it asks **REPLACE DISK
-FILE?** instead of saving a second copy. Tap **✕** to go back to your own
-disks.
-
-The ⬇ turns into … as soon as you tap it, and the right end of the row says
-what's happening:
-
-<table class="gesture-table">
-<tr><th>You see</th><th>What it means</th></tr>
-<tr><td>STARTING</td><td>Checking whether the disk is already in your folder</td></tr>
-<tr><td>QUEUED</td><td>Up to 3 disks download at once; this one is next</td></tr>
-<tr><td>CONNECTING</td><td>Asking Asimov for the disk</td></tr>
-<tr><td>42% (or 84 KB)</td><td>Downloading, with a bar filling the row. Shown in KB when Asimov doesn't say how big the disk is</td></tr>
-<tr><td>WAITING…</td><td>Nothing has come for 5 seconds. A slow connection; it carries on by itself, or stops after 30 seconds</td></tr>
-<tr><td>SAVING</td><td>Putting the disk in your folder</td></tr>
-<tr><td>UNPACKING</td><td>A zip: saving the disks inside it into your folder (see <a href="#asimov-zips">Zip files</a>)</td></tr>
-<tr><td>✓</td><td>Done; the disk is on the cards</td></tr>
-<tr><td>✕ FAILED</td><td>The line under the name says why, e.g. <em>No connection to Asimov</em>. Tap ✕ to try again</td></tr>
-</table>
-
-Closing the Asimov Library stops any download that hasn't finished. Your
-folder only gets the disks that finished.
-
-#### Zip files {#asimov-zips}
-
-A <span class="kbd">.zip</span> from Asimov is unpacked: you get the disks
-inside it, not the zip. The row says **UNPACKING**, then lists each disk it
-saved under *Unpacked into your folder*, with **2 DISKS** (or however many) on
-the right. The zip's notes and pictures aren't kept. FIND finds a zip by the
-names of the disks it was unpacked into.
-
-That's because the emulator can only use the first disk of a zip, and never
-saves to a zip holding more than one file. So a zip of a 2-disk game like *A
-Question of Scruples* was stuck on disk A, with WP on. Unpacked, each disk
-goes in its own drive and can be saved to.
-
-If any of the disks are already in your folder, it asks **REPLACE DISK
-FILES?** once for the whole zip: **REPLACE** puts the downloaded disks over
-yours, **SKIP** keeps yours and saves only the new ones, and **CANCEL** saves
-nothing. A zip with no disk in it is saved as it is.
-
-<div class="warn">Set a disk folder first. Without one, the button reads
-<strong>Asimov Library · Set Folder</strong> and asks you to choose a folder.</div>
-
-### Pictures {#pictures}
+## Pictures {#pictures}
 
 Give a card a picture of the game itself, taken from the screen while you
 play:
@@ -610,10 +503,10 @@ play:
     state), even if you've swapped other disks in since
 - It stays until you set another one, or tap **CLEAR PICTURE** on the title
     page. Pictures are never replaced on their own
-- If the running disk isn't in your disk folder (for example, you deleted
-    the file), it says **This disk isn't in your disk folder** and nothing
+- If the running disk isn't in your library folder (for example, you deleted
+    the file), it says **This file isn't in your library folder** and nothing
     changes. With no game running, the item is greyed out
-- Pictures are kept in the app's storage, not in your disk folder. If you
+- Pictures are kept in the app's storage, not in your library folder. If you
     rename the game's files, the card may go back to its plain cover
 
 <div class="tip">Pocket6502 never downloads box art or screenshots. Every

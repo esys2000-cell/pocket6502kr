@@ -1,43 +1,42 @@
-## Save States {#save-states}
-
 A save state freezes the whole machine at any moment, so you can come back to
 exactly that point later - even in games that have no save feature of their
 own.
 
-### Saving
+## Saving
 
 Tap <span class="kbd">SAVES</span> → **★ SAVE**. A message confirms "★ State
 saved!". Each save state keeps:
 
 - A picture of the screen
-- A copy of every disk in D1, D2 and HD, exactly as it was
-- The Apple model, input mode and custom profile
-- The Apple's screen size, video mode, shader, speed and sound settings
+- A copy of what's in every drive, exactly as it was
+- The machine's model, input mode and custom profile
+- The screen size, video mode, shader, speed and sound settings
 
-<div class="warn">You need a game running from a disk to save. With no disk at
+<div class="warn">You need a game running from a drive to save. With no disk at
 all you'll see "No disk loaded". You can keep up to <strong>128</strong> save
 states; delete old ones to make room.</div>
 
-<div class="tip">Hard-disk games like <em>Nox Archaist</em> save the whole hard
-disk with each save state, so these saves use more storage (up to 32 MB each).
-Delete saves you no longer need.</div>
+<div class="tip">Games on a big disk, such as a hard disk, save the whole disk
+with each save state, so these saves use more storage. Delete saves you no
+longer need.</div>
 
 <div class="tip">Save as often as you like. Each save is a new entry, and saves
 of the same game share their disk copies, so they don't take extra space for
 disks that haven't changed.</div>
 
-### Loading
+## Loading
 
 Tap <span class="kbd">SAVES</span> → **▶ LOAD** to see your **SAVE STATES**.
 The one you played most recently is at the top.
 
 <div class="screenshot"><img alt="Save States list with FIND and CLOSE at the top: AUTOSAVE SESSION in amber first, Saved 38m ago, the A2-FS1 compilation (Apple Panic, Sabotage, Raster Blaster); then a save of the Autobahn compilation from 3 days ago and a save of Drol from 23 Oct 2026; RESUME, EXPORT DISKS, DELETE and SELECT along the bottom" src="screenshots/08-save-states.jpg"/></div>
 
-<p class="caption">Above: The save states list. At the top, the <strong>AUTOSAVE SESSION</strong> of a compilation disk (<strong>Apple Panic</strong>, <strong>Sabotage</strong>, <strong>Raster Blaster</strong>); under it, saves of the driving compilation and <strong>Drol</strong>, each with its picture, when it was saved, the game, and the disk in D1.</p>
+<p class="caption">Above: The save states list. At the top, the <strong>AUTOSAVE SESSION</strong> of a compilation disk (<strong>Apple Panic</strong>, <strong>Sabotage</strong>, <strong>Raster Blaster</strong>); under it, saves of the driving compilation and <strong>Drol</strong>, each with its picture, when it was saved, the game, and the disk in its first drive.</p>
 
 - Each save shows its picture, when it was made ("Saved 5m ago", "Saved 2d
     ago", or a date after a week), the game that was running, and the full
-    file names of the disks in **D1:**, **D2:** and **HD:**. Long names scroll
+    file names of what's in each drive, after the drive's name. Long names
+    scroll
 - The game is the one you started with BOOT, even if you swapped another
     game's disk into a drive later
 - Tap a save to select it (green). Tap again to deselect
@@ -53,12 +52,12 @@ The one you played most recently is at the top.
 <table class="gesture-table">
 <tr><th>Button</th><th>What it does</th></tr>
 <tr><td>RESUME</td><td>Carry on from the selected save, with its disks put back in the drives</td></tr>
-<tr><td>EXPORT DISKS</td><td>Copy the save's disks back into your disk folder (see below)</td></tr>
+<tr><td>EXPORT FILES</td><td>Copy the save's files back into your library folder (see below)</td></tr>
 <tr><td>DELETE</td><td>Delete the selected save (asks first)</td></tr>
 <tr><td>SELECT</td><td>Tick several saves to delete them together (see below)</td></tr>
 </table>
 
-### Deleting several saves at once {#deleting-saves}
+## Deleting several saves at once {#deleting-saves}
 
 Tap **SELECT**. Each save gets a tick box, the top shows how many are ticked,
 and the buttons along the bottom change:
@@ -87,7 +86,7 @@ yourself to delete it.
 game's saves, <strong>FIND</strong> the game first, then <strong>ALL</strong>
 and <strong>DELETE</strong>. Saves hidden by FIND are never deleted.</div>
 
-### When your disk has changed since the save
+## When your files have changed since the save
 
 A save state keeps its own copy of each disk, as it was when you saved, and
 resuming puts that copy back. So if a game saved to the disk after you made
@@ -95,10 +94,10 @@ the save state (for example, you saved in the game later), resuming takes your
 disk back to the older copy and the later game saves are lost. Pocket6502 asks
 first:
 
-- **ROLL BACK DISK?** - the disk has changed since the save. **PROCEED**
+- **ROLL BACK FILE?** - the file has changed since the save. **PROCEED**
     replaces it with the copy from the save state, and the newer changes are
     lost
-- **DISK FILE NOT FOUND** - the disk was moved, renamed or deleted from your
+- **FILE NOT FOUND** - the file was moved, renamed or deleted from your
     folder. You can still play from the save state's own copy, but anything
     the game saves goes only into that copy
 
@@ -106,16 +105,16 @@ first:
 you resume the old one. The new save keeps its own copy of the newer disk, so you
 can go back to it later.</div>
 
-### EXPORT DISKS
+## EXPORT FILES
 
-Writes the disks stored in a save state back into your disk folder, with their
-original names and folders. Use it to get back a disk from a save, or to
-recover a disk you deleted. If a file is already there, Pocket6502 asks before
+Writes the files stored in a save state back into your library folder, with
+their original names and folders. Use it to get back a disk from a save, or to
+recover a file you deleted. If a file is already there, Pocket6502 asks before
 replacing it.
 
 The button is greyed out for older saves made before this feature existed.
 
-### Picking up where you left off {#resume}
+## Picking up where you left off {#resume}
 
 When you leave Pocket6502 (home button, switching apps, screen off) with a
 game running, it quietly keeps the game as your **AUTOSAVE SESSION**. If the
@@ -129,7 +128,7 @@ session the same way.
 
 <p class="caption">Above: <strong>CONTINUE</strong> after the app was closed with a compilation disk running. A long name scrolls. The toolbar and keyboard still work around it.</p>
 
-- It shows the screen when you left, the game, the Apple model, the date and
+- It shows the screen when you left, the game, the machine's model, the date and
     time, and the disks in each drive. Long names scroll
 - **Tap the panel** to carry on exactly where you were: disks, machine and
     settings
@@ -145,10 +144,10 @@ session the same way.
 
 <div class="tip">The AUTOSAVE SESSION works like a save state, so if your disk
 changed since (for example, you edited it on a computer), you'll see the same
-<strong>ROLL BACK DISK?</strong> question. And it's only one slot: for a point
+<strong>ROLL BACK FILE?</strong> question. And it's only one slot: for a point
 you want to keep, use <strong>★ SAVE</strong>.</div>
 
-### AUTOSAVE SESSION setting {#autosave-session}
+## AUTOSAVE SESSION setting {#autosave-session}
 
 Tap <span class="kbd">SAVES</span> → **AUTOSAVE SESSION** to choose what
 happens. The menu shows the current choice next to it; the page marks it
@@ -167,7 +166,7 @@ happens. The menu shows the current choice next to it; the page marks it
 - With **OFF**, a session saved earlier isn't deleted. It stays in ▶ LOAD as
     AUTOSAVE SESSION until you resume or delete it, and it isn't offered on
     start
-- **AUTO RESUME** still asks **ROLL BACK DISK?** first if a disk changed
+- **AUTO RESUME** still asks **ROLL BACK FILE?** first if a file changed
     since you left
 - The setting is about the session only. Your ★ SAVE save states are never
     affected

@@ -3,18 +3,18 @@
 A profile is one set of custom controls, such as one per game. Open the
 profile manager with <span class="kbd">INPUT</span> → **PROFILES**.
 
-Profiles are kept separately for the two keyboards. Use the **APPLE II** and
-**APPLE IIe** tabs to switch. You can only use profiles from the tab that
-matches the model you're running. On the other tab, the line under the tabs
-tells you to switch model in <span class="kbd">SYS</span> → **MODEL** to use
-them.
+Profiles are kept separately for each keyboard, with a tab for each: a
+machine whose models have different keyboards has a tab for each of them. You
+can only use profiles from the tab that matches the model you're running. On
+another tab, the line under the tabs tells you to switch model in
+<span class="kbd">SYS</span> → **MODEL** to use them.
 
 <div class="screenshot"><img alt="Profile manager with numbered callouts: keyboard tabs, compatibility line, the list with MY PROFILES and BUILT-IN sections, SHARE and IMPORT, FIND" src="screenshots/11-profiles-annotated.jpg"/></div>
 
-<p class="caption">Above: The profile manager on the APPLE IIe tab: your own profiles at the top, built-in game profiles below.</p>
+<p class="caption">Above: The profile manager on one keyboard's tab: your own profiles at the top, built-in game profiles below.</p>
 
 <ul class="callout-list">
-<li><strong>APPLE II / APPLE IIe</strong> - the profiles for each keyboard</li>
+<li><strong>The tabs</strong> - the profiles for each keyboard</li>
 <li><strong>Compatibility line</strong> - whether these profiles work with the current model</li>
 <li><strong>The list</strong> - <strong>MY PROFILES</strong> first, then the
   <a href="#builtin-profiles">built-in game profiles</a>. Each heading stays at the
@@ -42,34 +42,17 @@ them.
 <span class="kbd">.pocket6502profile</span> file from WhatsApp or your Files app
 and choose Pocket6502. It's imported straight away.</div>
 
-<div class="warn">Import a profile on the tab for its keyboard. An Apple IIe
-profile can't be imported on the APPLE II tab, and the other way round.</div>
+<div class="warn">Import a profile on the tab for its keyboard. A profile made
+for one keyboard can't be imported on another's tab.</div>
 
 ### Built-in game profiles {#builtin-profiles}
 
 Pocket6502 comes with ready-made controls for some games. They're listed under
 **BUILT-IN** in the profile manager, with a **BUILT-IN** tag on each one.
 First comes **Gamepad**, the starting profile: the controller buttons in
-[Controller](input.md#controller), and empty strips. Then the games:
-
-- Beyond Castle Wolfenstein
-- BurgerTime
-- Choplifter
-- Drol
-- Karateka
-- Lode Runner
-- Montezuma's Revenge
-- Nox Archaist (Apple IIe only)
-- Prince of Persia (Apple IIe only)
-- The Bard's Tale (Apple IIe only)
-- Ultima IV
-- Ultima V
-- Wavy Navy
-- Zaxxon
-
-Most are on both the APPLE II and the APPLE IIe tabs. Nox Archaist, Prince of
-Persia and The Bard's Tale need an Apple IIe, so they're only on the APPLE IIe
-tab. Select one and tap **USE**.
+[Controller](input.md#controller), and empty strips. Then the games, and
+controls for the machine's devices; your machine's page lists them. Select one
+and tap **USE**.
 
 Built-in profiles can't be changed, renamed or deleted, so they're always as
 they came with the app, and app updates can improve them. To change one:
@@ -111,7 +94,9 @@ buttons.
 1. **CANCEL** and **SAVE**
 2. The message line: a tip (green), or a problem (red)
 3. **ADD**
-    - **CONTROLS** - D-PAD, JOYSTICK, B0, B1, B0+B1
+    - **CONTROLS** - D-PAD, JOYSTICK and the joystick's fire buttons
+    - The machine's other devices, such as a mouse or paddles, on a machine
+        that has them: your machine's page says which
     - **KEYS** - letters, numbers and symbols, with the **NORMAL / ⇧ SHIFT /
         CTRL** buttons
     - **SPECIAL KEYS** - ESC, RET, SPC, arrows, CTRL, SHIFT and so on
@@ -125,8 +110,8 @@ strip. Changed your mind? Drag it back to the middle and let go.
 
 - A small arrow on a tile (← → ↔) shows that it's already on the left strip,
     the right strip, or both
-- There's only one joystick, and one each of B0, B1 and B0+B1. Their tiles
-    are greyed out once used
+- There's only one joystick, and one of each fire button. Their tiles are
+    greyed out once used
 - A key can be on a strip more than once, e.g. <span class="kbd">SPC</span>
     as both FIRE and PAUSE. If you drop a key that's already there, the other
     one flashes and the message line tells you how many there are now
@@ -138,7 +123,7 @@ The buttons above the keys switch what the key tiles add:
 <table class="gesture-table">
 <tr><th>Button</th><th>Keys offered</th></tr>
 <tr><td>NORMAL</td><td>The keyboard's own keys: A-Z, 0-9 and symbols</td></tr>
-<tr><td>⇧ SHIFT</td><td>The shifted symbols <span class="kbd">! @ # $ % ^ &amp; * ( ) _ + : " &lt; &gt; ? { } | ~</span>, plus the letters</td></tr>
+<tr><td>⇧ SHIFT</td><td>The shifted symbols the machine's keyboard has, such as <span class="kbd">! " #</span>, plus the letters</td></tr>
 <tr><td>CTRL</td><td><span class="kbd">^A</span> to <span class="kbd">^Z</span></td></tr>
 </table>
 
@@ -148,9 +133,8 @@ sends Ctrl-S.
 
 Shifted keys are named after the key you'd shift, so
 <span class="kbd">!</span> shows as <span class="kbd">⇧1</span> and
-<span class="kbd">?</span> as <span class="kbd">⇧/</span>. These follow the
-Apple IIe keyboard; on the Apple II and II Plus a few symbols sit on other
-keys, so rename them if you like.
+<span class="kbd">?</span> as <span class="kbd">⇧/</span>, following the
+machine's keyboard; rename them if you like.
 
 ### Keys on a D-pad
 
@@ -163,8 +147,8 @@ it again.<br/>
 Why: in some games, pressing a direction key starts your character walking, and
 it keeps walking on its own until you press another key. To stand still, you
 press the key the game uses for "stop" (the game's instructions say which key
-that is). This is because the Apple II keyboard only tells a game when a key is
-pressed, never when it's let go, so the game can't tell you've lifted your
+that is). This is because some machines' keyboards only tell a game when a key
+is pressed, never when it's let go, so the game can't tell you've lifted your
 finger. Put that stop key in the centre of the D-pad, and your character stops
 as soon as you lift your finger, just as you'd expect.<br/>
 If your game doesn't need this, leave the centre empty, or turn off
@@ -180,7 +164,7 @@ and the other an aiming pad.
 
 <div class="screenshot"><img alt="D-PAD SETTINGS panel: centre key SPC, PRESS ON LIFT off, PRESS WHEN SLIDING IN off, and the note that tapping the middle always presses the centre key. The D-pad on the left strip has a dashed ring around its centre and a green gear; both strips are dimmed while the panel is open" src="screenshots/14-dpad-settings.jpg"/></div>
 
-<p class="caption">Above: D-PAD SETTINGS for the Nox Archaist D-pad, with SPC as its centre key and both settings off, so SPC is pressed only when you tap the middle.</p>
+<p class="caption">Above: D-PAD SETTINGS for a D-pad with SPC as its centre key and both settings off, so SPC is pressed only when you tap the middle.</p>
 
 While the panel is open, both strips are dimmed and locked so nothing moves by
 accident. Tap **DONE** to go back to editing.
@@ -251,9 +235,10 @@ Tap **DONE** to go back.
 
 ### Touchpad settings
 
-On the Apple IIgs, tap the gear (⚙) in a touchpad's corner to open **TOUCHPAD
-SETTINGS**. Each touchpad keeps its own; the gear turns green once they're
-changed. The Apple's screen, as a touchpad, always moves the same way.
+On a machine with a mouse, tap the gear (⚙) in a touchpad's corner to open
+**TOUCHPAD SETTINGS**. Each touchpad keeps its own; the gear turns green once
+they're changed. The machine's screen, as a touchpad, always moves the same
+way.
 
 <table class="gesture-table">
 <tr><th>Setting</th><th>What it changes</th></tr>
@@ -276,71 +261,22 @@ share the profile.
 
 <div class="screenshot"><img alt="The editor switched to CONTROLLER, with NO CONTROLLER CONNECTED - YOU CAN STILL SET ITS BUTTONS. Left: L2, L1, the D-pad set to KEYBOARD, the left stick set to JOYSTICK with its gear, L3 and SELECT ESC. Right: R2, R1, Y, X, B as B1, A as B0, the right stick, START RET and R3. In the middle, L STICK: WHAT IT DOES with JOYSTICK chosen, KEYBOARD and NOTHING, then DEAD ZONE at 15%, SENSITIVITY ×1.0 and FEEL LINEAR" src="screenshots/33-controller-editor.jpg"/></div>
 
-<p class="caption">Above: the left stick's settings, opened with its gear. It drives the Apple joystick, so the D-pad can't.</p>
+<p class="caption">Above: the left stick's settings, opened with its gear. It drives the machine's joystick, so the D-pad can't.</p>
 
-- **A button:** drag a key, B0, B1 or B0+B1 onto it, or select the button
+- **A button:** drag a key or a fire button onto it, or select the button
     and tap the tile. Drag it back to the middle to clear it. Pressing a real
     button on the controller selects it
 - **The D-pad and sticks:** tap the gear (⚙) to choose **JOYSTICK**,
     **KEYBOARD** or **NOTHING**. Only one of them can be the joystick. With
-    KEYBOARD, drag keys onto its arrows; tap an arrow to clear it. B0, B1 and
-    B0+B1 go on buttons only
+    KEYBOARD, drag keys onto its arrows; tap an arrow to clear it. Fire buttons
+    go on buttons only
 - A small arrow on a tile (← → ↔) shows that it's already on the
     controller's left side, right side, or both
 - If something can't go where you dropped it, nothing changes and the
     message line says why in red
-- **Two controllers:** only one drives the Apple joystick. With JOYSTICK
+- **Two controllers:** only one drives the machine's joystick. With JOYSTICK
     chosen, pick it under **WHICH CONTROLLER**
-- **USE DEFAULT** goes back to the built-in Gamepad profile's buttons
-
-## Example: Nox Archaist {#example-nox}
-
-*Nox Archaist* is a modern Apple II role-playing game that uses almost the
-whole keyboard. A custom profile can put all its commands on the two strips,
-named so you don't need the manual. This layout comes with the app as the
-built-in **Nox Archaist** profile (see [Built-in game
-profiles](#builtin-profiles)).
-
-<div class="screenshot"><img alt="Nox Archaist with a custom profile: named command keys like LOOK, TALK and SRCH on the right strip, number keys and a D-pad on the left" src="screenshots/10-nox-archaist.jpg"/></div>
-
-<p class="caption">Above: <strong>Nox Archaist</strong> with its custom profile: named command keys on the right strip, number keys and a D-pad on the left.</p>
-
-### What's on each strip
-
-<table class="gesture-table">
-<tr><th>Where</th><th>Keys</th></tr>
-<tr><td>Left, top</td><td><span class="kbd">ESC</span> <span class="kbd">ATK</span> <span class="kbd">CAST</span> <span class="kbd">RET</span>: attack and cast are one tap away</td></tr>
-<tr><td>Left, middle</td><td><span class="kbd">0</span>-<span class="kbd">9</span>, <span class="kbd">Y</span> <span class="kbd">N</span> for menus and yes/no questions, then <span class="kbd">TAB</span> <span class="kbd">FIRE</span> <span class="kbd">+</span> <span class="kbd">-</span></td></tr>
-<tr><td>Left, bottom</td><td>A D-pad: the arrows walk, and tapping the centre is <span class="kbd">SPC</span> to pass a turn. Both <a href="#dpad-settings">D-pad settings</a> are off, so letting go of a direction doesn't pass a turn by accident</td></tr>
-<tr><td>Right, top</td><td><span class="kbd">⇧1</span>-<span class="kbd">⇧6</span> choose a party member, <span class="kbd">⇧0</span> and <span class="kbd">⇧8</span> for the game's other Shift commands</td></tr>
-<tr><td>Right, middle</td><td>The commands, by name: <span class="kbd">BRD</span> <span class="kbd">DIG</span> <span class="kbd">GET</span> <span class="kbd">HIDE</span> <span class="kbd">JUMP</span> <span class="kbd">LOOK</span> <span class="kbd">OPEN</span> <span class="kbd">SRCH</span> <span class="kbd">TALK</span> <span class="kbd">WAIT</span> <span class="kbd">EXIT</span> <span class="kbd">SAVE</span> <span class="kbd">USE</span> …</td></tr>
-<tr><td>Right, bottom</td><td><span class="kbd">QLOG</span> (quest log), <span class="kbd">HELP</span>, and spare <span class="kbd">ESC</span> <span class="kbd">SPC</span> <span class="kbd">RET</span></td></tr>
-</table>
-
-### How it's made
-
-Everything here uses features from the sections above:
-
-- **Renamed keys:** <span class="kbd">LOOK</span> is the
-    <span class="kbd">L</span> key renamed, so it still sends L. Same for
-    <span class="kbd">ATK</span> (A), <span class="kbd">SRCH</span> (S),
-    <span class="kbd">QLOG</span> (/) and the rest. See [Renaming a
-    key](#custom-input-editor)
-- **⇧ SHIFT keys:** <span class="kbd">⇧1</span> is the
-    <span class="kbd">!</span> key from ⇧ SHIFT, which comes named ⇧1. One tap
-    sends Shift-1, with no need to hold SHIFT
-- **Keys on a D-pad:** arrow keys on the four directions and SPC in the
-    centre, with PRESS ON LIFT and PRESS WHEN SLIDING IN off
-- **Both strips:** movement and fighting on the left, the rest on the right,
-    so both thumbs share the work
-
-<div class="tip">Play Nox Archaist on the <strong>IIe Enhanced</strong> model (the
-default), and make the profile on the APPLE IIe tab. The game needs the
-memory of a 128K Apple IIe.</div>
-
-<div class="tip">Made a good layout? SHARE sends it as a
-<span class="kbd">.pocket6502profile</span> file, so a friend gets the same keys
-with one tap. See <a href="#profiles">Custom Profiles</a>.</div>
+- **USE DEFAULT** goes back to the machine's built-in Gamepad profile's buttons
 
 ## Layout Tools (Arrange &amp; Move) {#layout-tools}
 
