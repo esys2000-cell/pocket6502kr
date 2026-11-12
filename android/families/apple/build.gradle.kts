@@ -72,10 +72,14 @@ dependencies {
     testImplementation(testFixtures(project(":shared:saves")))
 }
 
-// NativeBindingTest reads the JNI functions from the C sources on disk:
-// they're its inputs, so renaming one runs it again.
+// Tests read these from disk: NativeBindingTest the JNI functions in the
+// C sources, the word list, profile and catalogue tests the assets. They're
+// the tests' inputs, so a change to any of them runs the tests again.
 tasks.withType<Test>().configureEach {
     inputs.dir("src/main/cpp")
         .withPathSensitivity(PathSensitivity.RELATIVE)
         .withPropertyName("nativeSources")
+    inputs.dir("src/main/assets")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+        .withPropertyName("assets")
 }

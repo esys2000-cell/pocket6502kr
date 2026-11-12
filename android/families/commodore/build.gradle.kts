@@ -64,6 +64,14 @@ val buildPcCore = tasks.register<Exec>("buildPcCore") {
     outputs.upToDateWhen { false }
 }
 
+// The word list and profile tests read the assets from disk: they're the
+// tests' inputs, so a change to any of them runs the tests again.
+tasks.withType<Test>().configureEach {
+    inputs.dir("src/main/assets")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+        .withPropertyName("assets")
+}
+
 // The tests skip, saying so, without the core or the ROMs (never in the repository).
 tasks.named<Test>("pcTest") {
     dependsOn(buildPcCore)
