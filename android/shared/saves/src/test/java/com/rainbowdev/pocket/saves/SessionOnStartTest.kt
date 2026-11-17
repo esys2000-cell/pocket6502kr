@@ -5,7 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** GAME → AUTOSAVE SESSION: stored ids never change; what each choice saves and offers. */
+/** SAVES → AUTOSAVE SESSION: stored ids never change; what each choice saves and offers. */
 class SessionOnStartTest {
 
     @Test

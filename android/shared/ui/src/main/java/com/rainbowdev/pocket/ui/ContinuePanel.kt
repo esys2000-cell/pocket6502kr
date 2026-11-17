@@ -126,7 +126,7 @@ fun ContinuePanel(
 fun DriveNotes(bookmark: GameBookmark, slots: List<MediaSlot>) {
     if (bookmark.bootDisk != null && bookmark.noDisksInDrives) {
         // Wraps rather than cutting: next to the picture the column is narrow.
-        Text("No disks in the drives", color = PocketTheme.colors.PhosphorDim,
+        Text("Nothing in the drives", color = PocketTheme.colors.PhosphorDim,
             fontFamily = PocketTheme.fontFamily, fontSize = 11.sp, maxLines = 2)
         return
     }

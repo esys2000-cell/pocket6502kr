@@ -357,6 +357,7 @@ fun CustomInputEditor(
                 ControllerButtonStrip(
                     left = side == CustomSide.LEFT,
                     map = controller.map,
+                    fire = controller.fire,
                     usingDefault = controller.usingDefault,
                     selected = controller.selected,
                     flash = controller.blink.lit,
@@ -369,6 +370,7 @@ fun CustomInputEditor(
             CustomEditStrip(
                 side = side,
                 profile = profile,
+                keyboard = profileFamily,
                 onControlPositioned = { id, rect -> controlRects[id] = rect },
                 onUpdateControl = { updateControl(it) },
                 onRemoveControl = { removeControl(it) },
@@ -536,7 +538,7 @@ fun CustomInputEditor(
         // What's being dragged: a palette tile, or a slot's value off its strip
         // (onto the palette clears it).
         val dragged = draggedTemplate?.title
-            ?: controller.dragging?.let { ControllerMapEdit.slotText(controller.map, it) }
+            ?: controller.dragging?.let(controller::slotText)
         dragged?.let { text ->
             DragPreview(text, dragPosition, previewRadiusPx)
         }

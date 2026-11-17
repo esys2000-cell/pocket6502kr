@@ -2,27 +2,27 @@ package com.rainbowdev.pocket.input.split
 
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import com.rainbowdev.pocket.core.KeyboardLayout
 import com.rainbowdev.pocket.core.isCharacter
-import com.rainbowdev.pocket.design.hints.HintTarget
-import com.rainbowdev.pocket.design.hints.hintTarget
 import com.rainbowdev.pocket.input.KeyCell
 import com.rainbowdev.pocket.input.KeyLook
 import com.rainbowdev.pocket.input.KeyTouch
+import com.rainbowdev.pocket.input.LayerKey
 import com.rainbowdev.pocket.input.StripFrame
+import com.rainbowdev.pocket.input.StripLetters
 
 /**
- * INPUT → SPLIT, one strip: the keys of [split]'s layer for [family], one per cell,
- * pressed on the Apple's keyboard while touched. Under them, left: ← and SPACE; right:
- * the layer key (named for the layer it goes to) and RETURN. CTRL, ⇧, REPT and CAPS
- * have a light, lit while down.
+ * INPUT → SPLIT, one strip: the keys of [split]'s layer for [family], one per cell, the
+ * letters as [letters] lays them, pressed on the Apple's keyboard while touched. Under
+ * them, left: ← and SPACE; right: the layer key ([LayerKey]) and RETURN. CTRL, ⇧, REPT
+ * and CAPS have a light, lit while down.
  */
 @Composable
 fun SplitStrip(
     left: Boolean,
     split: SplitKeys,
+    letters: StripLetters,
     family: KeyboardLayout,
     width: Dp,
     cancellation: Int,
@@ -43,18 +43,14 @@ fun SplitStrip(
     }
     StripFrame(
         width,
-        family.keys.split(split.layer, left),
+        family.keys.split(split.layer, left, letters.layout),
         key = { action -> if (action.isCharacter()) Key(action, KeyLook.CHARACTER, big = true) else Key(action, KeyLook.MACHINE) },
         bottom = {
             if (left) {
                 Key("←", KeyLook.CHARACTER)
                 Key("SPC", KeyLook.CHARACTER)
             } else {
-                KeyCell(
-                    split.layer.next.label,
-                    KeyTouch.Tap { onHaptic(); split.nextLayer() },
-                    modifier = Modifier.hintTarget(HintTarget.LAYER_KEY)
-                )
+                LayerKey(split.layer.next, letters, onHaptic, onNextLayer = split::nextLayer)
                 Key("RET", KeyLook.ACCENT)
             }
         }

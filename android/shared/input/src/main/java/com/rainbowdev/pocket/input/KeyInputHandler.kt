@@ -5,6 +5,8 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.rainbowdev.pocket.core.Engine
+import com.rainbowdev.pocket.core.FireButton
+import com.rainbowdev.pocket.core.JoystickState
 import com.rainbowdev.pocket.core.KeyActionBehavior
 import com.rainbowdev.pocket.core.KeyActionMetadata
 import com.rainbowdev.pocket.core.KeyDef
@@ -63,9 +65,17 @@ private class HeldButtons(private val send: (Int) -> Unit) {
     }
 }
 
+/**
+ * The touch controls', controllers' and keyboards' input, to the machine.
+ * The stick and fire buttons drive the engine's analogue joystick (the
+ * Apple's paddles); on an engine without one, its digital joystick, the
+ * stick's eight ways and any fire button its one.
+ */
 class KeyInputHandler(
     private val engine: Engine,
     private val keyboard: () -> KeyboardLayout,
+    /** The digital joystick's port the stick drives ([com.rainbowdev.pocket.core.MachineUi.stickPort]); null when it's unplugged. */
+    private val stickPort: () -> Int? = { 0 },
     /**
      * Called once for each touch press that should buzz: an on-screen key, a
      * new D-pad direction, a fire button, or the touch joystick leaving its
@@ -92,6 +102,9 @@ class KeyInputHandler(
     /** What [action] is on this machine's keyboard; null when it has no such key. */
     fun metadata(action: String): KeyActionMetadata? = keyboard().actions.metadata(action)
 
+    /** This machine's fire button [index]; null when its keyboard has no such button. */
+    fun fireButton(index: Int): FireButton? = keyboard().fireButtons.getOrNull(index)
+
     /**
      * Goes up by one on every [cancelAll]. Touch controls use it as a
      * pointerInput key, so a gesture in progress is dropped when input is
@@ -103,7 +116,7 @@ class KeyInputHandler(
     /** The running engine's keyboard: asked each time, as the engine changes with the model. */
     private val engineKeys: KeyboardPort? get() = engine.capabilities.keyboard
 
-    private val fireButtons = HeldButtons { engine.capabilities.analogueJoystick?.setButtons(it) }
+    private val fireButtons = HeldButtons(::fireChanged)
     private val machineButtons = HeldButtons { engine.capabilities.machineButtons?.set(it) }
 
     /**
@@ -112,6 +125,12 @@ class KeyInputHandler(
      * and (later) a controller stick don't fight.
      */
     private val paddleAxesOwners = LinkedHashMap<String, Pair<Float, Float>>()
+
+    /** The fire buttons held, for a digital joystick's one. */
+    private var fireMask = 0
+
+    /** The digital joystick's port last sent to, and what; null since nothing was (or all was let go). */
+    private var digitalSent: Pair<Int, JoystickState>? = null
 
     /** Physical keyboard keys held down: Android key code → what it pressed. */
     private val physicalKeysDown = mutableMapOf<Int, PhysicalPress>()
@@ -201,14 +220,38 @@ class KeyInputHandler(
         val wasCentred = previous == null || (previous.first == 0f && previous.second == 0f)
         if (haptic && wasCentred && (x != 0f || y != 0f)) touchHaptic()
         paddleAxesOwners[source] = x to y
-        engine.capabilities.analogueJoystick?.setAxes(x, y)
+        stickMoved(x, y)
     }
 
     /** [source] lets go: the previous holder takes over, or the stick centres. */
     fun releasePaddleAxesSource(source: String) {
         if (paddleAxesOwners.remove(source) == null) return
         val (x, y) = paddleAxesOwners.values.lastOrNull() ?: (0f to 0f)
-        engine.capabilities.analogueJoystick?.setAxes(x, y)
+        stickMoved(x, y)
+    }
+
+    private fun stickMoved(x: Float, y: Float) {
+        val analogue = engine.capabilities.analogueJoystick
+        if (analogue != null) analogue.setAxes(x, y) else sendDigital()
+    }
+
+    private fun fireChanged(mask: Int) {
+        fireMask = mask
+        val analogue = engine.capabilities.analogueJoystick
+        if (analogue != null) analogue.setButtons(mask) else sendDigital()
+    }
+
+    /** The stick and fire, as the digital joystick has them, to the port it's in (none when unplugged); a port it left is let go. */
+    private fun sendDigital() {
+        val sticks = engine.capabilities.digitalJoysticks ?: return
+        val (x, y) = paddleAxesOwners.values.lastOrNull() ?: (0f to 0f)
+        val fire = if (fireMask != 0) JoystickState.FIRE else JoystickState.NONE
+        val now = stickPort()?.let { port -> port to JoystickState.ofAxes(x, y) + fire }
+        val last = digitalSent
+        if (now == last) return
+        if (last != null && last.first != now?.first) sticks.set(last.first, JoystickState.NONE)
+        now?.let { (port, held) -> sticks.set(port, held) }
+        digitalSent = now
     }
 
     /**
@@ -259,6 +302,8 @@ class KeyInputHandler(
         fireButtons.clear()
         machineButtons.clear()
         paddleAxesOwners.clear()
+        fireMask = 0
+        digitalSent = null
         engine.releaseAllInput()
         cancellationEpoch += 1
     }

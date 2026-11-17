@@ -13,13 +13,16 @@ value class SlotId(val number: Int)
 
 /**
  * What a slot takes. A game card names a kind other than a floppy with its
- * [badge], so a hard disk, tape or cartridge game stands out.
+ * [badge], so a hard disk, tape or cartridge game stands out (unless the
+ * slot names another for the file, [MediaSlot.badgeFor]).
  */
 enum class MediaKind(val badge: String?) {
     FLOPPY(null),
     HARD_DISK("HD"),
     TAPE("TAPE"),
-    CARTRIDGE("CART")
+    CARTRIDGE("CART"),
+    /** A program the machine puts straight into its memory, with no drive. */
+    PROGRAM("PRG")
 }
 
 /** One of the machine's slots and what it takes. */
@@ -46,11 +49,35 @@ data class MediaSlot(
      */
     val filePrefix: String,
     /** The name a disk in it goes by when nothing recorded one (saves from before names were kept). */
-    val unnamedFile: String
+    val unnamedFile: String,
+    /** A game card's badge for a file of these [formats], in place of its [kind]'s: a C64 `.t64`, a tape that loads with no tape. */
+    val formatBadges: Map<String, String> = emptyMap()
 ) {
-    /** It takes the disk named [fileName]: its extension is one of [formats]. */
-    fun takes(fileName: String): Boolean = fileName.substringAfterLast('.', "").lowercase() in formats
+    init {
+        require(formats.containsAll(formatBadges.keys)) { "$label: badges for formats it doesn't take: ${formatBadges.keys - formats}" }
+    }
+
+    /** The badge on the card of a game whose disk is [fileName]: its format's, else its [kind]'s. */
+    fun badgeFor(fileName: String): String? = formatBadges[fileExtension(fileName)] ?: kind.badge
+
+    /** It takes the file named [fileName]: its disk's extension is one of [formats] ([Packing.diskName]). */
+    fun takes(fileName: String): Boolean = Packing.diskName(fileName)?.let { fileExtension(it) in formats } == true
+
+    /**
+     * It takes [fileName], or may: a zip, whose disk is checked when it's
+     * copied in. For files listed but not read.
+     */
+    fun mayTake(fileName: String): Boolean = takes(fileName) || Packing.isZip(fileName)
 }
+
+/** The extension of the file [path] names, lowercase and without its dot; empty when it has none. */
+fun fileExtension(path: String): String = path.substringAfterLast('/').substringAfterLast('.', "").lowercase()
+
+/** One of these slots takes [fileName]: for an app's slots, it's one of the app's game files. */
+fun List<MediaSlot>.anyTakes(fileName: String): Boolean = any { it.takes(fileName) }
+
+/** One of these slots may take [fileName] ([MediaSlot.mayTake]). */
+fun List<MediaSlot>.anyMayTake(fileName: String): Boolean = any { it.mayTake(fileName) }
 
 /**
  * The booting slot of these that takes [fileName]: where BOOT puts that

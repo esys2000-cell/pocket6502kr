@@ -1,0 +1,79 @@
+Let the app see where the C64 keeps its screen text.
+
+Our WORDS bar suggests words taken from what's on the C64's screen. To
+do that, we have to read the screen's text. Sounds easy, right? It
+isn't, because the C64 doesn't keep its text in one fixed place.
+
+We run the C64 with VICE, the best-known C64 emulator, packaged as a
+"libretro core". libretro is a standard plug-in interface for
+emulators: our app (the "frontend") loads the emulator as a library and
+only ever talks to it through that interface. One thing a core can
+offer is a list of "memory descriptors". It tells the frontend which
+parts of the emulated machine's memory it may read, and at which
+addresses.
+
+VICE's core listed only the C64's 64 KB of main RAM. That turned out
+not to be enough.
+
+The text is just 1,000 bytes of ordinary RAM (40 columns by 25 rows, one
+byte per character), and a program can move it almost anywhere. Two
+chips decide where it is:
+
+- The VIC-II, the C64's video chip, can only see 16 KB of memory at a
+  time (a "bank"). One of its registers, at $D018 (hexadecimal; 53272
+  in decimal), says which 1 KB block of that bank holds the text.
+
+- CIA 2, one of the C64's two input/output chips, picks which of the
+  four banks the VIC-II sees, with two bits of its "port A" register at
+  $DD00.
+
+Read both, put them together, and you've found the text.
+
+The chips' registers live at $D000 to $DFFF, and there's also RAM
+hidden "underneath" the chips at those same addresses. VICE's
+descriptor covers that RAM, so when we asked for $D018 we got the
+hidden RAM byte, not the video chip's register. Right address, wrong
+thing.
+
+We add two more entries to the memory descriptors, in an address space
+of their own named "IO", so they don't clash with the RAM at the same
+addresses:
+
+- the VIC-II's 64 registers, starting at $D000
+- CIA 2's 16 registers, starting at $DD00
+
+The app's C64TextScreen reads these to find the text. This touches only
+the C64 build of VICE (x64sc); nothing else in the core changes.
+
+diff --git a/libretro/libretro-core.c b/libretro/libretro-core.c
+index c3f3c2778..ed4a9a72c 100644
+--- a/libretro/libretro-core.c
++++ b/libretro/libretro-core.c
+@@ -38,6 +38,11 @@
+ #include "sid.h"
+ #include "sid-resources.h"
+ #include "uistatusbar.h"
++#if defined(__X64SC__)
++#include "c64.h"
++#include "cia.h"
++#include "viciitypes.h"
++#endif
+ #if !defined(__XCBM5x0__)
+ #include "userport.h"
+ #endif
+@@ -8631,7 +8636,14 @@ bool retro_load_game(const struct retro_game_info *info)
+    }
+ 
+    struct retro_memory_descriptor memdesc[] = {
+-      {RETRO_MEMDESC_SYSTEM_RAM, mem_ram, 0, 0, 0, 0, mem_ram_size, NULL}
++      {RETRO_MEMDESC_SYSTEM_RAM, mem_ram, 0, 0, 0, 0, mem_ram_size, NULL},
++#if defined(__X64SC__)
++      /* The registers that say where the VIC-II reads the screen from:
++       * its own, and CIA 2's, whose port A picks the VIC-II's bank.
++       * Their own address space, as RAM is under them at $D000 */
++      {0, vicii.regs, 0, 0xd000, 0, 0, 0x40, "IO"},
++      {0, machine_context.cia2->c_cia, 0, 0xdd00, 0, 0, 0x10, "IO"},
++#endif
+    };
+ 
+    struct retro_memory_map mmap = {

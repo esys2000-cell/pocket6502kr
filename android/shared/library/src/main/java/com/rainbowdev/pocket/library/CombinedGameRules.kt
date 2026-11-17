@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.library
 
+import com.rainbowdev.pocket.core.DiskNames
 import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.ModelGroup
 import com.rainbowdev.pocket.core.RomChoice
@@ -10,12 +11,16 @@ import java.nio.channels.FileChannel
 
 /**
  * Several families' [GameRules] as one, for an app with them all. A file is
- * the family's whose booting drive takes it, else the first family's; a
+ * the family's whose booting drive takes its disk ([disks]; a zip's is only
+ * known by reading it, see [forDisks]), else the first family's; a
  * model group or ROM is the family's that has it; a catalog's machine or a
  * kept group id is the first family's that knows it. One family's disks are
  * grouped, labelled and offered only among its own.
  */
-class CombinedGameRules(private val families: List<Family>) : GameRules {
+class CombinedGameRules(
+    private val families: List<Family>,
+    private val disks: DiskNames = DiskNames.BY_NAME
+) : GameRules {
 
     /** One family's rules, its drives (which say which files are its) and its model groups. */
     class Family(val rules: GameRules, val slots: List<MediaSlot>, val groups: List<ModelGroup>)
@@ -26,8 +31,10 @@ class CombinedGameRules(private val families: List<Family>) : GameRules {
         require(ids.size == ids.toSet().size) { "Families share a model group id: $ids" }
     }
 
-    private fun ofFile(fileName: String): GameRules =
-        (families.firstOrNull { it.slots.bootSlotFor(fileName) != null } ?: families.first()).rules
+    private fun ofFile(fileName: String): GameRules {
+        val disk = disks.of(fileName)
+        return (families.firstOrNull { disk != null && it.slots.bootSlotFor(disk) != null } ?: families.first()).rules
+    }
 
     private fun ofGroup(group: ModelGroup): GameRules =
         families.firstOrNull { group in it.groups }?.rules ?: error("No family has the group ${group.id}")
@@ -35,6 +42,8 @@ class CombinedGameRules(private val families: List<Family>) : GameRules {
     override val catalogAssets: List<String> = families.flatMap { it.rules.catalogAssets }
 
     override val naming: DiskNaming = Naming()
+
+    override fun forDisks(disks: DiskNames): GameRules = CombinedGameRules(families, disks)
 
     override fun gamesGroupFor(fileName: String): ModelGroup = ofFile(fileName).gamesGroupFor(fileName)
 

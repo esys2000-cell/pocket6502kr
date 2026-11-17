@@ -1,16 +1,17 @@
 package com.rainbowdev.pocket.ui
 
 import com.rainbowdev.pocket.core.FrameSize
+import com.rainbowdev.pocket.core.PictureShape
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class GameLayoutTest {
     // 560×384 picture: aspect 35/24.
     private val toolbar = 36f
-    private val mark = FrameSize(560, 384).aspect
+    private val mark = PictureShape(FrameSize(560, 384), 1f).aspect
 
     @Test fun `the Grand's picture is its own shape, wider than a Mark's`() {
-        val grand = FrameSize(704, 462).aspect
+        val grand = PictureShape(FrameSize(704, 462), 1f).aspect
         val l = GameLayout(screenWidth = 800f, screenHeight = 400f, toolbarHeight = toolbar, viewportScale = 1f, keyboardOverPicture = false, aspect = grand)
         assertEquals(364f, l.gameHeightDp, 0.01f)
         assertEquals(364f * 704 / 462, l.gameWidthDp, 0.01f)

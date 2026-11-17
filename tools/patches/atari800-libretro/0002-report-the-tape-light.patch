@@ -1,0 +1,71 @@
+Report the tape light through libretro's LED interface, so a frontend
+can tell when the tape is playing.
+
+atari800 shows tape and disk activity only as an indicator drawn over
+the picture. A frontend can't read that, so it can't tell a tape
+loading from a game running, and a tape at the Atari's own speed takes
+minutes. VICE reports its datasette as an LED for this, and we follow it.
+
+The core now asks for the frontend's LED interface at start-up and,
+after each frame, reports LED 0 (RETRO_LED_TAPE) when it changes: on
+while the tape plays, that is with the motor running and data left to
+read (CASSETTE_readable). It stops at the end of the tape even if the
+motor is left on. Each loaded game reports the light afresh.
+
+diff --git a/libretro/libretro-core.c b/libretro/libretro-core.c
+index 98dc5e6..df8a344 100644
+--- a/libretro/libretro-core.c
++++ b/libretro/libretro-core.c
+@@ -54,6 +54,25 @@ int retroh = 300;
+ #define RETRO_DEVICE_ATARI_JOYSTICK RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_JOYPAD, 1)
+ #define RETRO_DEVICE_ATARI_5200_JOYSTICK RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_JOYPAD, 2)
+ 
++/* The LEDs reported through the frontend's LED interface. */
++#define RETRO_LED_TAPE 0
++
++static retro_set_led_state_t led_state_cb;
++/* The state last reported, or -1 if none is yet. */
++static int led_tape_reported = -1;
++
++/* Reports the tape LED when it changes: on while the tape is playing,
++   that is with its motor running and data left to read. */
++static void update_leds(void)
++{
++    int tape = CASSETTE_readable ? 1 : 0;
++
++    if (!led_state_cb || tape == led_tape_reported)
++        return;
++    led_state_cb(RETRO_LED_TAPE, tape);
++    led_tape_reported = tape;
++}
++
+ /* One port's worth of descriptors; the port field is filled in by
+    update_input_descriptors(). RETRO_DEVICE_ID_JOYPAD_R and _R3 are left
+    undescribed on purpose: R used to open the built-in atari800 menu, which
+@@ -1632,6 +1651,10 @@ void retro_init(void)
+     if (environ_cb(RETRO_ENVIRONMENT_GET_LOG_INTERFACE, &log))
+         log_cb = log.log;
+ 
++    struct retro_led_interface led;
++    if (environ_cb(RETRO_ENVIRONMENT_GET_LED_INTERFACE, &led))
++        led_state_cb = led.set_led_state;
++
+     const char* system_dir = NULL;
+ 
+     if (environ_cb(RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY, &system_dir) && system_dir)
+@@ -1829,6 +1852,7 @@ void retro_run(void)
+         Retro_PollEvent();
+ 
+         libretro_run_frame();
++        update_leds();
+ 
+         if (retro_sound_finalized)
+             retro_sound_update();
+@@ -1932,6 +1956,7 @@ bool retro_load_game(const struct retro_game_info* info)
+     /* One-time emulator init now runs synchronously (no fiber). After
+      * this returns the core is ready and retro_run() will drive frames. */
+     libretro_emu_init_run();
++    led_tape_reported = -1;
+ 
+     UpdateExternalPalette();
+ 

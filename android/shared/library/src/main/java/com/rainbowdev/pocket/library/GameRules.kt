@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.library
 
+import com.rainbowdev.pocket.core.DiskNames
 import com.rainbowdev.pocket.core.ModelGroup
 import com.rainbowdev.pocket.core.RomChoice
 import com.rainbowdev.pocket.media.DiskNaming
@@ -18,6 +19,13 @@ interface GameRules {
 
     /** How its disks are named: grouping and labels for disks the catalog doesn't know. */
     val naming: DiskNaming
+
+    /**
+     * These rules for a folder whose files hold [disks]' disks, which say
+     * whose rules a file follows when there are several families' (a zip is
+     * the family's of the disk inside). One family's rules are their own.
+     */
+    fun forDisks(disks: DiskNames): GameRules = this
 
     /**
      * The group of a game nothing says otherwise about, from one of its disks'

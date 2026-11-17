@@ -21,8 +21,10 @@ import kotlinx.serialization.json.jsonObject
 object ProfileCodec {
     private val profiles = VersionedFormat(
         StoredProfile.serializer(), CUSTOM_SCHEMA_VERSION,
-        // Neither step converts anything: 2 added optional D-pad fields, 3 new control types.
-        listOf(FormatUpgrade.unchanged(1), FormatUpgrade.unchanged(2)),
+        // No step converts anything: 2 added optional D-pad fields, 3 and 4 new control types, 5 an optional mouse button field.
+        listOf(
+            FormatUpgrade.unchanged(1), FormatUpgrade.unchanged(2), FormatUpgrade.unchanged(3), FormatUpgrade.unchanged(4)
+        ),
         newer = VersionedFormat.Newer.Refused(CustomProfileVersions.NEWER_VERSION_MESSAGE),
         label = "custom profile schema",
         json = StoredJson.readable
@@ -166,7 +168,9 @@ private data class StoredControl(
             val d = TouchpadFeel.DEFAULT
             ControlSettings.Touchpad(TouchpadFeel(sensitivity = sensitivity ?: d.sensitivity, acceleration = acceleration ?: d.acceleration))
         }
-        CustomControlType.MOUSE_BUTTON -> ControlSettings.MouseButton
+        CustomControlType.MOUSE_BUTTON -> ControlSettings.MouseButton(buttonIndex ?: 0)
+        CustomControlType.DIAL -> ControlSettings.Dial
+        CustomControlType.DIAL_FIRE -> ControlSettings.DialFire
     }
 
     private fun <T : Any> required(value: T?, field: String): T = requireNotNull(value) { "Missing control fields: [$field]" }
@@ -186,7 +190,9 @@ private data class StoredControl(
                     base.copy(deadZone = s.shape.deadZone, sensitivity = s.shape.sensitivity, responseCurve = s.shape.responseCurve)
                 is ControlSettings.PaddleButton -> base.copy(buttonIndex = s.index)
                 is ControlSettings.Touchpad -> base.copy(sensitivity = s.feel.sensitivity, acceleration = s.feel.acceleration)
-                ControlSettings.MouseButton -> base
+                // Written only for a button other than the left (version 5), so a left one exports as version 3.
+                is ControlSettings.MouseButton -> base.copy(buttonIndex = s.index.takeIf { it != 0 })
+                ControlSettings.Dial, ControlSettings.DialFire -> base
             }
         }
     }

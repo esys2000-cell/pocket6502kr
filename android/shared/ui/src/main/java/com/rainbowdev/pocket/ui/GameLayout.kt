@@ -20,7 +20,7 @@ class GameLayout(
     toolbarHeight: Float,
     viewportScale: Float,
     val keyboardOverPicture: Boolean,
-    /** The picture's width over its height: the running machine's frame ([com.rainbowdev.pocket.core.FrameSize]). */
+    /** The picture's width over its height, as the machine's screen shows it ([com.rainbowdev.pocket.core.PictureShape]). */
     private val aspect: Float
 ) {
 

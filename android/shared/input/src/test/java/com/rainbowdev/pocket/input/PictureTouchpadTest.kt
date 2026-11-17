@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.input
 
+import com.rainbowdev.pocket.core.FrameScale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -72,12 +73,12 @@ class PictureTouchpadTest {
     }
 
     @Test
-    fun frameScaleTurnsScreenPixelsIntoFramePixels() {
-        pad.frameScale = 0.5f
+    fun frameScaleTurnsScreenPixelsIntoFramePixelsAcrossAndDown() {
+        pad.frameScale = FrameScale(x = 0.5f, y = 0.25f)
         pad.down(0f, 0f, 0)
-        pad.move(20f, 0f, 10)
-        pad.move(40f, 0f, 1000)
-        assertEquals(listOf(Ev(10, 0, false)), events)
+        pad.move(20f, 40f, 10)
+        pad.move(40f, 80f, 2000)
+        assertEquals(listOf(Ev(10, 10, false)), events)
     }
 
     @Test

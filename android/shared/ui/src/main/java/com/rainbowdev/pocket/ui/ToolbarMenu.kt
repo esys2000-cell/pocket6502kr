@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.MachineSpeeds
 import com.rainbowdev.pocket.core.MediaSlot
+import com.rainbowdev.pocket.core.PortOccupant
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.VideoModeChoice
 import com.rainbowdev.pocket.design.LocalAppConfig
@@ -43,7 +44,7 @@ import com.rainbowdev.pocket.library.QuickSwapMenu
 import com.rainbowdev.pocket.saves.SessionOnStart
 import kotlin.math.roundToInt
 
-enum class SystemMenuPage { ROOT, SPEED, AUDIO, MODEL }
+enum class SystemMenuPage { ROOT, SPEED, AUDIO, CONTROL_PORTS, MODEL }
 enum class ViewMenuPage { ROOT, VIDEO, SHADER, SHADER_SETTINGS }
 enum class InputMenuPage { ROOT, HAPTICS }
 
@@ -74,16 +75,16 @@ fun EmulatorToolbar(
     var showInputMenu by remember { mutableStateOf(false) }
     var inputMenuPage by remember { mutableStateOf(InputMenuPage.ROOT) }
     var showViewMenu by remember { mutableStateOf(false) }
-    var showGameMenu by remember { mutableStateOf(false) }
+    var showSavesMenu by remember { mutableStateOf(false) }
     var showHelpMenu by remember { mutableStateOf(false) }
-    var gameMenuOnStartPage by remember { mutableStateOf(false) }
+    var savesMenuOnStartPage by remember { mutableStateOf(false) }
     var viewMenuPage by remember { mutableStateOf(ViewMenuPage.ROOT) }
     val toolbarScroll = rememberScrollState()
     // The Full keyboard's keys are over the picture, which is then always as
     // big as it can be: no resizing until they're hidden.
     val keysOverPicture = inputMode == InputMode.FULL_KEYBOARD && !fullKeyboardHidden
 
-    val anyMenuOpen = showSystemMenu || showInputMenu || showViewMenu || showGameMenu || showHelpMenu ||
+    val anyMenuOpen = showSystemMenu || showInputMenu || showViewMenu || showSavesMenu || showHelpMenu ||
         quickSwap != null
     var wasMenuOpen by remember { mutableStateOf(false) }
     LaunchedEffect(anyMenuOpen) {
@@ -125,7 +126,7 @@ fun EmulatorToolbar(
                     systemMenuPage = SystemMenuPage.ROOT
                     showInputMenu = false
                     showViewMenu = false
-                    showGameMenu = false
+                    showSavesMenu = false
                     showHelpMenu = false
                     showSystemMenu = true
                     actions.onMenuOpen()
@@ -148,9 +149,11 @@ fun EmulatorToolbar(
                         onReset = { showSystemMenu = false; actions.system.onReset() },
                         onPowerOff = { showSystemMenu = false; actions.system.onPowerOff() },
                         onSelectSpeed = actions.system.onSelectSpeed,
+                        onSetFastLoading = actions.system.onSetFastLoading,
                         onSetAudioMuted = actions.system.onSetAudioMuted,
                         onSelectSpeakerVolume = actions.system.onSelectSpeakerVolume,
                         onSelectSoundCardVolume = actions.system.onSelectSoundCardVolume,
+                        onPlug = actions.system.onPlug,
                         onSwitchSoundCard = { showSystemMenu = false; actions.system.onSwitchSoundCard(it) },
                         onShowAudio = actions.system.onShowAudio,
                         onSelectModel = { showSystemMenu = false; actions.system.onSelectModel(it) },
@@ -159,66 +162,66 @@ fun EmulatorToolbar(
                 }
             }
 
-            // GAME menu: save and load states, set the card picture
-            Box(Modifier.hintTarget(HintTarget.GAME_BUTTON)) {
+            // SAVES menu: save and load states, set the card picture
+            Box(Modifier.hintTarget(HintTarget.SAVES_BUTTON)) {
                 ToolbarCommandButton(
-                    label = "GAME",
+                    label = "SAVES",
                     contentDescription = "Save, load and set picture",
-                    active = showGameMenu
+                    active = showSavesMenu
                 ) {
                     showSystemMenu = false
                     showInputMenu = false
                     showViewMenu = false
-                    gameMenuOnStartPage = false
-                    showGameMenu = true
+                    savesMenuOnStartPage = false
+                    showSavesMenu = true
                     actions.onMenuOpen()
                 }
                 DropdownMenu(
-                    expanded = showGameMenu,
-                    onDismissRequest = { showGameMenu = false; gameMenuOnStartPage = false },
+                    expanded = showSavesMenu,
+                    onDismissRequest = { showSavesMenu = false; savesMenuOnStartPage = false },
                     modifier = Modifier
                         .background(PocketTheme.colors.Panel)
                         .border(1.dp, PocketTheme.colors.Divider)
                 ) {
-                    if (gameMenuOnStartPage) {
+                    if (savesMenuOnStartPage) {
                         // What the last session (saved on leaving) does when the app starts.
-                        CommandMenuItem("<  GAME") { gameMenuOnStartPage = false }
+                        CommandMenuItem("<  SAVES") { savesMenuOnStartPage = false }
                         SessionOnStart.entries.forEach { mode ->
                             CommandMenuItem(
                                 label = mode.label,
                                 value = if (mode == emuState.session.onStart) "ACTIVE" else ""
                             ) {
-                                showGameMenu = false
-                                gameMenuOnStartPage = false
-                                actions.game.onSetSessionOnStart(mode)
+                                showSavesMenu = false
+                                savesMenuOnStartPage = false
+                                actions.saves.onSetSessionOnStart(mode)
                             }
                         }
                         return@DropdownMenu
                     }
-                    CommandMenuItem("★ SAVE") { showGameMenu = false; actions.game.onSave() }
-                    CommandMenuItem("▶ LOAD") { showGameMenu = false; actions.game.onLoad() }
+                    CommandMenuItem("★ SAVE") { showSavesMenu = false; actions.saves.onSave() }
+                    CommandMenuItem("▶ LOAD") { showSavesMenu = false; actions.saves.onLoad() }
                     CommandMenuItem(
                         "▣ SET AS PICTURE",
                         enabled = emuState.machine.emuRunning && (emuState.runningGame != null ||
-                            emuState.drives.media.isNotEmpty())
-                    ) { showGameMenu = false; actions.game.onSetPicture() }
+                            emuState.drives.anyDiskIn(emuState.machine.model))
+                    ) { showSavesMenu = false; actions.saves.onSetPicture() }
                     CommandMenuItem(
                         label = "AUTOSAVE SESSION",
                         value = emuState.session.onStart.shortLabel,
                         opensPage = true
-                    ) { gameMenuOnStartPage = true }
+                    ) { savesMenuOnStartPage = true }
                 }
             }
 
-            // DISK button
+            // LIBRARY button
             ToolbarCommandButton(
-                label = "DISK",
-                contentDescription = "Disk library"
+                label = "LIBRARY",
+                contentDescription = "Game library"
             ) {
                 showSystemMenu = false
                 showInputMenu = false
                 showViewMenu = false
-                showGameMenu = false
+                showSavesMenu = false
                 showHelpMenu = false
                 actions.onDiskLibrary()
             }
@@ -232,7 +235,7 @@ fun EmulatorToolbar(
                 ) {
                     showSystemMenu = false
                     showViewMenu = false
-                    showGameMenu = false
+                    showSavesMenu = false
                     showHelpMenu = false
                     inputMenuPage = InputMenuPage.ROOT
                     showInputMenu = true
@@ -281,7 +284,7 @@ fun EmulatorToolbar(
                     viewMenuPage = ViewMenuPage.ROOT
                     showSystemMenu = false
                     showInputMenu = false
-                    showGameMenu = false
+                    showSavesMenu = false
                     showHelpMenu = false
                     showViewMenu = true
                     actions.onMenuOpen()
@@ -328,7 +331,7 @@ fun EmulatorToolbar(
                     showSystemMenu = false
                     showInputMenu = false
                     showViewMenu = false
-                    showGameMenu = false
+                    showSavesMenu = false
                     showHelpMenu = true
                     actions.onMenuOpen()
                 }
@@ -386,7 +389,7 @@ fun EmulatorToolbar(
                 showSystemMenu = false
                 showInputMenu = false
                 showViewMenu = false
-                showGameMenu = false
+                showSavesMenu = false
                 showHelpMenu = false
                 actions.input.onToggleFull()
             }
@@ -406,7 +409,7 @@ fun EmulatorToolbar(
                     showSystemMenu = false
                     showInputMenu = false
                     showViewMenu = false
-                    showGameMenu = false
+                    showSavesMenu = false
                     showHelpMenu = false
                     actions.drives.onDriveTap(drive)
                 }
@@ -419,6 +422,7 @@ fun EmulatorToolbar(
                     .border(1.dp, PocketTheme.colors.Divider)
             ) {
                 quickSwap?.let { menu ->
+                    val drive = driveLights.first { it.id == menu.drive }
                     val writeProtected = emuState.drives.diskActivity.isProtected(menu.drive)
                     // Room for the menu: from the screen's top margin down to
                     // the drive lights it opens above, less its own padding.
@@ -431,15 +435,17 @@ fun EmulatorToolbar(
                         top = {
                             Column {
                                 // It opens from a drive light.
-                                CommandMenuSectionHeader(driveLights.first { it.id == menu.drive }.label)
-                                // Stays open, so the ON/OFF change is seen.
-                                CommandMenuItem(
-                                    label = "WRITE PROTECT",
-                                    value = if (writeProtected) "ON" else "OFF"
-                                ) {
-                                    actions.drives.onWriteProtect(menu.drive, !writeProtected)
+                                CommandMenuSectionHeader(drive.label)
+                                if (drive.takesWriteProtect) {
+                                    // Stays open, so the ON/OFF change is seen.
+                                    CommandMenuItem(
+                                        label = "WRITE PROTECT",
+                                        value = if (writeProtected) "ON" else "OFF"
+                                    ) {
+                                        actions.drives.onWriteProtect(menu.drive, !writeProtected)
+                                    }
+                                    CommandMenuSectionHeader("")
                                 }
-                                CommandMenuSectionHeader("")
                             }
                         },
                         list = {
@@ -455,7 +461,7 @@ fun EmulatorToolbar(
                         bottom = {
                             Column {
                                 CommandMenuSectionHeader("")
-                                CommandMenuItem(label = "OPEN DISK BROWSER", opensPage = true) {
+                                CommandMenuItem(label = "BROWSE FILES", opensPage = true) {
                                     actions.drives.onQuickSwapBrowse(menu.drive)
                                 }
                             }
@@ -515,9 +521,11 @@ private fun SystemMenuContent(
     onReset: () -> Unit,
     onPowerOff: () -> Unit,
     onSelectSpeed: (Int) -> Unit,
+    onSetFastLoading: (Boolean) -> Unit,
     onSetAudioMuted: (Boolean) -> Unit,
     onSelectSpeakerVolume: (Int) -> Unit,
     onSelectSoundCardVolume: (Int) -> Unit,
+    onPlug: (port: Int, occupant: PortOccupant) -> Unit,
     onSwitchSoundCard: (Boolean) -> Unit,
     onShowAudio: () -> Unit,
     onSelectModel: (MachineModel) -> Unit,
@@ -533,6 +541,12 @@ private fun SystemMenuContent(
                 value = emuState.machine.model.speeds.label(emuState.machine.speedPercent),
                 opensPage = true
             ) { onPageChange(SystemMenuPage.SPEED) }
+            if (emuState.machine.model.loadsFast) {
+                CommandMenuItem(
+                    label = "FAST LOADING",
+                    value = if (emuState.machine.fastLoading) "ON" else "OFF"
+                ) { onSetFastLoading(!emuState.machine.fastLoading) }
+            }
             val card = emuState.machine.soundCardIn
             CommandMenuItem(
                 label = "AUDIO",
@@ -544,6 +558,13 @@ private fun SystemMenuContent(
                 },
                 opensPage = true
             ) { onPageChange(SystemMenuPage.AUDIO) }
+            emuState.machine.controlPorts?.let { ports ->
+                CommandMenuItem(
+                    label = ports.hardware.title,
+                    value = ports.occupants.joinToString(" · ", transform = ports.hardware::shortLabel),
+                    opensPage = true
+                ) { onPageChange(SystemMenuPage.CONTROL_PORTS) }
+            }
             CommandMenuItem(
                 label = "MODEL",
                 value = emuState.machine.model.label,
@@ -613,6 +634,10 @@ private fun SystemMenuContent(
                     onValueChange = onSelectSoundCardVolume
                 )
             }
+        }
+        SystemMenuPage.CONTROL_PORTS -> {
+            CommandMenuItem("<  SYSTEM") { onPageChange(SystemMenuPage.ROOT) }
+            emuState.machine.controlPorts?.let { ControlPortsPage(it, onPlug) }
         }
         SystemMenuPage.MODEL -> {
             CommandMenuItem("<  SYSTEM") { onPageChange(SystemMenuPage.ROOT) }

@@ -24,6 +24,7 @@ rem
 rem   check.bat           everything (about 20 minutes; leave the phone alone)
 rem   check.bat engines   the engines only (about 4 minutes)
 rem   check.bat app       the app's screens and the library only
+rem   check.bat c64       the C64 in the app only (a few minutes)
 rem   check.bat online    the Asimov Library against the live mirror only (needs the internet;
 rem                       downloads a2sudoku.dsk into the disk folder and deletes it after)
 setlocal
@@ -33,13 +34,16 @@ set RESULT=pocket6502-check.txt
 set FRESHRESULT=pocket6502-check-fresh.txt
 set FRESHCHECK=com.pocket6502.check.FreshAppCheck
 set CHECKDIR=/sdcard/Android/data/%PKG%/files/check
-set APPCHECKS=com.pocket6502.check.AppCheck,com.pocket6502.check.LibraryCheck,com.pocket6502.check.SystemDiskCheck,com.pocket6502.check.ProfileCheck,com.pocket6502.check.InputCheck,com.pocket6502.check.ToolbarCheck
+set C64CHECK=com.pocket6502.check.C64Check
+set APPCHECKS=com.pocket6502.check.AppCheck,com.pocket6502.check.LibraryCheck,com.pocket6502.check.SystemDiskCheck,com.pocket6502.check.ProfileCheck,com.pocket6502.check.InputCheck,com.pocket6502.check.ToolbarCheck,%C64CHECK%
 set ONLINECHECK=com.pocket6502.check.OnlineCheck
 set FRESH=1
 set WHICH=-e package com.pocket6502.check -e notClass %FRESHCHECK%,%ONLINECHECK%
 if /i "%~1"=="engines" set WHICH=-e package com.pocket6502.check -e notClass %APPCHECKS%,%FRESHCHECK%,%ONLINECHECK%
 if /i "%~1"=="engines" set FRESH=
 if /i "%~1"=="app" set WHICH=-e class %APPCHECKS%
+if /i "%~1"=="c64" set WHICH=-e class %C64CHECK%
+if /i "%~1"=="c64" set FRESH=
 if /i "%~1"=="online" set WHICH=-e class %ONLINECHECK%
 if /i "%~1"=="online" set FRESH=
 

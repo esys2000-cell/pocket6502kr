@@ -71,6 +71,18 @@ class HapticsSettings(
         if (h.enabled) buzzer.buzz(h.strengthPercent, h.lengthMs)
     }
 
+    /** A DIAL passed one of its ticks, if haptics are on: a light buzz, half the strength. */
+    fun dialTick() {
+        val h = shown.current
+        if (h.enabled) buzzer.buzz((h.strengthPercent / 2).coerceAtLeast(1), h.lengthMs)
+    }
+
+    /** A DIAL reached an end, if haptics are on: a firm bump, full strength for twice as long. */
+    fun dialStop() {
+        val h = shown.current
+        if (h.enabled) buzzer.buzz(h.strengthPercent, (h.lengthMs * 2).coerceAtMost(TouchHaptics.MAX_LENGTH_MS))
+    }
+
     companion object {
         /** What SYS → HAPTICS shows at start: the kept settings, and what the motor can do. */
         fun shown(store: HapticsStore, buzzer: Buzzer) = HapticsUi(

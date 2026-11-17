@@ -1,0 +1,57 @@
+Stop the C64 restarting whenever a setting changes during a game.
+
+Picture this: you're halfway through a game, you plug a 1351 mouse or a
+pair of paddles into a joystick port, and the C64 restarts. Your game
+is gone. That's what happened without this patch, and not only for the
+ports: changing almost any VICE setting during play did it.
+
+VICE's libretro core has "core options": named settings that our app
+can change at any time, such as which C64 model to emulate (PAL or
+NTSC, old or new) or what's plugged into each joystick port. Whenever
+any option changes, the core reads all of them again and applies them.
+
+We start a game by handing the core a small playlist file (an M3U
+file). Its first line is a "#COMMAND:" line holding a VICE command
+line, much like typing a command in a terminal, and that's where we
+choose the C64 model, with "-model". When the model is chosen this way,
+the core marks the model option with a special value, 99, which means
+"the command line chose it, not the model option".
+
+When the core read the options again after a change, it compared the
+model option's setting with 99. The two never matched, so the core
+decided the user had picked a different model and restarted the
+machine to switch to it. In other words, every option change looked
+like a change of model.
+
+When the model is 99 (chosen by the command line), the core now leaves
+the model alone when it reads the options again. When a game didn't
+choose the model, the model option works exactly as before, and
+changing it still restarts the machine, as it must.
+
+diff --git a/libretro/libretro-core.c b/libretro/libretro-core.c
+--- a/libretro/libretro-core.c
++++ b/libretro/libretro-core.c
+@@ -6266,13 +6266,18 @@
+       else if (!strcmp(var.value, "C64 OLD PAL"))    model = C64MODEL_C64_OLD_PAL;
+       else if (!strcmp(var.value, "C64 OLD NTSC"))   model = C64MODEL_C64_OLD_NTSC;
+ 
+-      if (retro_ui_finalized && (vice_opt.Model != model || opt_model_auto != opt_model_auto_prev))
++      /* A model the game's command line chose (99) stays: an update of
++       * other options during play mustn't restart the machine as this one */
++      if (vice_opt.Model != 99)
+       {
+-         request_model_set = model;
+-         request_restart = true;
+-      }
++         if (retro_ui_finalized && (vice_opt.Model != model || opt_model_auto != opt_model_auto_prev))
++         {
++            request_model_set = model;
++            request_restart = true;
++         }
+ 
+-      vice_opt.Model = model;
++         vice_opt.Model = model;
++      }
+    }
+ 
+ #if defined(__XSCPU64__)

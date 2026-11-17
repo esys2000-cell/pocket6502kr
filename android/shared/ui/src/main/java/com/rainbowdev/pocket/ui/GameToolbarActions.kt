@@ -31,32 +31,34 @@ internal fun gameToolbarActions(
         system = SystemActions(
             onReset = {
                 releaseHeld()
-                emulator.resetOrBoot()
+                emulator.bootActions.resetOrBoot()
             },
             onPowerOff = {
                 releaseHeld()
-                emulator.powerOff()
+                emulator.saveStates.powerOff()
             },
             onSelectSpeed = emulator.machineSettings::selectSpeed,
+            onSetFastLoading = emulator.machineSettings::setFastLoading,
             onSetAudioMuted = emulator.machineSettings::setAudioMuted,
             onSelectSpeakerVolume = emulator.machineSettings::selectSpeakerVolume,
             onSelectSoundCardVolume = emulator.machineSettings::selectSoundCardVolume,
+            onPlug = emulator.machineSettings::plug,
             onSwitchSoundCard = { on ->
                 releaseHeld()
-                emulator.switchSoundCard(on)
+                emulator.bootActions.switchSoundCard(on)
             },
             onShowAudio = emulator::readSoundCard,
             onSelectModel = { model ->
                 releaseHeld()
-                emulator.selectModel(model)
+                emulator.bootActions.selectModel(model)
             },
             onShowRoms = { emulator.showRomSetup() }
         ),
-        game = GameActions(
+        saves = SavesActions(
             onSave = {
                 val controls = play.savedControls(gameViewport.gameViewportScale)
                 scope.launch {
-                    val result = emulator.bookmarkCurrentGame(controls)
+                    val result = emulator.saveStates.saveGame(controls)
                     context.toast(result.message, long = result is GameSaves.BookmarkResult.Error)
                 }
             },
@@ -68,10 +70,10 @@ internal fun gameToolbarActions(
                 val disks = diskBrowser.disks
                 val shown = emulator.state.value
                 val path = shown.runningGame?.bootPath
-                    ?: emulator.slots.filter { it.boots }.firstNotNullOfOrNull { shown.drives.driveFolderPaths[it.id] }
+                    ?: shown.machine.model.bootOrder.firstNotNullOfOrNull { shown.drives.driveFolderPaths[it.id] }
                 scope.launch {
                     val message = if (disks == null || path == null) {
-                        "This disk isn't in your disk folder"
+                        "This file isn't in your library folder"
                     } else {
                         diskBrowser.library.setPicture(disks, path) { file ->
                             emulator.screen.savePicture(file.path)
@@ -80,7 +82,7 @@ internal fun gameToolbarActions(
                     context.toast(message)
                 }
             },
-            onSetSessionOnStart = emulator::setSessionOnStart
+            onSetSessionOnStart = emulator.saveStates::setSessionOnStart
         ),
         input = InputActions(
             onSplit = play::chooseSplit,

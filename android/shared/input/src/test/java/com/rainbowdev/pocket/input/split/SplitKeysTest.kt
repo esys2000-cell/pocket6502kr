@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.input.split
 
+import com.rainbowdev.pocket.core.LetterLayout
 import com.rainbowdev.pocket.core.NONE
 import com.rainbowdev.pocket.core.OrbKeyboard
 import com.rainbowdev.pocket.core.StripLayer
@@ -92,45 +93,56 @@ class SplitKeysTest {
 
     // --- Layers ----------------------------------------------------------------
 
-    private fun everyKey(family: OrbKeyboard) = StripLayer.entries.flatMap { layer ->
-        family.keys.split(layer, left = true) + family.keys.split(layer, left = false)
+    private fun everyKey(family: OrbKeyboard, letters: LetterLayout) = StripLayer.entries.flatMap { layer ->
+        family.keys.split(layer, left = true, letters) + family.keys.split(layer, left = false, letters)
     }
 
     @Test
     fun everyLayerIsFifteenValidKeysAStrip() {
-        for (f in OrbKeyboard.entries) for (layer in StripLayer.entries) for (left in listOf(true, false)) {
-            val keys = f.keys.split(layer, left)
-            assertEquals("$f $layer", 15, keys.size)
-            assertTrue("$f $layer: $keys", keys.all { it == NONE || f.has(it) })
+        for (f in OrbKeyboard.entries) for (letters in LetterLayout.entries) for (layer in StripLayer.entries) for (left in listOf(true, false)) {
+            val keys = f.keys.split(layer, left, letters)
+            assertEquals("$f $letters $layer", 15, keys.size)
+            assertTrue("$f $letters $layer: $keys", keys.all { it == NONE || f.has(it) })
         }
     }
 
     @Test
     fun everyKeyOfTheIIeIsOnALayerOrTheBottomRow() {
         val bottom = listOf("←", "SPC", "RET")
-        val all = everyKey(OrbKeyboard.FULL) + bottom
-        val missing = ('!'..'~').filter { !it.isLowerCase() && it.toString() !in all } +
-            listOf("ESC", "TAB", "DEL", "CTRL", SHIFT, "CAPS", "ORB_A", "ORB_B", "↑", "↓", "←", "→")
-                .filter { it !in all }
-        assertTrue("missing: $missing", missing.isEmpty())
+        for (letters in LetterLayout.entries) {
+            val all = everyKey(OrbKeyboard.FULL, letters) + bottom
+            val missing = ('!'..'~').filter { !it.isLowerCase() && it.toString() !in all } +
+                listOf("ESC", "TAB", "DEL", "CTRL", SHIFT, "CAPS", "ORB_A", "ORB_B", "↑", "↓", "←", "→")
+                    .filter { it !in all }
+            assertTrue("$letters missing: $missing", missing.isEmpty())
+        }
     }
 
     @Test
-    fun theLettersEndWithTheKeysThatGoWithThem() {
+    fun aToZEndsTheLettersWithTheKeysThatGoWithThem() {
         val full = OrbKeyboard.FULL
-        assertEquals(listOf("M", "CTRL", "ESC"), full.keys.split(StripLayer.LETTERS, left = true).takeLast(3))
-        assertEquals(listOf("Z", SHIFT, "CAPS"), full.keys.split(StripLayer.LETTERS, left = false).takeLast(3))
+        val aToZ = LetterLayout.ALPHABET
+        assertEquals(listOf("M", "CTRL", "ESC"), full.keys.split(StripLayer.LETTERS, left = true, aToZ).takeLast(3))
+        assertEquals(listOf("Z", SHIFT, "CAPS"), full.keys.split(StripLayer.LETTERS, left = false, aToZ).takeLast(3))
         assertEquals(
             listOf("Z", "'", "REPT"),
-            OrbKeyboard.SMALL.keys.split(StripLayer.LETTERS, left = false).takeLast(3)
+            OrbKeyboard.SMALL.keys.split(StripLayer.LETTERS, left = false, aToZ).takeLast(3)
         )
     }
 
     @Test
+    fun everyLetterLayoutHasTheKeysThatGoWithTheLetters() {
+        for (letters in LetterLayout.entries) {
+            val strips = OrbKeyboard.FULL.keys.let { it.split(StripLayer.LETTERS, true, letters) + it.split(StripLayer.LETTERS, false, letters) }
+            assertEquals("$letters", listOf("CTRL", "ESC", SHIFT, "CAPS"), strips.filter { it.length > 1 })
+        }
+    }
+
+    @Test
     fun theIIPlusHasRepeatAndNoIIeKeys() {
-        val all = everyKey(OrbKeyboard.SMALL)
+        val all = everyKey(OrbKeyboard.SMALL, LetterLayout.ALPHABET)
         assertTrue("REPT" in all)
-        assertTrue("' stays on the letters", "'" in OrbKeyboard.SMALL.keys.split(StripLayer.LETTERS, left = false))
+        assertTrue("' stays on the letters", "'" in OrbKeyboard.SMALL.keys.split(StripLayer.LETTERS, left = false, LetterLayout.ALPHABET))
         for (iieOnly in listOf("TAB", "DEL", "CAPS", "ORB_A", "ORB_B", "↑", "↓", SHIFT)) {
             assertFalse(iieOnly, iieOnly in all)
         }

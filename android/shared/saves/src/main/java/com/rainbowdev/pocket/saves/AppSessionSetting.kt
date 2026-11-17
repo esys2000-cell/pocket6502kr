@@ -8,7 +8,7 @@ import com.rainbowdev.pocket.core.settings.SettingsFiles
  *
  * | Setting | File | Key | Default |
  * |---|---|---|---|
- * | Last session on start (GAME → AUTOSAVE SESSION) | emulator_settings | session_on_start | [SessionOnStart.DEFAULT] |
+ * | Last session on start (SAVES → AUTOSAVE SESSION) | emulator_settings | session_on_start | [SessionOnStart.DEFAULT] |
  */
 class AppSessionSetting(context: Context) : SessionSetting {
     private val emulator = SettingsFiles.open(context, SettingsFiles.EMULATOR)

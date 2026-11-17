@@ -1,7 +1,7 @@
 package com.pocket6502.check
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.pocket6502.core.AppleModel
+import com.pocket6502.apple.core.AppleModel
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before

@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>A native Android Apple II emulator</strong><br>
-  Built on <a href="https://github.com/audetto/AppleWin">AppleWin-audetto</a> and <a href="https://kegs.sourceforge.net/">KEGS</a> · GPLv3
+  Built on <a href="https://github.com/audetto/AppleWin">AppleWin-audetto</a>, <a href="https://kegs.sourceforge.net/">KEGS</a> and <a href="https://github.com/libretro/vice-libretro">VICE</a> · GPLv3
 </p>
 
 ---
@@ -45,7 +45,8 @@ Requires:
 
 The emulators' sources are not in this repository. `tools/fetch-engines.sh`
 puts the exact versions listed under [Source code](#source-code) into
-`AppleWin-audetto/` and `KEGS/`:
+`AppleWin-audetto/`, `KEGS/`, `vice-libretro/` and `atari800-libretro/`, with our patches in
+`tools/patches/`:
 
 ```bash
 tools/fetch-engines.sh
@@ -69,8 +70,9 @@ android/
 │   ├── media/         Media slots, working copies and write-back, disk formats
 │   ├── roms/          ROM specs and checks, ROM SETUP
 │   ├── input/         Keyboards, SPLIT, the mouse and touchpad, joystick response, haptics
-│   ├── saves/         Save states, bookmarks, the session, CONTINUE, EXPORT DISKS
+│   ├── saves/         Save states, bookmarks, the session, CONTINUE, EXPORT FILES
 │   ├── library/       The game library, title cards, programs on a disk, the online library slot
+│   ├── online/        The online libraries' browser and downloads; only an online flavour has it
 │   ├── words/         INPUT → WORDS, with the English word list
 │   ├── controls/      Custom input profiles: editor, strips, controllers, built-in profiles
 │   └── ui/            MachineFamily, PocketApplication, PocketActivity, EmulatorViewModel,
@@ -78,7 +80,9 @@ android/
 ├── families/
 │   ├── apple/         The Apple II family (com.pocket6502): models, ROMs, keyboards, disks,
 │   │                  catalogues, built-in profiles, and both engines' native code (cpp/)
-│   └── apple-asimov/  The Asimov online library; only the asimov flavour has it
+│   ├── apple-asimov/  Asimov, the Apple family's online archive, for the browser in online/
+│   └── commodore/     The Commodore family (com.rainbowdev.pocket.commodore): the C64 on
+│                      vice-libretro, built here with an Android.mk of ours
 └── apps/
     └── pocket6502/    The app: its Application, Activity, palette and font, hint texts,
                        settings migration steps
@@ -117,6 +121,13 @@ They hold only names, disk labels, boot disks and ROM marks: no disk images or a
 cmake -S families/apple/src/test/cpp -B build/native-tests -G Ninja
 cmake --build build/native-tests
 ctest --test-dir build/native-tests --output-on-failure
+
+# The libretro host's C, with the sanitizers (shared/libretro's fake core).
+shared/libretro/src/test/native/run-tests.sh
+
+# The libretro engine's own native code built for the PC and run in the JVM,
+# a JVM per test class (the tests marked PcHostTest).
+./gradlew pcTest
 ```
 
 Most rules live in plain Kotlin classes behind small interfaces, so the JVM tests use
@@ -132,7 +143,7 @@ settings are kept (Gradle's `connectedAndroidTest` uninstalls the app and wipes 
 
 This project is licensed under the **GNU General Public License v3.0**.
 
-The Apple II, II Plus and IIe emulation is derived from [AppleWin](https://github.com/audetto/AppleWin), which is GPLv2 "or any later version". The Apple IIgs emulation is [KEGS](https://kegs.sourceforge.net/) by Kent Dickey, which is GPLv3; the app as a whole is therefore GPLv3.
+The Apple II, II Plus and IIe emulation is derived from [AppleWin](https://github.com/audetto/AppleWin), which is GPLv2 "or any later version". The Apple IIgs emulation is [KEGS](https://kegs.sourceforge.net/) by Kent Dickey, which is GPLv3; the app as a whole is therefore GPLv3. The C64 emulation is [VICE](https://vice-emu.sourceforge.io/), through its libretro port [vice-libretro](https://github.com/libretro/vice-libretro), which is GPLv2 "or any later version". The libretro API header (`libretro.h`), Copyright (C) 2010-2024 The RetroArch team, is under the MIT licence.
 
 See [LICENSE](LICENSE) for the full text.
 
@@ -140,20 +151,25 @@ See [LICENSE](LICENSE) for the full text.
 
 The complete source code of every Pocket6502 release (what GPLv3 calls the
 Corresponding Source) is this repository at the commit that release was
-built from, plus the two emulators below at the exact versions listed. Our
-changes to them are files in this repository that replace or wrap theirs;
-the emulators' own files are used unmodified.
+built from, plus the emulators below that it includes, at the exact
+versions listed. Our changes to AppleWin and KEGS are files in this
+repository that replace or wrap theirs, so their own files are used
+unmodified. vice-libretro and libretro-atari800 are built with patches of
+ours, listed below.
 
 | Release | Built from commit |
 |---|---|
 | 0.9.0 (versionCode 28) | `2cee53de22bdd02140c5e6b739014e6d19f51b10` |
 | 0.9.1 (versionCode 29) | `6f8de8f28847d7bf04eaf7d7c23f636b8599c78f` |
+| 0.10.0 (versionCode 30) | `8dde16c7ee28703f158c4d7bafd93ee859980241` |
 
 | Part | Version | Where |
 |---|---|---|
 | Pocket6502 (app, Android glue, build scripts) | the release's commit, in the table above | this repository |
 | AppleWin (audetto's Linux port) | commit `2045a52d89363005476e670e45df048655edccf7` | [github.com/audetto/AppleWin](https://github.com/audetto/AppleWin), checked out as `AppleWin-audetto/` |
 | KEGS | 1.38, `kegs.1.38.zip`, sha256 `d54c04cef80cc2d0dbd605210130047c03c5c2a89edc13745b74d16aa97d97ff` | [kegs.sourceforge.net](https://kegs.sourceforge.net/), unpacked as `KEGS/` |
+| vice-libretro (VICE's libretro port; the C64, from 0.10.0) | commit `76cde0b2cc4e52106618f2cc5d9d1112d9205c89` | [github.com/libretro/vice-libretro](https://github.com/libretro/vice-libretro), checked out as `vice-libretro/` |
+| libretro-atari800 (atari800's libretro port; the Atari 8-bit, in no release yet) | commit `4e7fbc73765c1a9670c7506616046ad1d4ccda51` | [github.com/libretro/libretro-atari800](https://github.com/libretro/libretro-atari800), checked out as `atari800-libretro/` |
 
 0.9.0 and 0.9.1 were built from a local AppleWin checkout one commit past `2045a52d`.
 That commit changes only `source/frontends/sdl/sdlframe.cpp`, AppleWin's
@@ -161,10 +177,51 @@ desktop front end, which the Android build doesn't compile, so building
 from `2045a52d` gives the same app.
 
 To build: clone this repository, run `tools/fetch-engines.sh` (it fetches
-AppleWin at the commit above and KEGS 1.38, checking the zip's SHA-256),
-then build as described under [Build](#build).
+AppleWin, vice-libretro and libretro-atari800 at the commits above and KEGS 1.38, checking
+the zip's SHA-256), then build as described under [Build](#build).
 
-When AppleWin or KEGS is updated, this table and the pins in
+vice-libretro is built with patches of ours, in
+`tools/patches/vice-libretro/`, which the script applies in name order:
+
+Each patch file starts with a longer explanation in plain English. In
+short:
+
+- `0001-io-memory-descriptors.patch` lets the app find the C64's screen
+  text. A program can move the text anywhere in memory, and two chip
+  registers (the video chip's and an input/output chip's) say where it
+  is. The core didn't let the app read those registers; now it does.
+  INPUT → WORDS uses this to suggest words from the screen.
+- `0002-command-line-model-stays.patch` stops the C64 restarting when a
+  setting changes during a game, such as plugging a mouse into a port.
+  The core wrongly thought the C64 model had changed every time any
+  setting did.
+- `0003-mouse-buttons-follow-their-port.patch` stops the joystick's fire
+  button clicking the 1351 mouse when the two are in different ports.
+  A mouse now takes its buttons only from its own port's controller.
+- `0004-a-device-in-each-port.patch` lets each of the C64's two joystick
+  ports hold its own device (a joystick, paddles, the 1351 mouse) or
+  nothing, as on a real C64 and as SYS → CONTROL PORTS sets them. Before,
+  only one port could hold anything but a joystick, and a joystick
+  stopped working next to paddles.
+- `0005-paddles-on-a-stick.patch` lets the app set a paddle to an exact
+  position, from 0 to 255, through a controller's stick, which is how
+  the strips' DIAL turns it. The paddles then no longer use the mouse,
+  so the 1351 can be plugged in beside them.
+
+libretro-atari800 is built with patches of ours too, in
+`tools/patches/atari800-libretro/`:
+
+- `0001-hold-console-keys-for-frames.patch` lets a tape boot by itself
+  on the Atari 400/800. The core holds START at power-on and then
+  presses a key for you, but it let go after the OS had read the keys
+  twice, as Atari's own OS does; the free AltirraOS the core uses reads
+  them once. It now holds them for a second.
+- `0002-report-the-tape-light.patch` tells the app when the tape is
+  playing, through libretro's LED interface, as VICE does for its
+  datasette. The app runs the emulator flat out while it is, so a tape
+  loads in seconds rather than minutes.
+
+When an emulator is updated, this table and the pins in
 `tools/fetch-engines.sh` are updated in the same commit.
 
 ## Privacy and terms

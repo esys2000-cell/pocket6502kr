@@ -2,6 +2,7 @@ package com.rainbowdev.pocket.words
 
 import com.rainbowdev.pocket.core.LEFT_DIGITS
 import com.rainbowdev.pocket.core.LEFT_LETTERS
+import com.rainbowdev.pocket.core.LetterLayout
 import com.rainbowdev.pocket.core.OrbKeyboard
 import com.rainbowdev.pocket.core.RIGHT_DIGITS
 import com.rainbowdev.pocket.core.RIGHT_LETTERS
@@ -180,23 +181,25 @@ class WordsInputTest {
 
     @Test
     fun everyPrintableCharacterIsOnALayer() {
-        val layers = StripLayer.entries.flatMap { wordsKeys(it, left = true) + wordsKeys(it, left = false) }
-        val missing = ('!'..'~').filter { it.toString() !in layers && !it.isLowerCase() }
-        assertTrue("missing: $missing", missing.isEmpty())
+        for (letters in LetterLayout.entries) {
+            val layers = StripLayer.entries.flatMap { wordsKeys(it, left = true, letters) + wordsKeys(it, left = false, letters) }
+            val missing = ('!'..'~').filter { it.toString() !in layers && !it.isLowerCase() }
+            assertTrue("$letters missing: $missing", missing.isEmpty())
+        }
     }
 
     @Test
     fun everyLayerIsFifteenValidKeysAStrip() {
-        for (layer in StripLayer.entries) for (left in listOf(true, false)) {
-            val keys = wordsKeys(layer, left)
-            assertEquals("$layer left=$left", 15, keys.size)
+        for (letters in LetterLayout.entries) for (layer in StripLayer.entries) for (left in listOf(true, false)) {
+            val keys = wordsKeys(layer, left, letters)
+            assertEquals("$letters $layer left=$left", 15, keys.size)
             assertTrue("$layer: $keys", keys.all { OrbKeyboard.FULL.has(it) })
         }
     }
 
     @Test
     fun capsIsOnTheKeysLayer() {
-        assertTrue("CAPS" in wordsKeys(StripLayer.KEYS, left = true))
+        assertTrue("CAPS" in wordsKeys(StripLayer.KEYS, left = true, LetterLayout.ALPHABET))
     }
 
     @Test

@@ -7,10 +7,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.ModelGroup
+import com.rainbowdev.pocket.core.Packing
 import com.rainbowdev.pocket.core.RomChoice
+import com.rainbowdev.pocket.core.anyMayTake
+import com.rainbowdev.pocket.core.anyTakes
+import com.rainbowdev.pocket.media.DiskDocument
 import com.rainbowdev.pocket.media.DiskFolder
-import com.rainbowdev.pocket.media.DiskFormats
 import com.rainbowdev.pocket.media.DiskPlace
+import com.rainbowdev.pocket.media.DiskUnpack
 import com.rainbowdev.pocket.media.DocumentDiskFolder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -38,6 +42,9 @@ class GameLibrary(
 ) {
 
     enum class Status { NO_FOLDER, NOT_BUILT, BUILDING, READY }
+
+    /** Reads which disk a zip holds: the first an app's drive takes. */
+    private val unpack = DiskUnpack(slots.flatMapTo(HashSet()) { it.formats })
 
     /** A disk file of the folder, as listed. */
     data class FileRef(val name: String, val uri: Uri)
@@ -74,6 +81,8 @@ class GameLibrary(
     var games by mutableStateOf<List<LibraryGame>>(emptyList()); private set
     var subfolders by mutableStateOf<List<SubFolder>>(emptyList()); private set
     var files by mutableStateOf<Map<String, FileRef>>(emptyMap()); private set
+    /** [rules] for the folder's [files]: a zip is the family's of the disk inside ([LibraryStore.Snapshot.rules]). */
+    var folderRules by mutableStateOf(rules); private set
     /** True when the cheap check says the folder changed since the cards were built. */
     var folderChanged by mutableStateOf(false); private set
 
@@ -123,7 +132,7 @@ class GameLibrary(
     suspend fun cardIds(snapshot: LibraryStore.Snapshot, edits: LibraryEdits): List<String> {
         val cat = catalog()
         return withContext(Dispatchers.Default) {
-            GameGrouper.build(snapshot.files.map { it.first }, cat, rules, slots, edits, snapshot.diskGroups(rules)).map { it.id }
+            cards(snapshot, cat, edits).map { it.id }
         }
     }
 
@@ -183,7 +192,7 @@ class GameLibrary(
         fileCountHint = null
         if (newFolder == null) {
             status = Status.NO_FOLDER
-            games = emptyList(); subfolders = emptyList(); files = emptyMap()
+            games = emptyList(); subfolders = emptyList(); files = emptyMap(); folderRules = rules
             shownFolder = null
             return
         }
@@ -191,7 +200,7 @@ class GameLibrary(
             val snapshot = withContext(Dispatchers.IO) { store.snapshot(newFolder.libraryKey) }
             edits = withContext(Dispatchers.IO) { store.edits(newFolder.libraryKey) }
             if (snapshot == null) {
-                games = emptyList(); files = emptyMap()
+                games = emptyList(); files = emptyMap(); folderRules = rules
                 status = Status.NOT_BUILT
                 shownFolder = newFolder
                 // Subfolders are still shown, so the user can go into one.
@@ -201,7 +210,7 @@ class GameLibrary(
                 if (folder != newFolder) return@launch
                 subfolders = entries.filter { it.isDirectory }.map { SubFolder(it.name, it.documentId) }
                     .sortedBy { it.name.lowercase() }
-                fileCountHint = entries.count { !it.isDirectory && isDisk(it.name) }
+                fileCountHint = entries.count { !it.isDirectory && slots.anyMayTake(it.name) }
                 return@launch
             }
             applySnapshot(newFolder, snapshot)
@@ -256,9 +265,11 @@ class GameLibrary(
             val modified = withContext(Dispatchers.IO) {
                 target.disks.lastModified(target.documentId)
             }
-            val disks = entries.filter { !it.isDirectory && isDisk(it.name) }
-            val sizes = disks.associate { it.name to it.size }
             val before = withContext(Dispatchers.IO) { store.snapshot(target.libraryKey) }
+            val listed = entries.filter { !it.isDirectory }
+            val zipDisks = withContext(Dispatchers.IO) { zipDisks(target, listed.filter { Packing.isZip(it.name) }, before) }
+            val disks = listed.filter { slots.anyTakes(it.name) || it.name in zipDisks }
+            val sizes = disks.associate { it.name to it.size }
             val snapshot = LibraryStore.Snapshot(
                 files = disks.map { it.name to it.documentId },
                 folders = entries.filter { it.isDirectory }.map { it.name to it.documentId },
@@ -267,7 +278,8 @@ class GameLibrary(
                 treeUri = target.disks.treeUri,
                 path = target.path,
                 sizes = sizes,
-                groupChecks = before?.checksStillValid(sizes).orEmpty()
+                groupChecks = before?.checksStillValid(sizes).orEmpty(),
+                zipDisks = zipDisks
             )
             progress = 0 to disks.size
             val cat = catalog()
@@ -278,7 +290,7 @@ class GameLibrary(
             var done = 0
             while (done < names.size && folder == target) {
                 done = minOf(names.size, done + slice)
-                val partial = withContext(Dispatchers.Default) { GameGrouper.build(names.take(done), cat, rules, slots, edits, diskGroups) }
+                val partial = withContext(Dispatchers.Default) { cards(snapshot, cat, edits, names.take(done), diskGroups) }
                 applyFiles(target, snapshot, partial)
                 progress = done to names.size
             }
@@ -291,13 +303,31 @@ class GameLibrary(
     }
 
     /**
+     * The disk inside each of the folder's [zips] that an app's drive takes
+     * ([DiskUnpack.diskIn]), by zip name: as [before] (the last listing) read
+     * it while the zip's size is the same, else read now. A zip holding none,
+     * or that can't be read, isn't a game file.
+     */
+    private fun zipDisks(target: DiskPlace, zips: List<DiskDocument>, before: LibraryStore.Snapshot?): Map<String, String> =
+        zips.mapNotNull { zip ->
+            val disk = before?.zipDiskAt(zip.name, zip.size) ?: runCatching {
+                unpack.diskIn(zip.name) {
+                    context.contentResolver.openInputStream(Uri.parse(target.disks.uri(zip.documentId)))
+                        ?: throw java.io.IOException("Can't open ${zip.name}")
+                }
+            }.getOrNull()
+            disk?.let { zip.name to it }
+        }.toMap()
+
+    /**
      * The online library just saved [added] (name, document id) into this
      * folder: add them without an UPDATE, all in one save (a zip's disks
      * arrive together).
      */
     fun addDownloaded(added: List<Pair<String, String>>) {
         val target = folder ?: return
-        val disks = added.filter { (name, _) -> isDisk(name) }
+        // A zip waits for UPDATE, which reads the disk inside.
+        val disks = added.filter { (name, _) -> slots.anyTakes(name) }
         if (status != Status.READY || disks.isEmpty()) return
         scope.launch {
             val updated = store.writes.withLock {
@@ -461,10 +491,19 @@ class GameLibrary(
     private suspend fun applySnapshot(target: DiskPlace, snapshot: LibraryStore.Snapshot) {
         val cat = catalog()
         val built = withContext(Dispatchers.Default) {
-            GameGrouper.build(snapshot.files.map { it.first }, cat, rules, slots, edits, snapshot.diskGroups(rules))
+            cards(snapshot, cat, edits)
         }
         applyFiles(target, snapshot, built)
     }
+
+    /** The cards of [names], the [snapshot]'s files or (BUILD showing them as it goes) the first of them. */
+    private fun cards(
+        snapshot: LibraryStore.Snapshot,
+        cat: DiskCatalog,
+        edits: LibraryEdits,
+        names: List<String> = snapshot.files.map { it.first },
+        diskGroups: Map<String, ModelGroup> = snapshot.diskGroups(rules)
+    ): List<LibraryGame> = GameGrouper.build(names, cat, rules, slots, edits, diskGroups, snapshot.diskNames)
 
     /**
      * The model group [game] starts on. For a card whose group isn't sure
@@ -483,7 +522,7 @@ class GameLibrary(
             store.writes.withLock {
                 val snapshot = store.snapshot(target.libraryKey) ?: return@withLock null
                 val looked = names.filter { snapshot.needsGroupCheck(it, rules) }
-                    .mapNotNull { name -> lookAt(name)?.let { name to it } }.toMap()
+                    .mapNotNull { name -> lookAt(name, snapshot.rules(rules))?.let { name to it } }.toMap()
                 if (looked.isEmpty()) return@withLock snapshot
                 val updated = snapshot.copy(
                     // statSize is -1 when the storage doesn't say: no size kept then.
@@ -503,15 +542,15 @@ class GameLibrary(
     /**
      * Opens the folder's disk [fileName] once: its size (a disk listed without
      * one, from a download or an older folder), and the group it's for: by
-     * that size, else by what's on it ([GameRules]). Null when it can't be opened.
+     * that size, else by what's on it ([snapshotRules], the folder's). Null when it can't be opened.
      */
-    private fun lookAt(fileName: String): LibraryStore.GroupCheck? {
+    private fun lookAt(fileName: String, snapshotRules: GameRules): LibraryStore.GroupCheck? {
         val uri = fileUri(fileName) ?: return null
         val fd = runCatching { context.contentResolver.openFileDescriptor(uri, "r") }.getOrNull() ?: return null
         // The stream owns the descriptor: closing it closes the descriptor.
         return android.os.ParcelFileDescriptor.AutoCloseInputStream(fd).use { stream ->
             val size = fd.statSize
-            val group = rules.groupBySize(fileName, size) ?: rules.groupByContents(fileName, stream.channel)
+            val group = snapshotRules.groupBySize(fileName, size) ?: snapshotRules.groupByContents(fileName, stream.channel)
             LibraryStore.GroupCheck(size, group?.id)
         }
     }
@@ -523,7 +562,7 @@ class GameLibrary(
      */
     fun startProblem(fileName: String): String? {
         val uri = fileUri(fileName) ?: return null
-        return rules.startProblem(fileName) {
+        return folderRules.startProblem(fileName) {
             context.contentResolver.openInputStream(uri) ?: throw java.io.IOException("Can't open $fileName")
         }
     }
@@ -534,6 +573,7 @@ class GameLibrary(
             name to FileRef(name, Uri.parse(target.disks.uri(id)))
         }
         subfolders = snapshot.folders.map { SubFolder(it.first, it.second) }.sortedBy { it.name.lowercase() }
+        folderRules = snapshot.rules(rules)
         games = built
     }
 
@@ -550,7 +590,7 @@ class GameLibrary(
                     val disks = if (snapshot.treeUri == current.disks.treeUri) current.disks
                         else DocumentDiskFolder(context, Uri.parse(snapshot.treeUri))
                     val name = (snapshot.path.lastOrNull() ?: treeFolderName(disks))
-                        ?.let { "folder \"$it\"" } ?: "your main disk folder"
+                        ?.let { "folder \"$it\"" } ?: "your main library folder"
                     for ((n, id) in snapshot.files) {
                         out.putIfAbsent(
                             n.lowercase(),
@@ -575,7 +615,4 @@ class GameLibrary(
         if (rest.isEmpty() || rest.all { it.isDigit() }) return null
         return rest.split('/').lastOrNull { it.isNotEmpty() }
     }
-
-    private fun isDisk(name: String): Boolean =
-        DiskFormats.isDisk(name)
 }

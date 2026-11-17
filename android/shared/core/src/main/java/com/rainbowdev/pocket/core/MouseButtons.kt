@@ -19,5 +19,8 @@ value class MouseButtons(val mask: Int) {
 
         /** [PRIMARY] while [down], else [NONE]: a one-button control's state. */
         fun primary(down: Boolean) = if (down) PRIMARY else NONE
+
+        /** Button [button] alone. */
+        fun of(button: Int) = MouseButtons(1 shl button)
     }
 }

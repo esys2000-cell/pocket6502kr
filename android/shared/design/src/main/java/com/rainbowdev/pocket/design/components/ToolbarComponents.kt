@@ -321,9 +321,9 @@ private fun DriveLight(label: String, color: Color, writeProtected: Boolean, onT
                         .semantics {
                             role = Role.Button
                             contentDescription = if (writeProtected) {
-                                "Drive $label, write-protected: swap disk"
+                                "$label, write-protected: change what's in it"
                             } else {
-                                "Drive $label: swap disk"
+                                "$label: change what's in it"
                             }
                         }
                 } else Modifier

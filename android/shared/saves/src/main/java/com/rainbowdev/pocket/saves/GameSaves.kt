@@ -30,7 +30,7 @@ interface SaveList {
     fun deleteSession()
 }
 
-/** Where GAME → AUTOSAVE SESSION is kept (the app's settings; a variable in tests). */
+/** Where SAVES → AUTOSAVE SESSION is kept (the app's settings; a variable in tests). */
 interface SessionSetting {
     var mode: SessionOnStart
 }
@@ -38,7 +38,7 @@ interface SessionSetting {
 /** The last session on offer: [atOnce] loads it straight away (AUTO RESUME), else the CONTINUE panel shows it. */
 data class SessionOffer(val session: GameBookmark, val atOnce: Boolean)
 
-/** GAME → AUTOSAVE SESSION and the last session, as the screen shows them. */
+/** SAVES → AUTOSAVE SESSION and the last session, as the screen shows them. */
 data class SessionUi(
     /** The last session, offered after the app was closed (CONTINUE, or resumed at once). */
     val offer: SessionOffer? = null,
@@ -90,7 +90,7 @@ class GameSaves(
     private val roms: RomCatalog,
     /** Makes a model the current one (kept, with its speeds). */
     private val useModel: (MachineModel) -> Unit,
-    /** Where GAME → AUTOSAVE SESSION is kept. */
+    /** Where SAVES → AUTOSAVE SESSION is kept. */
     private val sessionSetting: SessionSetting,
     private val io: CoroutineDispatcher = Dispatchers.IO
 ) {
@@ -118,7 +118,7 @@ class GameSaves(
         // Write back first, so the comparison sees what the user's files
         // really contain, including saves made in the current session.
         disks.writeBackAll()
-        return withContext(io) { stateDisks.check(bookmark) }
+        return withContext(io) { stateDisks.check(bookmark, modelOf(bookmark).slots) }
     }
 
     /**
@@ -131,18 +131,21 @@ class GameSaves(
         val warnings = mutableListOf<String>()
         warnings += boot.stopAndWriteBack()
 
-        val mountError = withContext(io) { stateDisks.mount(bookmark, allowRollback, confirmedMissing, warnings) }
+        val model = modelOf(bookmark)
+        val mountError = withContext(io) { stateDisks.mount(bookmark, model.slots, allowRollback, confirmedMissing, warnings) }
         display.disksChanged()
         if (mountError != null) {
             ui.report(warnings + mountError)
             return
         }
 
-        bookmark.modelId?.let { modelId -> useModel(models.byStoredIdOrDefault(modelId)) }
+        if (bookmark.modelId != null) useModel(model)
         // A speed the model doesn't offer (a bookmark from another machine) keeps the model's own.
         val bookmarkSpeed = bookmark.speedPercent?.takeIf { it in machineUi.current.speedPresets }
         val statePath = bookmark.saveStatePath
         val game = boot.gameFromBookmark(bookmark)
+        // A save from before the ports were recorded keeps those in use (C4-d2).
+        val restoredPorts = bookmark.controlPorts?.let { stored -> machineUi.current.model.controlPorts?.resolve(stored) }
         val applyBookmark: Engine.() -> List<String> = {
             val messages = mutableListOf<String>()
             if (statePath != null) {
@@ -157,6 +160,9 @@ class GameSaves(
             bookmark.speakerVolume?.let { setVolume(it) }
             bookmark.soundCardVolume?.let { capabilities.soundCard?.setVolume(it) }
             bookmark.audioMuted?.let { setAudioMuted(it) }
+            if (restoredPorts != null && capabilities.controlPortWiring?.wire(restoredPorts) == false) {
+                messages += "What the save had in its ${restoredPorts.hardware.title.lowercase()} couldn't be plugged in."
+            }
             messages
         }
         // A save state starts in the drives it was saved with (a IIgs game's
@@ -179,7 +185,8 @@ class GameSaves(
                 speedPercent = bookmarkSpeed ?: it.speedPercent,
                 speakerVolumePercent = bookmark.speakerVolume ?: it.speakerVolumePercent,
                 soundCard = bookmark.soundCardVolume?.let { volume -> it.soundCard.copy(volumePercent = volume) } ?: it.soundCard,
-                audioMuted = bookmark.audioMuted ?: it.audioMuted
+                audioMuted = bookmark.audioMuted ?: it.audioMuted,
+                pickedControlPorts = restoredPorts ?: it.pickedControlPorts
             ) }
             shader.restore(bookmark.videoShaderId)
             withContext(io) { list.markPlayed(bookmark.id) }
@@ -261,7 +268,7 @@ class GameSaves(
     }
 
     /**
-     * GAME → AUTOSAVE SESSION. Takes effect at once. OFF leaves a session already
+     * SAVES → AUTOSAVE SESSION. Takes effect at once. OFF leaves a session already
      * saved where it is: it's in ▶ LOAD as AUTOSAVE SESSION, to resume or delete.
      */
     fun setSessionOnStart(mode: SessionOnStart) {
@@ -284,12 +291,13 @@ class GameSaves(
     }
 
     /**
-     * True when there's something to name a save after: a disk in a drive,
-     * or a known running game (which may have been ejected after loading:
-     * some games run from memory with no disk in any drive).
+     * True when there's something to name a save after: a disk in one of
+     * the running model's drives, or a known running game (which may have
+     * been ejected after loading: some games run from memory with no disk in
+     * any drive).
      */
     private fun anyDiskMounted(): Boolean {
-        return display.anyDisk || boot.runningGame != null
+        return display.anyDiskIn(machineUi.current.model) || boot.runningGame != null
     }
 
     /**
@@ -302,7 +310,7 @@ class GameSaves(
         val saveStatePath = capture.saveStatePathFor(id)
         // Flush so the working disk files match the machine state captured
         // with them, then save the state and grab the picture.
-        val (failure, frame) = machine.onControl {
+        val (failure, grab) = machine.onControl {
             flushMedia()
             val result = saveState(saveStatePath)
             val failure = (result as? SaveStateResult.Failed)?.let(::saveFailure)
@@ -320,10 +328,15 @@ class GameSaves(
             speedPercent = s.speedPercent,
             speakerVolume = s.speakerVolumePercent,
             soundCardVolume = s.soundCard.volumePercent,
-            audioMuted = s.audioMuted
+            audioMuted = s.audioMuted,
+            controlPorts = s.controlPorts?.stored
         )
-        return withContext(io) { capture.finish(id, frame, boot.runningGame, settings, controls, hidden) }
+        return withContext(io) { capture.finish(id, grab, boot.runningGame, s.model.slots, settings, controls, hidden) }
     }
+
+    /** The model [bookmark] runs on: its own, or the one running for a save that names none. */
+    private fun modelOf(bookmark: GameBookmark): MachineModel =
+        bookmark.modelId?.let(models::byStoredIdOrDefault) ?: machineUi.current.model
 
     private fun loadFailure(failed: SaveStateResult.Failed): String = when (failed) {
         SaveStateResult.NotRunning -> "nothing was running"

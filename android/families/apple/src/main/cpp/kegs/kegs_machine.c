@@ -253,19 +253,23 @@ void kegs_machine_pad_sync(void) {
     pthread_mutex_unlock(&s_pad_lock);
 }
 
-// On the GS/OS desktop (Event Manager running) KEGS writes its own idea of
-// the pointer position into the Event Manager on every mouse read, so the
-// two must agree before a touchpad move, or the pointer jumps to KEGS's
-// position (top-left after boot). Take the position from the Event
-// Manager (the same $E1/0190-0193 KEGS writes, see adb_read_c024) and make
-// it KEGS's. Only while the mouse is idle: with moves still in KEGS's FIFO
-// its position is in flux.
-static void pad_sync(void) {
+// Whether the GS/OS desktop is up (the Event Manager running), keeping a
+// pointer on the screen. Without it (a game) the IIgs sees only moves.
+static int desktop_running(void) {
     word32 tool_start = (g_slow_memory_ptr[0x103ca] << 16) |
                         (g_slow_memory_ptr[0x103c9] << 8) | g_slow_memory_ptr[0x103c8];
-    if (tool_start < 0x20000 || tool_start >= g_mem_size_total - 28) return;
-    int em_active = g_memory_ptr[tool_start + 6*4] | (g_memory_ptr[tool_start + 6*4 + 1] << 8);
-    if (!em_active) return;                 // no desktop: games only see moves
+    if (tool_start < 0x20000 || tool_start >= g_mem_size_total - 28) return 0;
+    return g_memory_ptr[tool_start + 6*4] | (g_memory_ptr[tool_start + 6*4 + 1] << 8);
+}
+
+// On the GS/OS desktop KEGS writes its own idea of the pointer position
+// into the Event Manager on every mouse read, so the two must agree before
+// a touchpad move, or the pointer jumps to KEGS's position (top-left after
+// boot). Take the position from the Event Manager (the same $E1/0190-0193
+// KEGS writes, see adb_read_c024) and make it KEGS's. Only while the mouse
+// is idle: with moves still in KEGS's FIFO its position is in flux.
+static void pad_sync(void) {
+    if (!desktop_running()) return;
     if (g_mouse_fifo_pos != 0 || g_mouse_fifo[0].x != g_mouse_a2_x ||
         g_mouse_fifo[0].y != g_mouse_a2_y) return;   // still moving
     int x = (int16_t)(g_slow_memory_ptr[0x10190] | (g_slow_memory_ptr[0x10192] << 8));
@@ -303,15 +307,18 @@ static void pad_apply(void) {
     }
     s_pad_down = down;
     pthread_mutex_unlock(&s_pad_lock);
-    if (have) {
-        // Keep the touchpad's position on the 640x400 screen, so swiping
-        // past an edge doesn't build up distance the pointer must undo.
+    if (!have) return;
+    if (desktop_running()) {
+        // Keep the touchpad's position on the 640x400 screen, as GS/OS keeps
+        // its pointer, so swiping past an edge doesn't build up distance the
+        // pointer must undo. A game has no pointer to keep: every move counts.
         int x = g_mouse_raw_x + dx, y = g_mouse_raw_y + dy;
         x = x < 0 ? 0 : x > 639 ? 639 : x;
         y = y < 0 ? 0 : y > 399 ? 399 : y;
-        adb_update_mouse(&g_mainwin_kimage, x - g_mouse_raw_x, y - g_mouse_raw_y,
-                         down, 0x1000 | 1);
+        dx = x - g_mouse_raw_x;
+        dy = y - g_mouse_raw_y;
     }
+    adb_update_mouse(&g_mainwin_kimage, dx, dy, down, 0x1000 | 1);
 }
 
 void kegs_machine_pad_frame(void) {

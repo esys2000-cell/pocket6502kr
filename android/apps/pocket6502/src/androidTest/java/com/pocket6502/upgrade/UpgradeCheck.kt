@@ -5,14 +5,14 @@ import android.provider.DocumentsContract
 import androidx.documentfile.provider.DocumentFile
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.pocket6502.BuildConfig
+import com.pocket6502.apple.core.AppleModel
+import com.pocket6502.apple.core.AppleRoms
+import com.pocket6502.apple.core.AppleSpeeds
+import com.pocket6502.apple.core.VideoMode
+import com.pocket6502.apple.input.AppleKeyboardFamily
 import com.pocket6502.check.AppCheck
 import com.pocket6502.check.checkContext
 import com.pocket6502.check.waitForState
-import com.pocket6502.core.AppleModel
-import com.pocket6502.core.AppleRoms
-import com.pocket6502.core.AppleSpeeds
-import com.pocket6502.core.VideoMode
-import com.pocket6502.input.AppleKeyboardFamily
 import com.pocket6502.screenshots.TourDriver
 import com.pocket6502.screenshots.TourError
 import com.pocket6502.screenshots.appSaves
@@ -198,8 +198,8 @@ class UpgradeCheck {
         for (save in seeded.saves) {
             val bookmark = stored(save)
             val vm = onEmulator { it }
-            when (val check = runBlocking { vm.prepareBookmarkLaunch(bookmark) }) {
-                SaveStateDisks.Check.Ready -> onEmulator { it.launchBookmark(bookmark, allowRollback = false) }
+            when (val check = runBlocking { vm.saveStates.prepareLaunch(bookmark) }) {
+                SaveStateDisks.Check.Ready -> onEmulator { it.saveStates.launch(bookmark, allowRollback = false) }
                 else -> throw TourError("the save of ${save.what} doesn't load: $check")
             }
             waitForState("the save of ${save.what} running", BOOT_MS) { state ->
@@ -208,7 +208,7 @@ class UpgradeCheck {
             }
         }
         val count = appSaves(checkContext).getAll().size
-        tap("GAME")
+        tap("SAVES")
         tap("★ SAVE")
         waitForState("★ SAVE made a save", SAVE_MS) { appSaves(checkContext).getAll().size > count }
         val kept = JSONArray(checkContext.getSharedPreferences(SAVES_PREFS, 0).getString(SAVES_KEY, null) ?: "[]")

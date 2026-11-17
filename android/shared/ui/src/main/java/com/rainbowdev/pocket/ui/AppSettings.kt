@@ -37,7 +37,7 @@ class AppSettings(context: Context, family: FamilySettings) {
 
     val hints = AppHintStore(context)
 
-    /** GAME → AUTOSAVE SESSION. */
+    /** SAVES → AUTOSAVE SESSION. */
     val session = AppSessionSetting(context)
 
     val diskFolder = AppDiskFolderStore(context)

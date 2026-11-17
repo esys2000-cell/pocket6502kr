@@ -1,7 +1,7 @@
 package com.rainbowdev.pocket.core
 
 /** What [Engine.start] starts: a model, its media and settings. */
-class EngineStart(
+data class EngineStart(
     val model: MachineModel,
     /** The working copy in each slot that has media. */
     val media: Map<SlotId, String>,
@@ -33,7 +33,11 @@ data class StartSettings(
      */
     val capsLock: Boolean = true,
     /** VIEW → BORDER ([Capabilities.border]). */
-    val showBorder: Boolean = true
+    val showBorder: Boolean = true,
+    /** What's in the model's control ports; null on a model without ([ControlPortWiring]). */
+    val controlPorts: ControlPorts? = null,
+    /** SYS → FAST LOADING ([Capabilities.fastLoading]). */
+    val fastLoading: Boolean = false
 )
 
 /**

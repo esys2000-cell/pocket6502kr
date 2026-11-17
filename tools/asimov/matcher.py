@@ -1,4 +1,5 @@
-"""Python copy of the app's DiskSetMatcher (android/.../disk/DiskSetMatcher.kt).
+"""Python copy of the app's ArchiveTitles (android/shared/media/.../ArchiveTitles.kt)
+with Asimov's words (android/families/apple/.../core/AsimovNaming.kt).
 
 Keep the two the same: the catalog builder groups disks with this, and the
 app uses the Kotlin one for disks that aren't in the catalog. After changing

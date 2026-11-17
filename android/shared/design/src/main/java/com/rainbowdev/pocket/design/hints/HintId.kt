@@ -15,6 +15,7 @@ value class HintId(val key: String) {
         val CONTROLLER_MODE = HintId("controller_mode")
         val SPLIT_KEYS = HintId("split_keys")
         val SPLIT_LAYER_KEY = HintId("split_layer_key")
+        val LETTER_LAYOUTS = HintId("letter_layouts")
         val KEYBOARD_BUTTON = HintId("keyboard_button")
         val FULL_KEYS_HIDDEN = HintId("full_keys_hidden")
         val FULL_OPACITY = HintId("full_opacity")
@@ -24,11 +25,12 @@ value class HintId(val key: String) {
         val SPEED_BADGE = HintId("speed_badge")
         val MOUSE_ON_PICTURE = HintId("mouse_on_picture")
         val STRIP_TOUCHPAD = HintId("strip_touchpad")
+        val STRIP_DIAL = HintId("strip_dial")
         val TOOLBAR_DRAG = HintId("toolbar_drag")
         val SAVE_REMINDER = HintId("save_reminder")
         val CONTINUE_PANEL = HintId("continue_panel")
 
-        // Disk library
+        // Library
         val LIBRARY_AZ = HintId("library_az")
         val LIBRARY_FIND = HintId("library_find")
         val LIBRARY_BUILDING = HintId("library_building")
@@ -123,7 +125,7 @@ class HintTarget(val name: String, val layer: HintLayer) {
         /** The keyboard button by the drive lights. */
         val KEYBOARD_BUTTON = HintTarget("KEYBOARD_BUTTON", HintLayer.GAME)
         val VIEW_BUTTON = HintTarget("VIEW_BUTTON", HintLayer.GAME)
-        val GAME_BUTTON = HintTarget("GAME_BUTTON", HintLayer.GAME)
+        val SAVES_BUTTON = HintTarget("SAVES_BUTTON", HintLayer.GAME)
         /** The D1 / D2 drive lights. */
         val DRIVE_LIGHTS = HintTarget("DRIVE_LIGHTS", HintLayer.GAME)
         val SPEED_BADGE = HintTarget("SPEED_BADGE", HintLayer.GAME)
@@ -137,6 +139,8 @@ class HintTarget(val name: String, val layer: HintLayer) {
         val PICTURE_TOUCHPAD = HintTarget("PICTURE_TOUCHPAD", HintLayer.GAME)
         /** The profile's first touchpad on a strip (INPUT → TOUCHSCREEN). */
         val STRIP_TOUCHPAD = HintTarget("STRIP_TOUCHPAD", HintLayer.GAME)
+        /** The profile's first DIAL on a strip (INPUT → TOUCHSCREEN). */
+        val STRIP_DIAL = HintTarget("STRIP_DIAL", HintLayer.GAME)
         /** The Full keyboard's key its family points out (KeyboardFamily.hintedKey). */
         val KEYBOARD_HINTED_KEY = HintTarget("KEYBOARD_HINTED_KEY", HintLayer.GAME)
         val CONTINUE_PANEL = HintTarget("CONTINUE_PANEL", HintLayer.GAME)
@@ -151,7 +155,7 @@ class HintTarget(val name: String, val layer: HintLayer) {
         /** The layer key (123 / KEYS / ABC) on the right strip, in WORDS and SPLIT. */
         val LAYER_KEY = HintTarget("LAYER_KEY", HintLayer.GAME)
 
-        // Disk library
+        // Library
         val LIBRARY_AZ = HintTarget("LIBRARY_AZ", HintLayer.LIBRARY)
         val LIBRARY_FIND = HintTarget("LIBRARY_FIND", HintLayer.LIBRARY)
 

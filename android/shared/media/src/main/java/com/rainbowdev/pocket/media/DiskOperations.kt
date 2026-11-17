@@ -58,8 +58,8 @@ class DiskOperations(
      */
     suspend fun read(uri: String, name: String?, drive: SlotId, model: MachineModel = currentModel()): ReadDisk? {
         val fileName = name ?: drives.fileNameOf(uri) ?: "disk.dsk"
-        if (!drives.isSupported(fileName)) {
-            ui.report("Unsupported: $fileName")
+        if (!drives.slot(drive).mayTake(fileName)) {
+            ui.report(unsupportedMessage(fileName))
             return null
         }
         val firmwareThere = !roms.needsFirmware(model, drive) ||
@@ -72,6 +72,9 @@ class DiskOperations(
             log.warn("can't open $fileName", e)
             ui.report(unavailableMessage(fileName))
             ui.diskUnavailable(fileName)
+            null
+        } catch (_: DiskUnsupportedException) {
+            ui.report(unsupportedMessage(fileName))
             null
         } catch (e: DiskTooLargeException) {
             val limitMb = e.maxBytes / (1024 * 1024)
@@ -175,10 +178,13 @@ class DiskOperations(
     }
 
     companion object {
+        /** A file its drive doesn't take: another machine's disk, or none. */
+        fun unsupportedMessage(fileName: String) = "Unsupported: $fileName"
+
         // One line break: MessageDialog shows each line as its own paragraph.
 
         fun unavailableMessage(fileName: String) =
             "$fileName isn't in the folder any more. It may have been renamed, moved or deleted.\n" +
-                "Nothing was changed. Tap UPDATE in the disk library to refresh it."
+                "Nothing was changed. Tap UPDATE in the LIBRARY to refresh it."
     }
 }

@@ -4,9 +4,9 @@ agp = "9.5.0"
 # The Compose compiler is a Kotlin plugin; its version is the Kotlin version.
 kotlin = "2.4.21"
 composeBom = "2026.09.00"
-activityCompose = "1.13.0"
+activity = "1.13.0"
 lifecycle = "2.11.0"
-coreKtx = "1.19.1"
+androidxCore = "1.19.1"
 documentFile = "1.1.0"
 junit = "4.13.2"
 json = "20260719"
@@ -20,21 +20,24 @@ uiautomator = "2.4.0"
 
 [libraries]
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
+compose-runtime = { module = "androidx.compose.runtime:runtime" }
 compose-ui = { module = "androidx.compose.ui:ui" }
 compose-ui-graphics = { module = "androidx.compose.ui:ui-graphics" }
 compose-material3 = { module = "androidx.compose.material3:material3" }
 compose-material-icons-core = { module = "androidx.compose.material:material-icons-core" }
 compose-foundation = { module = "androidx.compose.foundation:foundation" }
-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
+activity = { module = "androidx.activity:activity", version.ref = "activity" }
+activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
+androidx-core = { module = "androidx.core:core", version.ref = "androidxCore" }
 lifecycle-viewmodel = { module = "androidx.lifecycle:lifecycle-viewmodel", version.ref = "lifecycle" }
 lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
 # LocalLifecycleOwner lives in lifecycle-runtime-compose.
 lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
 documentfile = { module = "androidx.documentfile:documentfile", version.ref = "documentFile" }
 junit = { module = "junit:junit", version.ref = "junit" }
 json = { module = "org.json:json", version.ref = "json" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
+kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 androidx-annotation = { module = "androidx.annotation:annotation", version.ref = "annotation" }
 androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidxTestRunner" }
@@ -54,3 +57,5 @@ pocket-android-app = { id = "pocket.android.app" }
 pocket-android-library = { id = "pocket.android.library" }
 pocket-android-compose = { id = "pocket.android.compose" }
 pocket-android-native = { id = "pocket.android.native" }
+pocket-libretro-pc-host = { id = "pocket.libretro.pc-host" }
+pocket-libretro-pc-tests = { id = "pocket.libretro.pc-tests" }

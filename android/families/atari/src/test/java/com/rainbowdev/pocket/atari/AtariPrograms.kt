@@ -1,0 +1,194 @@
+package com.rainbowdev.pocket.atari
+
+import java.io.ByteArrayOutputStream
+
+/**
+ * Programs of the tests' own for the Atari, as the files the core loads:
+ * each opens the screen editor, prints a line and waits, the OS's own CIO
+ * doing the printing, as a program would.
+ */
+object AtariPrograms {
+    /** A DOS binary (.xex): loaded at [XEX_ORIGIN], run from its RUNAD. */
+    fun xex(line: String): ByteArray {
+        val printer = printer(line, XEX_ORIGIN)
+        return ByteArrayOutputStream().apply {
+            word(0xFFFF)
+            segment(XEX_ORIGIN, printer.bytes)
+            segment(RUNAD, little(printer.entry))
+        }.toByteArray()
+    }
+
+    /** A single-density disk (.atr) the OS boots: the program in its boot sectors. */
+    fun bootDisk(line: String): ByteArray {
+        val sectors = boot(line, SECTOR).asList().chunked(SECTOR)
+        val disk = ByteArray(DISK_SECTORS * SECTOR)
+        sectors.forEachIndexed { i, sector -> sector.toByteArray().copyInto(disk, i * SECTOR) }
+        val paragraphs = disk.size / 16
+        val header = ByteArray(16).also {
+            little(ATR_MAGIC).copyInto(it, 0)
+            little(paragraphs and 0xFFFF).copyInto(it, 2)
+            little(SECTOR).copyInto(it, 4)
+            it[6] = (paragraphs shr 16).toByte()
+        }
+        return header + disk
+    }
+
+    /** A tape (.cas) the OS boots with START held: the program in its first records. */
+    fun bootTape(line: String): ByteArray = ByteArrayOutputStream().apply {
+        chunk("FUJI", 0, ByteArray(0))
+        chunk("baud", BAUD, ByteArray(0))
+        boot(line, RECORD).asList().chunked(RECORD).forEachIndexed { i, data ->
+            chunk("data", if (i == 0) LEADER_MS else GAP_MS, record(FULL_RECORD, data.toByteArray()))
+        }
+        chunk("data", GAP_MS, record(END_OF_FILE, ByteArray(RECORD)))
+    }.toByteArray()
+
+    /** A standard 8K cartridge (.car, type 1) at $A000 that starts without booting a disk. */
+    fun cartridge(line: String): ByteArray {
+        val printer = printer(line, CART_ORIGIN)
+        val rom = ByteArray(CART_SIZE)
+        printer.bytes.copyInto(rom)
+        val trailer = CART_SIZE - 6
+        little(printer.entry).copyInto(rom, trailer)
+        rom[trailer + 2] = 0                           // a cartridge is present
+        rom[trailer + 3] = CART_START_NO_BOOT.toByte()
+        little(printer.entry).copyInto(rom, trailer + 4) // init: never returned from
+        val checksum = rom.sumOf { it.toInt() and 0xFF }
+        return "CART".toByteArray(Charsets.US_ASCII) + big(CART_STANDARD_8K) + big(checksum) + ByteArray(4) + rom
+    }
+
+    /** The program laid out at [origin]: the device's name, the line, then the code from [Printer.entry]. */
+    private fun printer(line: String, origin: Int): Printer {
+        require(line.all { it in ' '..'_' }) { "the line is upper-case ATASCII" }
+        val editor = origin
+        val message = editor + EDITOR.size
+        val code = Code(message + line.length + 1).apply {
+            cio(command = CLOSE)
+            cio(command = OPEN, buffer = editor, aux1 = READ_WRITE)
+            cio(command = PUT_CHARACTERS, buffer = message, length = line.length + 1)
+            waitForever()
+        }
+        return Printer(EDITOR + line.toByteArray(Charsets.US_ASCII) + EOL + code.bytes(), code.origin)
+    }
+
+    /**
+     * The OS's boot layout, for disks and tapes alike, in [unit]-byte
+     * sectors or records from [BOOT_ORIGIN]: flags, how many units, where
+     * they load, the init address (DOSINI or CASINI), then at the sixth
+     * byte the code the OS calls, a jump to the program.
+     */
+    private fun boot(line: String, unit: Int): ByteArray {
+        val printer = printer(line, BOOT_ORIGIN + BOOT_HEADER + JMP_SIZE)
+        val length = BOOT_HEADER + JMP_SIZE + printer.bytes.size
+        val units = (length + unit - 1) / unit
+        val header = byteArrayOf(0, units.toByte()) + little(BOOT_ORIGIN) + little(printer.entry)
+        val jump = Code(BOOT_ORIGIN + BOOT_HEADER).apply { jmp(printer.entry) }.bytes()
+        return (header + jump + printer.bytes).copyOf(units * unit)
+    }
+
+    /** A tape record as the OS reads it: the speed bytes, its control byte, the data, a checksum. */
+    private fun record(control: Int, data: ByteArray): ByteArray {
+        val body = byteArrayOf(0x55, 0x55, control.toByte()) + data
+        var sum = 0
+        for (byte in body) {
+            sum += byte.toInt() and 0xFF
+            if (sum > 0xFF) sum -= 0xFF
+        }
+        return body + sum.toByte()
+    }
+
+    private fun ByteArrayOutputStream.chunk(type: String, aux: Int, data: ByteArray) {
+        write(type.toByteArray(Charsets.US_ASCII))
+        write(little(data.size))
+        write(little(aux))
+        write(data)
+    }
+
+    private fun ByteArrayOutputStream.segment(start: Int, data: ByteArray) {
+        word(start)
+        word(start + data.size - 1)
+        write(data)
+    }
+
+    private fun ByteArrayOutputStream.word(value: Int) = write(little(value))
+
+    private fun little(value: Int) = byteArrayOf(value.toByte(), (value shr 8).toByte())
+    private fun big(value: Int) = byteArrayOf((value shr 24).toByte(), (value shr 16).toByte(), (value shr 8).toByte(), value.toByte())
+
+    /** A program's bytes, as loaded at the address it was laid out for, and where it starts. */
+    private class Printer(val bytes: ByteArray, val entry: Int)
+
+    /** 6502 code assembled at [origin], as few instructions as the tests need. */
+    private class Code(val origin: Int) {
+        private val out = ByteArrayOutputStream()
+        private val here get() = origin + out.size()
+
+        fun bytes(): ByteArray = out.toByteArray()
+
+        /** Calls CIO for IOCB 0 (the screen editor's) with [command]. */
+        fun cio(command: Int, buffer: Int? = null, length: Int? = null, aux1: Int? = null) {
+            emit(0xA2, 0)                               // LDX #0
+            store(ICCOM, command)
+            buffer?.let { store(ICBAL, it and 0xFF); store(ICBAH, it shr 8) }
+            length?.let { store(ICBLL, it and 0xFF); store(ICBLH, it shr 8) }
+            aux1?.let { store(ICAX1, it) }
+            emit(0x20, CIOV and 0xFF, CIOV shr 8)       // JSR CIOV
+        }
+
+        fun waitForever() = jmp(here)
+
+        fun jmp(address: Int) = emit(0x4C, address and 0xFF, address shr 8)
+
+        private fun store(address: Int, value: Int) {
+            emit(0xA9, value)                           // LDA #value
+            emit(0x8D, address and 0xFF, address shr 8) // STA address
+        }
+
+        private fun emit(vararg bytes: Int) = bytes.forEach { out.write(it) }
+    }
+
+    /** ATASCII's end of line. */
+    private const val EOL: Byte = 0x9B.toByte()
+    private val EDITOR = "E:".toByteArray(Charsets.US_ASCII) + EOL
+
+    private const val XEX_ORIGIN = 0x2000
+    private const val BOOT_ORIGIN = 0x0700
+    private const val BOOT_HEADER = 6
+    private const val JMP_SIZE = 3
+
+    // A single-density disk: 720 sectors of 128 bytes, behind the .atr header's magic.
+    private const val ATR_MAGIC = 0x0296
+    private const val SECTOR = 128
+    private const val DISK_SECTORS = 720
+
+    // A tape at 600 baud: records of 128 bytes after a leader, full ones and then the end.
+    // The leader is a real tape's: the OS waits through most of it before listening.
+    private const val BAUD = 600
+    private const val RECORD = 128
+    private const val LEADER_MS = 10_000
+    private const val GAP_MS = 250
+    private const val FULL_RECORD = 0xFC
+    private const val END_OF_FILE = 0xFE
+
+    // The .car header's type for a standard 8K cartridge; its trailer's flag to start without a disk boot.
+    private const val CART_STANDARD_8K = 1
+    private const val CART_ORIGIN = 0xA000
+    private const val CART_SIZE = 0x2000
+    private const val CART_START_NO_BOOT = 0x04
+
+    // The OS's addresses (the Atari OS's equates).
+    private const val RUNAD = 0x02E0
+    private const val ICCOM = 0x0342
+    private const val ICBAL = 0x0344
+    private const val ICBAH = 0x0345
+    private const val ICBLL = 0x0348
+    private const val ICBLH = 0x0349
+    private const val ICAX1 = 0x034A
+    private const val CIOV = 0xE456
+
+    // CIO's commands, and OPEN's aux1 for reading and writing.
+    private const val OPEN = 0x03
+    private const val PUT_CHARACTERS = 0x0B
+    private const val CLOSE = 0x0C
+    private const val READ_WRITE = 0x0C
+}

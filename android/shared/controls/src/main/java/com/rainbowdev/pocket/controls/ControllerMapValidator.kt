@@ -10,8 +10,8 @@ internal object ControllerMapValidator {
                 is PadButtonAction.Key -> if (!family.has(action.action)) {
                     add("Controller ${button.jsonName.uppercase()} has an unsupported key action")
                 }
-                is PadButtonAction.Fire -> if (action.index !in 0..2) {
-                    add("Controller ${button.jsonName.uppercase()} must be B0, B1, or B0+B1")
+                is PadButtonAction.Fire -> if (action.index !in family.fireButtons) {
+                    add("Controller ${button.jsonName.uppercase()} must be ${family.fireButtons.choices}")
                 }
             }
         }

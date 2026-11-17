@@ -7,7 +7,7 @@ internal object HintCatalogScreens {
             id = HintId.LIBRARY_BUILDING,
             target = HintTarget.LIBRARY_BUILDING,
             title = "MAKING YOUR CARDS",
-            text = "Every disk is read once to make its title card. After that the folder opens at once."
+            text = "Every game file is read once to make its title card. After that the folder opens at once."
         ),
         HintSpec(
             id = HintId.LIBRARY_AZ,
@@ -26,29 +26,29 @@ internal object HintCatalogScreens {
             id = HintId.LIBRARY_LIST,
             target = HintTarget.LIBRARY_LIST,
             title = "YOUR FILES BY NAME",
-            text = "☰ LIST shows this folder's disks and folders by name. That's where you rename folders, " +
-                "and delete disks and folders.",
+            text = "☰ LIST shows this folder's files and folders by name. That's where you rename folders, " +
+                "and delete files and folders.",
             gesture = HintGesture.TAP
         ),
         HintSpec(
             id = HintId.LIST_HOLD_TO_SELECT,
             target = HintTarget.LIST_FIRST_ROW,
             title = "HOLD TO SELECT",
-            text = "Press and hold a folder or a disk to select it, then RENAME or DELETE it at the top.",
+            text = "Press and hold a folder or a file to select it, then RENAME or DELETE it at the top.",
             gesture = HintGesture.HOLD
         ),
         HintSpec(
             id = HintId.LIST_SELECTED,
             target = HintTarget.LIST_SELECTION_BAR,
             title = "SELECT MORE",
-            text = "Tap other folders and disks to select them too, and DELETE them all at once. " +
-                "RENAME is for one folder: a disk keeps its name, as that's how the library knows its game."
+            text = "Tap other folders and files to select them too, and DELETE them all at once. " +
+                "RENAME is for one folder: a file keeps its name, as that's how the library knows its game."
         ),
         HintSpec(
             id = HintId.DRIVE_PADLOCK,
             target = HintTarget.DRIVE_PADLOCK,
             title = "WRITE PROTECT",
-            text = "Tap the padlock so the game can't change this disk. It turns silver, like the toolbar's drive light.",
+            text = "Tap the padlock so the game can't change this file. It turns silver, as its button on the toolbar does.",
             gesture = HintGesture.TAP
         ),
         // A game's title page
@@ -56,26 +56,26 @@ internal object HintCatalogScreens {
             id = HintId.PAGE_BOOT_ASKS,
             target = HintTarget.PAGE_BOOT,
             title = "BOOT WILL ASK",
-            text = "It isn't clear which disk starts this game, so ▶ BOOT asks. Your pick is remembered."
+            text = "It isn't clear which file starts this game, so ▶ BOOT asks. Your pick is remembered."
         ),
         HintSpec(
             id = HintId.PAGE_BOOT_MARK,
             target = HintTarget.PAGE_BOOT_MARK,
-            title = "CHOOSE THE BOOT DISK",
-            text = "★ BOOT marks the disk ▶ BOOT starts. Tap ☆ BOOT on another disk to start from that one instead.",
+            title = "CHOOSE WHAT BOOTS",
+            text = "★ BOOT marks the file ▶ BOOT starts. Tap ☆ BOOT on another file to start from that one instead.",
             gesture = HintGesture.TAP
         ),
         HintSpec(
             id = HintId.PAGE_DRIVES,
             target = HintTarget.PAGE_DRIVE,
-            title = "PUT A DISK IN",
-            text = "A drive's button puts the disk in that drive without starting anything. Tap again to take it out."
+            title = "PUT IT IN WITHOUT STARTING",
+            text = "These buttons put the file in without starting anything. Tap a lit one to take it out."
         ),
         HintSpec(
             id = HintId.PAGE_START_PROGRAM,
             target = HintTarget.PAGE_START_PROGRAM,
             title = "SEVERAL PROGRAMS",
-            text = "This disk holds several programs. ▶ START A PROGRAM runs one straight away."
+            text = "This game has several programs. ▶ START A PROGRAM runs one straight away."
         ),
         HintSpec(
             id = HintId.PAGE_LOAD_SAVE,
@@ -87,19 +87,19 @@ internal object HintCatalogScreens {
             id = HintId.PAGE_NO_PICTURE,
             target = HintTarget.PAGE_PICTURE,
             title = "ADD A PICTURE",
-            text = "While playing, GAME → SET AS PICTURE uses ${wording.terms.screen} as this card's picture."
+            text = "While playing, SAVES → SET AS PICTURE uses ${wording.terms.screen} as this card's picture."
         ),
         HintSpec(
             id = HintId.PAGE_MOVE_TO_TITLE,
             target = HintTarget.PAGE_MOVE,
-            title = "DISK ON THE WRONG CARD?",
-            text = "MOVE TO TITLE puts a disk on the right game's card. Your files aren't moved."
+            title = "ON THE WRONG CARD?",
+            text = "MOVE TO TITLE puts a file on the right game's card. Nothing moves in your folder."
         ),
         HintSpec(
             id = HintId.LIBRARY_UPDATE,
             target = HintTarget.LIBRARY_UPDATE,
             title = "FOLDER CHANGED",
-            text = "Disks were added, moved or removed. UPDATE reads the changes; the rest stays as it is."
+            text = "Files were added, moved or removed. UPDATE reads the changes; the rest stays as it is."
         )
     )
 
@@ -231,14 +231,14 @@ internal object HintCatalogScreens {
         HintSpec(
             id = HintId.SAVES_EXPORT,
             target = HintTarget.SAVES_EXPORT,
-            title = "GET THE DISKS BACK",
-            text = "EXPORT DISKS puts this save's disks back in your folder, exactly as they were when you saved."
+            title = "GET THE FILES BACK",
+            text = "EXPORT FILES puts this save's files back in your folder, exactly as they were when you saved."
         ),
         HintSpec(
             id = HintId.DIALOG_CHOOSE_DISK,
             target = HintTarget.DIALOG_LIKELY_DISK,
-            title = "WHICH DISK?",
-            text = "▶ marks the disk most likely to start the game. The one you pick is remembered."
+            title = "WHICH ONE STARTS IT?",
+            text = "▶ marks the one most likely to start the game. The one you pick is remembered."
         ),
         HintSpec(
             id = HintId.DIALOG_RENAME,

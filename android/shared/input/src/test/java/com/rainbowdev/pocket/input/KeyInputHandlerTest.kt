@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.input
 
+import com.rainbowdev.pocket.core.JoystickState
 import com.rainbowdev.pocket.core.KeyDef
 import com.rainbowdev.pocket.core.OrbKeyCodes
 import com.rainbowdev.pocket.core.OrbKeyboard
@@ -386,5 +387,64 @@ class KeyInputHandlerTest {
         input.setPaddleButtonMaskSource(1, "b1", true)
         input.releasePaddleAxesSource("touch:stick")
         assertEquals(listOf(Call.PaddleButtons(1)), engine.inputCalls)
+    }
+
+    // --- A digital joystick (no analogue one) -------------------------------
+
+    private var port: Int? = 0
+    private val digitalEngine = FakeInputEngine(hasAnalogueJoystick = false)
+    private val digital = KeyInputHandler(digitalEngine, { family }, stickPort = { port })
+
+    @Test
+    fun theStickIsEightWaysAndAnyFireButtonIsFire() {
+        digital.setPaddleAxesSource("touch:stick", 0.7f, -0.7f)
+        digital.setPaddleButtonMaskSource(2, "b1", true)
+        digital.setPaddleAxesSource("touch:stick", 0.71f, -0.69f)  // the same way: nothing new
+        digital.releasePaddleAxesSource("touch:stick")
+        digital.setPaddleButtonMaskSource(2, "b1", false)
+        assertEquals(
+            listOf(
+                Call.Joystick(0, JoystickState.UP + JoystickState.RIGHT),
+                Call.Joystick(0, JoystickState.UP + JoystickState.RIGHT + JoystickState.FIRE),
+                Call.Joystick(0, JoystickState.FIRE),
+                Call.Joystick(0, JoystickState.NONE)
+            ),
+            digitalEngine.inputCalls
+        )
+    }
+
+    @Test
+    fun theStickDrivesThePortInUseAndLetsGoOfTheOneItLeft() {
+        port = 1
+        digital.setPaddleAxesSource("touch:stick", 1f, 0f)
+        port = 0
+        digital.setPaddleAxesSource("touch:stick", 0f, 1f)
+        assertEquals(
+            listOf(
+                Call.Joystick(1, JoystickState.RIGHT),
+                Call.Joystick(1, JoystickState.NONE),
+                Call.Joystick(0, JoystickState.DOWN)
+            ),
+            digitalEngine.inputCalls
+        )
+    }
+
+    @Test
+    fun anUnpluggedStickDrivesNothingAndLetsGoOfThePortItLeft() {
+        port = 1
+        digital.setPaddleAxesSource("touch:stick", 1f, 0f)
+        port = null
+        digital.setPaddleAxesSource("touch:stick", 0f, 1f)
+        digital.setPaddleButtonMaskSource(2, "b1", true)
+        assertEquals(listOf(Call.Joystick(1, JoystickState.RIGHT), Call.Joystick(1, JoystickState.NONE)), digitalEngine.inputCalls)
+    }
+
+    @Test
+    fun afterCancelTheDigitalStickStartsAfresh() {
+        digital.setPaddleAxesSource("touch:stick", 1f, 0f)
+        digital.cancelAll()
+        digitalEngine.inputCalls.clear()
+        digital.setPaddleAxesSource("touch:stick", 1f, 0f)
+        assertEquals(listOf(Call.Joystick(0, JoystickState.RIGHT)), digitalEngine.inputCalls)
     }
 }

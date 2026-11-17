@@ -1,10 +1,10 @@
-// JNI for the Apple IIgs engine (KEGS): com.pocket6502.core.KegsNative,
+// JNI for the Apple IIgs engine (KEGS): com.pocket6502.apple.core.KegsNative,
 // wrapped by KegsBridge (an Engine). See IIGS_DESIGN.md section 3.
 //
 // Threads, like the AppleWin side (applewin/jni_lifecycle.cpp):
 // - nativeInit / nativeStop / disk calls come from the app's control thread.
 // - nativeRun starts the emulator thread: one KEGS frame per 1/VBL_RATE s
-//   (59.92 Hz) on its own clock, as in the spike (tools/kegs-spike).
+//   (59.92 Hz) on its own clock.
 // - The render thread takes finished frames (nativeCopyFrameToBitmap).
 // - Input (keys, joystick, mouse) goes through kegs_machine.c's queues and
 //   can come from any thread.
@@ -347,7 +347,7 @@ static const char *jstr(JNIEnv *env, jobjectArray arr, int i, jstring *keep) {
 // Starts a IIgs with [rom], its files in [dir]. [paths][i] goes in slot
 // [slots][i] drive [drives][i] (0-based); KegsBridge works out where.
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_core_KegsNative_nativeInit(JNIEnv *env, jclass cls, jstring jdir,
+Java_com_pocket6502_apple_core_KegsNative_nativeInit(JNIEnv *env, jclass cls, jstring jdir,
         jstring jrom, jobjectArray jpaths, jintArray jslots, jintArray jdrives) {
     (void)cls;
     stop_machine();
@@ -394,7 +394,7 @@ Java_com_pocket6502_core_KegsNative_nativeInit(JNIEnv *env, jclass cls, jstring 
 }
 
 JNIEXPORT void JNICALL
-Java_com_pocket6502_core_KegsNative_nativeRun(JNIEnv *env, jclass cls) {
+Java_com_pocket6502_apple_core_KegsNative_nativeRun(JNIEnv *env, jclass cls) {
     (void)env; (void)cls;
     if (!atomic_load(&s_machine) || atomic_load(&s_running)) return;
     atomic_store(&s_stop, 0);
@@ -415,13 +415,13 @@ Java_com_pocket6502_core_KegsNative_nativeRun(JNIEnv *env, jclass cls) {
 }
 
 JNIEXPORT void JNICALL
-Java_com_pocket6502_core_KegsNative_nativeStop(JNIEnv *env, jclass cls) {
+Java_com_pocket6502_apple_core_KegsNative_nativeStop(JNIEnv *env, jclass cls) {
     (void)env; (void)cls;
     stop_machine();
 }
 
 JNIEXPORT void JNICALL
-Java_com_pocket6502_core_KegsNative_nativeSetPaused(JNIEnv *env, jclass cls, jboolean paused) {
+Java_com_pocket6502_apple_core_KegsNative_nativeSetPaused(JNIEnv *env, jclass cls, jboolean paused) {
     (void)env; (void)cls;
     if (paused) release_input();
     atomic_store(&s_paused, paused ? 1 : 0);
@@ -430,7 +430,7 @@ Java_com_pocket6502_core_KegsNative_nativeSetPaused(JNIEnv *env, jclass cls, jbo
 
 // RESET: Ctrl-Reset, as on the IIgs keyboard.
 JNIEXPORT void JNICALL
-Java_com_pocket6502_core_KegsNative_nativeReset(JNIEnv *env, jclass cls) {
+Java_com_pocket6502_apple_core_KegsNative_nativeReset(JNIEnv *env, jclass cls) {
     (void)env; (void)cls;
     if (!atomic_load(&s_machine)) return;
     release_input();
@@ -441,7 +441,7 @@ Java_com_pocket6502_core_KegsNative_nativeReset(JNIEnv *env, jclass cls) {
 }
 
 JNIEXPORT jstring JNICALL
-Java_com_pocket6502_core_KegsNative_nativeGetLastError(JNIEnv *env, jclass cls) {
+Java_com_pocket6502_apple_core_KegsNative_nativeGetLastError(JNIEnv *env, jclass cls) {
     (void)cls;
     pthread_mutex_lock(&s_error_lock);
     jstring s = (*env)->NewStringUTF(env, s_error);
@@ -454,7 +454,7 @@ Java_com_pocket6502_core_KegsNative_nativeGetLastError(JNIEnv *env, jclass cls) 
 // As AppleWinBridge: (w << 16) | h when copied, 0 when there's nothing new
 // (or no machine), -((w << 16) | h) when [bitmap] is the wrong size.
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_core_KegsNative_nativeCopyFrameToBitmap(JNIEnv *env, jclass cls,
+Java_com_pocket6502_apple_core_KegsNative_nativeCopyFrameToBitmap(JNIEnv *env, jclass cls,
         jobject bitmap, jboolean force) {
     (void)cls;
     if (!bitmap || !atomic_load(&s_machine)) return 0;
@@ -487,7 +487,7 @@ Java_com_pocket6502_core_KegsNative_nativeCopyFrameToBitmap(JNIEnv *env, jclass 
 // [width, height, pixels...] of the latest frame, pixels as Android color
 // ints (0xAARRGGBB, for Bitmap.setPixels).
 JNIEXPORT jintArray JNICALL
-Java_com_pocket6502_core_KegsNative_nativeSnapshotFrame(JNIEnv *env, jclass cls) {
+Java_com_pocket6502_apple_core_KegsNative_nativeSnapshotFrame(JNIEnv *env, jclass cls) {
     (void)cls;
     if (!atomic_load(&s_machine)) return NULL;
     pthread_mutex_lock(&s_frame_lock);
@@ -516,26 +516,26 @@ Java_com_pocket6502_core_KegsNative_nativeSnapshotFrame(JNIEnv *env, jclass cls)
 // ---- input (any thread) ----
 
 JNIEXPORT void JNICALL
-Java_com_pocket6502_core_KegsNative_nativeKeyDown(JNIEnv *env, jclass cls, jlong token,
+Java_com_pocket6502_apple_core_KegsNative_nativeKeyDown(JNIEnv *env, jclass cls, jlong token,
         jint apple_key) {
     (void)env; (void)cls;
     kegs_machine_apple_key_down(token, apple_key);
 }
 
 JNIEXPORT void JNICALL
-Java_com_pocket6502_core_KegsNative_nativeKeyUp(JNIEnv *env, jclass cls, jlong token) {
+Java_com_pocket6502_apple_core_KegsNative_nativeKeyUp(JNIEnv *env, jclass cls, jlong token) {
     (void)env; (void)cls;
     kegs_machine_apple_key_up(token);
 }
 
 JNIEXPORT void JNICALL
-Java_com_pocket6502_core_KegsNative_nativeReleaseAllKeys(JNIEnv *env, jclass cls) {
+Java_com_pocket6502_apple_core_KegsNative_nativeReleaseAllKeys(JNIEnv *env, jclass cls) {
     (void)env; (void)cls;
     kegs_machine_release_all_keys();
 }
 
 JNIEXPORT void JNICALL
-Java_com_pocket6502_core_KegsNative_nativeSetCapsLock(JNIEnv *env, jclass cls, jboolean on) {
+Java_com_pocket6502_apple_core_KegsNative_nativeSetCapsLock(JNIEnv *env, jclass cls, jboolean on) {
     (void)env; (void)cls;
     kegs_machine_set_caps_lock(on);
 }
@@ -545,7 +545,7 @@ Java_com_pocket6502_core_KegsNative_nativeSetCapsLock(JNIEnv *env, jclass cls, j
 // machine shows the change too (the renderer takes the new size from
 // nativeCopyFrameToBitmap). Before the first machine: kept for it.
 JNIEXPORT void JNICALL
-Java_com_pocket6502_core_KegsNative_nativeSetShowBorder(JNIEnv *env, jclass cls, jboolean on) {
+Java_com_pocket6502_apple_core_KegsNative_nativeSetShowBorder(JNIEnv *env, jclass cls, jboolean on) {
     (void)env; (void)cls;
     pthread_mutex_lock(&s_emu_lock);    // KEGS's picture holds still
     pthread_mutex_lock(&s_frame_lock);
@@ -566,7 +566,7 @@ Java_com_pocket6502_core_KegsNative_nativeSetShowBorder(JNIEnv *env, jclass cls,
 // [keys]: Apple key codes, RETURN as 0x0D (PasteText). Returns their
 // number, or -1 when no IIgs is running.
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_core_KegsNative_nativePasteText(JNIEnv *env, jclass cls, jbyteArray jkeys) {
+Java_com_pocket6502_apple_core_KegsNative_nativePasteText(JNIEnv *env, jclass cls, jbyteArray jkeys) {
     (void)cls;
     if (!jkeys || !atomic_load(&s_machine)) return -1;
     jsize n = (*env)->GetArrayLength(env, jkeys);
@@ -580,7 +580,7 @@ Java_com_pocket6502_core_KegsNative_nativePasteText(JNIEnv *env, jclass cls, jby
 }
 
 JNIEXPORT void JNICALL
-Java_com_pocket6502_core_KegsNative_nativeCancelPaste(JNIEnv *env, jclass cls) {
+Java_com_pocket6502_apple_core_KegsNative_nativeCancelPaste(JNIEnv *env, jclass cls) {
     (void)env; (void)cls;
     pthread_mutex_lock(&s_emu_lock);
     kegs_machine_cancel_paste();
@@ -588,7 +588,7 @@ Java_com_pocket6502_core_KegsNative_nativeCancelPaste(JNIEnv *env, jclass cls) {
 }
 
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_core_KegsNative_nativeGetPasteRemaining(JNIEnv *env, jclass cls) {
+Java_com_pocket6502_apple_core_KegsNative_nativeGetPasteRemaining(JNIEnv *env, jclass cls) {
     (void)env; (void)cls;
     if (!atomic_load(&s_machine)) return -1;
     pthread_mutex_lock(&s_emu_lock);
@@ -598,19 +598,19 @@ Java_com_pocket6502_core_KegsNative_nativeGetPasteRemaining(JNIEnv *env, jclass 
 }
 
 JNIEXPORT void JNICALL
-Java_com_pocket6502_core_KegsNative_nativeSetPaddleButtons(JNIEnv *env, jclass cls, jint mask) {
+Java_com_pocket6502_apple_core_KegsNative_nativeSetPaddleButtons(JNIEnv *env, jclass cls, jint mask) {
     (void)env; (void)cls;
     kegs_machine_set_paddle_buttons(atomic_load(&s_paused) ? 0 : mask);
 }
 
 JNIEXPORT void JNICALL
-Java_com_pocket6502_core_KegsNative_nativeSetAppleKeys(JNIEnv *env, jclass cls, jint mask) {
+Java_com_pocket6502_apple_core_KegsNative_nativeSetAppleKeys(JNIEnv *env, jclass cls, jint mask) {
     (void)env; (void)cls;
     kegs_machine_set_apple_keys(atomic_load(&s_paused) ? 0 : mask);
 }
 
 JNIEXPORT void JNICALL
-Java_com_pocket6502_core_KegsNative_nativeSetPaddleAxes(JNIEnv *env, jclass cls, jfloat x,
+Java_com_pocket6502_apple_core_KegsNative_nativeSetPaddleAxes(JNIEnv *env, jclass cls, jfloat x,
         jfloat y) {
     (void)env; (void)cls;
     kegs_machine_set_paddle_axes(x, y);
@@ -619,13 +619,13 @@ Java_com_pocket6502_core_KegsNative_nativeSetPaddleAxes(JNIEnv *env, jclass cls,
 // ---- settings ----
 
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_core_KegsNative_nativeGetMinSpeedPercent(JNIEnv *env, jclass cls) {
+Java_com_pocket6502_apple_core_KegsNative_nativeGetMinSpeedPercent(JNIEnv *env, jclass cls) {
     (void)env; (void)cls;
     return KEGS_MIN_SPEED_PERCENT;
 }
 
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_core_KegsNative_nativeGetMaxSpeedPercent(JNIEnv *env, jclass cls) {
+Java_com_pocket6502_apple_core_KegsNative_nativeGetMaxSpeedPercent(JNIEnv *env, jclass cls) {
     (void)env; (void)cls;
     return KEGS_MAX_SPEED_PERCENT;
 }
@@ -633,7 +633,7 @@ Java_com_pocket6502_core_KegsNative_nativeGetMaxSpeedPercent(JNIEnv *env, jclass
 // Percent of a stock IIgs; see kegs_machine_set_speed_percent. Returns the
 // percent now running, or -2 outside the range above.
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_core_KegsNative_nativeSetSpeedPercent(JNIEnv *env, jclass cls, jint percent) {
+Java_com_pocket6502_apple_core_KegsNative_nativeSetSpeedPercent(JNIEnv *env, jclass cls, jint percent) {
     (void)env; (void)cls;
     pthread_mutex_lock(&s_emu_lock);
     int running = kegs_machine_set_speed_percent(percent);
@@ -642,13 +642,13 @@ Java_com_pocket6502_core_KegsNative_nativeSetSpeedPercent(JNIEnv *env, jclass cl
 }
 
 JNIEXPORT void JNICALL
-Java_com_pocket6502_core_KegsNative_nativeSetAudioMuted(JNIEnv *env, jclass cls, jboolean muted) {
+Java_com_pocket6502_apple_core_KegsNative_nativeSetAudioMuted(JNIEnv *env, jclass cls, jboolean muted) {
     (void)env; (void)cls;
     atomic_store(&s_muted, muted ? 1 : 0);
 }
 
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_core_KegsNative_nativeSetSpeakerVolume(JNIEnv *env, jclass cls, jint percent) {
+Java_com_pocket6502_apple_core_KegsNative_nativeSetSpeakerVolume(JNIEnv *env, jclass cls, jint percent) {
     (void)env; (void)cls;
     if (percent < 0 || percent > 100) return -2;
     atomic_store(&s_volume, percent);
@@ -656,7 +656,7 @@ Java_com_pocket6502_core_KegsNative_nativeSetSpeakerVolume(JNIEnv *env, jclass c
 }
 
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_core_KegsNative_nativeSetMockingboardVolume(JNIEnv *env, jclass cls, jint percent) {
+Java_com_pocket6502_apple_core_KegsNative_nativeSetMockingboardVolume(JNIEnv *env, jclass cls, jint percent) {
     (void)env; (void)cls;
     pthread_mutex_lock(&s_emu_lock);
     int set = kegs_machine_set_mockingboard_volume(percent);
@@ -666,7 +666,7 @@ Java_com_pocket6502_core_KegsNative_nativeSetMockingboardVolume(JNIEnv *env, jcl
 
 // Slot 4 (the Mockingboard) in battery RAM: 1 on, 0 off, -1 not known yet.
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_core_KegsNative_nativeGetMockingboard(JNIEnv *env, jclass cls) {
+Java_com_pocket6502_apple_core_KegsNative_nativeGetMockingboard(JNIEnv *env, jclass cls) {
     (void)env; (void)cls;
     if (!s_kegs_started) return -1;
     pthread_mutex_lock(&s_emu_lock);
@@ -677,7 +677,7 @@ Java_com_pocket6502_core_KegsNative_nativeGetMockingboard(JNIEnv *env, jclass cl
 
 // For the next machine: the ROM reads slot 4 at power-on. 0, or -1.
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_core_KegsNative_nativeSetMockingboard(JNIEnv *env, jclass cls, jboolean on) {
+Java_com_pocket6502_apple_core_KegsNative_nativeSetMockingboard(JNIEnv *env, jclass cls, jboolean on) {
     (void)env; (void)cls;
     if (!s_kegs_started) return -1;
     pthread_mutex_lock(&s_emu_lock);
@@ -689,7 +689,7 @@ Java_com_pocket6502_core_KegsNative_nativeSetMockingboard(JNIEnv *env, jclass cl
 // ---- disks (control thread) ----
 
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_core_KegsNative_nativeInsertDisk(JNIEnv *env, jclass cls, jint slot,
+Java_com_pocket6502_apple_core_KegsNative_nativeInsertDisk(JNIEnv *env, jclass cls, jint slot,
         jint drive, jstring jpath) {
     (void)cls;
     if (!atomic_load(&s_machine)) return -1;
@@ -703,7 +703,7 @@ Java_com_pocket6502_core_KegsNative_nativeInsertDisk(JNIEnv *env, jclass cls, ji
 }
 
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_core_KegsNative_nativeEjectDisk(JNIEnv *env, jclass cls, jint slot, jint drive) {
+Java_com_pocket6502_apple_core_KegsNative_nativeEjectDisk(JNIEnv *env, jclass cls, jint slot, jint drive) {
     (void)env; (void)cls;
     if (!atomic_load(&s_machine)) return -1;
     pthread_mutex_lock(&s_emu_lock);
@@ -713,7 +713,7 @@ Java_com_pocket6502_core_KegsNative_nativeEjectDisk(JNIEnv *env, jclass cls, jin
 }
 
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_core_KegsNative_nativeFlushDisks(JNIEnv *env, jclass cls) {
+Java_com_pocket6502_apple_core_KegsNative_nativeFlushDisks(JNIEnv *env, jclass cls) {
     (void)env; (void)cls;
     if (!atomic_load(&s_machine)) return -1;
     pthread_mutex_lock(&s_emu_lock);
@@ -732,7 +732,7 @@ Java_com_pocket6502_core_KegsNative_nativeFlushDisks(JNIEnv *env, jclass cls) {
 enum { STATE_OK = 0, STATE_NOT_RUNNING = -1, STATE_NO_FILE = -2, STATE_REFUSED = -3 };
 
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_core_KegsNative_nativeSaveState(JNIEnv *env, jclass cls, jstring jpath) {
+Java_com_pocket6502_apple_core_KegsNative_nativeSaveState(JNIEnv *env, jclass cls, jstring jpath) {
     (void)cls;
     if (!atomic_load(&s_machine)) return STATE_NOT_RUNNING;
     const char *path = (*env)->GetStringUTFChars(env, jpath, NULL);
@@ -746,7 +746,7 @@ Java_com_pocket6502_core_KegsNative_nativeSaveState(JNIEnv *env, jclass cls, jst
 }
 
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_core_KegsNative_nativeLoadState(JNIEnv *env, jclass cls, jstring jpath) {
+Java_com_pocket6502_apple_core_KegsNative_nativeLoadState(JNIEnv *env, jclass cls, jstring jpath) {
     (void)cls;
     if (!atomic_load(&s_machine)) return STATE_NOT_RUNNING;
     const char *path = (*env)->GetStringUTFChars(env, jpath, NULL);
@@ -769,7 +769,7 @@ Java_com_pocket6502_core_KegsNative_nativeLoadState(JNIEnv *env, jclass cls, jst
 // WRITE PROTECT for [slot] drive [drive] (0-based): 0, -3 (empty), -4
 // (KEGS opened it read-only, so it can't be turned off).
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_core_KegsNative_nativeSetWriteProtect(JNIEnv *env, jclass cls, jint slot,
+Java_com_pocket6502_apple_core_KegsNative_nativeSetWriteProtect(JNIEnv *env, jclass cls, jint slot,
         jint drive, jboolean on) {
     (void)env; (void)cls;
     if (!atomic_load(&s_machine)) return -1;
@@ -780,7 +780,7 @@ Java_com_pocket6502_core_KegsNative_nativeSetWriteProtect(JNIEnv *env, jclass cl
 }
 
 JNIEXPORT jboolean JNICALL
-Java_com_pocket6502_core_KegsNative_nativeIsWriteProtected(JNIEnv *env, jclass cls, jint slot,
+Java_com_pocket6502_apple_core_KegsNative_nativeIsWriteProtected(JNIEnv *env, jclass cls, jint slot,
         jint drive) {
     (void)env; (void)cls;
     if (!atomic_load(&s_machine)) return JNI_FALSE;
@@ -793,7 +793,7 @@ Java_com_pocket6502_core_KegsNative_nativeIsWriteProtected(JNIEnv *env, jclass c
 // The drive pill: [light, track, side, selected] of [slot] drive [drive]
 // (0-based; kegs_machine_drive_light), or null with no machine.
 JNIEXPORT jintArray JNICALL
-Java_com_pocket6502_core_KegsNative_nativeDriveLight(JNIEnv *env, jclass cls, jint slot,
+Java_com_pocket6502_apple_core_KegsNative_nativeDriveLight(JNIEnv *env, jclass cls, jint slot,
         jint drive) {
     (void)cls;
     if (!atomic_load(&s_machine)) return NULL;
@@ -809,7 +809,7 @@ Java_com_pocket6502_core_KegsNative_nativeDriveLight(JNIEnv *env, jclass cls, ji
 // INPUT -> WORDS: [flags, columns, 24 x columns bytes] (kegs_machine_read_text_screen),
 // or null with no machine.
 JNIEXPORT jintArray JNICALL
-Java_com_pocket6502_core_KegsNative_nativeReadTextScreen(JNIEnv *env, jclass cls) {
+Java_com_pocket6502_apple_core_KegsNative_nativeReadTextScreen(JNIEnv *env, jclass cls) {
     (void)cls;
     if (!atomic_load(&s_machine)) return NULL;
     int screen[KEGS_TEXT_SCREEN_MAX];
@@ -829,7 +829,7 @@ Java_com_pocket6502_core_KegsNative_nativeReadTextScreen(JNIEnv *env, jclass cls
 // Touchpad: move the pointer by [dx], [dy] (640x400 IIgs pixels) with the
 // button [down]. A button change with no move is a click edge.
 JNIEXPORT void JNICALL
-Java_com_pocket6502_core_KegsNative_nativeMouseMove(JNIEnv *env, jclass cls, jint dx, jint dy,
+Java_com_pocket6502_apple_core_KegsNative_nativeMouseMove(JNIEnv *env, jclass cls, jint dx, jint dy,
         jboolean down) {
     (void)env; (void)cls;
     if (!atomic_load(&s_machine) || atomic_load(&s_paused)) return;
@@ -839,7 +839,7 @@ Java_com_pocket6502_core_KegsNative_nativeMouseMove(JNIEnv *env, jclass cls, jin
 // A finger touched the pad: take the pointer position from GS/OS first, so
 // it doesn't jump (kegs_machine_pad_sync).
 JNIEXPORT void JNICALL
-Java_com_pocket6502_core_KegsNative_nativeMouseSync(JNIEnv *env, jclass cls) {
+Java_com_pocket6502_apple_core_KegsNative_nativeMouseSync(JNIEnv *env, jclass cls) {
     (void)env; (void)cls;
     if (!atomic_load(&s_machine)) return;
     kegs_machine_pad_sync();

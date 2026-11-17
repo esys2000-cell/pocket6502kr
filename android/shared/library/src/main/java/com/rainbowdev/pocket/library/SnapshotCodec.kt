@@ -49,9 +49,14 @@ private data class StoredSnapshot(
     @Serializable
     data class Meta(val key: String = "", val tree: String = "", val path: String = "")
 
-    /** A disk file or subfolder: its name, document id and (a disk's, when listed) size. */
+    /** A disk file or subfolder: its name, document id, (a disk's, when listed) size and (a zip's) disk inside. */
     @Serializable
-    data class Entry(@SerialName("n") val name: String, val id: String, @SerialName("s") val size: Long? = null)
+    data class Entry(
+        @SerialName("n") val name: String,
+        val id: String,
+        @SerialName("s") val size: Long? = null,
+        @SerialName("d") val disk: String? = null
+    )
 
     @Serializable
     data class Check(@SerialName("s") val size: Long = -1, @SerialName("g") val groupId: String? = null)
@@ -64,13 +69,14 @@ private data class StoredSnapshot(
         treeUri = meta.tree,
         path = meta.path.split('/').filter { it.isNotEmpty() },
         sizes = files.mapNotNull { file -> file.size?.let { file.name to it } }.toMap(),
-        groupChecks = groupChecks.mapValues { (_, c) -> GroupCheck(c.size, c.groupId?.ifEmpty { null }) }
+        groupChecks = groupChecks.mapValues { (_, c) -> GroupCheck(c.size, c.groupId?.ifEmpty { null }) },
+        zipDisks = files.mapNotNull { file -> file.disk?.let { file.name to it } }.toMap()
     ))
 
     companion object {
         fun of(folderKey: String, s: Snapshot) = StoredSnapshot(
             meta = Meta(folderKey, s.treeUri, s.path.joinToString("/")),
-            files = s.files.map { (name, id) -> Entry(name, id, s.sizes[name]) },
+            files = s.files.map { (name, id) -> Entry(name, id, s.sizes[name], s.zipDisks[name]) },
             folders = s.folders.map { (name, id) -> Entry(name, id) },
             folderModified = s.folderModified,
             builtAt = s.builtAt,

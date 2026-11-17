@@ -58,8 +58,12 @@ class MachineController(
      */
     fun speedLimits(model: MachineModel): IntRange = engine.speedLimits(model)
 
-    /** The frames [model]'s engine draws (the picture's shape), with or without its border; no machine needed, like [speedLimits]. */
+    /** The frames [model]'s engine draws, with or without its border; no machine needed, like [speedLimits]. */
     fun frameSize(model: MachineModel, showBorder: Boolean): FrameSize = engine.frameSize(model, showBorder)
+
+    /** [model]'s picture as its screen shows it, with or without its border; no machine needed. */
+    fun pictureShape(model: MachineModel, showBorder: Boolean): PictureShape =
+        PictureShape(engine.frameSize(model, showBorder), engine.pixelAspect(model))
 
     /** The running engine's frames, for the screen. */
     val frames = FrameSource(engine::copyFrame)
@@ -182,6 +186,7 @@ class MachineController(
             engine.setAudioMuted(settings.audioMuted)
             capabilities.keyboard?.setCapsLock(settings.capsLock)
             capabilities.border?.show(settings.showBorder)
+            capabilities.fastLoading?.set(settings.fastLoading)
             if (failed.isNotEmpty()) messages += "Settings failed: ${failed.joinToString()}"
 
             afterInit?.invoke(engine)?.let(messages::addAll)

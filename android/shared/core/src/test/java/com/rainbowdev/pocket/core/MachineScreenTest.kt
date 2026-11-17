@@ -18,10 +18,10 @@ class MachineScreenTest {
     val tmp = TemporaryFolder()
 
     private val rig = EngineRig()
-    /** Writes the frame's size as the "JPEG", or nothing when [failWrite]. */
+    /** Writes the grab's size and pixel shape as the "JPEG", or nothing when [failWrite]. */
     private var failWrite = false
-    private val screen = MachineScreen(rig.machine, writePicture = { frame, path ->
-        if (failWrite) false else { File(path).writeText("${frame[0]}x${frame[1]}"); true }
+    private val screen = MachineScreen(rig.machine, writePicture = { grab, path ->
+        if (failWrite) false else { File(path).writeText("${grab.width}x${grab.height} ${grab.pixelAspect}"); true }
     }, io = Dispatchers.Unconfined)
 
     @After
@@ -43,12 +43,13 @@ class MachineScreenTest {
     fun aPictureReplacesTheOldOneOnlyWhenComplete() = runBlocking {
         running()
         val pic = File(tmp.root, "Games/Karateka.jpg")
+        rig.engine.pixelShape = 0.75f
         assertTrue(screen.savePicture(pic.path))
-        assertEquals("2x1", pic.readText())
+        assertEquals("2x1 0.75", pic.readText())
         assertFalse("no temporary file left", File(pic.path + ".tmp").exists())
         failWrite = true
         assertFalse(screen.savePicture(pic.path))
-        assertEquals("the old picture stays", "2x1", pic.readText())
+        assertEquals("the old picture stays", "2x1 0.75", pic.readText())
     }
 
     @Test

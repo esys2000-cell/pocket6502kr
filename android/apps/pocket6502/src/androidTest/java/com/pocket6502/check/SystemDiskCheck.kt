@@ -4,9 +4,9 @@ import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiObject2
-import com.pocket6502.core.AppSystemDiskStore
-import com.pocket6502.core.AppleModel
-import com.pocket6502.core.AppleSlots
+import com.pocket6502.apple.core.AppSystemDiskStore
+import com.pocket6502.apple.core.AppleModel
+import com.pocket6502.apple.core.AppleSlots
 import com.pocket6502.screenshots.TourDriver
 import com.pocket6502.screenshots.TourError
 import org.junit.Rule
@@ -60,7 +60,7 @@ class SystemDiskCheck {
         if (!now.machine.emuRunning || now.drives.diskIn(AppleSlots.D1.id) != NeedsGsosGame.FILE_NAME || now.drives.diskIn(AppleSlots.D2.id) != null) {
             throw TourError("not the game alone in D1, running (D1 ${now.drives.diskIn(AppleSlots.D1.id)}, D2 ${now.drives.diskIn(AppleSlots.D2.id)})")
         }
-        tapDesc("Disk library")
+        tapDesc("Game library")
         gsosRowSays(NONE_CHOSEN)
     }
 
@@ -73,7 +73,7 @@ class SystemDiskCheck {
         val planted = plantDisk(CheckSystemDisk.FILE_NAME, CheckSystemDisk.bytes())
         try {
             launchTheIigs(chooseNone = true)
-            tapDesc("Disk library")
+            tapDesc("Game library")
             gsosRowSays(NONE_CHOSEN).click()
             chooseTheCheckSystemDisk()
             // Chosen from the row, the browser goes back to its drives.
@@ -83,7 +83,7 @@ class SystemDiskCheck {
         }
         // The row looks for the disk each time the browser opens: next time the app starts.
         launchTheIigs(chooseNone = false)
-        tapDesc("Disk library")
+        tapDesc("Game library")
         val row = gsosRowSays("${CheckSystemDisk.FILE_NAME} (missing)")
         val eject = row.findObject(By.text(EJECT)) ?: throw TourError("the GS/OS row has no $EJECT")
         eject.click()

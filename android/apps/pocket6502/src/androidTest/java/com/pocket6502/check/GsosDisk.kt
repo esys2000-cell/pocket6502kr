@@ -1,6 +1,6 @@
 package com.pocket6502.check
 
-import com.pocket6502.core.IigsDisk
+import com.pocket6502.apple.core.IigsDisk
 
 /**
  * A 140 KB ProDOS disk whose one file is a IIgs program (file type S16):

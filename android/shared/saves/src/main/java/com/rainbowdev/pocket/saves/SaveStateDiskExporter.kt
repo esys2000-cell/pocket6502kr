@@ -10,7 +10,7 @@ import java.io.IOException
 
 /**
  * Writes a save state's disk copies back into the user's disk folder, each
- * to the subfolder and file name it was loaded from (EXPORT DISKS).
+ * to the subfolder and file name it was loaded from (EXPORT FILES).
  * [openFolder] opens the disk folder for each check or export.
  */
 class SaveStateDiskExporter(
@@ -118,7 +118,7 @@ class SaveStateDiskExporter(
 
     private fun openRoot(): Access = when (val access = openFolder()) {
         is DiskFolderAccess.Ready -> Access.Granted(access.folder)
-        DiskFolderAccess.NotChosen -> Access.Denied("Choose a disk folder first.")
+        DiskFolderAccess.NotChosen -> Access.Denied("Choose a library folder first.")
         DiskFolderAccess.Unreachable -> Access.Denied(NO_ACCESS)
     }
 
@@ -133,7 +133,7 @@ class SaveStateDiskExporter(
     }
 
     companion object {
-        private const val NO_ACCESS = "Can't reach your disk folder. Choose it again in DISK."
+        private const val NO_ACCESS = "Can't reach your library folder. Choose it again in LIBRARY."
 
         /**
          * The disks to export, or null if any of them can't be: older save

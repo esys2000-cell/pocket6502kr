@@ -18,7 +18,7 @@ object OrbSlots {
     private const val MAX_BYTES = 40L * 1024 * 1024
 
     val HARD_DISKS = setOf("hdv")
-    val FLOPPIES = setOf("dsk", "do", "po", "2mg", "2img", "nib", "woz", "zip", "gz")
+    val FLOPPIES = setOf("dsk", "do", "po", "2mg", "2img", "nib", "woz")
 
     val D1 = MediaSlot(
         SlotId(1), MediaKind.FLOPPY, "D1", FLOPPIES, boots = true,
@@ -46,6 +46,9 @@ object OrbSlots {
     )
 
     val ALL = listOf(D1, D2, HD, TAPE, CARTRIDGE)
+
+    /** The cartridge starts first, then the hard disk, before the floppies and the tape. */
+    val BOOT_ORDER = listOf(CARTRIDGE, HD, D1, TAPE)
 }
 
 /** The Orb's drives' IDs, by the names the tests use. */
@@ -93,7 +96,9 @@ enum class OrbModel(
     override val soundCard: SoundCard? = OrbSoundCards.CHIME,
     override val videoModes: List<VideoModeChoice> = OrbVideoMode.entries,
     override val hasBorder: Boolean = false,
-    override val startsPrograms: Boolean = true
+    override val loadsFast: Boolean = false,
+    override val startsPrograms: Boolean = true,
+    override val mouse: MouseHardware? = null
 ) : MachineModel {
     MARK_I(0, "Mark I", OrbKeyboard.SMALL, startsPrograms = false),
     MARK_II(1, "Mark II", OrbKeyboard.SMALL),
@@ -101,20 +106,27 @@ enum class OrbModel(
     MARK_III_PLUS(3, "Mark III Plus", OrbKeyboard.FULL),
     GRAND(
         4, "Grand", OrbKeyboard.GRAND, OrbSpeeds.GRAND, OrbSoundCards.GRAND_CHIME,
-        videoModes = emptyList(), hasBorder = true, startsPrograms = false
+        videoModes = emptyList(), hasBorder = true, startsPrograms = false, mouse = MouseHardware.BuiltIn
     );
 
     override val fullName: String get() = "Orb $label"
     override val terms: MachineTerms get() = if (this == GRAND) GRAND_TERMS else FAKE_TERMS
     override val slots: List<MediaSlot> get() = OrbSlots.ALL
+    override val bootOrder: List<MediaSlot> get() = OrbSlots.BOOT_ORDER
     override val keyboard: KeyboardLayout get() = keyboardLayout
     override val group: ModelGroup get() = if (this == GRAND) GRAND_GROUP else MARK_GROUP
+    override val controlPorts: ControlPortHardware? get() = if (this == GRAND) GRAND_PORTS else null
 
     companion object {
-        val MARK_GROUP = ModelGroup("orb_mark", settingKey = "orb_mark_model")
-        val GRAND_GROUP = ModelGroup("orb_grand", settingKey = null, badge = "Grand")
+        val MARK_GROUP = ModelGroup("orb_mark", "ORB MARK", settingKey = "orb_mark_model", tag = "Mark")
+        val GRAND_GROUP = ModelGroup("orb_grand", "ORB GRAND", settingKey = null, tag = "Grand")
         val DEFAULT = MARK_III_PLUS
-        val CATALOG = ModelCatalog(entries, DEFAULT, profileFormat = "orb-custom-profile")
+        /** The Grand's two ports, for the stick alone: in the second to begin with. */
+        val GRAND_PORTS = ControlPortHardware(
+            id = "orb_grand", title = "PORTS", portNames = listOf("PORT 1", "PORT 2"), sticks = 1,
+            devices = emptyList(), startsWith = listOf(PortOccupant.Empty, PortOccupant.Joystick(0))
+        )
+        val CATALOG = ModelCatalog(entries, DEFAULT, profileFormat = "orb-custom-profile", defaultVideoMode = OrbVideoMode.SHARP)
     }
 }
 

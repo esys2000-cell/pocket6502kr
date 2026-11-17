@@ -67,6 +67,16 @@ object SettingsMigrationSteps {
             for (key in listOf("input_mode", "full_return_mode")) {
                 if (input.getString(key) == "VIEWPORT_KEYBOARD") input.putString(key, "SPLIT")
             }
+        },
+        SettingsMigration(
+            version = 6,
+            description = "The model last chosen is the app's: apple_model → machine_model"
+        ) { stores ->
+            val input = stores.file("input_system")
+            if (input.contains("apple_model")) {
+                if (!input.contains("machine_model")) input.putInt("machine_model", input.getInt("apple_model", 0))
+                input.remove("apple_model")
+            }
         }
     )
 }

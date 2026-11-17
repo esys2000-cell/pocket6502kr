@@ -1,8 +1,14 @@
 package com.rainbowdev.pocket.saves
 
 import com.rainbowdev.pocket.core.D1
+import com.rainbowdev.pocket.core.KitModel
+import com.rainbowdev.pocket.core.KitPortDevice
+import com.rainbowdev.pocket.core.PortOccupant
+import com.rainbowdev.pocket.core.KitSlots
+import com.rainbowdev.pocket.core.ModelCatalog
 import com.rainbowdev.pocket.core.OrbModel
 import com.rainbowdev.pocket.core.OrbRom
+import com.rainbowdev.pocket.core.OrbSlots
 import com.rainbowdev.pocket.core.SaveStateResult
 import com.rainbowdev.pocket.roms.OrbRoms
 import org.junit.After
@@ -21,7 +27,11 @@ class GameSavesTest {
     @get:Rule
     val tmp = TemporaryFolder()
 
-    private val rig = MachineRig()
+    /** An app with the Orb and the Kit (as [com.rainbowdev.pocket.ui.AppMachines] wires them), running the Orb. */
+    private val rig = MachineRig(slots = OrbSlots.ALL + KitSlots.ALL)
+    private val models = ModelCatalog(
+        OrbModel.entries + KitModel.entries, OrbModel.DEFAULT, OrbModel.CATALOG.keyboards.profileFormat, OrbModel.CATALOG.defaultVideoMode
+    )
     private val engine = rig.engine
     private val machine = rig.machine
     private val drives = rig.drives
@@ -33,37 +43,19 @@ class GameSavesTest {
     private val display = rig.display
     private val boot = rig.boot
 
-    /** The save list in memory. */
-    private val list = object : SaveList {
-        val saved = mutableListOf<GameBookmark>()
-        var session: GameBookmark? = null
-        val played = mutableListOf<String>()
-        var lookedUp = 0
-        override fun count() = saved.size
-        override fun save(bookmark: GameBookmark) { saved += bookmark }
-        override fun markPlayed(id: String) { played += id }
-        override fun newSessionId() = "session-1"
-        override fun session(): GameBookmark? { lookedUp++; return session }
-        override fun replaceSession(session: GameBookmark) { this.session = session }
-        override fun deleteSession() { session = null }
-    }
+    private val list = MemorySaveList()
 
     private val files by lazy { FakeSaveFiles(tmp.root).apply { copies += "hash-Gate.2mg" } }
 
     private val setting = object : SessionSetting { override var mode = SessionOnStart.CONTINUE }
-    /** GAME → AUTOSAVE SESSION as the screen shows it. */
+    /** SAVES → AUTOSAVE SESSION as the screen shows it. */
     private var mode: SessionOnStart
         get() = session.current.onStart
         set(value) { session.update { it.copy(onStart = value) } }
-    /** The picture's shader: what loads put back. */
-    private val shader = object : SavedShader {
-        override var id = "off"
-        val restored = mutableListOf<String?>()
-        override fun restore(id: String?) { restored += id }
-    }
+    private val shader = MemoryShader()
     private val saves by lazy { GameSaves(
         machine, boot, rig.disks, machineUi, session, ui, display, shader, list, SaveStateCapture(drives, files), SaveStateDisks(drives, files),
-        models = OrbModel.CATALOG, roms = OrbRoms.catalog, useModel = rig.useModel, sessionSetting = setting, io = Dispatchers.Unconfined
+        models = models, roms = OrbRoms.catalog, useModel = rig.useModel, sessionSetting = setting, io = Dispatchers.Unconfined
     ) }
     private val controls = SavedControls("p1", "TOUCHSCREEN", 1f)
 
@@ -124,6 +116,41 @@ class GameSavesTest {
         val result = saves.saveGame(controls)
         assertTrue(result.message, result is GameSaves.BookmarkResult.Created)
         assertEquals(OrbRom.ROM_A.label, list.saved.single().romChoice)
+    }
+
+    private fun wires() = engine.calls.filter { it.startsWith("wire") }
+
+    /** The Grand's ports with the stick moved to PORT 1. */
+    private val grandStickInPort1 = OrbModel.GRAND_PORTS.default.with(0, PortOccupant.Joystick(0))
+
+    @Test
+    fun aSaveRecordsWhatsInThePorts() = runBlocking {
+        machineUi.update { it.copy(model = OrbModel.GRAND, pickedControlPorts = grandStickInPort1) }
+        runGame("Gate.2mg")
+        saves.saveGame(controls)
+        assertEquals(listOf("joystick-1", "empty"), list.saved.single().controlPorts)
+    }
+
+    @Test
+    fun aSaveOnAModelWithoutControlPortsRecordsNone() = runBlocking {
+        runGame()
+        saves.saveGame(controls)
+        assertNull(list.saved.single().controlPorts)
+    }
+
+    @Test
+    fun aSaveStatePutsBackWhatWasInThePorts() = runBlocking {
+        saves.launch(saveState().copy(controlPorts = listOf("joystick-1", "empty")), allowRollback = false, confirmedMissing = emptyList())
+        assertEquals(grandStickInPort1, machineUi.current.controlPorts)
+        assertEquals(listOf("wire [joystick-1, empty]"), wires())
+    }
+
+    @Test
+    fun aSaveFromBeforeThePortsWereRecordedKeepsThoseInUse() = runBlocking {
+        machineUi.update { it.copy(pickedControlPorts = grandStickInPort1) }
+        saves.launch(saveState(), allowRollback = false, confirmedMissing = emptyList())
+        assertEquals(grandStickInPort1, machineUi.current.controlPorts)
+        assertTrue(wires().isEmpty())
     }
 
     @Test
@@ -205,6 +232,17 @@ class GameSavesTest {
         assertNull(list.session)
     }
 
+    /** The Kit's cartridge waits in its port while the Orb runs: the Orb, with no disk, keeps no session. */
+    @Test
+    fun anotherFamilysDiskLeavesNoSession() = runBlocking {
+        boot.bootFromDrives()
+        list.session = saveState()
+        drives.insert(KitSlots.CARTRIDGE.id, "Blocks.kit")
+        display.disksChanged()
+        saves.saveSession(controls)
+        assertNull(list.session)
+    }
+
     @Test
     fun autosaveOffSavesNoSession() = runBlocking {
         mode = SessionOnStart.OFF
@@ -269,5 +307,72 @@ class GameSavesTest {
         saves.closeSessionOffer()
         assertNull(session.current.offer)
         assertTrue(list.session != null)
+    }
+
+    private fun kitSave() = GameBookmark(
+        id = "k",
+        media = mapOf(KitSlots.CARTRIDGE.id to SavedMedium("Blocks.kit", rig.userFile("Blocks.kit").also { drives.userHashes[it] = "hash-Blocks.kit" }, hash = null, path = null)),
+        modelId = KitModel.ONE.storedId, bootDisk = "Blocks.kit"
+    )
+
+    /** The Kit's ports with [device] in KIT PORT 1, the stick still in KIT PORT 2. */
+    private fun kitWith(device: KitPortDevice) = KitModel.PORTS.default.with(0, PortOccupant.Device(device))
+
+    @Test
+    fun aSaveRecordsTheDeviceIn() = runBlocking {
+        saves.launch(kitSave(), allowRollback = false, confirmedMissing = emptyList())
+        machineUi.update { it.copy(pickedControlPorts = kitWith(KitPortDevice.DIALS)) }
+        saves.saveGame(controls)
+        assertEquals(listOf("kit-dials", "joystick-1"), list.saved.last().controlPorts)
+    }
+
+    @Test
+    fun aKitStartsWithWhatsKeptInItsPorts() = runBlocking {
+        machineUi.update { it.copy(pickedControlPorts = kitWith(KitPortDevice.MOUSE)) }
+        saves.launch(kitSave(), allowRollback = false, confirmedMissing = emptyList())
+        assertEquals(kitWith(KitPortDevice.MOUSE), engine.lastStart?.settings?.controlPorts)
+    }
+
+    @Test
+    fun aSaveLoadsWithWhatItHadInItsPorts() = runBlocking {
+        saves.launch(kitSave().copy(controlPorts = listOf("joystick-1", "kit-mouse")), allowRollback = false, confirmedMissing = emptyList())
+        assertEquals(listOf("joystick-1", "kit-mouse"), machineUi.current.controlPorts?.stored)
+        assertEquals(listOf("wire [joystick-1, kit-mouse]"), wires())
+    }
+
+    @Test
+    fun aSaveWithItsPortsEmptyTakesOutWhatsIn() = runBlocking {
+        machineUi.update { it.copy(pickedControlPorts = kitWith(KitPortDevice.MOUSE)) }
+        saves.launch(kitSave().copy(controlPorts = listOf("empty", "empty")), allowRollback = false, confirmedMissing = emptyList())
+        assertEquals(listOf(PortOccupant.Empty, PortOccupant.Empty), machineUi.current.controlPorts?.occupants)
+        assertEquals(listOf("wire [empty, empty]"), wires())
+    }
+
+    @Test
+    fun portsTheMachineRefusesAreReported() = runBlocking {
+        engine.wireTaken = false
+        saves.launch(kitSave().copy(controlPorts = listOf("kit-dials", "joystick-1")), allowRollback = false, confirmedMissing = emptyList())
+        assertTrue(rig.dialog.current, "What the save had in its kit ports couldn't be plugged in." in rig.dialog.current)
+    }
+
+    @Test
+    fun aSaveOnAModelWithoutControlPortsKeepsThePick() = runBlocking {
+        machineUi.update { it.copy(pickedControlPorts = kitWith(KitPortDevice.MOUSE)) }
+        saves.launch(saveState(OrbModel.MARK_II), allowRollback = false, confirmedMissing = emptyList())
+        assertEquals(kitWith(KitPortDevice.MOUSE), machineUi.current.pickedControlPorts)
+        assertTrue(wires().isEmpty())
+    }
+
+    @Test
+    fun aSaveLoadsIntoTheDrivesOfTheModelItRunsOn() = runBlocking {
+        drives.insert(D1, "Karateka.dsk")
+        val cartridge = KitSlots.CARTRIDGE.id
+        val kitSave = kitSave()
+        assertEquals(SaveStateDisks.Check.Ready, saves.prepareLaunch(kitSave))
+        saves.launch(kitSave, allowRollback = false, confirmedMissing = emptyList())
+        assertEquals(KitModel.ONE, machineUi.current.model)
+        assertEquals("Blocks.kit", drives.fileName(cartridge))
+        // The Orb's disk waits in its drive.
+        assertEquals("Karateka.dsk", drives.fileName(D1))
     }
 }

@@ -85,7 +85,7 @@ abstract class PocketActivity : ComponentActivity() {
         // Left the screen: keep the game as the last session, in case Android
         // closes the app before the user comes back. Not when our own picker
         // covered the screen.
-        if (!pickerOpening) emulatorVm.saveSessionForBackground()
+        if (!pickerOpening) emulatorVm.saveStates.saveSessionForBackground()
         super.onStop()
     }
 

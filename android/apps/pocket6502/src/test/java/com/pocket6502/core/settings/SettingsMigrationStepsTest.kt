@@ -203,6 +203,40 @@ class SettingsMigrationStepsTest {
         assertEquals(mapOf<String, Any>("input_mode" to "SPLIT"), input.values)
     }
 
+    // --- Step 6: apple_model → machine_model ---
+
+    /** A 0.9.0 install's IIgs (stored 2) is still the machine it starts on. */
+    @Test
+    fun step6CarriesTheModelOver() {
+        input.putInt("apple_model", 2)
+
+        runStep(6)
+
+        assertEquals(mapOf<String, Any>("machine_model" to 2), input.values)
+    }
+
+    @Test
+    fun step6KeepsAModelAlreadyThere() {
+        input.putInt("apple_model", 2)
+        input.putInt("machine_model", 0)
+
+        runStep(6)
+
+        assertEquals(mapOf<String, Any>("machine_model" to 0), input.values)
+    }
+
+    /** No model chosen: nothing is stored, so the app's default starts. */
+    @Test
+    fun step6DoesNothingOnEmptySettingsAndIsSafeTwice() {
+        runStep(6)
+        assertTrue(input.values.isEmpty())
+
+        input.putInt("apple_model", 1)
+        runStep(6)
+        runStep(6)
+        assertEquals(mapOf<String, Any>("machine_model" to 1), input.values)
+    }
+
     /** Catches two branches both adding the same step number. */
     @Test
     fun theRealStepListIsNumberedOneTwoThree() {

@@ -17,7 +17,7 @@ data class BuiltInWordList(val key: String, val label: String, val commands: Boo
     }
 }
 
-/** The word lists an app has, in the book's order: English, then its family's. */
+/** The word lists a machine family's book has, in its order: English, then the family's. */
 class WordListCatalog(familyLists: List<BuiltInWordList>) {
     val lists: List<BuiltInWordList> = listOf(BuiltInWordList.ENGLISH) + familyLists
 

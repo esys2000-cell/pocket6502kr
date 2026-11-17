@@ -30,10 +30,11 @@ import com.rainbowdev.pocket.input.PasteText
 import com.rainbowdev.pocket.library.DiskBrowserViewModel
 import com.rainbowdev.pocket.library.LocalOnlineLibrary
 import com.rainbowdev.pocket.words.UserWordsStore
-import com.rainbowdev.pocket.words.WordListCatalog
 import com.rainbowdev.pocket.words.WordListSettings
 import com.rainbowdev.pocket.words.WordsInput
 import com.rainbowdev.pocket.words.WordsSession
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * The game screen. Each part keeps its own state and rules: [PlayInput]
@@ -62,7 +63,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     val surfaceState = rememberEmulatorSurfaceState(emulator.frames, emulator.machines.startFrame)
     val splash = LocalAppConfig.current.splash
     LaunchedEffect(Unit) {
-        surfaceState.setSplash(createSplashBitmap(context.resources, splash, emulator.machines.startFrame))
+        surfaceState.setSplash(withContext(Dispatchers.Default) { createSplashBitmap(context.resources, splash) })
     }
     LaunchedEffect(emuState.machine.emuRunning) { surfaceState.setRunning(emuState.machine.emuRunning) }
     LaunchedEffect(emuState.machine.nativeReady) { surfaceState.setNativeReady(emuState.machine.nativeReady) }
@@ -75,18 +76,18 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     val gameViewport = rememberGameViewportState(settings.view)
     // WORDS's state, and the word lists chosen for each keyboard family (kept in save states too).
     val words = remember { WordsInput() }
-    val wordLists = remember(words) { WordListSettings(settings.wordLists, words, WordListCatalog(emulator.machines.wordLists)) }
+    val wordLists = remember(words) { WordListSettings(settings.wordLists, words, emulator.machines::wordListCatalog) }
     val play = rememberPlayInput(settings.input, emulator, profiles, wordLists, keyboardFamily)
     // Keep the session save's copy of the controls current. Read here, not in the SideEffect,
     // so a change to any of them (a word list switched in the bar) composes this again.
     val sessionControls = play.savedControls(gameViewport.gameViewportScale)
-    SideEffect { emulator.setSessionControls(sessionControls) }
+    SideEffect { emulator.saveStates.setSessionControls(sessionControls) }
 
     // rememberSaveable: kept if Android rebuilds the screen or kills the app
     // in the background (configChanges in the manifest covers the common cases).
     var showAbout by rememberSaveable { mutableStateOf(false) }
     // The save list is live (GameBookmarkManager.saves); read it once.
-    LaunchedEffect(Unit) { emulator.refreshSaves() }
+    LaunchedEffect(Unit) { emulator.saveStates.refresh() }
 
     // --- Disks: the browser (state in DiskBrowserViewModel), save states, the toolbar's drives ---
     val diskBrowser: DiskBrowserViewModel = viewModel(
@@ -100,7 +101,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         bookmark.viewportScale?.let { gameViewport.gameViewportScale = it }
         // Loading from a game page's LOAD SAVE goes straight to the game, as BOOT does.
         diskBrowser.close()
-        emulator.launchBookmark(bookmark, allowRollback, missing)
+        emulator.saveStates.launch(bookmark, allowRollback, missing)
     }
     val menu = rememberToolbarMenuState(emulator)
     val drives = rememberDriveSwap(emulator, diskBrowser, menu)
@@ -192,7 +193,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         keysShowing = play.selection.keysShowing,
         touchscreenMode = inputMode == InputMode.TOUCHSCREEN,
         writeProtected = emuState.drives.diskActivity.anyProtected,
-        playingDisk = emuState.machine.emuRunning && emulator.driveLights.firstOrNull()?.let { emuState.drives.diskIn(it.id) } != null,
+        playingDisk = emuState.machine.emuRunning && emuState.machine.model.driveLights.firstOrNull()?.let { emuState.drives.diskIn(it.id) } != null,
         running = emuState.machine.emuRunning && emuState.runningGame != null,
         viewportUnlocked = resizingViewport,
         wordsTyping = inputMode == InputMode.WORDS && words.running,
@@ -239,7 +240,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         menuOpen = menu.isOpen,
         inputStore = settings.input,
         onWordsReturn = ::sendWordsCommand,
-        wordLists = wordLists.catalog.lists,
+        wordLists = wordLists.lists(keyboardFamily),
         onToggleWordList = wordLists::toggle
     )
     ScreenOverlays(

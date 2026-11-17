@@ -12,6 +12,11 @@ interface MachineSettingsStore {
     var videoModeIndex: Int
     /** VIEW → BORDER: the border shown (true, the default) or hidden, on a model with one. */
     var showBorder: Boolean
+    /** SYS → FAST LOADING, one for every model that loads fast; off by default. */
+    var fastLoading: Boolean
+    /** SYS → CONTROL PORTS: what's kept in [hardware]'s ports ([ControlPorts.stored]); null before anything was. */
+    fun controlPorts(hardware: ControlPortHardware): List<String>?
+    fun setControlPorts(ports: ControlPorts)
     /** The machine last chosen ([MachineModel.storedId]); null before one was. */
     val modelId: Int?
     fun setModel(model: MachineModel)
@@ -20,6 +25,10 @@ interface MachineSettingsStore {
     /** Keeps [model] as its group's last used (a group of one keeps nothing). */
     fun setLastModel(model: MachineModel)
 }
+
+/** What's kept in [model]'s control ports ([ControlPortHardware.resolve]); null on a model without. */
+fun MachineSettingsStore.keptControlPorts(model: MachineModel): ControlPorts? =
+    model.controlPorts?.let { it.resolve(controlPorts(it)) }
 
 /**
  * Speed, sound and video mode: applied to the running machine (if any) and
@@ -84,6 +93,22 @@ class MachineSettings(
     fun showBorder(show: Boolean) {
         store.showBorder = show
         machine.ifAlive { capabilities.border?.show(show) }
+    }
+
+    /** SYS → FAST LOADING: kept, and the running machine's loads change at once. */
+    fun fastLoading(on: Boolean) {
+        store.fastLoading = on
+        machine.ifAlive { capabilities.fastLoading?.set(on) }
+    }
+
+    /**
+     * SYS → CONTROL PORTS: [ports] are what's in from now on, kept even if
+     * the running machine refuses them, as [videoMode] is.
+     */
+    fun wire(ports: ControlPorts): Change {
+        store.setControlPorts(ports)
+        return if (machine.ifAlive { capabilities.controlPortWiring?.wire(ports) } == false) Change.Failed("Control port change failed")
+        else Change.Saved
     }
 
     /** [call] answers null when the running engine hasn't the setting: it's kept for one that has. */

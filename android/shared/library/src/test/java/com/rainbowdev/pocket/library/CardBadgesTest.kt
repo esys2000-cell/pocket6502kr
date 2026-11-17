@@ -7,28 +7,34 @@ import org.junit.Test
 
 class CardBadgesTest {
 
-    private fun game(disks: Int = 1, programs: List<String> = emptyList(), grand: Boolean = false,
-                     kind: MediaKind? = MediaKind.FLOPPY) =
+    private fun game(disks: Int = 1, programs: List<String> = emptyList(), kind: MediaKind? = MediaKind.FLOPPY, badge: String? = kind?.badge) =
         LibraryGame(
             id = "g", title = "Game", subtitle = null, tags = emptyList(),
             disks = (1..disks).map { LibraryDisk("disk$it.po", null, null, boot = it == 1, present = true) },
-            contains = programs, group = if (grand) OrbModel.GRAND_GROUP else OrbModel.MARK_GROUP,
+            contains = programs, group = OrbModel.GRAND_GROUP,
             groupSure = true, inCatalog = true,
-            bootDisk = "disk1.po", bootSure = true, missingBootLabel = null, bootKind = kind
+            bootDisk = "disk1.po", bootSure = true, missingBootLabel = null, bootKind = kind,
+            bootBadge = badge
         )
 
     private fun labels(game: LibraryGame, drive: String?) = CardBadges.lengths(game, drive).map { it.labels }
 
     @Test
-    fun aGrandGameInADriveWithManyDisksHasThreeLengths() {
+    fun aGameInADriveWithManyDisksHasThreeLengths() {
         assertEquals(
             listOf(
-                listOf("IN D1", "Grand", "10 DISKS"),
-                listOf("D1", "Grand", "10 DSKS"),
-                listOf("D1", "Grand", "10")
+                listOf("IN D1", "10 DISKS"),
+                listOf("D1", "10 DSKS"),
+                listOf("D1", "10")
             ),
-            labels(game(disks = 10, grand = true), "D1")
+            labels(game(disks = 10), "D1")
         )
+    }
+
+    /** The machine is the picture's tab, not a badge: the strip has room for the drive and the count. */
+    @Test
+    fun theMachineIsNotOnTheStrip() {
+        assertEquals(listOf("IN D1", "3 DISKS"), labels(game(disks = 3), "D1").first())
     }
 
     @Test
@@ -54,13 +60,19 @@ class CardBadgesTest {
         assertEquals("3 DISKS", CardBadges.lengths(game(disks = 3, kind = null), null).first().count)
     }
 
+    /** Its slot can name another badge for its file: a C64 `.t64` in the tape deck. */
+    @Test
+    fun aGameShowsItsFilesOwnBadge() {
+        assertEquals("T64", CardBadges.lengths(game(kind = MediaKind.TAPE, badge = "T64"), null).first().count)
+    }
+
     @Test
     fun theLongestThatFitsIsShown() {
-        val sets = listOf("IN D1 Grand 10 DISKS", "D1 Grand 10 DSKS", "D1 Grand 10")
-        assertEquals("IN D1 Grand 10 DISKS", sets.longestThatFits(100) { it.length })
-        assertEquals("D1 Grand 10 DSKS", sets.longestThatFits(16) { it.length })
-        assertEquals("D1 Grand 10", sets.longestThatFits(10) { it.length })
+        val sets = listOf("IN D1 10 DISKS", "D1 10 DSKS", "D1 10")
+        assertEquals("IN D1 10 DISKS", sets.longestThatFits(100) { it.length })
+        assertEquals("D1 10 DSKS", sets.longestThatFits(10) { it.length })
+        assertEquals("D1 10", sets.longestThatFits(5) { it.length })
         // Nothing fits: the shortest.
-        assertEquals("D1 Grand 10", sets.longestThatFits(3) { it.length })
+        assertEquals("D1 10", sets.longestThatFits(3) { it.length })
     }
 }

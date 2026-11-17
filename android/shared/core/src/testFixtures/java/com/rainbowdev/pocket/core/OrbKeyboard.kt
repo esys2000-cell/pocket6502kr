@@ -5,22 +5,24 @@ import android.view.KeyEvent
 /**
  * The Orb's keyboards ([OrbModel]): SMALL types capitals only and has no
  * TAB, DEL, CAPS, ↑ or ↓ or machine buttons, but has REPT; FULL has them;
- * GRAND is FULL's with a mouse and a hinted RESET.
+ * GRAND is FULL's with a mouse and a hinted RESET. Each has three fire buttons.
  */
 enum class OrbKeyboard(
     override val title: String,
     override val tabLabel: String,
     override val hasLowerCase: Boolean,
     override val gamepadProfileId: String,
-    override val hasMouse: Boolean = false,
+    override val deviceControls: DeviceControls? = null,
     override val hintedKey: String? = null,
     lacks: Set<String>
 ) : KeyboardLayout {
     SMALL("Orb Mark I", "MARK I", hasLowerCase = false, "orb-pad-small", lacks = setOf("TAB", "CAPS", "DEL", "ORB_A", "ORB_B", "↑", "↓")),
     FULL("Orb Mark III", "MARK III", hasLowerCase = true, "orb-pad", lacks = setOf("REPT")),
-    GRAND("Orb Grand", "GRAND", hasLowerCase = true, "orb-pad-grand", hasMouse = true, hintedKey = "RESET", lacks = setOf("REPT"));
+    GRAND("Orb Grand", "GRAND", hasLowerCase = true, "orb-pad-grand", deviceControls = DeviceControls.MOUSE, hintedKey = "RESET", lacks = setOf("REPT"));
 
     override val id: String get() = name
+    override val stopKey: String get() = "ESC"
+    override val fireButtons: FireButtons get() = TWO_BUTTONS_AND_BOTH
 
     override val actions = KeyActions((KeyActionRegistry.SHARED + ORB_ACTIONS).filter { it.action !in lacks })
 
@@ -72,6 +74,10 @@ enum class OrbKeyboard(
 
     private companion object {
         val HELD_CODES = mapOf("REPT" to 0x100, "LSHIFT" to 0x101, "RSHIFT" to 0x102, "CTRL" to 0x103)
+        /** Shaped as the Apple's paddle buttons, so the shared tests cover a keyboard of several. */
+        val TWO_BUTTONS_AND_BOTH = FireButtons(
+            listOf(FireButton("B0", held = 0b01), FireButton("B1", held = 0b10), FireButton("B0+B1", held = 0b11))
+        )
     }
 }
 
@@ -144,10 +150,9 @@ private class OrbKeys(private val keyboard: OrbKeyboard) : KeyboardKeys() {
         listOf(SPACE, KeyCap("←"), KeyCap("→"))
     )
 
-    override fun split(layer: StripLayer, left: Boolean): List<String> {
+    override fun split(layer: StripLayer, left: Boolean, letters: LetterLayout): List<String> {
         val keys = when (layer) {
-            StripLayer.LETTERS -> if (left) characters(LEFT_LETTERS) + listOf("CTRL", "ESC")
-                else characters(RIGHT_LETTERS) + if (keyboard.hasLowerCase) listOf("LSHIFT", "CAPS") else listOf("'", "REPT")
+            StripLayer.LETTERS -> letters.strip(left, listOf("CTRL", "ESC") + if (keyboard.hasLowerCase) listOf("LSHIFT", "CAPS") else listOf("'", "REPT"))
             StripLayer.DIGITS -> characters(if (left) LEFT_DIGITS else RIGHT_DIGITS)
             StripLayer.KEYS -> if (left) listOf(
                 NONE, NONE, "RESET",

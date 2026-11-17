@@ -42,10 +42,10 @@ interface ProgramReader {
     fun files(fileName: String, bytes: ByteArray): List<DiskFile>?
 
     /**
-     * Of [names] (as [files] lists them), the ones worth offering as programs,
+     * Of [files] (as [files] lists them), the ones worth offering as programs,
      * cleaned ("STAR.BLAZER" → "Star Blazer"), each with its file.
      */
-    fun suggestions(names: List<String>): List<ProgramSuggestion>
+    fun suggestions(files: List<DiskFile>): List<ProgramSuggestion>
 
     /** START A PROGRAM can start a file of [type]: [files] gives a [DiskFile.startType] for these only. */
     fun canStart(type: FileType): Boolean

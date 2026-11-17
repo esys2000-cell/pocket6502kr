@@ -8,7 +8,10 @@ class Capabilities(
     val keyboard: KeyboardPort? = null,
     val machineButtons: MachineButtons? = null,
     val analogueJoystick: AnalogueJoystick? = null,
+    val digitalJoysticks: DigitalJoysticks? = null,
     val mouse: MousePort? = null,
+    val dial: DialPort? = null,
+    val controlPortWiring: ControlPortWiring? = null,
     val paste: PastePort? = null,
     val textScreen: TextScreenPort? = null,
     val mediaActivity: MediaActivity? = null,
@@ -18,6 +21,7 @@ class Capabilities(
     val soundCard: SoundCardPort? = null,
     val soundCardSwitch: SoundCardSwitch? = null,
     val programStart: ProgramStartPort? = null,
+    val fastLoading: FastLoadingPort? = null,
     /**
      * A reset starts what's in the drives (AppleWin). False on the IIgs:
      * KEGS's reset is the IIgs's Ctrl-Reset, which goes back to what's running.
@@ -50,6 +54,14 @@ interface AnalogueJoystick {
     fun setButtons(mask: Int)
 }
 
+/** Joysticks that are switches: four directions and fire, one or more ports. */
+interface DigitalJoysticks {
+    /** How many ports there are, numbered from 0. */
+    val ports: Int
+    /** [port] now has [held] down, and nothing else. */
+    fun set(port: Int, held: JoystickState)
+}
+
 interface MousePort {
     /** How many buttons it has (the IIgs's: 1). */
     val buttons: Int
@@ -57,6 +69,23 @@ interface MousePort {
     fun move(dx: Int, dy: Int, held: MouseButtons)
     /** A finger touched the touchpad: the pointer starts from where the machine shows it. */
     fun sync()
+}
+
+/** What takes the dial ([PortInput.Dial]): the C64's paddles. */
+fun interface DialPort {
+    /** Turned to [turn], from 0 (what's in reads its lowest) to 1 (its highest), with its fire [firing]. */
+    fun set(turn: Float, firing: Boolean)
+
+    companion object {
+        /** Where a dial is until it's turned: the middle, so neither end is favoured. */
+        const val MIDDLE = 0.5f
+    }
+}
+
+/** SYS → CONTROL PORTS ([MachineModel.controlPorts]): what's plugged into each port. */
+fun interface ControlPortWiring {
+    /** [ports] are what's in from now on, in place of what was. False when the running machine didn't take them. */
+    fun wire(ports: ControlPorts): Boolean
 }
 
 interface PastePort {
@@ -115,6 +144,11 @@ interface SoundCardSwitch {
     fun isOn(): Boolean?
     /** From the next power-on (not a reset). 0, or < 0 if it can't be switched now. */
     fun set(on: Boolean): Int
+}
+
+/** SYS → FAST LOADING ([MachineModel.loadsFast]): loads run flat out and silent from now on, or at the speed. */
+fun interface FastLoadingPort {
+    fun set(on: Boolean)
 }
 
 /** START A PROGRAM's progress for the running boot. */

@@ -94,26 +94,15 @@ class RunningGameTest {
     @Test
     fun resetWithTheGamesOwnDiskInD1KeepsItsCardTitle() {
         // Ultima V asked for Britannia in D1; RESET reboots it, still "Ultima V".
-        val g = RunningGame.fromDrives(null, null, "u5 britannia.dsk", "Ultima/u5 britannia.dsk", ultima)
+        val g = RunningGame.fromDrives("u5 britannia.dsk", "Ultima/u5 britannia.dsk", ultima)
         assertEquals(ultima, g)
     }
 
     @Test
     fun resetWithAnotherGamesDiskInD1StartsThatGame() {
-        val g = RunningGame.fromDrives(null, null, rockyDsk, "Edu/$rockyDsk", ultima)
+        val g = RunningGame.fromDrives(rockyDsk, "Edu/$rockyDsk", ultima)
         assertEquals(RunningGame(null, rockyDsk, "Edu/$rockyDsk"), g)
-        assertEquals("Rocky's Boots 4.0 (4am crack)", g?.displayName)
-    }
-
-    @Test
-    fun theHardDiskBootsBeforeD1() {
-        val g = RunningGame.fromDrives("Total Replay.hdv", "Total Replay.hdv", rockyDsk, null, null)
-        assertEquals("Total Replay.hdv", g?.bootDisk)
-    }
-
-    @Test
-    fun nothingInTheDrivesIsNothingToBoot() {
-        assertEquals(null, RunningGame.fromDrives(null, null, null, null, ultima))
+        assertEquals("Rocky's Boots 4.0 (4am crack)", g.displayName)
     }
 
     @Test

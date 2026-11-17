@@ -1,6 +1,9 @@
 package com.rainbowdev.pocket.controls
 
 import com.rainbowdev.pocket.core.KeyActionRegistry
+import com.rainbowdev.pocket.core.DeviceControls
+import com.rainbowdev.pocket.core.KitKeyboard
+import com.rainbowdev.pocket.core.KitModel
 import com.rainbowdev.pocket.core.OrbKeyboard
 import com.rainbowdev.pocket.core.OrbModel
 import com.rainbowdev.pocket.input.TouchpadFeel
@@ -15,6 +18,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CustomInputModelsTest {
+    @Test
+    fun theDeviceControlsNamesFitAKeysFace() {
+        val labels = CustomControlType.entries.mapNotNull { it.label }
+        assertEquals(4, labels.size)
+        for (label in labels) assertEquals(label, KeyLabelRules.normalize(label))
+    }
+
     @Test
     fun profileRoundTripsWithoutLosingAssignments() {
         val profile = CustomInputProfile(
@@ -273,7 +283,7 @@ class CustomInputModelsTest {
         val errors = CustomInputValidator.validate(profile, OrbKeyboard.FULL)
 
         assertTrue(errors.any { "one analog joystick" in it })
-        assertTrue(errors.any { "Button 0" in it })
+        assertTrue(errors.any { "B0 may only be placed once" in it })
     }
 
     @Test
@@ -439,14 +449,107 @@ class CustomInputModelsTest {
     }
 
     @Test
+    fun aRightMouseButtonExportsAsVersionFiveAndComesBack() {
+        val left = CustomInputProfile(controls = listOf(mouseButton("l", CustomSide.RIGHT, LogicalBounds(0f, 0f, 4f, 4f))))
+        val both = left.copy(controls = left.controls + mouseButton("r", CustomSide.RIGHT, LogicalBounds(4f, 0f, 4f, 4f), index = 1))
+        val format = KitModel.CATALOG.keyboards.profileFormat
+
+        assertEquals(3, ProfileCodec.encodeExport(format, KitKeyboard, left).exportedProfileVersion)
+        // An older app would press the left button for it, so it must say "please update" instead.
+        val exported = ProfileCodec.encodeExport(format, KitKeyboard, both)
+        assertEquals(5, exported.exportedProfileVersion)
+        val (_, imported) = CustomInputProfileStore.parseExport(exported.toString(), KitModel.CATALOG.keyboards)
+        assertEquals(both.controls, imported.controls)
+    }
+
+    @Test
+    fun aVersionFiveMouseButtonsProfileLoads() {
+        val json = requireNotNull(javaClass.classLoader?.getResource("custominput/profile-v5-mouse-buttons.json")).readText()
+        val profile = ProfileCodec.decode(json)
+        assertEquals(emptyList<String>(), CustomInputValidator.validate(profile, KitKeyboard))
+        val byId = profile.controls.associateBy { it.id }
+
+        assertEquals(ControlSettings.MouseButton(0), byId.getValue("right-left-button").settings)
+        assertEquals(ControlSettings.MouseButton(1), byId.getValue("right-right-button").settings)
+        assertEquals(profile, ProfileCodec.decode(ProfileCodec.encode(profile).toString()))
+    }
+
+    @Test
+    fun aMouseButtonTheMouseHasntGotIsRefused() {
+        val profile = CustomInputProfile(controls = listOf(mouseButton("r", CustomSide.RIGHT, LogicalBounds(0f, 0f, 4f, 4f), index = 1)))
+
+        assertTrue(CustomInputValidator.validate(profile, KitKeyboard).isEmpty())
+        assertEquals(listOf("Mouse button must be MOUSE BUTTON"), CustomInputValidator.validate(profile, OrbKeyboard.GRAND))
+    }
+
+    @Test
     fun mouseControlsNeedAMachineWithAMouse() {
         val profile = CustomInputProfile(controls = listOf(mouseButton("click", CustomSide.RIGHT, LogicalBounds(0f, 0f, 4f, 4f))))
 
         assertTrue(CustomInputValidator.validate(profile, OrbKeyboard.GRAND).isEmpty())
         assertEquals(
-            listOf("This machine has no mouse"),
+            listOf("This machine has nothing a MOUSE BUTTON could drive"),
             CustomInputValidator.validate(profile, OrbKeyboard.FULL)
         )
+    }
+
+    @Test
+    fun dialControlsNeedAMachineWithADial() {
+        val profile = CustomInputProfile(controls = listOf(dial("dial", CustomSide.LEFT), dialFire("fire", CustomSide.RIGHT)))
+
+        assertTrue(CustomInputValidator.validate(profile, KitKeyboard).isEmpty())
+        assertEquals(
+            "the Grand has a mouse, not a dial",
+            listOf("This machine has nothing a DIAL could drive", "This machine has nothing a PADDLE FIRE could drive"),
+            CustomInputValidator.validate(profile, OrbKeyboard.GRAND)
+        )
+    }
+
+    @Test
+    fun dialControlsExportAsVersionFourAndComeBack() {
+        val profile = CustomInputProfile(controls = listOf(dial("dial", CustomSide.LEFT), dialFire("fire", CustomSide.RIGHT)))
+        val exported = ProfileCodec.encodeExport(KitModel.CATALOG.keyboards.profileFormat, KitKeyboard, profile)
+
+        // An older app can't read the types, so it must say "please update" instead.
+        assertEquals(4, exported.exportedProfileVersion)
+        val (_, imported) = CustomInputProfileStore.parseExport(exported.toString(), KitModel.CATALOG.keyboards)
+        assertEquals(profile.controls, imported.controls)
+    }
+
+    @Test
+    fun aVersionFourDialProfileLoads() {
+        val json = requireNotNull(javaClass.classLoader?.getResource("custominput/profile-v4-dial.json")).readText()
+        val profile = ProfileCodec.decode(json)
+        assertEquals(emptyList<String>(), CustomInputValidator.validate(profile, KitKeyboard))
+        val byId = profile.controls.associateBy { it.id }
+
+        assertEquals(ControlSettings.Dial, byId.getValue("left-dial").settings)
+        assertEquals(LogicalBounds(0f, 10f, 12f, 12f), byId.getValue("left-dial").bounds)
+        assertEquals(ControlSettings.DialFire, byId.getValue("right-fire").settings)
+        assertEquals(ControlSettings.Touchpad(), byId.getValue("right-pad").settings)
+        assertEquals(profile, ProfileCodec.decode(ProfileCodec.encode(profile).toString()))
+    }
+
+    @Test
+    fun thePaletteOffersTheTilesForTheInputsAKeyboardsDevicesTake() {
+        assertEquals(
+            listOf("TOUCHPAD", "MOUSE BUTTON"),
+            PaletteTemplate.devices(DeviceControls.MOUSE).map { it.title }
+        )
+        assertEquals(
+            listOf("TOUCHPAD", "LEFT BUTTON", "RIGHT BUTTON", "DIAL", "PADDLE FIRE"),
+            PaletteTemplate.devices(checkNotNull(KitKeyboard.deviceControls)).map { it.title }
+        )
+    }
+
+    @Test
+    fun eachMouseButtonsTileShowsWhereThatButtonIs() {
+        val (left, right) = PaletteTemplate.devices(checkNotNull(KitKeyboard.deviceControls))
+            .filter { it.type == CustomControlType.MOUSE_BUTTON }
+        val profile = CustomInputProfile(controls = listOf(mouseButton("r", CustomSide.RIGHT, LogicalBounds(0f, 0f, 4f, 4f), index = 1)))
+
+        assertEquals("", stripUsage(profile, left))
+        assertEquals("→", stripUsage(profile, right))
     }
 
     @Test
@@ -465,7 +568,8 @@ class CustomInputModelsTest {
 
     @Test
     fun aTouchpadFromThePaletteMovesLikeThePicture() {
-        assertEquals(ControlSettings.Touchpad(TouchpadFeel.DEFAULT), PaletteTemplate.Touchpad.settings)
+        val touchpad = PaletteTemplate.devices(DeviceControls.MOUSE).single { it.type == CustomControlType.TOUCHPAD }
+        assertEquals(ControlSettings.Touchpad(TouchpadFeel.DEFAULT), touchpad.settings)
     }
 
     @Test
@@ -501,8 +605,14 @@ class CustomInputModelsTest {
     private fun touchpad(id: String, side: CustomSide, bounds: LogicalBounds, feel: TouchpadFeel = TouchpadFeel.DEFAULT) =
         CustomControl(id = id, side = side, bounds = bounds, settings = ControlSettings.Touchpad(feel))
 
-    private fun mouseButton(id: String, side: CustomSide, bounds: LogicalBounds) =
-        CustomControl(id = id, side = side, bounds = bounds, settings = ControlSettings.MouseButton)
+    private fun mouseButton(id: String, side: CustomSide, bounds: LogicalBounds, index: Int = 0) =
+        CustomControl(id = id, side = side, bounds = bounds, settings = ControlSettings.MouseButton(index))
+
+    private fun dial(id: String, side: CustomSide) =
+        CustomControl(id = id, side = side, bounds = LogicalBounds(1f, 1f, 9f, 9f), settings = ControlSettings.Dial)
+
+    private fun dialFire(id: String, side: CustomSide) =
+        CustomControl(id = id, side = side, bounds = LogicalBounds(1f, 12f, 4f, 4f), settings = ControlSettings.DialFire)
 
     private fun key(id: String, side: CustomSide, action: String, text: String = action) = CustomControl(
         id = id,

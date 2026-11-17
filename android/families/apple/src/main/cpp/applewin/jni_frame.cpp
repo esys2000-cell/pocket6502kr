@@ -40,7 +40,7 @@ bool videoModeFromAndroidId(int id, VideoType_e &videoMode) {
 extern "C" {
 
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_core_AppleWinBridge_nativeSetVideoMode(
+Java_com_pocket6502_apple_core_AppleWinBridge_nativeSetVideoMode(
     JNIEnv *, jobject, jint videoMode
 ) {
     if (!gInitialized) return -1;
@@ -56,7 +56,7 @@ Java_com_pocket6502_core_AppleWinBridge_nativeSetVideoMode(
 }
 
 JNIEXPORT jint JNICALL
-Java_com_pocket6502_core_AppleWinBridge_nativeCopyFrameToBitmap(
+Java_com_pocket6502_apple_core_AppleWinBridge_nativeCopyFrameToBitmap(
     JNIEnv *env, jobject, jobject bitmap, jboolean force
 ) {
     // Returns (width << 16) | height when a frame was copied, 0 when there is
@@ -82,7 +82,7 @@ Java_com_pocket6502_core_AppleWinBridge_nativeCopyFrameToBitmap(
 // Thumbnail capture: [width, height, pixels...] taken atomically from the
 // last presented frame. Does not consume the render thread's frame.
 JNIEXPORT jintArray JNICALL
-Java_com_pocket6502_core_AppleWinBridge_nativeSnapshotFrame(JNIEnv *env, jobject) {
+Java_com_pocket6502_apple_core_AppleWinBridge_nativeSnapshotFrame(JNIEnv *env, jobject) {
     const auto frame = currentFrame();
     if (!frame) return nullptr;
 
@@ -108,7 +108,7 @@ Java_com_pocket6502_core_AppleWinBridge_nativeSnapshotFrame(JNIEnv *env, jobject
 // The bytes are as stored (high-bit ASCII, inverse, flashing); Kotlin decodes.
 // Graphics-only screens give flags 0: there is no text to read (TEXT_INPUT_RESEARCH.md).
 JNIEXPORT jintArray JNICALL
-Java_com_pocket6502_core_AppleWinBridge_nativeReadTextScreen(JNIEnv *env, jobject) {
+Java_com_pocket6502_apple_core_AppleWinBridge_nativeReadTextScreen(JNIEnv *env, jobject) {
     if (!gInitialized) return nullptr;
     constexpr int kRows = 24;
     // The start of each text row in the page ($400 page 1, $800 page 2).

@@ -83,19 +83,19 @@ class PocketColors(
     /** The strip under a card's picture that holds its badges. */
     val CardBadgeStrip: Color,
     val FolderCardBg: Color,
-    /** Games of a model group with a badge (the IIgs's): the badge and top edge of their cards. */
-    val GroupBadge: Color,
+    /** The machine tab in the corner of a game card's picture. */
+    val MachineTab: Color,
 
-    // Asimov download browser.
-    val AsimovCountText: Color,
-    val AsimovProgress: Color,
-    val AsimovRowFailed: Color,
-    val AsimovRowQueued: Color,
-    val AsimovIconFailed: Color,
-    val AsimovIconDoneBg: Color,
-    val AsimovIconFailedBg: Color,
-    val AsimovIconQueuedBg: Color,
-    val AsimovIconIdleBg: Color,
+    // The online libraries' browser.
+    val OnlineCountText: Color,
+    val OnlineProgress: Color,
+    val OnlineRowFailed: Color,
+    val OnlineRowQueued: Color,
+    val OnlineIconFailed: Color,
+    val OnlineIconDoneBg: Color,
+    val OnlineIconFailedBg: Color,
+    val OnlineIconQueuedBg: Color,
+    val OnlineIconIdleBg: Color,
 
     /**
      * Generated covers: background and text colour pairs. A game always gets

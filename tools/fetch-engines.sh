@@ -4,10 +4,15 @@
 #
 #   AppleWin-audetto/   AppleWin, audetto's Linux port (git checkout)
 #   KEGS/               KEGS 1.38 (unpacked release zip, so KEGS/src exists)
+#   vice-libretro/      VICE's libretro port, the C64 (git checkout)
+#   atari800-libretro/  atari800's libretro port, the Atari 8-bit (git checkout)
 #
 # A folder that already exists is left as it is, with a warning when it
-# isn't the pinned version. These pins are the ones in the README's
-# "Source code" table: change both in the same commit.
+# isn't the pinned version or a checkout has changes of its own. The
+# build uses the emulators' files unmodified, but for the patches in
+# tools/patches/<folder>/, which a checkout at its pinned commit gets
+# here, each once. These pins are the ones in the README's "Source code"
+# table: change both in the same commit.
 #
 # Usage: tools/fetch-engines.sh   (from anywhere; needs git, curl, unzip, sha256sum)
 
@@ -16,6 +21,12 @@ set -euo pipefail
 APPLEWIN_REPO="https://github.com/audetto/AppleWin.git"
 APPLEWIN_COMMIT="2045a52d89363005476e670e45df048655edccf7"
 
+VICE_REPO="https://github.com/libretro/vice-libretro.git"
+VICE_COMMIT="76cde0b2cc4e52106618f2cc5d9d1112d9205c89"
+
+ATARI800_REPO="https://github.com/libretro/libretro-atari800.git"
+ATARI800_COMMIT="4e7fbc73765c1a9670c7506616046ad1d4ccda51"
+
 KEGS_URL="https://kegs.sourceforge.net/kegs.1.38.zip"
 KEGS_SHA256="d54c04cef80cc2d0dbd605210130047c03c5c2a89edc13745b74d16aa97d97ff"
 KEGS_ZIP_ROOT="kegs.1.38"
@@ -23,26 +34,76 @@ KEGS_ZIP_ROOT="kegs.1.38"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 APPLEWIN_DIR="$REPO_ROOT/AppleWin-audetto"
 KEGS_DIR="$REPO_ROOT/KEGS"
+VICE_DIR="$REPO_ROOT/vice-libretro"
+VICE_PATCHES="$REPO_ROOT/tools/patches/vice-libretro"
+ATARI800_DIR="$REPO_ROOT/atari800-libretro"
+ATARI800_PATCHES="$REPO_ROOT/tools/patches/atari800-libretro"
 
-fetch_applewin() {
-    if [[ -d "$APPLEWIN_DIR" ]]; then
-        if [[ ! -e "$APPLEWIN_DIR/.git" ]]; then
-            echo "AppleWin: warning: $APPLEWIN_DIR exists but isn't a git checkout; left as it is" >&2
-            return
+# <name> <repo> <commit> <folder> [patches folder]: a checkout of <repo>
+# at <commit>. Succeeds when it cloned one now; fails when <folder> was
+# already there (left as it is, with a warning unless it's the pinned
+# commit, with no changes but in the files the patches change).
+fetch_checkout() {
+    local name="$1" repo="$2" commit="$3" dir="$4" patches="${5:-}"
+    if [[ -d "$dir" ]]; then
+        if [[ ! -e "$dir/.git" ]]; then
+            echo "$name: warning: $dir exists but isn't a git checkout; left as it is" >&2
+            return 1
         fi
         local head
-        head="$(git -C "$APPLEWIN_DIR" rev-parse HEAD)"
-        if [[ "$head" == "$APPLEWIN_COMMIT" ]]; then
-            echo "AppleWin: already at $APPLEWIN_COMMIT"
+        head="$(git -C "$dir" rev-parse HEAD)"
+        if [[ "$head" == "$commit" ]]; then
+            echo "$name: already at $commit"
         else
-            echo "AppleWin: warning: $APPLEWIN_DIR is at $head, not the pinned $APPLEWIN_COMMIT; left as it is" >&2
+            echo "$name: warning: $dir is at $head, not the pinned $commit; left as it is" >&2
         fi
+        local own
+        own="$(git -C "$dir" diff --name-only HEAD)"
+        if [[ -n "$patches" && -n "$own" ]]; then
+            own="$(grep -vxF -f <(git -C "$dir" apply --numstat "$patches"/*.patch | cut -f3) <<<"$own" || true)"
+        fi
+        if [[ -n "$own" ]]; then
+            echo "$name: warning: $dir has changes of its own; the build expects its files unmodified" >&2
+        fi
+        return 1
+    fi
+    echo "$name: cloning $repo at $commit"
+    # Partial clone: history, but file contents only for the commit checked out.
+    git clone --quiet --filter=blob:none --no-checkout "$repo" "$dir"
+    git -C "$dir" -c advice.detachedHead=false checkout --quiet "$commit"
+}
+
+# <name> <commit> <folder> <patches folder>: puts the patches in the
+# checkout, in name order, but for those in already. Only at <commit>:
+# each patch is made for the pinned version with the patches before it
+# in, so a checkout has the series' first ones. The last that reverses
+# off it is in, and so is every one before it: an earlier patch whose
+# lines a later one changes no longer reverses on its own.
+patch_checkout() {
+    local name="$1" commit="$2" dir="$3" patches="$4"
+    if [[ "$(git -C "$dir" rev-parse HEAD)" != "$commit" ]]; then
+        echo "$name: warning: not patched, as $dir isn't at the pinned $commit" >&2
         return
     fi
-    echo "AppleWin: cloning $APPLEWIN_REPO at $APPLEWIN_COMMIT"
-    # Partial clone: history, but file contents only for the commit checked out.
-    git clone --quiet --filter=blob:none --no-checkout "$APPLEWIN_REPO" "$APPLEWIN_DIR"
-    git -C "$APPLEWIN_DIR" -c advice.detachedHead=false checkout --quiet "$APPLEWIN_COMMIT"
+    local series=("$patches"/*.patch) applied=0 i
+    for ((i = ${#series[@]}; i > 0; i--)); do
+        if git -C "$dir" apply --reverse --check "${series[i - 1]}" 2>/dev/null; then
+            applied=$i
+            break
+        fi
+    done
+    for ((i = 0; i < ${#series[@]}; i++)); do
+        if ((i < applied)); then
+            echo "$name: $(basename "${series[i]}") is in"
+        else
+            git -C "$dir" apply "${series[i]}"
+            echo "$name: applied $(basename "${series[i]}")"
+        fi
+    done
+}
+
+fetch_applewin() {
+    fetch_checkout AppleWin "$APPLEWIN_REPO" "$APPLEWIN_COMMIT" "$APPLEWIN_DIR" || return 0
     # The bundled flavour embeds AppleWin's resource/ folder, whose
     # Cousine-Regular.ttf links into this submodule. The other submodules
     # are desktop front ends the Android build doesn't use.
@@ -71,3 +132,7 @@ fetch_kegs() {
 
 fetch_applewin
 fetch_kegs
+fetch_checkout vice-libretro "$VICE_REPO" "$VICE_COMMIT" "$VICE_DIR" "$VICE_PATCHES" || true
+patch_checkout vice-libretro "$VICE_COMMIT" "$VICE_DIR" "$VICE_PATCHES"
+fetch_checkout atari800-libretro "$ATARI800_REPO" "$ATARI800_COMMIT" "$ATARI800_DIR" "$ATARI800_PATCHES" || true
+patch_checkout atari800-libretro "$ATARI800_COMMIT" "$ATARI800_DIR" "$ATARI800_PATCHES"

@@ -31,21 +31,13 @@ data class RunningGame(
             fileName.substringBeforeLast('.').replace('_', ' ')
 
         /**
-         * What a cold boot or RESET starts: the hard disk if there is one (slot
-         * 7 boots first), else the game's floppy [gameDisk] (D1's, or D2's on
-         * the IIgs when the System disk in D1 starts it). Keeps [current] (and
-         * its card title) when that disk is one of its own; null when there's
-         * nothing to boot.
+         * What a cold boot or RESET runs when it starts [bootDisk] (which
+         * drive's, the machine says: [MachineBoot.gameFromDrives]): [current],
+         * with its card title, when the disk is one of its own; else a game of
+         * that disk.
          */
-        fun fromDrives(
-            hdDisk: String?, hdPath: String?,
-            gameDisk: String?, gamePath: String?,
-            current: RunningGame?
-        ): RunningGame? {
-            val (name, path) = if (hdDisk != null) hdDisk to hdPath else (gameDisk ?: return null) to gamePath
-            current?.takeIf { it.owns(name) }?.let { return it }
-            return RunningGame(title = null, bootDisk = name, bootPath = path)
-        }
+        fun fromDrives(bootDisk: String, bootPath: String?, current: RunningGame?): RunningGame =
+            current?.takeIf { it.owns(bootDisk) } ?: RunningGame(title = null, bootDisk = bootDisk, bootPath = bootPath)
 
         /** The game a save was made from; older saves (no boot disk recorded) use [fallback]. */
         fun fromBookmark(bookmark: GameBookmark, fallback: () -> RunningGame?): RunningGame? {

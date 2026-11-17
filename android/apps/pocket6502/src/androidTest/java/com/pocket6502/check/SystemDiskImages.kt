@@ -1,6 +1,6 @@
 package com.pocket6502.check
 
-import com.pocket6502.core.IigsSystemDisk
+import com.pocket6502.apple.core.IigsSystemDisk
 
 /**
  * An 800 KB ProDOS disk with no `PRODOS`: a IIgs game that can't start by

@@ -54,7 +54,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rainbowdev.pocket.core.KeyActionRegistry
 import com.rainbowdev.pocket.core.KeyDef
+import com.rainbowdev.pocket.core.FireButtons
 import com.rainbowdev.pocket.core.KeyboardLayout
+import com.rainbowdev.pocket.core.DeviceControlNames
+import com.rainbowdev.pocket.core.DeviceControls
+import com.rainbowdev.pocket.core.PortInput
 import com.rainbowdev.pocket.design.hints.HintTarget
 import com.rainbowdev.pocket.design.hints.hintTarget
 import com.rainbowdev.pocket.design.theme.PocketTheme
@@ -62,10 +66,6 @@ import com.rainbowdev.pocket.design.theme.phosphorClickable
 import kotlin.math.abs
 
 // The editor's palette: controls and keys to add, and the layout tools.
-
-/** The labels on a touchpad and a mouse button, on the strips and in the editor. */
-internal const val TOUCHPAD_LABEL = "TOUCHPAD"
-internal const val MOUSE_BUTTON_LABEL = "MOUSE\nBUTTON"
 
 internal sealed interface PaletteTemplate {
     val title: String
@@ -86,35 +86,47 @@ internal sealed interface PaletteTemplate {
         override val title = "JOYSTICK"
         override val settings get() = ControlSettings.Joystick()
     }
-    /** Fire button 0, 1, or both (2). */
-    data class Fire(val index: Int) : PaletteTemplate {
-        override val title get() = fireLabel(index)
+    /** One of the keyboard's fire buttons ([FireButtons]), by index. */
+    data class Fire(val index: Int, override val title: String) : PaletteTemplate {
         override val settings get() = ControlSettings.PaddleButton(index)
     }
-    data object Touchpad : PaletteTemplate {
-        override val title = TOUCHPAD_LABEL
-        override val settings get() = ControlSettings.Touchpad()
-    }
-    data object MouseButton : PaletteTemplate {
-        override val title = MOUSE_BUTTON_LABEL.replace('\n', ' ')
-        override val settings get() = ControlSettings.MouseButton
+    /** A control for one of the machine's devices ([CustomControlType.input]), placed any number of times. */
+    data class Device(override val settings: ControlSettings, private val label: String) : PaletteTemplate {
+        init {
+            require(settings.type.input != null) { "${settings.type} drives no device" }
+        }
+        override val title get() = DeviceControlNames.inText(label)
     }
 
     companion object {
-        /** The fire buttons: B0, B1, B0+B1. */
-        val FIRE: List<PaletteTemplate> = listOf(Fire(0), Fire(1), Fire(2))
+        /** The keyboard's fire buttons: the Apple's B0, B1, B0+B1; the C64's FIRE. */
+        fun fire(buttons: FireButtons): List<PaletteTemplate> = buttons.indices.map { Fire(it, buttons.label(it)) }
 
-        /** The CONTROLS row on the strips: D-PAD, JOYSTICK, B0, B1, B0+B1. */
-        val CONTROLS: List<PaletteTemplate> = listOf(Dpad, Joystick) + FIRE
+        /** The CONTROLS row on the strips: D-PAD, JOYSTICK, then the fire buttons. */
+        fun controls(buttons: FireButtons): List<PaletteTemplate> = listOf(Dpad, Joystick) + fire(buttons)
 
-        /** The MOUSE row on the strips, for a machine with a mouse. */
-        val MOUSE: List<PaletteTemplate> = listOf(Touchpad, MouseButton)
+        /**
+         * The device row on the strips: the controls for the inputs [controls]
+         * are for. TOUCHPAD and a tile per mouse button (MOUSE BUTTON; LEFT
+         * BUTTON, RIGHT BUTTON), DIAL and PADDLE FIRE.
+         */
+        fun devices(controls: DeviceControls): List<PaletteTemplate> = buildList {
+            fun device(settings: ControlSettings) = Device(settings, checkNotNull(settings.type.label))
+            if (PortInput.Mouse in controls.inputs) {
+                add(device(ControlSettings.Touchpad()))
+                controls.mouseButtons.forEachIndexed { index, name -> add(Device(ControlSettings.MouseButton(index), name)) }
+            }
+            if (PortInput.Dial in controls.inputs) {
+                add(device(ControlSettings.Dial))
+                add(device(ControlSettings.DialFire))
+            }
+        }
 
         /**
          * The CONTROLS row for a controller: its D-pad and sticks are fixed
          * slots whose mode is set with ⚙, so only the fire buttons are offered.
          */
-        val CONTROLLER_CONTROLS: List<PaletteTemplate> = FIRE
+        fun controllerControls(buttons: FireButtons): List<PaletteTemplate> = fire(buttons)
     }
 }
 
@@ -292,7 +304,9 @@ internal fun CustomPalette(
                 modifier = Modifier.padding(bottom = 2.dp)
             )
             PaletteGroupLabel("CONTROLS")
-            val primitives = if (controllerView) PaletteTemplate.CONTROLLER_CONTROLS else PaletteTemplate.CONTROLS
+            val primitives = profileFamily.fireButtons.let {
+                if (controllerView) PaletteTemplate.controllerControls(it) else PaletteTemplate.controls(it)
+            }
             Row(
                 modifier = Modifier.fillMaxWidth().hintTarget(HintTarget.EDITOR_PALETTE_CONTROLS, enabled = !controllerView),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -317,14 +331,15 @@ internal fun CustomPalette(
                     )
                 }
             }
-            // Touchpads and mouse buttons may be placed any number of times.
-            if (!controllerView && profileFamily.hasMouse) {
-                PaletteGroupLabel("MOUSE")
+            // Device controls may be placed any number of times.
+            val deviceControls = profileFamily.deviceControls
+            if (!controllerView && deviceControls != null) {
+                PaletteGroupLabel(deviceControls.title)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    PaletteTemplate.MOUSE.forEach { template ->
+                    PaletteTemplate.devices(deviceControls).forEach { template ->
                         PaletteTile(
                             template = template,
                             enabled = true,

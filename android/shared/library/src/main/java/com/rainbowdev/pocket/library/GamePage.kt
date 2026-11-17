@@ -188,7 +188,7 @@ fun GamePage(
                             ) {
                                 Text("▣ NO PICTURE YET", color = PocketTheme.colors.Phosphor,
                                     fontFamily = PocketTheme.fontFamily, fontSize = 10.sp)
-                                Text("While playing, tap GAME ▸ SET AS PICTURE to use the screen.",
+                                Text("While playing, tap SAVES ▸ SET AS PICTURE to use the screen.",
                                     color = PocketTheme.colors.PhosphorBright,
                                     fontFamily = PocketTheme.fontFamily, fontSize = 10.sp, lineHeight = 12.sp)
                             }
@@ -212,8 +212,8 @@ fun GamePage(
                     val needed = game.disks.filter { !it.extra }
                     val have = needed.count { it.present }
                     val count = (if (game.missingDisks.isEmpty()) {
-                        if (needed.size == 1) "1 disk" else "${needed.size} disks"
-                    } else "$have of ${needed.size} disks") +
+                        if (needed.size == 1) "1 file" else "${needed.size} files"
+                    } else "$have of ${needed.size} files") +
                         (if (game.releases.size > 1) " · ${game.releases.size} releases" else "")
                     val status = when {
                         playing -> " · playing now"
@@ -224,9 +224,9 @@ fun GamePage(
                         fontFamily = PocketTheme.fontFamily, fontSize = 11.sp)
 
                     when {
-                        bootTarget?.elsewhere != null -> Notice("The boot disk (${bootRow.label ?: bootRow.fileName}) is in ${bootTarget.elsewhere}.")
-                        bootMovedTo != null -> Notice("The boot disk (${game.missingBootLabel}) is on the $bootMovedTo card. Put it back from there, or pick another disk to start from.")
-                        game.missingBootLabel != null -> Notice("The boot disk (${game.missingBootLabel}) isn't in this folder. Pick the disk you want to start from.")
+                        bootTarget?.elsewhere != null -> Notice("The boot file (${bootRow.label ?: bootRow.fileName}) is in ${bootTarget.elsewhere}.")
+                        bootMovedTo != null -> Notice("The boot file (${game.missingBootLabel}) is on the $bootMovedTo card. Put it back from there, or pick another file to start from.")
+                        game.missingBootLabel != null -> Notice("The boot file (${game.missingBootLabel}) isn't in this folder. Pick the file you want to start from.")
                     }
 
                     // Wraps onto a second line when the buttons don't fit,
@@ -247,7 +247,7 @@ fun GamePage(
                                 Cta("▶ START A PROGRAM", filled = false) { dialog = PageDialog.StartProgram }
                             }
                         } else {
-                            Cta("▶ BOOT ANOTHER DISK", filled = true) { dialog = PageDialog.ChooseDisk() }
+                            Cta("▶ CHOOSE WHAT TO BOOT", filled = true) { dialog = PageDialog.ChooseDisk() }
                         }
                         Box(Modifier.hintTarget(HintTarget.PAGE_LOAD_SAVE)) {
                             Cta("★ LOAD SAVE", filled = false) { actions.onShowSaves(game) }
@@ -257,7 +257,7 @@ fun GamePage(
                     // The lit ★ BOOT on a row says which disk BOOT starts; only a
                     // guess needs saying here, as BOOT will ask.
                     if (game.bootAsks && bootRow != null && bootTarget != null) {
-                        Text("BOOT asks which disk · or tap ☆ BOOT on one to choose",
+                        Text("BOOT asks which one · or tap ☆ BOOT on one to choose",
                             color = PocketTheme.colors.Amber,
                             fontFamily = PocketTheme.fontFamily, fontSize = 10.sp, lineHeight = 12.sp,
                             modifier = Modifier.padding(top = 2.dp))
@@ -306,10 +306,10 @@ fun GamePage(
                 DiskRow(
                     number = index + 1,
                     disk = disk,
-                    name = disk.label ?: library.rules.naming.displayTitle(disk.fileName),
+                    name = disk.label ?: library.folderRules.naming.displayTitle(disk.fileName),
                     target = reach(disk),
                     movedTo = movedTo(disk, game, library),
-                    drives = drives.taking(disk.fileName),
+                    drives = disk.holds?.let(drives::taking).orEmpty(),
                     onInsert = { t, drive -> actions.onInsert(t.uri, t.name, t.path, drive) },
                     onEject = actions.onEject,
                     onMove = { dialog = PageDialog.MoveDisk(disk) },
@@ -332,8 +332,8 @@ fun GamePage(
             val options = game.disks.filter { !it.extra || game.disks.all { x -> x.extra } }
                 .mapNotNull { x -> reach(x)?.let { x to it } }
             ChoiceDialog(
-                title = if (d.remember) "Which disk do you want to start from? BOOT will start it from now on."
-                else "Which disk do you want to start from?",
+                title = if (d.remember) "Which one do you want to start from? BOOT will start it from now on."
+                else "Which one do you want to start from?",
                 choices = options.map { (disk, r) -> chooseLabel(disk, r, game, bootRow) } + "CANCEL",
                 hintChoice = options.indexOfFirst { (disk, _) -> disk == bootRow }.takeIf { it >= 0 },
                 onChoice = { i ->

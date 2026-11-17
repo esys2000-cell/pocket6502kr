@@ -1,7 +1,7 @@
 package com.pocket6502.check
 
-import com.pocket6502.core.AppleModel
-import com.pocket6502.core.VideoMode
+import com.pocket6502.apple.core.AppleModel
+import com.pocket6502.apple.core.VideoMode
 import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.MouseButtons
 import org.junit.Assert.assertEquals

@@ -13,6 +13,14 @@ interface MachineModel {
     val speeds: MachineSpeeds
     /** Its drives, in the order the screens list them. */
     val slots: List<MediaSlot>
+    /**
+     * Its booting drives, in the order it starts them: a cold boot or RESET
+     * starts the first that has a disk. Its own, as the screens' order isn't
+     * it (a hard disk listed last can start first).
+     */
+    val bootOrder: List<MediaSlot>
+    /** Its drives with a light on the drive pill. */
+    val driveLights: List<MediaSlot> get() = slots.filter { it.hasLight }
     val group: ModelGroup
     /** Its keyboard: models that share one share their profiles and word lists. */
     val keyboard: KeyboardLayout
@@ -20,8 +28,14 @@ interface MachineModel {
     val videoModes: List<VideoModeChoice>
     /** A border round the screen, in the colour the program sets: VIEW → BORDER shows or hides it. */
     val hasBorder: Boolean
+    /** Its engine can tell a load and run it flat out: SYS → FAST LOADING is for it ([Capabilities.fastLoading]). */
+    val loadsFast: Boolean
     /** The sound card beside its own sound (SYS → AUDIO), or null. */
     val soundCard: SoundCard?
+    /** Its control ports (SYS → CONTROL PORTS on the C64): what can be plugged into each; null when it has none to choose for. */
+    val controlPorts: ControlPortHardware?
+    /** What the app's mouse drives on it; null when it has nothing a mouse could drive. */
+    val mouse: MouseHardware?
     /** START A PROGRAM can start a program on it: not the original Apple II (its ROM waits at the Monitor) or the IIgs (DOS 3.3's start is AppleWin's). */
     val startsPrograms: Boolean
 }
@@ -49,12 +63,12 @@ class SoundCard(val name: String, val shortName: String, val switch: Switch? = n
 
 /**
  * Models a game chooses between by the one last used: BOOT starts an Apple
- * II game on the II or IIe last used. [settingKey] keeps that model; null
- * for a group of one, which has nothing to remember. [badge] marks its
- * games' cards in the library ("IIgs"); null for the group a family's
- * games start on unless something says otherwise.
+ * II game on the II or IIe last used. [title] heads its models' part of a
+ * list that goes system by system (the ROM screen's "APPLE IIgs").
+ * [settingKey] keeps that model; null for a group of one, which has nothing
+ * to remember. [tag] names it on its games' cards in the library ("IIgs").
  */
-class ModelGroup(val id: String, val settingKey: String?, val badge: String? = null)
+class ModelGroup(val id: String, val title: String, val settingKey: String?, val tag: String)
 
 /**
  * The model in use or last used in each of a family's groups: the machine
@@ -82,3 +96,7 @@ data class LastModels private constructor(private val byGroup: Map<ModelGroup, M
             })
     }
 }
+
+/** The app's inputs [this] model's devices take beside the sticks: the mouse when it has one, and its port devices' ([DeviceControls]). */
+val MachineModel.deviceInputs: Set<PortInput>
+    get() = setOfNotNull(PortInput.Mouse.takeIf { mouse != null }) + controlPorts?.devices.orEmpty().map { it.input }

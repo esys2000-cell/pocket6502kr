@@ -10,9 +10,12 @@ android {
 }
 
 dependencies {
+    api(project(":shared:core"))
+    api(project(":shared:design"))
     api(project(":shared:input"))
     implementation(libs.compose.material.icons.core)
     implementation(libs.lifecycle.viewmodel)
-    testFixturesApi(testFixtures(project(":shared:input")))
+    testImplementation(testFixtures(project(":shared:input")))
     testImplementation(libs.junit)
+    testImplementation(testFixtures(project(":shared:core")))
 }

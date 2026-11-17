@@ -10,11 +10,16 @@ android {
 }
 
 dependencies {
+    api(project(":shared:core"))
+    api(project(":shared:media"))
     api(project(":shared:saves"))
-    api(project(":shared:design"))
+    implementation(project(":shared:design"))
     implementation(libs.activity.compose)
     implementation(libs.lifecycle.viewmodel)
-    testFixturesApi(testFixtures(project(":shared:saves")))
-    testFixturesApi(testFixtures(project(":shared:design")))
+    testFixturesApi(project(":shared:core"))
+    testFixturesApi(project(":shared:media"))
+    testFixturesApi(testFixtures(project(":shared:core")))
     testImplementation(libs.junit)
+    testImplementation(testFixtures(project(":shared:core")))
+    testImplementation(testFixtures(project(":shared:media")))
 }

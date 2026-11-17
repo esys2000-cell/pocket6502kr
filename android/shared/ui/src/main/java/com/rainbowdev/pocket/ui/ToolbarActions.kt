@@ -1,6 +1,7 @@
 package com.rainbowdev.pocket.ui
 
 import com.rainbowdev.pocket.core.MachineModel
+import com.rainbowdev.pocket.core.PortOccupant
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.library.QuickSwapDisk
 
@@ -11,7 +12,7 @@ import com.rainbowdev.pocket.library.QuickSwapDisk
  */
 class ToolbarActions(
     val system: SystemActions,
-    val game: GameActions,
+    val saves: SavesActions,
     val input: InputActions,
     val view: ViewActions,
     val drives: DriveActions,
@@ -30,15 +31,19 @@ class HelpActions(
     val onResetHints: () -> Unit
 )
 
-/** SYS: RESET, POWER OFF, speed, sound, model, ROMs. */
+/** SYS: RESET, POWER OFF, speed, sound, control ports, model, ROMs. */
 class SystemActions(
     val onReset: () -> Unit,
     /** Switches the Apple II off (the game kept as the session), back to the start screen. */
     val onPowerOff: () -> Unit,
     val onSelectSpeed: (Int) -> Unit,
+    /** SYS → FAST LOADING on or off (a model that loads fast). */
+    val onSetFastLoading: (Boolean) -> Unit,
     val onSetAudioMuted: (Boolean) -> Unit,
     val onSelectSpeakerVolume: (Int) -> Unit,
     val onSelectSoundCardVolume: (Int) -> Unit,
+    /** SYS → CONTROL PORTS: [occupant] goes in [port] (a model with control ports). */
+    val onPlug: (port: Int, occupant: PortOccupant) -> Unit,
     /** A switched sound card in or out (the IIgs's Mockingboard; the machine restarts). */
     val onSwitchSoundCard: (Boolean) -> Unit,
     /** SYS → AUDIO opened: the machine may have switched its sound card itself (the IIgs's Control Panel). */
@@ -47,8 +52,8 @@ class SystemActions(
     val onShowRoms: () -> Unit
 )
 
-/** GAME: save and load states, set the card picture, what the last session does on start. */
-class GameActions(
+/** SAVES: save and load states, set the card picture, what the last session does on start. */
+class SavesActions(
     val onSave: () -> Unit,
     val onLoad: () -> Unit,
     val onSetPicture: () -> Unit,

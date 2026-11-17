@@ -123,6 +123,18 @@ class MachineBootTest {
     }
 
     @Test
+    fun aColdBootStartsTheFirstDriveOfTheModelsBootOrderThatHasADisk() {
+        assertNull(boot.gameFromDrives())
+        drives.insert(D1, "Rocky's Boots.dsk")
+        assertEquals("Rocky's Boots.dsk", boot.gameFromDrives()?.bootDisk)
+        // The hard disk starts before D1, though the screens list it after.
+        drives.insert(HD, "Total Replay.hdv", "Total Replay.hdv")
+        assertEquals(RunningGame(null, "Total Replay.hdv", "Total Replay.hdv"), boot.gameFromDrives())
+        drives.insert(OrbSlots.CARTRIDGE.id, "Blocks.crt")
+        assertEquals("Blocks.crt", boot.gameFromDrives()?.bootDisk)
+    }
+
+    @Test
     fun bootingAFloppyGameResetsAndTakesOutOtherGamesDisks() = runBlocking {
         drives.insert(D1, "Old.dsk")
         boot.bootDrives(null, romChoice = null)
@@ -154,6 +166,16 @@ class MachineBootTest {
         assertFalse(drives.hasDisk(D1))
         assertTrue("reset" !in engine.calls)
         assertTrue("stop" in engine.calls && "init" in engine.calls)
+    }
+
+    /** A zip goes where the disk the card read inside it goes. */
+    @Test
+    fun aZippedGameGoesInTheDriveOfItsDisk() = runBlocking {
+        val zip = game("Total Replay.zip")
+        drives.zipDisks[zip.uri] = "Total Replay.hdv"
+        boot.bootGame(zip.copy(disk = "Total Replay.hdv"))
+        assertEquals("Total Replay.zip", drives.fileName(HD))
+        assertFalse(drives.hasDisk(D1))
     }
 
     @Test

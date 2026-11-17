@@ -99,7 +99,7 @@ left and right.</p>
   <li><strong>Left control strip</strong> - the keyboard or your custom controls</li>
   <li><strong>The Apple's screen</strong> - the emulated Apple II's screen, where the game plays</li>
   <li><strong>Right control strip</strong> - the keyboard or your custom controls</li>
-  <li><strong>Toolbar</strong> - SYS, GAME, DISK, INPUT, VIEW, HELP</li>
+  <li><strong>Toolbar</strong> - SYS, SAVES, LIBRARY, INPUT, VIEW, HELP</li>
   <li><strong>Disk activity</strong> - shows when a drive is reading or writing</li>
 </ul>
 
@@ -135,8 +135,8 @@ buttons fit.</p>
 <table class="gesture-table">
   <tr><th>Button</th><th>What it does</th></tr>
   <tr><td>SYS</td><td>Reset, power off, speed, audio, Apple model and ROMs - see <a href="#system-settings">System Settings</a></td></tr>
-  <tr><td>GAME</td><td>★ SAVE and ▶ LOAD - see <a href="#save-states">Save States</a>; ▣ SET AS PICTURE - see <a href="#pictures">Pictures</a>; AUTOSAVE SESSION - see <a href="#autosave-session">AUTOSAVE SESSION setting</a></td></tr>
-  <tr><td>DISK</td><td>Opens your disk library - see <a href="#loading-disks">Loading Disks</a></td></tr>
+  <tr><td>SAVES</td><td>★ SAVE and ▶ LOAD - see <a href="#save-states">Save States</a>; ▣ SET AS PICTURE - see <a href="#pictures">Pictures</a>; AUTOSAVE SESSION - see <a href="#autosave-session">AUTOSAVE SESSION setting</a></td></tr>
+  <tr><td>LIBRARY</td><td>Opens your game library - see <a href="#loading-disks">Loading Disks</a></td></tr>
   <tr><td>INPUT</td><td>How you play (Split, Full, Controller, Touchscreen, Words), profiles, haptics and paste - see <a href="#input-modes">Input Modes</a></td></tr>
   <tr><td>Keyboard button</td><td>The keyboard icon next to the drive lights pulls the Full keyboard down from Split, Controller, Touchscreen or Words and goes back again; in Full mode chosen from INPUT it hides and shows the keys - see <a href="#input-modes">Input Modes</a></td></tr>
   <tr><td>VIEW</td><td>Display size, video mode and screen effects - see <a href="#view-settings">View Settings</a></td></tr>
@@ -267,7 +267,7 @@ points at both strips and says why they're empty.</p>
 <!-- ═══════════════════════════════════════════ -->
 <h2 id="loading-disks">Loading Disks</h2>
 
-<p>Tap <span class="kbd">DISK</span> on the toolbar to open your disk library.
+<p>Tap <span class="kbd">LIBRARY</span> on the toolbar to open your game library.
 It shows your disks as <strong>title cards</strong>: all the disks of one game
 are one card, with a clean name, instead of a long list of file names.</p>
 
@@ -407,7 +407,7 @@ disks in the drives.</p>
   <li>BOOT starts the game straight away (or as soon as you pick a disk, when it
   asks), even if another game is running.
   To come back to the game you're playing, make a save state with
-  <span class="kbd">GAME</span> → <strong>★ SAVE</strong> before you open the
+  <span class="kbd">SAVES</span> → <strong>★ SAVE</strong> before you open the
   library</li>
 </ul>
 <div class="screenshot"><img src="screenshots/31-boot-asks.jpg" alt="Which disk do you want to start from? BOOT will start it from now on. Over the A Question of Scruples (4am crack) page: ▶ Disk A, then Disk B, then CANCEL"></div>
@@ -829,12 +829,12 @@ play:</p>
 <ol>
   <li>Play the game until the screen shows something you like: the title
   screen, a map, your party</li>
-  <li>Tap <span class="kbd">GAME</span> → <strong>▣ SET AS PICTURE</strong></li>
+  <li>Tap <span class="kbd">SAVES</span> → <strong>▣ SET AS PICTURE</strong></li>
   <li>A message says <strong>Picture set for</strong> and the game's name, so
   you can see it went to the right card</li>
 </ol>
 <div class="screenshot"><img src="screenshots/21-game-menu.jpg" alt="The GAME menu open over The Bard's Tale III title screen: SAVE, LOAD, SET AS PICTURE, and AUTOSAVE SESSION with OFFER next to it"></div>
-<p class="caption">Above: The <strong>GAME</strong> menu over the title screen of <strong>The Bard's Tale III</strong>, a good picture for its card.</p>
+<p class="caption">Above: The <strong>SAVES</strong> menu over the title screen of <strong>The Bard's Tale III</strong>, a good picture for its card.</p>
 <ul>
   <li>The picture goes to the game you started with BOOT (or loaded from a save
   state), even if you've swapped other disks in since</li>
@@ -1649,7 +1649,7 @@ If everything won't fit, you'll see "Not enough space to auto-arrange".</p>
 exactly that point later - even in games that have no save feature of their own.</p>
 
 <h3>Saving</h3>
-<p>Tap <span class="kbd">GAME</span> → <strong>★ SAVE</strong>. A message
+<p>Tap <span class="kbd">SAVES</span> → <strong>★ SAVE</strong>. A message
 confirms "★ State saved!". Each save state keeps:</p>
 <ul>
   <li>A picture of the screen</li>
@@ -1670,7 +1670,7 @@ of the same game share their disk copies, so they don't take extra space for
 disks that haven't changed.</div>
 
 <h3>Loading</h3>
-<p>Tap <span class="kbd">GAME</span> → <strong>▶ LOAD</strong> to see your
+<p>Tap <span class="kbd">SAVES</span> → <strong>▶ LOAD</strong> to see your
 <strong>SAVE STATES</strong>. The one you played most recently is at the top.</p>
 
 <div class="screenshot"><img src="screenshots/08-save-states.jpg" alt="Save States list with FIND and CLOSE at the top: AUTOSAVE SESSION in amber first, Saved 38m ago, the A2-FS1 compilation (Apple Panic, Sabotage, Raster Blaster); then a save of the Autobahn compilation from 3 days ago and a save of Drol from 23 Oct 2026; RESUME, EXPORT DISKS, DELETE and SELECT along the bottom"></div>
@@ -1771,7 +1771,7 @@ or you swiped it away, the next time you open Pocket6502 a
   disks, machine and settings</li>
   <li>Nothing waits for it. The toolbar works as usual, and starting a game
   any other way hides the panel. <strong>✕</strong> hides it too</li>
-  <li>Hidden or not, the session stays in <span class="kbd">GAME</span> →
+  <li>Hidden or not, the session stays in <span class="kbd">SAVES</span> →
   <strong>▶ LOAD</strong>, at the top, marked <strong>AUTOSAVE
   SESSION</strong>. Resume or delete it there</li>
   <li>It's one slot: each time you leave, it's replaced. It isn't one of the
@@ -1786,7 +1786,7 @@ changed since (for example, you edited it on a computer), you'll see the same
 you want to keep, use <strong>★ SAVE</strong>.</div>
 
 <h3 id="autosave-session">AUTOSAVE SESSION setting</h3>
-<p>Tap <span class="kbd">GAME</span> → <strong>AUTOSAVE SESSION</strong> to
+<p>Tap <span class="kbd">SAVES</span> → <strong>AUTOSAVE SESSION</strong> to
 choose what happens. The menu shows the current choice next to it; the page
 marks it <strong>ACTIVE</strong>. A change counts straight away.</p>
 <div class="screenshot"><img src="screenshots/30-autosave-session.jpg" alt="The AUTOSAVE SESSION page of the GAME menu: &lt; GAME, then OFFER ON START marked ACTIVE, AUTO RESUME, SAVE ONLY and OFF"></div>
@@ -2107,13 +2107,13 @@ work.</p>
   or program expects lowercase.</li>
   <li><strong>Share profiles:</strong> SHARE a profile from INPUT → PROFILES and
   send it to a friend. They open the file and it's imported.</li>
-  <li><strong>Save before risky moves:</strong> GAME → ★ SAVE takes a moment and
+  <li><strong>Save before risky moves:</strong> SAVES → ★ SAVE takes a moment and
   needs no name. Make several saves as you go.</li>
   <li><strong>Get a disk back from a save:</strong> EXPORT DISKS in the save states
   list puts the save's disks back into your disk folder.</li>
   <li><strong>Stop any time:</strong> Just leave the app. Next time you open it,
   tap <strong>▶ CONTINUE</strong> to go back to where you were, even if Android
-  closed it in the meantime. Or set GAME → AUTOSAVE SESSION → AUTO RESUME to
+  closed it in the meantime. Or set SAVES → AUTOSAVE SESSION → AUTO RESUME to
   go straight back in.</li>
   <li><strong>Swap disks:</strong> When a game asks for another disk, tap
   <strong>D1 ▾</strong> on the toolbar and pick it from the list. No need to
@@ -2121,7 +2121,7 @@ work.</p>
   <li><strong>Find more software:</strong> Use the <strong>Asimov Library</strong>
   in the disk library to download Apple II disks.</li>
   <li><strong>Make your library look like a shelf:</strong> On a game's title
-  screen, tap GAME → ▣ SET AS PICTURE. Its card shows that picture from then
+  screen, tap SAVES → ▣ SET AS PICTURE. Its card shows that picture from then
   on.</li>
   <li><strong>Find a game fast:</strong> In a big folder, tap FIND and type a
   few letters, or slide your finger along the A-Z strip.</li>

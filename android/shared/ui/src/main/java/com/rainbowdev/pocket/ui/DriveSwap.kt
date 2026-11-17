@@ -75,7 +75,7 @@ class DriveSwap(
         }
         scope.launch {
             val found = withContext(Dispatchers.IO) {
-                runCatching { QuickSwap.menuFor(root, folderPath, drive, emulator.machines.games.naming) }.getOrNull()
+                runCatching { QuickSwap.menuFor(root, folderPath, emulator.slot(drive), emulator.machines.games.naming) }.getOrNull()
             }
             if (found == null) {
                 // The disk or its folder is gone: browse for one instead.

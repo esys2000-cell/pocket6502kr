@@ -6,17 +6,16 @@ import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
-import com.pocket6502.core.AppleModel
-import com.pocket6502.core.AppleSlots
-import com.pocket6502.core.AppleSoundCards
-import com.pocket6502.core.IigsRom
-import com.pocket6502.core.VideoMode
+import com.pocket6502.apple.core.AppleModel
+import com.pocket6502.apple.core.AppleSlots
+import com.pocket6502.apple.core.AppleSoundCards
+import com.pocket6502.apple.core.IigsRom
+import com.pocket6502.apple.core.VideoMode
 import com.pocket6502.screenshots.TourDriver
 import com.pocket6502.screenshots.TourError
 import com.pocket6502.screenshots.appSaves
 import com.rainbowdev.pocket.core.MachineSpeeds
 import com.rainbowdev.pocket.input.InputSelection
-import com.rainbowdev.pocket.saves.GameBookmark
 import com.rainbowdev.pocket.saves.GameBoot
 import com.rainbowdev.pocket.saves.SessionOnStart
 import org.junit.Assume.assumeTrue
@@ -55,14 +54,14 @@ class AppCheck {
         bootPromptDisk()
         "PRINT66".forEach { tap(it.toString(), settleMs = KEY_MS) }
         tap("RET")
-        waitForAppleLine("66", ANSWER_MS)
+        waitForScreenLine("66", ANSWER_MS)
     }
 
     @Test
     fun hardwareKeyboardReachesTheMachine() = app.check {
         startIIe()
         typeOnHardwareKeyboard("PRINT 66")
-        waitForAppleLine("66", ANSWER_MS)
+        waitForScreenLine("66", ANSWER_MS)
     }
 
     @Test
@@ -73,7 +72,7 @@ class AppCheck {
         // Below HAPTICS: off the bottom of a short screen.
         scrollToAndTap("PASTE", inList = "SPLIT")
         tapButton("PASTE")
-        waitForAppleLine("77", ANSWER_MS)
+        waitForScreenLine("77", ANSWER_MS)
     }
 
     @Test
@@ -95,7 +94,7 @@ class AppCheck {
         tap(VideoMode.MON.label)
         waitForState("video ${VideoMode.MON.label}") { it.machine.videoMode == VideoMode.MON }
         typeOnHardwareKeyboard("PRINT 88")
-        waitForAppleLine("88", ANSWER_MS)
+        waitForScreenLine("88", ANSWER_MS)
     }
 
     /**
@@ -122,7 +121,7 @@ class AppCheck {
     fun aMenuTapWorksRightAfterHardwareKeys() = app.check {
         startIIe()
         typeOnHardwareKeyboard("PRINT 11")
-        waitForAppleLine("11", ANSWER_MS)
+        waitForScreenLine("11", ANSWER_MS)
         tap("VIEW")
         tap("VIDEO")
         if (!has("<  VIEW")) {
@@ -137,24 +136,15 @@ class AppCheck {
     fun saveStateLoadsBackWhatWasOnScreen() = app.check {
         startIIe()
         typeOnHardwareKeyboard("PRINT 99")
-        waitForAppleLine("99", ANSWER_MS)
-        tap("GAME")
-        tap("★ SAVE")
-        settle(SAVE_MS)
+        waitForScreenLine("99", ANSWER_MS)
+        saveState()
         typeOnHardwareKeyboard("HOME")
-        waitForAppleScreen("cleared screen", ANSWER_MS) { lines -> lines.none { it.trim() == "99" } }
-        tap("GAME")
-        tap("▶ LOAD")
-        // The newest save of the disk: not AUTOSAVE SESSION, an earlier check's session of it at the top.
-        val ofTheDisk = By.clickable(true)
-            .hasDescendant(By.text(Pattern.compile(".*${PromptDisk.FILE_STEM}.*", Pattern.CASE_INSENSITIVE or Pattern.DOTALL)))
-        find(ofTheDisk) ?: throw TourError("no save of ${PromptDisk.FILE_STEM} in SAVE STATES (on screen: ${textsOnScreen()})")
-        val card = findAllNow(ofTheDisk).filter { it.findObject(By.text(AUTOSAVE_SESSION)) == null }.minByOrNull { it.visibleBounds.top }
-            ?: throw TourError("only AUTOSAVE SESSION saves ${PromptDisk.FILE_STEM} (on screen: ${textsOnScreen()})")
-        card.click()
-        settle()
-        tap("RESUME")
-        waitForAppleLine("99", ANSWER_MS)
+        waitForScreen("cleared screen", ANSWER_MS) { lines -> lines.none { it.trim() == "99" } }
+        loadNewestSave(
+            By.text(Pattern.compile(".*${PromptDisk.FILE_STEM}.*", Pattern.CASE_INSENSITIVE or Pattern.DOTALL)),
+            what = PromptDisk.FILE_STEM
+        )
+        waitForScreenLine("99", ANSWER_MS)
     }
 
     @Test
@@ -165,10 +155,10 @@ class AppCheck {
             systemMenu("MODEL")
             tap(model.label)
             waitForState("${model.label} running", BOOT_MS) { it.machine.model == model && it.machine.emuRunning }
-            waitForAppleLine("]", BOOT_MS)
+            waitForScreenLine("]", BOOT_MS)
             val answer = if (model == AppleModel.IIGS) "55" else "44"
             typeOnHardwareKeyboard("PRINT $answer")
-            waitForAppleLine(answer, ANSWER_MS)
+            waitForScreenLine(answer, ANSWER_MS)
             if (model.hasBorder) {
                 tap("VIEW")
                 toggleBorder(shown = false)
@@ -178,18 +168,22 @@ class AppCheck {
         }
     }
 
-    /** SYS → ROMS lists every ROM in its section with what it's for, as 0.9.0 did. */
+    /**
+     * SYS → ROMS lists every ROM under its system with what it's for. The
+     * kinds' headings within a system (MACHINE ROMS and the rest) are
+     * RomSectionsTest's: every system has them, so they can't be told apart here.
+     */
     @Test
     fun romScreenListsEveryRomWithWhatItsFor() = app.check {
         startIIe()
         systemMenu("ROMS")
         val list = listHolding(ROM_SCREEN.first().first)
-        for ((section, roms) in ROM_SCREEN) {
-            scrollTo(section, list) ?: throw TourError("no section $section (on screen: ${textsOnScreen()})")
+        for ((system, roms) in ROM_SCREEN) {
+            scrollTo(system, list) ?: throw TourError("no system $system (on screen: ${textsOnScreen()})")
             for ((name, detail) in roms) {
                 // Its name with its line under it: a row at the screen's edge may show only the name.
                 scrollTo(By.hasChild(By.text(name)).hasChild(By.text(detail)), list)
-                    ?: throw TourError("no $name saying \"$detail\" under $section (on screen: ${textsOnScreen()})")
+                    ?: throw TourError("no $name saying \"$detail\" under $system (on screen: ${textsOnScreen()})")
             }
         }
     }
@@ -232,13 +226,13 @@ class AppCheck {
         CheckRoms.assumeEveryChoice(AppleModel.IIGS)
         startIIe()
         val disk = promptDisk()
-        onEmulator { it.bootDisk(GameBoot(
+        onEmulator { it.bootActions.bootGame(GameBoot(
             uri = Uri.fromFile(disk).toString(), name = disk.name, folderPath = disk.parentFile!!.name,
             keepDrives = emptySet(), title = PromptDisk.FILE_STEM, gameDisks = setOf(disk.name),
             group = AppleModel.IIGS_GROUP, romChoice = IigsRom.ROM_01
         )) }
         waitForState("the IIgs running", BOOT_MS) { it.machine.model == AppleModel.IIGS && it.machine.emuRunning }
-        waitForAppleLine(PromptDisk.PROMPT, BOOT_MS)
+        waitForScreenLine(PromptDisk.PROMPT, BOOT_MS)
         val save = saveState()
         if (save.romChoice != IigsRom.ROM_01.label) throw TourError("the save is on IIgs ROM ${save.romChoice}, not ${IigsRom.ROM_01.label}")
     }
@@ -251,7 +245,7 @@ class AppCheck {
         close()
         Saved090.rewriteSaves(checkContext, setOf(save.id))
         launch()
-        tap("GAME")
+        tap("SAVES")
         tap("▶ LOAD")
         // Its card names both drives' disks; the last session's (AUTOSAVE SESSION) can too.
         find(By.text(SECOND_DISK)) ?: throw TourError("no save with $SECOND_DISK in ▶ LOAD (on screen: ${textsOnScreen()})")
@@ -261,7 +255,7 @@ class AppCheck {
         card.click()
         settle()
         tap("RESUME")
-        waitForAppleLine("99", ANSWER_MS)
+        waitForScreenLine("99", ANSWER_MS)
         waitForBothDisks()
     }
 
@@ -277,7 +271,7 @@ class AppCheck {
         waitFor("▶ CONTINUE")
         if (!has(SECOND_DISK)) throw TourError("CONTINUE doesn't name D2's $SECOND_DISK (on screen: ${textsOnScreen()})")
         tap("▶ CONTINUE")
-        waitForAppleLine("99", ANSWER_MS)
+        waitForScreenLine("99", ANSWER_MS)
         waitForBothDisks()
     }
 
@@ -324,7 +318,7 @@ class AppCheck {
         // Closed for the keyboard; with nothing open, back would leave the app.
         if (has("MUTE", timeoutMs = 0)) back()
         typeOnHardwareKeyboard("PRINT 12")
-        waitForAppleLine("12", ANSWER_MS)
+        waitForScreenLine("12", ANSWER_MS)
 
         audioPage()
         tap(row)
@@ -332,7 +326,7 @@ class AppCheck {
         find(By.text(card.switch!!.warning)) ?: throw TourError("the question doesn't give the ${card.name}'s warning (on screen: ${textsOnScreen()})")
         tapButton("SWITCH ON")
         waitForState("the ${card.name} on") { it.machine.soundCard.on == true }
-        waitForAppleScreen("the IIgs restarted", BOOT_MS) { lines ->
+        waitForScreen("the IIgs restarted", BOOT_MS) { lines ->
             lines.none { it.trim() == "12" } && lines.any { it.trim() == PromptDisk.PROMPT }
         }
         audioPage()
@@ -364,7 +358,7 @@ class AppCheck {
         onEmulator { it.loadDiskFromUri(Uri.fromFile(second), second.name, AppleSlots.D2.id) }
         waitForState("${second.name} in D2") { it.drives.diskIn(AppleSlots.D2.id) != null }
         typeOnHardwareKeyboard("PRINT 99")
-        waitForAppleLine("99", ANSWER_MS)
+        waitForScreenLine("99", ANSWER_MS)
     }
 
     /** [startOnTwoDisks]' disks back in their drives. */
@@ -373,19 +367,7 @@ class AppCheck {
             it.drives.diskIn(AppleSlots.D1.id) == PromptDisk.FILE_NAME && it.drives.diskIn(AppleSlots.D2.id) == SECOND_DISK
         }
 
-    /** GAME → ★ SAVE: the save it made. */
-    private fun TourDriver.saveState(): GameBookmark {
-        val before = saves().mapTo(HashSet()) { it.id }
-        tap("GAME")
-        tap("★ SAVE")
-        settle(SAVE_MS)
-        return saves().singleOrNull { it.id !in before } ?: throw TourError("★ SAVE made no save")
-    }
-
-    /** The saves in ▶ LOAD, as the app keeps them. */
-    private fun saves(): List<GameBookmark> = appSaves(checkContext).getAll()
-
-    /** ROM SETUP's MODEL AVAILABILITY says [model] is [status] (READY or MISSING) within [STATE_MS]. */
+    /** ROM SETUP's tag for [model], under its system's heading, says [status] (READY or MISSING) within [STATE_MS]. */
     private fun TourDriver.waitForModelRow(model: AppleModel, status: String) {
         val deadline = System.currentTimeMillis() + STATE_MS
         while (true) {
@@ -464,30 +446,31 @@ class AppCheck {
     private companion object {
         /** Under the app's external files: check.bat takes it off the phone. */
         const val CHECK_DIR = "check"
-        const val SAVE_MS = 3_000L
         /** A second check disk, for D2. */
         const val SECOND_DISK = "${PromptDisk.FILE_STEM}-d2.dsk"
-        /** ▶ LOAD's line over the last session. */
-        const val AUTOSAVE_SESSION = "AUTOSAVE SESSION"
 
-        /** SYS → ROMS in 0.9.0: each section's ROMs, in order, with the line under each name. */
+        /** SYS → ROMS: each system's ROMs, in screen order, with the line under each name. */
         val ROM_SCREEN = listOf(
-            "MACHINE ROMS" to listOf(
+            "APPLE II" to listOf(
                 "Apple2.rom" to "12288 bytes · APPLE II",
                 "Apple2_Plus.rom" to "12288 bytes · APPLE II PLUS",
                 "Apple2e.rom" to "16384 bytes · IIe ORIGINAL",
                 "Apple2e_Enhanced.rom" to "16384 bytes · IIe ENHANCED",
-                "AppleIIgs_ROM03.rom" to "262144 bytes · APPLE IIgs · ROM 03",
-                "AppleIIgs_ROM01.rom" to "131072 bytes · APPLE IIgs · ROM 01"
-            ),
-            "CHARACTER ROMS" to listOf(
                 "Apple2_Video.rom" to "2048 bytes · APPLE II / II PLUS",
-                "Apple2e_Enhanced_Video.rom" to "4096 bytes · IIe ORIGINAL / IIe ENHANCED"
-            ),
-            "CONTROLLER FIRMWARE" to listOf(
+                "Apple2e_Enhanced_Video.rom" to "4096 bytes · IIe ORIGINAL / IIe ENHANCED",
                 "DISK2.rom" to "256 bytes · II AND IIe · FLOPPY",
                 "DISK2-13sector.rom" to "256 bytes · II AND IIe · FLOPPY",
                 "HDC-SmartPort.bin" to "256 bytes · II AND IIe · HARD DISK"
+            ),
+            "APPLE IIgs" to listOf(
+                "AppleIIgs_ROM03.rom" to "262144 bytes · APPLE IIgs · ROM 03",
+                "AppleIIgs_ROM01.rom" to "131072 bytes · APPLE IIgs · ROM 01"
+            ),
+            "COMMODORE 64" to listOf(
+                "basic-901226-01.bin" to "8192 bytes · C64 · BASIC",
+                "kernal-901227-03.bin" to "8192 bytes · C64 · KERNAL",
+                "chargen-901225-01.bin" to "4096 bytes · C64",
+                "dos1541ii-251968-03.bin" to "16384 bytes · C64 · DRIVE 8 (1541-II)"
             )
         )
     }

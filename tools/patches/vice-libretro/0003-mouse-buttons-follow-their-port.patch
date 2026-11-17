@@ -1,0 +1,103 @@
+Make a mouse's buttons answer only to its own port's controller.
+
+With a 1351 mouse in one joystick port and a joystick in the other,
+pressing the joystick's fire button also clicked the mouse. Not great
+when you're trying to play!
+
+The C64 has two joystick ports, called control port 1 and control port
+2, and other devices can plug into them besides joysticks. The 1351 is
+Commodore's mouse for the C64. Its left button is wired just like a
+joystick's fire button, so to the C64 a left click looks like "fire" on
+that port.
+
+A "RetroPad" is libretro's name for a game controller (libretro is the
+plug-in interface we use to run VICE, the C64 emulator). We give the
+core one RetroPad per joystick port. The "vice_joyport" setting says
+which port RetroPad 0 drives, and RetroPad 1 drives the other one.
+Before patch 0004, the device chosen for the machine (a joystick, a
+1351, paddles) went into the port vice_joyport names.
+
+VICE emulates one mouse, and the core can treat a RetroPad's B button,
+its usual fire button, as the mouse's left button too. That makes sense
+for the RetroPad of the mouse's own port. For the other one, it
+doesn't.
+
+Once per frame, the core goes through each RetroPad and passes its
+mouse input on to VICE. It already took the mouse's movement only from
+the RetroPad of the mouse's port, but it passed the buttons on from
+both. So the joystick's fire, which is the B button of the other port's
+RetroPad, pressed the mouse's left button as well.
+
+Mouse buttons now reach VICE only from the RetroPad of the port the
+mouse is in, the same rule movement already followed. The joystick in
+the other port no longer clicks the mouse.
+
+diff --git a/libretro/libretro-mapper.c b/libretro/libretro-mapper.c
+--- a/libretro/libretro-mapper.c
++++ b/libretro/libretro-mapper.c
+@@ -48,6 +48,13 @@
+    }
+ }
+ 
++/* The device's buttons are its port's pad's alone, as its moves are */
++static void retro_mouse_button(unsigned j, int button, int state)
++{
++   if (j + 1 == cur_port)
++      mouse_button(button, state);
++}
++
+ /* Core flags */
+ int mapper_keys[RETRO_MAPPER_LAST] = {0};
+ static long mapper_keys_pressed_time = 0;
+@@ -1626,7 +1633,7 @@
+             if (opt_joyport_type == 2 && retro_j == 1)
+                joystick_set_value_or(vice_j - 1, JOYPAD_W);
+             else
+-               mouse_button(0, mouse_l);
++               retro_mouse_button(j, 0, mouse_l);
+          }
+          else if (!mouse_l && retro_mouse_l_state[retro_j])
+          {
+@@ -1635,7 +1642,7 @@
+             if (opt_joyport_type == 2 && retro_j == 1)
+                joystick_set_value_and(vice_j - 1, ~JOYPAD_W);
+             else
+-               mouse_button(0, mouse_l);
++               retro_mouse_button(j, 0, mouse_l);
+          }
+ 
+          /* Right */
+@@ -1646,7 +1653,7 @@
+             if (opt_joyport_type == 2 && retro_j == 1)
+                joystick_set_value_or(vice_j - 1, JOYPAD_E);
+             else
+-               mouse_button(1, mouse_r);
++               retro_mouse_button(j, 1, mouse_r);
+          }
+          else if (!mouse_r && retro_mouse_r_state[retro_j])
+          {
+@@ -1655,7 +1662,7 @@
+             if (opt_joyport_type == 2 && retro_j == 1)
+                joystick_set_value_and(vice_j - 1, ~JOYPAD_E);
+             else
+-               mouse_button(1, mouse_r);
++               retro_mouse_button(j, 1, mouse_r);
+          }
+ 
+          /* Middle */
+@@ -1663,13 +1670,13 @@
+          {
+             retro_mouse_m_state[retro_j] = mouse_m;
+             mouse_value[vice_j] |= JOYPAD_FIRE3;
+-            mouse_button(2, mouse_m);
++            retro_mouse_button(j, 2, mouse_m);
+          }
+          else if (!mouse_m && retro_mouse_m_state[retro_j])
+          {
+             retro_mouse_m_state[retro_j] = mouse_m;
+             mouse_value[vice_j] &= ~JOYPAD_FIRE3;
+-            mouse_button(2, mouse_m);
++            retro_mouse_button(j, 2, mouse_m);
+          }
+ 
+          /* Movement */

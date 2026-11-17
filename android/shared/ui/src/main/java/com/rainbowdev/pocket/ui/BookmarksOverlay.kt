@@ -146,7 +146,7 @@ fun BookmarksOverlay(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        if (bookmarks.isEmpty()) "No save states yet.\nSave from the GAME menu while playing."
+                        if (bookmarks.isEmpty()) "No save states yet.\nSave from the SAVES menu while playing."
                         else "No save states match \"${find.needle}\".",
                         color = PocketTheme.colors.PhosphorDim,
                         fontFamily = PocketTheme.fontFamily,
@@ -231,7 +231,7 @@ fun BookmarksOverlay(
                                         )
                                         if (bookmark.noDisksInDrives) {
                                             Text(
-                                                "No disks in the drives",
+                                                "Nothing in the drives",
                                                 color = PocketTheme.colors.PhosphorDim,
                                                 fontFamily = PocketTheme.fontFamily,
                                                 fontSize = 9.sp,
@@ -284,7 +284,7 @@ fun BookmarksOverlay(
                         selectedBookmark?.let { onLaunch(it) }
                     }, Modifier.weight(1f))
                     BookmarkAction(
-                        "EXPORT DISKS",
+                        "EXPORT FILES",
                         selectedBookmark != null && SaveStateDiskExporter.canExport(selectedBookmark),
                         { selectedBookmark?.let { onExportDisks(it) } },
                         // Its hint shows once a save that can be exported is picked.

@@ -1,0 +1,6 @@
+c64basic.txt - the C64's BASIC V2 commands
+
+Written by hand for Pocket6502 from the commands the C64's BASIC V2 takes,
+with the disk commands typed most (LOAD"$",8 and LOAD"*",8,1); each
+command's score (0-1) is only how soon it is suggested. Part of Pocket6502,
+under the GNU GPL version 3.

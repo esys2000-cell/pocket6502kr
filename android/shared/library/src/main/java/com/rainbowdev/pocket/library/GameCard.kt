@@ -10,7 +10,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -50,9 +49,6 @@ import com.rainbowdev.pocket.design.theme.phosphorClickable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** The IIgs card's coloured top edge. */
-private val GROUP_EDGE = 3.dp
-
 /** Background and text colour for a generated cover, one of [palette]'s, worked out from the title. */
 private fun coverColors(title: String, palette: List<Pair<Color, Color>>): Pair<Color, Color> {
     var h = 0
@@ -87,15 +83,10 @@ fun GameCard(
     ) {
         Box(modifier = Modifier.fillMaxWidth().aspectRatio(1.46f)) {
             Cover(game, picture, pictureStamp)
-            // A game of a group with a badge (the IIgs's): an edge in the
-            // badge colour, over the picture so every card stays the same height.
-            if (game.group.badge != null) Box(
-                Modifier.align(Alignment.TopCenter).fillMaxWidth().height(GROUP_EDGE)
-                    .background(PocketTheme.colors.GroupBadge)
-            )
+            MachineTab(game.group.tag, Modifier.align(Alignment.TopStart))
         }
-        // Badges sit on a strip under the picture, not on it, so nothing
-        // covers the game's title (usually at the top of the screen).
+        // Badges sit on a strip under the picture, not on it, so only the
+        // small machine tab covers the game's title (usually at the top of the screen).
         // Always there and the same height, so every card lines up.
         BadgeStrip(CardBadges.lengths(game, inDrive))
         Column(modifier = Modifier.padding(horizontal = 7.dp, vertical = 6.dp)) {
@@ -114,11 +105,11 @@ fun GameCard(
                 overflow = TextOverflow.Ellipsis
             )
             // One info line, always there (empty if there's nothing to say):
-            // the subtitle, else tags, else "5 of 8 disks".
+            // the subtitle, else tags, else "5 of 8 files".
             val info = when {
                 game.subtitle != null -> game.subtitle
                 game.tags.isNotEmpty() -> game.tags.joinToString(" · ")
-                game.missingDisks.isNotEmpty() -> "${game.presentDisks.size} of ${game.disks.size} disks"
+                game.missingDisks.isNotEmpty() -> "${game.presentDisks.size} of ${game.disks.size} files"
                 else -> ""
             }
             Text(
@@ -201,8 +192,8 @@ private val STRIP_PADDING = 5.dp
 private val STRIP_HEIGHT = 20.dp
 
 /**
- * The strip under a card's picture: the drive and machine on the left, the
- * count on the right, at the longest of [lengths] that fits the card
+ * The strip under a card's picture: the drive on the left, the count on
+ * the right, at the longest of [lengths] that fits the card
  * ([CardBadges], [longestThatFits]).
  */
 @Composable
@@ -232,18 +223,35 @@ private fun BadgeStrip(lengths: List<CardBadges>) {
             }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            // Left: the drive and the machine, a gap apart.
-            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(BADGE_GAP)) {
+            // Left: the drive.
+            Row(Modifier.weight(1f)) {
                 badges.drive?.let { Badge(it, PocketTheme.colors.Amber) }
-                badges.machine?.let { Badge(it, PocketTheme.colors.GroupBadge) }
             }
-            // Right: the count, at least a gap from them.
+            // Right: the count, at least a gap from it.
             badges.count?.let {
-                if (badges.drive != null || badges.machine != null) Spacer(Modifier.width(BADGE_GAP))
+                if (badges.drive != null) Spacer(Modifier.width(BADGE_GAP))
                 Badge(it, if (badges.countsPrograms) PocketTheme.colors.Amber else PocketTheme.colors.Phosphor)
             }
         }
     }
+}
+
+/**
+ * The machine BOOT starts the game on ([com.rainbowdev.pocket.core.ModelGroup.tag]),
+ * in the picture's top left corner: on every card, so none has to be told
+ * apart by what's missing.
+ */
+@Composable
+private fun MachineTab(tag: String, modifier: Modifier = Modifier) {
+    Text(
+        text = tag,
+        color = PocketTheme.colors.Background,
+        style = badgeTextStyle(PocketTheme.fontFamily),
+        maxLines = 1,
+        modifier = modifier
+            .background(PocketTheme.colors.MachineTab, RoundedCornerShape(bottomEnd = 4.dp))
+            .padding(horizontal = BADGE_PADDING, vertical = 1.dp)
+    )
 }
 
 @Composable

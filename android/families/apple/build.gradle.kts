@@ -55,10 +55,31 @@ android {
 }
 
 dependencies {
-    api(project(":shared:ui"))
-    // The fakes of every shared module come with these (ui has none).
-    testImplementation(testFixtures(project(":shared:controls")))
-    testImplementation(testFixtures(project(":shared:words")))
-    testImplementation(testFixtures(project(":shared:library")))
+    api(project(":shared:core"))
+    api(project(":shared:design"))
+    api(project(":shared:family"))
+    api(project(":shared:library"))
+    api(project(":shared:media"))
+    api(project(":shared:roms"))
+    api(project(":shared:words"))
+    implementation(project(":shared:saves"))
     testImplementation(libs.junit)
+    testImplementation(project(":shared:input"))
+    // With its sample profiles, which the tests read as resources.
+    testImplementation(testFixtures(project(":shared:controls")))
+    testImplementation(testFixtures(project(":shared:core")))
+    testImplementation(testFixtures(project(":shared:media")))
+    testImplementation(testFixtures(project(":shared:saves")))
+}
+
+// Tests read these from disk: NativeBindingTest the JNI functions in the
+// C sources, the word list, profile and catalogue tests the assets. They're
+// the tests' inputs, so a change to any of them runs the tests again.
+tasks.withType<Test>().configureEach {
+    inputs.dir("src/main/cpp")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+        .withPropertyName("nativeSources")
+    inputs.dir("src/main/assets")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+        .withPropertyName("assets")
 }

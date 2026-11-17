@@ -154,7 +154,7 @@ class HintControllerTest {
     @Test
     fun theSaveReminderWaitsFiveMinutes() {
         val playing = HintSignals(front = HintLayer.GAME, running = true)
-        val game = setOf(HintTarget.GAME_BUTTON)
+        val game = setOf(HintTarget.SAVES_BUTTON)
         run(playing, game, ms = 4 * 60_000L)
         assertNull(hints.current)
         run(playing, game, ms = 60_000L + 200)

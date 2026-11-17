@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -40,6 +42,7 @@ import com.rainbowdev.pocket.design.theme.PocketTheme
 import com.rainbowdev.pocket.input.AppInputStore
 import com.rainbowdev.pocket.input.FullKeyboardOverlay
 import com.rainbowdev.pocket.input.InputMode
+import com.rainbowdev.pocket.input.StripLetters
 import com.rainbowdev.pocket.input.TouchMouse
 import com.rainbowdev.pocket.input.split.SplitKeys
 import com.rainbowdev.pocket.input.usesProfile
@@ -87,6 +90,13 @@ internal fun GameArea(
     val keys = emulator.keyInput
     // SPLIT's layer and the keys waiting for the next, shared by both strips.
     val split = remember(keys) { SplitKeys(keys) }
+    val context = LocalContext.current
+    val letters = remember(inputStore, context) {
+        StripLetters(inputStore.letterLayout) {
+            inputStore.letterLayout = it
+            context.toast("Letters: ${it.label}")
+        }
+    }
     val editor = profileUi.editor
     val editing = editor != null
     BoxWithConstraints(
@@ -99,25 +109,28 @@ internal fun GameArea(
         // picture, at the bottom, no strips, no resizing. Full with its keys
         // hidden is laid out like CONTROLLER (blank strips, the user's size).
         val keysOverPicture = input.keysShowing
-        val frame = emulator.frameSize(emuState.machine.model, emuState.machine.showBorder)
+        val picture = emulator.pictureShape(emuState.machine.model, emuState.machine.showBorder)
+        SideEffect { surfaceState.setPictureAspect(picture.aspect) }
         val layout = GameLayout(
             screenWidth = maxWidth.value,
             screenHeight = maxHeight.value,
             toolbarHeight = (toolbarHeight + wordsBarHeight).value,
             viewportScale = gameViewport.gameViewportScale,
             keyboardOverPicture = keysOverPicture,
-            aspect = frame.aspect
+            aspect = picture.aspect
         )
         val stripWidth = layout.stripWidth
         // The mouse's touch surfaces (the IIgs picture, strip touchpads and buttons) move at the picture's scale.
         val touchMouse = TouchMouse(
             mouse = emulator.machineMouse,
-            frameScale = with(LocalDensity.current) { frame.scaleIn(layout.gameWidth.toPx(), layout.gameHeight.toPx()) },
+            frameScale = with(LocalDensity.current) { picture.scaleIn(layout.gameWidth.toPx(), layout.gameHeight.toPx()) },
             buzz = emulator.haptics::keyPressed
         )
         val stripProfile = play.profile?.takeIf { inputMode == InputMode.TOUCHSCREEN }
-        // CONTROLLER, and FULL with its keys hidden: nothing to play on the strips, so they're black.
-        val stripsBlank = inputMode == InputMode.CONTROLLER || inputMode == InputMode.FULL_KEYBOARD
+        // CONTROLLER, FULL with its keys hidden, and TOUCHSCREEN until the machine's profile is
+        // loaded: nothing to play on the strips, so they're black.
+        val stripsBlank = inputMode == InputMode.CONTROLLER || inputMode == InputMode.FULL_KEYBOARD ||
+            (inputMode == InputMode.TOUCHSCREEN && stripProfile == null)
 
         Box(modifier = Modifier.fillMaxSize()) {
             if (!(inputMode.usesProfile && editing)) {
@@ -125,9 +138,9 @@ internal fun GameArea(
                     // Left strip (a hint points at it in CONTROLLER)
                     Box(Modifier.hintTarget(HintTarget.LEFT_STRIP)) {
                         if (inputMode == InputMode.WORDS) {
-                            WordsLeftStrip(words = words, keys = keys, width = stripWidth, onHaptic = emulator.haptics::keyPressed)
+                            WordsLeftStrip(words = words, letters = letters, keys = keys, width = stripWidth, onHaptic = emulator.haptics::keyPressed)
                         } else {
-                            GameSideStrip(left = true, customProfile = stripProfile, split = split, family = emuState.machine.keyboard, keys = keys, touchMouse = touchMouse, width = stripWidth, onHaptic = emulator.haptics::keyPressed, blank = stripsBlank)
+                            GameSideStrip(left = true, customProfile = stripProfile, split = split, letters = letters, family = emuState.machine.keyboard, keys = keys, touchMouse = touchMouse, touchDial = emulator.touchDial, width = stripWidth, onHaptic = emulator.haptics::keyPressed, blank = stripsBlank)
                         }
                     }
 
@@ -177,7 +190,7 @@ internal fun GameArea(
                             // Full keyboard sits above it, so taps never overlap).
                             EmulatorToolbar(
                                 emuState = emuState,
-                                driveLights = emulator.driveLights,
+                                driveLights = emuState.machine.model.driveLights,
                                 models = emulator.models.all,
                                 inputMode = inputMode,
                                 fullKeyboardHidden = input.keysHidden,
@@ -196,10 +209,10 @@ internal fun GameArea(
                     // Right strip (a hint points at it in CONTROLLER)
                     Box(Modifier.hintTarget(HintTarget.RIGHT_STRIP)) {
                         if (inputMode == InputMode.WORDS) {
-                            WordsRightStrip(words = words, keys = keys, width = stripWidth,
+                            WordsRightStrip(words = words, letters = letters, keys = keys, width = stripWidth,
                                 onHaptic = emulator.haptics::keyPressed, onReturn = onWordsReturn)
                         } else {
-                            GameSideStrip(left = false, customProfile = stripProfile, split = split, family = emuState.machine.keyboard, keys = keys, touchMouse = touchMouse, width = stripWidth, onHaptic = emulator.haptics::keyPressed, blank = stripsBlank)
+                            GameSideStrip(left = false, customProfile = stripProfile, split = split, letters = letters, family = emuState.machine.keyboard, keys = keys, touchMouse = touchMouse, touchDial = emulator.touchDial, width = stripWidth, onHaptic = emulator.haptics::keyPressed, blank = stripsBlank)
                         }
                     }
                 }
@@ -259,8 +272,8 @@ private fun GamePicture(
             }
     ) {
         EmulatorSurfaceView(surfaceState = surfaceState, modifier = Modifier.fillMaxSize())
-        // A machine with a mouse (the IIgs): the picture is its touchpad (not while pinch-resizing).
-        if (emuState.machine.emuRunning && emuState.machine.keyboard.hasMouse && !resizable) {
+        // A machine with its mouse in (the IIgs): the picture is its touchpad (not while pinch-resizing).
+        if (emuState.machine.emuRunning && emuState.machine.mouseIn && !resizable) {
             PictureTouchpadLayer(touchMouse, emulator.capturedMouse, Modifier.fillMaxSize())
         }
         // AUTOSAVE SESSION: CONTINUE, on the start screen. Nothing
@@ -273,10 +286,10 @@ private fun GamePicture(
                     slots = emulator.slots,
                     models = emulator.models,
                     onContinue = {
-                        emulator.closeSessionOffer()
+                        emulator.saveStates.closeSessionOffer()
                         saveStates.requestLaunch(session)
                     },
-                    onHide = emulator::closeSessionOffer,
+                    onHide = emulator.saveStates::closeSessionOffer,
                     modifier = Modifier.align(Alignment.BottomCenter).padding(10.dp)
                         .hintTarget(HintTarget.CONTINUE_PANEL)
                 )

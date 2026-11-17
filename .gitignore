@@ -1,7 +1,11 @@
 # Upstream emulator is maintained in its own repository.
-AppleWin-audetto/
+/AppleWin-audetto/
 # KEGS 1.38 (Apple IIgs), unpacked from kegs.sourceforge.net/kegs.1.38.zip.
-KEGS/
+/KEGS/
+# vice-libretro (the C64), a git checkout at the pinned commit.
+/vice-libretro/
+# atari800's libretro port (the Atari 8-bit), a git checkout at the pinned commit.
+/atari800-libretro/
 
 # Project-internal docs (not for public repo). They live in notes/, a
 # clone of the private rainbowdev-studio/private repo; the two .md rules
@@ -27,11 +31,6 @@ android/**/build/
 android/**/.cxx/
 # Kotlin's per-build caches (Gradle 9's Kotlin daemon sessions and errors).
 android/**/.kotlin/
-# KEGS test APK project (tools/kegs-spike/android).
-tools/kegs-spike/android/.gradle/
-tools/kegs-spike/android/**/build/
-tools/kegs-spike/android/**/.cxx/
-tools/kegs-spike/android/local.properties
 
 # IDE and operating-system files.
 .idea/

@@ -5,6 +5,7 @@ import com.rainbowdev.pocket.core.Engine
 import com.rainbowdev.pocket.core.EngineSwitch
 import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.GameSlotStep
+import com.rainbowdev.pocket.core.KeyboardLayout
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.ModelCatalog
@@ -12,6 +13,11 @@ import com.rainbowdev.pocket.core.StartStep
 import com.rainbowdev.pocket.core.requireOneBootSlotPerFormat
 import com.rainbowdev.pocket.core.settings.FamilySettings
 import com.rainbowdev.pocket.core.storage.FormatUpgrade
+import com.rainbowdev.pocket.family.FamilyOwners
+import com.rainbowdev.pocket.family.FamilyMachines
+import com.rainbowdev.pocket.family.FamilyScreens
+import com.rainbowdev.pocket.family.FamilyWiring
+import com.rainbowdev.pocket.family.MachineFamily
 import com.rainbowdev.pocket.library.CombinedGameRules
 import com.rainbowdev.pocket.library.GameRules
 import com.rainbowdev.pocket.library.ProgramReaders
@@ -20,6 +26,7 @@ import com.rainbowdev.pocket.media.DiskChooser
 import com.rainbowdev.pocket.roms.RomCatalog
 import com.rainbowdev.pocket.saves.BookmarkCodec
 import com.rainbowdev.pocket.words.BuiltInWordList
+import com.rainbowdev.pocket.words.WordListCatalog
 
 /**
  * The machines an app runs: its [families]' parts as one, built once by the
@@ -43,28 +50,41 @@ class AppMachines(val families: List<MachineFamily>) {
 
     private val first = families.first()
 
-    val models = ModelCatalog(families.flatMap { it.models.all }, first.models.default, first.models.keyboards.profileFormat)
+    val models = ModelCatalog(
+        families.flatMap { it.machines.models.all },
+        first.machines.models.default,
+        first.machines.models.keyboards.profileFormat,
+        defaultVideoMode = families.firstNotNullOfOrNull { it.machines.models.defaultVideoMode }
+    )
 
     /** Every drive any model has, as the drives keep them. */
-    val slots: List<MediaSlot> = families.flatMap { it.slots }
+    val slots: List<MediaSlot> = families.flatMap { it.machines.slots }
 
     val settings: FamilySettings get() = first.settings
 
-    /** The picture before a machine runs ([MachineFamily.startFrame]). */
-    val startFrame: FrameSize get() = first.startFrame
+    /** The first guess at a frame's size ([FamilyMachines.startFrame]). */
+    val startFrame: FrameSize get() = first.machines.startFrame
 
-    val roms = RomCatalog(families.flatMap { it.roms.specs })
+    val roms = RomCatalog(families.flatMap { it.machines.roms.specs })
 
     val saves = BookmarkCodec(FormatUpgrade.combined(families.map { it.saveUpgrades }))
 
-    val games: GameRules = CombinedGameRules(families.map { CombinedGameRules.Family(it.games, it.slots, it.models.groups) })
+    val games: GameRules = CombinedGameRules(families.map { CombinedGameRules.Family(it.library.games, it.machines.slots, it.machines.models.groups) })
 
-    val programs = ProgramReaders(families.flatMap { it.programs.readers })
+    val programs = ProgramReaders(families.flatMap { it.library.programs.readers })
 
     /** WORDS's lists of the machines' commands, family by family. */
     val wordLists: List<BuiltInWordList> = families.flatMap { it.wordLists }
 
-    val librarySnapshots = SnapshotCodec(FormatUpgrade.combined(families.map { it.librarySnapshotUpgrades }))
+    /** WORDS's book for each keyboard: English, then the lists of its family's machines only. */
+    private val wordListCatalogs: Map<String, WordListCatalog> =
+        families.flatMap { family -> family.machines.models.all.map { it.keyboard.id to WordListCatalog(family.wordLists) } }.toMap()
+
+    /** The book [keyboard]'s machines show ([wordListCatalogs]). */
+    fun wordListCatalog(keyboard: KeyboardLayout): WordListCatalog =
+        wordListCatalogs[keyboard.id] ?: error("${keyboard.title} isn't one of the app's keyboards")
+
+    val librarySnapshots = SnapshotCodec(FormatUpgrade.combined(families.map { it.library.snapshotUpgrades }))
 
     init {
         requireUnique("drive", slots.map { it.id })
@@ -80,11 +100,11 @@ class AppMachines(val families: List<MachineFamily>) {
 
     /** The family [model] is one of. */
     fun familyOf(model: MachineModel): MachineFamily =
-        families.firstOrNull { model in it.models.all } ?: error("${model.fullName} isn't one of the app's models")
+        families.firstOrNull { model in it.machines.models.all } ?: error("${model.fullName} isn't one of the app's models")
 
     /** A new engine for a screen: each family's own, made when one of its models is first asked about. */
     fun createEngine(): Engine {
-        val engines = families.associateWith { family -> lazy { family.createEngine() } }
+        val engines = families.associateWith { family -> lazy { family.machines.createEngine() } }
         return EngineSwitch({ model -> engines.getValue(familyOf(model)).value }, engines.getValue(first).value)
     }
 
@@ -92,7 +112,7 @@ class AppMachines(val families: List<MachineFamily>) {
     fun createOwners(wiring: FamilyWiring): FamilyOwners {
         val owners = families.associateWith { it.createOwners(wiring) }
         return FamilyOwners(
-            startSteps = owners.flatMap { (family, own) -> own.startSteps.map { it.onlyOn(family.models) } },
+            startSteps = owners.flatMap { (family, own) -> own.startSteps.map { it.onlyOn(family.machines.models) } },
             screens = CombinedScreens({ model -> owners.getValue(familyOf(model)).screens }, owners.values.map { it.screens })
         )
     }

@@ -35,12 +35,14 @@ class RomRepository(private val context: Context, private val catalog: RomCatalo
         catalog.missingFor(cacheDir, model, withMedia, choice)
 
     /**
-     * Makes the ROM cache match the user's ROM folder. Never wipes ROMs it
-     * can't replace: if the folder can't be read (e.g. the permission was
-     * revoked or the storage is unmounted) or no longer contains a single ROM
-     * file, this fails and the ROMs imported earlier are kept. A file that
-     * can't be read keeps its earlier copy too. Only a readable folder that
-     * no longer has a given ROM removes it.
+     * Makes the ROM cache match the user's ROM folder and its subfolders
+     * ([RomCatalog.findIn]). Never wipes ROMs it can't replace: if the
+     * folder can't be read (e.g. the permission was revoked or the storage is
+     * unmounted) or no longer contains a single ROM file, this fails and the
+     * ROMs imported earlier are kept. A file that can't be read keeps its
+     * earlier copy too, as does a ROM not found while a subfolder couldn't
+     * be read. Only folders read whole that no longer have a given ROM
+     * remove it.
      */
     suspend fun importFolder(uri: Uri): RomImportResult =
         withContext(Dispatchers.IO) {
@@ -54,12 +56,8 @@ class RomRepository(private val context: Context, private val catalog: RomCatalo
             val destination = cacheDir
             val imported = mutableListOf<String>()
             val issues = mutableListOf<RomImportIssue>()
-            val documentsByName = listing
-                .filter { runCatching { it.isFile }.getOrDefault(false) }
-                .mapNotNull { document ->
-                    catalog.find(document.name)?.let { spec -> spec to document }
-                }
-                .associateBy({ it.first.canonicalName }, { it.second })
+            val search = catalog.findIn(listing.map(::DocumentEntry))
+            val documentsByName = search.found.mapValues { it.value.document }
             if (documentsByName.isEmpty() && catalog.specs.any { File(destination, it.canonicalName).exists() }) {
                 throw RomFolderEmptyException()
             }
@@ -68,7 +66,7 @@ class RomRepository(private val context: Context, private val catalog: RomCatalo
                     val target = File(destination, spec.canonicalName)
                     val document = documentsByName[spec.canonicalName]
                     if (document == null) {
-                        target.delete()
+                        if (search.complete) target.delete()
                         return@forEach
                     }
                     val temporary = File(destination, ".${spec.canonicalName}.import")
@@ -141,6 +139,13 @@ class RomRepository(private val context: Context, private val catalog: RomCatalo
         fun cacheDir(context: Context): File =
             File(context.filesDir, "roms").apply { mkdirs() }
     }
+}
+
+/** A [DocumentFile] as the ROM search reads it: one that can't be asked about is neither a file nor readable. */
+private class DocumentEntry(val document: DocumentFile) : RomFolderEntry<DocumentEntry> {
+    override val name: String? get() = document.name
+    override val isFile: Boolean get() = runCatching { document.isFile }.getOrDefault(false)
+    override fun entries(): List<DocumentEntry>? = runCatching { document.listFiles().map(::DocumentEntry) }.getOrNull()
 }
 
 /** The ROM folder opened but has no ROM files; the earlier copies are kept. */

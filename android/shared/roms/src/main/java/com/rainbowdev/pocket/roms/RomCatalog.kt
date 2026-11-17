@@ -1,6 +1,7 @@
 package com.rainbowdev.pocket.roms
 
 import com.rainbowdev.pocket.core.MachineModel
+import com.rainbowdev.pocket.core.ModelGroup
 import com.rainbowdev.pocket.core.RomChoice
 import com.rainbowdev.pocket.core.SlotId
 import java.io.File
@@ -27,7 +28,14 @@ data class RomSpec(
     val choice: RomChoice? = null,
     /** Built into bundled builds (AppleWin's own copy). */
     val bundled: Boolean = false
-)
+) {
+    init {
+        require(models.map { it.group }.distinct().size == 1) { "$canonicalName is for the models of one group" }
+    }
+
+    /** The group whose models need it: the system the ROM screen lists it under. */
+    val group: ModelGroup get() = models.first().group
+}
 
 /** Where the ROM screen lists a ROM. */
 enum class RomKind(val section: String) {
@@ -55,6 +63,28 @@ class RomCatalog(val specs: List<RomSpec>) {
     fun find(name: String?): RomSpec? = name
         ?.lowercase()
         ?.let(byLowercaseName::get)
+
+    /**
+     * This catalogue's ROMs among [top] (a ROM folder's entries) and in its
+     * subfolders, by canonical name. Read level by level, each folder's
+     * entries in name order, so the copy nearest the top wins, the same one
+     * every time. A subfolder that can't be read is skipped, and said so.
+     */
+    fun <E : RomFolderEntry<E>> findIn(top: List<E>): RomSearch<E> {
+        val found = mutableMapOf<String, E>()
+        var complete = true
+        var level = top.sortedBy { it.name?.lowercase() }
+        while (level.isNotEmpty()) {
+            val (files, folders) = level.partition { it.isFile }
+            for (file in files) find(file.name)?.let { found.putIfAbsent(it.canonicalName, file) }
+            level = folders.flatMap { folder ->
+                val entries = folder.entries()
+                if (entries == null) complete = false
+                entries.orEmpty().sortedBy { it.name?.lowercase() }
+            }
+        }
+        return RomSearch(found, complete)
+    }
 
     /** [choice]'s ROM: its file is the spec's [RomSpec.canonicalName]. */
     fun specOf(choice: RomChoice): RomSpec = specs.single { it.choice == choice }

@@ -8,8 +8,11 @@ rem
 rem It changes settings, profiles and the library as it goes, so your app data
 rem is backed up first (pocket6502-backup.tar, kept here) and put back after.
 rem Stopped halfway (Ctrl+C)? Run restore.bat to put it back.
+rem The tour keeps the screen on while it runs (a locked phone hides the app);
+rem no phone setting is changed.
 rem
 rem Some shots only:  screenshots.bat 05,16   (the start of their file names)
+rem The C64's only:   screenshots.bat c64     (theirs all start c64-, from the C64GAMES folder)
 setlocal
 set PKG=com.pocket6502.dev
 set ARGS=
@@ -30,6 +33,11 @@ call backup.bat || goto :nobackup
 echo Installing app and test APKs...
 adb install --user 0 -r pocket6502-debug.apk || goto :failed
 adb install --user 0 -r -t pocket6502-test.apk || goto :failed
+
+rem The tour keeps the screen on itself once it runs (as check.bat's checks do);
+rem it has to be on, and unlocked, to start.
+adb shell input keyevent KEYCODE_WAKEUP
+adb shell wm dismiss-keyguard
 
 echo Taking screenshots (several minutes; leave the phone alone)...
 rem Cleared so tour-log.txt has this run only.

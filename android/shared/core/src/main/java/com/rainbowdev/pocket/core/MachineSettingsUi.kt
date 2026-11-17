@@ -1,9 +1,9 @@
 package com.rainbowdev.pocket.core
 
 /**
- * SYS → MODEL, SPEED, AUDIO and VIDEO: what each shows
- * ([MachineUi]), applied to the machine ([MachineSettings]) and kept
- * ([MachineSettingsStore]). Nothing here restarts the machine: a model
+ * SYS → MODEL, SPEED, FAST LOADING, AUDIO, CONTROL PORTS and VIDEO: what
+ * each shows ([MachineUi]), applied to the machine ([MachineSettings]) and
+ * kept ([MachineSettingsStore]). Nothing here restarts the machine: a model
  * switch or a sound card switched says when the machine must restart, and
  * the caller restarts it.
  */
@@ -33,7 +33,8 @@ class MachineSettingsUi(
             model = model,
             lastModels = it.lastModels.using(model),
             speedPresets = settings.speedPresets(model),
-            speedPercent = settings.speedPercent(model)
+            speedPercent = settings.speedPercent(model),
+            pickedControlPorts = store.keptControlPorts(model)
         ) }
     }
 
@@ -41,13 +42,18 @@ class MachineSettingsUi(
         if (modeIndex == shown.current.videoMode.index) return
         val mode = shown.current.model.videoModes.firstOrNull { it.index == modeIndex } ?: return
         shown.update { it.copy(videoMode = mode) }
-        val change = settings.videoMode(modeIndex)
-        if (change is MachineSettings.Change.Failed) ui.report(change.message)
+        report(settings.videoMode(modeIndex))
     }
 
     fun selectSpeed(percent: Int) {
         if (percent == shown.current.speedPercent) return
         show(settings.speed(shown.current.model, percent)) { it.copy(speedPercent = percent) }
+    }
+
+    fun setFastLoading(on: Boolean) {
+        if (on == shown.current.fastLoading) return
+        shown.update { it.copy(fastLoading = on) }
+        settings.fastLoading(on)
     }
 
     fun setAudioMuted(muted: Boolean) {
@@ -59,6 +65,18 @@ class MachineSettingsUi(
         if (show == shown.current.showBorder) return
         shown.update { it.copy(showBorder = show) }
         settings.showBorder(show)
+    }
+
+    /**
+     * SYS → CONTROL PORTS: [occupant] plugged into [port] as hands would
+     * do it ([ControlPorts.with]), now and at each start.
+     */
+    fun plug(port: Int, occupant: PortOccupant) {
+        val now = shown.current.controlPorts ?: return
+        if (port !in now.hardware.portNames.indices || occupant !in now.hardware.offers(port) || now.occupants[port] == occupant) return
+        val next = now.with(port, occupant)
+        shown.update { it.copy(pickedControlPorts = next) }
+        report(settings.wire(next))
     }
 
     fun selectSpeakerVolume(percent: Int) {
@@ -102,6 +120,11 @@ class MachineSettingsUi(
         if (!machine.alive) return false
         ui.notice("${card.name} ${if (on) "on" else "off"}: restarting the ${model.label}")
         return true
+    }
+
+    /** Says why the machine refused a change already shown and kept. */
+    private fun report(change: MachineSettings.Change) {
+        if (change is MachineSettings.Change.Failed) ui.report(change.message)
     }
 
     /** Shows [change]: the new value, or why the machine refused it. */

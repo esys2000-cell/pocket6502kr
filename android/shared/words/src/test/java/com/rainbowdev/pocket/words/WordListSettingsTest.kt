@@ -20,7 +20,7 @@ class WordListSettingsTest {
     private val store = FakeStore()
     private val words = WordsInput()
     private val catalog = WordListCatalog(OrbWordLists.ALL)
-    private val settings = WordListSettings(store, words, catalog)
+    private val settings = WordListSettings(store, words) { catalog }
     private val first = OrbKeyboard.entries.first()
     private val other = OrbKeyboard.entries.last()
 
@@ -28,6 +28,20 @@ class WordListSettingsTest {
 
     /** As the store keeps [on]: in the book's order. */
     private fun kept(vararg on: BuiltInWordList) = catalog.lists.filter { it in on }.joinToString(",") { it.key }
+
+    /** [other]'s machines have only BASIC: a list of [first]'s, kept or saved for [other], is dropped. */
+    @Test
+    fun aKeyboardsBookHasOnlyItsMachinesLists() {
+        val basicOnly = WordListCatalog(listOf(BASIC))
+        val perKeyboard = WordListSettings(store, words) { if (it == other) basicOnly else catalog }
+        assertEquals(listOf(ENGLISH, BASIC), perKeyboard.lists(other))
+        store.kept[other] = kept(ENGLISH, DOS)
+        perKeyboard.showKeyboard(other)
+        assertEquals(lists(ENGLISH), words.lists)
+        perKeyboard.restore(kept(BASIC, ASSEMBLER), other)
+        assertEquals(lists(BASIC), words.lists)
+        assertEquals("orb_basic", store.kept[other])
+    }
 
     @Test
     fun aKeyboardWithNothingChosenHasEnglishOnly() {

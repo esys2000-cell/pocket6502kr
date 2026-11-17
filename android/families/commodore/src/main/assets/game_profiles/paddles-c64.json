@@ -1,0 +1,91 @@
+{
+  "format": "pocket6502-custom-profile",
+  "exportVersion": 1,
+  "keyboardFamily": "C64",
+  "profile": {
+    "schemaVersion": 4,
+    "id": "game-paddles-c64",
+    "name": "Paddles",
+    "canvas": {
+      "widthUnits": 12,
+      "heightUnits": 32,
+      "snapUnits": 0.25
+    },
+    "controls": [
+      {
+        "id": "c64p-runstop",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 0.0,
+          "y": 1.0,
+          "width": 6.0,
+          "height": 3.5
+        },
+        "text": "RUN/STOP",
+        "action": "RUN_STOP"
+      },
+      {
+        "id": "c64p-f1",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 6.0,
+          "y": 1.0,
+          "width": 6.0,
+          "height": 3.5
+        },
+        "text": "F1",
+        "action": "F1"
+      },
+      {
+        "id": "c64p-space",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 0.0,
+          "y": 1.0,
+          "width": 6.0,
+          "height": 3.5
+        },
+        "text": "SPACE",
+        "action": "SPC"
+      },
+      {
+        "id": "c64p-return",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 6.0,
+          "y": 1.0,
+          "width": 6.0,
+          "height": 3.5
+        },
+        "text": "RETURN",
+        "action": "RET"
+      },
+      {
+        "id": "c64p-dial",
+        "type": "dial",
+        "side": "left",
+        "bounds": {
+          "x": 0.0,
+          "y": 20.0,
+          "width": 12.0,
+          "height": 12.0
+        }
+      },
+      {
+        "id": "c64p-fire",
+        "type": "dial_fire",
+        "side": "right",
+        "bounds": {
+          "x": 2.0,
+          "y": 21.0,
+          "width": 8.0,
+          "height": 8.0
+        }
+      }
+    ]
+  }
+}

@@ -20,6 +20,11 @@ class MachineSettingsTest {
         override var soundCardVolumePercent = 50
         override var videoModeIndex = 0
         override var showBorder = true
+        override var fastLoading = false
+        /** What's kept in each ports' [ControlPortHardware.id]. */
+        val controlPorts = mutableMapOf<String, List<String>>()
+        override fun controlPorts(hardware: ControlPortHardware) = controlPorts[hardware.id]
+        override fun setControlPorts(ports: ControlPorts) { controlPorts[ports.hardware.id] = ports.stored }
         override var modelId: Int? = null
         override fun setModel(model: MachineModel) { modelId = model.storedId }
         override fun lastModelId(group: ModelGroup): Int? = null
@@ -38,6 +43,7 @@ class MachineSettingsTest {
         override fun setVideoMode(index: Int): Int = if (index > 3) -2 else 0
         override fun setAudioMuted(muted: Boolean) { applied += "muted $muted" }
         override fun showBorder(on: Boolean) { applied += "border $on" }
+        override fun setFastLoading(on: Boolean) { applied += "fast loading $on" }
         override fun speedLimits(model: MachineModel): IntRange =
             if (model == OrbModel.GRAND) 37..286 else 50..390
     }
@@ -128,6 +134,23 @@ class MachineSettingsTest {
     fun aNewMachineStartsWithTheBorderAsSet() = runBlocking {
         machine.start(engineStart(showBorder = false))
         assertTrue(engine.applied.toString(), "border false" in engine.applied)
+    }
+
+    @Test
+    fun fastLoadingIsStoredAndAppliedAtOnce() {
+        settings.fastLoading(true)
+        assertTrue(store.fastLoading)
+        assertTrue("nothing runs: not sent", engine.applied.isEmpty())
+        startMachine()
+        settings.fastLoading(false)
+        assertEquals(listOf("fast loading false"), engine.applied)
+        assertFalse(store.fastLoading)
+    }
+
+    @Test
+    fun aNewMachineStartsWithFastLoadingAsSet() = runBlocking {
+        machine.start(engineStart(fastLoading = true))
+        assertTrue(engine.applied.toString(), "fast loading true" in engine.applied)
     }
 
     /** A core whose top set speed is 2x: the 300 % preset must drop out. */

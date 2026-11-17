@@ -1,0 +1,522 @@
+package com.rainbowdev.pocket.libretro
+
+import android.graphics.Bitmap
+import com.rainbowdev.pocket.core.BorderPort
+import com.rainbowdev.pocket.core.Capabilities
+import com.rainbowdev.pocket.core.ControlPortWiring
+import com.rainbowdev.pocket.core.ControlPorts
+import com.rainbowdev.pocket.core.DialPort
+import com.rainbowdev.pocket.core.DigitalJoysticks
+import com.rainbowdev.pocket.core.DriveActivity
+import com.rainbowdev.pocket.core.DriveStatus
+import com.rainbowdev.pocket.core.Engine
+import com.rainbowdev.pocket.core.EngineStart
+import com.rainbowdev.pocket.core.EngineStartResult
+import com.rainbowdev.pocket.core.FastLoadingPort
+import com.rainbowdev.pocket.core.FrameCopy
+import com.rainbowdev.pocket.core.FrameSize
+import com.rainbowdev.pocket.core.JoystickState
+import com.rainbowdev.pocket.core.KeyboardPort
+import com.rainbowdev.pocket.core.MachineModel
+import com.rainbowdev.pocket.core.MediaActivity
+import com.rainbowdev.pocket.core.MouseButtons
+import com.rainbowdev.pocket.core.MousePort
+import com.rainbowdev.pocket.core.PastePort
+import com.rainbowdev.pocket.core.ProgramStartOutcome
+import com.rainbowdev.pocket.core.ProgramStartPort
+import com.rainbowdev.pocket.core.SaveStateResult
+import com.rainbowdev.pocket.core.ScreenArea
+import com.rainbowdev.pocket.core.ScreenGrab
+import com.rainbowdev.pocket.core.SlotActivity
+import com.rainbowdev.pocket.core.SlotId
+import com.rainbowdev.pocket.core.StartProblem
+import com.rainbowdev.pocket.core.TextGrid
+import com.rainbowdev.pocket.core.TextScreenPort
+import com.rainbowdev.pocket.core.WriteProtect
+import com.rainbowdev.pocket.core.WriteProtectResult
+import java.io.File
+import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.roundToInt
+
+/**
+ * The [Engine] for every libretro machine (SHARED_MODULES_DESIGN.md 9.10).
+ * Its core runs in an engine process of its own, a fresh one each game, so
+ * nothing the core does can take the app with it. What's the machine's comes
+ * from [machine], the process from [processes].
+ *
+ * When the process dies by itself, the picture stays as it was and every
+ * call after it fails, [lastError] saying the machine stopped.
+ */
+class LibretroEngine(
+    private val machine: LibretroMachine,
+    private val processes: EngineProcesses,
+    /** The engine's own folder for the files a game starts with, emptied at each start. */
+    private val gameFolder: File,
+    /** Where the core writes what it saves; kept from game to game. */
+    private val saveFolder: File
+) : Engine {
+    /** The game's process while one runs; read from any thread. */
+    @Volatile private var process: EngineProcess? = null
+    @Volatile private var game: LibretroGame? = null
+    @Volatile private var model: MachineModel? = null
+    /** How the joystick ports are wired now: the start's, then each change's. */
+    @Volatile private var wiring: CorePorts = machine.ports(null)
+    /** Where the dial was last turned, kept from game to game and from pad to pad. */
+    @Volatile private var dialTurn = DialPort.MIDDLE
+    /** VIEW → BORDER: when false, frames are read without the machine's border. */
+    @Volatile private var showBorder = true
+    /** The media the core holds, by slot: their lights and WRITE PROTECT, and what an eject takes out of it. */
+    @Volatile private var inSlots: Map<SlotId, InSlot> = emptyMap()
+    @Volatile private var error = ""
+    /** The keys down, by their press token. */
+    private val heldKeys = ConcurrentHashMap<Long, Int>()
+
+    override fun start(start: EngineStart): EngineStartResult {
+        stop()
+        error = ""
+        gameFolder.deleteRecursively()
+        gameFolder.mkdirs()
+        val asked = start.protectedSlots.map { it.id }.toSet()
+        val held: Map<SlotId, InSlot>
+        val media = try {
+            held = start.media.mapValues { (slot, path) ->
+                val file = machine.coreFile(slot, path, gameFolder)
+                InSlot(file, writeProtected = file.staysProtected != null || (slot in asked && slot in machine.writeProtectable))
+            }
+            held.mapValues { (slot, inSlot) -> given(slot, inSlot) }
+        } catch (e: IOException) {
+            return notStarted(e.message ?: CANT_OPEN)
+        }
+        start.settings.controlPorts?.let { requireModels(it, start.model) }
+        val ports = machine.ports(start.settings.controlPorts)
+        val ready = when (val plan = machine.game(start.copy(media = media), gameFolder)) {
+            is GamePlan.CantStart -> return EngineStartResult.NotStarted(plan.problem)
+            is GamePlan.Ready -> plan.game.wiredBy(ports)
+        }
+        val opened = when (val result = processes.open()) {
+            is OpenResult.Opened -> result.process
+            OpenResult.LastStillClosing -> return notStarted(LAST_STILL_CLOSING)
+            OpenResult.CouldntStart -> return notStarted(NO_PROCESS)
+        }
+        saveFolder.mkdirs()
+        when (val loaded = opened.load(GameLoad(machine.coreLibrary, ready, saveFolder.path, machine.typing, machine.loadingLights))) {
+            LoadResult.Loaded -> Unit
+            is LoadResult.NotLoaded -> {
+                opened.close()
+                return notStarted(wordsFor(loaded))
+            }
+            LoadResult.Gone -> return notStarted(STOPPED)
+        }
+        ready.swap?.inAfterLoad?.let { path ->
+            when (val put = opened.insert(path)) {
+                MediaResult.Done -> Unit
+                is MediaResult.Refused -> {
+                    opened.close()
+                    return notStarted(put.reason)
+                }
+                MediaResult.Gone -> return notStarted(STOPPED)
+            }
+        }
+        process = opened
+        game = ready
+        wiring = ports
+        ports.dialPad?.let { turnDial(opened, it) }
+        model = start.model
+        showBorder = start.settings.showBorder
+        val swap = ready.swap
+        inSlots = held.filter { (slot, inSlot) -> swap == null || slot != swap.slot || swap.takes(inSlot.file.path) }
+        return EngineStartResult.Started
+    }
+
+    override fun run() {
+        process?.run()
+    }
+
+    override fun stop() {
+        val closing = process ?: return
+        process = null
+        game = null
+        inSlots = emptyMap()
+        heldKeys.clear()
+        closing.close()
+    }
+
+    override fun setPaused(paused: Boolean) {
+        process?.setPaused(paused)
+    }
+
+    override fun reset() {
+        process?.reset()
+    }
+
+    override fun setSpeedPercent(percent: Int): Int {
+        val running = live() ?: return NOT_RUNNING
+        val limits = machine.speedLimits(model ?: return NOT_RUNNING)
+        val set = percent.coerceIn(limits)
+        running.setSpeedPercent(set)
+        return set
+    }
+
+    override fun speedLimits(model: MachineModel): IntRange = machine.speedLimits(model)
+
+    override fun frameSize(model: MachineModel, showBorder: Boolean): FrameSize =
+        cropFor(model, showBorder).of(machine.frameSize(model))
+
+    override fun pixelAspect(model: MachineModel): Float = machine.pixelAspect(model)
+
+    override fun copyFrame(bitmap: Bitmap, force: Boolean): FrameCopy =
+        process?.copyFrame(bitmap, crop(), force) ?: FrameCopy.NONE
+
+    override fun snapshotFrame(): ScreenGrab? {
+        val running = model ?: return null
+        return process?.snapshotFrame(cropFor(running, showBorder))?.let { ScreenGrab(it, machine.pixelAspect(running)) }
+    }
+
+    /** What the frames lose now: the border, when it's hidden. */
+    private fun crop(): FrameCrop = model?.let { cropFor(it, showBorder) } ?: FrameCrop.NONE
+
+    private fun cropFor(model: MachineModel, showBorder: Boolean): FrameCrop =
+        machine.border?.takeUnless { showBorder }?.crop(model) ?: FrameCrop.NONE
+
+    override fun setAudioMuted(muted: Boolean) {
+        process?.setMuted(muted)
+    }
+
+    override fun setVolume(percent: Int): Int {
+        val running = live() ?: return NOT_RUNNING
+        val set = percent.coerceIn(0, 100)
+        running.setVolume(set)
+        return set
+    }
+
+    /** The core swaps it in if it can; otherwise it waits for the next start, if one will take it. */
+    override fun insert(slot: SlotId, path: String): Int {
+        val running = live() ?: return NOT_RUNNING
+        val swap = game?.swap
+        if (swap == null || slot != swap.slot) {
+            return if (waitsForStart(slot)) 0 else refuse(SLOT_ONLY_AT_START)
+        }
+        val file = try {
+            machine.coreFile(slot, path, gameFolder)
+        } catch (e: IOException) {
+            return refuse(e.message ?: CANT_OPEN)
+        }
+        if (!swap.takes(file.path)) return if (waitsForStart(slot)) 0 else refuse(SLOT_ONLY_AT_START)
+        // A disk put in is unprotected (the drives' rule), unless it can't be.
+        val inSlot = InSlot(file, writeProtected = file.staysProtected != null)
+        val result = running.insert(inSlot.file.path)
+        if (result == MediaResult.Done) inSlots += slot to inSlot
+        return codeFor(result)
+    }
+
+    /** As [insert]: the core takes it out if it can, and has it. */
+    override fun eject(slot: SlotId): Int {
+        val running = live() ?: return NOT_RUNNING
+        if (slot !in inSlots) return 0
+        if (slot != game?.swap?.slot) return if (waitsForStart(slot)) 0 else refuse(SLOT_ONLY_AT_START)
+        val result = running.eject()
+        if (result == MediaResult.Done) inSlots -= slot
+        return codeFor(result)
+    }
+
+    /**
+     * Takes [slot]'s media out of the core and puts it back in, a read-only
+     * copy of it or its own file, as a real disk comes out of its drive to
+     * have its notch covered: the core reads its protection afresh as it goes in.
+     * Taken out first, so the copy has everything the core wrote.
+     */
+    private fun setWriteProtect(slot: SlotId, on: Boolean): WriteProtectResult {
+        val running = live() ?: return WriteProtectResult.Failed(NOT_RUNNING)
+        val held = inSlots[slot] ?: return WriteProtectResult.Failed(refuse(NOTHING_IN_SLOT))
+        held.file.staysProtected?.let { reason -> return if (on) WriteProtectResult.Set else WriteProtectResult.StaysOn(reason) }
+        if (held.writeProtected == on) return WriteProtectResult.Set
+        if (slot !in machine.writeProtectable) return WriteProtectResult.Failed(refuse(CANT_PROTECT))
+        if (slot != game?.swap?.slot) return WriteProtectResult.Failed(refuse(SLOT_ONLY_AT_START))
+        when (val out = running.eject()) {
+            MediaResult.Done -> inSlots -= slot
+            else -> return WriteProtectResult.Failed(codeFor(out))
+        }
+        val now = InSlot(held.file, on)
+        val path = try {
+            given(slot, now)
+        } catch (e: IOException) {
+            // Back in as it was: the user's disk isn't left out of the drive.
+            if (running.insert(given(slot, held)) == MediaResult.Done) inSlots += slot to held
+            return WriteProtectResult.Failed(refuse(e.message ?: CANT_PROTECT))
+        }
+        val result = running.insert(path)
+        if (result != MediaResult.Done) return WriteProtectResult.Failed(codeFor(result))
+        inSlots += slot to now
+        return WriteProtectResult.Set
+    }
+
+    /** The file the core is given for [inSlot] in [slot]: its own, or a read-only copy of it when it's write-protected. */
+    private fun given(slot: SlotId, inSlot: InSlot): String {
+        if (!inSlot.writeProtected || inSlot.file.staysProtected != null) return inSlot.file.path
+        val copy = File(gameFolder, "$PROTECTED_FOLDER/${slot.number}/${File(inSlot.file.path).name}")
+        File(inSlot.file.path).copyTo(copy, overwrite = true)
+        if (!copy.setReadOnly()) throw IOException(CANT_PROTECT)
+        return copy.path
+    }
+
+    /**
+     * What's put in [slot] during play, or taken out, takes effect at the
+     * next start, and there will be one: RESET starts a new machine, or the
+     * slot's media only ever changes then ([com.rainbowdev.pocket.core.MediaSlot.onlyAtStart]).
+     */
+    private fun waitsForStart(slot: SlotId): Boolean =
+        !machine.resetStartsMedia || model?.slots?.firstOrNull { it.id == slot }?.onlyAtStart == true
+
+    /** A core writes its media itself, as it changes them and at close; nothing is pending here. */
+    override fun flushMedia(): Int = 0
+
+    override fun saveState(path: String): SaveStateResult {
+        val running = live() ?: return SaveStateResult.NotRunning
+        return running.saveState(path).also { noteGone(running) }
+    }
+
+    override fun loadState(path: String): SaveStateResult {
+        val running = live() ?: return SaveStateResult.NotRunning
+        return running.loadState(path).also { noteGone(running) }
+    }
+
+    override fun lastError(): String = error
+
+    override fun releaseAllInput() {
+        val running = process ?: return
+        releaseKeys(running)
+        releaseButtons(running)
+    }
+
+    override val capabilities = Capabilities(
+        keyboard = object : KeyboardPort {
+            override fun keyDown(pressToken: Long, code: Int) {
+                val running = process ?: return
+                heldKeys[pressToken] = code
+                running.key(code, true)
+            }
+
+            override fun keyUp(pressToken: Long) {
+                val code = heldKeys.remove(pressToken) ?: return
+                process?.key(code, false)
+            }
+
+            override fun releaseAll() {
+                releaseKeys(process ?: return)
+            }
+
+            /** The machine keeps its own lock keys: a libretro core has no CAPS LOCK of the app's to follow. */
+            override fun setCapsLock(on: Boolean) = Unit
+        },
+        digitalJoysticks = object : DigitalJoysticks {
+            override val ports = wiring.joystickPads.size
+            override fun set(port: Int, held: JoystickState) {
+                val pad = wiring.joystickPads.getOrNull(port) ?: return
+                process?.joypad(pad, retroPad(held))
+            }
+        },
+        mouse = object : MousePort {
+            /** The device in's: none with nothing in, so a mouse is captured only then. */
+            override val buttons: Int get() = wiring.mouseButtons
+            override fun move(dx: Int, dy: Int, held: MouseButtons) {
+                process?.mouse(dx, dy, hostMouseButtons(held))
+            }
+            /** The core takes moves, not places: there's no pointer to start from. */
+            override fun sync() = Unit
+        }.takeIf { machine.wiresControlPorts },
+        /** The dial's pad's left stick across, its Y left in the middle; its fire the pad's fire as a stick's. */
+        dial = DialPort { turn, firing ->
+            require(turn in 0f..1f) { "the dial turns from 0 to 1, not to $turn" }
+            dialTurn = turn
+            val pad = wiring.dialPad ?: return@DialPort
+            val running = process ?: return@DialPort
+            turnDial(running, pad)
+            running.joypad(pad, retroPad(if (firing) JoystickState.FIRE else JoystickState.NONE))
+        }.takeIf { machine.wiresControlPorts },
+        controlPortWiring = ControlPortWiring(::wire).takeIf { machine.wiresControlPorts },
+        mediaActivity = MediaActivity { process?.let { activity(it.lights()) } }
+            .takeIf { machine.lights.isNotEmpty() || machine.writeProtectable.isNotEmpty() },
+        writeProtect = WriteProtect(::setWriteProtect).takeIf { machine.writeProtectable.isNotEmpty() },
+        border = machine.border?.let { BorderPort { show -> showBorder = show } },
+        textScreen = machine.textScreen?.let { screen -> TextScreenPort { readText(screen) } },
+        paste = object : PastePort {
+            override fun start(keys: ByteArray): Int = process?.type(keys) ?: NOT_RUNNING
+            override fun cancel() {
+                process?.cancelTyping()
+            }
+            override fun remaining(): Int = process?.typingRemaining() ?: -1
+        },
+        programStart = ProgramStartPort { ProgramStartOutcome.Ended(PROGRAM_STARTED_BY_CORE) },
+        fastLoading = FastLoadingPort { on -> process?.setFastLoading(on) }.takeIf { machine.loadingLights.isNotEmpty() },
+        resetStartsMedia = machine.resetStartsMedia
+    )
+
+    /** [this] game with the options that wire its ports, which are [ports]' alone. */
+    private fun LibretroGame.wiredBy(ports: CorePorts): LibretroGame {
+        val both = options.keys intersect ports.options.keys
+        require(both.isEmpty()) { "the game sets the ports' options $both: they're LibretroMachine.ports' alone" }
+        return copy(options = options + ports.options)
+    }
+
+    private fun requireModels(ports: ControlPorts, model: MachineModel?) =
+        require(ports.hardware === model?.controlPorts) { "$ports aren't ${model?.label}'s control ports" }
+
+    /**
+     * SYS → CONTROL PORTS: the ports wired with [ports] in. The sticks and
+     * the dial are let go first, as their pads change; a dial's pad that
+     * changes is centred, or the core would read its stick on as a mouse's,
+     * and its new pad is turned where the dial was.
+     */
+    private fun wire(ports: ControlPorts): Boolean {
+        val running = live() ?: return false
+        requireModels(ports, model)
+        val now = machine.ports(ports)
+        require(now.options.keys == wiring.options.keys && now.joystickPads.size == wiring.joystickPads.size) {
+            "each of the machine's wirings sets the same options, for the same ports"
+        }
+        releaseButtons(running)
+        val was = wiring.dialPad
+        was?.takeIf { it != now.dialPad }?.let { running.analog(it, LEFT_STICK, 0, 0) }
+        if (!running.setOptions(now.options)) {
+            refuse(CANT_PLUG)
+            return false
+        }
+        wiring = now
+        now.dialPad?.takeIf { it != was }?.let { turnDial(running, it) }
+        return true
+    }
+
+    /** [pad]'s left stick across where the dial is turned ([dialTurn]), its Y in the middle. */
+    private fun turnDial(running: EngineProcess, pad: Int) = running.analog(pad, LEFT_STICK, stickAcross(dialTurn), 0)
+
+    /** [screen]'s text, where the machine's screen is in the picture: inside its border, unless that's hidden. */
+    private fun readText(screen: CoreTextScreen): TextGrid? {
+        val running = process?.takeUnless { it.gone } ?: return null
+        val shown = model ?: return null
+        val area = machine.border?.takeIf { showBorder }?.crop(shown)?.areaIn(machine.frameSize(shown)) ?: ScreenArea.WHOLE
+        return screen.read(running::readMemory, area)
+    }
+
+    /** Each slot with media in: its light as [on] (bit n for LED n) has it, and its WRITE PROTECT. */
+    private fun activity(on: Int): DriveActivity = DriveActivity(slots = inSlots.mapValues { (slot, inSlot) ->
+        val lit = machine.lights.any { (led, slots) -> slot in slots && on and (1 shl led) != 0 }
+        SlotActivity(if (lit) DriveStatus.READING else DriveStatus.OFF, inSlot.writeProtected)
+    })
+
+    /** The sticks' and the dial's pads, with nothing held. */
+    private fun releaseButtons(running: EngineProcess) {
+        (wiring.joystickPads.filterNotNull() + listOfNotNull(wiring.dialPad)).forEach { running.joypad(it, 0) }
+    }
+
+    private fun releaseKeys(running: EngineProcess) {
+        heldKeys.keys.toList().forEach { token -> heldKeys.remove(token)?.let { running.key(it, false) } }
+    }
+
+    /** The process, if it's running and hasn't died; otherwise null, with [error] saying why. */
+    private fun live(): EngineProcess? {
+        val running = process
+        if (running == null) {
+            error = NOTHING_RUNNING
+            return null
+        }
+        if (running.gone) {
+            error = STOPPED
+            return null
+        }
+        return running
+    }
+
+    private fun noteGone(running: EngineProcess) {
+        if (running.gone) error = STOPPED
+    }
+
+    private fun codeFor(result: MediaResult): Int = when (result) {
+        MediaResult.Done -> 0
+        is MediaResult.Refused -> refuse(result.reason)
+        MediaResult.Gone -> refuse(STOPPED)
+    }
+
+    private fun refuse(reason: String): Int {
+        error = reason
+        return REFUSED
+    }
+
+    private fun notStarted(reason: String): EngineStartResult {
+        error = reason
+        return EngineStartResult.NotStarted(StartProblem.Failed(reason))
+    }
+
+    private fun wordsFor(result: LoadResult.NotLoaded): String = when (result.problem) {
+        LoadProblem.NO_CORE -> "The machine's core isn't in the app"
+        LoadProblem.NOT_A_CORE -> "The machine's core isn't one this app can run"
+        LoadProblem.UNREADABLE -> "The game's file couldn't be read"
+        LoadProblem.REFUSED -> "The machine wouldn't take the game"
+        LoadProblem.NO_FRAME_MEMORY -> "The game's picture couldn't be shared with the app"
+    } + if (result.detail.isEmpty()) "." else ": ${result.detail}"
+
+    internal companion object {
+        const val NOT_RUNNING = -1
+        const val REFUSED = -2
+        const val STOPPED = "The machine stopped."
+        const val NOTHING_RUNNING = "No machine is running."
+        const val LAST_STILL_CLOSING = "The last machine is still closing; try again."
+        const val NO_PROCESS = "The machine's process didn't start."
+        const val SLOT_ONLY_AT_START = "This drive's media changes only when the machine starts."
+        const val CANT_OPEN = "The machine couldn't open the file."
+        const val CANT_PROTECT = "The disk couldn't be write-protected."
+        const val NOTHING_IN_SLOT = "There's nothing in that drive."
+        const val CANT_PLUG = "The machine wouldn't take the device."
+        /** In the game folder: the read-only copies write-protected media are given as, a folder for each slot. */
+        const val PROTECTED_FOLDER = "protected"
+
+        /**
+         * START A PROGRAM's outcome: the machine puts the program in the game
+         * it writes ([LibretroMachine.game]), and the core starts it, saying nothing back.
+         */
+        const val PROGRAM_STARTED_BY_CORE = "given to the core with the game"
+
+        /** [held] as RetroPad buttons: the directions, and fire as B. */
+        fun retroPad(held: JoystickState): Int {
+            var buttons = 0
+            if (held.isHeld(JoystickState.FIRE)) buttons = buttons or (1 shl JOYPAD_B)
+            if (held.isHeld(JoystickState.UP)) buttons = buttons or (1 shl JOYPAD_UP)
+            if (held.isHeld(JoystickState.DOWN)) buttons = buttons or (1 shl JOYPAD_DOWN)
+            if (held.isHeld(JoystickState.LEFT)) buttons = buttons or (1 shl JOYPAD_LEFT)
+            if (held.isHeld(JoystickState.RIGHT)) buttons = buttons or (1 shl JOYPAD_RIGHT)
+            return buttons
+        }
+
+        /** [turn] (0 to 1) as a stick's place across, -32768 to 32767. */
+        fun stickAcross(turn: Float): Int = STICK_LOWEST + (turn * STICK_SPAN).roundToInt()
+
+        /** [held] as lr_host.h's LR_MOUSE_ bits: the left button, the right and the middle. */
+        fun hostMouseButtons(held: MouseButtons): Int {
+            var buttons = 0
+            if (held.isHeld(0)) buttons = buttons or MOUSE_LEFT
+            if (held.isHeld(1)) buttons = buttons or MOUSE_RIGHT
+            if (held.isHeld(2)) buttons = buttons or MOUSE_MIDDLE
+            return buttons
+        }
+
+        // lr_host.h's LR_MOUSE_*.
+        private const val MOUSE_LEFT = 1
+        private const val MOUSE_RIGHT = 2
+        private const val MOUSE_MIDDLE = 4
+
+        // RETRO_DEVICE_INDEX_ANALOG_LEFT (libretro.h), and a stick's lowest place and its span to the highest.
+        private const val LEFT_STICK = 0
+        private const val STICK_LOWEST = -32768
+        private const val STICK_SPAN = 65535
+
+        // RETRO_DEVICE_ID_JOYPAD_* (libretro.h).
+        private const val JOYPAD_B = 0
+        private const val JOYPAD_UP = 4
+        private const val JOYPAD_DOWN = 5
+        private const val JOYPAD_LEFT = 6
+        private const val JOYPAD_RIGHT = 7
+    }
+}
+
+/** Media the core holds in a slot: the [file] it was given for it, and whether that's write-protected. */
+private data class InSlot(val file: CoreFile, val writeProtected: Boolean)

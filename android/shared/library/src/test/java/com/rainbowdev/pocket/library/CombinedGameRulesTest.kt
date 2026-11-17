@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.library
 
+import com.rainbowdev.pocket.core.DiskNames
 import com.rainbowdev.pocket.core.KitModel
 import com.rainbowdev.pocket.core.KitRom
 import com.rainbowdev.pocket.core.KitSlots
@@ -32,6 +33,17 @@ class CombinedGameRulesTest {
         assertEquals("kit", rules.startProblem("Blocks.kit") { InputStream.nullInputStream() })
         assertEquals("kit title", rules.naming.displayTitle("Blocks.kit"))
         assertEquals("orb title", rules.naming.displayTitle("Lode.dsk"))
+    }
+
+    /** A zip is the family's of the disk read inside it; one not read is the first family's. */
+    @Test
+    fun aZipIsTheFamilysOfItsDisk() {
+        val folder = rules.forDisks(DiskNames(mapOf("Blocks.zip" to "Blocks.kit")))
+        assertEquals(KitModel.GROUP, folder.gamesGroupFor("Blocks.zip"))
+        assertEquals(KitModel.GROUP, folder.gamesGroupFor("Blocks.kit.gz"))
+        assertEquals(OrbModel.MARK_GROUP, rules.gamesGroupFor("Blocks.zip"))
+        assertEquals(OrbModel.MARK_GROUP, folder.gamesGroupFor("Other.zip"))
+        assertEquals(listOf(listOf(0, 2), listOf(1)), folder.naming.groups(listOf("Blocks.zip", "Lode.dsk", "Blocks 2.kit")))
     }
 
     /** Each family groups only its own disks, and the groups point into the folder's whole list. */

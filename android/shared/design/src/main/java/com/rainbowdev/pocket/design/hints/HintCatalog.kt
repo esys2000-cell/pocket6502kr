@@ -1,5 +1,7 @@
 package com.rainbowdev.pocket.design.hints
 
+import com.rainbowdev.pocket.core.DeviceControlNames
+import com.rainbowdev.pocket.core.LetterLayout
 import com.rainbowdev.pocket.core.MachineTerms
 
 /**
@@ -17,7 +19,7 @@ object HintCatalog {
             target = HintTarget.LEFT_STRIP,
             alsoTarget = HintTarget.RIGHT_STRIP,
             title = "TYPE A FEW LETTERS",
-            text = "A to M on the left, N to Z on the right. Type the start of a word: " +
+            text = "The letters are on both strips. Type the start of a word: " +
                 "the words it starts show in the bar under ${wording.terms.screen}.",
             due = { it.wordsTyping && it.wordsLineEmpty }
         ),
@@ -34,7 +36,7 @@ object HintCatalog {
             id = HintId.WORDS_TAP_SCREEN,
             target = HintTarget.VIEWPORT,
             title = "TAP A WORD ON THE SCREEN",
-            text = "Tap any word the game printed to add it to your command. " +
+            text = "Tap any word on ${wording.terms.screen} to add it to what you're typing. " +
                 "Handy for names and words no dictionary knows.",
             gesture = HintGesture.TAP,
             due = { it.wordsTyping && it.wordsOnScreen }
@@ -95,7 +97,7 @@ object HintCatalog {
             alsoTarget = HintTarget.RIGHT_STRIP,
             title = "CONTROLLER MODE",
             text = "The strips are empty because your controller plays the game. " +
-                "To type, tap the keyboard button by the drive lights.",
+                "To type, tap the keyboard button on the toolbar.",
             due = { it.controllerMode && it.controllerConnected }
         ),
         HintSpec(
@@ -124,6 +126,16 @@ object HintCatalog {
                 "arrows and the rest, ABC for the letters again.",
             gesture = HintGesture.TAP,
             due = { it.splitMode }
+        ),
+        HintSpec(
+            id = HintId.LETTER_LAYOUTS,
+            target = HintTarget.LAYER_KEY,
+            title = "LETTERS YOUR WAY",
+            text = "Hold this key to switch the letters between ${LetterLayout.ALPHABET.label} and " +
+                "${LetterLayout.TUNED.label}. ${LetterLayout.TUNED.label} puts each letter on the side QWERTY " +
+                "has it, the commonest nearest your thumbs.",
+            gesture = HintGesture.HOLD,
+            due = { it.splitMode || it.wordsTyping }
         ),
         HintSpec(
             id = HintId.VIEWPORT_RESIZE,
@@ -162,22 +174,22 @@ object HintCatalog {
             target = HintTarget.CONTINUE_PANEL,
             title = "PICK UP WHERE YOU LEFT OFF",
             text = "CONTINUE carries on the game you were playing. ✕ hides it; it stays in " +
-                "GAME → ▶ LOAD as AUTOSAVE SESSION."
+                "SAVES → ▶ LOAD as AUTOSAVE SESSION."
         ),
         HintSpec(
             id = HintId.WRITE_PROTECT,
             target = HintTarget.DRIVE_LIGHTS,
-            title = "WRITE-PROTECTED DISK",
-            text = "A silver drive light means the game can't write to that disk. " +
-                "Tap the light to turn WRITE PROTECT off.",
+            title = "WRITE PROTECTED",
+            text = "A silver button on the toolbar means the game can't write to what's in it. " +
+                "Tap the button to turn WRITE PROTECT off.",
             due = { it.writeProtected }
         ),
         HintSpec(
             id = HintId.QUICK_SWAP,
             target = HintTarget.DRIVE_LIGHTS,
-            title = "SWAP DISKS QUICKLY",
-            text = "Game asking for another disk? Tap D1 or D2 to pick one from the same folder, " +
-                "or to turn WRITE PROTECT on.",
+            title = "SWAP QUICKLY",
+            text = "Game asking for another disk or tape? Tap its button on the toolbar to pick another " +
+                "from the same folder. WRITE PROTECT is there too.",
             gesture = HintGesture.TAP,
             due = { it.playingDisk }
         ),
@@ -191,9 +203,16 @@ object HintCatalog {
             id = HintId.STRIP_TOUCHPAD,
             target = HintTarget.STRIP_TOUCHPAD,
             title = "A TOUCHPAD ON THE STRIP",
-            text = "Same as ${wording.terms.screen}: drag to move the pointer, tap to click, tap twice to double-click. " +
-                "A MOUSE BUTTON stays pressed while your finger is on it: hold it and drag here to drag.",
+            text = wording.written(HintId.STRIP_TOUCHPAD),
+            seenKey = wording.seenKey(HintId.STRIP_TOUCHPAD),
             gesture = HintGesture.TAP
+        ),
+        HintSpec(
+            id = HintId.STRIP_DIAL,
+            target = HintTarget.STRIP_DIAL,
+            title = "TURN THE DIAL",
+            text = "Put a finger on it and circle: it turns as far as your finger goes round, and stops at " +
+                "each end, like a paddle's knob. ${DeviceControlNames.inText(DeviceControlNames.DIAL_FIRE)} is its fire button."
         ),
         HintSpec(
             id = HintId.MOUSE_ON_PICTURE,
@@ -213,9 +232,9 @@ object HintCatalog {
         ),
         HintSpec(
             id = HintId.SAVE_REMINDER,
-            target = HintTarget.GAME_BUTTON,
+            target = HintTarget.SAVES_BUTTON,
             title = "SAVE ANY TIME",
-            text = "GAME → ★ SAVE keeps this exact moment. ▶ LOAD takes you back to it, even after the game's own saves.",
+            text = "SAVES → ★ SAVE keeps this exact moment. ▶ LOAD takes you back to it, even after the game's own saves.",
             // After five minutes of play on the game screen.
             waitMs = 5 * 60_000L,
             due = { it.running }
@@ -230,6 +249,7 @@ object HintCatalog {
     val FAMILY_WRITTEN: Set<HintId> = setOf(
         HintId.WORDS_LAYER_KEY,
         HintId.WORDS_LISTS,
+        HintId.STRIP_TOUCHPAD,
         HintId.MOUSE_ON_PICTURE,
         HintId.ROM_HELP,
         HintId.DIALOG_PASTE_LONG_LINE

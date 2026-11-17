@@ -1,6 +1,8 @@
 package com.rainbowdev.pocket.saves
 
+import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.RomChoice
+import com.rainbowdev.pocket.core.ScreenGrab
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.media.Drives
 import java.io.File
@@ -15,7 +17,9 @@ data class SavedSettings(
     val speedPercent: Int,
     val speakerVolume: Int,
     val soundCardVolume: Int,
-    val audioMuted: Boolean
+    val audioMuted: Boolean,
+    /** What's in each control port ([com.rainbowdev.pocket.core.ControlPorts.stored]), on a model with them. */
+    val controlPorts: List<String>?
 )
 
 /** The controls in use when the state was saved. */
@@ -52,14 +56,16 @@ class SaveStateCapture(private val drives: Drives, private val files: SaveFiles)
     }
 
     /**
-     * [frame] is the screen grabbed with the state at [saveStatePathFor] ([id]).
+     * [grab] is the screen grabbed with the state at [saveStatePathFor] ([id]).
      * [game] is the running game: with no disk anywhere the save is still
-     * fine when it's known, since some games run from memory.
+     * fine when it's known, since some games run from memory. The save holds
+     * [machineDrives]' disks: the running model's drives, not other families'.
      */
     fun finish(
         id: String,
-        frame: IntArray?,
+        grab: ScreenGrab?,
         game: RunningGame?,
+        machineDrives: List<MediaSlot>,
         settings: SavedSettings,
         controls: SavedControls,
         hidden: Boolean,
@@ -71,10 +77,10 @@ class SaveStateCapture(private val drives: Drives, private val files: SaveFiles)
             File(saveStatePath).delete()
             File(thumbnailPath).delete()
         }
-        files.writeThumbnail(frame, thumbnailPath)
+        files.writeThumbnail(grab, thumbnailPath)
         val hashes = mutableMapOf<SlotId, String>()
         try {
-            for (drive in drives.slots.map { it.id }) {
+            for (drive in machineDrives.map { it.id }) {
                 val cache = drives.workingCopy(drive) ?: continue
                 hashes[drive] = files.storeDiskCopy(cache)
             }
@@ -90,7 +96,7 @@ class SaveStateCapture(private val drives: Drives, private val files: SaveFiles)
         return Result.Saved(
             GameBookmark(
                 id = id,
-                media = drives.slots.mapNotNull { slot -> savedMedium(slot.id, hashes[slot.id])?.let { slot.id to it } }.toMap(),
+                media = machineDrives.mapNotNull { slot -> savedMedium(slot.id, hashes[slot.id])?.let { slot.id to it } }.toMap(),
                 profileId = controls.profileId,
                 inputMode = controls.inputMode,
                 fullReturnMode = controls.fullReturnMode,
@@ -102,6 +108,7 @@ class SaveStateCapture(private val drives: Drives, private val files: SaveFiles)
                 speakerVolume = settings.speakerVolume,
                 soundCardVolume = settings.soundCardVolume,
                 audioMuted = settings.audioMuted,
+                controlPorts = settings.controlPorts,
                 viewportScale = controls.viewportScale,
                 saveStatePath = saveStatePath,
                 createdAt = now,

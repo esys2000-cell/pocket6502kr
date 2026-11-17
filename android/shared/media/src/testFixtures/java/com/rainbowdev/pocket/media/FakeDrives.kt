@@ -2,6 +2,7 @@ package com.rainbowdev.pocket.media
 
 import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.OrbSlots
+import com.rainbowdev.pocket.core.Packing
 import com.rainbowdev.pocket.core.SlotId
 import java.io.File
 
@@ -12,7 +13,8 @@ import java.io.File
  */
 class FakeDrives(override val slots: List<MediaSlot> = OrbSlots.ALL) : Drives {
 
-    class Disk(val name: String, val uri: String, val folderPath: String?, var protected: Boolean = false)
+    /** [uri]: the user's file it writes back to; null for a save's copy with none. */
+    class Disk(val name: String, val uri: String?, val folderPath: String?, var protected: Boolean = false)
 
     val disks = mutableMapOf<SlotId, Disk>()
     /** Real files standing in for a drive's working copy (e.g. a disk image a test built). */
@@ -21,6 +23,8 @@ class FakeDrives(override val slots: List<MediaSlot> = OrbSlots.ALL) : Drives {
     val userFiles = mutableSetOf<String>()
     /** URIs too large to be a disk. */
     val tooLarge = mutableSetOf<String>()
+    /** The disk inside each zip, by URI; a zip not here holds none. */
+    val zipDisks = mutableMapOf<String, String>()
     /** What [writeBack] says for each drive (Unchanged when not set). */
     val writeBackResults = mutableMapOf<SlotId, WriteBackResult>()
     var failMount = false
@@ -42,12 +46,14 @@ class FakeDrives(override val slots: List<MediaSlot> = OrbSlots.ALL) : Drives {
         log += "protect ${drive.number} $on"
         return true
     }
-    override fun isSupported(fileName: String) = !fileName.endsWith(".txt")
     override fun fileNameOf(uri: String) = uri.substringAfterLast('/')
 
     override fun stage(uri: String, drive: SlotId, fileName: String): Drives.Staged {
         if (uri in tooLarge) throw DiskTooLargeException(fileName, slot(drive).maxBytes)
         if (uri !in userFiles) throw DiskUnavailableException(fileName, null)
+        if (Packing.isZip(fileName) && zipDisks[uri]?.let(slot(drive)::takes) != true) {
+            throw DiskUnsupportedException(fileName)
+        }
         log += "stage ${drive.number} $fileName"
         return object : Drives.Staged {
             override fun mount(folderPath: String?): File {
@@ -82,7 +88,7 @@ class FakeDrives(override val slots: List<MediaSlot> = OrbSlots.ALL) : Drives {
         copy: File, drive: SlotId, fileName: String, sourceUri: String?, sourceHash: String?, folderPath: String?
     ) {
         if (failMount) error("disk full")
-        disks[drive] = Disk(fileName, sourceUri.orEmpty(), folderPath)
+        disks[drive] = Disk(fileName, sourceUri, folderPath)
         log += "copy ${drive.number} $fileName reach=$sourceUri"
     }
 

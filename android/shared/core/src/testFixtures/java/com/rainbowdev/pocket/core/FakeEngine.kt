@@ -8,8 +8,13 @@ import android.graphics.Bitmap
  * call the open functions below, so a test can change one by overriding it.
  * [resetStartsMedia]: false for one like KEGS ([Capabilities.resetStartsMedia]).
  * [startsPrograms]: false for one with no START A PROGRAM, like KEGS.
+ * [hasAnalogueJoystick]: false for one whose stick is digital only, like the C64's.
  */
-open class FakeEngine(resetStartsMedia: Boolean = true, startsPrograms: Boolean = true) : Engine {
+open class FakeEngine(
+    resetStartsMedia: Boolean = true,
+    startsPrograms: Boolean = true,
+    hasAnalogueJoystick: Boolean = true
+) : Engine {
     val calls = mutableListOf<String>()
     val threads = mutableListOf<String>()
     var initResult: EngineStartResult = EngineStartResult.Started
@@ -52,11 +57,22 @@ open class FakeEngine(resetStartsMedia: Boolean = true, startsPrograms: Boolean 
     override fun setSpeedPercent(percent: Int): Int = percent.also { record("speed"); speedPercent = it }
     override fun speedLimits(model: MachineModel): IntRange = 50..390
     override fun frameSize(model: MachineModel, showBorder: Boolean): FrameSize = FrameSize(560, 384)
+    /** What [pixelAspect] answers, and [snapshotFrame]'s grabs have. */
+    var pixelShape = 1f
+    override fun pixelAspect(model: MachineModel): Float = pixelShape
     override fun setVolume(percent: Int): Int = percent.also { record("speaker") }
     override fun setAudioMuted(muted: Boolean) = record("muted")
     open fun setVideoMode(index: Int): Int = 0.also { record("video") }
     open fun setSoundCardVolume(percent: Int): Int = percent.also { record("soundCard") }
     open fun showBorder(on: Boolean) = Unit
+    open fun setFastLoading(on: Boolean) = Unit
+
+    /** What [wire] answers: false for a machine that refuses what's in its ports. */
+    var wireTaken = true
+    open fun wire(ports: ControlPorts): Boolean {
+        record("wire ${ports.stored}")
+        return wireTaken
+    }
 
     /** The switched sound card, as the machine's settings keep it: 1 in, 0 out, -1 no switch to ask. */
     var soundCardIn = -1
@@ -81,7 +97,7 @@ open class FakeEngine(resetStartsMedia: Boolean = true, startsPrograms: Boolean 
     /** What the screen shows: a native screen grab ([width, height, pixels…]) and the text on it. */
     var frame: IntArray? = null
     var textScreen: TextGrid? = null
-    override fun snapshotFrame(): IntArray? = frame
+    override fun snapshotFrame(): ScreenGrab? = frame?.let { ScreenGrab(it, pixelShape) }
 
     // Input: nothing recorded but CAPS LOCK (see FakeInputEngine).
     open fun keyDown(pressToken: Long, code: Int) = Unit
@@ -91,6 +107,7 @@ open class FakeEngine(resetStartsMedia: Boolean = true, startsPrograms: Boolean 
     open fun setFireButtons(mask: Int) = Unit
     open fun setMachineButtons(mask: Int) = Unit
     open fun setAxes(x: Float, y: Float) = Unit
+    open fun setJoystick(port: Int, held: JoystickState) = Unit
     override fun releaseAllInput() = Unit
 
     /** What START A PROGRAM's outcome() answers, one per call; Waiting once they're used up. */
@@ -110,9 +127,13 @@ open class FakeEngine(resetStartsMedia: Boolean = true, startsPrograms: Boolean 
             override fun setCapsLock(on: Boolean) = this@FakeEngine.setCapsLock(on)
         },
         machineButtons = MachineButtons(::setMachineButtons),
-        analogueJoystick = object : AnalogueJoystick {
+        analogueJoystick = if (!hasAnalogueJoystick) null else object : AnalogueJoystick {
             override fun setAxes(x: Float, y: Float) = this@FakeEngine.setAxes(x, y)
             override fun setButtons(mask: Int) = setFireButtons(mask)
+        },
+        digitalJoysticks = object : DigitalJoysticks {
+            override val ports = 2
+            override fun set(port: Int, held: JoystickState) = setJoystick(port, held)
         },
         paste = object : PastePort {
             override fun start(keys: ByteArray): Int = if (pasteAccepted) keys.size else -1
@@ -123,6 +144,8 @@ open class FakeEngine(resetStartsMedia: Boolean = true, startsPrograms: Boolean 
         mediaActivity = MediaActivity { null },
         writeProtect = WriteProtect { slot, on -> writeProtectResult.also { record("protect ${slot.number} $on") } },
         border = BorderPort(::showBorder),
+        fastLoading = FastLoadingPort(::setFastLoading),
+        controlPortWiring = ControlPortWiring(::wire),
         videoModes = VideoModePort(::setVideoMode),
         soundCard = SoundCardPort(::setSoundCardVolume),
         soundCardSwitch = object : SoundCardSwitch {

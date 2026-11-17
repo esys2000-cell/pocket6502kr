@@ -8,6 +8,8 @@ data class MachineUi(
     val speedPercent: Int = MachineSpeeds.STOCK_PERCENT,
     /** The current model's speed menu choices its engine can run (see MachineSettings.speedPresets). */
     val speedPresets: List<Int> = emptyList(),
+    /** SYS → FAST LOADING, for the models that load fast ([MachineModel.loadsFast]). */
+    val fastLoading: Boolean = false,
     val audioMuted: Boolean = false,
     val speakerVolumePercent: Int = PocketConstants.DEFAULT_VOLUME_PERCENT,
     /** The model's sound card ([MachineModel.soundCard]): its volume, and whether a switched one is in. */
@@ -18,10 +20,28 @@ data class MachineUi(
     /** VIEW → VIDEO's pick, kept for the models that have modes ([MachineModel.videoModes]). */
     val videoMode: VideoModeChoice,
     /** VIEW → BORDER, on a model with one ([MachineModel.hasBorder]). */
-    val showBorder: Boolean = true
+    val showBorder: Boolean = true,
+    /** SYS → CONTROL PORTS' pick for the model's ports ([MachineModel.controlPorts]); null before one was. */
+    val pickedControlPorts: ControlPorts? = null
 ) {
     val keyboard: KeyboardLayout
         get() = model.keyboard
+
+    /** What's in the model's control ports: the pick if it's for these ports, else what they start with; null on a model without. */
+    val controlPorts: ControlPorts?
+        get() = model.controlPorts?.let { hardware -> pickedControlPorts?.takeIf { it.hardware === hardware } ?: hardware.default }
+
+    /** The port the stick drives, from 0; null when it's unplugged. A model without control ports has it in its one port. */
+    val stickPort: Int?
+        get() = controlPorts.let { ports -> if (ports == null) 0 else ports.portOf(PortInput.Stick(0)) }
+
+    /** The model's mouse is in now, so the picture is its touchpad ([MachineModel.mouse]). */
+    val mouseIn: Boolean
+        get() = when (model.mouse) {
+            null -> false
+            MouseHardware.BuiltIn -> true
+            MouseHardware.InControlPort -> controlPorts?.portOf(PortInput.Mouse) != null
+        }
 
     /** The model's sound card if it's in now: always, or a switched one when switched on. */
     val soundCardIn: SoundCard?

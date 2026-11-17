@@ -1,0 +1,26 @@
+{
+  "title": "Pocket6502 Help",
+  "subtitle": "Apple II and Commodore 64 emulator for Android",
+  "groups": [
+    {
+      "title": "Using Pocket6502",
+      "pages": [
+        { "slug": "getting-started", "title": "Getting started" },
+        { "slug": "library", "title": "Your games: the library", "button": "LIBRARY" },
+        { "slug": "input", "title": "Typing and playing", "button": "INPUT" },
+        { "slug": "profiles", "title": "Custom controls", "button": "INPUT → PROFILES" },
+        { "slug": "saves", "title": "Saving your game", "button": "SAVES" },
+        { "slug": "system", "title": "The machine's settings", "button": "SYS" },
+        { "slug": "view", "title": "The picture and shaders", "button": "VIEW" },
+        { "slug": "tips", "title": "Tips and tricks" }
+      ]
+    },
+    {
+      "title": "Your machines",
+      "pages": [
+        { "slug": "apple-ii", "title": "Apple II" },
+        { "slug": "commodore-64", "title": "Commodore 64" }
+      ]
+    }
+  ]
+}

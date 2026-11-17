@@ -78,6 +78,26 @@ class DiskOperationsTest {
         assertFalse(drives.hasDisk(D1))
     }
 
+    /** A file another drive takes isn't this one's. */
+    @Test
+    fun aDriveRefusesAFileItDoesntTake() = runBlocking {
+        assertFalse(disks.insert(userFile("Blocks.crt"), null, D1, null))
+        assertEquals("Unsupported: Blocks.crt", dialog.current)
+        assertFalse(drives.hasDisk(D1))
+    }
+
+    /** A zip goes in the drives that take the disk inside it, and no other. */
+    @Test
+    fun aZipGoesInTheDriveOfItsDisk() = runBlocking {
+        val game = userFile("Game.zip").also { drives.zipDisks[it] = "Game.dsk" }
+        assertFalse(disks.insert(userFile("Docs.zip"), null, D1, null))
+        assertFalse(disks.insert(game, null, HD, null))
+        assertEquals("Unsupported: Docs.zip\nUnsupported: Game.zip", dialog.current)
+        assertTrue(disks.insert(game, null, D1, null))
+        assertEquals("Game.zip", drives.fileName(D1))
+        assertFalse(drives.hasDisk(HD))
+    }
+
     @Test
     fun aHardDiskWaitsForItsRoms() = runBlocking {
         val rom = rig.roms.missingOne()

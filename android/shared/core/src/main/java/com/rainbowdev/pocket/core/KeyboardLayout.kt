@@ -11,14 +11,23 @@ interface KeyboardLayout {
     val id: String
     /** Lower case and CAPS LOCK; without them letters are typed as capitals. */
     val hasLowerCase: Boolean
-    /** The machine has a mouse, so its profiles may place touchpads and mouse buttons. */
-    val hasMouse: Boolean
+    /**
+     * Its profiles' controls for its models' devices, the touchpad and the
+     * dial among them: those for each input the models' devices take
+     * ([MachineModel.deviceInputs]), even when the device isn't always in.
+     * Null when they have none.
+     */
+    val deviceControls: DeviceControls?
     /** "Apple IIe": in messages about its profiles. */
     val title: String
     /** "APPLE IIe": its PROFILES tab and headings. */
     val tabLabel: String
     /** The built-in Gamepad profile for this keyboard (empty strips, the default buttons). */
     val gamepadProfileId: String
+    /** The key that stops a program or backs out of one (ESC, RUN/STOP): the Gamepad's SELECT. */
+    val stopKey: String
+    /** The fire buttons its profiles place and its controller maps press: the Apple's B0, B1 and B0+B1, the C64's FIRE. */
+    val fireButtons: FireButtons
     /** The Full keyboard's key its hint points at (the IIgs's RESET, for Ctrl-Reset), or null. */
     val hintedKey: String?
 

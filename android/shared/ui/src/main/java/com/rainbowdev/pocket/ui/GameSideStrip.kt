@@ -17,6 +17,8 @@ import com.rainbowdev.pocket.controls.CustomInputStrip
 import com.rainbowdev.pocket.controls.CustomSide
 import com.rainbowdev.pocket.core.KeyboardLayout
 import com.rainbowdev.pocket.input.KeyInputHandler
+import com.rainbowdev.pocket.input.StripLetters
+import com.rainbowdev.pocket.input.TouchDial
 import com.rainbowdev.pocket.input.TouchMouse
 import com.rainbowdev.pocket.input.split.SplitKeys
 import com.rainbowdev.pocket.input.split.SplitStrip
@@ -39,16 +41,18 @@ fun Context.clipboardText(): String? =
 /**
  * One side of the game picture: black when [blank] (CONTROLLER: the
  * controller plays), the custom controls when [customProfile] is set
- * (TOUCHSCREEN), else that side's half of SPLIT's keys ([split]).
+ * (TOUCHSCREEN), else that side's half of SPLIT's keys ([split]), its letters as [letters] lays them.
  */
 @Composable
 internal fun GameSideStrip(
     left: Boolean,
     customProfile: CustomInputProfile?,
     split: SplitKeys,
+    letters: StripLetters,
     family: KeyboardLayout,
     keys: KeyInputHandler,
     touchMouse: TouchMouse,
+    touchDial: TouchDial,
     width: Dp,
     onHaptic: () -> Unit,
     blank: Boolean = false
@@ -60,12 +64,14 @@ internal fun GameSideStrip(
         CustomInputStrip(
             profile = customProfile,
             side = if (left) CustomSide.LEFT else CustomSide.RIGHT,
+            keyboard = family,
             onKeyDown = keys::pressKey,
             onKeyUp = keys::releaseKey,
             onPaddleButtonChange = keys::setPaddleButtonMaskSource,
             onPaddleAxesChange = keys::setPaddleAxesSource,
             onPaddleAxesRelease = keys::releasePaddleAxesSource,
             touchMouse = touchMouse,
+            touchDial = touchDial,
             cancellationKey = keys.cancellationEpoch,
             modifier = modifier
         )
@@ -73,6 +79,7 @@ internal fun GameSideStrip(
         SplitStrip(
             left = left,
             split = split,
+            letters = letters,
             family = family,
             width = width,
             cancellation = keys.cancellationEpoch,

@@ -1,24 +1,23 @@
 package com.rainbowdev.pocket.media
 
-import com.rainbowdev.pocket.core.MediaKind
 import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.SlotId
 import java.io.File
 import java.io.IOException
 
 /**
- * The machine's drives as the boot, disk and save code sees them: its
- * [slots], each holding a working copy of a user's file. Files are named by
- * URI string. [com.rainbowdev.pocket.media.AppDrives] in the app; a fake in tests.
+ * The app's drives as the boot, disk and save code sees them: every
+ * family's [slots], each holding a working copy of a user's file, kept while
+ * another family's machine runs. Files are named by URI string. [DiskSlotManager] in the app; a fake in tests.
  */
 interface Drives {
-    /** The machine's slots, in the order the screens list them. */
+    /**
+     * Every family's drives, in the screens' order. A machine's own are its
+     * model's ([com.rainbowdev.pocket.core.MachineModel.slots]).
+     */
     val slots: List<MediaSlot>
 
     fun slot(id: SlotId): MediaSlot = slots.first { it.id == id }
-
-    /** The slot BOOT puts a game of [kind] in. */
-    fun bootSlot(kind: MediaKind): MediaSlot = slots.first { it.boots && it.kind == kind }
 
     /** The disk's file name, or null when [drive] is empty. */
     fun fileName(drive: SlotId): String?
@@ -31,15 +30,15 @@ interface Drives {
     fun isWriteProtected(drive: SlotId): Boolean
     /** False when [drive] is empty. */
     fun setWriteProtected(drive: SlotId, on: Boolean): Boolean
-    fun isSupported(fileName: String): Boolean
     /** The file name at the end of [uri], if it has one. */
     fun fileNameOf(uri: String): String?
 
     /**
      * Reads the user's file at [uri] for [drive], touching no drive, so a
      * missing file leaves the drive as it was. Throws
-     * [DiskUnavailableException], or [DiskTooLargeException] past the slot's
-     * [MediaSlot.maxBytes].
+     * [DiskUnavailableException], [DiskTooLargeException] past the slot's
+     * [MediaSlot.maxBytes], or [DiskUnsupportedException] for a zip that
+     * holds no disk [drive] takes.
      */
     fun stage(uri: String, drive: SlotId, fileName: String): Staged
 
@@ -90,6 +89,10 @@ class DiskUnavailableException(val fileName: String, cause: Throwable?) :
 /** The user's file is bigger than its drive takes ([maxBytes], the slot's [MediaSlot.maxBytes]). */
 class DiskTooLargeException(val fileName: String, val maxBytes: Long) :
     IOException("$fileName is over $maxBytes bytes")
+
+/** The user's file, a zip, holds no disk its drive takes ([MediaSlot.mayTake]). */
+class DiskUnsupportedException(val fileName: String) :
+    IOException("$fileName holds no disk its drive takes")
 
 /** What the user is told when a disk's changes didn't reach their file; null when all is well. */
 fun writeBackMessage(result: WriteBackResult): String? = when (result) {

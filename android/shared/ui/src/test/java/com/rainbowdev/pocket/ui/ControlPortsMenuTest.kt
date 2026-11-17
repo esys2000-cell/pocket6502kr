@@ -1,0 +1,29 @@
+package com.rainbowdev.pocket.ui
+
+import com.rainbowdev.pocket.core.ControlPorts
+import com.rainbowdev.pocket.core.KitModel
+import com.rainbowdev.pocket.core.KitPortDevice
+import com.rainbowdev.pocket.core.PortOccupant
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+/** What SYS → CONTROL PORTS says, on the Kit's two ports. */
+class ControlPortsMenuTest {
+    private val stick = PortOccupant.Joystick(0)
+    private val mouse = PortOccupant.Device(KitPortDevice.MOUSE)
+    private val pen = PortOccupant.Device(KitPortDevice.PEN)
+    private val empty = PortOccupant.Empty
+
+    private fun kit(first: PortOccupant, second: PortOccupant) = ControlPorts(KitModel.PORTS, listOf(first, second))
+
+    @Test
+    fun eachChoiceSaysWhatElseItDoes() {
+        val both = kit(mouse, stick)
+        assertEquals("IN NOW", plugNote(both, 0, mouse))
+        assertEquals("MOVES FROM KIT PORT 2 · KIT MOUSE COMES OUT", plugNote(both, 0, stick))
+        assertEquals("KIT MOUSE COMES OUT OF KIT PORT 1 · JOYSTICK COMES OUT", plugNote(both, 1, pen))
+        assertEquals("KIT MOUSE COMES OUT", plugNote(both, 0, empty))
+        assertNull("nothing else happens", plugNote(kit(empty, stick), 0, mouse))
+    }
+}

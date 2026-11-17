@@ -48,6 +48,12 @@ data class GameBookmark(
     /** The sound card's volume, on a model with one. */
     val soundCardVolume: Int? = null,
     val audioMuted: Boolean? = null,
+    /**
+     * What was in each control port ([com.rainbowdev.pocket.core.ControlPorts.stored]),
+     * on a model with them ([com.rainbowdev.pocket.core.MachineModel.controlPorts]).
+     * Null otherwise; a save without them loads with what the ports start with.
+     */
+    val controlPorts: List<String>? = null,
     val viewportScale: Float? = null,
     val saveStatePath: String? = null,
     /** When the save state (and its disk snapshots) was made. Null for older bookmarks. */
@@ -96,7 +102,7 @@ data class GameBookmark(
         get() = media.isEmpty()
 }
 
-class GameBookmarkManager(private val context: Context, private val codec: BookmarkCodec) {
+class GameBookmarkManager(private val context: Context, private val codec: BookmarkCodec) : SaveShelf {
 
     private val prefs: SharedPreferences =
         context.getSharedPreferences("game_bookmarks", Context.MODE_PRIVATE)
@@ -110,7 +116,7 @@ class GameBookmarkManager(private val context: Context, private val codec: Bookm
      * last played) shows at once, so the UI never re-reads it by hand. Null
      * until first read; [refreshSaves] reads it (off the main thread).
      */
-    val saves: StateFlow<List<GameBookmark>?> = _saves.asStateFlow()
+    override val saves: StateFlow<List<GameBookmark>?> = _saves.asStateFlow()
 
     private val _session = MutableStateFlow<GameBookmark?>(null)
 
@@ -118,10 +124,9 @@ class GameBookmarkManager(private val context: Context, private val codec: Bookm
      * The last session, shown at the top of ▶ LOAD as AUTOSAVE SESSION. Kept
      * current like [saves]; [refreshSaves] reads it.
      */
-    val session: StateFlow<GameBookmark?> = _session.asStateFlow()
+    override val session: StateFlow<GameBookmark?> = _session.asStateFlow()
 
-    /** Reads the save list from storage into [saves]. Call off the main thread. */
-    fun refreshSaves() {
+    override fun refreshSaves() {
         _saves.value = getAll()
         _session.value = getSession()
     }
@@ -322,7 +327,7 @@ class GameBookmarkManager(private val context: Context, private val codec: Bookm
      * them): the list is written once, then their files go, then disk copies
      * no save uses any more.
      */
-    fun deleteMany(ids: Set<String>) = synchronized(lock) {
+    override fun deleteMany(ids: Set<String>) = synchronized(lock) {
         if (ids.isEmpty()) return@synchronized
         val stored = loadForWrite()
         val (gone, kept) = stored.bookmarks.partition { it.id in ids }

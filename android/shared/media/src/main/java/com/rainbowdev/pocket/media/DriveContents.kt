@@ -18,7 +18,7 @@ fun List<DriveContents>.holds(name: String): Boolean = any { it.diskName == name
 /** The first drive holding one of [names]; null when none does. */
 fun List<DriveContents>.holding(names: Set<String>): DriveContents? = firstOrNull { it.diskName in names }
 
-/** The drives that take the disk named [fileName] ([MediaSlot.takes]). */
+/** The drives that take the disk named [fileName] ([MediaSlot.takes]); a zip's is the disk inside it. */
 fun List<DriveContents>.taking(fileName: String): List<DriveContents> = filter { it.slot.takes(fileName) }
 
 /** Where a picked disk goes: [picked] when this machine has that drive, else its first. */

@@ -11,17 +11,18 @@ import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
+import com.rainbowdev.pocket.core.FrameScale
 import com.rainbowdev.pocket.core.MouseButtons
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * What a touch surface needs to drive the machine's [mouse]: the picture's
  * touchpad, and touchpads and mouse buttons on the strips. [frameScale] is
- * frame pixels per screen pixel of the picture as drawn, so a finger moves
+ * frame pixels per screen pixel, across and down, of the picture as drawn, so a finger moves
  * the pointer the same distance on the picture and on a strip. [buzz] is a
  * button pressed (follows key haptics).
  */
-data class TouchMouse(val mouse: MachineMouse, val frameScale: Float, val buzz: () -> Unit)
+data class TouchMouse(val mouse: MachineMouse, val frameScale: FrameScale, val buzz: () -> Unit)
 
 /** An [PictureTouchpad] on [touch]'s mouse that moves with [feel], with a hand of its own; let go when it leaves the screen. */
 @Composable

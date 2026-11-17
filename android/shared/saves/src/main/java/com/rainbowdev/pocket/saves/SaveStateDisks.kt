@@ -2,6 +2,7 @@ package com.rainbowdev.pocket.saves
 
 import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.SlotId
+import com.rainbowdev.pocket.media.DiskOperations
 import com.rainbowdev.pocket.media.Drives
 import com.rainbowdev.pocket.media.writeBackMessage
 
@@ -27,10 +28,11 @@ class SaveStateDisks(private val drives: Drives, private val files: SaveFiles) {
     data class Disk(val slot: SlotId, val medium: SavedMedium, val fileName: String)
 
     /**
-     * [bookmark]'s disks in the machine's slots. One saved without its name
-     * goes by its file's, else the slot's [MediaSlot.unnamedFile].
+     * [bookmark]'s disks in [machineDrives], the drives of the model it runs
+     * on. One saved without its name goes by its file's, else the slot's
+     * [MediaSlot.unnamedFile].
      */
-    fun disks(bookmark: GameBookmark): List<Disk> = drives.slots.mapNotNull { slot ->
+    fun disks(bookmark: GameBookmark, machineDrives: List<MediaSlot>): List<Disk> = machineDrives.mapNotNull { slot ->
         bookmark.media[slot.id]?.let { medium ->
             Disk(slot.id, medium, medium.name ?: medium.uri?.let(drives::fileNameOf) ?: slot.unnamedFile)
         }
@@ -39,11 +41,11 @@ class SaveStateDisks(private val drives: Drives, private val files: SaveFiles) {
     /** The save's own copy of [disk], if it has one and it's still there. */
     private fun copyOf(disk: Disk): java.io.File? = disk.medium.hash?.let(files::diskCopy)
 
-    /** Would loading [bookmark] roll back or lose track of any of the user's files? */
-    fun check(bookmark: GameBookmark): Check {
+    /** Would loading [bookmark] (into [machineDrives]) roll back or lose track of any of the user's files? */
+    fun check(bookmark: GameBookmark, machineDrives: List<MediaSlot>): Check {
         val changed = mutableListOf<String>()
         val missing = mutableListOf<String>()
-        for (disk in disks(bookmark)) {
+        for (disk in disks(bookmark, machineDrives)) {
             if (copyOf(disk) != null) {
                 val userHash = disk.medium.uri?.let(drives::hashOf)
                 when {
@@ -59,26 +61,28 @@ class SaveStateDisks(private val drives: Drives, private val files: SaveFiles) {
     }
 
     /**
-     * Puts exactly [bookmark]'s disks in the drives; any other drive is
-     * emptied. Adds what the user should know to [warnings]. Returns an
-     * error message if the save can't be loaded. [allowRollback]: the user
+     * Puts exactly [bookmark]'s disks in [machineDrives]; any other of them
+     * is emptied, and other families' drives keep theirs. Adds what the user
+     * should know to [warnings]. Returns an error message if the save can't
+     * be loaded. [allowRollback]: the user
      * agreed to roll changed files back; [confirmedMissing]: missing disks
      * the user already saw in the confirmation.
      */
     fun mount(
         bookmark: GameBookmark,
+        machineDrives: List<MediaSlot>,
         allowRollback: Boolean,
         confirmedMissing: List<String>,
         warnings: MutableList<String>
     ): String? {
-        val byDrive = disks(bookmark).associateBy { it.slot }
-        for (drive in drives.slots.map { it.id }) {
+        val byDrive = disks(bookmark, machineDrives).associateBy { it.slot }
+        for (drive in machineDrives.map { it.id }) {
             val disk = byDrive[drive]
             if (disk == null) {
                 drives.eject(drive)
                 continue
             }
-            if (!drives.isSupported(disk.fileName)) return "Unsupported: ${disk.fileName}"
+            if (!drives.slot(drive).mayTake(disk.fileName)) return DiskOperations.unsupportedMessage(disk.fileName)
             val copy = copyOf(disk)
             if (copy != null) {
                 val snapshotHash = disk.medium.hash!!
@@ -96,9 +100,9 @@ class SaveStateDisks(private val drives: Drives, private val files: SaveFiles) {
                     // Already explained in the confirmation. Only warn if the
                     // file went missing after the user confirmed (rare).
                     if (disk.fileName !in confirmedMissing) {
-                        warnings += "\"${disk.fileName}\" is no longer in your disk folder. " +
-                            "This save state has its own private copy of the disk, so you can still play. " +
-                            "Anything written to the disk will only be saved to this private copy."
+                        warnings += "\"${disk.fileName}\" is no longer in your library folder. " +
+                            "This save state has its own private copy of the file, so you can still play. " +
+                            "Anything written to it will only be saved to this private copy."
                     }
                 } else if (userHash != snapshotHash) {
                     // Confirmed roll back: put the user's file back to the save's disk now.

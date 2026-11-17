@@ -2,8 +2,8 @@ package com.pocket6502.check
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
-import com.pocket6502.core.AppleModel
-import com.pocket6502.core.AppleSoundCards
+import com.pocket6502.apple.core.AppleModel
+import com.pocket6502.apple.core.AppleSoundCards
 import com.pocket6502.screenshots.TourError
 import org.junit.Rule
 import org.junit.Test
