@@ -161,13 +161,14 @@ ours, listed below.
 |---|---|
 | 0.9.0 (versionCode 28) | `2cee53de22bdd02140c5e6b739014e6d19f51b10` |
 | 0.9.1 (versionCode 29) | `6f8de8f28847d7bf04eaf7d7c23f636b8599c78f` |
+| 0.10.0 (versionCode 30) | `8dde16c7ee28703f158c4d7bafd93ee859980241` |
 
 | Part | Version | Where |
 |---|---|---|
 | Pocket6502 (app, Android glue, build scripts) | the release's commit, in the table above | this repository |
 | AppleWin (audetto's Linux port) | commit `2045a52d89363005476e670e45df048655edccf7` | [github.com/audetto/AppleWin](https://github.com/audetto/AppleWin), checked out as `AppleWin-audetto/` |
 | KEGS | 1.38, `kegs.1.38.zip`, sha256 `d54c04cef80cc2d0dbd605210130047c03c5c2a89edc13745b74d16aa97d97ff` | [kegs.sourceforge.net](https://kegs.sourceforge.net/), unpacked as `KEGS/` |
-| vice-libretro (VICE's libretro port; the C64, in no release yet) | commit `76cde0b2cc4e52106618f2cc5d9d1112d9205c89` | [github.com/libretro/vice-libretro](https://github.com/libretro/vice-libretro), checked out as `vice-libretro/` |
+| vice-libretro (VICE's libretro port; the C64, from 0.10.0) | commit `76cde0b2cc4e52106618f2cc5d9d1112d9205c89` | [github.com/libretro/vice-libretro](https://github.com/libretro/vice-libretro), checked out as `vice-libretro/` |
 | libretro-atari800 (atari800's libretro port; the Atari 8-bit, in no release yet) | commit `4e7fbc73765c1a9670c7506616046ad1d4ccda51` | [github.com/libretro/libretro-atari800](https://github.com/libretro/libretro-atari800), checked out as `atari800-libretro/` |
 
 0.9.0 and 0.9.1 were built from a local AppleWin checkout one commit past `2045a52d`.
