@@ -264,8 +264,19 @@ class C64Machine(
         private const val PAL_PIXEL = 0.93650794f
         private const val NTSC_PIXEL = 0.75f
 
-        /** Nothing of a user's own VICE setup leaks in, and the whole border is drawn. */
-        val OPTIONS = mapOf("vice_read_vicerc" to "disabled", "vice_crop" to "disabled")
+        /**
+         * The 1541's motor and head sounds, as `vice_drive_sound_emulation` takes
+         * them: "disabled", or a volume from "5%" to "100%" in steps of 5 (the
+         * core's own default is "20%"). Off: not a setting of the app's.
+         */
+        private const val DRIVE_SOUND = "disabled"
+
+        /** Nothing of a user's own VICE setup leaks in, the whole border is drawn, and the drive sounds as [DRIVE_SOUND] says. */
+        val OPTIONS = mapOf(
+            "vice_read_vicerc" to "disabled",
+            "vice_crop" to "disabled",
+            "vice_drive_sound_emulation" to DRIVE_SOUND
+        )
 
         private const val JOYPORT = "vice_joyport"
         private const val PADDLES_INPUT = "vice_paddles_input"
