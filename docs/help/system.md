@@ -42,13 +42,13 @@ the model you've chosen is missing ROMs, and you can open it any time with
 <span class="kbd">SYS</span> → **ROMS**. Your machine's page lists the files
 it needs.
 
-<div class="screenshot"><img alt="ROM Setup screen with numbered callouts: 1 by the title and HELP ›, 2 on MODEL AVAILABILITY with II, II Plus, IIe Original, IIe Enhanced, IIgs, C64, C64 NTSC and C64C all READY, then the ROM folder, 3 on the row of buttons CHANGE FOLDER, RESCAN and CLOSE, 4 on the ROM list, which starts with APPLE II, its MACHINE ROMS (Apple2.rom, Apple2_Plus.rom, Apple2e.rom, Apple2e_Enhanced.rom) and its CHARACTER ROMS, every one PRESENT" src="screenshots/09-rom-setup-annotated.jpg"/></div>
+<div class="screenshot"><img alt="ROM Setup screen with numbered callouts: 1 by the title and HELP ›, above the instructions and the ROM folder, 2 beside the APPLE II models II, II Plus, IIe Original and IIe Enhanced, all READY, 3 on the row of buttons CHANGE FOLDER, RESCAN and CLOSE, 4 on the ROM list, which starts with APPLE II, its models, its MACHINE ROMS (Apple2.rom, Apple2_Plus.rom, Apple2e.rom, Apple2e_Enhanced.rom) and its CHARACTER ROMS, every one PRESENT" src="screenshots/09-rom-setup-annotated.jpg"/></div>
 
 <p class="caption">Above: ROM SETUP with the ROMs for every model found. <strong>HELP ›</strong> opens this section.</p>
 
 <ul class="callout-list">
 <li><strong>Instructions</strong> - what the screen needs from you. <strong>HELP ›</strong>, next to the title, opens this section of the help</li>
-<li><strong>Model availability</strong> - which models are READY and which are MISSING ROMs</li>
+<li><strong>Models</strong> - under each machine's heading, its models: READY, or MISSING while one of the ROMs it needs is</li>
 <li><strong>Buttons</strong> - SELECT FOLDER (or CHANGE FOLDER), RESCAN and CLOSE. Back also closes the screen</li>
 <li><strong>ROM list</strong> - every ROM file, its size, what it's for, and its status</li>
 </ul>
@@ -64,8 +64,9 @@ it needs.
     wrong length) or **WRONG HASH** (the right length, but different contents:
     a different ROM or version)
 
-The list is grouped by machine (**APPLE II**, **APPLE IIgs**, **COMMODORE 64**),
-and each machine's ROMs into **MACHINE ROMS**, **CHARACTER ROMS** and, where
+The list is grouped by machine (**APPLE II**, **APPLE IIgs**, **COMMODORE 64**).
+Under each machine's name are its models, each READY or MISSING, then its
+ROMs, grouped into **MACHINE ROMS**, **CHARACTER ROMS** and, where
 the machine has them, **CONTROLLER FIRMWARE** (needed for disk drives and hard
 disks). You need the ROMs for at least one model to start.
 

@@ -24,7 +24,7 @@ class AppleRomsTest {
         assertFalse("HDC-SmartPort.bin" in names)
     }
 
-    /** ROM SETUP's MODEL AVAILABILITY: a model is READY once every ROM it starts from is valid. */
+    /** ROM SETUP's model tags: a model is READY once every ROM it starts from is valid. */
     @Test
     fun aModelIsReadyOnlyWithEveryRomItNeeds() {
         val needed = catalog.requiredFor(model = AppleModel.IIE_ENHANCED, withMedia = emptySet())

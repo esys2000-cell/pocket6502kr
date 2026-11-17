@@ -23,7 +23,7 @@ with a disk in drive 8.
 <tr><td>dos1541ii-251968-03.bin</td><td>16,384</td><td>Drive 8 (a 1541-II)</td><td class="hash">326c289c38753323d7e8167897447cf61ef35189d82eb8d75210ece949adda7c</td></tr>
 </table>
 
-<div class="screenshot"><img alt="ROM SETUP with every model READY, among them C64, C64 NTSC and C64C; the ROM list scrolled to COMMODORE 64: MACHINE ROMS basic-901226-01.bin and kernal-901227-03.bin, CHARACTER ROMS chargen-901225-01.bin, CONTROLLER FIRMWARE dos1541ii-251968-03.bin for DRIVE 8 (1541-II), all PRESENT" src="screenshots/c64-07-rom-setup.jpg"/></div>
+<div class="screenshot"><img alt="ROM SETUP with the ROM list scrolled to COMMODORE 64, its models C64, C64 NTSC and C64C all READY under the heading, then MACHINE ROMS basic-901226-01.bin and kernal-901227-03.bin, CHARACTER ROMS chargen-901225-01.bin, CONTROLLER FIRMWARE dos1541ii-251968-03.bin for DRIVE 8 (1541-II), all PRESENT" src="screenshots/c64-07-rom-setup.jpg"/></div>
 
 <p class="caption">Above: The C64's four ROMs in ROM SETUP, under <strong>COMMODORE 64</strong>.</p>
 

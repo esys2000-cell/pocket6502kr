@@ -7,6 +7,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -36,6 +38,7 @@ import com.rainbowdev.pocket.design.hints.hintTarget
 import com.rainbowdev.pocket.design.theme.PocketTheme
 import com.rainbowdev.pocket.design.theme.phosphorClickable
 
+@OptIn(ExperimentalLayoutApi::class) // FlowRow for a system's models
 @Composable
 fun RomSetupOverlay(
     /** The models SYS → MODEL offers, in its order. */
@@ -74,7 +77,8 @@ fun RomSetupOverlay(
             modifier = Modifier.fillMaxSize(),
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // The buttons stay at the panel's foot, in one row; what's above them scrolls when the models are many.
+            // The buttons stay at the panel's foot, in one row; what's above them scrolls when a message is long.
+            // Each model's readiness is under its system's heading in the list, so no number of models crowds this panel.
             Column(
                 modifier = Modifier
                     .width(250.dp)
@@ -132,36 +136,6 @@ fun RomSetupOverlay(
                         fontFamily = PocketTheme.fontFamily,
                         fontSize = 11.sp
                     )
-                    Text(
-                        "MODEL AVAILABILITY",
-                        color = PocketTheme.colors.PhosphorMuted,
-                        fontFamily = PocketTheme.fontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 9.sp
-                    )
-                    models.forEach { model ->
-                        val ready = modelIsReady(model)
-                        Row(Modifier.fillMaxWidth()) {
-                            Text(
-                                model.label,
-                                color = PocketTheme.colors.PhosphorMuted,
-                                fontFamily = PocketTheme.fontFamily,
-                                fontSize = 9.sp,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Text(
-                                if (ready) "READY" else "MISSING",
-                                color = if (ready) {
-                                    PocketTheme.colors.Phosphor
-                                } else {
-                                    PocketTheme.colors.RomError
-                                },
-                                fontFamily = PocketTheme.fontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 9.sp
-                            )
-                        }
-                    }
                     Text(
                         folderLabel ?: "No ROM folder selected",
                         color = if (folderLabel == null) {
@@ -224,6 +198,14 @@ fun RomSetupOverlay(
                             fontSize = 11.sp,
                             modifier = Modifier.padding(top = 8.dp)
                         )
+                    }
+                    item(key = "${section.group.id}/models") {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            models.filter { it.group == section.group }.forEach { ModelTag(it.label, modelIsReady(it)) }
+                        }
                     }
                     section.kinds.forEach { kindSection ->
                         item(key = "${section.group.id}/${kindSection.kind.name}") {
@@ -296,6 +278,29 @@ private fun RomRow(status: RomStatus, source: String, usable: Boolean, unusableH
         Text(
             source,
             color = if (usable) PocketTheme.colors.Phosphor else PocketTheme.colors.RomError,
+            fontFamily = PocketTheme.fontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 9.sp
+        )
+    }
+}
+
+/** A model under its system's heading: its name, and READY, or MISSING (red) while it lacks a ROM. */
+@Composable
+private fun ModelTag(label: String, ready: Boolean) {
+    val colour = if (ready) PocketTheme.colors.Phosphor else PocketTheme.colors.RomError
+    Row(
+        modifier = Modifier
+            .background(PocketTheme.colors.Panel, RoundedCornerShape(4.dp))
+            .border(1.dp, if (ready) PocketTheme.colors.Divider else PocketTheme.colors.RomErrorDeep, RoundedCornerShape(4.dp))
+            .padding(horizontal = 8.dp, vertical = 5.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, color = PocketTheme.colors.PhosphorBright, fontFamily = PocketTheme.fontFamily, fontSize = 10.sp)
+        Text(
+            if (ready) "READY" else "MISSING",
+            color = colour,
             fontFamily = PocketTheme.fontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 9.sp

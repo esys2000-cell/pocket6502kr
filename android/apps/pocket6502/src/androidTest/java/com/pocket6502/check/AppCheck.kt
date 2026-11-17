@@ -367,7 +367,7 @@ class AppCheck {
             it.drives.diskIn(AppleSlots.D1.id) == PromptDisk.FILE_NAME && it.drives.diskIn(AppleSlots.D2.id) == SECOND_DISK
         }
 
-    /** ROM SETUP's MODEL AVAILABILITY says [model] is [status] (READY or MISSING) within [STATE_MS]. */
+    /** ROM SETUP's tag for [model], under its system's heading, says [status] (READY or MISSING) within [STATE_MS]. */
     private fun TourDriver.waitForModelRow(model: AppleModel, status: String) {
         val deadline = System.currentTimeMillis() + STATE_MS
         while (true) {
