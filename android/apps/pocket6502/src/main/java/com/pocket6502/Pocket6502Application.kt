@@ -14,7 +14,7 @@ class Pocket6502Application : PocketApplication() {
     override val config = AppConfig(
         appName = "POCKET6502",
         versionName = BuildConfig.VERSION_NAME,
-        helpUrl = "https://rainbowdev-studio.gitlab.io/pocket6502/help.html",
+        helpUrl = "https://rainbowdev-studio.gitlab.io/pocket6502/help/",
         bundledRoms = BuildConfig.BUNDLED_ROMS,
         // The same as the manifest's intent filters for opening a profile.
         profileMimeType = "application/vnd.pocket6502.profile+json",

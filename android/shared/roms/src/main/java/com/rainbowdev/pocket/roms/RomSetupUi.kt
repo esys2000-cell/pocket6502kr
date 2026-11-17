@@ -55,7 +55,7 @@ fun RomSetupOverlay(
     onClose: () -> Unit
 ) {
     val context = LocalContext.current
-    val helpUrl = LocalAppConfig.current.helpSection("rom-setup")
+    val helpUrl = LocalAppConfig.current.helpSection("system", "roms")
     fun modelIsReady(model: MachineModel): Boolean =
         catalog.readyFor(model, statuses, bundledRomsAvailable)
     fun isBuiltIn(status: RomStatus): Boolean = bundledRomsAvailable && status.spec.bundled

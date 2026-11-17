@@ -13,6 +13,11 @@ OUT/help/index.html. In a page's Markdown:
 The build stops, saying where, at a link to a page, heading or screenshot
 that isn't there.
 
+It also writes OUT/help.html, where the help was one page: installed apps
+up to 0.10.0 open it and its #sections, and it sends each to the page that
+has that section now (the contents page for any other). A section renamed
+since is in site.json's old_anchors, old id to <slug>.md#<id>.
+
   pip install -r tools/requirements-help.txt
   python3 tools/build_help.py OUT
 """
@@ -57,6 +62,8 @@ class Site:
     title: str
     subtitle: str
     groups: list[Group]
+    # The one-page help's ids that are now another, to where they went (<slug>.md#<id>).
+    old_anchors: dict[str, str]
 
     @property
     def pages(self) -> list[Page]:
@@ -66,7 +73,7 @@ class Site:
 def load_site(source: Path) -> Site:
     data = json.loads((source / "site.json").read_text(encoding="utf-8"))
     groups = [Group(g["title"], [Page(**p) for p in g["pages"]]) for g in data["groups"]]
-    site = Site(data["title"], data["subtitle"], groups)
+    site = Site(data["title"], data["subtitle"], groups, data.get("old_anchors", {}))
     slugs = [page.slug for page in site.pages]
     if len(set(slugs)) != len(slugs) or INDEX in slugs:
         raise ValueError(f"site.json: each page's slug once, and none is \"{INDEX}\": {slugs}")
@@ -88,6 +95,10 @@ class Links:
 
     def resolve(self, body: str, at: str) -> str:
         return ATTRIBUTE.sub(lambda m: self._attribute(m, at), body)
+
+    def page_link(self, value: str, at: str) -> str:
+        """A link to a page, or a heading on it, written outside a page's Markdown."""
+        return self._target("href", value, at)
 
     def _attribute(self, m: re.Match, at: str) -> str:
         name, value = m["name"], m["value"]
@@ -160,8 +171,31 @@ def pager(previous: Page | None, following: Page | None) -> str:
     return f'<div class="pager">{left}{right}</div>'
 
 
+def old_address(site: Site, ids: dict[str, set[str]], renamed: dict[str, str]) -> str:
+    """help.html: sends its #section where [renamed] says, or to the first page in order with that id."""
+    targets = dict(renamed)
+    for page in site.pages:
+        for id_ in sorted(ids[page.slug]):
+            targets.setdefault(id_, f"{page.slug}.html#{id_}")
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{html.escape(site.title)}</title>
+<script>
+const targets = {json.dumps(targets, sort_keys=True)};
+const id = decodeURIComponent(location.hash.slice(1));
+location.replace("help/" + (targets[id] || ""));
+</script>
+<meta http-equiv="refresh" content="0; url=help/">
+</head>
+<body><p><a href="help/">{html.escape(site.title)}</a></p></body>
+</html>
+"""
+
+
 def build(source: Path, screenshots: Path, out: Path) -> list[str]:
-    """Writes the site into [out]/help; the problems found, none when it's whole."""
+    """Writes the site into [out]/help, and [out]/help.html; the problems found, none when it's whole."""
     site = load_site(source)
     template = Template((source / "template.html").read_text(encoding="utf-8"))
     links = Links(site, screenshots)
@@ -175,7 +209,9 @@ def build(source: Path, screenshots: Path, out: Path) -> list[str]:
             rendered[slug] = ""
         else:
             links.problems.append(f"{slug}: no {path.name}")
-    links.check_headings({slug: set(ELEMENT_ID.findall(body)) for slug, body in rendered.items()})
+    renamed = {old: links.page_link(new, "site.json old_anchors") for old, new in site.old_anchors.items()}
+    ids = {slug: set(ELEMENT_ID.findall(body)) for slug, body in rendered.items()}
+    links.check_headings(ids)
     if links.problems:
         return links.problems
 
@@ -202,6 +238,7 @@ def build(source: Path, screenshots: Path, out: Path) -> list[str]:
               + rendered[INDEX] + site_contents(site)),
         pager="",
     ), encoding="utf-8")
+    (out / "help.html").write_text(old_address(site, ids, renamed), encoding="utf-8")
     return []
 
 

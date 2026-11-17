@@ -11,7 +11,7 @@ class AppConfig(
     /** "POCKET6502": the ABOUT page's title. */
     val appName: String,
     val versionName: String,
-    /** The online help; its sections are anchors in it. */
+    /** The online help's contents page; its pages are beside it, `<page>.html`. */
     val helpUrl: String,
     /** The ROMs come with the app (the bundled flavour): no ROMS screen. */
     val bundledRoms: Boolean,
@@ -22,8 +22,8 @@ class AppConfig(
     @DrawableRes val splash: Int,
     val about: AboutTexts
 ) {
-    /** The help's section [anchor]. */
-    fun helpSection(anchor: String): String = "$helpUrl#$anchor"
+    /** The section [anchor] on the help's [page] (docs/help/<page>.md). */
+    fun helpSection(page: String, anchor: String): String = "$helpUrl$page.html#$anchor"
 }
 
 /** The ABOUT page's paragraphs that are the app's own statements, shown word for word. */
