@@ -9,7 +9,7 @@ import org.junit.runner.RunWith
 import java.io.File
 
 /**
- * Takes the help page's screenshots (docs/help.html) on a phone with the
+ * Takes the help page's screenshots (docs/help) on a phone with the
  * games in its library. Run by tools/screenshots.bat, which backs up the
  * app's data first and restores it after: the tour changes settings,
  * profiles and the library as it goes.

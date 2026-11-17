@@ -1,4 +1,4 @@
-"""Numbered callouts on the help screenshots (docs/help.html).
+"""Numbered callouts on the help screenshots (docs/help).
 
 Reads the plain shots in docs/screenshots (from tools/screenshots.bat) and
 writes the -annotated copies next to them. Positions are in 1024-wide

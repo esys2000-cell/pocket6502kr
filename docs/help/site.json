@@ -1,6 +1,7 @@
 {
   "title": "Pocket6502 Help",
   "subtitle": "Apple II and Commodore 64 emulator for Android",
+  "old_anchors": { "rom-setup": "system.md#roms" },
   "groups": [
     {
       "title": "Using Pocket6502",

@@ -53,7 +53,22 @@ class BuildHelpTest(unittest.TestCase):
         self.assertNotIn("On this page", two)  # one section: no contents box
         self.assertIn('href="one.html">One</a> <span class="kbd">SYS</span>', self.page("index.html"))
 
+    def site_with_old_anchors(self, old_anchors: dict[str, str]) -> None:
+        site = json.loads((self.source / "site.json").read_text())
+        (self.source / "site.json").write_text(json.dumps(site | {"old_anchors": old_anchors}))
+
+    def test_the_old_one_page_address_sends_each_section_to_its_page(self):
+        self.site_with_old_anchors({"was-later": "two.md#later"})
+        self.write("one", "## Shared {#shared}\n\n## First {#first}\n")
+        self.write("two", "## Shared {#shared}\n\n## Later {#later}\n")
+        self.assertEqual([], build(self.source, self.screenshots, self.out))
+        old = (self.out / "help.html").read_text()
+        self.assertIn('{"first": "one.html#first", "later": "two.html#later", "shared": "one.html#shared", '
+                      '"was-later": "two.html#later"}', old)
+        self.assertIn('url=help/"', old)
+
     def test_what_isnt_there_stops_the_build(self):
+        self.site_with_old_anchors({"was": "two.md#gone"})
         self.write("one", "[gone](three.md) [nowhere](two.md#missing) [own](#absent) "
                           '<img src="screenshots/none.jpg"> <a href=\'two.md\'>quoted</a> [old](help.html)\n')
         self.write("two", "No headings.\n")
@@ -65,8 +80,10 @@ class BuildHelpTest(unittest.TestCase):
             "one: no screenshot screenshots/none.jpg",
             "one: href='two.md' isn't in double quotes",
             'one: link to "help.html": link pages as <slug>.md',
+            "site.json old_anchors: no #gone on two.md",
         ]), sorted(problems))
         self.assertFalse((self.out / "help").exists())
+        self.assertFalse((self.out / "help.html").exists())
 
     def test_a_listed_page_needs_its_markdown(self):
         self.write("one", "Hello.\n")

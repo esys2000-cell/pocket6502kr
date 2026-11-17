@@ -3,7 +3,7 @@ rem Pocket6502 help screenshots (src/androidTest/.../screenshots/ScreenshotTour.
 rem Put next to adb.exe with backup.bat, restore.bat, instrument.bat, pocket6502-debug.apk and
 rem pocket6502-test.apk. A dropped USB link only pauses the tour (instrument.bat).
 rem The tour drives the app on your phone, using the games in your library,
-rem and saves each docs/help.html screenshot under its own file name in .\screenshots.
+rem and saves each docs/help screenshot under its own file name in .\screenshots.
 rem
 rem It changes settings, profiles and the library as it goes, so your app data
 rem is backed up first (pocket6502-backup.tar, kept here) and put back after.
