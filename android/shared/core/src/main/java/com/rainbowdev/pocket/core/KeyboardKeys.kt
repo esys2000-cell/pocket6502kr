@@ -21,8 +21,11 @@ abstract class KeyboardKeys {
     /** As on the machine, row by row; each action once (the two SHIFTs are LSHIFT and RSHIFT). */
     abstract val rows: List<List<KeyCap>>
 
-    /** One SPLIT strip's keys on [layer], each one this keyboard has ([com.rainbowdev.pocket.core.NONE]: an empty cell). */
-    abstract fun split(layer: StripLayer, left: Boolean): List<String>
+    /**
+     * One SPLIT strip's keys on [layer], each one this keyboard has ([com.rainbowdev.pocket.core.NONE]:
+     * an empty cell). The letters lie as [letters] says.
+     */
+    abstract fun split(layer: StripLayer, left: Boolean, letters: LetterLayout): List<String>
 
     /** [action]'s name in a cell (SPLIT, the palette, a placed key's default): "OA", "RETURN", "^S". */
     abstract fun name(action: String): String

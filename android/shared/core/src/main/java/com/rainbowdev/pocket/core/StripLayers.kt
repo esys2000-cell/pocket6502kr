@@ -25,6 +25,51 @@ enum class StripLayer(val label: String) {
 const val LEFT_LETTERS = "ABCDEFGHIJKLM"
 const val RIGHT_LETTERS = "NOPQRSTUVWXYZ"
 
+/** How many keys a mode puts beside the letters on the LETTERS layer: the cells both strips have spare ([LetterLayout.strip]). */
+const val LETTER_EXTRAS = 2 * COLUMNS * ROWS - 26
+
+/** A strip's cells, and the mark for a spare one in a [LetterLayout]. */
+private const val CELLS = COLUMNS * ROWS
+private const val SPARE = '.'
+
+/**
+ * Where the 26 letters lie on the strips' LETTERS layer, each strip's 15 cells in
+ * reading order: a letter, or `.` for a cell the mode fills ([strip]). Holding the
+ * layer key goes on to the [next]; [label] names it on that key for a moment.
+ *
+ * - [ALPHABET]: A–M on the left, N–Z on the right, easy to scan.
+ * - [TUNED]: for QWERTY typists, tools/pocket6502_joint_optimizer.py's qwerty profile.
+ *   Each letter stays on its QWERTY hand (QWERT ASDFG ZXCVB left) with its QWERTY
+ *   neighbours near it, so a QWERTY typist knows where to look, and the commonest
+ *   letters sit nearest the strip's middle.
+ */
+enum class LetterLayout(val label: String, private val leftCells: String, private val rightCells: String) {
+    ALPHABET("A–Z", "$LEFT_LETTERS..", "$RIGHT_LETTERS.."),
+    TUNED("TUNED", "VFBCRGDETXSAZWQ", "PUYONHLIMKJ....");
+
+    init {
+        require(leftCells.length == CELLS && rightCells.length == CELLS) { "$name: $CELLS cells a strip" }
+        require((leftCells + rightCells).filter { it != SPARE }.toSortedSet().joinToString("") == ('A'..'Z').joinToString("")) {
+            "$name: each letter once"
+        }
+        require((leftCells + rightCells).count { it == SPARE } == LETTER_EXTRAS) { "$name: $LETTER_EXTRAS spare cells" }
+    }
+
+    val next: LetterLayout get() = entries[(ordinal + 1) % entries.size]
+
+    /**
+     * One strip's keys: its letters, and [extras] (one key each, [LETTER_EXTRAS] of them) in the
+     * spare cells of both strips in reading order, the left strip's first. With A–Z the
+     * left strip gets the first two and the right the last two.
+     */
+    fun strip(left: Boolean, extras: List<String>): List<String> {
+        require(extras.size == LETTER_EXTRAS) { "$LETTER_EXTRAS keys for the spare cells, not ${extras.size}" }
+        val spares = extras.iterator()
+        val both = (leftCells + rightCells).map { if (it == SPARE) spares.next() else it.toString() }
+        return if (left) both.take(CELLS) else both.drop(CELLS)
+    }
+}
+
 /**
  * Digits and symbols, for BASIC, DOS and the Monitor. Left: a number pad as on a phone
  * (1–9, then . 0 ,) and BASIC's string and statement marks ($ " :). Right: sums as on

@@ -213,6 +213,8 @@ In [Split](input.md#split):
 <tr><td>KEYS</td><td>TAB, <span class="kbd">^C</span>, <span class="kbd">^S</span>, OA, SA and DEL, then the arrow keys near your thumb</td><td><span class="kbd">&amp; @ % _ ` ~ [ ] \ { } |</span></td></tr>
 </table>
 
+- That's the A–Z letter layout. In TUNED, all four of the ABC layer's
+    machine keys are on the right strip ([Letter layouts](input.md#letter-layouts))
 - TAB, DEL, OA, SA, ↑ and ↓ aren't on the II and II Plus, so they're left
     blank there
 - On the IIe with CAPS off, ⇧ then a letter types one capital

@@ -131,6 +131,9 @@ In [Split](input.md#split):
 <tr><td>KEYS</td><td>F1, F3, RESTORE, F5, F7, CLR/HOME, SHIFT LOCK and INST/DEL, then the cursor keys near your thumb, all four directions</td><td><span class="kbd">&amp; @ % ← [ ] £</span></td></tr>
 </table>
 
+That's the A–Z letter layout. In TUNED, all four of the ABC layer's machine
+keys are on the right strip ([Letter layouts](input.md#letter-layouts)).
+
 ### Your own keyboard {#physical-keys}
 
 With a USB or Bluetooth keyboard ([Physical Keyboard &amp; Mouse](input.md#physical-keyboard)),

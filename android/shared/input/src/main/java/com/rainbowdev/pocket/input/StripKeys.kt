@@ -57,6 +57,12 @@ sealed interface KeyTouch {
     /** Acts once, when the finger lifts on it (WORDS: a character into the line). */
     data class Tap(val onTap: () -> Unit) : KeyTouch
 
+    /**
+     * [onTap] when the finger lifts before the long-press time; still down then, [onHold]
+     * instead, and the lift does nothing (the layer key: held, the next letter layout).
+     */
+    data class TapOrHold(val onTap: () -> Unit, val onHold: () -> Unit) : KeyTouch
+
     /** Acts on touch, then again and again while held (WORDS's ←, erasing a word in one hold). */
     data class Repeat(val onPress: () -> Unit) : KeyTouch
 
@@ -196,6 +202,25 @@ fun RowScope.KeyCell(
                         pressed.on()
                         val up = try { waitForUpOrCancellation() } finally { pressed.off() }
                         if (up != null) (current as? KeyTouch.Tap)?.onTap?.invoke()
+                    }
+                    is KeyTouch.TapOrHold -> awaitEachGesture {
+                        awaitFirstDown()
+                        pressed.on()
+                        try {
+                            // true: lifted in time, a tap; false: cancelled; null: still down, a hold.
+                            val lifted = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) { waitForUpOrCancellation() != null }
+                            val now = current as? KeyTouch.TapOrHold
+                            when (lifted) {
+                                true -> now?.onTap?.invoke()
+                                false -> Unit
+                                null -> {
+                                    now?.onHold?.invoke()
+                                    waitForUpOrCancellation()
+                                }
+                            }
+                        } finally {
+                            pressed.off()
+                        }
                     }
                     is KeyTouch.Repeat -> awaitEachGesture {
                         awaitFirstDown()

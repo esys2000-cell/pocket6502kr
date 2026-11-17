@@ -25,6 +25,7 @@ import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import com.pocket6502.ui.MainActivity
+import com.rainbowdev.pocket.core.LetterLayout
 import com.rainbowdev.pocket.core.MachineSpeeds
 import com.rainbowdev.pocket.core.ModelGroup
 import com.rainbowdev.pocket.input.FullKeyboardOpacity
@@ -86,6 +87,8 @@ class TourDriver(val shotsDir: File) {
             machine.setModel(models.default)
             input.inputSelection = InputSelection.FIRST_LAUNCH.chooseSplit()
             input.fullKeyboardOpacityPercent = FullKeyboardOpacity.DEFAULT
+            // The help's SPLIT and WORDS pictures are A–Z, whatever the phone was switched to.
+            input.letterLayout = LetterLayout.ALPHABET
             view.videoShaderId = "off"
             machine.showBorder = true
             machine.fastLoading = false

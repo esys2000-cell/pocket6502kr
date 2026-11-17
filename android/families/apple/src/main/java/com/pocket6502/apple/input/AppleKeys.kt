@@ -4,11 +4,10 @@ import com.rainbowdev.pocket.core.KeyActionRegistry
 import com.rainbowdev.pocket.core.KeyCap
 import com.rainbowdev.pocket.core.KeyboardKeys
 import com.rainbowdev.pocket.core.LEFT_DIGITS
-import com.rainbowdev.pocket.core.LEFT_LETTERS
+import com.rainbowdev.pocket.core.LetterLayout
 import com.rainbowdev.pocket.core.NONE
 import com.rainbowdev.pocket.core.RARE_CHARACTERS
 import com.rainbowdev.pocket.core.RIGHT_DIGITS
-import com.rainbowdev.pocket.core.RIGHT_LETTERS
 import com.rainbowdev.pocket.core.StripLayer
 import com.rainbowdev.pocket.core.characters
 
@@ -36,18 +35,18 @@ internal class AppleKeys(private val family: AppleKeyboardFamily) : KeyboardKeys
     )
 
     /**
-     * - LETTERS: A–L and N–Y, then the bottom rows, by the thumbs: M CTRL ESC on the left,
-     *   Z ⇧ CAPS on the right. ⇧ types a capital with CAPS LOCK off. A II / II+ has no
-     *   lower case: ' instead of ⇧, REPT instead of CAPS. (. , ? ' are on DIGITS.)
+     * - LETTERS: as [LetterLayout] lays them, with CTRL ESC ⇧ CAPS in its spare cells (A–Z:
+     *   CTRL ESC by M on the left, ⇧ CAPS by Z on the right, by the thumbs). ⇧ types a
+     *   capital with CAPS LOCK off. A II / II+ has no lower case: ' instead of ⇧, REPT
+     *   instead of CAPS. (. , ? ' are on DIGITS.)
      * - DIGITS: as WORDS.
      * - KEYS, left: RESET (with CTRL from the letters), TAB ^C ^S (break and pause have
      *   their own keys), OA SA DEL, then the arrows as an upside-down T, nearest the
      *   thumb. Right: the 12 rarer characters, in the lower rows.
      */
-    override fun split(layer: StripLayer, left: Boolean): List<String> {
+    override fun split(layer: StripLayer, left: Boolean, letters: LetterLayout): List<String> {
         val keys = when (layer) {
-            StripLayer.LETTERS -> if (left) characters(LEFT_LETTERS) + listOf("CTRL", "ESC")
-                else characters(RIGHT_LETTERS) + if (family.hasLowerCase) listOf("LSHIFT", "CAPS") else listOf("'", "REPT")
+            StripLayer.LETTERS -> letters.strip(left, listOf("CTRL", "ESC") + if (family.hasLowerCase) listOf("LSHIFT", "CAPS") else listOf("'", "REPT"))
             StripLayer.DIGITS -> characters(if (left) LEFT_DIGITS else RIGHT_DIGITS)
             StripLayer.KEYS -> if (left) listOf(
                 NONE, NONE, "RESET",

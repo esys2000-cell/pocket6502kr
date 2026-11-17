@@ -47,6 +47,19 @@ same on every layer: **←** and **SPACE** on the left, the layer key and
 **RETURN** on the right. A key the model doesn't have is left blank. Keys light
 up while you touch them.
 
+#### Letter layouts {#letter-layouts}
+
+**Hold** the layer key to switch how the letters are laid out; a message
+names the layout. Hold it again to switch back. Your choice is
+kept, and Words uses it too.
+
+- **A–Z** - A to M on the left, N to Z on the right, as in the table above
+- **TUNED** - for QWERTY typists: each letter is on the side QWERTY has it
+    (Q W E R T, A S D F G and Z X C V B on the left), near the keys it's
+    next to on QWERTY, with the commonest letters nearest your thumbs. The
+    machine's two extra keys from the left strip move to the right strip,
+    with the other two
+
 #### CTRL, ⇧ and the other keys you hold
 
 - **Tap** one, then another key: it stays down for that one key, then lets
@@ -72,7 +85,9 @@ with it.</p>
 #### The strips
 
 Each letter has its own key: A to M on the left, N to Z on the right, with
-<span class="kbd">. ,</span> and <span class="kbd">' ?</span>. Under them,
+<span class="kbd">. ,</span> and <span class="kbd">' ?</span>, or laid out
+for QWERTY typists (hold the layer key; see [Letter layouts](#letter-layouts)).
+Under them,
 **←** and **SPACE** on the left, the layer key and **RETURN** on the right.
 The layer key works as in [Split](#split): **123** for digits and symbols,
 **KEYS** for the rarer symbols (and **CAPS** where the machine has it), **ABC** for the

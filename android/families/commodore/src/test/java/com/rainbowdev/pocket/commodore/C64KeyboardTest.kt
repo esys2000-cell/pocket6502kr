@@ -1,6 +1,7 @@
 package com.rainbowdev.pocket.commodore
 
 import android.view.KeyEvent
+import com.rainbowdev.pocket.core.LetterLayout
 import com.rainbowdev.pocket.core.Modifiers
 import com.rainbowdev.pocket.core.NONE
 import com.rainbowdev.pocket.core.PhysicalKeyResult
@@ -91,12 +92,10 @@ class C64KeyboardTest {
 
     @Test
     fun theStripsHoldOnlyKeysItHas() {
-        StripLayer.entries.forEach { layer ->
-            listOf(true, false).forEach { left ->
-                val strip = keyboard.keys.split(layer, left)
-                assertEquals(15, strip.size)
-                strip.filter { it != NONE }.forEach { assertNotNull("$layer $it", keyboard.encode(it, Modifiers.NONE)) }
-            }
+        for (letters in LetterLayout.entries) for (layer in StripLayer.entries) for (left in listOf(true, false)) {
+            val strip = keyboard.keys.split(layer, left, letters)
+            assertEquals(15, strip.size)
+            strip.filter { it != NONE }.forEach { assertNotNull("$letters $layer $it", keyboard.encode(it, Modifiers.NONE)) }
         }
     }
 

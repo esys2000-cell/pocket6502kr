@@ -106,7 +106,9 @@ class HintKeysTest {
             // 2026-11 (feat/commodore-family): the C64's strip touchpad, which paddles drive too
             "strip_touchpad.c64",
             // 2026-11 (feat/commodore-family): the strips' DIAL, which turns the C64's paddles
-            "strip_dial"
+            "strip_dial",
+            // 2026-11: SPLIT's and WORDS's letter layouts (the layer key held)
+            "letter_layouts"
         )
 
         /** Keys of hints that were removed: never to be used again. Only ever added to. */

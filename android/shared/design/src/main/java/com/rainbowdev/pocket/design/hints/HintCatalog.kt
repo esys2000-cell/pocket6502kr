@@ -1,6 +1,7 @@
 package com.rainbowdev.pocket.design.hints
 
 import com.rainbowdev.pocket.core.DeviceControlNames
+import com.rainbowdev.pocket.core.LetterLayout
 import com.rainbowdev.pocket.core.MachineTerms
 
 /**
@@ -18,7 +19,7 @@ object HintCatalog {
             target = HintTarget.LEFT_STRIP,
             alsoTarget = HintTarget.RIGHT_STRIP,
             title = "TYPE A FEW LETTERS",
-            text = "A to M on the left, N to Z on the right. Type the start of a word: " +
+            text = "The letters are on both strips. Type the start of a word: " +
                 "the words it starts show in the bar under ${wording.terms.screen}.",
             due = { it.wordsTyping && it.wordsLineEmpty }
         ),
@@ -125,6 +126,16 @@ object HintCatalog {
                 "arrows and the rest, ABC for the letters again.",
             gesture = HintGesture.TAP,
             due = { it.splitMode }
+        ),
+        HintSpec(
+            id = HintId.LETTER_LAYOUTS,
+            target = HintTarget.LAYER_KEY,
+            title = "LETTERS YOUR WAY",
+            text = "Hold this key to switch the letters between ${LetterLayout.ALPHABET.label} and " +
+                "${LetterLayout.TUNED.label}. ${LetterLayout.TUNED.label} puts each letter on the side QWERTY " +
+                "has it, the commonest nearest your thumbs.",
+            gesture = HintGesture.HOLD,
+            due = { it.splitMode || it.wordsTyping }
         ),
         HintSpec(
             id = HintId.VIEWPORT_RESIZE,

@@ -150,10 +150,9 @@ private class OrbKeys(private val keyboard: OrbKeyboard) : KeyboardKeys() {
         listOf(SPACE, KeyCap("←"), KeyCap("→"))
     )
 
-    override fun split(layer: StripLayer, left: Boolean): List<String> {
+    override fun split(layer: StripLayer, left: Boolean, letters: LetterLayout): List<String> {
         val keys = when (layer) {
-            StripLayer.LETTERS -> if (left) characters(LEFT_LETTERS) + listOf("CTRL", "ESC")
-                else characters(RIGHT_LETTERS) + if (keyboard.hasLowerCase) listOf("LSHIFT", "CAPS") else listOf("'", "REPT")
+            StripLayer.LETTERS -> letters.strip(left, listOf("CTRL", "ESC") + if (keyboard.hasLowerCase) listOf("LSHIFT", "CAPS") else listOf("'", "REPT"))
             StripLayer.DIGITS -> characters(if (left) LEFT_DIGITS else RIGHT_DIGITS)
             StripLayer.KEYS -> if (left) listOf(
                 NONE, NONE, "RESET",

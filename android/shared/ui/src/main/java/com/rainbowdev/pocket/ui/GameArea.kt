@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -41,6 +42,7 @@ import com.rainbowdev.pocket.design.theme.PocketTheme
 import com.rainbowdev.pocket.input.AppInputStore
 import com.rainbowdev.pocket.input.FullKeyboardOverlay
 import com.rainbowdev.pocket.input.InputMode
+import com.rainbowdev.pocket.input.StripLetters
 import com.rainbowdev.pocket.input.TouchMouse
 import com.rainbowdev.pocket.input.split.SplitKeys
 import com.rainbowdev.pocket.input.usesProfile
@@ -88,6 +90,13 @@ internal fun GameArea(
     val keys = emulator.keyInput
     // SPLIT's layer and the keys waiting for the next, shared by both strips.
     val split = remember(keys) { SplitKeys(keys) }
+    val context = LocalContext.current
+    val letters = remember(inputStore, context) {
+        StripLetters(inputStore.letterLayout) {
+            inputStore.letterLayout = it
+            context.toast("Letters: ${it.label}")
+        }
+    }
     val editor = profileUi.editor
     val editing = editor != null
     BoxWithConstraints(
@@ -129,9 +138,9 @@ internal fun GameArea(
                     // Left strip (a hint points at it in CONTROLLER)
                     Box(Modifier.hintTarget(HintTarget.LEFT_STRIP)) {
                         if (inputMode == InputMode.WORDS) {
-                            WordsLeftStrip(words = words, keys = keys, width = stripWidth, onHaptic = emulator.haptics::keyPressed)
+                            WordsLeftStrip(words = words, letters = letters, keys = keys, width = stripWidth, onHaptic = emulator.haptics::keyPressed)
                         } else {
-                            GameSideStrip(left = true, customProfile = stripProfile, split = split, family = emuState.machine.keyboard, keys = keys, touchMouse = touchMouse, touchDial = emulator.touchDial, width = stripWidth, onHaptic = emulator.haptics::keyPressed, blank = stripsBlank)
+                            GameSideStrip(left = true, customProfile = stripProfile, split = split, letters = letters, family = emuState.machine.keyboard, keys = keys, touchMouse = touchMouse, touchDial = emulator.touchDial, width = stripWidth, onHaptic = emulator.haptics::keyPressed, blank = stripsBlank)
                         }
                     }
 
@@ -200,10 +209,10 @@ internal fun GameArea(
                     // Right strip (a hint points at it in CONTROLLER)
                     Box(Modifier.hintTarget(HintTarget.RIGHT_STRIP)) {
                         if (inputMode == InputMode.WORDS) {
-                            WordsRightStrip(words = words, keys = keys, width = stripWidth,
+                            WordsRightStrip(words = words, letters = letters, keys = keys, width = stripWidth,
                                 onHaptic = emulator.haptics::keyPressed, onReturn = onWordsReturn)
                         } else {
-                            GameSideStrip(left = false, customProfile = stripProfile, split = split, family = emuState.machine.keyboard, keys = keys, touchMouse = touchMouse, touchDial = emulator.touchDial, width = stripWidth, onHaptic = emulator.haptics::keyPressed, blank = stripsBlank)
+                            GameSideStrip(left = false, customProfile = stripProfile, split = split, letters = letters, family = emuState.machine.keyboard, keys = keys, touchMouse = touchMouse, touchDial = emulator.touchDial, width = stripWidth, onHaptic = emulator.haptics::keyPressed, blank = stripsBlank)
                         }
                     }
                 }

@@ -15,6 +15,7 @@ value class HintId(val key: String) {
         val CONTROLLER_MODE = HintId("controller_mode")
         val SPLIT_KEYS = HintId("split_keys")
         val SPLIT_LAYER_KEY = HintId("split_layer_key")
+        val LETTER_LAYOUTS = HintId("letter_layouts")
         val KEYBOARD_BUTTON = HintId("keyboard_button")
         val FULL_KEYS_HIDDEN = HintId("full_keys_hidden")
         val FULL_OPACITY = HintId("full_opacity")

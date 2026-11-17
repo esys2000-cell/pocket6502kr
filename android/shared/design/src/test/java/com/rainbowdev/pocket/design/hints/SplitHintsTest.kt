@@ -8,7 +8,7 @@ import org.junit.Test
 class SplitHintsTest {
     private val strips = setOf(HintTarget.LEFT_STRIP, HintTarget.RIGHT_STRIP, HintTarget.VIEWPORT, HintTarget.LAYER_KEY)
     private val split = HintSignals(front = HintLayer.GAME, running = true, splitMode = true)
-    private val splitKeys = setOf(HintId.SPLIT_KEYS, HintId.SPLIT_LAYER_KEY).map { it.key }.toSet()
+    private val splitKeys = setOf(HintId.SPLIT_KEYS, HintId.SPLIT_LAYER_KEY, HintId.LETTER_LAYOUTS).map { it.key }.toSet()
 
     /** The SPLIT hint due, with every other hint already seen. */
     private fun next(signals: HintSignals, seen: Set<HintId> = emptySet()): HintId? {
@@ -17,10 +17,17 @@ class SplitHintsTest {
     }
 
     @Test
-    fun theKeysFirstThenTheLayerKey() {
+    fun theKeysFirstThenTheLayerKeyThenItsLetterLayouts() {
         assertEquals(HintId.SPLIT_KEYS, next(split))
         assertEquals(HintId.SPLIT_LAYER_KEY, next(split, seen = setOf(HintId.SPLIT_KEYS)))
-        assertNull(next(split, seen = setOf(HintId.SPLIT_KEYS, HintId.SPLIT_LAYER_KEY)))
+        assertEquals(HintId.LETTER_LAYOUTS, next(split, seen = setOf(HintId.SPLIT_KEYS, HintId.SPLIT_LAYER_KEY)))
+        assertNull(next(split, seen = setOf(HintId.SPLIT_KEYS, HintId.SPLIT_LAYER_KEY, HintId.LETTER_LAYOUTS)))
+    }
+
+    @Test
+    fun theLetterLayoutsComeUpInWordsToo() {
+        val words = HintSignals(front = HintLayer.GAME, running = true, wordsTyping = true)
+        assertEquals(HintId.LETTER_LAYOUTS, next(words, seen = setOf(HintId.SPLIT_KEYS, HintId.SPLIT_LAYER_KEY)))
     }
 
     @Test

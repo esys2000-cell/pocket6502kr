@@ -4,6 +4,7 @@ import android.view.KeyEvent
 import com.pocket6502.apple.core.AppleModel
 import com.rainbowdev.pocket.controls.ControllerMap
 import com.rainbowdev.pocket.core.KeyboardCatalog
+import com.rainbowdev.pocket.core.LetterLayout
 import com.rainbowdev.pocket.core.StripLayer
 import com.rainbowdev.pocket.input.split.splitLabel
 import org.junit.Assert.assertEquals
@@ -55,8 +56,8 @@ class IigsKeyboardFamilyTest {
 
     @Test
     fun splitAndTheControllerDefaultAreTheIIes() {
-        for (layer in StripLayer.entries) for (left in listOf(true, false)) {
-            assertEquals("$layer $left", iie.keys.split(layer, left), iigs.keys.split(layer, left))
+        for (letters in LetterLayout.entries) for (layer in StripLayer.entries) for (left in listOf(true, false)) {
+            assertEquals("$letters $layer $left", iie.keys.split(layer, left, letters), iigs.keys.split(layer, left, letters))
         }
         assertEquals(ControllerMap.default(iie), ControllerMap.default(iigs))
     }

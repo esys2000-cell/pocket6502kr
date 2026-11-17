@@ -4,11 +4,10 @@ import com.rainbowdev.pocket.core.KeyActionRegistry
 import com.rainbowdev.pocket.core.KeyCap
 import com.rainbowdev.pocket.core.KeyboardKeys
 import com.rainbowdev.pocket.core.LEFT_DIGITS
-import com.rainbowdev.pocket.core.LEFT_LETTERS
+import com.rainbowdev.pocket.core.LetterLayout
 import com.rainbowdev.pocket.core.NONE
 import com.rainbowdev.pocket.core.RARE_CHARACTERS
 import com.rainbowdev.pocket.core.RIGHT_DIGITS
-import com.rainbowdev.pocket.core.RIGHT_LETTERS
 import com.rainbowdev.pocket.core.StripLayer
 import com.rainbowdev.pocket.core.characters
 
@@ -32,17 +31,16 @@ internal object C64Keys : KeyboardKeys() {
     )
 
     /**
-     * - LETTERS: A–M and N–Z, then CTRL and RUN/STOP on the left, ⇧ and C=
-     *   on the right, by the thumbs.
+     * - LETTERS: as [LetterLayout] lays them, with CTRL RUN/STOP ⇧ C= in its spare
+     *   cells (A–Z: CTRL and RUN/STOP on the left, ⇧ and C= on the right, by the thumbs).
      * - DIGITS: as WORDS.
      * - KEYS, left: F1, F3, RESTORE, F5, F7, CLR/HOME, SHIFT LOCK and
      *   INST/DEL, then the cursor keys as an upside-down T, nearest the thumb.
      *   Right: the rarer characters the C64 has, in the lower rows.
      */
-    override fun split(layer: StripLayer, left: Boolean): List<String> {
+    override fun split(layer: StripLayer, left: Boolean, letters: LetterLayout): List<String> {
         val keys = when (layer) {
-            StripLayer.LETTERS -> if (left) characters(LEFT_LETTERS) + listOf("CTRL", "RUN_STOP")
-                else characters(RIGHT_LETTERS) + listOf("LSHIFT", "CBM")
+            StripLayer.LETTERS -> letters.strip(left, listOf("CTRL", "RUN_STOP", "LSHIFT", "CBM"))
             StripLayer.DIGITS -> characters(if (left) LEFT_DIGITS else RIGHT_DIGITS)
             StripLayer.KEYS -> if (left) listOf(
                 "F1", "F3", "RESTORE",
