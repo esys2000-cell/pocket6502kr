@@ -7,8 +7,8 @@ android {
 
     defaultConfig {
         applicationId = "com.pocket6502"
-        versionCode = 29
-        versionName = "0.9.1"
+        versionCode = 30
+        versionName = "0.10.0"
     }
 
     flavorDimensions += listOf("romPackaging", "onlineLibrary")
