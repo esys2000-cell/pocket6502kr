@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -73,10 +74,10 @@ fun RomSetupOverlay(
             modifier = Modifier.fillMaxSize(),
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // The buttons stay at the panel's foot; what's above them scrolls when the models are many.
+            // The buttons stay at the panel's foot, in one row; what's above them scrolls when the models are many.
             Column(
                 modifier = Modifier
-                    .width(230.dp)
+                    .width(250.dp)
                     .fillMaxHeight()
                     .background(PocketTheme.colors.Panel, RoundedCornerShape(8.dp))
                     .border(1.dp, PocketTheme.colors.Divider, RoundedCornerShape(8.dp))
@@ -182,21 +183,28 @@ fun RomSetupOverlay(
                         )
                     }
                 }
-                RomSetupButton(
-                    label = if (folderLabel == null) "SELECT FOLDER" else "CHANGE FOLDER",
-                    enabled = !busy,
-                    onClick = onSelectFolder,
-                    modifier = Modifier.hintTarget(
-                        HintTarget.ROM_SELECT_FOLDER,
-                        enabled = folderLabel == null && !bundledRomsAvailable
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    RomSetupButton(
+                        label = if (folderLabel == null) "SELECT FOLDER" else "CHANGE FOLDER",
+                        enabled = !busy,
+                        onClick = onSelectFolder,
+                        modifier = Modifier
+                            .weight(1f)
+                            .hintTarget(
+                                HintTarget.ROM_SELECT_FOLDER,
+                                enabled = folderLabel == null && !bundledRomsAvailable
+                            )
                     )
-                )
-                RomSetupButton(
-                    "RESCAN", folderLabel != null && !busy, onRescan,
-                    modifier = Modifier.hintTarget(HintTarget.ROM_RESCAN_BUTTON, enabled = folderLabel != null)
-                )
-                if (canClose) {
-                    RomSetupButton("CLOSE", !busy, onClose)
+                    RomSetupButton(
+                        "RESCAN", folderLabel != null && !busy, onRescan,
+                        modifier = Modifier.hintTarget(HintTarget.ROM_RESCAN_BUTTON, enabled = folderLabel != null)
+                    )
+                    if (canClose) {
+                        RomSetupButton("CLOSE", !busy, onClose)
+                    }
                 }
             }
 
@@ -307,13 +315,15 @@ private fun RomSetupButton(
         color = if (enabled) PocketTheme.colors.Phosphor else PocketTheme.colors.PhosphorMuted,
         fontFamily = PocketTheme.fontFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 10.sp,
+        fontSize = 9.sp,
+        textAlign = TextAlign.Center,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
         modifier = modifier
-            .fillMaxWidth()
             .background(PocketTheme.colors.PanelRaised, RoundedCornerShape(4.dp))
             .border(1.dp, PocketTheme.colors.Divider, RoundedCornerShape(4.dp))
             .phosphorClickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 8.dp)
+            .padding(horizontal = 8.dp, vertical = 8.dp)
     )
 }
 

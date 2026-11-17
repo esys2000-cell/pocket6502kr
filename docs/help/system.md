@@ -42,7 +42,7 @@ the model you've chosen is missing ROMs, and you can open it any time with
 <span class="kbd">SYS</span> → **ROMS**. Your machine's page lists the files
 it needs.
 
-<div class="screenshot"><img alt="ROM Setup screen with numbered callouts: 1 by the title and HELP ›, 2 on MODEL AVAILABILITY with II, II Plus, IIe Original, IIe Enhanced, IIgs, C64, C64 NTSC and C64C all READY, 3 on the CHANGE FOLDER button, 4 on the ROM list, which starts with APPLE II, its MACHINE ROMS (Apple2.rom, Apple2_Plus.rom, Apple2e.rom, Apple2e_Enhanced.rom) and its CHARACTER ROMS, every one PRESENT" src="screenshots/09-rom-setup-annotated.jpg"/></div>
+<div class="screenshot"><img alt="ROM Setup screen with numbered callouts: 1 by the title and HELP ›, 2 on MODEL AVAILABILITY with II, II Plus, IIe Original, IIe Enhanced, IIgs, C64, C64 NTSC and C64C all READY, then the ROM folder, 3 on the row of buttons CHANGE FOLDER, RESCAN and CLOSE, 4 on the ROM list, which starts with APPLE II, its MACHINE ROMS (Apple2.rom, Apple2_Plus.rom, Apple2e.rom, Apple2e_Enhanced.rom) and its CHARACTER ROMS, every one PRESENT" src="screenshots/09-rom-setup-annotated.jpg"/></div>
 
 <p class="caption">Above: ROM SETUP with the ROMs for every model found. <strong>HELP ›</strong> opens this section.</p>
 

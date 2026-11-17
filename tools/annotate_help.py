@@ -32,7 +32,7 @@ CALLOUTS = {
     # CANCEL / SAVE, message line, ADD, left strip, right strip.
     "06-custom-editor": [(470, 27), (395, 114), (520, 150), (100, 260), (985, 445)],
     # Instructions (and HELP ›), model availability, buttons, ROM list.
-    "09-rom-setup": [(193, 52), (190, 248), (230, 391), (786, 88)],
+    "09-rom-setup": [(193, 52), (190, 248), (176, 377), (786, 88)],
     # Keyboard tabs, compatibility line, the list, SHARE / IMPORT, FIND.
     "11-profiles": [(512, 85), (262, 120), (760, 230), (885, 395), (920, 39)],
     # Picture, name and facts, buttons, disk rows (★ BOOT / ☆ BOOT, D1 / D2, MOVE TO TITLE), RENAME.
