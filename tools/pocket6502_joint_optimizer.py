@@ -6,6 +6,7 @@ in its format: WORD<TAB>ZIPF<TAB>..., where ZIPF is log10 of a word's frequency 
 billion words.
 """
 import argparse, collections, math, random, json
+from typing import NamedTuple
 from pathlib import Path
 
 DEFAULT=Path(__file__).resolve().parent.parent/'android/shared/words/src/main/assets/word_lists/english.txt'
@@ -15,6 +16,15 @@ SPLIT_GEOMETRY=(5,3); SPLIT_LAYOUT=list('ABCDEFGHIJKLM..NOPQRSTUVWXYZ..')
 RETRO='PRINT INPUT GOTO GOSUB RETURN POKE PEEK LOAD SAVE RUN LIST NEW IF THEN ELSE FOR NEXT STEP DIM DATA READ RESTORE OPEN CLOSE GET CHR ASC SYS WAIT REM AND OR NOT TO STOP END LET'.split()
 BASE_L='QWERTASDFGZXCVB'; BASE_R='YUIOPHJKLNM'
 ALPHABET='ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+# QWERTY's letters by row, and the pairs side by side or one above the other on the same hand: what a QWERTY typist knows where to find.
+QWERTY_ROWS=['QWERTYUIOP','ASDFGHJKL','ZXCVBNM']
+QWERTY_NEIGHBOURS=[(a,b) for a,b in [*((a,b) for row in QWERTY_ROWS for a,b in zip(row,row[1:])),*((up[i],down[i]) for up,down in zip(QWERTY_ROWS,QWERTY_ROWS[1:]) for i in range(len(down)))] if (a in BASE_L)==(b in BASE_L)]
+
+class Profile(NamedTuple):
+    """How much each proxy counts: QWERTY reading-order displacement, a bonus for bigrams across hands, QWERTY neighbours kept close, letters kept on their QWERTY hand."""
+    name:str; visual:float; alternation:float; neighbours:float=0.0; side:float=0.0
+
+PROFILES=[Profile('speed',0.0,0.40),Profile('balanced',0.23,0.25),Profile('familiar',0.65,0.15),Profile('qwerty',0.0,0.0,1.0,2.0)]
 
 def corpus(path, top, retro_weight):
     items=[]
@@ -43,7 +53,7 @@ def feasible(rows,cols,width,height,viewport,min_key,gap):
     k=min(kw,kh)
     return k>=min_key-1e-9,round(k,3),round(width-2*(cols*k+(cols-1)*gap),3)
 
-def layout_cost(state,rows,cols,keymm,singles,pairs,visual_weight,alternate_bonus):
+def layout_cost(state,rows,cols,keymm,singles,pairs,profile):
     # State is a permutation of 26 letters and '.' across two grids.
     cells=rows*cols; pos={ch:(i//cells,(i%cells)//cols,(i%cells)%cols) for i,ch in enumerate(state) if ch!='.'}
     def d(a,b):
@@ -63,6 +73,9 @@ def layout_cost(state,rows,cols,keymm,singles,pairs,visual_weight,alternate_bonu
         h,r,c=pos[ch]; bh,bi=reference[ch]
         visual+=weight*(abs(r-bi//cols)/max(rows-1,1)+abs(c-bi%cols)/max(cols-1,1)+1.5*(h!=bh))
         hand_changes+=weight*(h!=bh)
+    # QWERTY's neighbours: apart on one strip costs their distance beyond touching; on two strips, as much as the strip's far corners.
+    far=math.hypot(rows-1,(cols-1)*0.9)
+    neighbours=sum(d(a,b)-1 if pos[a][0]==pos[b][0] else far for a,b in QWERTY_NEIGHBOURS)/(len(QWERTY_NEIGHBOURS)*far)
     # Prefer frequent letters in middle vertical rows, but don't claim anatomical calibration.
     reach=sum(singles[ch]*(abs(pos[ch][1]-(rows-1)/2)/rows+0.35*abs(pos[ch][2]-(cols-1)/2)/cols) for ch in ALPHABET)
     # Holes scattered in the middle of active keys are visually confusing.
@@ -74,25 +87,25 @@ def layout_cost(state,rows,cols,keymm,singles,pairs,visual_weight,alternate_bonu
             last=max(occupied)
             holes+=sum(1 for x in seq[:last] if x=='.')/cells
     # Score is proxy, not time in seconds. Larger alternation bonus encourages splitting frequent bigrams.
-    return (motion+0.33*reach+0.10*holes+visual_weight*visual-alternate_bonus*cross,
-            {'motion':motion,'reach':reach,'visual':visual,'cross_bigram_share':cross,'hand_change_letter_mass':hand_changes,'holes':holes})
+    return (motion+0.33*reach+0.10*holes+profile.visual*visual+profile.neighbours*neighbours+profile.side*hand_changes-profile.alternation*cross,
+            {'motion':motion,'reach':reach,'visual':visual,'neighbours':neighbours,'cross_bigram_share':cross,'hand_change_letter_mass':hand_changes,'holes':holes})
 
-def optimize(rows,cols,keymm,singles,pairs,visual_weight,alternate_bonus,iterations,seeds):
+def optimize(rows,cols,keymm,singles,pairs,profile,iterations,seeds):
     cells=rows*cols
     if 2*cells<26: raise ValueError('Insufficient cells')
     init=list(BASE_L+'.'*(cells-15)+BASE_R+'.'*(cells-11))
-    split=layout_cost(SPLIT_LAYOUT,rows,cols,keymm,singles,pairs,visual_weight,alternate_bonus)[0] if (rows,cols)==SPLIT_GEOMETRY else None
-    best=init[:]; bv,bd=layout_cost(best,rows,cols,keymm,singles,pairs,visual_weight,alternate_bonus)
+    split=layout_cost(SPLIT_LAYOUT,rows,cols,keymm,singles,pairs,profile)[0] if (rows,cols)==SPLIT_GEOMETRY else None
+    best=init[:]; bv,bd=layout_cost(best,rows,cols,keymm,singles,pairs,profile)
     baseline=bv
     for seed in range(seeds):
         rng=random.Random(6502+seed*131+rows*17+cols)
         state=init[:] if seed==0 else best[:]
-        cur,_=layout_cost(state,rows,cols,keymm,singles,pairs,visual_weight,alternate_bonus)
+        cur,_=layout_cost(state,rows,cols,keymm,singles,pairs,profile)
         for t in range(iterations):
             i,j=rng.sample(range(2*cells),2)
             if state[i]==state[j]: continue
             state[i],state[j]=state[j],state[i]
-            value,detail=layout_cost(state,rows,cols,keymm,singles,pairs,visual_weight,alternate_bonus)
+            value,detail=layout_cost(state,rows,cols,keymm,singles,pairs,profile)
             temp=0.025*(1-t/iterations)**1.5+0.0001
             if value<=cur or rng.random()<math.exp(max(-700,(cur-value)/temp)):
                 cur=value
@@ -109,9 +122,9 @@ def main():
     for rows,cols in geometries:
         ok,k,viewport=feasible(rows,cols,a.width_mm,a.height_mm,a.viewport_mm,a.min_key_mm,a.gap_mm)
         if not ok or rows*cols<13:infeasible.append({'geometry':f'{cols}x{rows}','max_key_mm':k,'reason':'min key or viewport constraint'});continue
-        for name,vw,ab in [('speed',0.0,0.40),('balanced',0.23,0.25),('familiar',0.65,0.15)]:
-            result=optimize(rows,cols,k,singles,pairs,vw,ab,a.iterations,a.seeds)
-            result.update({'profile':name,'visual_weight':vw,'alternation_bonus':ab,'actual_viewport_mm':viewport})
+        for profile in PROFILES:
+            result=optimize(rows,cols,k,singles,pairs,profile,a.iterations,a.seeds)
+            result.update({'profile':profile.name,'weights':profile._asdict(),'actual_viewport_mm':viewport})
             candidates.append(result)
     data={'assumptions':{'width_mm':a.width_mm,'height_mm':a.height_mm,'min_viewport_mm':a.viewport_mm,'min_key_mm':a.min_key_mm,'gap_mm':a.gap_mm,'corpus':str(a.corpus),'words':n,'retro_weight':a.retro_weight,'iterations':a.iterations,'seeds':a.seeds,'note':'Model scores are NOT WPM or empirically validated.'},'infeasible':infeasible,'results':candidates}
     a.output.write_text(json.dumps(data,indent=2))
