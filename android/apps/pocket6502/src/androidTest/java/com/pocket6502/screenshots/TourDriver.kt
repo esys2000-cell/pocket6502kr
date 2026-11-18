@@ -13,6 +13,7 @@ import android.util.LogPrinter
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.ViewConfiguration
 import android.view.ViewTreeObserver
 import android.view.WindowManager
 import androidx.lifecycle.ViewModel
@@ -287,10 +288,19 @@ class TourDriver(val shotsDir: File) {
 
     fun has(text: String, timeoutMs: Long = SHORT_TIMEOUT_MS): Boolean = findText(text, timeoutMs) != null
 
+    /** [text] on screen; a [TourError] saying what is when it isn't. */
+    private fun shown(text: String): UiObject2 =
+        findText(text) ?: throw TourError("no \"$text\" on screen (on screen: ${textsOnScreen()})")
+
     fun tap(text: String, settleMs: Long = STEP_MS) {
-        val target = findText(text) ?: throw TourError("no \"$text\" on screen (on screen: ${textsOnScreen()})")
-        target.click()
+        shown(text).click()
         settle(settleMs)
+    }
+
+    /** Holds [text] down past the long-press time, then lets go: a key held alone locks. */
+    fun hold(text: String) {
+        shown(text).click(ViewConfiguration.getLongPressTimeout() * HOLD_PRESSES)
+        settle(STEP_MS)
     }
 
     /** The lowest control showing exactly [text]: a dialog's button under a title of the same word (PASTE). */
@@ -700,6 +710,8 @@ class TourDriver(val shotsDir: File) {
         private const val MAX_SCROLLS = 200
         private const val SCROLL_PERCENT = 0.8f
         private const val STEP_MS = 800L
+        /** A [hold] lasts this many long-press times: well past one, whatever the phone's timing. */
+        private const val HOLD_PRESSES = 2L
         private const val SHOT_SETTLE_MS = 700L
         private const val SAVE_LOAD_MS = 4_000L
         private const val SESSION_SAVE_TIMEOUT_MS = 15_000L
