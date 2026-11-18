@@ -101,7 +101,7 @@ grouped into one card. There's no online library for the C64.
 The on-screen keyboard has the C64's keys in its own rows, with F1, F3, F5
 and F7 below them.
 
-<div class="screenshot"><img alt="The full keyboard at 45% over the C64's start screen, COMMODORE 64 BASIC V2, 64K RAM SYSTEM 38911 BASIC BYTES FREE, READY.: ← and the number row with £, HOM and DEL; CTL, Q to P, @, *, ↑ and RST; R/S, S/L, A to L, :, ;, = and RET; C=, SHF, Z to /, SHF and the cursor keys; F1, F3, F5, F7 and SPACE. The opacity button shows 45%" src="screenshots/c64-02-keyboard.jpg"/></div>
+<div class="screenshot"><img alt="The full keyboard at 45% over the C64's start screen, COMMODORE 64 BASIC V2, 64K RAM SYSTEM 38911 BASIC BYTES FREE, READY.: ← and the number row with £, HOM and DEL, the colours BLK to YEL and RVS ON, RVS OFF under 1 to 0; CTL, Q to P, @, *, ↑ and RST; R/S, S/L, A to L, :, ;, = and RET; C=, SHF, Z to /, SHF and the cursor keys; F1, F3, F5, F7 and SPACE. Each letter key shows its C= graphic on the left and its SHIFT graphic on the right: ├ and ● on Q, ▗ and ♠ on A. The opacity button shows 45%" src="screenshots/c64-02-keyboard.jpg"/></div>
 
 <p class="caption">Above: The C64's keyboard over its screen. Short names fit the keys: R/S is RUN/STOP, S/L SHIFT LOCK, RST RESTORE, HOM CLR/HOME and DEL INST/DEL.</p>
 
