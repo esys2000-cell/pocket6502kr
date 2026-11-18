@@ -162,7 +162,7 @@ ours, listed below.
 | 0.9.0 (versionCode 28) | `2cee53de22bdd02140c5e6b739014e6d19f51b10` |
 | 0.9.1 (versionCode 29) | `6f8de8f28847d7bf04eaf7d7c23f636b8599c78f` |
 | 0.10.0 (versionCode 30) | `8dde16c7ee28703f158c4d7bafd93ee859980241` |
-| 0.11.0 (versionCode 31) | `2123d9535c5057c1031c91a6e893f486ec02338e` |
+| 0.11.0 (versionCode 32) | `dddd9ddf3b9b6823aff9a39d2eef83c30b952e86` |
 
 | Part | Version | Where |
 |---|---|---|
