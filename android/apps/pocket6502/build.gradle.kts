@@ -7,7 +7,7 @@ android {
 
     defaultConfig {
         applicationId = "com.pocket6502"
-        versionCode = 32
+        versionCode = 33
         versionName = "0.11.0"
     }
 
