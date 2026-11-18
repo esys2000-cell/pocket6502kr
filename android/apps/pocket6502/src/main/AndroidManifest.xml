@@ -7,13 +7,17 @@
     <!-- MainActivity asks for landscape (sensorLandscape), which on its own makes
          Play require a landscape screen and hide the app from devices without one
          (some foldables, desktops, XR). Landscape is what the app wants, not what
-         it needs to install: where the system won't turn the screen (Android 16 on
-         large screens ignores the request), the app runs in the window it's given. -->
+         it needs to install: on a screen that can't turn, Android letterboxes the
+         app in landscape. -->
     <uses-feature
         android:name="android.hardware.screen.landscape"
         android:required="false" />
 
+    <!-- A game, for Android itself (the Play Console's category is only the
+         listing's): Android 16 on large screens ignores an app's orientation
+         request unless the app is a game, so this keeps MainActivity's landscape. -->
     <application
+        android:appCategory="game"
         android:name=".Pocket6502Application"
         android:label="@string/app_name"
         android:icon="@mipmap/ic_launcher"
