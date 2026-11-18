@@ -81,6 +81,10 @@ Full keyboard a locked key has an amber outline and a bar along its bottom.
 A reset, a model switch, loading a save state or leaving the app lets every
 locked key go.
 
+<div class="screenshot"><img alt="Split on the C64 at BASIC's READY prompt, on the ABC layer: CTRL on the left strip lit, with a bar for its light, locked; SHF on the right strip lit, with a dot, waiting for the next key. Each letter's SHIFT graphic is bright, the one SHF types: ♠ on A, ● on Q" src="screenshots/c64-09-modifier-lock.jpg"/></div>
+
+<p class="caption">Above: <strong>CTRL</strong> locked (its bar) and <strong>SHF</strong> waiting for the next key (its dot), on the C64.</p>
+
 ### Words {#words}
 
 For text adventures, BASIC and anything else you type commands into. You build
