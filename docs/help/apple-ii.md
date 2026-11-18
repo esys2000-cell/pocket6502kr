@@ -15,9 +15,9 @@ same file names and contents. They're listed in the table below. audetto's port
 also has ROMs for other machines and cards, which Pocket6502 doesn't use.<br/>
 A ROM with the right contents but a different name, e.g.
 <span class="kbd">Apple IIe.rom</span>, isn't recognized. Rename it.<br/>
-The Apple IIgs runs on <a href="https://kegs.sourceforge.net/">KEGS</a> instead,
-which needs none of these, only one of the two IIgs ROMs at the end of the
-table.</div>
+The Apple IIgs runs on <a href="https://kegs.sourceforge.net/">KEGS</a> instead.
+Its ROMs are the two at the end of the table, and KEGS needs only one of
+them.</div>
 
 <table class="gesture-table rom-table">
 <tr><th>File</th><th>Size</th><th>Needed for</th><th>SHA-256</th></tr>
