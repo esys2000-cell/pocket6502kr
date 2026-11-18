@@ -4,6 +4,15 @@
     <!-- Optional touch-control buzz (INPUT → HAPTICS). Granted automatically; no prompt. -->
     <uses-permission android:name="android.permission.VIBRATE" />
 
+    <!-- MainActivity asks for landscape (sensorLandscape), which on its own makes
+         Play require a landscape screen and hide the app from devices without one
+         (some foldables, desktops, XR). Landscape is what the app wants, not what
+         it needs to install: where the system won't turn the screen (Android 16 on
+         large screens ignores the request), the app runs in the window it's given. -->
+    <uses-feature
+        android:name="android.hardware.screen.landscape"
+        android:required="false" />
+
     <application
         android:name=".Pocket6502Application"
         android:label="@string/app_name"
