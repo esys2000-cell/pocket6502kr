@@ -6,7 +6,6 @@ import com.pocket6502.apple.core.AppleEngines
 import com.pocket6502.apple.core.AppleModel
 import com.pocket6502.apple.core.AppleSlots
 import com.pocket6502.apple.core.KegsBridge
-import com.pocket6502.apple.input.AppleText
 import com.rainbowdev.pocket.core.Capabilities
 import com.rainbowdev.pocket.core.Engine
 import com.rainbowdev.pocket.core.EngineStart
@@ -133,7 +132,8 @@ class CheckMachine : AutoCloseable {
     /** Pastes [text] as INPUT → PASTE does, and waits for the machine to take it all. */
     fun paste(text: String) {
         val port = capabilities.paste ?: return fail("${model.label} has no paste port")
-        val prepared = PasteText.prepare(text, uppercase = !model.keyboardFamily.hasLowerCase, AppleText)
+        val encoder = capabilities.keyboardNow?.read()?.paste ?: return fail("${model.label} doesn't show its keyboard")
+        val prepared = PasteText.prepare(text, encoder.switch?.startsOn == true, encoder)
         assertTrue("paste refused", port.start(prepared.keys) >= 0)
         val end = System.currentTimeMillis() + TYPE_MS
         while (port.remaining() > 0 && System.currentTimeMillis() < end) Thread.sleep(POLL_MS)
