@@ -32,6 +32,9 @@ android/**/.cxx/
 # Kotlin's per-build caches (Gradle 9's Kotlin daemon sessions and errors).
 android/**/.kotlin/
 
+# The help site built locally to preview it (python3 tools/build_help.py build/help-preview).
+/build/help-preview/
+
 # IDE and operating-system files.
 .idea/
 .vscode/
