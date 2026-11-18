@@ -15,7 +15,7 @@ class MachinePollsTest {
     }
 
     private fun watch(engine: FakeEngine, log: Log, notices: MutableList<String>) = runBlocking {
-        val polls = MachinePolls(engine, this, { true }, {}, { notices += it }, log)
+        val polls = MachinePolls(engine, this, { true }, {}, {}, { notices += it }, log)
         polls.watchProgramStart(target)
     }
 

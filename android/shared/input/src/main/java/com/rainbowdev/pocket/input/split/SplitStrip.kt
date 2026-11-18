@@ -3,6 +3,7 @@ package com.rainbowdev.pocket.input.split
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.Dp
+import com.rainbowdev.pocket.core.KeyFronts
 import com.rainbowdev.pocket.core.KeyboardLayout
 import com.rainbowdev.pocket.core.isCharacter
 import com.rainbowdev.pocket.input.KeyCell
@@ -16,7 +17,8 @@ import com.rainbowdev.pocket.input.StripLetters
  * INPUT → SPLIT, one strip: the keys of [split]'s layer for [family], one per cell, the
  * letters as [letters] lays them, pressed on the Apple's keyboard while touched. Under
  * them, left: ← and SPACE; right: the layer key ([LayerKey]) and RETURN. CTRL, ⇧, REPT
- * and CAPS have a light, lit while down.
+ * and CAPS have a light, lit while down. A key shows its [fronts] (the C64's graphics),
+ * the one a modifier down or waiting would type bright.
  */
 @Composable
 fun SplitStrip(
@@ -24,6 +26,7 @@ fun SplitStrip(
     split: SplitKeys,
     letters: StripLetters,
     family: KeyboardLayout,
+    fronts: KeyFronts,
     width: Dp,
     cancellation: Int,
     onHaptic: () -> Unit
@@ -38,6 +41,8 @@ fun SplitStrip(
             big = big,
             lamp = lamp,
             lit = lamp && split.isDown(action),
+            front = fronts[action],
+            keyDown = split::isDown,
             cancellation = cancellation
         )
     }

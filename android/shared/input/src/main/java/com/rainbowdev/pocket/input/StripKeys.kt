@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.TextStyle
+import com.rainbowdev.pocket.core.KeyFront
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -152,7 +153,9 @@ fun StripFrame(
 
 /**
  * One key. [big]: a character's key (bigger text). [lamp]: a key that stays on (CAPS, a
- * modifier waiting): it has a light, lit while [lit].
+ * modifier waiting): it has a light, lit while [lit]. [front]: what's printed on its
+ * front ([KeyFrontRow]), under the label, each mark bright while [keyDown] says a key
+ * that types it is down.
  */
 @Composable
 fun RowScope.KeyCell(
@@ -162,6 +165,8 @@ fun RowScope.KeyCell(
     big: Boolean = false,
     lamp: Boolean = false,
     lit: Boolean = false,
+    front: KeyFront? = null,
+    keyDown: (String) -> Boolean = { false },
     /** Changes when input is cancelled: a touch in progress is dropped. */
     cancellation: Int = 0,
     /** For the cell as a whole (e.g. a hint's target). */
@@ -272,6 +277,10 @@ fun RowScope.KeyCell(
                 autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = if (big) 26.sp else 15.sp, stepSize = 1.sp),
                 modifier = Modifier.padding(4.dp)
             )
+            if (front != null) KeyFrontRow(front, keyDown, Modifier.fillMaxWidth().height(FRONT_HEIGHT).padding(horizontal = 4.dp))
         }
     }
 }
+
+/** A key front's height in a cell: a C64 glyph at 2 × 2 screen pixels a pixel, about. */
+private val FRONT_HEIGHT = 14.dp

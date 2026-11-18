@@ -2,6 +2,7 @@ package com.rainbowdev.pocket.input
 
 import com.rainbowdev.pocket.core.JoystickState
 import com.rainbowdev.pocket.core.KeyDef
+import com.rainbowdev.pocket.core.LetterCase
 import com.rainbowdev.pocket.core.OrbKeyCodes
 import com.rainbowdev.pocket.core.OrbKeyboard
 import com.rainbowdev.pocket.input.FakeInputEngine.Call
@@ -53,11 +54,30 @@ class KeyInputHandlerTest {
 
     @Test
     fun textTypedForYouIsInCapitalsUnlessCapsLockIsOffOnTheIIe() {
-        assertTrue(input.typesCapitals)
+        assertTrue(input.typesCapitals(family.now))
         press(1, "CAPS")
-        assertFalse(input.typesCapitals)
+        assertFalse(input.typesCapitals(family.now))
         family = OrbKeyboard.SMALL   // no lower case at all
-        assertTrue(input.typesCapitals)
+        assertTrue(input.typesCapitals(family.now))
+    }
+
+    @Test
+    fun capitalsFollowTheRunningKeyboardNotCapsLock() {
+        // A keyboard whose unshifted letters are capitals now (a C64 in upper case) types them with CAPS off.
+        press(1, "CAPS")
+        val capitalsNow = family.now.copy(unshiftedLetters = LetterCase.CAPITALS)
+        assertTrue(input.typesCapitals(capitalsNow))
+        assertFalse("nothing running: the line is as written", input.typesCapitals(null))
+    }
+
+    @Test
+    fun everyModifierHeldIsActiveAndCapsWhileOn() {
+        press(1, "LSHIFT")
+        press(2, "CTRL")
+        assertEquals(setOf("LSHIFT", "CTRL", "CAPS"), input.activeKeyboardActions)
+        release(1)
+        press(3, "CAPS")
+        assertEquals(setOf("CTRL"), input.activeKeyboardActions)
     }
 
     @Test

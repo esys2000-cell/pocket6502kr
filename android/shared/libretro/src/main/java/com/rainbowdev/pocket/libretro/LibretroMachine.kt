@@ -3,6 +3,7 @@ package com.rainbowdev.pocket.libretro
 import com.rainbowdev.pocket.core.ControlPorts
 import com.rainbowdev.pocket.core.EngineStart
 import com.rainbowdev.pocket.core.FrameSize
+import com.rainbowdev.pocket.core.KeyboardNow
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.Packing
 import com.rainbowdev.pocket.core.ScreenArea
@@ -15,14 +16,12 @@ import java.io.File
 /**
  * What a family says about its libretro machines, for [LibretroEngine]
  * (SHARED_MODULES_DESIGN.md 9.10). Everything a core needs that's the
- * machine's own (its core, how a start becomes the core's game, its
- * keyboard's typing) comes from here; the engine knows no machine.
+ * machine's own (its core, how a start becomes the core's game and its
+ * keyboard) comes from here; the engine knows no machine.
  */
 interface LibretroMachine {
     /** The core library's file name, packed in the family's app. */
     val coreLibrary: String
-    /** How each of the keyboard's bytes ([com.rainbowdev.pocket.core.PasteEncoder]) is typed. */
-    val typing: TypingTable
     /**
      * It wires what's in its models' control ports ([ports],
      * [com.rainbowdev.pocket.core.ControlPortWiring]), and their devices
@@ -156,8 +155,21 @@ data class FrameCrop(val left: Int, val top: Int, val right: Int, val bottom: In
 
 /** What [LibretroMachine.game] made of a start. */
 sealed interface GamePlan {
-    data class Ready(val game: LibretroGame) : GamePlan
+    /** [game], typed on [keyboard]: the start's own, made from its ROMs. */
+    data class Ready(val game: LibretroGame, val keyboard: CoreKeyboard) : GamePlan
     data class CantStart(val problem: StartProblem) : GamePlan
+}
+
+/** A start's keyboard ([GamePlan.Ready]): how its bytes are typed, and what it is now. */
+interface CoreKeyboard {
+    /** How each byte its pastes give ([com.rainbowdev.pocket.core.KeyboardNow.paste]) is typed. */
+    val typing: TypingTable
+
+    /**
+     * The keyboard now, read from the core's [memory] when it shows in it
+     * (the C64's character set); null when it doesn't show now.
+     */
+    fun now(memory: CoreMemory): KeyboardNow?
 }
 
 /** A game as the core takes it. */

@@ -70,7 +70,8 @@ enum class OrbKeyboard(
         return PhysicalKeyResult.Key(code)
     }
 
-    override val paste: PasteEncoder get() = OrbText
+    /** An Orb running with this keyboard: fixed. */
+    val now: KeyboardNow get() = KeyboardNow(KeyFronts.NONE, OrbText, if (hasLowerCase) LetterCase.SMALL else LetterCase.CAPITALS)
 
     private companion object {
         val HELD_CODES = mapOf("REPT" to 0x100, "LSHIFT" to 0x101, "RSHIFT" to 0x102, "CTRL" to 0x103)
@@ -125,12 +126,18 @@ object OrbKeyCodes {
 }
 
 /** Pasted text as the Orb types it: printable ASCII, RETURN ending each line of up to 120. */
+/** Pasted text as the Orb types it: printable ASCII, RETURN ending each line; UPPERCASE types the letters as capitals. */
 object OrbText : PasteEncoder {
     const val MAX_LINE_LENGTH = 120
 
     override val maxLineLength: Int get() = MAX_LINE_LENGTH
     override val newline: Byte = OrbKeyCodes.RETURN.toByte()
-    override fun key(c: Char): Byte? = if (c in ' '..'~') c.code.toByte() else null
+    override val switch = PasteSwitch("UPPERCASE", startsOn = false)
+
+    override fun read(text: String, at: Int, switchOn: Boolean): PasteRead {
+        val c = text[at].let { if (switchOn) it.uppercaseChar() else it }
+        return if (c in ' '..'~') PasteRead.Keys(listOf(c.code.toByte()), 1, c.toString()) else PasteRead.Untypable.at(text, at)
+    }
 }
 
 private class OrbKeys(private val keyboard: OrbKeyboard) : KeyboardKeys() {

@@ -104,8 +104,8 @@ class WordsInput {
     fun useUserWords(saved: UserWords) { userWords = saved }
 
     /**
-     * The longest line: the machine's own line input takes no more (its keyboard's
-     * [com.rainbowdev.pocket.core.PasteEncoder.maxLineLength]). Games with their own input
+     * The longest line: the machine's own line input takes no more (the running
+     * machine's [com.rainbowdev.pocket.core.PasteEncoder.maxLineLength]). Games with their own input
      * may stop sooner; they ignore the rest. No limit until [WordsSession] says.
      */
     private var maxLength = Int.MAX_VALUE

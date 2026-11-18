@@ -24,7 +24,7 @@ internal fun gameToolbarActions(
     drives: DriveSwap,
     menu: ToolbarMenuState,
     showAbout: () -> Unit,
-    showPastePreview: (String) -> Unit
+    showPastePreview: (PastePreview) -> Unit
 ): ToolbarActions {
     fun releaseHeld() = emulator.keyInput.cancelAll()
     return ToolbarActions(
@@ -97,7 +97,12 @@ internal fun gameToolbarActions(
             },
             onPaste = {
                 val text = context.clipboardText()
-                if (text == null) context.toast("The clipboard has no text to paste.") else showPastePreview(text)
+                val keyboard = emulator.state.value.keyboardNow
+                when {
+                    text == null -> context.toast("The clipboard has no text to paste.")
+                    keyboard == null -> context.toast("Start the machine first, then paste.")
+                    else -> showPastePreview(PastePreview(text, keyboard.paste))
+                }
             },
             onSetHapticsEnabled = emulator.haptics::setEnabled,
             onSetHapticStrength = emulator.haptics::setStrength,

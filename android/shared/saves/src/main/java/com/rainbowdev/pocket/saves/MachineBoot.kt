@@ -268,7 +268,7 @@ class MachineBoot(
                 machineUi.update { it.copy(nativeReady = true, emuRunning = true) }
                 running.update { game }
                 session.update { it.copy(offer = null) }
-                polls.startDiskActivity()
+                polls.startWatching()
                 familyStart?.let(polls::watchProgramStart)
                 onStarted()
                 return result.warnings

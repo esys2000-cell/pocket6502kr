@@ -52,9 +52,6 @@ interface KeyboardLayout {
      * @param ctrl a Ctrl key is held
      */
     fun physical(keyCode: Int, typedChar: Int, ctrl: Boolean, capsLock: Boolean): PhysicalKeyResult
-
-    /** How pasted text is typed. */
-    val paste: PasteEncoder
 }
 
 /** The modifiers in effect when a key is pressed. */
@@ -77,14 +74,4 @@ sealed interface PhysicalKeyResult {
 
     /** Not for the machine (Back, volume, Caps Lock …): let Android handle it. */
     data object PassThrough : PhysicalKeyResult
-}
-
-/** Turns pasted text into the machine's key codes. */
-interface PasteEncoder {
-    /** The longest line the machine's BASIC takes; longer ones are flagged. */
-    val maxLineLength: Int
-    /** The key code that ends a line. */
-    val newline: Byte
-    /** [c]'s key code, or null if the machine can't type it. */
-    fun key(c: Char): Byte?
 }

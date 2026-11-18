@@ -73,21 +73,26 @@ class C64KeyboardTest {
     }
 
     @Test
-    fun everyCharacterItCanTypeHasItsKeysInTheTypingTable() {
-        val typable = ('A'..'Z') + ('0'..'9') + " !\"#$%&'()*+,-./:;<=>?@[\\]^_".toList()
-        typable.forEach { c ->
-            val byte = keyboard.paste.key(c)
-            assertNotNull("$c", byte)
-            assertEquals("$c", keyboard.strokeFor(c.toString()), keyboard.typing.strokes[byte!!.toInt()])
+    fun everyCodeTheKernalTypesHasTheKeysThatTypeIt() {
+        val tables = TestRoms.kernal
+        val typing = TestRoms.keyboard.typing
+        for (level in KeyLevel.entries) for (key in C64KeyMatrix.KEYS) {
+            val code = tables.typed(key, level) ?: continue
+            val (first, firstLevel) = tables.keyFor(code)!!
+            val held = firstLevel.held?.let { keyboard.strokeFor(it)!!.key } ?: 0
+            assertEquals("$key at $level", KeyStroke(keyboard.strokeFor(first)!!.key, held), typing.strokes[code])
         }
-        assertEquals(keyboard.paste.key('A'), keyboard.paste.key('a'))
-        assertEquals(keyboard.paste.key('\\'), keyboard.paste.key('£'))
-        assertEquals(KeyStroke(Retrok.RETURN), keyboard.typing.strokes[keyboard.paste.newline.toInt()])
+        assertEquals("RETURN", KeyStroke(Retrok.RETURN), typing.strokes[0x0D])
+        assertEquals("SHIFT A", KeyStroke(Retrok.A, Retrok.LSHIFT), typing.strokes[0xC1])
+        assertEquals("C= A", KeyStroke(Retrok.A, Retrok.LCTRL), typing.strokes[0xB0])
+        // CTRL 1's black is no other key's (CTRL 2's white is CTRL E's too, first in the matrix).
+        assertEquals("CTRL 1: black", KeyStroke(Retrok.ZERO + 1, Retrok.TAB), typing.strokes[0x90])
     }
 
     @Test
-    fun charactersItCantTypeAreNotPasted() {
-        listOf('~', '{', '}', '|', '`', 'é', '\t').forEach { assertNull("$it", keyboard.paste.key(it)) }
+    fun aCodeNoKeyTypesHasNoKeys() {
+        // $FF (π) is $DE's copy: the KERNAL types $DE with SHIFT ↑, never $FF.
+        assertEquals(KeyStroke.NONE, TestRoms.keyboard.typing.strokes[0xFF])
     }
 
     @Test

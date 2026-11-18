@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.Dp
 import com.rainbowdev.pocket.controls.CustomInputProfile
 import com.rainbowdev.pocket.controls.CustomInputStrip
 import com.rainbowdev.pocket.controls.CustomSide
+import com.rainbowdev.pocket.core.KeyFronts
 import com.rainbowdev.pocket.core.KeyboardLayout
 import com.rainbowdev.pocket.input.KeyInputHandler
 import com.rainbowdev.pocket.input.StripLetters
@@ -41,7 +42,8 @@ fun Context.clipboardText(): String? =
 /**
  * One side of the game picture: black when [blank] (CONTROLLER: the
  * controller plays), the custom controls when [customProfile] is set
- * (TOUCHSCREEN), else that side's half of SPLIT's keys ([split]), its letters as [letters] lays them.
+ * (TOUCHSCREEN), else that side's half of SPLIT's keys ([split]), its letters as [letters] lays them,
+ * with the running machine's key [fronts].
  */
 @Composable
 internal fun GameSideStrip(
@@ -50,6 +52,7 @@ internal fun GameSideStrip(
     split: SplitKeys,
     letters: StripLetters,
     family: KeyboardLayout,
+    fronts: KeyFronts,
     keys: KeyInputHandler,
     touchMouse: TouchMouse,
     touchDial: TouchDial,
@@ -81,6 +84,7 @@ internal fun GameSideStrip(
             split = split,
             letters = letters,
             family = family,
+            fronts = fronts,
             width = width,
             cancellation = keys.cancellationEpoch,
             onHaptic = onHaptic

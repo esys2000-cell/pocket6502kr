@@ -26,7 +26,7 @@ class ViceOnPc : PcC64() {
         val saves = File(folder, "saves").apply { mkdirs() }
         val game = LibretroGame(content.path, options, system.path, null)
         val process = PcProcessLauncher().launch {}.also { launched = it }
-        assertEquals(LoadResult.Loaded, process.load(GameLoad(core.path, game, saves.path, C64Keyboard.typing)))
+        assertEquals(LoadResult.Loaded, process.load(GameLoad(core.path, game, saves.path, TestRoms.keyboard.typing)))
         process.setSpeedPercent(AS_FAST_AS_IT_GOES)
         process.run()
     }

@@ -37,8 +37,7 @@ class ViceKeyboardTest {
     }
 
     private fun type(text: String) {
-        val bytes = text.map { if (it == '\n') C64Keyboard.paste.newline else C64Keyboard.paste.key(it)!! }
-        vice.process.type(bytes.toByteArray())
+        vice.process.type(TestRoms.typed(text))
         eventually(60_000) { vice.process.typingRemaining().takeIf { it == -1 } }
     }
 

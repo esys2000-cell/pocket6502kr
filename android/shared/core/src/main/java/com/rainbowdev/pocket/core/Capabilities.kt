@@ -13,6 +13,8 @@ class Capabilities(
     val dial: DialPort? = null,
     val controlPortWiring: ControlPortWiring? = null,
     val paste: PastePort? = null,
+    /** The keyboard as it is now: its keys' fronts, how a paste is typed. */
+    val keyboardNow: KeyboardNowPort? = null,
     val textScreen: TextScreenPort? = null,
     val mediaActivity: MediaActivity? = null,
     val writeProtect: WriteProtect? = null,
@@ -89,7 +91,7 @@ fun interface ControlPortWiring {
 }
 
 interface PastePort {
-    /** Starts typing [keys] (the keyboard's codes, [com.rainbowdev.pocket.core.PasteEncoder]). The count, or < 0. */
+    /** Starts typing [keys] (the codes its [KeyboardNow.paste] gives). The count, or < 0. */
     fun start(keys: ByteArray): Int
     fun cancel()
     /** Characters not yet taken by the program, or -1 when no paste is running. */

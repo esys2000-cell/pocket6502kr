@@ -16,6 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rainbowdev.pocket.core.KeyDef
+import com.rainbowdev.pocket.core.KeyFronts
 import com.rainbowdev.pocket.core.KeyboardLayout
 import com.rainbowdev.pocket.design.components.PocketSlider
 import com.rainbowdev.pocket.design.hints.HintTarget
@@ -27,12 +28,13 @@ import kotlin.math.roundToInt
 @Composable
 fun FullKeyboardOverlay(
     keyboardFamily: KeyboardLayout,
+    /** What the running machine's keys show on their fronts ([KeyFrontRow]). */
+    fronts: KeyFronts,
     onKeyDown: (Long, KeyDef) -> Unit,
     onKeyUp: (Long) -> Unit,
     cancellationKey: Int,
-    ctrlActive: Boolean,
-    shiftActive: Boolean,
-    capsActive: Boolean,
+    /** The keys down ([KeyInputHandler.activeKeyboardActions]): lit, and their marks on the fronts bright. */
+    active: Set<String>,
     /** 30–100, see [FullKeyboardOpacity]. */
     opacityPercent: Int,
     /** Called live while the slider moves. */
@@ -53,6 +55,9 @@ fun FullKeyboardOverlay(
     if (menuOpen) return
     val latestOnKeyDown by rememberUpdatedState(onKeyDown)
     val latestOnKeyUp by rememberUpdatedState(onKeyUp)
+    // Either SHIFT down lights both, as either types the same.
+    val shiftDown = "LSHIFT" in active || "RSHIFT" in active
+    fun isDown(action: String) = action in active || (shiftDown && (action == "LSHIFT" || action == "RSHIFT"))
 
     Box(
         modifier = Modifier
@@ -73,12 +78,7 @@ fun FullKeyboardOverlay(
                 ) {
                     row.forEach { cap ->
                         val keyDef = KeyDef(id = cap.action, text = cap.label, action = cap.action)
-                        val isActive = when (cap.action) {
-                            "CTRL" -> ctrlActive
-                            "LSHIFT", "RSHIFT" -> shiftActive
-                            "CAPS" -> capsActive
-                            else -> false
-                        }
+                        val isActive = isDown(cap.action)
                         var isPressed by remember { mutableStateOf(false) }
                         val bg = when {
                             isPressed || isActive ->
@@ -129,31 +129,37 @@ fun FullKeyboardOverlay(
                             contentAlignment = Alignment.Center
                         ) {
                             val shiftGlyph = cap.shifted
+                            val front = fronts[cap.action]
                             val labelColor = if (isPressed || isActive) {
                                 PocketTheme.colors.PhosphorBright.copy(alpha = bgAlpha)
                             } else {
                                 PocketTheme.colors.Phosphor.copy(alpha = bgAlpha)
                             }
-                            if (shiftGlyph != null) {
-                                Box(modifier = Modifier.fillMaxSize().padding(vertical = 4.dp)) {
-                                    Text(
-                                        text = shiftGlyph,
-                                        color = PocketTheme.colors.PhosphorDim.copy(alpha = bgAlpha),
-                                        fontSize = 9.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        fontFamily = PocketTheme.fontFamily,
-                                        modifier = Modifier.align(Alignment.TopCenter)
-                                    )
+                            if (shiftGlyph != null || front != null) {
+                                Column(
+                                    modifier = Modifier.fillMaxSize().padding(vertical = 3.dp),
+                                    verticalArrangement = Arrangement.SpaceEvenly,
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    if (shiftGlyph != null) {
+                                        Text(
+                                            text = shiftGlyph,
+                                            color = PocketTheme.colors.PhosphorDim.copy(alpha = bgAlpha),
+                                            fontSize = 9.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            fontFamily = PocketTheme.fontFamily
+                                        )
+                                    }
                                     Text(
                                         text = cap.label,
                                         color = labelColor,
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.Bold,
-                                        fontFamily = PocketTheme.fontFamily,
-                                        modifier = Modifier
-                                            .align(Alignment.BottomCenter)
-                                            .padding(bottom = 2.dp)
+                                        fontFamily = PocketTheme.fontFamily
                                     )
+                                    if (front != null) {
+                                        KeyFrontRow(front, ::isDown, Modifier.fillMaxWidth().height(10.dp).padding(horizontal = 2.dp))
+                                    }
                                 }
                             } else {
                                 Text(

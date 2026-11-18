@@ -19,7 +19,8 @@ private const val READ_SCREEN_EVERY_MS = 1000L
 
 /**
  * What [words] draws on, kept up:
- * - the word lists chosen for the machine's [keyboard] ([lists]), and its longest line;
+ * - the word lists chosen for the machine's [keyboard] ([lists]), and the running
+ *   machine's longest line ([lineLength]; as it was while nothing runs);
  * - while INPUT → WORDS is [active]: your saved words on first use, then each list that's
  *   on and not loaded yet (built off the main thread); your words saved again each time
  *   they change (a command sent, a word flicked away);
@@ -32,6 +33,7 @@ fun WordsSession(
     words: WordsInput,
     lists: WordListSettings,
     keyboard: KeyboardLayout,
+    lineLength: Int?,
     active: Boolean,
     running: Boolean,
     pictureFree: Boolean,
@@ -40,7 +42,7 @@ fun WordsSession(
     readScreen: suspend () -> TextGrid?
 ) {
     LaunchedEffect(lists, keyboard) { lists.showKeyboard(keyboard) }
-    LaunchedEffect(words, keyboard) { words.useLineLength(keyboard.paste.maxLineLength) }
+    LaunchedEffect(words, lineLength) { lineLength?.let(words::useLineLength) }
     LaunchedEffect(words, running, pictureFree) { words.useMachine(running, pictureFree) }
     LaunchedEffect(words, active) {
         if (!active) {

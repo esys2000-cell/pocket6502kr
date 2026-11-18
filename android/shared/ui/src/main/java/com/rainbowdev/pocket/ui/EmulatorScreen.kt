@@ -124,6 +124,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         words = words,
         lists = wordLists,
         keyboard = keyboardFamily,
+        lineLength = emuState.keyboardNow?.paste?.maxLineLength,
         active = play.mode == InputMode.WORDS,
         running = emuState.machine.emuRunning,
         // Not over the paste bar's cancel button.
@@ -133,11 +134,17 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         readScreen = emulator.screen::readText
     )
 
-    /** WORDS, RETURN: the line typed into the Apple with RETURN (capitals as the keyboard would). */
+    /**
+     * WORDS, RETURN: the line typed into the machine with RETURN, in the case
+     * typing gives ([com.rainbowdev.pocket.input.KeyInputHandler.typesCapitals]);
+     * the paste's switch off, as the line is already in it.
+     */
     fun sendWordsCommand() {
         // Null while the machine is off (the bar says so) or a word list is still loading.
+        val keyboard = emuState.keyboardNow ?: return
         val command = words.send() ?: return
-        emulator.startPaste(PasteText.prepare(command + "\n", emulator.keyInput.typesCapitals, keyboardFamily.paste), PasteStyle.COMMAND)
+        val typed = if (emulator.keyInput.typesCapitals(keyboard)) command.uppercase() else command
+        emulator.startPaste(PasteText.prepare(typed + "\n", switchOn = false, keyboard.paste), PasteStyle.COMMAND)
     }
 
     // --- Profile import/share ---
