@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.commodore
 
+import com.rainbowdev.pocket.core.PasteRead
 import com.rainbowdev.pocket.words.LoadedWordList
 import com.rainbowdev.pocket.words.Predictor
 import com.rainbowdev.pocket.words.Vocabulary
@@ -31,7 +32,8 @@ class C64WordListsTest {
 
     @Test
     fun theC64CanTypeEveryWord() {
-        val untypable = list.words.map { it.text }.filter { word -> word.any { C64Keyboard.paste.key(it) == null } }
+        val paste = TestRoms.keyboardIn(C64CharacterSet.UPPER_GRAPHICS).paste
+        val untypable = list.words.map { it.text }.filter { word -> word.indices.any { paste.read(word, it, switchOn = false) !is PasteRead.Keys } }
         assertEquals(emptyList<String>(), untypable)
     }
 

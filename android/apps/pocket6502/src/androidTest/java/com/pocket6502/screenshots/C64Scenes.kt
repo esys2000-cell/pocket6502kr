@@ -70,6 +70,15 @@ internal object C64Scenes {
             // A save puts back the ports it was made with; PADDLES above is for a BOOT.
             resumeOrBoot("ARKANOI", bootWaitMs = ARKANOID_START_MS, group = C64Model.GROUP, folder = FOLDER)
             shot("c64-08-paddles")
+        },
+        // Split at BASIC's READY prompt (docs/help/input.md#modifiers): CTRL held
+        // alone until it locks (its bar), then SHF tapped, waiting for a key (its dot).
+        scene("c64-09-modifier-lock") {
+            launch { onTheC64() }
+            startEmpty()
+            hold("CTRL")
+            tap("SHF")
+            shot("c64-09-modifier-lock")
         }
     )
 

@@ -101,7 +101,7 @@ grouped into one card. There's no online library for the C64.
 The on-screen keyboard has the C64's keys in its own rows, with F1, F3, F5
 and F7 below them.
 
-<div class="screenshot"><img alt="The full keyboard at 45% over the C64's start screen, COMMODORE 64 BASIC V2, 64K RAM SYSTEM 38911 BASIC BYTES FREE, READY.: ← and the number row with £, HOM and DEL; CTL, Q to P, @, *, ↑ and RST; R/S, S/L, A to L, :, ;, = and RET; C=, SHF, Z to /, SHF and the cursor keys; F1, F3, F5, F7 and SPACE. The opacity button shows 45%" src="screenshots/c64-02-keyboard.jpg"/></div>
+<div class="screenshot"><img alt="The full keyboard at 45% over the C64's start screen, COMMODORE 64 BASIC V2, 64K RAM SYSTEM 38911 BASIC BYTES FREE, READY.: ← and the number row with £, HOM and DEL, the colours BLK to YEL and RVS ON, RVS OFF under 1 to 0; CTL, Q to P, @, *, ↑ and RST; R/S, S/L, A to L, :, ;, = and RET; C=, SHF, Z to /, SHF and the cursor keys; F1, F3, F5, F7 and SPACE. Each letter key shows its C= graphic on the left and its SHIFT graphic on the right: ├ and ● on Q, ┌ and ♠ on A. The opacity button shows 45%" src="screenshots/c64-02-keyboard.jpg"/></div>
 
 <p class="caption">Above: The C64's keyboard over its screen. Short names fit the keys: R/S is RUN/STOP, S/L SHIFT LOCK, RST RESTORE, HOM CLR/HOME and DEL INST/DEL.</p>
 
@@ -109,9 +109,9 @@ and F7 below them.
 <tr><th>Key</th><th>What to know</th></tr>
 <tr><td>RUN/STOP</td><td>Stops a BASIC program. Hold it and tap RESTORE to stop most programs and clear the screen</td></tr>
 <tr><td>RESTORE</td><td>See RUN/STOP</td></tr>
-<tr><td>C=</td><td>The Commodore key. Hold it while you tap another key for the symbol on the key's left side; C= and SHIFT together switch between capitals with graphics and lowercase</td></tr>
-<tr><td>SHIFT, CTRL</td><td>Hold them down while you tap another key, e.g. SHIFT+1 for <span class="kbd">!</span>. In <a href="input.md#split">Split</a> you can also tap one, then the key</td></tr>
-<tr><td>SHIFT LOCK</td><td>Stays down until you tap it again, as on the C64</td></tr>
+<tr><td>C=</td><td>The Commodore key. With another key, the graphic on the key's left side; C= and SHIFT together switch between capitals with graphics and lowercase</td></tr>
+<tr><td>SHIFT, CTRL</td><td>With another key, e.g. SHIFT+1 for <span class="kbd">!</span>, or CTRL+2 for white</td></tr>
+<tr><td>SHIFT LOCK</td><td>Stays down until you tap it again, as on the C64. A bar shows on it while it's down, and the SHIFT graphic on each key lights</td></tr>
 <tr><td>F1, F3, F5, F7</td><td>With SHIFT they're F2, F4, F6 and F8</td></tr>
 <tr><td>CRSR ↓, CRSR →</td><td>The C64's two cursor keys. With SHIFT they go up and left</td></tr>
 <tr><td>CLR/HOME</td><td>Moves the cursor to the top left; with SHIFT, clears the screen</td></tr>
@@ -121,14 +121,31 @@ and F7 below them.
 
 Letters type as capitals, as the C64 shows them when it starts.
 
+### What the keys show {#key-fronts}
+
+Each key shows what the real C64's key has printed on its front, drawn from
+your character ROM: the graphic C= types on the left, the one SHIFT types on
+the right, and on 1 to 0 the colours and RVS ON / RVS OFF that CTRL types.
+They show once the C64 is the model in SYS → MODEL and its ROMs are in
+[ROM SETUP](#roms), even before it starts; without the ROMs the keys are plain.
+
+- C=, SHIFT and CTRL can be tapped for the next key, held while you tap
+    others, or held on their own until a bar shows to lock them for a row
+    of graphics or colours: see [CTRL, ⇧ and the other keys you
+    hold](input.md#modifiers)
+- While C=, SHIFT or CTRL is down, the graphics or words it types light up
+  on every key, so you can see what the next tap gives
+- After C= and SHIFT switch the C64 to lowercase, SHIFT types capitals, so
+  the keys show only their C= graphics until you switch back
+
 ### In Split {#split-keys}
 
 In [Split](input.md#split):
 
 <table class="gesture-table">
 <tr><th>Layer</th><th>Left strip</th><th>Right strip</th></tr>
-<tr><td>ABC</td><td>A to M, then <strong>CTRL</strong> and <strong>RUN/STOP</strong></td><td>N to Z, then <strong>⇧</strong> (SHIFT) and <strong>C=</strong></td></tr>
-<tr><td>KEYS</td><td>F1, F3, RESTORE, F5, F7, CLR/HOME, SHIFT LOCK and INST/DEL, then the cursor keys near your thumb, all four directions</td><td><span class="kbd">&amp; @ % ← [ ] £</span></td></tr>
+<tr><td>ABC</td><td>A to M, then <strong>CTRL</strong> and <strong>RUN/STOP</strong></td><td>N to Z, then <strong>SHF</strong> (SHIFT) and <strong>C=</strong></td></tr>
+<tr><td>KEYS</td><td>F1, F3, RESTORE, F5, F7, CLR/HOME, <strong>S/L</strong> (SHIFT LOCK) and INST/DEL, then the cursor keys near your thumb, all four directions</td><td><span class="kbd">&amp; @ % ← [ ] £</span></td></tr>
 </table>
 
 That's the A–Z letter layout. In TUNED, all four of the ABC layer's machine
@@ -156,7 +173,7 @@ keys right of L and P are the C64's:
 <tr><td>Page Up</td><td>RESTORE</td></tr>
 <tr><td>Tab</td><td>CTRL</td></tr>
 <tr><td>Left Ctrl</td><td>C=</td></tr>
-<tr><td>Caps Lock</td><td>SHIFT LOCK</td></tr>
+<tr><td>Caps Lock</td><td>SHIFT LOCK: the same key as the one on the screen, which lights</td></tr>
 <tr><td>Arrow keys</td><td>The cursor keys, all four ways</td></tr>
 <tr><td>F1 to F8</td><td>F1 to F8</td></tr>
 </table>
@@ -169,12 +186,38 @@ keys right of L and P are the C64's:
     While it's on, its commands come before English words
 - Its lines, typed in Words or pasted, take at most **80** characters (two
     screen rows), the most BASIC takes
-- [Paste](input.md#paste) runs the C64 at 300%. UPPERCASE starts ticked,
-    as the C64 types capitals. <span class="kbd">£</span> pastes as the C64's
-    £ key; characters the C64 hasn't got, such as <span class="kbd">{</span>
-    and <span class="kbd">~</span>, are left out
+- [Paste](input.md#paste) runs the C64 at 300%. See [Pasting C64 listings](#paste)
+    below
 - Tapping words on the screen reads text the C64 draws with its own
     characters; a game's own font can't be read
+
+### Pasting C64 listings {#paste}
+
+Paste reads text the way C64 listings on the web write it (VICE's
+<code>petcat</code> style), and types each piece with the key that gives it
+on a real C64:
+
+<table class="gesture-table">
+<tr><th>Written</th><th>Typed</th></tr>
+<tr><td><span class="kbd">{clr}</span>, <span class="kbd">{home}</span>, <span class="kbd">{down}</span>, <span class="kbd">{rvs on}</span>, <span class="kbd">{wht}</span>, <span class="kbd">{f1}</span></td><td>The control key it names; inside quotes the C64 shows it as its reversed graphic, as when you type it</td></tr>
+<tr><td><span class="kbd">{CBM-A}</span>, <span class="kbd">{SHIFT-A}</span></td><td>That key with C= or SHIFT: its graphic</td></tr>
+<tr><td><span class="kbd">{3 down}</span>, <span class="kbd">{space*10}</span></td><td>The code that many times</td></tr>
+<tr><td><span class="kbd">{147}</span>, <span class="kbd">{$93}</span></td><td>The code by number, decimal or hex</td></tr>
+<tr><td><span class="kbd">♥</span>, <span class="kbd">π</span>, <span class="kbd">▒</span>, <span class="kbd">━</span>, <span class="kbd">£</span></td><td>The C64 graphic Unicode has for it</td></tr>
+<tr><td><span class="kbd">\</span>, <span class="kbd">^</span>, <span class="kbd">_</span></td><td>£, ↑ and ←, as listings write them in plain text</td></tr>
+</table>
+
+A code the C64 has no key for, or a name it doesn't know, is left out, and
+the preview names it (<strong>NO SUCH C64 CODE</strong>). A brace with no
+closing brace is just a brace, which the C64 hasn't got either.
+
+Letters type as the C64 shows them when you paste:
+
+- **Capitals with graphics** (as it starts): both cases type the letter. Tick
+  **CAPITALS ARE SHIFTED** for a listing that writes the SHIFT graphics as
+  capitals, as <code>petcat</code> does: then <span class="kbd">PRINT</span>
+  types graphics and <span class="kbd">print</span> the letters
+- **Lowercase** (after C= and SHIFT): a capital types with SHIFT, as you'd type it
 
 ## Control ports {#ports}
 

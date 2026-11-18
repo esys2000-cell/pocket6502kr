@@ -4,7 +4,8 @@ import android.view.KeyEvent
 
 /**
  * The Orb's keyboards ([OrbModel]): SMALL types capitals only and has no
- * TAB, DEL, CAPS, ↑ or ↓ or machine buttons, but has REPT; FULL has them;
+ * TAB, DEL, CAPS, ↑ or ↓ or machine buttons, but has REPT and a SHIFT LOCK
+ * that latches (Insert on a physical keyboard); FULL has them but no SHIFT LOCK;
  * GRAND is FULL's with a mouse and a hinted RESET. Each has three fire buttons.
  */
 enum class OrbKeyboard(
@@ -17,8 +18,8 @@ enum class OrbKeyboard(
     lacks: Set<String>
 ) : KeyboardLayout {
     SMALL("Orb Mark I", "MARK I", hasLowerCase = false, "orb-pad-small", lacks = setOf("TAB", "CAPS", "DEL", "ORB_A", "ORB_B", "↑", "↓")),
-    FULL("Orb Mark III", "MARK III", hasLowerCase = true, "orb-pad", lacks = setOf("REPT")),
-    GRAND("Orb Grand", "GRAND", hasLowerCase = true, "orb-pad-grand", deviceControls = DeviceControls.MOUSE, hintedKey = "RESET", lacks = setOf("REPT"));
+    FULL("Orb Mark III", "MARK III", hasLowerCase = true, "orb-pad", lacks = setOf("REPT", "SHIFT_LOCK")),
+    GRAND("Orb Grand", "GRAND", hasLowerCase = true, "orb-pad-grand", deviceControls = DeviceControls.MOUSE, hintedKey = "RESET", lacks = setOf("REPT", "SHIFT_LOCK"));
 
     override val id: String get() = name
     override val stopKey: String get() = "ESC"
@@ -58,6 +59,7 @@ enum class OrbKeyboard(
             KeyEvent.KEYCODE_TAB -> return PhysicalKeyResult.Key(OrbKeyCodes.TAB)
             KeyEvent.KEYCODE_SPACE -> return PhysicalKeyResult.Key(OrbKeyCodes.SPACE)
             KeyEvent.KEYCODE_FORWARD_DEL -> return ifHas("DEL", PhysicalKeyResult.Key(OrbKeyCodes.DELETE))
+            KeyEvent.KEYCODE_INSERT -> return ifHas("SHIFT_LOCK", PhysicalKeyResult.Lock("SHIFT_LOCK"))
             KeyEvent.KEYCODE_ALT_LEFT -> return ifHas("ORB_A", PhysicalKeyResult.MachineButton(0))
             KeyEvent.KEYCODE_ALT_RIGHT -> return ifHas("ORB_B", PhysicalKeyResult.MachineButton(1))
             KeyEvent.KEYCODE_SYSRQ ->
@@ -70,10 +72,11 @@ enum class OrbKeyboard(
         return PhysicalKeyResult.Key(code)
     }
 
-    override val paste: PasteEncoder get() = OrbText
+    /** An Orb running with this keyboard: fixed. */
+    val now: KeyboardNow get() = KeyboardNow(KeyFronts.NONE, OrbText, if (hasLowerCase) LetterCase.SMALL else LetterCase.CAPITALS)
 
     private companion object {
-        val HELD_CODES = mapOf("REPT" to 0x100, "LSHIFT" to 0x101, "RSHIFT" to 0x102, "CTRL" to 0x103)
+        val HELD_CODES = mapOf("REPT" to 0x100, "LSHIFT" to 0x101, "RSHIFT" to 0x102, "CTRL" to 0x103, "SHIFT_LOCK" to 0x106)
         /** Shaped as the Apple's paddle buttons, so the shared tests cover a keyboard of several. */
         val TWO_BUTTONS_AND_BOTH = FireButtons(
             listOf(FireButton("B0", held = 0b01), FireButton("B1", held = 0b10), FireButton("B0+B1", held = 0b11))
@@ -81,12 +84,13 @@ enum class OrbKeyboard(
     }
 }
 
-/** The Orb's own actions: two machine buttons, RESET and REPT. */
+/** The Orb's own actions: two machine buttons, RESET, REPT and SHIFT LOCK. */
 private val ORB_ACTIONS = listOf(
     KeyActionMetadata("ORB_A", KeyActionCategory.MACHINE_BUTTON, KeyActionBehavior.MachineButton(0)),
     KeyActionMetadata("ORB_B", KeyActionCategory.MACHINE_BUTTON, KeyActionBehavior.MachineButton(1)),
     KeyActionMetadata("RESET", KeyActionCategory.SYSTEM, KeyActionBehavior.Key),
-    KeyActionMetadata("REPT", KeyActionCategory.REPEAT, KeyActionBehavior.Repeat)
+    KeyActionMetadata("REPT", KeyActionCategory.REPEAT, KeyActionBehavior.Repeat),
+    KeyActionMetadata("SHIFT_LOCK", KeyActionCategory.MODIFIER, KeyActionBehavior.Lock)
 )
 
 /** The Orb's key codes: ASCII, plus RESET's. */
@@ -125,12 +129,18 @@ object OrbKeyCodes {
 }
 
 /** Pasted text as the Orb types it: printable ASCII, RETURN ending each line of up to 120. */
+/** Pasted text as the Orb types it: printable ASCII, RETURN ending each line; UPPERCASE types the letters as capitals. */
 object OrbText : PasteEncoder {
     const val MAX_LINE_LENGTH = 120
 
     override val maxLineLength: Int get() = MAX_LINE_LENGTH
     override val newline: Byte = OrbKeyCodes.RETURN.toByte()
-    override fun key(c: Char): Byte? = if (c in ' '..'~') c.code.toByte() else null
+    override val switch = PasteSwitch("UPPERCASE", startsOn = false)
+
+    override fun read(text: String, at: Int, switchOn: Boolean): PasteRead {
+        val c = text[at].let { if (switchOn) it.uppercaseChar() else it }
+        return if (c in ' '..'~') PasteRead.Keys(listOf(c.code.toByte()), 1, c.toString()) else PasteRead.Untypable.at(text, at)
+    }
 }
 
 private class OrbKeys(private val keyboard: OrbKeyboard) : KeyboardKeys() {
@@ -147,7 +157,7 @@ private class OrbKeys(private val keyboard: OrbKeyboard) : KeyboardKeys() {
         keys("QWERTYUIOP[]\\"),
         listOf(CTRL) + keys("ASDFGHJKL;'") + RETURN,
         listOf(LEFT_SHIFT) + keys("ZXCVBNM,./") + RIGHT_SHIFT,
-        listOf(SPACE, KeyCap("←"), KeyCap("→"))
+        listOf(KeyCap("SHIFT_LOCK", "S/L"), SPACE, KeyCap("←"), KeyCap("→"))
     )
 
     override fun split(layer: StripLayer, left: Boolean, letters: LetterLayout): List<String> {

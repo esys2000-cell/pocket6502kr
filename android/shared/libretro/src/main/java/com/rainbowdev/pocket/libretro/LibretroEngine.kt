@@ -16,6 +16,8 @@ import com.rainbowdev.pocket.core.FastLoadingPort
 import com.rainbowdev.pocket.core.FrameCopy
 import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.JoystickState
+import com.rainbowdev.pocket.core.KeyboardNow
+import com.rainbowdev.pocket.core.KeyboardNowPort
 import com.rainbowdev.pocket.core.KeyboardPort
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.MediaActivity
@@ -59,6 +61,9 @@ class LibretroEngine(
     /** The game's process while one runs; read from any thread. */
     @Volatile private var process: EngineProcess? = null
     @Volatile private var game: LibretroGame? = null
+    /** The start's keyboard, and what it was when last read (kept while the core doesn't show it). */
+    @Volatile private var keyboard: CoreKeyboard? = null
+    @Volatile private var keyboardNow: KeyboardNow? = null
     @Volatile private var model: MachineModel? = null
     /** How the joystick ports are wired now: the start's, then each change's. */
     @Volatile private var wiring: CorePorts = machine.ports(null)
@@ -90,17 +95,18 @@ class LibretroEngine(
         }
         start.settings.controlPorts?.let { requireModels(it, start.model) }
         val ports = machine.ports(start.settings.controlPorts)
-        val ready = when (val plan = machine.game(start.copy(media = media), gameFolder)) {
+        val plan = when (val plan = machine.game(start.copy(media = media), gameFolder)) {
             is GamePlan.CantStart -> return EngineStartResult.NotStarted(plan.problem)
-            is GamePlan.Ready -> plan.game.wiredBy(ports)
+            is GamePlan.Ready -> plan
         }
+        val ready = plan.game.wiredBy(ports)
         val opened = when (val result = processes.open()) {
             is OpenResult.Opened -> result.process
             OpenResult.LastStillClosing -> return notStarted(LAST_STILL_CLOSING)
             OpenResult.CouldntStart -> return notStarted(NO_PROCESS)
         }
         saveFolder.mkdirs()
-        when (val loaded = opened.load(GameLoad(machine.coreLibrary, ready, saveFolder.path, machine.typing, machine.loadingLights))) {
+        when (val loaded = opened.load(GameLoad(machine.coreLibrary, ready, saveFolder.path, plan.keyboard.typing, machine.loadingLights))) {
             LoadResult.Loaded -> Unit
             is LoadResult.NotLoaded -> {
                 opened.close()
@@ -120,6 +126,8 @@ class LibretroEngine(
         }
         process = opened
         game = ready
+        keyboard = plan.keyboard
+        keyboardNow = null
         wiring = ports
         ports.dialPad?.let { turnDial(opened, it) }
         model = start.model
@@ -137,6 +145,8 @@ class LibretroEngine(
         val closing = process ?: return
         process = null
         game = null
+        keyboard = null
+        keyboardNow = null
         inSlots = emptyMap()
         heldKeys.clear()
         closing.close()
@@ -340,6 +350,7 @@ class LibretroEngine(
         writeProtect = WriteProtect(::setWriteProtect).takeIf { machine.writeProtectable.isNotEmpty() },
         border = machine.border?.let { BorderPort { show -> showBorder = show } },
         textScreen = machine.textScreen?.let { screen -> TextScreenPort { readText(screen) } },
+        keyboardNow = KeyboardNowPort(::readKeyboard),
         paste = object : PastePort {
             override fun start(keys: ByteArray): Int = process?.type(keys) ?: NOT_RUNNING
             override fun cancel() {
@@ -396,6 +407,14 @@ class LibretroEngine(
         val shown = model ?: return null
         val area = machine.border?.takeIf { showBorder }?.crop(shown)?.areaIn(machine.frameSize(shown)) ?: ScreenArea.WHOLE
         return screen.read(running::readMemory, area)
+    }
+
+    /** The start's keyboard now; as last read while the core doesn't show it. */
+    private fun readKeyboard(): KeyboardNow? {
+        val running = process?.takeUnless { it.gone } ?: return null
+        val started = keyboard ?: return null
+        started.now(running::readMemory)?.let { keyboardNow = it }
+        return keyboardNow
     }
 
     /** Each slot with media in: its light as [on] (bit n for LED n) has it, and its WRITE PROTECT. */

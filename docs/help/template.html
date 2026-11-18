@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>$title - $site_title</title>
 <style>
-  :root { --bg: #1a1a2e; --panel: #222244; --green: #33ff66; --amber: #ffaa00; --text: #e0e0e0; --dim: #999; }
+  :root { --bg: #1a1a2e; --panel: #222244; --green: #33ff66; --amber: #ffaa00; --text: #e0e0e0; --dim: #999;
+    /* Named fonts: the generic monospace falls back to one whose shade blocks (▒) overflow a key's box. */
+    --mono: Consolas, 'Courier New', monospace; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { background: var(--bg); color: var(--text); font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; padding: 20px; max-width: 800px; margin: 0 auto; }
   h1 { color: var(--green); font-size: 1.6em; margin-bottom: 8px; }
@@ -29,9 +31,9 @@
   .gesture-table th { color: var(--amber); font-size: 0.85em; text-transform: uppercase; }
   .gesture-table td:first-child { color: var(--green); white-space: nowrap; }
   .rom-table td { font-size: 0.9em; vertical-align: top; }
-  .rom-table td:first-child, .rom-table td.hash { font-family: monospace; }
+  .rom-table td:first-child, .rom-table td.hash { font-family: var(--mono); }
   .rom-table td.hash { word-break: break-all; font-size: 0.8em; color: var(--green); }
-  .kbd { display: inline-block; background: var(--panel); border: 1px solid #555; border-radius: 4px; padding: 1px 6px; font-family: monospace; font-size: 0.9em; color: var(--green); }
+  .kbd { display: inline-block; background: var(--panel); border: 1px solid #555; border-radius: 4px; padding: 1px 6px; font-family: var(--mono); font-size: 0.9em; color: var(--green); }
   .toc { background: var(--panel); border-radius: 8px; padding: 16px 20px; margin-bottom: 24px; }
   .toc a { color: var(--green); text-decoration: none; }
   .toc a:hover { text-decoration: underline; }

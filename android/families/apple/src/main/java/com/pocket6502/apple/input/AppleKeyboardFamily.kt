@@ -11,7 +11,12 @@ import com.rainbowdev.pocket.core.Modifiers
 import com.rainbowdev.pocket.core.DeviceControls
 import com.rainbowdev.pocket.core.FireButton
 import com.rainbowdev.pocket.core.FireButtons
+import com.rainbowdev.pocket.core.KeyFronts
+import com.rainbowdev.pocket.core.KeyboardNow
+import com.rainbowdev.pocket.core.LetterCase
 import com.rainbowdev.pocket.core.PasteEncoder
+import com.rainbowdev.pocket.core.PasteRead
+import com.rainbowdev.pocket.core.PasteSwitch
 import com.rainbowdev.pocket.core.PhysicalKeyResult
 
 /**
@@ -83,7 +88,10 @@ enum class AppleKeyboardFamily(
     override fun physical(keyCode: Int, typedChar: Int, ctrl: Boolean, capsLock: Boolean): PhysicalKeyResult =
         ApplePhysicalKeys.map(keyCode, typedChar, ctrl, this, capsLock)
 
-    override val paste: PasteEncoder get() = AppleText
+    /** The keyboard of a machine running with it ([com.rainbowdev.pocket.core.Capabilities.keyboardNow]): fixed. */
+    val now: KeyboardNow by lazy {
+        KeyboardNow(KeyFronts.NONE, AppleText(this), if (hasLowerCase) LetterCase.SMALL else LetterCase.CAPITALS)
+    }
 
     companion object {
         /** The paddles' two buttons, and both held at once. */
@@ -155,12 +163,23 @@ object AppleKeyCodes {
     }
 }
 
-/** Pasted text as the Apple types it: printable ASCII, RETURN ending each line. */
-object AppleText : PasteEncoder {
-    /** Applesoft and the Monitor stop accepting a line after 239 characters. */
-    const val MAX_LINE_LENGTH = 239
-
+/**
+ * Pasted text as an Apple [keyboard] types it: printable ASCII, RETURN
+ * ending each line. UPPERCASE (on to start without lower case) types
+ * letters as capitals.
+ */
+class AppleText(keyboard: KeyboardLayout) : PasteEncoder {
     override val maxLineLength: Int get() = MAX_LINE_LENGTH
     override val newline: Byte = AppleKeyCodes.RETURN.toByte()
-    override fun key(c: Char): Byte? = if (c in ' '..'~') c.code.toByte() else null
+    override val switch = PasteSwitch("UPPERCASE", startsOn = !keyboard.hasLowerCase)
+
+    override fun read(text: String, at: Int, switchOn: Boolean): PasteRead {
+        val c = text[at].let { if (switchOn) it.uppercaseChar() else it }
+        return if (c in ' '..'~') PasteRead.Keys(listOf(c.code.toByte()), 1, c.toString()) else PasteRead.Untypable.at(text, at)
+    }
+
+    companion object {
+        /** Applesoft and the Monitor stop accepting a line after 239 characters. */
+        const val MAX_LINE_LENGTH = 239
+    }
 }

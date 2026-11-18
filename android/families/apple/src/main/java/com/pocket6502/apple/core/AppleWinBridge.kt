@@ -9,6 +9,8 @@ import com.rainbowdev.pocket.core.EngineStart
 import com.rainbowdev.pocket.core.EngineStartResult
 import com.rainbowdev.pocket.core.FrameCopy
 import com.rainbowdev.pocket.core.FrameSize
+import com.rainbowdev.pocket.core.KeyboardNow
+import com.rainbowdev.pocket.core.KeyboardNowPort
 import com.rainbowdev.pocket.core.KeyboardPort
 import com.rainbowdev.pocket.core.MachineButtons
 import com.rainbowdev.pocket.core.MachineModel
@@ -27,6 +29,7 @@ import com.rainbowdev.pocket.core.TextScreenPort
 import com.rainbowdev.pocket.core.VideoModePort
 import com.rainbowdev.pocket.core.WriteProtect
 import com.rainbowdev.pocket.core.WriteProtectResult
+import com.pocket6502.apple.input.AppleKeyboardFamily
 
 /** AppleWin's frame: the Apple II's 560 × 384 screen. Outside [AppleWinBridge], whose first use loads AppleWin. */
 val APPLEWIN_FRAME = FrameSize(560, 384)
@@ -56,7 +59,10 @@ object AppleWinBridge : AppleEngine {
             startDirectTsList = direct?.tsList
         )
         return when (result) {
-            0 -> EngineStartResult.Started
+            0 -> {
+                keyboard = (start.model.keyboard as AppleKeyboardFamily).now
+                EngineStartResult.Started
+            }
             START_MISSING_ROM -> EngineStartResult.NotStarted(StartProblem.MissingRom(listOfNotNull(nativeGetMissingRom())))
             else -> EngineStartResult.NotStarted(StartProblem.Failed(nativeGetLastError()))
         }
@@ -64,6 +70,10 @@ object AppleWinBridge : AppleEngine {
 
     /** nativeInit's result when a user-supplied ROM is missing (kStartMissingRom), named by nativeGetMissingRom. */
     private const val START_MISSING_ROM = -3
+
+    /** The started model's keyboard; null before the first start. */
+    @Volatile
+    private var keyboard: KeyboardNow? = null
 
     override fun run() = nativeRun()
     override fun stop() = nativeStop()
@@ -117,6 +127,7 @@ object AppleWinBridge : AppleEngine {
             override fun cancel() = nativeCancelPaste()
             override fun remaining(): Int = nativeGetPasteRemaining()
         },
+        keyboardNow = KeyboardNowPort { keyboard },
         textScreen = TextScreenPort { AppleTextScreen.decode(nativeReadTextScreen(), ScreenArea.WHOLE) },
         mediaActivity = MediaActivity { AppleWinDriveLights.of(nativeGetDiskActivity()) },
         writeProtect = WriteProtect { slot, on ->

@@ -108,7 +108,9 @@ class HintKeysTest {
             // 2026-11 (feat/commodore-family): the strips' DIAL, which turns the C64's paddles
             "strip_dial",
             // 2026-11: SPLIT's and WORDS's letter layouts (the layer key held)
-            "letter_layouts"
+            "letter_layouts",
+            // 2026-11 (feat/c64-petscii): a modifier held to lock, on SPLIT and the Full keyboard
+            "hold_to_lock"
         )
 
         /** Keys of hints that were removed: never to be used again. Only ever added to. */

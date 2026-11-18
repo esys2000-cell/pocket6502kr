@@ -163,10 +163,10 @@ internal fun ScreenOverlays(
         resumeAtOnce = emuState.session.offer?.takeIf { it.atOnce && !emuState.roms.showSetup }?.session
     )
 
-    emulator.pastePreview?.let { text ->
+    emulator.pastePreview?.let { preview ->
         PasteDialog(
-            clipboardText = text,
-            keyboard = emuState.machine.keyboard,
+            clipboardText = preview.text,
+            encoder = preview.encoder,
             onPaste = { prepared ->
                 emulator.pastePreview = null
                 if (!emulator.startPaste(prepared)) {

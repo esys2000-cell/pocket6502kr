@@ -12,32 +12,26 @@ import com.rainbowdev.pocket.core.DeviceControlNames
 import com.rainbowdev.pocket.core.DeviceControls
 import com.rainbowdev.pocket.core.FireButtons
 import com.rainbowdev.pocket.core.PortInput
-import com.rainbowdev.pocket.core.PasteEncoder
 import com.rainbowdev.pocket.core.PhysicalKeyResult
 import com.rainbowdev.pocket.libretro.KeyStroke
-import com.rainbowdev.pocket.libretro.TypingTable
 
 /**
  * The C64's keyboard. Its keys are vice-libretro's positional keymap's
  * (`retrodep/arch_keymap.c`): each C64 key is the RETROK key in its place
  * on a PC keyboard, and SHIFT, C= and CTRL are keys the core holds, so
- * [encode] needs no modifiers. A character that is SHIFT and a key ("!")
- * is a [KeyStroke] with SHIFT, which the host holds a frame either side.
+ * [encode] needs no modifiers. What a key types with them is the KERNAL's
+ * ([C64RomKeyboard]).
  *
- * The C64's ↑, ← and £ keys are the characters `^`, `_` and `\`, as BASIC
- * listings write them in ASCII. Letters type as the C64 shows them,
- * unshifted (capitals at power on).
+ * The C64's ↑, ← and £ keys are the characters `^`, `_` and `\`, their
+ * PETSCII codes, as petcat writes them in ASCII.
  */
 object C64Keyboard : KeyboardLayout {
-    /** BASIC takes a line of two screen rows. */
-    const val MAX_LINE_LENGTH = 80
-
     private val C64_ACTIONS = listOf(
         KeyActionMetadata("RUN_STOP", KeyActionCategory.SYSTEM, KeyActionBehavior.Key),
         KeyActionMetadata("RESTORE", KeyActionCategory.SYSTEM, KeyActionBehavior.Key),
         KeyActionMetadata("CBM", KeyActionCategory.MODIFIER, KeyActionBehavior.MomentaryModifier),
-        // The core latches it, as the real key does.
-        KeyActionMetadata("SHIFT_LOCK", KeyActionCategory.MODIFIER, KeyActionBehavior.Key),
+        // A locking key, as the real one latches: down at the C64 until pressed again.
+        KeyActionMetadata("SHIFT_LOCK", KeyActionCategory.MODIFIER, KeyActionBehavior.Lock),
         KeyActionMetadata("CLR_HOME", KeyActionCategory.NAVIGATION, KeyActionBehavior.Key)
     ) + (1..8).map { KeyActionMetadata("F$it", KeyActionCategory.SYSTEM, KeyActionBehavior.Key) }
 
@@ -64,18 +58,6 @@ object C64Keyboard : KeyboardLayout {
     override fun physical(keyCode: Int, typedChar: Int, ctrl: Boolean, capsLock: Boolean): PhysicalKeyResult =
         C64PhysicalKeys.map(keyCode)
 
-    override val paste: PasteEncoder = object : PasteEncoder {
-        override val maxLineLength: Int get() = MAX_LINE_LENGTH
-        override val newline: Byte = C64KeyTable.NEWLINE.toByte()
-        override fun key(c: Char): Byte? =
-            (if (c == '£') '\\' else c.uppercaseChar()).takeIf { it in C64KeyTable.CHARACTERS }?.code?.toByte()
-    }
-
-    /** How paste and WORDS type each byte [paste] gives: its character's keys, and RETURN for the newline. */
-    val typing: TypingTable = TypingTable.of(
-        C64KeyTable.CHARACTERS.mapKeys { it.key.code } + (C64KeyTable.NEWLINE to KeyStroke(Retrok.RETURN))
-    )
-
     /** The keys [action] presses; null when the C64 has no key for it. */
     fun strokeFor(action: String): KeyStroke? =
         C64KeyTable.NAMED[action] ?: action.singleOrNull()?.uppercaseChar()?.let(C64KeyTable.CHARACTERS::get)
@@ -83,8 +65,6 @@ object C64Keyboard : KeyboardLayout {
 
 /** The C64's keys, as the core's positional keymap places them. */
 internal object C64KeyTable {
-    const val NEWLINE = 13
-
     /** The keys with names, not characters. */
     val NAMED: Map<String, KeyStroke> = mapOf(
         "SPC" to Retrok.SPACE,
@@ -100,7 +80,8 @@ internal object C64KeyTable {
         "RUN_STOP" to Retrok.ESCAPE,
         "RESTORE" to Retrok.PAGEUP,
         "CBM" to Retrok.LCTRL,
-        "SHIFT_LOCK" to Retrok.CAPSLOCK,
+        // On the C64's matrix SHIFT LOCK is left SHIFT, held down by its latch.
+        "SHIFT_LOCK" to Retrok.LSHIFT,
         "CLR_HOME" to Retrok.HOME
     ).mapValues { KeyStroke(it.value) } + (1..8).associate { "F$it" to KeyStroke(Retrok.F1 + it - 1) }
 
@@ -163,7 +144,6 @@ internal object Retrok {
     const val HOME = 278
     const val PAGEUP = 280
     const val F1 = 282
-    const val CAPSLOCK = 301
     const val RSHIFT = 303
     const val LSHIFT = 304
     const val LCTRL = 306

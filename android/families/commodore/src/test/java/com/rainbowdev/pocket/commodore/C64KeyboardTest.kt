@@ -55,7 +55,7 @@ class C64KeyboardTest {
     fun theC64sOwnKeysAreWhereTheCoreHasThem() {
         val expected = mapOf(
             "RUN_STOP" to Retrok.ESCAPE, "RESTORE" to Retrok.PAGEUP, "CBM" to Retrok.LCTRL, "CTRL" to Retrok.TAB,
-            "CLR_HOME" to Retrok.HOME, "DEL" to Retrok.BACKSPACE, "SHIFT_LOCK" to Retrok.CAPSLOCK,
+            "CLR_HOME" to Retrok.HOME, "DEL" to Retrok.BACKSPACE, "SHIFT_LOCK" to Retrok.LSHIFT,
             "\\" to Retrok.INSERT, "^" to Retrok.DELETE, "_" to Retrok.BACKQUOTE,
             "@" to Retrok.LEFTBRACKET, "*" to Retrok.RIGHTBRACKET, ":" to Retrok.SEMICOLON, ";" to Retrok.QUOTE,
             "=" to Retrok.BACKSLASH, "+" to Retrok.MINUS, "-" to Retrok.EQUALS,
@@ -73,21 +73,26 @@ class C64KeyboardTest {
     }
 
     @Test
-    fun everyCharacterItCanTypeHasItsKeysInTheTypingTable() {
-        val typable = ('A'..'Z') + ('0'..'9') + " !\"#$%&'()*+,-./:;<=>?@[\\]^_".toList()
-        typable.forEach { c ->
-            val byte = keyboard.paste.key(c)
-            assertNotNull("$c", byte)
-            assertEquals("$c", keyboard.strokeFor(c.toString()), keyboard.typing.strokes[byte!!.toInt()])
+    fun everyCodeTheKernalTypesHasTheKeysThatTypeIt() {
+        val tables = TestRoms.kernal
+        val typing = TestRoms.keyboard.typing
+        for (level in KeyLevel.entries) for (key in C64KeyMatrix.KEYS) {
+            val code = tables.typed(key, level) ?: continue
+            val (first, firstLevel) = tables.keyFor(code)!!
+            val held = firstLevel.held?.let { keyboard.strokeFor(it)!!.key } ?: 0
+            assertEquals("$key at $level", KeyStroke(keyboard.strokeFor(first)!!.key, held), typing.strokes[code])
         }
-        assertEquals(keyboard.paste.key('A'), keyboard.paste.key('a'))
-        assertEquals(keyboard.paste.key('\\'), keyboard.paste.key('£'))
-        assertEquals(KeyStroke(Retrok.RETURN), keyboard.typing.strokes[keyboard.paste.newline.toInt()])
+        assertEquals("RETURN", KeyStroke(Retrok.RETURN), typing.strokes[0x0D])
+        assertEquals("SHIFT A", KeyStroke(Retrok.A, Retrok.LSHIFT), typing.strokes[0xC1])
+        assertEquals("C= A", KeyStroke(Retrok.A, Retrok.LCTRL), typing.strokes[0xB0])
+        // CTRL 1's black is no other key's (CTRL 2's white is CTRL E's too, first in the matrix).
+        assertEquals("CTRL 1: black", KeyStroke(Retrok.ZERO + 1, Retrok.TAB), typing.strokes[0x90])
     }
 
     @Test
-    fun charactersItCantTypeAreNotPasted() {
-        listOf('~', '{', '}', '|', '`', 'é', '\t').forEach { assertNull("$it", keyboard.paste.key(it)) }
+    fun aCodeNoKeyTypesHasNoKeys() {
+        // $FF (π) is $DE's copy: the KERNAL types $DE with SHIFT ↑, never $FF.
+        assertEquals(KeyStroke.NONE, TestRoms.keyboard.typing.strokes[0xFF])
     }
 
     @Test
@@ -100,12 +105,21 @@ class C64KeyboardTest {
     }
 
     @Test
+    fun splitNamesShiftAsTheFullKeyboardDoes() {
+        // ⇧ would read as the C64's ↑ and CRSR↑, and SHIFT LOCK is too long for a cell.
+        assertEquals("SHF", keyboard.keys.splitLabel("LSHIFT"))
+        assertEquals("S/L", keyboard.keys.splitLabel("SHIFT_LOCK"))
+        assertEquals("CRSR↑", keyboard.keys.splitLabel("↑"))
+    }
+
+    @Test
     fun aPhysicalKeyIsTheC64KeyInItsPlace() {
         assertEquals(PhysicalKeyResult.Key(Retrok.A), keyboard.physical(KeyEvent.KEYCODE_A, 'a'.code, false, false))
         assertEquals(PhysicalKeyResult.Key(Retrok.SEMICOLON), keyboard.physical(KeyEvent.KEYCODE_SEMICOLON, ':'.code, false, false))
         assertEquals(PhysicalKeyResult.Key(Retrok.LSHIFT), keyboard.physical(KeyEvent.KEYCODE_SHIFT_LEFT, 0, false, false))
         assertEquals(PhysicalKeyResult.Key(Retrok.LCTRL), keyboard.physical(KeyEvent.KEYCODE_CTRL_LEFT, 0, true, false))
         assertEquals(PhysicalKeyResult.Key(Retrok.F1 + 7), keyboard.physical(KeyEvent.KEYCODE_F8, 0, false, false))
+        assertEquals("Caps Lock is the latch SHIFT LOCK is", PhysicalKeyResult.Lock("SHIFT_LOCK"), keyboard.physical(KeyEvent.KEYCODE_CAPS_LOCK, 0, false, false))
         assertEquals(PhysicalKeyResult.PassThrough, keyboard.physical(KeyEvent.KEYCODE_BACK, 0, false, false))
         assertEquals(PhysicalKeyResult.PassThrough, keyboard.physical(KeyEvent.KEYCODE_VOLUME_UP, 0, false, false))
     }

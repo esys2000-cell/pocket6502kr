@@ -17,6 +17,8 @@ class FakeBootRoms : BootRoms {
     val romsAsked = mutableListOf<RomChoice?>()
     /** The drives with media each ROM check was given. */
     val mediaChecked = mutableListOf<Set<SlotId>>()
+    /** Where the engine reads the ROMs ([directoryFor]); null: built in. */
+    var directory: String? = null
     /** What ROM setup opened with, each time: the reason, then the missing files. */
     val setups = mutableListOf<String>()
 
@@ -41,7 +43,7 @@ class FakeBootRoms : BootRoms {
     override fun choicesFor(model: MachineModel): List<RomChoice> = if (model == OrbModel.GRAND) OrbRom.entries else emptyList()
     override fun autoChoice(model: MachineModel) = choicesFor(model).firstOrNull { it in grandRoms }
     override fun showSetup(message: String) { setups += message }
-    override fun directoryFor(model: MachineModel): String? = null
+    override fun directoryFor(model: MachineModel): String? = directory
 
     private companion object {
         const val MISSING = "Mark1.rom"

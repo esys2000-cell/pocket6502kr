@@ -18,6 +18,7 @@ import com.rainbowdev.pocket.core.StartProblem
 import com.rainbowdev.pocket.core.engineStart
 import com.rainbowdev.pocket.libretro.CorePorts
 import com.rainbowdev.pocket.libretro.GamePlan
+import com.rainbowdev.pocket.libretro.KeyStroke
 import com.rainbowdev.pocket.libretro.LibretroGame
 import com.rainbowdev.pocket.libretro.MediaSwap
 import org.junit.Assert.assertEquals
@@ -34,7 +35,13 @@ class C64MachineTest {
     @get:Rule val folders = TemporaryFolder()
 
     private val machine = C64Machine()
-    private val roms by lazy { folders.newFolder("roms").also { dir -> C64Roms.catalog.specs.forEach { File(dir, it.canonicalName).writeText(it.usage) } } }
+    private val roms by lazy {
+        folders.newFolder("roms").also { dir ->
+            C64Roms.catalog.specs.forEach { File(dir, it.canonicalName).writeText(it.usage) }
+            File(dir, C64Roms.KERNAL.canonicalName).writeBytes(KERNAL)
+            File(dir, C64Roms.CHARACTERS.canonicalName).writeBytes(ByteArray(4096))
+        }
+    }
 
     private fun plan(
         media: Map<SlotId, String>,
@@ -216,6 +223,19 @@ class C64MachineTest {
     }
 
     @Test
+    fun aKernalWithoutItsKeyboardTablesStopsTheStart() {
+        File(roms, C64Roms.KERNAL.canonicalName).writeBytes(ByteArray(8192) { 0xFF.toByte() })
+        assertTrue(plan(emptyMap()) is GamePlan.CantStart)
+    }
+
+    @Test
+    fun theStartsKeyboardIsMadeFromItsKernal() {
+        val keyboard = (plan(emptyMap()) as GamePlan.Ready).keyboard
+        assertEquals("the test KERNAL's A key types A", KeyStroke(checkNotNull(C64Keyboard.strokeFor("A")).key, 0), keyboard.typing.strokes['A'.code])
+        assertEquals("and nothing else", KeyStroke.NONE, keyboard.typing.strokes['B'.code])
+    }
+
+    @Test
     fun driveEightSwapsDisksAndTheOptionsAreTheMachines() {
         val ready = ready(mapOf(DRIVE_8.id to DISK))
         assertEquals(MediaSwap(DRIVE_8.id, setOf("d64", "g64")), ready.swap)
@@ -337,5 +357,19 @@ class C64MachineTest {
                 ),
                 pads, mouseButtons, dialPad
             )
+
+        /**
+         * A KERNAL of 8 KB whose screen editor's four table pointers ($EB79)
+         * lead inside it: its A key types A, and nothing else types anything.
+         */
+        val KERNAL = ByteArray(0x2000) { 0xFF.toByte() }.also { kernal ->
+            val tables = 0xEB81
+            for (level in 0 until 4) {
+                val table = tables + level * C64KeyMatrix.SIZE
+                kernal[0xEB79 - 0xE000 + 2 * level] = (table and 0xFF).toByte()
+                kernal[0xEB79 - 0xE000 + 2 * level + 1] = (table shr 8).toByte()
+            }
+            kernal[tables - 0xE000 + C64KeyMatrix.KEYS.indexOf("A")] = 'A'.code.toByte()
+        }
     }
 }

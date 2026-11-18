@@ -11,6 +11,8 @@ import com.rainbowdev.pocket.core.EngineStart
 import com.rainbowdev.pocket.core.EngineStartResult
 import com.rainbowdev.pocket.core.FrameCopy
 import com.rainbowdev.pocket.core.FrameSize
+import com.rainbowdev.pocket.core.KeyboardNow
+import com.rainbowdev.pocket.core.KeyboardNowPort
 import com.rainbowdev.pocket.core.KeyboardPort
 import com.rainbowdev.pocket.core.MachineButtons
 import com.rainbowdev.pocket.core.MachineModel
@@ -31,6 +33,7 @@ import com.rainbowdev.pocket.core.StartProblem
 import com.rainbowdev.pocket.core.TextScreenPort
 import com.rainbowdev.pocket.core.WriteProtect
 import com.rainbowdev.pocket.media.DiskUnpack
+import com.pocket6502.apple.input.AppleKeyboardFamily
 import java.io.File
 import java.io.IOException
 
@@ -232,8 +235,13 @@ class KegsBridge(
         )
         if (result != 0) return notStarted(StartProblem.Failed(KegsNative.nativeGetLastError()))
         for (i in used) if (packed[i]) places[i]?.let { KegsNative.nativeSetWriteProtect(it.slot, it.drive, true) }
+        keyboard = (start.model.keyboard as AppleKeyboardFamily).now
         return EngineStartResult.Started
     }
+
+    /** The started model's keyboard; null before the first start. */
+    @Volatile
+    private var keyboard: KeyboardNow? = null
 
     private fun notStarted(problem: StartProblem): EngineStartResult {
         iigs.release(this)
@@ -414,6 +422,7 @@ class KegsBridge(
             override fun cancel() = KegsNative.nativeCancelPaste()
             override fun remaining(): Int = KegsNative.nativeGetPasteRemaining()
         },
+        keyboardNow = KeyboardNowPort { keyboard },
         // WORDS: the 40/80-column text screen, as AppleWin gives it; flags 0 under graphics or super hi-res.
         textScreen = TextScreenPort { AppleTextScreen.decode(KegsNative.nativeReadTextScreen(), screenAreaFor(showBorder)) },
         mediaActivity = MediaActivity(::diskActivity),

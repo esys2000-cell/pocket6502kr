@@ -41,5 +41,7 @@ data class HintSignals(
     /** WORDS: a command has been sent since the app started. */
     val wordsSent: Boolean = false,
     /** A real mouse is over the picture of a machine with a mouse, not captured. */
-    val mouseOnPicture: Boolean = false
+    val mouseOnPicture: Boolean = false,
+    /** A modifier (CTRL, ⇧, C=) is tapped to wait for the next key again, on the screen's keys: it could lock instead. */
+    val modifierWaiting: Boolean = false
 )

@@ -1,6 +1,7 @@
 package com.rainbowdev.pocket.input
 
 import com.rainbowdev.pocket.core.PasteEncoder
+import com.rainbowdev.pocket.core.PasteRead
 import java.io.ByteArrayOutputStream
 
 /**
@@ -15,7 +16,9 @@ data class PreparedPaste(
     val convertedCount: Int,
     /** Characters the machine can't type, left out. */
     val droppedCount: Int,
-    /** 1-based numbers of lines longer than [PasteEncoder.maxLineLength]. */
+    /** Codes written the machine's way that it hasn't got ("{FOO}"), left out: each once, in the order met. */
+    val unknownCodes: List<String>,
+    /** 1-based numbers of lines whose keys are more than [PasteEncoder.maxLineLength]. */
     val longLines: List<Int>,
     /** The first lines as they will be typed, for the preview. */
     val previewLines: List<String>
@@ -28,6 +31,7 @@ data class PreparedPaste(
             lineCount == other.lineCount &&
             convertedCount == other.convertedCount &&
             droppedCount == other.droppedCount &&
+            unknownCodes == other.unknownCodes &&
             longLines == other.longLines &&
             previewLines == other.previewLines
 
@@ -40,8 +44,8 @@ object PasteText {
 
     const val PREVIEW_LINES = 8
 
-    private const val RETURN = '\r'
-
+    /** Formatting marks a paste carries unseen: the byte order mark and the zero-width space. */
+    private val INVISIBLE = setOf(0xFEFF, 0x200B)
     /** Lookalikes coding agents and word processors like to use. */
     private val replacements: Map<Char, String> = buildMap {
         "\u2018\u2019\u201A\u201B\u2032\u00B4".forEach { put(it, "'") }
@@ -55,59 +59,67 @@ object PasteText {
         put('\u00F7', "/")
     }
 
-    fun prepare(raw: String, uppercase: Boolean, encoder: PasteEncoder): PreparedPaste {
-        val text = StringBuilder(raw.length)
+    /** [raw] as [encoder] types it, its switch [switchOn] ([PasteEncoder.switch]). */
+    fun prepare(raw: String, switchOn: Boolean, encoder: PasteEncoder): PreparedPaste {
         val keys = ByteArrayOutputStream(raw.length)
+        val lines = mutableListOf<Line>()
+        var line = Line()
         fun endLine() {
-            text.append(RETURN)
             keys.write(encoder.newline.toInt())
+            lines += line
+            line = Line()
         }
-        /** Types [s] if the machine can type all of it; false (nothing typed) if not. */
-        fun typeIfTypable(s: String?): Boolean {
-            val codes = s?.map { encoder.key(it) ?: return false } ?: return false
-            text.append(s)
-            codes.forEach { keys.write(it.toInt()) }
+        fun type(read: PasteRead.Keys) {
+            line.shown.append(read.shown)
+            line.keys += read.codes.size
+            read.codes.forEach { keys.write(it.toInt()) }
+        }
+        /** Types all of [s], if the machine reads it all as keys; false (nothing typed) if not. */
+        fun typeAll(s: String): Boolean {
+            val pieces = generateSequence(0 to encoder.read(s, 0, switchOn)) { (at, read) ->
+                (at + read.length).takeIf { it < s.length }?.let { it to encoder.read(s, it, switchOn) }
+            }.map { it.second }.toList()
+            if (!pieces.all { it is PasteRead.Keys }) return false
+            pieces.forEach { type(it as PasteRead.Keys) }
             return true
         }
         var converted = 0
         var dropped = 0
+        val unknown = LinkedHashSet<String>()
         var i = 0
         while (i < raw.length) {
             val c = raw[i]
-            when {
-                c == '\r' -> {
-                    endLine()
-                    if (i + 1 < raw.length && raw[i + 1] == '\n') i++
-                }
-                c == '\n' -> endLine()
-                typeIfTypable((if (uppercase) c.uppercaseChar() else c).toString()) -> Unit
-                typeIfTypable(replacements[c]) -> converted++
-                else -> {
-                    // A surrogate pair (e.g. an emoji) is one character to the user.
-                    if (c.isHighSurrogate() && i + 1 < raw.length &&
-                        raw[i + 1].isLowSurrogate()
-                    ) i++
-                    // Invisible formatting marks aren't worth reporting.
-                    if (c != '\uFEFF' && c != '\u200B') dropped++
-                }
+            if (c == '\r' || c == '\n') {
+                endLine()
+                i += if (c == '\r' && raw.getOrNull(i + 1) == '\n') 2 else 1
+                continue
             }
-            i++
+            val read = encoder.read(raw, i, switchOn)
+            when {
+                read is PasteRead.Keys -> type(read)
+                read is PasteRead.Unknown -> unknown += read.code
+                replacements[c]?.let(::typeAll) == true -> converted++
+                // Invisible formatting marks aren't worth reporting.
+                read is PasteRead.Untypable && read.character !in INVISIBLE -> dropped++
+            }
+            i += read.length
         }
+        if (line.keys > 0 || line.shown.isNotEmpty()) lines += line
 
-        val typed = text.toString()
-        val lines = typed.split(RETURN)
-        // Text ending in a line break has no extra empty line after it.
-        val realLines = if (typed.endsWith(RETURN)) lines.dropLast(1) else lines
-        val longLines = realLines.mapIndexedNotNull { index, line ->
-            if (line.length > encoder.maxLineLength) index + 1 else null
-        }
         return PreparedPaste(
             keys = keys.toByteArray(),
-            lineCount = if (typed.isEmpty()) 0 else realLines.size,
+            lineCount = lines.size,
             convertedCount = converted,
             droppedCount = dropped,
-            longLines = longLines,
-            previewLines = realLines.take(PREVIEW_LINES)
+            unknownCodes = unknown.toList(),
+            longLines = lines.withIndex().filter { it.value.keys > encoder.maxLineLength }.map { it.index + 1 },
+            previewLines = lines.take(PREVIEW_LINES).map { it.shown.toString() }
         )
+    }
+
+    /** One line of the paste: what the preview shows, and how many keys it types. */
+    private class Line {
+        val shown = StringBuilder()
+        var keys = 0
     }
 }

@@ -30,7 +30,8 @@ object CommodoreFamily {
                 slots = C64Slots.ALL,
                 roms = C64Roms.catalog,
                 startFrame = C64Machine().frameSize(C64Model.DEFAULT),
-                createEngine = { LibretroEngine(C64Machine(), processes, gameFolder, saveFolder) }
+                createEngine = { LibretroEngine(C64Machine(), processes, gameFolder, saveFolder) },
+                powerOnFronts = C64PowerOnFronts
             ),
             library = FamilyLibrary(games = C64Library.rules, programs = C64Library.readers, snapshotUpgrades = emptyList()),
             hints = C64Hints.FAMILY,

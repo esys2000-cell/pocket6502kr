@@ -6,11 +6,13 @@ import com.rainbowdev.pocket.core.EngineStart
 import com.rainbowdev.pocket.core.EngineStartResult
 import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.JoystickState
+import com.rainbowdev.pocket.core.KeyboardNow
 import com.rainbowdev.pocket.core.KitModel
 import com.rainbowdev.pocket.core.KitPortDevice
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.MouseButtons
 import com.rainbowdev.pocket.core.OrbSlots
+import com.rainbowdev.pocket.core.OrbKeyboard
 import com.rainbowdev.pocket.core.OrbStart
 import com.rainbowdev.pocket.core.OrbModel
 import com.rainbowdev.pocket.core.PortInput
@@ -27,6 +29,7 @@ import com.rainbowdev.pocket.core.engineStart
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -54,7 +57,8 @@ class LibretroEngineTest {
         var driveOneAfterLoad = false
         override var textScreen: CoreTextScreen? = null
         override val coreLibrary = "liborb_libretro.so"
-        override val typing = TypingTable.of(mapOf('a'.code to KeyStroke(97)))
+        /** Each start's keyboard: its typing, and the one it shows while the core's "KBD" byte is set (the core showing it). */
+        val keyboard = OrbCoreKeyboard()
         var gameOptions = mapOf("orb_chime" to "on")
         override var wiresControlPorts = true
         override fun ports(ports: ControlPorts?): CorePorts {
@@ -82,7 +86,7 @@ class LibretroEngineTest {
             val listed = if (afterLoad != null) start.media - OrbSlots.D1.id else start.media
             val list = File(folder, "orb.m3u").apply { writeText(listed.values.joinToString("\n")) }
             val swap = MediaSwap(OrbSlots.D1.id, setOf("dsk"), afterLoad)
-            return GamePlan.Ready(LibretroGame(list.path, gameOptions, "/roms", swap))
+            return GamePlan.Ready(LibretroGame(list.path, gameOptions, "/roms", swap), keyboard)
         }
 
         /** Its core can't open a zip: it's given the disk inside, made in the engine's folder. */
@@ -93,6 +97,13 @@ class LibretroEngineTest {
             if (path.endsWith("broken.zip")) throw IOException("broken.zip holds no disk")
             return CoreFile(File(folder, File(path).name + ".dsk").path, staysProtected = ZIPPED)
         }
+    }
+
+    /** The Orb's keyboard as a core shows it: [shown] while the core's "KBD" space reads 1, nothing it can read else. */
+    private class OrbCoreKeyboard : CoreKeyboard {
+        override val typing = TypingTable.of(mapOf('a'.code to KeyStroke(97)))
+        val shown = OrbKeyboard.FULL.now
+        override fun now(memory: CoreMemory): KeyboardNow? = memory.read("KBD", 0, 1)?.takeIf { it[0] == 1.toByte() }?.let { shown }
     }
 
     private val machine = OrbLibretroMachine()
@@ -130,7 +141,7 @@ class LibretroEngineTest {
         assertEquals("/disks/one.dsk", File(load.game.content).readText())
         assertEquals(mapOf("orb_chime" to "on", ORB_PORT to "sticks"), load.game.options)
         assertEquals(saveFolder.path, load.saveFolder)
-        assertEquals(machine.typing, load.typing)
+        assertEquals(machine.keyboard.typing, load.typing)
     }
 
     @Test
@@ -515,6 +526,20 @@ class LibretroEngineTest {
         engine.capabilities.border!!.show(false)
         screen.read()
         assertEquals(listOf(ScreenArea(32 / 384f, 36 / 272f, 352 / 384f, 236 / 272f), ScreenArea.WHOLE), areas)
+    }
+
+    @Test
+    fun theKeyboardIsTheStartsAsTheCoreShowsItAndAsLastShownWhenItDoesnt() {
+        val keyboard = engine.capabilities.keyboardNow!!
+        assertNull("nothing running", keyboard.read())
+        val process = started()
+        assertNull("not shown yet", keyboard.read())
+        process.memory["KBD"] = byteArrayOf(1)
+        assertSame(machine.keyboard.shown, keyboard.read())
+        process.memory["KBD"] = byteArrayOf(0)
+        assertSame("as last shown", machine.keyboard.shown, keyboard.read())
+        engine.stop()
+        assertNull("stopped", keyboard.read())
     }
 
     @Test

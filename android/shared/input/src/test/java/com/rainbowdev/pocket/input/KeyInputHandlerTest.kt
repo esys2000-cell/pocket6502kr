@@ -2,6 +2,7 @@ package com.rainbowdev.pocket.input
 
 import com.rainbowdev.pocket.core.JoystickState
 import com.rainbowdev.pocket.core.KeyDef
+import com.rainbowdev.pocket.core.LetterCase
 import com.rainbowdev.pocket.core.OrbKeyCodes
 import com.rainbowdev.pocket.core.OrbKeyboard
 import com.rainbowdev.pocket.input.FakeInputEngine.Call
@@ -53,11 +54,30 @@ class KeyInputHandlerTest {
 
     @Test
     fun textTypedForYouIsInCapitalsUnlessCapsLockIsOffOnTheIIe() {
-        assertTrue(input.typesCapitals)
+        assertTrue(input.typesCapitals(family.now))
         press(1, "CAPS")
-        assertFalse(input.typesCapitals)
+        assertFalse(input.typesCapitals(family.now))
         family = OrbKeyboard.SMALL   // no lower case at all
-        assertTrue(input.typesCapitals)
+        assertTrue(input.typesCapitals(family.now))
+    }
+
+    @Test
+    fun capitalsFollowTheRunningKeyboardNotCapsLock() {
+        // A keyboard whose unshifted letters are capitals now (a C64 in upper case) types them with CAPS off.
+        press(1, "CAPS")
+        val capitalsNow = family.now.copy(unshiftedLetters = LetterCase.CAPITALS)
+        assertTrue(input.typesCapitals(capitalsNow))
+        assertFalse("nothing running: the line is as written", input.typesCapitals(null))
+    }
+
+    @Test
+    fun everyModifierHeldIsActiveAndCapsWhileOn() {
+        press(1, "LSHIFT")
+        press(2, "CTRL")
+        assertEquals(setOf("LSHIFT", "CTRL", "CAPS"), input.activeKeyboardActions)
+        release(1)
+        press(3, "CAPS")
+        assertEquals(setOf("CTRL"), input.activeKeyboardActions)
     }
 
     @Test
@@ -350,8 +370,57 @@ class KeyInputHandlerTest {
         assertEquals(0, buzzes)
     }
 
-    // --- Cancel ------------------------------------------------------------
+    // --- Locking keys ------------------------------------------------------
 
+    @Test
+    fun aLockingKeyStaysDownWhenLetGoAndComesUpWhenPressedAgain() {
+        family = OrbKeyboard.SMALL
+        press(1, "SHIFT_LOCK")
+        release(1)
+        val down = engine.inputCalls.single() as Call.KeyDown
+        assertEquals("the latch holds it down", listOf(Call.KeyDown(down.token, 0x106)), engine.inputCalls)
+        assertTrue("lit while down", "SHIFT_LOCK" in input.activeKeyboardActions)
+
+        engine.inputCalls.clear()
+        press(2, "SHIFT_LOCK")
+        release(2)
+        assertEquals(listOf(Call.KeyUp(down.token)), engine.inputCalls)
+        assertFalse("SHIFT_LOCK" in input.activeKeyboardActions)
+    }
+
+    @Test
+    fun aPhysicalKeyPressesTheSameLatchAsTheScreensKey() {
+        family = OrbKeyboard.SMALL
+        press(1, "SHIFT_LOCK")
+        val down = engine.inputCalls.single() as Call.KeyDown
+        engine.inputCalls.clear()
+        assertTrue(input.physicalKeyDown(android.view.KeyEvent.KEYCODE_INSERT, 0, ctrl = false, isRepeat = false))
+        assertTrue(input.physicalKeyUp(android.view.KeyEvent.KEYCODE_INSERT))
+        assertEquals("the screen's latch, let up", listOf(Call.KeyUp(down.token)), engine.inputCalls)
+        assertFalse("SHIFT_LOCK" in input.activeKeyboardActions)
+    }
+
+    @Test
+    fun aNewMachineHasItsLockingKeysUp() {
+        family = OrbKeyboard.SMALL
+        press(1, "SHIFT_LOCK")
+        input.machineStarted()
+        engine.inputCalls.clear()
+        assertFalse(input.activeKeyboardActions.contains("SHIFT_LOCK"))
+        press(2, "SHIFT_LOCK")
+        assertTrue("pressed, it goes down", engine.inputCalls.single() is Call.KeyDown)
+    }
+
+    @Test
+    fun cancelLetsGoOfALockingKey() {
+        family = OrbKeyboard.SMALL
+        press(1, "SHIFT_LOCK")
+        val down = engine.inputCalls.single() as Call.KeyDown
+        engine.inputCalls.clear()
+        input.cancelAll()
+        assertEquals(Call.KeyUp(down.token), engine.inputCalls.first())
+        assertFalse("SHIFT_LOCK" in input.activeKeyboardActions)
+    }
     @Test
     fun cancelLetsGoOfEverything() {
         press(1, "LSHIFT")

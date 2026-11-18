@@ -12,6 +12,8 @@ import com.rainbowdev.pocket.controls.ControllerPrompt
 import com.rainbowdev.pocket.core.AppLog
 import com.rainbowdev.pocket.core.Engine
 import com.rainbowdev.pocket.core.FrameSource
+import com.rainbowdev.pocket.core.KeyFronts
+import com.rainbowdev.pocket.core.KeyboardNow
 import com.rainbowdev.pocket.core.LastModels
 import com.rainbowdev.pocket.core.MachineController
 import com.rainbowdev.pocket.core.MachineJobs
@@ -28,6 +30,7 @@ import com.rainbowdev.pocket.core.MouseButtons
 import com.rainbowdev.pocket.core.Notice
 import com.rainbowdev.pocket.core.PauseReason
 import com.rainbowdev.pocket.core.PictureShape
+import com.rainbowdev.pocket.core.PowerOnKeys
 import com.rainbowdev.pocket.core.ScreenPart
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.SoundCardUi
@@ -43,6 +46,7 @@ import com.rainbowdev.pocket.input.ClipboardPaste
 import com.rainbowdev.pocket.input.HapticsSettings
 import com.rainbowdev.pocket.input.HapticsUi
 import com.rainbowdev.pocket.input.KeyInputHandler
+import com.rainbowdev.pocket.input.TouchKeys
 import com.rainbowdev.pocket.input.MachineDial
 import com.rainbowdev.pocket.input.MachineMouse
 import com.rainbowdev.pocket.input.MouseUi
@@ -84,7 +88,10 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -108,11 +115,18 @@ data class EmulatorUiState(
     val shader: ShaderUi = ShaderUi(),
     /** Set while clipboard text is being typed into the machine. */
     val paste: PasteUi? = null,
+    /** The running machine's keyboard as it is now: its keys' fronts, how a paste is typed; null when nothing runs. */
+    val keyboardNow: KeyboardNow? = null,
+    /** The chosen model's keys' fronts as it switches on ([PowerOnKeys]): what they show while nothing runs. */
+    val powerOnFronts: KeyFronts = KeyFronts.NONE,
     /** A real mouse over the picture or captured for the machine (see [CapturedMouse]). */
     val mouse: MouseUi = MouseUi(),
     /** The error dialog's text; empty when none shows ([UiFeedback.report]). */
     val errorMsg: String = ""
-)
+) {
+    /** What the keys' fronts show: the running machine's, else the chosen model's at power on. */
+    val keyFronts: KeyFronts get() = keyboardNow?.fronts ?: powerOnFronts
+}
 
 class EmulatorViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -204,6 +218,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         stickPort = { machineUi.current.stickPort },
         touchHaptic = haptics::keyPressed
     )
+
+    /** The on-screen keyboards' keys (FULL, SPLIT), through [keyInput]: held, tapped for the next key, held to lock. */
+    val touchKeys = TouchKeys(keyInput, buzz = haptics::keyPressed)
 
     /** Game controllers, through [keyInput]; the screen sets their map ([ControllerInput.setMap]). */
     val controllerInput = ControllerInput(keyInput)
@@ -297,6 +314,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     /** SYS → ROMS and the ROM side of every boot (see [RomScreen]). */
     private val roms = RomScreen(romUi, appRoms, appRoms, machines.roms, exclusive = jobs::launch)
 
+    /** The keys' fronts while nothing runs (see [PowerOnKeys]). */
+    private val powerOnKeys = PowerOnKeys(screenState.part({ it.powerOnFronts }) { s, part -> s.copy(powerOnFronts = part) }, machines.powerOnFronts, roms)
+
     /** Disks in and out, WRITE PROTECT, write-back (see [DiskOperations]). */
     private val disks = DiskOperations(
         machine = machine,
@@ -314,6 +334,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         scope = viewModelScope + Dispatchers.Default,
         alive = { nativeAlive },
         onDiskActivity = driveDisplay::showActivity,
+        onKeyboard = { now -> screenState.update { it.copy(keyboardNow = now) } },
         onNotice = { text -> ui.notice(text, long = true) },
         log = AppLog.android("MachinePolls")
     )
@@ -338,7 +359,10 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         startSteps = familyOwners.startSteps,
         useModel = machineSettings::useModel,
         capsLock = { keyInput.capsLockActive },
-        onStarted = machineSettings::readSoundCard
+        onStarted = {
+            keyInput.machineStarted()
+            machineSettings.readSoundCard()
+        }
     )
 
     /** RESET, SYS → MODEL, a sound card switched, BOOT on a game card (see [BootActions]). */
@@ -371,8 +395,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     // (keyboard plugged in, split screen, fold). Not in saved state: the
     // clipboard text has no size limit and could overflow it.
 
-    /** Clipboard text waiting in the PASTE preview dialog. */
-    var pastePreview by mutableStateOf<String?>(null)
+    /** Clipboard text waiting in the PASTE preview dialog, and the running machine's reading of it. */
+    var pastePreview by mutableStateOf<PastePreview?>(null)
 
     /** The open D1 / D2 quick-swap menu, if any. */
     var quickSwap by mutableStateOf<QuickSwapMenu?>(null)
@@ -527,6 +551,10 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         // The drives outlive the ViewModel (they're the app's): show what they hold.
         driveDisplay.disksChanged()
         roms.showIfMissing(machineUi.current.model)
+        // The keys before a start: read again when the chosen model or its ROMs change.
+        state.map { it.machine.model to it.roms.statuses }.distinctUntilChanged()
+            .onEach { (model, _) -> jobs.launch { powerOnKeys.read(model) } }
+            .launchIn(viewModelScope)
         // A new ViewModel means the app was closed: offer the last session.
         saveStates.offerSession(OfferOccasion.APP_START)
     }

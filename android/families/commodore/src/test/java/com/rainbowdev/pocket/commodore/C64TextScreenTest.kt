@@ -69,16 +69,12 @@ class C64TextScreenTest {
         vic(control = 0x1B, control2 = 0xC8, pointers = 0x17)
         put(0x0400, 0, listOf(8, 9, 32, 66, 25, 5))
         assertEquals(listOf("hi", "bye"), read()!!.words())
-        assertEquals('h', C64TextScreen.char(8, lowerCase = true))
-        assertEquals('B', C64TextScreen.char(66, lowerCase = true))
     }
 
     @Test
-    fun aReversedLetterIsTheLetterAndAGraphicIsASpace() {
-        assertEquals('A', C64TextScreen.char(0x81, lowerCase = false))
-        assertEquals('£', C64TextScreen.char(28, lowerCase = false))
-        assertEquals(' ', C64TextScreen.char(66, lowerCase = false))
-        assertEquals('A', C64TextScreen.char(0x41, lowerCase = false, extendedColour = true))
+    fun aGraphicReadsAsASpace() {
+        put(0x0400, 0, codes("GO") + 66 + codes("ON"))
+        assertEquals(listOf("go", "on"), read()!!.words())
     }
 
     @Test

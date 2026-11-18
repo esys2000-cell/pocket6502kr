@@ -9,6 +9,7 @@ import com.rainbowdev.pocket.core.KeyboardLayout
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.ModelCatalog
+import com.rainbowdev.pocket.core.PowerOnFronts
 import com.rainbowdev.pocket.core.StartStep
 import com.rainbowdev.pocket.core.requireOneBootSlotPerFormat
 import com.rainbowdev.pocket.core.settings.FamilySettings
@@ -35,7 +36,8 @@ import com.rainbowdev.pocket.words.WordListCatalog
  * - Every family's: the models, drives, ROMs, disk readers, word lists and
  *   game rules ([CombinedGameRules]); saves and library snapshots upgrade
  *   with every family's steps ([FormatUpgrade.combined]).
- * - A model's family's: its engine, its start steps and its drive rows.
+ * - A model's family's: its engine, its start steps, its drive rows and its
+ *   keys before a start.
  * - The first family's, as the app's: the default model, the settings, the
  *   profile format and the picture before a machine runs.
  *
@@ -107,6 +109,9 @@ class AppMachines(val families: List<MachineFamily>) {
         val engines = families.associateWith { family -> lazy { family.machines.createEngine() } }
         return EngineSwitch({ model -> engines.getValue(familyOf(model)).value }, engines.getValue(first).value)
     }
+
+    /** Each model's keys before a start ([FamilyMachines.powerOnFronts]): its family's. */
+    val powerOnFronts = PowerOnFronts { model, romDirectory -> familyOf(model).machines.powerOnFronts.read(model, romDirectory) }
 
     /** The families' own owners for a screen: each one's start steps for its own models, and its parts of the screens. */
     fun createOwners(wiring: FamilyWiring): FamilyOwners {

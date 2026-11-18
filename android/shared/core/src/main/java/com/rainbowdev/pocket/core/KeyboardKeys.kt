@@ -30,6 +30,12 @@ abstract class KeyboardKeys {
     /** [action]'s name in a cell (SPLIT, the palette, a placed key's default): "OA", "RETURN", "^S". */
     abstract fun name(action: String): String
 
+    /** What [action]'s SPLIT cell says: its [name], but ⇧ for SHIFT. */
+    open fun splitLabel(action: String): String = if (action == "LSHIFT") "⇧" else name(action)
+
+    /** What [action]'s key on the Full keyboard says ([KeyCap.label]); null when it has no key there. */
+    fun capLabel(action: String): String? = byAction[action]?.label
+
     private val caps by lazy { rows.flatten() }
     private val byAction by lazy { caps.associateBy(KeyCap::action) }
 

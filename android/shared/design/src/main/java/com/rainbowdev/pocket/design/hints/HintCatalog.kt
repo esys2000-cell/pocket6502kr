@@ -119,6 +119,15 @@ object HintCatalog {
             due = { it.splitMode }
         ),
         HintSpec(
+            id = HintId.HOLD_TO_LOCK,
+            target = HintTarget.WAITING_MODIFIER,
+            title = "HOLD TO LOCK",
+            text = "A tap keeps this key down for the next key only. To keep it down for every key, hold it " +
+                "until a bar shows on it, then let go: it's locked. Tap it again to unlock it.",
+            gesture = HintGesture.HOLD,
+            due = { it.modifierWaiting }
+        ),
+        HintSpec(
             id = HintId.SPLIT_LAYER_KEY,
             target = HintTarget.LAYER_KEY,
             title = "DIGITS, ARROWS AND MORE",

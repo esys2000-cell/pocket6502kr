@@ -65,17 +65,20 @@ val buildPcCore = tasks.register<Exec>("buildPcCore") {
 }
 
 // The word list and profile tests read the assets from disk: they're the
-// tests' inputs, so a change to any of them runs the tests again.
+// tests' inputs, so a change to any of them runs the tests again. The ROM
+// tests read the user's ROMs (never in the repository), skipping without them.
 tasks.withType<Test>().configureEach {
     inputs.dir("src/main/assets")
         .withPathSensitivity(PathSensitivity.RELATIVE)
         .withPropertyName("assets")
+    val roms = rootDir.parentFile.resolve("roms/c64")
+    systemProperty("pocket.c64.roms", roms.path)
+    inputs.files(fileTree(roms)).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("roms")
 }
 
 // The tests skip, saying so, without the core or the ROMs (never in the repository).
 tasks.named<Test>("pcTest") {
     dependsOn(buildPcCore)
     systemProperty("pocket.vice.core", pcCore.get().asFile.path)
-    systemProperty("pocket.c64.roms", rootDir.parentFile.resolve("roms/c64").path)
     inputs.files(pcCore).withPropertyName("core").withPathSensitivity(PathSensitivity.NONE)
 }

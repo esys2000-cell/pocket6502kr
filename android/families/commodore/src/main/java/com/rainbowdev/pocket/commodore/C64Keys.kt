@@ -53,6 +53,15 @@ internal object C64Keys : KeyboardKeys() {
         return keys.map { if (it == NONE || C64Keyboard.strokeFor(it) != null) it else NONE }
     }
 
+    /**
+     * SHIFT and SHIFT LOCK as the Full keyboard has them, SHF and S/L: ⇧ would
+     * read as one of the C64's up arrows (↑, CRSR↑), and SHIFT LOCK doesn't fit.
+     */
+    override fun splitLabel(action: String): String = when (action) {
+        "LSHIFT", "SHIFT_LOCK" -> checkNotNull(capLabel(action)) { "$action has a key" }
+        else -> super.splitLabel(action)
+    }
+
     override fun name(action: String): String = when (action) {
         "SPC" -> "SPACE"
         "RET" -> "RETURN"

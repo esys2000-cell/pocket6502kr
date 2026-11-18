@@ -39,8 +39,9 @@ the [library](library.md) and tap **BOOT** to start afresh.
 Pocket6502 doesn't include any machine's ROMs; you supply your own. Only use
 ROMs from hardware you own. The **ROM SETUP** screen opens by itself whenever
 the model you've chosen is missing ROMs, and you can open it any time with
-<span class="kbd">SYS</span> → **ROMS**. Your machine's page lists the files
-it needs.
+<span class="kbd">SYS</span> → **ROMS**. Each machine's page lists the files
+it needs: [Apple II](apple-ii.md#roms) (and the IIgs) and
+[Commodore 64](commodore-64.md#roms).
 
 <div class="screenshot"><img alt="ROM Setup screen with numbered callouts: 1 by the title and HELP ›, above the instructions and the ROM folder, 2 beside the APPLE II models II, II Plus, IIe Original and IIe Enhanced, all READY, 3 on the row of buttons CHANGE FOLDER, RESCAN and CLOSE, 4 on the ROM list, which starts with APPLE II, its models, its MACHINE ROMS (Apple2.rom, Apple2_Plus.rom, Apple2e.rom, Apple2e_Enhanced.rom) and its CHARACTER ROMS, every one PRESENT" src="screenshots/09-rom-setup-annotated.jpg"/></div>
 

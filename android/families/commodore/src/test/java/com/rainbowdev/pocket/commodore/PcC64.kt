@@ -23,7 +23,7 @@ abstract class PcC64 : ExternalResource() {
     /** The test's own folder, for its media. */
     val folder: File get() = folders.root
     protected val core = File(System.getProperty(CORE_PROPERTY).orEmpty())
-    protected val roms = File(System.getProperty(ROMS_PROPERTY).orEmpty())
+    protected val roms = TestRoms.folder
 
     override fun apply(base: Statement, description: Description): Statement =
         folders.apply(super.apply(base, description), description)
@@ -93,7 +93,6 @@ abstract class PcC64 : ExternalResource() {
     companion object {
         /** Set by the family's build file for pcTest. */
         const val CORE_PROPERTY = "pocket.vice.core"
-        const val ROMS_PROPERTY = "pocket.c64.roms"
 
         private const val SCREEN = 0x0400
         private const val COLUMNS = 40

@@ -11,7 +11,9 @@ import com.rainbowdev.pocket.core.KeyActionBehavior
 import com.rainbowdev.pocket.core.KeyActionMetadata
 import com.rainbowdev.pocket.core.KeyDef
 import com.rainbowdev.pocket.core.KeyboardLayout
+import com.rainbowdev.pocket.core.KeyboardNow
 import com.rainbowdev.pocket.core.KeyboardPort
+import com.rainbowdev.pocket.core.LetterCase
 import com.rainbowdev.pocket.core.Modifiers
 import com.rainbowdev.pocket.core.PhysicalKeyResult
 import java.util.concurrent.atomic.AtomicLong
@@ -88,13 +90,18 @@ class KeyInputHandler(
         private set
 
     /**
-     * Letters go to the machine as capitals: always on a keyboard without lower case
-     * (an Apple II / II+), otherwise while CAPS LOCK is on. A WORDS command follows
-     * this, as typing would, and the WORDS bar shows the line in that case before it's
-     * sent. (The paste dialog has its own UPPERCASE box.)
+     * Letters go to the machine as capitals with the keyboard as it is [now]:
+     * when its unshifted letters are capitals (an Apple II / II+, a C64 in upper
+     * case and graphics), or while CAPS LOCK is on, on a keyboard with one. A
+     * WORDS command follows this, as typing would, and the WORDS bar shows the
+     * line in that case before it's sent. With nothing running ([now] null)
+     * nothing is typed, and the line is as written.
      */
-    val typesCapitals: Boolean
-        get() = !keyboard().hasLowerCase || capsLockActive
+    fun typesCapitals(now: KeyboardNow?): Boolean = when {
+        now == null -> false
+        now.unshiftedLetters == LetterCase.CAPITALS -> true
+        else -> keyboard().hasLowerCase && capsLockActive
+    }
 
     /** This machine's keyboard has [action] (TAB, CAPS, ↑ … aren't on the II). */
     fun isSupported(action: String): Boolean = keyboard().has(action)
@@ -138,6 +145,13 @@ class KeyInputHandler(
     /** Touch and controller keys held down: press token → what pressing it did, undone by its release. */
     private val keysDown = mutableMapOf<Long, KeyActionBehavior>()
 
+    /**
+     * Presses latched down, up only when unlocked: a locking key's
+     * ([KeyActionBehavior.Lock]), or a modifier locked ([lock]). Action → its
+     * press, in [keysDown] too, so [releaseKey] lets it up.
+     */
+    private val lockedKeys = mutableStateMapOf<String, Long>()
+
     private sealed interface PhysicalPress {
         data class Key(val token: Long) : PhysicalPress
         data class MachineButton(val button: Int) : PhysicalPress
@@ -151,12 +165,20 @@ class KeyInputHandler(
         get() = heldModifierTokens.values
             .filterTo(mutableSetOf()) { it == "LSHIFT" || it == "RSHIFT" }
 
+    /** The keys lit as down: every modifier held or locked (CTRL, ⇧, C=…), every locking key down, and CAPS while it's on. */
     val activeKeyboardActions: Set<String>
         get() = buildSet {
-            if (ctrlActive) add("CTRL")
-            addAll(activeShiftKeys)
+            addAll(heldModifierTokens.values)
+            addAll(lockedKeys.keys)
             if (capsLockActive) add("CAPS")
         }
+
+    /** The keys latched down ([lockedKeys]): a locking key down, a modifier locked. */
+    val lockedActions: Set<String>
+        get() = lockedKeys.keys
+
+    /** [action] is a modifier that can be locked down ([lock]): CTRL, the SHIFTs, C=, not the II's REPT. */
+    fun locks(action: String): Boolean = metadata(action)?.behavior == KeyActionBehavior.MomentaryModifier
 
     /** [haptic]: buzz as a touch key does; false for a controller. */
     fun pressKey(pressToken: Long, keyDef: KeyDef, haptic: Boolean = true) {
@@ -169,6 +191,10 @@ class KeyInputHandler(
             KeyActionBehavior.ToggleModifier -> {
                 capsLockActive = !capsLockActive
                 engineKeys?.setCapsLock(capsLockActive)
+                return
+            }
+            KeyActionBehavior.Lock -> {
+                pressLock(action)
                 return
             }
             is KeyActionBehavior.MachineButton -> {
@@ -197,6 +223,48 @@ class KeyInputHandler(
                 engineKeys?.keyUp(pressToken)
             }
         }
+    }
+
+    /**
+     * The locking key [action] pressed, on the screen or a physical keyboard:
+     * down if it was up, and it stays down when the finger lifts; up if it was down.
+     */
+    private fun pressLock(action: String) {
+        if (unlock(action)) return
+        val code = keyboard().encode(action, Modifiers.NONE) ?: return
+        val token = PhysicalKeyTokens.next()
+        keysDown[token] = KeyActionBehavior.Lock
+        lockedKeys[action] = token
+        engineKeys?.keyDown(token, code)
+    }
+
+    /**
+     * The modifier press [pressToken] stays down, locked, instead of coming up
+     * with its finger: up when [unlock]ed. Nothing if it's let go of already
+     * (input was cancelled) or isn't a modifier's.
+     */
+    fun lock(pressToken: Long) {
+        val action = heldModifierTokens[pressToken]?.takeIf(::locks) ?: return
+        lockedKeys[action] = pressToken
+    }
+
+    /** Lets [action] up if it's latched down ([lockedActions]); false if it wasn't. */
+    fun unlock(action: String): Boolean {
+        val token = lockedKeys.remove(action) ?: return false
+        releaseKey(token)
+        return true
+    }
+
+    /**
+     * A machine has just started: it holds no keys, so the latched ones are
+     * forgotten, as up. Keys under a finger aren't: their release lets go of nothing.
+     */
+    fun machineStarted() {
+        lockedKeys.values.forEach { token ->
+            keysDown.remove(token)
+            heldModifierTokens.remove(token)
+        }
+        lockedKeys.clear()
     }
 
     /** A fire button (touch B0, B1, B0+B1, or a controller's) is pressed or let go. */
@@ -270,6 +338,10 @@ class KeyInputHandler(
                 machineButtons.update(1 shl result.button, ButtonHolder.PhysicalKey(keyCode), true)
                 PhysicalPress.MachineButton(result.button)
             }
+            is PhysicalKeyResult.Lock -> {
+                pressLock(result.action)
+                PhysicalPress.Swallowed
+            }
             is PhysicalKeyResult.Key -> {
                 val token = PhysicalKeyTokens.next()
                 engineKeys?.keyDown(token, result.code)
@@ -290,11 +362,14 @@ class KeyInputHandler(
         return true
     }
 
+    /** Lets go of every key, the locking keys too, and every button and stick. */
     fun cancelAll() {
-        heldModifierTokens.keys.forEach { token ->
+        // A locked modifier's press is in both.
+        (heldModifierTokens.keys + lockedKeys.values).forEach { token ->
             engineKeys?.keyUp(token)
         }
         heldModifierTokens.clear()
+        lockedKeys.clear()
         keysDown.clear()
         // Keys still physically down stay "taken" so their key-up doesn't
         // leak to Android, but they no longer press anything.

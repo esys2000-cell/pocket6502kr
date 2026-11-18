@@ -18,7 +18,6 @@ import com.rainbowdev.pocket.libretro.LibretroGame
 import com.rainbowdev.pocket.libretro.LibretroMachine
 import com.rainbowdev.pocket.libretro.MediaSwap
 import com.rainbowdev.pocket.libretro.ScreenBorder
-import com.rainbowdev.pocket.libretro.TypingTable
 import com.rainbowdev.pocket.media.DiskUnpack
 import com.rainbowdev.pocket.roms.RomSpec
 import java.io.File
@@ -42,8 +41,6 @@ class C64Machine(
     /** The core: the library packed in the app, or the PC tests' build of it. */
     override val coreLibrary: String = CORE_LIBRARY
 ) : LibretroMachine {
-    override val typing: TypingTable get() = C64Keyboard.typing
-
     override val wiresControlPorts: Boolean get() = true
 
     /**
@@ -126,7 +123,12 @@ class C64Machine(
         for (rom in (needed + forPlay).distinct()) {
             File(roms, rom.canonicalName).copyTo(system.resolve("${C64Roms.placeOf(rom)}/${rom.canonicalName}"))
         }
-        return GamePlan.Ready(LibretroGame(content.path, OPTIONS, system.path, slots.swap))
+        val keyboard = try {
+            C64RomKeyboard.read(roms)
+        } catch (notRoms: IllegalArgumentException) {
+            return GamePlan.CantStart(StartProblem.Failed("The C64's KERNAL or character ROM isn't one: ${notRoms.message}"))
+        }
+        return GamePlan.Ready(LibretroGame(content.path, OPTIONS, system.path, slots.swap), keyboard)
     }
 
     /**

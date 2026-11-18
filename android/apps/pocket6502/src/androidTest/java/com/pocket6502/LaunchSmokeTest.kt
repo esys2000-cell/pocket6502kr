@@ -4,8 +4,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.pocket6502.apple.input.AppleKeyboardFamily
 import com.pocket6502.ui.MainActivity
 import com.rainbowdev.pocket.ui.EmulatorViewModel
+import com.rainbowdev.pocket.ui.PastePreview
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -72,6 +74,7 @@ class LaunchSmokeTest {
     private companion object {
         const val SETTLE_MS = 5_000L
         const val STEP_MS = 1_500L
-        const val PASTE = "PRINT \"SMOKE TEST\""
+        /** Any machine's preview will do: the Apple IIe's. */
+        val PASTE = PastePreview("PRINT \"SMOKE TEST\"", AppleKeyboardFamily.APPLE_IIE.now.paste)
     }
 }

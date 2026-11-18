@@ -88,8 +88,10 @@ internal fun GameArea(
     val input = play.selection
     val inputMode = input.mode
     val keys = emulator.keyInput
-    // SPLIT's layer and the keys waiting for the next, shared by both strips.
-    val split = remember(keys) { SplitKeys(keys) }
+    // SPLIT's layer, shared by both strips.
+    val split = remember(emulator.touchKeys) { SplitKeys(emulator.touchKeys) }
+    // What the running machine's keys show on their fronts: none while nothing runs.
+    val keyFronts = emuState.keyFronts
     val context = LocalContext.current
     val letters = remember(inputStore, context) {
         StripLetters(inputStore.letterLayout) {
@@ -140,7 +142,7 @@ internal fun GameArea(
                         if (inputMode == InputMode.WORDS) {
                             WordsLeftStrip(words = words, letters = letters, keys = keys, width = stripWidth, onHaptic = emulator.haptics::keyPressed)
                         } else {
-                            GameSideStrip(left = true, customProfile = stripProfile, split = split, letters = letters, family = emuState.machine.keyboard, keys = keys, touchMouse = touchMouse, touchDial = emulator.touchDial, width = stripWidth, onHaptic = emulator.haptics::keyPressed, blank = stripsBlank)
+                            GameSideStrip(left = true, customProfile = stripProfile, split = split, letters = letters, family = emuState.machine.keyboard, fronts = keyFronts, keys = keys, touchMouse = touchMouse, touchDial = emulator.touchDial, width = stripWidth, onHaptic = emulator.haptics::keyPressed, blank = stripsBlank)
                         }
                     }
 
@@ -178,7 +180,7 @@ internal fun GameArea(
                             if (inputMode == InputMode.WORDS) {
                                 WordsBar(
                                     words = words,
-                                    capitals = keys.typesCapitals,
+                                    capitals = keys.typesCapitals(emuState.keyboardNow),
                                     onHaptic = emulator.haptics::keyPressed,
                                     wordLists = wordLists,
                                     onToggleList = onToggleWordList,
@@ -212,7 +214,7 @@ internal fun GameArea(
                             WordsRightStrip(words = words, letters = letters, keys = keys, width = stripWidth,
                                 onHaptic = emulator.haptics::keyPressed, onReturn = onWordsReturn)
                         } else {
-                            GameSideStrip(left = false, customProfile = stripProfile, split = split, letters = letters, family = emuState.machine.keyboard, keys = keys, touchMouse = touchMouse, touchDial = emulator.touchDial, width = stripWidth, onHaptic = emulator.haptics::keyPressed, blank = stripsBlank)
+                            GameSideStrip(left = false, customProfile = stripProfile, split = split, letters = letters, family = emuState.machine.keyboard, fronts = keyFronts, keys = keys, touchMouse = touchMouse, touchDial = emulator.touchDial, width = stripWidth, onHaptic = emulator.haptics::keyPressed, blank = stripsBlank)
                         }
                     }
                 }
@@ -346,13 +348,10 @@ private fun FullKeyboard(
     SlideOverlay(visible = visible, modifier = Modifier.padding(bottom = toolbarHeight)) {
         FullKeyboardOverlay(
             keyboardFamily = emuState.machine.keyboard,
-            onKeyDown = keys::pressKey,
-            onKeyUp = keys::releaseKey,
+            fronts = emuState.keyFronts,
+            touch = emulator.touchKeys,
             // Goes up on every cancel: a gesture in progress is dropped.
             cancellationKey = keys.cancellationEpoch,
-            ctrlActive = keys.ctrlActive,
-            shiftActive = keys.activeShiftKeys.isNotEmpty(),
-            capsActive = keys.capsLockActive,
             opacityPercent = opacityPercent,
             onOpacityChange = { opacityPercent = it },
             onOpacityChangeFinished = { inputStore.fullKeyboardOpacityPercent = opacityPercent },

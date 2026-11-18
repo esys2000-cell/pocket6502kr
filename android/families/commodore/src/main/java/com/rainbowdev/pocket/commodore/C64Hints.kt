@@ -19,7 +19,7 @@ object C64Hints {
             "(SYS → ${C64Model.PORTS.title}). F12, or a button it hasn't got, gets it back.",
         HintId.ROM_HELP to "HELP opens the online help. The C64 needs its BASIC, KERNAL and character ROMs, " +
             "and the 1541-II's for disks. Each is the chip MAME has too (the same hash), under the name shown here.",
-        HintId.DIALOG_PASTE_LONG_LINE to "The C64's BASIC takes at most ${C64Keyboard.MAX_LINE_LENGTH} characters " +
+        HintId.DIALOG_PASTE_LONG_LINE to "The C64's BASIC takes at most ${C64Paste.MAX_LINE_LENGTH} characters " +
             "per line (two screen rows), so it cuts this one short. Split it first if you can."
     )
 

@@ -6,13 +6,13 @@ import androidx.test.uiautomator.By
 import com.pocket6502.apple.core.AppleModel
 import com.pocket6502.apple.core.AppleSpeeds
 import com.pocket6502.apple.input.AppleKeyboardFamily
-import com.pocket6502.apple.input.AppleText
 import com.rainbowdev.pocket.controls.BuiltInProfiles
 import com.rainbowdev.pocket.controls.CustomInputProfile
 import com.rainbowdev.pocket.controls.CustomInputProfileStore
 import com.rainbowdev.pocket.core.KeyboardLayout
 import com.rainbowdev.pocket.input.InputSelection
 import com.rainbowdev.pocket.input.PasteText
+import com.rainbowdev.pocket.ui.PastePreview
 import com.rainbowdev.pocket.saves.SessionOnStart
 import org.junit.Assert.assertTrue
 
@@ -145,11 +145,12 @@ internal object AppleScenes {
         scene("16-paste-preview", "17-paste-progress") {
             launch()
             boot("Apple DOS 3.3", waitMs = 15_000)
-            onEmulator { it.pastePreview = SHORT_PROGRAM }
+            val encoder = onEmulator { it.state.value.keyboardNow?.paste } ?: throw TourError("the Apple doesn't show its keyboard")
+            onEmulator { it.pastePreview = PastePreview(SHORT_PROGRAM, encoder) }
             waitFor("CANCEL")
             shot("16-paste-preview")
             tap("CANCEL")
-            val paste = PasteText.prepare(LONG_PROGRAM, uppercase = false, AppleText)
+            val paste = PasteText.prepare(LONG_PROGRAM, switchOn = false, encoder)
             assertTrue("paste didn't start", onEmulator { it.startPaste(paste) })
             waitForPaste(PASTE_SHOT_FRACTION)
             shot("17-paste-progress")

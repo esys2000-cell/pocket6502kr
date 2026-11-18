@@ -26,7 +26,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.rainbowdev.pocket.core.KeyboardLayout
+import com.rainbowdev.pocket.core.PasteEncoder
 import com.rainbowdev.pocket.design.LocalMachineTerms
 import com.rainbowdev.pocket.design.components.ConfirmDialog
 import com.rainbowdev.pocket.design.hints.HintTarget
@@ -36,20 +36,25 @@ import com.rainbowdev.pocket.input.PasteText
 import com.rainbowdev.pocket.input.PasteUi
 import com.rainbowdev.pocket.input.PreparedPaste
 
+/** PASTE's preview: the clipboard's [text], read by the [encoder] of the machine running when PASTE was tapped. */
+data class PastePreview(val text: String, val encoder: PasteEncoder)
+
 /**
- * INPUT → PASTE: shows what the clipboard will type before anything is sent.
- * UPPERCASE starts ticked on a [keyboard] without lower case (the II/II+).
+ * INPUT → PASTE: shows what the clipboard will type before anything is sent,
+ * read by the running machine's [encoder]. Its switch, if it has one
+ * ([PasteEncoder.switch]: UPPERCASE, CAPITALS ARE SHIFTED), starts as it says.
  */
 @Composable
 fun PasteDialog(
     clipboardText: String,
-    keyboard: KeyboardLayout,
+    encoder: PasteEncoder,
     onPaste: (PreparedPaste) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var uppercase by remember { mutableStateOf(!keyboard.hasLowerCase) }
-    val prepared = remember(clipboardText, uppercase) {
-        PasteText.prepare(clipboardText, uppercase, keyboard.paste)
+    val switch = encoder.switch
+    var switchOn by remember(encoder) { mutableStateOf(switch?.startsOn == true) }
+    val prepared = remember(clipboardText, encoder, switchOn) {
+        PasteText.prepare(clipboardText, switchOn, encoder)
     }
     val tooLong = prepared.charCount > PasteText.MAX_CHARS
     val canPaste = prepared.charCount > 0 && !tooLong
@@ -98,12 +103,17 @@ fun PasteDialog(
                 if (prepared.droppedCount > 0) {
                     PasteInfo("${prepared.droppedCount} LEFT OUT (NO $machine EQUIVALENT)")
                 }
+                if (prepared.unknownCodes.isNotEmpty()) {
+                    val which = prepared.unknownCodes.take(3).joinToString(" ") +
+                        if (prepared.unknownCodes.size > 3) "..." else ""
+                    PasteInfo("! LEFT OUT, NO SUCH $machine CODE: $which", warning = true)
+                }
                 if (prepared.longLines.isNotEmpty()) {
                     val which = prepared.longLines.take(3).joinToString(", ") +
                         if (prepared.longLines.size > 3) "..." else ""
                     Box(Modifier.hintTarget(HintTarget.DIALOG_PASTE_WARNING)) {
                         PasteInfo(
-                            "! LINE $which OVER ${keyboard.paste.maxLineLength} CHARACTERS: BASIC WILL CUT IT SHORT",
+                            "! LINE $which OVER ${encoder.maxLineLength} CHARACTERS: BASIC WILL CUT IT SHORT",
                             warning = true
                         )
                     }
@@ -114,18 +124,20 @@ fun PasteDialog(
                 if (tooLong) {
                     PasteInfo("! TOO LONG: MAX ${PasteText.MAX_CHARS} CHARACTERS", warning = true)
                 }
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier
-                        .clickable { uppercase = !uppercase }
-                        .padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = if (uppercase) "[X] UPPERCASE" else "[ ] UPPERCASE",
-                        color = PocketTheme.colors.PhosphorBright,
-                        fontFamily = PocketTheme.fontFamily
-                    )
+                if (switch != null) {
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier
+                            .clickable { switchOn = !switchOn }
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = (if (switchOn) "[X] " else "[ ] ") + switch.label,
+                            color = PocketTheme.colors.PhosphorBright,
+                            fontFamily = PocketTheme.fontFamily
+                        )
+                    }
                 }
             }
         },

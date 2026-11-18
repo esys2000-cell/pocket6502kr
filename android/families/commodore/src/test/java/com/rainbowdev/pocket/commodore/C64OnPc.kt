@@ -45,11 +45,10 @@ class C64OnPc : PcC64() {
         engine.run()
     }
 
-    /** Types [text] as a paste does ('\n' is RETURN), and waits until it's all typed. */
+    /** Types [text] as a paste does in upper case and graphics ('\n' is RETURN), and waits until it's all typed. */
     fun type(text: String) {
         val paste = engine.capabilities.paste!!
-        val keys = text.map { if (it == '\n') C64Keyboard.paste.newline else C64Keyboard.paste.key(it)!! }
-        paste.start(keys.toByteArray())
+        paste.start(TestRoms.typed(text))
         eventually(60_000) { paste.remaining().takeIf { it == -1 } }
     }
 
