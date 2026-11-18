@@ -124,7 +124,7 @@ class C64Machine(
             File(roms, rom.canonicalName).copyTo(system.resolve("${C64Roms.placeOf(rom)}/${rom.canonicalName}"))
         }
         val keyboard = try {
-            C64RomKeyboard.of(File(roms, C64Roms.KERNAL.canonicalName).readBytes(), File(roms, C64Roms.CHARACTERS.canonicalName).readBytes())
+            C64RomKeyboard.read(roms)
         } catch (notRoms: IllegalArgumentException) {
             return GamePlan.CantStart(StartProblem.Failed("The C64's KERNAL or character ROM isn't one: ${notRoms.message}"))
         }

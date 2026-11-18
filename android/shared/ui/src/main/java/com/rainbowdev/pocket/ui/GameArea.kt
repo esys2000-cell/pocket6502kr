@@ -34,7 +34,6 @@ import com.rainbowdev.pocket.controls.CustomInputEditor
 import com.rainbowdev.pocket.controls.CustomInputProfile
 import com.rainbowdev.pocket.controls.CustomProfileDialog
 import com.rainbowdev.pocket.controls.CustomProfilesUiState
-import com.rainbowdev.pocket.core.KeyFronts
 import com.rainbowdev.pocket.controls.CustomProfilesViewModel
 import com.rainbowdev.pocket.design.components.SlideOverlay
 import com.rainbowdev.pocket.design.hints.HintTarget
@@ -92,7 +91,7 @@ internal fun GameArea(
     // SPLIT's layer, shared by both strips.
     val split = remember(emulator.touchKeys) { SplitKeys(emulator.touchKeys) }
     // What the running machine's keys show on their fronts: none while nothing runs.
-    val keyFronts = emuState.keyboardNow?.fronts ?: KeyFronts.NONE
+    val keyFronts = emuState.keyFronts
     val context = LocalContext.current
     val letters = remember(inputStore, context) {
         StripLetters(inputStore.letterLayout) {
@@ -349,7 +348,7 @@ private fun FullKeyboard(
     SlideOverlay(visible = visible, modifier = Modifier.padding(bottom = toolbarHeight)) {
         FullKeyboardOverlay(
             keyboardFamily = emuState.machine.keyboard,
-            fronts = emuState.keyboardNow?.fronts ?: KeyFronts.NONE,
+            fronts = emuState.keyFronts,
             touch = emulator.touchKeys,
             // Goes up on every cancel: a gesture in progress is dropped.
             cancellationKey = keys.cancellationEpoch,

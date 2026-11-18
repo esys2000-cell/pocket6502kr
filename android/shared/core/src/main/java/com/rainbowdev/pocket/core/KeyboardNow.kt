@@ -54,3 +54,21 @@ fun interface KeyboardNowPort {
      */
     fun read(): KeyboardNow?
 }
+
+/**
+ * A family's keys as its models switch on ([PowerOnKeys]): what they show
+ * while nothing runs, so the keys are right before the machine starts.
+ */
+fun interface PowerOnFronts {
+    /**
+     * [model]'s fronts at power on, from the ROMs in [romDirectory]
+     * ([BootRoms.directoryFor]: the ones its next start reads); [KeyFronts.NONE]
+     * when they aren't there or aren't its ROMs. Reads files.
+     */
+    fun read(model: MachineModel, romDirectory: String?): KeyFronts
+
+    companion object {
+        /** A family whose keys have nothing on their fronts. */
+        val NONE = PowerOnFronts { _, _ -> KeyFronts.NONE }
+    }
+}

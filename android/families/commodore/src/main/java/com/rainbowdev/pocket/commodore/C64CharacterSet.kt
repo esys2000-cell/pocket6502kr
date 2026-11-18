@@ -16,6 +16,11 @@ internal enum class C64CharacterSet(
     UPPER_GRAPHICS(0x000, 0x1000),
     LOWER_UPPER(0x800, 0x1800);
 
+    companion object {
+        /** The one the C64 shows as it switches on. */
+        val AT_POWER_ON = UPPER_GRAPHICS
+    }
+
     /**
      * The screen code [code]'s character in this set, reversed or not (bit
      * 7): `@`, the letters, `[ £ ] ↑ ←`, then space to `?` as ASCII has them,

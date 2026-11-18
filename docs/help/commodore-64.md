@@ -126,6 +126,8 @@ Letters type as capitals, as the C64 shows them when it starts.
 Each key shows what the real C64's key has printed on its front, drawn from
 your character ROM: the graphic C= types on the left, the one SHIFT types on
 the right, and on 1 to 0 the colours and RVS ON / RVS OFF that CTRL types.
+They show once the C64 is the model in SYS → MODEL and its ROMs are in
+[ROM SETUP](#roms), even before it starts; without the ROMs the keys are plain.
 
 - C=, SHIFT and CTRL can be tapped for the next key, held while you tap
     others, or held on their own until a bar shows to lock them for a row

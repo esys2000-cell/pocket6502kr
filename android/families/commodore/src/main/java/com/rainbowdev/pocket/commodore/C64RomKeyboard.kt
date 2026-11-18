@@ -6,6 +6,7 @@ import com.rainbowdev.pocket.libretro.CoreKeyboard
 import com.rainbowdev.pocket.libretro.CoreMemory
 import com.rainbowdev.pocket.libretro.KeyStroke
 import com.rainbowdev.pocket.libretro.TypingTable
+import java.io.File
 
 /**
  * A C64 start's keyboard, made from the ROMs it starts with: how each
@@ -20,7 +21,18 @@ internal class C64RomKeyboard private constructor(
 
     override fun now(memory: CoreMemory): KeyboardNow? = C64Video.textMode(memory)?.let { bySet.getValue(it.set) }
 
+    /** The keyboard as the C64 switches on, before a program changes the character set. */
+    val atPowerOn: KeyboardNow get() = bySet.getValue(C64CharacterSet.AT_POWER_ON)
+
     companion object {
+        /**
+         * From the KERNAL and character ROM in [roms], a ROM folder. Throws
+         * [java.io.IOException] if either can't be read, [IllegalArgumentException]
+         * if either isn't one.
+         */
+        fun read(roms: File): C64RomKeyboard =
+            of(File(roms, C64Roms.KERNAL.canonicalName).readBytes(), File(roms, C64Roms.CHARACTERS.canonicalName).readBytes())
+
         /** From the start's KERNAL and character ROM. Throws if either isn't one. */
         fun of(kernal: ByteArray, characters: ByteArray): C64RomKeyboard {
             val tables = KernalKeyTables.read(kernal)

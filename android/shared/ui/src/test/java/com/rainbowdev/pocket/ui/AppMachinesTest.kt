@@ -4,6 +4,8 @@ import com.rainbowdev.pocket.core.FakeEngine
 import com.rainbowdev.pocket.core.FamilyStart
 import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.GameSlotStep
+import com.rainbowdev.pocket.core.KeyFront
+import com.rainbowdev.pocket.core.KeyFronts
 import com.rainbowdev.pocket.core.KitKeyboard
 import com.rainbowdev.pocket.core.KitModel
 import com.rainbowdev.pocket.core.KitSlots
@@ -15,6 +17,7 @@ import com.rainbowdev.pocket.core.OrbKeyboard
 import com.rainbowdev.pocket.core.OrbModel
 import com.rainbowdev.pocket.core.OrbSlots
 import com.rainbowdev.pocket.core.OrbVideoMode
+import com.rainbowdev.pocket.core.PowerOnFronts
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.StartStep
 import com.rainbowdev.pocket.design.hints.FamilyHints
@@ -50,10 +53,11 @@ class AppMachinesTest {
         games: GameRules,
         programs: ProgramReaders,
         wordLists: List<BuiltInWordList>,
-        createEngine: () -> FakeEngine = { FakeEngine() }
+        createEngine: () -> FakeEngine = { FakeEngine() },
+        powerOnFronts: PowerOnFronts = PowerOnFronts.NONE
     ) = MachineFamily(
         id = id,
-        machines = FamilyMachines(models, slots, RomCatalog(emptyList()), FrameSize(320, 200), createEngine),
+        machines = FamilyMachines(models, slots, RomCatalog(emptyList()), FrameSize(320, 200), createEngine, powerOnFronts),
         library = FamilyLibrary(games, programs, snapshotUpgrades = emptyList()),
         hints = FamilyHints(HintCatalog.FAMILY_WRITTEN.associateWith { "$id: ${it.key}" }, emptyList(), seenTag = id),
         wordLists = wordLists,
@@ -70,7 +74,8 @@ class AppMachinesTest {
         wordLists: List<BuiltInWordList> = listOf(BuiltInWordList("kit_basic", "KIT BASIC", commands = true))
     ) = family(
         "kit", KitModel.CATALOG, slots,
-        KIT_GAMES, KIT_READERS, wordLists, createEngine = { kitEngines++; FakeEngine() }
+        KIT_GAMES, KIT_READERS, wordLists, createEngine = { kitEngines++; FakeEngine() },
+        powerOnFronts = { _, romDirectory -> KeyFronts(mapOf("$romDirectory" to KeyFront(emptyList()))) }
     )
 
     private val machines = AppMachines(listOf(orb, kit()))
@@ -120,6 +125,13 @@ class AppMachinesTest {
         engine.speedLimits(KitModel.ONE)
         engine.speedLimits(KitModel.ONE)
         assertEquals(1, kitEngines)
+    }
+
+    /** Before a start, a model's keys are its own family's: the Kit's from its ROMs, the Orb's plain. */
+    @Test
+    fun aModelsKeysBeforeAStartAreItsFamilys() {
+        assertEquals(KeyFronts.NONE, machines.powerOnFronts.read(OrbModel.GRAND, "roms"))
+        assertEquals(setOf("roms"), machines.powerOnFronts.read(KitModel.ONE, "roms").byAction.keys)
     }
 
     @Test
