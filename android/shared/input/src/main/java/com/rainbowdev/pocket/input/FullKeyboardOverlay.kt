@@ -11,6 +11,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -30,11 +32,9 @@ fun FullKeyboardOverlay(
     keyboardFamily: KeyboardLayout,
     /** What the running machine's keys show on their fronts ([KeyFrontRow]). */
     fronts: KeyFronts,
-    onKeyDown: (Long, KeyDef) -> Unit,
-    onKeyUp: (Long) -> Unit,
+    /** Presses the keys, as SPLIT's: held, tapped to wait for the next, held to lock. */
+    touch: TouchKeys,
     cancellationKey: Int,
-    /** The keys down ([KeyInputHandler.activeKeyboardActions]): lit, and their marks on the fronts bright. */
-    active: Set<String>,
     /** 30–100, see [FullKeyboardOpacity]. */
     opacityPercent: Int,
     /** Called live while the slider moves. */
@@ -53,11 +53,9 @@ fun FullKeyboardOverlay(
     LaunchedEffect(menuOpen) { if (menuOpen) pickingOpacity = false }
     // Drawing nothing removes the keys too, so held keys are released.
     if (menuOpen) return
-    val latestOnKeyDown by rememberUpdatedState(onKeyDown)
-    val latestOnKeyUp by rememberUpdatedState(onKeyUp)
     // Either SHIFT down lights both, as either types the same.
-    val shiftDown = "LSHIFT" in active || "RSHIFT" in active
-    fun isDown(action: String) = action in active || (shiftDown && (action == "LSHIFT" || action == "RSHIFT"))
+    fun isDown(action: String) = touch.isDown(action) ||
+        (action in BOTH_SHIFTS && BOTH_SHIFTS.any(touch::isDown))
 
     Box(
         modifier = Modifier
@@ -79,6 +77,7 @@ fun FullKeyboardOverlay(
                     row.forEach { cap ->
                         val keyDef = KeyDef(id = cap.action, text = cap.label, action = cap.action)
                         val isActive = isDown(cap.action)
+                        val isLocked = touch.isLocked(cap.action)
                         var isPressed by remember { mutableStateOf(false) }
                         val bg = when {
                             isPressed || isActive ->
@@ -93,12 +92,16 @@ fun FullKeyboardOverlay(
                                     HintTarget.KEYBOARD_HINTED_KEY,
                                     enabled = cap.action == keyboardFamily.hintedKey
                                 )
+                                .hintTarget(HintTarget.WAITING_MODIFIER, enabled = touch.waitsAgain(cap.action))
                                 .height(48.dp)
                                 .clip(RoundedCornerShape(6.dp))
                                 .background(bg)
                                 .border(
                                     if (isPressed || isActive) 2.dp else 1.dp,
-                                    if (isPressed || isActive) {
+                                    // Locked (a modifier, SHIFT LOCK): amber, as SPLIT's locked light.
+                                    if (isLocked) {
+                                        PocketTheme.colors.Amber.copy(alpha = bgAlpha)
+                                    } else if (isPressed || isActive) {
                                         PocketTheme.colors.Phosphor.copy(alpha = bgAlpha)
                                     } else {
                                         PocketTheme.colors.PhosphorDim.copy(alpha = bgAlpha)
@@ -108,26 +111,33 @@ fun FullKeyboardOverlay(
                                 .pointerInput(keyDef, cancellationKey) {
                                     awaitEachGesture {
                                         val down = awaitFirstDown(requireUnconsumed = false)
-                                        val token = PhysicalKeyTokens.next()
                                         isPressed = true
-                                        latestOnKeyDown(token, keyDef)
+                                        val press = touch.press(keyDef)
                                         try {
-                                            while (true) {
-                                                val event = awaitPointerEvent()
-                                                val change = event.changes
-                                                    .firstOrNull { it.id == down.id }
-                                                    ?: break
-                                                change.consume()
-                                                if (!change.pressed) break
+                                            // Its finger lifting, or lost; null: still down at the long-press time.
+                                            val lifted = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                                                awaitLift(down.id)
+                                            }
+                                            if (lifted == null) {
+                                                press.held()
+                                                awaitLift(down.id)
                                             }
                                         } finally {
                                             isPressed = false
-                                            latestOnKeyUp(token)
+                                            press.letGo()
                                         }
                                     }
                                 },
                             contentAlignment = Alignment.Center
                         ) {
+                            if (isLocked) {
+                                Box(
+                                    Modifier.align(Alignment.BottomCenter).padding(bottom = 3.dp)
+                                        .size(width = 16.dp, height = 3.dp)
+                                        .clip(RoundedCornerShape(2.dp))
+                                        .background(PocketTheme.colors.Amber.copy(alpha = bgAlpha))
+                                )
+                            }
                             val shiftGlyph = cap.shifted
                             val front = fronts[cap.action]
                             val labelColor = if (isPressed || isActive) {
@@ -218,6 +228,18 @@ fun FullKeyboardOverlay(
                 modifier = Modifier.hintTarget(HintTarget.FULL_OPACITY)
             )
         }
+    }
+}
+
+/** Either SHIFT: either down lights both, as either types the same. */
+private val BOTH_SHIFTS = setOf("LSHIFT", "RSHIFT")
+
+/** Waits until the finger [id] lifts, or is lost (cancelled), taking its moves. */
+private suspend fun AwaitPointerEventScope.awaitLift(id: PointerId) {
+    while (true) {
+        val change = awaitPointerEvent().changes.firstOrNull { it.id == id } ?: return
+        change.consume()
+        if (!change.pressed) return
     }
 }
 

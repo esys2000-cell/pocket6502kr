@@ -109,9 +109,9 @@ and F7 below them.
 <tr><th>Key</th><th>What to know</th></tr>
 <tr><td>RUN/STOP</td><td>Stops a BASIC program. Hold it and tap RESTORE to stop most programs and clear the screen</td></tr>
 <tr><td>RESTORE</td><td>See RUN/STOP</td></tr>
-<tr><td>C=</td><td>The Commodore key. Hold it while you tap another key for the graphic on the key's left side; C= and SHIFT together switch between capitals with graphics and lowercase</td></tr>
-<tr><td>SHIFT, CTRL</td><td>Hold them down while you tap another key, e.g. SHIFT+1 for <span class="kbd">!</span>. In <a href="input.md#split">Split</a> you can also tap one, then the key</td></tr>
-<tr><td>SHIFT LOCK</td><td>Stays down until you tap it again, as on the C64</td></tr>
+<tr><td>C=</td><td>The Commodore key. With another key, the graphic on the key's left side; C= and SHIFT together switch between capitals with graphics and lowercase</td></tr>
+<tr><td>SHIFT, CTRL</td><td>With another key, e.g. SHIFT+1 for <span class="kbd">!</span>, or CTRL+2 for white</td></tr>
+<tr><td>SHIFT LOCK</td><td>Stays down until you tap it again, as on the C64. A bar shows on it while it's down, and the SHIFT graphic on each key lights</td></tr>
 <tr><td>F1, F3, F5, F7</td><td>With SHIFT they're F2, F4, F6 and F8</td></tr>
 <tr><td>CRSR ↓, CRSR →</td><td>The C64's two cursor keys. With SHIFT they go up and left</td></tr>
 <tr><td>CLR/HOME</td><td>Moves the cursor to the top left; with SHIFT, clears the screen</td></tr>
@@ -127,7 +127,11 @@ Each key shows what the real C64's key has printed on its front, drawn from
 your character ROM: the graphic C= types on the left, the one SHIFT types on
 the right, and on 1 to 0 the colours and RVS ON / RVS OFF that CTRL types.
 
-- While you hold C=, SHIFT or CTRL, the graphics or words it types light up
+- C=, SHIFT and CTRL can be tapped for the next key, held while you tap
+    others, or held on their own until a bar shows to lock them for a row
+    of graphics or colours: see [CTRL, ⇧ and the other keys you
+    hold](input.md#modifiers)
+- While C=, SHIFT or CTRL is down, the graphics or words it types light up
   on every key, so you can see what the next tap gives
 - After C= and SHIFT switch the C64 to lowercase, SHIFT types capitals, so
   the keys show only their C= graphics until you switch back
@@ -138,8 +142,8 @@ In [Split](input.md#split):
 
 <table class="gesture-table">
 <tr><th>Layer</th><th>Left strip</th><th>Right strip</th></tr>
-<tr><td>ABC</td><td>A to M, then <strong>CTRL</strong> and <strong>RUN/STOP</strong></td><td>N to Z, then <strong>⇧</strong> (SHIFT) and <strong>C=</strong></td></tr>
-<tr><td>KEYS</td><td>F1, F3, RESTORE, F5, F7, CLR/HOME, SHIFT LOCK and INST/DEL, then the cursor keys near your thumb, all four directions</td><td><span class="kbd">&amp; @ % ← [ ] £</span></td></tr>
+<tr><td>ABC</td><td>A to M, then <strong>CTRL</strong> and <strong>RUN/STOP</strong></td><td>N to Z, then <strong>SHF</strong> (SHIFT) and <strong>C=</strong></td></tr>
+<tr><td>KEYS</td><td>F1, F3, RESTORE, F5, F7, CLR/HOME, <strong>S/L</strong> (SHIFT LOCK) and INST/DEL, then the cursor keys near your thumb, all four directions</td><td><span class="kbd">&amp; @ % ← [ ] £</span></td></tr>
 </table>
 
 That's the A–Z letter layout. In TUNED, all four of the ABC layer's machine
@@ -167,7 +171,7 @@ keys right of L and P are the C64's:
 <tr><td>Page Up</td><td>RESTORE</td></tr>
 <tr><td>Tab</td><td>CTRL</td></tr>
 <tr><td>Left Ctrl</td><td>C=</td></tr>
-<tr><td>Caps Lock</td><td>SHIFT LOCK</td></tr>
+<tr><td>Caps Lock</td><td>SHIFT LOCK: the same key as the one on the screen, which lights</td></tr>
 <tr><td>Arrow keys</td><td>The cursor keys, all four ways</td></tr>
 <tr><td>F1 to F8</td><td>F1 to F8</td></tr>
 </table>

@@ -18,7 +18,7 @@ class C64KeyFrontsTest {
     fun aLettersFrontIsCommodoresGraphicThenShifts() {
         val set = C64CharacterSet.UPPER_GRAPHICS
         assertEquals(
-            listOf(FrontMark(glyph(set, 0xB0), setOf("CBM")), FrontMark(glyph(set, 0xC1), setOf("LSHIFT", "RSHIFT"))),
+            listOf(FrontMark(glyph(set, 0xB0), setOf("CBM")), FrontMark(glyph(set, 0xC1), setOf("LSHIFT", "RSHIFT", "SHIFT_LOCK"))),
             upper["A"]!!.marks
         )
     }
@@ -31,7 +31,7 @@ class C64KeyFrontsTest {
     @Test
     fun aGraphicBothTypeIsPrintedOnce() {
         // ↑: SHIFT and C= both type π.
-        assertEquals(listOf(setOf("CBM", "LSHIFT", "RSHIFT")), upper["^"]!!.marks.map { it.typedWith })
+        assertEquals(listOf(setOf("CBM", "LSHIFT", "RSHIFT", "SHIFT_LOCK")), upper["^"]!!.marks.map { it.typedWith })
     }
 
     @Test

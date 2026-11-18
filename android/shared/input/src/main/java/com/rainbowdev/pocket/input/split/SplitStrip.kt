@@ -2,10 +2,14 @@ package com.rainbowdev.pocket.input.split
 
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
+import com.rainbowdev.pocket.core.KeyDef
 import com.rainbowdev.pocket.core.KeyFronts
 import com.rainbowdev.pocket.core.KeyboardLayout
 import com.rainbowdev.pocket.core.isCharacter
+import com.rainbowdev.pocket.design.hints.HintTarget
+import com.rainbowdev.pocket.design.hints.hintTarget
 import com.rainbowdev.pocket.input.KeyCell
 import com.rainbowdev.pocket.input.KeyLook
 import com.rainbowdev.pocket.input.KeyTouch
@@ -16,9 +20,9 @@ import com.rainbowdev.pocket.input.StripLetters
 /**
  * INPUT → SPLIT, one strip: the keys of [split]'s layer for [family], one per cell, the
  * letters as [letters] lays them, pressed on the Apple's keyboard while touched. Under
- * them, left: ← and SPACE; right: the layer key ([LayerKey]) and RETURN. CTRL, ⇧, REPT
- * and CAPS have a light, lit while down. A key shows its [fronts] (the C64's graphics),
- * the one a modifier down or waiting would type bright.
+ * them, left: ← and SPACE; right: the layer key ([LayerKey]) and RETURN. The keys that
+ * stay down ([TouchKeys.hasLight]) have a light: a dot while down, a bar while locked.
+ * A key shows its [fronts] (the C64's graphics), the one a modifier down would type bright.
  */
 @Composable
 fun SplitStrip(
@@ -33,17 +37,20 @@ fun SplitStrip(
 ) {
     @Composable
     fun RowScope.Key(action: String, look: KeyLook, big: Boolean = false) {
-        val lamp = split.holdsForNext(action) || action == "CAPS"
+        val touch = split.touch
+        val lamp = touch.hasLight(action)
         KeyCell(
             splitLabel(action, family),
-            KeyTouch.Press { split.press(action) },
+            KeyTouch.Press { touch.press(KeyDef(id = action, text = action, action = action)) },
             look = look,
             big = big,
             lamp = lamp,
-            lit = lamp && split.isDown(action),
+            lit = lamp && touch.isDown(action),
+            locked = touch.isLocked(action),
             front = fronts[action],
-            keyDown = split::isDown,
-            cancellation = cancellation
+            keyDown = touch::isDown,
+            cancellation = cancellation,
+            modifier = Modifier.hintTarget(HintTarget.WAITING_MODIFIER, enabled = touch.waitsAgain(action))
         )
     }
     StripFrame(

@@ -44,6 +44,7 @@ import com.rainbowdev.pocket.input.ClipboardPaste
 import com.rainbowdev.pocket.input.HapticsSettings
 import com.rainbowdev.pocket.input.HapticsUi
 import com.rainbowdev.pocket.input.KeyInputHandler
+import com.rainbowdev.pocket.input.TouchKeys
 import com.rainbowdev.pocket.input.MachineDial
 import com.rainbowdev.pocket.input.MachineMouse
 import com.rainbowdev.pocket.input.MouseUi
@@ -208,6 +209,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         touchHaptic = haptics::keyPressed
     )
 
+    /** The on-screen keyboards' keys (FULL, SPLIT), through [keyInput]: held, tapped for the next key, held to lock. */
+    val touchKeys = TouchKeys(keyInput, buzz = haptics::keyPressed)
+
     /** Game controllers, through [keyInput]; the screen sets their map ([ControllerInput.setMap]). */
     val controllerInput = ControllerInput(keyInput)
 
@@ -342,7 +346,10 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         startSteps = familyOwners.startSteps,
         useModel = machineSettings::useModel,
         capsLock = { keyInput.capsLockActive },
-        onStarted = machineSettings::readSoundCard
+        onStarted = {
+            keyInput.machineStarted()
+            machineSettings.readSoundCard()
+        }
     )
 
     /** RESET, SYS → MODEL, a sound card switched, BOOT on a game card (see [BootActions]). */

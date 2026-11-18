@@ -189,8 +189,8 @@ SA.
 <table class="gesture-table">
 <tr><th>Key</th><th>What to know</th></tr>
 <tr><td>CAPS</td><td>IIe and IIgs. It starts <strong>on</strong>, so letters are capitals. Turn it off for lowercase. The key lights up while it's on</td></tr>
-<tr><td>SHIFT, CTRL</td><td>Hold them down while you tap another key, e.g. SHIFT+1 for <span class="kbd">!</span>. In <a href="input.md#split">Split</a> you can also tap one, then the key</td></tr>
-<tr><td>Holding a key</td><td>On the IIe a key repeats if you hold it. On the II and II Plus, hold <strong>REPT</strong> as well to repeat (in Split, tap REPT, then hold the key)</td></tr>
+<tr><td>SHIFT, CTRL</td><td>With another key, e.g. SHIFT+1 for <span class="kbd">!</span>. Tap one for the next key, hold it while you tap others, or hold it on its own until a bar shows to lock it: see <a href="input.md#modifiers">CTRL, ⇧ and the other keys you hold</a></td></tr>
+<tr><td>Holding a key</td><td>On the IIe a key repeats if you hold it. On the II and II Plus, hold <strong>REPT</strong> as well to repeat, or tap REPT, then hold the key. REPT doesn't lock</td></tr>
 <tr><td>OA, SA</td><td>IIe only. The Open Apple and Solid Apple keys, which are also the joystick's two buttons</td></tr>
 <tr><td>OA, OPTION</td><td>IIgs only. Its Apple and Option keys, which are also the joystick's two buttons</td></tr>
 <tr><td>RESET</td><td>Hold CTL and tap RESET for Ctrl-Reset, which stops a program. RESET on its own does nothing. The toolbar's SYS → RESET restarts the machine instead</td></tr>

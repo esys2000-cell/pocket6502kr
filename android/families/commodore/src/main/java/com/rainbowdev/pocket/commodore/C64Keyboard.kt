@@ -30,8 +30,8 @@ object C64Keyboard : KeyboardLayout {
         KeyActionMetadata("RUN_STOP", KeyActionCategory.SYSTEM, KeyActionBehavior.Key),
         KeyActionMetadata("RESTORE", KeyActionCategory.SYSTEM, KeyActionBehavior.Key),
         KeyActionMetadata("CBM", KeyActionCategory.MODIFIER, KeyActionBehavior.MomentaryModifier),
-        // The core latches it, as the real key does.
-        KeyActionMetadata("SHIFT_LOCK", KeyActionCategory.MODIFIER, KeyActionBehavior.Key),
+        // A locking key, as the real one latches: down at the C64 until pressed again.
+        KeyActionMetadata("SHIFT_LOCK", KeyActionCategory.MODIFIER, KeyActionBehavior.Lock),
         KeyActionMetadata("CLR_HOME", KeyActionCategory.NAVIGATION, KeyActionBehavior.Key)
     ) + (1..8).map { KeyActionMetadata("F$it", KeyActionCategory.SYSTEM, KeyActionBehavior.Key) }
 
@@ -80,7 +80,8 @@ internal object C64KeyTable {
         "RUN_STOP" to Retrok.ESCAPE,
         "RESTORE" to Retrok.PAGEUP,
         "CBM" to Retrok.LCTRL,
-        "SHIFT_LOCK" to Retrok.CAPSLOCK,
+        // On the C64's matrix SHIFT LOCK is left SHIFT, held down by its latch.
+        "SHIFT_LOCK" to Retrok.LSHIFT,
         "CLR_HOME" to Retrok.HOME
     ).mapValues { KeyStroke(it.value) } + (1..8).associate { "F$it" to KeyStroke(Retrok.F1 + it - 1) }
 
@@ -143,7 +144,6 @@ internal object Retrok {
     const val HOME = 278
     const val PAGEUP = 280
     const val F1 = 282
-    const val CAPSLOCK = 301
     const val RSHIFT = 303
     const val LSHIFT = 304
     const val LCTRL = 306

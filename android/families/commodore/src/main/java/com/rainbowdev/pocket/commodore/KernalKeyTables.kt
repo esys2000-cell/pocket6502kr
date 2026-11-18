@@ -56,11 +56,11 @@ internal class KernalKeyTables private constructor(private val tables: Map<KeyLe
 internal enum class KeyLevel(
     /** The key paste holds for it ([C64KeyMatrix.MODIFIERS]); null for none. */
     val held: String?,
-    /** The C64's keys that give it: both SHIFTs for SHIFT. */
+    /** The C64's keys that give it: both SHIFTs, and SHIFT LOCK (left SHIFT, latched), for SHIFT. */
     val modifiers: Set<String>
 ) {
     NONE(null, emptySet()),
-    SHIFT("LSHIFT", setOf("LSHIFT", "RSHIFT")),
+    SHIFT("LSHIFT", setOf("LSHIFT", "RSHIFT", "SHIFT_LOCK")),
     CBM("CBM", setOf("CBM")),
     CTRL("CTRL", setOf("CTRL"))
 }

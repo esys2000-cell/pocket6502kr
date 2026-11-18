@@ -89,8 +89,8 @@ internal fun GameArea(
     val input = play.selection
     val inputMode = input.mode
     val keys = emulator.keyInput
-    // SPLIT's layer and the keys waiting for the next, shared by both strips.
-    val split = remember(keys) { SplitKeys(keys) }
+    // SPLIT's layer, shared by both strips.
+    val split = remember(emulator.touchKeys) { SplitKeys(emulator.touchKeys) }
     // What the running machine's keys show on their fronts: none while nothing runs.
     val keyFronts = emuState.keyboardNow?.fronts ?: KeyFronts.NONE
     val context = LocalContext.current
@@ -350,11 +350,9 @@ private fun FullKeyboard(
         FullKeyboardOverlay(
             keyboardFamily = emuState.machine.keyboard,
             fronts = emuState.keyboardNow?.fronts ?: KeyFronts.NONE,
-            onKeyDown = keys::pressKey,
-            onKeyUp = keys::releaseKey,
+            touch = emulator.touchKeys,
             // Goes up on every cancel: a gesture in progress is dropped.
             cancellationKey = keys.cancellationEpoch,
-            active = keys.activeKeyboardActions,
             opacityPercent = opacityPercent,
             onOpacityChange = { opacityPercent = it },
             onOpacityChangeFinished = { inputStore.fullKeyboardOpacityPercent = opacityPercent },

@@ -55,7 +55,7 @@ class C64KeyboardTest {
     fun theC64sOwnKeysAreWhereTheCoreHasThem() {
         val expected = mapOf(
             "RUN_STOP" to Retrok.ESCAPE, "RESTORE" to Retrok.PAGEUP, "CBM" to Retrok.LCTRL, "CTRL" to Retrok.TAB,
-            "CLR_HOME" to Retrok.HOME, "DEL" to Retrok.BACKSPACE, "SHIFT_LOCK" to Retrok.CAPSLOCK,
+            "CLR_HOME" to Retrok.HOME, "DEL" to Retrok.BACKSPACE, "SHIFT_LOCK" to Retrok.LSHIFT,
             "\\" to Retrok.INSERT, "^" to Retrok.DELETE, "_" to Retrok.BACKQUOTE,
             "@" to Retrok.LEFTBRACKET, "*" to Retrok.RIGHTBRACKET, ":" to Retrok.SEMICOLON, ";" to Retrok.QUOTE,
             "=" to Retrok.BACKSLASH, "+" to Retrok.MINUS, "-" to Retrok.EQUALS,
@@ -105,12 +105,21 @@ class C64KeyboardTest {
     }
 
     @Test
+    fun splitNamesShiftAsTheFullKeyboardDoes() {
+        // ⇧ would read as the C64's ↑ and CRSR↑, and SHIFT LOCK is too long for a cell.
+        assertEquals("SHF", keyboard.keys.splitLabel("LSHIFT"))
+        assertEquals("S/L", keyboard.keys.splitLabel("SHIFT_LOCK"))
+        assertEquals("CRSR↑", keyboard.keys.splitLabel("↑"))
+    }
+
+    @Test
     fun aPhysicalKeyIsTheC64KeyInItsPlace() {
         assertEquals(PhysicalKeyResult.Key(Retrok.A), keyboard.physical(KeyEvent.KEYCODE_A, 'a'.code, false, false))
         assertEquals(PhysicalKeyResult.Key(Retrok.SEMICOLON), keyboard.physical(KeyEvent.KEYCODE_SEMICOLON, ':'.code, false, false))
         assertEquals(PhysicalKeyResult.Key(Retrok.LSHIFT), keyboard.physical(KeyEvent.KEYCODE_SHIFT_LEFT, 0, false, false))
         assertEquals(PhysicalKeyResult.Key(Retrok.LCTRL), keyboard.physical(KeyEvent.KEYCODE_CTRL_LEFT, 0, true, false))
         assertEquals(PhysicalKeyResult.Key(Retrok.F1 + 7), keyboard.physical(KeyEvent.KEYCODE_F8, 0, false, false))
+        assertEquals("Caps Lock is the latch SHIFT LOCK is", PhysicalKeyResult.Lock("SHIFT_LOCK"), keyboard.physical(KeyEvent.KEYCODE_CAPS_LOCK, 0, false, false))
         assertEquals(PhysicalKeyResult.PassThrough, keyboard.physical(KeyEvent.KEYCODE_BACK, 0, false, false))
         assertEquals(PhysicalKeyResult.PassThrough, keyboard.physical(KeyEvent.KEYCODE_VOLUME_UP, 0, false, false))
     }

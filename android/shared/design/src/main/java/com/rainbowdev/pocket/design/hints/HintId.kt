@@ -70,6 +70,7 @@ value class HintId(val key: String) {
 
         // Game screen, added later
         val TOUCH_AND_CONTROLLER = HintId("touch_and_controller")
+        val HOLD_TO_LOCK = HintId("hold_to_lock")
 
         // Inside popups
         val DIALOG_CHOOSE_DISK = HintId("dialog_choose_disk")
@@ -154,6 +155,8 @@ class HintTarget(val name: String, val layer: HintLayer) {
         val WORDS_LISTS_BUTTON = HintTarget("WORDS_LISTS_BUTTON", HintLayer.GAME)
         /** The layer key (123 / KEYS / ABC) on the right strip, in WORDS and SPLIT. */
         val LAYER_KEY = HintTarget("LAYER_KEY", HintLayer.GAME)
+        /** A modifier (CTRL, ⇧, C=) tapped to wait for the next key again, on SPLIT or the Full keyboard. */
+        val WAITING_MODIFIER = HintTarget("WAITING_MODIFIER", HintLayer.GAME)
 
         // Library
         val LIBRARY_AZ = HintTarget("LIBRARY_AZ", HintLayer.LIBRARY)

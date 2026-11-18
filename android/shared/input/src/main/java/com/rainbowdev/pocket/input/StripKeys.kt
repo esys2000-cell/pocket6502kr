@@ -68,11 +68,12 @@ sealed interface KeyTouch {
     data class Repeat(val onPress: () -> Unit) : KeyTouch
 
     /**
-     * Down on touch, up on lift (SPLIT: a key of the Apple's, which may be held).
-     * [onPress] presses and returns how to let go of that press, so a key held while
-     * the layer changes is still let go of, even though its cell now shows another key.
+     * Down on touch, up on lift (SPLIT: a key of the machine's, which may be held).
+     * [onPress] presses and returns the press ([KeyPress]): told when the finger has
+     * stayed the long-press time, and let go of on lift, so a key held while the layer
+     * changes is still let go of, even though its cell now shows another key.
      */
-    data class Press(val onPress: () -> (() -> Unit)) : KeyTouch
+    data class Press(val onPress: () -> KeyPress) : KeyTouch
 }
 
 /** What a key looks like. */
@@ -153,7 +154,8 @@ fun StripFrame(
 
 /**
  * One key. [big]: a character's key (bigger text). [lamp]: a key that stays on (CAPS, a
- * modifier waiting): it has a light, lit while [lit]. [front]: what's printed on its
+ * modifier waiting): it has a light, lit while [lit], a dot; a bar while [locked] (a
+ * modifier locked, SHIFT LOCK down), so a lock shows apart from one key's wait. [front]: what's printed on its
  * front ([KeyFrontRow]), under the label, each mark bright while [keyDown] says a key
  * that types it is down.
  */
@@ -165,6 +167,7 @@ fun RowScope.KeyCell(
     big: Boolean = false,
     lamp: Boolean = false,
     lit: Boolean = false,
+    locked: Boolean = false,
     front: KeyFront? = null,
     keyDown: (String) -> Boolean = { false },
     /** Changes when input is cancelled: a touch in progress is dropped. */
@@ -244,8 +247,17 @@ fun RowScope.KeyCell(
                     is KeyTouch.Press -> awaitEachGesture {
                         awaitFirstDown()
                         pressed.on()
-                        val letGo = (current as? KeyTouch.Press)?.onPress?.invoke()
-                        try { waitForUpOrCancellation() } finally { letGo?.invoke(); pressed.off() }
+                        val press = (current as? KeyTouch.Press)?.onPress?.invoke()
+                        try {
+                            val lifted = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) { waitForUpOrCancellation() ?: Unit }
+                            if (lifted == null) {
+                                press?.held()
+                                waitForUpOrCancellation()
+                            }
+                        } finally {
+                            press?.letGo()
+                            pressed.off()
+                        }
                     }
                 }
             }
@@ -264,10 +276,11 @@ fun RowScope.KeyCell(
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             if (lamp) {
+                val light = if (locked) RoundedCornerShape(4.dp) else CircleShape
                 Box(
-                    Modifier.size(8.dp).clip(CircleShape)
-                        .background(if (lit) PocketTheme.colors.Amber else Color.Transparent)
-                        .border(1.5.dp, PocketTheme.colors.Amber, CircleShape)
+                    Modifier.size(width = if (locked) LOCK_BAR_WIDTH else 8.dp, height = 8.dp).clip(light)
+                        .background(if (lit || locked) PocketTheme.colors.Amber else Color.Transparent)
+                        .border(1.5.dp, PocketTheme.colors.Amber, light)
                 )
             }
             BasicText(
@@ -281,6 +294,9 @@ fun RowScope.KeyCell(
         }
     }
 }
+
+/** A locked key's light: a bar, three dots wide. */
+private val LOCK_BAR_WIDTH = 24.dp
 
 /** A key front's height in a cell: a C64 glyph at 2 × 2 screen pixels a pixel, about. */
 private val FRONT_HEIGHT = 14.dp

@@ -370,8 +370,57 @@ class KeyInputHandlerTest {
         assertEquals(0, buzzes)
     }
 
-    // --- Cancel ------------------------------------------------------------
+    // --- Locking keys ------------------------------------------------------
 
+    @Test
+    fun aLockingKeyStaysDownWhenLetGoAndComesUpWhenPressedAgain() {
+        family = OrbKeyboard.SMALL
+        press(1, "SHIFT_LOCK")
+        release(1)
+        val down = engine.inputCalls.single() as Call.KeyDown
+        assertEquals("the latch holds it down", listOf(Call.KeyDown(down.token, 0x106)), engine.inputCalls)
+        assertTrue("lit while down", "SHIFT_LOCK" in input.activeKeyboardActions)
+
+        engine.inputCalls.clear()
+        press(2, "SHIFT_LOCK")
+        release(2)
+        assertEquals(listOf(Call.KeyUp(down.token)), engine.inputCalls)
+        assertFalse("SHIFT_LOCK" in input.activeKeyboardActions)
+    }
+
+    @Test
+    fun aPhysicalKeyPressesTheSameLatchAsTheScreensKey() {
+        family = OrbKeyboard.SMALL
+        press(1, "SHIFT_LOCK")
+        val down = engine.inputCalls.single() as Call.KeyDown
+        engine.inputCalls.clear()
+        assertTrue(input.physicalKeyDown(android.view.KeyEvent.KEYCODE_INSERT, 0, ctrl = false, isRepeat = false))
+        assertTrue(input.physicalKeyUp(android.view.KeyEvent.KEYCODE_INSERT))
+        assertEquals("the screen's latch, let up", listOf(Call.KeyUp(down.token)), engine.inputCalls)
+        assertFalse("SHIFT_LOCK" in input.activeKeyboardActions)
+    }
+
+    @Test
+    fun aNewMachineHasItsLockingKeysUp() {
+        family = OrbKeyboard.SMALL
+        press(1, "SHIFT_LOCK")
+        input.machineStarted()
+        engine.inputCalls.clear()
+        assertFalse(input.activeKeyboardActions.contains("SHIFT_LOCK"))
+        press(2, "SHIFT_LOCK")
+        assertTrue("pressed, it goes down", engine.inputCalls.single() is Call.KeyDown)
+    }
+
+    @Test
+    fun cancelLetsGoOfALockingKey() {
+        family = OrbKeyboard.SMALL
+        press(1, "SHIFT_LOCK")
+        val down = engine.inputCalls.single() as Call.KeyDown
+        engine.inputCalls.clear()
+        input.cancelAll()
+        assertEquals(Call.KeyUp(down.token), engine.inputCalls.first())
+        assertFalse("SHIFT_LOCK" in input.activeKeyboardActions)
+    }
     @Test
     fun cancelLetsGoOfEverything() {
         press(1, "LSHIFT")

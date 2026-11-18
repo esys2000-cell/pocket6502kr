@@ -207,7 +207,8 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         wordsLineEmpty = words.line.isEmpty,
         wordsOnScreen = words.onPicture && words.screenHasWords,
         wordsSent = words.sentAny,
-        mouseOnPicture = emuState.mouse.over && !emuState.mouse.captured
+        mouseOnPicture = emuState.mouse.over && !emuState.mouse.captured,
+        modifierWaiting = emulator.touchKeys.anyWaitsAgain
     )
     SideEffect { emulator.hints.report(hintSignals) }
     DisposableEffect(context) {

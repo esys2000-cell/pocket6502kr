@@ -69,6 +69,9 @@ sealed interface PhysicalKeyResult {
     /** Hold one of the machine's buttons ([KeyActionBehavior.MachineButton]). */
     data class MachineButton(val button: Int) : PhysicalKeyResult
 
+    /** Press the keyboard's locking key [action] ([KeyActionBehavior.Lock]), as its on-screen key does. */
+    data class Lock(val action: String) : PhysicalKeyResult
+
     /** A key this keyboard doesn't have: swallow it, do nothing. */
     data object Swallow : PhysicalKeyResult
 

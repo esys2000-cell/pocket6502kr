@@ -8,11 +8,15 @@ import com.rainbowdev.pocket.core.PhysicalKeyResult
  * is, not what it types: the core's positional keymap places the C64's keys
  * on a PC keyboard (`retrodep/arch_keymap.c`), so `;` is the C64's `:`,
  * Tab is CTRL, Left Ctrl is C=, Esc is RUN/STOP and Page Up is RESTORE.
- * SHIFT, Ctrl and Caps Lock are keys of their own here. Anything else
+ * SHIFT and Ctrl are keys of their own here; Caps Lock is SHIFT LOCK. Anything else
  * (Back, volume) is Android's.
  */
 internal object C64PhysicalKeys {
-    fun map(keyCode: Int): PhysicalKeyResult = RETROK[keyCode]?.let(PhysicalKeyResult::Key) ?: PhysicalKeyResult.PassThrough
+    fun map(keyCode: Int): PhysicalKeyResult = when (keyCode) {
+        // The on-screen SHIFT LOCK's latch: one key, however it's pressed.
+        KeyEvent.KEYCODE_CAPS_LOCK -> PhysicalKeyResult.Lock("SHIFT_LOCK")
+        else -> RETROK[keyCode]?.let(PhysicalKeyResult::Key) ?: PhysicalKeyResult.PassThrough
+    }
 
     private val RETROK: Map<Int, Int> =
         (0..25).associate { KeyEvent.KEYCODE_A + it to Retrok.A + it } +
@@ -31,7 +35,6 @@ internal object C64PhysicalKeys {
                 KeyEvent.KEYCODE_FORWARD_DEL to Retrok.DELETE,
                 KeyEvent.KEYCODE_PAGE_UP to Retrok.PAGEUP,
                 KeyEvent.KEYCODE_ESCAPE to Retrok.ESCAPE,
-                KeyEvent.KEYCODE_CAPS_LOCK to Retrok.CAPSLOCK,
                 KeyEvent.KEYCODE_SEMICOLON to Retrok.SEMICOLON,
                 KeyEvent.KEYCODE_APOSTROPHE to Retrok.QUOTE,
                 KeyEvent.KEYCODE_BACKSLASH to Retrok.BACKSLASH,

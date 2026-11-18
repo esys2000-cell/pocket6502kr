@@ -37,7 +37,7 @@ the layer it goes to: **123**, then **KEYS**, then **ABC** again.
 
 <table class="gesture-table">
 <tr><th>Layer</th><th>Left strip</th><th>Right strip</th></tr>
-<tr><td>ABC</td><td>A to M, then two of the machine's keys, such as CTRL</td><td>N to Z, then two more, such as <strong>⇧</strong> (SHIFT)</td></tr>
+<tr><td>ABC</td><td>A to M, then two of the machine's keys, such as CTRL</td><td>N to Z, then two more, such as <strong>⇧</strong> (SHIFT; <strong>SHF</strong> on the C64)</td></tr>
 <tr><td>123</td><td>1 to 9 and 0 like a phone's number pad, with <span class="kbd">. , $ " :</span></td><td><span class="kbd">+ - * / ^ =</span>, then <span class="kbd">( ) ; &lt; &gt; # ? ' !</span></td></tr>
 <tr><td>KEYS</td><td>The machine's other keys, with the arrow keys near your thumb</td><td>The rarer symbols the machine has</td></tr>
 </table>
@@ -60,13 +60,26 @@ kept, and Words uses it too.
     machine's two extra keys from the left strip move to the right strip,
     with the other two
 
-#### CTRL, ⇧ and the other keys you hold
+#### CTRL, ⇧ and the other keys you hold {#modifiers}
 
-- **Tap** one, then another key: it stays down for that one key, then lets
-    go. CTRL then C sends <span class="kbd">^C</span>. It's lit while it
-    waits; tap it again to cancel
-- **Hold** it while you tap other keys, as on a real keyboard: it lets go
-    when you do
+These work the same way on Split's strips and on the Full keyboard:
+
+<table class="gesture-table">
+<tr><th>Do this</th><th>What it does</th></tr>
+<tr><td><strong>Tap</strong> it, then another key</td><td>It stays down for that one key, then lets go. CTRL then C sends <span class="kbd">^C</span>. It's lit while it waits; tap it again to cancel</td></tr>
+<tr><td><strong>Hold</strong> it while you tap other keys</td><td>Down until you let go, as on a real keyboard</td></tr>
+<tr><td><strong>Hold</strong> it on its own until a bar shows on it, then let go</td><td><strong>Locked</strong>: it stays down for every key you type, until you tap it again</td></tr>
+</table>
+
+Lock SHIFT to type a row of capitals or graphics without tapping it before each
+key, or lock CTRL for a run of control keys. The phone vibrates as a key locks
+(if HAPTICS is on). Only CTRL, ⇧ (SHIFT) and the machine's other modifiers
+lock; the Apple II's REPT doesn't, as it would repeat every key. A key that
+locks by itself, like the C64's SHIFT LOCK, also shows a bar while it's down.
+On Split the bar is the key's light, which is a dot while the key waits; on the
+Full keyboard a locked key has an amber outline and a bar along its bottom.
+A reset, a model switch, loading a save state or leaving the app lets every
+locked key go.
 
 ### Words {#words}
 
@@ -220,6 +233,9 @@ The button is lit while the keys are showing.
     cover the keyboard. Close them and you're back typing
 - Some keys have short names, such as **CTL** (CTRL) and **SHF** (SHIFT).
     Your machine's page lists its own
+- CTRL, SHIFT and the other modifiers can be tapped for the next key, held,
+    or locked, as on Split: see [CTRL, ⇧ and the other keys you
+    hold](#modifiers)
 
 <div class="screenshot"><img alt="Full keyboard over Taipan's title screen with the KEYBOARD OPACITY slider open at 45% under the ◑ 45% button, and the toolbar along the bottom" src="screenshots/05-full-keyboard.jpg"/></div>
 
@@ -313,6 +329,7 @@ setting. Haptic settings are global.
 <table class="gesture-table">
 <tr><th>Control</th><th>When</th></tr>
 <tr><td>Keys</td><td>When you press one, on the strips, the full keyboard and custom controls</td></tr>
+<tr><td>A modifier locking</td><td>When you've held CTRL, ⇧ or another modifier long enough to lock it</td></tr>
 <tr><td>D-pad</td><td>Each time your finger moves into a new direction, and when the centre key is pressed</td></tr>
 <tr><td>Fire buttons</td><td>When you press one</td></tr>
 <tr><td>Joystick</td><td>Once as the stick leaves the dead zone (the ring in the middle), the moment it starts moving your character</td></tr>

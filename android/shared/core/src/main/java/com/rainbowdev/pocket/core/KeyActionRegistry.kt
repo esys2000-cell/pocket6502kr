@@ -24,6 +24,11 @@ sealed interface KeyActionBehavior {
     /** Each press flips it (CAPS LOCK). */
     data object ToggleModifier : KeyActionBehavior
     /**
+     * A locking key: pressed, it stays down at the machine; pressed again, it
+     * comes up (the C64's SHIFT LOCK, a key that latches mechanically).
+     */
+    data object Lock : KeyActionBehavior
+    /**
      * One of the machine's buttons, from 0, held while pressed. The engine
      * decides what it is: the Apple IIe's Open and Solid Apple are fire
      * buttons 0 / 1, the IIgs's Command and Option keys.
