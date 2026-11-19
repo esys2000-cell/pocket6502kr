@@ -138,9 +138,7 @@ round it, and sometimes a hand showing what to do (tap, hold, slide or pinch).
 For example, the first time you pick **INPUT → CONTROLLER**, a hint points at
 both strips and says why they're empty.
 
-- Each hint shows **once**. Tap anywhere, or press a button on a controller,
-    to close it; what you tapped still happens. It also goes by itself after
-    30 seconds, or when you leave that screen
+- Each hint shows **once**. Tap it to close it, or just carry on
 - One hint at a time. If a screen has several, the next comes a moment after
     the last one goes
 - Hints show only for the screen in front: never through a menu, a popup or

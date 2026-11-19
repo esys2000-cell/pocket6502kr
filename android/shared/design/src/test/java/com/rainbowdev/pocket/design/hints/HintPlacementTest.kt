@@ -1,6 +1,7 @@
 package com.rainbowdev.pocket.design.hints
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -88,5 +89,14 @@ class HintPlacementTest {
         assertEquals(180f, toLeft.tipX)
         assertEquals(600f, toRight.baseX)
         assertEquals(820f, toRight.tipX)
+    }
+
+    @Test
+    fun aPointIsOnARectWithinItsEdges() {
+        val bubble = HintRect(10f, 20f, 110f, 70f)
+        assertTrue("its middle", bubble.contains(60f, 45f))
+        assertTrue("an edge counts", bubble.contains(10f, 70f))
+        assertFalse("just left of it", bubble.contains(9.9f, 45f))
+        assertFalse("below it", bubble.contains(60f, 70.1f))
     }
 }

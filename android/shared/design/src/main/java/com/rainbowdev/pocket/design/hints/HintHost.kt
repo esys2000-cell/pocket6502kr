@@ -86,14 +86,25 @@ private fun HostBox(hints: HintController, dialog: Boolean, modifier: Modifier, 
     }
     // Targets are in window pixels; this box may not be at the window's corner.
     var origin by remember { mutableStateOf(Offset.Zero) }
+    // Where the hint's bubble is in this box, as last placed.
+    val bubble = remember { mutableStateOf<HintRect?>(null) }
     Box(
         modifier
             .onGloballyPositioned { origin = it.positionInWindow() }
             .pointerInput(hints) {
-                // Sees every touch first and leaves it alone.
+                // Sees every touch first: any closes the hint. One on the bubble is the
+                // bubble's alone, so nothing it covers is pressed; any other goes on as it was.
                 awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    val onBubble = bubble.value?.contains(down.position.x, down.position.y) == true
                     hints.dismiss(SystemClock.uptimeMillis())
+                    if (onBubble) {
+                        down.consume()
+                        do {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            event.changes.forEach { it.consume() }
+                        } while (event.changes.any { it.pressed })
+                    }
                 }
             }
     ) {
@@ -101,15 +112,19 @@ private fun HostBox(hints: HintController, dialog: Boolean, modifier: Modifier, 
         val spec = hints.current
         val rects = spec?.targets?.map { targets[it]?.shifted(-origin.x, -origin.y) }
         if (spec != null && rects != null && rects.all { it != null }) {
-            Box(Modifier.matchParentSize()) { HintOverlay(spec, rects.filterNotNull()) }
+            Box(Modifier.matchParentSize()) { HintOverlay(spec, rects.filterNotNull()) { bubble.value = it } }
         }
     }
 }
 
-/** The frames and gesture at the targets, the bubble, and an arrow to each target. */
+/**
+ * The frames and gesture at the targets, the bubble, and an arrow to each
+ * target. [onBubble] hears where the bubble is placed, and null once it's gone.
+ */
 @Composable
-private fun HintOverlay(spec: HintSpec, rects: List<HintRect>) {
+private fun HintOverlay(spec: HintSpec, rects: List<HintRect>, onBubble: (HintRect?) -> Unit) {
     var placement by remember(spec) { mutableStateOf<HintPlacement?>(null) }
+    DisposableEffect(Unit) { onDispose { onBubble(null) } }
     rects.forEachIndexed { i, rect ->
         // The gesture plays on the main target; the others get the frame only.
         HintGestureLayer(spec, rect, showGesture = i == 0)
@@ -132,6 +147,7 @@ private fun HintOverlay(spec: HintSpec, rects: List<HintRect>) {
                 )
             }
             if (placement != at) placement = at
+            onBubble(HintRect(at.x, at.y, at.x + w, at.y + h))
             layout(constraints.maxWidth, constraints.maxHeight) {
                 bubble.place(at.x.toInt(), at.y.toInt())
             }

@@ -9,6 +9,9 @@ data class HintRect(val left: Float, val top: Float, val right: Float, val botto
 
     /** The same rect moved by ([dx], [dy]). */
     fun shifted(dx: Float, dy: Float) = HintRect(left + dx, top + dy, right + dx, bottom + dy)
+
+    /** ([x], [y]) is on it, its edges included. */
+    fun contains(x: Float, y: Float) = x in left..right && y in top..bottom
 }
 
 /** Which side of its target a bubble sits on (where the arrow leaves the bubble). */
