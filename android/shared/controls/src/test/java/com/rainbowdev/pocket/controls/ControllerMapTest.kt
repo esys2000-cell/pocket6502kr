@@ -82,14 +82,16 @@ class ControllerMapTest {
     }
 
     @Test
-    fun aKeyboardWithoutUpArrowRejectsItOnAButton() {
+    fun aKeyboardWithoutUpArrowMarksItOnAButtonButKeepsTheProfile() {
         val profile = CustomInputProfile(
             controller = ControllerMap(buttons = mapOf(PadButton.X to PadButtonAction.Key("↑")))
         )
-        assertTrue(CustomInputValidator.validate(profile, OrbKeyboard.FULL).isEmpty())
+        assertTrue("a key it lacks doesn't make the profile invalid", CustomInputValidator.validate(profile, OrbKeyboard.SMALL).isEmpty())
+        assertEquals(emptyList<UnpressableKey>(), UnpressableKeys.of(profile, OrbKeyboard.FULL))
         assertEquals(
-            listOf("Controller X has an unsupported key action"),
-            CustomInputValidator.validate(profile, OrbKeyboard.SMALL)
+            "X holds a key the Mark I can't press",
+            listOf(UnpressableKey(KeyPlace.Controller(ControllerSlot.X), "↑")),
+            UnpressableKeys.of(profile, OrbKeyboard.SMALL)
         )
     }
 

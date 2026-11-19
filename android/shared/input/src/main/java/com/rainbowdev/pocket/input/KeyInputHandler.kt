@@ -16,6 +16,7 @@ import com.rainbowdev.pocket.core.KeyboardPort
 import com.rainbowdev.pocket.core.LetterCase
 import com.rainbowdev.pocket.core.Modifiers
 import com.rainbowdev.pocket.core.PhysicalKeyResult
+import com.rainbowdev.pocket.core.has
 import java.util.concurrent.atomic.AtomicLong
 
 object PhysicalKeyTokens {

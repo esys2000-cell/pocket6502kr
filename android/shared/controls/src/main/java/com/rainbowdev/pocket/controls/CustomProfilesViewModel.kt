@@ -69,7 +69,9 @@ sealed interface CustomProfileDialog {
         val error: String = "",
         val conflictId: String? = null,
         /** The editor that follows starts in the CONTROLLER view. */
-        val controllerView: Boolean = false
+        val controllerView: Boolean = false,
+        /** IMPORT: what reading the file found, told under the name. */
+        val notices: ProfileNotices = ProfileNotices.NONE
     ) : CustomProfileDialog
 
     data class ConfirmDelete(val profileId: String) : CustomProfileDialog
@@ -392,7 +394,7 @@ class CustomProfilesViewModel(
     fun beginNameAction(
         action: ProfileNameAction,
         sourceId: String? = null,
-        imported: CustomInputProfile? = null,
+        imported: ImportedProfile? = null,
         returnTo: EditorReturnTarget = returnTargetFor(_state.value.destination),
         controllerView: Boolean = false
     ) {
@@ -409,7 +411,7 @@ class CustomProfilesViewModel(
                 source?.copy(id = UUID.randomUUID().toString())
             ProfileNameAction.RENAME -> source
             ProfileNameAction.IMPORT ->
-                imported?.copy(id = UUID.randomUUID().toString())
+                imported?.profile?.copy(id = UUID.randomUUID().toString())
         } ?: return
         val suggestedName = when (action) {
             ProfileNameAction.NEW -> uniqueName("New Profile", current.profiles)
@@ -425,7 +427,8 @@ class CustomProfilesViewModel(
             template = template,
             input = suggestedName,
             returnTo = returnTo,
-            controllerView = controllerView
+            controllerView = controllerView,
+            notices = imported?.notices ?: ProfileNotices.NONE
         )
         _state.update { it.copy(dialog = dialog) }
     }

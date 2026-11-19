@@ -46,6 +46,7 @@ fun CustomProfileDialogs(
             },
             value = dialog.input,
             error = dialog.error,
+            notice = dialog.notices.text(dialog.family.title),
             existingProfileName = nameOf(dialog.conflictId),
             keyboards = viewModel.keyboards,
             family = dialog.family,

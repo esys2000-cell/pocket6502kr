@@ -252,11 +252,21 @@ object KeyLabelRules {
         .take(MAX_LINES)
         .joinToString("\n")
 
-    /** Normalises a single line as typed into the dialog (no trimming of inner spaces). */
-    fun cleanLine(line: String): String {
-        val printable = line.filterNot { it.isISOControl() }.trim()
-        return printable.takeCodePoints(MAX_CHARS_PER_LINE).trim()
+    /**
+     * [normalize] cuts some of [text] off to fit: a line longer than
+     * [MAX_CHARS_PER_LINE], or more than [MAX_LINES] lines. Tidying (trimmed
+     * spaces, control characters, blank lines) cuts nothing.
+     */
+    fun cuts(text: String): Boolean {
+        val lines = text.split('\n', '\r').map(::tidy).filter { it.isNotEmpty() }
+        return lines.size > MAX_LINES || lines.any { it.codePointCount(0, it.length) > MAX_CHARS_PER_LINE }
     }
+
+    /** Normalises a single line as typed into the dialog (no trimming of inner spaces). */
+    fun cleanLine(line: String): String = tidy(line).takeCodePoints(MAX_CHARS_PER_LINE).trim()
+
+    /** [line] without control characters or the spaces at its ends. */
+    private fun tidy(line: String): String = line.filterNot { it.isISOControl() }.trim()
 
     /** Joins the two dialog lines into the stored form. */
     fun fromLines(line1: String, line2: String): String = normalize("$line1\n$line2")
@@ -382,15 +392,9 @@ object CustomInputValidator {
             return "Control ${control.id} is outside its allowed size"
         }
 
+        // A key the keyboard can't press isn't refused: it's an [UnpressableKey].
         return when (val settings = control.settings) {
-            is ControlSettings.Key ->
-                if (!family.has(settings.action)) "Unsupported key action" else null
-            is ControlSettings.Dpad ->
-                if (settings.assignments.values.any { it != null && !family.has(it) }) {
-                    "D-pad contains an unsupported key action"
-                } else {
-                    null
-                }
+            is ControlSettings.Key, is ControlSettings.Dpad -> null
             is ControlSettings.Joystick -> settings.shape.rangeProblems("Joystick").firstOrNull()
             is ControlSettings.PaddleButton ->
                 if (settings.index !in family.fireButtons) "Fire button must be ${family.fireButtons.choices}" else null
@@ -513,12 +517,12 @@ object CustomInputProfileStore {
         ProfileCodec.text(ProfileCodec.encodeExport(keyboards.profileFormat, keyboardFamily, profile))
 
     /** Reads and checks an exported profile; [keyboards] knows the keyboard it names. */
-    fun parseExport(json: String, keyboards: KeyboardCatalog): Pair<KeyboardLayout, CustomInputProfile> {
+    fun parseExport(json: String, keyboards: KeyboardCatalog): ImportedProfile {
         val export = ProfileCodec.decodeExport(json, keyboards.profileFormat)
         val family = requireNotNull(keyboards.byId(export.familyId)) { "Unknown keyboard family ${export.familyId}" }
         val errors = CustomInputValidator.validate(export.profile, family)
         require(errors.isEmpty()) { errors.joinToString("; ") }
-        return family to export.profile
+        return ImportedProfile(family, export.profile, ProfileNotices(UnpressableKeys.of(export.profile, family), export.shortenedLabels))
     }
 
     private fun profileFile(

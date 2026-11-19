@@ -45,6 +45,14 @@ and choose Pocket6502. It's imported straight away.</div>
 <div class="warn">Import a profile on the tab for its keyboard. A profile made
 for one keyboard can't be imported on another's tab.</div>
 
+A profile can hold a key your machine hasn't got, such as one made on another
+model. It's still imported, and the rest of its keys work; that key does
+nothing. IMPORT PROFILE says how many keys are not valid, and how many key
+labels were shortened to fit (a label is up to 2 lines of 8 characters). In the
+editor each key that isn't valid is outlined in red (a D-pad, if any of its
+keys isn't); select it to see why. Drag a key off into the middle to delete
+it, or tap a D-pad's key to remove it.
+
 ### Built-in game profiles {#builtin-profiles}
 
 Pocket6502 comes with ready-made controls for some games. They're listed under

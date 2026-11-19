@@ -365,6 +365,8 @@ fun ProfileNameDialog(
     title: String,
     value: String,
     error: String,
+    /** What an import found that the player should know ([ProfileNotices.text]); empty for none. */
+    notice: String,
     existingProfileName: String?,
     family: KeyboardLayout,
     keyboards: KeyboardCatalog,
@@ -458,6 +460,15 @@ fun ProfileNameDialog(
                 Text(
                     text = error,
                     color = PocketTheme.colors.Error,
+                    fontFamily = PocketTheme.fontFamily,
+                    fontSize = 10.sp
+                )
+            }
+            if (notice.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = notice,
+                    color = PocketTheme.colors.Amber,
                     fontFamily = PocketTheme.fontFamily,
                     fontSize = 10.sp
                 )

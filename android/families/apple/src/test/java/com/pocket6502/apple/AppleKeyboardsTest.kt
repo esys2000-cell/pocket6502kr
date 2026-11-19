@@ -2,6 +2,7 @@ package com.pocket6502.apple
 
 import com.pocket6502.apple.input.AppleKeyboardFamily
 import com.rainbowdev.pocket.core.KeyDef
+import com.rainbowdev.pocket.core.has
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

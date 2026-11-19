@@ -4,13 +4,7 @@ import com.rainbowdev.pocket.controls.BuiltInProfiles
 import com.rainbowdev.pocket.controls.ControlSettings
 import com.rainbowdev.pocket.controls.ControllerMap
 import com.rainbowdev.pocket.controls.CustomInputValidator
-import com.rainbowdev.pocket.controls.KeyLabelRules
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -26,10 +20,9 @@ class C64ShippedProfilesTest {
         "game-elite-c64", "game-last-ninja-c64"
     )
 
-    private val files = File("src/main/assets/${BuiltInProfiles.ASSET_DIRECTORY}")
+    private val bundled = File("src/main/assets/${BuiltInProfiles.ASSET_DIRECTORY}")
         .listFiles { file -> file.extension == "json" }.orEmpty().sortedBy { it.name }
-
-    private val bundled = files.associate { it.name to BuiltInProfiles.parse(it.readText(), C64Model.CATALOG.keyboards) }
+        .associate { it.name to BuiltInProfiles.parse(it.readText(), C64Model.CATALOG.keyboards) }
 
     @Test
     fun theGamepadBuiltInHoldsTheDefaultMap() {
@@ -56,26 +49,6 @@ class C64ShippedProfilesTest {
     @Test
     fun everyShippedBuiltInIdStillExistsAndNoneIsUnlisted() {
         assertEquals(shippedIds, bundled.values.map { it.second.id }.toSet())
-    }
-
-    @Test
-    fun everyKeyOnABuiltInIsOneTheC64Presses() {
-        bundled.forEach { (name, parsed) ->
-            parsed.second.controls.map { it.settings }.filterIsInstance<ControlSettings.Key>().forEach { key ->
-                assertNotNull("$name's ${key.text} sends ${key.action}, which the C64 has no key for", C64Keyboard.strokeFor(key.action))
-            }
-        }
-    }
-
-    /** Each key's label as its file writes it: the reader shortens a long one, so only the file shows it. */
-    @Test
-    fun everyLabelOnABuiltInFitsAKeyUncut() {
-        files.forEach { file ->
-            val controls = Json.parseToJsonElement(file.readText()).jsonObject.getValue("profile").jsonObject.getValue("controls")
-            controls.jsonArray.mapNotNull { it.jsonObject["text"]?.jsonPrimitive?.content }.forEach { label ->
-                assertEquals("${file.name}'s ${label.replace('\n', ' ')} is cut down to fit a key", label, KeyLabelRules.normalize(label))
-            }
-        }
     }
 
     @Test

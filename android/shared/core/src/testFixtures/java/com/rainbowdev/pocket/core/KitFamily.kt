@@ -20,8 +20,18 @@ object KitSlots {
     val ALL = listOf(CARTRIDGE)
 }
 
-/** The Kit's keyboard: the Orb Mark I's keys, with profiles of its own (controls for its port devices). */
+/**
+ * The Kit's keyboard: the Orb Mark I's keys, with profiles of its own
+ * (controls for its port devices). As some real keyboards, it has no key for
+ * a few characters ([MISSING]), so it types less than the Orb.
+ */
 object KitKeyboard : KeyboardLayout by OrbKeyboard.SMALL {
+    /** The characters it has no key for. */
+    const val MISSING = "~`{}|"
+
+    override fun encode(action: String, modifiers: Modifiers): Int? =
+        if (action.length == 1 && action[0] in MISSING) null else OrbKeyboard.SMALL.encode(action, modifiers)
+
     override val id: String get() = "KIT"
     override val title: String get() = "Kit One"
     override val tabLabel: String get() = "KIT"

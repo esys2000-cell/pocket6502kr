@@ -37,11 +37,11 @@ object ProfileCodec {
         json = StoredJson.readable
     )
 
-    /** A profile read, and the version its file was at. */
-    data class Stored(val profile: CustomInputProfile, val version: Int)
+    /** A profile read, the version its file was at, and how many of its key labels were cut to fit ([KeyLabelRules.cuts]). */
+    data class Stored(val profile: CustomInputProfile, val version: Int, val shortenedLabels: Int)
 
-    /** An export read: its keyboard family's id and its profile. */
-    data class Export(val familyId: String, val profile: CustomInputProfile)
+    /** An export read: its keyboard family's id, its profile, and how many key labels were cut to fit. */
+    data class Export(val familyId: String, val profile: CustomInputProfile, val shortenedLabels: Int)
 
     fun encode(profile: CustomInputProfile, version: Int = CUSTOM_SCHEMA_VERSION): JsonObject =
         profiles.encode(StoredProfile.of(profile), version)
@@ -60,7 +60,8 @@ object ProfileCodec {
         val root = StoredJson.format.parseToJsonElement(text).jsonObject
         require((root["format"] as? JsonPrimitive)?.contentOrNull == format) { "Not a custom profile this app can open" }
         val export = exports.decode(root)
-        return Export(export.keyboardFamily, decodeStored(export.profile).profile)
+        val stored = decodeStored(export.profile)
+        return Export(export.keyboardFamily, stored.profile, stored.shortenedLabels)
     }
 
     /** [json] as a file holds it: indented, for people who open it. */
@@ -69,7 +70,8 @@ object ProfileCodec {
     private fun decodeStored(json: JsonObject): Stored {
         // The version is checked first, so a newer profile gets "please update", not an error about its contents.
         val version = profiles.versionOf(json)
-        return Stored(profiles.decode(json).toProfile(), version)
+        val stored = profiles.decode(json)
+        return Stored(stored.toProfile(), version, stored.shortenedLabels)
     }
 }
 
@@ -88,6 +90,9 @@ private data class StoredProfile(
 ) {
     @Serializable
     data class Canvas(val widthUnits: Float, val heightUnits: Float, val snapUnits: Float)
+
+    /** Its key labels that are cut to fit when read ([KeyLabelRules.cuts]). */
+    val shortenedLabels: Int get() = controls.count { it.type.uppercase() == CustomControlType.KEY.name && it.text?.let(KeyLabelRules::cuts) == true }
 
     fun toProfile() = CustomInputProfile(
         id = id, name = name,

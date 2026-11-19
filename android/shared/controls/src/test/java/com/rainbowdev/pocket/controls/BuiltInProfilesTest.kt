@@ -1,5 +1,7 @@
 package com.rainbowdev.pocket.controls
 
+import com.rainbowdev.pocket.core.KitKeyboard
+import com.rainbowdev.pocket.core.KitModel
 import com.rainbowdev.pocket.core.OrbKeyboard
 import com.rainbowdev.pocket.core.OrbModel
 import org.junit.Assert.assertEquals
@@ -41,6 +43,30 @@ class BuiltInProfilesTest {
         val result = runCatching { BuiltInProfiles.parse(json, OrbModel.CATALOG.keyboards) }
 
         assertTrue(result.isFailure)
+    }
+
+    @Test
+    fun aBuiltInWithAKeyItsKeyboardCantPressIsRefused() {
+        val tilde = game("game-tilde", "Tilde").let { it.copy(controls = it.controls + key("left-tilde", "~")) }
+        val json = ProfileCodec.encodeExport(KitModel.CATALOG.keyboards.profileFormat, KitKeyboard, tilde).toString()
+
+        val result = runCatching { BuiltInProfiles.parse(json, KitModel.CATALOG.keyboards) }
+
+        assertTrue("a player's import is told; a built-in may not ship it", result.isFailure)
+        assertTrue(result.exceptionOrNull()?.message.orEmpty(), "~" in result.exceptionOrNull()?.message.orEmpty())
+    }
+
+    @Test
+    fun aBuiltInWithALabelTooLongToFitIsRefused() {
+        val long = game("game-long", "Long").let {
+            it.copy(controls = listOf(key("left-pod", "E").let { k -> k.copy(settings = ControlSettings.Key("E", "ESCAPE POD")) }))
+        }
+        val json = ProfileCodec.encodeExport(OrbModel.CATALOG.keyboards.profileFormat, full, long).toString()
+
+        assertTrue(
+            "the reader would cut ESCAPE POD to ESCAPE P",
+            runCatching { BuiltInProfiles.parse(json, OrbModel.CATALOG.keyboards) }.isFailure
+        )
     }
 
     private fun game(id: String, name: String) = CustomInputProfile(

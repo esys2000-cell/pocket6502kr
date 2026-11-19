@@ -67,7 +67,8 @@ fun rememberProfileTransfer(
                     CustomInputProfileStore.parseExport(json, profiles.keyboards)
                 }
             }
-            result.onSuccess { (family, imported) ->
+            result.onSuccess { imported ->
+                val family = imported.family
                 if (family != targetFamily()) {
                     profiles.showError(
                         "This file contains an ${family.title} profile. " +

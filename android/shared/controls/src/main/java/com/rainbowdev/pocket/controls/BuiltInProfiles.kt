@@ -68,11 +68,22 @@ object BuiltInProfiles {
         }
     }
 
-    /** Parses one built-in file; it must be a valid export with a built-in ID. */
+    /**
+     * Parses one built-in file; it must be a valid export with a built-in ID,
+     * and with nothing a player's import would be told about ([ProfileNotices]):
+     * every key one its keyboard presses, every label whole.
+     */
     fun parse(json: String, keyboards: KeyboardCatalog): Pair<KeyboardLayout, CustomInputProfile> {
-        val (family, profile) = CustomInputProfileStore.parseExport(json, keyboards)
+        val (family, profile, notices) = CustomInputProfileStore.parseExport(json, keyboards)
         require(profile.id.startsWith(ID_PREFIX)) {
             "Built-in profile IDs must start with $ID_PREFIX"
+        }
+        require(notices.unpressableKeys.isEmpty()) {
+            "Built-in ${profile.id} has keys the ${family.title} can't press: " +
+                notices.unpressableKeys.joinToString { "${it.action} at ${it.place}" }
+        }
+        require(notices.shortenedLabels == 0) {
+            "Built-in ${profile.id} has ${notices.shortenedLabels} key labels too long to fit (${KeyLabelRules.MAX_LINES} lines of ${KeyLabelRules.MAX_CHARS_PER_LINE})"
         }
         return family to profile
     }

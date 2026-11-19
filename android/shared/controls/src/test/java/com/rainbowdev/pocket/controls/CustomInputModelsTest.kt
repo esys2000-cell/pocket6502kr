@@ -6,6 +6,7 @@ import com.rainbowdev.pocket.core.KitKeyboard
 import com.rainbowdev.pocket.core.KitModel
 import com.rainbowdev.pocket.core.OrbKeyboard
 import com.rainbowdev.pocket.core.OrbModel
+import com.rainbowdev.pocket.core.has
 import com.rainbowdev.pocket.input.TouchpadFeel
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
@@ -127,25 +128,19 @@ class CustomInputModelsTest {
     }
 
     @Test
-    fun validationRejectsActionsFromAnotherKeyboardFamily() {
-        val fullOnly = CustomInputProfile(
-            controls = listOf(key("left-caps", CustomSide.LEFT, "CAPS"))
-        )
-        val smallOnly = CustomInputProfile(
-            controls = listOf(key("left-rept", CustomSide.LEFT, "REPT"))
-        )
+    fun aKeyFromAnotherKeyboardIsMarkedButTheProfileStaysValid() {
+        val fullOnly = CustomInputProfile(controls = listOf(key("left-caps", CustomSide.LEFT, "CAPS")))
+        val smallOnly = CustomInputProfile(controls = listOf(key("left-rept", CustomSide.LEFT, "REPT")))
 
-        assertTrue(
-            CustomInputValidator.validate(
-                fullOnly,
-                OrbKeyboard.SMALL
-            ).any { "Unsupported key action" in it }
+        assertTrue("CAPS doesn't make it invalid on the Mark I", CustomInputValidator.validate(fullOnly, OrbKeyboard.SMALL).isEmpty())
+        assertTrue("REPT doesn't make it invalid on the Mark II", CustomInputValidator.validate(smallOnly, OrbKeyboard.FULL).isEmpty())
+        assertEquals(
+            listOf(UnpressableKey(KeyPlace.Strip("left-caps"), "CAPS")),
+            UnpressableKeys.of(fullOnly, OrbKeyboard.SMALL)
         )
-        assertTrue(
-            CustomInputValidator.validate(
-                smallOnly,
-                OrbKeyboard.FULL
-            ).any { "Unsupported key action" in it }
+        assertEquals(
+            listOf(UnpressableKey(KeyPlace.Strip("left-rept"), "REPT")),
+            UnpressableKeys.of(smallOnly, OrbKeyboard.FULL)
         )
     }
 

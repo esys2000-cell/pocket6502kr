@@ -88,6 +88,8 @@ internal fun CustomEditStrip(
     onControlSettings: (String) -> Unit,
     /** Control (and D-pad segment) to light up right now, for the duplicate-key blink. */
     flash: Pair<String, DpadSector?>?,
+    /** Controls holding a key the keyboard can't press ([UnpressableKeys]): outlined in red. */
+    unpressableControlIds: Set<String>,
     moveActive: Boolean,
     moveGroupIds: Set<String>,
     onToggleMoveControl: (String) -> Unit,
@@ -472,8 +474,16 @@ internal fun CustomEditStrip(
                         .fillMaxSize()
                         .clip(controlShape)
                         .border(
-                            width = if (selectedControlId == control.id) 3.dp else 1.dp,
-                            color = if (selectedControlId == control.id) PocketTheme.colors.Phosphor else PocketTheme.colors.Amber,
+                            width = when (control.id) {
+                                selectedControlId -> 3.dp
+                                in unpressableControlIds -> 2.dp
+                                else -> 1.dp
+                            },
+                            color = when (control.id) {
+                                selectedControlId -> PocketTheme.colors.Phosphor
+                                in unpressableControlIds -> PocketTheme.colors.Error
+                                else -> PocketTheme.colors.Amber
+                            },
                             shape = controlShape
                         )
                 ) {

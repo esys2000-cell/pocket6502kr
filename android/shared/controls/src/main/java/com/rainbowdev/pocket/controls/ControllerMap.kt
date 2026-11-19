@@ -1,6 +1,7 @@
 package com.rainbowdev.pocket.controls
 
 import com.rainbowdev.pocket.core.KeyboardLayout
+import com.rainbowdev.pocket.core.has
 
 /*
  * A game controller's button map, kept in a profile's optional "controller"
