@@ -20,9 +20,16 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasurePolicy
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 
@@ -109,26 +116,27 @@ private fun HintOverlay(spec: HintSpec, rects: List<HintRect>) {
     }
     Layout(
         content = { HintBubble(spec) },
-        modifier = Modifier.fillMaxSize()
-    ) { measurables, constraints ->
-        val bubble = measurables.single().measure(constraints.copy(minWidth = 0, minHeight = 0))
-        val w = bubble.width.toFloat()
-        val h = bubble.height.toFloat()
-        val screenW = constraints.maxWidth.toFloat()
-        val screenH = constraints.maxHeight.toFloat()
-        val at = if (rects.size >= 2) {
-            HintPlacements.placeBetween(rects[0], rects[1], w, h, screenW, screenH, SCREEN_MARGIN.toPx())
-        } else {
-            HintPlacements.place(
-                rects[0], w, h, screenW, screenH, ARROW_LENGTH.toPx(), SCREEN_MARGIN.toPx(),
-                keepClear = handZone(spec.gesture, rects[0], density)
-            )
+        modifier = Modifier.fillMaxSize(),
+        measurePolicy = OverlayPolicy { measurables, constraints ->
+            val bubble = measurables.single().measure(constraints.copy(minWidth = 0, minHeight = 0))
+            val w = bubble.width.toFloat()
+            val h = bubble.height.toFloat()
+            val screenW = constraints.maxWidth.toFloat()
+            val screenH = constraints.maxHeight.toFloat()
+            val at = if (rects.size >= 2) {
+                HintPlacements.placeBetween(rects[0], rects[1], w, h, screenW, screenH, SCREEN_MARGIN.toPx())
+            } else {
+                HintPlacements.place(
+                    rects[0], w, h, screenW, screenH, ARROW_LENGTH.toPx(), SCREEN_MARGIN.toPx(),
+                    keepClear = handZone(spec.gesture, rects[0], density)
+                )
+            }
+            if (placement != at) placement = at
+            layout(constraints.maxWidth, constraints.maxHeight) {
+                bubble.place(at.x.toInt(), at.y.toInt())
+            }
         }
-        if (placement != at) placement = at
-        layout(constraints.maxWidth, constraints.maxHeight) {
-            bubble.place(at.x.toInt(), at.y.toInt())
-        }
-    }
+    )
     val at = placement ?: return
     val accent = spec.accent()
     Canvas(Modifier.fillMaxSize()) {
@@ -161,3 +169,19 @@ private fun sign(v: Float) = if (v < 0f) -1f else 1f
 private const val TICK_MS = 200L
 private val ARROW_LENGTH = 12.dp
 private val SCREEN_MARGIN = 8.dp
+
+/**
+ * A layer that fills its host and takes no room of its own: asked how big
+ * it would like to be (a drop-down menu asks its content before sizing
+ * itself), it says nothing, so only the host's own content sizes the host.
+ */
+private class OverlayPolicy(private val place: MeasureScope.(List<Measurable>, Constraints) -> MeasureResult) : MeasurePolicy {
+    override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult =
+        place(measurables, constraints)
+
+    override fun IntrinsicMeasureScope.minIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int) = 0
+    override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int) = 0
+    override fun IntrinsicMeasureScope.minIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int) = 0
+    override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int) = 0
+}
+
