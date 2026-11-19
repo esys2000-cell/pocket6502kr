@@ -22,7 +22,6 @@ value class HintId(val key: String) {
         val VIEWPORT_RESIZE = HintId("viewport_resize")
         val WRITE_PROTECT = HintId("write_protect")
         val QUICK_SWAP = HintId("quick_swap")
-        val TAPE_DECK = HintId("tape_deck")
         val SPEED_BADGE = HintId("speed_badge")
         val MOUSE_ON_PICTURE = HintId("mouse_on_picture")
         val STRIP_TOUCHPAD = HintId("strip_touchpad")

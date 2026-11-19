@@ -108,7 +108,7 @@ class HintKeysTest {
             // 2026-11 (feat/commodore-family): the strips' DIAL, which turns the C64's paddles
             "strip_dial",
             // 2026-11 (feat/c64-game-profiles): the tape deck in its light's menu, a fire button's ⚙ (TURBO)
-            "tape_deck", "editor_fire_gear",
+            "c64_tape_deck", "editor_fire_gear",
             // 2026-11: SPLIT's and WORDS's letter layouts (the layer key held)
             "letter_layouts",
             // 2026-11 (feat/c64-petscii): a modifier held to lock, on SPLIT and the Full keyboard

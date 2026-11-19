@@ -203,15 +203,7 @@ object HintCatalog {
             gesture = HintGesture.TAP,
             due = { it.playingDisk }
         ),
-        HintSpec(
-            id = HintId.TAPE_DECK,
-            target = HintTarget.DRIVE_LIGHTS,
-            title = "THE TAPE DECK",
-            text = "Tap the tape's button on the toolbar for the deck's PLAY, STOP, REWIND, FORWARD and its " +
-                "counter. Some games load each level from the tape.",
-            gesture = HintGesture.TAP,
-            due = { it.tapeInDeck }
-        ),
+
         HintSpec(
             id = HintId.SPEED_BADGE,
             target = HintTarget.SPEED_BADGE,

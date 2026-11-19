@@ -68,4 +68,16 @@ class C64HintsTest {
             assertTrue("${spec.id.key} says where to plug in", "SYS → ${ports.title}" in spec.text)
         }
     }
+
+    @Test
+    fun theDatasettesHintComesWithATapeInAndSaysStopBeforeWinding() {
+        fun due(tapeIn: Boolean) = HintRules.next(
+            HintSignals(front = HintLayer.GAME, running = true, playingDisk = true, tapeInDeck = tapeIn),
+            setOf(HintTarget.DRIVE_LIGHTS), emptySet(), catalog
+        )?.id
+        assertEquals("before SWAP QUICKLY on the same lights", HintId("c64_tape_deck"), due(tapeIn = true))
+        assertEquals("no tape: its keys aren't in the menu", HintId.QUICK_SWAP, due(tapeIn = false))
+        val text = catalog.single { it.id.key == "c64_tape_deck" }.text
+        assertTrue("it says the real deck's rule: $text", "press STOP before rewinding or winding on" in text)
+    }
 }

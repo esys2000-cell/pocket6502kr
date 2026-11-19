@@ -3,6 +3,7 @@ package com.rainbowdev.pocket.commodore
 import com.rainbowdev.pocket.core.DeviceControlNames
 import com.rainbowdev.pocket.core.PortInput
 import com.rainbowdev.pocket.design.hints.FamilyHints
+import com.rainbowdev.pocket.design.hints.HintGesture
 import com.rainbowdev.pocket.design.hints.HintId
 import com.rainbowdev.pocket.design.hints.HintSpec
 import com.rainbowdev.pocket.design.hints.HintTarget
@@ -61,11 +62,29 @@ object C64Hints {
         )
     )
 
+    /**
+     * The datasette's keys, on the drive lights the first time a game runs
+     * with a tape in; before the shared quick swap hint on the same lights.
+     * Its keys latch, and the C64 starts the motor only when it sees them let
+     * go: STOP before winding, as on the real deck.
+     */
+    private val TAPE_DECK = PlacedHint(
+        before = HintId.QUICK_SWAP,
+        HintSpec(
+            HintId("c64_tape_deck"), HintTarget.DRIVE_LIGHTS,
+            title = "THE DATASETTE",
+            text = "Tap ${C64Slots.TAPE.label} for the datasette's keys and counter. A key stays down until STOP, as on " +
+                "the real deck: press STOP before rewinding or winding on. The ${C64Slots.TAPE.label} light shows when the tape moves.",
+            gesture = HintGesture.TAP,
+            due = { it.tapeInDeck }
+        )
+    )
+
     private fun unplugged(input: PortInput, key: String, target: HintTarget, title: String, text: String) = PlacedHint(
         before = HintId.STRIP_TOUCHPAD,
         HintSpec(HintId(key), target, title, text, warning = true, due = { input in it.unplugged })
     )
 
     /** Seen apart from the Apple's texts for the same hints. */
-    val FAMILY = FamilyHints(WRITTEN, PLACED, seenTag = "c64")
+    val FAMILY = FamilyHints(WRITTEN, PLACED + TAPE_DECK, seenTag = "c64")
 }
