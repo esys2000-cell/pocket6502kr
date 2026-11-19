@@ -99,6 +99,7 @@ fun CustomInputStrip(
         val contentHeightPx = profile.heightUnits * unitPx
         val originX = (widthPx - contentWidthPx) / 2f
         val originY = (heightPx - contentHeightPx) / 2f
+        val hintedJoystickId = profile.controls.firstOrNull { it.settings is ControlSettings.Joystick }?.id
         val hintedTouchpadId = profile.controls.firstOrNull { it.settings is ControlSettings.Touchpad }?.id
         val hintedDialId = profile.controls.firstOrNull { it.settings == ControlSettings.Dial }?.id
         profile.controls.filter { it.side == side }.forEach { control ->
@@ -137,7 +138,7 @@ fun CustomInputStrip(
                     onAxesChange = onPaddleAxesChange,
                     onAxesRelease = onPaddleAxesRelease,
                     cancellationKey = cancellationKey,
-                    modifier = controlModifier
+                    modifier = controlModifier.hintTarget(HintTarget.STRIP_JOYSTICK, enabled = control.id == hintedJoystickId)
                 )
                 is ControlSettings.PaddleButton -> RuntimePaddleButton(
                     source = control.id,

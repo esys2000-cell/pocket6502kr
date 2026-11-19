@@ -35,6 +35,10 @@ data class MachineUi(
     val stickPort: Int?
         get() = controlPorts.let { ports -> if (ports == null) 0 else ports.portOf(PortInput.Stick(0)) }
 
+    /** The app's inputs nothing in the model's control ports takes now ([ControlPorts.unplugged]); none on a model without. */
+    val unpluggedInputs: Set<PortInput>
+        get() = controlPorts?.unplugged.orEmpty()
+
     /** The model's mouse is in now, so the picture is its touchpad ([MachineModel.mouse]). */
     val mouseIn: Boolean
         get() = when (model.mouse) {

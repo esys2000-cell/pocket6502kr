@@ -138,6 +138,8 @@ class HintTarget(val name: String, val layer: HintLayer) {
         val VIEWPORT = HintTarget("VIEWPORT", HintLayer.GAME)
         /** The picture's touchpad: only there while a machine with a mouse runs. */
         val PICTURE_TOUCHPAD = HintTarget("PICTURE_TOUCHPAD", HintLayer.GAME)
+        /** The profile's first joystick on a strip (INPUT → TOUCHSCREEN). */
+        val STRIP_JOYSTICK = HintTarget("STRIP_JOYSTICK", HintLayer.GAME)
         /** The profile's first touchpad on a strip (INPUT → TOUCHSCREEN). */
         val STRIP_TOUCHPAD = HintTarget("STRIP_TOUCHPAD", HintLayer.GAME)
         /** The profile's first DIAL on a strip (INPUT → TOUCHSCREEN). */

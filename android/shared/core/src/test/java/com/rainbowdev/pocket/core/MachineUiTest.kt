@@ -49,6 +49,13 @@ class MachineUiTest {
     }
 
     @Test
+    fun whatNoPortTakesIsUnplugged() {
+        assertEquals(setOf(PortInput.Mouse, PortInput.Dial), on(KitModel.ONE).unpluggedInputs)
+        assertEquals(setOf(PortInput.Stick(0), PortInput.Dial), kitWith(PortOccupant.Device(KitPortDevice.MOUSE), PortOccupant.Empty).unpluggedInputs)
+        assertEquals("a model without control ports has nothing to plug in", emptySet<PortInput>(), on(OrbModel.MARK_III).unpluggedInputs)
+    }
+
+    @Test
     fun aPickIsForItsOwnPortsOnly() {
         val kit = kitWith(PortOccupant.Device(KitPortDevice.MOUSE), PortOccupant.Empty)
         assertNull("no control ports", kit.copy(model = OrbModel.MARK_III).controlPorts)

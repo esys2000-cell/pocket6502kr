@@ -153,8 +153,9 @@ Where you'll meet them:
     works alongside **TOUCHSCREEN**), Words' bar, word wheel, words on the
     screen, your own words and word lists, the keyboard button, resizing the
     machine's screen, the drive lights (swapping disks, a write-protected
-    disk), saving, picking up where you left off, the speed badge, and
-    dragging the toolbar when some of its buttons are cut off
+    disk), saving, picking up where you left off, the speed badge,
+    dragging the toolbar when some of its buttons are cut off, and a
+    joystick, touchpad or DIAL on the strips that nothing is plugged in for
 - **The library** - building your cards, FIND, the A-Z strip, a changed
     folder, ☰ LIST, title pages (BOOT, the drive buttons, MOVE TO TITLE, a
     picture, a game's saves, compilations), and downloading from an online

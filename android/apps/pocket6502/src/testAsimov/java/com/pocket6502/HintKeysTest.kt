@@ -110,7 +110,9 @@ class HintKeysTest {
             // 2026-11: SPLIT's and WORDS's letter layouts (the layer key held)
             "letter_layouts",
             // 2026-11 (feat/c64-petscii): a modifier held to lock, on SPLIT and the Full keyboard
-            "hold_to_lock"
+            "hold_to_lock",
+            // 2026-11 (feat/c64-game-profiles): a strip control whose stick, mouse or paddles aren't plugged in
+            "c64_joystick_unplugged", "c64_mouse_unplugged", "c64_paddles_unplugged"
         )
 
         /** Keys of hints that were removed: never to be used again. Only ever added to. */

@@ -244,6 +244,12 @@ port 2.
 
 If a game's joystick does nothing, try it in the other port.
 
+The ports stay as you leave them, for every game. If a profile on the strips
+has a control that nothing in a port takes (a joystick with no JOYSTICK in
+either port, a touchpad without the 1351 MOUSE, a DIAL without the PADDLES),
+an amber [hint](getting-started.md#hints) on it says so, once. It goes when
+you plug the device in.
+
 ## Controller {#controller}
 
 With no profile in use, a [controller](input.md#controller) uses the built-in
