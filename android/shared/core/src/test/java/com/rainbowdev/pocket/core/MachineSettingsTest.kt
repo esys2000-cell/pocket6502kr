@@ -5,6 +5,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.Executors
@@ -18,7 +19,9 @@ class MachineSettingsTest {
         override var audioMuted = false
         override var speakerVolumePercent = 50
         override var soundCardVolumePercent = 50
-        override var videoModeIndex = 0
+        val videoModes = mutableMapOf<String, Int>()
+        override fun videoMode(modes: VideoModes) = modes.keptOrDefault(videoModes[modes.settingKey])
+        override fun setVideoMode(modes: VideoModes, mode: VideoModeChoice) { videoModes[modes.settingKey] = mode.index }
         override var showBorder = true
         override var fastLoading = false
         /** What's kept in each ports' [ControlPortHardware.id]. */
@@ -105,8 +108,22 @@ class MachineSettingsTest {
     @Test
     fun theVideoModeIsStoredEvenIfRefused() {
         startMachine()
-        assertTrue(settings.videoMode(9) is MachineSettings.Change.Failed)
-        assertEquals(9, store.videoModeIndex)
+        assertTrue("the engine refuses modes past 3", settings.videoMode(OrbVideoMode.MODES, OrbVideoMode.AMBER) is MachineSettings.Change.Failed)
+        assertEquals("kept for the next start all the same", OrbVideoMode.AMBER, store.videoMode(OrbVideoMode.MODES))
+    }
+
+    @Test
+    fun eachSetOfModesKeepsItsOwnPick() {
+        settings.videoMode(OrbVideoMode.MODES, OrbVideoMode.TV)
+        assertEquals("the Kit's LCD, though it shares the Orb's index 0", KitVideoMode.LCD, settings.videoMode(KitModel.ONE))
+        settings.videoMode(KitVideoMode.MODES, KitVideoMode.LCD)
+        assertEquals("the Orb's TV, not forgotten for the Kit's pick", OrbVideoMode.TV, settings.videoMode(OrbModel.MARK_I))
+        assertEquals("a model without modes has none", null, settings.videoMode(OrbModel.GRAND))
+    }
+
+    @Test
+    fun aModeOfAnotherSetIsRefused() {
+        assertThrows(IllegalArgumentException::class.java) { settings.videoMode(OrbVideoMode.MODES, KitVideoMode.LCD) }
     }
 
     @Test

@@ -42,7 +42,7 @@ import com.rainbowdev.pocket.words.WordListCatalog
  *   profile format and the picture before a machine runs.
  *
  * What two families would both claim (a model's stored id, a drive, a ROM,
- * a word list, a keyboard, a video mode, a speed or model setting, a model
+ * a word list, a keyboard, a video mode, speed or model setting, a model
  * group) fails here, when the app starts.
  */
 class AppMachines(val families: List<MachineFamily>) {
@@ -55,8 +55,7 @@ class AppMachines(val families: List<MachineFamily>) {
     val models = ModelCatalog(
         families.flatMap { it.machines.models.all },
         first.machines.models.default,
-        first.machines.models.keyboards.profileFormat,
-        defaultVideoMode = families.firstNotNullOfOrNull { it.machines.models.defaultVideoMode }
+        first.machines.models.keyboards.profileFormat
     )
 
     /** Every drive any model has, as the drives keep them. */
@@ -95,7 +94,7 @@ class AppMachines(val families: List<MachineFamily>) {
         requireUnique("ROM", roms.specs.map { it.canonicalName.lowercase() })
         requireUnique("word list", wordLists.map { it.key })
         requireUnique("keyboard", models.all.map { it.keyboard }.distinct().map { it.id })
-        requireUnique("video mode", models.all.flatMap { it.videoModes }.distinct().map { it.index })
+        requireUnique("video mode setting", models.all.mapNotNull { it.videoModes }.distinct().map { it.settingKey })
         requireUnique("speed setting", models.all.map { it.speeds }.distinct().map { it.settingKey })
         requireUnique("model setting", models.groups.mapNotNull { it.settingKey })
     }

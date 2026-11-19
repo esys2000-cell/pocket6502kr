@@ -302,7 +302,7 @@ fun EmulatorToolbar(
                     ViewMenuContent(
                         page = viewMenuPage,
                         videoMode = emuState.machine.videoMode,
-                        videoModes = emuState.machine.model.videoModes,
+                        videoModes = emuState.machine.model.videoModes?.choices.orEmpty(),
                         hasBorder = emuState.machine.model.hasBorder,
                         showBorder = emuState.machine.showBorder,
                         videoShader = emuState.shader.spec,
@@ -773,8 +773,9 @@ private fun HapticsMenuPage(
 @Composable
 private fun ViewMenuContent(
     page: ViewMenuPage,
-    videoMode: VideoModeChoice,
-    /** The model's colour modes; none (the IIgs): VIDEO is left out. */
+    /** The model's colour mode now; null on a model with none (the IIgs), and VIDEO is left out. */
+    videoMode: VideoModeChoice?,
+    /** The model's colour modes, in menu order. */
     videoModes: List<VideoModeChoice>,
     /** The model has a border ([com.rainbowdev.pocket.core.MachineModel.hasBorder]): BORDER is offered. */
     hasBorder: Boolean,
@@ -805,10 +806,10 @@ private fun ViewMenuContent(
                 enabled = viewportAdjustable
             ) { onViewportToggle() }
             CommandMenuItem("MAX VIEWPORT", enabled = viewportAdjustable) { onViewportMax() }
-            if (videoModes.isNotEmpty()) {
+            videoMode?.let { mode ->
                 CommandMenuItem(
                     label = "VIDEO",
-                    value = videoMode.label,
+                    value = mode.label,
                     opensPage = true
                 ) { onPageChange(ViewMenuPage.VIDEO) }
             }

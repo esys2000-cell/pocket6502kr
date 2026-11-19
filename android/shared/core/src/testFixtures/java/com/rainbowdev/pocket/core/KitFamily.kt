@@ -64,9 +64,13 @@ enum class KitPortDevice(
     }
 }
 
-/** The Kit's one colour mode: its index is the Orb's none. */
+/** The Kit's one colour mode: its index is also the Orb's SHARP's, as each family's modes are their own. */
 enum class KitVideoMode(override val index: Int, override val label: String) : VideoModeChoice {
-    LCD(10, "LCD")
+    LCD(0, "LCD");
+
+    companion object {
+        val MODES = VideoModes(entries, LCD, settingKey = "video_mode_kit")
+    }
 }
 
 /** The Kit's one ROM, a choice of one. */
@@ -86,7 +90,7 @@ enum class KitModel(override val storedId: Int, override val label: String) : Ma
     override val bootOrder: List<MediaSlot> get() = KitSlots.ALL
     override val group: ModelGroup get() = GROUP
     override val keyboard: KeyboardLayout get() = KitKeyboard
-    override val videoModes: List<VideoModeChoice> get() = KitVideoMode.entries
+    override val videoModes: VideoModes? get() = KitVideoMode.MODES
     override val hasBorder: Boolean get() = false
     override val loadsFast: Boolean get() = false
     override val soundCard: SoundCard? get() = null
@@ -102,6 +106,6 @@ enum class KitModel(override val storedId: Int, override val label: String) : Ma
         )
         val GROUP = ModelGroup("kit", "KIT", settingKey = "kit_model", tag = "Kit")
         val SPEEDS = MachineSpeeds(listOf(MachineSpeeds.STOCK_PERCENT, 200), "speed_percent_kit") { "${it / 100}X" }
-        val CATALOG = ModelCatalog(entries, ONE, profileFormat = "kit-custom-profile", defaultVideoMode = KitVideoMode.LCD)
+        val CATALOG = ModelCatalog(entries, ONE, profileFormat = "kit-custom-profile")
     }
 }

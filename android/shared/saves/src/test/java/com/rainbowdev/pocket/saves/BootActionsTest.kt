@@ -8,6 +8,7 @@ import com.rainbowdev.pocket.core.MachineSettingsUi
 import com.rainbowdev.pocket.core.MemoryMachineSettingsStore
 import com.rainbowdev.pocket.core.OrbModel
 import com.rainbowdev.pocket.core.ResetAction
+import com.rainbowdev.pocket.core.switchedTo
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -77,7 +78,7 @@ class BootActionsTest {
 
     @Test
     fun switchingTheSoundCardRestartsTheMachineToTakeIt() = runBlocking {
-        machineUi.update { it.copy(model = OrbModel.GRAND) }
+        machineUi.update { it.switchedTo(OrbModel.GRAND) }
         actions.resetOrBoot()
         settle()
         engine.soundCardIn = 0

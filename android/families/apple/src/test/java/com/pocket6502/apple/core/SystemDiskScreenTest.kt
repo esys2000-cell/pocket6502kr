@@ -1,6 +1,7 @@
 package com.pocket6502.apple.core
 
 import com.rainbowdev.pocket.core.AppLog
+import com.rainbowdev.pocket.core.switchedTo
 import com.rainbowdev.pocket.saves.MachineRig
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -53,7 +54,7 @@ class SystemDiskScreenTest {
 
     @Test
     fun aIigsGameWaitingForGsosStartsAgainWithIt() = runBlocking {
-        machineUi.update { it.copy(model = AppleModel.IIGS) }
+        machineUi.update { it.switchedTo(AppleModel.IIGS) }
         rig.drives.insert(D1, "Gate.po")
         rig.drives.workingCopies[D1] =
             File(tmp.root, "Gate.po").apply { writeBytes(ProdosTestImages.needsSystemDisk()) }

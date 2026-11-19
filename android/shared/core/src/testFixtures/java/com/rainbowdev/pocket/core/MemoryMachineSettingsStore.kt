@@ -8,7 +8,10 @@ class MemoryMachineSettingsStore : MachineSettingsStore {
     override var audioMuted = false
     override var speakerVolumePercent = 50
     override var soundCardVolumePercent = 50
-    override var videoModeIndex = 0
+    /** Each set's pick, by its [VideoModes.settingKey]. */
+    val videoModes = mutableMapOf<String, Int>()
+    override fun videoMode(modes: VideoModes) = modes.keptOrDefault(videoModes[modes.settingKey])
+    override fun setVideoMode(modes: VideoModes, mode: VideoModeChoice) { videoModes[modes.settingKey] = mode.index }
     override var showBorder = true
     override var fastLoading = false
     /** What's kept in each ports' [ControlPortHardware.id]. */

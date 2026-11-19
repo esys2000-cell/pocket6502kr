@@ -12,7 +12,8 @@ data class SavedSettings(
     val modelId: Int,
     /** The alternative ROM the machine runs on (the IIgs's 01 or 03); null for a model with none. */
     val romChoice: RomChoice?,
-    val videoModeIndex: Int,
+    /** VIEW → VIDEO's mode; null on a model with none. */
+    val videoModeIndex: Int?,
     val videoShaderId: String,
     val speedPercent: Int,
     val speakerVolume: Int,

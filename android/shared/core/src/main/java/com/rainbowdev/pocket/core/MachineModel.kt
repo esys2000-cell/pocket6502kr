@@ -24,8 +24,8 @@ interface MachineModel {
     val group: ModelGroup
     /** Its keyboard: models that share one share their profiles and word lists. */
     val keyboard: KeyboardLayout
-    /** VIEW → VIDEO's colour modes; empty when it has none (the shaders work on every model). */
-    val videoModes: List<VideoModeChoice>
+    /** VIEW → VIDEO's colour modes; null when it has none, and VIEW leaves VIDEO out (the shaders work on every model). */
+    val videoModes: VideoModes?
     /** A border round the screen, in the colour the program sets: VIEW → BORDER shows or hides it. */
     val hasBorder: Boolean
     /** Its engine can tell a load and run it flat out: SYS → FAST LOADING is for it ([Capabilities.fastLoading]). */
@@ -42,10 +42,36 @@ interface MachineModel {
 
 /** One of VIEW → VIDEO's colour modes. */
 interface VideoModeChoice {
-    /** Kept in settings and saves, and given to the engine. */
+    /** Kept in settings and saves, and given to the engine; unique among its [VideoModes]. */
     val index: Int
     /** "TV". */
     val label: String
+}
+
+/**
+ * The colour modes VIEW → VIDEO offers on the models that share them, in
+ * menu order, and the one they show before any is picked.
+ *
+ * Each set keeps its own pick ([settingKey]), as [MachineSpeeds] does: AMBER
+ * on the Apple II doesn't change the C64's palette, and a game of one
+ * machine doesn't forget the other's.
+ */
+class VideoModes(
+    val choices: List<VideoModeChoice>,
+    val default: VideoModeChoice,
+    /** Where the pick is kept ([com.rainbowdev.pocket.core.settings.AppMachineSettingsStore]). */
+    val settingKey: String
+) {
+    init {
+        require(default in choices) { "${default.label} isn't one of the modes" }
+        require(choices.distinctBy { it.index }.size == choices.size) { "two modes share an index" }
+    }
+
+    /** The mode kept or saved as [index], or null when none of these is. */
+    fun of(index: Int): VideoModeChoice? = choices.firstOrNull { it.index == index }
+
+    /** The mode kept as [stored], or [default] when nothing is kept or none of these is. */
+    fun keptOrDefault(stored: Int?): VideoModeChoice = stored?.let(::of) ?: default
 }
 
 /**

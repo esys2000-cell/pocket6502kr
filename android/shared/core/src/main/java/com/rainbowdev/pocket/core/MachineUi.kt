@@ -17,13 +17,20 @@ data class MachineUi(
     val model: MachineModel,
     /** Each group's model in use or last used: a game starts on its group's. */
     val lastModels: LastModels,
-    /** VIEW → VIDEO's pick, kept for the models that have modes ([MachineModel.videoModes]). */
-    val videoMode: VideoModeChoice,
+    /** VIEW → VIDEO's pick for the model, the one its modes keep ([MachineModel.videoModes]); null on a model with none. */
+    val videoMode: VideoModeChoice?,
     /** VIEW → BORDER, on a model with one ([MachineModel.hasBorder]). */
     val showBorder: Boolean = true,
     /** SYS → CONTROL PORTS' pick for the model's ports ([MachineModel.controlPorts]); null before one was. */
     val pickedControlPorts: ControlPorts? = null
 ) {
+    init {
+        val modes = model.videoModes
+        require(if (modes == null) videoMode == null else videoMode in modes.choices) {
+            "VIEW → VIDEO shows one of ${model.label}'s modes, or none on a model without"
+        }
+    }
+
     val keyboard: KeyboardLayout
         get() = model.keyboard
 

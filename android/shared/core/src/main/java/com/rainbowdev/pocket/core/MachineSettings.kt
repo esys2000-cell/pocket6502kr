@@ -9,7 +9,9 @@ interface MachineSettingsStore {
     var speakerVolumePercent: Int
     /** SYS → AUDIO: the sound card's volume, one for every model's card. */
     var soundCardVolumePercent: Int
-    var videoModeIndex: Int
+    /** VIEW → VIDEO's pick kept for the models with [modes]: [VideoModes.default] if none was. */
+    fun videoMode(modes: VideoModes): VideoModeChoice
+    fun setVideoMode(modes: VideoModes, mode: VideoModeChoice)
     /** VIEW → BORDER: the border shown (true, the default) or hidden, on a model with one. */
     var showBorder: Boolean
     /** SYS → FAST LOADING, one for every model that loads fast; off by default. */
@@ -74,13 +76,18 @@ class MachineSettings(
             store.soundCardVolumePercent = percent
         }
 
+    /** [model]'s kept VIEW → VIDEO mode (each set of modes has its own, [VideoModes]); null on a model with none. */
+    fun videoMode(model: MachineModel): VideoModeChoice? = model.videoModes?.let(store::videoMode)
+
     /**
-     * The video mode is stored even if the running machine refuses it: it's
-     * what the user picked, and the next start applies it.
+     * VIEW → VIDEO: [mode], one of [modes], is kept even if the running
+     * machine refuses it: it's what the user picked, and the next start
+     * applies it.
      */
-    fun videoMode(index: Int): Change {
-        store.videoModeIndex = index
-        val result = machine.ifAlive { capabilities.videoModes?.set(index) }
+    fun videoMode(modes: VideoModes, mode: VideoModeChoice): Change {
+        require(mode in modes.choices) { "${mode.label} isn't one of the modes" }
+        store.setVideoMode(modes, mode)
+        val result = machine.ifAlive { capabilities.videoModes?.set(mode.index) }
         return if (result != null && result < 0) Change.Failed("Video mode failed (code $result)") else Change.Saved
     }
 
