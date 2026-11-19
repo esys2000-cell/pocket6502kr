@@ -163,7 +163,7 @@ fun TapeDeckRow(now: TapeDeckNow, onKey: (TapeKey) -> Unit, modifier: Modifier =
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        for (key in listOf(TapeKey.PLAY, TapeKey.STOP, TapeKey.REWIND, TapeKey.FORWARD)) {
+        for (key in TapeKey.LATCHING) {
             DeckKey(key, down = now.motion.key == key) { onKey(key) }
         }
         Spacer(Modifier.weight(1f))
@@ -177,7 +177,7 @@ fun TapeDeckRow(now: TapeDeckNow, onKey: (TapeKey) -> Unit, modifier: Modifier =
                 .border(1.dp, PocketTheme.colors.Divider, RoundedCornerShape(4.dp))
                 .clickable { onKey(TapeKey.RESET_COUNTER) }
                 .semantics {
-                    contentDescription = "Counter ${now.counterShown}, tap to zero"
+                    contentDescription = "Counter ${now.counterShown}: ${TapeKey.RESET_COUNTER.label}"
                     role = Role.Button
                 }
                 .padding(horizontal = 8.dp, vertical = 4.dp)
@@ -212,7 +212,7 @@ private fun DeckKey(key: TapeKey, down: Boolean, onPress: () -> Unit) {
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                imageVector = checkNotNull(DeckIcons.of(key)),
+                imageVector = DeckIcons.BY_KEY.getValue(key),
                 contentDescription = null,
                 tint = if (down) PocketTheme.colors.Phosphor else PocketTheme.colors.PhosphorBright,
                 modifier = Modifier.size(16.dp)

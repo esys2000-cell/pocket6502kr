@@ -14,13 +14,22 @@ interface TapeDeck {
     fun now(): TapeDeckNow?
 }
 
-/** The deck's keys. STOP lets every other key up; RESET COUNTER zeroes the counter and leaves the tape as it is. */
-enum class TapeKey(val label: String) {
-    PLAY("PLAY"),
-    STOP("STOP"),
-    REWIND("REWIND"),
-    FORWARD("FORWARD"),
-    RESET_COUNTER("COUNTER")
+/**
+ * The deck's keys. PLAY, STOP, REWIND and FORWARD latch: one stays down until
+ * another goes down, and STOP lets every other up. RESET COUNTER is a button
+ * beside them: it zeroes the counter and leaves the tape as it is.
+ */
+enum class TapeKey(val label: String, val latches: Boolean) {
+    PLAY("PLAY", latches = true),
+    STOP("STOP", latches = true),
+    REWIND("REWIND", latches = true),
+    FORWARD("FORWARD", latches = true),
+    RESET_COUNTER("RESET COUNTER", latches = false);
+
+    companion object {
+        /** The keys that latch, in the deck's order. */
+        val LATCHING: List<TapeKey> = entries.filter { it.latches }
+    }
 }
 
 /** What the deck's doing: the key down, or none. */

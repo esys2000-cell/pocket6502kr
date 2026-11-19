@@ -24,13 +24,16 @@ object DeckIcons {
         moveTo(13f, 6f); lineTo(21.5f, 12f); lineTo(13f, 18f); close()
     }
 
-    /** [key]'s icon; null for a key with none (RESET COUNTER is the counter itself). */
-    fun of(key: TapeKey): ImageVector? = when (key) {
-        TapeKey.PLAY -> PLAY
-        TapeKey.STOP -> STOP
-        TapeKey.REWIND -> REWIND
-        TapeKey.FORWARD -> FORWARD
-        TapeKey.RESET_COUNTER -> null
+    /** Each key that latches ([TapeKey.LATCHING]), drawn: the counter's button is the counter itself. */
+    val BY_KEY: Map<TapeKey, ImageVector> = mapOf(
+        TapeKey.PLAY to PLAY,
+        TapeKey.STOP to STOP,
+        TapeKey.REWIND to REWIND,
+        TapeKey.FORWARD to FORWARD
+    )
+
+    init {
+        require(BY_KEY.keys == TapeKey.LATCHING.toSet()) { "every key that latches has an icon, and no other" }
     }
 
     private fun icon(name: String, shape: androidx.compose.ui.graphics.vector.PathBuilder.() -> Unit): ImageVector =
