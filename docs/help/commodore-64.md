@@ -72,11 +72,18 @@ top of its menu:
 <tr><td>The counter</td><td>Where the tape is, from 000 to 999, as the real deck's counter shows it, at the end of the row. Tap it to set it back to 000</td></tr>
 </table>
 
-The key that's down is lit. Unlike the other menus, this one doesn't pause the
-game: the tape winds while you watch the counter move, as a real deck beside
-the C64 would. PLAY stays down after a load, as on a real deck, so a game's
-next load needs no key; after REWIND or STOP the C64 asks for PLAY again
-(PRESS PLAY ON TAPE).
+The keys latch, as the real deck's do: the one that's down sits pushed in
+until STOP lifts it, or the tape's end does. Unlike the other menus, this one
+doesn't pause the game, so you can watch the counter move.
+
+A key down doesn't mean the tape is moving. The C64 runs the deck's motor
+itself, only while it reads the tape; the **TAPE** light on the toolbar is on
+while it does. So PLAY stays down after a load, the tape still, and the game's
+next load starts it again with no key to press.
+
+As on the real deck, **press ■ STOP before ◀◀ or ▶▶** when PLAY is down: the
+C64 starts the motor only when it sees the keys let go and one pressed again.
+After REWIND or STOP, the C64 asks for PLAY again (PRESS PLAY ON TAPE).
 
 Most tape games load once. Some load each level from the tape as you reach it,
 and some need the tape rewound to start again after GAME OVER: that's what

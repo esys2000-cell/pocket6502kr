@@ -149,9 +149,10 @@ fun QuickSwapDiskItem(name: String, inDrive: Boolean, onClick: () -> Unit) {
 }
 
 /**
- * A tape deck's keys in one menu row: PLAY, STOP, REWIND and FORWARD as
- * icons, the one down lit, and the deck's counter at the end, which a tap
- * zeroes, as the deck's own button did. Nothing here closes the menu.
+ * A tape deck's keys in one menu row: PLAY, STOP, REWIND and FORWARD as the
+ * deck's own keys, the one down pushed in as a latched key is, and the
+ * deck's counter at the end, which a tap zeroes, as the deck's own button
+ * did. Nothing here closes the menu.
  */
 @Composable
 fun TapeDeckRow(now: TapeDeckNow, onKey: (TapeKey) -> Unit) {
@@ -163,26 +164,7 @@ fun TapeDeckRow(now: TapeDeckNow, onKey: (TapeKey) -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         for (key in listOf(TapeKey.PLAY, TapeKey.STOP, TapeKey.REWIND, TapeKey.FORWARD)) {
-            val down = now.motion.key == key
-            Box(
-                modifier = Modifier
-                    .size(DECK_KEY_WIDTH, DECK_KEY_HEIGHT)
-                    .background(if (down) PocketTheme.colors.Phosphor else PocketTheme.colors.ButtonActive, RoundedCornerShape(4.dp))
-                    .border(1.dp, PocketTheme.colors.Phosphor, RoundedCornerShape(4.dp))
-                    .clickable { onKey(key) }
-                    .semantics {
-                        contentDescription = key.label
-                        role = Role.Button
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = checkNotNull(DeckIcons.of(key)),
-                    contentDescription = null,
-                    tint = if (down) Color.Black else PocketTheme.colors.PhosphorBright,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
+            DeckKey(key, down = now.motion.key == key) { onKey(key) }
         }
         Spacer(Modifier.weight(1f))
         Text(
@@ -203,8 +185,48 @@ fun TapeDeckRow(now: TapeDeckNow, onKey: (TapeKey) -> Unit) {
     }
 }
 
+/**
+ * One of the deck's keys, drawn as a block with a side: up, its face stands
+ * high with the side below it; [down], the face is pushed into the deck,
+ * darker, its side almost gone, as a latched key sits until STOP lifts it.
+ */
+@Composable
+private fun DeckKey(key: TapeKey, down: Boolean, onPress: () -> Unit) {
+    val travel = if (down) DECK_KEY_TRAVEL else 0.dp
+    Box(
+        modifier = Modifier
+            .size(DECK_KEY_WIDTH, DECK_KEY_HEIGHT)
+            .background(PocketTheme.colors.DarkPanelDeep, RoundedCornerShape(4.dp))
+            .clickable(onClick = onPress)
+            .semantics {
+                contentDescription = if (down) "${key.label}, down" else key.label
+                role = Role.Button
+            }
+    ) {
+        Box(
+            modifier = Modifier
+                .padding(top = travel)
+                .size(DECK_KEY_WIDTH, DECK_KEY_HEIGHT - DECK_KEY_SIDE)
+                .background(if (down) PocketTheme.colors.DarkPanel else PocketTheme.colors.ButtonActive, RoundedCornerShape(4.dp))
+                .border(1.dp, if (down) PocketTheme.colors.BorderMuted else PocketTheme.colors.PhosphorMuted, RoundedCornerShape(4.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = checkNotNull(DeckIcons.of(key)),
+                contentDescription = null,
+                tint = if (down) PocketTheme.colors.Phosphor else PocketTheme.colors.PhosphorBright,
+                modifier = Modifier.size(16.dp)
+            )
+        }
+    }
+}
+
 private val DECK_KEY_WIDTH = 38.dp
-private val DECK_KEY_HEIGHT = 30.dp
+private val DECK_KEY_HEIGHT = 32.dp
+/** How much of a key's side shows below its face while it's up. */
+private val DECK_KEY_SIDE = 6.dp
+/** How far a key down sits pushed in: all but a sliver of its side. */
+private val DECK_KEY_TRAVEL = 5.dp
 
 @Composable
 fun CommandMenuSectionHeader(label: String) {
