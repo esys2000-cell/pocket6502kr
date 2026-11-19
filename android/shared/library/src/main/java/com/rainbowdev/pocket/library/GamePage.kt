@@ -523,9 +523,8 @@ private fun DiskRow(
         // Lit: the disk ▶ BOOT starts. Tapping an unlit one makes it that disk.
         bootMark?.let { mark ->
             val boots = mark == BootMark.BOOTS
-            Box(Modifier.hintTarget(HintTarget.PAGE_BOOT_MARK, enabled = hintBootMark)) {
-                SmallButton(if (boots) "★ BOOT" else "☆ BOOT", active = boots, onClick = onMakeBoot)
-            }
+            SmallButton(if (boots) "★ BOOT" else "☆ BOOT", active = boots,
+                hint = HintTarget.PAGE_BOOT_MARK.takeIf { hintBootMark }, onClick = onMakeBoot)
         }
         // The button of the drive the disk is in is lit up; tapping a lit
         // button takes the disk out, tapping an unlit one puts it in.
@@ -533,13 +532,11 @@ private fun DiskRow(
             drives.forEachIndexed { index, drive ->
                 val id = drive.slot.id
                 val inThat = isIn(drive)
-                Box(Modifier.hintTarget(HintTarget.PAGE_DRIVE, enabled = hintsHere && index == 0)) {
-                    SmallButton(drive.slot.label, active = inThat) { if (inThat) onEject(id) else onInsert(target, id) }
+                SmallButton(drive.slot.label, active = inThat, hint = HintTarget.PAGE_DRIVE.takeIf { hintsHere && index == 0 }) {
+                    if (inThat) onEject(id) else onInsert(target, id)
                 }
             }
         }
-        if (!missing) Box(Modifier.hintTarget(HintTarget.PAGE_MOVE, enabled = hintsHere)) {
-            SmallButton("MOVE TO TITLE", onClick = onMove)
-        }
+        if (!missing) SmallButton("MOVE TO TITLE", hint = HintTarget.PAGE_MOVE.takeIf { hintsHere }, onClick = onMove)
     }
 }

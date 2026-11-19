@@ -105,14 +105,12 @@ fun ProgramsOnDiskScreen(game: LibraryGame, library: GameLibrary, onDone: () -> 
                 }
                 Spacer(Modifier.weight(1f))
                 // Its hint once something's changed: nothing is kept without it.
-                Box(Modifier.hintTarget(HintTarget.PROGRAMS_SAVE, enabled = editor.changed)) {
-                SmallButton("SAVE") {
+                SmallButton("SAVE", hint = HintTarget.PROGRAMS_SAVE.takeIf { editor.changed }) {
                     if (editor.changed) {
                         val saved = editor.toSave(library.catalogPrograms(game))
                         library.setPrograms(game, saved.programs, saved.files)
                     }
                     onDone()
-                }
                 }
                 SmallButton("CANCEL") { onDone() }
             }
