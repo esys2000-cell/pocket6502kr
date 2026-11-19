@@ -2,6 +2,7 @@ package com.pocket6502.screenshots
 
 import com.rainbowdev.pocket.commodore.C64Model
 import com.rainbowdev.pocket.commodore.C64PortDevice
+import com.rainbowdev.pocket.commodore.C64Slots
 import com.rainbowdev.pocket.core.PortOccupant
 import com.rainbowdev.pocket.input.InputSelection
 import com.rainbowdev.pocket.ui.AppSettings
@@ -79,6 +80,32 @@ internal object C64Scenes {
             hold("CTRL")
             tap("SHF")
             shot("c64-09-modifier-lock")
+        },
+        // The test tape loaded (docs/help/commodore-64.md#tape-deck): PLAY still down,
+        // the counter where the load left it, the tapes in the folder below.
+        scene("c64-10-tape-deck") {
+            launch {
+                onTheC64()
+                machine.fastLoading = true
+            }
+            boot(TAPE, waitMs = TAPE_LOADED_MS, folder = FOLDER)
+            waitForScreenText("PART ONE", READY_MS)
+            tap(C64Slots.TAPE.label)
+            waitForDesc("PLAY, down")
+            shot("c64-10-tape-deck")
+        },
+        // The Joystick profile in the editor, FIRE's ⚙ tapped and TURBO switched on.
+        scene("45-fire-settings") {
+            launch {
+                onTheC64()
+                input.inputSelection = InputSelection.FIRST_LAUNCH.chooseTouchscreen()
+                controls.setActiveCustomProfileId(C64Model.C64.keyboard, JOYSTICK_PROFILE)
+            }
+            editActiveBuiltIn()
+            tapDesc("Fire button settings")
+            tap("TURBO")
+            waitFor("RATE")
+            shot("45-fire-settings")
         }
     )
 
@@ -97,6 +124,14 @@ internal object C64Scenes {
     /** The disk folder's subfolder with the phone's C64 games. */
     private const val FOLDER = "C64GAMES"
     private const val JOYSTICK_PROFILE = "game-joystick-c64"
+    /**
+     * TAPE-DECK-TEST.tap, a two-program test tape (`TestMedia.tap`) in the C64
+     * games' folder, found by a word its card's title keeps however the
+     * library tidies the file name.
+     */
+    private const val TAPE = "DECK"
+    /** With FAST LOADING, the first program is in well inside this. */
+    private const val TAPE_LOADED_MS = 20_000L
     private const val PADDLES_PROFILE = "game-paddles-c64"
     /** ROM SETUP's last C64 ROM: scrolled to, the C64's section shows whole. */
     private const val LAST_ROM = "dos1541ii-251968-03.bin"

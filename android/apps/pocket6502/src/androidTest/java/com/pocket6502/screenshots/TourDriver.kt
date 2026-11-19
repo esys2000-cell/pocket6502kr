@@ -455,6 +455,11 @@ class TourDriver(val shotsDir: File) {
         findText(text, timeoutMs) ?: throw TourError("\"$text\" never showed (on screen: ${textsOnScreen()})")
     }
 
+    /** Waits for something described as [description] (an icon, a drawn key), as [tapDesc] finds it. */
+    fun waitForDesc(description: String, timeoutMs: Long = FIND_TIMEOUT_MS) {
+        find(By.desc(description), timeoutMs) ?: throw TourError("nothing described \"$description\" showed")
+    }
+
     // --- The disk library ---
 
     /** DISK: the library's title cards (not the file list), with [search] typed in. */
@@ -677,6 +682,16 @@ class TourDriver(val shotsDir: File) {
         inject(MotionEvent.ACTION_POINTER_UP or second, 2, toHalfSpan)
         inject(MotionEvent.ACTION_UP, 1, toHalfSpan)
         settle(STEP_MS)
+    }
+
+    /** PROFILES → EDIT on the active built-in profile → MAKE A COPY → OPEN EDITOR. */
+    fun editActiveBuiltIn() {
+        tap("INPUT")
+        tap("PROFILES")
+        tap("EDIT")
+        tap("MAKE A COPY")
+        tap("OPEN EDITOR")
+        waitFor("SAVE")
     }
 
     /** The toolbar's buttons and the running model's drive lights (and track), with a margin: for 02-toolbar. */
