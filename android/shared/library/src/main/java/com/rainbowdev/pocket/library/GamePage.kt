@@ -334,18 +334,18 @@ fun GamePage(
             ChoiceDialog(
                 title = if (d.remember) "Which one do you want to start from? BOOT will start it from now on."
                 else "Which one do you want to start from?",
-                choices = options.map { (disk, r) -> chooseLabel(disk, r, game, bootRow) } + "CANCEL",
+                choices = options.map { (disk, r) -> chooseLabel(disk, r, game, bootRow) },
                 hintChoice = options.indexOfFirst { (disk, _) -> disk == bootRow }.takeIf { it >= 0 },
                 onChoice = { i ->
                     close()
-                    options.getOrNull(i)?.let { (disk, r) ->
-                        // Only one of the card's own disks, here, is remembered.
-                        if (d.remember && disk in game.bootChoices && r.elsewhere == null) {
-                            library.setBoot(game, disk.fileName)
-                        }
-                        boot(r)
+                    val (disk, r) = options[i]
+                    // Only one of the card's own disks, here, is remembered.
+                    if (d.remember && disk in game.bootChoices && r.elsewhere == null) {
+                        library.setBoot(game, disk.fileName)
                     }
-                }
+                    boot(r)
+                },
+                onCancel = ::close
             )
         }
         PageDialog.StartProgram -> StartProgramDialog(

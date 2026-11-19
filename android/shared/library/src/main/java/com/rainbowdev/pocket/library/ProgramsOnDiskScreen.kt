@@ -241,9 +241,6 @@ private fun LinkFileDialog(
                 }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SmallButton("CANCEL", onClick = onDismiss)
-        }
     }
 }
 

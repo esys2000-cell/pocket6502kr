@@ -15,7 +15,6 @@ import com.rainbowdev.pocket.core.PortOccupant
 import com.rainbowdev.pocket.design.components.CommandMenuItem
 import com.rainbowdev.pocket.design.components.DialogFrame
 import com.rainbowdev.pocket.design.components.DialogItem
-import com.rainbowdev.pocket.design.theme.PocketTheme
 
 /** SYS → CONTROL PORTS: a row per port saying what's in it; tapping one asks what goes in. */
 @Composable
@@ -34,7 +33,6 @@ internal fun ControlPortsPage(ports: ControlPorts, onPlug: (port: Int, occupant:
                         onPlug(port, offers[i])
                     }
                 }
-                item { DialogItem("CANCEL", color = PocketTheme.colors.PhosphorMuted) { choosing = null } }
             }
         }
     }

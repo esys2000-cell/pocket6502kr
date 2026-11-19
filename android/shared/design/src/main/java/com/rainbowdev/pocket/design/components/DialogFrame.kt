@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,20 +23,28 @@ import com.rainbowdev.pocket.design.theme.phosphorClickable
 
 /**
  * A popup of choices on a [PopupFrame]: [title], then [content] (rows of
- * [DialogItem]), on a raised panel so the rows stand out. A list in it takes
- * only the room left (`weight(1f, fill = false)`) and scrolls itself, so its
- * last rows stay on a landscape screen.
+ * [DialogItem]), on a raised panel so the rows stand out, then CANCEL, which
+ * every menu ends with ([onDismiss], as Back or a tap outside), and any
+ * [actions] of its own beside it. A list in it takes only the room left
+ * (`weight(1f, fill = false)`) and scrolls itself, so its last rows and the
+ * buttons stay on a landscape screen.
  */
 @Composable
 fun DialogFrame(
     title: String,
     onDismiss: () -> Unit,
+    actions: @Composable FlowRowScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit
 ) {
     PopupFrame(onDismiss = onDismiss, background = PocketTheme.colors.PanelRaised, border = PocketTheme.colors.PhosphorDim) {
         PopupTitle(title)
         Spacer(Modifier.height(10.dp))
         Column(modifier = Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(6.dp), content = content)
+        Spacer(Modifier.height(12.dp))
+        PopupButtons {
+            PopupButton("CANCEL", onClick = onDismiss)
+            actions()
+        }
     }
 }
 
