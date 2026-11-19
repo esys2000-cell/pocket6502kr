@@ -1,23 +1,7 @@
 package com.rainbowdev.pocket.controls
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
+import com.rainbowdev.pocket.design.components.ConfirmDialog
 import com.rainbowdev.pocket.design.theme.PocketTheme
 
 /**
@@ -97,22 +81,13 @@ fun CustomProfileDialogs(
 
 @Composable
 private fun ConfirmDiscardDialog(onKeepEditing: () -> Unit, onDiscard: () -> Unit) {
-    Dialog(onDismissRequest = onKeepEditing) {
-        Surface(color = PocketTheme.colors.Panel, shape = RoundedCornerShape(8.dp)) {
-            Column(modifier = Modifier.padding(18.dp)) {
-                Text(
-                    text = "Discard unsaved custom controls?",
-                    color = Color.White,
-                    fontFamily = PocketTheme.fontFamily,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(Modifier.height(14.dp))
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    Button(onClick = onKeepEditing) { Text("KEEP EDITING") }
-                    Spacer(Modifier.width(8.dp))
-                    Button(onClick = onDiscard) { Text("DISCARD") }
-                }
-            }
-        }
-    }
+    ConfirmDialog(
+        title = "UNSAVED CHANGES",
+        message = "Discard unsaved custom controls?",
+        titleColor = PocketTheme.colors.PhosphorBright,
+        cancelLabel = "KEEP EDITING",
+        confirmLabel = "DISCARD",
+        onConfirm = onDiscard,
+        onDismiss = onKeepEditing
+    )
 }

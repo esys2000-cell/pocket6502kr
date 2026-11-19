@@ -1,13 +1,13 @@
 package com.rainbowdev.pocket.design.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,42 +17,25 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import com.rainbowdev.pocket.design.hints.PopupHintHost
 import com.rainbowdev.pocket.design.theme.PocketTheme
 import com.rainbowdev.pocket.design.theme.phosphorClickable
 
-/** A popup of choices: [title], then [content] (rows of [DialogItem]). */
+/**
+ * A popup of choices on a [PopupFrame]: [title], then [content] (rows of
+ * [DialogItem]), on a raised panel so the rows stand out. A list in it takes
+ * only the room left (`weight(1f, fill = false)`) and scrolls itself, so its
+ * last rows stay on a landscape screen.
+ */
 @Composable
 fun DialogFrame(
     title: String,
     onDismiss: () -> Unit,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Dialog(
-        onDismissRequest = onDismiss
-    ) {
-        // Popups are their own window: hints inside them are drawn here.
-        PopupHintHost {
-        Column(
-            modifier = Modifier
-                .widthIn(max = 420.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(PocketTheme.colors.PanelRaised)
-                .border(1.dp, PocketTheme.colors.PhosphorDim, RoundedCornerShape(8.dp))
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            // Up to 4 lines, so a question such as BOOT's "…BOOT will start it
-            // from now on." shows whole. The lists below take only the room
-            // left (weight, fill = false) and scroll, so their last rows and the
-            // buttons stay on a landscape screen; 4 still stops a file name of
-            // hundreds of characters ("Move … to which title?") taking it all.
-            Text(title, color = PocketTheme.colors.PhosphorBright, fontFamily = PocketTheme.fontFamily, fontSize = 13.sp,
-                maxLines = 4, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 4.dp))
-            content()
-        }
-        }
+    PopupFrame(onDismiss = onDismiss, background = PocketTheme.colors.PanelRaised, border = PocketTheme.colors.PhosphorDim) {
+        PopupTitle(title)
+        Spacer(Modifier.height(10.dp))
+        Column(modifier = Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(6.dp), content = content)
     }
 }
 

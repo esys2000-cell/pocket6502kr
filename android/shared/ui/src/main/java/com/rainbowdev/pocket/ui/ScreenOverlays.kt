@@ -3,28 +3,8 @@ package com.rainbowdev.pocket.ui
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import com.rainbowdev.pocket.controls.ControllerFoundDialog
 import com.rainbowdev.pocket.controls.CustomProfileDestination
 import com.rainbowdev.pocket.controls.CustomProfileDialogs
@@ -33,8 +13,8 @@ import com.rainbowdev.pocket.controls.CustomProfilesUiState
 import com.rainbowdev.pocket.controls.CustomProfilesViewModel
 import com.rainbowdev.pocket.controls.ProfileNameAction
 import com.rainbowdev.pocket.design.LocalAppConfig
+import com.rainbowdev.pocket.design.components.NoticeDialog
 import com.rainbowdev.pocket.design.components.SlideOverlay
-import com.rainbowdev.pocket.design.theme.PocketTheme
 import com.rainbowdev.pocket.library.DiskBrowserViewModel
 import com.rainbowdev.pocket.roms.RomSetupOverlay
 
@@ -189,39 +169,5 @@ internal fun ScreenOverlays(
 /** A problem to read, with OK (several problems: one paragraph each). */
 @Composable
 internal fun MessageDialog(message: String, onDismiss: () -> Unit) {
-    val maxMessageHeight = (LocalConfiguration.current.screenHeightDp * 0.45f).dp
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            color = PocketTheme.colors.Panel,
-            shape = RoundedCornerShape(8.dp),
-            modifier = Modifier.border(1.dp, PocketTheme.colors.Error, RoundedCornerShape(8.dp))
-        ) {
-            Column(modifier = Modifier.padding(18.dp)) {
-                Text(
-                    text = "PROBLEM",
-                    color = PocketTheme.colors.Error,
-                    fontFamily = PocketTheme.fontFamily,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = message.replace("\n", "\n\n"),
-                    color = PocketTheme.colors.PhosphorBright,
-                    fontFamily = PocketTheme.fontFamily,
-                    modifier = Modifier
-                        .heightIn(max = maxMessageHeight)
-                        .verticalScroll(rememberScrollState())
-                )
-                Spacer(Modifier.height(14.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
-                ) {
-                    Button(onClick = onDismiss) {
-                        Text("OK", fontFamily = PocketTheme.fontFamily)
-                    }
-                }
-            }
-        }
-    }
+    NoticeDialog(title = "PROBLEM", message = message.replace("\n", "\n\n"), onDismiss = onDismiss)
 }
