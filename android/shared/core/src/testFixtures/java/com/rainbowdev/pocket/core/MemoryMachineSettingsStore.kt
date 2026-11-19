@@ -3,7 +3,8 @@ package com.rainbowdev.pocket.core
 /** The machine settings kept in memory, as the app's settings keep them. */
 class MemoryMachineSettingsStore : MachineSettingsStore {
     val speeds = mutableMapOf<MachineSpeeds, Int>()
-    override fun speedPercent(speeds: MachineSpeeds) = this.speeds[speeds] ?: MachineSpeeds.STOCK_PERCENT
+    /** As the app's store: a kept speed that isn't one of the [speeds]' presets reads as normal. */
+    override fun speedPercent(speeds: MachineSpeeds) = speeds.validOrStock(this.speeds[speeds] ?: MachineSpeeds.STOCK_PERCENT)
     override fun setSpeedPercent(speeds: MachineSpeeds, percent: Int) { this.speeds[speeds] = percent }
     override var audioMuted = false
     override var speakerVolumePercent = 50

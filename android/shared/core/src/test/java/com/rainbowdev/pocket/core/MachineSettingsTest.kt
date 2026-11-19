@@ -11,29 +11,6 @@ import org.junit.Test
 import java.util.concurrent.Executors
 
 class MachineSettingsTest {
-    private class MemoryStore : MachineSettingsStore {
-        val speeds = mutableMapOf<MachineSpeeds, Int>()
-        override fun speedPercent(speeds: MachineSpeeds): Int =
-            speeds.validOrStock(this.speeds[speeds] ?: MachineSpeeds.STOCK_PERCENT)
-        override fun setSpeedPercent(speeds: MachineSpeeds, percent: Int) { this.speeds[speeds] = percent }
-        override var audioMuted = false
-        override var speakerVolumePercent = 50
-        override var soundCardVolumePercent = 50
-        val videoModes = mutableMapOf<String, Int>()
-        override fun videoMode(modes: VideoModes) = modes.keptOrDefault(videoModes[modes.settingKey])
-        override fun setVideoMode(modes: VideoModes, mode: VideoModeChoice) { videoModes[modes.settingKey] = mode.index }
-        override var showBorder = true
-        override var fastLoading = false
-        /** What's kept in each ports' [ControlPortHardware.id]. */
-        val controlPorts = mutableMapOf<String, List<String>>()
-        override fun controlPorts(hardware: ControlPortHardware) = controlPorts[hardware.id]
-        override fun setControlPorts(ports: ControlPorts) { controlPorts[ports.hardware.id] = ports.stored }
-        override var modelId: Int? = null
-        override fun setModel(model: MachineModel) { modelId = model.storedId }
-        override fun lastModelId(group: ModelGroup): Int? = null
-        override fun setLastModel(model: MachineModel) = Unit
-    }
-
     /**
      * A machine that refuses speeds over 400 % (the real core stops at 390),
      * with each model's engine limits as the engines report them: AppleWin
@@ -54,7 +31,7 @@ class MachineSettingsTest {
     private val executor = Executors.newSingleThreadExecutor()
     private val engine = PickyEngine()
     private val machine = MachineController(engine, executor.asCoroutineDispatcher())
-    private val store = MemoryStore()
+    private val store = MemoryMachineSettingsStore()
     private val settings = MachineSettings(machine, store)
     private val full = OrbModel.MARK_III_PLUS
     private val grand = OrbModel.GRAND
