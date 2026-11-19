@@ -10,7 +10,7 @@
 // which counts frames from 0 again.
 //
 // It has a tape deck (pocket_libretro.h), with a tape in when its game
-// lists FAKE_TAPE: its counter moves FAKE_TAPE_PLAY_STEP a frame playing,
+// lists FAKE_TAPE, or once one is put in during play (any file): its counter moves FAKE_TAPE_PLAY_STEP a frame playing,
 // FAKE_TAPE_WIND_STEP winding, and rewinding stops it at 0.
 //
 // Its memory map (SET_MEMORY_MAPS) has three address spaces: "IO", the

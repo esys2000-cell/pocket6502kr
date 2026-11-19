@@ -152,10 +152,26 @@ static void run_tape(void) {
     }
 }
 
+// A cassette put in during play: any file, as the deck takes it; FAKE_CRASH crashes the core.
+static bool insert_tape(const char *path) {
+    const char *slash = strrchr(path, '/');
+    if (strcmp(slash ? slash + 1 : path, FAKE_CRASH) == 0) abort();
+    tape_in = true;
+    tape_motion = POCKET_TAPE_STOPPED;
+    tape_counter = 0;
+    return true;
+}
+static void eject_tape(void) {
+    tape_in = false;
+    tape_motion = POCKET_TAPE_STOPPED;
+}
+
 static const struct pocket_tape_control tape_control = {
     .press = press_tape_key,
     .motion = get_tape_motion,
     .counter = get_tape_counter,
+    .insert = insert_tape,
+    .eject = eject_tape,
 };
 
 // ---- the libretro API ----

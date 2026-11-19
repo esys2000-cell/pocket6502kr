@@ -11,6 +11,7 @@ import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.StartProblem
 import com.rainbowdev.pocket.libretro.CoreFile
 import com.rainbowdev.pocket.libretro.CorePorts
+import com.rainbowdev.pocket.libretro.CoreTapeDeck
 import com.rainbowdev.pocket.libretro.CoreTextScreen
 import com.rainbowdev.pocket.libretro.CoreVideoModes
 import com.rainbowdev.pocket.libretro.FrameCrop
@@ -103,8 +104,12 @@ class C64Machine(
 
     override val textScreen: CoreTextScreen get() = C64TextScreen
 
-    /** The datasette: VICE hands it over (tools/patches/vice-libretro/0007). */
-    override val tapeDeckSlot: SlotId get() = C64Slots.TAPE.id
+    /**
+     * The datasette: VICE hands it over (tools/patches/vice-libretro/0007). A
+     * recording (.tap) goes into it during play, as a cassette does; a .t64 is
+     * the programs taken off a tape, which only a start loads.
+     */
+    override val tapeDeck = CoreTapeDeck(C64Slots.TAPE.id, C64Slots.TAPE_RECORDINGS)
 
     /** VIEW → VIDEO's palettes ([C64Palette]), which VICE changes during play. */
     override val videoModes = CoreVideoModes { model, mode ->

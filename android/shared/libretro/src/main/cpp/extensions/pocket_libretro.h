@@ -48,4 +48,10 @@ struct pocket_tape_control {
     unsigned (*motion)(void);
     // The deck's counter now, 0 to 999, as the machine's own shows it.
     unsigned (*counter)(void);
+    // Puts the cassette recorded in the file at `path` into the deck, taking
+    // out any other, as a player would during play: the machine runs on,
+    // and no key is pressed. False when the deck can't take it.
+    bool (*insert)(const char *path);
+    // Takes the cassette out, the deck's keys let up.
+    void (*eject)(void);
 };

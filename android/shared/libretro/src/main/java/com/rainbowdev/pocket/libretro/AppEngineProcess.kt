@@ -69,6 +69,12 @@ internal class AppEngineProcess(
 
     override fun tapeDeck(): TapeDeckNow? = across(null) { HostCodes.tapeDeck(engine.tapeDeck()) }
 
+    override fun insertTape(path: String): MediaResult =
+        across(MediaResult.Gone) { HostCodes.mediaResult(engine.insertTape(path), engine::lastMessage) }
+
+    override fun ejectTape(): MediaResult =
+        across(MediaResult.Gone) { HostCodes.mediaResult(engine.ejectTape(), engine::lastMessage) }
+
     override fun saveState(path: String): SaveStateResult =
         across(SaveStateResult.NotRunning) { HostCodes.stateResult(engine.saveState(path), engine::lastMessage) }
 

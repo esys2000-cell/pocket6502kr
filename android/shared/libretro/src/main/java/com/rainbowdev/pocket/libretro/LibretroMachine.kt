@@ -68,12 +68,8 @@ interface LibretroMachine {
     val writeProtectable: Set<SlotId> get() = emptySet()
     /** INPUT → WORDS: the text on the machine's screen, read from its core's memory; null when the machine has none to read. */
     val textScreen: CoreTextScreen? get() = null
-    /**
-     * The slot whose tapes the core's deck plays: the core hands the host its
-     * tape deck (pocket_libretro.h, from the app's patch to the core). Null
-     * when it has none to hand over.
-     */
-    val tapeDeckSlot: SlotId? get() = null
+    /** The core's tape deck (pocket_libretro.h, from the app's patch to the core); null when it has none to hand over. */
+    val tapeDeck: CoreTapeDeck? get() = null
     /** VIEW → VIDEO: how the core shows its models' colour modes; null when they have none. */
     val videoModes: CoreVideoModes? get() = null
 
@@ -126,6 +122,15 @@ data class CorePorts(
     /** The RetroPad the dial's device reads ([LibretroEngine]'s dial); null when nothing in takes the dial. */
     val dialPad: Int? = null
 )
+
+/**
+ * A core's tape deck: the [slot] whose tapes it plays, and the [formats] (by
+ * extension) that go into it during play, as a cassette does: recordings.
+ * Anything else put in the slot waits for the next start.
+ */
+data class CoreTapeDeck(val slot: SlotId, val formats: Set<String>) {
+    fun takes(path: String): Boolean = Packing.diskName(path)?.let { fileExtension(it) in formats } == true
+}
 
 /** How a core shows a machine's colour modes ([LibretroMachine.videoModes]): by its options, which it takes during play. */
 fun interface CoreVideoModes {

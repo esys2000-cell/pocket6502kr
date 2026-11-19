@@ -35,6 +35,10 @@ interface EngineProcess {
     fun pressTapeKey(key: TapeKey): MediaResult
     /** The core's tape deck now, read between frames; null when it has none, no tape is in it, or the process has gone. */
     fun tapeDeck(): TapeDeckNow?
+    /** Puts the cassette at [path] in the core's deck during play: refused when it has no deck or can't take it. */
+    fun insertTape(path: String): MediaResult
+    /** Takes the cassette out of the core's deck. */
+    fun ejectTape(): MediaResult
     fun saveState(path: String): SaveStateResult
     fun loadState(path: String): SaveStateResult
     /** [size] bytes from [address] in the core's memory map's address space [space] ("" for its unnamed one), read between frames; null when one isn't in the map. */

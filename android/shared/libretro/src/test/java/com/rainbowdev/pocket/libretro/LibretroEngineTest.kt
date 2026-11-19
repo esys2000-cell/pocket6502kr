@@ -62,7 +62,7 @@ class LibretroEngineTest {
         var driveOneAfterLoad = false
         override var textScreen: CoreTextScreen? = null
         override var videoModes: CoreVideoModes? = null
-        override var tapeDeckSlot: SlotId? = null
+        override var tapeDeck: CoreTapeDeck? = null
         override val coreLibrary = "liborb_libretro.so"
         /** Each start's keyboard: its typing, and the one it shows while the core's "KBD" byte is set (the core showing it). */
         val keyboard = OrbCoreKeyboard()
@@ -542,7 +542,7 @@ class LibretroEngineTest {
 
     @Test
     fun theTapeDecksKeysReachTheCoreAndItShowsAsTheCoreHasIt() {
-        machine.tapeDeckSlot = OrbSlots.TAPE.id
+        machine.tapeDeck = ORB_DECK
         val deck = engine.capabilities.tapeDeck!!
         assertEquals(OrbSlots.TAPE.id, deck.slot)
         assertNull("nothing running", deck.now())
@@ -556,8 +556,28 @@ class LibretroEngineTest {
     }
 
     @Test
+    fun aRecordingPutInDuringPlayGoesIntoTheDeckAndOutAgain() {
+        machine.tapeDeck = ORB_DECK
+        val process = started()
+        assertEquals(0, engine.insert(OrbSlots.TAPE.id, "/tapes/level2.tap"))
+        assertEquals("insertTape /tapes/level2.tap", process.calls.last())
+        assertEquals(0, engine.eject(OrbSlots.TAPE.id))
+        assertEquals("ejectTape", process.calls.last())
+    }
+
+    @Test
+    fun aTapeTheDeckDoesntPlayWaitsForTheNextStart() {
+        machine.tapeDeck = ORB_DECK
+        machine.resetStartsMedia = false  // as the C64's: what can't go in now goes in at the next start
+        val process = started(model = OrbModel.GRAND)
+        val calls = process.calls.size
+        assertEquals("accepted, for the next start", 0, engine.insert(OrbSlots.TAPE.id, "/tapes/archive.t64"))
+        assertEquals("nothing reaches the core now", calls, process.calls.size)
+    }
+
+    @Test
     fun aKeyTheDeckRefusesSaysWhy() {
-        machine.tapeDeckSlot = OrbSlots.TAPE.id
+        machine.tapeDeck = ORB_DECK
         started().tapeKeyResult = MediaResult.Refused("no tape in")
         assertEquals(TapeKeyResult.Refused("no tape in"), engine.capabilities.tapeDeck!!.press(TapeKey.PLAY))
         assertEquals("no tape in", engine.lastError())
@@ -565,7 +585,7 @@ class LibretroEngineTest {
 
     @Test
     fun afterACrashTheDeckShowsNothing() {
-        machine.tapeDeckSlot = OrbSlots.TAPE.id
+        machine.tapeDeck = ORB_DECK
         val process = started()
         process.deck = TapeDeckNow(TapeMotion.STOPPED, 0)
         process.crash()
@@ -823,6 +843,8 @@ class LibretroEngineTest {
         const val ZIPPED = "A zipped disk's writes would go nowhere."
         const val ORB_PORT = "orb_port"
         const val ORB_PALETTE = "orb_palette"
+        /** The Orb's deck: TAPE, taking a .tap during play. */
+        val ORB_DECK = CoreTapeDeck(OrbSlots.TAPE.id, setOf("tap"))
         /** The Orb's 320x200 screen in its 384x272 frame. */
         val ORB_SCREEN = FrameCrop(left = 32, top = 36, right = 32, bottom = 36)
     }

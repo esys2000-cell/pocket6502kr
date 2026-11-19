@@ -21,9 +21,13 @@ C64 DTV nor the SuperCPU, as the core's own datasette hotkeys).
 - motion: the datasette's control as the status bar has it (tape_control),
   or EMPTY when no tape is in, so the frontend offers no keys.
 - counter: the datasette's counter as the status bar has it (tape_counter).
+- insert: a cassette into the deck during play (tape_image_attach), as a
+  player puts one in: unlike the core's own tray, which takes the disk out
+  of drive 8 first and presses SPACE and PLAY itself.
+- eject: the cassette out (tape_image_detach).
 
 diff --git a/libretro/libretro-core.c b/libretro/libretro-core.c
-index 79dc1bbf3..d1958ec3e 100644
+index 79dc1bbf3..f850b2de9 100644
 --- a/libretro/libretro-core.c
 +++ b/libretro/libretro-core.c
 @@ -1,4 +1,5 @@
@@ -32,7 +36,7 @@ index 79dc1bbf3..d1958ec3e 100644
  #include "libretro-core.h"
  #include "libretro-mapper.h"
  #include "libretro-graph.h"
-@@ -7859,6 +7860,51 @@ static void fallback_log(enum retro_log_level level, const char *fmt, ...)
+@@ -7859,6 +7860,63 @@ static void fallback_log(enum retro_log_level level, const char *fmt, ...)
     va_end(va);
  }
  
@@ -74,17 +78,29 @@ index 79dc1bbf3..d1958ec3e 100644
 +   return (unsigned)tape_counter;
 +}
 +
++static bool pocket_tape_insert(const char *path)
++{
++   return tape_image_attach(1, path) == 0;
++}
++
++static void pocket_tape_eject(void)
++{
++   tape_image_detach(1);
++}
++
 +static const struct pocket_tape_control pocket_tape = {
 +   pocket_tape_press,
 +   pocket_tape_motion,
 +   pocket_tape_counter,
++   pocket_tape_insert,
++   pocket_tape_eject,
 +};
 +#endif
 +
  void retro_init(void)
  {
     struct retro_log_callback log;
-@@ -7890,6 +7936,11 @@ void retro_init(void)
+@@ -7890,6 +7948,11 @@ void retro_init(void)
     else
        environ_cb(RETRO_ENVIRONMENT_SET_DISK_CONTROL_INTERFACE, &disk_interface);
  

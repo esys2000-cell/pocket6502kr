@@ -50,8 +50,10 @@ Any of these can also be in a *.zip* or *.gz*.
 <tr><td>CART</td><td>A cartridge</td><td>No light</td></tr>
 </table>
 
-What you put in TAPE, PRG or CART while a game runs takes effect at the next
-start or RESET.
+What you put in PRG or CART while a game runs takes effect at the next start
+or RESET. A **.tap** put in TAPE goes straight into the tape deck, as a cassette
+does, and the game runs on; a **.t64** isn't a recording, so it waits for the
+next start or RESET too.
 
 <div class="screenshot"><img alt="The toolbar: SYS, SAVES, LIBRARY, INPUT, VIEW and the keyboard button, then the drives: 8 with its light on, TAPE with its light off, and T00, the track drive 8 is on" src="screenshots/c64-03-drive-lights.jpg"/></div>
 
@@ -80,6 +82,10 @@ A key down doesn't mean the tape is moving. The C64 runs the deck's motor
 itself, only while it reads the tape; the **TAPE** light on the toolbar is on
 while it does. So PLAY stays down after a load, the tape still, and the game's
 next load starts it again with no key to press.
+
+To change tapes during play, as a game's "insert side 2" asks, pick another
+**.tap** in the TAPE light's menu: it goes into the deck with no key down and
+the counter at 000. Press ▶ PLAY when the game asks.
 
 As on the real deck, **press ■ STOP before ◀◀ or ▶▶** when PLAY is down: the
 C64 starts the motor only when it sees the keys let go and one pressed again.

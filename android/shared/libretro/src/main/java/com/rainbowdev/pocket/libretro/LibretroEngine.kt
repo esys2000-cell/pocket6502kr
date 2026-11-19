@@ -205,9 +205,13 @@ class LibretroEngine(
         return set
     }
 
-    /** The core swaps it in if it can; otherwise it waits for the next start, if one will take it. */
+    /**
+     * The core swaps it in if it can (a disk into its tray, a recording into
+     * its tape deck); otherwise it waits for the next start, if one will take it.
+     */
     override fun insert(slot: SlotId, path: String): Int {
         val running = live() ?: return NOT_RUNNING
+        machine.tapeDeck?.takeIf { it.slot == slot }?.let { deck -> intoDeck(running, deck, path)?.let { return it } }
         val swap = game?.swap
         if (swap == null || slot != swap.slot) {
             return if (waitsForStart(slot)) 0 else refuse(SLOT_ONLY_AT_START)
@@ -225,10 +229,32 @@ class LibretroEngine(
         return codeFor(result)
     }
 
-    /** As [insert]: the core takes it out if it can, and has it. */
+    /**
+     * A recording into the core's [deck] during play, as a cassette goes in:
+     * the machine runs on. Null when it isn't one the deck takes, so it waits
+     * for the next start as before.
+     */
+    private fun intoDeck(running: EngineProcess, deck: CoreTapeDeck, path: String): Int? {
+        val file = try {
+            machine.coreFile(deck.slot, path, gameFolder)
+        } catch (e: IOException) {
+            return refuse(e.message ?: CANT_OPEN)
+        }
+        if (!deck.takes(file.path)) return null
+        val result = running.insertTape(file.path)
+        if (result == MediaResult.Done) inSlots += deck.slot to InSlot(file, writeProtected = false)
+        return codeFor(result)
+    }
+
+    /** As [insert]: the core takes it out if it can, and has it (a tape comes out of its deck). */
     override fun eject(slot: SlotId): Int {
         val running = live() ?: return NOT_RUNNING
         if (slot !in inSlots) return 0
+        if (slot == machine.tapeDeck?.slot) {
+            val result = running.ejectTape()
+            if (result == MediaResult.Done) inSlots -= slot
+            return codeFor(result)
+        }
         if (slot != game?.swap?.slot) return if (waitsForStart(slot)) 0 else refuse(SLOT_ONLY_AT_START)
         val result = running.eject()
         if (result == MediaResult.Done) inSlots -= slot
@@ -353,7 +379,7 @@ class LibretroEngine(
         mediaActivity = MediaActivity { process?.let { activity(it.lights()) } }
             .takeIf { machine.lights.isNotEmpty() || machine.writeProtectable.isNotEmpty() },
         writeProtect = WriteProtect(::setWriteProtect).takeIf { machine.writeProtectable.isNotEmpty() },
-        tapeDeck = machine.tapeDeckSlot?.let(::CoreTapeDeck),
+        tapeDeck = machine.tapeDeck?.let { DeckPort(it.slot) },
         border = machine.border?.let { BorderPort { show -> showBorder = show } },
         videoModes = machine.videoModes?.let { modes -> VideoModePort { index -> showVideoMode(modes, index) } },
         textScreen = machine.textScreen?.let { screen -> TextScreenPort { readText(screen) } },
@@ -406,7 +432,7 @@ class LibretroEngine(
     }
 
     /** The core's tape deck, playing [slot]'s tapes; a core that never handed it over refuses its keys and shows none. */
-    private inner class CoreTapeDeck(override val slot: SlotId) : TapeDeck {
+    private inner class DeckPort(override val slot: SlotId) : TapeDeck {
         override fun press(key: TapeKey): TapeKeyResult {
             val running = live() ?: return TapeKeyResult.Refused(error)
             return when (val pressed = running.pressTapeKey(key)) {

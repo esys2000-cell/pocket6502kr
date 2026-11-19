@@ -263,6 +263,35 @@ JNIEXPORT jint JNICALL Java_com_rainbowdev_pocket_libretro_LibretroHost_nativeEj
     return job.result;
 }
 
+static void insert_tape_job(void *context) {
+    media_job *job = context;
+    job->result = lr_insert_tape(job->path);
+}
+
+static void eject_tape_job(void *context) {
+    media_job *job = context;
+    job->result = lr_eject_tape();
+}
+
+JNIEXPORT jint JNICALL Java_com_rainbowdev_pocket_libretro_LibretroHost_nativeInsertTape(JNIEnv *env, jobject self,
+                                                                                        jstring path) {
+    (void)self;
+    clear_message();
+    media_job job = {chars(env, path), LR_OK};
+    runner_call(insert_tape_job, &job);
+    (*env)->ReleaseStringUTFChars(env, path, job.path);
+    return job.result;
+}
+
+JNIEXPORT jint JNICALL Java_com_rainbowdev_pocket_libretro_LibretroHost_nativeEjectTape(JNIEnv *env, jobject self) {
+    (void)env;
+    (void)self;
+    clear_message();
+    media_job job = {NULL, LR_OK};
+    runner_call(eject_tape_job, &job);
+    return job.result;
+}
+
 typedef struct {
     enum pocket_tape_key key;
     lr_result result;

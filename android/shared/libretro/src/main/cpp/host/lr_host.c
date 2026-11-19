@@ -776,7 +776,7 @@ void lr_disk_label(unsigned index, char *out, size_t size) {
 // ---- the tape deck ----
 
 bool lr_has_tape_deck(void) {
-    return tape_cb.press && tape_cb.motion && tape_cb.counter;
+    return tape_cb.press && tape_cb.motion && tape_cb.counter && tape_cb.insert && tape_cb.eject;
 }
 
 lr_result lr_press_tape_key(enum pocket_tape_key key) {
@@ -796,6 +796,31 @@ bool lr_tape_deck(enum pocket_tape_motion *motion, unsigned *counter) {
     *motion = (enum pocket_tape_motion)tape_cb.motion();
     *counter = tape_cb.counter();
     return true;
+}
+
+lr_result lr_insert_tape(const char *path) {
+    if (access(path, R_OK) != 0) {
+        logf_(LR_LOG_ERROR, "can't read %s", path);
+        return LR_UNREADABLE;
+    }
+    if (!lr_has_tape_deck()) {
+        logf_(LR_LOG_ERROR, "the core has no tape deck");
+        return LR_REFUSED;
+    }
+    if (!tape_cb.insert(path)) {
+        logf_(LR_LOG_ERROR, "the tape deck didn't take %s", path);
+        return LR_REFUSED;
+    }
+    return LR_OK;
+}
+
+lr_result lr_eject_tape(void) {
+    if (!lr_has_tape_deck()) {
+        logf_(LR_LOG_ERROR, "the core has no tape deck");
+        return LR_REFUSED;
+    }
+    tape_cb.eject();
+    return LR_OK;
 }
 
 size_t lr_state_size(void) {

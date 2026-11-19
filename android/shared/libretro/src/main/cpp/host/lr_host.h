@@ -124,6 +124,12 @@ lr_result lr_press_tape_key(enum pocket_tape_key key);
 // What the deck's doing and its counter (0 to 999) now; false, setting
 // neither, when the core has no deck.
 bool lr_tape_deck(enum pocket_tape_motion *motion, unsigned *counter);
+// Puts the cassette recorded in the file at `path` into the deck, during
+// play: LR_OK, LR_UNREADABLE, or LR_REFUSED when the core has no deck or
+// it can't take the file.
+lr_result lr_insert_tape(const char *path);
+// Takes the cassette out of the deck: LR_OK, or LR_REFUSED with no deck.
+lr_result lr_eject_tape(void);
 
 // ---- save states ----
 // A core may run its machine briefly to make one (vice-libretro does).

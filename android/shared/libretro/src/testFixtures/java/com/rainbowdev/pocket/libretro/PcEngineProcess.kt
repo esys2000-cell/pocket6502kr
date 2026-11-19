@@ -66,6 +66,14 @@ class PcEngineProcess internal constructor(private val onGone: () -> Unit) : Eng
 
     override fun tapeDeck(): TapeDeckNow? = whileRunning(null) { HostCodes.tapeDeck(LibretroHost.nativeTapeDeck()) }
 
+    override fun insertTape(path: String): MediaResult = whileRunning(MediaResult.Gone) {
+        HostCodes.mediaResult(LibretroHost.nativeInsertTape(path), LibretroHost::nativeLastMessage)
+    }
+
+    override fun ejectTape(): MediaResult = whileRunning(MediaResult.Gone) {
+        HostCodes.mediaResult(LibretroHost.nativeEjectTape(), LibretroHost::nativeLastMessage)
+    }
+
     override fun saveState(path: String): SaveStateResult = whileRunning(SaveStateResult.NotRunning) {
         HostCodes.stateResult(LibretroHost.nativeSaveState(path), LibretroHost::nativeLastMessage)
     }
