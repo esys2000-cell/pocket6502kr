@@ -259,6 +259,21 @@ way.
 <p class="caption">Above: <strong>TOUCHPAD SETTINGS</strong> for the Mouse profile's
 touchpad, still at the defaults.</p>
 
+### Fire button settings {#fire-settings}
+
+Tap the gear (⚙) in a fire button's corner to open **FIRE SETTINGS**. Each
+fire button keeps its own; the gear turns green once turbo is on.
+
+<table class="gesture-table">
+<tr><th>Setting</th><th>What it changes</th></tr>
+<tr><td>TURBO</td><td><strong>OFF</strong> (the default): the fire is held down for as long as you hold the button. <strong>ON</strong>: while you hold the button, it fires again and again by itself, like a turbo joystick. Shooting games that want a press for every shot get a stream of them</td></tr>
+<tr><td>RATE</td><td>With turbo on: how many presses a second, from 5 to 15 (10 to start with). Some games miss presses that come too fast; if the shots stop coming, turn it down</td></tr>
+</table>
+
+The rate is the same at any [SPEED](system.md). You can place two fire buttons,
+one with turbo and one without, for games where holding fire also matters.
+A profile with a turbo button needs this version of the app or a newer one.
+
 ### Setting a controller's buttons {#controller-buttons}
 
 Switch the editor to **CONTROLLER**. The strips turn into the controller: L2,

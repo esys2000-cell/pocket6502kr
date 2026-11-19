@@ -45,7 +45,7 @@ Any of these can also be in a *.zip* or *.gz*.
 <table class="gesture-table">
 <tr><th>Drive</th><th>Takes</th><th>On the toolbar</th></tr>
 <tr><td>8</td><td>A floppy disk. A disk you put in while a game runs goes in at once</td><td>Light, WRITE PROTECT</td></tr>
-<tr><td>TAPE</td><td>A tape</td><td>Light</td></tr>
+<tr><td>TAPE</td><td>A tape</td><td>Light, the <a href="#tape-deck">tape deck's keys</a></td></tr>
 <tr><td>PRG</td><td>A program, which the C64 loads straight into its memory as it starts</td><td>No light</td></tr>
 <tr><td>CART</td><td>A cartridge</td><td>No light</td></tr>
 </table>
@@ -56,6 +56,33 @@ start or RESET.
 <div class="screenshot"><img alt="The toolbar: SYS, SAVES, LIBRARY, INPUT, VIEW and the keyboard button, then the drives: 8 with its light on, TAPE with its light off, and T00, the track drive 8 is on" src="screenshots/c64-03-drive-lights.jpg"/></div>
 
 <p class="caption">Above: Drive <strong>8</strong>'s light on while the disk loads, and the tape deck's light off.</p>
+
+## The tape deck {#tape-deck}
+
+The C64's tape deck, the datasette, has keys like a cassette recorder. While a
+game runs with a tape in, tap the **TAPE** light to see them at the top of its
+menu:
+
+<table class="gesture-table">
+<tr><th>Item</th><th>What it does</th></tr>
+<tr><td>PLAY</td><td>Plays the tape, for the C64 to load from. When a tape game starts, PLAY is already down</td></tr>
+<tr><td>STOP</td><td>Stops the tape</td></tr>
+<tr><td>REWIND</td><td>Winds the tape back. It stops by itself at the start</td></tr>
+<tr><td>FORWARD</td><td>Winds the tape on</td></tr>
+<tr><td>COUNTER</td><td>Where the tape is, from 000 to 999, as the real deck's counter shows it. Tap to set it back to 000</td></tr>
+</table>
+
+The key that's down shows **ACTIVE**. The menu stays open while you use the
+keys, so you can watch the counter move.
+
+Most tape games load once. Some load each level from the tape as you reach it,
+and some need the tape rewound to start again after GAME OVER: that's what
+the keys are for. A game's instructions may say where a level starts on the
+counter, for example "level 2 starts at 042": rewind to the start, tap
+**COUNTER** to set it to 000, then wind on to 042.
+
+With [FAST LOADING](system.md) on, a load from the tape runs as fast as your
+phone can, as usual.
 
 ## What starts {#what-starts}
 
@@ -328,7 +355,12 @@ The C64 has no sound card to add.
 
 ## The picture {#picture}
 
-- [VIDEO](view.md) isn't in the VIEW menu: the C64 always shows its own colours
+- [VIDEO](view.md) chooses the C64's colours: **COLODORE** (the default),
+    measured from real C64s and the closest to what they showed; **PEPTO**,
+    the colours many emulators showed before; **VICE**, the emulator's own,
+    which this app showed before there was a choice; or **AMBER** or
+    **GREEN**, a monochrome monitor. The change shows at once, while the game
+    runs. Your choice is the C64's own: the Apple II keeps its own
 - [BORDER](view.md) shows or hides the C64's border, the frame round its
     screen in a colour the program picks
 

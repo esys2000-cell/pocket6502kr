@@ -110,6 +110,9 @@ library. It's handy when a game asks for another disk.
     it). It goes when the disk is taken out or swapped, and when you start a
     game from the library (its disk goes in afresh). Only drives for disks
     have it
+- A tape deck's keys (PLAY, STOP, REWIND, FORWARD and its COUNTER) are at the
+    top of its light's menu while a game runs with a tape in: see
+    [The tape deck](commodore-64.md#tape-deck)
 - Some disks always stay write-protected, such as a zipped disk on a machine
     that runs it from an unzipped copy, where its saves would never reach
     your file. Switching it off says why. Your machine's page lists them

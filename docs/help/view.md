@@ -4,7 +4,7 @@ Tap <span class="kbd">VIEW</span> on the toolbar:
 <tr><th>Item</th><th>What it does</th></tr>
 <tr><td>VIEWPORT</td><td>Shows <strong>LOCKED</strong> or <strong>EDIT</strong>. Tap to unlock the machine's screen so you can resize it. Greyed out while the Full keyboard's keys are showing, where it shows <strong>FULL</strong>: the machine's screen is as big as it can be under the keys. Hide the keys with the keyboard button to resize it</td></tr>
 <tr><td>MAX VIEWPORT</td><td>Makes the machine's screen as big as possible. Greyed out while the Full keyboard's keys are showing</td></tr>
-<tr><td>VIDEO &gt;</td><td>On a machine with a choice of monitors: the kind of monitor it's plugged into, such as a colour TV or a green screen. Your machine's page lists them</td></tr>
+<tr><td>VIDEO &gt;</td><td>On a machine with a choice of colours: the kind of monitor it's plugged into, such as a colour TV or a green screen, or the colours it shows. Each machine keeps its own choice. Your machine's page lists them</td></tr>
 <tr><td>BORDER</td><td>On a machine with a border round its screen: <strong>SHOW</strong> (the default) or
   <strong>HIDE</strong>. HIDE leaves it out, so what the program shows fills the
   machine's screen. Tap to switch; the change shows at once</td></tr>
