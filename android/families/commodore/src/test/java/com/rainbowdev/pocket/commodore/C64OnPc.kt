@@ -61,6 +61,15 @@ class C64OnPc : PcC64() {
         }
     }
 
+    /** Waits until a frame the app shows is [what] ([check]), and gives it. */
+    fun awaitFrame(what: String, check: (Frame) -> Boolean): Frame {
+        try {
+            return eventually(30_000) { frame()?.takeIf(check) }
+        } catch (late: IllegalStateException) {
+            throw AssertionError("no frame was $what", late)
+        }
+    }
+
     private fun frame(): Frame? =
         engine.snapshotFrame()?.let { Frame(FrameSize(it.width, it.height), it.frame.copyOfRange(2, it.frame.size)) }
 

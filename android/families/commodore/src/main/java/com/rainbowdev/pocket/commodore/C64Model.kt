@@ -38,7 +38,8 @@ enum class C64Model(
     override val bootOrder: List<MediaSlot> get() = BOOT_ORDER
     override val group: ModelGroup get() = GROUP
     override val keyboard: KeyboardLayout get() = C64Keyboard
-    override val videoModes: VideoModes? get() = null
+    /** Its palettes ([C64Palette]): COLODORE until one is picked. */
+    override val videoModes: VideoModes? get() = C64Palette.MODES
     override val hasBorder: Boolean get() = true
     /** Its tapes and disks ([C64Machine.loadingLights]). */
     override val loadsFast: Boolean get() = true

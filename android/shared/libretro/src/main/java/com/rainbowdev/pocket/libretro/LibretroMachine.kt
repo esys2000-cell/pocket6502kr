@@ -10,6 +10,7 @@ import com.rainbowdev.pocket.core.ScreenArea
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.StartProblem
 import com.rainbowdev.pocket.core.TextGrid
+import com.rainbowdev.pocket.core.VideoModeChoice
 import com.rainbowdev.pocket.core.fileExtension
 import java.io.File
 
@@ -67,6 +68,8 @@ interface LibretroMachine {
     val writeProtectable: Set<SlotId> get() = emptySet()
     /** INPUT → WORDS: the text on the machine's screen, read from its core's memory; null when the machine has none to read. */
     val textScreen: CoreTextScreen? get() = null
+    /** VIEW → VIDEO: how the core shows its models' colour modes; null when they have none. */
+    val videoModes: CoreVideoModes? get() = null
 
     /**
      * How the core's joystick ports are wired with [ports] in them; with
@@ -117,6 +120,12 @@ data class CorePorts(
     /** The RetroPad the dial's device reads ([LibretroEngine]'s dial); null when nothing in takes the dial. */
     val dialPad: Int? = null
 )
+
+/** How a core shows a machine's colour modes ([LibretroMachine.videoModes]): by its options, which it takes during play. */
+fun interface CoreVideoModes {
+    /** The core options that show [mode], one of [model]'s ([MachineModel.videoModes]); every mode sets the same ones. */
+    fun options(model: MachineModel, mode: VideoModeChoice): Map<String, String>
+}
 
 /** The text on a machine's screen, as its core's memory has it ([LibretroMachine.textScreen]). */
 fun interface CoreTextScreen {

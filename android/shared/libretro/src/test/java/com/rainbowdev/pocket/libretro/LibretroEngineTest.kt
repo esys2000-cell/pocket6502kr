@@ -15,6 +15,7 @@ import com.rainbowdev.pocket.core.OrbSlots
 import com.rainbowdev.pocket.core.OrbKeyboard
 import com.rainbowdev.pocket.core.OrbStart
 import com.rainbowdev.pocket.core.OrbModel
+import com.rainbowdev.pocket.core.OrbVideoMode
 import com.rainbowdev.pocket.core.PortInput
 import com.rainbowdev.pocket.core.PortOccupant
 import com.rainbowdev.pocket.core.ProgramStartOutcome
@@ -56,6 +57,7 @@ class LibretroEngineTest {
         /** As a core that would start drive 1's disk in place of the game's own start. */
         var driveOneAfterLoad = false
         override var textScreen: CoreTextScreen? = null
+        override var videoModes: CoreVideoModes? = null
         override val coreLibrary = "liborb_libretro.so"
         /** Each start's keyboard: its typing, and the one it shows while the core's "KBD" byte is set (the core showing it). */
         val keyboard = OrbCoreKeyboard()
@@ -529,6 +531,47 @@ class LibretroEngineTest {
     }
 
     @Test
+    fun aMachineWithNoColourModesHasNoVideoPort() {
+        assertNull(engine.capabilities.videoModes)
+    }
+
+    /** An Orb whose core shows its modes by [ORB_PALETTE], which a started core has. */
+    private fun startedWithPalettes(model: MachineModel = OrbModel.MARK_I): FakeEngineProcess {
+        machine.videoModes = CoreVideoModes { shown, mode -> mapOf(ORB_PALETTE to "${shown.label} ${mode.label}") }
+        return started(model = model).also { it.coreOptions = setOf(ORB_PALETTE) }
+    }
+
+    @Test
+    fun aColourModeIsShownByTheCoresOptionsForTheModelRunning() {
+        val process = startedWithPalettes()
+        assertEquals(OrbVideoMode.TV.index, engine.capabilities.videoModes!!.set(OrbVideoMode.TV.index))
+        assertEquals("options {$ORB_PALETTE=Mark I TV}", process.calls.last())
+    }
+
+    @Test
+    fun aColourModeTheModelHasntIsRefused() {
+        startedWithPalettes()
+        assertEquals(LibretroEngine.REFUSED, engine.capabilities.videoModes!!.set(3))
+        assertEquals("Mark I has no video mode 3.", engine.lastError())
+        engine.stop()
+        startedWithPalettes(OrbModel.GRAND)
+        assertEquals("the Grand has none", LibretroEngine.REFUSED, engine.capabilities.videoModes!!.set(OrbVideoMode.TV.index))
+    }
+
+    @Test
+    fun aColourModeTheCoreWontTakeIsRefused() {
+        startedWithPalettes().coreOptions = emptySet()
+        assertEquals(LibretroEngine.REFUSED, engine.capabilities.videoModes!!.set(OrbVideoMode.TV.index))
+        assertEquals(LibretroEngine.CANT_SHOW_MODE, engine.lastError())
+    }
+
+    @Test
+    fun aColourModeNeedsARunningMachine() {
+        machine.videoModes = CoreVideoModes { _, _ -> mapOf(ORB_PALETTE to "any") }
+        assertEquals(LibretroEngine.NOT_RUNNING, engine.capabilities.videoModes!!.set(OrbVideoMode.TV.index))
+    }
+
+    @Test
     fun theKeyboardIsTheStartsAsTheCoreShowsItAndAsLastShownWhenItDoesnt() {
         val keyboard = engine.capabilities.keyboardNow!!
         assertNull("nothing running", keyboard.read())
@@ -736,6 +779,7 @@ class LibretroEngineTest {
         const val ORB_PIXEL = 0.9f
         const val ZIPPED = "A zipped disk's writes would go nowhere."
         const val ORB_PORT = "orb_port"
+        const val ORB_PALETTE = "orb_palette"
         /** The Orb's 320x200 screen in its 384x272 frame. */
         val ORB_SCREEN = FrameCrop(left = 32, top = 36, right = 32, bottom = 36)
     }

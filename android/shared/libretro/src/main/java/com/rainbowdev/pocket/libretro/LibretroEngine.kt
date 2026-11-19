@@ -34,6 +34,7 @@ import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.StartProblem
 import com.rainbowdev.pocket.core.TextGrid
 import com.rainbowdev.pocket.core.TextScreenPort
+import com.rainbowdev.pocket.core.VideoModePort
 import com.rainbowdev.pocket.core.WriteProtect
 import com.rainbowdev.pocket.core.WriteProtectResult
 import java.io.File
@@ -349,6 +350,7 @@ class LibretroEngine(
             .takeIf { machine.lights.isNotEmpty() || machine.writeProtectable.isNotEmpty() },
         writeProtect = WriteProtect(::setWriteProtect).takeIf { machine.writeProtectable.isNotEmpty() },
         border = machine.border?.let { BorderPort { show -> showBorder = show } },
+        videoModes = machine.videoModes?.let { modes -> VideoModePort { index -> showVideoMode(modes, index) } },
         textScreen = machine.textScreen?.let { screen -> TextScreenPort { readText(screen) } },
         keyboardNow = KeyboardNowPort(::readKeyboard),
         paste = object : PastePort {
@@ -396,6 +398,14 @@ class LibretroEngine(
         wiring = now
         now.dialPad?.takeIf { it != was }?.let { turnDial(running, it) }
         return true
+    }
+
+    /** VIEW → VIDEO: the running model's mode [index], by the core's options; refused when it isn't one of the model's. */
+    private fun showVideoMode(modes: CoreVideoModes, index: Int): Int {
+        val running = live() ?: return NOT_RUNNING
+        val shown = model ?: return NOT_RUNNING
+        val mode = shown.videoModes?.of(index) ?: return refuse("${shown.label} has no video mode $index.")
+        return if (running.setOptions(modes.options(shown, mode))) index else refuse(CANT_SHOW_MODE)
     }
 
     /** [pad]'s left stick across where the dial is turned ([dialTurn]), its Y in the middle. */
@@ -486,6 +496,7 @@ class LibretroEngine(
         const val CANT_PROTECT = "The disk couldn't be write-protected."
         const val NOTHING_IN_SLOT = "There's nothing in that drive."
         const val CANT_PLUG = "The machine wouldn't take the device."
+        const val CANT_SHOW_MODE = "The machine wouldn't change its colours."
         /** In the game folder: the read-only copies write-protected media are given as, a folder for each slot. */
         const val PROTECTED_FOLDER = "protected"
 
