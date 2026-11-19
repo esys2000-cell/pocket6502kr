@@ -266,7 +266,7 @@ fire button keeps its own; the gear turns green once turbo is on.
 
 <table class="gesture-table">
 <tr><th>Setting</th><th>What it changes</th></tr>
-<tr><td>TURBO</td><td><strong>OFF</strong> (the default): the fire is held down for as long as you hold the button. <strong>ON</strong>: while you hold the button, it fires again and again by itself, like a turbo joystick. Shooting games that want a press for every shot get a stream of them</td></tr>
+<tr><td>TURBO</td><td><strong>OFF</strong> (the default): the fire is held down for as long as you hold the button. <strong>ON</strong>: rapid fire while you hold the button, like a turbo joystick. Shooting games that want a press for every shot get a stream of them</td></tr>
 <tr><td>RATE</td><td>With turbo on: how many presses a second, from 5 to 15 (10 to start with). Some games miss presses that come too fast; if the shots stop coming, turn it down</td></tr>
 </table>
 

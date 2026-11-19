@@ -155,7 +155,7 @@ internal object HintCatalogScreens {
             id = HintId.EDITOR_FIRE_GEAR,
             target = HintTarget.EDITOR_FIRE_GEAR,
             title = "FIRE SETTINGS",
-            text = "Tap ⚙ for TURBO: hold the button and it fires by itself, at the RATE you set. Green once on.",
+            text = "Tap ⚙ for TURBO: hold the button for rapid fire, at the RATE you set. Green once on.",
             gesture = HintGesture.TAP
         ),
         HintSpec(

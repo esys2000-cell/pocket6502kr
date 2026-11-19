@@ -242,7 +242,7 @@ internal fun FireSettingsPanel(
         SettingSwitch(
             title = "TURBO",
             detail = if (turbo != null) {
-                "While held, the button fires again and again by itself."
+                "Rapid fire while the button is held."
             } else {
                 "The fire is held down for as long as the button is."
             },
