@@ -92,10 +92,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -179,6 +176,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     private val machineUi = screenState.part({ it.machine }) { s, part -> s.copy(machine = part) }
     private val drivesUi = screenState.part({ it.drives }) { s, part -> s.copy(drives = part) }
     private val tapeDeckUi = screenState.part({ it.tapeDeck }) { s, part -> s.copy(tapeDeck = part) }
+    private val keyboardNowUi = screenState.part({ it.keyboardNow }) { s, part -> s.copy(keyboardNow = part) }
     private val romUi = screenState.part({ it.roms }) { s, part -> s.copy(roms = part) }
     private val sessionUi = screenState.part({ it.session }) { s, part -> s.copy(session = part) }
     private val runningGame = screenState.part({ it.runningGame }) { s, part -> s.copy(runningGame = part) }
@@ -343,7 +341,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         scope = viewModelScope + Dispatchers.Default,
         alive = { nativeAlive },
         onDiskActivity = driveDisplay::showActivity,
-        onKeyboard = { now -> screenState.update { it.copy(keyboardNow = now) } },
+        onKeyboard = { now -> keyboardNowUi.update { now } },
         onTapeDeck = tapeDeck::show,
         onNotice = { text -> ui.notice(text, long = true) },
         log = AppLog.android("MachinePolls")
@@ -565,10 +563,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         // The drives outlive the ViewModel (they're the app's): show what they hold.
         driveDisplay.disksChanged()
         roms.showIfMissing(machineUi.current.model)
-        // The keys before a start: read again when the chosen model or its ROMs change.
-        state.map { it.machine.model to it.roms.statuses }.distinctUntilChanged()
-            .onEach { (model, _) -> jobs.launch { powerOnKeys.read(model) } }
-            .launchIn(viewModelScope)
+        powerOnKeys.follow(viewModelScope, chosen = state.map { it.machine.model }, roms = state.map { it.roms.statuses }, queue = jobs::launch)
         // A new ViewModel means the app was closed: offer the last session.
         saveStates.offerSession(OfferOccasion.APP_START)
     }
