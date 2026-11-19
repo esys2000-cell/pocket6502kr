@@ -60,20 +60,23 @@ start or RESET.
 ## The tape deck {#tape-deck}
 
 The C64's tape deck, the datasette, has keys like a cassette recorder. While a
-game runs with a tape in, tap the **TAPE** light to see them at the top of its
-menu:
+game runs with a tape in, tap the **TAPE** light to see them in one row at the
+top of its menu:
 
 <table class="gesture-table">
-<tr><th>Item</th><th>What it does</th></tr>
-<tr><td>PLAY</td><td>Plays the tape, for the C64 to load from. When a tape game starts, PLAY is already down</td></tr>
-<tr><td>STOP</td><td>Stops the tape</td></tr>
-<tr><td>REWIND</td><td>Winds the tape back. It stops by itself at the start</td></tr>
-<tr><td>FORWARD</td><td>Winds the tape on</td></tr>
-<tr><td>COUNTER</td><td>Where the tape is, from 000 to 999, as the real deck's counter shows it. Tap to set it back to 000</td></tr>
+<tr><th>Key</th><th>What it does</th></tr>
+<tr><td>▶ PLAY</td><td>Plays the tape, for the C64 to load from. When a tape game starts, PLAY is already down</td></tr>
+<tr><td>■ STOP</td><td>Stops the tape</td></tr>
+<tr><td>◀◀ REWIND</td><td>Winds the tape back. It stops by itself at the start</td></tr>
+<tr><td>▶▶ FORWARD</td><td>Winds the tape on. It stops by itself at the end</td></tr>
+<tr><td>The counter</td><td>Where the tape is, from 000 to 999, as the real deck's counter shows it, at the end of the row. Tap it to set it back to 000</td></tr>
 </table>
 
-The key that's down shows **ACTIVE**. The menu stays open while you use the
-keys, so you can watch the counter move.
+The key that's down is lit. Unlike the other menus, this one doesn't pause the
+game: the tape winds while you watch the counter move, as a real deck beside
+the C64 would. PLAY stays down after a load, as on a real deck, so a game's
+next load needs no key; after REWIND or STOP the C64 asks for PLAY again
+(PRESS PLAY ON TAPE).
 
 Most tape games load once. Some load each level from the tape as you reach it,
 and some need the tape rewound to start again after GAME OVER: that's what

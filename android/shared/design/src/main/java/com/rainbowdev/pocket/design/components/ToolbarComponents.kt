@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -30,6 +31,8 @@ import com.rainbowdev.pocket.core.DriveActivity
 import com.rainbowdev.pocket.core.DriveStatus
 import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.SlotId
+import com.rainbowdev.pocket.core.TapeDeckNow
+import com.rainbowdev.pocket.core.TapeKey
 import com.rainbowdev.pocket.design.theme.PocketTheme
 import kotlin.math.roundToInt
 
@@ -144,6 +147,64 @@ fun QuickSwapDiskItem(name: String, inDrive: Boolean, onClick: () -> Unit) {
         onClick = onClick
     )
 }
+
+/**
+ * A tape deck's keys in one menu row: PLAY, STOP, REWIND and FORWARD as
+ * icons, the one down lit, and the deck's counter at the end, which a tap
+ * zeroes, as the deck's own button did. Nothing here closes the menu.
+ */
+@Composable
+fun TapeDeckRow(now: TapeDeckNow, onKey: (TapeKey) -> Unit) {
+    Row(
+        modifier = Modifier
+            .width(MENU_WIDTH)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        for (key in listOf(TapeKey.PLAY, TapeKey.STOP, TapeKey.REWIND, TapeKey.FORWARD)) {
+            val down = now.motion.key == key
+            Box(
+                modifier = Modifier
+                    .size(DECK_KEY_WIDTH, DECK_KEY_HEIGHT)
+                    .background(if (down) PocketTheme.colors.Phosphor else PocketTheme.colors.ButtonActive, RoundedCornerShape(4.dp))
+                    .border(1.dp, PocketTheme.colors.Phosphor, RoundedCornerShape(4.dp))
+                    .clickable { onKey(key) }
+                    .semantics {
+                        contentDescription = key.label
+                        role = Role.Button
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = checkNotNull(DeckIcons.of(key)),
+                    contentDescription = null,
+                    tint = if (down) Color.Black else PocketTheme.colors.PhosphorBright,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        Text(
+            text = now.counterShown,
+            color = PocketTheme.colors.Phosphor,
+            fontFamily = PocketTheme.fontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 15.sp,
+            modifier = Modifier
+                .border(1.dp, PocketTheme.colors.Divider, RoundedCornerShape(4.dp))
+                .clickable { onKey(TapeKey.RESET_COUNTER) }
+                .semantics {
+                    contentDescription = "Counter ${now.counterShown}, tap to zero"
+                    role = Role.Button
+                }
+                .padding(horizontal = 8.dp, vertical = 4.dp)
+        )
+    }
+}
+
+private val DECK_KEY_WIDTH = 38.dp
+private val DECK_KEY_HEIGHT = 30.dp
 
 @Composable
 fun CommandMenuSectionHeader(label: String) {

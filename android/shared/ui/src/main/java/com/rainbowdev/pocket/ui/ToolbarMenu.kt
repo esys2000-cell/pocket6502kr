@@ -22,8 +22,6 @@ import com.rainbowdev.pocket.core.MachineSpeeds
 import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.PortOccupant
 import com.rainbowdev.pocket.core.SlotId
-import com.rainbowdev.pocket.core.TapeDeckNow
-import com.rainbowdev.pocket.core.TapeKey
 import com.rainbowdev.pocket.core.VideoModeChoice
 import com.rainbowdev.pocket.design.LocalAppConfig
 import com.rainbowdev.pocket.design.components.CommandMenuItem
@@ -33,6 +31,7 @@ import com.rainbowdev.pocket.design.components.CommandMenuSlider
 import com.rainbowdev.pocket.design.components.ConfirmDialog
 import com.rainbowdev.pocket.design.components.DiskActivityChip
 import com.rainbowdev.pocket.design.components.QuickSwapDiskItem
+import com.rainbowdev.pocket.design.components.TapeDeckRow
 import com.rainbowdev.pocket.design.components.ToolbarBadge
 import com.rainbowdev.pocket.design.components.ToolbarCommandButton
 import com.rainbowdev.pocket.design.components.ToolbarKeyboardButton
@@ -449,7 +448,7 @@ fun EmulatorToolbar(
                                     CommandMenuSectionHeader("")
                                 }
                                 emuState.tapeDeck?.takeIf { it.slot == menu.drive }?.let { deck ->
-                                    TapeDeckRows(deck.now, actions.drives.onTapeKey)
+                                    TapeDeckRow(deck.now, actions.drives.onTapeKey)
                                     CommandMenuSectionHeader("")
                                 }
                             }
@@ -774,19 +773,6 @@ private fun HapticsMenuPage(
         onValueChangeFinished = onTest
     )
     CommandMenuNote("BUZZES ON TOUCH CONTROLS ONLY.")
-}
-
-/**
- * The tape deck's keys, in its light's menu: the one down marked ACTIVE,
- * and the COUNTER, which a tap zeroes as the deck's own button did. The menu
- * stays open, so what the deck does is seen.
- */
-@Composable
-private fun TapeDeckRows(now: TapeDeckNow, onTapeKey: (TapeKey) -> Unit) {
-    for (key in listOf(TapeKey.PLAY, TapeKey.STOP, TapeKey.REWIND, TapeKey.FORWARD)) {
-        CommandMenuItem(label = key.label, value = if (now.motion.key == key) "ACTIVE" else "") { onTapeKey(key) }
-    }
-    CommandMenuItem(label = TapeKey.RESET_COUNTER.label, value = now.counterShown) { onTapeKey(TapeKey.RESET_COUNTER) }
 }
 
 @Composable

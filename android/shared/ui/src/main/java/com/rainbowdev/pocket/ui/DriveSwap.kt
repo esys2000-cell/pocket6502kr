@@ -33,6 +33,11 @@ class ToolbarMenuState(private val emulator: EmulatorViewModel) {
         emulator.setPaused(PauseReason.MENU, true)
     }
 
+    /** A menu opened over the running game, which it doesn't pause: the tape deck's, whose tape winds while it shows. */
+    fun openedOverRunningGame() {
+        isOpen = true
+    }
+
     fun closed() {
         isOpen = false
         emulator.setPaused(PauseReason.MENU, false)
@@ -81,7 +86,8 @@ class DriveSwap(
                 // The disk or its folder is gone: browse for one instead.
                 browse(drive)
             } else {
-                menu.opened()
+                // The deck's menu leaves the machine running, or the tape couldn't wind while you watch it.
+                if (emulator.state.value.tapeDeck?.slot == drive) menu.openedOverRunningGame() else menu.opened()
                 emulator.quickSwap = found
             }
         }
