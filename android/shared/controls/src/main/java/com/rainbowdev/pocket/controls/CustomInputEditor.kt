@@ -375,11 +375,9 @@ fun CustomInputEditor(
                 onControlPositioned = { id, rect -> controlRects[id] = rect },
                 onUpdateControl = { updateControl(it) },
                 onRemoveControl = { removeControl(it) },
-                selectedControlId = selectedControlId,
+                marks = ControlMarks(selectedControlId, duplicateBlink.lit, unpressable.stripControls),
                 onSelectControl = { selectControl(it) },
                 onControlSettings = { settingsControlId = it },
-                flash = duplicateBlink.lit,
-                unpressableControlIds = unpressable.stripControls,
                 moveActive = moveActive && moving,
                 moveGroupIds = if (moving) moveGroup.filterValues { it }.keys else emptySet(),
                 onToggleMoveControl = { toggleMoveGroupControl(it) },
@@ -411,16 +409,13 @@ fun CustomInputEditor(
                     status = if (controllerView) controller.error.ifBlank { status } else status,
                     hint = if (controllerView) {
                         controller.hint(controllerConnected = controllers.connected.isNotEmpty())
-                    } else duplicateMessage.ifBlank {
-                        val selected = profile.controls.firstOrNull { it.id == selectedControlId }
-                        if (selected != null && selected.id in unpressable.stripControls) {
-                            "NOT VALID ON THE ${profileFamily.title.uppercase()}: IT DOES NOTHING"
-                        } else when (selected?.type) {
-                            CustomControlType.KEY -> "TAP $PENCIL_TOKEN TO RENAME THE KEY"
-                            CustomControlType.DPAD -> "TAP A D-PAD KEY TO REMOVE IT · ⚙ CENTRE SETTINGS"
-                            CustomControlType.TOUCHPAD -> "⚙ SENSITIVITY AND ACCELERATION"
-                            else -> ""
-                        }
+                    } else {
+                        StripsHint.of(
+                            selected = profile.controls.firstOrNull { it.id == selectedControlId },
+                            unpressable = unpressable,
+                            duplicateMessage = duplicateMessage,
+                            machine = profileFamily.title
+                        )
                     },
                     layoutSide = layoutSide,
                     moveActive = moveActive,

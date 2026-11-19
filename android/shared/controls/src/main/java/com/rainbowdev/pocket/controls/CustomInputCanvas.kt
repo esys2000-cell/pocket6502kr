@@ -53,6 +53,7 @@ import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -74,6 +75,33 @@ private const val MOVE_PULSE_MS = 600
 private const val MOVE_DIM_MS = 150
 /** Pinch: fingers closer than this in a direction don't resize that way. */
 private val PINCH_MIN_SPREAD = 12.dp
+
+/**
+ * What the editor's strip shows about its controls: [selected] (picked: it
+ * can be resized and renamed, and its size shows), [flash] (the duplicate-key
+ * blink, and which D-pad slice), and [unpressable] (holding a key the
+ * keyboard can't press, [UnpressableKeys]).
+ */
+internal data class ControlMarks(
+    val selected: String?,
+    val flash: Pair<String, DpadSector?>?,
+    val unpressable: Set<String>
+)
+
+/** Picked shows over not valid, which shows over plain. */
+private fun ControlMarks.borderWidth(id: String): Dp = when (id) {
+    selected -> 3.dp
+    in unpressable -> 2.dp
+    else -> 1.dp
+}
+
+@Composable
+private fun ControlMarks.borderColor(id: String): Color = when (id) {
+    selected -> PocketTheme.colors.Phosphor
+    in unpressable -> PocketTheme.colors.Error
+    else -> PocketTheme.colors.Amber
+}
+
 @Composable
 internal fun CustomEditStrip(
     side: CustomSide,
@@ -83,13 +111,10 @@ internal fun CustomEditStrip(
     onControlPositioned: (String, Rect) -> Unit,
     onUpdateControl: (CustomControl) -> Unit,
     onRemoveControl: (String) -> Unit,
-    selectedControlId: String?,
+    /** What the strip shows about its controls: which is picked, blinking, or not valid. */
+    marks: ControlMarks,
     onSelectControl: (String?) -> Unit,
     onControlSettings: (String) -> Unit,
-    /** Control (and D-pad segment) to light up right now, for the duplicate-key blink. */
-    flash: Pair<String, DpadSector?>?,
-    /** Controls holding a key the keyboard can't press ([UnpressableKeys]): outlined in red. */
-    unpressableControlIds: Set<String>,
     moveActive: Boolean,
     moveGroupIds: Set<String>,
     onToggleMoveControl: (String) -> Unit,
@@ -109,7 +134,7 @@ internal fun CustomEditStrip(
     val latestOnUpdateControl by rememberUpdatedState(onUpdateControl)
     val latestOnRemoveControl by rememberUpdatedState(onRemoveControl)
     val latestOnSelectControl by rememberUpdatedState(onSelectControl)
-    val latestSelectedControlId by rememberUpdatedState(selectedControlId)
+    val latestSelectedControlId by rememberUpdatedState(marks.selected)
     val latestMoveActive by rememberUpdatedState(moveActive)
     val latestOnToggleMoveControl by rememberUpdatedState(onToggleMoveControl)
     val latestOnExitMoveMode by rememberUpdatedState(onExitMoveMode)
@@ -473,26 +498,14 @@ internal fun CustomEditStrip(
                     modifier = Modifier
                         .fillMaxSize()
                         .clip(controlShape)
-                        .border(
-                            width = when (control.id) {
-                                selectedControlId -> 3.dp
-                                in unpressableControlIds -> 2.dp
-                                else -> 1.dp
-                            },
-                            color = when (control.id) {
-                                selectedControlId -> PocketTheme.colors.Phosphor
-                                in unpressableControlIds -> PocketTheme.colors.Error
-                                else -> PocketTheme.colors.Amber
-                            },
-                            shape = controlShape
-                        )
+                        .border(marks.borderWidth(control.id), marks.borderColor(control.id), controlShape)
                 ) {
                     EditControlVisual(
                         settings = control.settings,
                         keyboard = keyboard,
-                        selected = selectedControlId == control.id && !moveActive,
-                        flashing = flash?.first == control.id,
-                        flashSector = flash?.takeIf { it.first == control.id }?.second,
+                        selected = marks.selected == control.id && !moveActive,
+                        flashing = marks.flash?.first == control.id,
+                        flashSector = marks.flash?.takeIf { it.first == control.id }?.second,
                         onSettingsChange = { latestOnUpdateControl(control.copy(settings = it)) },
                         onSettingsGear = {
                             onControlSettings(control.id)
@@ -556,7 +569,7 @@ internal fun CustomEditStrip(
             )
         }
         profile.controls.firstOrNull {
-            it.id == selectedControlId && it.side == side
+            it.id == marks.selected && it.side == side
         }?.let { selected ->
             Text(
                 text = "${selected.bounds.width} × ${selected.bounds.height}",
