@@ -261,7 +261,7 @@ touchpad, still at the defaults.</p>
 
 ### Fire button settings {#fire-settings}
 
-Tap the gear (⚙) in a fire button's corner to open **FIRE SETTINGS**. Each
+Tap the gear (⚙) in the middle of a fire button to open **FIRE SETTINGS**. Each
 fire button keeps its own; the gear turns green once turbo is on.
 
 <table class="gesture-table">

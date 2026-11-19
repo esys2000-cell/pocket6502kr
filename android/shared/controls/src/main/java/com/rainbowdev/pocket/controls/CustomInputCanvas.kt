@@ -17,6 +17,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -512,13 +513,12 @@ internal fun CustomEditStrip(
                         }
                     )
                 }
-                // D-pad, touchpad and fire button ⚙: in the corner, outside the
-                // clip above (inside a round control, the corner would be cut
-                // off). Green once its settings are changed from the defaults.
+                // D-pad and touchpad ⚙: in the corner, outside the clip above
+                // (inside the D-pad's circle, the corner would be cut off).
+                // Green once its settings are changed from the defaults.
                 val cornerSettings = when (val settings = control.settings) {
                     is ControlSettings.Dpad -> "D-pad settings" to settings.hasCustomCentre
                     is ControlSettings.Touchpad -> "Touchpad settings" to (settings.feel != TouchpadFeel.DEFAULT)
-                    is ControlSettings.PaddleButton -> "Fire button settings" to (settings.turbo != null)
                     else -> null
                 }
                 cornerSettings?.let { (description, changed) ->
@@ -664,7 +664,11 @@ private fun EditControlVisual(
                 )
             }
         }
-        is ControlSettings.PaddleButton -> ControlFace(keyboard.fireButtons.label(settings.index), circle = true)
+        is ControlSettings.PaddleButton -> FireButtonFace(
+            label = keyboard.fireButtons.label(settings.index),
+            turbo = settings.turbo != null,
+            onSettingsGear = onSettingsGear
+        )
         is ControlSettings.Touchpad -> ControlFace(checkNotNull(settings.type.label))
         is ControlSettings.MouseButton -> ControlFace(keyboard.mouseButton(settings.index))
         ControlSettings.Dial -> DialFace(turn = DialPort.MIDDLE, label = checkNotNull(settings.type.label))
@@ -746,6 +750,46 @@ internal fun primitiveUsage(
     val control = placedControl(profile, template) ?: return ""
     return sideArrow(control.side == CustomSide.LEFT, control.side == CustomSide.RIGHT)
 }
+
+/**
+ * A fire button in the editor: its label over its ⚙ in the middle, as the
+ * joystick's is, green with TURBO on. The gear shrinks with a small button.
+ */
+@Composable
+private fun FireButtonFace(label: String, turbo: Boolean, onSettingsGear: () -> Unit) {
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(PocketTheme.colors.PanelRaised, CircleShape),
+        contentAlignment = Alignment.Center
+    ) {
+        val gear = minOf(FIRE_GEAR_SIZE, maxWidth * 0.4f)
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                text = label,
+                color = PocketTheme.colors.Phosphor,
+                textAlign = TextAlign.Center,
+                fontWeight = FontWeight.Bold,
+                fontFamily = PocketTheme.fontFamily,
+                fontSize = 10.sp
+            )
+            Icon(
+                imageVector = Icons.Default.Settings,
+                contentDescription = "Fire button settings",
+                tint = if (turbo) PocketTheme.colors.Phosphor else Color.White,
+                modifier = Modifier
+                    .size(gear)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = onSettingsGear
+                    )
+            )
+        }
+    }
+}
+
+private val FIRE_GEAR_SIZE = 18.dp
 
 @Composable
 private fun ControlFace(label: String, circle: Boolean = false) {
