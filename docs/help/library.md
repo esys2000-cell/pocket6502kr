@@ -141,7 +141,7 @@ page says which drive that is.
     playing, make a save state with <span class="kbd">SAVES</span> → **★
     SAVE** before you open the library
 
-<div class="screenshot"><img alt="Which one do you want to start from? BOOT will start it from now on. Over the A Question of Scruples (4am crack) page: ▶ Disk A, then Disk B, then CANCEL" src="screenshots/31-boot-asks.jpg"/></div>
+<div class="screenshot"><img alt="Which one do you want to start from? BOOT will start it from now on. Over the A Question of Scruples (4am crack) page: ▶ Disk A, then Disk B, and a CANCEL button" src="screenshots/31-boot-asks.jpg"/></div>
 
 <p class="caption">Above: <strong>▶ BOOT</strong> on the 4am crack of <em>A Question of
 Scruples</em>, which isn't in its machine's built-in list. The <strong>▶</strong> marks
@@ -201,7 +201,7 @@ kept in the app; your files aren't changed.
 disk row that's in the folder. Greyed-out missing disks don't have it. Tap it to
 choose where the disk goes.</p>
 
-<div class="screenshot"><img alt="The MOVE TO TITLE dialog for boulderdash_1.dsk with callouts: 1 on New title at the top, 2 on the first of the other titles in the folder" src="screenshots/22-move-to-title-annotated.jpg"/></div>
+<div class="screenshot"><img alt="The MOVE TO TITLE dialog for boulderdash_1.dsk: New title, then A Question of Scruples and the other titles in the folder, and a CANCEL button. Callouts: 1 on New title, 2 on A Question of Scruples, the first of the other titles" src="screenshots/22-move-to-title-annotated.jpg"/></div>
 
 <p class="caption">Above: The list that opens, for a Boulder Dash disk.</p>
 
@@ -231,7 +231,7 @@ instead (see <a href="#booting">Starting a game</a>).</p>
 <li>Its <strong>MOVE TO TITLE</strong> - tap it</li>
 </ul>
 
-<div class="screenshot"><img alt="The MOVE TO TITLE dialog for boulderdash_1.dsk with callouts: 1 on Put back, Undo the move: back where the catalog puts it; 2 on New title" src="screenshots/25-put-back-annotated.jpg"/></div>
+<div class="screenshot"><img alt="The MOVE TO TITLE dialog for boulderdash_1.dsk: Put back, New title, then the other titles, and a CANCEL button. Callouts: 1 on Put back, Undo the move: back where the catalog puts it; 2 on New title" src="screenshots/25-put-back-annotated.jpg"/></div>
 
 <p class="caption">Above: The list for a disk you've moved.</p>
 
@@ -348,7 +348,7 @@ On a disk with several programs, **▶ START A PROGRAM** starts one of them
 straight away, without going through the disk's menu. Tap it and pick from
 **Start which program?**:
 
-<div class="screenshot"><img alt="The Start which program? dialog: rows for Autobahn, Burnout, Formula 1 Racer, Night Driver+ and Spy Hunter, each with its file and Binary under it and a START button; the note that it skips the disk's menu; the amber line 1 program has no file. Link it in PROGRAMS ON DISK; and CANCEL and PROGRAMS ON DISK buttons" src="screenshots/28-start-which-program.jpg"/></div>
+<div class="screenshot"><img alt="The Start which program? dialog: rows for Autobahn, Burnout, Formula 1 Racer and Night Driver+, each with its file and Binary under it and a START button; the note that it skips the disk's menu; the amber line 1 program has no file. Link it in PROGRAMS ON DISK; and CANCEL and PROGRAMS ON DISK buttons" src="screenshots/28-start-which-program.jpg"/></div>
 
 <p class="caption">Above: <strong>Start which program?</strong> The list scrolls; <em>Bolo</em> isn't in it, so the amber line says one program has no file.</p>
 
@@ -391,9 +391,9 @@ with the names closest to the program's at the top, and **●** on the one in
 use. With several disks, each file also says which disk it's on. Your pick is
 kept when you tap **SAVE**.
 
-<div class="screenshot"><img alt='The Start "Formula 1 Racer" from which file? dialog: ● FORMULA 1 RACER at the top, then ○ GRAN PRIX, SPY HUNTER, BURNOUT, NIGHT DRIVER and AUTOBAHN, each marked Binary, and CANCEL' src="screenshots/29-link-file.jpg"/></div>
+<div class="screenshot"><img alt='The Start "Autobahn" from which file? dialog: ● AUTOBAHN at the top, then ○ GRAN PRIX, FORMULA 1 RACER, SPY HUNTER and BURNOUT, each marked Binary, with more below, and a CANCEL button' src="screenshots/29-link-file.jpg"/></div>
 
-<p class="caption">Above: Picking the file for <strong>Formula 1 Racer</strong>. The ● shows the file it uses now.</p>
+<p class="caption">Above: Picking the file for <strong>Autobahn</strong>. The ● shows the file it uses now; the list scrolls.</p>
 
 <div class="tip">To keep a program out of START A PROGRAM, remove it from the
 card with <strong>✕</strong>.</div>
