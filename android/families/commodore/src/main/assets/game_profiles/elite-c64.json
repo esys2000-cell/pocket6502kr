@@ -1,0 +1,378 @@
+{
+  "format": "pocket6502-custom-profile",
+  "exportVersion": 1,
+  "keyboardFamily": "C64",
+  "profile": {
+    "schemaVersion": 3,
+    "id": "game-elite-c64",
+    "name": "Elite",
+    "canvas": {
+      "widthUnits": 12,
+      "heightUnits": 32,
+      "snapUnits": 0.25
+    },
+    "controls": [
+      {
+        "id": "el-faster",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 0.0,
+          "y": 1.0,
+          "width": 6.0,
+          "height": 3.5
+        },
+        "text": "SPACE\nFASTER",
+        "action": "SPC"
+      },
+      {
+        "id": "el-slower",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 6.0,
+          "y": 1.0,
+          "width": 6.0,
+          "height": 3.5
+        },
+        "text": "?\nSLOWER",
+        "action": "/"
+      },
+      {
+        "id": "el-front",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 0.0,
+          "y": 4.5,
+          "width": 3.0,
+          "height": 3.5
+        },
+        "text": "F1\nFRONT",
+        "action": "F1"
+      },
+      {
+        "id": "el-rear",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 3.0,
+          "y": 4.5,
+          "width": 3.0,
+          "height": 3.5
+        },
+        "text": "F3\nREAR",
+        "action": "F3"
+      },
+      {
+        "id": "el-leftview",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 6.0,
+          "y": 4.5,
+          "width": 3.0,
+          "height": 3.5
+        },
+        "text": "F5\nLEFT",
+        "action": "F5"
+      },
+      {
+        "id": "el-rightview",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 9.0,
+          "y": 4.5,
+          "width": 3.0,
+          "height": 3.5
+        },
+        "text": "F7\nRIGHT",
+        "action": "F7"
+      },
+      {
+        "id": "el-jump",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 0.0,
+          "y": 8.0,
+          "width": 3.0,
+          "height": 3.5
+        },
+        "text": "J\nJUMP",
+        "action": "J"
+      },
+      {
+        "id": "el-hyper",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 3.0,
+          "y": 8.0,
+          "width": 3.0,
+          "height": 3.5
+        },
+        "text": "H\nHYPER",
+        "action": "H"
+      },
+      {
+        "id": "el-dock",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 6.0,
+          "y": 8.0,
+          "width": 3.0,
+          "height": 3.5
+        },
+        "text": "C\nDOCK",
+        "action": "C"
+      },
+      {
+        "id": "el-undock",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 9.0,
+          "y": 8.0,
+          "width": 3.0,
+          "height": 3.5
+        },
+        "text": "P\nDOCK OFF",
+        "action": "P"
+      },
+      {
+        "id": "el-distance",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 0.0,
+          "y": 11.5,
+          "width": 6.0,
+          "height": 3.5
+        },
+        "text": "D\nDISTANCE",
+        "action": "D"
+      },
+      {
+        "id": "el-cursor",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 6.0,
+          "y": 11.5,
+          "width": 6.0,
+          "height": 3.5
+        },
+        "text": "O\nCURSOR",
+        "action": "O"
+      },
+      {
+        "id": "el-stick",
+        "type": "joystick",
+        "side": "left",
+        "bounds": {
+          "x": 0.0,
+          "y": 20.0,
+          "width": 12.0,
+          "height": 12.0
+        }
+      },
+      {
+        "id": "el-target",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 0.0,
+          "y": 1.0,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "T\nTARGET",
+        "action": "T"
+      },
+      {
+        "id": "el-missile",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 4.0,
+          "y": 1.0,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "M\nMISSILE",
+        "action": "M"
+      },
+      {
+        "id": "el-unarm",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 8.0,
+          "y": 1.0,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "U\nUNARM",
+        "action": "U"
+      },
+      {
+        "id": "el-ecm",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 0.0,
+          "y": 4.5,
+          "width": 6.0,
+          "height": 3.5
+        },
+        "text": "E\nECM",
+        "action": "E"
+      },
+      {
+        "id": "el-pod",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 6.0,
+          "y": 4.5,
+          "width": 6.0,
+          "height": 3.5
+        },
+        "text": "←\nESC POD",
+        "action": "_"
+      },
+      {
+        "id": "el-buy",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 0.0,
+          "y": 8.0,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "1\nBUY",
+        "action": "1"
+      },
+      {
+        "id": "el-sell",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 4.0,
+          "y": 8.0,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "2\nSELL",
+        "action": "2"
+      },
+      {
+        "id": "el-equip",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 8.0,
+          "y": 8.0,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "3\nEQUIP",
+        "action": "3"
+      },
+      {
+        "id": "el-galaxy",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 0.0,
+          "y": 11.5,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "4\nGALAXY",
+        "action": "4"
+      },
+      {
+        "id": "el-local",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 4.0,
+          "y": 11.5,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "5\nLOCAL",
+        "action": "5"
+      },
+      {
+        "id": "el-data",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 8.0,
+          "y": 11.5,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "6\nDATA",
+        "action": "6"
+      },
+      {
+        "id": "el-market",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 0.0,
+          "y": 15.0,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "7\nMARKET",
+        "action": "7"
+      },
+      {
+        "id": "el-status",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 4.0,
+          "y": 15.0,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "8\nSTATUS",
+        "action": "8"
+      },
+      {
+        "id": "el-cargo",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 8.0,
+          "y": 15.0,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "9\nCARGO",
+        "action": "9"
+      },
+      {
+        "id": "el-laser",
+        "type": "paddle_button",
+        "side": "right",
+        "bounds": {
+          "x": 2.0,
+          "y": 21.0,
+          "width": 8.0,
+          "height": 8.0
+        },
+        "buttonIndex": 0
+      }
+    ]
+  }
+}

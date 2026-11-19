@@ -293,6 +293,15 @@ controls, the keys games most often ask for:
 <tr><td>Paddles</td><td>A DIAL and PADDLE FIRE. Put the PADDLES in a port first</td></tr>
 </table>
 
+[Built-in game profiles](profiles.md#builtin-profiles) for the C64. Both play
+with the joystick in **CONTROL PORT 2**, as it starts:
+
+<table class="gesture-table">
+<tr><th>Profile</th><th>What it has</th></tr>
+<tr><td>Elite</td><td>The joystick flies the ship and FIRE is the laser. Left: SPACE and ? for speed, the four views (F1 also launches from the station), J jump, H hyperspace, C and P for the docking computer, D and O for the charts. Right: T, M and U for missiles, E for the ECM, ← for the escape pod, and 1 to 9 for the screens when docked</td></tr>
+<tr><td>The Last Ninja</td><td>The joystick and FIRE, SPACE to change weapon, F3 and F5 to change the object you hold, F7 to pause and F1 for the sound</td></tr>
+</table>
+
 <div class="screenshot"><img alt="A C64 game's title picture with the Joystick profile: the joystick on the left, FIRE on the right, and RUN/STOP, F1, SPACE and RETURN at the top" src="screenshots/c64-01-joystick.jpg"/></div>
 
 <p class="caption">Above: The <strong>Joystick</strong> profile. The C64's joystick has one fire button, so the controls editor offers one <strong>FIRE</strong>.</p>
